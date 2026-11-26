@@ -272,8 +272,8 @@ describe('SearchPanel with the practices: a citation jump (spec §3.2, T2)', () 
     panel();
     await waitFor(() => expect(readers()).toEqual(['art. 2043']));
     fireEvent.click(screen.getByRole('button', { name: 'Citazione in art. 2043' }));
-    // the column draws rows in article order
-    await waitFor(() => expect(readers()).toEqual(['art. 1218', 'art. 2043']));
+    // A5: the act reads one article at a time on a computer: the one jumped to; art. 2043 waits in the chips «Aperti».
+    await waitFor(() => expect(readers()).toEqual(['art. 1218']));
     expect(env.requests).toEqual([]);
   });
 
@@ -285,8 +285,8 @@ describe('SearchPanel with the practices: a citation jump (spec §3.2, T2)', () 
     panel();
     await waitFor(() => expect(readers()).toEqual(['art. 2043']));
     fireEvent.click(screen.getByRole('button', { name: 'Citazione in art. 2043' }));
-    // the column draws rows in article order
-    await waitFor(() => expect(readers()).toEqual(['art. 1218', 'art. 2043']));
+    // A5: the act reads one article at a time on a computer: the one jumped to; art. 2043 waits in the chips «Aperti».
+    await waitFor(() => expect(readers()).toEqual(['art. 1218']));
     expect(env.requests).toEqual([expect.objectContaining({ article: '1218', version: 'vigente' })]);
     expect(rowNames().sort()).toEqual(['1218', '1218 al 2007-12-29', '2043']);
   });
