@@ -9,6 +9,7 @@ import { scrollParentOf } from '../../../utils/scrollParent';
 import { workspaceOrigin } from '../../../utils/workspaceOrigin';
 import { FOCUS_BUTTON_CLEARANCE } from '../../layout/PageFrame';
 import { INDEX_WIDTH, RAIL_WIDTH, besideLayout } from './besideLayout';
+import { useVariante } from '../../../spike/variante';
 import { PracticeTable, type PracticeTableProps } from './PracticeTable';
 import { useHostedPractice } from './readingHost';
 import { ReadingWindow } from './ReadingWindow';
@@ -106,7 +107,9 @@ export function ReadingRow(props: Omit<PracticeTableProps, 'layout' | 'concealed
   const tableRef = useRef<HTMLDivElement>(null);
   const railButtonRef = useRef<HTMLButtonElement>(null);
   const width = useRowWidth(rootRef);
-  const layout = besideLayout(width, count);
+  // Spike (scrivania), variant B: one window on a decision takes the index's room for its panel.
+  const variante = useVariante();
+  const layout = besideLayout(width, count, variante === 'b' && windows[0]?.kind === 'decision');
   const isRail = layout.table === 'rail';
   useOverviewScroll(rootRef, practice?.id, reading);
 

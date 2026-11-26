@@ -77,7 +77,7 @@ export function ArticleCardsRow({ norma, articleText, structure, historical, ref
   );
 
   return (
-    <div role="group" aria-label="Schede di studio" className="mt-4 flex flex-wrap items-center gap-x-1 border-t border-slate-100 pt-1 text-sm text-slate-600 dark:border-slate-800 dark:text-slate-300">
+    <div role="group" aria-label="Schede di studio" data-spike-cards="" className="mt-4 flex flex-wrap items-center gap-x-1 border-t border-slate-100 pt-1 text-sm text-slate-600 dark:border-slate-800 dark:text-slate-300">
       <Layers size={14} aria-hidden className="mr-1 shrink-0 text-slate-500 dark:text-slate-400" />
       {status === 'ready' && (
         <>

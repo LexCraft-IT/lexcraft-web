@@ -21,6 +21,9 @@ import { mergeYearCounts, type YearCount } from './caseLaw/caseLawYears';
 import { isGenericRubric } from './caseLaw/genericRubrics';
 
 interface CaseLawSectionProps {
+  /** Spike (scrivania): drawn in a panel beside the text, behind its tab: no heading of its own, always open,
+   *  the sources first and the filters only once a list has rows to narrow. */
+  embedded?: boolean;
   norma: NormaVisitata;
   /**
    * The article's subject, its rubric: «Cerca sentenze sul tema dell'articolo» opens a topic search of
@@ -68,7 +71,7 @@ function writeOpen(tabId: string | undefined, open: boolean): void {
  * can search both archives only from a request sent without one (Task 15), so each opening of
  * the section starts from the route's own choice.
  */
-export function CaseLawSection({ norma, topic, articleUrn, tabId, backEntry }: CaseLawSectionProps) {
+export function CaseLawSection({ norma, topic, articleUrn, tabId, backEntry, embedded = false }: CaseLawSectionProps) {
   const panelId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(() => readOpen(tabId));
@@ -113,31 +116,8 @@ export function CaseLawSection({ norma, topic, articleUrn, tabId, backEntry }: C
   const tema = topic?.trim() && !isGenericRubric(topic) ? topic.trim() : undefined;
   const offersCassazione = !isEuropeanAct(norma.tipo_atto);
 
-  return (
-    <div className="mt-8 border-t border-slate-200 pt-4 dark:border-slate-800">
-      {/* A section's label, as the rest of the app writes it (R3): plain, `text-sm font-semibold`. */}
-      <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-        {/* bare-button: the section's heading, the accordion's whole row (its name and the chevron at the far end). */}
-        <button
-          ref={toggleRef}
-          type="button"
-          aria-expanded={open}
-          aria-controls={open ? panelId : undefined}
-          onClick={toggle}
-          className={cn(
-            'flex w-full items-center justify-between gap-3 text-left focus-visible:outline-none ',
-            TOUCH_TARGET_RESPONSIVE,
-          )}
-        >
-          <span>Giurisprudenza</span>
-          <ChevronDown size={16} className={cn('transition-transform duration-(--dur-pop)', open && 'rotate-180')} />
-        </button>
-      </h3>
-
-      {/* The section opens in the page under its heading (LC113, `Expand`); the focus stays on the heading. */}
-      <Expand id={panelId} open={open} initialFocusRef={toggleRef}>
-          <CaseLawFiltersContext.Provider value={provided}>
-          <div className="mt-3 space-y-6">
+  const filtersBlock = (
+    <>
             {/* One set of controls for every block; on a phone they sit behind «Filtri» */}
             <div>
               {!desktop && (
@@ -165,13 +145,19 @@ export function CaseLawSection({ norma, topic, articleUrn, tabId, backEntry }: C
                 </Expand>
               )}
             </div>
-
+    </>
+  );
+  const rassegneBlock = (
+    <>
             {/* The Massimario's panel is its own heading ("Nelle rassegne della Cassazione", with the
                 count) and renders nothing when there are no reviews, so no wrapper of ours names it. */}
             <div>
               <RassegnePanel articleUrn={articleUrn} besideId={tabId} backEntry={backEntry} />
             </div>
-
+    </>
+  );
+  const cassazioneBlock = (
+    <>
             {offersCassazione && <section aria-labelledby={`${panelId}-cassazione`} className="space-y-3">
               <h4 id={`${panelId}-cassazione`} className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                 Cassazione: menzionano l’articolo
@@ -188,7 +174,10 @@ export function CaseLawSection({ norma, topic, articleUrn, tabId, backEntry }: C
                 </Button>
               )}
             </section>}
-
+    </>
+  );
+  const temaBlock = (
+    <>
             {/* The decisions on the article's subject, whether or not they cite it: a topic window beside.
                 The Cassazione's archive only, so not for an act of the Union. */}
             {offersCassazione && tema && (
@@ -212,7 +201,10 @@ export function CaseLawSection({ norma, topic, articleUrn, tabId, backEntry }: C
                 </span>
               </button>
             )}
-
+    </>
+  );
+  const euBlock = (
+    <>
             {/* An act of the Union has no Cassazione block; its case law is the Union's courts' */}
             {!offersCassazione && (
               <section aria-labelledby={`${panelId}-eu`} className="space-y-3">
@@ -222,6 +214,56 @@ export function CaseLawSection({ norma, topic, articleUrn, tabId, backEntry }: C
                 <EuCaseLawBlock norma={norma} besideId={tabId} backEntry={backEntry} />
               </section>
             )}
+    </>
+  );
+
+  // Spike (scrivania): in the panel beside the text. The same blocks and the same one set of controls for all of them,
+  // drawn by `scrivania.css` as the tab's own bar: one line, no box.
+  if (embedded) {
+    return (
+      <div data-spike-caselaw="" data-open="" data-embedded="">
+        <CaseLawFiltersContext.Provider value={provided}>
+          <div data-spike-caselaw-body="">
+            <div data-spike-caselaw-filters="">{filtersBlock}</div>
+            <div data-spike-caselaw-block="cassazione">{cassazioneBlock}{euBlock}</div>
+            <div data-spike-caselaw-block="rassegne">{rassegneBlock}</div>
+            <div data-spike-caselaw-block="tema">{temaBlock}</div>
+          </div>
+        </CaseLawFiltersContext.Provider>
+      </div>
+    );
+  }
+
+  return (
+    <div data-spike-caselaw="" data-open={open || undefined} className="mt-8 border-t border-slate-200 pt-4 dark:border-slate-800">
+      {/* A section's label, as the rest of the app writes it (R3): plain, `text-sm font-semibold`. */}
+      <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+        {/* bare-button: the section's heading, the accordion's whole row (its name and the chevron at the far end). */}
+        <button
+          ref={toggleRef}
+          type="button"
+          aria-expanded={open}
+          aria-controls={open ? panelId : undefined}
+          onClick={toggle}
+          className={cn(
+            'flex w-full items-center justify-between gap-3 text-left focus-visible:outline-none ',
+            TOUCH_TARGET_RESPONSIVE,
+          )}
+        >
+          <span>Giurisprudenza</span>
+          <ChevronDown size={16} className={cn('transition-transform duration-(--dur-pop)', open && 'rotate-180')} />
+        </button>
+      </h3>
+
+      {/* The section opens in the page under its heading (LC113, `Expand`); the focus stays on the heading. */}
+      <Expand id={panelId} open={open} initialFocusRef={toggleRef}>
+          <CaseLawFiltersContext.Provider value={provided}>
+          <div data-spike-caselaw-body="" className="mt-3 space-y-6">
+            {filtersBlock}
+            {rassegneBlock}
+            {cassazioneBlock}
+            {temaBlock}
+            {euBlock}
           </div>
           </CaseLawFiltersContext.Provider>
       </Expand>

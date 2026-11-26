@@ -80,6 +80,8 @@ export interface ReadingToolbarProps {
      * the source link, sharing, export, a date, a comparison) are the row's.
      */
     compact?: boolean;
+    /** Spike (scrivania): «Note», «Evidenziazioni» and «Glosse» are the tabs of a panel beside the text, not buttons here. */
+    marginInTabs?: boolean;
     /**
      * «Cerca nel testo»: the magnifier (desktop row and phone row), which opens the floating find window on this tab.
      * Absent when there is no text to search.
@@ -136,6 +138,7 @@ export function ReadingToolbar({
     onOpenVersionInput,
     onCompare,
     compact = false,
+    marginInTabs = false,
     find,
 }: ReadingToolbarProps) {
     // Both rows are mounted and one is hidden by CSS: the find window returns the focus to the «⋯» on screen.
@@ -269,6 +272,7 @@ export function ReadingToolbar({
         // ground it stands on: the page's paper in a practice's row, the window's (and the phone's reader's) when compact.
         <div
             data-pinned-head
+            data-spike-toolbar="article"
             className={cn(
                 'glass-toolbar sticky top-[var(--reading-toolbar-top,0px)] mb-3 flex items-center justify-between gap-x-1 gap-y-1 py-1 backdrop-blur-md md:flex-wrap md:gap-x-2',
                 // With the selector the rule is the status line's, over the tools: one rule, not two (LC70).
@@ -316,8 +320,8 @@ export function ReadingToolbar({
             </div>
 
             {/* A computer: the tools in words («Note», «Evidenziazioni», «Colore», «Al dossier»), then «⋯». */}
-            <div className="hidden flex-shrink-0 items-center gap-1 md:flex">
-                <NotesHighlightsButtons
+            <div data-spike-tools="" className="hidden flex-shrink-0 items-center gap-1 md:flex">
+                {!marginInTabs && <NotesHighlightsButtons
                     labelled
                     notesCount={notesCount}
                     highlightsCount={highlightsCount}
@@ -328,12 +332,15 @@ export function ReadingToolbar({
                     onToggleNotes={onToggleNotes}
                     onToggleHighlights={onToggleHighlightsPeek}
                     lockedReason={lockedReason}
-                />
-                {!lockedReason && <HighlighterButton triggerClassName={TOOL} />}
-                {/* The note tool (A4 §6): a personal note, or a gloss with colleagues. */}
-                {!lockedReason && <NoteToolButton gloss triggerClassName={TOOL} />}
+                />}
+                {/* Spike (scrivania): the two pens in one group, so a trial layout can draw them as one object. */}
+                <span data-spike-pens="" className="contents">
+                    {!lockedReason && <HighlighterButton triggerClassName={TOOL} />}
+                    {/* The note tool (A4 §6): a personal note, or a gloss with colleagues. */}
+                    {!lockedReason && <NoteToolButton gloss triggerClassName={TOOL} />}
+                </span>
                 {!compact && !hideDossier && dossierButton(dossierButtonRef)}
-                {glossesButton()}
+                {!marginInTabs && glossesButton()}
                 <div ref={desktopMoreRef} className="contents">
                     <MenuButton label="Altre azioni sull’articolo" triggerClassName={TOOL} items={moreItems(false)}>
                         <MoreHorizontal size={18} aria-hidden />

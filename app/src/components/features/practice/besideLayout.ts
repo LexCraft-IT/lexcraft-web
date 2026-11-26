@@ -32,12 +32,21 @@ function share(free: number, count: number): number[] {
 }
 
 /**
+ * Spike (scrivania), variant B: what a window asks when its text has a panel at its margin (a decision): the reader's
+ * 61rem (42 of text, 1.5 of gap, 17.5 of panel) and what the window puts around it (16 px of gutter, 2 of border, 24 of
+ * padding).
+ */
+export const PANEL_COLUMN_WIDTH = 976 + 42;
+
+/**
  * No window: the table takes it all (the overview). Windows: the index takes `INDEX_WIDTH` and the windows share the
  * rest when each gets `MIN_COLUMN_WIDTH`; else the index folds into the rail and the windows share what it leaves.
  */
-export function besideLayout(width: number, count: 0 | 1 | 2): BesideLayout {
+export function besideLayout(width: number, count: 0 | 1 | 2, panel = false): BesideLayout {
   const free = Number.isFinite(width) ? Math.max(0, Math.floor(width)) : 0;
   if (count === 0) return { table: free, windows: [] };
-  if ((free - INDEX_WIDTH) / count >= MIN_COLUMN_WIDTH) return { table: INDEX_WIDTH, windows: share(free - INDEX_WIDTH, count) };
+  // Spike (scrivania): the index gives way only where that, and nothing less, puts the panel beside the text.
+  const foldForPanel = panel && count === 1 && free - INDEX_WIDTH < PANEL_COLUMN_WIDTH && free - RAIL_WIDTH >= PANEL_COLUMN_WIDTH;
+  if (!foldForPanel && (free - INDEX_WIDTH) / count >= MIN_COLUMN_WIDTH) return { table: INDEX_WIDTH, windows: share(free - INDEX_WIDTH, count) };
   return { table: 'rail', windows: share(Math.max(0, free - RAIL_WIDTH), count) };
 }

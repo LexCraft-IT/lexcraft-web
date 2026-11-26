@@ -64,6 +64,8 @@ interface Options {
      * is published.
      */
     marginContent?: boolean;
+    /** Spike (scrivania): the glosses always go to the slot under the text (a trial layout puts that slot in its panel). */
+    forceBelow?: boolean;
 }
 
 /** The text's box (its first line's left edge is what the eye follows). */
@@ -79,7 +81,7 @@ const textOf = (root: HTMLElement) => root.querySelector<HTMLElement>('.vlx-art'
  * The margin is one component kept in a node of its own (`host`), moved into the slot of its place: its glosses, its
  * draft and its count stay as the place changes. It is drawn (`shown`) until the closing ends.
  */
-export function useGlossMargin({ open, rootRef, columnShown, marginContent = false }: Options) {
+export function useGlossMargin({ open, rootRef, columnShown, marginContent = false, forceBelow = false }: Options) {
     const [host] = useState(() => (typeof document === 'undefined' ? null : document.createElement('div')));
     const [room, setRoom] = useState({ column: false, beside: false });
     const [shown, setShown] = useState(false);
@@ -87,7 +89,7 @@ export function useGlossMargin({ open, rootRef, columnShown, marginContent = fal
     const [besideSlot, setBesideSlot] = useState<HTMLElement | null>(null);
     const [columnSlot, setColumnSlot] = useState<HTMLElement | null>(null);
     const [belowSlot, setBelowSlot] = useState<HTMLElement | null>(null);
-    const placement: GlossPlacement = columnShown || marginContent ? (room.column ? 'column' : 'below') : room.beside ? 'beside' : 'below';
+    const placement: GlossPlacement = forceBelow ? 'below' : columnShown || marginContent ? (room.column ? 'column' : 'below') : room.beside ? 'beside' : 'below';
 
     useLayoutEffect(() => {
         const root = rootRef.current;

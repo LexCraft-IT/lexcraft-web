@@ -1,3 +1,4 @@
+import { useVariante } from '../../../spike/variante';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { BookOpen, ChevronDown, FileDown, FolderMinus, GitBranch, GripVertical, Loader2, MoreHorizontal, Plus, Trash2 } from 'lucide-react';
 import { useSortable } from '@dnd-kit/sortable';
@@ -268,9 +269,12 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
       Caricamento…
     </span>
   );
-  const navInHead = showNavigation && !simple && toolsShown;
-  const statusEnd = simple && (showNavigation || loadingArticle)
-    ? <>{loadingStatus}{showNavigation && navigation('-mr-3 shrink-0 md:-mr-1')}</>
+  // Spike (scrivania), variant B: the selector in the act's heading with one article too (the bar shares the reader's
+  // width with the panel beside the text); the loading stays at the end of the status line.
+  const variante = useVariante();
+  const navInHead = showNavigation && toolsShown && (!simple || variante === 'b');
+  const statusEnd = simple && ((showNavigation && !navInHead) || loadingArticle)
+    ? <>{loadingStatus}{showNavigation && !navInHead && navigation('-mr-3 shrink-0 md:-mr-1')}</>
     : undefined;
 
   return (

@@ -5,6 +5,7 @@ import { linkableDecisionPath, parseDecisionPath, type LooseDecisionRef } from '
 import { useAppStore } from '../../../store/useAppStore';
 import type { ReadingBackEntry } from '../../../utils/readingBackStack';
 import { DecisionPreviewDialog } from './DecisionPreviewDialog';
+import { DecisionPreviewInline } from './DecisionPreviewInline';
 import { useListDecisionPreview } from './useListDecisionPreview';
 
 interface DecisionLinkProps {
@@ -15,6 +16,8 @@ interface DecisionLinkProps {
   backEntry?: ReadingBackEntry;
   className?: string;
   title?: string;
+  /** Spike (scrivania), variant B: the preview opens in the page under the link's row, not as a frame over it. */
+  inlinePreview?: boolean;
   children: ReactNode;
 }
 
@@ -31,7 +34,7 @@ function pathParams(path: string): { corte?: string; numero?: string; anno?: str
  * search page, and anywhere else goes to the address, which queues the decision.
  * Data that cannot make an address (no year, another court) is a plain label.
  */
-export function DecisionLink({ to, besideId, backEntry, className, title, children }: DecisionLinkProps) {
+export function DecisionLink({ to, besideId, backEntry, className, title, inlinePreview = false, children }: DecisionLinkProps) {
   const path = linkableDecisionPath(to);
   const navigate = useNavigate();
   const onSearchPage = useLocation().pathname === '/';
@@ -65,19 +68,26 @@ export function DecisionLink({ to, besideId, backEntry, className, title, childr
         onClick={onClick}
         className={className}
         title={title}
-        aria-haspopup="dialog"
+        aria-haspopup={inlinePreview ? undefined : 'dialog'}
         aria-expanded={preview.isVisible}
       >
         {children}
       </a>
-      {preview.isVisible && (
+      {preview.isVisible && (inlinePreview ? (
+        <DecisionPreviewInline
+          preview={preview}
+          onOpen={open}
+          openLabel={onSearchPage ? 'Apri accanto' : 'Apri la sentenza'}
+          onClose={() => { preview.hidePreview(); anchorRef.current?.focus({ preventScroll: true }); }}
+        />
+      ) : (
         <DecisionPreviewDialog
           preview={preview}
           anchorRef={anchorRef}
           onOpen={open}
           openLabel={onSearchPage ? 'Apri accanto' : 'Apri la sentenza'}
         />
-      )}
+      ))}
     </>
   );
 }

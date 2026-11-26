@@ -76,6 +76,11 @@ interface Props {
   align?: GlossAlignment;
   /** The gloss whose passage is lit in the text (chosen here or from the text): marked, and joined to its words. */
   litThreadId?: string | null;
+  /** What the margin says with no gloss yet; the article's sentence by default. */
+  emptyNotice?: string;
+  /** Spike (scrivania): the margin is a tab's content (variant B): no heading repeating the tab, no «Chiudi», and
+   *  the focus stays on the tab unless the composer was asked for. */
+  inTab?: boolean;
 }
 
 /** The replies to a thread, as the Forum counts them (`replyCount`): not the comments under them, nor an emptied one. */
@@ -111,6 +116,8 @@ export function ArticleDiscussionPanel({
   onCountChange,
   align,
   litThreadId = null,
+  emptyNotice = 'Ancora nessuna glossa su quest’articolo',
+  inTab = false,
 }: Props) {
   const isMargin = layout === 'margin';
   const marginHeadingId = useId();
@@ -202,9 +209,9 @@ export function ArticleDiscussionPanel({
   // The margin opened: the focus goes into it, so the keyboard does not cross the whole article to reach it (its slot
   // beside the text comes after it in the page); the composer's field takes it instead when that is what was asked.
   useEffect(() => {
-    if (!isMargin || !isOpen || draft) return;
+    if (!isMargin || !isOpen || draft || inTab) return;
     panelRef.current?.focus({ preventScroll: true });
-  }, [isMargin, isOpen, draft]);
+  }, [isMargin, isOpen, draft, inTab]);
 
   // In the margin a notice («Segnalazione inviata…») is said, then goes by itself.
   useEffect(() => {
@@ -652,6 +659,7 @@ export function ArticleDiscussionPanel({
         tabIndex={-1}
         aria-labelledby={marginHeadingId}
         data-gloss-margin=""
+        data-in-tab={inTab ? '' : undefined}
         className="space-y-3 outline-none"
         onFocus={event => { focusedCard.current = (event.target as HTMLElement).closest('article[id^="article-thread-"]')?.id ?? null; }}
         onBlur={event => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node)) focusedCard.current = null; }}
@@ -664,13 +672,18 @@ export function ArticleDiscussionPanel({
             requestAnimationFrame(() => writeLineRef.current?.focus({ preventScroll: true }));
             return;
           }
-          onClose();
+          // In a tab there is nothing to close: Esc is left to the page.
+          if (!inTab) onClose();
         }}
       >
-        <div data-gloss-row="" className="flex items-center justify-between gap-2">
-          <h3 id={marginHeadingId} className="font-serif text-lg leading-tight text-slate-900 dark:text-white">Glosse</h3>
-          <IconButton size="sm" onClick={onClose} aria-label="Chiudi glosse" icon={<X aria-hidden />} className="-mr-2" />
-        </div>
+        {inTab ? (
+          <h3 id={marginHeadingId} className="sr-only">Glosse</h3>
+        ) : (
+          <div data-gloss-row="" className="flex items-center justify-between gap-2">
+            <h3 id={marginHeadingId} className="font-serif text-lg leading-tight text-slate-900 dark:text-white">Glosse</h3>
+            <IconButton size="sm" onClick={onClose} aria-label="Chiudi glosse" icon={<X aria-hidden />} className="-mr-2" />
+          </div>
+        )}
           {/* The order, small and in the page (L-73: no menu over it): three words, the chosen one pressed. */}
           <div data-gloss-row="" role="group" aria-label="Ordine delle glosse" className="-ml-1.5 -mt-2 flex flex-wrap items-center">
             {([['recent', 'Recenti'], ['active', 'Attive'], ['popular', 'Più votate']] as const).map(([value, name]) => (
@@ -709,7 +722,7 @@ export function ArticleDiscussionPanel({
           <p data-gloss-row="" className="text-sm text-slate-400">Caricamento glosse…</p>
         ) : threads.length === 0 ? (
           passageLoadError || passageThreadsLoading ? null : (
-            <p data-gloss-row="" className="text-sm text-slate-500 dark:text-slate-400">Ancora nessuna glossa su quest’articolo</p>
+            <p data-gloss-row="" className="text-sm text-slate-500 dark:text-slate-400">{emptyNotice}</p>
           )
         ) : (
           <>

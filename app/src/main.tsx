@@ -6,11 +6,16 @@ import '@fontsource-variable/eb-garamond/wght-italic.css'
 import '@fontsource-variable/inter'
 import '@fontsource-variable/geist-mono'
 import './index.css'
+// Spike (scrivania): the trial layouts' stylesheet and their switch. Not for develop.
+import './spike/scrivania.css'
+import { startScrivaniaSpike } from './spike/variante'
 import App from './App.tsx'
 import { preparePage } from './pageCode'
 
 // A page loaded with its route, opened by its address: its code is fetched beside the sign-in check, not after it.
 preparePage(window.location.pathname)
+
+startScrivaniaSpike()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
