@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, Search } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { useAppStore } from '../../store/useAppStore';
 import { FOCUS_RING } from '../../constants/interactions';
 import { pageName } from '../../features/sections/pageNames';
 import { PALETTE_SHORTCUT, SEARCH_ISLAND_ID, ISLAND_FOCUS, ISLAND_HINT, ISLAND_LENS, ISLAND_PLACEHOLDER, ISLAND_SHAPE, ISLAND_SURFACE, ISLAND_TEXT } from '../../utils/searchFieldControl';
@@ -71,6 +72,7 @@ function useFieldRoom(bar: HTMLElement | null, controls: HTMLElement | null) {
 }
 
 export function TopBar({ section, pathname, search = '', scroller, actions, onSearch, field }: { section: Section; pathname: string; search?: string; scroller: HTMLElement | null; actions: ReactNode; onSearch: () => void; field?: ReactNode }) {
+  const paletteOpen = useAppStore((s) => s.commandPaletteOpen);
   // The search page is «Ricerca» in every section, as the sidebar names it (LC48).
   const page = pathname === '/' ? 'Ricerca' : pageName(pathname);
   const list = listOf(pathname);
@@ -95,14 +97,13 @@ export function TopBar({ section, pathname, search = '', scroller, actions, onSe
         // may shrink to 0 and clip; the controls never go below their whole width (`max-content`). Centred while the
         // controls fit their 1fr, a little to the left when they need more.
         'grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(max-content,1fr)]',
-        // L-75: while the search's field is in the bar (its slot not empty), the field takes the path's place. Luca 26-11:
-        // the path fades out as the island grows over it and back as it shrinks, never cut off under it.
-        '[&>[data-bar-path]]:transition-opacity',
-        '[&:has([data-palette-slot]:not(:empty))>[data-bar-path]]:pointer-events-none [&:has([data-palette-slot]:not(:empty))>[data-bar-path]]:opacity-0',
+        // L-75: while the search's field is in the bar, the field takes the path's place; the path fades (`paletteOpen`).
       )}
     >
       {/* The path in the first column, clipped to it (`overflow-hidden`: its least width is 0, LC141). */}
-      <nav aria-label="Percorso" data-bar-path="" className="min-w-0 overflow-hidden">
+      {/* Luca 26-11: the path fades out as the island grows over it and back as it shrinks, never cut under it. From the
+          store's own flag, not a selector: every browser, at once. */}
+      <nav aria-label="Percorso" data-bar-path="" aria-hidden={paletteOpen || undefined} className={cn('min-w-0 overflow-hidden transition-opacity', paletteOpen && 'pointer-events-none opacity-0')}>
         <ol className="flex min-w-0 items-center gap-2 whitespace-nowrap text-[13px] text-slate-600 dark:text-slate-400">
           <li className="shrink-0">
             <Link to={section.home} className={cn('rounded-sm hover:text-slate-900 dark:hover:text-slate-100', FOCUS_RING)}>
