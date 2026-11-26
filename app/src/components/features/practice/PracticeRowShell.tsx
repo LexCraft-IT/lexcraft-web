@@ -47,6 +47,8 @@ export interface PracticeRowShellProps {
   corpusItem?: DossierTarget;
   /** Mounted only while the row is open (and not shown beside). */
   children: ReactNode;
+  /** A5: the header's words are not drawn (the text below carries its own heading); the toggle keeps its name. */
+  quietHeader?: boolean;
 }
 
 /** «Non nel dossier»: a small word, not an icon (§14). What is in the dossier says nothing: it is the rule. */
@@ -69,7 +71,7 @@ const ROW_MENU = cn(buttonClassName('quiet'), 'min-w-11 shrink-0 px-0 -mr-3 md:m
  * the header's: hovering the open text does not wash it. A closed row renders no children.
  */
 export function PracticeRowShell({
-  rowKey, isOpen: open, onToggle, name: shownName, removeName, onRemove, header, regionStyle, beside, dossier, corpusItem, children,
+  rowKey, isOpen: open, onToggle, name: shownName, removeName, onRemove, header, regionStyle, beside, dossier, corpusItem, children, quietHeader = false,
 }: PracticeRowShellProps) {
   const outside = dossier !== undefined && !dossier.inDossier;
   const starred = dossier?.important === true;
@@ -154,7 +156,7 @@ export function PracticeRowShell({
             aria-hidden
             className={cn('flex-shrink-0 text-slate-400 transition-transform', !isOpen && '-rotate-90')}
           />
-          {header}
+          {!quietHeader && header}
           {/* The dossier's notes about it (LC86), said on the row, open or closed. */}
           {notes > 0 && (
             <span aria-hidden title={notesWords} className="flex flex-shrink-0 items-center gap-0.5 text-xs text-amber-800 dark:text-amber-300">

@@ -565,6 +565,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
                 onOpenStudyMode={() => openStudy(article)}
                 statusEnd={statusEnd}
                 rubrica={rubricaOf(article.norma_data)}
+                solo={oneAtATime}
                 annexSuggestion={annexes && openKeys.includes(key) ? (
                   <AnnexSuggestion
                     className="mb-3"

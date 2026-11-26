@@ -31,6 +31,9 @@ export interface PracticeArticleRowProps {
   statusEnd?: ReactNode;
   /** From the act's index, for a row whose text is not read yet (a dossier's «Fonti», LC86). */
   rubrica?: string | null;
+  /** A5 (Luca 26-11, «questa triplicazione di art. 13 non ha senso»): the act reads one article at a time; the row's
+   *  heading is not drawn again over the text's own (it stays the row's name for a screen reader). */
+  solo?: boolean;
 }
 
 /**
@@ -40,7 +43,7 @@ export interface PracticeArticleRowProps {
  * (`practiceRows`, T15), so a reveal opens it from anywhere.
  */
 export function PracticeArticleRow({
-  practiceId, actId, article, onCrossReference, onOpenStudyMode, annexSuggestion, statusEnd, rubrica: indexRubrica = null,
+  practiceId, actId, article, onCrossReference, onOpenStudyMode, annexSuggestion, statusEnd, rubrica: indexRubrica = null, solo = false,
 }: PracticeArticleRowProps) {
   const { simple } = useSimpleReading();
   const articleKey = practiceArticleKey(article);
@@ -159,6 +162,7 @@ export function PracticeArticleRow({
       beside={beside}
       dossier={dossier}
       corpusItem={corpusItem}
+      quietHeader={solo}
       header={(
         <>
           <span className="min-w-0 flex-1 truncate text-sm md:text-[15px]">
