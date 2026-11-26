@@ -11,7 +11,8 @@ import { getHistory, type SearchHistoryItem } from '../../../services/historySer
 import { identityFromKey } from '../../../utils/decisionLinks';
 import { isAuthenticated } from '../../../services/authService';
 import { buttonClassName } from '../../ui/buttonStyles';
-import { actHeadingOf, HISTORY_PUT_BACK_EVENT, historyLabel, isRowShown, kindOf, searchParamsOf } from './historyRows';
+import { actHeadingOf, HISTORY_PUT_BACK_EVENT, historyLabel, isRowShown, kindOf, searchParamsOf, timeOf } from './historyRows';
+import { cn } from '../../../lib/utils';
 
 const SHOWN = 5;
 
@@ -43,15 +44,42 @@ export function RecentHistory({ rowClassName }: { rowClassName: string }) {
     navigate('/');
   };
 
+  // The banco (A4, Luca 26-11): the last three texts as sheets on the desk, the newest in front and whole, the two
+  // before it peeking out above with their names; the two older ones a short list under it. One list for a reader.
+  const [front, ...rest] = rows;
+  const peeks = rest.slice(0, 2);
+  const older = rest.slice(2);
+  const sheet = 'w-full rounded-md bg-card text-left shadow-md ring-1 ring-slate-900/5 transition-transform duration-300 ease-out dark:ring-white/5';
+
   return (
-    <section className="mt-14 max-md:mt-10" aria-labelledby="scrivania-recenti">
-      <div className="mb-3 flex items-baseline justify-between gap-4 max-md:mb-2">
+    <section className="mt-12 max-md:mt-10" aria-labelledby="scrivania-recenti">
+      <div className="mb-4 flex items-baseline justify-between gap-4 max-md:mb-2">
         <h2 id="scrivania-recenti" className="font-serif text-2xl font-medium text-slate-900 max-md:text-xl dark:text-slate-50">Letto di recente</h2>
         <Link to="/history" className={buttonClassName('link')}>Tutta la cronologia</Link>
       </div>
-      <ul className="border-b border-slate-200 dark:border-slate-800">
-        {rows.map((item) => (
-          <li key={item.id}>
+      <ul className="flex flex-col">
+        <li className="relative z-10 order-3">
+          {/* bare-button: the front sheet, the last text read, whole: a click takes it up again. */}
+          <button className={cn(sheet, 'group block px-8 py-7 hover:-translate-y-0.5 max-md:px-5 max-md:py-5')} onClick={() => open(front)}>
+            <span className="block text-sm text-slate-500 dark:text-slate-400">{kindOf(front)}{timeOf(front) && ` · letto alle ${timeOf(front)}`}</span>
+            <span className="mt-2 block font-serif text-[40px] font-medium leading-[1.05] tracking-tight text-slate-900 max-md:text-[30px] dark:text-slate-50">{historyLabel(front)}</span>
+            {actHeadingOf(front) && <span className="mt-1 block truncate font-serif text-xl italic text-slate-500 dark:text-slate-400">{actHeadingOf(front)}</span>}
+            <span className="mt-6 flex items-center justify-end border-t border-slate-200 pt-4 dark:border-slate-800">
+              <span className={buttonClassName('primary', 'md')}>Riprendi</span>
+            </span>
+          </button>
+        </li>
+        {peeks.map((item, i) => (
+          <li key={item.id} className={cn('relative -mb-3 origin-top', i === 0 ? 'z-[5] order-2 scale-[.97]' : 'z-[1] order-1 scale-[.94]')}>
+            {/* bare-button: a sheet behind, only its name showing above the front one. */}
+            <button className={cn(sheet, 'flex h-[54px] items-start gap-3 px-7 pt-3 hover:-translate-y-1')} onClick={() => open(item)}>
+              <span className="truncate font-serif text-lg text-slate-900 dark:text-slate-50">{historyLabel(item)}</span>
+              <span className="shrink-0 pt-1 text-xs text-slate-500 dark:text-slate-400">{timeOf(item)}</span>
+            </button>
+          </li>
+        ))}
+        {older.map((item, i) => (
+          <li key={item.id} className={cn('order-4', i === 0 && 'mt-6')}>
             {/* bare-button: a row of the list that is a whole option, the citation and its act. */}
             <button className={rowClassName} onClick={() => open(item)}>
               <span className="hidden w-36 shrink-0 text-sm text-slate-500 sm:block dark:text-slate-400">{kindOf(item)}</span>

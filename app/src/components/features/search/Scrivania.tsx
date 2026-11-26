@@ -61,7 +61,10 @@ export function Scrivania() {
         'max-md:w-auto max-md:px-0 max-md:pb-16 max-md:pt-6',
       )}
     >
-      <div className="mx-auto w-full max-w-[760px]">
+      {/* A4 «Banco» (Luca 26-11): from lg two columns, the desk and what is read on the left, the practices and the
+          lists on the right; one column below, as before. */}
+      <div className="mx-auto w-full max-w-[760px] lg:grid lg:max-w-[1240px] lg:grid-cols-[minmax(0,1.3fr)_minmax(300px,1fr)] lg:gap-x-16">
+        <div className="min-w-0">
         <p className="text-sm font-medium first-letter:uppercase text-slate-500 dark:text-slate-400">{day}</p>
         <h1 data-page-title="" className="mt-1 font-serif text-[34px] font-medium leading-tight tracking-tight text-slate-900 dark:text-slate-50 md:mt-2 md:text-6xl">
           {greeting(hour)}
@@ -115,8 +118,11 @@ export function Scrivania() {
           ))}
         </nav>
 
+        </div>
+
+        <div className="min-w-0 lg:pt-2">
         {recent.length > 0 && (
-          <section className="mt-16 max-md:mt-10" aria-labelledby="scrivania-riprendi">
+          <section className="mt-16 max-md:mt-10 lg:mt-0" aria-labelledby="scrivania-riprendi">
             <h2 id="scrivania-riprendi" className="mb-3 font-serif text-2xl font-medium text-slate-900 max-md:mb-2 max-md:text-xl dark:text-slate-50">Riprendi</h2>
             <ul className="border-b border-slate-200 dark:border-slate-800">
               {recent.map((d) => (
@@ -177,6 +183,7 @@ export function Scrivania() {
             </ul>
           )}
         </section>
+        </div>
       </div>
     </div>
   );
