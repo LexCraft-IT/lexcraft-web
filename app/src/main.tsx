@@ -8,6 +8,7 @@ import '@fontsource-variable/geist-mono'
 import './index.css'
 // Spike (scrivania): the trial layouts' stylesheet and their switch. Not for develop.
 import './spike/scrivania.css'
+import './spike/banco.css'
 import { startScrivaniaSpike } from './spike/variante'
 import App from './App.tsx'
 import { preparePage } from './pageCode'

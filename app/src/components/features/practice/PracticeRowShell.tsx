@@ -128,8 +128,9 @@ export function PracticeRowShell({
             />
           </label>
         )}
-        {/* The toggle wraps only text: the remove button stays outside it (gotcha 22). */}
-        <div
+        {/* The toggle wraps only text: the remove button stays outside it (gotcha 22). A5: one article at a time has no
+            fold (it is always open, `PracticeArticleRow`): its commands alone, at the right. */}
+        {quietHeader ? <span className="flex-1" /> : <div
           role="button"
           tabIndex={0}
           // Folded because a window shows the subject, the header does not expand: it goes to the window.
@@ -156,7 +157,7 @@ export function PracticeRowShell({
             aria-hidden
             className={cn('flex-shrink-0 text-slate-400 transition-transform', !isOpen && '-rotate-90')}
           />
-          {!quietHeader && header}
+          {header}
           {/* The dossier's notes about it (LC86), said on the row, open or closed. */}
           {notes > 0 && (
             <span aria-hidden title={notesWords} className="flex flex-shrink-0 items-center gap-0.5 text-xs text-amber-800 dark:text-amber-300">
@@ -170,7 +171,7 @@ export function PracticeRowShell({
             </span>
           )}
           {outside && <NotInDossier />}
-        </div>
+        </div>}
         {/* Beside the mark on a computer; a phone has it in «⋯», where the row's name needs the width. */}
         {outside && dossier.add && (
           <Button type="button" variant="quiet" onClick={dossier.add} aria-label={`Aggiungi alla pratica ${removeName}`} icon={<FolderPlus size={14} aria-hidden />} className={cn(ROW_COMMAND, 'hidden md:inline-flex')}>

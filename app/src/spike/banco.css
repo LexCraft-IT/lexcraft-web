@@ -1,0 +1,248 @@
+/*
+ * «Lettura pulita» (ramo banco, Luca 26-11): the system of `lettura-pulita.html` laid over the app's own DOM, as the
+ * spike's variants are (`scrivania.css`): CSS only, keyed on variant B and on a search's overview on a computer; no
+ * behaviour, no text, no rule 23 touched. The rules:
+ *   · one inset inside the sheet (32 px): the act's line, the articles' bar, the commands and the text start together
+ *   · two command heights: 32 (tools) and 40 (the tabs of the search); one radius, 8
+ *   · the act is a sheet of paper on the desk (card, 12 px corners, the light elevation of LC30), not a bordered box
+ *   · the search's tabs are paper tabs on a single rule
+ */
+
+/* ── where it applies ─────────────────────────────────────────────────────────────────────────── */
+@media (min-width: 1024px) {
+
+  html[data-variante="b"] [data-testid="practice-column"][data-layout="overview"] {
+    --banco-inset: 2rem;
+    --banco-rule: var(--color-slate-200);
+  }
+  html.dark[data-variante="b"] [data-testid="practice-column"][data-layout="overview"] {
+    --banco-rule: var(--color-slate-800);
+  }
+
+  /* ── the search's tabs ── */
+  html[data-variante="b"] [data-testid="practice-act-tabs"] {
+    gap: 0.25rem;
+    margin-bottom: 1.5rem;
+    border-bottom-color: var(--banco-rule);
+  }
+  html[data-variante="b"] [data-testid="practice-act-tabs"] > div {
+    height: 2.5rem;
+    border-radius: 0.5rem 0.5rem 0 0;
+    padding-right: 0.25rem;
+  }
+  html[data-variante="b"] [data-testid="practice-act-tabs"] > div > button[aria-pressed] {
+    min-height: 0;
+    height: 2.5rem;
+    padding-block: 0;
+    align-items: center;
+  }
+  html[data-variante="b"] [data-testid="practice-act-tabs"] > div > button:not([aria-pressed]) {
+    width: 1.75rem;
+    height: 1.75rem;
+    min-width: 0;
+    min-height: 0;
+    border-radius: 0.375rem;
+    opacity: 0.55;
+  }
+  html[data-variante="b"] [data-testid="practice-act-tabs"] > div:hover > button:not([aria-pressed]),
+  html[data-variante="b"] [data-testid="practice-act-tabs"] > div > button:not([aria-pressed]):focus-visible {
+    opacity: 1;
+  }
+
+  /* ── the sheet ── */
+  html[data-variante="b"] [data-layout="overview"] [data-testid="practice-acts"] > section.practice-act {
+    border: 0;
+    border-radius: 0.75rem;
+    padding: 0;
+    background: hsl(var(--card));
+    box-shadow: 0 0 0 1px rgb(43 42 40 / 0.07), 0 1px 2px rgb(43 42 40 / 0.04), 0 12px 32px -16px rgb(43 42 40 / 0.22);
+  }
+  html.dark[data-variante="b"] [data-layout="overview"] [data-testid="practice-acts"] > section.practice-act {
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.06), 0 12px 32px -16px rgb(0 0 0 / 0.6);
+  }
+
+  /* the act's line: the reference small, «⋯» at the right, the sheet's own ground under it when it pins */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act > .practice-act-head {
+    min-height: 3.5rem;
+    padding: 0 0.75rem 0 var(--banco-inset);
+    border-radius: 0.75rem 0.75rem 0 0;
+    background: hsl(var(--card));
+    border-bottom-color: var(--banco-rule);
+  }
+
+  /* the articles' bar: the chips «Aperti» on the left, «‹ Vai a… ›» at the right, one 56 px line */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] {
+    min-height: 3.5rem;
+    padding: 0 0.75rem 0 var(--banco-inset);
+    border-bottom: 1px solid var(--banco-rule);
+    gap: 0.5rem;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] .practice-act-index {
+    flex: none;
+    overflow: visible;
+    gap: 0.125rem;
+    padding: 0.125rem;
+    border-radius: 0.625rem;
+    background: var(--color-slate-100);
+  }
+  html.dark[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] .practice-act-index {
+    background: var(--color-slate-900);
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] .practice-act-index button {
+    min-height: 0;
+    height: 1.75rem;
+    padding: 0 0.75rem;
+    border-radius: 0.5rem;
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] .practice-act-index button[aria-current="true"] {
+    background: hsl(var(--card));
+    box-shadow: 0 0 0 1px var(--banco-rule), 0 1px 2px rgb(43 42 40 / 0.06);
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] button {
+    min-height: 0;
+    height: 2rem;
+  }
+
+  /* the article: no inset of the row's own; its commands (Aggiungi alla pratica, Apri accanto, Togli) on one 48 px line */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-practice-row] {
+    padding: 0;
+    border-radius: 0;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-practice-row] > div:first-child {
+    min-height: 3rem;
+    padding: 0 0.75rem 0 var(--banco-inset);
+    border-radius: 0;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-practice-row] > div:first-child button {
+    min-height: 0;
+    height: 2rem;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-article-root] {
+    padding: 0 var(--banco-inset) 0.5rem;
+  }
+  /* the text's own 16 px gutter (the notes' signs) goes into the inset: the words start on the sheet's one edge */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-annotation-margin] {
+    margin-left: -1rem;
+  }
+
+  /* the reading toolbar: one 48 px line of 32 px tools */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-spike-toolbar] {
+    min-height: 3rem;
+    background: hsl(var(--card));
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-spike-toolbar] button {
+    min-height: 0;
+    height: 2rem;
+    border-radius: 0.5rem;
+  }
+
+  /* what stands under the text (Schede, the official source): one quiet line at the foot of the sheet */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-spike-context] {
+    align-items: center;
+    margin-top: 1.5rem;
+    border-top: 1px solid var(--banco-rule);
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-spike-context] > * {
+    margin-top: 0;
+    border-top: 0;
+    min-height: 3rem;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-spike-context] button,
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-spike-context] a {
+    min-height: 0;
+    height: 2rem;
+  }
+
+  /* the panel beside the text: its tabs on a 48 px line, 32 px controls */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-panel] > [data-spike-tabs] {
+    background: hsl(var(--card));
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-panel] button {
+    min-height: 0;
+  }
+}
+
+/* the system's two heights everywhere in the sheet: 32 for a tool, 40 for a tab */
+@media (min-width: 1024px) {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act > .practice-act-head button[aria-label^="Azioni su"] {
+    min-height: 0;
+    min-width: 0;
+    width: 2rem;
+    height: 2rem;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act > .practice-act-head button {
+    min-height: 0;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-panel] [data-spike-tab] {
+    height: 2.5rem;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-panel] > button:first-child {
+    width: 2rem;
+    height: 2rem;
+    top: 0.25rem;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-spike-caselaw-block] button {
+    height: 2rem;
+  }
+}
+
+/* the bar in the act's head (an act in the tabs): one line, the head's own inset and rule */
+@media (min-width: 1024px) {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar][data-in-head] {
+    min-height: 0;
+    padding: 0;
+    border-bottom: 0;
+    gap: 0.75rem;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act > .practice-act-head:has([data-in-head]) {
+    align-items: center;
+    gap: 0.5rem;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act > .practice-act-head:has([data-in-head]) > div:first-of-type {
+    display: contents;
+  }
+}
+
+/* the article's own commands (Aggiungi alla pratica, Apri accanto) at the right end of the reading bar's line, not on a
+   line of their own: over the text's column (42rem at most, `scrivania.css`), the bar's tools at its left */
+@media (min-width: 1024px) {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-practice-row] {
+    position: relative;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-practice-row] > div:first-child:has(> span.flex-1:first-child) {
+    position: absolute;
+    z-index: 30;
+    top: 0;
+    left: var(--banco-inset);
+    width: min(42rem, calc(100% - 2 * var(--banco-inset) - 20.5rem));
+    min-height: 3rem;
+    padding: 0;
+    justify-content: flex-end;
+    pointer-events: none;
+    background: transparent;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-practice-row] > div:first-child:has(> span.flex-1:first-child) > * {
+    pointer-events: auto;
+  }
+}
+@media (min-width: 1024px) {
+  /* on the reading bar's line the two commands are icons (their names and tooltips say them): 32 px squares */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-practice-row] > div:first-child:has(> span.flex-1:first-child) button {
+    width: 2rem;
+    min-width: 0;
+    padding: 0;
+    justify-content: center;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-practice-row] > div:first-child:has(> span.flex-1:first-child) button > span:not(:has(svg)) {
+    display: none;
+  }
+}
+@media (min-width: 1024px) {
+  html.dark[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] .practice-act-index button[aria-current="true"] {
+    background: var(--color-slate-700);
+    color: var(--color-slate-50);
+    box-shadow: none;
+  }
+}

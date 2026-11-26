@@ -222,6 +222,7 @@ export function PracticeColumn({ practiceId, onViewPdf, onCrossReference, layout
                 onViewPdf={onViewPdf}
                 onCrossReference={onCrossReference}
                 layout={layout}
+                inTabs={tabbed}
               />
             ))}
           </div>

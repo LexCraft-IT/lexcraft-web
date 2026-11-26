@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import { useSimpleReading } from './simpleReading';
 import { retryRowText, useRowText } from './useRowText';
 import { RowTextStatus } from './RowTextStatus';
@@ -55,6 +55,8 @@ export function PracticeArticleRow({
   const quickParams = useMemo(() => quickNormParamsOf(article.norma_data), [article.norma_data]);
   const isQuick = useAppStore((s) => s.quickNorms.length > 0 && !historicalItemLabel(article.norma_data) && s.isQuickNorm(quickParams));
   const setRowOpen = useAppStore((s) => s.setRowOpen);
+  // A5: the one article read is always open (its row has no fold).
+  useEffect(() => { if (solo && !isOpen) setRowOpen(rowKey, true); }, [solo, isOpen, rowKey, setRowOpen]);
   const removePracticeArticle = useAppStore((s) => s.removePracticeArticle);
   // In a dossier's «Lettura» (LC55): in the dossier or not; undefined in the Corpus.
   const dossier = useArticleInDossier(article.norma_data);
