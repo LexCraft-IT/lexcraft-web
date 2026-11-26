@@ -20,6 +20,7 @@ import { buttonClassName } from '../../ui/buttonStyles';
 import { useOpenSettings } from '../settings/settingsRoute';
 import { NormaChangesSection } from '../history/NormaChangesSection';
 import { RecentHistory } from '../history/RecentHistory';
+import { RassegneBlock } from '../rassegne/RassegneBlock';
 import { isAuthenticated } from '../../../services/authService';
 
 const EXAMPLES = ['Art. 2043 c.c.', 'Art. 5 GDPR', 'Art. 1 Costituzione'];
@@ -145,6 +146,9 @@ export function Scrivania() {
             </ul>
           </section>
         )}
+
+        {/* Luca 26-11: the reviews of the Massimario searched from the desk, not only from their page. */}
+        {isAuthenticated() && <RassegneBlock />}
 
         {/* Per user, as the history below: nothing to read without a login. */}
         {isAuthenticated() && (
