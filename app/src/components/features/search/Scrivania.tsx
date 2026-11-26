@@ -118,6 +118,8 @@ export function Scrivania() {
           ))}
         </nav>
 
+        <RecentHistory rowClassName={ROW} />
+
         </div>
 
         <div className="min-w-0 lg:pt-2">
@@ -149,7 +151,6 @@ export function Scrivania() {
           <NormaChangesSection onOpen={(params) => triggerSearch(params)} className="mt-14 max-md:mt-10" />
         )}
 
-        <RecentHistory rowClassName={ROW} />
 
         <section id="tour-quick-norms" className="mt-14 max-md:mt-10" aria-labelledby="scrivania-frequenti">
           <div className="mb-3 flex items-baseline justify-between gap-4">
