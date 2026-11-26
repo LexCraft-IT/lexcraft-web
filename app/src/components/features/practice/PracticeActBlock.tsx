@@ -189,6 +189,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
   const active = activeKey ? byKey.get(activeKey) : undefined;
   const current = query ? (active && shownArticles.includes(active) ? active : shownArticles[0]) : (active || act.articles[0]);
   const studyArticle = (studyKey && byKey.get(studyKey)) || current;
+  const oneAtATime = isDesktop && isPanel && !simple && !query && !hostDossier && act.articles.length > 1;
   // Study Mode's tools write notes keyed by the article, not the version: never on a past text (gotcha 32).
   const isLocked = (article: ArticleData | undefined) =>
     !article || describeVersion(article.validity, article.norma_data).readOnly;
@@ -504,6 +505,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
               {showNavigation && !navInHead && navigation('-ml-3 shrink-0 md:-ml-1')}
               {/* A compact index, with more than one article: one alone says nothing it does not say below (R3). */}
               {/* Not in a dossier's «Fonti» (LC86): its rows are right below, the chips would repeat them. */}
+              {oneAtATime && <span className="shrink-0 text-xs text-slate-500 dark:text-slate-400">Aperti</span>}
               {act.articles.length > 1 && !hostDossier && (
                 <ul aria-label={`Articoli sul tavolo di ${heading}`} className={cn('practice-act-index flex min-w-0 flex-1 items-center gap-1 overflow-x-auto md:flex-wrap md:overflow-visible', HIDDEN_SCROLLBAR)}>
                   {act.articles.map((article) => {
@@ -548,7 +550,9 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
             </div>
           )}
 
-          {shownArticles.map((article) => {
+          {/* A5 (Luca 26-11): in a search's overview, an act with several articles reads one at a time, the one chosen in
+              the chips above (the last opened); the others wait in the chips, not stacked under it. */}
+          {shownArticles.filter((article) => !oneAtATime || article === current).map((article) => {
             const key = practiceArticleKey(article);
             const { numero_articolo: numero, allegato } = article.norma_data;
             return (
