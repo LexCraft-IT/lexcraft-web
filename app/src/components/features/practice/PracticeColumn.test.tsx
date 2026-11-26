@@ -49,7 +49,8 @@ afterEach(() => vi.restoreAllMocks());
 describe('PracticeColumn (spec §3)', () => {
   it('draws the acts in their order, one under the other', () => {
     const { practiceId } = setUp();
-    render(column(practiceId));
+    // One under the other on a phone and in the index; the overview shows one act at a time (A5, below).
+    render(column(practiceId, 'phone'));
     expect(actHeadings()).toEqual([expect.stringContaining('Codice civile'), expect.stringContaining('l. 8 marzo 2017, n. 24')]);
   });
 
@@ -153,10 +154,10 @@ describe('PracticeColumn (spec §3)', () => {
 
   it('draws «Giurisprudenza» after the acts, only when the practice holds a decision', () => {
     const { practiceId } = setUp();
-    const { rerender } = render(column(practiceId));
+    const { rerender } = render(column(practiceId, 'phone'));
     expect(screen.queryByRole('region', { name: /Giurisprudenza/ })).toBeNull();
     act(() => { s().openDecision({ corte: 'cassazione', archivio: 'civile', numero: 577, anno: 2008 }, { practiceId, open: false }); });
-    rerender(column(practiceId));
+    rerender(column(practiceId, 'phone'));
     expect(actHeadings()).toEqual([
       expect.stringContaining('Codice civile'), expect.stringContaining('l. 8 marzo 2017, n. 24'), 'Giurisprudenza (1)',
     ]);
@@ -170,7 +171,7 @@ describe('PracticeColumn (spec §3)', () => {
 
   it('acts reorder from the keyboard (dnd-kit keyboard sensor)', async () => {
     const { practiceId, ccId, l24Id } = setUp();
-    render(column(practiceId));
+    render(column(practiceId, 'phone'));
     // jsdom lays nothing out: give each act a place, top to bottom.
     const sections = screen.getAllByRole('region');
     sections.forEach((section, i) => {
@@ -204,10 +205,12 @@ describe('PracticeColumn (spec §3)', () => {
 describe('PracticeColumn: the two views (U2)', () => {
   const NEW = { corte: 'cassazione' as const, archivio: 'civile' as const, numero: 28994, anno: 2019 };
 
-  it('the overview draws the acts as a grid of panels and «Giurisprudenza» as a strip under it, in Pietra (LC61: no mint wash, no green gavel)', () => {
+  it('the overview draws a single act as a grid of panels and «Giurisprudenza» as a strip under it, in Pietra (LC61: no mint wash, no green gavel)', () => {
     const { practiceId } = setUp();
+    act(() => { s().removePracticeAct(practiceId, s().practices[0].acts[1].id); });
     s().openDecision(NEW, { practiceId, open: false });
     render(column(practiceId));
+    expect(screen.queryByTestId('practice-act-tabs')).toBeNull();
     expect(screen.getByTestId('practice-acts').className).toBe(OVERVIEW_GRID);
     const strip = screen.getByTestId('practice-decisions');
     expect(strip).toHaveClass('border-slate-200');
@@ -215,6 +218,21 @@ describe('PracticeColumn: the two views (U2)', () => {
     // After the grid, not inside it: the strip takes the frame's width.
     expect(screen.getByTestId('practice-acts')).not.toContainElement(strip);
     expect(within(strip).getByRole('button', { name: /^Apri accanto Cass/ })).toBeInTheDocument();
+  });
+
+  it('A5: with more than one act the overview shows one at a time, the last added, behind tabs that switch and close', () => {
+    const { practiceId, ccId } = setUp();
+    render(column(practiceId));
+    const tabs = within(screen.getByTestId('practice-act-tabs'));
+    expect(actHeadings()).toEqual([expect.stringContaining('l. 8 marzo 2017, n. 24')]);
+    expect(tabs.getByRole('button', { name: /^Codice civile/ })).toHaveAttribute('aria-pressed', 'false');
+    expect(tabs.getByText('2 articoli')).toBeInTheDocument();
+    fireEvent.click(tabs.getByRole('button', { name: /^Codice civile/ }));
+    expect(actHeadings()).toEqual([expect.stringContaining('Codice civile')]);
+    fireEvent.click(tabs.getByRole('button', { name: /Chiudi l\. 8 marzo 2017/ }));
+    expect(s().practices[0].acts.map((a) => a.id)).toEqual([ccId]);
+    // One act left: no tabs, the overview as before.
+    expect(screen.queryByTestId('practice-act-tabs')).toBeNull();
   });
 
   it('the phone keeps its column: the acts one under the other, no panel, no tint', () => {
