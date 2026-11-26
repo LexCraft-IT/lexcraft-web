@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect, useRef, useCallback, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { revealAnnotation } from '../../../utils/revealAnnotation';
-import { useVariante } from '../../../spike/variante';
+import { usePanelClosed, useVariante } from '../../../spike/variante';
 import { MarginTabs, tabPanelProps } from '../../../spike/MarginTabs';
 import { InTab } from '../../../spike/inTab';
 import { useWideEnough } from '../../../spike/useWideEnough';
@@ -9,7 +9,9 @@ import { useIsDesktop } from '../../../hooks/useIsDesktop';
 import { cn } from '../../../lib/utils';
 import type { ArticleData, SearchParams } from '../../../types';
 import { CaseLawSection } from './CaseLawSection';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, PanelRightOpen, X } from 'lucide-react';
+import { Button } from '../../ui/Button';
+import { IconButton } from '../../ui/IconButton';
 import { AskMerltEntry } from './AskMerltEntry';
 import { useAppStore } from '../../../store/useAppStore';
 import { useHostDossier, useReadingSearch } from '../practice/readingHost';
@@ -785,7 +787,9 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     const variante = useVariante();
     const desktop = useIsDesktop();
     const roomForPanel = useWideEnough(articleRootRef, 62.5);
-    const marginPanel = variante === 'b' && desktop && !isBeside && roomForPanel;
+    const [panelClosed, setPanelClosed] = usePanelClosed();
+    const panelPossible = variante === 'b' && desktop && !isBeside && roomForPanel;
+    const marginPanel = panelPossible && !panelClosed;
     const tabsId = useId();
     // The tab chosen stays for the next article read in this browser tab: who works in the notes finds the notes.
     const [tab, setTab] = useState<PanelTab>(storedTab);
@@ -982,9 +986,17 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
 
             {/* Spike (scrivania), variant B: the panel «A margine», after the bar in the page (the keyboard meets its tabs
                 before the text) and beside the text on screen (`scrivania.css`). */}
+            {panelPossible && panelClosed && (
+                <div className="flex justify-end">
+                    <Button type="button" variant="quiet" onClick={() => setPanelClosed(false)} icon={<PanelRightOpen aria-hidden size={16} />} className="gap-1.5 text-sm">
+                        Giurisprudenza e note
+                    </Button>
+                </div>
+            )}
             {marginPanel && (
                 <InTab.Provider value>
                     <aside data-panel="" aria-label="A margine dell’articolo">
+                        <IconButton size="sm" onClick={() => setPanelClosed(true)} aria-label="Chiudi il pannello a margine" icon={<X aria-hidden />} className="absolute right-0 top-0.5 z-[3]" />
                         <MarginTabs
                             idBase={tabsId}
                             label="A margine dell’articolo"

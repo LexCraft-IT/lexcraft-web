@@ -95,8 +95,10 @@ export function TopBar({ section, pathname, search = '', scroller, actions, onSe
         // may shrink to 0 and clip; the controls never go below their whole width (`max-content`). Centred while the
         // controls fit their 1fr, a little to the left when they need more.
         'grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(max-content,1fr)]',
-        // L-75: while the search's field is in the bar (its slot not empty), the field takes the path's place.
-        '[&:has([data-palette-slot]:not(:empty))>[data-bar-path]]:invisible',
+        // L-75: while the search's field is in the bar (its slot not empty), the field takes the path's place. Luca 26-11:
+        // the path fades out as the island grows over it and back as it shrinks, never cut off under it.
+        '[&>[data-bar-path]]:transition-opacity',
+        '[&:has([data-palette-slot]:not(:empty))>[data-bar-path]]:pointer-events-none [&:has([data-palette-slot]:not(:empty))>[data-bar-path]]:opacity-0',
       )}
     >
       {/* The path in the first column, clipped to it (`overflow-hidden`: its least width is 0, LC141). */}

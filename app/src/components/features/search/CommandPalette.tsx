@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useState, useSyncExternalStore, useCallback, useMemo, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type Ref } from 'react';
 import { Command, useCommandState } from 'cmdk';
 import { createPortal } from 'react-dom';
+import { ArticlePeek } from './ArticlePeek';
 import { motion, useReducedMotion } from 'framer-motion';
 import { BookOpen, ChevronDown, Clock, ChevronRight, Gavel, Library, List, Search, Settings2, SlidersHorizontal, Tag, X, Zap } from 'lucide-react';
 import type { SearchParams, CustomAlias, SearchFilters } from '../../../types';
@@ -916,6 +917,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
         : null;
   // In the flow, never over it (L-73): the server's notice under the reading; for an ambiguous name («art. 1 tua») a
   // row per act, each opening as it is; for a regional law the API's sentence, with nothing to run (G-577).
+  const peekCitation = isDesktop && readAs && !decisionRef && citationReady && parsedCitation ? parsedCitation : null;
   const readAsRow = readAs ? (
     <Command.Group className="shrink-0 pt-2">
       <PaletteRow value="lettura del campo" onSelect={readAs.run} className="min-h-[56px] gap-3 text-base">
@@ -1136,14 +1138,18 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
         </Command.Group>
       )}
       {readAsRow ? (
-        <>
-          {readAsRow}
-          {/* Under it, only what still matches (a favourite «Art. 2043 c.c.», an alias, an act), in one column. */}
-          <motion.div layoutScroll className={cn(scrollColumn, isDesktop && 'flex-1')}>
-            {atHandHasRows && atHandColumn}
-            {actGroups.length > 0 && actColumn}
-          </motion.div>
-        </>
+        // Luca 26-11: on a computer the article the field reads is previewed beside its row, where the band was empty.
+        <div className={cn(peekCitation ? 'grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-6 py-2' : 'contents')}>
+          <div className={cn(peekCitation ? 'flex min-h-0 flex-col' : 'contents')}>
+            {readAsRow}
+            {/* Under it, only what still matches (a favourite «Art. 2043 c.c.», an alias, an act), in one column. */}
+            <motion.div layoutScroll className={cn(scrollColumn, isDesktop && 'flex-1')}>
+              {atHandHasRows && atHandColumn}
+              {actGroups.length > 0 && actColumn}
+            </motion.div>
+          </div>
+          {peekCitation && <ArticlePeek citation={peekCitation} label={citationPreview ?? ''} />}
+        </div>
       ) : (
         <div className={cn(isDesktop ? 'grid min-h-0 flex-1 grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-2' : 'flex flex-col')}>
           {/* The order drawn is the keyboard's. On a computer the acts come first: the row chosen as the menu
@@ -1303,7 +1309,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
             style={{ ['--palette-max-h' as string]: isDesktop
               ? 'min(40rem, calc(100dvh - 12rem))'
               : `calc(${shownHeight ? `${shownHeight}px` : '100dvh'} - 3.5rem - env(safe-area-inset-top))` }}
-            className={cn('mx-auto flex w-full max-w-3xl flex-col', isDesktop ? 'max-h-[var(--palette-max-h)]' : 'h-[var(--palette-max-h)]')}
+            className={cn('mx-auto flex w-full flex-col', isDesktop ? 'max-h-[var(--palette-max-h)] max-w-6xl px-6' : 'h-[var(--palette-max-h)] max-w-3xl')}
           >
             <div className="shrink-0">
               {!inBar && fieldRow}

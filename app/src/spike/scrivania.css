@@ -852,3 +852,8 @@ html[data-testo="fitto"] .vlx-decision .vlx-dec-para {
 html[data-testo="fitto"] .vlx-decision .vlx-dec-block {
   margin-bottom: 1em;
 }
+
+/* Ramo «banco»: room at the tabs' end for the panel's «Chiudi» (absolute, top right of the panel). */
+html[data-variante="b"] [data-panel] > [data-spike-tabs] {
+  padding-right: 2.25rem;
+}

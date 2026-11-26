@@ -121,12 +121,12 @@ describe('CommandPalette — where it opens (L-75: in the page, nothing over it)
     opener.remove();
   });
 
-  it('is as tall as what it holds, up to its maximum, on a computer: no fixed height (Bill)', () => {
+  it('is as tall as what it holds, up to its maximum, on a computer: no fixed height (Bill); 6xl wide since Luca 26-11', () => {
     asDesktop(true);
     bar();
     render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} />);
     expect(band().style.height).toBe('');
-    const column = band().querySelector<HTMLElement>('.max-w-3xl')!;
+    const column = band().querySelector<HTMLElement>('.max-w-6xl')!;
     expect(column).toHaveClass('max-h-[var(--palette-max-h)]');
     expect(column.style.getPropertyValue('--palette-max-h')).toBe('min(40rem, calc(100dvh - 12rem))');
   });

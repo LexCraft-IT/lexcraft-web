@@ -156,3 +156,23 @@ export function startScrivaniaSpike(): void {
   if (document.body) draw();
   else document.addEventListener('DOMContentLoaded', draw, { once: true });
 }
+
+// Ramo «banco» (Luca 26-11: «non posso rimuovere la giurisprudenza … devo chiudere tutto il tavolo»): the B panel can be
+// closed and opened again; the choice holds for every text read in this tab until it reloads. In memory only.
+let panelClosed = false;
+const panelListeners = new Set<() => void>();
+export function usePanelClosed(): [boolean, (closed: boolean) => void] {
+  const closed = useSyncExternalStore(
+    (listener) => {
+      panelListeners.add(listener);
+      return () => panelListeners.delete(listener);
+    },
+    () => panelClosed,
+  );
+  const set = (next: boolean) => {
+    panelClosed = next;
+    panelListeners.forEach((listener) => listener());
+    window.dispatchEvent(new Event('resize'));
+  };
+  return [closed, set];
+}
