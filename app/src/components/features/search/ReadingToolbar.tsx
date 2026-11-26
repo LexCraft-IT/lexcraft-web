@@ -1,7 +1,7 @@
 import { useContext, useRef, type Ref } from 'react';
 import { StatusLineEnd } from './statusLineEnd';
 import type { ArticleData } from '../../../types';
-import { ExternalLink, Zap, FolderPlus, Copy, Link2, MessageCircle, Share2, Download, MoreHorizontal, Clock, BookOpen, GitCompare, Search, StickyNote, Highlighter } from 'lucide-react';
+import { ExternalLink, Zap, FolderPlus, Copy, Link2, MessageCircle, Share2, Download, MoreHorizontal, Clock, BookOpen, GitCompare, Search, StickyNote, Highlighter, Settings } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { Z_INDEX } from '../../../constants/zIndex';
 import { Button } from '../../ui/Button';
@@ -201,6 +201,8 @@ export function ReadingToolbar({
             { label: 'Esporta…', icon: Download, onSelect: onOpenAdvancedExport, disabled: Boolean(exportLockedReason), description: exportLockedReason },
             { label: 'Testo alla data…', icon: Clock, onSelect: onOpenVersionInput },
             { label: 'Confronta con…', icon: GitCompare, onSelect: onCompare },
+            // Luca 26-11: with the B panel, the meanings' gear leaves the bar for «⋯» (a setting, not a tool).
+            ...(marginInTabs && !phone && !lockedReason ? [{ label: 'Significati dei colori…', icon: Settings, onSelect: () => openSettings('colori') }] : []),
         ]),
         // The highlighter's ink (H1, A4), last: a setting, under its own title. Not on a text that takes none.
         ...(phone && !lockedReason
@@ -335,7 +337,7 @@ export function ReadingToolbar({
                 />}
                 {/* Spike (scrivania): the two pens in one group, so a trial layout can draw them as one object. */}
                 <span data-spike-pens="" className="contents">
-                    {!lockedReason && <HighlighterButton triggerClassName={TOOL} />}
+                    {!lockedReason && <HighlighterButton triggerClassName={TOOL} meaningsGear={!marginInTabs} />}
                     {/* The note tool (A4 §6): a personal note, or a gloss with colleagues. */}
                     {!lockedReason && <NoteToolButton gloss triggerClassName={TOOL} />}
                 </span>

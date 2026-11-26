@@ -4,6 +4,7 @@ import { appStore, useAppStore } from '../../../store/useAppStore';
 import { useTour } from '../../../hooks/useTour';
 import type { ArticleData } from '../../../types';
 import { MenuButton } from '../../ui/MenuButton';
+import { IconButton } from '../../ui/IconButton';
 import { PAGE_TITLE } from '../../layout/PageFrame';
 import { cn } from '../../../lib/utils';
 import { isBoundPractice, practiceCountLine, practiceCounts, type Practice } from '../../../utils/practice';
@@ -14,6 +15,8 @@ import { usePracticeSaveActions } from './usePracticeSaveActions';
 import { PracticeColumn } from './PracticeColumn';
 import { SimpleReadingContext, isOneActPractice, isSimplePractice } from './simpleReading';
 import { useHostedPractice } from './readingHost';
+import { useVariante } from '../../../spike/variante';
+import { useIsDesktop } from '../../../hooks/useIsDesktop';
 import { PracticeEmpty, PracticeNameInput, PracticeStreamingBar, TableNameLine, type PracticeStreaming } from './PracticeParts';
 
 export interface PracticeTableProps {
@@ -36,6 +39,9 @@ export interface PracticeTableProps {
  */
 export function PracticeTable({ onViewPdf, onCrossReference, streaming, layout, concealed = false, practiceId }: PracticeTableProps) {
   const practice = useHostedPractice(practiceId);
+  // Read before any early return (the rules of hooks): «lettura pulita» keeps the search's name on top (below).
+  const variante = useVariante();
+  const desktop = useIsDesktop();
   const theme = useAppStore((s) => s.settings.theme);
   // The tour of the table, once; when it is done the act's follows (`PracticeActBlock`).
   const { tryStartTour } = useTour({ theme: theme as 'light' | 'dark', onComplete: (type) => {
@@ -57,7 +63,8 @@ export function PracticeTable({ onViewPdf, onCrossReference, streaming, layout, 
   // A dossier's «Fonti» (LC86): its one article a closed row as any other, never Lettura semplice.
   const simple = layout === 'overview' && isSimplePractice(practice) && !bound;
   // LC68: one act with more articles is named by its own heading too; the head would repeat it as «c.c.».
-  const headless = layout === 'overview' && isOneActPractice(practice) && practice.beside.length === 0;
+  // «Lettura pulita» (Luca 26-11): the search's name stands on top, its own, over the act; never folded into the act's head.
+  const headless = layout === 'overview' && isOneActPractice(practice) && practice.beside.length === 0 && !(variante === 'b' && desktop);
   return (
     // The frame's width (U1): its rows widen, the text they open stays at the reading measure (`.vlx-art`).
     <div
@@ -143,14 +150,26 @@ function PracticeHeader({ practice, compact, simple, headless, children }: { pra
           />
         ) : (
           // The page's title, as every section page writes it (`PageFrame`'s `PAGE_TITLE`, R3).
-          <h2
-            data-page-title=""
-            onDoubleClick={() => setEditing(true)}
-            title={compact ? `${practice.label} · doppio clic per rinominare` : 'Doppio clic per rinominare'}
-            className={cn('truncate', compact ? INDEX_TITLE : PAGE_TITLE)}
-          >
-            {practice.label}
-          </h2>
+          <div className="group/title flex min-w-0 items-center gap-1">
+            <h2
+              data-page-title=""
+              onDoubleClick={() => setEditing(true)}
+              title={compact ? `${practice.label} · doppio clic per rinominare` : 'Doppio clic per rinominare'}
+              className={cn('truncate', compact ? INDEX_TITLE : PAGE_TITLE)}
+            >
+              {practice.label}
+            </h2>
+            {/* Luca 26-11, «il titolo della ricerca dovrebbe essere modificabile»: said, not hidden behind a double click. */}
+            {!compact && (
+              <IconButton
+                size="sm"
+                onClick={() => setEditing(true)}
+                aria-label={`Rinomina ${practice.label}`}
+                icon={<Pencil aria-hidden />}
+                className="shrink-0 opacity-0 transition-opacity group-hover/title:opacity-100 focus-visible:opacity-100"
+              />
+            )}
+          </div>
         )}
         {countLine && <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{countLine}</p>}
       </div>

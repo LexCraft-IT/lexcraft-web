@@ -1,5 +1,6 @@
 import { useContext, useEffect, useState, useMemo, useRef } from 'react';
-import { StickyNote, X, BookOpen, Download } from 'lucide-react';
+import { StickyNote, X, BookOpen, Download, MoreHorizontal } from 'lucide-react';
+import { MenuButton } from '../../ui/MenuButton';
 import type { Annotation } from '../../../types';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
@@ -106,6 +107,19 @@ function PeekBody({
             <BookOpen size={14} aria-hidden /> Apri in Modalità Studio
         </Button>
     );
+    // Luca 26-11: in the B panel the export and Study Mode are a «⋯» beside «Salva», not two buttons under the notes.
+    const notesMenu = (
+        <MenuButton
+                        label="Altre azioni sulle note"
+                        triggerClassName="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                        items={[
+                            { label: 'Esporta in .txt', icon: Download, onSelect: () => onExportTxt(), disabled: annotations.length === 0 },
+                            ...(onOpenStudyMode ? [{ label: 'Apri in Modalità Studio', icon: BookOpen, onSelect: () => { onOpenStudyMode(); onClose(); } }] : []),
+                        ]}
+                    >
+                        <MoreHorizontal size={16} aria-hidden />
+                    </MenuButton>
+    );
     const head = (
             <div data-spike-notes-head="" className="mb-2 flex flex-wrap items-center gap-1">
                 {hasImported && (['all', 'own', 'imported'] as const).map((key) => (
@@ -113,11 +127,12 @@ function PeekBody({
                         {key === 'all' ? 'Tutte' : key === 'own' ? 'Mie' : 'Importate'}
                     </Button>
                 ))}
-                <Button size="sm" variant="quiet" className="ml-auto" onClick={onExportTxt} disabled={annotations.length === 0}>
-                    <Download size={14} aria-hidden />
-                    Esporta in .txt
-                </Button>
-                {inTab && studyButton}
+                {!inTab && (
+                    <Button size="sm" variant="quiet" className="ml-auto" onClick={onExportTxt} disabled={annotations.length === 0}>
+                        <Download size={14} aria-hidden />
+                        Esporta in .txt
+                    </Button>
+                )}
             </div>
     );
     const list = (
@@ -161,7 +176,7 @@ function PeekBody({
             </div>
     );
     const composer = (
-            <div data-spike-notes-composer="" className="mt-2 space-y-2 border-t border-slate-200 pt-3 dark:border-slate-800">
+            <div data-spike-notes-composer="" className={inTab ? 'space-y-2' : 'mt-2 space-y-2 border-t border-slate-200 pt-3 dark:border-slate-800'}>
                 {noteAnchor && (
                     <div className="flex items-center gap-2 px-2.5 py-1.5 bg-amber-100/70 dark:bg-amber-900/30 rounded-md text-xs border border-amber-300/60 dark:border-amber-800/40">
                         <StickyNote size={12} className="text-amber-600 dark:text-amber-400 shrink-0" />
@@ -172,7 +187,7 @@ function PeekBody({
                     </div>
                 )}
 
-                <div className="flex items-end gap-2">
+                <div className={inTab ? 'space-y-2' : 'flex items-end gap-2'}>
                     <div className="min-w-0 flex-1">
                     <Textarea
                         ref={composerRef}
@@ -190,16 +205,26 @@ function PeekBody({
                         className="resize-none"
                     />
                     </div>
-                    <Button variant="primary" onClick={submitComposer} disabled={!composerText.trim()}>
-                        Salva
-                    </Button>
+                    {inTab ? (
+                        <div className="flex items-center gap-2">
+                            <span className="text-xs text-slate-500 dark:text-slate-400">⌘↵ per salvare</span>
+                            <span className="ml-auto">{notesMenu}</span>
+                            <Button variant="primary" size="sm" onClick={submitComposer} disabled={!composerText.trim()}>
+                                Salva
+                            </Button>
+                        </div>
+                    ) : (
+                        <Button variant="primary" onClick={submitComposer} disabled={!composerText.trim()}>
+                            Salva
+                        </Button>
+                    )}
                 </div>
 
                 {!inTab && studyButton}
             </div>
     );
     // Spike (scrivania): in a tab the field comes first, where the eye is when the tab is chosen.
-    return inTab ? <>{composer}{list}{head}</> : <>{head}{list}{composer}</>;
+    return inTab ? <>{composer}{hasImported && head}{list}</> : <>{head}{list}{composer}</>;
 }
 
 // ───────────────────────── SUBCOMPONENTS ─────────────────────────

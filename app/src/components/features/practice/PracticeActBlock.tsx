@@ -144,7 +144,8 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
   useEffect(() => () => report?.(act.id, []), [report, act.id]);
   const hiddenByFilter = query !== '' && shownArticles.length === 0;
   // An act in the tabs has no fold of its own (its heading is the tab): a fold kept from before does not hide it.
-  const folded = (act.isCollapsed && !inTabs) || hiddenByFilter;
+  // In the tabs, or in «lettura pulita», the act has no fold of its own: a fold kept from before does not hide it.
+  const folded = (act.isCollapsed && !inTabs && !(isDesktop && isPanel && !simple && !hostDossier && variante === 'b')) || hiddenByFilter;
   // An act the filter closed opens on its heading as any other: the filter goes, and the act opens.
   const toggleAct = () => {
     if (!hiddenByFilter) {
@@ -330,7 +331,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
     </>
   );
   // A5, «lettura pulita»: an act in the tabs has one line over its text — its reference, the chips, «Vai a…», «⋯».
-  const barInHead = inTabs && banco;
+  const barInHead = banco;
 
   return (
     <section
@@ -388,7 +389,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
           {/* One act (LC68): the table's name, small, over the act's title; the act's head is the only one. */}
           {!isIndex && tableName}
           {/* The accordion pattern: the heading holds the toggle, its name is the act's own words. */}
-          {inTabs ? <h3 className="sr-only">{heading}</h3> : <h3 className="min-w-0">
+          {banco ? <h3 className={inTabs ? 'sr-only' : 'shrink-0 font-serif text-xl font-medium leading-tight text-slate-900 dark:text-white'}>{heading}</h3> : <h3 className="min-w-0">
             <div
               role="button"
               tabIndex={0}

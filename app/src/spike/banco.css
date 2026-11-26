@@ -175,13 +175,20 @@
   html[data-variante="b"] [data-layout="overview"] section.practice-act > .practice-act-head button {
     min-height: 0;
   }
+  /* the panel's tabs on the reading bar's own 48 px line: the two rules under them are one line across the sheet */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-panel] > [data-spike-tabs] {
+    min-height: 3rem;
+    align-items: stretch;
+  }
   html[data-variante="b"] [data-layout="overview"] section.practice-act [data-panel] [data-spike-tab] {
-    height: 2.5rem;
+    height: auto;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-panel] > button:first-child {
+    top: 0.5rem;
   }
   html[data-variante="b"] [data-layout="overview"] section.practice-act [data-panel] > button:first-child {
     width: 2rem;
     height: 2rem;
-    top: 0.25rem;
   }
   html[data-variante="b"] [data-layout="overview"] section.practice-act [data-spike-caselaw-block] button {
     height: 2rem;
