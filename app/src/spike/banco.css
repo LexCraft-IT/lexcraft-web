@@ -78,8 +78,6 @@
     gap: 0.5rem;
   }
   html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] .practice-act-index {
-    flex: none;
-    overflow: visible;
     gap: 0.125rem;
     padding: 0.125rem;
     border-radius: 0.625rem;
@@ -88,7 +86,7 @@
   html.dark[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] .practice-act-index {
     background: var(--color-slate-900);
   }
-  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] .practice-act-index button {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] .practice-act-index button:not([role="menuitem"]):not([role="menuitemradio"]):not([role="menuitemcheckbox"]) {
     min-height: 0;
     height: 1.75rem;
     padding: 0 0.75rem;
@@ -100,7 +98,7 @@
     background: hsl(var(--card));
     box-shadow: 0 0 0 1px var(--banco-rule), 0 1px 2px rgb(43 42 40 / 0.06);
   }
-  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] button {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] button:not([role="menuitem"]):not([role="menuitemradio"]):not([role="menuitemcheckbox"]) {
     min-height: 0;
     height: 2rem;
   }
@@ -115,7 +113,7 @@
     padding: 0 0.75rem 0 var(--banco-inset);
     border-radius: 0;
   }
-  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-practice-row] > div:first-child button {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-practice-row] > div:first-child button:not([role="menuitem"]):not([role="menuitemradio"]):not([role="menuitemcheckbox"]) {
     min-height: 0;
     height: 2rem;
   }
@@ -132,7 +130,7 @@
     min-height: 3rem;
     background: hsl(var(--card));
   }
-  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-spike-toolbar] button {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-spike-toolbar] button:not([role="menuitem"]):not([role="menuitemradio"]):not([role="menuitemcheckbox"]) {
     min-height: 0;
     height: 2rem;
     border-radius: 0.5rem;
@@ -149,8 +147,8 @@
     border-top: 0;
     min-height: 3rem;
   }
-  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-spike-context] button,
-  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-spike-context] a {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-spike-context] button:not([role="menuitem"]):not([role="menuitemradio"]):not([role="menuitemcheckbox"]),
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-spike-context] a:not([role="menuitem"]):not([role="menuitemradio"]):not([role="menuitemcheckbox"]) {
     min-height: 0;
     height: 2rem;
   }
@@ -159,7 +157,7 @@
   html[data-variante="b"] [data-layout="overview"] section.practice-act [data-panel] > [data-spike-tabs] {
     background: hsl(var(--card));
   }
-  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-panel] button {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-panel] button:not([role="menuitem"]):not([role="menuitemradio"]):not([role="menuitemcheckbox"]) {
     min-height: 0;
   }
 }
@@ -172,7 +170,7 @@
     width: 2rem;
     height: 2rem;
   }
-  html[data-variante="b"] [data-layout="overview"] section.practice-act > .practice-act-head button {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act > .practice-act-head button:not([role="menuitem"]):not([role="menuitemradio"]):not([role="menuitemcheckbox"]) {
     min-height: 0;
   }
   /* the panel's tabs on the reading bar's own 48 px line: the two rules under them are one line across the sheet */
@@ -190,7 +188,7 @@
     width: 2rem;
     height: 2rem;
   }
-  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-spike-caselaw-block] button {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-spike-caselaw-block] button:not([role="menuitem"]):not([role="menuitemradio"]):not([role="menuitemcheckbox"]) {
     height: 2rem;
   }
 }
@@ -221,9 +219,8 @@
   html[data-variante="b"] [data-layout="overview"] section.practice-act [data-practice-row] > div:first-child:has(> span.flex-1:first-child) {
     position: absolute;
     z-index: 30;
-    top: 0;
-    left: var(--banco-inset);
-    width: min(42rem, calc(100% - 2 * var(--banco-inset) - 20.5rem));
+    right: calc(100% - var(--banco-inset) - min(42rem, calc(100% - 2 * var(--banco-inset) - 20.5rem)));
+    top: calc(0.375rem - 1px);
     min-height: 3rem;
     padding: 0;
     justify-content: flex-end;
@@ -236,7 +233,7 @@
 }
 @media (min-width: 1024px) {
   /* on the reading bar's line the two commands are icons (their names and tooltips say them): 32 px squares */
-  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-practice-row] > div:first-child:has(> span.flex-1:first-child) button {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-practice-row] > div:first-child:has(> span.flex-1:first-child) button:not([role="menuitem"]):not([role="menuitemradio"]):not([role="menuitemcheckbox"]) {
     width: 2rem;
     min-width: 0;
     padding: 0;
@@ -251,5 +248,134 @@
     background: var(--color-slate-700);
     color: var(--color-slate-50);
     box-shadow: none;
+  }
+}
+
+/*
+ * Motion of «lettura pulita» (Luca 27-11, «animare i passaggi interni»), on the app's own frequency rule (LC132,
+ * `lib/motion.ts`): a change of view 180 ms, a repeated change 150 ms, the strong ease-out of index.css, transform and
+ * opacity only. The text being read never moves (a fade only). Under reduced motion only the fades remain (LC133).
+ * Not animated, on purpose: the Scrivania's banco (opened tens of times a day, LC21), ⌘K (a key), the columns' widths.
+ */
+@keyframes banco-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes banco-rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+@media (min-width: 1024px) {
+  /* another act chosen in the tabs: the sheet comes in (a change of view) */
+  html[data-variante="b"] [data-layout="overview"] [data-testid="practice-acts"] > section.practice-act {
+    animation: banco-fade 180ms var(--ease-out) backwards;
+  }
+  /* another article chosen in «Aperti»: the text fades in, in place */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-practice-row] {
+    animation: banco-fade 150ms var(--ease-out) backwards;
+  }
+  /* another tab of the panel (Giurisprudenza, Note…) */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-panel] > [role="tabpanel"]:not([hidden]) {
+    animation: banco-fade 150ms var(--ease-out) backwards;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html[data-variante="b"] [data-layout="overview"] [data-testid="practice-acts"] > section.practice-act {
+      animation-name: banco-rise;
+    }
+  }
+}
+
+/* the reviews found from the Scrivania (an occasional answer): they come in under the field */
+[aria-labelledby="scrivania-rassegne"] ul {
+  animation: banco-fade 180ms var(--ease-out) backwards;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [aria-labelledby="scrivania-rassegne"] ul {
+    animation-name: banco-rise;
+  }
+}
+
+/* many articles open (Luca 27-11, fourteen): the chips scroll inside the room left by the reference and «Vai a… ⋯»,
+   the open one brought into view (`PracticeActBlock`); the line never pushes its controls out of the sheet */
+@media (min-width: 1024px) {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar][data-in-head] {
+    min-width: 0;
+    overflow: hidden;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] .practice-act-index {
+    flex: 0 1 auto;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] .practice-act-index::-webkit-scrollbar {
+    display: none;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] .practice-act-index > li {
+    flex: none;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] > :last-child {
+    flex: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] .practice-act-index[data-overflow="true"] {
+    mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+  }
+}
+
+/*
+ * One tray for the article's tools (Luca 27-11): the pens (highlighter, note) and the article's own commands (to a
+ * practice, open beside, off the table) side by side at the right of the reading bar, one bordered object; «⋯» at the
+ * left, after the version. The pens' tray is `scrivania.css`'s; the commands' tray continues it (`--banco-cmds`, its
+ * width: three 32 px buttons, the 1 px padding each side, the divider and the border).
+ */
+@media (min-width: 1024px) {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act {
+    --banco-cmds: calc(3 * 2rem + 4px);
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-spike-toolbar] > [data-spike-tools] {
+    display: flex;
+    flex: 1;
+    justify-content: flex-end;
+    gap: 0;
+    margin-right: var(--banco-cmds);
+  }
+  /* «⋯» first in the tools, pushed to the left (it is the bar's «more», not a pen) */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-spike-toolbar] > [data-spike-tools] > .contents > * {
+    order: -1;
+    margin-right: auto;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-spike-toolbar] [data-spike-pens] {
+    border-right: 0;
+    border-radius: 8px 0 0 8px;
+  }
+  /* the commands' tray, joined to the pens' */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-practice-row] > div:first-child:has(> span.flex-1:first-child) {
+    align-items: center;
+    gap: 0;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-practice-row] > div:first-child:has(> span.flex-1:first-child) > span.flex-1 {
+    display: none;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-practice-row] > div:first-child:has(> span.flex-1:first-child) {
+    justify-content: flex-end;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-practice-row] > div:first-child:has(> span.flex-1:first-child) > :is(button, div) {
+    margin: 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  /* the commands' tray: the pens' tray's border, background and 1 px padding, joined on its left */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-practice-row] > div:first-child:has(> span.flex-1:first-child) {
+    min-height: 0;
+    padding: 1px;
+    border: 1px solid var(--color-slate-300);
+    border-left-color: var(--color-slate-200);
+    border-radius: 0 8px 8px 0;
+    background: color-mix(in srgb, var(--color-white) 70%, transparent);
+    pointer-events: auto;
+  }
+  html.dark[data-variante="b"] [data-layout="overview"] section.practice-act [data-practice-row] > div:first-child:has(> span.flex-1:first-child) {
+    border-color: var(--color-slate-700);
+    background: color-mix(in srgb, var(--color-slate-800) 70%, transparent);
   }
 }

@@ -198,6 +198,28 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
   const current = query ? (active && shownArticles.includes(active) ? active : shownArticles[0]) : (active || act.articles[0]);
   const studyArticle = (studyKey && byKey.get(studyKey)) || current;
   const oneAtATime = isDesktop && isPanel && !simple && !query && !hostDossier && act.articles.length > 1;
+  // Many articles open (Luca 27-11): the chips scroll sideways; the one read is brought into their view, by the row's own
+  // scroll (not `scrollIntoView`, which would move the page too).
+  const chipsRef = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    const list = chipsRef.current;
+    if (!list || typeof ResizeObserver === 'undefined') return undefined;
+    // Said to the stylesheet: the row's edge fades only while chips are out of view.
+    const mark = () => { list.dataset.overflow = list.scrollWidth > list.clientWidth + 1 ? 'true' : 'false'; };
+    mark();
+    const observer = new ResizeObserver(mark);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [act.articles.length]);
+  useEffect(() => {
+    const list = chipsRef.current;
+    const chip = list?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (!list || !chip || list.scrollWidth <= list.clientWidth) return;
+    const left = chip.offsetLeft - list.offsetLeft;
+    if (left < list.scrollLeft || left + chip.offsetWidth > list.scrollLeft + list.clientWidth) {
+      list.scrollLeft = left - (list.clientWidth - chip.offsetWidth) / 2;
+    }
+  }, [activeKey]);
   // «Lettura pulita» (Luca 26-11): in a search's overview with variant B, a name is said once — the tab names the act,
   // the chip and the text's own heading name the article —, and the act's arrows read «Vai a…».
   const banco = isDesktop && isPanel && !simple && !hostDossier && variante === 'b';
@@ -297,7 +319,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
               {/* Not in a dossier's «Fonti» (LC86): its rows are right below, the chips would repeat them. */}
               {oneAtATime && <span data-banco-label="" className="shrink-0 text-xs text-slate-500 dark:text-slate-400">Aperti</span>}
               {act.articles.length > 1 && !hostDossier && (
-                <ul aria-label={`Articoli sul tavolo di ${heading}`} className={cn('practice-act-index flex min-w-0 flex-1 items-center gap-1 overflow-x-auto md:flex-wrap md:overflow-visible', HIDDEN_SCROLLBAR)}>
+                <ul ref={chipsRef} aria-label={`Articoli sul tavolo di ${heading}`} className={cn('practice-act-index flex min-w-0 flex-1 items-center gap-1 overflow-x-auto md:flex-wrap md:overflow-visible', HIDDEN_SCROLLBAR)}>
                   {act.articles.map((article) => {
                     const key = practiceArticleKey(article);
                     return (

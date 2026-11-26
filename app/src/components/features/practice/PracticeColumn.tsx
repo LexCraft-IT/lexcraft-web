@@ -24,6 +24,8 @@ import { PracticeActBlock } from './PracticeActBlock';
 import { PracticeDecisionsSection } from './PracticeDecisionsSection';
 import { writeActOrder } from './inDossier';
 import { useHostDossier } from './readingHost';
+import { useVariante } from '../../../spike/variante';
+import { useIsDesktop } from '../../../hooks/useIsDesktop';
 
 /**
  * How the column draws the practice (U2): the phone's column (its acts one under the other, as R3 left it), the
@@ -112,6 +114,11 @@ export function PracticeColumn({ practiceId, onViewPdf, onCrossReference, layout
   const following = useRef<(() => void) | null>(null);
   useEffect(() => () => following.current?.(), []);
   const isIndex = layout === 'index';
+  // «Lettura pulita» (Luca 27-11, «clicco sul 15 e la pagina scorre verso il basso»): one article at a time stands in the
+  // same place as the one before; a reveal there moves the page only when the act's top is above the window.
+  const variante = useVariante();
+  const desktop = useIsDesktop();
+  const inPlace = layout === 'overview' && desktop && variante === 'b' && !hostDossier;
 
   useEffect(() => {
     if (!revealKey || isIndex) return;
@@ -123,9 +130,16 @@ export function PracticeColumn({ practiceId, onViewPdf, onCrossReference, layout
     // At once and only if the row is out of view (LC132): the act's arrows come one after the other, and the browser's
     // smooth scroll took 450–500 ms each time. The same for every reveal (a search that landed, a find match, the way back).
     if (!row) return;
+    if (inPlace) {
+      const act = row.closest<HTMLElement>('section.practice-act') ?? row;
+      const scroller = scrollParentOf(act);
+      const top = act.getBoundingClientRect().top - (scroller?.getBoundingClientRect().top ?? 0);
+      if (scroller && top < 0) scroller.scrollTop += top - 16;
+      return;
+    }
     following.current?.();
     following.current = followOpenedRow(row);
-  }, [revealKey, isIndex, practiceId, takeReveal]);
+  }, [revealKey, isIndex, practiceId, takeReveal, inPlace]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
