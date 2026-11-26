@@ -96,7 +96,6 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
   const isPanel = layout === 'overview';
   // Studio, Struttura and PDF as buttons beside the title: the overview's panel; on a phone and in the index they are
   // entries of «⋯».
-  const toolsShown = isDesktop && !isIndex;
   // The act's tour, on the practice's first act and once the table's own tour has been seen (when it
   // is done it hands over to this one, `PracticeTable`). Asked once: `tryStartTour` is new each render.
   const isFirstAct = useAppStore((s) => s.practices.find((p) => p.id === practiceId)?.acts[0]?.id === act.id);
@@ -110,6 +109,11 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
   // dossier» (to the trash, with «Annulla»; the rows stay on the table): a removal from the table alone would come back
   // with the next re-sync.
   const { dossier: hostDossier, ids: dossierIds } = useActItemIds(act);
+  const variante = useVariante();
+  // A5, step 3 (Guglielmo and Luca, 26-11: «sì mi piace»): in a search's overview the act's head keeps its name and its
+  // «⋯»; Modalità studio, Struttura and PDF are entries of that menu, the arrows go down to the chips «Aperti». A
+  // dossier's tables keep the commands in the head, as before.
+  const toolsShown = isDesktop && !isIndex && !(variante === 'b' && isPanel && !hostDossier);
   // In a dossier's «Fonti» (LC86) a closed row has no text yet: its rubric comes from the act's index, read once per
   // act as the old list read it (`useActDetails`).
   const heldDossier = useAppStore((s) => (hostDossier ? s.dossiers.find((d) => d.id === hostDossier.id) : undefined));
@@ -251,9 +255,10 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
   const showNavigation = (allArticleIds && allArticleIds.length > 1) || act.articles.length > 1;
   // Where the selector stands (LC70, Luca): with one article at the end of its status line, the rule under both; with
   // more, on a computer, at the right of the act's heading; on a phone with more, first in the index's line.
-  const navigation = (className: string) => (
+  const navigation = (className: string, jumpLabel?: string) => (
     <ArticleNavigation
       className={className}
+      jumpLabel={jumpLabel}
       allArticleIds={allArticleIds}
       loadedArticleIds={filterLoadedIdsForAnnex(loadedArticleIds, currentAnnex)}
       activeArticleId={current?.norma_data.numero_articolo || null}
@@ -272,7 +277,6 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
   );
   // Spike (scrivania), variant B: the selector in the act's heading with one article too (the bar shares the reader's
   // width with the panel beside the text); the loading stays at the end of the status line.
-  const variante = useVariante();
   const navInHead = showNavigation && toolsShown && (!simple || variante === 'b');
   const statusEnd = simple && ((showNavigation && !navInHead) || loadingArticle)
     ? <>{loadingStatus}{showNavigation && !navInHead && navigation('-mr-3 shrink-0 md:-mr-1')}</>
@@ -502,7 +506,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
             // On a phone one row: the chips scroll sideways beside the arrows (R3: two rows of chips came before the text).
             // The arrows first, the left arrow's glyph on the text's edge (LC68: no empty half row before them).
             <div className="flex items-center gap-x-3 gap-y-1 py-1 md:flex-wrap md:py-1.5">
-              {showNavigation && !navInHead && navigation('-ml-3 shrink-0 md:-ml-1')}
+              {showNavigation && !navInHead && !oneAtATime && navigation('-ml-3 shrink-0 md:-ml-1')}
               {/* A compact index, with more than one article: one alone says nothing it does not say below (R3). */}
               {/* Not in a dossier's «Fonti» (LC86): its rows are right below, the chips would repeat them. */}
               {oneAtATime && <span className="shrink-0 text-xs text-slate-500 dark:text-slate-400">Aperti</span>}
@@ -536,6 +540,8 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
                 </ul>
               )}
               {loadingStatus}
+              {/* A5: the act's arrows after the chips, the number not said twice («Vai a…» opens the field). */}
+              {showNavigation && !navInHead && oneAtATime && navigation('ml-auto shrink-0', 'Vai a…')}
             </div>
           )}
 

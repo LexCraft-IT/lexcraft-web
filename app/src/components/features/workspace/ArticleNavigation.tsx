@@ -17,6 +17,8 @@ interface ArticleNavigationProps {
   /** Callback when navigating to an unloaded article (triggers fetch) */
   onLoadArticle?: (id: string) => void;
   className?: string;
+  /** A5: «Vai a…» in place of «Art. N» where the article's number is already shown (the chips «Aperti»). */
+  jumpLabel?: string;
 }
 
 /**
@@ -30,7 +32,8 @@ export function ArticleNavigation({
   loadingArticleId,
   onNavigate,
   onLoadArticle,
-  className
+  className,
+  jumpLabel,
 }: ArticleNavigationProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [inputValue, setInputValue] = useState('');
@@ -196,7 +199,7 @@ export function ArticleNavigation({
           aria-label={activeArticleId ? `Art. ${activeArticleId}, scrivi un altro numero` : 'Scrivi il numero di un articolo'}
           className="vlx-hover-tile flex min-h-[44px] items-center whitespace-nowrap rounded-md px-2 text-sm font-medium tabular-nums text-slate-900 md:min-h-0 md:py-0.5 dark:text-white focus-visible:outline-none "
         >
-          Art. {activeArticleId ?? '…'}
+          {jumpLabel ?? `Art. ${activeArticleId ?? '…'}`}
         </button>
       )}
 
