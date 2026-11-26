@@ -49,7 +49,7 @@ export function RecentHistory({ rowClassName }: { rowClassName: string }) {
   const [front, ...rest] = rows;
   const peeks = rest.slice(0, 2);
   const older = rest.slice(2);
-  const sheet = 'w-full rounded-md bg-card text-left shadow-md ring-1 ring-slate-900/5 transition-transform duration-300 ease-out dark:ring-white/5';
+  const sheet = 'w-full rounded-md bg-card text-left shadow-md ring-1 ring-slate-900/5 transition-transform ease-out dark:ring-white/5';
 
   return (
     <section className="mt-12 max-md:mt-10" aria-labelledby="scrivania-recenti">
