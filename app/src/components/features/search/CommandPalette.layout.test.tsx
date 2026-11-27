@@ -674,7 +674,7 @@ describe('CommandPalette — what the box was read as', () => {
     render(<CommandPalette isOpen onClose={vi.fn()} onSearch={onSearch} />);
 
     await user.type(screen.getByRole('combobox'), 'art 2043 cc');
-    const row = await screen.findByRole('option', { name: "art. 2043 c.c. · Apri l'articolo ↵" });
+    const row = await screen.findByRole('option', { name: "art. 2043 c.c. · Apri l'articolo" });
     await waitFor(() => expect(row).toHaveAttribute('aria-selected', 'true'));
     // no empty columns left behind
     expect(screen.queryByText('Scegli l\'atto')).toBeNull();
@@ -691,9 +691,9 @@ describe('CommandPalette — what the box was read as', () => {
     render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} />);
 
     await user.type(screen.getByRole('combobox'), 'art 2043 cc');
-    await screen.findByRole('option', { name: "art. 2043 c.c. · Apri l'articolo ↵" });
+    await screen.findByRole('option', { name: "art. 2043 c.c. · Apri l'articolo" });
     // the strong row first, then the favourite
-    expect(optionNames()).toEqual(["art. 2043 c.c. · Apri l'articolo ↵", 'Art. 2043 c.c.Codice civile']);
+    expect(optionNames()).toEqual(["art. 2043 c.c. · Apri l'articolo↵", 'Art. 2043 c.c.Codice civile']);
   });
 });
 

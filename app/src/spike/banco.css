@@ -440,14 +440,14 @@
 html[data-variante="b"]:not(.dark) {
   --color-white: hsl(var(--card));
 }
-html[data-variante="b"] :is([role="menu"], [role="listbox"], [data-notification-id] > [data-body]) {
+html[data-variante="b"] :is([role="menu"], [role="listbox"]:not([cmdk-list]), [data-notification-id] > [data-body]) {
   background: color-mix(in srgb, hsl(var(--card)) 97%, transparent);
   -webkit-backdrop-filter: blur(20px) saturate(1.4);
   backdrop-filter: blur(20px) saturate(1.4);
   border-color: var(--color-ink-200);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 10px 28px -10px rgb(43 42 40 / 0.22), 0 2px 6px rgb(43 42 40 / 0.06);
 }
-html.dark[data-variante="b"] :is([role="menu"], [role="listbox"], [data-notification-id] > [data-body]) {
+html.dark[data-variante="b"] :is([role="menu"], [role="listbox"]:not([cmdk-list]), [data-notification-id] > [data-body]) {
   background: color-mix(in srgb, hsl(var(--card)) 96%, transparent);
   border-color: var(--color-ink-700);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 10px 28px -10px rgb(0 0 0 / 0.5);

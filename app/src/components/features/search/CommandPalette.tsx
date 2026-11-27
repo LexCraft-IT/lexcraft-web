@@ -3,7 +3,7 @@ import { Command, useCommandState } from 'cmdk';
 import { createPortal } from 'react-dom';
 import { ArticlePeek } from './ArticlePeek';
 import { motion, useReducedMotion } from 'framer-motion';
-import { BookOpen, ChevronDown, Clock, ChevronRight, Gavel, Library, List, Search, Settings2, SlidersHorizontal, Tag, X, Zap } from 'lucide-react';
+import { BookOpen, ChevronDown, Clock, ChevronRight, FileText, Gavel, Library, List, Search, Settings2, SlidersHorizontal, Tag, X, Zap } from 'lucide-react';
 import type { SearchParams, CustomAlias, SearchFilters } from '../../../types';
 import { cn } from '../../../lib/utils';
 import { SEARCH_CLOSE, SEARCH_OPEN, dur, ease } from '../../../lib/motion';
@@ -735,7 +735,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
     : waiting ? waitingLine
     : parsedCitation && citationPreview
       ? {
-          icon: parsedCitation.fromAlias ? Tag : Zap,
+          icon: parsedCitation.fromAlias ? Tag : FileText,
           tone: parsedCitation.fromAlias
             ? 'text-toga-700 dark:text-toga-300'
             : citationReady ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400',
@@ -909,7 +909,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
       ? { icon: Gavel, text: formatDecisionShort(decisionRef), action: 'Apri la sentenza', run: handleOpenDecision }
       : parsedCitation && citationPreview
         ? {
-            icon: parsedCitation.fromAlias ? Tag : Zap,
+            icon: parsedCitation.fromAlias ? Tag : FileText,
             text: `${parsedCitation.fromAlias ? 'tramite alias → ' : ''}${citationPreview}`,
             action: citationReady ? "Apri l'articolo" : 'Completa',
             run: handleCitationSearch,
@@ -920,12 +920,14 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
   const peekCitation = isDesktop && readAs && !decisionRef && citationReady && parsedCitation ? parsedCitation : null;
   const readAsRow = readAs ? (
     <Command.Group className="shrink-0 pt-2">
-      <PaletteRow value="lettura del campo" onSelect={readAs.run} className="min-h-[56px] gap-3 text-base">
-        <readAs.icon size={18} aria-hidden className="shrink-0 text-toga-700 dark:text-toga-300" />
+      {/* Luca 27-11: in the preview's own register — 14 px, a quiet icon, the action in grey, ↵ as a key at the end. */}
+      <PaletteRow value="lettura del campo" onSelect={readAs.run} className="min-h-10 gap-2.5 text-sm">
+        <readAs.icon size={16} aria-hidden className="shrink-0 text-ink-500 dark:text-ink-400" />
         <span className="min-w-0 flex-1 truncate">
           <span className="font-medium text-ink-900 dark:text-ink-50">{readAs.text}</span>
-          <span className="font-medium text-toga-700 dark:text-toga-300"> · {readAs.action} ↵</span>
+          <span className="text-ink-500 dark:text-ink-400"> · {readAs.action}</span>
         </span>
+        <kbd aria-hidden className="shrink-0 font-sans text-xs font-medium text-ink-500 dark:text-ink-400">↵</kbd>
       </PaletteRow>
       {notice && !decisionRef && <p className={QUIET_LINE}>{notice}</p>}
     </Command.Group>
@@ -936,8 +938,8 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
           const act = display ?? formatParsedCitation({ ...citation, article: undefined });
           const text = citation.article ? `art. ${citation.article}, ${act}` : act;
           return (
-            <PaletteRow key={text} value={`scelta ${text}`} onSelect={() => searchCitation(citation)} className="min-h-[56px] gap-3 text-base">
-              <Zap size={18} aria-hidden className="shrink-0 text-toga-700 dark:text-toga-300" />
+            <PaletteRow key={text} value={`scelta ${text}`} onSelect={() => searchCitation(citation)} className="min-h-10 gap-2.5 text-sm">
+              <FileText size={16} aria-hidden className="shrink-0 text-ink-500 dark:text-ink-400" />
               <span className="min-w-0 flex-1 truncate font-medium text-ink-900 dark:text-ink-50">{text}</span>
             </PaletteRow>
           );
