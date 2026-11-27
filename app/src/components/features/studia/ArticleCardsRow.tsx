@@ -89,9 +89,12 @@ export function ArticleCardsRow({ norma, articleText, structure, historical, ref
               onClick={() => setPeekOpen((open) => !open)}
               aria-haspopup="dialog"
               aria-expanded={peekOpen}
+              aria-label={`Schede su questo articolo (${count})`}
               className={cn(ACTION, 'text-slate-700 hover:text-slate-900 dark:text-slate-200 dark:hover:text-white')}
             >
-              Schede su questo articolo ({count})
+              {/* On a phone the long words and «+ Nuova scheda» do not fit on one line (390 px). */}
+              <span className="md:hidden">Schede ({count})</span>
+              <span className="max-md:hidden">Schede su questo articolo ({count})</span>
             </button>
           ) : (
             <span>Nessuna scheda su questo articolo</span>

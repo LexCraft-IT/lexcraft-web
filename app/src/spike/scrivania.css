@@ -162,6 +162,15 @@ html[data-stretta] [data-spike-source] {
 html[data-stretta] [data-spike-context]:not(:has([data-spike-cards])) > [data-spike-source] {
   grid-column: 1 / -1;
 }
+/* On a phone the two do not fit side by side (390 px: the cards' words broke on two lines, «+ Nuova scheda» alone at
+   a line's head): one line each. */
+@media (max-width: 767px) {
+  html[data-stretta] [data-spike-context] > [data-spike-cards],
+  html[data-stretta] [data-spike-context] > [data-spike-source] {
+    grid-column: 1 / -1;
+    padding-left: 0;
+  }
+}
 
 html[data-stretta] [data-spike-caselaw] > h3 > button {
   min-height: 2.25rem;
