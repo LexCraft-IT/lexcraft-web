@@ -12,7 +12,8 @@ import { useAppStore } from '../../../store/useAppStore';
 import { focusSearchFieldOrPalette } from '../../../utils/searchFieldControl';
 import { dossierRecency } from '../dossier/dossierUtils';
 import { kindLabel } from '../dossier/dossierKinds';
-import { greeting } from './scrivaniaGreeting';
+import { deskLine, greeting } from './scrivaniaGreeting';
+import { plannerStore } from '../planner/plannerStore';
 import { cn } from '../../../lib/utils';
 import { Button } from '../../ui/Button';
 import { useOpenSettings } from '../settings/settingsRoute';
@@ -38,6 +39,8 @@ export function Scrivania() {
     triggerSearch: s.triggerSearch,
   })));
   const openSettings = useOpenSettings();
+  const todayTasks = plannerStore((s) => s.todayCount?.work ?? null);
+  const facts = deskLine(todayTasks, dossiers.length);
 
   const now = new Date();
   const day = new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Rome' }).format(now);
@@ -65,6 +68,8 @@ export function Scrivania() {
         <h1 data-page-title="" className="mt-1 font-serif text-[34px] font-medium leading-tight tracking-tight text-slate-900 dark:text-slate-50 md:mt-2 md:text-6xl">
           {greeting(hour)}
         </h1>
+        {/* The line of facts under the title (Luca 27-11, the reference dashboards). */}
+        {facts && <p data-desk-line="" className="mt-2 text-[15px] text-slate-600 dark:text-slate-400 md:mt-3">{facts}</p>}
 
         {/* On a phone the field is right above: no second way to it. */}
         <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3 max-md:hidden">

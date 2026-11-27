@@ -277,7 +277,8 @@ function NavItem({ to, icon: Icon, label, shortLabel, onClick, id, badgeCount, b
           {showBadge && (
             <CountBadge
               count={badgeCount ?? 0}
-              className={words ? "ml-1 shrink-0" : "absolute top-1 right-1 ring-2 ring-white dark:ring-slate-900"}
+              // Luca 27-11 (the reference dashboards): with words, a quiet pill at the row's end; on the rail, the ink dot.
+              className={words ? "ml-auto shrink-0 bg-slate-50 font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300" : "absolute top-1 right-1 ring-2 ring-white dark:ring-slate-900"}
             />
           )}
 
