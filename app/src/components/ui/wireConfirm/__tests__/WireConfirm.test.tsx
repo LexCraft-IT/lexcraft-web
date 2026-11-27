@@ -235,8 +235,8 @@ describe('WireConfirm — a confirmation drawn from its button (K1b)', () => {
     // The outlined confirmation first, the filled cancel on the right.
     expect(first).toHaveAccessibleName('Interrompi');
     expect(second).toHaveAccessibleName('Continua');
-    expect(second).toHaveClass('bg-terra-600');
-    expect(first).not.toHaveClass('bg-terra-600');
+    expect(second).toHaveClass('bg-toga-600');
+    expect(first).not.toHaveClass('bg-toga-600');
     expect(first).not.toHaveClass('bg-red-600');
     await waitFor(() => expect(second).toHaveFocus());
   });

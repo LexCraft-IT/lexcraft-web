@@ -20,10 +20,9 @@ const VARIANT_ALIASES: Record<ButtonVariant | ButtonAlias, ButtonVariant> = {
 // Spec 2026-10-18-redesign-inchiostro §5.1: one accent, no gradient, no glow.
 const variantStyles: Record<ButtonVariant, string> = {
   primary: cn(
-    // Luca 27-11, «Accento unico»: the primary action in terracotta (`--color-terra-*`, index.css).
-    'border border-transparent bg-terra-600 text-white',
-    'hover:bg-terra-700 active:bg-terra-800',
-    'dark:bg-terra-400 dark:text-ink-950 dark:disabled:bg-slate-700 dark:disabled:text-slate-400 dark:disabled:opacity-100 dark:hover:bg-terra-300 dark:active:bg-terra-200'
+    'border border-transparent bg-toga-600 text-white',
+    'hover:bg-toga-700 active:bg-toga-800',
+    'dark:bg-toga-400 dark:text-ink-950 dark:disabled:bg-slate-700 dark:disabled:text-slate-400 dark:disabled:opacity-100 dark:hover:bg-toga-300 dark:active:bg-toga-200'
   ),
   secondary: cn(
     CONTROL_BORDER,

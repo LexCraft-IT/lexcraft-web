@@ -206,11 +206,6 @@ describe('the Inchiostro palette', () => {
     expect(ratio(white, rgb('toga-600'))).toBeGreaterThanOrEqual(6);
     expect(ratio(rgb('ink-400'), rgb('ink-950'))).toBeGreaterThanOrEqual(7);
     expect(ratio(rgb('toga-400'), rgb('ink-950'))).toBeGreaterThanOrEqual(6.5);
-    // The terracotta accent (Luca 27-11): white on the light button, ink on the dark one, AA.
-    expect(ratio(white, rgb('terra-600'))).toBeGreaterThanOrEqual(4.5);
-    expect(ratio(white, rgb('terra-700'))).toBeGreaterThanOrEqual(4.5);
-    expect(ratio(rgb('terra-400'), rgb('ink-950'))).toBeGreaterThanOrEqual(4.5);
-    expect(ratio(rgb('terra-300'), rgb('ink-950'))).toBeGreaterThanOrEqual(4.5);
     // A mission done (S2, `.vlx-mission-done`): ink 600 on the white tile, ink 300 on the dark one (ink 900).
     expect(ratio(rgb('ink-600'), white)).toBeGreaterThanOrEqual(4.5);
     expect(ratio(rgb('ink-300'), rgb('ink-900'))).toBeGreaterThanOrEqual(4.5);
