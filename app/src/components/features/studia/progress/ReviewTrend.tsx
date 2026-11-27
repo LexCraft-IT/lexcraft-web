@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
 import { ChevronRight } from 'lucide-react';
 import { cn } from '../../../../lib/utils';
@@ -432,7 +432,7 @@ const PLACE = 'rounded-md bg-slate-100 motion-safe:animate-pulse dark:bg-slate-8
  * and the drawing's heights. With a `note` it is a newcomer's chart (LC112): the same place, still, the sentence where
  * the line will be drawn — so the block keeps the height its placeholder held.
  */
-export function ReviewTrendSkeleton({ note }: { note?: string } = {}) {
+export function ReviewTrendSkeleton({ note, action }: { note?: string; action?: ReactNode } = {}) {
   const header = note ? 'invisible' : PLACE;
   return (
     // As tall as the chart will be on this card: 190 px under 520 px of card, 230 above (a container query).
@@ -444,7 +444,11 @@ export function ReviewTrendSkeleton({ note }: { note?: string } = {}) {
       </div>
       {note ? (
         <div className="grid h-[190px] place-items-center rounded-md border border-dashed border-slate-300 px-4 text-center @min-[520px]:h-[230px] dark:border-slate-700">
-          <p className={cn('max-w-prose text-sm', MUTED_TEXT)}>{note}</p>
+          {/* An empty state says what to do (Luca 27-11, the «20 consigli pratici»): the way to the first review. */}
+          <div className="grid justify-items-center gap-3">
+            <p className={cn('max-w-prose text-sm', MUTED_TEXT)}>{note}</p>
+            {action}
+          </div>
         </div>
       ) : (
         <div className={cn('h-[190px] @min-[520px]:h-[230px]', PLACE)} />
