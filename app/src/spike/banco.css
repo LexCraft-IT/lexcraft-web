@@ -427,3 +427,28 @@
     top: 100%;
   }
 }
+
+/*
+ * ── Colori: un criterio solo (Luca 27-11, «bianchi, grigi e pietra») ──
+ * 1. Pietra (`--background`): il fondo della pagina, nient'altro.
+ * 2. Carta (`--card`): ogni foglio, scheda, menu, finestra. Il bianco puro non c'è: nel tema chiaro `--color-white`
+ *    è la carta, così i 161 `bg-white` dell'app (e i loro /95, /80…) diventano carta senza toccarli uno a uno.
+ * 3. Grigi: solo la scala calda `ink` (gli `slate` sono già suoi): filo `ink-200`, testo quieto `ink-600`.
+ * 4. Ciò che galleggia sopra la pagina (menu, elenchi a tendina, avvisi): vetro quasi opaco, la carta al 97 % con la
+ *    sfocatura, un filo e un'ombra morbida; si legge come carta, si capisce che sta sopra.
+ */
+html[data-variante="b"]:not(.dark) {
+  --color-white: hsl(var(--card));
+}
+html[data-variante="b"] :is([role="menu"], [role="listbox"], [data-notification-id] > [data-body]) {
+  background: color-mix(in srgb, hsl(var(--card)) 97%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
+  border-color: var(--color-ink-200);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 10px 28px -10px rgb(43 42 40 / 0.22), 0 2px 6px rgb(43 42 40 / 0.06);
+}
+html.dark[data-variante="b"] :is([role="menu"], [role="listbox"], [data-notification-id] > [data-body]) {
+  background: color-mix(in srgb, hsl(var(--card)) 96%, transparent);
+  border-color: var(--color-ink-700);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 10px 28px -10px rgb(0 0 0 / 0.5);
+}

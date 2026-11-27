@@ -30,7 +30,7 @@ export interface NoteCardProps {
 export function NoteCard({ note, isEditing, editingText, onStartEdit, onChangeEdit, onCommitEdit, onCancelEdit, onRemove, onGoTo }: NoteCardProps) {
     const retired = retiredSectionLabel(note.articleId);
     return (
-        <div className="group relative rounded-[8px] border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-2.5 text-sm">
+        <div data-note-id={note.id} tabIndex={-1} className="group relative rounded-[8px] border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-2.5 text-sm outline-none">
             {retired && (
                 <div className="text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1 md:pr-6">{retired}</div>
             )}

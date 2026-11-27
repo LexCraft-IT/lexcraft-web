@@ -889,6 +889,21 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         setTab(id as PanelTab);
         storeTab(id as PanelTab);
     };
+    // Luca 27-11: with the panel beside, a passage with notes (and no gloss or thread) pressed in the text opens them in
+    // the panel's «Note», the first one in view and focused, not in a box over the text that repeats the margin.
+    const notesToPanel = Boolean(marginPanel && sheetOpen && openGroup && openGroup.notes.length > 0
+        && openGroup.threads.length === 0 && openGroup.glosses.length === 0);
+    const firstNoteId = notesToPanel ? openGroup?.notes[0]?.id : undefined;
+    useEffect(() => {
+        if (!firstNoteId) return;
+        closeBlock();
+        setTab('notes');
+        requestAnimationFrame(() => {
+            const card = articleRootRef.current?.querySelector<HTMLElement>(`[data-panel] [data-note-id="${CSS.escape(firstNoteId)}"]`);
+            card?.scrollIntoView({ block: 'nearest' });
+            card?.focus({ preventScroll: true });
+        });
+    }, [firstNoteId, closeBlock]);
     const notesOpen = marginPanel ? activeTab === 'notes' : space === 'notes';
     const highlightsOpen = marginPanel ? activeTab === 'highlights' : space === 'highlights';
     const notesSpace = (
@@ -1182,7 +1197,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
 
             <BlockAnnotationsSheet
                 containerRef={contentRef}
-                blockIndex={sheetOpen && openGroup ? openBlock : null}
+                blockIndex={sheetOpen && openGroup && !notesToPanel ? openBlock : null}
                 blockLabel={(index) => describeBlock(article_text || '', structure.blocks[index])}
                 groups={blockGroups}
                 textHash={textHash}
