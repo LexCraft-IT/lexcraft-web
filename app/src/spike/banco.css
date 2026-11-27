@@ -582,3 +582,77 @@ html.dark[data-variante="b"] :is([role="menu"], [role="listbox"], [data-notifica
     white-space: nowrap;
   }
 }
+
+/*
+ * The windows beside (Luca 27-11, «brutta assai»): the reading bar was wider than the window (a sideways scrollbar,
+ * «Glosse» and «⋯» cut). In a window it wraps — the version on its line, the tools under it at the right — with no
+ * «Evidenziazioni», the words (Note, Glosse) first, and the pens and «⋯» in one tray, as on the sheet.
+ */
+@media (min-width: 1024px) {
+  html[data-variante="b"] [data-testid="reading-window"] [data-spike-toolbar] {
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+  }
+  html[data-variante="b"] [data-testid="reading-window"] [data-spike-tools] {
+    margin-left: auto;
+    gap: 0.25rem;
+  }
+  html[data-variante="b"] [data-testid="reading-window"] [data-spike-tools] > :not([data-spike-pens]):not([data-spike-more]) {
+    order: -1;
+  }
+  html[data-variante="b"] [data-testid="reading-window"] [data-highlights-button] {
+    display: none;
+  }
+  html[data-variante="b"] [data-testid="reading-window"] [data-spike-pens] {
+    border-right: 0;
+    border-radius: 8px 0 0 8px;
+    margin-left: 0.25rem;
+  }
+  html[data-variante="b"] [data-testid="reading-window"] [data-spike-more] > * {
+    display: inline-flex;
+    margin-left: -0.25rem;
+    padding: 1px 1px 1px 2px;
+    border: 1px solid var(--color-ink-300);
+    border-left: 0;
+    border-radius: 0 8px 8px 0;
+    background: color-mix(in srgb, var(--color-white) 70%, transparent) ;
+    background-image: linear-gradient(var(--color-ink-200), var(--color-ink-200));
+    background-position: left center;
+    background-size: 1px 1.25rem;
+    background-repeat: no-repeat;
+  }
+  html.dark[data-variante="b"] [data-testid="reading-window"] [data-spike-more] > * {
+    border-color: var(--color-ink-700);
+  }
+  html[data-variante="b"] [data-testid="reading-window"] [data-spike-more] > * > button {
+    width: 2rem;
+    height: 2rem;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    justify-content: center;
+  }
+  html[data-variante="b"] [data-testid="reading-window"] [data-spike-more] > * > [role="menu"] {
+    top: 100%;
+  }
+}
+
+/* the practice's list over the windows (a narrow window): it floats, so it is paper in glass, not the page's stone;
+   the rows shown in a window a tone lighter (Luca 27-11) */
+html[data-variante="b"] [data-testid="reading-row-overlay"] {
+  background: color-mix(in srgb, hsl(var(--card)) 97%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
+  border-color: var(--color-ink-200);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 16px 40px -12px rgb(43 42 40 / 0.25), 0 2px 6px rgb(43 42 40 / 0.06);
+}
+html.dark[data-variante="b"] [data-testid="reading-row-overlay"] {
+  background: color-mix(in srgb, hsl(var(--card)) 96%, transparent);
+  border-color: var(--color-ink-700);
+}
+html[data-variante="b"]:not(.dark) [data-testid="practice-table"] button.bg-slate-200\/70 {
+  background: var(--color-ink-100);
+}
+html[data-variante="b"] [data-testid="reading-row-overlay"] .practice-act-head {
+  background: hsl(var(--card));
+}
