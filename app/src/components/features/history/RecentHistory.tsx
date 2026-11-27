@@ -1,9 +1,10 @@
 /**
  * «Letto di recente» on the Scrivania (L-87): the last five rows of the Cronologia, as the desk's lists, and the way to
- * the whole page. Nothing is drawn while it is read, when it is empty or when it cannot be read (logged: the history is
+ * the whole page. Luca 27-11: two tabs, «Pila» (the sheets on the desk) and «Lista» (the longer history, a row each with
+ * its time); the tab chosen is remembered in this browser. Nothing is drawn while it is read, when it is empty or when it cannot be read (logged: the history is
  * a convenience).
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 import { useAppStore } from '../../../store/useAppStore';
@@ -11,24 +12,52 @@ import { getHistory, type SearchHistoryItem } from '../../../services/historySer
 import { identityFromKey } from '../../../utils/decisionLinks';
 import { isAuthenticated } from '../../../services/authService';
 import { buttonClassName } from '../../ui/buttonStyles';
+import { SegmentedTabPanel, SegmentedTabs } from '../../ui/SegmentedTabs';
 import { actHeadingOf, HISTORY_PUT_BACK_EVENT, historyLabel, isRowShown, kindOf, searchParamsOf, timeOf } from './historyRows';
 import { cn } from '../../../lib/utils';
 
 const SHOWN = 5;
+/** «Lista»: the longer history (Luca 27-11). */
+const LIST_SHOWN = 15;
+type View = 'pila' | 'lista';
+const VIEWS = [{ id: 'pila', label: 'Pila' }, { id: 'lista', label: 'Lista' }] as const;
+const ORDER: View[] = ['pila', 'lista'];
+const VIEW_KEY = 'lexcraft.scrivania.recenti';
+// A convenience of this browser: a private window or blocked storage just starts on «Pila».
+const savedView = (): View => {
+  try { return localStorage.getItem(VIEW_KEY) === 'lista' ? 'lista' : 'pila'; } catch { return 'pila'; }
+};
 
 export function RecentHistory({ rowClassName }: { rowClassName: string }) {
   const [rows, setRows] = useState<SearchHistoryItem[]>([]);
   const navigate = useNavigate();
   const triggerSearch = useAppStore((s) => s.triggerSearch);
   const openDecision = useAppStore((s) => s.openDecision);
+  const [view, setView] = useState<View>(savedView);
+  const panelId = useId();
+  const choose = (next: View) => {
+    setView(next);
+    try { localStorage.setItem(VIEW_KEY, next); } catch { /* the choice lasts the page */ }
+  };
 
   useEffect(() => {
     // The history is per user: nothing to read without a login.
     if (!isAuthenticated()) return;
     let live = true;
     // A few more than shown: rows removed behind an «Annulla» still on screen are left out.
-    const read = () => getHistory(SHOWN * 2, 0)
-      .then((all) => { if (live) setRows(all.filter((r) => isRowShown(r) && (!r.decision_key || identityFromKey(r.decision_key))).slice(0, SHOWN)); })
+    const read = () => getHistory(LIST_SHOWN * 2, 0)
+      .then((all) => {
+        if (!live) return;
+        // The same text read twice is one row here, the latest (the whole page keeps every reading).
+        const seen = new Set<string>();
+        setRows(all.filter((r) => {
+          if (!isRowShown(r) || (r.decision_key && !identityFromKey(r.decision_key))) return false;
+          const key = `${kindOf(r)}|${historyLabel(r)}`;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        }).slice(0, LIST_SHOWN));
+      })
       .catch((err) => console.error('history: reading the recent rows failed', err));
     void read();
     window.addEventListener(HISTORY_PUT_BACK_EVENT, read);
@@ -46,17 +75,19 @@ export function RecentHistory({ rowClassName }: { rowClassName: string }) {
 
   // The banco (A4, Luca 26-11): the last three texts as sheets on the desk, the newest in front and whole, the two
   // before it peeking out above with their names; the two older ones a short list under it. One list for a reader.
-  const [front, ...rest] = rows;
+  const [front, ...rest] = rows.slice(0, SHOWN);
   const peeks = rest.slice(0, 2);
   const older = rest.slice(2);
   const sheet = 'w-full rounded-md bg-card text-left shadow-md ring-1 ring-slate-900/5 transition-transform ease-out dark:ring-white/5';
 
   return (
     <section className="mt-12 max-md:mt-10" aria-labelledby="scrivania-recenti">
-      <div className="mb-4 flex items-baseline justify-between gap-4 max-md:mb-2">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 max-md:mb-2">
         <h2 id="scrivania-recenti" className="font-serif text-2xl font-medium text-slate-900 max-md:text-xl dark:text-slate-50">Letto di recente</h2>
-        <Link to="/history" className={buttonClassName('link')}>Tutta la cronologia</Link>
+        <SegmentedTabs size="sm" label="Come vedere la cronologia" tabs={VIEWS} value={view} onChange={choose} panelId={panelId} />
       </div>
+      <SegmentedTabPanel panelId={panelId} order={ORDER} value={view}>
+      {view === 'pila' ? (
       <ul className="flex flex-col">
         <li className="relative z-10 order-3">
           {/* bare-button: the front sheet, the last text read, whole: a click takes it up again. */}
@@ -92,6 +123,27 @@ export function RecentHistory({ rowClassName }: { rowClassName: string }) {
           </li>
         ))}
       </ul>
+      ) : (
+        <ul className="border-b border-slate-200 dark:border-slate-800">
+          {rows.map((item) => (
+            <li key={item.id}>
+              {/* bare-button: a row of the list that is a whole option, the time, the citation and its act. */}
+              <button className={rowClassName} onClick={() => open(item)}>
+                <span className="w-11 shrink-0 text-sm tabular-nums text-slate-500 dark:text-slate-400">{timeOf(item)}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-serif text-[19px] text-slate-900 max-md:text-[17px] dark:text-slate-50">{historyLabel(item)}</span>
+                  <span className="block truncate text-sm text-slate-500 dark:text-slate-400">{[kindOf(item), actHeadingOf(item)].filter(Boolean).join(' · ')}</span>
+                </span>
+                <ArrowUpRight aria-hidden="true" size={16} className="shrink-0 text-slate-400 transition-colors group-hover:text-primary-600" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      </SegmentedTabPanel>
+      <div className="mt-4 flex justify-end">
+        <Link to="/history" className={buttonClassName('link')}>Tutta la cronologia</Link>
+      </div>
     </section>
   );
 }

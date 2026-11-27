@@ -71,6 +71,15 @@ describe('«Letto di recente» on the Scrivania', () => {
     expect(within(block).getByRole('link', { name: 'Tutta la cronologia' })).toHaveAttribute('href', '/history');
   });
 
+  it('«Lista» shows the longer history, a text read twice once (Luca 27-11)', async () => {
+    getHistory.mockResolvedValue([...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17].map(row), { ...row(1), id: 'again' }]);
+    renderPage();
+    const block = (await screen.findByRole('heading', { name: 'Letto di recente' })).closest('section')!;
+    fireEvent.click(within(block).getByRole('tab', { name: 'Lista' }));
+    expect(within(block).getAllByRole('listitem')).toHaveLength(15);
+    expect(within(block).getAllByText('art. 2041 c.c.')).toHaveLength(1);
+  });
+
   it('draws nothing when the history is empty', async () => {
     renderPage();
     await screen.findByRole('heading', { name: 'Ricerche frequenti' });
