@@ -222,7 +222,8 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
   }, [activeKey]);
   // «Lettura pulita» (Luca 26-11): in a search's overview with variant B, a name is said once — the tab names the act,
   // the chip and the text's own heading name the article —, and the act's arrows read «Vai a…».
-  const banco = isDesktop && isPanel && !simple && !hostDossier && variante === 'b';
+  // Luca 27-11: the «lettura semplice» too (one act, one article): one look for every sheet of the search.
+  const banco = isDesktop && isPanel && !hostDossier && variante === 'b';
   // Study Mode's tools write notes keyed by the article, not the version: never on a past text (gotcha 32).
   const isLocked = (article: ArticleData | undefined) =>
     !article || describeVersion(article.validity, article.norma_data).readOnly;
@@ -308,7 +309,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
   // Spike (scrivania), variant B: the selector in the act's heading with one article too (the bar shares the reader's
   // width with the panel beside the text); the loading stays at the end of the status line.
   const navInHead = showNavigation && toolsShown && (!simple || variante === 'b');
-  const statusEnd = simple && ((showNavigation && !navInHead) || loadingArticle)
+  const statusEnd = simple && !banco && ((showNavigation && !navInHead) || loadingArticle)
     ? <>{loadingStatus}{showNavigation && !navInHead && navigation('-mr-3 shrink-0 md:-mr-1')}</>
     : undefined;
 
@@ -391,7 +392,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
           // it pins nothing: the acts are a few lines each, and their headings would stack.
           'practice-act-head relative flex items-start gap-1 border-slate-200 bg-slate-50 py-1 md:items-center md:gap-2 dark:border-slate-800 dark:bg-slate-950',
           // Lettura semplice (LC70): the one rule is under the status line and the selector, not here.
-          !simple && 'border-b',
+          (!simple || banco) && 'border-b',
           isIndex ? 'md:py-1' : cn('md:sticky md:top-0 md:py-2', Z_INDEX.stickyHead),
         )}
       >

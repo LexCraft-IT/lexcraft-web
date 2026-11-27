@@ -541,3 +541,44 @@ html.dark[data-variante="b"] :is([role="menu"], [role="listbox"], [data-notifica
     background: var(--banco-tray-divider);
   }
 }
+
+/*
+ * «Lettura semplice» (one act, one article; Luca 27-11): no article row, so no commands' segment; the bar's own «Alla
+ * pratica» takes its place in the tray, as an icon (its word stays its name, visually hidden).
+ */
+@media (min-width: 1024px) {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]):not(:has([data-practice-row])) {
+    --banco-cmds: calc(2rem + 2px);
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]):not(:has([data-practice-row])) [data-spike-toolbar] [data-spike-pens] {
+    margin-right: 0;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]):not(:has([data-practice-row])) [data-spike-tools] > [data-spike-dossier] {
+    order: 1;
+    position: relative;
+    width: 2rem;
+    min-width: 0;
+    height: 2rem;
+    margin-left: 2px;
+    padding: 0;
+    justify-content: center;
+    color: var(--color-slate-600);
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]):not(:has([data-practice-row])) [data-spike-tools] > [data-spike-dossier]::before {
+    content: '';
+    position: absolute;
+    left: -2px;
+    top: calc(50% - 0.625rem);
+    width: 1px;
+    height: 1.25rem;
+    background: var(--color-ink-200);
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]):not(:has([data-practice-row])) [data-spike-dossier-word] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

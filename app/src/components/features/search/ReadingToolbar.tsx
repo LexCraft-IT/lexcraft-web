@@ -250,9 +250,11 @@ export function ReadingToolbar({
             icon={<FolderPlus size={phone ? 18 : 16} aria-hidden />}
             aria-label={phone ? (dossierLabel ?? 'Alla pratica') : undefined}
             title={tip(dossierLabel ?? 'Aggiungi l’articolo a una pratica', copyLockedReason)}
+            // The «lettura pulita» draws it as an icon of the tools' tray (`banco.css`); the word stays its name.
+            data-spike-dossier={phone ? undefined : ''}
             {...lock(copyLockedReason)}
         >
-            {!phone && (dossierLabel ?? 'Alla pratica')}
+            {!phone && <span data-spike-dossier-word="">{dossierLabel ?? 'Alla pratica'}</span>}
         </Button>
     );
 

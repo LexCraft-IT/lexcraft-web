@@ -746,7 +746,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
             >
               {/* User Info: the initial, as on the avatar, beside the name and the address */}
               <div className="flex items-center gap-3 px-4 pb-3 pt-2">
-                <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-slate-200 text-sm font-medium text-slate-700 dark:bg-slate-700 dark:text-slate-200">
+                <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-md bg-slate-200 text-sm font-medium text-slate-700 dark:bg-slate-700 dark:text-slate-200">
                   {user?.username?.charAt(0).toUpperCase()}
                 </span>
                 <div className="min-w-0">
