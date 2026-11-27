@@ -13,7 +13,6 @@ import { focusSearchFieldOrPalette } from '../../../utils/searchFieldControl';
 import { dossierRecency } from '../dossier/dossierUtils';
 import { kindLabel } from '../dossier/dossierKinds';
 import { greeting } from './scrivaniaGreeting';
-import { HIDDEN_SCROLLBAR, TOUCH_TARGET_RESPONSIVE } from '../../../constants/interactions';
 import { cn } from '../../../lib/utils';
 import { Button } from '../../ui/Button';
 import { buttonClassName } from '../../ui/buttonStyles';
@@ -23,7 +22,6 @@ import { RecentHistory } from '../history/RecentHistory';
 import { RassegneBlock } from '../rassegne/RassegneBlock';
 import { isAuthenticated } from '../../../services/authService';
 
-const EXAMPLES = ['Art. 2043 c.c.', 'Art. 5 GDPR', 'Art. 1 Costituzione'];
 
 
 // LC21: no cascade (it was 40 ms a block): the desk is opened tens of times a day, its blocks are there at once.
@@ -82,39 +80,10 @@ export function Scrivania() {
           </span>
         </div>
 
-        {/* On a phone three pills in a row that scrolls sideways, «Prova» first, never one left alone on a line (M1), with
-            room above and below for their focus ring (the row clips); from md the links in a line. */}
-        <div
-          className={cn(
-            'mt-5 flex items-center gap-2 overflow-x-auto max-md:mt-4 max-md:-mx-4 max-md:px-4 max-md:py-1 md:flex-wrap md:items-baseline md:gap-x-5 md:gap-y-2 md:overflow-visible',
-            HIDDEN_SCROLLBAR,
-          )}
-          role="group"
-          aria-label="Esempi di ricerca"
-        >
-          <span className="shrink-0 text-sm text-slate-500 dark:text-slate-400">Prova</span>
-          {EXAMPLES.map((example) => (
-            // bare-button: an example, a word in the interface's type from md and a stone chip on a phone (LC21, M1).
-            <button
-              key={example}
-              // The example goes into the field, ready to search with Enter or to be changed.
-              onClick={() => focusSearchFieldOrPalette(example)}
-              className={cn(
-                TOUCH_TARGET_RESPONSIVE,
-                // The prototype's: a word in the interface's type, bold and quiet, with a tint under the pointer (LC21).
-                'shrink-0 whitespace-nowrap rounded-md px-2 text-[15px] font-semibold text-slate-700 transition-colors hover:bg-slate-200/70 hover:text-slate-900 focus-visible:outline-none dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-50',
-                // On a phone a quiet stone chip, the interface's size: no frame, no white.
-                'max-md:rounded-full max-md:bg-ink-200/70 max-md:px-3.5 max-md:text-sm max-md:font-medium dark:max-md:bg-ink-800',
-              )}
-            >
-              {example}
-            </button>
-          ))}
-        </div>
-
         {/* The Corpus tools beside the search (LC8: Work's bar no longer lists them). */}
         <nav aria-label="Altri strumenti della Ricerca" className="mt-3 flex flex-wrap gap-x-5 gap-y-2 max-md:mt-2 max-md:gap-x-4">
-          {[['/documents', 'Analizza un documento'], ['/rassegne', 'Rassegne']].map(([to, label]) => (
+          {/* Luca 27-11: no «Rassegne» here, the block on the right searches them; no examples («Prova»). */}
+          {[['/documents', 'Analizza un documento']].map(([to, label]) => (
             <Link key={to} to={to} className={CORPUS_LINK}>{label}</Link>
           ))}
         </nav>

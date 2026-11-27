@@ -4,7 +4,6 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { appStore } from '../../../store/useAppStore';
-import { HIDDEN_SCROLLBAR } from '../../../constants/interactions';
 // The desk's blocks read the server: none here, but where a test gives rows.
 const getHistory = vi.fn();
 vi.mock('../../../services/historyService', () => ({ getHistory: (...a: unknown[]) => getHistory(...a) }));
@@ -25,16 +24,6 @@ describe('the Scrivania on a phone', () => {
     expect(screen.getByText('⌘K').parentElement).toHaveClass('[@media(pointer:coarse)]:hidden');
   });
 
-  it('draws the examples as pills in one row that scrolls sideways, with no bar, and in a line from md', () => {
-    renderPage();
-    const row = screen.getByRole('group', { name: 'Esempi di ricerca' });
-    expect(row).toHaveClass('overflow-x-auto', 'md:flex-wrap', 'max-md:-mx-4', 'max-md:px-4', 'max-md:py-1', ...HIDDEN_SCROLLBAR.split(' '));
-    expect(row).not.toHaveClass('flex-wrap');
-    const pills = within(row).getAllByRole('button');
-    expect(pills.map((p) => p.textContent)).toEqual(['Art. 2043 c.c.', 'Art. 5 GDPR', 'Art. 1 Costituzione']);
-    for (const pill of pills) expect(pill).toHaveClass('shrink-0', 'whitespace-nowrap', 'max-md:rounded-full', 'max-md:bg-ink-200/70', 'min-h-[44px]');
-  });
-
   it('keeps the page\'s 16 px margin and starts under the field, not centred in the window (LC38)', () => {
     const { container } = renderPage();
     expect(container.firstElementChild).toHaveClass('max-md:w-auto', 'max-md:px-0', 'max-md:pt-6');
@@ -51,18 +40,14 @@ describe('the Scrivania on a phone', () => {
 
 // LC8: Work's bar no longer lists the Corpus tools; the search page reaches them, at every width.
 describe('the Scrivania\'s ways to the Corpus tools', () => {
-  it('links «Analizza un documento» and «Rassegne», in the flow of the page (seen at 390 px too)', () => {
+  it('links «Analizza un documento», in the flow of the page (seen at 390 px too); no «Rassegne», no examples (Luca 27-11)', () => {
     renderPage();
     const tools = screen.getByRole('navigation', { name: 'Altri strumenti della Ricerca' });
     const links = within(tools).getAllByRole('link');
-    expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['Analizza un documento', '/documents'], ['Rassegne', '/rassegne']]);
+    expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['Analizza un documento', '/documents']]);
     // The links: underlined, in the action's ink (#448: they read as bold text).
     for (const link of links) expect(link).toHaveClass('min-h-11', 'underline', 'underline-offset-4', 'font-serif');
-    // LC21: the «Prova» examples are bold sans buttons, not underlined links.
-    const example = screen.getByRole('button', { name: 'Art. 2043 c.c.' });
-    expect(example).toHaveClass('font-semibold', 'min-h-[44px]');
-    expect(example).not.toHaveClass('underline');
-    expect(example).not.toHaveClass('font-serif');
+    expect(screen.queryByRole('group', { name: 'Esempi di ricerca' })).toBeNull();
     expect(tools.className).not.toMatch(/(^|\s)hidden(\s|$)|max-md:hidden/);
   });
 });
