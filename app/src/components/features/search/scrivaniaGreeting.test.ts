@@ -14,11 +14,11 @@ describe('the Scrivania greeting', () => {
 });
 
 describe('the Scrivania line of facts (Luca 27-11)', () => {
-  it('says the tasks of today and the dossiers kept, and nothing it does not know yet', () => {
-    expect(deskLine(3, 12)).toBe('3 compiti per oggi o scaduti · 12 dossier');
-    expect(deskLine(1, 1)).toBe('1 compito per oggi o scaduto · 1 dossier');
+  it('says the tasks of today and the practices kept, and nothing it does not know yet', () => {
+    expect(deskLine(3, 12)).toBe('3 compiti per oggi o scaduti · 12 pratiche');
+    expect(deskLine(1, 1)).toBe('1 compito per oggi o scaduto · 1 pratica');
     expect(deskLine(0, 0)).toBe('Nessun compito per oggi');
-    expect(deskLine(null, 4)).toBe('4 dossier');
+    expect(deskLine(null, 4)).toBe('4 pratiche');
     expect(deskLine(null, 0)).toBe('');
   });
 });

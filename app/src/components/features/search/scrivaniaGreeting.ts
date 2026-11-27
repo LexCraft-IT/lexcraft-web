@@ -13,6 +13,6 @@ export function greeting(hour: number): string {
 export function deskLine(tasks: number | null, dossiers: number): string {
   const parts: string[] = [];
   if (tasks !== null) parts.push(tasks === 0 ? 'Nessun compito per oggi' : tasks === 1 ? '1 compito per oggi o scaduto' : `${tasks} compiti per oggi o scaduti`);
-  if (dossiers > 0) parts.push(dossiers === 1 ? '1 dossier' : `${dossiers} dossier`);
+  if (dossiers > 0) parts.push(dossiers === 1 ? '1 pratica' : `${dossiers} pratiche`);
   return parts.join(' · ');
 }
