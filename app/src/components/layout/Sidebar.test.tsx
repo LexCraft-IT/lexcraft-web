@@ -146,7 +146,7 @@ describe('Sidebar — accessible names', () => {
     renderSidebar();
     openUserMenu();
     const entries = screen.getAllByRole('menuitem');
-    expect(entries.map((e) => e.textContent?.trim())).toEqual(['Impostazioni', 'Cronologia', "Collega un'app AI", 'Crediti', 'Stato dei servizi: Servizi operativi', 'Tema scuro', 'Scorciatoie', 'Esci']);
+    expect(entries.map((e) => e.textContent?.trim())).toEqual(['Impostazioni', 'Cronologia', 'Crediti', "Collega un'app AI", 'Tema scuro', 'Scorciatoie', 'Stato dei servizi: Servizi operativi', 'Esci']);
     for (const entry of entries) expect(entry).toHaveAccessibleName();
   });
 
@@ -557,7 +557,7 @@ describe('Sidebar — the user menu (spec D2)', () => {
     renderSidebar();
     openUserMenu();
     expect(screen.getByRole('menu', { name: 'Menu utente' })).toBeInTheDocument();
-    expect(screen.getAllByRole('menuitem').map((e) => e.textContent?.trim())).toEqual(['Impostazioni', 'Cronologia', "Collega un'app AI", 'Crediti', 'Stato dei servizi: Servizi operativi', 'Tema scuro', 'Scorciatoie', 'Esci']);
+    expect(screen.getAllByRole('menuitem').map((e) => e.textContent?.trim())).toEqual(['Impostazioni', 'Cronologia', 'Crediti', "Collega un'app AI", 'Tema scuro', 'Scorciatoie', 'Stato dei servizi: Servizi operativi', 'Esci']);
     expect(screen.queryByRole('menuitem', { name: /Pannello Admin/ })).toBeNull();
   });
 
@@ -603,7 +603,7 @@ describe('Sidebar — the user menu (spec D2)', () => {
     expect(screen.queryByRole('menu', { name: 'Menu utente' })).toBeNull();
   });
 
-  it('holds «Dicci cosa ti serve» in the user menu, after «Crediti», and opens it from there (LC92)', () => {
+  it('holds «Dicci cosa ti serve» in the user menu, after the services\' state (help, Luca 27-11), and opens it from there (LC92)', () => {
     const openFeedback = vi.fn();
     render(
       <MemoryRouter>
@@ -612,7 +612,7 @@ describe('Sidebar — the user menu (spec D2)', () => {
     );
     openUserMenu();
     const names = screen.getAllByRole('menuitem').map((e) => e.textContent?.trim());
-    expect(names.indexOf('Dicci cosa ti serve')).toBe(names.indexOf('Crediti') + 1);
+    expect(names.indexOf('Dicci cosa ti serve')).toBe(names.indexOf('Stato dei servizi: Servizi operativi') + 1);
     expect(names).not.toContain('Commenti');
     fireEvent.click(screen.getByRole('menuitem', { name: 'Dicci cosa ti serve' }));
     expect(openFeedback).toHaveBeenCalledTimes(1);
@@ -726,15 +726,15 @@ describe('Sidebar — the services\' status in the user menu (S1)', () => {
     ['degraded', 'Alcune fonti non disponibili'],
     ['offline', 'Servizio non raggiungibile'],
     ['checking', 'Controllo servizi…'],
-  ] as const)('writes the phrase of the state (%s), after «Crediti» and before the theme', (state, phrase) => {
+  ] as const)('writes the phrase of the state (%s), after Scorciatoie and before Esci (Luca 27-11)', (state, phrase) => {
     serviceHealth.snapshot.overall = state;
     renderSidebar();
     openUserMenu();
     const entry = screen.getByRole('menuitem', { name: `Stato dei servizi: ${phrase}` });
     expect(entry).toHaveTextContent(phrase);
     const entries = screen.getAllByRole('menuitem');
-    expect(entries.indexOf(entry)).toBe(entries.indexOf(screen.getByRole('menuitem', { name: 'Crediti' })) + 1);
-    expect(entries[entries.indexOf(entry) + 1]).toHaveTextContent('Tema scuro');
+    expect(entries.indexOf(entry)).toBe(entries.indexOf(screen.getByRole('menuitem', { name: 'Scorciatoie' })) + 1);
+    expect(entries[entries.indexOf(entry) + 1]).toHaveTextContent('Esci');
   });
 
   it('opens inside the menu with a tap, the services and their latency, and «Ricontrolla» probes again with the menu open', () => {
@@ -754,7 +754,7 @@ describe('Sidebar — the services\' status in the user menu (S1)', () => {
     renderSidebar();
     openUserMenu();
     const menu = screen.getByRole('menu');
-    for (let i = 0; i < 4; i++) fireEvent.keyDown(menu, { key: 'ArrowDown' });
+    for (let i = 0; i < 6; i++) fireEvent.keyDown(menu, { key: 'ArrowDown' });
     const entry = screen.getByRole('menuitem', { name: 'Stato dei servizi: Servizi operativi' });
     expect(entry).toHaveFocus();
     // Enter on a focused button is its click: the focus stays on the entry.
@@ -766,7 +766,7 @@ describe('Sidebar — the services\' status in the user menu (S1)', () => {
     fireEvent.keyDown(menu, { key: 'ArrowDown' });
     expect(screen.getByRole('menuitem', { name: 'Ricontrolla' })).toHaveFocus();
     fireEvent.keyDown(menu, { key: 'ArrowDown' });
-    expect(screen.getByRole('menuitem', { name: 'Tema scuro' })).toHaveFocus();
+    expect(screen.getByRole('menuitem', { name: 'Esci' })).toHaveFocus();
     fireEvent.keyDown(menu, { key: 'Escape' });
     expect(screen.queryByRole('menu')).toBeNull();
     expect(screen.getByRole('button', { name: /Menu utente/ })).toHaveFocus();

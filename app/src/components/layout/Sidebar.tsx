@@ -742,24 +742,30 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
               aria-label="Menu utente"
               onKeyDown={onMenuKeyDown}
               style={{ bottom: menuPosition.bottom, left: menuPosition.left, maxHeight: menuPosition.maxHeight > 0 ? menuPosition.maxHeight : undefined }}
-              className={cn("fixed w-56 overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-white py-2 shadow-md dark:border-slate-700 dark:bg-slate-800", Z_INDEX.menuPanel)}
+              className={cn("fixed w-64 overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-white py-2 shadow-md dark:border-slate-700 dark:bg-slate-800", Z_INDEX.menuPanel)}
             >
-              {/* User Info */}
-              <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-700">
-                <p className="font-medium text-slate-900 dark:text-white text-sm truncate">
-                  {user?.username}
-                </p>
-                <p className="text-xs text-slate-500 truncate">{user?.email}</p>
-                {isAdmin && (
-                  <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 text-xs rounded-full">
-                    <Shield size={10} />
-                    Admin
-                  </span>
-                )}
+              {/* User Info: the initial, as on the avatar, beside the name and the address */}
+              <div className="flex items-center gap-3 px-4 pb-3 pt-2">
+                <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-slate-200 text-sm font-medium text-slate-700 dark:bg-slate-700 dark:text-slate-200">
+                  {user?.username?.charAt(0).toUpperCase()}
+                </span>
+                <div className="min-w-0">
+                  <p className="font-medium text-slate-900 dark:text-white text-sm truncate">
+                    {user?.username}
+                  </p>
+                  <p className="text-xs text-slate-500 truncate">{user?.email}</p>
+                  {isAdmin && (
+                    <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 text-xs rounded-full">
+                      <Shield size={10} />
+                      Admin
+                    </span>
+                  )}
+                </div>
               </div>
 
-              {/* Menu Items */}
-              <div className="py-1">
+              {/* Menu Items, in groups (Luca 27-11): the account, the look, help, then out. «Esci» is not red: it loses nothing. */}
+              <div className="pb-1">
+                <div role="separator" className="mx-3 my-1 h-px bg-slate-200 dark:bg-slate-700" />
                 <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(openSettings)} className={menuItemClass}>
                   <Settings size={16} />
                   Impostazioni
@@ -784,21 +790,15 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
                   <Clock size={16} />
                   Cronologia
                 </button>
-                <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(() => navigate('/collega-app'))} className={menuItemClass}>
-                  <Plug size={16} />
-                  Collega un'app AI
-                </button>
                 <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(() => navigate('/crediti'))} className={menuItemClass}>
                   <ScrollText size={16} />
                   Crediti
                 </button>
-                {openFeedback && (
-                  <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(openFeedback)} className={menuItemClass}>
-                    <Bug size={16} />
-                    Dicci cosa ti serve
-                  </button>
-                )}
-                <ServiceHealthMenuEntry health={serviceHealth} itemClassName={menuItemClass} />
+                <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(() => navigate('/collega-app'))} className={menuItemClass}>
+                  <Plug size={16} />
+                  Collega un'app AI
+                </button>
+                <div role="separator" className="mx-3 my-1 h-px bg-slate-200 dark:bg-slate-700" />
                 <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(toggleTheme)} className={menuItemClass}>
                   {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
                   {theme === 'dark' ? 'Tema chiaro' : 'Tema scuro'}
@@ -807,6 +807,14 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
                   <Keyboard size={16} />
                   Scorciatoie
                 </button>
+                <div role="separator" className="mx-3 my-1 h-px bg-slate-200 dark:bg-slate-700" />
+                <ServiceHealthMenuEntry health={serviceHealth} itemClassName={menuItemClass} />
+                {openFeedback && (
+                  <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(openFeedback)} className={menuItemClass}>
+                    <Bug size={16} />
+                    Dicci cosa ti serve
+                  </button>
+                )}
                 {isAdmin && (
                   <button
                     type="button"
@@ -819,6 +827,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
                     Pannello Admin
                   </button>
                 )}
+                <div role="separator" className="mx-3 my-1 h-px bg-slate-200 dark:bg-slate-700" />
                 <button
                   type="button"
                   role="menuitem"
@@ -828,7 +837,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
                     logout();
                     navigate('/login');
                   }}
-                  className="w-full flex items-center gap-3 px-4 py-2.5 min-h-[44px] md:min-h-0 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 focus-visible:outline-none focus-visible:bg-red-50 dark:focus-visible:bg-red-900/20 transition-colors cursor-pointer"
+                  className={menuItemClass}
                 >
                   <LogOut size={16} />
                   Esci
