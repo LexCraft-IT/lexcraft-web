@@ -145,7 +145,7 @@ export function DocumentReviewPage() {
   const navigate = useNavigate();
   // An act of a dossier sent here by its page («Analizza l'atto», Luca 15-11): its text is analysed at once, and the way
   // back leads to it.
-  const routeState = useLocation().state as { atto?: { id: string; titolo: string; testo: string }; file?: unknown } | null;
+  const routeState = useLocation().state as { atto?: { id: string; titolo: string; testo: string }; file?: unknown; localOnly?: unknown } | null;
   const fromAtto = routeState?.atto ?? null;
   // The Scrivania's «tavolo di studio» sends its file here for the fine review (Luca 27-11): read again, in the browser.
   const fromDesk = routeState?.file instanceof File ? routeState.file : null;
@@ -176,8 +176,9 @@ export function DocumentReviewPage() {
   const [touch] = useState(isTouch);
   const [selected, setSelected] = useState<number | null>(null);
   const [retrying, setRetrying] = useState(false);
-  // «Riconosci solo nel browser» (#376 §6.3, Q3): off by default, for the page's life only.
-  const [localOnly, setLocalOnly] = useState(false);
+  // «Riconosci solo nel browser» (#376 §6.3, Q3): off by default, for the page's life only; on when the Scrivania's
+  // study table sends its file, which it read in the browser alone (Luca 27-11).
+  const [localOnly, setLocalOnly] = useState(routeState?.localOnly === true);
   // Read when the analysis starts, not when the file was chosen: the switch can change while a long DOCX is read.
   const localOnlyRef = useRef(localOnly);
   useEffect(() => {
@@ -202,7 +203,8 @@ export function DocumentReviewPage() {
   useEffect(() => {
     const controller = new AbortController();
     pageAbortRef.current = controller;
-    actNamesRef.current = askActNames(controller.signal);
+    // Arrived «only in the browser» (the study table): nothing asked; asked later if the switch goes off (`analyse`).
+    actNamesRef.current = localOnlyRef.current ? null : askActNames(controller.signal);
     return () => {
       controller.abort();
       analysisAbortRef.current?.abort();

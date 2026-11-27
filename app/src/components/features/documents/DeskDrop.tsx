@@ -1,7 +1,7 @@
 /**
  * The Scrivania's box for a document (Luca 27-11, «documento trascinato → tavolo di studio»): the file is read and its
- * citations found in the browser, as «Analizza documento» does (`readDocumentFile`, `analyseDocument`; only the query
- * strings the client cannot settle go to `/parse_query_batch`, never the text nor the file's name). Then a new search
+ * citations found in the browser, as «Analizza documento» does with «Riconosci solo nel browser» on (`readDocumentFile`,
+ * `analyseDocument`): nothing of the document reaches the server, not even the query strings (Luca 27-11). Then a new search
  * named after the file opens the norms it cites, one tab per act, and lists the decisions under «Giurisprudenza», closed
  * (`studyTable`, the dossier's «Apri tutto» pattern in `openInPractice.ts`). The fine review stays on `/documents`,
  * offered by the notice with the same file.
@@ -13,7 +13,6 @@ import { extractDecisionCitations } from '../../../utils/decisionCitationMatcher
 import { notify } from '../../ui/notifications/notifications';
 import { DOCUMENT_ACCEPT, readDocumentFile } from './documentFile';
 import { analyseDocument } from './documentCandidates';
-import { fetchActNames, readOnServer } from './documentServer';
 import { DropZone, type DropPhase } from './DropZone';
 import { studyTable, studyTableNotice } from './studyTable';
 
@@ -51,13 +50,9 @@ export function DeskDrop() {
     }
     setStage({ kind: 'busy', words: 'Cerco le citazioni…' });
     try {
-      const names = await fetchActNames(signal).catch((error: unknown) => {
-        if (signal.aborted) throw error;
-        // Never swallowed (gotcha 18): the client's own names are used instead.
-        console.error('Tavolo di studio: the catalog of act names did not come', (error as Error)?.message);
-        return null;
-      });
-      const run = await analyseDocument(reading.text, { serverNames: names, customAliases, ask: (queries) => readOnServer(queries, signal) });
+      // Luca 27-11: only in the browser by default — nothing is asked, not even the catalog of act names; what the
+      // client parser cannot settle is read by the browser's own matcher (`analyseDocument`'s `localOnly`, §6.3).
+      const run = await analyseDocument(reading.text, { serverNames: null, customAliases, localOnly: true, ask: async () => ({ answers: new Map(), unanswered: [] }) });
       if (signal.aborted) return;
       const table = studyTable(run.analysis.citations, extractDecisionCitations(reading.text));
       if (table.searches.length === 0 && table.decisions.length === 0) {
@@ -75,7 +70,7 @@ export function DeskDrop() {
         type: 'success',
         message: studyTableNotice(table),
         duration: 8000,
-        action: { label: 'Rivedi il documento', onClick: () => navigate('/documents', { state: { file } }) },
+        action: { label: 'Rivedi il documento', onClick: () => navigate('/documents', { state: { file, localOnly: true } }) },
       });
     } catch (error) {
       if (signal.aborted) return;
@@ -150,7 +145,7 @@ export function DeskDrop() {
         className={stage.kind === 'error' ? 'mt-2 text-sm text-red-700 dark:text-red-400' : 'mt-2 text-sm text-slate-600 dark:text-slate-400'}
       >
         {stage.kind === 'idle'
-          ? 'Apro in una ricerca nuova le norme e le sentenze che cita. Il documento resta nel browser.'
+          ? 'Apro in una ricerca nuova le norme e le sentenze che cita. Il documento e le citazioni restano nel browser.'
           : stage.words}
       </p>
     </div>

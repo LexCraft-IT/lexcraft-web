@@ -43,7 +43,7 @@ describe('the Scrivania\'s document box', () => {
   it('is a box to drop or choose a document, at every width, and says the document stays in the browser', () => {
     renderPage();
     expect(screen.getByRole('button', { name: /Trascina qui il documento|Scegli un documento/ })).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Il documento resta nel browser.');
+    expect(screen.getByRole('status')).toHaveTextContent('Il documento e le citazioni restano nel browser.');
     expect(screen.queryByRole('link', { name: 'Analizza un documento' })).toBeNull();
     expect(screen.queryByRole('group', { name: 'Esempi di ricerca' })).toBeNull();
   });
