@@ -5,7 +5,7 @@
  * as typographic lists, not cards.
  * `#tour-main-content` and `#tour-quick-norms` are the tours' targets (config/tourConfig.ts).
  */
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useShallow } from 'zustand/react/shallow';
 import { ArrowUpRight, Plus } from 'lucide-react';
 import { useAppStore } from '../../../store/useAppStore';
@@ -15,19 +15,16 @@ import { kindLabel } from '../dossier/dossierKinds';
 import { greeting } from './scrivaniaGreeting';
 import { cn } from '../../../lib/utils';
 import { Button } from '../../ui/Button';
-import { buttonClassName } from '../../ui/buttonStyles';
 import { useOpenSettings } from '../settings/settingsRoute';
 import { NormaChangesSection } from '../history/NormaChangesSection';
 import { RecentHistory } from '../history/RecentHistory';
 import { RassegneBlock } from '../rassegne/RassegneBlock';
+import { DeskDrop } from '../documents/DeskDrop';
 import { isAuthenticated } from '../../../services/authService';
 
 
 
 // LC21: no cascade (it was 40 ms a block): the desk is opened tens of times a day, its blocks are there at once.
-
-/** The Corpus tools: `Button`'s link look, in the desk's serif from md (links, not pills, on a phone too). */
-const CORPUS_LINK = cn(buttonClassName('link', 'lg'), 'whitespace-nowrap font-serif text-lg font-normal max-md:font-sans max-md:text-[15px] max-md:font-medium');
 
 const ROW =
   'group flex w-full min-h-[44px] items-center gap-4 border-t border-slate-200 py-3.5 max-md:py-2.5 text-left transition-colors hover:bg-slate-100/60 focus-visible:outline-none dark:border-slate-800 dark:hover:bg-slate-900/60';
@@ -80,13 +77,9 @@ export function Scrivania() {
           </span>
         </div>
 
-        {/* The Corpus tools beside the search (LC8: Work's bar no longer lists them). */}
-        <nav aria-label="Altri strumenti della Ricerca" className="mt-3 flex flex-wrap gap-x-5 gap-y-2 max-md:mt-2 max-md:gap-x-4">
-          {/* Luca 27-11: no «Rassegne» here, the block on the right searches them; no examples («Prova»). */}
-          {[['/documents', 'Analizza un documento']].map(([to, label]) => (
-            <Link key={to} to={to} className={CORPUS_LINK}>{label}</Link>
-          ))}
-        </nav>
+        {/* Luca 27-11: a document dropped here opens the norms it cites in a new search; «/documents» stays for the
+            fine review, reached from the notice. */}
+        <DeskDrop />
 
         <RecentHistory rowClassName={ROW} />
 

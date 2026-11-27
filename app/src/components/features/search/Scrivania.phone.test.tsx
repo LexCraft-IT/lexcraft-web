@@ -38,17 +38,14 @@ describe('the Scrivania on a phone', () => {
   });
 });
 
-// LC8: Work's bar no longer lists the Corpus tools; the search page reaches them, at every width.
-describe('the Scrivania\'s ways to the Corpus tools', () => {
-  it('links «Analizza un documento», in the flow of the page (seen at 390 px too); no «Rassegne», no examples (Luca 27-11)', () => {
+// Luca 27-11: the link «Analizza un documento» gives way to a box that lays a study table; no «Rassegne», no examples.
+describe('the Scrivania\'s document box', () => {
+  it('is a box to drop or choose a document, at every width, and says the document stays in the browser', () => {
     renderPage();
-    const tools = screen.getByRole('navigation', { name: 'Altri strumenti della Ricerca' });
-    const links = within(tools).getAllByRole('link');
-    expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['Analizza un documento', '/documents']]);
-    // The links: underlined, in the action's ink (#448: they read as bold text).
-    for (const link of links) expect(link).toHaveClass('min-h-11', 'underline', 'underline-offset-4', 'font-serif');
+    expect(screen.getByRole('button', { name: /Trascina qui il documento|Scegli un documento/ })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Il documento resta nel browser.');
+    expect(screen.queryByRole('link', { name: 'Analizza un documento' })).toBeNull();
     expect(screen.queryByRole('group', { name: 'Esempi di ricerca' })).toBeNull();
-    expect(tools.className).not.toMatch(/(^|\s)hidden(\s|$)|max-md:hidden/);
   });
 });
 

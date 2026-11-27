@@ -145,7 +145,10 @@ export function DocumentReviewPage() {
   const navigate = useNavigate();
   // An act of a dossier sent here by its page («Analizza l'atto», Luca 15-11): its text is analysed at once, and the way
   // back leads to it.
-  const fromAtto = (useLocation().state as { atto?: { id: string; titolo: string; testo: string } } | null)?.atto ?? null;
+  const routeState = useLocation().state as { atto?: { id: string; titolo: string; testo: string }; file?: unknown } | null;
+  const fromAtto = routeState?.atto ?? null;
+  // The Scrivania's «tavolo di studio» sends its file here for the fine review (Luca 27-11): read again, in the browser.
+  const fromDesk = routeState?.file instanceof File ? routeState.file : null;
   // The page shows that act until another document is chosen: its text is on the server already, so the page does not
   // say it stays on the computer (LC29, QA).
   const [onAtto, setOnAtto] = useState(fromAtto !== null);
@@ -422,6 +425,12 @@ export function DocumentReviewPage() {
     attoAnalysed.current = true;
     void handleTextRef.current(fromAtto.testo, fromAtto.titolo);
   }, [fromAtto]);
+  const deskRead = useRef(false);
+  useEffect(() => {
+    if (!fromDesk || deskRead.current) return;
+    deskRead.current = true;
+    void handleFileRef.current(fromDesk);
+  }, [fromDesk]);
 
   // A file over the window, from `dragover` alone (`dragenter`/`dragleave` fire between children too): over the box or
   // elsewhere, and where on the box; with no event for `DRAG_REST_MS` it has gone. Let go anywhere but on the box, the browser
