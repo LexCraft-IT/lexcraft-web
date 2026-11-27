@@ -452,3 +452,92 @@ html.dark[data-variante="b"] :is([role="menu"], [role="listbox"], [data-notifica
   border-color: var(--color-ink-700);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 10px 28px -10px rgb(0 0 0 / 0.5);
 }
+@media (min-width: 1024px) {
+  /* in the tray «Togli dal tavolo» is always there: hover-revealed, it left a hole in the tray (Luca 27-11) */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-practice-row] > div:first-child:has(> span.flex-1:first-child) button[aria-label^="Togli dal tavolo"] {
+    opacity: 1;
+  }
+}
+
+/*
+ * The tray, drawn once (Luca 27-11, «bruttura»): three stitched boxes showed their seams. Now no segment has a border
+ * or a background of its own: one outline, drawn by the pens' box across the whole tray, and two thin inset dividers.
+ * Every segment is 36 px (32 px buttons, 2 px above and below). Widths: the commands 3 × 32 + 2 (divider and air),
+ * «⋯» 32 + 3.
+ */
+@media (min-width: 1024px) {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) {
+    --banco-cmds: calc(6rem + 2px);
+    --banco-more: calc(2rem + 3px);
+    --banco-tray-rule: var(--color-ink-300);
+    --banco-tray-divider: linear-gradient(var(--color-ink-200), var(--color-ink-200)) left center / 1px 1.25rem no-repeat;
+  }
+  html.dark[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) {
+    --banco-tray-rule: var(--color-ink-700);
+    --banco-tray-divider: linear-gradient(var(--color-ink-700), var(--color-ink-700)) left center / 1px 1.25rem no-repeat;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) [data-spike-toolbar] [data-spike-pens] {
+    position: relative;
+    padding: 2px 1px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) [data-spike-toolbar] [data-spike-pens]::before {
+    content: '';
+    position: absolute;
+    inset: 0 calc(-1 * (var(--banco-cmds) + var(--banco-more))) 0 0;
+    border: 1px solid var(--banco-tray-rule);
+    border-radius: 8px;
+    pointer-events: none;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) [data-practice-row] > div:first-child:has(> span.flex-1:first-child) {
+    padding: 2px 0 2px 2px;
+    border: 0;
+    border-radius: 0;
+    background: var(--banco-tray-divider);
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) [data-spike-more] > * {
+    padding: 2px 1px 2px 2px;
+    border: 0;
+    border-radius: 0;
+    background: var(--banco-tray-divider);
+  }
+}
+
+/* the act's article stepper (Luca 27-11): ‹ | Art. N | › in one 36 px outline, as the tray; the number opens a field */
+@media (min-width: 1024px) {
+  html[data-variante="b"] [data-article-stepper] {
+    gap: 0;
+    padding: 1px;
+    border: 1px solid var(--color-ink-300);
+    border-radius: 8px;
+  }
+  html.dark[data-variante="b"] [data-article-stepper] {
+    border-color: var(--color-ink-700);
+  }
+  html[data-variante="b"] [data-article-stepper] > button:first-child,
+  html[data-variante="b"] [data-article-stepper] > button:last-child {
+    width: 1.75rem;
+    padding: 0;
+  }
+  html[data-variante="b"] [data-article-stepper] > :not(:first-child):not(:last-child) {
+    margin: 0 2px;
+    padding: 0 0.625rem;
+    background: linear-gradient(var(--color-ink-200), var(--color-ink-200)) left center / 1px 1.25rem no-repeat,
+      linear-gradient(var(--color-ink-200), var(--color-ink-200)) right center / 1px 1.25rem no-repeat;
+  }
+  html[data-variante="b"] [data-article-stepper] > input {
+    height: 2rem;
+    width: 5rem;
+    border: 0;
+    background: transparent;
+  }
+}
+@media (min-width: 1024px) {
+  /* the divider between the two pens, as the tray's other two: short, centred */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) [data-spike-pens] > [role="group"] + * {
+    border-left: 0;
+    background: var(--banco-tray-divider);
+  }
+}

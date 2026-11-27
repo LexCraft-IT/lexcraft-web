@@ -19,6 +19,8 @@ interface ArticleNavigationProps {
   className?: string;
   /** A5: «Vai a…» in place of «Art. N» where the article's number is already shown (the chips «Aperti»). */
   jumpLabel?: string;
+  /** «Lettura pulita» (Luca 27-11): the arrows and the number in one outlined box, so it reads as the act's article stepper. */
+  framed?: boolean;
 }
 
 /**
@@ -34,6 +36,7 @@ export function ArticleNavigation({
   onLoadArticle,
   className,
   jumpLabel,
+  framed = false,
 }: ArticleNavigationProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [inputValue, setInputValue] = useState('');
@@ -156,7 +159,7 @@ export function ArticleNavigation({
   };
 
   return (
-    <div className={cn("flex items-center gap-1", className)}>
+    <div data-article-stepper={framed ? '' : undefined} className={cn("flex items-center gap-1", className)}>
       <button
         type="button"
         onClick={handlePrev}

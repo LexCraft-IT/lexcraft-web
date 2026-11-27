@@ -284,10 +284,11 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
   const showNavigation = (allArticleIds && allArticleIds.length > 1) || act.articles.length > 1;
   // Where the selector stands (LC70, Luca): with one article at the end of its status line, the rule under both; with
   // more, on a computer, at the right of the act's heading; on a phone with more, first in the index's line.
-  const navigation = (className: string, jumpLabel?: string) => (
+  const navigation = (className: string, jumpLabel?: string, framed?: boolean) => (
     <ArticleNavigation
       className={className}
       jumpLabel={jumpLabel}
+      framed={framed}
       allArticleIds={allArticleIds}
       loadedArticleIds={filterLoadedIdsForAnnex(loadedArticleIds, currentAnnex)}
       activeArticleId={current?.norma_data.numero_articolo || null}
@@ -349,8 +350,8 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
                 </ul>
               )}
               {loadingStatus}
-              {/* A5: the act's arrows after the chips, the number not said twice («Vai a…» opens the field). */}
-              {showNavigation && !navInHead && banco && navigation('ml-auto shrink-0', 'Vai a…')}
+              {/* The act's article stepper after the chips: one outlined box, ‹ Art. N › (Luca 27-11: «Vai a…» did not read as one). */}
+              {showNavigation && !navInHead && banco && navigation('ml-auto shrink-0', undefined, true)}
     </>
   );
   // A5, «lettura pulita»: an act in the tabs has one line over its text — its reference, the chips, «Vai a…», «⋯».
