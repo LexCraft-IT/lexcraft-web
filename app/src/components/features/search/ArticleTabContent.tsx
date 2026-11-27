@@ -1286,7 +1286,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                         className="inline-flex min-h-[44px] items-center gap-1 text-xs font-medium text-primary-600 dark:text-primary-400 hover:underline md:min-h-0"
                     >
                         <ExternalLink size={12} />
-                        Visualizza fonte ufficiale su Normattiva
+                        {/* The source may be EUR-Lex too (Luca 27-11): the link says the source, not which site. */}
+                        Visualizza fonte ufficiale
                     </a>
                 </div>
             )}

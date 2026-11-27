@@ -211,7 +211,7 @@
 }
 
 /* the article's own commands (Aggiungi alla pratica, Apri accanto) at the right end of the reading bar's line, not on a
-   line of their own: over the text's column (42rem at most, `scrivania.css`), the bar's tools at its left */
+   line of their own: over the text's column (65 % of the sheet, the panel at least 19rem; below), the bar's tools at its left */
 @media (min-width: 1024px) {
   html[data-variante="b"] [data-layout="overview"] section.practice-act [data-practice-row] {
     position: relative;
@@ -219,7 +219,7 @@
   html[data-variante="b"] [data-layout="overview"] section.practice-act [data-practice-row] > div:first-child:has(> span.flex-1:first-child) {
     position: absolute;
     z-index: 21; /* over the reading bar (`Z_INDEX.sticky`, 20), under the act's head and its menus (25) */
-    right: calc(100% - var(--banco-inset) - min(42rem, calc(100% - 2 * var(--banco-inset) - 20.5rem)) + var(--banco-more, 0px));
+    right: calc(100% - var(--banco-inset) - min(calc((100% - 2 * var(--banco-inset) - 1.5rem) * 0.65), calc(100% - 2 * var(--banco-inset) - 20.5rem)) + var(--banco-more, 0px));
     top: calc(0.375rem - 1px);
     min-height: 3rem;
     padding: 0;
@@ -279,10 +279,6 @@
   }
   /* another article chosen in «Aperti»: the text fades in, in place */
   html[data-variante="b"] [data-layout="overview"] section.practice-act [data-practice-row] {
-    animation: banco-fade 150ms var(--ease-out) backwards;
-  }
-  /* another tab of the panel (Giurisprudenza, Note…) */
-  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-panel] > [role="tabpanel"]:not([hidden]) {
     animation: banco-fade 150ms var(--ease-out) backwards;
   }
   @media (prefers-reduced-motion: no-preference) {
@@ -655,4 +651,42 @@ html[data-variante="b"]:not(.dark) [data-testid="practice-table"] button.bg-slat
 }
 html[data-variante="b"] [data-testid="reading-row-overlay"] .practice-act-head {
   background: hsl(var(--card));
+}
+
+/*
+ * The panel's tabs open as the Glosse do (Luca 27-11, «mi piace l'effetto di Glosse»): each row rises 8 px and fades in,
+ * on the drawer's curve in 280 ms (`ISLAND_OPEN`), one after the other 30 ms apart, eight at most (`useGlossMargin`).
+ * Under reduced motion only the fade.
+ */
+@keyframes banco-row-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+html[data-variante="b"] [data-panel] > [role="tabpanel"]:not([hidden]) :is([data-spike-caselaw-body] > *, [data-spike-space] > [data-spike-notes-composer], [data-spike-notes-list] > *) {
+  animation: banco-fade 280ms var(--ease-drawer) backwards;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-variante="b"] [data-panel] > [role="tabpanel"]:not([hidden]) :is([data-spike-caselaw-body] > *, [data-spike-space] > [data-spike-notes-composer], [data-spike-notes-list] > *) {
+    animation-name: banco-row-in;
+  }
+}
+html[data-variante="b"] [data-panel] > [role="tabpanel"]:not([hidden]) :is([data-spike-caselaw-body], [data-spike-notes-list]) > :nth-child(2) { animation-delay: 30ms; }
+html[data-variante="b"] [data-panel] > [role="tabpanel"]:not([hidden]) :is([data-spike-caselaw-body], [data-spike-notes-list]) > :nth-child(3) { animation-delay: 60ms; }
+html[data-variante="b"] [data-panel] > [role="tabpanel"]:not([hidden]) :is([data-spike-caselaw-body], [data-spike-notes-list]) > :nth-child(4) { animation-delay: 90ms; }
+html[data-variante="b"] [data-panel] > [role="tabpanel"]:not([hidden]) :is([data-spike-caselaw-body], [data-spike-notes-list]) > :nth-child(5) { animation-delay: 120ms; }
+html[data-variante="b"] [data-panel] > [role="tabpanel"]:not([hidden]) :is([data-spike-caselaw-body], [data-spike-notes-list]) > :nth-child(6) { animation-delay: 150ms; }
+html[data-variante="b"] [data-panel] > [role="tabpanel"]:not([hidden]) :is([data-spike-caselaw-body], [data-spike-notes-list]) > :nth-child(7) { animation-delay: 180ms; }
+html[data-variante="b"] [data-panel] > [role="tabpanel"]:not([hidden]) :is([data-spike-caselaw-body], [data-spike-notes-list]) > :nth-child(8) { animation-delay: 210ms; }
+html[data-variante="b"] [data-panel] > [role="tabpanel"]:not([hidden]) :is([data-spike-caselaw-body], [data-spike-notes-list]) > :nth-child(n+9) { animation-delay: 240ms; }
+html[data-variante="b"] [data-panel] > [role="tabpanel"]:not([hidden]) [data-spike-notes-list] > :first-child { animation-delay: 30ms; }
+
+/*
+ * The text and its panel, 65 / 35 (Luca 27-11, «la norma una porzione maggiore»), the panel never under 19rem. The
+ * line stops at 48rem, about 80 characters of the text's Garamond: past it a line is read badly; the room left beside
+ * the words is where the notes beside the text stand.
+ */
+@media (min-width: 1024px) {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-spike-grid] {
+    grid-template-columns: minmax(0, 65fr) minmax(19rem, 35fr);
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-spike-grid] > [data-annotation-margin] > * {
+    max-width: 48rem;
+  }
 }
