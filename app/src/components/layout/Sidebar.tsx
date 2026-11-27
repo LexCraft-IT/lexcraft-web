@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { MenuSurface } from '../ui/MenuSurface';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence, LayoutGroup, useReducedMotion } from 'framer-motion';
-import { Plug, Search, BellRing, Folder, FolderOpen, CalendarCheck, MessagesSquare, Clock, Moon, Sun, Settings, LogOut, Shield, Keyboard, FileSearch, Library, Scale, Network, ScrollText, Bug, Repeat, ChartColumn, Layers, ClipboardCheck, PanelLeftClose, PanelLeftOpen, Route, EyeOff, type LucideIcon } from 'lucide-react';
+import { Plug, Search, BellRing, Folder, FolderOpen, CalendarCheck, MessagesSquare, Clock, Moon, Sun, Settings, LogOut, Shield, Keyboard, FileSearch, Scale, Network, ScrollText, Bug, Repeat, ChartColumn, Layers, ClipboardCheck, PanelLeftClose, PanelLeftOpen, Route, EyeOff, type LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { isMerltEnabled } from '../../features/merlt/featureFlag';
 import { isMerltGraphEnabled } from '../../features/merlt/graph/featureFlag';
@@ -354,6 +354,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
   // Overdue plus today's tasks (`PlannerHost` reads them): beside «Attività», Work's and Learn's each (LC130).
   const todayCount = plannerStore((s) => s.todayCount?.work) ?? 0;
   const studyTodayCount = plannerStore((s) => s.todayCount?.learn) ?? 0;
+  const forumTodayCount = plannerStore((s) => s.todayCount?.forum) ?? 0;
   // Cronologia lives in the user menu (the owner, 13 Oct 2026); the saved norms that changed are
   // counted on the avatar and on their own entry, which leads to the Scrivania where they are listed (L-88).
   const normaChanges = forumNotifications.normaChanges ?? 0;
@@ -553,13 +554,9 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
       >
         {/* Corpus's entries over the other sections' (sections spec S6). In Work the search is Work's own «Ricerca» (D-315, LC48), and
             the two tools are links of the search page (`Scrivania`, LC8). */}
-        {section !== 'opus' && (
-          <>
-            {searchEntry('Ricerca')}
-            <NavItem to="/documents" icon={FileSearch} label="Analizza documento" shortLabel="Analizza" onClick={closeMobile} layout={layout} />
-            <NavItem to="/rassegne" icon={Library} label="Rassegne" onClick={closeMobile} layout={layout} />
-          </>
-        )}
+        {/* Luca 27-11: no Corpus block over the sections. Every section opens on the same three, in the same order —
+            Ricerca, Attività (each section its own), its dossiers —, then what is its own; «Rassegne» is in Ricerca (the
+            Scrivania), «Analizza» a tool of Work. */}
         {/* The active section's entries, after the Corpus ones above (sections spec S6); a new section's fade in (T1).
             Each section names its own active column (`layoutId` within the section's group), and the phone's drawer apart:
             `Layout` keeps both copies mounted, and with one name the desktop's column took its start from the hidden
@@ -567,18 +564,20 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
             once, so without a new group every section kept the first one's name and the column glided in from the old
             section's entry (#457); a new section's column appears in place. */}
         <LayoutGroup key={layout === 'drawer' ? `drawer-${section}` : section} id={layout === 'drawer' ? `drawer-${section}` : section}>
-          <div role="group" aria-label={active.name} className={cn("flex w-full flex-col items-start", words ? "gap-0.5" : "gap-3 md:gap-2", section !== 'opus' && "mt-1 border-t border-slate-100 dark:border-slate-800/50 pt-3 md:pt-2")}>
+          <div role="group" aria-label={active.name} className={cn("flex w-full flex-col items-start", words ? "gap-0.5" : "gap-3 md:gap-2", )}>
             {section === 'gymnasium' && (
               <>
+                {/* The three of every section (Luca 27-11): the search, Learn's own to-do list (LC130), the study dossiers. */}
+                {searchEntry('Ricerca', ['/rassegne'])}
+                <NavItem to="/learn/attivita/scadenziario" activeOn={['/learn/attivita']} icon={CalendarCheck} label="Attività" onClick={closeMobile} badgeCount={studyTodayCount} badgeLabel={todayCountLabel(studyTodayCount)} layout={layout} />
+                <NavItem to="/pratiche" icon={Folder} label="Dossier di studio" shortLabel="Dossier" onClick={closeMobile} id="tour-nav-dossier" layout={layout} />
+                <div aria-hidden className={cn("h-px bg-slate-200 dark:bg-slate-700", layout === 'rail' ? "mx-auto w-6" : "my-1.5 w-full")} />
                 {/* Studying, then writing and validating (Gymnasium spec §4). */}
                 <NavGroup name="Learn" heading unnamed layout={layout}>
                   <NavItem to="/learn/ripasso" icon={Repeat} label="Oggi" onClick={closeMobile} layout={layout} />
                   {/* Second, behind the switch `lingo_courses` (courses spec §6.1). */}
                   {coursesOn && <NavItem to="/learn/percorsi" icon={Route} label="Percorsi" onClick={closeMobile} layout={layout} />}
                   <NavItem to="/learn/progressi" icon={ChartColumn} label="Progressi" onClick={closeMobile} layout={layout} />
-                  {/* Learn's own to-do list, the «studio» tasks, with Work's icon (LC130). */}
-                  <NavItem to="/learn/attivita/scadenziario" activeOn={['/learn/attivita']} icon={CalendarCheck} label="Attività" onClick={closeMobile} badgeCount={studyTodayCount} badgeLabel={todayCountLabel(studyTodayCount)} layout={layout} />
-                  <NavItem to="/pratiche" icon={Folder} label="Pratiche" onClick={closeMobile} id="tour-nav-dossier" layout={layout} />
                 </NavGroup>
                 {layout === 'rail' && <div aria-hidden className="mx-auto h-px w-6 bg-slate-200 dark:bg-slate-700" />}
                 <NavGroup name="Contribuisci" heading layout={layout}>
@@ -591,8 +590,8 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
               <>
                 {/* Scadenziario, Ricerca, Dossier, then the tools that are coming (D-315, LC47, LC48). «Prossimi
                     giorni» and «Lista d'ingresso» are tabs of Work's page (`OpusPage`), «Rassegne» a link of the search page (LC8). */}
-                <NavItem to="/work/scadenziario" activeOn={['/work/prossimi', '/work/ingresso', '/work/cestino']} icon={CalendarCheck} label="Attività" onClick={closeMobile} badgeCount={todayCount} badgeLabel={todayCountLabel(todayCount)} layout={layout} />
                 {searchEntry('Ricerca', ['/rassegne'])}
+                <NavItem to="/work/scadenziario" activeOn={['/work/prossimi', '/work/ingresso', '/work/cestino']} icon={CalendarCheck} label="Attività" onClick={closeMobile} badgeCount={todayCount} badgeLabel={todayCountLabel(todayCount)} layout={layout} />
                 <NavItem to="/pratiche" icon={Folder} label="Pratiche" onClick={closeMobile} id="tour-nav-dossier" layout={layout} />
                 <div aria-hidden className={cn("h-px bg-slate-200 dark:bg-slate-700", layout === 'rail' ? "mx-auto w-6" : "my-1.5 w-full")} />
                 <NavGroup name="Strumenti sul documento" layout={layout}>
@@ -605,6 +604,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
                 </NavGroup>
               </>
             )}
+            {section === 'academia' && searchEntry('Ricerca', ['/rassegne'])}
             {section === 'academia' && showAssistant && (
               <>
                 <NavItem to="/labs" end activeOn={['/labs/contribuisci', '/labs/valida']} icon={Scale} label="Assistente" onClick={closeMobile} layout={layout} />
@@ -615,7 +615,12 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
             {/* The section keeps its name; its areas are named apart, so «Forum» is not written twice. */}
             {section === 'forum' && (
               <>
+                {/* The three of every section (Luca 27-11): the search, the Forum's own to-do list (the «forum» tasks: what is
+                    owed to the community), the public dossiers; then the Community. */}
+                {searchEntry('Ricerca', ['/rassegne'])}
+                <NavItem to="/forum/attivita/scadenziario" activeOn={['/forum/attivita']} icon={CalendarCheck} label="Attività" onClick={closeMobile} badgeCount={forumTodayCount} badgeLabel={todayCountLabel(forumTodayCount)} layout={layout} />
                 <NavItem to="/forum" end icon={FolderOpen} label="Dossier pubblici" onClick={closeMobile} badgeCount={forumNotifications.total} layout={layout} />
+                <div aria-hidden className={cn("h-px bg-slate-200 dark:bg-slate-700", layout === 'rail' ? "mx-auto w-6" : "my-1.5 w-full")} />
                 <NavItem to="/forum/community" icon={MessagesSquare} label="Community" onClick={closeMobile} layout={layout} />
               </>
             )}
