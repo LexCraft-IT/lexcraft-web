@@ -219,7 +219,7 @@
   html[data-variante="b"] [data-layout="overview"] section.practice-act [data-practice-row] > div:first-child:has(> span.flex-1:first-child) {
     position: absolute;
     z-index: 30;
-    right: calc(100% - var(--banco-inset) - min(42rem, calc(100% - 2 * var(--banco-inset) - 20.5rem)));
+    right: calc(100% - var(--banco-inset) - min(42rem, calc(100% - 2 * var(--banco-inset) - 20.5rem)) + var(--banco-more, 0px));
     top: calc(0.375rem - 1px);
     min-height: 3rem;
     padding: 0;
@@ -227,8 +227,20 @@
     pointer-events: none;
     background: transparent;
   }
+  /* without the panel beside (a narrow window, or the panel closed) the bar is the sheet's whole width */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-practice-row]:not(:has([data-spike-grid])) > div:first-child:has(> span.flex-1:first-child) {
+    right: calc(var(--banco-inset) + var(--banco-more, 0px));
+  }
   html[data-variante="b"] [data-layout="overview"] section.practice-act [data-practice-row] > div:first-child:has(> span.flex-1:first-child) > * {
     pointer-events: auto;
+  }
+  /* the bar's words (Note, Glosse: there without the panel) before the tray, never inside it */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-spike-tools] > :not([data-spike-pens]):not([data-spike-more]) {
+    order: -1;
+  }
+  /* no «Evidenziazioni» (Luca 27-11): the highlights are on the text, their export is Copia/Esporta's */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-spike-tools] [data-highlights-button] {
+    display: none;
   }
 }
 @media (min-width: 1024px) {
@@ -322,30 +334,59 @@
 }
 
 /*
- * One tray for the article's tools (Luca 27-11): the pens (highlighter, note) and the article's own commands (to a
- * practice, open beside, off the table) side by side at the right of the reading bar, one bordered object; «⋯» at the
- * left, after the version. The pens' tray is `scrivania.css`'s; the commands' tray continues it (`--banco-cmds`, its
- * width: three 32 px buttons, the 1 px padding each side, the divider and the border).
+ * One tray for the article's tools (Luca 27-11, twice): three segments of one bordered object at the right of the reading
+ * bar — the pens (highlighter, note), the article's own commands (to a practice, open beside, off the table), and «⋯»,
+ * the article's «more», last. Its menu opens leftwards over the text, never cut by the sheet. The pens' tray is
+ * `scrivania.css`'s; the commands' tray (`--banco-cmds`: three 32 px buttons, 1 px padding each side, two borders) and
+ * «⋯»'s segment (`--banco-more`: 32 px, 1 px padding, one border) continue it.
  */
 @media (min-width: 1024px) {
-  html[data-variante="b"] [data-layout="overview"] section.practice-act {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) {
     --banco-cmds: calc(3 * 2rem + 4px);
+    --banco-more: calc(2rem + 2px);
   }
-  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-spike-toolbar] > [data-spike-tools] {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) [data-spike-toolbar] > [data-spike-tools] {
     display: flex;
     flex: 1;
     justify-content: flex-end;
+    align-items: center;
     gap: 0;
-    margin-right: var(--banco-cmds);
   }
-  /* «⋯» first in the tools, pushed to the left (it is the bar's «more», not a pen) */
-  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-spike-toolbar] > [data-spike-tools] > .contents > * {
-    order: -1;
-    margin-right: auto;
-  }
-  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-spike-toolbar] [data-spike-pens] {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) [data-spike-toolbar] [data-spike-pens] {
     border-right: 0;
     border-radius: 8px 0 0 8px;
+    margin-right: var(--banco-cmds);
+  }
+  /* «⋯», the tray's last segment */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) [data-spike-more] > * {
+    order: 99;
+    display: inline-flex;
+    padding: 1px 1px 1px 0;
+    border: 1px solid var(--color-slate-300);
+    border-left: 0;
+    border-radius: 0 8px 8px 0;
+    background: color-mix(in srgb, var(--color-white) 70%, transparent);
+  }
+  html.dark[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) [data-spike-more] > * {
+    border-color: var(--color-slate-700);
+    background: color-mix(in srgb, var(--color-slate-800) 70%, transparent);
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) [data-spike-more] > * > button {
+    width: 2rem;
+    min-width: 0;
+    padding: 0;
+    justify-content: center;
+  }
+  /* one size for every icon of the tray (16 px; the chevrons that open a pen's choices 14), one colour */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) :is([data-spike-pens], [data-spike-more], [data-practice-row] > div:first-child:has(> span.flex-1:first-child)) svg:not(.lucide-chevron-down) {
+    width: 16px;
+    height: 16px;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) :is([data-spike-pens], [data-spike-more], [data-practice-row] > div:first-child:has(> span.flex-1:first-child)) button:not([role^="menuitem"]):not([aria-pressed="true"]) {
+    color: var(--color-slate-600);
+  }
+  html.dark[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) :is([data-spike-pens], [data-spike-more], [data-practice-row] > div:first-child:has(> span.flex-1:first-child)) button:not([role^="menuitem"]):not([aria-pressed="true"]) {
+    color: var(--color-slate-300);
   }
   /* the commands' tray, joined to the pens' */
   html[data-variante="b"] [data-layout="overview"] section.practice-act [data-practice-row] > div:first-child:has(> span.flex-1:first-child) {
@@ -370,12 +411,19 @@
     padding: 1px;
     border: 1px solid var(--color-slate-300);
     border-left-color: var(--color-slate-200);
-    border-radius: 0 8px 8px 0;
+    border-right-color: var(--color-slate-200);
+    border-radius: 0;
     background: color-mix(in srgb, var(--color-white) 70%, transparent);
     pointer-events: auto;
   }
   html.dark[data-variante="b"] [data-layout="overview"] section.practice-act [data-practice-row] > div:first-child:has(> span.flex-1:first-child) {
     border-color: var(--color-slate-700);
     background: color-mix(in srgb, var(--color-slate-800) 70%, transparent);
+  }
+}
+@media (min-width: 1024px) {
+  /* «⋯»'s segment is a flex box: its menu under it, not at its top */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-spike-more] > * > [role="menu"] {
+    top: 100%;
   }
 }

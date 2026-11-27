@@ -343,7 +343,7 @@ export function ReadingToolbar({
                 </span>
                 {!compact && !hideDossier && dossierButton(dossierButtonRef)}
                 {!marginInTabs && glossesButton()}
-                <div ref={desktopMoreRef} className="contents">
+                <div ref={desktopMoreRef} data-spike-more="" className="contents">
                     <MenuButton label="Altre azioni sull’articolo" triggerClassName={TOOL} items={moreItems(false)}>
                         <MoreHorizontal size={18} aria-hidden />
                     </MenuButton>

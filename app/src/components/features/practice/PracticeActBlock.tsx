@@ -317,8 +317,9 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
               {showNavigation && !navInHead && !banco && navigation('-ml-3 shrink-0 md:-ml-1')}
               {/* A compact index, with more than one article: one alone says nothing it does not say below (R3). */}
               {/* Not in a dossier's «Fonti» (LC86): its rows are right below, the chips would repeat them. */}
-              {oneAtATime && <span data-banco-label="" className="shrink-0 text-xs text-slate-500 dark:text-slate-400">Aperti</span>}
-              {act.articles.length > 1 && !hostDossier && (
+              {/* In «lettura pulita» the chips are there with one article too (Luca 27-11): every act's line reads the same. */}
+              {(oneAtATime || banco) && <span data-banco-label="" className="shrink-0 text-xs text-slate-500 dark:text-slate-400">Aperti</span>}
+              {(act.articles.length > 1 || banco) && !hostDossier && (
                 <ul ref={chipsRef} aria-label={`Articoli sul tavolo di ${heading}`} className={cn('practice-act-index flex min-w-0 flex-1 items-center gap-1 overflow-x-auto md:flex-wrap md:overflow-visible', HIDDEN_SCROLLBAR)}>
                   {act.articles.map((article) => {
                     const key = practiceArticleKey(article);

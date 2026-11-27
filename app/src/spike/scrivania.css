@@ -576,7 +576,7 @@ html:is([data-variante="b"], [data-variante="c"]) [data-spike-pens] > [role="gro
   border-left: 1px solid var(--color-slate-200);
 }
 /* In the tray the pens are 32 px (icons alone, a dense row): the tray, with its border, is the bar's 36. */
-html:is([data-variante="b"], [data-variante="c"]) [data-spike-pens] button {
+html:is([data-variante="b"], [data-variante="c"]) [data-spike-pens] button:not([role^="menuitem"]) {
   height: 2rem;
   min-height: 2rem;
 }

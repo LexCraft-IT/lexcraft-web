@@ -149,7 +149,7 @@ const TAB_KEY = 'spike.tab';
 function storedTab(): PanelTab {
     try {
         const value = window.sessionStorage.getItem(TAB_KEY);
-        return value === 'notes' || value === 'highlights' ? value : 'caselaw';
+        return value === 'notes' ? value : 'caselaw';
     } catch {
         return 'caselaw';
     }
@@ -1002,16 +1002,15 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                             label="A margine dell’articolo"
                             active={activeTab}
                             onPick={pickTab}
+                            // No «Evidenziazioni» (Luca 27-11): the highlights are on the text; their export is Copia/Esporta's.
                             tabs={[
                                 { id: 'caselaw', label: 'Giurisprudenza' },
                                 { id: 'notes', label: 'Note', count: readOnly ? 0 : allPanelAnnotations.length, lockedReason: readOnly ? READ_ONLY_REASON : undefined },
-                                { id: 'highlights', label: 'Evidenziazioni', count: readOnly ? 0 : allPanelHighlights.length, lockedReason: readOnly ? READ_ONLY_REASON : undefined },
                                 ...(glossesEnabled ? [{ id: 'glosses', label: 'Glosse', count: glossCount }] : []),
                             ]}
                         />
                         <div {...tabPanelProps(tabsId, 'caselaw', activeTab)}>{caseLaw}</div>
                         <div {...tabPanelProps(tabsId, 'notes', activeTab)}>{notesSpace}</div>
-                        <div {...tabPanelProps(tabsId, 'highlights', activeTab)}>{highlightsSpace}</div>
                         {glossesEnabled && (
                             <div {...tabPanelProps(tabsId, 'glosses', activeTab)}>
                                 <div ref={glossMargin.setBelowSlot} data-spike-gloss-slot="" />
