@@ -126,7 +126,7 @@ describe('«Le mie schede», the list', () => {
     expect(screen.getAllByRole('button', { name: '+ Nuova scheda' })).toHaveLength(1);
     const first = await screen.findByRole('button', { name: 'Scrivi la prima scheda' });
     // The block's one action: the common primary `Button` (LC112).
-    expect(first).toHaveClass('bg-toga-600');
+    expect(first).toHaveClass('bg-terra-600');
     expect(screen.getByRole('link', { name: 'Ricerca' })).toHaveAttribute('href', '/');
     await userEvent.setup().click(first);
     // In the page (LC112, L-73): no window over the list.

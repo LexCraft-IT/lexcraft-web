@@ -189,7 +189,7 @@ describe('Layout — «Dicci cosa ti serve» at the top right (LC141)', () => {
     expect(button).toHaveAttribute('title', 'Dicci cosa ti serve');
     expect(button).toHaveTextContent('Dicci cosa ti serve');
     expect(button).toHaveClass('border');
-    expect(button).not.toHaveClass('bg-toga-600');
+    expect(button).not.toHaveClass('bg-terra-600');
     fireEvent.click(button);
     expect(screen.getByTestId('where')).toHaveTextContent('/impostazioni#segnala');
     expect(screen.queryByRole('dialog')).toBeNull();

@@ -77,6 +77,18 @@
   --color-toga-800: oklch(18.7% 0.003 67.7);
   --color-toga-900: oklch(16.9% 0.004 84.6);
   --color-toga-950: oklch(14.6% 0.003 68.6);
+  /* «Terra» (Luca 27-11, «Accento unico»: terracotta; proposal in the local branch, to confirm with Guglielmo since it
+     changes D-156's ink accent): the one saturated accent, on about a tenth of the screen — the primary button, the
+     counts. 600 #a94524 carries white at 5.9:1; 400, quieter for the dark (the «20 consigli pratici»), carries ink 950 at 5.6:1 (`theme.test.ts`). */
+  --color-terra-50: oklch(95% 0.02 50);
+  --color-terra-100: oklch(91% 0.04 48);
+  --color-terra-200: oklch(84% 0.07 48);
+  --color-terra-300: oklch(78% 0.095 46);
+  --color-terra-400: oklch(68% 0.095 42);
+  --color-terra-500: oklch(62% 0.14 40);
+  --color-terra-600: oklch(52% 0.14 38);
+  --color-terra-700: oklch(45% 0.125 37);
+  --color-terra-800: oklch(40% 0.11 36);
 
   /* `primary-<number>` once lived in tailwind.config.js, which v4 never loads (gotcha 29); it is
      declared here. `--color-primary` (above) is a different token: `bg-primary` ≠ `primary-500`. */

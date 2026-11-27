@@ -101,7 +101,8 @@ function CountBadge({ count, className }: { count: number; className?: string })
     <span
       aria-hidden
       className={cn(
-        'min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 text-[11px] font-semibold leading-none',
+        // Luca 27-11, «Accento unico»: a count is the accent's (terracotta), not a danger.
+        'min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full bg-terra-600 text-white dark:bg-terra-400 dark:text-ink-950 text-[11px] font-semibold leading-none',
         className,
       )}
     >
@@ -278,7 +279,7 @@ function NavItem({ to, icon: Icon, label, shortLabel, onClick, id, badgeCount, b
             <CountBadge
               count={badgeCount ?? 0}
               // Luca 27-11 (the reference dashboards): with words, a quiet pill at the row's end; on the rail, the ink dot.
-              className={words ? "ml-auto shrink-0 bg-slate-50 font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300" : "absolute top-1 right-1 ring-2 ring-white dark:ring-slate-900"}
+              className={words ? "ml-auto shrink-0 bg-slate-50 font-semibold text-terra-700 dark:bg-slate-800 dark:text-terra-300" : "absolute top-1 right-1 ring-2 ring-white dark:ring-slate-900"}
             />
           )}
 
