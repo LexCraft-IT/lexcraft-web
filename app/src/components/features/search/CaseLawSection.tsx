@@ -1,4 +1,4 @@
-import { useCallback, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Search, SlidersHorizontal } from 'lucide-react';
 import type { NormaVisitata } from '../../../types';
 import { cn } from '../../../lib/utils';
@@ -16,6 +16,7 @@ import { EuCaseLawBlock } from '../decisions/EuCaseLawBlock';
 import { RassegnePanel } from '../rassegne/RassegnePanel';
 import { CaseLawControls } from './caseLaw/CaseLawControls';
 import { CaseLawFiltersContext } from './caseLaw/caseLawFiltersContext';
+import { CaseLawReaderContext, CaseLawReading, type CaseLawReadItem } from './caseLaw/caseLawReader';
 import { narrowingCount, NO_FILTERS, type CaseLawFilters } from './caseLaw/caseLawFilter';
 import { mergeYearCounts, type YearCount } from './caseLaw/caseLawYears';
 import { isGenericRubric } from './caseLaw/genericRubrics';
@@ -85,8 +86,22 @@ export function CaseLawSection({ norma, topic, articleUrn, tabId, backEntry, emb
   const [reported, setReported] = useState<Record<string, YearCount[]>>({});
   // Another article in the same host: the search starts again from the button
   const [shownKey, setShownKey] = useState(articleUrn);
+  // Banco: the decision opened in this tab, in place of the list (the list stays mounted, hidden, with its filters).
+  const [reading, setReading] = useState<CaseLawReadItem | null>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const wasReading = useRef(false);
+  const readDecision = useCallback((item: CaseLawReadItem) => {
+    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setReading(item);
+  }, []);
+  // Back to the list: the focus returns to the name that was pressed.
+  useEffect(() => {
+    if (reading === null && wasReading.current) opener.current?.focus({ preventScroll: true });
+    wasReading.current = reading !== null;
+  }, [reading]);
   if (shownKey !== articleUrn) {
     setShownKey(articleUrn);
+    setReading(null);
     setSearched(false);
     setFilters(NO_FILTERS);
   }
@@ -222,14 +237,17 @@ export function CaseLawSection({ norma, topic, articleUrn, tabId, backEntry, emb
   if (embedded) {
     return (
       <div data-spike-caselaw="" data-open="" data-embedded="">
-        <CaseLawFiltersContext.Provider value={provided}>
-          <div data-spike-caselaw-body="">
-            <div data-spike-caselaw-filters="">{filtersBlock}</div>
-            <div data-spike-caselaw-block="cassazione">{cassazioneBlock}{euBlock}</div>
-            <div data-spike-caselaw-block="rassegne">{rassegneBlock}</div>
-            <div data-spike-caselaw-block="tema">{temaBlock}</div>
-          </div>
-        </CaseLawFiltersContext.Provider>
+        <CaseLawReaderContext.Provider value={readDecision}>
+          <CaseLawFiltersContext.Provider value={provided}>
+            <div data-spike-caselaw-body="" hidden={reading !== null}>
+              <div data-spike-caselaw-filters="">{filtersBlock}</div>
+              <div data-spike-caselaw-block="cassazione">{cassazioneBlock}{euBlock}</div>
+              <div data-spike-caselaw-block="rassegne">{rassegneBlock}</div>
+              <div data-spike-caselaw-block="tema">{temaBlock}</div>
+            </div>
+          </CaseLawFiltersContext.Provider>
+          {reading && <CaseLawReading item={reading} onBack={() => setReading(null)} />}
+        </CaseLawReaderContext.Provider>
       </div>
     );
   }

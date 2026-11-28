@@ -13,6 +13,7 @@ import { useAddToDossier, useHeldInLabel } from '../../dossier/addFromResult';
 import { HeldInMark } from '../../dossier/HeldInMark';
 import type { DossierSentenzaData } from '../../../../types';
 import { authorityColor } from './authorityColor';
+import { useCaseLawReader } from './caseLawReader';
 
 /** Where the browser cannot measure (nothing is laid out yet), a text longer than this is cut. */
 const UNMEASURED_LONG_TEXT = 240;
@@ -108,6 +109,8 @@ export function CaseLawRow({
   const adding = useAddToDossier(target);
   // Spike (scrivania), variant B: the name's preview opens under the row, in the page.
   const inlinePreview = useVariante() === 'b';
+  // In the panel's tab the name opens the decision there (Luca 28-11), with «Indietro»; its source is the icon's link.
+  const read = useCaseLawReader();
   const estremi = label ?? (decision ? formatDecisionShort(decision) : undefined);
   const chip = cn('rounded px-2 py-0.5 text-xs font-medium', authorityColor(authority ?? estremi));
   const linked = decision && DECISION_PAGE_AVAILABLE && linkableDecisionPath(decision) !== null ? decision : null;
@@ -116,7 +119,30 @@ export function CaseLawRow({
   return (
     <li data-spike-caserow="" className="space-y-1.5 py-3">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        {estremi && (linked ? (
+        {estremi && (read ? (
+          <>
+            {/* bare-button: the estremi as a chip that opens the decision in the tab; the link out is the icon beside it. */}
+            <button
+              type="button"
+              onClick={() => read({ label: estremi, authority, decision: linked, date, when, detail, badges, source, externalHref, text: children })}
+              className={cn(chip, 'inline-flex items-center hover:underline', TOUCH_TARGET_RESPONSIVE)}
+            >
+              {estremi}
+            </button>
+            {externalHref && !(linked && source) && (
+              <a
+                href={externalHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Apri ${estremi}${externalNote ? ` ${externalNote}` : ''} (nuova scheda)`}
+                title={externalNote ? `Apri ${externalNote}` : 'Apri sulla fonte'}
+                className={cn('inline-flex items-center text-primary-700 hover:underline dark:text-primary-300', TOUCH_TARGET_RESPONSIVE)}
+              >
+                <ExternalLink size={14} aria-hidden />
+              </a>
+            )}
+          </>
+        ) : linked ? (
           <DecisionLink
             to={linked}
             besideId={besideId}
