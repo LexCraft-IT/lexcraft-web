@@ -407,8 +407,8 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
   );
 
   const headSlots = useMemo(
-    () => (banco ? { status: statusSlot, tools: toolsSlot, cmds: cmdsSlot, setCmds: setCmdsSlot, bar: bancoBar, hostBar: setHostedBar } : null),
-    [banco, statusSlot, toolsSlot, cmdsSlot, bancoBar],
+    () => (banco ? { status: statusSlot, tools: toolsSlot, cmds: cmdsSlot, setCmds: setCmdsSlot, bar: hostedBar ? bancoBar : null, hostBar: setHostedBar } : null),
+    [banco, statusSlot, toolsSlot, cmdsSlot, bancoBar, hostedBar],
   );
   return (
     <ActHeadSlotsContext.Provider value={headSlots}>
