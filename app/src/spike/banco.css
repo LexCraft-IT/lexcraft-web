@@ -136,11 +136,11 @@
     border-radius: 0.5rem;
   }
 
-  /* what stands under the text (Schede, the official source): one quiet line at the foot of the sheet */
+  /* what stands under the text (Schede, the official source): one quiet line at the foot of the sheet, no rule over it
+     (Luca 28-11: nothing closes the article; with the panel beside the text this wrapper is empty, and its rule hung alone) */
   html[data-variante="b"] [data-layout="overview"] section.practice-act [data-spike-context] {
     align-items: center;
     margin-top: 1.5rem;
-    border-top: 1px solid var(--banco-rule);
   }
   html[data-variante="b"] [data-layout="overview"] section.practice-act [data-spike-context] > * {
     margin-top: 0;
