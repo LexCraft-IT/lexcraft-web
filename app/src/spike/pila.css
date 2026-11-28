@@ -1,0 +1,52 @@
+/*
+ * «Letto di recente», the pile (Luca 28-11), second version: every sheet has the full height and keeps its place in the
+ * layout; only `transform`, `clip-path` and `opacity` move, on the drawer's curve. One sheet is whole (`data-active`),
+ * the others show a 48 px strip of their name. At rest the sheets are stacked 32 px apart; with the pointer or the focus
+ * on the pile (`data-open`) they spread 54 px apart and the sheets below the whole one drop by its extra height (`100%`
+ * is the sheet's own height). The pile reserves its fanned height, so nothing moves under the pointer.
+ */
+[data-pila-v2] {
+  padding-bottom: calc(var(--gaps) * 54px);
+}
+[data-pila-v2] > [data-sheet] {
+  grid-area: 1 / 1;
+  position: relative;
+  transform-origin: top;
+  transform: translateY(calc(var(--s) * 32px)) scale(calc(1 - var(--i) * 0.03));
+  clip-path: inset(-12px -12px calc(100% - 48px) -12px);
+  transition: transform 240ms var(--ease-drawer), clip-path 240ms var(--ease-drawer);
+}
+[data-pila-v2] > [data-sheet][data-active] {
+  clip-path: inset(-12px -12px 0 -12px);
+}
+[data-pila-v2][data-open] > [data-sheet] {
+  transform: translateY(calc(var(--s) * 54px));
+  will-change: transform;
+}
+[data-pila-v2][data-open] > [data-sheet][data-below] {
+  transform: translateY(calc(var(--s) * 54px + 100% - 48px));
+}
+[data-pila-v2] > [data-sheet] > button {
+  position: relative;
+  display: block;
+}
+[data-pila-v2] [data-sheet-whole],
+[data-pila-v2] [data-sheet-compact] {
+  transition: opacity 200ms var(--ease-out);
+}
+[data-pila-v2] [data-sheet-whole] {
+  opacity: 0;
+}
+[data-pila-v2] [data-sheet][data-active] [data-sheet-whole] {
+  opacity: 1;
+}
+[data-pila-v2] [data-sheet][data-active] [data-sheet-compact] {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-pila-v2] > [data-sheet],
+  [data-pila-v2] [data-sheet-whole],
+  [data-pila-v2] [data-sheet-compact] {
+    transition: none;
+  }
+}

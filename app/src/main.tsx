@@ -9,6 +9,7 @@ import './index.css'
 // Spike (scrivania): the trial layouts' stylesheet and their switch. Not for develop.
 import './spike/scrivania.css'
 import './spike/banco.css'
+import './spike/pila.css'
 import './spike/island-motion.css'
 import { startScrivaniaSpike } from './spike/variante'
 import App from './App.tsx'

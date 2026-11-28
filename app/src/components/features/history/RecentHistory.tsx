@@ -35,6 +35,9 @@ export function RecentHistory({ rowClassName }: { rowClassName: string }) {
   const triggerSearch = useAppStore((s) => s.triggerSearch);
   const openDecision = useAppStore((s) => s.openDecision);
   const [view, setView] = useState<View>(savedView);
+  // The pile: the pointer or the focus on it, and the sheet whole (0 = the newest).
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
   const panelId = useId();
   const choose = (next: View) => {
     setView(next);
@@ -67,29 +70,31 @@ export function RecentHistory({ rowClassName }: { rowClassName: string }) {
 
   if (rows.length === 0) return null;
 
-  const open = (item: SearchHistoryItem) => {
+  const open_ = (item: SearchHistoryItem) => {
     const identity = item.decision_key ? identityFromKey(item.decision_key) : null;
     if (identity) openDecision(identity, { fromLink: true });
     else triggerSearch(searchParamsOf(item));
     navigate('/');
   };
 
-  // The pile (Luca 28-11): the last six texts as sheets, the newest in front and whole, the five before it peeking out
-  // above with their names; the pointer on it fans them out («gas»), so each is read and taken up again.
-  const [front, ...rest] = rows.slice(0, SHOWN);
-  const peeks = rest;
-  const sheet = 'w-full rounded-md bg-card text-left shadow-md ring-1 ring-slate-900/5 transition-transform ease-out dark:ring-white/5';
+  // The pile (Luca 28-11): the last six texts as sheets, the newest in front. One sheet is whole at a time: the one under
+  // the pointer or the focus (else the last one, else the front); the others show their name. Only transform, clip-path
+  // and opacity move (`pila.css`): every sheet has the full height, always in the layout.
+  const sheets = rows.slice(0, SHOWN);
+  const slotOf = (idx: number) => sheets.length - 1 - idx; // the oldest at the top
+  const shown = open ? active : 0;
+  const sheet = 'h-full w-full rounded-md bg-card text-left shadow-md ring-1 ring-slate-900/5 dark:ring-white/5';
 
-  // A sheet whole, as the front one: what, when, its name, its act and the way back in.
+  // A sheet whole: what, when, its name, its act and the way back in.
   const wholeSheet = (item: SearchHistoryItem) => (
-    <>
+    <span data-sheet-whole="" className="block px-8 py-7 max-md:px-5 max-md:py-5">
       <span className="block text-sm text-slate-500 dark:text-slate-400">{kindOf(item)}{timeOf(item) && ` · letto alle ${timeOf(item)}`}</span>
       <span className="mt-2 block font-serif text-[40px] font-medium leading-[1.05] tracking-tight text-slate-900 max-md:text-[30px] dark:text-slate-50">{historyLabel(item)}</span>
       {actHeadingOf(item) && <span className="mt-1 block truncate font-serif text-xl italic text-slate-500 dark:text-slate-400">{actHeadingOf(item)}</span>}
       <span className="mt-6 flex items-center justify-end border-t border-slate-200 pt-4 dark:border-slate-800">
         <span className={buttonClassName('primary', 'md')}>Riprendi</span>
       </span>
-    </>
+    </span>
   );
 
   return (
@@ -100,24 +105,27 @@ export function RecentHistory({ rowClassName }: { rowClassName: string }) {
       </div>
       <SegmentedTabPanel panelId={panelId} order={ORDER} value={view}>
       {view === 'pila' ? (
-      <ul data-pila="" className="flex flex-col">
-        <li className="relative z-10" style={{ order: 10 }}>
-          {/* bare-button: the front sheet, the last text read, whole: a click takes it up again. */}
-          <button className={cn(sheet, 'group block px-8 py-7 hover:-translate-y-0.5 max-md:px-5 max-md:py-5')} onClick={() => open(front)}>
-            {wholeSheet(front)}
-          </button>
-        </li>
-        {peeks.map((item, i) => (
-          // The nearer the front, the lower, larger and higher in the pile; `--i` drives the fan (`banco.css`).
-          <li key={item.id} data-pila-sheet="" className="relative origin-top" style={{ order: 9 - i, zIndex: 9 - i, ['--i' as string]: i + 1 }}>
-            {/* bare-button: a sheet behind, only its name showing above the front one. */}
-            <button className={cn(sheet, 'flex h-[48px] items-start gap-3 px-7 pt-2.5')} onClick={() => open(item)}>
-              <span data-pila-compact="" className="flex min-w-0 items-start gap-3">
+      <ul
+        data-pila-v2="" data-open={open || undefined}
+        className="grid" style={{ ['--gaps' as string]: sheets.length - 1 }}
+        onPointerEnter={() => setOpen(true)}
+        onPointerLeave={() => { setOpen(false); setActive(0); }}
+        onFocus={() => setOpen(true)}
+        onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) { setOpen(false); setActive(0); } }}
+      >
+        {sheets.map((item, idx) => (
+          <li
+            key={item.id} data-sheet="" data-active={idx === shown || undefined} data-below={slotOf(idx) > slotOf(shown) || undefined}
+            style={{ zIndex: slotOf(idx) + 1, ['--s' as string]: slotOf(idx), ['--i' as string]: idx }}
+            onPointerEnter={() => setActive(idx)} onFocus={() => setActive(idx)}
+          >
+            {/* bare-button: a sheet of the pile, whole when it is the active one, its name only otherwise: a click takes it up again. */}
+            <button className={sheet} onClick={() => open_(item)}>
+              <span data-sheet-compact="" aria-hidden="true" className="absolute inset-x-0 top-0 flex items-start gap-3 px-7 pt-2.5">
                 <span className="truncate font-serif text-lg text-slate-900 dark:text-slate-50">{historyLabel(item)}</span>
                 <span className="shrink-0 pt-1 text-xs text-slate-500 dark:text-slate-400">{timeOf(item)}</span>
               </span>
-              {/* Under the pointer or the focus the sheet becomes the front one, whole (`banco.css`). */}
-              <span data-pila-whole="" className="hidden w-full">{wholeSheet(item)}</span>
+              {wholeSheet(item)}
             </button>
           </li>
         ))}
@@ -127,7 +135,7 @@ export function RecentHistory({ rowClassName }: { rowClassName: string }) {
           {rows.map((item) => (
             <li key={item.id}>
               {/* bare-button: a row of the list that is a whole option, on one line (Luca 28-11): the time, the citation, its act. */}
-              <button className={cn(rowClassName, 'py-2 max-md:py-2')} onClick={() => open(item)}>
+              <button className={cn(rowClassName, 'py-2 max-md:py-2')} onClick={() => open_(item)}>
                 <span className="w-11 shrink-0 text-sm tabular-nums text-slate-500 dark:text-slate-400">{timeOf(item)}</span>
                 <span className="min-w-0 flex-1 truncate font-serif text-[17px] text-slate-900 dark:text-slate-50">{historyLabel(item)}</span>
                 <span className="max-w-[45%] shrink-0 truncate text-sm text-slate-500 dark:text-slate-400">{actHeadingOf(item) || kindOf(item)}</span>
