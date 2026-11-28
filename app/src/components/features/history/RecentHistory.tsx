@@ -128,12 +128,11 @@ export function RecentHistory({ rowClassName }: { rowClassName: string }) {
           {rows.map((item) => (
             <li key={item.id}>
               {/* bare-button: a row of the list that is a whole option, the time, the citation and its act. */}
-              <button className={rowClassName} onClick={() => open(item)}>
+              {/* One line (Luca 28-11, as «Riprendi»): the time, the citation, its act at the right. */}
+              <button className={cn(rowClassName, 'py-2 max-md:py-2')} onClick={() => open(item)}>
                 <span className="w-11 shrink-0 text-sm tabular-nums text-slate-500 dark:text-slate-400">{timeOf(item)}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-serif text-[19px] text-slate-900 max-md:text-[17px] dark:text-slate-50">{historyLabel(item)}</span>
-                  <span className="block truncate text-sm text-slate-500 dark:text-slate-400">{[kindOf(item), actHeadingOf(item)].filter(Boolean).join(' · ')}</span>
-                </span>
+                <span className="min-w-0 flex-1 truncate font-serif text-[17px] text-slate-900 dark:text-slate-50">{historyLabel(item)}</span>
+                <span className="max-w-[45%] shrink-0 truncate text-sm text-slate-500 dark:text-slate-400">{actHeadingOf(item) || kindOf(item)}</span>
                 <ArrowUpRight aria-hidden="true" size={16} className="shrink-0 text-slate-400 transition-colors group-hover:text-primary-600" />
               </button>
             </li>

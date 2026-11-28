@@ -237,7 +237,7 @@ export function NotificationCard({ entry, still, standalone = false, shortcut, o
           <span aria-hidden className={cn('shrink-0', ICON_INK[entry.type])}>
             <Icon size={18} />
           </span>
-          <p className={cn('min-w-0 flex-1 py-2 text-sm font-medium leading-snug', both && 'basis-[min(13rem,100%)]')}>
+          <p className={cn('min-w-0 flex-1 py-2 text-sm font-medium leading-snug [overflow-wrap:anywhere]', both && 'basis-[min(13rem,100%)]')}>
             {entry.message}
           </p>
           <div className={cn('flex items-center gap-2', both && 'ml-auto')}>

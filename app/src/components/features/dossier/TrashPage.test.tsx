@@ -74,13 +74,14 @@ describe('TrashPage, «Elimina definitivamente» (LC85, Papiniano on #585)', () 
     return screen.getByRole('button', { name: 'Elimina definitivamente Pratica «Vecchia pratica»' });
   }
 
-  it('grows out of the button even when its click focused nothing (a screen reader, Safari), and gives it the focus back on «Annulla»', async () => {
+  it('fades in, not grown out of the button (Luca 28-11), and gives it the focus back on «Annulla» even when its click focused nothing (a screen reader, Safari)', async () => {
     const button = setup();
-    // `fireEvent.click` focuses nothing: the case Papiniano saw, the dialog centred and fading.
+    // `fireEvent.click` focuses nothing.
     fireEvent.click(button);
     const dialog = await screen.findByRole('alertdialog', { name: 'Eliminare definitivamente?' });
-    const shape = dialog.querySelector('[data-island-shape]')!;
-    expect(runs.find((run) => run.el === shape)?.keyframes[0]).toMatchObject({ top: '-104px', left: '788px', right: '-431px', bottom: '277px' });
+    const shape = dialog.querySelector('[data-island-shape]');
+    // No growth from the button's rectangle: no keyframe moves the shape's edges.
+    expect(runs.filter((run) => run.el === shape).some((run) => 'top' in (run.keyframes[0] ?? {}))).toBe(false);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Annulla' }));
     await waitFor(() => expect(button).toHaveFocus());
   });
