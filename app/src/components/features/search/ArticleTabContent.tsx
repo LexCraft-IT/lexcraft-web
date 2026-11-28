@@ -951,6 +951,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         <div
             ref={articleRootRef}
             data-article-root=""
+            // The panel closed by the reader (`usePanelClosed`): the «lettura pulita» reopens it from the act's head.
+            data-panel-closed={panelPossible && panelClosed ? '' : undefined}
             data-glosses-beside={glossBeside ? '' : undefined}
             className={cn('relative', glossBeside && 'flex items-start gap-6')}
         >
@@ -1002,7 +1004,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
             {/* Spike (scrivania), variant B: the panel «A margine», after the bar in the page (the keyboard meets its tabs
                 before the text) and beside the text on screen (`scrivania.css`). */}
             {panelPossible && panelClosed && (
-                <div className="flex justify-end">
+                <div data-panel-reopen="" className="flex justify-end">
                     <Button type="button" variant="quiet" onClick={() => setPanelClosed(false)} icon={<PanelRightOpen aria-hidden size={16} />} className="gap-1.5 text-sm">
                         Giurisprudenza e note
                     </Button>

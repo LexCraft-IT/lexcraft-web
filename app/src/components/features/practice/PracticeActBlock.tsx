@@ -1,6 +1,6 @@
-import { useVariante } from '../../../spike/variante';
+import { usePanelClosed, useVariante } from '../../../spike/variante';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { BookOpen, ChevronDown, FileDown, FolderMinus, GitBranch, GripVertical, Loader2, MoreHorizontal, Plus, Trash2 } from 'lucide-react';
+import { BookOpen, ChevronDown, FileDown, FolderMinus, GitBranch, GripVertical, Loader2, MoreHorizontal, PanelRight, Plus, Trash2 } from 'lucide-react';
 import { useSortable } from '@dnd-kit/sortable';
 import { DRAG_ROLE_DESCRIPTION } from './dragAnnouncements';
 import { CSS } from '@dnd-kit/utilities';
@@ -10,6 +10,7 @@ import { useAppStore } from '../../../store/useAppStore';
 import type { ArticleData, Norma } from '../../../types';
 import { MenuButton } from '../../ui/MenuButton';
 import { Button } from '../../ui/Button';
+import { IconButton } from '../../ui/IconButton';
 import { buttonClassName } from '../../ui/buttonStyles';
 import { useSimpleReading } from './simpleReading';
 import { removePracticeActWithUndo } from './practiceUndo';
@@ -224,6 +225,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
   // the chip and the text's own heading name the article —, and the act's arrows read «Vai a…».
   // Luca 27-11: the «lettura semplice» too (one act, one article): one look for every sheet of the search.
   const banco = isDesktop && isPanel && !hostDossier && variante === 'b';
+  const [panelClosed, setPanelClosed] = usePanelClosed();
   // Study Mode's tools write notes keyed by the article, not the version: never on a past text (gotcha 32).
   const isLocked = (article: ArticleData | undefined) =>
     !article || describeVersion(article.validity, article.norma_data).readOnly;
@@ -290,6 +292,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
       className={className}
       jumpLabel={jumpLabel}
       framed={framed}
+      index={framed && act.norma.urn ? { open: structureOpen, id: structureId, onToggle: toggleStructure } : undefined}
       allArticleIds={allArticleIds}
       loadedArticleIds={filterLoadedIdsForAnnex(loadedArticleIds, currentAnnex)}
       activeArticleId={current?.norma_data.numero_articolo || null}
@@ -320,8 +323,10 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
               {/* A compact index, with more than one article: one alone says nothing it does not say below (R3). */}
               {/* Not in a dossier's «Fonti» (LC86): its rows are right below, the chips would repeat them. */}
               {/* In «lettura pulita» the chips are there with one article too (Luca 27-11): every act's line reads the same. */}
-              {(oneAtATime || banco) && <span data-banco-label="" className="shrink-0 text-xs text-slate-500 dark:text-slate-400">Aperti</span>}
-              {(act.articles.length > 1 || banco) && !hostDossier && (
+              {/* No «Aperti» in the «lettura pulita» (Luca 28-11): the articles are gone through with the stepper and chosen
+                  in the structure its number opens, where the open ones are marked. */}
+              {oneAtATime && !banco && <span data-banco-label="" className="shrink-0 text-xs text-slate-500 dark:text-slate-400">Aperti</span>}
+              {act.articles.length > 1 && !hostDossier && !banco && (
                 <ul ref={chipsRef} aria-label={`Articoli sul tavolo di ${heading}`} className={cn('practice-act-index flex min-w-0 flex-1 items-center gap-1 overflow-x-auto md:flex-wrap md:overflow-visible', HIDDEN_SCROLLBAR)}>
                   {act.articles.map((article) => {
                     const key = practiceArticleKey(article);
@@ -353,6 +358,19 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
               {loadingStatus}
               {/* The act's article stepper after the chips: one outlined box, ‹ Art. N › (Luca 27-11: «Vai a…» did not read as one). */}
               {showNavigation && !navInHead && banco && navigation('ml-auto shrink-0', undefined, true)}
+              {/* One switch for the panel beside the text (Luca 28-11: its X, a «Giurisprudenza e note» line and the bar's
+                  «Note» and «Glosse» did one job three times). */}
+              {banco && (
+                <IconButton
+                  size="sm"
+                  aria-pressed={!panelClosed}
+                  onClick={() => setPanelClosed(!panelClosed)}
+                  aria-label="Giurisprudenza e note"
+                  title={panelClosed ? 'Mostra giurisprudenza, note e glosse' : 'Nascondi giurisprudenza, note e glosse'}
+                  icon={<PanelRight aria-hidden />}
+                  className={cn('shrink-0', !showNavigation && 'ml-auto', !panelClosed && 'bg-slate-200/70 text-slate-900 dark:bg-slate-800 dark:text-white')}
+                />
+              )}
     </>
   );
   // A5, «lettura pulita»: an act in the tabs has one line over its text — its reference, the chips, «Vai a…», «⋯».
@@ -523,7 +541,8 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
                   description: current && studyLocked ? READ_ONLY_REASON : undefined,
                 },
                 ...(act.norma.urn ? [
-                  { label: 'Struttura della norma', icon: GitBranch, onSelect: toggleStructure },
+                  // In the «lettura pulita» the structure is a button of the head (Luca 28-11), not an entry here.
+                  ...(banco ? [] : [{ label: 'Struttura della norma', icon: GitBranch, onSelect: toggleStructure }]),
                   { label: 'Esporta PDF della norma', icon: FileDown, onSelect: () => onViewPdf(act.norma.urn as string) },
                 ] : []),
               ]),
@@ -551,6 +570,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
         treeData={treeData || []}
         urn={act.norma.urn || ''}
         title={structureTitle(heading)}
+        quiet={banco}
         loadedArticles={loadedArticleIds}
         activeArticle={current ? getUniqueArticleId(current) : undefined}
         onArticleSelect={(articleNumber, targetAnnex) => openArticle(articleNumber, targetAnnex)}

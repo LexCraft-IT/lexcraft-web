@@ -835,3 +835,25 @@ html.dark[data-variante="b"] [data-spike-tab-line] {
     transition: transform 220ms var(--ease-out), width 220ms var(--ease-out);
   }
 }
+
+/* The panel has one switch, in the act's head (Luca 28-11): its own X, the «Giurisprudenza e note» line and, while it is
+   closed, the bar's «Note» and «Glosse» and the colours' gear are not drawn in the «lettura pulita». */
+html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) [data-panel] > button[aria-label="Chiudi il pannello a margine"],
+html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) [data-panel-closed] [data-panel-reopen],
+html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) [data-panel-closed] [data-spike-tools] > :not([data-spike-pens]):not([data-spike-more]):not([data-spike-dossier]),
+html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) [data-panel-closed] [data-spike-pens] button[aria-label^="Cambia il significato"] {
+  display: none;
+}
+
+/* The stepper's number opens the structure (Luca 28-11): its chevron turns as the structure drops open (`Expand`). */
+html[data-variante="b"] [data-article-stepper] [data-index-chevron] {
+  transition: transform 180ms var(--ease-out);
+}
+html[data-variante="b"] [data-article-stepper] [aria-expanded="true"] [data-index-chevron] {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-variante="b"] [data-article-stepper] [data-index-chevron] {
+    transition: none;
+  }
+}

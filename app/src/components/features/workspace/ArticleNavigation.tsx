@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { normalizeArticleId } from '../../../utils/treeUtils';
 
@@ -21,6 +21,11 @@ interface ArticleNavigationProps {
   jumpLabel?: string;
   /** «Lettura pulita» (Luca 27-11): the arrows and the number in one outlined box, so it reads as the act's article stepper. */
   framed?: boolean;
+  /**
+   * Luca 28-11: the number opens the act's structure (its filter takes a number too), one command to go through and to
+   * explore the act; the open articles are marked there. Without it the number opens a field.
+   */
+  index?: { open: boolean; id: string; onToggle: () => void };
 }
 
 /**
@@ -37,6 +42,7 @@ export function ArticleNavigation({
   className,
   jumpLabel,
   framed = false,
+  index,
 }: ArticleNavigationProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [inputValue, setInputValue] = useState('');
@@ -198,11 +204,16 @@ export function ArticleNavigation({
         <button
           ref={buttonRef}
           type="button"
-          onClick={startEditing}
-          aria-label={activeArticleId ? `Art. ${activeArticleId}, scrivi un altro numero` : 'Scrivi il numero di un articolo'}
-          className="vlx-hover-tile flex min-h-[44px] items-center whitespace-nowrap rounded-md px-2 text-sm font-medium tabular-nums text-slate-900 md:min-h-0 md:py-0.5 dark:text-white focus-visible:outline-none "
+          onClick={index ? index.onToggle : startEditing}
+          aria-expanded={index ? index.open : undefined}
+          aria-controls={index?.id}
+          aria-label={index
+            ? `Art. ${activeArticleId ?? '…'}: ${index.open ? 'chiudi' : 'apri'} la struttura dell'atto`
+            : activeArticleId ? `Art. ${activeArticleId}, scrivi un altro numero` : 'Scrivi il numero di un articolo'}
+          className="vlx-hover-tile flex min-h-[44px] items-center gap-1 whitespace-nowrap rounded-md px-2 text-sm font-medium tabular-nums text-slate-900 md:min-h-0 md:py-0.5 dark:text-white focus-visible:outline-none "
         >
           {jumpLabel ?? `Art. ${activeArticleId ?? '…'}`}
+          {index && <ChevronDown aria-hidden size={14} data-index-chevron="" className="text-slate-500" />}
         </button>
       )}
 
