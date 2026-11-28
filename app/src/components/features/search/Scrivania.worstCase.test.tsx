@@ -92,14 +92,14 @@ describe('the Scrivania with the worst realistic data', () => {
     cleanup();
     sectionStore.setState({ section: 'forum' });
     renderPage();
-    expect(screen.queryByRole('region', { name: 'Riprendi' })).toBeNull();
+    expect(within(screen.getByRole('region', { name: 'Riprendi' })).getByText(/Nessuna pratica in corso/)).toBeInTheDocument();
     sectionStore.setState({ section: 'opus' });
   });
 
-  it('with an empty account shows no «Riprendi» and says how to add a frequent search', () => {
+  it('with an empty account shows «Riprendi» empty and says how to add a frequent search', () => {
     appStore.setState({ dossiers: [], quickNorms: [] });
     renderPage();
-    expect(screen.queryByRole('region', { name: 'Riprendi' })).toBeNull();
+    expect(within(screen.getByRole('region', { name: 'Riprendi' })).getByText(/Nessuna pratica in corso/)).toBeInTheDocument();
     expect(screen.getByText(/aggiungile da «Gestisci»/)).toBeInTheDocument();
   });
 

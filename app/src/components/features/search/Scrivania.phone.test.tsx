@@ -86,3 +86,26 @@ describe('«Letto di recente» on the Scrivania', () => {
     expect(screen.queryByRole('heading', { name: 'Letto di recente' })).toBeNull();
   });
 });
+
+// Luca 28-11: «Riprendi» is drawn in Work with practices that carry no kind, and stays, empty, when there are none.
+describe('Scrivania — «Riprendi»', () => {
+  it('lists the practices of Work, kind or none', async () => {
+    appStore.setState({
+      dossiers: [
+        { id: 'd1', title: 'Pratica senza tipo', createdAt: '2026-11-01T10:00:00Z', items: [] },
+        { id: 'd2', title: 'Pratica con tipo', createdAt: '2026-11-02T10:00:00Z', items: [], kind: 'lavoro' },
+      ],
+    });
+    renderPage();
+    const block = (await screen.findByRole('heading', { name: 'Riprendi' })).closest('section')!;
+    expect(within(block).getByText('Pratica senza tipo')).toBeInTheDocument();
+    expect(within(block).getByText('Pratica con tipo')).toBeInTheDocument();
+  });
+
+  it('with none says so and points to Pratiche', async () => {
+    renderPage();
+    const block = (await screen.findByRole('heading', { name: 'Riprendi' })).closest('section')!;
+    expect(within(block).getByText(/Nessuna pratica in corso/)).toBeInTheDocument();
+    expect(within(block).getByRole('link', { name: 'Vai a Pratiche' })).toHaveAttribute('href', '/pratiche');
+  });
+});

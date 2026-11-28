@@ -5,7 +5,7 @@
  * as typographic lists, not cards.
  * `#tour-main-content` and `#tour-quick-norms` are the tours' targets (config/tourConfig.ts).
  */
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useShallow } from 'zustand/react/shallow';
 import { ArrowUpRight, Plus } from 'lucide-react';
 import { useAppStore } from '../../../store/useAppStore';
@@ -14,7 +14,7 @@ import { dossierRecency } from '../dossier/dossierUtils';
 import { kindLabel } from '../dossier/dossierKinds';
 import { deskLine, greeting } from './scrivaniaGreeting';
 import { plannerStore } from '../planner/plannerStore';
-import { sectionStore } from '../../../features/sections/useSection';
+import { sectionOfDossierKind, sectionStore } from '../../../features/sections/useSection';
 import { cn } from '../../../lib/utils';
 import { Button } from '../../ui/Button';
 import { useOpenSettings } from '../settings/settingsRoute';
@@ -55,8 +55,9 @@ export function Scrivania() {
   // Each section its own practices (Luca 28-11): Work the work ones, Learn the study ones; the Forum's are its public
   // dossiers, not these, so none here.
   const section = sectionStore((st) => st.section);
-  const ofSection = (kind: string | undefined) => section === 'forum' ? false : section === 'gymnasium' ? kind === 'studio' : kind !== 'studio';
-  const recent = [...dossiers].filter((d) => ofSection(d.kind)).sort((a, b) => dossierRecency(b) - dossierRecency(a)).slice(0, 8);
+  // The section a practice lives in is `sectionOfDossierKind`'s (S7); the Forum's are its public dossiers, none here; Labs shows Work's.
+  const deskSection = section === 'gymnasium' ? 'gymnasium' : 'opus';
+  const recent = [...dossiers].filter((d) => section !== 'forum' && sectionOfDossierKind(d.kind) === deskSection).sort((a, b) => dossierRecency(b) - dossierRecency(a)).slice(0, 8);
 
   return (
     <div
@@ -110,9 +111,14 @@ export function Scrivania() {
           </div>
           <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
           <div className={TILE}>
-            {recent.length > 0 && (
+            {(
               <section aria-labelledby="scrivania-riprendi">
                 <h2 id="scrivania-riprendi" className="mb-3 font-serif text-2xl font-medium text-slate-900 max-md:mb-2 max-md:text-xl dark:text-slate-50">Riprendi</h2>
+                {recent.length === 0 ? (
+                  <p className="border-t border-slate-200 pt-4 text-[15px] leading-relaxed text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                    Nessuna pratica in corso. <Link to="/pratiche" className="underline underline-offset-4 hover:text-slate-900 dark:hover:text-slate-50">Vai a Pratiche</Link>
+                  </p>
+                ) : (
                 <ul className="border-b border-slate-200 dark:border-slate-800">
                   {recent.map((d) => (
                     <li key={d.id}>
@@ -130,6 +136,7 @@ export function Scrivania() {
                     </li>
                   ))}
                 </ul>
+                )}
               </section>
             )}
 
