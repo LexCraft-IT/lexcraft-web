@@ -46,7 +46,6 @@ export function Scrivania() {
   })));
   const openSettings = useOpenSettings();
   const todayTasks = plannerStore((s) => s.todayCount?.work ?? null);
-  const facts = deskLine(todayTasks, dossiers.length);
 
   const now = new Date();
   const day = new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Rome' }).format(now);
@@ -57,7 +56,10 @@ export function Scrivania() {
   const section = sectionStore((st) => st.section);
   // The section a practice lives in is `sectionOfDossierKind`'s (S7); the Forum's are its public dossiers, none here; Labs shows Work's.
   const deskSection = section === 'gymnasium' ? 'gymnasium' : 'opus';
-  const recent = [...dossiers].filter((d) => section !== 'forum' && sectionOfDossierKind(d.kind) === deskSection).sort((a, b) => dossierRecency(b) - dossierRecency(a)).slice(0, 8);
+  const inSection = dossiers.filter((d) => section !== 'forum' && sectionOfDossierKind(d.kind) === deskSection);
+  const recent = [...inSection].sort((a, b) => dossierRecency(b) - dossierRecency(a)).slice(0, 8);
+  // The top line counts the practices of this section only, as «Riprendi» lists them (Luca 28-11).
+  const facts = deskLine(todayTasks, inSection.length);
 
   return (
     <div

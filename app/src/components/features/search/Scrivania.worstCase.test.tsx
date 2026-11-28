@@ -96,6 +96,19 @@ describe('the Scrivania with the worst realistic data', () => {
     sectionStore.setState({ section: 'opus' });
   });
 
+  it('counts in the top line only the practices of the section (Luca 28-11)', () => {
+    const line = () => document.querySelector('[data-desk-line]')?.textContent ?? '';
+    renderPage();
+    expect(line()).toContain('1002 pratiche');
+    cleanup();
+    sectionStore.setState({ section: 'gymnasium' });
+    renderPage();
+    expect(line()).toContain('1 pratica');
+    expect(line()).not.toContain('1002');
+    cleanup();
+    sectionStore.setState({ section: 'opus' });
+  });
+
   it('with an empty account shows «Riprendi» empty and says how to add a frequent search', () => {
     appStore.setState({ dossiers: [], quickNorms: [] });
     renderPage();
