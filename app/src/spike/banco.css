@@ -382,14 +382,15 @@
     justify-content: center;
   }
   /* one size for every icon of the tray (16 px; the chevrons that open a pen's choices 14), one colour */
-  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) :is([data-spike-pens], [data-spike-more], [data-practice-row] > div:first-child:has(> span.flex-1:first-child)) svg:not(.lucide-chevron-down) {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) :is([data-spike-pens], [data-spike-more], [data-head-tools] [data-spike-tools], [data-practice-row] > div:first-child:has(> span.flex-1:first-child)) svg:not(.lucide-chevron-down) {
     width: 16px;
     height: 16px;
+    stroke-width: 2;
   }
-  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) :is([data-spike-pens], [data-spike-more], [data-practice-row] > div:first-child:has(> span.flex-1:first-child)) button:not([role^="menuitem"]):not([aria-pressed="true"]) {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) :is([data-spike-pens], [data-spike-more], [data-head-tools] [data-spike-tools], [data-practice-row] > div:first-child:has(> span.flex-1:first-child)) button:not([role^="menuitem"]):not([aria-pressed="true"]) {
     color: var(--color-slate-600);
   }
-  html.dark[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) :is([data-spike-pens], [data-spike-more], [data-practice-row] > div:first-child:has(> span.flex-1:first-child)) button:not([role^="menuitem"]):not([aria-pressed="true"]) {
+  html.dark[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) :is([data-spike-pens], [data-spike-more], [data-head-tools] [data-spike-tools], [data-practice-row] > div:first-child:has(> span.flex-1:first-child)) button:not([role^="menuitem"]):not([aria-pressed="true"]) {
     color: var(--color-slate-300);
   }
   /* the commands' tray, joined to the pens' */
@@ -474,10 +475,12 @@ html.dark[data-variante="b"] :is([role="menu"], [role="listbox"]:not([cmdk-list]
     --banco-cmds: calc(6rem + 2px);
     --banco-more: calc(2rem + 3px);
     --banco-tray-rule: var(--color-ink-300);
+    --banco-tray-rule-soft: var(--color-ink-200);
     --banco-tray-divider: linear-gradient(var(--color-ink-200), var(--color-ink-200)) left center / 1px 1.25rem no-repeat;
   }
   html.dark[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) {
     --banco-tray-rule: var(--color-ink-700);
+    --banco-tray-rule-soft: var(--color-ink-700);
     --banco-tray-divider: linear-gradient(var(--color-ink-700), var(--color-ink-700)) left center / 1px 1.25rem no-repeat;
   }
   html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) [data-spike-toolbar] [data-spike-pens] {
@@ -905,39 +908,54 @@ html[data-variante="b"] [data-article-stepper] [aria-expanded="true"] [data-inde
   html[data-variante="b"] [data-layout="overview"] section.practice-act [data-head-tools] [data-spike-pens]::before {
     content: none;
   }
-  /* every tool a 32 px square, one colour */
+  /* every tool of the tray: a 32 px square, a 16 px icon (the chevron too), the colour of the tray rule above */
   html[data-variante="b"] [data-head-tools] [data-spike-tools] button:not([role^="menuitem"]) {
+    width: 2rem;
     height: 2rem;
     min-height: 0;
     min-width: 0;
-    color: var(--color-slate-600);
-  }
-  /* «⋯» is the trigger alone: its menu's entries (`[role="menuitem"]`) keep their words and their width */
-  html[data-variante="b"] [data-head-tools] [data-spike-tools] :is([data-row-cmds] > button, [data-spike-dossier], [data-spike-more] > * > button) {
-    width: 2rem;
     padding: 0;
     justify-content: center;
     font-size: 0;
     opacity: 1;
   }
-  html[data-variante="b"] [data-head-tools] [data-spike-tools] :is([data-row-cmds] > button, [data-spike-dossier], [data-spike-more] button) svg {
+  html[data-variante="b"] [data-head-tools] [data-spike-tools] button:not([role^="menuitem"]) svg {
     width: 16px;
     height: 16px;
+    stroke-width: 2;
   }
-  /* the short rules before the commands and before «⋯» */
-  html[data-variante="b"] [data-head-tools] [data-spike-tools] :is([data-row-cmds] > :first-child, [data-spike-dossier]),
-  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-head-tools] [data-spike-more] > * {
-    margin: 0 0 0 2px;
-    padding: 0 0 0 3px;
+  /* «⋯»'s wrapper is no box: its trigger has the hover and open ground, as the others (a dark rule above gave it a fixed one) */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) [data-head-tools] [data-spike-tools] [data-spike-more] > * {
+    display: inline-flex;
+    margin: 0;
+    padding: 0;
     border: 0;
     border-radius: 0;
-    background: linear-gradient(var(--color-ink-200), var(--color-ink-200)) left center / 1px 1.25rem no-repeat;
+    background: none;
   }
-  html[data-variante="b"] [data-head-tools] [data-spike-tools] :is([data-row-cmds] > :first-child, [data-spike-dossier]) {
-    width: calc(2rem + 3px);
+  /* the two rules of the tray, the same: 1 px, as tall as the icons (16 px), the tray's rule colour, 2 px of air each side.
+     Between the pen and the note (they annotate), and after the pens, before the article's own commands. */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) [data-head-tools] [data-spike-pens] > [role="group"] + *,
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) [data-head-tools] [data-spike-tools] [data-spike-dossier],
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) [data-head-tools] [data-row-cmds] > :first-child {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
   }
-  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-head-tools] [data-spike-more] > * {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) [data-head-tools] [data-spike-pens] > [role="group"] + *::before,
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) [data-head-tools] [data-spike-pens]:not(:empty)::after {
+    content: '';
+    flex: none;
+    align-self: center;
+    width: 1px;
+    height: 1rem;
+    margin: 0 2px;
+    background: var(--banco-tray-rule-soft);
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) [data-head-tools] [data-spike-pens] {
     display: inline-flex;
+    align-items: center;
   }
   html[data-variante="b"] [data-head-tools] [data-spike-more] > * > [role="menu"] {
     top: 100%;
