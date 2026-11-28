@@ -1,5 +1,6 @@
-import { useState, useMemo, useEffect, useLayoutEffect, useRef, useCallback, useId } from 'react';
+import { useState, useMemo, useEffect, useLayoutEffect, useRef, useCallback, useId, type ReactElement } from 'react';
 import { useActHeadSlots } from '../practice/actHeadSlots';
+import { useWindowPanel } from '../practice/windowPanel';
 import { createPortal } from 'react-dom';
 import { revealAnnotation } from '../../../utils/revealAnnotation';
 import { usePanelClosed, useVariante } from '../../../spike/variante';
@@ -791,15 +792,17 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     const desktop = useIsDesktop();
     const roomForPanel = useWideEnough(articleRootRef, 62.5);
     const [panelClosed, setPanelClosed] = usePanelClosed();
-    const panelPossible = variante === 'b' && desktop && !isBeside && roomForPanel;
-    const marginPanel = panelPossible && !panelClosed;
+    // A window beside has no room of its own for the panel: the row's shared one (`windowPanel`), drawn into its place by
+    // the active window only. The reader's close button and the closed state are the single reading's.
+    const windowPanel = useWindowPanel();
+    const panelHost = isBeside && variante === 'b' && desktop ? windowPanel?.host ?? null : null;
+    const activeWindow = panelHost !== null && windowPanel?.activeId === (readingOrigin?.tabId ?? tabId);
+    const panelPossible = variante === 'b' && desktop && (isBeside ? panelHost !== null : roomForPanel);
+    const marginPanel = panelPossible && (isBeside || !panelClosed);
     const tabsId = useId();
     // «Lettura pulita»: the act's one row of commands is this article's first line (`actHeadSlots`).
     const headSlots = useActHeadSlots();
     const hostBar = headSlots?.hostBar;
-    // A window's row of commands (`ReadingWindow`): its tools and version are drawn there and its notes and glosses are the
-    // panel's, never buttons of the bar.
-    const inBancoWindow = isBeside && !!headSlots;
     useLayoutEffect(() => {
         if (!hostBar) return undefined;
         hostBar(true);
@@ -913,11 +916,11 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         closeBlock();
         setTab('notes');
         requestAnimationFrame(() => {
-            const card = articleRootRef.current?.querySelector<HTMLElement>(`[data-panel] [data-note-id="${CSS.escape(firstNoteId)}"]`);
+            const card = (panelHost ?? articleRootRef.current)?.querySelector<HTMLElement>(`[data-panel] [data-note-id="${CSS.escape(firstNoteId)}"]`);
             card?.scrollIntoView({ block: 'nearest' });
             card?.focus({ preventScroll: true });
         });
-    }, [firstNoteId, closeBlock]);
+    }, [firstNoteId, closeBlock, panelHost]);
     const notesOpen = marginPanel ? activeTab === 'notes' : space === 'notes';
     const highlightsOpen = marginPanel ? activeTab === 'highlights' : space === 'highlights';
     const notesSpace = (
@@ -988,7 +991,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
             </a>
         </div>
     ) : null;
-    const cardsRow = !isBeside && (
+    const cardsRow = (!isBeside || panelHost !== null) && (
         <ArticleCardsRow
             ref={cardsRowRef}
             norma={norma_data}
@@ -997,6 +1000,9 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
             historical={cardsHistorical}
         />
     );
+
+    // The panel stands in the article's own column, or, in a window, in the row's shared place.
+    const inPanelPlace = (panel: ReactElement) => (panelHost ? createPortal(panel, panelHost) : panel);
 
     return (
         <div
@@ -1008,7 +1014,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
             className={cn('relative', glossBeside && 'flex items-start gap-6')}
         >
             {/* The article; beside its margin, at the width it had closed: the text does not move (LC74). */}
-            <div className="min-w-0" data-spike-grid={marginPanel ? '' : undefined} style={glossBeside && glossMargin.textWidth !== null ? { width: glossMargin.textWidth, flex: 'none' } : undefined}>
+            <div className="min-w-0" data-spike-grid={marginPanel && !isBeside ? '' : undefined} style={glossBeside && glossMargin.textWidth !== null ? { width: glossMargin.textWidth, flex: 'none' } : undefined}>
             <ReadingToolbar
                 normaData={norma_data}
                 versionChip={display.chip}
@@ -1030,7 +1036,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 onMobileCopy={handleMobileCopy}
                 onOpenStudyMode={isBeside ? undefined : onOpenStudyMode}
                 compact={isBeside}
-                marginInTabs={marginPanel || inBancoWindow}
+                marginInTabs={marginPanel}
                 onOpenCopyModal={() => openSpace('copy')}
                 onOpenDossier={hostDossier
                     ? () => addToThisDossier(hostDossier.id, { norma: norma_data }, showToast)
@@ -1056,17 +1062,17 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
 
             {/* Spike (scrivania), variant B: the panel «A margine», after the bar in the page (the keyboard meets its tabs
                 before the text) and beside the text on screen (`scrivania.css`). */}
-            {panelPossible && panelClosed && (
+            {panelPossible && panelClosed && !isBeside && (
                 <div data-panel-reopen="" className="flex justify-end">
                     <Button type="button" variant="quiet" onClick={() => setPanelClosed(false)} icon={<PanelRightOpen aria-hidden size={16} />} className="gap-1.5 text-sm">
                         Giurisprudenza e note
                     </Button>
                 </div>
             )}
-            {marginPanel && (
+            {marginPanel && (!isBeside || activeWindow) && inPanelPlace(
                 <InTab.Provider value>
                     <aside data-panel="" aria-label="A margine dell’articolo">
-                        <IconButton size="sm" onClick={() => setPanelClosed(true)} aria-label="Chiudi il pannello a margine" icon={<X aria-hidden />} className="absolute right-0 top-0.5 z-[3]" />
+                        {!isBeside && <IconButton size="sm" onClick={() => setPanelClosed(true)} aria-label="Chiudi il pannello a margine" icon={<X aria-hidden />} className="absolute right-0 top-0.5 z-[3]" />}
                         <MarginTabs
                             idBase={tabsId}
                             label="A margine dell’articolo"
@@ -1104,7 +1110,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                             </div>
                         )}
                     </aside>
-                </InTab.Provider>
+                </InTab.Provider>,
             )}
 
             {/* «Aggiungi alla pratica» and the toolbar's other spaces open under it, where the reader is reading (LC125, LC139, L-73). */}
@@ -1200,7 +1206,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                         onPopupCopy={handlePopupCopy}
                         onPopupDiscuss={readOnly ? undefined : discussion.popupDiscuss}
                         onPopupReportCitation={devMode && canContribute && !readOnly ? handlePopupReportCitation : undefined}
-                        onPopupCreateCard={!isBeside && offersNewCard(norma_data, cardsHistorical)
+                        onPopupCreateCard={(!isBeside || panelHost !== null) && offersNewCard(norma_data, cardsHistorical)
                             ? (text) => cardsRowRef.current?.createFromPassage(text)
                             : undefined}
                         updatesOpen={updatesOpen}

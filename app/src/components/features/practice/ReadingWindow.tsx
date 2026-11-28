@@ -18,6 +18,7 @@ import { RowTextStatus } from './RowTextStatus';
 import { ActHeadSlotsContext, type ActHeadSlots } from './actHeadSlots';
 import { WindowCommands } from './WindowCommands';
 import { useHostDossier } from './readingHost';
+import { useWindowPanel } from './windowPanel';
 
 /** The bar of practices floats over the results area (`fixed bottom-6`): a window's scrolling body
  *  keeps the same bottom padding as the column (spec §3.4). */
@@ -68,6 +69,9 @@ export function ReadingWindow({ practiceId, besideRef, onCrossReference, clearTo
   const hostDossier = useHostDossier();
   const act = useAppStore((s) => (subject?.kind === 'article' ? s.practices.find((p) => p.id === practiceId)?.acts.find((a) => a.id === subject.actId) : undefined));
   const banco = variante === 'b' && isDesktop && !hostDossier && subject?.kind === 'article' && act !== undefined;
+  // The window the shared panel follows is the one pressed or focused last (`ReadingRow`).
+  const panel = useWindowPanel();
+  const active = banco && panel?.activeId === besideRef.id;
   const [statusSlot, setStatusSlot] = useState<HTMLElement | null>(null);
   const [toolsSlot, setToolsSlot] = useState<HTMLElement | null>(null);
   const [cmdsSlot, setCmdsSlot] = useState<HTMLElement | null>(null);
@@ -83,6 +87,9 @@ export function ReadingWindow({ practiceId, besideRef, onCrossReference, clearTo
       aria-label={title}
       data-testid="reading-window"
       data-window-id={besideRef.id}
+      data-active={active ? '' : undefined}
+      onPointerDownCapture={banco ? () => panel?.activate(besideRef.id) : undefined}
+      onFocusCapture={banco ? () => panel?.activate(besideRef.id) : undefined}
       className={cn(
         'flex h-full focus:outline-none min-w-0 flex-col overflow-hidden rounded-[8px] border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800',
         banco && 'practice-act',

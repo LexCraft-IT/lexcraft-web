@@ -1015,3 +1015,20 @@ html[data-variante="b"] [data-article-stepper] [aria-expanded="true"] [data-inde
     color: var(--color-slate-900);
   }
 }
+
+/*
+ * The windows beside share one panel at the right (`ReadingRow`, `windowPanel`): its tabs start at the bar's height and keep
+ * clear of Layout's full-screen toggle, which floats over the row's top right corner. The window the panel follows has
+ * a slightly darker outline.
+ */
+@media (min-width: 1024px) {
+  html[data-variante="b"] [data-reading-row-panel-host] [data-panel] > [data-spike-tabs] {
+    padding-right: 3rem;
+  }
+  html[data-variante="b"] [data-testid="reading-window"][data-active] {
+    border-color: var(--color-slate-400);
+  }
+  html.dark[data-variante="b"] [data-testid="reading-window"][data-active] {
+    border-color: var(--color-slate-500);
+  }
+}

@@ -51,10 +51,25 @@ export function besideLayout(width: number, count: 0 | 1 | 2, panel = false): Be
   return { table: 'rail', windows: share(Math.max(0, free - RAIL_WIDTH), count) };
 }
 
+/** The shared panel's share of the row, as the single reading's (35 % of the sheet, never under 19rem). */
+export const PANEL_SHARE = 0.33;
+export const PANEL_MIN_WIDTH = 304;
+
+export interface BancoLayout {
+  /** One width per window, in the windows' order. */
+  windows: number[];
+  /** The shared panel's width; 0 when it is not drawn (no article window, or no room for it). */
+  panel: number;
+}
+
 /**
- * «Lettura pulita» (ramo banco): no index; the windows share the whole width, each with its own row of commands.
+ * «Lettura pulita» (ramo banco): no index. The windows share the width the panel leaves (`PANEL_SHARE` of the row, at least
+ * `PANEL_MIN_WIDTH`), as long as each keeps `MIN_COLUMN_WIDTH`; narrower, the panel is not drawn and the windows share it all.
  */
-export function bancoWindowWidths(width: number, count: 0 | 1 | 2): number[] {
+export function bancoLayout(width: number, count: 0 | 1 | 2, withPanel: boolean): BancoLayout {
   const free = Number.isFinite(width) ? Math.max(0, Math.floor(width)) : 0;
-  return count === 0 ? [] : share(free, count);
+  if (count === 0) return { windows: [], panel: 0 };
+  const panel = Math.max(PANEL_MIN_WIDTH, Math.round(free * PANEL_SHARE));
+  if (withPanel && (free - panel) / count >= MIN_COLUMN_WIDTH) return { windows: share(free - panel, count), panel };
+  return { windows: share(free, count), panel: 0 };
 }
