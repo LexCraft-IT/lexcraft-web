@@ -5,6 +5,7 @@ import { useTour } from '../../../hooks/useTour';
 import type { ArticleData } from '../../../types';
 import { MenuButton } from '../../ui/MenuButton';
 import { IconButton } from '../../ui/IconButton';
+import { Button } from '../../ui/Button';
 import { PAGE_TITLE } from '../../layout/PageFrame';
 import { cn } from '../../../lib/utils';
 import { isBoundPractice, practiceCountLine, practiceCounts, type Practice } from '../../../utils/practice';
@@ -99,6 +100,8 @@ function PracticeHeader({ practice, compact, simple, headless, children }: { pra
   const [editing, setEditing] = useState(false);
   const countLine = practiceCountLine(practiceCounts(practice));
   const save = usePracticeSaveActions(practice.id);
+  const variante = useVariante();
+  const desktop = useIsDesktop();
   const bound = isBoundPractice(practice);
   // One act (LC28, LC68): one head, the act's; the table's name small over its title, its actions in the act's «⋯».
   const one = headless && !bound;
@@ -173,6 +176,28 @@ function PracticeHeader({ practice, compact, simple, headless, children }: { pra
         )}
         {countLine && <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{countLine}</p>}
       </div>
+      {/* Luca 28-11: on a computer the search's commands in sight, no «⋯»; «Rinomina» is the pencil beside the title. */}
+      {variante === 'b' && desktop ? (
+        <div data-table-actions="" className="flex shrink-0 items-center gap-1">
+          {save.items.map((item) => {
+            const Icon = item.icon;
+            return (
+              <Button
+                key={item.label}
+                type="button"
+                variant="quiet"
+                disabled={item.disabled}
+                onClick={(event) => item.onSelect(event, event.currentTarget)}
+                icon={Icon ? <Icon size={16} aria-hidden /> : undefined}
+                className="gap-1.5 text-sm"
+              >
+                {item.label}
+              </Button>
+            );
+          })}
+          <IconButton size="sm" onClick={() => closePracticeWithUndo(practice.id)} aria-label={CLOSE_TABLE} title={CLOSE_TABLE} icon={<X aria-hidden />} />
+        </div>
+      ) : (
       <MenuButton
         label={`Altre azioni per ${practice.label}`}
         triggerClassName="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 md:min-h-0 md:min-w-0 md:p-2 dark:text-slate-300 dark:hover:bg-slate-800"
@@ -184,6 +209,7 @@ function PracticeHeader({ practice, compact, simple, headless, children }: { pra
       >
         <MoreHorizontal size={18} aria-hidden />
       </MenuButton>
+      )}
       {save.overlay}
     </header>
     <SimpleReadingContext.Provider value={reading}>{children}</SimpleReadingContext.Provider>
