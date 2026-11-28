@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { MenuSurface } from '../ui/MenuSurface';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence, LayoutGroup, useReducedMotion } from 'framer-motion';
-import { Plug, Search, BellRing, Folder, FolderOpen, CalendarCheck, MessagesSquare, Clock, Moon, Sun, Settings, LogOut, Shield, Keyboard, Scale, Network, ScrollText, Bug, Repeat, ChartColumn, Layers, ClipboardCheck, PanelLeftClose, PanelLeftOpen, Route, EyeOff, type LucideIcon } from 'lucide-react';
+import { Plug, Search, BellRing, Folder, FolderOpen, CalendarCheck, MessagesSquare, Clock, Moon, Sun, Settings, LogOut, Shield, Keyboard, Scale, Network, ScrollText, Bug, Repeat, ChartColumn, Layers, ClipboardCheck, PanelLeftClose, PanelLeftOpen, Route, type LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { isMerltEnabled } from '../../features/merlt/featureFlag';
 import { isMerltGraphEnabled } from '../../features/merlt/graph/featureFlag';
@@ -594,16 +594,8 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
                 {searchEntry('Ricerca', ['/rassegne', '/documents'])}
                 <NavItem to="/work/scadenziario" activeOn={['/work/prossimi', '/work/ingresso', '/work/cestino']} icon={CalendarCheck} label="Attività" onClick={closeMobile} badgeCount={todayCount} badgeLabel={todayCountLabel(todayCount)} layout={layout} />
                 <NavItem to="/pratiche" icon={Folder} label="Pratiche" onClick={closeMobile} id="tour-nav-dossier" layout={layout} />
-                <div aria-hidden className={cn("h-px bg-slate-200 dark:bg-slate-700", layout === 'rail' ? "mx-auto w-6" : "my-1.5 w-full")} />
-                <NavGroup name="Strumenti sul documento" layout={layout}>
-                  {/* No «Analizza documento» (Luca 28-11): a document is dropped or pasted on the Scrivania; `/documents` stays
-                      as «Rivedi il documento»'s page. */}
-                  {/* The desktop app's (D-324): announced on the web, its page says what it will do. */}
-                  {/* «Pseudonimizza» in the bar: the whole word is cut at the larger text sizes (LC48). */}
-                  <NavItem to="/work/pseudonimizzatore" icon={EyeOff} label="Pseudonimizzatore" shortLabel="Pseudonimizza" soon onClick={closeMobile} layout={layout} />
-                  {/* The knowledge graph of the user's practices, the desktop app's too (LC48). */}
-                  <NavItem to="/work/grafo-pratiche" icon={Network} label="Grafo delle pratiche" shortLabel="Grafo pratiche" soon onClick={closeMobile} layout={layout} />
-                </NavGroup>
+                {/* Luca 28-11: no Pseudonimizzatore and no Grafo delle pratiche on the web — they are the desktop app's (D-324);
+                    no «Analizza documento» — it is on the Scrivania, `/documents` stays as «Rivedi il documento»'s page. */}
               </>
             )}
             {section === 'academia' && searchEntry('Ricerca', ['/rassegne', '/documents'])}

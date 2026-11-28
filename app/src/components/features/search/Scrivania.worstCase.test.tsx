@@ -54,9 +54,9 @@ describe('the Scrivania with the worst realistic data', () => {
 
   it('says «1 voce» and «2 voci»', () => {
     renderPage();
-    // In a tile the kind goes before the count (Luca 27-11): «Pratica di studio · 1 voce».
-    expect(screen.getByText(/ · 1 voce$/)).toBeInTheDocument();
-    expect(screen.getByText(/ · 2 voci$/)).toBeInTheDocument();
+    // The kind and the count in two fixed columns (Luca 28-11).
+    expect(screen.getByText('1 voce')).toBeInTheDocument();
+    expect(screen.getByText('2 voci')).toBeInTheDocument();
   });
 
   it('truncates a title at the limit on one line and keeps it readable whole on hover', () => {
@@ -72,8 +72,8 @@ describe('the Scrivania with the worst realistic data', () => {
   it('names the kind of each dossier', () => {
     renderPage();
     const list = screen.getByRole('region', { name: 'Riprendi' });
-    expect(within(list).getAllByText(/^Pratica di lavoro · /).length).toBeGreaterThan(0);
-    expect(within(list).getByText(/^Pratica di studio · /)).toBeInTheDocument();
+    expect(within(list).getAllByText('Pratica di lavoro').length).toBeGreaterThan(0);
+    expect(within(list).getByText('Pratica di studio')).toBeInTheDocument();
   });
 
   it('with an empty account shows no «Riprendi» and says how to add a frequent search', () => {

@@ -115,8 +115,10 @@ export function Scrivania() {
                       <button className={cn(ROW, 'py-2 max-md:py-2')} onClick={() => navigate(`/pratiche?dossier=${d.id}`)}>
                         {/* One line (Luca 28-11): the name, then its kind and count at the right. */}
                         <span title={d.title} className="min-w-0 flex-1 truncate font-serif text-[17px] text-slate-900 dark:text-slate-50">{d.title}</span>
-                        <span className="shrink-0 text-sm text-slate-500 dark:text-slate-400">
-                          {kindLabel(d.kind)} · {d.items.length === 1 ? '1 voce' : `${d.items.length} voci`}
+                        {/* Two fixed columns (Luca 28-11, «asimmetria»): the kind from its left edge, the count to its right one. */}
+                        <span className="hidden w-32 shrink-0 truncate text-sm text-slate-500 sm:block dark:text-slate-400">{kindLabel(d.kind)}</span>
+                        <span className="w-16 shrink-0 text-right text-sm tabular-nums text-slate-500 dark:text-slate-400">
+                          {d.items.length === 1 ? '1 voce' : `${d.items.length} voci`}
                         </span>
                         <ArrowUpRight aria-hidden="true" size={16} className="shrink-0 text-slate-400 transition-colors group-hover:text-primary-600" />
                       </button>

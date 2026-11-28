@@ -20,7 +20,7 @@ import { plannerStore } from '../features/planner/plannerStore';
 
 /** Work's entries (Luca 27-11: every section opens on Ricerca, Attività, its dossiers; no «Atti» since LC53), then the desktop app's
  *  two tools; no «Analizza documento» since Luca 28-11 (it is on the Scrivania). The planner's other two views are tabs of Work's page. */
-const OPUS_HREFS = ['/', '/work/scadenziario', '/pratiche', '/work/pseudonimizzatore', '/work/grafo-pratiche'];
+const OPUS_HREFS = ['/', '/work/scadenziario', '/pratiche'];
 import type { ServiceHealthState } from '../../services/healthService';
 
 /** `Layout`'s one probe of the services, handed to the sidebar (S1). */
@@ -180,16 +180,13 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
     }
   });
 
-  it('Work: exactly Ricerca, Attività, Pratiche, then the Pseudonimizzatore and the Grafo, in this order (LC47, Luca 28-11)', () => {
+  it('Work: exactly Ricerca, Attività, Pratiche; the desktop app\'s tools are not on the web (Luca 28-11)', () => {
     renderSidebar('/');
     expect(hrefs()).toEqual(OPUS_HREFS);
     const opus = screen.getByRole('group', { name: 'Work' });
     const names = within(opus).getAllByRole('link').map((a) => a.getAttribute('aria-label'));
-    expect(names).toEqual(['Ricerca', 'Attività', 'Pratiche', 'Pseudonimizzatore, in arrivo', 'Grafo delle pratiche, in arrivo']);
-    // The two apart, in a group named for a screen reader, with no heading written over them.
-    const tools = within(opus).getByRole('group', { name: "Strumenti sul documento" });
-    expect(within(tools).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/work/pseudonimizzatore', '/work/grafo-pratiche']);
-    expect(screen.queryByText("Strumenti sul documento")).toBeNull();
+    expect(names).toEqual(['Ricerca', 'Attività', 'Pratiche']);
+    expect(screen.queryByRole('link', { name: /Pseudonimizzatore|Grafo delle pratiche/ })).toBeNull();
     // Work's way to the search is its own «Ricerca», once.
     expect(screen.getAllByRole('link', { name: 'Ricerca' })).toHaveLength(1);
   });
@@ -238,17 +235,6 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
     } finally {
       plannerStore.setState({ todayCount: null });
     }
-  });
-
-  it.each(['wide', 'drawer'] as const)('Work: the Pseudonimizzatore and the Grafo say «in arrivo» under the word (%s, LC47)', (layout) => {
-    render(
-      <MemoryRouter initialEntries={['/work/scadenziario']}>
-        <Where />
-        <Sidebar theme="light" isOpen layout={layout} serviceHealth={serviceHealth} {...handlers} />
-      </MemoryRouter>,
-    );
-    expect(screen.getByRole('link', { name: 'Pseudonimizzatore, in arrivo' })).toHaveTextContent(/^Pseudonimizzain arrivo$/);
-    expect(screen.getByRole('link', { name: 'Grafo delle pratiche, in arrivo' })).toHaveTextContent(/^Grafo pratichein arrivo$/);
   });
 
   it('No section has «Analizza documento»: it is on the Scrivania (Luca 28-11)', () => {
@@ -355,13 +341,13 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
     }
   });
 
-  it('writes «in arrivo» under no Work entry but the Pseudonimizzatore and the Grafo delle pratiche (LC47, LC48)', () => {
+  it('writes «in arrivo» under no Work entry (the desktop app\'s tools are not on the web, Luca 28-11)', () => {
     render(
       <MemoryRouter initialEntries={['/work/scadenziario']}>
         <Sidebar theme="light" isOpen layout="wide" serviceHealth={serviceHealth} {...handlers} />
       </MemoryRouter>,
     );
-    expect(within(document.getElementById('tour-sidebar')!).getAllByText('in arrivo')).toHaveLength(2);
+    expect(within(document.getElementById('tour-sidebar')!).queryAllByText('in arrivo')).toHaveLength(0);
   });
 
   it('counts the overdue and today\'s tasks beside «Attività», and says it in words (row 16)', () => {
