@@ -50,3 +50,11 @@ export function besideLayout(width: number, count: 0 | 1 | 2, panel = false): Be
   if (!foldForPanel && (free - INDEX_WIDTH) / count >= MIN_COLUMN_WIDTH) return { table: INDEX_WIDTH, windows: share(free - INDEX_WIDTH, count) };
   return { table: 'rail', windows: share(Math.max(0, free - RAIL_WIDTH), count) };
 }
+
+/**
+ * «Lettura pulita» (ramo banco): no index; the windows share the whole width, each with its own row of commands.
+ */
+export function bancoWindowWidths(width: number, count: 0 | 1 | 2): number[] {
+  const free = Number.isFinite(width) ? Math.max(0, Math.floor(width)) : 0;
+  return count === 0 ? [] : share(free, count);
+}

@@ -11,11 +11,13 @@
 /* ── where it applies ─────────────────────────────────────────────────────────────────────────── */
 @media (min-width: 1024px) {
 
-  html[data-variante="b"] [data-testid="practice-column"][data-layout="overview"] {
+  html[data-variante="b"] [data-testid="practice-column"][data-layout="overview"],
+  html[data-variante="b"] [data-banco-window] {
     --banco-inset: 2rem;
     --banco-rule: var(--color-slate-200);
   }
-  html.dark[data-variante="b"] [data-testid="practice-column"][data-layout="overview"] {
+  html.dark[data-variante="b"] [data-testid="practice-column"][data-layout="overview"],
+  html.dark[data-variante="b"] [data-banco-window] {
     --banco-rule: var(--color-slate-800);
   }
 

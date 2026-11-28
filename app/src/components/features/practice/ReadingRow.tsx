@@ -8,8 +8,10 @@ import { MAX_BESIDE, besideRefOfRow, practiceCounts, type BesideRef, type Practi
 import { scrollParentOf } from '../../../utils/scrollParent';
 import { workspaceOrigin } from '../../../utils/workspaceOrigin';
 import { FOCUS_BUTTON_CLEARANCE } from '../../layout/PageFrame';
-import { INDEX_WIDTH, RAIL_WIDTH, besideLayout } from './besideLayout';
+import { INDEX_WIDTH, RAIL_WIDTH, bancoWindowWidths, besideLayout } from './besideLayout';
 import { useVariante } from '../../../spike/variante';
+import { useIsDesktop } from '../../../hooks/useIsDesktop';
+import { useHostDossier } from './readingHost';
 import { PracticeTable, type PracticeTableProps } from './PracticeTable';
 import { useHostedPractice } from './readingHost';
 import { ReadingWindow } from './ReadingWindow';
@@ -109,7 +111,14 @@ export function ReadingRow(props: Omit<PracticeTableProps, 'layout' | 'concealed
   const width = useRowWidth(rootRef);
   // Spike (scrivania), variant B: one window on a decision takes the index's room for its panel.
   const variante = useVariante();
-  const layout = besideLayout(width, count, variante === 'b' && windows[0]?.kind === 'decision');
+  // «Lettura pulita» (ramo banco): no index beside the windows — each window has its own row of commands; the table stays
+  // mounted, hidden, for the act blocks hold the structure window and Study Mode.
+  const isDesktop = useIsDesktop();
+  const hostDossier = useHostDossier();
+  const banco = variante === 'b' && isDesktop && !hostDossier;
+  const layout = banco && reading
+    ? { table: 0 as const, windows: bancoWindowWidths(width, count) }
+    : besideLayout(width, count, variante === 'b' && windows[0]?.kind === 'decision');
   const isRail = layout.table === 'rail';
   useOverviewScroll(rootRef, practice?.id, reading);
 
@@ -296,12 +305,13 @@ export function ReadingRow(props: Omit<PracticeTableProps, 'layout' | 'concealed
           ref={tableRef}
           data-testid="reading-row-table"
           data-view={reading ? 'index' : 'overview'}
+          hidden={banco && reading}
           // Alone in the row it ends at the frame's right edge: its header and the act's pinned heading keep clear of
           // the full-screen button, which floats there in full screen (the last window keeps its own, `clearTopRight`).
           className={cn('min-w-0', reading ? 'flex-none pr-4' : cn('w-full', FOCUS_BUTTON_CLEARANCE))}
           style={reading ? { width: tableWidth } : undefined}
         >
-          <PracticeTable {...props} layout={reading ? 'index' : 'overview'} />
+          <PracticeTable {...props} layout={reading ? 'index' : 'overview'} concealed={banco && reading} />
         </div>
       )}
       {practice && windows.slice(0, MAX_BESIDE).map((ref, index) => (
@@ -316,6 +326,7 @@ export function ReadingRow(props: Omit<PracticeTableProps, 'layout' | 'concealed
             practiceId={practice.id}
             besideRef={ref}
             onCrossReference={props.onCrossReference}
+            onViewPdf={props.onViewPdf}
             // The right-hand window ends under Layout's full-screen toggle (fixed, top right).
             clearTopRight={index === Math.min(windows.length, MAX_BESIDE) - 1}
           />

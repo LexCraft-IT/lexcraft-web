@@ -797,6 +797,9 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     // «Lettura pulita»: the act's one row of commands is this article's first line (`actHeadSlots`).
     const headSlots = useActHeadSlots();
     const hostBar = headSlots?.hostBar;
+    // A window's row of commands (`ReadingWindow`): its tools and version are drawn there and its notes and glosses are the
+    // panel's, never buttons of the bar.
+    const inBancoWindow = isBeside && !!headSlots;
     useLayoutEffect(() => {
         if (!hostBar) return undefined;
         hostBar(true);
@@ -1027,7 +1030,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 onMobileCopy={handleMobileCopy}
                 onOpenStudyMode={isBeside ? undefined : onOpenStudyMode}
                 compact={isBeside}
-                marginInTabs={marginPanel}
+                marginInTabs={marginPanel || inBancoWindow}
                 onOpenCopyModal={() => openSpace('copy')}
                 onOpenDossier={hostDossier
                     ? () => addToThisDossier(hostDossier.id, { norma: norma_data }, showToast)

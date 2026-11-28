@@ -1,5 +1,6 @@
 import { useVariante } from '../../../spike/variante';
 import { ActHeadSlotsContext } from './actHeadSlots';
+import { ActCommandBar } from './ActCommandBar';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { BookOpen, ChevronDown, FileDown, FolderMinus, GitBranch, GripVertical, Loader2, MoreHorizontal, Plus, Trash2 } from 'lucide-react';
 import { useSortable } from '@dnd-kit/sortable';
@@ -10,7 +11,6 @@ import { cn } from '../../../lib/utils';
 import { useAppStore } from '../../../store/useAppStore';
 import type { ArticleData, Norma } from '../../../types';
 import { MenuButton } from '../../ui/MenuButton';
-import { IconButton } from '../../ui/IconButton';
 import { Button } from '../../ui/Button';
 import { buttonClassName } from '../../ui/buttonStyles';
 import { useSimpleReading } from './simpleReading';
@@ -397,19 +397,15 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
   // open article's column hosts it as its first line (`actHeadSlots`), so the panel's tabs start at its height.
   const [hostedBar, setHostedBar] = useState(false);
   const bancoBar = banco && (
-    <>
-      <div data-banco-bar="" data-in-head="" className="sticky top-0 flex min-h-12 min-w-0 items-center gap-3 bg-card" style={{ zIndex: 20 }}>
-        {barInner}
-        {/* The open article's version, drawn here by its bar only when the panel with «Vigenza» is not beside the text. */}
-        <span ref={setStatusSlot} data-head-status="" className="flex min-w-0 items-center" />
-        <div ref={setToolsSlot} data-head-tools="" className="ml-auto flex shrink-0 items-center" />
-        {act.norma.urn && (
-          <IconButton size="sm" onClick={() => onViewPdf(act.norma.urn as string)} aria-label="Esporta PDF della norma" title="Esporta PDF della norma" icon={<FileDown aria-hidden />} />
-        )}
-        <IconButton size="sm" onClick={() => removePracticeActWithUndo(practiceId, act.id)} aria-label="Rimuovi l'atto" title="Rimuovi l'atto" icon={<Trash2 aria-hidden />} />
-      </div>
-      {structurePanel}
-    </>
+    <ActCommandBar
+      setStatusSlot={setStatusSlot}
+      setToolsSlot={setToolsSlot}
+      onViewPdf={act.norma.urn ? () => onViewPdf(act.norma.urn as string) : undefined}
+      end={{ icon: <Trash2 aria-hidden />, label: "Rimuovi l'atto", title: "Rimuovi l'atto", onClick: () => removePracticeActWithUndo(practiceId, act.id) }}
+      structure={structurePanel}
+    >
+      {barInner}
+    </ActCommandBar>
   );
 
   const headSlots = useMemo(
