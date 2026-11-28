@@ -80,6 +80,18 @@ export function RecentHistory({ rowClassName }: { rowClassName: string }) {
   const peeks = rest;
   const sheet = 'w-full rounded-md bg-card text-left shadow-md ring-1 ring-slate-900/5 transition-transform ease-out dark:ring-white/5';
 
+  // A sheet whole, as the front one: what, when, its name, its act and the way back in.
+  const wholeSheet = (item: SearchHistoryItem) => (
+    <>
+      <span className="block text-sm text-slate-500 dark:text-slate-400">{kindOf(item)}{timeOf(item) && ` · letto alle ${timeOf(item)}`}</span>
+      <span className="mt-2 block font-serif text-[40px] font-medium leading-[1.05] tracking-tight text-slate-900 max-md:text-[30px] dark:text-slate-50">{historyLabel(item)}</span>
+      {actHeadingOf(item) && <span className="mt-1 block truncate font-serif text-xl italic text-slate-500 dark:text-slate-400">{actHeadingOf(item)}</span>}
+      <span className="mt-6 flex items-center justify-end border-t border-slate-200 pt-4 dark:border-slate-800">
+        <span className={buttonClassName('primary', 'md')}>Riprendi</span>
+      </span>
+    </>
+  );
+
   return (
     <section className="mt-12 max-md:mt-10" aria-labelledby="scrivania-recenti">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 max-md:mb-2">
@@ -92,12 +104,7 @@ export function RecentHistory({ rowClassName }: { rowClassName: string }) {
         <li className="relative z-10" style={{ order: 10 }}>
           {/* bare-button: the front sheet, the last text read, whole: a click takes it up again. */}
           <button className={cn(sheet, 'group block px-8 py-7 hover:-translate-y-0.5 max-md:px-5 max-md:py-5')} onClick={() => open(front)}>
-            <span className="block text-sm text-slate-500 dark:text-slate-400">{kindOf(front)}{timeOf(front) && ` · letto alle ${timeOf(front)}`}</span>
-            <span className="mt-2 block font-serif text-[40px] font-medium leading-[1.05] tracking-tight text-slate-900 max-md:text-[30px] dark:text-slate-50">{historyLabel(front)}</span>
-            {actHeadingOf(front) && <span className="mt-1 block truncate font-serif text-xl italic text-slate-500 dark:text-slate-400">{actHeadingOf(front)}</span>}
-            <span className="mt-6 flex items-center justify-end border-t border-slate-200 pt-4 dark:border-slate-800">
-              <span className={buttonClassName('primary', 'md')}>Riprendi</span>
-            </span>
+            {wholeSheet(front)}
           </button>
         </li>
         {peeks.map((item, i) => (
@@ -105,8 +112,12 @@ export function RecentHistory({ rowClassName }: { rowClassName: string }) {
           <li key={item.id} data-pila-sheet="" className="relative origin-top" style={{ order: 9 - i, zIndex: 9 - i, ['--i' as string]: i + 1 }}>
             {/* bare-button: a sheet behind, only its name showing above the front one. */}
             <button className={cn(sheet, 'flex h-[48px] items-start gap-3 px-7 pt-2.5')} onClick={() => open(item)}>
-              <span className="truncate font-serif text-lg text-slate-900 dark:text-slate-50">{historyLabel(item)}</span>
-              <span className="shrink-0 pt-1 text-xs text-slate-500 dark:text-slate-400">{timeOf(item)}</span>
+              <span data-pila-compact="" className="flex min-w-0 items-start gap-3">
+                <span className="truncate font-serif text-lg text-slate-900 dark:text-slate-50">{historyLabel(item)}</span>
+                <span className="shrink-0 pt-1 text-xs text-slate-500 dark:text-slate-400">{timeOf(item)}</span>
+              </span>
+              {/* Under the pointer or the focus the sheet becomes the front one, whole (`banco.css`). */}
+              <span data-pila-whole="" className="hidden w-full">{wholeSheet(item)}</span>
             </button>
           </li>
         ))}
