@@ -203,16 +203,22 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
   // Many articles open (Luca 27-11): the chips scroll sideways; the one read is brought into their view, by the row's own
   // scroll (not `scrollIntoView`, which would move the page too).
   const chipsRef = useRef<HTMLUListElement>(null);
+  // Said to the stylesheet: each edge fades only while chips are out of view on that side.
+  const markFades = useCallback(() => {
+    const list = chipsRef.current;
+    if (!list) return;
+    list.dataset.fadeStart = String(list.scrollLeft > 0);
+    list.dataset.fadeEnd = String(list.scrollLeft + list.clientWidth < list.scrollWidth - 1);
+  }, []);
   useEffect(() => {
     const list = chipsRef.current;
-    if (!list || typeof ResizeObserver === 'undefined') return undefined;
-    // Said to the stylesheet: the row's edge fades only while chips are out of view.
-    const mark = () => { list.dataset.overflow = list.scrollWidth > list.clientWidth + 1 ? 'true' : 'false'; };
-    mark();
-    const observer = new ResizeObserver(mark);
+    if (!list) return undefined;
+    markFades();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(markFades);
     observer.observe(list);
     return () => observer.disconnect();
-  }, [act.articles.length]);
+  }, [act.articles.length, markFades]);
   useEffect(() => {
     const list = chipsRef.current;
     const chip = list?.querySelector<HTMLElement>('[aria-current="true"]');
@@ -332,7 +338,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
                   in the structure its number opens, where the open ones are marked. */}
               {oneAtATime && !banco && <span data-banco-label="" className="shrink-0 text-xs text-slate-500 dark:text-slate-400">Aperti</span>}
               {act.articles.length > 1 && !hostDossier && (
-                <ul ref={chipsRef} aria-label={`Articoli sul tavolo di ${heading}`} className={cn('practice-act-index flex min-w-0 flex-1 items-center gap-1 overflow-x-auto md:flex-wrap md:overflow-visible', HIDDEN_SCROLLBAR)}>
+                <ul ref={chipsRef} onScroll={markFades} aria-label={`Articoli sul tavolo di ${heading}`} className={cn('practice-act-index flex min-w-0 flex-1 items-center gap-1 overflow-x-auto md:flex-wrap md:overflow-visible', HIDDEN_SCROLLBAR)}>
                   {act.articles.map((article) => {
                     const key = practiceArticleKey(article);
                     return (

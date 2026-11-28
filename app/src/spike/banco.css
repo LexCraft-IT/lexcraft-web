@@ -324,9 +324,16 @@
   }
 }
 
+/* the chips' edges fade only where chips are out of view: `data-fade-start` (scrolled right), `data-fade-end` (more to the right) */
 @media (min-width: 1024px) {
-  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] .practice-act-index[data-overflow="true"] {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] .practice-act-index[data-fade-end="true"] {
     mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] .practice-act-index[data-fade-start="true"] {
+    mask-image: linear-gradient(to right, transparent, #000 2rem);
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] .practice-act-index[data-fade-start="true"][data-fade-end="true"] {
+    mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
   }
 }
 
