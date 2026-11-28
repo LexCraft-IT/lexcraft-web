@@ -23,6 +23,8 @@ const LIST_SHOWN = 15;
 type View = 'pila' | 'lista';
 const VIEWS = [{ id: 'pila', label: 'Pila' }, { id: 'lista', label: 'Lista' }] as const;
 const ORDER: View[] = ['pila', 'lista'];
+// The left edge of the whole sheet and of the strip of the others: one margin.
+const SHEET_PAD = 'px-8 max-md:px-5';
 const VIEW_KEY = 'lexcraft.scrivania.recenti';
 // A convenience of this browser: a private window or blocked storage just starts on «Pila».
 const savedView = (): View => {
@@ -86,16 +88,28 @@ export function RecentHistory({ rowClassName }: { rowClassName: string }) {
   const sheet = 'h-full w-full rounded-md bg-card text-left shadow-md ring-1 ring-slate-900/5 dark:ring-white/5';
 
   // A sheet whole: what, when, its name, its act and the way back in.
-  const wholeSheet = (item: SearchHistoryItem) => (
-    <span data-sheet-whole="" className="block px-8 py-7 max-md:px-5 max-md:py-5">
-      <span className="block text-sm text-slate-500 dark:text-slate-400">{kindOf(item)}{timeOf(item) && ` · letto alle ${timeOf(item)}`}</span>
-      <span className="mt-2 block font-serif text-[40px] font-medium leading-[1.05] tracking-tight text-slate-900 max-md:text-[30px] dark:text-slate-50">{historyLabel(item)}</span>
-      {actHeadingOf(item) && <span className="mt-1 block truncate font-serif text-xl italic text-slate-500 dark:text-slate-400">{actHeadingOf(item)}</span>}
-      <span className="mt-6 flex items-center justify-end border-t border-slate-200 pt-4 dark:border-slate-800">
-        <span className={buttonClassName('primary', 'md')}>Riprendi</span>
+  const wholeSheet = (item: SearchHistoryItem) => {
+    const label = historyLabel(item);
+    const act = actHeadingOf(item);
+    // The act only when it says more than the title does («reg. (UE) 2016/679» is already in the title).
+    const actShown = act && !label.toLowerCase().includes(act.toLowerCase()) ? act : '';
+    const resume = <span className={cn(buttonClassName('primary', 'md'), 'ml-auto shrink-0')}>Riprendi</span>;
+    return (
+      <span data-sheet-whole="" className={cn(SHEET_PAD, 'block py-5 max-md:py-4')}>
+        <span className="flex items-center gap-3">
+          <span className="min-w-0 truncate text-xs text-slate-500 dark:text-slate-400">{kindOf(item)}{timeOf(item) && ` · letto alle ${timeOf(item)}`}</span>
+          {!actShown && resume}
+        </span>
+        <span className="mt-1 block font-serif text-[36px] font-medium leading-[1.05] tracking-tight text-slate-900 max-md:text-[28px] dark:text-slate-50">{label}</span>
+        {actShown && (
+          <span className="mt-2 flex items-center gap-3">
+            <span className="min-w-0 truncate font-serif text-xl italic text-slate-500 dark:text-slate-400">{actShown}</span>
+            {resume}
+          </span>
+        )}
       </span>
-    </span>
-  );
+    );
+  };
 
   return (
     <section className="mt-12 max-md:mt-10" aria-labelledby="scrivania-recenti">
@@ -121,7 +135,7 @@ export function RecentHistory({ rowClassName }: { rowClassName: string }) {
           >
             {/* bare-button: a sheet of the pile, whole when it is the active one, its name only otherwise: a click takes it up again. */}
             <button className={sheet} onClick={() => open_(item)}>
-              <span data-sheet-compact="" aria-hidden="true" className="absolute inset-x-0 top-0 flex items-start gap-3 px-7 pt-2.5">
+              <span data-sheet-compact="" aria-hidden="true" className={cn(SHEET_PAD, 'absolute inset-x-0 top-0 flex items-start gap-3 pt-2')}>
                 <span className="truncate font-serif text-lg text-slate-900 dark:text-slate-50">{historyLabel(item)}</span>
                 <span className="shrink-0 pt-1 text-xs text-slate-500 dark:text-slate-400">{timeOf(item)}</span>
               </span>

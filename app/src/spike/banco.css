@@ -937,52 +937,6 @@ html[data-variante="b"] [data-article-stepper] [aria-expanded="true"] [data-inde
   }
 }
 
-/*
- * «Letto di recente», the pile (Luca 28-11): five sheets behind the newest, each smaller and further back by its rank
- * (`--i`), 16 px of each one hidden under the next. The pointer on the pile fans them out («animazione gas»): no overlap,
- * full size, a little air, on the drawer's curve. Under reduced motion they spread at once.
- */
-[data-pila] [data-pila-sheet] {
-  margin-bottom: -16px;
-  transform: scale(calc(1 - var(--i) * 0.03));
-  transition: margin 280ms var(--ease-drawer), transform 280ms var(--ease-drawer);
-}
-[data-pila]:is(:hover, :focus-within) [data-pila-sheet] {
-  margin-bottom: 6px;
-  transform: none;
-}
-/* The sheet the pointer (or the keyboard) rests on becomes the front one: its width, its place forward, its shadow and
-   its whole content; the others stay fanned. Under reduced motion no movement, the content changes at once. */
-[data-pila] [data-pila-sheet]:is(:hover, :has(:focus-visible)) {
-  z-index: 11 !important;
-}
-[data-pila] [data-pila-sheet]:is(:hover, :has(:focus-visible)) > button {
-  display: block;
-  height: auto;
-  padding: 1.75rem 2rem;
-}
-[data-pila] [data-pila-sheet]:is(:hover, :has(:focus-visible)) [data-pila-compact] {
-  display: none;
-}
-[data-pila] [data-pila-sheet]:is(:hover, :has(:focus-visible)) [data-pila-whole] {
-  display: block;
-}
-@media (max-width: 767px) {
-  [data-pila] [data-pila-sheet]:is(:hover, :has(:focus-visible)) > button {
-    padding: 1.25rem;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  [data-pila] [data-pila-sheet]:is(:hover, :has(:focus-visible)) [data-pila-whole] {
-    animation: banco-fade 280ms var(--ease-out) backwards;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  [data-pila] [data-pila-sheet] {
-    transition: none;
-  }
-}
-
 /* Air between the head's rule and the article's title (Luca 28-11): the bar is in the head, nothing stands over the text. */
 @media (min-width: 1024px) {
   /* the one row of commands (Luca 28-11) is the text column's first line, the panel's tabs start at its height; the title
