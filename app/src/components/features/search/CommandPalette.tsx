@@ -90,9 +90,10 @@ function keepKeys(event: ReactKeyboardEvent) {
 }
 
 /** The island and its band, one gesture: `SEARCH_OPEN` and `SEARCH_CLOSE` for both (LC132, the frequency rule). */
-/** The cascade's rows: the first eight acts, 20 ms apart (`island-motion.css`); the rest show at once. */
+/** The cascade's rows: the first eight acts, 30 ms apart (`island-motion.css`); the rest show at once. */
 const CASCADE_ROWS = 8;
-const CASCADE_WINDOW_MS = 420;
+/** The last row's start (7 × 30 ms) and its 240 ms, and the words' 90 + 380 ms, with a margin. */
+const CASCADE_WINDOW_MS = 520;
 function cascadeSlot(groups: { acts: unknown[] }[], g: number, a: number): number | undefined {
   const n = groups.slice(0, g).reduce((sum, group) => sum + group.acts.length, 0) + a;
   return n < CASCADE_ROWS ? n : undefined;

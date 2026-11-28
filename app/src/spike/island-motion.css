@@ -3,13 +3,17 @@
    while `data-opening` stands (set by `CommandPalette` for the first ~400 ms of an opening, never under reduced
    motion): the field has the focus and takes the keys from the first frame, the rows are clickable throughout. */
 @media (prefers-reduced-motion: no-preference) {
+  /* Luca e Guglielmo, 28-11: a little slower. The row's time is local: `--dur-pop` is the whole app's. */
+  [data-opening] {
+    --island-row-dur: 240ms;
+  }
   [data-opening] [data-island-field] input {
-    animation: island-words 280ms backwards;
-    animation-delay: 60ms;
+    animation: island-words 380ms backwards;
+    animation-delay: 90ms;
   }
   [data-opening] [data-cascade] {
-    animation: island-row var(--dur-pop) var(--ease-out) backwards;
-    animation-delay: calc(var(--cascade, 0) * 20ms);
+    animation: island-row var(--island-row-dur) var(--ease-out) backwards;
+    animation-delay: calc(var(--cascade, 0) * 30ms);
   }
 }
 @keyframes island-words {
