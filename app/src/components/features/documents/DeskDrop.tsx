@@ -14,6 +14,9 @@ import { notify } from '../../ui/notifications/notifications';
 import { DOCUMENT_ACCEPT, readDocumentFile } from './documentFile';
 import { analyseDocument } from './documentCandidates';
 import { DropZone, type DropPhase } from './DropZone';
+import { PasteBox } from './PasteBox';
+import { Button } from '../../ui/Button';
+import { ClipboardPaste } from 'lucide-react';
 import { studyTable, studyTableNotice } from './studyTable';
 
 /** As on `/documents`: a browser may send `dragover` only every 350 ms ± 200 while the pointer is still. */
@@ -32,6 +35,7 @@ export function DeskDrop() {
   const [landings, setLandings] = useState(0);
   const [stage, setStage] = useState<Stage>({ kind: 'idle' });
   const [touch] = useState(isTouch);
+  const [pasting, setPasting] = useState(false);
   // The page has gone: the server's answers have nowhere to land, and no table is laid.
   const abortRef = useRef<AbortController | null>(null);
   useEffect(() => () => abortRef.current?.abort(), []);
@@ -48,18 +52,28 @@ export function DeskDrop() {
       setStage({ kind: 'error', words: reading.error });
       return;
     }
+    await layText(reading.text, file.name.replace(/\.(txt|md|markdown|html?|docx)$/i, ''), file, signal);
+  };
+  // The text pasted in the box (Luca 28-11, so «Analizza documento» lives here): the same way as a file's, in the browser;
+  // a TXT file made of it is what «Rivedi il documento» hands to `/documents`.
+  const layPasted = async (text: string) => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    await layText(text, 'Testo incollato', new File([text], 'Testo incollato.txt', { type: 'text/plain' }), controller.signal);
+  };
+  const layText = async (text: string, label: string, file: File, signal: AbortSignal) => {
     setStage({ kind: 'busy', words: 'Cerco le citazioni…' });
     try {
       // Luca 27-11: only in the browser by default — nothing is asked, not even the catalog of act names; what the
       // client parser cannot settle is read by the browser's own matcher (`analyseDocument`'s `localOnly`, §6.3).
-      const run = await analyseDocument(reading.text, { serverNames: null, customAliases, localOnly: true, ask: async () => ({ answers: new Map(), unanswered: [] }) });
+      const run = await analyseDocument(text, { serverNames: null, customAliases, localOnly: true, ask: async () => ({ answers: new Map(), unanswered: [] }) });
       if (signal.aborted) return;
-      const table = studyTable(run.analysis.citations, extractDecisionCitations(reading.text));
+      const table = studyTable(run.analysis.citations, extractDecisionCitations(text));
       if (table.searches.length === 0 && table.decisions.length === 0) {
         setStage({ kind: 'error', words: 'Nel documento non ho trovato norme né pronunce da aprire.' });
         return;
       }
-      const label = file.name.replace(/\.(txt|md|markdown|html?|docx)$/i, '');
       const { createPractice, openDecision, triggerMultiSearch } = appStore.getState();
       const practiceId = createPractice(label, { custom: true, activate: true });
       // Closed and unread: nothing is fetched until one is opened (T17).
@@ -148,6 +162,16 @@ export function DeskDrop() {
           ? 'Apro in una ricerca nuova le norme e le sentenze che cita. Il documento e le citazioni restano nel browser.'
           : stage.words}
       </p>
+      {/* Luca 28-11: the text pasted too, so the Scrivania does what `/documents` did. Folded: the drop is the main way. */}
+      {pasting ? (
+        <div className="mt-4">
+          <PasteBox bare busy={stage.kind === 'busy'} onAnalyse={(text) => void layPasted(text)} />
+        </div>
+      ) : (
+        <Button type="button" variant="quiet" onClick={() => setPasting(true)} icon={<ClipboardPaste size={16} aria-hidden />} className="mt-2 -ml-2 gap-1.5 text-sm">
+          Oppure incolla il testo
+        </Button>
+      )}
     </div>
   );
 }
