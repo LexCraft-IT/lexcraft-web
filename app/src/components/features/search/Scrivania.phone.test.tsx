@@ -63,11 +63,11 @@ describe('Scrivania — «Gestisci» of the frequent searches (LC84)', () => {
 describe('«Letto di recente» on the Scrivania', () => {
   const row = (i: number) => ({ id: `n${i}`, act_type: 'codice civile', decision_key: null, article: String(2040 + i), created_at: '2026-11-26T10:00:00.000Z' });
 
-  it('lists the last five rows and links to the Cronologia', async () => {
-    getHistory.mockResolvedValue([1, 2, 3, 4, 5, 6].map(row));
+  it('piles the last six rows, nothing under them, and links to the Cronologia (Luca 28-11)', async () => {
+    getHistory.mockResolvedValue([1, 2, 3, 4, 5, 6, 7].map(row));
     renderPage();
     const block = (await screen.findByRole('heading', { name: 'Letto di recente' })).closest('section')!;
-    expect(within(block).getAllByRole('listitem')).toHaveLength(5);
+    expect(within(block).getAllByRole('listitem')).toHaveLength(6);
     expect(within(block).getByRole('link', { name: 'Tutta la cronologia' })).toHaveAttribute('href', '/history');
   });
 

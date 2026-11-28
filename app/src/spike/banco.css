@@ -934,3 +934,26 @@ html[data-variante="b"] [data-article-stepper] [aria-expanded="true"] [data-inde
     top: 100%;
   }
 }
+
+/*
+ * «Letto di recente», the pile (Luca 28-11): five sheets behind the newest, each smaller and further back by its rank
+ * (`--i`), 16 px of each one hidden under the next. The pointer on the pile fans them out («animazione gas»): no overlap,
+ * full size, a little air, on the drawer's curve. Under reduced motion they spread at once.
+ */
+[data-pila] [data-pila-sheet] {
+  margin-bottom: -16px;
+  transform: scale(calc(1 - var(--i) * 0.03));
+  transition: margin 280ms var(--ease-drawer), transform 280ms var(--ease-drawer);
+}
+[data-pila]:is(:hover, :focus-within) [data-pila-sheet] {
+  margin-bottom: 6px;
+  transform: none;
+}
+[data-pila] [data-pila-sheet]:hover > button {
+  transform: translateY(-2px);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-pila] [data-pila-sheet] {
+    transition: none;
+  }
+}
