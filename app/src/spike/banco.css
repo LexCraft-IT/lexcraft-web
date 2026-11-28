@@ -710,3 +710,103 @@ html[data-variante="b"] [data-panel] > [role="tabpanel"]:not([hidden]) [data-spi
     margin-right: calc(var(--banco-inset) + var(--banco-more, 0px));
   }
 }
+
+/*
+ * ── The panel, unslopped (Luca 28-11) ──
+ * Fewer boxes, one register: the filters only over a list, the decisions in two lines (the name with its two commands as
+ * icons, then when · what · ECLI), the sources' headings and second commands quiet. Nothing is taken away: the
+ * commands keep their names (aria-label, title), the years' chips do what the range did.
+ */
+html[data-variante="b"] [data-panel] [data-spike-caselaw]:not(:has([data-spike-caserow])) [data-spike-caselaw-filters] {
+  display: none;
+}
+/* the field and the order on one line, the range out (the years' chips choose the years) */
+html[data-variante="b"] [data-panel] [data-spike-caselaw-filters] [role="group"][aria-label="Anni"] {
+  display: none;
+}
+html[data-variante="b"] [data-panel] [data-spike-caselaw-filters] [id$="-filters"] > div > div:first-child {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+}
+html[data-variante="b"] [data-panel] [data-spike-caselaw-filters] [id$="-filters"] > div > div:first-child > div:last-child {
+  order: -1;
+  flex: 1;
+  min-width: 0;
+}
+html[data-variante="b"] [data-panel] [data-spike-caselaw-filters] [role="group"][aria-label="Anni delle decisioni"] > button {
+  border-color: transparent;
+  background: var(--color-ink-100);
+}
+html.dark[data-variante="b"] [data-panel] [data-spike-caselaw-filters] [role="group"][aria-label="Anni delle decisioni"] > button {
+  background: var(--color-ink-800);
+}
+html[data-variante="b"] [data-panel] [data-spike-caselaw-filters] [role="group"][aria-label="Anni delle decisioni"] > button[aria-pressed="true"] {
+  background: var(--color-ink-800);
+  color: var(--color-ink-50);
+}
+/* a source's heading: a label, its note and its second commands quiet */
+html[data-variante="b"] [data-panel] [data-spike-caselaw-block] h4 {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-slate-700);
+}
+html.dark[data-variante="b"] [data-panel] [data-spike-caselaw-block] h4 {
+  color: var(--color-slate-300);
+}
+html[data-variante="b"] [data-panel] [data-spike-caselaw-block] section > div > p {
+  font-size: 0.75rem;
+  color: var(--color-slate-500);
+}
+html[data-variante="b"] [data-panel] [data-spike-caselaw-block] section button:not([aria-label^="Aggiungi"]):not([role^="menuitem"]) {
+  height: auto;
+  min-height: 0;
+  padding: 0.125rem 0;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--color-slate-300);
+  text-underline-offset: 3px;
+}
+/* a decision: the name, then its two commands as icons on the same line */
+html[data-variante="b"] [data-panel] [data-spike-caserow] > div:first-child {
+  flex-wrap: wrap;
+  align-items: center;
+}
+html[data-variante="b"] [data-panel] [data-spike-caserow] > div:first-child > :first-child:not([data-spike-casemeta]) {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-right: 0;
+}
+html[data-variante="b"] [data-panel] [data-spike-caserow] > div:first-child > :is(a[data-spike-caselink], button) {
+  width: 1.75rem;
+  height: 1.75rem;
+  min-height: 0;
+  padding: 0;
+  justify-content: center;
+  font-size: 0;
+  color: var(--color-slate-500);
+}
+html[data-variante="b"] [data-panel] [data-spike-caserow] > div:first-child > :is(a[data-spike-caselink], button):hover {
+  color: var(--color-slate-900);
+}
+html[data-variante="b"] [data-panel] [data-spike-caserow] > div:first-child > :is(a[data-spike-caselink], button) svg {
+  width: 14px;
+  height: 14px;
+}
+/* when · what · ECLI: the date first, the identifier last */
+html[data-variante="b"] [data-panel] [data-spike-casemeta] > time {
+  order: -2;
+  padding-left: 0;
+  border-left: 0;
+}
+html[data-variante="b"] [data-panel] [data-spike-casemeta] > :not(time) {
+  padding-left: 0.5rem;
+  border-left: 1px solid var(--color-slate-300);
+}
+html[data-variante="b"] [data-panel] [data-spike-casemeta] > :first-child:not(time) {
+  order: 1;
+}

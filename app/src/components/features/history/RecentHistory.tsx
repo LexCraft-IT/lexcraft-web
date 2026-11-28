@@ -127,8 +127,7 @@ export function RecentHistory({ rowClassName }: { rowClassName: string }) {
         <ul className="border-b border-slate-200 dark:border-slate-800">
           {rows.map((item) => (
             <li key={item.id}>
-              {/* bare-button: a row of the list that is a whole option, the time, the citation and its act. */}
-              {/* One line (Luca 28-11, as «Riprendi»): the time, the citation, its act at the right. */}
+              {/* bare-button: a row of the list that is a whole option, on one line (Luca 28-11): the time, the citation, its act. */}
               <button className={cn(rowClassName, 'py-2 max-md:py-2')} onClick={() => open(item)}>
                 <span className="w-11 shrink-0 text-sm tabular-nums text-slate-500 dark:text-slate-400">{timeOf(item)}</span>
                 <span className="min-w-0 flex-1 truncate font-serif text-[17px] text-slate-900 dark:text-slate-50">{historyLabel(item)}</span>
