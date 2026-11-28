@@ -962,28 +962,28 @@ html[data-variante="b"] [data-article-stepper] [aria-expanded="true"] [data-inde
 
 /* Air between the head's rule and the article's title (Luca 28-11): the bar is in the head, nothing stands over the text. */
 @media (min-width: 1024px) {
-  /* the text and the panel's tray start at one height: the air is the grid's when the panel is there, else the text's */
-  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-head-tools]) [data-spike-grid] {
+  /* the one row of commands (Luca 28-11) is the text column's first line, the panel's tabs start at its height; the title
+     has its air under it */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-annotation-margin] {
     padding-top: 1.25rem;
   }
-  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-head-tools]) div:not([data-spike-grid]) > [data-annotation-margin] {
-    padding-top: 1.25rem;
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-spike-grid] > [data-banco-bar] {
+    min-height: 3rem;
   }
   html[data-variante="b"] [data-panel] [data-spike-cards] {
     margin-top: 0;
     border-top: 0;
   }
-  /* the tools' tray over the panel's tabs (Luca 28-11): pinned with them, the tabs pinned under it */
-  html[data-variante="b"] [data-panel] > [data-panel-tools] {
-    position: sticky;
-    top: 0;
-    z-index: 3;
-    display: flex;
-    align-items: center;
-    min-height: 2.75rem;
-    background: hsl(var(--card));
+  /* the title is the rubrica (Luca 28-11): the number is the stepper's; an article with no rubrica keeps its «Articolo N» as
+     the title (hidden, not removed: it still counts in the offsets) */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act .vlx-art:has(.vlx-rubrica) .vlx-heading {
+    display: none;
   }
-  html[data-variante="b"] [data-panel] > [data-panel-tools] + [data-spike-tabs] {
-    top: 2.75rem;
+  html[data-variante="b"] [data-layout="overview"] section.practice-act .vlx-art:not(:has(.vlx-rubrica)) .vlx-heading {
+    margin-bottom: 0.9em;
+    font-size: 1.32em;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: var(--color-slate-900);
   }
 }

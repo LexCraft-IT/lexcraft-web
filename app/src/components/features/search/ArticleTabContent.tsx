@@ -1,4 +1,5 @@
-import { useState, useMemo, useEffect, useRef, useCallback, useId } from 'react';
+import { useState, useMemo, useEffect, useLayoutEffect, useRef, useCallback, useId } from 'react';
+import { useActHeadSlots } from '../practice/actHeadSlots';
 import { createPortal } from 'react-dom';
 import { revealAnnotation } from '../../../utils/revealAnnotation';
 import { usePanelClosed, useVariante } from '../../../spike/variante';
@@ -793,8 +794,14 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     const panelPossible = variante === 'b' && desktop && !isBeside && roomForPanel;
     const marginPanel = panelPossible && !panelClosed;
     const tabsId = useId();
-    // The panel's place for the tools' tray (the bar draws it there while the panel is beside the text).
-    const [toolsEl, setToolsEl] = useState<HTMLElement | null>(null);
+    // «Lettura pulita»: the act's one row of commands is this article's first line (`actHeadSlots`).
+    const headSlots = useActHeadSlots();
+    const hostBar = headSlots?.hostBar;
+    useLayoutEffect(() => {
+        if (!hostBar) return undefined;
+        hostBar(true);
+        return () => hostBar(false);
+    }, [hostBar]);
     // The tab chosen stays for the next article read in this browser tab: who works in the notes finds the notes.
     const [tab, setTab] = useState<PanelTab>(storedTab);
     // A day the article did not exist on: its notice stands where the text was, and the row that was read may have gone
@@ -1021,7 +1028,6 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 onOpenStudyMode={isBeside ? undefined : onOpenStudyMode}
                 compact={isBeside}
                 marginInTabs={marginPanel}
-                toolsHost={toolsEl}
                 onOpenCopyModal={() => openSpace('copy')}
                 onOpenDossier={hostDossier
                     ? () => addToThisDossier(hostDossier.id, { norma: norma_data }, showToast)
@@ -1043,6 +1049,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 } : undefined}
             />
 
+            {headSlots?.bar}
+
             {/* Spike (scrivania), variant B: the panel «A margine», after the bar in the page (the keyboard meets its tabs
                 before the text) and beside the text on screen (`scrivania.css`). */}
             {panelPossible && panelClosed && (
@@ -1056,8 +1064,6 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 <InTab.Provider value>
                     <aside data-panel="" aria-label="A margine dell’articolo">
                         <IconButton size="sm" onClick={() => setPanelClosed(true)} aria-label="Chiudi il pannello a margine" icon={<X aria-hidden />} className="absolute right-0 top-0.5 z-[3]" />
-                        {/* The tools' tray, over the tabs (Luca 28-11): the text stays alone on the left. */}
-                        <div ref={setToolsEl} data-head-tools="" data-panel-tools="" />
                         <MarginTabs
                             idBase={tabsId}
                             label="A margine dell’articolo"

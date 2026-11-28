@@ -89,7 +89,6 @@ export function ArticleNavigation({
   const openAt = normalizedActiveId ? openIds.findIndex(id => normalizeArticleId(id) === normalizedActiveId) : -1;
   const stepIds = openIds.length > 1 && openAt >= 0 ? openIds : navigationIds;
   const stepAt = stepIds === openIds ? openAt : currentIndex;
-  const openCount = stepIds === openIds ? `${openAt + 1} di ${openIds.length}` : null;
 
   const isFirst = stepAt <= 0;
   const isLast = stepAt >= stepIds.length - 1;
@@ -221,12 +220,11 @@ export function ArticleNavigation({
           aria-expanded={index ? index.open : undefined}
           aria-controls={index?.id}
           aria-label={index
-            ? `Art. ${activeArticleId ?? '…'}${openCount ? `, ${openCount} aperti` : ''}: ${index.open ? 'chiudi' : 'apri'} la struttura dell'atto`
+            ? `Art. ${activeArticleId ?? '…'}: ${index.open ? 'chiudi' : 'apri'} la struttura dell'atto`
             : activeArticleId ? `Art. ${activeArticleId}, scrivi un altro numero` : 'Scrivi il numero di un articolo'}
           className="vlx-hover-tile flex min-h-[44px] items-center gap-1 whitespace-nowrap rounded-md px-2 text-sm font-medium tabular-nums text-slate-900 md:min-h-0 md:py-0.5 dark:text-white focus-visible:outline-none "
         >
           {jumpLabel ?? `Art. ${activeArticleId ?? '…'}`}
-          {openCount && <span data-open-count="" aria-hidden className="text-xs font-normal text-slate-500 dark:text-slate-400">{openCount}</span>}
           {index && <ChevronDown aria-hidden size={14} data-index-chevron="" className="text-slate-500" />}
         </button>
       )}

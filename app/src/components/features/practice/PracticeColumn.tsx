@@ -151,7 +151,8 @@ export function PracticeColumn({ practiceId, onViewPdf, onCrossReference, layout
   // at a time behind a row of tabs, each closing with «Annulla». The act shown is the one a landing search reveals (read
   // from the reveal's key, `practiceId/actId/…`, in the same render, so the row is there when the reveal is taken), else
   // the act last added, else the one chosen.
-  const tabbed = layout === 'overview' && !hostDossier && actIds.length > 1;
+  // Luca 28-11: the «lettura pulita» is always in tabs, as a browser's, with one act too.
+  const tabbed = layout === 'overview' && !hostDossier && (actIds.length > 1 || (variante === 'b' && desktop));
   const [chosenAct, setChosenAct] = useState<string | null>(null);
   const seenIds = useRef(actIds);
   const revealAct = revealKey?.split('/')[1];

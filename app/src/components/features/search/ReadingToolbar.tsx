@@ -84,8 +84,6 @@ export interface ReadingToolbarProps {
     compact?: boolean;
     /** Spike (scrivania): «Note», «Evidenziazioni» and «Glosse» are the tabs of a panel beside the text, not buttons here. */
     marginInTabs?: boolean;
-    /** The panel's own place for the tools' tray, over its tabs (Luca 28-11); else the act's head holds it (`actHeadSlots`). */
-    toolsHost?: HTMLElement | null;
     /**
      * «Cerca nel testo»: the magnifier (desktop row and phone row), which opens the floating find window on this tab.
      * Absent when there is no text to search.
@@ -143,7 +141,6 @@ export function ReadingToolbar({
     onCompare,
     compact = false,
     marginInTabs = false,
-    toolsHost,
     find,
 }: ReadingToolbarProps) {
     // The act's head, when the bar is drawn in it (the «lettura pulita»: `actHeadSlots`).
@@ -364,8 +361,7 @@ export function ReadingToolbar({
                     </div>
                 </div>
                 );
-                const host = marginInTabs && toolsHost ? toolsHost : slots?.tools;
-                return host ? createPortal(tools, host) : tools;
+                return slots?.tools ? createPortal(tools, slots.tools) : tools;
             })()}
         </div>
     );

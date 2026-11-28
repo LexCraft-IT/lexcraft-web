@@ -33,7 +33,7 @@ import { PRACTICE_VT, practiceTransitionName } from './practiceSwitch';
 import { useAnnexNavigation } from '../../../hooks/useAnnexNavigation';
 import { useIsDesktop } from '../../../hooks/useIsDesktop';
 import { useTour } from '../../../hooks/useTour';
-import { actIdentity, formatNormaMeta } from '../../../utils/normaMeta';
+import { formatNormaMeta } from '../../../utils/normaMeta';
 import { actHeading } from '../../../utils/sources';
 import { READ_ONLY_REASON, describeVersion, historicalItemLabel } from '../../../utils/versionDisplay';
 import { filterLoadedIdsForAnnex, getUniqueArticleId } from '../../../utils/articleIds';
@@ -230,10 +230,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
   const [statusSlot, setStatusSlot] = useState<HTMLElement | null>(null);
   const [toolsSlot, setToolsSlot] = useState<HTMLElement | null>(null);
   const [cmdsSlot, setCmdsSlot] = useState<HTMLElement | null>(null);
-  const headSlots = useMemo(
-    () => (banco ? { status: statusSlot, tools: toolsSlot, cmds: cmdsSlot, setCmds: setCmdsSlot } : null),
-    [banco, statusSlot, toolsSlot, cmdsSlot],
-  );
+
   // Study Mode's tools write notes keyed by the article, not the version: never on a past text (gotcha 32).
   const isLocked = (article: ArticleData | undefined) =>
     !article || describeVersion(article.validity, article.norma_data).readOnly;
@@ -327,14 +324,14 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
   // The articles' bar (the chips «Aperti», the loading, the arrows): under the head, or in it for an act in the tabs.
   const barInner = (
     <>
-              {showNavigation && !navInHead && !banco && navigation('-ml-3 shrink-0 md:-ml-1')}
+              {showNavigation && !navInHead && navigation(banco ? 'shrink-0' : '-ml-3 shrink-0 md:-ml-1', undefined, banco)}
               {/* A compact index, with more than one article: one alone says nothing it does not say below (R3). */}
               {/* Not in a dossier's «Fonti» (LC86): its rows are right below, the chips would repeat them. */}
               {/* In «lettura pulita» the chips are there with one article too (Luca 27-11): every act's line reads the same. */}
               {/* No «Aperti» in the «lettura pulita» (Luca 28-11): the articles are gone through with the stepper and chosen
                   in the structure its number opens, where the open ones are marked. */}
               {oneAtATime && !banco && <span data-banco-label="" className="shrink-0 text-xs text-slate-500 dark:text-slate-400">Aperti</span>}
-              {act.articles.length > 1 && !hostDossier && !banco && (
+              {act.articles.length > 1 && !hostDossier && (
                 <ul ref={chipsRef} aria-label={`Articoli sul tavolo di ${heading}`} className={cn('practice-act-index flex min-w-0 flex-1 items-center gap-1 overflow-x-auto md:flex-wrap md:overflow-visible', HIDDEN_SCROLLBAR)}>
                   {act.articles.map((article) => {
                     const key = practiceArticleKey(article);
@@ -366,14 +363,53 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
               {loadingStatus}
               {/* The act's article stepper after the chips: one outlined box, ‹ Art. N › (Luca 27-11: «Vai a…» did not read as one). */}
               {/* The open article's tools, drawn here by its bar (`actHeadSlots`), before the stepper: one line (Luca 28-11). */}
-              {banco && <div ref={setToolsSlot} data-head-tools="" className="ml-auto flex shrink-0 items-center" />}
-              {showNavigation && !navInHead && banco && navigation('shrink-0', undefined, true)}
               {/* No switch for the panel: on the web it is always beside the text (Luca 28-11). */}
     </>
   );
   // A5, «lettura pulita»: an act in the tabs has one line over its text — its reference, the chips, «Vai a…», «⋯».
-  const barInHead = banco;
+  const structurePanel = (
+    <TreeViewPanel
+        id={structureId}
+        isOpen={structureOpen}
+        onClose={isDesktop ? closeStructureWindow : closeDrawer}
+        treeData={treeData || []}
+        urn={act.norma.urn || ''}
+        title={structureTitle(heading)}
+        quiet={banco}
+        loadedArticles={loadedArticleIds}
+        activeArticle={current ? getUniqueArticleId(current) : undefined}
+        onArticleSelect={(articleNumber, targetAnnex) => openArticle(articleNumber, targetAnnex)}
+        annexes={treeMetadata?.annexes}
+        currentAnnex={currentAnnex}
+        rubriche={rubriche}
+        abrogati={abrogati}
+        rubricheParts={rubricheParts}
+    />
+  );
+  // «Lettura pulita» (Luca 28-11): the one row of commands over the text, in the act's place of a head — the stepper, the open
+  // articles' chips, the article's tools (drawn here by its bar), the PDF and the removal — and under it the structure. The
+  // open article's column hosts it as its first line (`actHeadSlots`), so the panel's tabs start at its height.
+  const [hostedBar, setHostedBar] = useState(false);
+  const bancoBar = banco && (
+    <>
+      <div data-banco-bar="" data-in-head="" className="sticky top-0 flex min-h-12 min-w-0 items-center gap-3 bg-card" style={{ zIndex: 20 }}>
+        {barInner}
+        {/* The open article's version, drawn here by its bar only when the panel with «Vigenza» is not beside the text. */}
+        <span ref={setStatusSlot} data-head-status="" className="flex min-w-0 items-center" />
+        <div ref={setToolsSlot} data-head-tools="" className="ml-auto flex shrink-0 items-center" />
+        {act.norma.urn && (
+          <IconButton size="sm" onClick={() => onViewPdf(act.norma.urn as string)} aria-label="Esporta PDF della norma" title="Esporta PDF della norma" icon={<FileDown aria-hidden />} />
+        )}
+        <IconButton size="sm" onClick={() => removePracticeActWithUndo(practiceId, act.id)} aria-label="Rimuovi l'atto" title="Rimuovi l'atto" icon={<Trash2 aria-hidden />} />
+      </div>
+      {structurePanel}
+    </>
+  );
 
+  const headSlots = useMemo(
+    () => (banco ? { status: statusSlot, tools: toolsSlot, cmds: cmdsSlot, setCmds: setCmdsSlot, bar: bancoBar, hostBar: setHostedBar } : null),
+    [banco, statusSlot, toolsSlot, cmdsSlot, bancoBar],
+  );
   return (
     <ActHeadSlotsContext.Provider value={headSlots}>
     <section
@@ -398,7 +434,8 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
     >
       {/* The sticky-row convention: opaque — the page's own ground —, over the rows it heads (and over an open
           row's sticky toolbar, which slides up under it as the row ends). */}
-      <header
+      {/* «Lettura pulita» (Luca 28-11): no head line of its own; its commands are the one row over the text (`bancoBar`). */}
+      {!banco && <header
         ref={headerRef}
         // Pinned at the top of its column from `md`: the find window opens under it (`ReadingRow`).
         data-pinned-head
@@ -409,7 +446,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
           // it pins nothing: the acts are a few lines each, and their headings would stack.
           'practice-act-head relative flex items-start gap-1 border-slate-200 bg-slate-50 py-1 md:items-center md:gap-2 dark:border-slate-800 dark:bg-slate-950',
           // Lettura semplice (LC70): the one rule is under the status line and the selector, not here.
-          (!simple || banco) && 'border-b',
+          !simple && 'border-b',
           isIndex ? 'md:py-1' : cn('md:sticky md:top-0 md:py-2', Z_INDEX.stickyHead),
         )}
       >
@@ -431,7 +468,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
           {/* One act (LC68): the table's name, small, over the act's title; the act's head is the only one. */}
           {!isIndex && tableName}
           {/* The accordion pattern: the heading holds the toggle, its name is the act's own words. */}
-          {banco ? <h3 className={inTabs ? 'sr-only' : 'shrink-0 font-serif text-xl font-medium leading-tight text-slate-900 dark:text-white'}>{heading}</h3> : <h3 className="min-w-0">
+          <h3 className="min-w-0">
             <div
               role="button"
               tabIndex={0}
@@ -461,27 +498,15 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
                   tooltip says it whole. */}
               <span title={isDesktop ? heading : undefined} className="min-w-0 break-words md:truncate">{heading}</span>
             </div>
-          </h3>}
+          </h3>
           {/* On a phone only what the count does not say: the act's articles are its rows and its index, just below. The
               index says neither: its entries are the articles. */}
-          {!isIndex && !barInHead && (
+          {!isIndex && (
             <p className={cn(plain || inTabs ? 'ml-0' : 'ml-6', 'truncate text-sm text-slate-600 dark:text-slate-400', !formatNormaMeta(act.norma) && 'hidden md:block')}>
               {formatNormaMeta(act.norma, act.articles.length)}
             </p>
           )}
         </div>
-        {barInHead && (
-          <div data-banco-bar="" data-in-head="" className="flex min-w-0 flex-1 items-center gap-3">
-            {/* The act's estremi only for an act not in a tab (Luca 28-11): the tab says them already. Not when the title
-                above says the same (one act alone: its name is its citation). */}
-            {!inTabs && actIdentity(act.norma) !== heading && (
-              <span data-act-identity="" className="shrink-0 truncate text-[13px] text-slate-600 dark:text-slate-400">{actIdentity(act.norma)}</span>
-            )}
-            {/* The open article's version, drawn here by its bar only when the panel with «Vigenza» is not beside the text. */}
-            <span ref={setStatusSlot} data-head-status="" className="flex min-w-0 items-center" />
-            {barInner}
-          </div>
-        )}
         {/* `mt-1` on a phone: «⋯» level with the title's 44 px line, not with the column's top; `-mr-3`: its 44 px reach
             into the page's margin, as every icon on the column's right edge (R3b). */}
         <div className={cn('-mr-3 mt-1 flex flex-shrink-0 items-center gap-1 md:mr-0 md:mt-0', !isPanel && 'ml-auto')}>
@@ -529,14 +554,6 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
               </>
             )}
           </div>}
-          {/* «Lettura pulita» (Luca 28-11): the act's PDF and its removal are buttons of their own beside the selector, not
-              entries of «⋯» (which keeps Modalità studio until Guglielmo agrees to drop it). */}
-          {banco && act.norma.urn && (
-            <IconButton size="sm" onClick={() => onViewPdf(act.norma.urn as string)} aria-label="Esporta PDF della norma" title="Esporta PDF della norma" icon={<FileDown aria-hidden />} />
-          )}
-          {banco && (
-            <IconButton size="sm" onClick={() => removePracticeActWithUndo(practiceId, act.id)} aria-label="Rimuovi l'atto" title="Rimuovi l'atto" icon={<Trash2 aria-hidden />} />
-          )}
           <MenuButton
             label={`Azioni su ${heading}`}
             triggerClassName={ACT_MENU}
@@ -551,44 +568,30 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
                 },
                 ...(act.norma.urn ? [
                   // In the «lettura pulita» the structure is a button of the head (Luca 28-11), not an entry here.
-                  ...(banco ? [] : [{ label: 'Struttura della norma', icon: GitBranch, onSelect: toggleStructure }]),
-                  ...(banco ? [] : [{ label: 'Esporta PDF della norma', icon: FileDown, onSelect: () => onViewPdf(act.norma.urn as string) }]),
+                  { label: 'Struttura della norma', icon: GitBranch, onSelect: toggleStructure },
+                  { label: 'Esporta PDF della norma', icon: FileDown, onSelect: () => onViewPdf(act.norma.urn as string) },
                 ] : []),
               ]),
-              ...(banco ? [] : [hostDossier && dossierIds.length > 0
+              hostDossier && dossierIds.length > 0
                 ? {
                   label: 'Togli dalla pratica', icon: FolderMinus, danger: true, separatorBefore: commandsAbove,
                   onSelect: () => removeFromDossierAndTable(hostDossier.id, dossierIds, dossierIds.length === 1
                     ? 'Articolo tolto dalla pratica' : `${dossierIds.length} articoli tolti dalla pratica`, hostDossier.onTrashChanged),
                 }
-                : { label: "Rimuovi l'atto", icon: Trash2, danger: true, separatorBefore: commandsAbove, onSelect: () => removePracticeActWithUndo(practiceId, act.id) }]),
+                : { label: "Rimuovi l'atto", icon: Trash2, danger: true, separatorBefore: commandsAbove, onSelect: () => removePracticeActWithUndo(practiceId, act.id) },
               ...practiceItems,
             ]}
           >
             <MoreHorizontal size={18} aria-hidden />
           </MenuButton>
         </div>
-      </header>
+      </header>}
+
+      {!hostedBar && bancoBar}
 
       {/* The index (LC77): in the card, under its heading, pushing the rows down; it does not close on a pick. Outside
           the folded part: a folded act still opens its structure. */}
-      <TreeViewPanel
-        id={structureId}
-        isOpen={structureOpen}
-        onClose={isDesktop ? closeStructureWindow : closeDrawer}
-        treeData={treeData || []}
-        urn={act.norma.urn || ''}
-        title={structureTitle(heading)}
-        quiet={banco}
-        loadedArticles={loadedArticleIds}
-        activeArticle={current ? getUniqueArticleId(current) : undefined}
-        onArticleSelect={(articleNumber, targetAnnex) => openArticle(articleNumber, targetAnnex)}
-        annexes={treeMetadata?.annexes}
-        currentAnnex={currentAnnex}
-        rubriche={rubriche}
-        abrogati={abrogati}
-        rubricheParts={rubricheParts}
-      />
+      {!banco && structurePanel}
 
       {!folded && isIndex && (
         <div className="py-1">
@@ -617,7 +620,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
         <div className="py-1">
           {/* The index on top (D3): one chip per row, then the act's arrows. */}
           {/* Lettura semplice (LC70): no line of its own; the selector and the loading are in the status line. */}
-          {!simple && !barInHead && ((act.articles.length > 1 && !hostDossier) || loadingArticle || (showNavigation && !navInHead)) && (
+          {!simple && !banco && ((act.articles.length > 1 && !hostDossier) || loadingArticle || (showNavigation && !navInHead)) && (
             // On a phone one row: the chips scroll sideways beside the arrows (R3: two rows of chips came before the text).
             // The arrows first, the left arrow's glyph on the text's edge (LC68: no empty half row before them).
             <div data-banco-bar="" className="flex items-center gap-x-3 gap-y-1 py-1 md:flex-wrap md:py-1.5">
