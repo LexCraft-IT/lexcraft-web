@@ -303,7 +303,8 @@
 @media (min-width: 1024px) {
   html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar][data-in-head] {
     min-width: 0;
-    overflow: hidden;
+    /* not hidden: the tray's «⋯» menu drops out of the bar's 32 px line (the chips are not drawn here) */
+    overflow: visible;
   }
   html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] .practice-act-index {
     flex: 0 1 auto;
@@ -659,11 +660,11 @@ html[data-variante="b"] [data-testid="reading-row-overlay"] .practice-act-head {
  * Under reduced motion only the fade.
  */
 @keyframes banco-row-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-html[data-variante="b"] [data-panel] > [role="tabpanel"]:not([hidden]) :is([data-spike-caselaw-body] > *, [data-spike-space] > [data-spike-notes-composer], [data-spike-notes-list] > *) {
+html[data-variante="b"] [data-panel] > [role="tabpanel"]:not([hidden]) :is([data-spike-caselaw-body] > *, [data-spike-space] > [data-spike-notes-composer], [data-spike-notes-list] > *, [data-spike-vigenza] > *) {
   animation: banco-fade 280ms var(--ease-drawer) backwards;
 }
 @media (prefers-reduced-motion: no-preference) {
-  html[data-variante="b"] [data-panel] > [role="tabpanel"]:not([hidden]) :is([data-spike-caselaw-body] > *, [data-spike-space] > [data-spike-notes-composer], [data-spike-notes-list] > *) {
+  html[data-variante="b"] [data-panel] > [role="tabpanel"]:not([hidden]) :is([data-spike-caselaw-body] > *, [data-spike-space] > [data-spike-notes-composer], [data-spike-notes-list] > *, [data-spike-vigenza] > *) {
     animation-name: banco-row-in;
   }
 }
@@ -904,7 +905,8 @@ html[data-variante="b"] [data-article-stepper] [aria-expanded="true"] [data-inde
     min-width: 0;
     color: var(--color-slate-600);
   }
-  html[data-variante="b"] [data-head-tools] [data-spike-tools] :is([data-row-cmds] > button, [data-spike-dossier], [data-spike-more] button) {
+  /* «⋯» is the trigger alone: its menu's entries (`[role="menuitem"]`) keep their words and their width */
+  html[data-variante="b"] [data-head-tools] [data-spike-tools] :is([data-row-cmds] > button, [data-spike-dossier], [data-spike-more] > * > button) {
     width: 2rem;
     padding: 0;
     justify-content: center;
@@ -955,5 +957,12 @@ html[data-variante="b"] [data-article-stepper] [aria-expanded="true"] [data-inde
 @media (prefers-reduced-motion: reduce) {
   [data-pila] [data-pila-sheet] {
     transition: none;
+  }
+}
+
+/* Air between the head's rule and the article's title (Luca 28-11): the bar is in the head, nothing stands over the text. */
+@media (min-width: 1024px) {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-head-tools]) [data-annotation-margin] {
+    padding-top: 1.25rem;
   }
 }

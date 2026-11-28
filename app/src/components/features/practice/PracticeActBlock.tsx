@@ -471,12 +471,12 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
         </div>
         {barInHead && (
           <div data-banco-bar="" data-in-head="" className="flex min-w-0 flex-1 items-center gap-3">
-            {/* Always the act's estremi (Luca 28-11): every sheet's head reads the same, the Union's acts too. */}
-            {/* Not when the title above says the same (one act alone: its name is its citation, Luca 28-11). */}
-            {(inTabs || actIdentity(act.norma) !== heading) && (
+            {/* The act's estremi only for an act not in a tab (Luca 28-11): the tab says them already. Not when the title
+                above says the same (one act alone: its name is its citation). */}
+            {!inTabs && actIdentity(act.norma) !== heading && (
               <span data-act-identity="" className="shrink-0 truncate text-[13px] text-slate-600 dark:text-slate-400">{actIdentity(act.norma)}</span>
             )}
-            {/* The open article's version («In vigore dal…»), drawn here by its bar. */}
+            {/* The open article's version, drawn here by its bar only when the panel with «Vigenza» is not beside the text. */}
             <span ref={setStatusSlot} data-head-status="" className="flex min-w-0 items-center" />
             {barInner}
           </div>

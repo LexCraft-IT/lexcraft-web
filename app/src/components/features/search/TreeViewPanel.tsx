@@ -335,7 +335,7 @@ export function TreeViewPanel({
         )}
       >
         {/* The number never shrinks: «Art. 2409-octiesdecies» widens its row instead of spilling out of it. */}
-        <span className="shrink-0 whitespace-nowrap font-medium tabular-nums text-slate-900 dark:text-slate-100">
+        <span className={cn('shrink-0 whitespace-nowrap tabular-nums text-slate-900 dark:text-slate-100', loaded ? 'font-bold' : 'font-medium')}>
           {articleLabel(numero)}
         </span>
         {/* The spaces make the name «Art. 2043 Risarcimento per fatto illecito»; the dot is for the eye. */}
@@ -349,10 +349,11 @@ export function TreeViewPanel({
             </span>
           </>
         )}
-        {loaded && !active && (
+        {/* An article open on the table is marked, the one read too: bold number and a tick (Luca 28-11). */}
+        {loaded && (
           <>
-            <span className="sr-only">, sul tavolo</span>
-            <Check size={13} aria-hidden className="ml-auto shrink-0 self-center text-slate-400" />
+            {!active && <span className="sr-only">, sul tavolo</span>}
+            <Check size={13} aria-hidden className="ml-auto shrink-0 self-center text-slate-600 dark:text-slate-300" />
           </>
         )}
       </button>
@@ -372,7 +373,8 @@ export function TreeViewPanel({
         </header>
       )}
 
-      <div className="shrink-0 space-y-2 border-b border-slate-100 px-3 py-2 dark:border-slate-800">
+      {/* Quiet (Luca 28-11): the card's outline is the only line; the filter has none of its own, nor a rule under it. */}
+      <div className={cn('shrink-0 space-y-2 px-3 py-2', !quiet && 'border-b border-slate-100 dark:border-slate-800')}>
         {showAnnexes && (
           <>
             <label htmlFor={selectId} className="sr-only">Parte dell'atto</label>
@@ -392,6 +394,7 @@ export function TreeViewPanel({
           </>
         )}
         <div className="flex items-center gap-1.5">
+        <div className="min-w-0 flex-1">
         <Input
           ref={filterRef}
           type="text"
@@ -402,8 +405,9 @@ export function TreeViewPanel({
           aria-label="Filtra gli articoli per numero o rubrica"
           autoComplete="off"
           spellCheck={false}
-          className={cn('px-2', drawer && 'min-h-11 text-base md:min-h-11')}
+          className={cn('px-2', quiet && 'border-transparent bg-transparent hover:border-transparent dark:bg-transparent', drawer && 'min-h-11 text-base md:min-h-11')}
         />
+        </div>
         {quiet && <IconButton size={drawer ? 'lg' : 'sm'} onClick={onClose} aria-label="Chiudi la struttura" title="Chiudi la struttura" icon={<X aria-hidden />} className="shrink-0" />}
         </div>
         {isFiltering && (

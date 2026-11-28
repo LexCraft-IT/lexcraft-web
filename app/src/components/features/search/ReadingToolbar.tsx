@@ -300,7 +300,7 @@ export function ReadingToolbar({
                     {status}
                     <div className="ml-auto flex shrink-0 items-center gap-2">{statusEnd}</div>
                 </div>
-            ) : slots?.status ? createPortal(status, slots.status) : status}
+            ) : marginInTabs && slots ? null : slots?.status ? createPortal(status, slots.status) : status}
 
             {/* A phone: the dossier and «⋯», 44 px each. */}
             {/* Close together, the last one's 44 px reaching into the page's right margin (`-mr-3`): the status keeps one line

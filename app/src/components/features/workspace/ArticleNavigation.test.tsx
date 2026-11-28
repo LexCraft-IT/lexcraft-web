@@ -135,3 +135,39 @@ describe('ArticleNavigation: the tabs\' ground under the pointer (LC72)', () => 
     expect(screen.getByRole('button', { name: /^Art\. 2042/ }).matches(ANSWERS)).toBe(true);
   });
 });
+
+describe('ArticleNavigation: the framed stepper of the «lettura pulita» (Luca 28-11)', () => {
+  const MANY = Array.from({ length: 12 }, (_, i) => String(i + 1));
+
+  it('with several articles open the arrows go through those, and the number says which one of how many', () => {
+    const { onNavigate } = nav({ framed: true, allArticleIds: MANY, loadedArticleIds: ['5', '11', '12'], activeArticleId: '5' });
+    expect(screen.getByRole('button', { name: /^Art\. 5/ })).toHaveTextContent('Art. 51 di 3');
+    fireEvent.click(screen.getByRole('button', { name: 'Art. 11' }));
+    expect(onNavigate).toHaveBeenCalledWith('11');
+  });
+
+  it('with one article open the arrows keep the whole act and no count is drawn', () => {
+    const { onNavigate } = nav({ framed: true, allArticleIds: MANY, loadedArticleIds: ['5'], activeArticleId: '5' });
+    expect(document.querySelector('[data-open-count]')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Carica Art. 6' }));
+    expect(onNavigate).not.toHaveBeenCalled();
+  });
+
+  it('a double click on the number closes the structure and opens the field; Enter opens that article of the act', () => {
+    const onToggle = vi.fn();
+    const { onLoadArticle } = nav({
+      framed: true, allArticleIds: MANY, loadedArticleIds: ['5', '11'], activeArticleId: '5',
+      index: { open: true, id: 'tree', onToggle },
+    });
+    const number = screen.getByRole('button', { name: /^Art\. 5/ });
+    fireEvent.click(number, { detail: 1 });
+    fireEvent.click(number, { detail: 2 });
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    fireEvent.doubleClick(number);
+    expect(onToggle).toHaveBeenCalledTimes(2);
+    const field = screen.getByRole('textbox', { name: "Numero dell'articolo" });
+    fireEvent.change(field, { target: { value: '9' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(onLoadArticle).toHaveBeenCalledWith('9');
+  });
+});

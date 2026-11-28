@@ -81,12 +81,22 @@ export function ArticleNavigation({
     ? navigationIds.findIndex(id => normalizeArticleId(id) === normalizedActiveId)
     : -1;
 
-  const isFirst = currentIndex <= 0;
-  const isLast = currentIndex >= navigationIds.length - 1;
+  // Luca 28-11: with several articles open in the stepper's act the arrows go through those, in the act's order; with one
+  // (or none read yet) they go through the whole act. The number's field still takes any article of it.
+  const openIds = framed
+    ? navigationIds.filter(isLoaded).filter((id, at, all) => all.findIndex((other) => normalizeArticleId(other) === normalizeArticleId(id)) === at)
+    : [];
+  const openAt = normalizedActiveId ? openIds.findIndex(id => normalizeArticleId(id) === normalizedActiveId) : -1;
+  const stepIds = openIds.length > 1 && openAt >= 0 ? openIds : navigationIds;
+  const stepAt = stepIds === openIds ? openAt : currentIndex;
+  const openCount = stepIds === openIds ? `${openAt + 1} di ${openIds.length}` : null;
+
+  const isFirst = stepAt <= 0;
+  const isLast = stepAt >= stepIds.length - 1;
 
   const handlePrev = () => {
     if (isFirst) return;
-    const prevId = navigationIds[currentIndex - 1];
+    const prevId = stepIds[stepAt - 1];
     if (isLoaded(prevId)) {
       onNavigate(prevId);
     } else if (onLoadArticle) {
@@ -96,7 +106,7 @@ export function ArticleNavigation({
 
   const handleNext = () => {
     if (isLast) return;
-    const nextId = navigationIds[currentIndex + 1];
+    const nextId = stepIds[stepAt + 1];
     if (isLoaded(nextId)) {
       onNavigate(nextId);
     } else if (onLoadArticle) {
@@ -105,8 +115,8 @@ export function ArticleNavigation({
   };
 
   // Check if prev/next would load a new article
-  const prevId = !isFirst ? navigationIds[currentIndex - 1] : null;
-  const nextId = !isLast ? navigationIds[currentIndex + 1] : null;
+  const prevId = !isFirst ? stepIds[stepAt - 1] : null;
+  const nextId = !isLast ? stepIds[stepAt + 1] : null;
   const prevWillLoad = prevId && !isLoaded(prevId);
   const nextWillLoad = nextId && !isLoaded(nextId);
 
@@ -204,15 +214,19 @@ export function ArticleNavigation({
         <button
           ref={buttonRef}
           type="button"
-          onClick={index ? index.onToggle : startEditing}
+          // With the structure, a double click is the way to a typed number: the first click opened the structure, the
+          // second does nothing, the double click closes it and puts the field in its place.
+          onClick={(e) => (index ? (e.detail > 1 ? undefined : index.onToggle()) : startEditing())}
+          onDoubleClick={index ? () => { if (index.open) index.onToggle(); startEditing(); } : undefined}
           aria-expanded={index ? index.open : undefined}
           aria-controls={index?.id}
           aria-label={index
-            ? `Art. ${activeArticleId ?? '…'}: ${index.open ? 'chiudi' : 'apri'} la struttura dell'atto`
+            ? `Art. ${activeArticleId ?? '…'}${openCount ? `, ${openCount} aperti` : ''}: ${index.open ? 'chiudi' : 'apri'} la struttura dell'atto`
             : activeArticleId ? `Art. ${activeArticleId}, scrivi un altro numero` : 'Scrivi il numero di un articolo'}
           className="vlx-hover-tile flex min-h-[44px] items-center gap-1 whitespace-nowrap rounded-md px-2 text-sm font-medium tabular-nums text-slate-900 md:min-h-0 md:py-0.5 dark:text-white focus-visible:outline-none "
         >
           {jumpLabel ?? `Art. ${activeArticleId ?? '…'}`}
+          {openCount && <span data-open-count="" aria-hidden className="text-xs font-normal text-slate-500 dark:text-slate-400">{openCount}</span>}
           {index && <ChevronDown aria-hidden size={14} data-index-chevron="" className="text-slate-500" />}
         </button>
       )}

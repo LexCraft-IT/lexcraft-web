@@ -835,3 +835,17 @@ describe('TreeViewPanel — the consultant’s notes on #557', () => {
   });
 });
 
+
+describe('TreeViewPanel — the open articles stand out (Luca 28-11)', () => {
+  beforeEach(() => setViewport(true));
+
+  it('the open ones, the one read too, have a bold number; the others do not', () => {
+    render(
+      <TreeViewPanel isOpen quiet onClose={vi.fn()} treeData={['1', '2', '3']} urn="urn:test" title="Struttura" loadedArticles={['1', '3']} activeArticle="3" />,
+    );
+    const number = (n: string) => screen.getByText(`Art. ${n}`);
+    expect(number('1')).toHaveClass('font-bold');
+    expect(number('3')).toHaveClass('font-bold');
+    expect(number('2')).not.toHaveClass('font-bold');
+  });
+});

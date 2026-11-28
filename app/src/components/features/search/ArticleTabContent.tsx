@@ -9,7 +9,7 @@ import { useIsDesktop } from '../../../hooks/useIsDesktop';
 import { cn } from '../../../lib/utils';
 import type { ArticleData, SearchParams } from '../../../types';
 import { CaseLawSection } from './CaseLawSection';
-import { ExternalLink, PanelRightOpen, X } from 'lucide-react';
+import { Clock, ExternalLink, PanelRightOpen, X } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
 import { AskMerltEntry } from './AskMerltEntry';
@@ -44,6 +44,8 @@ import { useInlineNoteAnchors } from '../../../hooks/useInlineNoteAnchors';
 import { useNoteOpener, useSignTarget } from '../../../hooks/useSignTarget';
 import { useArticleMarkers } from '../../../hooks/useArticleMarkers';
 import { ReadingToolbar } from './ReadingToolbar';
+import { VersionStatusChip } from './VersionStatusChip';
+import { namedAnnex } from '../../../utils/sources';
 import { NotesPeekPanel } from './NotesPeekPanel';
 import { HighlightsActionsPicker } from './HighlightsActionsPicker';
 import { ArticleBody } from './ArticleBody';
@@ -144,12 +146,12 @@ interface ArticleTabContentProps {
 }
 
 // Spike (scrivania), variant B: the panel's tabs that are a choice of the reader («Glosse» follows the glosses' own state).
-type PanelTab = 'caselaw' | 'notes' | 'highlights';
+type PanelTab = 'caselaw' | 'notes' | 'highlights' | 'vigenza';
 const TAB_KEY = 'spike.tab';
 function storedTab(): PanelTab {
     try {
         const value = window.sessionStorage.getItem(TAB_KEY);
-        return value === 'notes' ? value : 'caselaw';
+        return value === 'notes' || value === 'vigenza' ? value : 'caselaw';
     } catch {
         return 'caselaw';
     }
@@ -877,7 +879,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     }, [display.textVisible, data.validity?.state, article_text, structure]);
 
     // A past text takes no notes and no highlights: their tabs are locked, the case law stays.
-    const chosenTab: PanelTab = readOnly ? 'caselaw' : tab;
+    const chosenTab: PanelTab = readOnly && tab !== 'vigenza' ? 'caselaw' : tab;
     // A gloss opened from the text (a sign, «Discuti») takes the panel; closed, the tab that was there comes back.
     const activeTab = discussion.open && glossesEnabled ? 'glosses' : chosenTab;
     const pickTab = (id: string) => {
@@ -1024,10 +1026,21 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                                 { id: 'caselaw', label: 'Giurisprudenza' },
                                 { id: 'notes', label: 'Note', count: readOnly ? 0 : allPanelAnnotations.length, lockedReason: readOnly ? READ_ONLY_REASON : undefined },
                                 ...(glossesEnabled ? [{ id: 'glosses', label: 'Glosse', count: glossCount }] : []),
+                                // The text's status and the way to another date (Luca 28-11): no longer in the act's head.
+                                { id: 'vigenza', label: 'Vigenza' },
                             ]}
                         />
                         <div {...tabPanelProps(tabsId, 'caselaw', activeTab)}>{caseLaw}</div>
                         <div {...tabPanelProps(tabsId, 'notes', activeTab)}>{notesSpace}</div>
+                        <div {...tabPanelProps(tabsId, 'vigenza', activeTab)}>
+                            <div data-spike-vigenza="" className="flex flex-col items-start gap-2 text-sm text-slate-600 dark:text-slate-400">
+                                {display.chip ? <VersionStatusChip chip={display.chip} onClick={() => openSpace('date')} /> : <p>La fonte non indica la vigenza di questo testo.</p>}
+                                {namedAnnex(norma_data) && <p>Allegato {namedAnnex(norma_data)}</p>}
+                                <Button type="button" variant="quiet" onClick={() => openSpace('date')} icon={<Clock size={14} aria-hidden />} className="gap-1.5 px-2 text-sm">
+                                    Testo alla data…
+                                </Button>
+                            </div>
+                        </div>
                         {glossesEnabled && (
                             <div {...tabPanelProps(tabsId, 'glosses', activeTab)}>
                                 <div ref={glossMargin.setBelowSlot} data-spike-gloss-slot="" />
