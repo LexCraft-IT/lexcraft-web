@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useState, useSyncExternalStore, useCallback, useMemo, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type Ref } from 'react';
+import { useEffect, useEffectEvent, type CSSProperties, useLayoutEffect, useState, useSyncExternalStore, useCallback, useMemo, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type Ref } from 'react';
 import { Command, useCommandState } from 'cmdk';
 import { createPortal } from 'react-dom';
 import { ArticlePeek } from './ArticlePeek';
@@ -90,6 +90,13 @@ function keepKeys(event: ReactKeyboardEvent) {
 }
 
 /** The island and its band, one gesture: `SEARCH_OPEN` and `SEARCH_CLOSE` for both (LC132, the frequency rule). */
+/** The cascade's rows: the first eight acts, 20 ms apart (`island-motion.css`); the rest show at once. */
+const CASCADE_ROWS = 8;
+const CASCADE_WINDOW_MS = 420;
+function cascadeSlot(groups: { acts: unknown[] }[], g: number, a: number): number | undefined {
+  const n = groups.slice(0, g).reduce((sum, group) => sum + group.acts.length, 0) + a;
+  return n < CASCADE_ROWS ? n : undefined;
+}
 const SEARCH_TIMING = { open: SEARCH_OPEN, close: SEARCH_CLOSE };
 
 /**
@@ -107,15 +114,24 @@ function RowHighlight({ value }: { value: string }) {
  * A row of the menu (R2). While the box filters, the list changes at once: no row slides to its place, none fades in
  * or out (LC129: they moved at every letter, while one types and reads).
  */
-function PaletteRow({ ref, value, onSelect, className, children }: {
+function PaletteRow({ ref, value, onSelect, className, cascade, children }: {
   ref?: Ref<HTMLDivElement>;
+  /** The row's place in the opening's cascade (`island-motion.css`); absent: it shows at once. */
+  cascade?: number;
   value: string;
   onSelect: () => void;
   className?: string;
   children: ReactNode;
 }) {
   return (
-    <Command.Item ref={ref} value={value} onSelect={onSelect} className={cn(ROW, className)}>
+    <Command.Item
+      ref={ref}
+      value={value}
+      onSelect={onSelect}
+      className={cn(ROW, className)}
+      data-cascade={cascade === undefined ? undefined : ''}
+      style={cascade === undefined ? undefined : ({ '--cascade': cascade } as CSSProperties)}
+    >
       <RowHighlight value={value} />
       {children}
     </Command.Item>
@@ -213,6 +229,14 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
   // LC133: the band's rows drawn ahead, hidden and inert, once the page is idle: the first ⌘K paid their mount (~90 ms).
   // Its reads stay on `isOpen` (`useAliasCatalog`, `useRassegneForTopic`): nothing is fetched for the hidden band.
   const [prepared, setPrepared] = useState(false);
+  // The opening's flourish (`island-motion.css`) lives for its first 400 ms only: later rows, as one types, never replay it.
+  const [opening, setOpening] = useState(false);
+  useLayoutEffect(() => {
+    if (!isOpen || still) return;
+    setOpening(true);
+    const t = setTimeout(() => setOpening(false), CASCADE_WINDOW_MS);
+    return () => { clearTimeout(t); setOpening(false); };
+  }, [isOpen, still]);
   useEffect(() => whenIdle(() => setPrepared(true)), []);
   // Opened before the page was idle: kept from then on, so the flag never changes while the band closes.
   if (isOpen && !prepared) setPrepared(true);
@@ -755,7 +779,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
       : "Scrivi il numero dell'articolo: 2043, 1-bis";
 
   const fieldRow = (
-    <div className={cn('flex items-center gap-2', inBar ? 'w-full' : 'px-3 pt-2')} onKeyDown={keepKeys}>
+    <div className={cn('flex items-center gap-2', inBar ? 'w-full' : 'px-3 pt-2')} onKeyDown={keepKeys} data-opening={opening ? '' : undefined}>
       <motion.div key={step} {...stepMotion} className="flex min-w-0 flex-1 items-center gap-3">
         {step === 'select_act' && (
           // LC81: the pill it grew from, the same object: its shape, type, lens, ground and edge, and its focus on the
@@ -961,15 +985,20 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
     <div id="command-palette-results">
       <div aria-hidden className={COLUMN_TITLE}>Scegli l'atto</div>
       {actGroups.length === 0 && <p className={QUIET_LINE}>{noActLine}</p>}
-      {actGroups.map((group) => (
+      {actGroups.map((group, g) => (
         <Command.Group
           key={group.heading}
           heading={group.heading}
           className={GROUP_WITH_HEADING}
         >
           <>
-            {group.acts.map((act) => (
-              <PaletteRow key={act.value} value={`atto ${act.value}`} onSelect={() => handleSelectAct(act.value)}>
+            {group.acts.map((act, a) => (
+              <PaletteRow
+                key={act.value}
+                value={`atto ${act.value}`}
+                onSelect={() => handleSelectAct(act.value)}
+                cascade={cascadeSlot(actGroups, g, a)}
+              >
                 <span className="min-w-0 flex-1 line-clamp-2">
                   <span className="text-ink-900 dark:text-ink-50"><Matched text={act.name} query={inputValue} /></span>
                   {act.abbreviation && <span className={SUBTLE}> · <Matched text={act.abbreviation} query={inputValue} /></span>}
@@ -1199,6 +1228,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
     <motion.div
       key={step}
       {...stepMotion}
+      data-opening={opening ? '' : undefined}
       className={cn(isDesktop ? 'flex min-h-0 flex-1 flex-col' : 'flex-1')}
     >
       {step === 'select_act' ? selectBody : detailsBody}
