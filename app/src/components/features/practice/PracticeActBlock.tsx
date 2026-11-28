@@ -31,7 +31,7 @@ import { PRACTICE_VT, practiceTransitionName } from './practiceSwitch';
 import { useAnnexNavigation } from '../../../hooks/useAnnexNavigation';
 import { useIsDesktop } from '../../../hooks/useIsDesktop';
 import { useTour } from '../../../hooks/useTour';
-import { formatNormaMeta } from '../../../utils/normaMeta';
+import { actIdentity, formatNormaMeta } from '../../../utils/normaMeta';
 import { actHeading } from '../../../utils/sources';
 import { READ_ONLY_REASON, describeVersion, historicalItemLabel } from '../../../utils/versionDisplay';
 import { filterLoadedIdsForAnnex, getUniqueArticleId } from '../../../utils/articleIds';
@@ -455,7 +455,8 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
         </div>
         {barInHead && (
           <div data-banco-bar="" data-in-head="" className="flex min-w-0 flex-1 items-center gap-3">
-            {formatNormaMeta(act.norma) && <span className="shrink-0 truncate text-[13px] text-slate-600 dark:text-slate-400">{formatNormaMeta(act.norma)}</span>}
+            {/* Always the act's estremi (Luca 28-11): every sheet's head reads the same, the Union's acts too. */}
+            <span data-act-identity="" className="shrink-0 truncate text-[13px] text-slate-600 dark:text-slate-400">{actIdentity(act.norma)}</span>
             {barInner}
           </div>
         )}

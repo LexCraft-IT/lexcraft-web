@@ -50,13 +50,15 @@ export function Scrivania() {
   const now = new Date();
   const day = new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Rome' }).format(now);
   const hour = Number(new Intl.DateTimeFormat('it-IT', { hour: 'numeric', hour12: false, timeZone: 'Europe/Rome' }).format(now));
-  const recent = [...dossiers].sort((a, b) => dossierRecency(b) - dossierRecency(a)).slice(0, 4);
+  // Luca 28-11: one line a practice, so more fit.
+  const recent = [...dossiers].sort((a, b) => dossierRecency(b) - dossierRecency(a)).slice(0, 8);
 
   return (
     <div
       id="tour-main-content"
       className={cn(
-        'w-full min-h-full bg-slate-50 px-6 pb-24 pt-14 dark:bg-slate-950 md:pt-20',
+        // Luca 28-11: less empty stone above the date.
+        'w-full min-h-full bg-slate-50 px-6 pb-24 pt-8 dark:bg-slate-950 md:pt-10',
         // On a phone (M1): the page's 16 px margin (the layout's: the reader's column has none of its own below md since R3b, and
         // the Scrivania none either), and the
         // block centred in the window under the search bar when it is shorter than it (the layout's padding taken off:
@@ -89,11 +91,19 @@ export function Scrivania() {
 
         </div>
 
-        <div className="mt-10 grid grid-cols-1 gap-4 max-md:mt-6 md:grid-cols-2 lg:gap-5">
+        {/* Luca 28-11: two columns that stack on their own, not a grid of rows — a row stretched a short tile to its long
+            neighbour's height and left it white. Left the document and the reading, right the rest. */}
+        <div className="mt-8 grid grid-cols-1 items-start gap-4 max-md:mt-6 md:grid-cols-2 lg:gap-5">
+          <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
           <div className={TILE}>
-            <h2 className={TILE_TITLE}>Tavolo di studio</h2>
+            <h2 className={TILE_TITLE}>Analizza un documento</h2>
             <DeskDrop />
           </div>
+          <div className={TILE}>
+            <RecentHistory rowClassName={ROW} />
+          </div>
+          </div>
+          <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
           <div className={TILE}>
             {recent.length > 0 && (
               <section aria-labelledby="scrivania-riprendi">
@@ -102,13 +112,11 @@ export function Scrivania() {
                   {recent.map((d) => (
                     <li key={d.id}>
                       {/* bare-button: a row of the list that is a whole option, the dossier's name and its count. */}
-                      <button className={ROW} onClick={() => navigate(`/pratiche?dossier=${d.id}`)}>
-                          <span className="min-w-0 flex-1">
-                          <span title={d.title} className="block truncate font-serif text-[19px] text-slate-900 max-md:text-[17px] dark:text-slate-50">{d.title}</span>
-                          <span className="block text-sm text-slate-500 dark:text-slate-400">
-                            {/* In a tile the kind no longer has a column of its own: it goes before the count. */}
+                      <button className={cn(ROW, 'py-2 max-md:py-2')} onClick={() => navigate(`/pratiche?dossier=${d.id}`)}>
+                        {/* One line (Luca 28-11): the name, then its kind and count at the right. */}
+                        <span title={d.title} className="min-w-0 flex-1 truncate font-serif text-[17px] text-slate-900 dark:text-slate-50">{d.title}</span>
+                        <span className="shrink-0 text-sm text-slate-500 dark:text-slate-400">
                           {kindLabel(d.kind)} · {d.items.length === 1 ? '1 voce' : `${d.items.length} voci`}
-                          </span>
                         </span>
                         <ArrowUpRight aria-hidden="true" size={16} className="shrink-0 text-slate-400 transition-colors group-hover:text-primary-600" />
                       </button>
@@ -118,9 +126,6 @@ export function Scrivania() {
               </section>
             )}
 
-          </div>
-          <div className={TILE}>
-            <RecentHistory rowClassName={ROW} />
           </div>
           <div className={TILE}>
             <section id="tour-quick-norms" aria-labelledby="scrivania-frequenti">
@@ -164,6 +169,7 @@ export function Scrivania() {
               <NormaChangesSection onOpen={(params) => triggerSearch(params)} />
             </div>
           )}
+          </div>
         </div>
       </div>
     </div>

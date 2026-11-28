@@ -690,3 +690,23 @@ html[data-variante="b"] [data-panel] > [role="tabpanel"]:not([hidden]) [data-spi
     max-width: 48rem;
   }
 }
+
+/*
+ * The article's commands stay with the reading bar when the text scrolls (Luca 28-11: the bar is sticky, the commands
+ * were absolute and went up with the text, the tray split). They are sticky too, at the bar's height, taking no room:
+ * width to their content, pushed to the column's right end by their margin (the same measure `right` gave), a negative
+ * bottom margin so the article starts where it did.
+ */
+@media (min-width: 1024px) {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-practice-row] > div:first-child:has(> span.flex-1:first-child) {
+    position: sticky;
+    top: calc(var(--practice-head, 0px) + 0.375rem);
+    right: auto;
+    width: fit-content;
+    min-height: 0;
+    margin: calc(0.375rem - 1px) calc(100% - var(--banco-inset) - min(calc((100% - 2 * var(--banco-inset) - 1.5rem) * 0.65), calc(100% - 2 * var(--banco-inset) - 20.5rem)) + var(--banco-more, 0px)) calc(-2.25rem - 0.375rem + 1px) auto;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-practice-row]:not(:has([data-spike-grid])) > div:first-child:has(> span.flex-1:first-child) {
+    margin-right: calc(var(--banco-inset) + var(--banco-more, 0px));
+  }
+}

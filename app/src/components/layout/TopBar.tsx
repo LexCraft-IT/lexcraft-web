@@ -74,7 +74,9 @@ function useFieldRoom(bar: HTMLElement | null, controls: HTMLElement | null) {
 export function TopBar({ section, pathname, search = '', scroller, actions, onSearch, field }: { section: Section; pathname: string; search?: string; scroller: HTMLElement | null; actions: ReactNode; onSearch: () => void; field?: ReactNode }) {
   const paletteOpen = useAppStore((s) => s.commandPaletteOpen);
   // The search page is «Ricerca» in every section, as the sidebar names it (LC48).
-  const page = pathname === '/' ? 'Ricerca' : pageName(pathname);
+  // Learn calls its dossiers as its sidebar does (Luca 27-11): «Dossier di studio», not Work's «Pratiche».
+  const named = pathname === '/' ? 'Ricerca' : pageName(pathname);
+  const page = section.id === 'gymnasium' && /^\/pratiche(\/|$)/.test(pathname) ? 'Dossier di studio' : named;
   const list = listOf(pathname);
   // Deeper than its list: a further segment, or a query that opens one item of it (`/pratiche?dossier=…`).
   // Never on the search page, whose `h1` is the desk's greeting or a practice's name, not a step of the path.
@@ -105,13 +107,12 @@ export function TopBar({ section, pathname, search = '', scroller, actions, onSe
           store's own flag, not a selector: every browser, at once. */}
       <nav aria-label="Percorso" data-bar-path="" aria-hidden={paletteOpen || undefined} className={cn('min-w-0 overflow-hidden transition-opacity', paletteOpen && 'pointer-events-none opacity-0')}>
         <ol className="flex min-w-0 items-center gap-2 whitespace-nowrap text-[13px] text-slate-600 dark:text-slate-400">
-          <li className="shrink-0">
-            <Link to={section.home} className={cn('rounded-sm hover:text-slate-900 dark:hover:text-slate-100', FOCUS_RING)}>
-              {section.name}
-            </Link>
-          </li>
+          {/* The section is where one is, not a way somewhere (Luca 28-11: «Work» always led to the Scadenziario). The
+              sections are changed from the sidebar's tabs. */}
+          <li className="shrink-0">{section.name}</li>
           {page && (
-            <li className="flex min-w-0 items-center gap-2">
+            /* With a leaf after it the page never shrinks under its word (it overlapped the leaf, Luca 28-11). */
+            <li className={cn('flex items-center gap-2', leaf ? 'shrink-0' : 'min-w-0')}>
               <ChevronRight aria-hidden size={14} className="shrink-0" />
               {leaf ? (
                 <Link to={list} className={cn('shrink-0 rounded-sm hover:text-slate-900 dark:hover:text-slate-100', FOCUS_RING)}>{page}</Link>
@@ -123,7 +124,8 @@ export function TopBar({ section, pathname, search = '', scroller, actions, onSe
           {leaf && (
             <li className="flex min-w-0 items-center gap-2">
               <ChevronRight aria-hidden size={14} className="shrink-0" />
-              <span aria-current="page" className="truncate font-semibold text-slate-900 dark:text-slate-50">{leaf}</span>
+              {/* Three steps at most, the last cut at 16 rem: the path never reaches the search. */}
+              <span aria-current="page" title={leaf} className="max-w-64 truncate font-semibold text-slate-900 dark:text-slate-50">{leaf}</span>
             </li>
           )}
         </ol>

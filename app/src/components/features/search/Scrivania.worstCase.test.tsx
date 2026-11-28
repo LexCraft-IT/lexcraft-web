@@ -44,11 +44,11 @@ describe('the Scrivania with the worst realistic data', () => {
     });
   });
 
-  it('lists four dossiers, the most recent first, out of a thousand', () => {
+  it('lists eight dossiers, the most recent first, out of a thousand (one line each, Luca 28-11)', () => {
     renderPage();
     const list = screen.getByRole('region', { name: 'Riprendi' });
     const rows = within(list).getAllByRole('button');
-    expect(rows).toHaveLength(4);
+    expect(rows).toHaveLength(8);
     expect(rows[0]).toHaveTextContent(LONG_TITLE);
   });
 
