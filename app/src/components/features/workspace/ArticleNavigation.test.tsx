@@ -139,16 +139,12 @@ describe('ArticleNavigation: the tabs\' ground under the pointer (LC72)', () => 
 describe('ArticleNavigation: the framed stepper of the «lettura pulita» (Luca 28-11)', () => {
   const MANY = Array.from({ length: 12 }, (_, i) => String(i + 1));
 
-  it('with several articles open the arrows go through those', () => {
-    const { onNavigate } = nav({ framed: true, allArticleIds: MANY, loadedArticleIds: ['5', '11', '12'], activeArticleId: '5' });
-    expect(screen.getByRole('button', { name: /^Art\. 5/ })).toHaveTextContent(/^Art\. 5$/);
-    fireEvent.click(screen.getByRole('button', { name: 'Art. 11' }));
-    expect(onNavigate).toHaveBeenCalledWith('11');
-  });
-
-  it('with one article open the arrows keep the whole act', () => {
-    const { onNavigate } = nav({ framed: true, allArticleIds: MANY, loadedArticleIds: ['5'], activeArticleId: '5' });
+  it('with several articles open the arrows still go to the act\'s previous and next article', () => {
+    const { onNavigate, onLoadArticle } = nav({ framed: true, allArticleIds: MANY, loadedArticleIds: ['5', '11', '12'], activeArticleId: '5' });
     fireEvent.click(screen.getByRole('button', { name: 'Carica Art. 6' }));
+    expect(onLoadArticle).toHaveBeenCalledWith('6');
+    fireEvent.click(screen.getByRole('button', { name: 'Carica Art. 4' }));
+    expect(onLoadArticle).toHaveBeenCalledWith('4');
     expect(onNavigate).not.toHaveBeenCalled();
   });
 

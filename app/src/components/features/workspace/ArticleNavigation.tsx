@@ -81,21 +81,12 @@ export function ArticleNavigation({
     ? navigationIds.findIndex(id => normalizeArticleId(id) === normalizedActiveId)
     : -1;
 
-  // Luca 28-11: with several articles open in the stepper's act the arrows go through those, in the act's order; with one
-  // (or none read yet) they go through the whole act. The number's field still takes any article of it.
-  const openIds = framed
-    ? navigationIds.filter(isLoaded).filter((id, at, all) => all.findIndex((other) => normalizeArticleId(other) === normalizeArticleId(id)) === at)
-    : [];
-  const openAt = normalizedActiveId ? openIds.findIndex(id => normalizeArticleId(id) === normalizedActiveId) : -1;
-  const stepIds = openIds.length > 1 && openAt >= 0 ? openIds : navigationIds;
-  const stepAt = stepIds === openIds ? openAt : currentIndex;
-
-  const isFirst = stepAt <= 0;
-  const isLast = stepAt >= stepIds.length - 1;
+  const isFirst = currentIndex <= 0;
+  const isLast = currentIndex >= navigationIds.length - 1;
 
   const handlePrev = () => {
     if (isFirst) return;
-    const prevId = stepIds[stepAt - 1];
+    const prevId = navigationIds[currentIndex - 1];
     if (isLoaded(prevId)) {
       onNavigate(prevId);
     } else if (onLoadArticle) {
@@ -105,7 +96,7 @@ export function ArticleNavigation({
 
   const handleNext = () => {
     if (isLast) return;
-    const nextId = stepIds[stepAt + 1];
+    const nextId = navigationIds[currentIndex + 1];
     if (isLoaded(nextId)) {
       onNavigate(nextId);
     } else if (onLoadArticle) {
@@ -114,8 +105,8 @@ export function ArticleNavigation({
   };
 
   // Check if prev/next would load a new article
-  const prevId = !isFirst ? stepIds[stepAt - 1] : null;
-  const nextId = !isLast ? stepIds[stepAt + 1] : null;
+  const prevId = !isFirst ? navigationIds[currentIndex - 1] : null;
+  const nextId = !isLast ? navigationIds[currentIndex + 1] : null;
   const prevWillLoad = prevId && !isLoaded(prevId);
   const nextWillLoad = nextId && !isLoaded(nextId);
 
