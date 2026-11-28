@@ -1,4 +1,5 @@
 import { usePanelClosed, useVariante } from '../../../spike/variante';
+import { ActHeadSlotsContext } from './actHeadSlots';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { BookOpen, ChevronDown, FileDown, FolderMinus, GitBranch, GripVertical, Loader2, MoreHorizontal, PanelRight, Plus, Trash2 } from 'lucide-react';
 import { useSortable } from '@dnd-kit/sortable';
@@ -226,6 +227,14 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
   // Luca 27-11: the «lettura semplice» too (one act, one article): one look for every sheet of the search.
   const banco = isDesktop && isPanel && !hostDossier && variante === 'b';
   const [panelClosed, setPanelClosed] = usePanelClosed();
+  // The head's places for the open article's bar and row (`actHeadSlots`), in the «lettura pulita» only.
+  const [statusSlot, setStatusSlot] = useState<HTMLElement | null>(null);
+  const [toolsSlot, setToolsSlot] = useState<HTMLElement | null>(null);
+  const [cmdsSlot, setCmdsSlot] = useState<HTMLElement | null>(null);
+  const headSlots = useMemo(
+    () => (banco ? { status: statusSlot, tools: toolsSlot, cmds: cmdsSlot, setCmds: setCmdsSlot } : null),
+    [banco, statusSlot, toolsSlot, cmdsSlot],
+  );
   // Study Mode's tools write notes keyed by the article, not the version: never on a past text (gotcha 32).
   const isLocked = (article: ArticleData | undefined) =>
     !article || describeVersion(article.validity, article.norma_data).readOnly;
@@ -357,7 +366,9 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
               )}
               {loadingStatus}
               {/* The act's article stepper after the chips: one outlined box, ‹ Art. N › (Luca 27-11: «Vai a…» did not read as one). */}
-              {showNavigation && !navInHead && banco && navigation('ml-auto shrink-0', undefined, true)}
+              {/* The open article's tools, drawn here by its bar (`actHeadSlots`), before the stepper: one line (Luca 28-11). */}
+              {banco && <div ref={setToolsSlot} data-head-tools="" className="ml-auto flex shrink-0 items-center" />}
+              {showNavigation && !navInHead && banco && navigation('shrink-0', undefined, true)}
               {/* One switch for the panel beside the text (Luca 28-11: its X, a «Giurisprudenza e note» line and the bar's
                   «Note» and «Glosse» did one job three times). */}
               {banco && (
@@ -368,7 +379,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
                   aria-label="Giurisprudenza e note"
                   title={panelClosed ? 'Mostra giurisprudenza, note e glosse' : 'Nascondi giurisprudenza, note e glosse'}
                   icon={<PanelRight aria-hidden />}
-                  className={cn('shrink-0', !showNavigation && 'ml-auto', !panelClosed && 'bg-slate-200/70 text-slate-900 dark:bg-slate-800 dark:text-white')}
+                  className={cn('shrink-0', !panelClosed && 'bg-slate-200/70 text-slate-900 dark:bg-slate-800 dark:text-white')}
                 />
               )}
     </>
@@ -377,6 +388,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
   const barInHead = banco;
 
   return (
+    <ActHeadSlotsContext.Provider value={headSlots}>
     <section
       ref={setNodeRef}
       style={{
@@ -478,6 +490,8 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
             {(inTabs || actIdentity(act.norma) !== heading) && (
               <span data-act-identity="" className="shrink-0 truncate text-[13px] text-slate-600 dark:text-slate-400">{actIdentity(act.norma)}</span>
             )}
+            {/* The open article's version («In vigore dal…»), drawn here by its bar. */}
+            <span ref={setStatusSlot} data-head-status="" className="flex min-w-0 items-center" />
             {barInner}
           </div>
         )}
@@ -683,5 +697,6 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
         />
       )}
     </section>
+    </ActHeadSlotsContext.Provider>
   );
 }

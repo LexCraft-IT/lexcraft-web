@@ -1,4 +1,6 @@
 import { useContext, useRef, type Ref } from 'react';
+import { createPortal } from 'react-dom';
+import { useActHeadSlots } from '../practice/actHeadSlots';
 import { StatusLineEnd } from './statusLineEnd';
 import type { ArticleData } from '../../../types';
 import { ExternalLink, Zap, FolderPlus, Copy, Link2, MessageCircle, Share2, Download, MoreHorizontal, Clock, BookOpen, GitCompare, Search, StickyNote, Highlighter, Settings } from 'lucide-react';
@@ -141,6 +143,8 @@ export function ReadingToolbar({
     marginInTabs = false,
     find,
 }: ReadingToolbarProps) {
+    // The act's head, when the bar is drawn in it (the «lettura pulita»: `actHeadSlots`).
+    const slots = useActHeadSlots();
     // Both rows are mounted and one is hidden by CSS: the find window returns the focus to the «⋯» on screen.
     const desktopMoreRef = useRef<HTMLDivElement>(null);
     const phoneMoreRef = useRef<HTMLDivElement>(null);
@@ -296,7 +300,7 @@ export function ReadingToolbar({
                     {status}
                     <div className="ml-auto flex shrink-0 items-center gap-2">{statusEnd}</div>
                 </div>
-            ) : status}
+            ) : slots?.status ? createPortal(status, slots.status) : status}
 
             {/* A phone: the dossier and «⋯», 44 px each. */}
             {/* Close together, the last one's 44 px reaching into the page's right margin (`-mr-3`): the status keeps one line
@@ -323,34 +327,42 @@ export function ReadingToolbar({
                 </div>
             </div>
 
-            {/* A computer: the tools in words («Note», «Evidenziazioni», «Colore», «Al dossier»), then «⋯». */}
-            <div data-spike-tools="" className="hidden flex-shrink-0 items-center gap-1 md:flex">
-                {!marginInTabs && <NotesHighlightsButtons
-                    labelled
-                    notesCount={notesCount}
-                    highlightsCount={highlightsCount}
-                    isNotesOpen={isNotesPeekOpen}
-                    isHighlightsOpen={isHighlightsPeekOpen}
-                    notesButtonRef={notesButtonRef}
-                    highlightsButtonRef={highlightsButtonRef}
-                    onToggleNotes={onToggleNotes}
-                    onToggleHighlights={onToggleHighlightsPeek}
-                    lockedReason={lockedReason}
-                />}
-                {/* Spike (scrivania): the two pens in one group, so a trial layout can draw them as one object. */}
-                <span data-spike-pens="" className="contents">
-                    {!lockedReason && <HighlighterButton triggerClassName={TOOL} meaningsGear={!marginInTabs} />}
-                    {/* The note tool (A4 §6): a personal note, or a gloss with colleagues. */}
-                    {!lockedReason && <NoteToolButton gloss triggerClassName={TOOL} />}
-                </span>
-                {!compact && !hideDossier && dossierButton(dossierButtonRef)}
-                {!marginInTabs && glossesButton()}
-                <div ref={desktopMoreRef} data-spike-more="" className="contents">
-                    <MenuButton label="Altre azioni sull’articolo" triggerClassName={TOOL} items={moreItems(false)}>
-                        <MoreHorizontal size={18} aria-hidden />
-                    </MenuButton>
+            {/* In the «lettura pulita» the version and the tools are drawn in the act's head (Luca 28-11): one line. */}
+            {(() => {
+                // A computer: the tools in words («Note», «Evidenziazioni», «Colore», «Al dossier»), then «⋯».
+                const tools = (
+                <div data-spike-tools="" className="hidden flex-shrink-0 items-center gap-1 md:flex">
+                    {!marginInTabs && <NotesHighlightsButtons
+                        labelled
+                        notesCount={notesCount}
+                        highlightsCount={highlightsCount}
+                        isNotesOpen={isNotesPeekOpen}
+                        isHighlightsOpen={isHighlightsPeekOpen}
+                        notesButtonRef={notesButtonRef}
+                        highlightsButtonRef={highlightsButtonRef}
+                        onToggleNotes={onToggleNotes}
+                        onToggleHighlights={onToggleHighlightsPeek}
+                        lockedReason={lockedReason}
+                    />}
+                    {/* Spike (scrivania): the two pens in one group, so a trial layout can draw them as one object. */}
+                    <span data-spike-pens="" className="contents">
+                        {!lockedReason && <HighlighterButton triggerClassName={TOOL} meaningsGear={!marginInTabs} />}
+                        {/* The note tool (A4 §6): a personal note, or a gloss with colleagues. */}
+                        {!lockedReason && <NoteToolButton gloss triggerClassName={TOOL} />}
+                    </span>
+                    {!compact && !hideDossier && dossierButton(dossierButtonRef)}
+                    {!marginInTabs && glossesButton()}
+                    {/* The open row's commands, in this tray when it is in the act's head (`actHeadSlots`). */}
+                    {slots && <span ref={slots.setCmds} data-row-cmds="" className="contents" />}
+                    <div ref={desktopMoreRef} data-spike-more="" className="contents">
+                        <MenuButton label="Altre azioni sull’articolo" triggerClassName={TOOL} items={moreItems(false)}>
+                            <MoreHorizontal size={18} aria-hidden />
+                        </MenuButton>
+                    </div>
                 </div>
-            </div>
+                );
+                return slots?.tools ? createPortal(tools, slots.tools) : tools;
+            })()}
         </div>
     );
 }

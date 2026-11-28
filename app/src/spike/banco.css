@@ -857,3 +857,80 @@ html[data-variante="b"] [data-article-stepper] [aria-expanded="true"] [data-inde
     transition: none;
   }
 }
+
+/*
+ * One line for the act and its open article (Luca 28-11): the bar's version and tools, and the row's commands, are drawn
+ * in the act's head (`actHeadSlots`). The bar's own line and the row's empty head are not drawn. In the head the tray is
+ * one outline, its segments parted by short rules: the pens, the article's commands (or «Alla pratica»), «⋯».
+ */
+@media (min-width: 1024px) {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-head-tools]) [data-spike-toolbar="article"],
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-head-tools]) [data-practice-row] > div:first-child:has(> span.flex-1:first-child) {
+    display: none;
+  }
+  html[data-variante="b"] [data-head-status]:empty {
+    display: none;
+  }
+  html[data-variante="b"] [data-head-status] {
+    font-size: 0.8125rem;
+  }
+  html[data-variante="b"] [data-head-tools] > [data-spike-tools] {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin: 0;
+    padding: 1px;
+    border: 1px solid var(--color-ink-300);
+    border-radius: 8px;
+  }
+  html.dark[data-variante="b"] [data-head-tools] > [data-spike-tools] {
+    border-color: var(--color-ink-700);
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-head-tools] [data-spike-pens] {
+    position: static;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-head-tools] [data-spike-pens]::before {
+    content: none;
+  }
+  /* every tool a 32 px square, one colour */
+  html[data-variante="b"] [data-head-tools] [data-spike-tools] button:not([role^="menuitem"]) {
+    height: 2rem;
+    min-height: 0;
+    min-width: 0;
+    color: var(--color-slate-600);
+  }
+  html[data-variante="b"] [data-head-tools] [data-spike-tools] :is([data-row-cmds] > button, [data-spike-dossier], [data-spike-more] button) {
+    width: 2rem;
+    padding: 0;
+    justify-content: center;
+    font-size: 0;
+    opacity: 1;
+  }
+  html[data-variante="b"] [data-head-tools] [data-spike-tools] :is([data-row-cmds] > button, [data-spike-dossier], [data-spike-more] button) svg {
+    width: 16px;
+    height: 16px;
+  }
+  /* the short rules before the commands and before «⋯» */
+  html[data-variante="b"] [data-head-tools] [data-spike-tools] :is([data-row-cmds] > :first-child, [data-spike-dossier]),
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-head-tools] [data-spike-more] > * {
+    margin: 0 0 0 2px;
+    padding: 0 0 0 3px;
+    border: 0;
+    border-radius: 0;
+    background: linear-gradient(var(--color-ink-200), var(--color-ink-200)) left center / 1px 1.25rem no-repeat;
+  }
+  html[data-variante="b"] [data-head-tools] [data-spike-tools] :is([data-row-cmds] > :first-child, [data-spike-dossier]) {
+    width: calc(2rem + 3px);
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-head-tools] [data-spike-more] > * {
+    display: inline-flex;
+  }
+  html[data-variante="b"] [data-head-tools] [data-spike-more] > * > [role="menu"] {
+    top: 100%;
+  }
+}

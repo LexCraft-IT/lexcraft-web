@@ -1,4 +1,6 @@
 import { useMemo, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
+import { useActHeadSlots } from './actHeadSlots';
 import { ChevronDown, FolderPlus, MoreHorizontal, PanelRightOpen, Star, StickyNote, X } from 'lucide-react';
 import { useAddToDossier, useHeldInLabel, type DossierTarget } from '../dossier/addFromResult';
 import { HeldInMark } from '../dossier/HeldInMark';
@@ -102,6 +104,9 @@ export function PracticeRowShell({
   // state, and comes back as it was when the window closes. Its header then points at the window.
   const folded = beside?.shown === true;
   const isOpen = open && !folded;
+  // In the «lettura pulita» the row's commands go to the act's head, in the tools' tray (`actHeadSlots`).
+  const slots = useActHeadSlots();
+  const toCmds = (node: ReactNode) => (quietHeader && slots?.cmds ? createPortal(node, slots.cmds) : node);
   return (
     <div
       data-practice-row={rowKey}
@@ -172,6 +177,7 @@ export function PracticeRowShell({
           )}
           {outside && <NotInDossier />}
         </div>}
+        {toCmds(<>
         {/* Beside the mark on a computer; a phone has it in «⋯», where the row's name needs the width. */}
         {outside && dossier.add && (
           <Button type="button" variant="quiet" onClick={dossier.add} aria-label={`Aggiungi alla pratica ${removeName}`} icon={<FolderPlus size={14} aria-hidden />} className={cn(ROW_COMMAND, 'hidden md:inline-flex')}>
@@ -240,6 +246,7 @@ export function PracticeRowShell({
             />
           </>
         )}
+        </>)}
       </div>
       {/* «Aggiungi alla pratica» opens under the row's heading, in the page (LC125, L-73). */}
       {adding.popover}

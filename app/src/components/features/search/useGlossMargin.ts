@@ -244,7 +244,9 @@ export function useGlossMargin({ open, rootRef, columnShown, marginContent = fal
         way.current = open;
         const still = reduced();
         // Under the text: the page brings it into view, under the article's bar pinned over the text.
-        if (open && placement === 'below' && belowSlot) {
+        // Not when they are a tab of the panel beside the text (`forceBelow`): they are already in sight there, and the page
+        // scrolled down by itself as the tab was chosen (Luca 28-11).
+        if (open && placement === 'below' && belowSlot && !forceBelow) {
             const bar = root.querySelector<HTMLElement>('[data-pinned-head]');
             const pinned = bar ? bar.getBoundingClientRect().height + (Number.parseFloat(getComputedStyle(bar).top) || 0) : 0;
             belowSlot.style.scrollMarginTop = px(pinned + 16);
@@ -319,7 +321,7 @@ export function useGlossMargin({ open, rootRef, columnShown, marginContent = fal
         }, () => undefined);
         // Once per way: the margin's own renders move nothing.
         // eslint-disable-next-line react-hooks/exhaustive-deps -- the place and the slots are read as each way starts
-    }, [shown, open, slot]);
+    }, [shown, open, slot, forceBelow]);
 
     return {
         /** The node the margin is rendered into (`createPortal`). */
