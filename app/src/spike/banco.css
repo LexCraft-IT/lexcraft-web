@@ -810,3 +810,28 @@ html[data-variante="b"] [data-panel] [data-spike-casemeta] > :not(time) {
 html[data-variante="b"] [data-panel] [data-spike-casemeta] > :first-child:not(time) {
   order: 1;
 }
+
+/* The panel's tabs: one line under the chosen tab that slides to the next (Luca 28-11), on the strong ease-out; the tabs
+   draw no line of their own. Under reduced motion it moves at once. */
+html[data-variante="b"] [data-spike-tabs] {
+  position: relative;
+}
+html[data-variante="b"] [data-spike-tab][aria-selected="true"] {
+  border-bottom-color: transparent;
+}
+html[data-variante="b"] [data-spike-tab-line] {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--color-slate-900);
+  pointer-events: none;
+}
+html.dark[data-variante="b"] [data-spike-tab-line] {
+  background: var(--color-white);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-variante="b"] [data-spike-tab-line][data-moved] {
+    transition: transform 220ms var(--ease-out), width 220ms var(--ease-out);
+  }
+}

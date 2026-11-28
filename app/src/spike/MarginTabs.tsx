@@ -4,7 +4,7 @@
 //
 // The tabs pattern: one stop of the Tab key (the chosen tab), the arrows move and choose, Home and End go to the
 // ends. The caller draws each panel with `tabPanelProps(idBase, id, active)`.
-import { useRef, type KeyboardEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 
 export interface MarginTab {
   id: string;
@@ -42,6 +42,18 @@ export function tabPanelProps(idBase: string, id: string, active: string) {
 
 export function MarginTabs({ idBase, label, tabs, active, onPick }: MarginTabsProps) {
   const listRef = useRef<HTMLDivElement>(null);
+  // One line under the chosen tab that slides to the next one (Luca 28-11), measured on it; still on the first draw.
+  const [line, setLine] = useState<{ x: number; w: number; moved: boolean } | null>(null);
+  useLayoutEffect(() => {
+    const tab = listRef.current?.querySelector<HTMLElement>(`#${CSS.escape(tabId(idBase, active))}`);
+    if (!tab) return undefined;
+    const place = () => setLine((was) => ({ x: tab.offsetLeft, w: tab.offsetWidth, moved: was !== null }));
+    place();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(place);
+    observer.observe(tab);
+    return () => observer.disconnect();
+  }, [active, idBase, tabs.length]);
   const open = tabs.filter((tab) => !tab.lockedReason);
   const move = (event: KeyboardEvent<HTMLDivElement>) => {
     const at = open.findIndex((tab) => tab.id === active);
@@ -79,6 +91,14 @@ export function MarginTabs({ idBase, label, tabs, active, onPick }: MarginTabsPr
           {tab.count ? <span data-spike-tab-count="" aria-hidden>{tab.count}</span> : null}
         </button>
       ))}
+      {line && (
+        <span
+          aria-hidden
+          data-spike-tab-line=""
+          data-moved={line.moved ? '' : undefined}
+          style={{ transform: `translateX(${line.x}px)`, width: line.w }}
+        />
+      )}
     </div>
   );
 }

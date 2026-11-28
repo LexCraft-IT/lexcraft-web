@@ -456,7 +456,10 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
         {barInHead && (
           <div data-banco-bar="" data-in-head="" className="flex min-w-0 flex-1 items-center gap-3">
             {/* Always the act's estremi (Luca 28-11): every sheet's head reads the same, the Union's acts too. */}
-            <span data-act-identity="" className="shrink-0 truncate text-[13px] text-slate-600 dark:text-slate-400">{actIdentity(act.norma)}</span>
+            {/* Not when the title above says the same (one act alone: its name is its citation, Luca 28-11). */}
+            {(inTabs || actIdentity(act.norma) !== heading) && (
+              <span data-act-identity="" className="shrink-0 truncate text-[13px] text-slate-600 dark:text-slate-400">{actIdentity(act.norma)}</span>
+            )}
             {barInner}
           </div>
         )}
