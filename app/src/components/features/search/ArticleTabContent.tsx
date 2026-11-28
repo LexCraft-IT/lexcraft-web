@@ -793,6 +793,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     const panelPossible = variante === 'b' && desktop && !isBeside && roomForPanel;
     const marginPanel = panelPossible && !panelClosed;
     const tabsId = useId();
+    // The panel's place for the tools' tray (the bar draws it there while the panel is beside the text).
+    const [toolsEl, setToolsEl] = useState<HTMLElement | null>(null);
     // The tab chosen stays for the next article read in this browser tab: who works in the notes finds the notes.
     const [tab, setTab] = useState<PanelTab>(storedTab);
     // A day the article did not exist on: its notice stands where the text was, and the row that was read may have gone
@@ -949,6 +951,43 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         />
     );
 
+    // «Testo alla data»: a space under the bar; beside the text it is the content of the panel's «Vigenza» (`ReaderSpace` in a tab).
+    const textAtDate = (
+        <TextAtDateDialog
+            isOpen={space === 'date'}
+            onClose={() => closeSpace('date')}
+            onConfirm={handleTextAtDate}
+            euAct={isEuropeanAct(norma_data.tipo_atto)}
+            today={todayInRome()}
+            initialDate={requestedDate}
+        />
+    );
+    const sourceLink = url ? (
+        // 44 px to tap on a phone (M1), the words as they were: the row's padding goes into the link there. Beside the text it
+        // is the panel's «Vigenza» (Luca 28-11).
+        <div data-spike-source="" className={cn('mt-4 border-t border-slate-100 md:pt-3 dark:border-slate-800', marginPanel && 'mt-2 border-t-0 md:pt-0')}>
+            <a
+                href={url}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-h-[44px] items-center gap-1 text-xs font-medium text-primary-600 dark:text-primary-400 hover:underline md:min-h-0"
+            >
+                <ExternalLink size={12} />
+                {/* The source may be EUR-Lex too (Luca 27-11): the link says the source, not which site. */}
+                Visualizza fonte ufficiale
+            </a>
+        </div>
+    ) : null;
+    const cardsRow = !isBeside && (
+        <ArticleCardsRow
+            ref={cardsRowRef}
+            norma={norma_data}
+            articleText={article_text || ''}
+            structure={structure}
+            historical={cardsHistorical}
+        />
+    );
+
     return (
         <div
             ref={articleRootRef}
@@ -982,6 +1021,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 onOpenStudyMode={isBeside ? undefined : onOpenStudyMode}
                 compact={isBeside}
                 marginInTabs={marginPanel}
+                toolsHost={toolsEl}
                 onOpenCopyModal={() => openSpace('copy')}
                 onOpenDossier={hostDossier
                     ? () => addToThisDossier(hostDossier.id, { norma: norma_data }, showToast)
@@ -1016,6 +1056,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 <InTab.Provider value>
                     <aside data-panel="" aria-label="A margine dell’articolo">
                         <IconButton size="sm" onClick={() => setPanelClosed(true)} aria-label="Chiudi il pannello a margine" icon={<X aria-hidden />} className="absolute right-0 top-0.5 z-[3]" />
+                        {/* The tools' tray, over the tabs (Luca 28-11): the text stays alone on the left. */}
+                        <div ref={setToolsEl} data-head-tools="" data-panel-tools="" />
                         <MarginTabs
                             idBase={tabsId}
                             label="A margine dell’articolo"
@@ -1028,6 +1070,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                                 ...(glossesEnabled ? [{ id: 'glosses', label: 'Glosse', count: glossCount }] : []),
                                 // The text's status and the way to another date (Luca 28-11): no longer in the act's head.
                                 { id: 'vigenza', label: 'Vigenza' },
+                                { id: 'cards', label: 'Schede' },
                             ]}
                         />
                         <div {...tabPanelProps(tabsId, 'caselaw', activeTab)}>{caseLaw}</div>
@@ -1036,11 +1079,16 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                             <div data-spike-vigenza="" className="flex flex-col items-start gap-2 text-sm text-slate-600 dark:text-slate-400">
                                 {display.chip ? <VersionStatusChip chip={display.chip} onClick={() => openSpace('date')} /> : <p>La fonte non indica la vigenza di questo testo.</p>}
                                 {namedAnnex(norma_data) && <p>Allegato {namedAnnex(norma_data)}</p>}
-                                <Button type="button" variant="quiet" onClick={() => openSpace('date')} icon={<Clock size={14} aria-hidden />} className="gap-1.5 px-2 text-sm">
-                                    Testo alla data…
-                                </Button>
+                                {space !== 'date' && (
+                                    <Button type="button" variant="quiet" onClick={() => openSpace('date')} icon={<Clock size={14} aria-hidden />} className="gap-1.5 px-2 text-sm">
+                                        Testo alla data…
+                                    </Button>
+                                )}
                             </div>
+                            {textAtDate}
+                            {sourceLink}
                         </div>
+                        <div {...tabPanelProps(tabsId, 'cards', activeTab)}>{cardsRow}</div>
                         {glossesEnabled && (
                             <div {...tabPanelProps(tabsId, 'glosses', activeTab)}>
                                 <div ref={glossMargin.setBelowSlot} data-spike-gloss-slot="" />
@@ -1077,14 +1125,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 highlights={readOnly ? NO_HIGHLIGHTS : allPanelHighlights}
             />
 
-            <TextAtDateDialog
-                isOpen={space === 'date'}
-                onClose={() => closeSpace('date')}
-                onConfirm={handleTextAtDate}
-                euAct={isEuropeanAct(norma_data.tipo_atto)}
-                today={todayInRome()}
-                initialDate={requestedDate}
-            />
+            {!marginPanel && textAtDate}
 
             {!marginPanel && notesSpace}
             {!marginPanel && highlightsSpace}
@@ -1262,15 +1303,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
 
             {/* Spike (scrivania): one wrapper for what follows the text, so a trial layout can place it. */}
             <div data-spike-context="">
-            {!isBeside && (
-                <ArticleCardsRow
-                    ref={cardsRowRef}
-                    norma={norma_data}
-                    articleText={article_text || ''}
-                    structure={structure}
-                    historical={cardsHistorical}
-                />
-            )}
+            {!marginPanel && cardsRow}
 
             <PluginSlot
                 slot="article_content_after"
@@ -1291,21 +1324,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
 
             {!marginPanel && caseLaw}
 
-            {url && (
-                // 44 px to tap on a phone (M1), the words as they were: the row's padding goes into the link there.
-                <div data-spike-source="" className="mt-4 md:pt-3 border-t border-slate-100 dark:border-slate-800">
-                    <a
-                        href={url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex min-h-[44px] items-center gap-1 text-xs font-medium text-primary-600 dark:text-primary-400 hover:underline md:min-h-0"
-                    >
-                        <ExternalLink size={12} />
-                        {/* The source may be EUR-Lex too (Luca 27-11): the link says the source, not which site. */}
-                        Visualizza fonte ufficiale
-                    </a>
-                </div>
-            )}
+            {!marginPanel && sourceLink}
             </div>
 
             {toastMessage && (

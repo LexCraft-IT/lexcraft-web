@@ -660,11 +660,11 @@ html[data-variante="b"] [data-testid="reading-row-overlay"] .practice-act-head {
  * Under reduced motion only the fade.
  */
 @keyframes banco-row-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-html[data-variante="b"] [data-panel] > [role="tabpanel"]:not([hidden]) :is([data-spike-caselaw-body] > *, [data-spike-space] > [data-spike-notes-composer], [data-spike-notes-list] > *, [data-spike-vigenza] > *) {
+html[data-variante="b"] [data-panel] > [role="tabpanel"]:not([hidden]) :is([data-spike-caselaw-body] > *, [data-spike-space] > [data-spike-notes-composer], [data-spike-notes-list] > *, [data-spike-vigenza] > *, [data-spike-vigenza] ~ *, [data-spike-cards]) {
   animation: banco-fade 280ms var(--ease-drawer) backwards;
 }
 @media (prefers-reduced-motion: no-preference) {
-  html[data-variante="b"] [data-panel] > [role="tabpanel"]:not([hidden]) :is([data-spike-caselaw-body] > *, [data-spike-space] > [data-spike-notes-composer], [data-spike-notes-list] > *, [data-spike-vigenza] > *) {
+  html[data-variante="b"] [data-panel] > [role="tabpanel"]:not([hidden]) :is([data-spike-caselaw-body] > *, [data-spike-space] > [data-spike-notes-composer], [data-spike-notes-list] > *, [data-spike-vigenza] > *, [data-spike-vigenza] ~ *, [data-spike-cards]) {
     animation-name: banco-row-in;
   }
 }
@@ -823,7 +823,7 @@ html[data-variante="b"] [data-spike-tab][aria-selected="true"] {
 html[data-variante="b"] [data-spike-tab-line] {
   position: absolute;
   left: 0;
-  bottom: -1px;
+  bottom: 0;
   height: 2px;
   background: var(--color-slate-900);
   pointer-events: none;
@@ -962,7 +962,28 @@ html[data-variante="b"] [data-article-stepper] [aria-expanded="true"] [data-inde
 
 /* Air between the head's rule and the article's title (Luca 28-11): the bar is in the head, nothing stands over the text. */
 @media (min-width: 1024px) {
-  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-head-tools]) [data-annotation-margin] {
+  /* the text and the panel's tray start at one height: the air is the grid's when the panel is there, else the text's */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-head-tools]) [data-spike-grid] {
     padding-top: 1.25rem;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-head-tools]) div:not([data-spike-grid]) > [data-annotation-margin] {
+    padding-top: 1.25rem;
+  }
+  html[data-variante="b"] [data-panel] [data-spike-cards] {
+    margin-top: 0;
+    border-top: 0;
+  }
+  /* the tools' tray over the panel's tabs (Luca 28-11): pinned with them, the tabs pinned under it */
+  html[data-variante="b"] [data-panel] > [data-panel-tools] {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    background: hsl(var(--card));
+  }
+  html[data-variante="b"] [data-panel] > [data-panel-tools] + [data-spike-tabs] {
+    top: 2.75rem;
   }
 }

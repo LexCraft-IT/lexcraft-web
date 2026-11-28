@@ -10,6 +10,7 @@ import { cn } from '../../../lib/utils';
 import { useAppStore } from '../../../store/useAppStore';
 import type { ArticleData, Norma } from '../../../types';
 import { MenuButton } from '../../ui/MenuButton';
+import { IconButton } from '../../ui/IconButton';
 import { Button } from '../../ui/Button';
 import { buttonClassName } from '../../ui/buttonStyles';
 import { useSimpleReading } from './simpleReading';
@@ -528,6 +529,14 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
               </>
             )}
           </div>}
+          {/* «Lettura pulita» (Luca 28-11): the act's PDF and its removal are buttons of their own beside the selector, not
+              entries of «⋯» (which keeps Modalità studio until Guglielmo agrees to drop it). */}
+          {banco && act.norma.urn && (
+            <IconButton size="sm" onClick={() => onViewPdf(act.norma.urn as string)} aria-label="Esporta PDF della norma" title="Esporta PDF della norma" icon={<FileDown aria-hidden />} />
+          )}
+          {banco && (
+            <IconButton size="sm" onClick={() => removePracticeActWithUndo(practiceId, act.id)} aria-label="Rimuovi l'atto" title="Rimuovi l'atto" icon={<Trash2 aria-hidden />} />
+          )}
           <MenuButton
             label={`Azioni su ${heading}`}
             triggerClassName={ACT_MENU}
@@ -543,16 +552,16 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
                 ...(act.norma.urn ? [
                   // In the «lettura pulita» the structure is a button of the head (Luca 28-11), not an entry here.
                   ...(banco ? [] : [{ label: 'Struttura della norma', icon: GitBranch, onSelect: toggleStructure }]),
-                  { label: 'Esporta PDF della norma', icon: FileDown, onSelect: () => onViewPdf(act.norma.urn as string) },
+                  ...(banco ? [] : [{ label: 'Esporta PDF della norma', icon: FileDown, onSelect: () => onViewPdf(act.norma.urn as string) }]),
                 ] : []),
               ]),
-              hostDossier && dossierIds.length > 0
+              ...(banco ? [] : [hostDossier && dossierIds.length > 0
                 ? {
                   label: 'Togli dalla pratica', icon: FolderMinus, danger: true, separatorBefore: commandsAbove,
                   onSelect: () => removeFromDossierAndTable(hostDossier.id, dossierIds, dossierIds.length === 1
                     ? 'Articolo tolto dalla pratica' : `${dossierIds.length} articoli tolti dalla pratica`, hostDossier.onTrashChanged),
                 }
-                : { label: "Rimuovi l'atto", icon: Trash2, danger: true, separatorBefore: commandsAbove, onSelect: () => removePracticeActWithUndo(practiceId, act.id) },
+                : { label: "Rimuovi l'atto", icon: Trash2, danger: true, separatorBefore: commandsAbove, onSelect: () => removePracticeActWithUndo(practiceId, act.id) }]),
               ...practiceItems,
             ]}
           >
