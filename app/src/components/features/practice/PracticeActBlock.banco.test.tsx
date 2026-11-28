@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { DndContext } from '@dnd-kit/core';
 import { SortableContext } from '@dnd-kit/sortable';
@@ -61,5 +61,16 @@ describe('PracticeActBlock: «lettura pulita», the one row of commands (Luca 28
     expect(container.querySelectorAll('[data-banco-bar]')).toHaveLength(1);
     expect(container.querySelector('header')).toBeNull();
     if (count > 1) expect(screen.getByRole('list', { name: /Articoli sul tavolo/ })).toBeInTheDocument();
+  });
+
+  it('the decree\'s art. 1 and the code\'s art. 1 are two different chips, the decree first', () => {
+    appStore.setState({ practices: [], activePracticeId: null, practiceRows: {}, pendingReveal: null, readingBackStack: [], structureWindow: { blockId: null } });
+    const { practiceId, actId } = appStore.getState().addArticlesToPractice(null, CC_RD, [article(CC_RD, '1', { allegato: '2' }), article(CC_RD, '1')]);
+    render(<Block practiceId={practiceId} actId={actId} />);
+    const chips = within(screen.getByRole('list', { name: /Articoli sul tavolo/ })).getAllByRole('button');
+    expect(chips.map((c) => c.textContent)).toEqual(['Disp. 1', '1']);
+    expect(chips[0]).toHaveAccessibleName('Articolo 1 del dispositivo (senza allegato)');
+    expect(chips[1]).toHaveAccessibleName('Articolo 1 dell\'Allegato 2');
+    expect(chips[1]).toHaveAttribute('title', 'Articolo 1 dell\'Allegato 2');
   });
 });

@@ -22,7 +22,7 @@ import { TreeViewPanel } from '../search/TreeViewPanel';
 import { AnnexSuggestion } from '../search/AnnexSuggestion';
 import { ArticleNavigation } from '../workspace/ArticleNavigation';
 import { LazyStudyMode as StudyMode } from '../workspace/LazyStudyMode';
-import { articleLabel, layoutDossier, shownAnnex } from '../dossier/dossierLayout';
+import { articleLabel, layoutDossier } from '../dossier/dossierLayout';
 import { getRubricText, parseArticleStructure } from '../../../utils/articleStructure';
 import { matchesQuery, useFontiTools } from './fontiTools';
 import { useActDetails } from '../dossier/useActDetails';
@@ -30,12 +30,13 @@ import { PracticeArticleRow } from './PracticeArticleRow';
 import { PracticeArticleEntry } from './PracticeIndexEntry';
 import type { PracticeLayout } from './PracticeColumn';
 import { PRACTICE_VT, practiceTransitionName } from './practiceSwitch';
+import { articleChips } from './chipLabels';
 import { useAnnexNavigation } from '../../../hooks/useAnnexNavigation';
 import { useIsDesktop } from '../../../hooks/useIsDesktop';
 import { useTour } from '../../../hooks/useTour';
 import { formatNormaMeta } from '../../../utils/normaMeta';
 import { actHeading } from '../../../utils/sources';
-import { READ_ONLY_REASON, describeVersion, historicalItemLabel } from '../../../utils/versionDisplay';
+import { READ_ONLY_REASON, describeVersion } from '../../../utils/versionDisplay';
 import { filterLoadedIdsForAnnex, getUniqueArticleId } from '../../../utils/articleIds';
 import { structureTitle } from '../../../utils/actTree';
 import { findPracticeArticle, isBoundPractice, practiceArticleKey, type PracticeAct } from '../../../utils/practice';
@@ -59,14 +60,6 @@ export interface PracticeActBlockProps {
 const ACT_TOOL = 'vlx-hover-tile min-w-11 gap-1.5 px-2 md:min-w-0 disabled:pointer-events-auto';
 /** The act's «⋯»: `IconButton`'s square on the same quiet look. */
 const ACT_MENU = cn(buttonClassName('quiet'), 'vlx-hover-tile min-w-11 px-0 md:min-w-9');
-
-/** A row's chip in the act's index: «2043», «All. A 1», «5 · testo al 29/12/2007». */
-function chipLabel(article: ArticleData): string {
-  const annex = shownAnnex(article.norma_data);
-  const number = annex ? `All. ${annex} ${article.norma_data.numero_articolo}` : article.norma_data.numero_articolo;
-  const past = historicalItemLabel(article.norma_data);
-  return past ? `${number} · ${past.charAt(0).toLowerCase()}${past.slice(1)}` : number;
-}
 
 /**
  * One act on the practice's table (spec §3.2), shaped like the dossier's `DossierActBlock`: the
@@ -339,8 +332,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
               {oneAtATime && !banco && <span data-banco-label="" className="shrink-0 text-xs text-slate-500 dark:text-slate-400">Aperti</span>}
               {act.articles.length > 1 && !hostDossier && (
                 <ul ref={chipsRef} onScroll={markFades} aria-label={`Articoli sul tavolo di ${heading}`} className={cn('practice-act-index flex min-w-0 flex-1 items-center gap-1 overflow-x-auto md:flex-wrap md:overflow-visible', HIDDEN_SCROLLBAR)}>
-                  {act.articles.map((article) => {
-                    const key = practiceArticleKey(article);
+                  {articleChips(act.articles).map(({ key, label, full }) => {
                     return (
                       <li key={key} className="shrink-0">
                         {/* bare-button: a chip of the act's index, the current one marked (`aria-current`). */}
@@ -348,6 +340,8 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
                           type="button"
                           onClick={() => revealPracticeRow(practiceId, act.id, key)}
                           aria-current={key === activeKey ? 'true' : undefined}
+                          aria-label={full}
+                          title={full}
                           className={cn(
                             'min-h-[44px] rounded-md px-2 font-medium transition-colors md:min-h-0 md:py-0.5',
                             // 14 px in a dossier's «Lettura» (LC55); the Corpus keeps its 12.
@@ -359,7 +353,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
                               : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800',
                           )}
                         >
-                          {chipLabel(article)}
+                          {label}
                         </button>
                       </li>
                     );
