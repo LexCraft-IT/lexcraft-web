@@ -2,9 +2,10 @@
 // name 200 characters, a quick norm's label 300), a one-letter title, a dossier with one entry, a
 // thousand dossiers, and the empty account. Kept as the regression test for the page.
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { appStore } from '../../../store/useAppStore';
+import { sectionStore } from '../../../features/sections/useSection';
 // The desk's blocks read the server: none here, but where a test gives rows.
 const getHistory = vi.fn();
 vi.mock('../../../services/historyService', () => ({ getHistory: (...a: unknown[]) => getHistory(...a) }));
@@ -30,6 +31,7 @@ function renderPage() {
 describe('the Scrivania with the worst realistic data', () => {
   beforeEach(() => {
     getHistory.mockReset().mockResolvedValue([]);
+    sectionStore.setState({ section: 'opus' });
     const many = Array.from({ length: 1000 }, (_, i) => dossier(`d${i}`, `Pratica ${i}`, `2025-01-01T00:00:00Z`));
     appStore.setState({
       dossiers: [
@@ -54,8 +56,15 @@ describe('the Scrivania with the worst realistic data', () => {
 
   it('says «1 voce» and «2 voci»', () => {
     renderPage();
-    // The kind and the count in two fixed columns (Luca 28-11).
+    // The kind and the count in two fixed columns (Luca 28-11). «1 voce» is the study practice: Learn's.
+    expect(screen.queryByText('1 voce')).toBeNull();
+    cleanup();
+    sectionStore.setState({ section: 'gymnasium' });
+    renderPage();
     expect(screen.getByText('1 voce')).toBeInTheDocument();
+    cleanup();
+    sectionStore.setState({ section: 'opus' });
+    renderPage();
     expect(screen.getByText('2 voci')).toBeInTheDocument();
   });
 
@@ -69,11 +78,22 @@ describe('the Scrivania with the worst realistic data', () => {
     expect(label).toHaveAttribute('title', LONG_LABEL);
   });
 
-  it('names the kind of each dossier', () => {
+  it('names the kind of each dossier, each section its own (Luca 28-11): Work the work ones, Learn the study ones, the Forum none', () => {
     renderPage();
-    const list = screen.getByRole('region', { name: 'Riprendi' });
+    let list = screen.getByRole('region', { name: 'Riprendi' });
     expect(within(list).getAllByText('Pratica di lavoro').length).toBeGreaterThan(0);
+    expect(within(list).queryByText('Pratica di studio')).toBeNull();
+    cleanup();
+    sectionStore.setState({ section: 'gymnasium' });
+    renderPage();
+    list = screen.getByRole('region', { name: 'Riprendi' });
     expect(within(list).getByText('Pratica di studio')).toBeInTheDocument();
+    expect(within(list).queryByText('Pratica di lavoro')).toBeNull();
+    cleanup();
+    sectionStore.setState({ section: 'forum' });
+    renderPage();
+    expect(screen.queryByRole('region', { name: 'Riprendi' })).toBeNull();
+    sectionStore.setState({ section: 'opus' });
   });
 
   it('with an empty account shows no «Riprendi» and says how to add a frequent search', () => {

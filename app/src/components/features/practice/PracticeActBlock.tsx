@@ -1,7 +1,7 @@
-import { usePanelClosed, useVariante } from '../../../spike/variante';
+import { useVariante } from '../../../spike/variante';
 import { ActHeadSlotsContext } from './actHeadSlots';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { BookOpen, ChevronDown, FileDown, FolderMinus, GitBranch, GripVertical, Loader2, MoreHorizontal, PanelRight, Plus, Trash2 } from 'lucide-react';
+import { BookOpen, ChevronDown, FileDown, FolderMinus, GitBranch, GripVertical, Loader2, MoreHorizontal, Plus, Trash2 } from 'lucide-react';
 import { useSortable } from '@dnd-kit/sortable';
 import { DRAG_ROLE_DESCRIPTION } from './dragAnnouncements';
 import { CSS } from '@dnd-kit/utilities';
@@ -11,7 +11,6 @@ import { useAppStore } from '../../../store/useAppStore';
 import type { ArticleData, Norma } from '../../../types';
 import { MenuButton } from '../../ui/MenuButton';
 import { Button } from '../../ui/Button';
-import { IconButton } from '../../ui/IconButton';
 import { buttonClassName } from '../../ui/buttonStyles';
 import { useSimpleReading } from './simpleReading';
 import { removePracticeActWithUndo } from './practiceUndo';
@@ -226,7 +225,6 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
   // the chip and the text's own heading name the article —, and the act's arrows read «Vai a…».
   // Luca 27-11: the «lettura semplice» too (one act, one article): one look for every sheet of the search.
   const banco = isDesktop && isPanel && !hostDossier && variante === 'b';
-  const [panelClosed, setPanelClosed] = usePanelClosed();
   // The head's places for the open article's bar and row (`actHeadSlots`), in the «lettura pulita» only.
   const [statusSlot, setStatusSlot] = useState<HTMLElement | null>(null);
   const [toolsSlot, setToolsSlot] = useState<HTMLElement | null>(null);
@@ -369,19 +367,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
               {/* The open article's tools, drawn here by its bar (`actHeadSlots`), before the stepper: one line (Luca 28-11). */}
               {banco && <div ref={setToolsSlot} data-head-tools="" className="ml-auto flex shrink-0 items-center" />}
               {showNavigation && !navInHead && banco && navigation('shrink-0', undefined, true)}
-              {/* One switch for the panel beside the text (Luca 28-11: its X, a «Giurisprudenza e note» line and the bar's
-                  «Note» and «Glosse» did one job three times). */}
-              {banco && (
-                <IconButton
-                  size="sm"
-                  aria-pressed={!panelClosed}
-                  onClick={() => setPanelClosed(!panelClosed)}
-                  aria-label="Giurisprudenza e note"
-                  title={panelClosed ? 'Mostra giurisprudenza, note e glosse' : 'Nascondi giurisprudenza, note e glosse'}
-                  icon={<PanelRight aria-hidden />}
-                  className={cn('shrink-0', !panelClosed && 'bg-slate-200/70 text-slate-900 dark:bg-slate-800 dark:text-white')}
-                />
-              )}
+              {/* No switch for the panel: on the web it is always beside the text (Luca 28-11). */}
     </>
   );
   // A5, «lettura pulita»: an act in the tabs has one line over its text — its reference, the chips, «Vai a…», «⋯».

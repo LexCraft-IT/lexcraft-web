@@ -14,6 +14,7 @@ import { dossierRecency } from '../dossier/dossierUtils';
 import { kindLabel } from '../dossier/dossierKinds';
 import { deskLine, greeting } from './scrivaniaGreeting';
 import { plannerStore } from '../planner/plannerStore';
+import { sectionStore } from '../../../features/sections/useSection';
 import { cn } from '../../../lib/utils';
 import { Button } from '../../ui/Button';
 import { useOpenSettings } from '../settings/settingsRoute';
@@ -51,7 +52,11 @@ export function Scrivania() {
   const day = new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Rome' }).format(now);
   const hour = Number(new Intl.DateTimeFormat('it-IT', { hour: 'numeric', hour12: false, timeZone: 'Europe/Rome' }).format(now));
   // Luca 28-11: one line a practice, so more fit.
-  const recent = [...dossiers].sort((a, b) => dossierRecency(b) - dossierRecency(a)).slice(0, 8);
+  // Each section its own practices (Luca 28-11): Work the work ones, Learn the study ones; the Forum's are its public
+  // dossiers, not these, so none here.
+  const section = sectionStore((st) => st.section);
+  const ofSection = (kind: string | undefined) => section === 'forum' ? false : section === 'gymnasium' ? kind === 'studio' : kind !== 'studio';
+  const recent = [...dossiers].filter((d) => ofSection(d.kind)).sort((a, b) => dossierRecency(b) - dossierRecency(a)).slice(0, 8);
 
   return (
     <div
