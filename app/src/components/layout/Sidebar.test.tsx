@@ -18,9 +18,9 @@ import { subscribeSearchField } from '../../utils/searchFieldControl';
 import { sectionStore } from '../../features/sections/useSection';
 import { plannerStore } from '../features/planner/plannerStore';
 
-/** Work's entries (Luca 27-11: every section opens on Ricerca, Attività, its dossiers; no «Atti» since LC53), then the features with an AI model
- *  behind them, «Analizza documento» and the Pseudonimizzatore. The planner's other two views are tabs of Work's page. */
-const OPUS_HREFS = ['/', '/work/scadenziario', '/pratiche', '/documents', '/work/pseudonimizzatore', '/work/grafo-pratiche'];
+/** Work's entries (Luca 27-11: every section opens on Ricerca, Attività, its dossiers; no «Atti» since LC53), then the desktop app's
+ *  two tools; no «Analizza documento» since Luca 28-11 (it is on the Scrivania). The planner's other two views are tabs of Work's page. */
+const OPUS_HREFS = ['/', '/work/scadenziario', '/pratiche', '/work/pseudonimizzatore', '/work/grafo-pratiche'];
 import type { ServiceHealthState } from '../../services/healthService';
 
 /** `Layout`'s one probe of the services, handed to the sidebar (S1). */
@@ -180,15 +180,15 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
     }
   });
 
-  it('Work: exactly Ricerca, Attività, Pratiche, then «Analizza documento» and the Pseudonimizzatore, in this order (LC47)', () => {
+  it('Work: exactly Ricerca, Attività, Pratiche, then the Pseudonimizzatore and the Grafo, in this order (LC47, Luca 28-11)', () => {
     renderSidebar('/');
     expect(hrefs()).toEqual(OPUS_HREFS);
     const opus = screen.getByRole('group', { name: 'Work' });
     const names = within(opus).getAllByRole('link').map((a) => a.getAttribute('aria-label'));
-    expect(names).toEqual(['Ricerca', 'Attività', 'Pratiche', 'Analizza documento, in sviluppo', 'Pseudonimizzatore, in arrivo', 'Grafo delle pratiche, in arrivo']);
+    expect(names).toEqual(['Ricerca', 'Attività', 'Pratiche', 'Pseudonimizzatore, in arrivo', 'Grafo delle pratiche, in arrivo']);
     // The two apart, in a group named for a screen reader, with no heading written over them.
     const tools = within(opus).getByRole('group', { name: "Strumenti sul documento" });
-    expect(within(tools).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/documents', '/work/pseudonimizzatore', '/work/grafo-pratiche']);
+    expect(within(tools).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/work/pseudonimizzatore', '/work/grafo-pratiche']);
     expect(screen.queryByText("Strumenti sul documento")).toBeNull();
     // Work's way to the search is its own «Ricerca», once.
     expect(screen.getAllByRole('link', { name: 'Ricerca' })).toHaveLength(1);
@@ -240,34 +240,19 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
     }
   });
 
-  it.each(['wide', 'drawer'] as const)('Work: «Analizza documento» says «in sviluppo» and the Pseudonimizzatore «in arrivo» under the word (%s, LC47)', (layout) => {
+  it.each(['wide', 'drawer'] as const)('Work: the Pseudonimizzatore and the Grafo say «in arrivo» under the word (%s, LC47)', (layout) => {
     render(
       <MemoryRouter initialEntries={['/work/scadenziario']}>
         <Where />
         <Sidebar theme="light" isOpen layout={layout} serviceHealth={serviceHealth} {...handlers} />
       </MemoryRouter>,
     );
-    const review = screen.getByRole('link', { name: 'Analizza documento, in sviluppo' });
-    expect(review).toHaveTextContent(/^Analizzain sviluppo$/);
     expect(screen.getByRole('link', { name: 'Pseudonimizzatore, in arrivo' })).toHaveTextContent(/^Pseudonimizzain arrivo$/);
     expect(screen.getByRole('link', { name: 'Grafo delle pratiche, in arrivo' })).toHaveTextContent(/^Grafo pratichein arrivo$/);
-    // «in sviluppo» is still a working entry: it leads to the page.
-    fireEvent.click(review);
-    expect(screen.getByTestId('where')).toHaveTextContent(/^\/documents$/);
   });
 
-  it('Work, in the rail: the hover label says «in sviluppo» (LC47)', () => {
-    render(
-      <MemoryRouter initialEntries={['/work/scadenziario']}>
-        <Sidebar theme="light" isOpen layout="rail" serviceHealth={serviceHealth} {...handlers} />
-      </MemoryRouter>,
-    );
-    pointerOver(screen.getByRole('link', { name: 'Analizza documento, in sviluppo' }), MOUSE);
-    expect(document.body.querySelector('[data-sidebar-tooltip]')).toHaveTextContent(/Analizza documento.*in sviluppo/);
-  });
-
-  it('Elsewhere there is no «Analizza documento»: it is a tool of Work (Luca 27-11)', () => {
-    for (const path of ['/learn/ripasso', '/forum']) {
+  it('No section has «Analizza documento»: it is on the Scrivania (Luca 28-11)', () => {
+    for (const path of ['/', '/learn/ripasso', '/forum']) {
       const { unmount } = render(
         <MemoryRouter initialEntries={[path]}>
           <Sidebar theme="light" isOpen layout="wide" serviceHealth={serviceHealth} {...handlers} />
@@ -324,15 +309,13 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
     renderSidebar('/rassegne');
     expect(screen.getByRole('link', { name: 'Ricerca' })).toHaveAttribute('aria-current', 'true');
     cleanup();
-    // «Analizza documento» has its own entry in Work (LC47): lit there, «Ricerca» not.
-    renderSidebar('/documents');
-    expect(screen.getByRole('link', { name: 'Ricerca' })).not.toHaveAttribute('aria-current');
-    expect(screen.getByRole('link', { name: 'Analizza documento, in sviluppo' })).toHaveAttribute('aria-current', 'page');
-    cleanup();
-    // Elsewhere «Ricerca» is not lit on «Analizza documento» either.
-    sectionStore.setState({ section: 'forum' });
-    renderSidebar('/documents');
-    expect(screen.getByRole('link', { name: 'Ricerca' })).not.toHaveAttribute('aria-current');
+    // `/documents` is the Scrivania's review of a document (Luca 28-11): «Ricerca» is lit there, in every section.
+    for (const section of ['opus', 'forum'] as const) {
+      sectionStore.setState({ section });
+      renderSidebar('/documents');
+      expect(screen.getByRole('link', { name: 'Ricerca' }), section).toHaveAttribute('aria-current', 'true');
+      cleanup();
+    }
   });
 
   it('says «page» only on the entry\'s own address, «true» when it is lit for a page under it or of its own', () => {

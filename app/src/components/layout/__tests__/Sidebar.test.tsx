@@ -125,7 +125,7 @@ describe('Sidebar navigation (MERL-T single entry)', () => {
 
   it('development mode off → no MERL-T entry at all, flag on or not', () => {
     renderSidebar('/');
-    expect(navHrefs()).toEqual(['/', '/work/scadenziario', '/pratiche', '/documents', '/work/pseudonimizzatore', '/work/grafo-pratiche']);
+    expect(navHrefs()).toEqual(['/', '/work/scadenziario', '/pratiche', '/work/pseudonimizzatore', '/work/grafo-pratiche']);
   });
 
   it('flag off → no MERL-T entry at all, even in the development mode', () => {
