@@ -23,33 +23,17 @@
 
   /* ── the search's tabs ── */
   html[data-variante="b"] [data-testid="practice-act-tabs"] {
-    gap: 0.25rem;
     margin-bottom: 0;
     border-bottom: 0;
   }
-  /* folder tabs (Luca 28-11): the chosen one is the sheet's own paper and joins it (no gap, no rule under it, the sheet's
-     edge runs down its sides); the others are behind it, a tone between the desk and the paper, nearer to the paper on hover */
+  /* folder tabs (Luca 28-11): their colours, edges and joins are in `cartelle.css`; here the size and the stacking */
   html[data-variante="b"] [data-testid="practice-act-tabs"] > div {
-    --banco-tab-edge: rgb(43 42 40 / 0.07);
     height: 2.5rem;
-    border-radius: 0.5rem 0.5rem 0 0;
     padding-right: 0.25rem;
-    border-color: var(--banco-tab-edge);
-    background: color-mix(in srgb, hsl(var(--background)) 55%, hsl(var(--card)));
-    box-shadow: inset 0 -2px 3px -2px rgb(43 42 40 / 0.07);
-  }
-  html.dark[data-variante="b"] [data-testid="practice-act-tabs"] > div {
-    --banco-tab-edge: rgb(255 255 255 / 0.06);
-    box-shadow: none;
-  }
-  html[data-variante="b"] [data-testid="practice-act-tabs"] > div:hover {
-    background: color-mix(in srgb, hsl(var(--background)) 20%, hsl(var(--card)));
   }
   html[data-variante="b"] [data-testid="practice-act-tabs"] > div:has(> button[aria-pressed="true"]) {
     position: relative;
     z-index: 1;
-    background: hsl(var(--card));
-    box-shadow: none;
   }
   /* the sheet under the tabs: its top-left corner is the first tab's, square */
   html[data-variante="b"] [data-testid="practice-act-tabs"] + [data-testid="practice-acts"] > section.practice-act,
