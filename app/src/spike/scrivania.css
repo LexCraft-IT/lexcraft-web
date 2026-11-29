@@ -379,6 +379,16 @@ html[data-variante="b"] [data-spike-grid] > [data-panel] {
     margin-left: 0.25rem;
   }
 }
+/* Narrower still (about 345 px, a 1460 px window's panel): the five tabs stay whole on one row, 409 px needed 64 less. */
+@container spike-panel (max-width: 24rem) {
+  html[data-variante="b"] [data-spike-tab] {
+    padding-inline: 0.125rem;
+    font-size: 0.6875rem;
+  }
+  html[data-variante="b"] [data-spike-tab-count] {
+    margin-left: 0.125rem;
+  }
+}
 
 /* ── The case law in its tab ──
    One bar of controls (years, order, a word) for every list, then the sources one under the other, a hairline
