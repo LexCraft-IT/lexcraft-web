@@ -37,6 +37,7 @@ import { appStore } from '../../../store/useAppStore';
 import { L24, article } from '../../../utils/__fixtures__/savedWorkspaces';
 import { besideRefFor, practiceArticleKey } from '../../../utils/practice';
 import { ReadingRow } from './ReadingRow';
+import { openPracticeWindow } from './practiceSwitch';
 
 const s = () => appStore.getState();
 const row = () => (
@@ -141,5 +142,26 @@ describe('«Apri accanto»: one panel for the windows beside (ramo banco)', () =
     render(row());
     expect(screen.queryByTestId('reading-row-panel')).toBeNull();
     expect(document.querySelectorAll('[data-panel]')).toHaveLength(0);
+  });
+
+  it('«Apri accanto» from the overview: no View Transition (its pieces would linger), one panel in the row, windows visible', () => {
+    const start = vi.fn((update: () => void) => {
+      update();
+      return { finished: new Promise<void>(() => {}), ready: Promise.resolve(), updateCallbackDone: Promise.resolve(), skipTransition: vi.fn() };
+    });
+    Object.defineProperty(document, 'startViewTransition', { configurable: true, writable: true, value: start });
+    const { practiceId, actId } = s().addArticlesToPractice(null, L24, [withUrn('5'), withUrn('7')]);
+    render(row());
+    expect(windows()).toHaveLength(0);
+    act(() => openPracticeWindow(practiceId, besideRefFor({ kind: 'article', actId, articleKey: practiceArticleKey(withUrn('7')) })));
+    expect(start).not.toHaveBeenCalled();
+    expect(document.documentElement).not.toHaveClass('vlx-practice-switching');
+    expect(windows()).toHaveLength(1);
+    expect(windows()[0]).toBeVisible();
+    const panels = document.querySelectorAll('[data-panel]');
+    expect(panels).toHaveLength(1);
+    expect(screen.getByTestId('reading-row')).toContainElement(panels[0] as HTMLElement);
+    expect(panel()).toContainElement(panels[0] as HTMLElement);
+    Reflect.deleteProperty(document, 'startViewTransition');
   });
 });

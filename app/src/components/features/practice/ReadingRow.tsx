@@ -267,6 +267,7 @@ export function ReadingRow(props: Omit<PracticeTableProps, 'layout' | 'concealed
     <div
       ref={rootRef}
       data-testid="reading-row"
+      data-banco={banco ? '' : undefined}
       className="relative flex w-full items-start"
     >
       {/* Before the table, so the table keeps its place among the children and its one instance as the view changes:
