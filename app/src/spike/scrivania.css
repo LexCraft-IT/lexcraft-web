@@ -383,7 +383,7 @@ html[data-variante="b"] [data-spike-grid] > [data-panel] {
 @container spike-panel (max-width: 24rem) {
   html[data-variante="b"] [data-spike-tab] {
     padding-inline: 0.125rem;
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
   }
   html[data-variante="b"] [data-spike-tab-count] {
     margin-left: 0.125rem;

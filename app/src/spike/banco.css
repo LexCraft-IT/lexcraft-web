@@ -1000,6 +1000,11 @@ html[data-variante="b"] [data-article-stepper] [aria-expanded="true"] [data-inde
   }
 }
 
+/* The shared panel is a size container, so the tabs' narrow steps (scrivania.css, `spike-panel`) can match it. */
+html[data-variante="b"] [data-reading-row-panel-host] [data-panel] {
+  container: spike-panel / inline-size;
+}
+
 /*
  * The windows beside share one panel at the right (`ReadingRow`, `windowPanel`). From lg the full-screen toggle sits in the
  * top bar, not over the row, so the panel's tabs need no room on the right (they must fit on one row). The window the
