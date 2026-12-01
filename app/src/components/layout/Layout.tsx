@@ -1,3 +1,4 @@
+import { SectionBackdrop } from './SectionBackdrop';
 import { useState, useEffect, useRef, lazy, Suspense, Component, type ReactNode } from 'react';
 import { useLocation, useNavigate, useOutlet } from 'react-router-dom';
 import { AtLocation } from './AtLocation';
@@ -513,6 +514,9 @@ export function Layout() {
         {/* The search (⌘K): its field grows in the bar above, its lists are a band here, under the bars, that pushes the
             page down (L-75: nothing over the content). */}
         <GlobalSearch />
+
+        {/* The section's scene in the empty bottom right of a short page (Luca 16-11): under everything, from lg. */}
+        {lgUp && !settings.focusMode && <SectionBackdrop section={activeSection.id} pathname={pathname} scroller={scroller} />}
 
         {/* Content Area. `vlx-page`: the one part a section change's View Transition animates (index.css, T1); the
             sidebar, the floating buttons and the search bar stay still. */}
