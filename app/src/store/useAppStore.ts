@@ -495,6 +495,12 @@ interface AppState {
     /** Closes the window; its subject stays in the table (D7). */
     closeBeside: (practiceId: string, refId: string) => void;
     /**
+     * The window `fromId` shows `ref` instead, in the same place (a window's article stepper): the other window does not
+     * move, and the one that comes in takes the focus. When another window already shows that subject nothing moves
+     * and that window takes the focus. A window or a subject the practice does not hold changes nothing.
+     */
+    replaceBeside: (practiceId: string, fromId: string, ref: BesideRef) => void;
+    /**
      * What the phone's full-screen reader shows (spec §8, T19): one subject of a practice, or a topic
      * search, or nothing. The phone's own session state, never the desktop's `beside`: a reload, or a
      * window narrowed below 768 px, lands on the table. Session-only, absent from `partialize`.
@@ -1432,6 +1438,18 @@ const appStore = createStore<AppState>()(
                     activate(state, practiceId);
                     (state.practices.find((p) => p.id === practiceId) as Practice).beside = beside;
                     if (shownId) state.windowFocusRequest = shownId;
+                });
+            },
+
+            replaceBeside: (practiceId, fromId, ref) => {
+                const practice = get().practices.find((p) => p.id === practiceId);
+                const subject = subjectOfRef(ref);
+                if (!practice || fromId === ref.id || !practice.beside.some((b) => b.id === fromId) || (subject && !holdsSubject(practice, subject))) return;
+                const shown = practice.beside.some((b) => b.id === ref.id);
+                set((state) => {
+                    const held = state.practices.find((p) => p.id === practiceId) as Practice;
+                    if (!shown) held.beside = held.beside.map((b) => (b.id === fromId ? ref : b));
+                    state.windowFocusRequest = ref.id;
                 });
             },
 

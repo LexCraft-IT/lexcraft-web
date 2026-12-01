@@ -32,12 +32,44 @@ function share(free: number, count: number): number[] {
 }
 
 /**
+ * Spike (scrivania), variant B: what a window asks when its text has a panel at its margin (a decision): the reader's
+ * 61rem (42 of text, 1.5 of gap, 17.5 of panel) and what the window puts around it (16 px of gutter, 2 of border, 24 of
+ * padding).
+ */
+export const PANEL_COLUMN_WIDTH = 976 + 42;
+
+/**
  * No window: the table takes it all (the overview). Windows: the index takes `INDEX_WIDTH` and the windows share the
  * rest when each gets `MIN_COLUMN_WIDTH`; else the index folds into the rail and the windows share what it leaves.
  */
-export function besideLayout(width: number, count: 0 | 1 | 2): BesideLayout {
+export function besideLayout(width: number, count: 0 | 1 | 2, panel = false): BesideLayout {
   const free = Number.isFinite(width) ? Math.max(0, Math.floor(width)) : 0;
   if (count === 0) return { table: free, windows: [] };
-  if ((free - INDEX_WIDTH) / count >= MIN_COLUMN_WIDTH) return { table: INDEX_WIDTH, windows: share(free - INDEX_WIDTH, count) };
+  // Spike (scrivania): the index gives way only where that, and nothing less, puts the panel beside the text.
+  const foldForPanel = panel && count === 1 && free - INDEX_WIDTH < PANEL_COLUMN_WIDTH && free - RAIL_WIDTH >= PANEL_COLUMN_WIDTH;
+  if (!foldForPanel && (free - INDEX_WIDTH) / count >= MIN_COLUMN_WIDTH) return { table: INDEX_WIDTH, windows: share(free - INDEX_WIDTH, count) };
   return { table: 'rail', windows: share(Math.max(0, free - RAIL_WIDTH), count) };
+}
+
+/** The shared panel's share of the row, as the single reading's (35 % of the sheet, never under 19rem). */
+export const PANEL_SHARE = 0.33;
+export const PANEL_MIN_WIDTH = 304;
+
+export interface BancoLayout {
+  /** One width per window, in the windows' order. */
+  windows: number[];
+  /** The shared panel's width; 0 when it is not drawn (no article window, or no room for it). */
+  panel: number;
+}
+
+/**
+ * «Lettura pulita» (ramo banco): no index. The windows share the width the panel leaves (`PANEL_SHARE` of the row, at least
+ * `PANEL_MIN_WIDTH`), as long as each keeps `MIN_COLUMN_WIDTH`; narrower, the panel is not drawn and the windows share it all.
+ */
+export function bancoLayout(width: number, count: 0 | 1 | 2, withPanel: boolean): BancoLayout {
+  const free = Number.isFinite(width) ? Math.max(0, Math.floor(width)) : 0;
+  if (count === 0) return { windows: [], panel: 0 };
+  const panel = Math.max(PANEL_MIN_WIDTH, Math.round(free * PANEL_SHARE));
+  if (withPanel && (free - panel) / count >= MIN_COLUMN_WIDTH) return { windows: share(free - panel, count), panel };
+  return { windows: share(free, count), panel: 0 };
 }

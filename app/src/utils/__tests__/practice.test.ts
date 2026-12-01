@@ -99,6 +99,15 @@ describe('findPracticeArticle', () => {
     expect(findPracticeArticle(code, '2043')).toBe(code.articles[0]);
     expect(findPracticeArticle(code, 'all2:2043')).toBe(code.articles[0]);
   });
+  it('does not take the body\'s article for the annex asked for by name (the «Vai» of the annex notice)', () => {
+    const body = art(CC_RD, '1');
+    const onlyBody = addArticles([], CC_RD, [body], id).acts[0];
+    expect(findPracticeArticle(onlyBody, 'all2:1')).toBeUndefined();
+    const annex = art(CC_RD, '1', { allegato: '2' });
+    const both = addArticles([], CC_RD, [body, annex], id).acts[0];
+    expect(findPracticeArticle(both, 'all2:1')).toBe(both.articles.find((a) => a.norma_data.allegato === '2'));
+    expect(findPracticeArticle(both, '1')).toBe(both.articles.find((a) => !a.norma_data.allegato));
+  });
   it('prefers the text in force to a past text of the same article', () => {
     const inForce = art(CC_RD, '2043');
     const act = addArticles([], CC_RD, [art(CC_RD, '2043', { data_versione: '2007-12-29' }), inForce], id).acts[0];

@@ -13,7 +13,8 @@ const ALLOWED: Record<string, string> = {
   [join('components', 'features', 'bulletin')]: 'the Forum: «Dossier pubblici» stays until Luca decides (LC60)',
 };
 /** Lines that name the Forum's area or its published copies («dossier pubblicati»), and English for developers. */
-const FORUM_NAME = /[Dd]ossier pubblic/;
+// Luca 27-11: Learn's entry is «Dossier di studio», as the Forum's is «Dossier pubblici»; Work keeps «Pratiche».
+const FORUM_NAME = /[Dd]ossier (pubblic|di studio)/;
 const FOR_DEVELOPERS = /console\.|new Error\(|dropped\.push\(/;
 
 function sources(dir: string): string[] {

@@ -22,6 +22,9 @@ import { addToThisDossier } from '../practice/inDossier';
 import { DecisionDownloads } from './DecisionDownloads';
 import { DecisionAnchorsWithoutText } from './DecisionAnchorsWithoutText';
 import { DecisionTextView } from './DecisionTextView';
+import { DecisionCardContext } from './decisionCardContext';
+import { useVariante } from '../../../spike/variante';
+import { useIsDesktop } from '../../../hooks/useIsDesktop';
 
 export interface DecisionViewProps {
   /** null while the decision is being fetched */
@@ -92,6 +95,11 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
   const [adding, setAdding] = useState(false);
   // In a dossier's «Lettura» (LC55): «Aggiungi a questo dossier», no choice of dossier.
   const hostDossier = useHostDossier();
+  // Spike (scrivania), variant B: with a reading surface to draw it, the card is the first tab of the panel beside the text.
+  const variante = useVariante();
+  const desktop = useIsDesktop();
+  const hasText = hasDecisionText(answer.testo);
+  const cardInPanel = variante === 'b' && desktop && hasText && textSlot !== undefined;
 
   const copy = async (text: string, done: string, what: string) => {
     try {
@@ -104,8 +112,8 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
     }
   };
 
-  return (
-    <article className="space-y-5">
+  const card = (
+      <div data-spike-dechead="" className="space-y-5">
       {/* h4: the practice's name is an h3 and the acts' titles are h4 too; a line of details where the host's row names
           the decision (`title`). Focusable by script, so an entry that takes over from one merged into it can put the
           reader's focus on the decision. */}
@@ -123,7 +131,7 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
       {answer.avvisi.map((notice, i) => (
         <Alert key={i}>{describeNotice(notice, answer.attributi)}</Alert>
       ))}
-      <div className="flex flex-wrap gap-2">
+      <div data-spike-decactions="" className="flex flex-wrap gap-2">
         <Button
           variant="secondary"
           size="sm"
@@ -177,10 +185,21 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
         onAdded={(_dossierId, title) => onToast(`Aggiunta a «${title}»`, 'success')}
         onDuplicate={(title) => onToast(`Già presente in «${title}»`, 'info')}
       />
+      </div>
+  );
+
+  return (
+    <article data-spike-decision="" data-card-in-panel={cardInPanel ? '' : undefined} className="space-y-5">
+      {/* Spike (scrivania): the heading and the commands are one value (`card`), so a trial layout can place them. */}
+      {!cardInPanel && card}
       {/* Found without its text: the notice above says so, no empty block is drawn, and the reader's
           notes and highlights on it are listed instead of dropped. */}
-      {hasDecisionText(answer.testo)
-        ? (textSlot ?? <DecisionTextView testo={answer.testo} />)
+      {hasText
+        ? (
+          <DecisionCardContext.Provider value={cardInPanel ? card : null}>
+            {textSlot ?? <DecisionTextView testo={answer.testo} />}
+          </DecisionCardContext.Provider>
+        )
         : (
           <>
             {noTextSlot}

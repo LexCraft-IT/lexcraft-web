@@ -1,7 +1,9 @@
 import { useContext, useRef, type Ref } from 'react';
+import { createPortal } from 'react-dom';
+import { useActHeadSlots } from '../practice/actHeadSlots';
 import { StatusLineEnd } from './statusLineEnd';
 import type { ArticleData } from '../../../types';
-import { ExternalLink, Zap, FolderPlus, Copy, Link2, MessageCircle, Share2, Download, MoreHorizontal, Clock, BookOpen, GitCompare, Search, StickyNote, Highlighter } from 'lucide-react';
+import { ExternalLink, Zap, FolderPlus, Copy, Link2, MessageCircle, Share2, Download, MoreHorizontal, Clock, BookOpen, GitCompare, Search, StickyNote, Highlighter, Settings } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { Z_INDEX } from '../../../constants/zIndex';
 import { Button } from '../../ui/Button';
@@ -80,6 +82,8 @@ export interface ReadingToolbarProps {
      * the source link, sharing, export, a date, a comparison) are the row's.
      */
     compact?: boolean;
+    /** Spike (scrivania): «Note», «Evidenziazioni» and «Glosse» are the tabs of a panel beside the text, not buttons here. */
+    marginInTabs?: boolean;
     /**
      * «Cerca nel testo»: the magnifier (desktop row and phone row), which opens the floating find window on this tab.
      * Absent when there is no text to search.
@@ -136,8 +140,11 @@ export function ReadingToolbar({
     onOpenVersionInput,
     onCompare,
     compact = false,
+    marginInTabs = false,
     find,
 }: ReadingToolbarProps) {
+    // The act's head, when the bar is drawn in it (the «lettura pulita»: `actHeadSlots`).
+    const slots = useActHeadSlots();
     // Both rows are mounted and one is hidden by CSS: the find window returns the focus to the «⋯» on screen.
     const desktopMoreRef = useRef<HTMLDivElement>(null);
     const phoneMoreRef = useRef<HTMLDivElement>(null);
@@ -198,6 +205,8 @@ export function ReadingToolbar({
             { label: 'Esporta…', icon: Download, onSelect: onOpenAdvancedExport, disabled: Boolean(exportLockedReason), description: exportLockedReason },
             { label: 'Testo alla data…', icon: Clock, onSelect: onOpenVersionInput },
             { label: 'Confronta con…', icon: GitCompare, onSelect: onCompare },
+            // Luca 26-11: with the B panel, the meanings' gear leaves the bar for «⋯» (a setting, not a tool).
+            ...(marginInTabs && !phone && !lockedReason ? [{ label: 'Significati dei colori…', icon: Settings, onSelect: () => openSettings('colori') }] : []),
         ]),
         // The highlighter's ink (H1, A4), last: a setting, under its own title. Not on a text that takes none.
         ...(phone && !lockedReason
@@ -245,9 +254,11 @@ export function ReadingToolbar({
             icon={<FolderPlus size={phone ? 18 : 16} aria-hidden />}
             aria-label={phone ? (dossierLabel ?? 'Alla pratica') : undefined}
             title={tip(dossierLabel ?? 'Aggiungi l’articolo a una pratica', copyLockedReason)}
+            // The «lettura pulita» draws it as an icon of the tools' tray (`banco.css`); the word stays its name.
+            data-spike-dossier={phone ? undefined : ''}
             {...lock(copyLockedReason)}
         >
-            {!phone && (dossierLabel ?? 'Alla pratica')}
+            {!phone && <span data-spike-dossier-word="">{dossierLabel ?? 'Alla pratica'}</span>}
         </Button>
     );
 
@@ -269,6 +280,7 @@ export function ReadingToolbar({
         // ground it stands on: the page's paper in a practice's row, the window's (and the phone's reader's) when compact.
         <div
             data-pinned-head
+            data-spike-toolbar="article"
             className={cn(
                 'glass-toolbar sticky top-[var(--reading-toolbar-top,0px)] mb-3 flex items-center justify-between gap-x-1 gap-y-1 py-1 backdrop-blur-md md:flex-wrap md:gap-x-2',
                 // With the selector the rule is the status line's, over the tools: one rule, not two (LC70).
@@ -288,7 +300,7 @@ export function ReadingToolbar({
                     {status}
                     <div className="ml-auto flex shrink-0 items-center gap-2">{statusEnd}</div>
                 </div>
-            ) : status}
+            ) : marginInTabs && slots ? null : slots?.status ? createPortal(status, slots.status) : status}
 
             {/* A phone: the dossier and «⋯», 44 px each. */}
             {/* Close together, the last one's 44 px reaching into the page's right margin (`-mr-3`): the status keeps one line
@@ -315,31 +327,43 @@ export function ReadingToolbar({
                 </div>
             </div>
 
-            {/* A computer: the tools in words («Note», «Evidenziazioni», «Colore», «Al dossier»), then «⋯». */}
-            <div className="hidden flex-shrink-0 items-center gap-1 md:flex">
-                <NotesHighlightsButtons
-                    labelled
-                    notesCount={notesCount}
-                    highlightsCount={highlightsCount}
-                    isNotesOpen={isNotesPeekOpen}
-                    isHighlightsOpen={isHighlightsPeekOpen}
-                    notesButtonRef={notesButtonRef}
-                    highlightsButtonRef={highlightsButtonRef}
-                    onToggleNotes={onToggleNotes}
-                    onToggleHighlights={onToggleHighlightsPeek}
-                    lockedReason={lockedReason}
-                />
-                {!lockedReason && <HighlighterButton triggerClassName={TOOL} />}
-                {/* The note tool (A4 §6): a personal note, or a gloss with colleagues. */}
-                {!lockedReason && <NoteToolButton gloss triggerClassName={TOOL} />}
-                {!compact && !hideDossier && dossierButton(dossierButtonRef)}
-                {glossesButton()}
-                <div ref={desktopMoreRef} className="contents">
-                    <MenuButton label="Altre azioni sull’articolo" triggerClassName={TOOL} items={moreItems(false)}>
-                        <MoreHorizontal size={18} aria-hidden />
-                    </MenuButton>
+            {/* In the «lettura pulita» the version and the tools are drawn in the act's head (Luca 28-11): one line. */}
+            {(() => {
+                // A computer: the tools in words («Note», «Evidenziazioni», «Colore», «Al dossier»), then «⋯».
+                const tools = (
+                <div data-spike-tools="" className="hidden flex-shrink-0 items-center gap-1 md:flex">
+                    {!marginInTabs && <NotesHighlightsButtons
+                        labelled
+                        notesCount={notesCount}
+                        highlightsCount={highlightsCount}
+                        isNotesOpen={isNotesPeekOpen}
+                        isHighlightsOpen={isHighlightsPeekOpen}
+                        notesButtonRef={notesButtonRef}
+                        highlightsButtonRef={highlightsButtonRef}
+                        onToggleNotes={onToggleNotes}
+                        onToggleHighlights={onToggleHighlightsPeek}
+                        lockedReason={lockedReason}
+                    />}
+                    {/* Spike (scrivania): the two pens in one group, so a trial layout can draw them as one object. */}
+                    <span data-spike-pens="" className="contents">
+                        {!lockedReason && <HighlighterButton triggerClassName={TOOL} meaningsGear={!marginInTabs} />}
+                        {/* The note tool (A4 §6): a personal note, or a gloss with colleagues. */}
+                        {!lockedReason && <NoteToolButton gloss triggerClassName={TOOL} />}
+                    </span>
+                    {!compact && !hideDossier && dossierButton(dossierButtonRef)}
+                    {!marginInTabs && glossesButton()}
+                    {/* The open row's commands, in this tray when it is in the act's head (`actHeadSlots`). */}
+                    {slots && <span ref={slots.setCmds} data-row-cmds="" className="contents" />}
+                    <div ref={desktopMoreRef} data-spike-more="" className="contents">
+                        <MenuButton label="Altre azioni sull’articolo" triggerClassName={TOOL} items={moreItems(false)}>
+                            <MoreHorizontal size={18} aria-hidden />
+                        </MenuButton>
+                    </div>
                 </div>
-            </div>
+                );
+                // eslint-disable-next-line react-hooks/refs -- `slots` is a state-held DOM node from context, not a ref.current read
+                return slots?.tools ? createPortal(tools, slots.tools) : tools;
+            })()}
         </div>
     );
 }

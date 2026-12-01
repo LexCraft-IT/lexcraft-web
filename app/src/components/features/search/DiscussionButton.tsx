@@ -10,19 +10,21 @@ export interface DiscussionButtonProps {
     name: string;
     /** Set when the reader may not discuss (a past text): the button is off, with this as the reason. */
     lockedReason?: string;
+    /** Spike (scrivania): what it opens is in the page, not a dialog over it. */
+    inPage?: boolean;
 }
 
 /**
  * The discussion button of the reading toolbar, shared by the article's desktop toolbar (`ReadingToolbar`) and the
  * decision's (`DecisionReadingToolbar`); the article's phone row keeps its own, larger button. One look, one behaviour, a 44px target on touch screens.
  */
-export function DiscussionButton({ isOpen, onToggle, name, lockedReason }: DiscussionButtonProps) {
+export function DiscussionButton({ isOpen, onToggle, name, lockedReason, inPage = false }: DiscussionButtonProps) {
     return (
         <IconButton
             size="sm"
             onClick={onToggle}
             aria-expanded={isOpen}
-            aria-haspopup="dialog"
+            aria-haspopup={inPage ? undefined : 'dialog'}
             aria-label={name}
             // Switched off, it keeps the pointer: its tooltip says why.
             className={cn('relative disabled:pointer-events-auto', isOpen && TOOL_PRESSED)}

@@ -40,7 +40,9 @@ export function OpusPage() {
   const { pathname } = useLocation();
   const outlet = useOutlet();
   // Learn has the same page at `/learn/attivita` (LC130), with its own tasks: the «studio» ones (`taskSection.ts`).
-  const section: TaskSection = pathname === TASK_BASE.learn || pathname.startsWith(`${TASK_BASE.learn}/`) ? 'learn' : 'work';
+  // The Forum too, at `/forum/attivita` (Luca 27-11), with the «forum» ones.
+  const under = (base: string) => pathname === base || pathname.startsWith(`${base}/`);
+  const section: TaskSection = under(TASK_BASE.learn) ? 'learn' : under(TASK_BASE.forum) ? 'forum' : 'work';
   const base = TASK_BASE[section];
   // The view's segment under the section's base: «scadenziario», «cestino», a tool that is coming.
   const viewPath = pathname.slice(base.length + 1).split('/')[0] ?? '';
@@ -83,8 +85,8 @@ export function OpusPage() {
     <PageFrame
       // «Attività» over the three views (LC130); the trash and the tools that are coming keep their own name (L-37).
       title={inView ? 'Attività' : pageName(pathname) ?? 'Attività'}
-      kicker={section === 'learn' ? 'gymnasium' : 'opus'}
-      section={section === 'learn' ? 'gymnasium' : 'opus'}
+      kicker={section === 'learn' ? 'gymnasium' : section === 'forum' ? 'forum' : 'opus'}
+      section={section === 'learn' ? 'gymnasium' : section === 'forum' ? 'forum' : 'opus'}
       className="h-full"
       // On a phone the options are icons beside the title (LC33, after Todoist: the title, then the list).
       actionBeside
@@ -101,7 +103,7 @@ export function OpusPage() {
           )}
         >
           <SegmentedTabLinks
-            label={section === 'learn' ? 'Viste di Learn' : 'Viste di Work'}
+            label={section === 'learn' ? 'Viste di Learn' : section === 'forum' ? 'Viste del Forum' : 'Viste di Work'}
             size="sm"
             footBar
             onNavigate={keepPlace}

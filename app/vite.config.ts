@@ -95,6 +95,9 @@ export default defineConfig({
     include: ['@antv/g6'],
   },
   server: {
+    // Ramo di prova «banco»: 5173 è occupata da un altro progetto sul Mac di Luca.
+    port: 5174,
+    strictPort: true,
     // Hosts allowed to reach the dev server (ngrok tunnels are blocked otherwise).
     // A leading dot allows all subdomains, handy since ngrok-free URLs rotate.
     allowedHosts: ['*.ngrok-free.app', '.ngrok-free.app'],

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { FOCUS_RING } from '../../../constants/interactions';
 import { Z_INDEX } from '../../../constants/zIndex';
 import { cn } from '../../../lib/utils';
@@ -8,7 +8,11 @@ import { MAX_BESIDE, besideRefOfRow, practiceCounts, type BesideRef, type Practi
 import { scrollParentOf } from '../../../utils/scrollParent';
 import { workspaceOrigin } from '../../../utils/workspaceOrigin';
 import { FOCUS_BUTTON_CLEARANCE } from '../../layout/PageFrame';
-import { INDEX_WIDTH, RAIL_WIDTH, besideLayout } from './besideLayout';
+import { INDEX_WIDTH, RAIL_WIDTH, bancoLayout, besideLayout } from './besideLayout';
+import { WindowPanelContext, type WindowPanel } from './windowPanel';
+import { useVariante } from '../../../spike/variante';
+import { useIsDesktop } from '../../../hooks/useIsDesktop';
+import { useHostDossier } from './readingHost';
 import { PracticeTable, type PracticeTableProps } from './PracticeTable';
 import { useHostedPractice } from './readingHost';
 import { ReadingWindow } from './ReadingWindow';
@@ -106,7 +110,30 @@ export function ReadingRow(props: Omit<PracticeTableProps, 'layout' | 'concealed
   const tableRef = useRef<HTMLDivElement>(null);
   const railButtonRef = useRef<HTMLButtonElement>(null);
   const width = useRowWidth(rootRef);
-  const layout = besideLayout(width, count);
+  // Spike (scrivania), variant B: one window on a decision takes the index's room for its panel.
+  const variante = useVariante();
+  // «Lettura pulita» (ramo banco): no index beside the windows — each window has its own row of commands; the table stays
+  // mounted, hidden, for the act blocks hold the structure window and Study Mode.
+  const isDesktop = useIsDesktop();
+  const hostDossier = useHostDossier();
+  const banco = variante === 'b' && isDesktop && !hostDossier;
+  // One panel for the article windows (Giurisprudenza, Note…), following the one pressed last: the chosen window while it
+  // is open, else the newest article window. A decision's window does not take it.
+  const articleIds = windows.slice(0, MAX_BESIDE).filter((w) => w.kind === 'article').map((w) => w.id);
+  const [chosenId, setChosenId] = useState<string | null>(null);
+  const activeId = chosenId !== null && articleIds.includes(chosenId) ? chosenId : (articleIds.at(-1) ?? null);
+  // Only an article's window asks (a decision's keeps its title bar and the panel stays where it was).
+  const activate = useCallback((windowId: string) => setChosenId(windowId), [setChosenId]);
+  const [panelHost, setPanelHost] = useState<HTMLElement | null>(null);
+  const bancoLayoutNow = bancoLayout(width, count, articleIds.length > 0);
+  const layout = banco && reading
+    ? { table: 0 as const, windows: bancoLayoutNow.windows }
+    : besideLayout(width, count, variante === 'b' && windows[0]?.kind === 'decision');
+  const panelWidth = banco && reading ? bancoLayoutNow.panel : 0;
+  const windowPanel = useMemo<WindowPanel | null>(
+    () => (banco && reading ? { host: panelWidth > 0 ? panelHost : null, activeId, activate } : null),
+    [banco, reading, panelWidth, panelHost, activeId, activate],
+  );
   const isRail = layout.table === 'rail';
   useOverviewScroll(rootRef, practice?.id, reading);
 
@@ -240,6 +267,7 @@ export function ReadingRow(props: Omit<PracticeTableProps, 'layout' | 'concealed
     <div
       ref={rootRef}
       data-testid="reading-row"
+      data-banco={banco ? '' : undefined}
       className="relative flex w-full items-start"
     >
       {/* Before the table, so the table keeps its place among the children and its one instance as the view changes:
@@ -293,14 +321,16 @@ export function ReadingRow(props: Omit<PracticeTableProps, 'layout' | 'concealed
           ref={tableRef}
           data-testid="reading-row-table"
           data-view={reading ? 'index' : 'overview'}
+          hidden={banco && reading}
           // Alone in the row it ends at the frame's right edge: its header and the act's pinned heading keep clear of
           // the full-screen button, which floats there in full screen (the last window keeps its own, `clearTopRight`).
           className={cn('min-w-0', reading ? 'flex-none pr-4' : cn('w-full', FOCUS_BUTTON_CLEARANCE))}
           style={reading ? { width: tableWidth } : undefined}
         >
-          <PracticeTable {...props} layout={reading ? 'index' : 'overview'} />
+          <PracticeTable {...props} layout={reading ? 'index' : 'overview'} concealed={banco && reading} />
         </div>
       )}
+      <WindowPanelContext.Provider value={windowPanel}>
       {practice && windows.slice(0, MAX_BESIDE).map((ref, index) => (
         <div
           key={ref.id}
@@ -313,11 +343,23 @@ export function ReadingRow(props: Omit<PracticeTableProps, 'layout' | 'concealed
             practiceId={practice.id}
             besideRef={ref}
             onCrossReference={props.onCrossReference}
+            onViewPdf={props.onViewPdf}
             // The right-hand window ends under Layout's full-screen toggle (fixed, top right).
             clearTopRight={index === Math.min(windows.length, MAX_BESIDE) - 1}
           />
         </div>
       ))}
+      </WindowPanelContext.Provider>
+      {panelWidth > 0 && (
+        // The shared panel: the active window's article draws its tabs here (`ArticleTabContent`).
+        <div data-testid="reading-row-panel" className={cn(COLUMN_FRAME, 'pl-4')} style={{ width: panelWidth }}>
+          <div data-layout="overview" data-banco-window="" className="h-full min-w-0">
+            <section className="practice-act h-full overflow-hidden rounded-[8px] border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800">
+              <div ref={setPanelHost} data-reading-row-panel-host="" className="relative h-full overflow-y-auto overscroll-contain px-3 pb-[calc(var(--practice-bar-height,3.75rem)+2.25rem)]" />
+            </section>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

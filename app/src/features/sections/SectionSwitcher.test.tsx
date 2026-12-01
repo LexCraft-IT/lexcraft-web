@@ -222,7 +222,7 @@ describe('SectionSwitcher (spec S3)', () => {
   });
 
   it("counts Opus's tasks for today on its entry, with no dot (planner)", () => {
-    plannerStore.setState({ todayCount: { work: 2, learn: 1 } });
+    plannerStore.setState({ todayCount: { work: 2, learn: 1, forum: 0 } });
     try {
       renderSwitcher('/forum');
       expect(screen.queryByTestId('forum-dot')).toBeNull();

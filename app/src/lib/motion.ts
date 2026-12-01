@@ -25,6 +25,8 @@ export const ISLAND_CLOSE = { duration: 220, easing: `cubic-bezier(${ease.out.jo
  * often a gesture comes, the less it moves:
  * - a keystroke moves nothing (a letter, an arrow in a list: the change is there in the same frame);
  * - a repeated action (a row that opens, a notification, ⌘K) takes at most 150–200 ms, with no spring and no cascade;
+ *   the one exception is ⌘K's opening: since 28-11 Luca and Guglielmo wanted a small bounce on the field's words and a
+ *   short cascade of the acts (`island-motion.css`), on the opening only and never delaying the input;
  * - a change of place (a page, a view) takes 180 ms.
  * Rare moments (a confirmation, a Gymnasium reward, the first draw of a page) keep their own times above. Under reduced
  * motion only fades remain, never slower than the motion (LC133): a repeated action's on its own times (⌘K 180/120, the

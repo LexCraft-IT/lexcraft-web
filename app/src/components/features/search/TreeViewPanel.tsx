@@ -28,6 +28,11 @@ export interface TreeViewPanelProps {
   urn: string;
   /** «Struttura del Codice civile» (`structureTitle`). */
   title?: string;
+  /**
+   * Under a head that already names the act (the «lettura pulita», Luca 28-11): the title only for a screen reader, the
+   * close beside the filter, no heading line repeating the act.
+   */
+  quiet?: boolean;
   /** An article picked: its number and its part (null for the dispositivo). */
   onArticleSelect?: (articleNumber: string, targetAnnex: string | null) => void;
   /** The articles on the table, as unique ids («2043», «all2:2043»). */
@@ -98,6 +103,7 @@ export function TreeViewPanel({
   onClose,
   treeData,
   title = 'Struttura',
+  quiet = false,
   onArticleSelect,
   loadedArticles = [],
   activeArticle,
@@ -313,22 +319,23 @@ export function TreeViewPanel({
         // to one line). The click is guarded instead.
         aria-disabled={!clickable}
         aria-current={active ? 'true' : undefined}
-        title={rubrica || undefined}
+        // The whole rubric on hover only when the line may cut it (Luca 28-11: a tooltip repeating it was noise).
+        title={rubrica && rubrica.length > 70 ? rubrica : undefined}
         style={indent}
         className={cn(
           'flex w-full items-baseline gap-1.5 rounded-md pr-2 text-left text-sm transition-colors',
           rowHeight,
           ROW_FOCUS,
-          // The open article: a firmer ground than the hover's and a rule on its left edge, in the text's ink.
+          // The open article: a firmer ground than the hover's, no rule on its edge (Luca 28-11).
           active
-            ? 'bg-slate-200 text-slate-900 shadow-[inset_2px_0_0_currentColor] dark:bg-slate-700/80 dark:text-white'
+            ? 'bg-slate-200/70 text-slate-900 dark:bg-slate-700/80 dark:text-white'
             : loaded
               ? 'cursor-default text-slate-700 dark:text-slate-300'
               : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800/70',
         )}
       >
         {/* The number never shrinks: «Art. 2409-octiesdecies» widens its row instead of spilling out of it. */}
-        <span className="shrink-0 whitespace-nowrap font-medium tabular-nums text-slate-900 dark:text-slate-100">
+        <span className={cn('shrink-0 whitespace-nowrap tabular-nums text-slate-900 dark:text-slate-100', loaded ? 'font-bold' : 'font-medium')}>
           {articleLabel(numero)}
         </span>
         {/* The spaces make the name «Art. 2043 Risarcimento per fatto illecito»; the dot is for the eye. */}
@@ -342,10 +349,11 @@ export function TreeViewPanel({
             </span>
           </>
         )}
-        {loaded && !active && (
+        {/* An article open on the table is marked, the one read too: bold number and a tick (Luca 28-11). */}
+        {loaded && (
           <>
-            <span className="sr-only">, sul tavolo</span>
-            <Check size={13} aria-hidden className="ml-auto shrink-0 self-center text-slate-400" />
+            {!active && <span className="sr-only">, sul tavolo</span>}
+            <Check size={13} aria-hidden className="ml-auto shrink-0 self-center text-slate-600 dark:text-slate-300" />
           </>
         )}
       </button>
@@ -356,12 +364,17 @@ export function TreeViewPanel({
 
   const panelBody = (
     <>
-      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-100 py-1.5 pl-4 pr-1.5 dark:border-slate-800">
-        <h4 id={titleId} className="min-w-0 text-base font-semibold leading-snug text-slate-900 dark:text-slate-100">{title}</h4>
-        <IconButton size={drawer ? 'lg' : 'sm'} onClick={onClose} aria-label="Chiudi la struttura" title="Chiudi la struttura" icon={<X aria-hidden />} className="shrink-0" />
-      </header>
+      {quiet ? (
+        <h4 id={titleId} className="sr-only">{title}</h4>
+      ) : (
+        <header className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-100 py-1.5 pl-4 pr-1.5 dark:border-slate-800">
+          <h4 id={titleId} className="min-w-0 text-base font-semibold leading-snug text-slate-900 dark:text-slate-100">{title}</h4>
+          <IconButton size={drawer ? 'lg' : 'sm'} onClick={onClose} aria-label="Chiudi la struttura" title="Chiudi la struttura" icon={<X aria-hidden />} className="shrink-0" />
+        </header>
+      )}
 
-      <div className="shrink-0 space-y-2 border-b border-slate-100 px-3 py-2 dark:border-slate-800">
+      {/* Quiet (Luca 28-11): the card's outline is the only line; the filter has none of its own, nor a rule under it. */}
+      <div className={cn('shrink-0 space-y-2 px-3 py-2', !quiet && 'border-b border-slate-100 dark:border-slate-800')}>
         {showAnnexes && (
           <>
             <label htmlFor={selectId} className="sr-only">Parte dell'atto</label>
@@ -380,6 +393,8 @@ export function TreeViewPanel({
             </Select>
           </>
         )}
+        <div className="flex items-center gap-1.5">
+        <div className="min-w-0 flex-1">
         <Input
           ref={filterRef}
           type="text"
@@ -390,8 +405,11 @@ export function TreeViewPanel({
           aria-label="Filtra gli articoli per numero o rubrica"
           autoComplete="off"
           spellCheck={false}
-          className={cn('px-2', drawer && 'min-h-11 text-base md:min-h-11')}
+          className={cn('px-2', quiet && 'border-transparent bg-transparent hover:border-transparent dark:bg-transparent', drawer && 'min-h-11 text-base md:min-h-11')}
         />
+        </div>
+        {quiet && <IconButton size={drawer ? 'lg' : 'sm'} onClick={onClose} aria-label="Chiudi la struttura" title="Chiudi la struttura" icon={<X aria-hidden />} className="shrink-0" />}
+        </div>
         {isFiltering && (
           <p role="status" aria-live="polite" className="text-xs tabular-nums text-slate-500 dark:text-slate-400">
             {matched} di {countArticles(tree)}

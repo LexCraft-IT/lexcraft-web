@@ -116,7 +116,7 @@ describe('ArticleTabContent variant="beside" — the compact bar (T12)', () => {
     const { container } = show('beside');
     expect(labels(desktopRow(container))).toEqual([
       'Note', 'Evidenziazioni', 'Evidenziatore (giallo)', 'Colore dell’evidenziatore', 'Cambia il significato dei colori',
-      'Strumento nota (nota personale)', 'Tipo di nota', 'Glosse', 'Altre azioni sull’articolo',
+      'Strumento nota (nota personale)', 'Strumento nota (glossa)', 'Glosse', 'Altre azioni sull’articolo',
     ]);
     expect(entries(openMore(desktopRow(container)))).toEqual(['Cerca nel testo', 'Copia']);
   });

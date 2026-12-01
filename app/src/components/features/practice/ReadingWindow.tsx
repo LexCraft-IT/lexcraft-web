@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, type ComponentProps } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { X } from 'lucide-react';
 import { IconButton } from '../../ui/IconButton';
 import { cn } from '../../../lib/utils';
 import { useAppStore } from '../../../store/useAppStore';
+import { useVariante } from '../../../spike/variante';
+import { useIsDesktop } from '../../../hooks/useIsDesktop';
 import type { ArticleData } from '../../../types';
 import type { BesideRef } from '../../../utils/practice';
 import { ArticleTabContent } from '../search/ArticleTabContent';
@@ -13,6 +15,10 @@ import { useDossierItemId } from './inDossier';
 import { closePracticeWindow } from './practiceSwitch';
 import { retryRowText, useRowText } from './useRowText';
 import { RowTextStatus } from './RowTextStatus';
+import { ActHeadSlotsContext, type ActHeadSlots } from './actHeadSlots';
+import { WindowCommands } from './WindowCommands';
+import { useHostDossier } from './readingHost';
+import { useWindowPanel } from './windowPanel';
 
 /** The bar of practices floats over the results area (`fixed bottom-6`): a window's scrolling body
  *  keeps the same bottom padding as the column (spec §3.4). */
@@ -30,14 +36,20 @@ export interface ReadingWindowProps {
   /** The window ends at the page's right edge, under Layout's full-screen toggle: its header leaves
    *  that corner free, so the × is never under or touching it. */
   clearTopRight?: boolean;
+  /** «Esporta PDF della norma» of the window's row of commands (an article's window on the «lettura pulita»). */
+  onViewPdf?: (urn: string) => void;
 }
+
+/** The window's row of commands is drawn by the window itself, never hosted by the article's bar: a text still coming,
+ *  failed or gone from the table must keep its «Chiudi la finestra». */
+const NO_HOST = () => undefined;
 
 /**
  * A light window beside the practice's table (spec §4.1): a header with the title and «Chiudi», a
  * scrolling body, and the body of its kind. Closing it leaves the subject in the table (D7). It
  * fills the column its row gives it.
  */
-export function ReadingWindow({ practiceId, besideRef, onCrossReference, clearTopRight = false }: ReadingWindowProps) {
+export function ReadingWindow({ practiceId, besideRef, onCrossReference, clearTopRight = false, onViewPdf }: ReadingWindowProps) {
   const practice = useAppStore((s) => s.practices.find((p) => p.id === practiceId));
   const subject = subjectOf(practice, besideRef);
   const title = titleOf(subject);
@@ -51,38 +63,81 @@ export function ReadingWindow({ practiceId, besideRef, onCrossReference, clearTo
     if (focusRequested && takeFocusRequest(besideRef.id)) sectionRef.current?.focus({ preventScroll: true }); // the window is already on screen: the page stays where it is
   }, [focusRequested, takeFocusRequest, besideRef.id]);
 
-  return (
+  // «Lettura pulita» (ramo banco): an article's window has the single reading's row of commands in place of its title bar.
+  const variante = useVariante();
+  const isDesktop = useIsDesktop();
+  const hostDossier = useHostDossier();
+  const act = useAppStore((s) => (subject?.kind === 'article' ? s.practices.find((p) => p.id === practiceId)?.acts.find((a) => a.id === subject.actId) : undefined));
+  const banco = variante === 'b' && isDesktop && !hostDossier && subject?.kind === 'article' && act !== undefined;
+  // The window the shared panel follows is the one pressed or focused last (`ReadingRow`).
+  const panel = useWindowPanel();
+  const active = banco && panel?.activeId === besideRef.id;
+  const [statusSlot, setStatusSlot] = useState<HTMLElement | null>(null);
+  const [toolsSlot, setToolsSlot] = useState<HTMLElement | null>(null);
+  const [cmdsSlot, setCmdsSlot] = useState<HTMLElement | null>(null);
+  const slots = useMemo<ActHeadSlots | null>(
+    () => (banco ? { status: statusSlot, tools: toolsSlot, cmds: cmdsSlot, setCmds: setCmdsSlot, bar: null, hostBar: NO_HOST } : null),
+    [banco, statusSlot, toolsSlot, cmdsSlot],
+  );
+
+  const window_ = (
     <section
       ref={sectionRef}
       tabIndex={-1}
       aria-label={title}
       data-testid="reading-window"
       data-window-id={besideRef.id}
-      className="flex h-full focus:outline-none min-w-0 flex-col overflow-hidden rounded-[8px] border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800"
+      data-active={active ? '' : undefined}
+      onPointerDownCapture={banco ? () => panel?.activate(besideRef.id) : undefined}
+      onFocusCapture={banco ? () => panel?.activate(besideRef.id) : undefined}
+      className={cn(
+        'flex h-full focus:outline-none min-w-0 flex-col overflow-hidden rounded-[8px] border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800',
+        banco && 'practice-act',
+      )}
     >
-      <header
-        data-reading-window-header
-        className={cn(
-          'flex min-h-[44px] flex-shrink-0 items-center gap-2 border-b border-slate-100 px-3 py-1 dark:border-slate-700',
-          clearTopRight && 'md:pr-12',
-        )}
-      >
-        <h3 title={title} data-page-title="" className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900 dark:text-white">
-          {title}
-        </h3>
-        <IconButton
-          // The last one brings the overview back through the passage (L-62); the focus goes to what is left.
-          onClick={() => closePracticeWindow(practiceId, besideRef)}
-          aria-label={`Chiudi la finestra ${title}`}
-          title="Chiudi la finestra"
-          icon={<X aria-hidden />}
-          className="shrink-0"
+      {banco && subject?.kind === 'article' && act ? (
+        <WindowCommands
+          practiceId={practiceId}
+          besideRef={besideRef}
+          act={act}
+          article={subject.article}
+          title={title}
+          setStatusSlot={setStatusSlot}
+          setToolsSlot={setToolsSlot}
+          onViewPdf={onViewPdf}
         />
-      </header>
-      <div data-reading-window-body className={cn('min-h-0 flex-1 overflow-y-auto px-3 pt-3', BODY_PADDING_BOTTOM)}>
+      ) : (
+        <header
+          data-reading-window-header
+          className={cn(
+            'flex min-h-[44px] flex-shrink-0 items-center gap-2 border-b border-slate-100 px-3 py-1 dark:border-slate-700',
+            clearTopRight && 'md:pr-12',
+          )}
+        >
+          <h3 title={title} data-page-title="" className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900 dark:text-white">
+            {title}
+          </h3>
+          <IconButton
+            // The last one brings the overview back through the passage (L-62); the focus goes to what is left.
+            onClick={() => closePracticeWindow(practiceId, besideRef)}
+            aria-label={`Chiudi la finestra ${title}`}
+            title="Chiudi la finestra"
+            icon={<X aria-hidden />}
+            className="shrink-0"
+          />
+        </header>
+      )}
+      <div data-reading-window-body className={cn('min-h-0 flex-1 overflow-y-auto pt-3', banco ? 'px-[var(--banco-inset,0.75rem)]' : 'px-3', BODY_PADDING_BOTTOM)}>
         <ReadingWindowBody practiceId={practiceId} besideRef={besideRef} subject={subject} onCrossReference={onCrossReference} />
       </div>
     </section>
+  );
+  if (!banco) return window_;
+  // The sheet's rules (`banco.css`) are keyed on an overview's act: the window is one, for them.
+  return (
+    <ActHeadSlotsContext.Provider value={slots}>
+      <div data-layout="overview" data-banco-window="" className="h-full min-w-0">{window_}</div>
+    </ActHeadSlotsContext.Provider>
   );
 }
 

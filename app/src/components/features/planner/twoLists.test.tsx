@@ -53,6 +53,7 @@ function renderPlanner(path: string) {
       <Routes>
         <Route path="/work" element={<OpusPage />}>{views}</Route>
         <Route path="/learn/attivita" element={<OpusPage />}>{views}</Route>
+        <Route path="/forum/attivita" element={<OpusPage />}>{views}</Route>
       </Routes>
     </MemoryRouter>,
   );
@@ -79,14 +80,26 @@ const mixed = [
 
 // LC130: two to-do lists, Work's («lavoro», and «forum» where it always was) and Learn's («studio»).
 describe('Work and Learn, two lists of tasks', () => {
-  it('Work lists its tasks and the Forum\'s, not the study ones; the counts are per section', async () => {
+  it('Work lists its own tasks, not the study ones nor the Forum\'s (Luca 27-11); the counts are per section', async () => {
     service.list.mockResolvedValue(answer(mixed));
     renderPlanner('/work/scadenziario');
     expect(await screen.findByRole('checkbox', { name: /Compito a/ })).toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: /Compito f/ })).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /Compito f/ })).toBeNull();
     expect(screen.queryByRole('checkbox', { name: /Compito s/ })).toBeNull();
-    expect(plannerStore.getState().todayCount).toEqual({ work: 2, learn: 1 });
+    expect(plannerStore.getState().todayCount).toEqual({ work: 1, learn: 1, forum: 1 });
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('Forum → Attività lists only the Forum\'s tasks, under «Attività» with its own views (Luca 27-11)', async () => {
+    service.list.mockResolvedValue(answer(mixed));
+    renderPlanner('/forum/attivita/scadenziario');
+    expect(await screen.findByRole('checkbox', { name: /Compito f/ })).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /Compito a/ })).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: /Compito s/ })).toBeNull();
+    const views = screen.getByRole('navigation', { name: 'Viste del Forum' });
+    expect([...views.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
+      '/forum/attivita/scadenziario', '/forum/attivita/prossimi', '/forum/attivita/ingresso',
+    ]);
   });
 
   it('Learn → Attività lists only the study tasks, under «Attività» with its own views', async () => {
@@ -216,9 +229,11 @@ describe('Work and Learn, two lists of tasks', () => {
 });
 
 describe('taskSection', () => {
-  it('splits the origins: Learn the study tasks, Work every other; a new task is its dossier\'s, else its section\'s', () => {
-    expect(['lavoro', 'studio', 'forum'].filter((origin) => inSection({ origin: origin as Task['origin'] }, 'work'))).toEqual(['lavoro', 'forum']);
+  it('splits the origins: Learn the study tasks, the Forum its own, Work the rest; a new task is its dossier\'s, else its section\'s', () => {
+    expect(['lavoro', 'studio', 'forum'].filter((origin) => inSection({ origin: origin as Task['origin'] }, 'work'))).toEqual(['lavoro']);
     expect(['lavoro', 'studio', 'forum'].filter((origin) => inSection({ origin: origin as Task['origin'] }, 'learn'))).toEqual(['studio']);
+    expect(['lavoro', 'studio', 'forum'].filter((origin) => inSection({ origin: origin as Task['origin'] }, 'forum'))).toEqual(['forum']);
+    expect(newTaskOrigin(undefined, 'forum')).toBe('forum');
     expect(newTaskOrigin(undefined, 'learn')).toBe('studio');
     expect(newTaskOrigin(undefined, 'work')).toBe('lavoro');
     expect(newTaskOrigin('lavoro', 'learn')).toBe('lavoro');

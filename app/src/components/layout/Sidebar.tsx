@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { MenuSurface } from '../ui/MenuSurface';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence, LayoutGroup, useReducedMotion } from 'framer-motion';
-import { Plug, Search, Folder, FolderOpen, CalendarCheck, MessagesSquare, Clock, Moon, Sun, Settings, LogOut, Shield, Keyboard, FileSearch, Library, Scale, Network, ScrollText, Bug, Repeat, ChartColumn, Layers, ClipboardCheck, PanelLeftClose, PanelLeftOpen, Route, EyeOff, type LucideIcon } from 'lucide-react';
+import { Plug, Search, BellRing, Folder, FolderOpen, CalendarCheck, MessagesSquare, Clock, Moon, Sun, Settings, LogOut, Shield, Keyboard, Scale, Network, ScrollText, Bug, Repeat, ChartColumn, Layers, ClipboardCheck, PanelLeftClose, PanelLeftOpen, Route, type LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { isMerltEnabled } from '../../features/merlt/featureFlag';
 import { isMerltGraphEnabled } from '../../features/merlt/graph/featureFlag';
@@ -24,6 +24,8 @@ import { BookMark } from '../ui/BookMark';
 import { LexCraftLogo } from '../ui/LexCraftLogo';
 import type { SidebarLayout } from './sidebarWidth';
 import { plannerStore } from '../features/planner/plannerStore';
+import { useAppStore } from '../../store/useAppStore';
+import { corpusPractices } from '../../utils/practice';
 import { todayCountLabel } from '../features/planner/taskDates';
 import { useCoursesSwitch } from '../features/studia/corsi/coursesSwitch';
 
@@ -275,7 +277,8 @@ function NavItem({ to, icon: Icon, label, shortLabel, onClick, id, badgeCount, b
           {showBadge && (
             <CountBadge
               count={badgeCount ?? 0}
-              className={words ? "ml-1 shrink-0" : "absolute top-1 right-1 ring-2 ring-white dark:ring-slate-900"}
+              // Luca 27-11 (the reference dashboards): with words, a quiet pill at the row's end; on the rail, the ink dot.
+              className={words ? "ml-auto shrink-0 bg-slate-50 font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300" : "absolute top-1 right-1 ring-2 ring-white dark:ring-slate-900"}
             />
           )}
 
@@ -352,9 +355,11 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
   // Overdue plus today's tasks (`PlannerHost` reads them): beside «Attività», Work's and Learn's each (LC130).
   const todayCount = plannerStore((s) => s.todayCount?.work) ?? 0;
   const studyTodayCount = plannerStore((s) => s.todayCount?.learn) ?? 0;
+  const forumTodayCount = plannerStore((s) => s.todayCount?.forum) ?? 0;
   // Cronologia lives in the user menu (the owner, 13 Oct 2026); the saved norms that changed are
-  // counted on the avatar and beside the entry («ok come raccomandi»).
+  // counted on the avatar and on their own entry, which leads to the Scrivania where they are listed (L-88).
   const normaChanges = forumNotifications.normaChanges ?? 0;
+  const practiceOpen = useAppStore((s) => corpusPractices(s.practices).length > 0);
   // The services pill is gone (S1): a fault shows as a dot on the user button, and its name says it.
   const servicesNotice = serviceHealthNeedsNotice(serviceHealth.snapshot.overall);
   const [showUserMenu, setShowUserMenu] = useState(false);
@@ -550,13 +555,9 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
       >
         {/* Corpus's entries over the other sections' (sections spec S6). In Work the search is Work's own «Ricerca» (D-315, LC48), and
             the two tools are links of the search page (`Scrivania`, LC8). */}
-        {section !== 'opus' && (
-          <>
-            {searchEntry('Ricerca')}
-            <NavItem to="/documents" icon={FileSearch} label="Analizza documento" shortLabel="Analizza" onClick={closeMobile} layout={layout} />
-            <NavItem to="/rassegne" icon={Library} label="Rassegne" onClick={closeMobile} layout={layout} />
-          </>
-        )}
+        {/* Luca 27-11: no Corpus block over the sections. Every section opens on the same three, in the same order —
+            Ricerca, Attività (each section its own), its dossiers —, then what is its own; «Rassegne» is in Ricerca (the
+            Scrivania), «Analizza» a tool of Work. */}
         {/* The active section's entries, after the Corpus ones above (sections spec S6); a new section's fade in (T1).
             Each section names its own active column (`layoutId` within the section's group), and the phone's drawer apart:
             `Layout` keeps both copies mounted, and with one name the desktop's column took its start from the hidden
@@ -564,18 +565,20 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
             once, so without a new group every section kept the first one's name and the column glided in from the old
             section's entry (#457); a new section's column appears in place. */}
         <LayoutGroup key={layout === 'drawer' ? `drawer-${section}` : section} id={layout === 'drawer' ? `drawer-${section}` : section}>
-          <div role="group" aria-label={active.name} className={cn("flex w-full flex-col items-start", words ? "gap-0.5" : "gap-3 md:gap-2", section !== 'opus' && "mt-1 border-t border-slate-100 dark:border-slate-800/50 pt-3 md:pt-2")}>
+          <div role="group" aria-label={active.name} className={cn("flex w-full flex-col items-start", words ? "gap-0.5" : "gap-3 md:gap-2", )}>
             {section === 'gymnasium' && (
               <>
+                {/* The three of every section (Luca 27-11): the search, Learn's own to-do list (LC130), the study dossiers. */}
+                {searchEntry('Ricerca', ['/rassegne', '/documents'])}
+                <NavItem to="/learn/attivita/scadenziario" activeOn={['/learn/attivita']} icon={CalendarCheck} label="Attività" onClick={closeMobile} badgeCount={studyTodayCount} badgeLabel={todayCountLabel(studyTodayCount)} layout={layout} />
+                <NavItem to="/pratiche" icon={Folder} label="Dossier di studio" shortLabel="Dossier" onClick={closeMobile} id="tour-nav-dossier" layout={layout} />
+                <div aria-hidden className={cn("h-px bg-slate-200 dark:bg-slate-700", layout === 'rail' ? "mx-auto w-6" : "my-1.5 w-full")} />
                 {/* Studying, then writing and validating (Gymnasium spec §4). */}
                 <NavGroup name="Learn" heading unnamed layout={layout}>
                   <NavItem to="/learn/ripasso" icon={Repeat} label="Oggi" onClick={closeMobile} layout={layout} />
                   {/* Second, behind the switch `lingo_courses` (courses spec §6.1). */}
                   {coursesOn && <NavItem to="/learn/percorsi" icon={Route} label="Percorsi" onClick={closeMobile} layout={layout} />}
                   <NavItem to="/learn/progressi" icon={ChartColumn} label="Progressi" onClick={closeMobile} layout={layout} />
-                  {/* Learn's own to-do list, the «studio» tasks, with Work's icon (LC130). */}
-                  <NavItem to="/learn/attivita/scadenziario" activeOn={['/learn/attivita']} icon={CalendarCheck} label="Attività" onClick={closeMobile} badgeCount={studyTodayCount} badgeLabel={todayCountLabel(studyTodayCount)} layout={layout} />
-                  <NavItem to="/pratiche" icon={Folder} label="Pratiche" onClick={closeMobile} id="tour-nav-dossier" layout={layout} />
                 </NavGroup>
                 {layout === 'rail' && <div aria-hidden className="mx-auto h-px w-6 bg-slate-200 dark:bg-slate-700" />}
                 <NavGroup name="Contribuisci" heading layout={layout}>
@@ -588,20 +591,14 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
               <>
                 {/* Scadenziario, Ricerca, Dossier, then the tools that are coming (D-315, LC47, LC48). «Prossimi
                     giorni» and «Lista d'ingresso» are tabs of Work's page (`OpusPage`), «Rassegne» a link of the search page (LC8). */}
+                {searchEntry('Ricerca', ['/rassegne', '/documents'])}
                 <NavItem to="/work/scadenziario" activeOn={['/work/prossimi', '/work/ingresso', '/work/cestino']} icon={CalendarCheck} label="Attività" onClick={closeMobile} badgeCount={todayCount} badgeLabel={todayCountLabel(todayCount)} layout={layout} />
-                {searchEntry('Ricerca', ['/rassegne'])}
                 <NavItem to="/pratiche" icon={Folder} label="Pratiche" onClick={closeMobile} id="tour-nav-dossier" layout={layout} />
-                <div aria-hidden className={cn("h-px bg-slate-200 dark:bg-slate-700", layout === 'rail' ? "mx-auto w-6" : "my-1.5 w-full")} />
-                <NavGroup name="Strumenti sul documento" layout={layout}>
-                  <NavItem to="/documents" icon={FileSearch} label="Analizza documento" shortLabel="Analizza" soon="dev" onClick={closeMobile} layout={layout} />
-                  {/* The desktop app's (D-324): announced on the web, its page says what it will do. */}
-                  {/* «Pseudonimizza» in the bar: the whole word is cut at the larger text sizes (LC48). */}
-                  <NavItem to="/work/pseudonimizzatore" icon={EyeOff} label="Pseudonimizzatore" shortLabel="Pseudonimizza" soon onClick={closeMobile} layout={layout} />
-                  {/* The knowledge graph of the user's practices, the desktop app's too (LC48). */}
-                  <NavItem to="/work/grafo-pratiche" icon={Network} label="Grafo delle pratiche" shortLabel="Grafo pratiche" soon onClick={closeMobile} layout={layout} />
-                </NavGroup>
+                {/* Luca 28-11: no Pseudonimizzatore and no Grafo delle pratiche on the web — they are the desktop app's (D-324);
+                    no «Analizza documento» — it is on the Scrivania, `/documents` stays as «Rivedi il documento»'s page. */}
               </>
             )}
+            {section === 'academia' && searchEntry('Ricerca', ['/rassegne', '/documents'])}
             {section === 'academia' && showAssistant && (
               <>
                 <NavItem to="/labs" end activeOn={['/labs/contribuisci', '/labs/valida']} icon={Scale} label="Assistente" onClick={closeMobile} layout={layout} />
@@ -612,7 +609,12 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
             {/* The section keeps its name; its areas are named apart, so «Forum» is not written twice. */}
             {section === 'forum' && (
               <>
+                {/* The three of every section (Luca 27-11): the search, the Forum's own to-do list (the «forum» tasks: what is
+                    owed to the community), the public dossiers; then the Community. */}
+                {searchEntry('Ricerca', ['/rassegne', '/documents'])}
+                <NavItem to="/forum/attivita/scadenziario" activeOn={['/forum/attivita']} icon={CalendarCheck} label="Attività" onClick={closeMobile} badgeCount={forumTodayCount} badgeLabel={todayCountLabel(forumTodayCount)} layout={layout} />
                 <NavItem to="/forum" end icon={FolderOpen} label="Dossier pubblici" onClick={closeMobile} badgeCount={forumNotifications.total} layout={layout} />
+                <div aria-hidden className={cn("h-px bg-slate-200 dark:bg-slate-700", layout === 'rail' ? "mx-auto w-6" : "my-1.5 w-full")} />
                 <NavItem to="/forum/community" icon={MessagesSquare} label="Community" onClick={closeMobile} layout={layout} />
               </>
             )}
@@ -734,55 +736,63 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
               aria-label="Menu utente"
               onKeyDown={onMenuKeyDown}
               style={{ bottom: menuPosition.bottom, left: menuPosition.left, maxHeight: menuPosition.maxHeight > 0 ? menuPosition.maxHeight : undefined }}
-              className={cn("fixed w-56 overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-white py-2 shadow-md dark:border-slate-700 dark:bg-slate-800", Z_INDEX.menuPanel)}
+              className={cn("fixed w-64 overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-white py-2 shadow-md dark:border-slate-700 dark:bg-slate-800", Z_INDEX.menuPanel)}
             >
-              {/* User Info */}
-              <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-700">
-                <p className="font-medium text-slate-900 dark:text-white text-sm truncate">
-                  {user?.username}
-                </p>
-                <p className="text-xs text-slate-500 truncate">{user?.email}</p>
-                {isAdmin && (
-                  <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 text-xs rounded-full">
-                    <Shield size={10} />
-                    Admin
-                  </span>
-                )}
+              {/* User Info: the initial, as on the avatar, beside the name and the address */}
+              <div className="flex items-center gap-3 px-4 pb-3 pt-2">
+                <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-md bg-slate-200 text-sm font-medium text-slate-700 dark:bg-slate-700 dark:text-slate-200">
+                  {user?.username?.charAt(0).toUpperCase()}
+                </span>
+                <div className="min-w-0">
+                  <p className="font-medium text-slate-900 dark:text-white text-sm truncate">
+                    {user?.username}
+                  </p>
+                  <p className="text-xs text-slate-500 truncate">{user?.email}</p>
+                  {isAdmin && (
+                    <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 text-xs rounded-full">
+                      <Shield size={10} />
+                      Admin
+                    </span>
+                  )}
+                </div>
               </div>
 
-              {/* Menu Items */}
-              <div className="py-1">
+              {/* Menu Items, in groups (Luca 27-11): the account, the look, help, then out. «Esci» is not red: it loses nothing. */}
+              <div className="pb-1">
+                <div role="separator" className="mx-3 my-1 h-px bg-slate-200 dark:bg-slate-700" />
                 <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(openSettings)} className={menuItemClass}>
                   <Settings size={16} />
                   Impostazioni
                 </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  tabIndex={-1}
-                  onClick={fromMenu(() => navigate('/history'))}
-                  aria-label={normaChanges > 0 ? `Cronologia, ${normaChangesLabel(normaChanges)}` : undefined}
-                  className={menuItemClass}
-                >
+                {/* The saved norms that changed are listed on the Scrivania (L-88): the avatar's count leads there. With a practice
+                    open «/» is the reader, not the desk: then to the Cronologia, which lists them too (L-89, the owner's to choose). */}
+                {normaChanges > 0 && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    tabIndex={-1}
+                    onClick={fromMenu(() => navigate(practiceOpen ? '/history' : '/'))}
+                    aria-label={`Norme salvate aggiornate, ${normaChangesLabel(normaChanges)}`}
+                    className={menuItemClass}
+                  >
+                    <BellRing size={16} />
+                    <span className="flex-1 text-left">Norme salvate aggiornate</span>
+                    <CountBadge count={normaChanges} />
+                  </button>
+                )}
+                <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(() => navigate('/history'))} className={menuItemClass}>
                   <Clock size={16} />
-                  <span className="flex-1 text-left">Cronologia</span>
-                  {normaChanges > 0 && <CountBadge count={normaChanges} />}
-                </button>
-                <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(() => navigate('/collega-app'))} className={menuItemClass}>
-                  <Plug size={16} />
-                  Collega un'app AI
+                  Cronologia
                 </button>
                 <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(() => navigate('/crediti'))} className={menuItemClass}>
                   <ScrollText size={16} />
                   Crediti
                 </button>
-                {openFeedback && (
-                  <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(openFeedback)} className={menuItemClass}>
-                    <Bug size={16} />
-                    Dicci cosa ti serve
-                  </button>
-                )}
-                <ServiceHealthMenuEntry health={serviceHealth} itemClassName={menuItemClass} />
+                <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(() => navigate('/collega-app'))} className={menuItemClass}>
+                  <Plug size={16} />
+                  Collega un'app AI
+                </button>
+                <div role="separator" className="mx-3 my-1 h-px bg-slate-200 dark:bg-slate-700" />
                 <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(toggleTheme)} className={menuItemClass}>
                   {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
                   {theme === 'dark' ? 'Tema chiaro' : 'Tema scuro'}
@@ -791,6 +801,14 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
                   <Keyboard size={16} />
                   Scorciatoie
                 </button>
+                <div role="separator" className="mx-3 my-1 h-px bg-slate-200 dark:bg-slate-700" />
+                <ServiceHealthMenuEntry health={serviceHealth} itemClassName={menuItemClass} />
+                {openFeedback && (
+                  <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(openFeedback)} className={menuItemClass}>
+                    <Bug size={16} />
+                    Dicci cosa ti serve
+                  </button>
+                )}
                 {isAdmin && (
                   <button
                     type="button"
@@ -803,6 +821,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
                     Pannello Admin
                   </button>
                 )}
+                <div role="separator" className="mx-3 my-1 h-px bg-slate-200 dark:bg-slate-700" />
                 <button
                   type="button"
                   role="menuitem"
@@ -812,7 +831,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
                     logout();
                     navigate('/login');
                   }}
-                  className="w-full flex items-center gap-3 px-4 py-2.5 min-h-[44px] md:min-h-0 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 focus-visible:outline-none focus-visible:bg-red-50 dark:focus-visible:bg-red-900/20 transition-colors cursor-pointer"
+                  className={menuItemClass}
                 >
                   <LogOut size={16} />
                   Esci

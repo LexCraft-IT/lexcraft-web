@@ -4,6 +4,7 @@ import { DiscussionButton } from '../search/DiscussionButton';
 import { useDiscussionWiring } from '../../../hooks/useDiscussionWiring';
 import { decisionKey, formatDecisionShort } from '../../../utils/decisionLinks';
 import type { DecisionAttributes, DecisionIdentity } from '../../../types/decisions';
+import { useVariante } from '../../../spike/variante';
 
 /**
  * A decision found without its text still takes general discussions (spec §8.7 gates them on the
@@ -19,9 +20,13 @@ export function DecisionDiscussionsWithoutText({ identity, attributi }: { identi
   const discussion = useDiscussionWiring({
     anchor, text: '', plain: '', enabled: false, contentRef, onInvalidSelection: () => {},
   });
+  // Spike (scrivania), variant B: the glosses open in the page under their button, not as a view over it (L-73).
+  const inPage = useVariante() === 'b';
   return (
-    <div className="flex justify-end">
-      <DiscussionButton isOpen={discussion.open} onToggle={discussion.toggle} name="Glosse sulla decisione" />
+    <div className={inPage ? undefined : 'flex justify-end'}>
+      <div className={inPage ? 'flex justify-end' : 'contents'}>
+        <DiscussionButton isOpen={discussion.open} onToggle={discussion.toggle} name="Glosse sulla decisione" inPage={inPage} />
+      </div>
       <ArticleDiscussionPanel
         anchor={anchor}
         label={label}
@@ -33,6 +38,7 @@ export function DecisionDiscussionsWithoutText({ identity, attributi }: { identi
         passageTextAvailable={false}
         {...discussion.panelProps}
         textHash={null}
+        {...(inPage ? { layout: 'margin' as const, emptyNotice: 'Ancora nessuna glossa su questa decisione' } : {})}
       />
     </div>
   );

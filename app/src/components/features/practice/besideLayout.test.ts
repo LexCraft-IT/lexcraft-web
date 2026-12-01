@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INDEX_WIDTH, MIN_COLUMN_WIDTH, RAIL_WIDTH, besideLayout } from './besideLayout';
+import { INDEX_WIDTH, MIN_COLUMN_WIDTH, PANEL_MIN_WIDTH, RAIL_WIDTH, bancoLayout, besideLayout } from './besideLayout';
 
 const total = (l: ReturnType<typeof besideLayout>) => (l.table === 'rail' ? RAIL_WIDTH : l.table) + l.windows.reduce((a, b) => a + b, 0);
 
@@ -42,5 +42,32 @@ describe('besideLayout (spec §4.3, U2)', () => {
     expect(besideLayout(-5, 0)).toEqual({ table: 0, windows: [] });
     expect(besideLayout(Number.NaN, 1)).toEqual({ table: 'rail', windows: [0] });
     expect(besideLayout(20, 2)).toEqual({ table: 'rail', windows: [0, 0] });
+  });
+});
+
+describe('bancoLayout (ramo banco: no index, one panel shared by the windows)', () => {
+  it('no window: nothing', () => {
+    expect(bancoLayout(1500, 0, false)).toEqual({ windows: [], panel: 0 });
+  });
+
+  it.each([[1500, 1], [1500, 2], [1920, 2]] as const)('at %i px with %i window(s): the panel is a third, the windows share the rest', (width, count) => {
+    const { windows, panel } = bancoLayout(width, count, true);
+    expect(panel).toBe(Math.round(width * 0.33));
+    expect(windows).toHaveLength(count);
+    expect(windows.reduce((a, b) => a + b, 0) + panel).toBe(width);
+    for (const w of windows) expect(w).toBeGreaterThanOrEqual(MIN_COLUMN_WIDTH);
+  });
+
+  it('the panel is never under 19rem', () => {
+    expect(bancoLayout(800, 1, true).panel).toBe(PANEL_MIN_WIDTH);
+  });
+
+  it('with no article window there is no panel: the windows share the width', () => {
+    expect(bancoLayout(1500, 2, false)).toEqual({ windows: [750, 750], panel: 0 });
+  });
+
+  it('too narrow for the panel and every window at its least: the panel is not drawn', () => {
+    // 1100 px: a panel of 363 leaves 737 for two windows, 368 each, under the least.
+    expect(bancoLayout(1100, 2, true)).toEqual({ windows: [550, 550], panel: 0 });
   });
 });

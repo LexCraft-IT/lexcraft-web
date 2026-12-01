@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { NoteToolButton } from './NoteToolButton';
 import { HighlighterButton } from './HighlighterButton';
 import { appStore } from '../../../store/useAppStore';
@@ -10,8 +10,8 @@ afterEach(() => {
   window.getSelection()?.removeAllRanges();
 });
 
-const tool = () => screen.getByRole('button', { name: /^Strumento nota \(/ });
-const kinds = () => screen.getByRole('button', { name: 'Tipo di nota' });
+const tool = () => screen.getByRole('button', { name: 'Strumento nota (nota personale)' });
+const glossTool = () => screen.getByRole('button', { name: 'Strumento nota (glossa)' });
 
 /** A text that takes notes, its words selected: what each reader's selection bar registers. */
 function selectedText() {
@@ -55,26 +55,25 @@ describe('NoteToolButton — the note tool, beside the highlighter (A4 §6)', ()
     }
   });
 
-  it('its menu chooses «Nota personale» or «Glossa»; chosen with words selected it opens that editor, else it turns the tool on', () => {
+  it('has a toggle a kind, no menu (Luca 28-11): «Glossa» turns the tool on writing glosses, and with words selected opens its editor on them', () => {
     render(<NoteToolButton gloss />);
-    fireEvent.click(kinds());
-    const menu = screen.getByRole('menu', { name: 'Tipo di nota' });
-    expect(within(menu).getAllByRole('menuitemradio').map((item) => [item.textContent, item.getAttribute('aria-checked')])).toEqual([
-      ['Nota personaleLa vedi solo tu, accanto al testo', 'true'],
-      ['GlossaUna discussione con i colleghi sul passo', 'false'],
-    ]);
-    fireEvent.click(screen.getByRole('menuitemradio', { name: /^Glossa/ }));
+    expect(screen.queryByRole('button', { name: 'Tipo di nota' })).toBeNull();
+    fireEvent.click(glossTool());
     expect(appStore.getState()).toMatchObject({ readingTool: 'note', noteToolKind: 'gloss' });
-    expect(tool()).toHaveAccessibleName('Strumento nota (glossa)');
+    expect(glossTool()).toHaveAttribute('aria-pressed', 'true');
+    expect(tool()).toHaveAttribute('aria-pressed', 'false');
+    // The note's toggle, pressed while the gloss is on, switches the kind (the tool stays on).
+    fireEvent.click(tool());
+    expect(appStore.getState()).toMatchObject({ readingTool: 'note', noteToolKind: 'note' });
+    fireEvent.click(tool());
+    expect(appStore.getState().readingTool).toBeNull();
 
     const text = selectedText();
     try {
-      fireEvent.click(tool());
-      fireEvent.pointerDown(kinds());
-      fireEvent.click(kinds());
-      fireEvent.click(screen.getByRole('menuitemradio', { name: /^Nota personale/ }));
-      expect(text.note).toHaveBeenCalledExactlyOnceWith('note');
-      expect(appStore.getState()).toMatchObject({ readingTool: null, noteToolKind: 'note' });
+      fireEvent.pointerDown(glossTool());
+      fireEvent.click(glossTool());
+      expect(text.note).toHaveBeenCalledExactlyOnceWith('gloss');
+      expect(appStore.getState()).toMatchObject({ readingTool: null, noteToolKind: 'gloss' });
     } finally {
       text.done();
     }

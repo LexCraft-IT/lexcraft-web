@@ -179,9 +179,16 @@ export function findPracticeArticle(act: PracticeAct, articleId: string): Articl
   const numero = prefixed ? prefixed[2] : articleId;
   const wanted = annex ? `all${annex}:${numero}` : numero;
   const pick = (rows: ArticleData[]): ArticleData | undefined => {
+    // An annex asked for by name is that annex's row, never the body's article of the same number (the notice
+    // «Cercavi il Codice civile?» sent «Vai» to the dispositivo's art. 1, already on the table).
+    if (prefixed) {
+      const exact = findArticleByNormalizedId(rows, articleId);
+      if (exact) return exact;
+    }
     const shown = rows.map(asShown);
     const hit = findArticleByNormalizedId(shown, wanted);
-    return hit ? rows[shown.indexOf(hit)] : undefined;
+    // shortcut: a code's index copy has no annex, so an annex asked for by name misses it and loads a second row.
+    return hit && !(prefixed && !rows[shown.indexOf(hit)].norma_data.allegato) ? rows[shown.indexOf(hit)] : undefined;
   };
   return pick(act.articles.filter((a) => !requestIsHistorical(a.norma_data))) ?? pick(act.articles);
 }
