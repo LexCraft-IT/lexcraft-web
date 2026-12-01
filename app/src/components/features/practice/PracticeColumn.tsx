@@ -161,6 +161,7 @@ export function PracticeColumn({ practiceId, onViewPdf, onCrossReference, layout
     seenIds.current = actIds;
     if (added) setChosenAct(added);
   }, [actIds]);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- keeps the revealed act chosen after the reveal clears; derived state would drop it
   useEffect(() => { if (revealAct && actIds.includes(revealAct)) setChosenAct(revealAct); }, [revealAct, actIds]);
   const activeAct = !tabbed ? null
     : revealAct && actIds.includes(revealAct) ? revealAct

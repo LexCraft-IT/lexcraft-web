@@ -4,8 +4,7 @@
 
 import { useSyncExternalStore } from 'react';
 
-const VARIANTS = ['0', 'a', 'b', 'c'] as const;
-export type Variant = (typeof VARIANTS)[number];
+export type Variant = '0' | 'a' | 'b' | 'c';
 
 let current: Variant = '0';
 const listeners = new Set<() => void>();

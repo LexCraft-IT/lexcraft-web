@@ -30,6 +30,7 @@ const tabId = (idBase: string, id: string) => `${idBase}-tab-${id}`;
 const panelId = (idBase: string, id: string) => `${idBase}-panel-${id}`;
 
 /** What a tab's panel carries: its role, its name (the tab) and whether it is the one shown. */
+// eslint-disable-next-line react-refresh/only-export-components -- spike file, a helper beside its component
 export function tabPanelProps(idBase: string, id: string, active: string) {
   return {
     role: 'tabpanel' as const,

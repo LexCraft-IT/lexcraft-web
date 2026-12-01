@@ -13,7 +13,7 @@ import { useAddToDossier, useHeldInLabel } from '../../dossier/addFromResult';
 import { HeldInMark } from '../../dossier/HeldInMark';
 import type { DossierSentenzaData } from '../../../../types';
 import { authorityColor } from './authorityColor';
-import { useCaseLawReader } from './caseLawReader';
+import { useCaseLawReader } from './caseLawReaderContext';
 
 /** Where the browser cannot measure (nothing is laid out yet), a text longer than this is cut. */
 const UNMEASURED_LONG_TEXT = 240;

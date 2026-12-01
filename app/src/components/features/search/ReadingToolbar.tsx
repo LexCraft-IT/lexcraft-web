@@ -361,6 +361,7 @@ export function ReadingToolbar({
                     </div>
                 </div>
                 );
+                // eslint-disable-next-line react-hooks/refs -- `slots` is a state-held DOM node from context, not a ref.current read
                 return slots?.tools ? createPortal(tools, slots.tools) : tools;
             })()}
         </div>

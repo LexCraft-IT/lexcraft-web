@@ -11,7 +11,7 @@ const annexes: AnnexMetadata[] = [
 
 describe('AnnexSuggestion', () => {
   it('«Vai» asks for the suggested annex and the notice goes once the article is there', async () => {
-    const load = vi.fn(async (_n: string | null) => '1');
+    const load = vi.fn<(n: string | null) => Promise<string>>(async () => '1');
     function Host() {
       const [annex, setAnnex] = useState<string | null>(null);
       return (

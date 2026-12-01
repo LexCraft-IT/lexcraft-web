@@ -1,6 +1,6 @@
 // Banco (Luca 28-11): a decision named in the panel's «Giurisprudenza» opens in the tab itself, with «‹ Indietro» to the
 // list; the article stays on the left. The row asks (`useCaseLawReader`), the section holds what is open and draws it.
-import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { ChevronLeft, ExternalLink } from 'lucide-react';
 import { cn } from '../../../../lib/utils';
 import { useAppStore } from '../../../../store/useAppStore';
@@ -28,11 +28,6 @@ export interface CaseLawReadItem {
   /** The row's own short text (a massima), shown where the decision itself cannot be loaded. */
   text?: ReactNode;
 }
-
-export const CaseLawReaderContext = createContext<((item: CaseLawReadItem) => void) | null>(null);
-
-/** The way to open a decision in the tab: null outside the panel, where a row keeps its link and its preview. */
-export const useCaseLawReader = () => useContext(CaseLawReaderContext);
 
 function referenceOf(decision: LooseDecisionRef): DecisionReference | null {
   const path = linkableDecisionPath(decision);

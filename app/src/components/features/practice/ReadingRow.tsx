@@ -123,7 +123,7 @@ export function ReadingRow(props: Omit<PracticeTableProps, 'layout' | 'concealed
   const [chosenId, setChosenId] = useState<string | null>(null);
   const activeId = chosenId !== null && articleIds.includes(chosenId) ? chosenId : (articleIds.at(-1) ?? null);
   // Only an article's window asks (a decision's keeps its title bar and the panel stays where it was).
-  const activate = useCallback((windowId: string) => setChosenId(windowId), []);
+  const activate = useCallback((windowId: string) => setChosenId(windowId), [setChosenId]);
   const [panelHost, setPanelHost] = useState<HTMLElement | null>(null);
   const bancoLayoutNow = bancoLayout(width, count, articleIds.length > 0);
   const layout = banco && reading
