@@ -153,7 +153,7 @@ export function Modal({
               {description && (
                 <p
                   id={descriptionId}
-                  className="mt-1 text-sm text-slate-500 dark:text-slate-400 leading-relaxed"
+                  className="mt-1 text-sm text-slate-500 dark:text-slate-400 leading-relaxed [overflow-wrap:anywhere]"
                 >
                   {description}
                 </p>

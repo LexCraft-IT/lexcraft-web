@@ -1,9 +1,10 @@
-import { useEffect, useId, type ReactNode } from 'react';
+import { useContext, useEffect, useId, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { Expand } from '../../ui/Expand';
 import { IconButton } from '../../ui/IconButton';
 import { CARD_RADIUS, CONTROL_BORDER } from '../../ui/controlStyles';
 import { cn } from '../../../lib/utils';
+import { InTab } from '../../../spike/inTab';
 
 export interface ReaderSpaceProps {
   open: boolean;
@@ -32,6 +33,8 @@ export function ReaderSpace({ open, onClose, title, line, icon, id, busy = false
   const ownId = useId();
   const spaceId = id ?? ownId;
   const close = () => { if (!busy) onClose(); };
+  // Spike (scrivania): in a tab of the panel beside the text it is the tab's content, not a space that opens.
+  const inTab = useContext(InTab);
   // Busy, the pressed button turns off and the browser drops the focus to the page: the space takes it, so the reader
   // stays there and Esc still reaches it once the work is done or has failed.
   useEffect(() => {
@@ -39,6 +42,15 @@ export function ReaderSpace({ open, onClose, title, line, icon, id, busy = false
     const active = document.activeElement;
     if (busy && space && (active === document.body || active === null || space.contains(active))) space.focus({ preventScroll: true });
   }, [busy, spaceId]);
+  if (inTab) {
+    if (!open) return null;
+    return (
+      <div id={spaceId} data-spike-space="">
+        {line && <p data-spike-space-line="">{line}</p>}
+        {children}
+      </div>
+    );
+  }
   return (
     <Expand id={spaceId} open={open} onClose={close} reveal={reveal} role="region" aria-labelledby={headingId} className={cn('my-2 bg-card', CARD_RADIUS, CONTROL_BORDER, className)}>
       <div className="flex items-start justify-between gap-3 border-b border-slate-200 py-2 pl-4 pr-2 dark:border-slate-700">

@@ -6,7 +6,7 @@
  * open the desk is not shown, and the avatar's count leads here (L-89).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FolderPlus, MoreVertical, Plus, Search, Trash2, Zap } from 'lucide-react';
+import { FileText, FolderPlus, Gavel, MoreHorizontal, Plus, Search, Trash2, Zap } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { cn } from '../../../lib/utils';
 import { MenuButton, type MenuItem } from '../../ui/MenuButton';
@@ -244,8 +244,15 @@ export function HistoryView() {
   return (
     <PageFrame
       title="Cronologia"
+      // Luca 28-11: at the reading measure, not across the window (the time ended a screen away from its citation).
+      width="reading"
+      // The head at the list's own measure: its kinds and filter end where the rows end.
+      headerClassName="max-w-measure"
       action={
-        <div className="min-w-0 flex-1 md:w-64 md:flex-none">
+        // The kinds and the filter on one line (Luca 28-11): they do one job, choosing what the list shows.
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3 md:flex-none">
+          <SegmentedTabs tabs={KINDS} value={kind} onChange={setKind} label="Mostra" size="sm" />
+          <div className="min-w-0 flex-1 md:w-56 md:flex-none">
           <Input
             ref={searchInputRef}
             type="text"
@@ -257,11 +264,11 @@ export function HistoryView() {
             title="Filtra (premi /)"
             icon={<Search size={16} aria-hidden />}
           />
+          </div>
         </div>
       }
     >
       <NormaChangesSection onOpen={(params) => { navigate('/'); triggerSearch(params); }} className="mb-10" />
-      <SegmentedTabs tabs={KINDS} value={kind} onChange={setKind} label="Mostra" size="sm" className="mb-6 self-start" />
       <Arrive loading={loading} placeholder={<><p role="status" className="sr-only">Apro la cronologia…</p><HistoryListSkeleton /></>}>
         {history.length === 0 ? (
           <p className="border-t border-slate-200 pt-4 text-[15px] text-slate-600 dark:border-slate-800 dark:text-slate-400">
@@ -273,14 +280,17 @@ export function HistoryView() {
             <Button variant="link" onClick={() => { setSearchTerm(''); setKind('all'); }}>Azzera il filtro</Button>
           </p>
         ) : (
-          <div className="space-y-8">
+          <div className="space-y-6">
             {more && filtering && (
               <p className="text-sm text-slate-600 dark:text-slate-400">Il filtro guarda le voci caricate: per i giorni precedenti, «Mostra i giorni precedenti» in fondo.</p>
             )}
             {days.map(({ key, label, items }) => (
               <section key={key} aria-label={label} className="group/day">
-                <div className="sticky top-[var(--phone-bar-offset,0px)] z-10 flex items-baseline justify-between gap-4 bg-slate-50 py-2 dark:bg-slate-950">
-                  <h2 className="font-serif text-xl font-medium text-slate-900 first-letter:uppercase dark:text-slate-50">{label}</h2>
+                <div className="sticky top-[var(--phone-bar-offset,0px)] z-10 flex items-center justify-between gap-4 bg-slate-50 py-1.5 dark:bg-slate-950">
+                  {/* The day as a label with its count (Luca 28-11): the list is the content, not its headings. */}
+                  <h2 className="text-sm font-semibold text-slate-700 first-letter:uppercase dark:text-slate-300">
+                    {label} <span className="font-normal text-slate-500 dark:text-slate-400">· {items.length}</span>
+                  </h2>
                   <Button
                     variant="quiet"
                     size="sm"
@@ -302,7 +312,7 @@ export function HistoryView() {
                     >
                       {newDossierFor === item.id && (
                         <form
-                          className="flex flex-wrap items-center gap-2 pb-3 pl-0 md:pl-28"
+                          className="flex flex-wrap items-center gap-2 pb-3 pl-0 md:pl-20"
                           onSubmit={(e) => { e.preventDefault(); void createAndAdd(item); }}
                         >
                           <Input
@@ -366,21 +376,22 @@ function HistoryRow({ item, menuItems, onOpen, onRemove, children }: {
   const label = historyLabel(item);
   const heading = actHeadingOf(item);
   const readable = !item.decision_key || !!identityFromKey(item.decision_key);
+  const Kind = item.decision_key ? Gavel : FileText;
   const body = (
     <>
-      <span className="text-sm text-slate-600 md:w-24 md:shrink-0 dark:text-slate-400">{kindOf(item)}</span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-serif text-[19px] text-slate-900 max-md:text-[17px] dark:text-slate-50">{label}</span>
-        {heading && <span className="block truncate text-sm text-slate-600 dark:text-slate-400">{heading}</span>}
-      </span>
-      <span className="shrink-0 text-sm tabular-nums text-slate-600 dark:text-slate-400" title={item.created_at ? new Date(item.created_at).toLocaleString('it-IT') : undefined}>
+      {/* One line (Luca 28-11): the time, the kind as an icon (its word for a screen reader), the citation, its act. */}
+      <span className="w-11 shrink-0 text-sm tabular-nums text-slate-500 dark:text-slate-400" title={item.created_at ? new Date(item.created_at).toLocaleString('it-IT') : undefined}>
         {timeOf(item)}
       </span>
+      <Kind aria-hidden size={14} className="shrink-0 text-slate-400 dark:text-slate-500" />
+      <span className="sr-only">{kindOf(item)}: </span>
+      <span className="min-w-0 flex-1 truncate font-serif text-[17px] text-slate-900 dark:text-slate-50">{label}</span>
+      {heading && <span className="max-w-[40%] shrink-0 truncate text-sm text-slate-500 dark:text-slate-400">{heading}</span>}
     </>
   );
-  const rowLook = 'flex min-h-[44px] min-w-0 flex-1 gap-x-4 py-3 text-left max-md:flex-col max-md:py-2.5 md:items-center';
+  const rowLook = 'flex min-h-[44px] min-w-0 flex-1 items-center gap-x-3 py-2 text-left md:min-h-10';
   return (
-    <li data-history-row className="border-t border-slate-200 dark:border-slate-800">
+    <li data-history-row className="group/row border-t border-slate-200 dark:border-slate-800">
       <div className="flex items-center gap-2 transition-colors hover:bg-slate-100/60 dark:hover:bg-slate-900/60">
         {readable ? (
           // bare-button: a row of the list that is a whole entry, as the Scrivania's.
@@ -401,9 +412,10 @@ function HistoryRow({ item, menuItems, onOpen, onRemove, children }: {
           items={menuItems}
           placement="auto"
           menuClassName="max-h-80"
-          triggerClassName="min-h-[44px] min-w-[44px] justify-center text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+          // Shown on the row under the pointer or with the focus (Luca 28-11: a «⋮» on every row was noise); always on a touch screen.
+          triggerClassName="min-h-[44px] min-w-[44px] justify-center text-slate-500 hover:bg-slate-100 md:min-h-8 md:min-w-8 md:opacity-0 md:group-hover/row:opacity-100 md:focus-visible:opacity-100 md:aria-expanded:opacity-100 [@media(pointer:coarse)]:opacity-100 dark:text-slate-400 dark:hover:bg-slate-800"
         >
-          <MoreVertical size={18} aria-hidden />
+          <MoreHorizontal size={16} aria-hidden />
         </MenuButton>
       </div>
       {children}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../../store/useAppStore';
 import { useReadingSearch } from '../practice/readingHost';
@@ -43,6 +43,11 @@ import type { ReadingBackEntry } from '../../../utils/readingBackStack';
 import { keyPassages } from '../../../utils/decisionKeyPassages';
 import { KeyPassagePopover } from './KeyPassagePopover';
 import { KeyPassagesMenu } from './KeyPassagesMenu';
+import { revealAnnotation } from '../../../utils/revealAnnotation';
+import { KeyPassagesList } from './KeyPassagesList';
+import { DecisionCardContext } from './decisionCardContext';
+import { MarginTabs, tabPanelProps } from '../../../spike/MarginTabs';
+import { InTab } from '../../../spike/inTab';
 import { scrollToMiddle } from '../../../utils/scrollParent';
 
 // A decision's anchors are stored under its key with no article: the wire key is `<key>::art::`.
@@ -223,7 +228,15 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
   );
 
   // «Note» and «Evidenziazioni» open under the toolbar (LC139, L-73), one at a time.
-  const [space, setSpace] = useState<'notes' | 'highlights' | null>(null);
+  const [space, setSpace] = useState<'passages' | 'notes' | 'highlights' | null>(null);
+  // Spike (scrivania), variant B: the decision's card comes from `DecisionView`; with it, what belongs to the text
+  // (the card, the key passages, notes, highlights, glosses) is a panel beside it, behind tabs.
+  const card = useContext(DecisionCardContext);
+  const panel = card !== null;
+  const tabsId = useId();
+  const panelRef = useRef<HTMLElement>(null);
+  const [glossCount, setGlossCount] = useState(0);
+  type Tab = 'card' | 'passages' | 'notes' | 'highlights' | 'glosses';
   const isNotesOpen = space === 'notes';
   const isHighlightsOpen = space === 'highlights';
   const [highlightsHidden, setHighlightsHidden] = useState(false);
@@ -287,7 +300,7 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
   };
   const hideKeyPassages = () => {
     updateSettings({ showKeyPassages: false });
-    setToast({ message: 'Passaggi chiave nascosti: li riaccendi da «Passaggi chiave» nella barra', type: 'info' });
+    setToast({ message: panel ? 'Passaggi chiave nascosti: li riaccendi da «Passaggi chiave», a margine' : 'Passaggi chiave nascosti: li riaccendi da «Passaggi chiave» nella barra', type: 'info' });
   };
 
   // A cited norm goes to whoever hosts the reading (LC52 c2); without a host, the store's search.
@@ -347,58 +360,21 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
     }
   }, []);
 
-  return (
-    <div
-      onCopy={(event) => {
-        const text = contentRef.current && selectionAsRead(contentRef.current);
-        if (!text) return;
-        event.clipboardData.setData('text/plain', text);
-        event.preventDefault();
-      }}
-    >
-      <DecisionReadingToolbar
-        notesCount={decisionNotes.length}
-        highlightsCount={decisionHighlights.length}
-        isNotesOpen={isNotesOpen}
-        isHighlightsOpen={isHighlightsOpen}
-        onToggleNotes={() => setSpace((s) => (s === 'notes' ? null : 'notes'))}
-        onToggleHighlights={() => setSpace((s) => (s === 'highlights' ? null : 'highlights'))}
-        isDiscussionOpen={discussion.open}
-        onToggleDiscussion={discussion.toggle}
-        isFindOpen={isFindOpen}
-        // No host, no find window: nothing of this text is registered for it to search (the dossier).
-        onToggleFind={findHost ? (wasPressed) => (wasPressed ? closeFindWindow() : openFindWindow({ tabId: findHost, targetKey: key, returnFocus: findButtonRef.current })) : undefined}
-        findButtonRef={findButtonRef}
-        keyPassages={(
-          <KeyPassagesMenu
-            passages={passages}
-            plain={plain}
-            shown={showKeyPassages}
-            onToggleShown={() => (showKeyPassages ? hideKeyPassages() : updateSettings({ showKeyPassages: true }))}
-            onGoTo={goToPassage}
-          />
-        )}
-      />
-      {shownPassage && passages[shownPassage.index] && (
-        <KeyPassagePopover
-          kind={passages[shownPassage.index].kind}
-          anchorEl={shownPassage.el}
-          // the passage becomes a highlight of the reader's, through the ordinary action, in the colour chosen (H1):
-          // a highlight made, never the highlighter's rules (A4), which would take away one already there
-          onMakeOwn={() => {
-            const p = passages[shownPassage.index];
-            const words = plain.slice(p.start, p.end);
-            if (decisionHighlights.some((h) => h.startOffset === p.start && h.text.toLowerCase() === words.toLowerCase())) {
-              showToast('Questa occorrenza è già evidenziata', 'info');
-              return;
-            }
-            // No notification, as every highlight made (A4): Ctrl+Z (⌘Z) takes it back.
-            addHighlight(key, NO_ARTICLE, words, '', highlightColor, p.start);
-          }}
-          onHideAll={hideKeyPassages}
-          onClose={() => setOpenPassage(null)}
-        />
-      )}
+  const passagesProps = {
+    passages,
+    plain,
+    shown: showKeyPassages,
+    onToggleShown: () => (showKeyPassages ? hideKeyPassages() : updateSettings({ showKeyPassages: true })),
+    onGoTo: goToPassage,
+  };
+  // A gloss opened from the text (a sign, «Discuti») takes the panel; closed, the tab that was there comes back.
+  const active: Tab = discussion.open ? 'glosses' : space ?? 'card';
+  const pick = (id: Tab) => {
+    if (id !== 'glosses' && discussion.open) discussion.panelProps.onClose();
+    setSpace(id === 'card' || id === 'glosses' ? null : id);
+    if (id === 'glosses' && !discussion.open) discussion.toggle();
+  };
+  const notesSpace = (
       <NotesPeekPanel
         isOpen={isNotesOpen}
         annotations={decisionNotes}
@@ -411,7 +387,11 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
         onClearAnchor={clearAnchor}
         onExportTxt={exportNotes}
         emptyText="Nessuna nota su questa decisione."
+        focusOnAnchor={panel}
+        onGoToNote={panel ? (id) => { if (contentRef.current) revealAnnotation(contentRef.current, { kind: 'note', id }); } : undefined}
       />
+  );
+  const highlightsSpace = (
       <HighlightsActionsPicker
         isOpen={isHighlightsOpen}
         highlightsCount={decisionHighlights.length}
@@ -420,82 +400,8 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
         onToggleVisibility={() => setHighlightsHidden((v) => !v)}
         onExportTxt={exportHighlights}
       />
-      <AnnotationMargin
-        ref={marginRef}
-        plain={plain}
-        textRootRef={textRootRef}
-        contentKey={html}
-        notes={decisionNotes}
-        onUpdateNote={updateAnnotation}
-        onRemoveNote={removeAnnotation}
-        // A note being written (A4 §6): beside the text where it has room, else in a sheet from the bottom.
-        draft={composerRect && noteAnchor ? { text: noteAnchor.anchorText, startOffset: noteAnchor.startOffset } : null}
-        onSaveDraft={commitComposer}
-        onCancelDraft={closeComposer}
-        threads={locatedThreads}
-        onOpenThread={discussion.openThread}
-        textHash={textHash}
-        glosses={glosses}
-        glossActions={proposalActions}
-        shownGlossId={shownGlossId}
-        onShowGlossPassage={showGlossPassage}
-        onWideChange={setMarginShown}
-      >
-        <ArticleBody
-          contentRef={contentRef}
-          textRootRef={textRootRef}
-          itemKey={key}
-          processedContent={html}
-          className="vlx-art vlx-decision"
-          onPopupHighlight={handlePopupHighlight}
-          // A note being written keeps its words: a new selection refocuses it (the note tool takes every one).
-          onPopupAddNote={(text, startOffset, rect) => { if (!marginRef.current?.keepDraft()) handlePopupAddNote(text, startOffset, rect); }}
-          onPopupCopy={copySelection}
-          onPopupDiscuss={discussion.popupDiscuss}
-          selectionPopup={!moving}
-        />
-      </AnnotationMargin>
-      {moving && (
-        <MoveProposalBar
-          key={moving.id}
-          textRootRef={textRootRef}
-          proposalId={moving.id}
-          startOffset={moving.startOffset}
-          text={moving.text}
-          onSave={saveMove}
-          onCancel={cancelMove}
-          label={isGloss(moving) ? GLOSS_WORDS.moveTitle : undefined}
-          focusAfter={isGloss(moving) ? () => marginRef.current?.focus([`gloss:${moving.id}`]) ?? false : undefined}
-        />
-      )}
-      {!discussion.open && (
-        <PassageThreadsStatus error={discussion.error} loading={discussion.loading} onRetry={discussion.reload} />
-      )}
-      <UnmatchedAnchors
-        highlights={lost.highlights}
-        annotations={lost.annotations}
-        reason="changed"
-        onRemoveHighlight={removeHighlight}
-        onRemoveAnnotation={removeAnnotation}
-      />
-      {proposalActions && <LostProposalsList proposals={lostProposals} actions={proposalActions} />}
-      {proposalActions && <LostGlossesList glosses={lostGlosses} actions={proposalActions} />}
-      <BlockAnnotationsSheet
-        containerRef={contentRef}
-        blockIndex={sheetOpen && openGroup ? openBlock : null}
-        blockLabel={(index) => describeBlock(plain, structure.blocks[index])}
-        groups={blockGroups}
-        textHash={textHash}
-        onOpenThread={discussion.openThread}
-        onClose={closeBlock}
-        onUpdateNote={updateAnnotation}
-        onRemoveNote={removeAnnotation}
-        onRemoveHighlight={removeHighlight}
-        proposalActions={proposalActions}
-        glosses={glosses}
-        shownGlossId={shownGlossId}
-        onShowGlossPassage={showGlossPassage}
-      />
+  );
+  const glossesSpace = (
       <ArticleDiscussionPanel
         anchor={discussionAnchor}
         label={label}
@@ -505,7 +411,173 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
         textUnavailableNotice="Il passo citato non è mostrato: il testo della decisione non è disponibile."
         withholdDetachedPassage
         {...discussion.panelProps}
+        {...(panel ? {
+          // In the tab: in the page, no portal and no veil (L-73); it loads at once, so the tab has its count.
+          layout: 'margin' as const,
+          inTab: true,
+          onCountChange: setGlossCount,
+          litThreadId: discussion.focusedThreadId,
+          emptyNotice: 'Ancora nessuna glossa su questa decisione',
+        } : {})}
       />
+  );
+
+  return (
+    <div
+      data-spike-decreader={panel ? '' : undefined}
+      onCopy={(event) => {
+        const text = contentRef.current && selectionAsRead(contentRef.current);
+        if (!text) return;
+        event.clipboardData.setData('text/plain', text);
+        event.preventDefault();
+      }}
+    >
+      {panel && (
+        <InTab.Provider value>
+          <aside ref={panelRef} data-spike-decpanel="" aria-label="A margine della decisione">
+            <MarginTabs
+              idBase={tabsId}
+              label="A margine della decisione"
+              active={active}
+              onPick={(id) => pick(id as Tab)}
+              tabs={[
+                { id: 'card', label: 'Estremi' },
+                ...(passages.length > 0 ? [{ id: 'passages', label: 'Passaggi', name: 'Passaggi chiave', count: passages.length }] : []),
+                { id: 'notes', label: 'Note', count: decisionNotes.length },
+                { id: 'highlights', label: 'Evidenziazioni', count: decisionHighlights.length },
+                { id: 'glosses', label: 'Glosse', count: glossCount },
+              ]}
+            />
+            <div {...tabPanelProps(tabsId, 'card', active)}>{card}</div>
+            {passages.length > 0 && <div {...tabPanelProps(tabsId, 'passages', active)}><KeyPassagesList {...passagesProps} /></div>}
+            <div {...tabPanelProps(tabsId, 'notes', active)}>{notesSpace}</div>
+            <div {...tabPanelProps(tabsId, 'highlights', active)}>{highlightsSpace}</div>
+            <div {...tabPanelProps(tabsId, 'glosses', active)}>{glossesSpace}</div>
+          </aside>
+        </InTab.Provider>
+      )}
+      <div data-spike-dectext="">
+        <DecisionReadingToolbar
+          notesCount={decisionNotes.length}
+          highlightsCount={decisionHighlights.length}
+          isNotesOpen={isNotesOpen}
+          isHighlightsOpen={isHighlightsOpen}
+          onToggleNotes={() => setSpace((s) => (s === 'notes' ? null : 'notes'))}
+          onToggleHighlights={() => setSpace((s) => (s === 'highlights' ? null : 'highlights'))}
+          isDiscussionOpen={discussion.open}
+          onToggleDiscussion={discussion.toggle}
+          isFindOpen={isFindOpen}
+          // No host, no find window: nothing of this text is registered for it to search (the dossier).
+          onToggleFind={findHost ? (wasPressed) => (wasPressed ? closeFindWindow() : openFindWindow({ tabId: findHost, targetKey: key, returnFocus: findButtonRef.current })) : undefined}
+          findButtonRef={findButtonRef}
+          keyPassages={panel ? undefined : <KeyPassagesMenu {...passagesProps} />}
+          marginInTabs={panel}
+        />
+        {shownPassage && passages[shownPassage.index] && (
+          <KeyPassagePopover
+            kind={passages[shownPassage.index].kind}
+            anchorEl={shownPassage.el}
+            // the passage becomes a highlight of the reader's, through the ordinary action, in the colour chosen (H1):
+            // a highlight made, never the highlighter's rules (A4), which would take away one already there
+            onMakeOwn={() => {
+              const p = passages[shownPassage.index];
+              const words = plain.slice(p.start, p.end);
+              if (decisionHighlights.some((h) => h.startOffset === p.start && h.text.toLowerCase() === words.toLowerCase())) {
+                showToast('Questa occorrenza è già evidenziata', 'info');
+                return;
+              }
+              // No notification, as every highlight made (A4): Ctrl+Z (⌘Z) takes it back.
+              addHighlight(key, NO_ARTICLE, words, '', highlightColor, p.start);
+            }}
+            onHideAll={hideKeyPassages}
+            onClose={() => setOpenPassage(null)}
+          />
+        )}
+        {!panel && notesSpace}
+        {!panel && highlightsSpace}
+        <AnnotationMargin
+          ref={marginRef}
+          plain={plain}
+          textRootRef={textRootRef}
+          contentKey={html}
+          notes={decisionNotes}
+          onUpdateNote={updateAnnotation}
+          onRemoveNote={removeAnnotation}
+          // A note being written (A4 §6): beside the text where it has room, else in a sheet from the bottom.
+          draft={!panel && composerRect && noteAnchor ? { text: noteAnchor.anchorText, startOffset: noteAnchor.startOffset } : null}
+          onSaveDraft={commitComposer}
+          onCancelDraft={closeComposer}
+          threads={locatedThreads}
+          onOpenThread={discussion.openThread}
+          textHash={textHash}
+          glosses={glosses}
+          glossActions={proposalActions}
+          shownGlossId={shownGlossId}
+          onShowGlossPassage={showGlossPassage}
+          onWideChange={setMarginShown}
+        >
+          <ArticleBody
+            contentRef={contentRef}
+            textRootRef={textRootRef}
+            itemKey={key}
+            processedContent={html}
+            className="vlx-art vlx-decision"
+            onPopupHighlight={handlePopupHighlight}
+            // A note being written keeps its words: a new selection refocuses it (the note tool takes every one).
+            onPopupAddNote={(text, startOffset, rect) => {
+              if (marginRef.current?.keepDraft()) return;
+              handlePopupAddNote(text, startOffset, rect);
+              // Spike (scrivania): with the panel, the note is written in its «Note» tab.
+              if (panel) pick('notes');
+            }}
+            onPopupCopy={copySelection}
+            onPopupDiscuss={discussion.popupDiscuss}
+            selectionPopup={!moving}
+          />
+        </AnnotationMargin>
+        {moving && (
+          <MoveProposalBar
+            key={moving.id}
+            textRootRef={textRootRef}
+            proposalId={moving.id}
+            startOffset={moving.startOffset}
+            text={moving.text}
+            onSave={saveMove}
+            onCancel={cancelMove}
+            label={isGloss(moving) ? GLOSS_WORDS.moveTitle : undefined}
+            focusAfter={isGloss(moving) ? () => marginRef.current?.focus([`gloss:${moving.id}`]) ?? false : undefined}
+          />
+        )}
+        {!discussion.open && (
+          <PassageThreadsStatus error={discussion.error} loading={discussion.loading} onRetry={discussion.reload} />
+        )}
+        <UnmatchedAnchors
+          highlights={lost.highlights}
+          annotations={lost.annotations}
+          reason="changed"
+          onRemoveHighlight={removeHighlight}
+          onRemoveAnnotation={removeAnnotation}
+        />
+        {proposalActions && <LostProposalsList proposals={lostProposals} actions={proposalActions} />}
+        {proposalActions && <LostGlossesList glosses={lostGlosses} actions={proposalActions} />}
+        <BlockAnnotationsSheet
+          containerRef={contentRef}
+          blockIndex={sheetOpen && openGroup ? openBlock : null}
+          blockLabel={(index) => describeBlock(plain, structure.blocks[index])}
+          groups={blockGroups}
+          textHash={textHash}
+          onOpenThread={discussion.openThread}
+          onClose={closeBlock}
+          onUpdateNote={updateAnnotation}
+          onRemoveNote={removeAnnotation}
+          onRemoveHighlight={removeHighlight}
+          proposalActions={proposalActions}
+          glosses={glosses}
+          shownGlossId={shownGlossId}
+          onShowGlossPassage={showGlossPassage}
+        />
+      </div>
+      {!panel && glossesSpace}
       {toast && <Toast message={toast.message} type={toast.type} isVisible onClose={() => setToast(null)} />}
       <DecisionPreviewPopup {...decisionLinks.popupProps} />
       <CitationPreviewPopup

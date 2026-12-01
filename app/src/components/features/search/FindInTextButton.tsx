@@ -1,6 +1,8 @@
 import { useEffect, useRef, type Ref } from 'react';
 import { Search } from 'lucide-react';
-import { toolbarToggleClass } from './toolbarToggle';
+import { cn } from '../../../lib/utils';
+import { buttonClassName } from '../../ui/buttonStyles';
+import { TOOL_PRESSED, toolbarToggleClass } from './toolbarToggle';
 
 export interface FindInTextButtonProps {
     isOpen: boolean;
@@ -11,13 +13,15 @@ export interface FindInTextButtonProps {
     ref?: Ref<HTMLButtonElement>;
     /** Icon size in px: 16 beside the 16 px icons of a desktop row, 20 in the article's phone row. */
     size?: number;
+    /** Spike (scrivania): with its words, a command of 36 px, where the bar holds few tools. */
+    labelled?: boolean;
 }
 
 /**
  * The magnifier of the reading toolbar that opens `FindWindow`, shared by the article's toolbars and the decision's
  * (like `DiscussionButton`): one look, one behaviour, a 44px target on touch screens.
  */
-export function FindInTextButton({ isOpen, onToggle, ref, size = 16 }: FindInTextButtonProps) {
+export function FindInTextButton({ isOpen, onToggle, ref, size = 16, labelled = false }: FindInTextButtonProps) {
     const pressedAtDown = useRef<boolean | null>(null);
     const stopWatching = useRef<(() => void) | null>(null);
     const forget = () => {
@@ -60,9 +64,10 @@ export function FindInTextButton({ isOpen, onToggle, ref, size = 16 }: FindInTex
             aria-pressed={isOpen}
             aria-label="Cerca nel testo"
             title="Cerca nel testo"
-            className={toolbarToggleClass(isOpen)}
+            className={labelled ? cn(buttonClassName('quiet'), 'gap-1.5 px-2.5', isOpen && TOOL_PRESSED) : toolbarToggleClass(isOpen)}
         >
             <Search size={size} aria-hidden />
+            {labelled && 'Cerca nel testo'}
         </button>
     );
 }

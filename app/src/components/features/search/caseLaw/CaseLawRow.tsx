@@ -1,10 +1,11 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { FolderPlus } from 'lucide-react';
+import { ExternalLink, FolderPlus } from 'lucide-react';
 import { cn } from '../../../../lib/utils';
 import { TOUCH_TARGET_RESPONSIVE } from '../../../../constants/interactions';
 import { Button } from '../../../ui/Button';
 import { Expand } from '../../../ui/Expand';
 import { formatDateItalianLong } from '../../../../utils/dateUtils';
+import { useVariante } from '../../../../spike/variante';
 import { DECISION_PAGE_AVAILABLE, formatDecisionShort, linkableDecisionPath, type LooseDecisionRef } from '../../../../utils/decisionLinks';
 import type { ReadingBackEntry } from '../../../../utils/readingBackStack';
 import { DecisionLink } from '../../decisions/DecisionLink';
@@ -12,6 +13,7 @@ import { useAddToDossier, useHeldInLabel } from '../../dossier/addFromResult';
 import { HeldInMark } from '../../dossier/HeldInMark';
 import type { DossierSentenzaData } from '../../../../types';
 import { authorityColor } from './authorityColor';
+import { useCaseLawReader } from './caseLawReaderContext';
 
 /** Where the browser cannot measure (nothing is laid out yet), a text longer than this is cut. */
 const UNMEASURED_LONG_TEXT = 240;
@@ -105,19 +107,47 @@ export function CaseLawRow({
   const target = useMemo(() => (dossierItem ? { sentenza: dossierItem } : undefined), [dossierItem]);
   const heldIn = useHeldInLabel(target);
   const adding = useAddToDossier(target);
+  // Spike (scrivania), variant B: the name's preview opens under the row, in the page.
+  const inlinePreview = useVariante() === 'b';
+  // In the panel's tab the name opens the decision there (Luca 28-11), with «Indietro»; its source is the icon's link.
+  const read = useCaseLawReader();
   const estremi = label ?? (decision ? formatDecisionShort(decision) : undefined);
   const chip = cn('rounded px-2 py-0.5 text-xs font-medium', authorityColor(authority ?? estremi));
   const linked = decision && DECISION_PAGE_AVAILABLE && linkableDecisionPath(decision) !== null ? decision : null;
   const when = whenLabel ?? (date ? formatDateItalianLong(date) : year ? String(year) : null);
 
   return (
-    <li className="space-y-1.5 py-3">
+    <li data-spike-caserow="" className="space-y-1.5 py-3">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        {estremi && (linked ? (
+        {estremi && (read ? (
+          <>
+            {/* bare-button: the estremi as a chip that opens the decision in the tab; the link out is the icon beside it. */}
+            <button
+              type="button"
+              onClick={() => read({ label: estremi, authority, decision: linked, date, when, detail, badges, source, externalHref, text: children })}
+              className={cn(chip, 'inline-flex items-center hover:underline', TOUCH_TARGET_RESPONSIVE)}
+            >
+              {estremi}
+            </button>
+            {externalHref && !(linked && source) && (
+              <a
+                href={externalHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Apri ${estremi}${externalNote ? ` ${externalNote}` : ''} (nuova scheda)`}
+                title={externalNote ? `Apri ${externalNote}` : 'Apri sulla fonte'}
+                className={cn('inline-flex items-center text-primary-700 hover:underline dark:text-primary-300', TOUCH_TARGET_RESPONSIVE)}
+              >
+                <ExternalLink size={14} aria-hidden />
+              </a>
+            )}
+          </>
+        ) : linked ? (
           <DecisionLink
             to={linked}
             besideId={besideId}
             backEntry={backEntry}
+            inlinePreview={inlinePreview}
             className={cn(chip, 'inline-flex items-center hover:underline', TOUCH_TARGET_RESPONSIVE)}
           >
             {estremi}
@@ -135,16 +165,36 @@ export function CaseLawRow({
         ) : (
           <span className={chip}>{estremi}</span>
         ))}
-        {detail && <span className="font-mono text-xs text-slate-500 dark:text-slate-400">{detail}</span>}
-        {when && (
-          <time dateTime={date ?? undefined} className="text-sm text-slate-500 dark:text-slate-400">{when}</time>
-        )}
-        {badges?.map((badge) => (
-          <span key={badge} className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-            {badge}
-          </span>
+        {/* Spike (scrivania): the row's details in one group (`contents`: today's line as it was), so a trial layout
+            can give them a line of their own under the name. */}
+        <span data-spike-casemeta="" className="contents">
+          {detail && <span className="font-mono text-xs text-slate-500 dark:text-slate-400">{detail}</span>}
+          {when && (
+            <time dateTime={date ?? undefined} className="text-sm text-slate-500 dark:text-slate-400">{when}</time>
+          )}
+          {badges?.map((badge) => (
+            <span key={badge} className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+              {badge}
+            </span>
+          ))}
+        </span>
+        {/* Spike (scrivania), the owner's requirement of 23-11: every decision read in the app, its source one click
+            away on the row. Where the name opens our reader and the source has a page, the source's name is that link. */}
+        {source && (linked && externalHref ? (
+          <a
+            data-spike-caselink=""
+            href={externalHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Apri ${estremi} su ${source} (nuova scheda)`}
+            className={cn('inline-flex items-center gap-1 text-xs text-primary-700 hover:underline dark:text-primary-300', TOUCH_TARGET_RESPONSIVE)}
+          >
+            {source}
+            <ExternalLink size={12} aria-hidden />
+          </a>
+        ) : (
+          <span data-spike-casesource="" className="text-[11px] uppercase text-slate-400 dark:text-slate-500">{source}</span>
         ))}
-        {source && <span className="text-[11px] uppercase text-slate-400 dark:text-slate-500">{source}</span>}
         {heldIn && <HeldInMark label={heldIn} />}
         {/* Named at every width: a row of case law has no «⋯» to hold it. */}
         {target && (
@@ -155,6 +205,8 @@ export function CaseLawRow({
             aria-expanded={adding.isOpen}
             aria-controls={adding.id}
             aria-label={estremi ? `Aggiungi alla pratica ${estremi}` : undefined}
+            // Spike (scrivania): a trial layout draws it as an icon, so its name is its tooltip too.
+            title="Aggiungi alla pratica"
             icon={<FolderPlus size={14} aria-hidden />}
             className="gap-1 px-2 text-sm"
           >

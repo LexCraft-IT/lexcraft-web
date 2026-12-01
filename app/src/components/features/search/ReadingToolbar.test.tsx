@@ -113,7 +113,7 @@ describe('ReadingToolbar — three tools in words, the rest behind «⋯» (R3)'
         const names = within(desktopRow(container)).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent);
         expect(names).toEqual([
             'Note, 2', 'Evidenziazioni, 3', 'Evidenziatore (giallo)', 'Colore dell’evidenziatore', 'Cambia il significato dei colori',
-            'Strumento nota (nota personale)', 'Tipo di nota', 'Alla pratica', 'Glosse', 'Altre azioni sull’articolo',
+            'Strumento nota (nota personale)', 'Strumento nota (glossa)', 'Alla pratica', 'Glosse', 'Altre azioni sull’articolo',
         ]);
         // The count is seen beside the word.
         expect(within(desktopRow(container)).getByRole('button', { name: 'Note, 2' })).toHaveTextContent('Note2');
@@ -395,7 +395,7 @@ describe('ReadingToolbar — the compact form of a light window (spec §4.1)', (
         const row = desktopRow(container);
         expect(within(row).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual([
             'Note', 'Evidenziazioni', 'Evidenziatore (giallo)', 'Colore dell’evidenziatore', 'Cambia il significato dei colori',
-            'Strumento nota (nota personale)', 'Tipo di nota', 'Glosse', 'Altre azioni sull’articolo',
+            'Strumento nota (nota personale)', 'Strumento nota (glossa)', 'Glosse', 'Altre azioni sull’articolo',
         ]);
         expect(entryNames(openMore(row))).toEqual(['Cerca nel testo', 'Copia']);
     });

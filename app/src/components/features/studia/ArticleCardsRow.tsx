@@ -77,7 +77,7 @@ export function ArticleCardsRow({ norma, articleText, structure, historical, ref
   );
 
   return (
-    <div role="group" aria-label="Schede di studio" className="mt-4 flex flex-wrap items-center gap-x-1 border-t border-slate-100 pt-1 text-sm text-slate-600 dark:border-slate-800 dark:text-slate-300">
+    <div role="group" aria-label="Schede di studio" data-spike-cards="" className="mt-4 flex flex-wrap items-center gap-x-1 border-t border-slate-100 pt-1 text-sm text-slate-600 dark:border-slate-800 dark:text-slate-300">
       <Layers size={14} aria-hidden className="mr-1 shrink-0 text-slate-500 dark:text-slate-400" />
       {status === 'ready' && (
         <>
@@ -89,9 +89,12 @@ export function ArticleCardsRow({ norma, articleText, structure, historical, ref
               onClick={() => setPeekOpen((open) => !open)}
               aria-haspopup="dialog"
               aria-expanded={peekOpen}
+              aria-label={`Schede su questo articolo (${count})`}
               className={cn(ACTION, 'text-slate-700 hover:text-slate-900 dark:text-slate-200 dark:hover:text-white')}
             >
-              Schede su questo articolo ({count})
+              {/* On a phone the long words and «+ Nuova scheda» do not fit on one line (390 px). */}
+              <span className="md:hidden">Schede ({count})</span>
+              <span className="max-md:hidden">Schede su questo articolo ({count})</span>
             </button>
           ) : (
             <span>Nessuna scheda su questo articolo</span>

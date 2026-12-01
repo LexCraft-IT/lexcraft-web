@@ -118,14 +118,14 @@ describe('Sidebar navigation (MERL-T single entry)', () => {
     account.devMode = true;
     renderSidebar();
     const hrefs = navHrefs();
-    expect(hrefs).toEqual(['/', '/documents', '/rassegne', '/labs', '/labs/grafo']);
+    expect(hrefs).toEqual(['/', '/labs', '/labs/grafo']);
     // exactly one hub entry
     expect(hrefs.filter((h) => h === '/labs')).toHaveLength(1);
   });
 
   it('development mode off → no MERL-T entry at all, flag on or not', () => {
     renderSidebar('/');
-    expect(navHrefs()).toEqual(['/work/scadenziario', '/', '/pratiche', '/documents', '/work/pseudonimizzatore', '/work/grafo-pratiche']);
+    expect(navHrefs()).toEqual(['/', '/work/scadenziario', '/pratiche']);
   });
 
   it('flag off → no MERL-T entry at all, even in the development mode', () => {
@@ -133,7 +133,7 @@ describe('Sidebar navigation (MERL-T single entry)', () => {
     isMerltEnabledMock.mockReturnValue(false);
     renderSidebar();
     const hrefs = navHrefs();
-    expect(hrefs).toEqual(['/', '/documents', '/rassegne']);
+    expect(hrefs).toEqual(['/']);
     expect(hrefs.some((h) => h.startsWith('/labs'))).toBe(false);
   });
 });
@@ -147,15 +147,15 @@ describe('Sidebar — Gymnasium\'s «Percorsi»', () => {
     for (const state of ['unknown', 'off'] as const) {
       coursesSwitchStore.setState({ state });
       const { unmount } = renderSidebar('/learn/ripasso');
-      expect(studia()).toEqual(['/learn/ripasso', '/learn/progressi', '/learn/attivita/scadenziario', '/pratiche', '/learn/schede']);
+      expect(studia()).toEqual(['/learn/attivita/scadenziario', '/pratiche', '/learn/ripasso', '/learn/progressi', '/learn/schede']);
       unmount();
     }
   });
 
-  it('comes second, Oggi · Percorsi · Progressi · Dossier, once the switch is on', () => {
+  it('comes after Oggi, before Progressi, once the switch is on', () => {
     coursesSwitchStore.setState({ state: 'on' });
     renderSidebar('/learn/ripasso');
-    expect(studia()).toEqual(['/learn/ripasso', '/learn/percorsi', '/learn/progressi', '/learn/attivita/scadenziario', '/pratiche', '/learn/schede']);
+    expect(studia()).toEqual(['/learn/attivita/scadenziario', '/pratiche', '/learn/ripasso', '/learn/percorsi', '/learn/progressi', '/learn/schede']);
     expect(screen.getByRole('link', { name: 'Percorsi' })).toBeInTheDocument();
   });
 });

@@ -172,8 +172,10 @@ export function EuCaseLawBlock({ norma, besideId, backEntry }: EuCaseLawBlockPro
           ) : (
             <ul className="divide-y divide-slate-200 dark:divide-slate-700">
               {shown.map((d) => {
-                // a judgment opens in our reader; an order or an opinion is not in it, so it opens where it is published
-                const eurLex = d.tipo === 'JUDG' ? null : eurLexDecisionUrl(d.celex);
+                // Spike (scrivania), the owner's requirement of 23-11: the EUR-Lex page of every kind. For a judgment it is
+                // the row's second link (its name opens our reader); an order or an opinion is not in our reader yet (the
+                // core fetches judgments only), so there it is still the name's own link.
+                const eurLex = eurLexDecisionUrl(d.celex);
                 return (
                   <CaseLawRow
                     key={d.celex}

@@ -1,0 +1,167 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+// The real reader on the «lettura pulita»: the windows beside share one panel, drawn by the active window's article.
+vi.mock('../../../hooks/useIsDesktop', () => ({ useIsDesktop: () => true, isDesktopViewport: () => true }));
+vi.mock('../../../spike/variante', async (importOriginal) => ({ ...(await importOriginal<object>()), useVariante: () => 'b' }));
+vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ isAdmin: false }) }));
+vi.mock('../../../services/legalFetch', () => ({ legalFetch: vi.fn() }));
+vi.mock('../../../utils/actStructureCache', () => ({
+  fetchActTree: () => Promise.resolve({ articles: [], metadata: { annexes: [] } }),
+  fetchActRubriche: () => Promise.resolve({ rubriche: {}, abrogati: [], parts: [] }),
+}));
+vi.mock('../../../services/articleDiscussionService', () => ({
+  articleDiscussionService: {
+    list: vi.fn().mockResolvedValue({ data: [], pagination: { page: 1, limit: 20, total: 0, pages: 1 } }),
+    listPassages: vi.fn().mockResolvedValue([]),
+    create: vi.fn(), comment: vi.fn(), report: vi.fn(), voteThread: vi.fn(), voteComment: vi.fn(), setPassageReleased: vi.fn(),
+  },
+}));
+vi.mock('../../../services/studiaService', () => ({ studiaService: { forArticle: () => Promise.resolve([]) } }));
+vi.mock('../../../services/authService', () => ({ isAuthenticated: () => true }));
+vi.mock('../../../services/notificationService', () => ({ notificationService: { checkNorma: vi.fn().mockResolvedValue({ changed: false }) } }));
+vi.mock('../../../features/merlt/useMerltFeatures', () => ({
+  useMerltFeatures: () => ({ canContribute: false, qaAskable: false, consentLevel: 'none', merltEnabled: false }),
+}));
+vi.mock('../../../plugins/PluginSlot', () => ({ PluginSlot: () => null }));
+vi.mock('../dossier/AddToDossierPopover', () => ({ AddToDossierPopover: () => null }));
+vi.mock('../decisions/DecisionEntryView', () => ({ DecisionEntryView: () => <div data-testid="decision-reader" /> }));
+vi.mock('../decisions/DecisionSearchTabView', () => ({ DecisionSearchTabView: () => <div /> }));
+vi.mock('../workspace/LazyStudyMode', () => ({ LazyStudyMode: () => null }));
+vi.mock('../search/CaseLawSection', () => ({
+  CaseLawSection: ({ norma }: { norma: { numero_articolo: string } }) => <div data-testid="caselaw" data-article={norma.numero_articolo} />,
+}));
+
+import { appStore } from '../../../store/useAppStore';
+import { L24, article } from '../../../utils/__fixtures__/savedWorkspaces';
+import { besideRefFor, practiceArticleKey } from '../../../utils/practice';
+import { ReadingRow } from './ReadingRow';
+import { openPracticeWindow } from './practiceSwitch';
+
+const s = () => appStore.getState();
+const row = () => (
+  <MemoryRouter>
+    <ReadingRow onViewPdf={vi.fn()} onCrossReference={vi.fn()} streaming={null} />
+  </MemoryRouter>
+);
+const windows = () => screen.queryAllByTestId('reading-window');
+const panel = () => screen.getByTestId('reading-row-panel');
+
+const withUrn = (n: string) => {
+  const a = article(L24, n);
+  return { ...a, norma_data: { ...a.norma_data, urn: `urn:nir:stato:legge:2017-03-08;24~art${n}` }, article_text: `Art. ${n}\n\nTesto ${n}.` };
+};
+
+function setup() {
+  const { practiceId, actId } = s().addArticlesToPractice(null, L24, [withUrn('5'), withUrn('7')]);
+  for (const key of Object.keys(s().practiceRows)) s().setRowOpen(key, false);
+  for (const n of ['5', '7']) s().openBeside(practiceId, besideRefFor({ kind: 'article', actId, articleKey: practiceArticleKey(withUrn(n)) }));
+  return { practiceId, actId };
+}
+
+beforeEach(() => {
+  window.innerWidth = 1500;
+  appStore.setState({
+    practices: [], activePracticeId: null, practiceRows: {}, pendingReveal: null,
+    readingBackStack: [], windowFocusRequest: null, phoneReader: null, structureWindow: { blockId: null },
+    highlights: [], annotations: [], bookmarks: [],
+    loadAnnotationsForArticle: vi.fn(), loadHighlightsForArticle: vi.fn(),
+  });
+});
+afterEach(() => vi.restoreAllMocks());
+
+describe('«Apri accanto»: one panel for the windows beside (ramo banco)', () => {
+  it('draws one panel with the five tabs, after the windows, and none inside them', () => {
+    setup();
+    render(row());
+    expect(windows()).toHaveLength(2);
+    const panels = document.querySelectorAll('[data-panel]');
+    expect(panels).toHaveLength(1);
+    expect(panel()).toContainElement(panels[0] as HTMLElement);
+    for (const win of windows()) expect(win.querySelector('[data-panel]')).toBeNull();
+    const tabs = within(panel()).getAllByRole('tab').map((t) => t.textContent);
+    expect(tabs).toEqual(expect.arrayContaining(['Giurisprudenza', 'Note', 'Vigenza', 'Schede']));
+    // The case law and the official source are the panel's: nothing under the windows' texts.
+    for (const win of windows()) {
+      expect(within(win).queryByTestId('caselaw')).toBeNull();
+      expect(within(win).queryByText('Visualizza fonte ufficiale')).toBeNull();
+    }
+  });
+
+  it('follows the newest window, then the one pressed: pressing the first shows the case law of its article', () => {
+    setup();
+    render(row());
+    const [first, second] = windows();
+    expect(within(panel()).getByTestId('caselaw')).toHaveAttribute('data-article', '7');
+    expect(second).toHaveAttribute('data-active');
+    expect(first).not.toHaveAttribute('data-active');
+
+    fireEvent.pointerDown(within(first).getByText(/Testo 5/));
+    expect(within(panel()).getByTestId('caselaw')).toHaveAttribute('data-article', '5');
+    expect(windows()[0]).toHaveAttribute('data-active');
+    expect(windows()[1]).not.toHaveAttribute('data-active');
+
+    // And back: the second one.
+    fireEvent.pointerDown(within(windows()[1]).getByText(/Testo 7/));
+    expect(within(panel()).getByTestId('caselaw')).toHaveAttribute('data-article', '7');
+  });
+
+  it('a window the panel follows is the one that takes the focus too', () => {
+    setup();
+    render(row());
+    act(() => windows()[0].focus());
+    expect(within(panel()).getByTestId('caselaw')).toHaveAttribute('data-article', '5');
+  });
+
+  it('a decision\'s window does not take the panel: it stays on the article read last', () => {
+    const { practiceId } = setup();
+    const REF = { corte: 'cassazione' as const, archivio: 'civile' as const, numero: 11111, anno: 2020 };
+    s().closeBeside(practiceId, s().practices[0].beside[0].id);
+    const { decisionId } = s().openDecision(REF, { practiceId, beside: false, open: false });
+    s().openBeside(practiceId, besideRefFor({ kind: 'decision', decisionId }));
+    render(row());
+    const [article7, decision] = windows();
+    fireEvent.pointerDown(decision);
+    expect(within(panel()).getByTestId('caselaw')).toHaveAttribute('data-article', '7');
+    expect(article7).toHaveAttribute('data-active');
+    expect(decision).not.toHaveAttribute('data-active');
+  });
+
+  it('closing the active window gives the panel to the one left', () => {
+    setup();
+    render(row());
+    fireEvent.click(within(windows()[1]).getByRole('button', { name: /^Chiudi la finestra/ }));
+    expect(windows()).toHaveLength(1);
+    expect(within(panel()).getByTestId('caselaw')).toHaveAttribute('data-article', '5');
+  });
+
+  it('too narrow for two windows and the panel: no panel, the windows share the row', () => {
+    window.innerWidth = 1000;
+    setup();
+    render(row());
+    expect(screen.queryByTestId('reading-row-panel')).toBeNull();
+    expect(document.querySelectorAll('[data-panel]')).toHaveLength(0);
+  });
+
+  it('«Apri accanto» from the overview: no View Transition (its pieces would linger), one panel in the row, windows visible', () => {
+    const start = vi.fn((update: () => void) => {
+      update();
+      return { finished: new Promise<void>(() => {}), ready: Promise.resolve(), updateCallbackDone: Promise.resolve(), skipTransition: vi.fn() };
+    });
+    Object.defineProperty(document, 'startViewTransition', { configurable: true, writable: true, value: start });
+    const { practiceId, actId } = s().addArticlesToPractice(null, L24, [withUrn('5'), withUrn('7')]);
+    render(row());
+    expect(windows()).toHaveLength(0);
+    act(() => openPracticeWindow(practiceId, besideRefFor({ kind: 'article', actId, articleKey: practiceArticleKey(withUrn('7')) })));
+    expect(start).not.toHaveBeenCalled();
+    expect(document.documentElement).not.toHaveClass('vlx-practice-switching');
+    expect(windows()).toHaveLength(1);
+    expect(windows()[0]).toBeVisible();
+    const panels = document.querySelectorAll('[data-panel]');
+    expect(panels).toHaveLength(1);
+    expect(screen.getByTestId('reading-row')).toContainElement(panels[0] as HTMLElement);
+    expect(panel()).toContainElement(panels[0] as HTMLElement);
+    Reflect.deleteProperty(document, 'startViewTransition');
+  });
+});

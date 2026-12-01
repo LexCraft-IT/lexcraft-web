@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { Button } from '../../../ui/Button';
+import { buttonClassName } from '../../../ui/buttonStyles';
 import { useIsDesktop } from '../../../../hooks/useIsDesktop';
 import { cn } from '../../../../lib/utils';
 import { CARD_GRID_COLUMNS } from '../../../layout/frame';
@@ -161,7 +163,10 @@ export function ProgressPage() {
                 // A newcomer only: someone back after more than the server's 26 weeks has a record, and a flat line.
                 // In the chart's place, at its placeholder's height: the page does not shrink as the answer comes (LC112).
                 data.calendario.length === 0 && day.data?.serie.record === 0 ? (
-                  <ReviewTrendSkeleton note="Il primo giorno comincia oggi: qui si disegnano i ripassi di ogni giorno." />
+                  <ReviewTrendSkeleton
+                    note="Il primo giorno comincia oggi: qui si disegnano i ripassi di ogni giorno."
+                    action={<Link to="/learn/ripasso" className={buttonClassName('secondary', 'sm')}>Inizia il ripasso</Link>}
+                  />
                 ) : (
                   <ReviewTrend
                     calendario={data.calendario}

@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { X } from 'lucide-react';
+import { IconButton } from '../../ui/IconButton';
+import { removePracticeActWithUndo } from './practiceUndo';
 import { scrollParentOf } from '../../../utils/scrollParent';
 import {
   DndContext,
@@ -21,6 +24,8 @@ import { PracticeActBlock } from './PracticeActBlock';
 import { PracticeDecisionsSection } from './PracticeDecisionsSection';
 import { writeActOrder } from './inDossier';
 import { useHostDossier } from './readingHost';
+import { useVariante } from '../../../spike/variante';
+import { useIsDesktop } from '../../../hooks/useIsDesktop';
 
 /**
  * How the column draws the practice (U2): the phone's column (its acts one under the other, as R3 left it), the
@@ -109,6 +114,11 @@ export function PracticeColumn({ practiceId, onViewPdf, onCrossReference, layout
   const following = useRef<(() => void) | null>(null);
   useEffect(() => () => following.current?.(), []);
   const isIndex = layout === 'index';
+  // «Lettura pulita» (Luca 27-11, «clicco sul 15 e la pagina scorre verso il basso»): one article at a time stands in the
+  // same place as the one before; a reveal there moves the page only when the act's top is above the window.
+  const variante = useVariante();
+  const desktop = useIsDesktop();
+  const inPlace = layout === 'overview' && desktop && variante === 'b' && !hostDossier;
 
   useEffect(() => {
     if (!revealKey || isIndex) return;
@@ -120,9 +130,16 @@ export function PracticeColumn({ practiceId, onViewPdf, onCrossReference, layout
     // At once and only if the row is out of view (LC132): the act's arrows come one after the other, and the browser's
     // smooth scroll took 450–500 ms each time. The same for every reveal (a search that landed, a find match, the way back).
     if (!row) return;
+    if (inPlace) {
+      const act = row.closest<HTMLElement>('section.practice-act') ?? row;
+      const scroller = scrollParentOf(act);
+      const top = act.getBoundingClientRect().top - (scroller?.getBoundingClientRect().top ?? 0);
+      if (scroller && top < 0) scroller.scrollTop += top - 16;
+      return;
+    }
     following.current?.();
     following.current = followOpenedRow(row);
-  }, [revealKey, isIndex, practiceId, takeReveal]);
+  }, [revealKey, isIndex, practiceId, takeReveal, inPlace]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -130,6 +147,25 @@ export function PracticeColumn({ practiceId, onViewPdf, onCrossReference, layout
   );
   const acts = practice?.acts;
   const actIds = useMemo(() => (acts ?? []).map((a) => a.id), [acts]);
+  // A5 (Luca 26-11, «i singoli articoli entrano in un marasma»): on a computer's overview, with more than one act, one act
+  // at a time behind a row of tabs, each closing with «Annulla». The act shown is the one a landing search reveals (read
+  // from the reveal's key, `practiceId/actId/…`, in the same render, so the row is there when the reveal is taken), else
+  // the act last added, else the one chosen.
+  // Luca 28-11: the «lettura pulita» is always in tabs, as a browser's, with one act too.
+  const tabbed = layout === 'overview' && !hostDossier && (actIds.length > 1 || (variante === 'b' && desktop));
+  const [chosenAct, setChosenAct] = useState<string | null>(null);
+  const seenIds = useRef(actIds);
+  const revealAct = revealKey?.split('/')[1];
+  useEffect(() => {
+    const added = actIds.find((id) => !seenIds.current.includes(id));
+    seenIds.current = actIds;
+    if (added) setChosenAct(added);
+  }, [actIds]);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- keeps the revealed act chosen after the reveal clears; derived state would drop it
+  useEffect(() => { if (revealAct && actIds.includes(revealAct)) setChosenAct(revealAct); }, [revealAct, actIds]);
+  const activeAct = !tabbed ? null
+    : revealAct && actIds.includes(revealAct) ? revealAct
+      : chosenAct && actIds.includes(chosenAct) ? chosenAct : actIds[actIds.length - 1];
   // What a screen reader hears while an act is dragged: its heading, never its id.
   const announcements = useMemo(() => {
     const heading = (id: string | number) => {
@@ -173,9 +209,28 @@ export function PracticeColumn({ practiceId, onViewPdf, onCrossReference, layout
           },
         }}
       >
+        {tabbed && (
+          <div role="group" aria-label="Atti di questa ricerca" data-testid="practice-act-tabs" className="mb-5 flex flex-wrap items-end gap-1 border-b border-slate-200 dark:border-slate-800">
+            {practice.acts.map((act) => {
+              const on = act.id === activeAct;
+              const heading = actHeading(act.norma);
+              const count = act.articles.length;
+              return (
+                <div key={act.id} className={cn('-mb-px flex items-center rounded-t-md border border-b-0 pr-1 transition-colors', on ? 'border-slate-200 bg-card dark:border-slate-800' : 'border-transparent hover:bg-slate-100 dark:hover:bg-slate-900')}>
+                  {/* bare-button: a tab of the search's acts, its name in the reading type and its count. */}
+                  <button type="button" aria-pressed={on} onClick={() => setChosenAct(act.id)} className="flex min-h-10 items-baseline gap-2 rounded-tl-md py-2 pl-4 pr-1 text-left">
+                    <span className={cn('max-w-[18rem] truncate font-serif text-[17px]', on ? 'text-slate-900 dark:text-slate-50' : 'text-slate-600 dark:text-slate-400')}>{heading}</span>
+                    <span className="text-xs text-slate-500 dark:text-slate-400">{count === 1 ? '1 articolo' : `${count} articoli`}</span>
+                  </button>
+                  <IconButton size="sm" aria-label={`Chiudi ${heading}`} icon={<X aria-hidden />} onClick={() => removePracticeActWithUndo(practiceId, act.id)} />
+                </div>
+              );
+            })}
+          </div>
+        )}
         <SortableContext items={actIds} strategy={layout === 'overview' ? rectSortingStrategy : verticalListSortingStrategy}>
-          <div data-testid="practice-acts" className={layout === 'overview' ? OVERVIEW_GRID : GAP[layout]}>
-            {practice.acts.map((act) => (
+          <div data-testid="practice-acts" className={tabbed ? GAP.overview : layout === 'overview' ? OVERVIEW_GRID : GAP[layout]}>
+            {practice.acts.filter((act) => !tabbed || act.id === activeAct).map((act) => (
               <PracticeActBlock
                 key={act.id}
                 practiceId={practiceId}
@@ -183,6 +238,7 @@ export function PracticeColumn({ practiceId, onViewPdf, onCrossReference, layout
                 onViewPdf={onViewPdf}
                 onCrossReference={onCrossReference}
                 layout={layout}
+                inTabs={tabbed}
               />
             ))}
           </div>

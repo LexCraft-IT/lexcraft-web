@@ -1,4 +1,6 @@
 import { useMemo, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
+import { useActHeadSlots } from './actHeadSlots';
 import { ChevronDown, FolderPlus, MoreHorizontal, PanelRightOpen, Star, StickyNote, X } from 'lucide-react';
 import { useAddToDossier, useHeldInLabel, type DossierTarget } from '../dossier/addFromResult';
 import { HeldInMark } from '../dossier/HeldInMark';
@@ -47,6 +49,8 @@ export interface PracticeRowShellProps {
   corpusItem?: DossierTarget;
   /** Mounted only while the row is open (and not shown beside). */
   children: ReactNode;
+  /** A5: the header's words are not drawn (the text below carries its own heading); the toggle keeps its name. */
+  quietHeader?: boolean;
 }
 
 /** «Non nel dossier»: a small word, not an icon (§14). What is in the dossier says nothing: it is the rule. */
@@ -69,7 +73,7 @@ const ROW_MENU = cn(buttonClassName('quiet'), 'min-w-11 shrink-0 px-0 -mr-3 md:m
  * the header's: hovering the open text does not wash it. A closed row renders no children.
  */
 export function PracticeRowShell({
-  rowKey, isOpen: open, onToggle, name: shownName, removeName, onRemove, header, regionStyle, beside, dossier, corpusItem, children,
+  rowKey, isOpen: open, onToggle, name: shownName, removeName, onRemove, header, regionStyle, beside, dossier, corpusItem, children, quietHeader = false,
 }: PracticeRowShellProps) {
   const outside = dossier !== undefined && !dossier.inDossier;
   const starred = dossier?.important === true;
@@ -100,6 +104,9 @@ export function PracticeRowShell({
   // state, and comes back as it was when the window closes. Its header then points at the window.
   const folded = beside?.shown === true;
   const isOpen = open && !folded;
+  // In the «lettura pulita» the row's commands go to the act's head, in the tools' tray (`actHeadSlots`).
+  const slots = useActHeadSlots();
+  const toCmds = (node: ReactNode) => (quietHeader && slots?.cmds ? createPortal(node, slots.cmds) : node);
   return (
     <div
       data-practice-row={rowKey}
@@ -126,8 +133,9 @@ export function PracticeRowShell({
             />
           </label>
         )}
-        {/* The toggle wraps only text: the remove button stays outside it (gotcha 22). */}
-        <div
+        {/* The toggle wraps only text: the remove button stays outside it (gotcha 22). A5: one article at a time has no
+            fold (it is always open, `PracticeArticleRow`): its commands alone, at the right. */}
+        {quietHeader ? <span className="flex-1" /> : <div
           role="button"
           tabIndex={0}
           // Folded because a window shows the subject, the header does not expand: it goes to the window.
@@ -168,7 +176,8 @@ export function PracticeRowShell({
             </span>
           )}
           {outside && <NotInDossier />}
-        </div>
+        </div>}
+        {toCmds(<>
         {/* Beside the mark on a computer; a phone has it in «⋯», where the row's name needs the width. */}
         {outside && dossier.add && (
           <Button type="button" variant="quiet" onClick={dossier.add} aria-label={`Aggiungi alla pratica ${removeName}`} icon={<FolderPlus size={14} aria-hidden />} className={cn(ROW_COMMAND, 'hidden md:inline-flex')}>
@@ -237,6 +246,7 @@ export function PracticeRowShell({
             />
           </>
         )}
+        </>)}
       </div>
       {/* «Aggiungi alla pratica» opens under the row's heading, in the page (LC125, L-73). */}
       {adding.popover}

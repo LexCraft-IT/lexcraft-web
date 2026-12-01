@@ -4,7 +4,6 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { appStore } from '../../../store/useAppStore';
-import { HIDDEN_SCROLLBAR } from '../../../constants/interactions';
 // The desk's blocks read the server: none here, but where a test gives rows.
 const getHistory = vi.fn();
 vi.mock('../../../services/historyService', () => ({ getHistory: (...a: unknown[]) => getHistory(...a) }));
@@ -25,16 +24,6 @@ describe('the Scrivania on a phone', () => {
     expect(screen.getByText('⌘K').parentElement).toHaveClass('[@media(pointer:coarse)]:hidden');
   });
 
-  it('draws the examples as pills in one row that scrolls sideways, with no bar, and in a line from md', () => {
-    renderPage();
-    const row = screen.getByRole('group', { name: 'Esempi di ricerca' });
-    expect(row).toHaveClass('overflow-x-auto', 'md:flex-wrap', 'max-md:-mx-4', 'max-md:px-4', 'max-md:py-1', ...HIDDEN_SCROLLBAR.split(' '));
-    expect(row).not.toHaveClass('flex-wrap');
-    const pills = within(row).getAllByRole('button');
-    expect(pills.map((p) => p.textContent)).toEqual(['Art. 2043 c.c.', 'Art. 5 GDPR', 'Art. 1 Costituzione']);
-    for (const pill of pills) expect(pill).toHaveClass('shrink-0', 'whitespace-nowrap', 'max-md:rounded-full', 'max-md:bg-ink-200/70', 'min-h-[44px]');
-  });
-
   it('keeps the page\'s 16 px margin and starts under the field, not centred in the window (LC38)', () => {
     const { container } = renderPage();
     expect(container.firstElementChild).toHaveClass('max-md:w-auto', 'max-md:px-0', 'max-md:pt-6');
@@ -49,21 +38,14 @@ describe('the Scrivania on a phone', () => {
   });
 });
 
-// LC8: Work's bar no longer lists the Corpus tools; the search page reaches them, at every width.
-describe('the Scrivania\'s ways to the Corpus tools', () => {
-  it('links «Analizza un documento» and «Rassegne», in the flow of the page (seen at 390 px too)', () => {
+// Luca 27-11: the link «Analizza un documento» gives way to a box that lays a study table; no «Rassegne», no examples.
+describe('the Scrivania\'s document box', () => {
+  it('is a box to drop or choose a document, at every width, and says the document stays in the browser', () => {
     renderPage();
-    const tools = screen.getByRole('navigation', { name: 'Altri strumenti della Ricerca' });
-    const links = within(tools).getAllByRole('link');
-    expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['Analizza un documento', '/documents'], ['Rassegne', '/rassegne']]);
-    // The links: underlined, in the action's ink (#448: they read as bold text).
-    for (const link of links) expect(link).toHaveClass('min-h-11', 'underline', 'underline-offset-4', 'font-serif');
-    // LC21: the «Prova» examples are bold sans buttons, not underlined links.
-    const example = screen.getByRole('button', { name: 'Art. 2043 c.c.' });
-    expect(example).toHaveClass('font-semibold', 'min-h-[44px]');
-    expect(example).not.toHaveClass('underline');
-    expect(example).not.toHaveClass('font-serif');
-    expect(tools.className).not.toMatch(/(^|\s)hidden(\s|$)|max-md:hidden/);
+    expect(screen.getByRole('button', { name: /Trascina qui il documento|Scegli un documento/ })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Il documento e le citazioni restano nel browser.');
+    expect(screen.queryByRole('link', { name: 'Analizza un documento' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Esempi di ricerca' })).toBeNull();
   });
 });
 
@@ -81,17 +63,49 @@ describe('Scrivania — «Gestisci» of the frequent searches (LC84)', () => {
 describe('«Letto di recente» on the Scrivania', () => {
   const row = (i: number) => ({ id: `n${i}`, act_type: 'codice civile', decision_key: null, article: String(2040 + i), created_at: '2026-11-26T10:00:00.000Z' });
 
-  it('lists the last five rows and links to the Cronologia', async () => {
-    getHistory.mockResolvedValue([1, 2, 3, 4, 5, 6].map(row));
+  it('piles the last six rows, nothing under them, and links to the Cronologia (Luca 28-11)', async () => {
+    getHistory.mockResolvedValue([1, 2, 3, 4, 5, 6, 7].map(row));
     renderPage();
     const block = (await screen.findByRole('heading', { name: 'Letto di recente' })).closest('section')!;
-    expect(within(block).getAllByRole('listitem')).toHaveLength(5);
+    expect(within(block).getAllByRole('listitem')).toHaveLength(6);
     expect(within(block).getByRole('link', { name: 'Tutta la cronologia' })).toHaveAttribute('href', '/history');
+  });
+
+  it('«Lista» shows the longer history, a text read twice once (Luca 27-11)', async () => {
+    getHistory.mockResolvedValue([...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17].map(row), { ...row(1), id: 'again' }]);
+    renderPage();
+    const block = (await screen.findByRole('heading', { name: 'Letto di recente' })).closest('section')!;
+    fireEvent.click(within(block).getByRole('tab', { name: 'Lista' }));
+    expect(within(block).getAllByRole('listitem')).toHaveLength(15);
+    expect(within(block).getAllByText('art. 2041 c.c.')).toHaveLength(1);
   });
 
   it('draws nothing when the history is empty', async () => {
     renderPage();
     await screen.findByRole('heading', { name: 'Ricerche frequenti' });
     expect(screen.queryByRole('heading', { name: 'Letto di recente' })).toBeNull();
+  });
+});
+
+// Luca 28-11: «Riprendi» is drawn in Work with practices that carry no kind, and stays, empty, when there are none.
+describe('Scrivania — «Riprendi»', () => {
+  it('lists the practices of Work, kind or none', async () => {
+    appStore.setState({
+      dossiers: [
+        { id: 'd1', title: 'Pratica senza tipo', createdAt: '2026-11-01T10:00:00Z', items: [] },
+        { id: 'd2', title: 'Pratica con tipo', createdAt: '2026-11-02T10:00:00Z', items: [], kind: 'lavoro' },
+      ],
+    });
+    renderPage();
+    const block = (await screen.findByRole('heading', { name: 'Riprendi' })).closest('section')!;
+    expect(within(block).getByText('Pratica senza tipo')).toBeInTheDocument();
+    expect(within(block).getByText('Pratica con tipo')).toBeInTheDocument();
+  });
+
+  it('with none says so and points to Pratiche', async () => {
+    renderPage();
+    const block = (await screen.findByRole('heading', { name: 'Riprendi' })).closest('section')!;
+    expect(within(block).getByText(/Nessuna pratica in corso/)).toBeInTheDocument();
+    expect(within(block).getByRole('link', { name: 'Vai a Pratiche' })).toHaveAttribute('href', '/pratiche');
   });
 });

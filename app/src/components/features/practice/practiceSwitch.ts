@@ -27,6 +27,11 @@ function waitForPlaying(retry: () => void): boolean {
   return true;
 }
 
+/** The «lettura pulita» (ramo banco) has no index to slide into: the overview's pieces would linger as old pictures. */
+function inBanco(): boolean {
+  return document.querySelector('[data-testid="reading-row"][data-banco]') !== null;
+}
+
 /** A piece's name: a prefix and an id made a CSS identifier (a saved act's id is untrusted text). */
 export function practiceTransitionName(prefix: string, id = ''): string {
   return `vlx-${prefix}${id ? `-${id.replace(/[^A-Za-z0-9_-]/g, '_')}` : ''}`;
@@ -46,7 +51,7 @@ export function switchPracticeView(update: () => void, after?: () => void): void
     flushSync(update);
     after?.();
   };
-  if (!canTransitionPage() || reducedMotion()) {
+  if (!canTransitionPage() || reducedMotion() || inBanco()) {
     apply();
     return;
   }

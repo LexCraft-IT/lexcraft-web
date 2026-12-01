@@ -1,0 +1,73 @@
+/*
+ * Schede degli atti come cartelline (ramo banco, Luca 28-11). Dopo banco.css: stessa selezione più [role="group"],
+ * così prevale sulle sue regole delle schede (righe ~23-62) senza toccarlo.
+ *   · tre piani: fondo, schede di dietro, linguetta attiva (appena più scura del foglio, che le sfuma negli ultimi 8 px)
+ *   · il contorno corre continuo: i lati della linguetta sono l'anello del foglio; alla base due raccordi concavi
+ *     (::before/::after, raggio 8 come gli angoli della linguetta) la uniscono al bordo alto del foglio
+ */
+@media (min-width: 1024px) {
+
+  html[data-variante="b"] [data-testid="practice-act-tabs"][role="group"] {
+    --lc-r: 8px;
+    --lc-card: hsl(var(--card));
+    --lc-active: color-mix(in srgb, hsl(var(--card)) 45%, hsl(var(--background)));
+    --lc-behind: color-mix(in srgb, hsl(var(--background)) 94%, hsl(var(--foreground)));
+    --lc-edge: rgb(43 42 40 / 0.07);
+    --lc-shade: rgb(43 42 40 / 0.07);
+    gap: var(--lc-r); /* il raccordo di una linguetta riempie il vuoto fino alla vicina */
+  }
+  html.dark[data-variante="b"] [data-testid="practice-act-tabs"][role="group"] {
+    --lc-active: color-mix(in srgb, hsl(var(--card)) 60%, hsl(var(--background)));
+    --lc-behind: color-mix(in srgb, hsl(var(--background)) 80%, hsl(var(--card)));
+    --lc-edge: rgb(255 255 255 / 0.06);
+    --lc-shade: rgb(0 0 0 / 0.3);
+  }
+
+  /* di dietro: più scure, un'ombra interna leggerissima in basso; al passaggio si schiariscono senza raggiungere la linguetta */
+  html[data-variante="b"] [data-testid="practice-act-tabs"][role="group"] > div {
+    border: 0;
+    border-radius: var(--lc-r) var(--lc-r) 0 0;
+    background: var(--lc-behind);
+    box-shadow: inset 0 1px 0 var(--lc-edge), inset 1px 0 0 var(--lc-edge), inset -1px 0 0 var(--lc-edge),
+      inset 0 -3px 3px -3px var(--lc-shade);
+  }
+  html[data-variante="b"] [data-testid="practice-act-tabs"][role="group"] > div:hover {
+    background: color-mix(in srgb, var(--lc-behind) 55%, var(--lc-active));
+  }
+
+  /* la linguetta attiva */
+  html[data-variante="b"] [data-testid="practice-act-tabs"][role="group"] > div:has(> button[aria-pressed="true"]) {
+    background: linear-gradient(to bottom, var(--lc-active) calc(100% - 9px), var(--lc-card) calc(100% - 1px));
+    box-shadow: inset 0 1px 0 var(--lc-edge), inset 1px 0 0 var(--lc-edge), inset -1px 0 0 var(--lc-edge);
+  }
+
+  /* raccordi concavi: fuori dal cerchio (centro all'angolo alto) il colore della linguetta, sul cerchio l'anello;
+     alti quanto il raggio, poggiati sul bordo alto del foglio (la linguetta scende di 1 px, -mb-px) */
+  html[data-variante="b"] [data-testid="practice-act-tabs"][role="group"] > div:has(> button[aria-pressed="true"])::before,
+  html[data-variante="b"] [data-testid="practice-act-tabs"][role="group"] > div:has(> button[aria-pressed="true"])::after {
+    content: "";
+    position: absolute;
+    bottom: 1px;
+    width: var(--lc-r);
+    height: var(--lc-r);
+    pointer-events: none;
+  }
+  html[data-variante="b"] [data-testid="practice-act-tabs"][role="group"] > div:has(> button[aria-pressed="true"])::before {
+    left: calc(1px - var(--lc-r));
+    background:
+      radial-gradient(circle at 0 0, transparent calc(var(--lc-r) - 1px), var(--lc-edge) calc(var(--lc-r) - 1px) var(--lc-r), transparent var(--lc-r)),
+      linear-gradient(to bottom, var(--lc-active), var(--lc-card));
+    mask: radial-gradient(circle at 0 0, transparent calc(var(--lc-r) - 1px), #000 calc(var(--lc-r) - 1px));
+  }
+  html[data-variante="b"] [data-testid="practice-act-tabs"][role="group"] > div:has(> button[aria-pressed="true"])::after {
+    right: calc(1px - var(--lc-r));
+    background:
+      radial-gradient(circle at 100% 0, transparent calc(var(--lc-r) - 1px), var(--lc-edge) calc(var(--lc-r) - 1px) var(--lc-r), transparent var(--lc-r)),
+      linear-gradient(to bottom, var(--lc-active), var(--lc-card));
+    mask: radial-gradient(circle at 100% 0, transparent calc(var(--lc-r) - 1px), #000 calc(var(--lc-r) - 1px));
+  }
+  /* la prima a sinistra: il foglio ha l'angolo squadrato e il suo lato sinistro è quello della linguetta */
+  html[data-variante="b"] [data-testid="practice-act-tabs"][role="group"] > div:first-child:has(> button[aria-pressed="true"])::before {
+    display: none;
+  }
+}

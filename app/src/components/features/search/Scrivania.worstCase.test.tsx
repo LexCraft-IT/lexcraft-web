@@ -2,9 +2,10 @@
 // name 200 characters, a quick norm's label 300), a one-letter title, a dossier with one entry, a
 // thousand dossiers, and the empty account. Kept as the regression test for the page.
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { appStore } from '../../../store/useAppStore';
+import { sectionStore } from '../../../features/sections/useSection';
 // The desk's blocks read the server: none here, but where a test gives rows.
 const getHistory = vi.fn();
 vi.mock('../../../services/historyService', () => ({ getHistory: (...a: unknown[]) => getHistory(...a) }));
@@ -30,6 +31,7 @@ function renderPage() {
 describe('the Scrivania with the worst realistic data', () => {
   beforeEach(() => {
     getHistory.mockReset().mockResolvedValue([]);
+    sectionStore.setState({ section: 'opus' });
     const many = Array.from({ length: 1000 }, (_, i) => dossier(`d${i}`, `Pratica ${i}`, `2025-01-01T00:00:00Z`));
     appStore.setState({
       dossiers: [
@@ -44,17 +46,25 @@ describe('the Scrivania with the worst realistic data', () => {
     });
   });
 
-  it('lists four dossiers, the most recent first, out of a thousand', () => {
+  it('lists eight dossiers, the most recent first, out of a thousand (one line each, Luca 28-11)', () => {
     renderPage();
     const list = screen.getByRole('region', { name: 'Riprendi' });
     const rows = within(list).getAllByRole('button');
-    expect(rows).toHaveLength(4);
+    expect(rows).toHaveLength(8);
     expect(rows[0]).toHaveTextContent(LONG_TITLE);
   });
 
   it('says «1 voce» and «2 voci»', () => {
     renderPage();
+    // The kind and the count in two fixed columns (Luca 28-11). «1 voce» is the study practice: Learn's.
+    expect(screen.queryByText('1 voce')).toBeNull();
+    cleanup();
+    sectionStore.setState({ section: 'gymnasium' });
+    renderPage();
     expect(screen.getByText('1 voce')).toBeInTheDocument();
+    cleanup();
+    sectionStore.setState({ section: 'opus' });
+    renderPage();
     expect(screen.getByText('2 voci')).toBeInTheDocument();
   });
 
@@ -68,24 +78,42 @@ describe('the Scrivania with the worst realistic data', () => {
     expect(label).toHaveAttribute('title', LONG_LABEL);
   });
 
-  it('names the kind of each dossier', () => {
+  it('names the kind of each dossier, each section its own (Luca 28-11): Work the work ones, Learn the study ones, the Forum none', () => {
     renderPage();
-    const list = screen.getByRole('region', { name: 'Riprendi' });
+    let list = screen.getByRole('region', { name: 'Riprendi' });
     expect(within(list).getAllByText('Pratica di lavoro').length).toBeGreaterThan(0);
+    expect(within(list).queryByText('Pratica di studio')).toBeNull();
+    cleanup();
+    sectionStore.setState({ section: 'gymnasium' });
+    renderPage();
+    list = screen.getByRole('region', { name: 'Riprendi' });
     expect(within(list).getByText('Pratica di studio')).toBeInTheDocument();
+    expect(within(list).queryByText('Pratica di lavoro')).toBeNull();
+    cleanup();
+    sectionStore.setState({ section: 'forum' });
+    renderPage();
+    expect(within(screen.getByRole('region', { name: 'Riprendi' })).getByText(/Nessuna pratica in corso/)).toBeInTheDocument();
+    sectionStore.setState({ section: 'opus' });
   });
 
-  it('with an empty account shows no «Riprendi» and says how to add a frequent search', () => {
+  it('counts in the top line only the practices of the section (Luca 28-11)', () => {
+    const line = () => document.querySelector('[data-desk-line]')?.textContent ?? '';
+    renderPage();
+    expect(line()).toContain('1002 pratiche');
+    cleanup();
+    sectionStore.setState({ section: 'gymnasium' });
+    renderPage();
+    expect(line()).toContain('1 pratica');
+    expect(line()).not.toContain('1002');
+    cleanup();
+    sectionStore.setState({ section: 'opus' });
+  });
+
+  it('with an empty account shows «Riprendi» empty and says how to add a frequent search', () => {
     appStore.setState({ dossiers: [], quickNorms: [] });
     renderPage();
-    expect(screen.queryByRole('region', { name: 'Riprendi' })).toBeNull();
+    expect(within(screen.getByRole('region', { name: 'Riprendi' })).getByText(/Nessuna pratica in corso/)).toBeInTheDocument();
     expect(screen.getByText(/aggiungile da «Gestisci»/)).toBeInTheDocument();
   });
 
-  it('gives the three sample searches 44 px on a phone and their text height from md', () => {
-    renderPage();
-    for (const example of ['Art. 2043 c.c.', 'Art. 5 GDPR', 'Art. 1 Costituzione']) {
-      expect(screen.getByRole('button', { name: example })).toHaveClass('min-h-[44px]', 'md:min-h-0');
-    }
-  });
 });

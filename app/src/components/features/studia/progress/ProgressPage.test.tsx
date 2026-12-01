@@ -169,7 +169,9 @@ describe('ProgressPage (Gymnasium spec §5.3)', () => {
     progress.mockResolvedValue(answer({ newcomer: true }));
     renderPage();
     const sentence = await screen.findByText('Il primo giorno comincia oggi: qui si disegnano i ripassi di ogni giorno.');
-    expect(sentence.parentElement).toHaveClass('h-[190px]', '@min-[520px]:h-[230px]');
+    expect(sentence.parentElement?.parentElement).toHaveClass('h-[190px]', '@min-[520px]:h-[230px]');
+    // An empty state says what to do (Luca 27-11): the way to the first review.
+    expect(screen.getByRole('link', { name: 'Inizia il ripasso' })).toHaveAttribute('href', '/learn/ripasso');
   });
 
   it('greets nobody as new who has a record: back after more than 26 weeks', async () => {

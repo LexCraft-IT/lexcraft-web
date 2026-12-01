@@ -1,8 +1,9 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useState, useSyncExternalStore, useCallback, useMemo, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type Ref } from 'react';
+import { useEffect, useEffectEvent, type CSSProperties, useLayoutEffect, useState, useSyncExternalStore, useCallback, useMemo, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type Ref } from 'react';
 import { Command, useCommandState } from 'cmdk';
 import { createPortal } from 'react-dom';
+import { ArticlePeek } from './ArticlePeek';
 import { motion, useReducedMotion } from 'framer-motion';
-import { BookOpen, ChevronDown, Clock, ChevronRight, Gavel, Library, List, Search, Settings2, SlidersHorizontal, Tag, X, Zap } from 'lucide-react';
+import { BookOpen, ChevronDown, Clock, ChevronRight, FileText, Gavel, Library, List, Search, Settings2, SlidersHorizontal, Tag, X, Zap } from 'lucide-react';
 import type { SearchParams, CustomAlias, SearchFilters } from '../../../types';
 import { cn } from '../../../lib/utils';
 import { SEARCH_CLOSE, SEARCH_OPEN, dur, ease } from '../../../lib/motion';
@@ -89,6 +90,14 @@ function keepKeys(event: ReactKeyboardEvent) {
 }
 
 /** The island and its band, one gesture: `SEARCH_OPEN` and `SEARCH_CLOSE` for both (LC132, the frequency rule). */
+/** The cascade's rows: the first eight acts, 30 ms apart (`island-motion.css`); the rest show at once. */
+const CASCADE_ROWS = 8;
+/** The last row's start (7 × 30 ms) and its 240 ms, and the words' 90 + 380 ms, with a margin. */
+const CASCADE_WINDOW_MS = 520;
+function cascadeSlot(groups: { acts: unknown[] }[], g: number, a: number): number | undefined {
+  const n = groups.slice(0, g).reduce((sum, group) => sum + group.acts.length, 0) + a;
+  return n < CASCADE_ROWS ? n : undefined;
+}
 const SEARCH_TIMING = { open: SEARCH_OPEN, close: SEARCH_CLOSE };
 
 /**
@@ -106,15 +115,24 @@ function RowHighlight({ value }: { value: string }) {
  * A row of the menu (R2). While the box filters, the list changes at once: no row slides to its place, none fades in
  * or out (LC129: they moved at every letter, while one types and reads).
  */
-function PaletteRow({ ref, value, onSelect, className, children }: {
+function PaletteRow({ ref, value, onSelect, className, cascade, children }: {
   ref?: Ref<HTMLDivElement>;
+  /** The row's place in the opening's cascade (`island-motion.css`); absent: it shows at once. */
+  cascade?: number;
   value: string;
   onSelect: () => void;
   className?: string;
   children: ReactNode;
 }) {
   return (
-    <Command.Item ref={ref} value={value} onSelect={onSelect} className={cn(ROW, className)}>
+    <Command.Item
+      ref={ref}
+      value={value}
+      onSelect={onSelect}
+      className={cn(ROW, className)}
+      data-cascade={cascade === undefined ? undefined : ''}
+      style={cascade === undefined ? undefined : ({ '--cascade': cascade } as CSSProperties)}
+    >
       <RowHighlight value={value} />
       {children}
     </Command.Item>
@@ -212,6 +230,14 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
   // LC133: the band's rows drawn ahead, hidden and inert, once the page is idle: the first ⌘K paid their mount (~90 ms).
   // Its reads stay on `isOpen` (`useAliasCatalog`, `useRassegneForTopic`): nothing is fetched for the hidden band.
   const [prepared, setPrepared] = useState(false);
+  // The opening's flourish (`island-motion.css`) lives for its first 400 ms only: later rows, as one types, never replay it.
+  const [opening, setOpening] = useState(false);
+  useLayoutEffect(() => {
+    if (!isOpen || still) return;
+    setOpening(true);
+    const t = setTimeout(() => setOpening(false), CASCADE_WINDOW_MS);
+    return () => { clearTimeout(t); setOpening(false); };
+  }, [isOpen, still]);
   useEffect(() => whenIdle(() => setPrepared(true)), []);
   // Opened before the page was idle: kept from then on, so the flag never changes while the band closes.
   if (isOpen && !prepared) setPrepared(true);
@@ -734,7 +760,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
     : waiting ? waitingLine
     : parsedCitation && citationPreview
       ? {
-          icon: parsedCitation.fromAlias ? Tag : Zap,
+          icon: parsedCitation.fromAlias ? Tag : FileText,
           tone: parsedCitation.fromAlias
             ? 'text-toga-700 dark:text-toga-300'
             : citationReady ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400',
@@ -754,7 +780,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
       : "Scrivi il numero dell'articolo: 2043, 1-bis";
 
   const fieldRow = (
-    <div className={cn('flex items-center gap-2', inBar ? 'w-full' : 'px-3 pt-2')} onKeyDown={keepKeys}>
+    <div className={cn('flex items-center gap-2', inBar ? 'w-full' : 'px-3 pt-2')} onKeyDown={keepKeys} data-opening={opening ? '' : undefined}>
       <motion.div key={step} {...stepMotion} className="flex min-w-0 flex-1 items-center gap-3">
         {step === 'select_act' && (
           // LC81: the pill it grew from, the same object: its shape, type, lens, ground and edge, and its focus on the
@@ -908,7 +934,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
       ? { icon: Gavel, text: formatDecisionShort(decisionRef), action: 'Apri la sentenza', run: handleOpenDecision }
       : parsedCitation && citationPreview
         ? {
-            icon: parsedCitation.fromAlias ? Tag : Zap,
+            icon: parsedCitation.fromAlias ? Tag : FileText,
             text: `${parsedCitation.fromAlias ? 'tramite alias → ' : ''}${citationPreview}`,
             action: citationReady ? "Apri l'articolo" : 'Completa',
             run: handleCitationSearch,
@@ -916,14 +942,17 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
         : null;
   // In the flow, never over it (L-73): the server's notice under the reading; for an ambiguous name («art. 1 tua») a
   // row per act, each opening as it is; for a regional law the API's sentence, with nothing to run (G-577).
+  const peekCitation = isDesktop && readAs && !decisionRef && citationReady && parsedCitation ? parsedCitation : null;
   const readAsRow = readAs ? (
     <Command.Group className="shrink-0 pt-2">
-      <PaletteRow value="lettura del campo" onSelect={readAs.run} className="min-h-[56px] gap-3 text-base">
-        <readAs.icon size={18} aria-hidden className="shrink-0 text-toga-700 dark:text-toga-300" />
+      {/* Luca 27-11: in the preview's own register — 14 px, a quiet icon, the action in grey, ↵ as a key at the end. */}
+      <PaletteRow value="lettura del campo" onSelect={readAs.run} className="min-h-10 gap-2.5 text-sm">
+        <readAs.icon size={16} aria-hidden className="shrink-0 text-ink-500 dark:text-ink-400" />
         <span className="min-w-0 flex-1 truncate">
           <span className="font-medium text-ink-900 dark:text-ink-50">{readAs.text}</span>
-          <span className="font-medium text-toga-700 dark:text-toga-300"> · {readAs.action} ↵</span>
+          <span className="text-ink-500 dark:text-ink-400"> · {readAs.action}</span>
         </span>
+        <kbd aria-hidden className="shrink-0 font-sans text-xs font-medium text-ink-500 dark:text-ink-400">↵</kbd>
       </PaletteRow>
       {notice && !decisionRef && <p className={QUIET_LINE}>{notice}</p>}
     </Command.Group>
@@ -934,8 +963,8 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
           const act = display ?? formatParsedCitation({ ...citation, article: undefined });
           const text = citation.article ? `art. ${citation.article}, ${act}` : act;
           return (
-            <PaletteRow key={text} value={`scelta ${text}`} onSelect={() => searchCitation(citation)} className="min-h-[56px] gap-3 text-base">
-              <Zap size={18} aria-hidden className="shrink-0 text-toga-700 dark:text-toga-300" />
+            <PaletteRow key={text} value={`scelta ${text}`} onSelect={() => searchCitation(citation)} className="min-h-10 gap-2.5 text-sm">
+              <FileText size={16} aria-hidden className="shrink-0 text-ink-500 dark:text-ink-400" />
               <span className="min-w-0 flex-1 truncate font-medium text-ink-900 dark:text-ink-50">{text}</span>
             </PaletteRow>
           );
@@ -957,15 +986,20 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
     <div id="command-palette-results">
       <div aria-hidden className={COLUMN_TITLE}>Scegli l'atto</div>
       {actGroups.length === 0 && <p className={QUIET_LINE}>{noActLine}</p>}
-      {actGroups.map((group) => (
+      {actGroups.map((group, g) => (
         <Command.Group
           key={group.heading}
           heading={group.heading}
           className={GROUP_WITH_HEADING}
         >
           <>
-            {group.acts.map((act) => (
-              <PaletteRow key={act.value} value={`atto ${act.value}`} onSelect={() => handleSelectAct(act.value)}>
+            {group.acts.map((act, a) => (
+              <PaletteRow
+                key={act.value}
+                value={`atto ${act.value}`}
+                onSelect={() => handleSelectAct(act.value)}
+                cascade={cascadeSlot(actGroups, g, a)}
+              >
                 <span className="min-w-0 flex-1 line-clamp-2">
                   <span className="text-ink-900 dark:text-ink-50"><Matched text={act.name} query={inputValue} /></span>
                   {act.abbreviation && <span className={SUBTLE}> · <Matched text={act.abbreviation} query={inputValue} /></span>}
@@ -1136,14 +1170,18 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
         </Command.Group>
       )}
       {readAsRow ? (
-        <>
-          {readAsRow}
-          {/* Under it, only what still matches (a favourite «Art. 2043 c.c.», an alias, an act), in one column. */}
-          <motion.div layoutScroll className={cn(scrollColumn, isDesktop && 'flex-1')}>
-            {atHandHasRows && atHandColumn}
-            {actGroups.length > 0 && actColumn}
-          </motion.div>
-        </>
+        // Luca 26-11: on a computer the article the field reads is previewed beside its row, where the band was empty.
+        <div className={cn(peekCitation ? 'grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-6 py-2' : 'contents')}>
+          <div className={cn(peekCitation ? 'flex min-h-0 flex-col' : 'contents')}>
+            {readAsRow}
+            {/* Under it, only what still matches (a favourite «Art. 2043 c.c.», an alias, an act), in one column. */}
+            <motion.div layoutScroll className={cn(scrollColumn, isDesktop && 'flex-1')}>
+              {atHandHasRows && atHandColumn}
+              {actGroups.length > 0 && actColumn}
+            </motion.div>
+          </div>
+          {peekCitation && <ArticlePeek citation={peekCitation} label={citationPreview ?? ''} />}
+        </div>
       ) : (
         <div className={cn(isDesktop ? 'grid min-h-0 flex-1 grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-2' : 'flex flex-col')}>
           {/* The order drawn is the keyboard's. On a computer the acts come first: the row chosen as the menu
@@ -1191,6 +1229,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
     <motion.div
       key={step}
       {...stepMotion}
+      data-opening={opening ? '' : undefined}
       className={cn(isDesktop ? 'flex min-h-0 flex-1 flex-col' : 'flex-1')}
     >
       {step === 'select_act' ? selectBody : detailsBody}
@@ -1303,7 +1342,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
             style={{ ['--palette-max-h' as string]: isDesktop
               ? 'min(40rem, calc(100dvh - 12rem))'
               : `calc(${shownHeight ? `${shownHeight}px` : '100dvh'} - 3.5rem - env(safe-area-inset-top))` }}
-            className={cn('mx-auto flex w-full max-w-3xl flex-col', isDesktop ? 'max-h-[var(--palette-max-h)]' : 'h-[var(--palette-max-h)]')}
+            className={cn('mx-auto flex w-full flex-col', isDesktop ? 'max-h-[var(--palette-max-h)] max-w-6xl px-6' : 'h-[var(--palette-max-h)] max-w-3xl')}
           >
             <div className="shrink-0">
               {!inBar && fieldRow}

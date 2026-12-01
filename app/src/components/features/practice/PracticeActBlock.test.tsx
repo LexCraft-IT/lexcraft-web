@@ -206,12 +206,21 @@ describe('PracticeActBlock: the index on top (D3)', () => {
 });
 
 describe('PracticeActBlock: rows and Studio', () => {
-  it('draws one row per article, closed', () => {
+  it('draws one row per article, closed (a phone)', () => {
+    h.desktop = false;
     const { practiceId, actId } = setUp(L24, [article(L24, '5'), article(L24, '7')]);
     render(<Block practiceId={practiceId} actId={actId} />);
     expect(screen.getByText('art. 5')).toBeInTheDocument();
     expect(screen.getByText('art. 7')).toBeInTheDocument();
     expect(screen.queryByTestId('reader')).toBeNull();
+  });
+
+  it('A5: on a computer\'s overview one article at a time, the others in the chips «Aperti»', () => {
+    const { practiceId, actId } = setUp(L24, [article(L24, '5'), article(L24, '7')]);
+    render(<Block practiceId={practiceId} actId={actId} />);
+    expect(screen.getByText('Aperti')).toBeInTheDocument();
+    expect(within(indexLine()).getAllByRole('button')).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: /^(Espandi|Comprimi) art\. / })).toHaveLength(1);
   });
 
   it('Studio is disabled when the last row opened is a past text, and opens Study Mode on the act otherwise', () => {
@@ -474,7 +483,8 @@ describe('PracticeActBlock: one act of two articles reads as one of one (LC70)',
     const { practiceId, actId } = setUp(L24_URN, [article(L24_URN, '5'), article(L24_URN, '7')]);
     const { container } = render(<Block practiceId={practiceId} actId={actId} />);
     expect(h.navs.length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('button', { name: /^(Espandi|Comprimi) art\. / })).toHaveLength(2);
+    // A5: on a computer's overview the act reads one article at a time; its head is there, the other is a chip.
+    expect(screen.getAllByRole('button', { name: /^(Espandi|Comprimi) art\. / })).toHaveLength(1);
     expect(screen.getByRole('button', { name: /^Sposta / })).toHaveClass('hidden');
     expect(screen.getByRole('button', { name: /^Sposta / })).not.toHaveClass('md:block');
     expect(container.querySelector('header .lucide-chevron-down')).toBeNull();

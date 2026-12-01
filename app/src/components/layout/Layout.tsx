@@ -8,7 +8,7 @@ import { RoutePage } from './RouteBoundary';
 import { useDesktopSidebar } from './sidebarWidth';
 import { Bug, Maximize2, Minimize2 } from 'lucide-react';
 import { Button } from '../ui/Button';
-import { useAppStore } from '../../store/useAppStore';
+import { appStore, useAppStore } from '../../store/useAppStore';
 import { useShallow } from 'zustand/react/shallow';
 import { CorpusPracticesDialog } from '../features/practice/CorpusPracticesDialog';
 import { ChangelogNotification } from '../ui/ChangelogNotification';
@@ -283,8 +283,11 @@ export function Layout() {
 
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        // The search page's field grows into the menu with its words; elsewhere the menu opens empty (R2).
-        openSearchMenu();
+        // ⌘K toggles (Luca 27-11): open, it closes the menu; closed, the search page's field grows into the menu with its
+        // words, elsewhere the menu opens empty (R2).
+        const store = appStore.getState();
+        if (store.commandPaletteOpen) store.closeCommandPalette();
+        else openSearchMenu();
       }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b') {
         e.preventDefault();

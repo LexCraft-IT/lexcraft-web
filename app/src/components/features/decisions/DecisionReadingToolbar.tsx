@@ -34,6 +34,9 @@ export interface DecisionReadingToolbarProps {
   findButtonRef?: Ref<HTMLButtonElement>;
   /** «Passaggi chiave» (`KeyPassagesMenu`), first in the bar when the decision has any. */
   keyPassages?: ReactNode;
+  /** Spike (scrivania), variant B: «Passaggi chiave», «Note», «Evidenziazioni» and «Glosse» are the tabs of the panel
+   *  beside the text, not buttons here; the bar keeps the pens and «Cerca nel testo», with its words. */
+  marginInTabs?: boolean;
 }
 
 /**
@@ -44,27 +47,32 @@ export interface DecisionReadingToolbarProps {
  */
 export function DecisionReadingToolbar({
   notesCount, highlightsCount, isNotesOpen, isHighlightsOpen, notesButtonRef, highlightsButtonRef, onToggleNotes, onToggleHighlights, onToggleDiscussion, isDiscussionOpen = false,
-  isFindOpen = false, onToggleFind, findButtonRef, keyPassages,
+  isFindOpen = false, onToggleFind, findButtonRef, keyPassages, marginInTabs = false,
 }: DecisionReadingToolbarProps) {
   return (
-    <div data-pinned-head className={cn('glass-toolbar sticky top-0 mb-4 flex flex-wrap items-center justify-end gap-1 rounded-t-[8px] border border-b-2 border-slate-200/50 bg-white/80 p-2 backdrop-blur-md dark:border-slate-800/50 dark:bg-slate-900/80', Z_INDEX.sticky)}>
-      {keyPassages}
-      <NotesHighlightsButtons
-        notesCount={notesCount}
-        highlightsCount={highlightsCount}
-        isNotesOpen={isNotesOpen}
-        isHighlightsOpen={isHighlightsOpen}
-        notesButtonRef={notesButtonRef}
-        highlightsButtonRef={highlightsButtonRef}
-        onToggleNotes={onToggleNotes}
-        onToggleHighlights={onToggleHighlights}
-      />
-      {/* The highlighter (H1, A4), as in the article's bar. */}
-      {/* No padding in height: its icon and the ink's bar under it fill the 32 px. */}
-      <HighlighterButton triggerClassName={cn(TOOL, 'py-0')} />
-      <NoteToolButton gloss triggerClassName={TOOL} />
-      <DiscussionButton isOpen={isDiscussionOpen} onToggle={onToggleDiscussion} name="Glosse sulla decisione" />
-      {onToggleFind && <FindInTextButton ref={findButtonRef} isOpen={isFindOpen} onToggle={onToggleFind} />}
+    <div data-pinned-head data-spike-toolbar="decision" className={cn('glass-toolbar sticky top-0 mb-4 flex flex-wrap items-center justify-end gap-1 rounded-t-[8px] border border-b-2 border-slate-200/50 bg-white/80 p-2 backdrop-blur-md dark:border-slate-800/50 dark:bg-slate-900/80', Z_INDEX.sticky)}>
+      {!marginInTabs && keyPassages}
+      {!marginInTabs && (
+        <NotesHighlightsButtons
+          notesCount={notesCount}
+          highlightsCount={highlightsCount}
+          isNotesOpen={isNotesOpen}
+          isHighlightsOpen={isHighlightsOpen}
+          notesButtonRef={notesButtonRef}
+          highlightsButtonRef={highlightsButtonRef}
+          onToggleNotes={onToggleNotes}
+          onToggleHighlights={onToggleHighlights}
+        />
+      )}
+      {/* Spike (scrivania): the two pens in one group, as in the article's bar, so a trial layout draws them as one object. */}
+      <span data-spike-pens="" className="contents">
+        {/* The highlighter (H1, A4), as in the article's bar. */}
+        {/* No padding in height: its icon and the ink's bar under it fill the 32 px. */}
+        <HighlighterButton triggerClassName={cn(TOOL, 'py-0')} />
+        <NoteToolButton gloss triggerClassName={TOOL} />
+      </span>
+      {!marginInTabs && <DiscussionButton isOpen={isDiscussionOpen} onToggle={onToggleDiscussion} name="Glosse sulla decisione" />}
+      {onToggleFind && <FindInTextButton ref={findButtonRef} isOpen={isFindOpen} onToggle={onToggleFind} labelled={marginInTabs} />}
     </div>
   );
 }

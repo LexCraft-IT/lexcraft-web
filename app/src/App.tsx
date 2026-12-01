@@ -294,6 +294,14 @@ function App() {
               <Route path="cestino" element={<TaskTrashView />} />
             </Route>
           )}
+          {/* The Forum's own «Attività» (Luca 27-11): the same page and views, with the «forum» tasks. */}
+          <Route path="forum/attivita" element={<OpusPage />}>
+            <Route index element={<Navigate to="scadenziario" replace />} />
+            <Route path="scadenziario" element={<TodayView />} />
+            <Route path="prossimi" element={<UpcomingView />} />
+            <Route path="ingresso" element={<InboxView />} />
+            <Route path="cestino" element={<TaskTrashView />} />
+          </Route>
           <Route path="sentenze" element={<DecisionAddress />} />
           <Route path="sentenze/:corte/:numero/:anno" element={<DecisionAddress />} />
           {/* Global 404 catch-all (inside the layout: sidebar stays visible) */}

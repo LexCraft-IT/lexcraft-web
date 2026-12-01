@@ -76,13 +76,13 @@ describe('HistoryView (L-87, L-84)', () => {
     expect(document.querySelector('[data-skeleton-row]')).toBeNull();
   });
 
-  it('writes a row as the kind in words, the norm as it is cited, the act under it and the time; one list, no cards', async () => {
+  it('writes a row on one line: the time, the kind (an icon, its word for a screen reader), the norm as it is cited, the act; one list, no cards', async () => {
     getHistory.mockResolvedValue([norm, decision]);
     mount();
     await screen.findByText('art. 3 l. 241/1990');
     expect(screen.getByText('l. n. 241 del 1990')).toBeInTheDocument();
-    expect(screen.getByText('Norma')).toBeInTheDocument();
-    expect(screen.getAllByText('Sentenza').length).toBeGreaterThan(0);
+    expect(screen.getByText('Norma:')).toHaveClass('sr-only');
+    expect(screen.getAllByText(/^Sentenza/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(new Date(at).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome' }))).toHaveLength(2);
     expect(document.querySelectorAll('[data-history-row]')).toHaveLength(2);
     expect(screen.queryByText(/fa$/)).toBeNull();

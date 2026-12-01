@@ -1,0 +1,886 @@
+/* Spike (branch spike/scrivania-layout, never merged): trial layouts of the reading surface.
+ *
+ * Every rule is under an attribute of <html> that `variante.ts` sets, so without `?variante=` the app is today's.
+ * Unlayered on purpose: it wins over the utilities (which live in a cascade layer) without `!important`.
+ *
+ * Rule 23 holds: nothing here adds, drops or changes a character of a legal text, and no rule sets a `content`.
+ * The rules only move boxes and change the space between them. No command is hidden. Two rules set `display: none`,
+ * both in B's panel and neither on a command: a block of the case law that has nothing in it, and the archive's
+ * name repeated on every row of a list whose heading already says it. Where a variant changes what is drawn (the
+ * panel's tabs in place of three buttons of the bar), it is the components that do it, each with its comment.
+ *
+ *   [data-stretta]        on for A, B and C: the same places, a tighter rhythm
+ *   [data-variante="b"]   «Accanto»: the case law beside the article, the decision's heading beside its text
+ *   [data-variante="c"]   «Barra a lato»: the reading tools in a column beside the text
+ *   [data-testo="fitto"]  the legal text's own rhythm, tighter (a separate switch)
+ */
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   A · «Stretta» (shared by B and C)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* The page: the reader starts higher. */
+html[data-stretta] [data-testid="layout-content"]:has([data-page-width="full"]) {
+  padding-top: 0.75rem;
+}
+
+/* ── The table's own heading (more than one act, or an act and its decisions): its name and its count on a line ── */
+html[data-stretta] #tour-practice-header {
+  align-items: center;
+  padding-bottom: 0.25rem;
+}
+html[data-stretta] #tour-practice-header > div:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.75rem;
+}
+html[data-stretta] #tour-practice-header > div:first-child > h2 {
+  font-size: 1.375rem;
+  line-height: 1.3;
+}
+html[data-stretta] #tour-practice-header > div:first-child > p {
+  margin-top: 0;
+}
+html[data-stretta] [data-testid="practice-table"] > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 0.375rem;
+}
+
+/* ── The act's heading: one line (title · details · the table's name), the tools at its end ── */
+html[data-stretta] .practice-act-head {
+  align-items: center;
+  padding-block: 0.125rem;
+}
+html[data-stretta] .practice-act-head > div:has(> h3) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.75rem;
+  row-gap: 0;
+  padding-block: 0;
+}
+html[data-stretta] .practice-act-head > div:has(> h3) > h2 {
+  order: 3;
+}
+html[data-stretta] .practice-act-head > div:has(> h3) > p {
+  margin-left: 0;
+}
+html[data-stretta] .practice-act-head h3 > [role="button"] {
+  font-size: 1.25rem;
+}
+
+/* ── The act's body and its rows ── */
+html[data-stretta] .practice-act > .py-1 {
+  padding-block: 0;
+}
+html[data-stretta] .practice-act > .py-1 > .pt-2 {
+  padding-top: 0.125rem;
+}
+html[data-stretta] .practice-act > .py-1 > div:has(> .practice-act-index) {
+  padding-block: 0.125rem;
+}
+html[data-stretta] [data-practice-row] {
+  padding-block: 0;
+}
+html[data-stretta] [data-practice-row] .pb-3.pt-1 {
+  padding-top: 0;
+  padding-bottom: 0.5rem;
+}
+
+/* ── The reading toolbar: the status, the tools right after it, the selector at the end ── */
+html[data-stretta] [data-spike-toolbar="article"] {
+  margin-bottom: 0.375rem;
+  padding-block: 0;
+  row-gap: 0;
+  border-bottom-width: 1px;
+  border-bottom-style: solid;
+}
+
+@media (min-width: 48rem) {
+  /* The one-act card as wide as the text and its margin, always: the bar fits on a line and the card no longer
+     jumps when the first note or gloss brings the margin. The text keeps its measure. */
+  html[data-stretta] [data-testid="practice-table"][class*="max-w-[44rem]"] {
+    max-width: 66.75rem;
+  }
+
+  html[data-stretta] [data-spike-toolbar="article"] {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    column-gap: 0.75rem;
+  }
+  html[data-stretta] [data-spike-toolbar="article"] > [data-status-line] {
+    display: contents;
+  }
+  html[data-stretta] [data-spike-toolbar="article"] > [data-spike-tools] {
+    order: 2;
+  }
+  html[data-stretta] [data-spike-toolbar="article"] > [data-status-line] > :last-child {
+    order: 3;
+    margin-left: auto;
+  }
+}
+
+/* ── The text: the rubric closer to its first comma (spacing only) ── */
+html[data-stretta] .vlx-art .vlx-rubrica {
+  margin-bottom: 0.5em;
+}
+
+/* ── After the text: the case law first, then the study cards and the source on one line ── */
+html[data-stretta] [data-spike-context] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin-top: 0.75rem;
+}
+html[data-stretta] [data-spike-context] > * {
+  grid-column: 1 / -1;
+  order: 4;
+}
+html[data-stretta] [data-spike-caselaw] {
+  order: 1;
+  margin-top: 0;
+  padding-top: 0;
+}
+html[data-stretta] [data-spike-cards] {
+  order: 2;
+  grid-column: 1;
+  min-height: 2.25rem;
+  margin-top: 0;
+  padding-top: 0;
+}
+html[data-stretta] [data-spike-source] {
+  order: 3;
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  min-height: 2.25rem;
+  margin-top: 0;
+  padding-top: 0;
+  padding-left: 1rem;
+}
+/* Alone on its line (no study cards: a window, a phone's reader), the source takes it whole. */
+html[data-stretta] [data-spike-context]:not(:has([data-spike-cards])) > [data-spike-source] {
+  grid-column: 1 / -1;
+}
+/* On a phone the two do not fit side by side (390 px: the cards' words broke on two lines, «+ Nuova scheda» alone at
+   a line's head): one line each. */
+@media (max-width: 767px) {
+  html[data-stretta] [data-spike-context] > [data-spike-cards],
+  html[data-stretta] [data-spike-context] > [data-spike-source] {
+    grid-column: 1 / -1;
+    padding-left: 0;
+  }
+}
+
+html[data-stretta] [data-spike-caselaw] > h3 > button {
+  min-height: 2.25rem;
+}
+html[data-stretta] [data-spike-caselaw-body] {
+  margin-top: 0.25rem;
+  padding-bottom: 0.5rem;
+}
+html[data-stretta] [data-spike-caselaw-body] > * {
+  margin-block: 0;
+}
+html[data-stretta] [data-spike-caselaw-body] > * + * {
+  margin-top: 0.875rem;
+}
+html[data-stretta] [data-spike-caserow] {
+  padding-block: 0.5rem;
+}
+html[data-stretta] [data-spike-caserow] > * {
+  margin-block: 0;
+}
+html[data-stretta] [data-spike-caserow] > * + * {
+  margin-top: 0.125rem;
+}
+/* «Aggiungi alla pratica» at the end of the row's first line, always in the same place. */
+html[data-stretta] [data-spike-caserow] > div:first-child > button {
+  margin-left: auto;
+}
+
+/* ── A decision: the heading on a line, the commands and the tools as two tight rows, the text under them ── */
+html[data-stretta] [data-reading-window-body] {
+  padding-top: 0.5rem;
+}
+html[data-stretta] [data-spike-decision] {
+  max-width: 66.75rem;
+  margin-inline: auto;
+}
+html[data-stretta] [data-spike-decision] > *,
+html[data-stretta] [data-spike-dechead] > * {
+  margin-block: 0;
+}
+html[data-stretta] [data-spike-decision] > * + * {
+  margin-top: 0.5rem;
+}
+html[data-stretta] [data-spike-dechead] > * + * {
+  margin-top: 0.375rem;
+}
+html[data-stretta] [data-spike-dechead] > [data-decision-heading].text-xl {
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+html[data-stretta] [data-spike-decactions] {
+  align-items: center;
+  gap: 0.25rem;
+}
+html[data-stretta] [data-spike-toolbar="decision"] {
+  justify-content: flex-start;
+  margin-bottom: 0.375rem;
+  padding: 0.125rem 0;
+  border-width: 0 0 1px;
+  border-radius: 0;
+}
+/* The text starts at the left of its reader, under the tools, as an article's does (LC90). */
+html[data-stretta] [data-spike-decision] .vlx-art {
+  margin-inline: 0 auto;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   B · «Accanto»: what explains the text stands beside it, behind tabs
+   ═══════════════════════════════════════════════════════════════════════════
+   The article's script decides whether the panel has room (`useWideEnough`: the reader at least 62.5rem wide) and
+   marks the article's column `data-spike-grid`: the stylesheet draws on that flag, so the two never disagree.
+   Narrower, the article is A's. */
+
+/* C's column of tools measures the act's panel and a window's body. */
+html[data-variante="c"] .practice-act {
+  container: spike-act / inline-size;
+}
+html[data-variante="c"] [data-reading-window-body] {
+  container: spike-window / inline-size;
+}
+
+@media (min-width: 48rem) {
+  /* The one-act card as wide as the text, the gap and a panel at its widest (38rem): on a wide monitor it stops there. */
+  html[data-variante="b"] [data-testid="practice-table"][class*="max-w-[44rem]"] {
+    max-width: 84rem;
+  }
+}
+
+/* An open row's reader starts at the row's own left edge: its indentation is the panel's room on a 1366 px screen. */
+html[data-variante="b"] [data-practice-row] .pb-3.pt-1 {
+  padding-inline: 0;
+}
+
+/* ── The article and its panel ── */
+html[data-variante="b"] [data-spike-grid] {
+  display: grid;
+  grid-template-columns: minmax(0, 42rem) minmax(19rem, 1fr);
+  column-gap: 1.5rem;
+  align-items: start;
+}
+html[data-variante="b"] [data-spike-grid] > * {
+  grid-column: 1;
+  min-width: 0;
+}
+/* Pinned at the bar's height and scrolling on its own: the norm stays in sight while its case law or its notes are read. */
+html[data-variante="b"] [data-spike-grid] > [data-panel] {
+  grid-column: 2;
+  grid-row: 1 / span 60;
+  position: sticky;
+  top: var(--reading-toolbar-top, 0px);
+  max-height: calc(100dvh - var(--search-bar-height, 3.25rem) - var(--reading-toolbar-top, 0px) - 0.75rem);
+  padding-right: 0.25rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* The bar and the tabs: the same height, so their rules are one line across the reader. */
+html[data-variante="b"] [data-spike-grid] > [data-spike-toolbar="article"] {
+  min-height: calc(2.25rem + 1px);
+  column-gap: 0.5rem;
+  margin-bottom: 0.375rem;
+}
+
+/* ── The tabs (the article's panel and the decision's) ── */
+html[data-variante="b"] [data-spike-tabs]::-webkit-scrollbar { display: none; }
+html[data-variante="b"] [data-spike-tabs] {
+  position: relative;
+  display: flex;
+  flex: none;
+  /* one row, always (Luca 28-11): tighter first, sideways scrolling without a bar as the last resort */
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  gap: 0 0.125rem;
+  border-bottom: 1px solid var(--color-slate-200);
+}
+html.dark[data-variante="b"] [data-spike-tabs] {
+  border-bottom-color: var(--color-slate-800);
+}
+html[data-variante="b"] [data-panel] > [data-spike-tabs] {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--color-slate-50);
+}
+html.dark[data-variante="b"] [data-panel] > [data-spike-tabs] {
+  background: var(--color-slate-950);
+}
+html[data-variante="b"] [data-spike-tab] {
+  display: inline-flex;
+  align-items: center;
+  height: 2.25rem;
+  flex: none;
+  white-space: nowrap;
+  margin-bottom: -1px;
+  padding: 0 0.625rem;
+  border-bottom: 2px solid transparent;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--color-slate-600);
+  cursor: pointer;
+}
+html[data-variante="b"] [data-spike-tab]:hover {
+  color: var(--color-slate-900);
+}
+html[data-variante="b"] [data-spike-tab][aria-selected="true"] {
+  border-bottom-color: currentColor;
+  color: var(--color-slate-900);
+}
+html[data-variante="b"] [data-spike-tab][aria-disabled="true"] {
+  color: var(--color-slate-400);
+  cursor: not-allowed;
+}
+html.dark[data-variante="b"] [data-spike-tab] {
+  color: var(--color-slate-400);
+}
+html.dark[data-variante="b"] [data-spike-tab]:is(:hover, [aria-selected="true"]) {
+  color: var(--color-white);
+}
+html[data-variante="b"] [data-spike-tab]:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+html[data-variante="b"] [data-spike-tab-count] {
+  margin-left: 0.375rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-slate-500);
+}
+html[data-variante="b"] [data-panel] > [role="tabpanel"] {
+  padding: 0.625rem 0 1rem;
+}
+/* A narrow panel (a 1366 px screen, an act with several articles): the four tabs and their counts still on one row. */
+html[data-variante="b"] [data-spike-grid] > [data-panel] {
+  container: spike-panel / inline-size;
+}
+@container spike-panel (max-width: 30rem) {
+  html[data-variante="b"] [data-spike-tabs] {
+    gap: 0;
+  }
+  html[data-variante="b"] [data-spike-tab] {
+    padding-inline: 0.3125rem;
+    font-size: 0.75rem;
+  }
+  html[data-variante="b"] [data-spike-tab-count] {
+    margin-left: 0.25rem;
+  }
+}
+/* Narrower still (about 345 px, a 1460 px window's panel): the five tabs stay whole on one row, 409 px needed 64 less. */
+@container spike-panel (max-width: 24rem) {
+  html[data-variante="b"] [data-spike-tab] {
+    padding-inline: 0.125rem;
+    font-size: 0.75rem;
+  }
+  html[data-variante="b"] [data-spike-tab-count] {
+    margin-left: 0.125rem;
+  }
+}
+
+/* ── The case law in its tab ──
+   One bar of controls (years, order, a word) for every list, then the sources one under the other, a hairline
+   between them: the Cassazione's archive, the Massimario's reviews, the search by topic. */
+html[data-variante="b"] [data-embedded] {
+  margin-top: 0;
+  padding-top: 0;
+  border-top-width: 0;
+}
+html[data-variante="b"] [data-embedded] [data-spike-caselaw-body] {
+  margin-top: 0;
+  padding-bottom: 0;
+}
+html[data-variante="b"] [data-embedded] [data-spike-caselaw-body] > * + * {
+  margin-top: 0;
+}
+/* The controls: a line, not a box. */
+html[data-variante="b"] [data-spike-caselaw-filters] [id$="-filters"] > div {
+  padding: 0;
+  border-width: 0;
+  background: transparent;
+}
+html[data-variante="b"] [data-spike-caselaw-filters] [id$="-filters"] > div > * + * {
+  margin-top: 0.375rem;
+}
+html[data-variante="b"] [data-spike-caselaw-filters] [id$="-filters"] > div > div:first-child {
+  gap: 0.375rem;
+}
+html[data-variante="b"] [data-spike-caselaw-filters] :is(input, button) {
+  height: 2rem;
+  min-height: 0;
+  font-size: 0.8125rem;
+}
+html[data-variante="b"] [data-spike-caselaw-filters] .w-20 {
+  width: 3.5rem;
+}
+html[data-variante="b"] [data-spike-caselaw-filters] [role="group"][aria-label="Anni delle decisioni"] {
+  gap: 0.25rem;
+}
+html[data-variante="b"] [data-spike-caselaw-filters] [role="group"][aria-label="Anni delle decisioni"] > button {
+  height: 1.5rem;
+  padding: 0 0.5rem;
+  font-size: 0.75rem;
+}
+html[data-variante="b"] [data-spike-caselaw-block] {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-slate-200);
+}
+html.dark[data-variante="b"] [data-spike-caselaw-block] {
+  border-top-color: var(--color-slate-800);
+}
+/* A source with nothing to show (no reviews on this article) draws no hairline. */
+html[data-variante="b"] [data-spike-caselaw-block]:not(:has(:is(button, a, h4, p))) {
+  display: none;
+}
+/* Before the archive is asked: its name and its command on one line. */
+html[data-variante="b"] [data-spike-caselaw-block="cassazione"] > section:has(> button) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem 0.75rem;
+}
+html[data-variante="b"] [data-spike-caselaw-block="cassazione"] > section:has(> button) > * {
+  margin-block: 0;
+}
+html[data-variante="b"] [data-spike-caselaw-block="tema"] > button {
+  min-height: 0;
+  margin-block: -0.125rem;
+}
+/* The list's own choices (archive, way of searching): small, under the source's name. */
+html[data-variante="b"] [data-embedded] section[aria-label="Sentenze"] > * + * {
+  margin-top: 0.5rem;
+}
+html[data-variante="b"] [data-embedded] section[aria-label="Sentenze"] [role="group"] > button {
+  height: 1.75rem;
+  min-height: 0;
+  padding: 0 0.625rem;
+  font-size: 0.8125rem;
+}
+html[data-variante="b"] [data-embedded] section[aria-label="Sentenze"] > p {
+  font-size: 0.8125rem;
+  color: var(--color-slate-600);
+}
+html.dark[data-variante="b"] [data-embedded] section[aria-label="Sentenze"] > p {
+  color: var(--color-slate-400);
+}
+
+/* ── A row of case law in the panel ──
+   Line one: the decision's name (it opens its preview under the row), the link to its source, «Aggiungi alla
+   pratica». Line two: what it is and when, small. Then the passage. */
+html[data-variante="b"] [data-panel] [data-spike-caserow] {
+  padding-block: 0.625rem;
+}
+html[data-variante="b"] [data-panel] [data-spike-caserow] > * + * {
+  margin-top: 0.25rem;
+}
+html[data-variante="b"] [data-panel] [data-spike-caserow] > div:first-child {
+  gap: 0 0.5rem;
+}
+html[data-variante="b"] [data-panel] [data-spike-caserow] > div:first-child > :first-child:not([data-spike-casemeta]) {
+  order: -3;
+  min-height: 1.75rem;
+  margin-right: auto;
+  padding: 0;
+  background: transparent;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+html[data-variante="b"] [data-panel] [data-spike-caserow] > div:first-child > a[data-spike-caselink] {
+  order: -2;
+  min-height: 1.75rem;
+  font-size: 0.75rem;
+}
+html[data-variante="b"] [data-panel] [data-spike-caserow] > div:first-child > button {
+  order: -1;
+  height: 1.75rem;
+  min-height: 0;
+  padding: 0 0.375rem;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+}
+html[data-variante="b"] [data-panel] [data-spike-casemeta] {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.5rem;
+  font-size: 0.75rem;
+  color: var(--color-slate-600);
+}
+html.dark[data-variante="b"] [data-panel] [data-spike-casemeta] {
+  color: var(--color-slate-400);
+}
+html[data-variante="b"] [data-panel] [data-spike-casemeta] > * {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: inherit;
+  color: inherit;
+}
+/* What it is, after when: a hairline between the two, no pill. */
+html[data-variante="b"] [data-panel] [data-spike-casemeta] > * + * {
+  padding-left: 0.5rem;
+  border-left: 1px solid var(--color-slate-300);
+}
+html.dark[data-variante="b"] [data-panel] [data-spike-casemeta] > * + * {
+  border-left-color: var(--color-slate-700);
+}
+/* The archive's name on every row repeats the list's own heading: not drawn in the panel (a label, not a command). */
+html[data-variante="b"] [data-panel] [data-spike-casesource] {
+  display: none;
+}
+/* The preview, in the page under the row's first lines. */
+html[data-variante="b"] [data-spike-preview] {
+  order: 1;
+  flex: 1 0 100%;
+  margin-top: 0.375rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--color-slate-200);
+  border-radius: 8px;
+  background: var(--color-white);
+}
+html.dark[data-variante="b"] [data-spike-preview] {
+  border-color: var(--color-slate-700);
+  background: var(--color-slate-900);
+}
+html[data-variante="b"] [data-spike-preview-actions] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin-top: 0.5rem;
+}
+html[data-variante="b"] [data-spike-preview-actions] > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2rem;
+  font-size: 0.8125rem;
+  color: var(--color-primary-700);
+}
+html[data-variante="b"] [data-spike-preview-actions] > a:hover {
+  text-decoration: underline;
+}
+html.dark[data-variante="b"] [data-spike-preview-actions] > a {
+  color: var(--color-primary-300);
+}
+html[data-variante="b"] [data-spike-preview-actions] > button:last-child {
+  margin-left: auto;
+}
+
+/* ── The commands' look (B and C): three families, told apart at a glance ──
+   The pens (they write on the text): one object, a tray. The margin's tabs: words with a count. The rest
+   (the article as a thing: to a practice, copy, more): quiet, after them. */
+html:is([data-variante="b"], [data-variante="c"]) [data-spike-pens] {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px;
+  border: 1px solid var(--color-slate-300);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--color-white) 70%, transparent);
+}
+html.dark:is([data-variante="b"], [data-variante="c"]) [data-spike-pens] {
+  border-color: var(--color-slate-700);
+  background: color-mix(in srgb, var(--color-slate-800) 70%, transparent);
+}
+html:is([data-variante="b"], [data-variante="c"]) [data-spike-pens] > [role="group"] + * {
+  margin-left: 2px;
+  padding-left: 2px;
+  border-left: 1px solid var(--color-slate-200);
+}
+/* In the tray the pens are 32 px (icons alone, a dense row): the tray, with its border, is the bar's 36. */
+html:is([data-variante="b"], [data-variante="c"]) [data-spike-pens] button:not([role^="menuitem"]) {
+  height: 2rem;
+  min-height: 2rem;
+}
+/* The colours' meanings: a setting, not a pen. Still one click away, a tone lower. */
+html:is([data-variante="b"], [data-variante="c"]) [data-spike-pens] button[aria-label^="Cambia il significato"] {
+  opacity: 0.55;
+}
+html:is([data-variante="b"], [data-variante="c"]) [data-spike-pens] button[aria-label^="Cambia il significato"]:is(:hover, :focus-visible) {
+  opacity: 1;
+}
+
+/* ── B · A decision: its text on the left, what belongs to it on the right, behind tabs ──────────────────────────
+   The reader measures itself, so one rule serves a window, a row of «Giurisprudenza» and a practice's «Lettura».
+   Without the panel (a phone, a decision found without its text, the other variants) the DOM is today's. */
+html[data-variante="b"] [data-spike-decision][data-card-in-panel] {
+  container: spike-decision / inline-size;
+  max-width: 73.5rem; /* 42 of text + 1.5 + 30, the panel at its widest */
+}
+/* No room beside the text: the panel over it, in the page (the tabs, then the one thing chosen). */
+html[data-variante="b"] [data-spike-decpanel] {
+  margin-bottom: 0.5rem;
+}
+html[data-variante="b"] [data-spike-decpanel] > [role="tabpanel"] {
+  padding-top: 0.5rem;
+}
+/* Five tabs in the panel's width: a little less air than the article's four. */
+html[data-variante="b"] [data-spike-decpanel] [data-spike-tab] {
+  padding-inline: 0.5rem;
+}
+html[data-variante="b"] [data-spike-decpanel] [data-decision-heading] {
+  overflow-wrap: anywhere; /* an ECLI has no place to break */
+}
+html[data-variante="b"] [data-spike-decpanel] [data-spike-dechead] > [data-decision-heading].text-xl {
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+/* The bar keeps the pens and «Cerca nel testo»: its rule level with the tabs'. */
+html[data-variante="b"] [data-spike-decreader] [data-spike-toolbar="decision"] {
+  min-height: calc(2.25rem + 1px);
+  padding-block: 0;
+  gap: 0.5rem;
+}
+/* In a window the panel ends where the body's own padding starts: the row's height less the window's header (44 px and
+   its rule), the card's border, the body's padding above and the room under it (`ReadingWindow`). */
+html[data-variante="b"] [data-reading-window-body] {
+  --spike-panel-max: calc(100dvh - 4rem - var(--search-bar-height, 0px) - 2.75rem - 3px - 0.5rem - var(--practice-bar-height, 3.75rem) - 2.25rem);
+  --spike-panel-ground: var(--color-white);
+}
+html.dark[data-variante="b"] [data-reading-window-body] {
+  --spike-panel-ground: var(--color-slate-800);
+}
+
+@container spike-decision (min-width: 61rem) {
+  /* 42rem of text (70ch with the text root's 16 px each side), 1.5 of gap, at least 17.5 of panel. */
+  html[data-variante="b"] [data-spike-decreader] {
+    display: grid;
+    grid-template-columns: minmax(0, 42rem) minmax(17.5rem, 1fr);
+    column-gap: 1.5rem;
+    align-items: start;
+  }
+  html[data-variante="b"] [data-spike-decreader] > [data-spike-dectext] {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+  }
+  html[data-variante="b"] [data-spike-decreader] > [data-spike-decpanel] {
+    grid-column: 2;
+    grid-row: 1;
+    position: sticky;
+    top: var(--reading-toolbar-top, 0px);
+    max-height: var(--spike-panel-max, calc(100dvh - var(--search-bar-height, 3.25rem) - var(--reading-toolbar-top, 0px) - 0.75rem));
+    margin-bottom: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  html[data-variante="b"] [data-spike-decpanel] > [data-spike-tabs] {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--spike-panel-ground, var(--color-slate-50));
+  }
+  html.dark[data-variante="b"] [data-spike-decpanel] > [data-spike-tabs] {
+    background: var(--spike-panel-ground, var(--color-slate-950));
+  }
+  /* The card: the decision's full name, then one command a line, 36 px, its words whole. */
+  html[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 0;
+    margin-top: 0.5rem;
+  }
+  html[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] > :is(button, a, label) {
+    justify-content: flex-start;
+    height: auto;
+    min-height: 2.25rem;
+    padding-inline: 0.5rem;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    font-size: 0.875rem;
+    line-height: 1.3;
+    text-align: left;
+    white-space: normal;
+  }
+  /* «Con le mie evidenziazioni e note»: under «Scarica PDF», as its option. */
+  html[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] > label {
+    min-height: 2rem;
+    padding-left: 2rem;
+    font-size: 0.8125rem;
+  }
+  html[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] > :is(button, a):hover {
+    background: color-mix(in srgb, var(--color-slate-900) 6%, transparent);
+  }
+  html.dark[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] > :is(button, a):hover {
+    background: color-mix(in srgb, var(--color-white) 8%, transparent);
+  }
+  html[data-variante="b"] [data-spike-decision][data-card-in-panel] > footer {
+    max-width: 42rem;
+  }
+}
+
+/* «Passaggi chiave» as a list in its tab. */
+html[data-variante="b"] [data-spike-passages] > p {
+  margin: 0 0.5rem 0.375rem;
+  font-size: 0.75rem;
+  color: var(--color-slate-600);
+}
+html.dark[data-variante="b"] [data-spike-passages] > p {
+  color: var(--color-slate-400);
+}
+html[data-variante="b"] [data-spike-passages] ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+html[data-variante="b"] [data-spike-passages] button {
+  width: 100%;
+  height: auto;
+  min-height: 2.25rem;
+  justify-content: flex-start;
+  padding: 0.375rem 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.35;
+  text-align: left;
+  white-space: normal;
+}
+html[data-variante="b"] [data-spike-passages] > button {
+  margin-top: 0.25rem;
+  font-weight: 500;
+}
+
+/* Where the row of icons stays (the other variants, a narrow host): a tool with nothing in it yet is quiet, not
+   switched off (3:1 at least). */
+html[data-stretta]:not(.dark) [data-spike-toolbar="decision"] > button.text-slate-400 {
+  color: var(--color-slate-500);
+}
+
+/* ── B · What a tab holds: a reader's space without its box, the notes with their field first, the glosses ── */
+html[data-variante="b"] [data-spike-space-line] {
+  margin-bottom: 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--color-slate-600);
+}
+html.dark[data-variante="b"] [data-spike-space-line] {
+  color: var(--color-slate-400);
+}
+html[data-variante="b"] [data-spike-space] > [data-spike-notes-composer] {
+  margin-top: 0;
+  padding-top: 0;
+  border-top-width: 0;
+}
+html[data-variante="b"] [data-spike-space] > [data-spike-notes-list] {
+  max-height: none;
+  margin-top: 0.75rem;
+  overflow: visible;
+}
+html[data-variante="b"] [data-spike-space] > [data-spike-notes-head] {
+  margin: 0.5rem 0 0;
+  padding-top: 0.375rem;
+  border-top: 1px solid var(--color-slate-200);
+}
+html.dark[data-variante="b"] [data-spike-space] > [data-spike-notes-head] {
+  border-top-color: var(--color-slate-800);
+}
+html[data-variante="b"] [data-spike-space] > [data-spike-notes-head] > button.ml-auto {
+  margin-left: 0;
+}
+html[data-variante="b"] [data-gloss-margin][data-in-tab] > [role="group"] {
+  margin-top: -0.25rem;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   C · «Barra a lato»: the reading tools in a column at the left of the text
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@container spike-act (min-width: 58rem) {
+  html[data-variante="c"] [data-article-root] > .min-w-0 {
+    display: grid;
+    grid-template-columns: 12rem minmax(0, 1fr);
+    column-gap: 1.25rem;
+    align-items: start;
+  }
+  html[data-variante="c"] [data-article-root] > .min-w-0 > * {
+    grid-column: 2;
+  }
+  html[data-variante="c"] [data-article-root] > .min-w-0 > [data-spike-toolbar="article"] {
+    grid-column: 1;
+    grid-row: 1 / span 40;
+    position: sticky;
+    top: calc(var(--reading-toolbar-top, 0px) + 0.25rem);
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    row-gap: 0.125rem;
+    margin-bottom: 0;
+    padding-right: 0.75rem;
+    border-bottom-width: 0;
+    border-right-width: 1px;
+    border-right-style: solid;
+  }
+  html[data-variante="c"] [data-spike-toolbar="article"] > [data-spike-tools] {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.125rem;
+  }
+  html[data-variante="c"] [data-spike-toolbar="article"] > [data-spike-tools] > button,
+  html[data-variante="c"] [data-spike-toolbar="article"] > [data-spike-tools] > .contents > * > button {
+    justify-content: flex-start;
+  }
+  html[data-variante="c"] [data-spike-toolbar="article"] > [data-status-line] > :last-child {
+    margin-left: -0.25rem;
+    margin-bottom: 0.25rem;
+  }
+}
+
+@container spike-window (min-width: 50rem) {
+  /* A decision: the same tools, a narrow column of icons at the left of the text. */
+  html[data-variante="c"] [data-spike-decision] > div:has(> [data-spike-toolbar="decision"]) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.75rem;
+    align-items: start;
+  }
+  html[data-variante="c"] [data-spike-decision] > div:has(> [data-spike-toolbar="decision"]) > * {
+    grid-column: 2;
+  }
+  html[data-variante="c"] [data-spike-decision] > div > [data-spike-toolbar="decision"] {
+    grid-column: 1;
+    grid-row: 1 / span 20;
+    position: sticky;
+    top: 0;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    margin-bottom: 0;
+    padding: 0 0.5rem 0 0;
+    border-width: 0 1px 0 0;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   «Testo fitto»: the legal text's own rhythm (a separate switch; spacing only)
+   ═══════════════════════════════════════════════════════════════════════════ */
+html[data-testo="fitto"] .vlx-art:not(.vlx-art--study) {
+  line-height: 1.5;
+}
+html[data-testo="fitto"] .vlx-art:not(.vlx-art--study) .vlx-comma,
+html[data-testo="fitto"] .vlx-decision .vlx-dec-para {
+  margin-bottom: 0.45em;
+}
+html[data-testo="fitto"] .vlx-decision .vlx-dec-block {
+  margin-bottom: 1em;
+}
+
+/* Ramo «banco»: room at the tabs' end for the panel's «Chiudi» (absolute, top right of the panel). */
+html[data-variante="b"] [data-panel] > [data-spike-tabs] {
+  padding-right: 2.25rem;
+}

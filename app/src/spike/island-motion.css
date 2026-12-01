@@ -1,0 +1,26 @@
+/* ⌘K's island, finishing touches (Luca e Guglielmo): the field's words trail the shape by a beat and settle with a
+   small overshoot; the acts below «Scegli l'atto» come in as a quick cascade. Only transform and opacity, and only
+   while `data-opening` stands (set by `CommandPalette` for the first ~400 ms of an opening, never under reduced
+   motion): the field has the focus and takes the keys from the first frame, the rows are clickable throughout. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Luca e Guglielmo, 28-11: a little slower. The row's time is local: `--dur-pop` is the whole app's. */
+  [data-opening] {
+    --island-row-dur: 240ms;
+  }
+  [data-opening] [data-island-field] input {
+    animation: island-words 380ms backwards;
+    animation-delay: 90ms;
+  }
+  [data-opening] [data-cascade] {
+    animation: island-row var(--island-row-dur) var(--ease-out) backwards;
+    animation-delay: calc(var(--cascade, 0) * 30ms);
+  }
+}
+@keyframes island-words {
+  0% { transform: translateX(-6px); opacity: 0.5; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+  60% { transform: translateX(2px); opacity: 1; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }
+  100% { transform: translateX(0); opacity: 1; }
+}
+@keyframes island-row {
+  from { transform: translateY(5px); opacity: 0; }
+}
