@@ -1,10 +1,147 @@
-import { useParams } from 'react-router-dom';
-import { WorkHeading } from './WorkHeading';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
+import { cn } from '../../../lib/utils';
+import { Button } from '../../ui/Button';
+import { workService } from '../../../services/workService';
+import { formatDateForDisplay } from '../../../utils/dateUtils';
+import { countdown } from '../planner/taskDates';
+import { PersonalMark } from './PersonalMark';
+import { WorkCode } from './WorkCode';
+import { WorkPracticeDiary } from './WorkPracticeDiary';
+import { WorkProceedingBlock } from './WorkProceedingBlock';
+import { WorkProceedingNew } from './WorkProceedingNew';
+import { PRACTICE_FIELDS } from './WorkRegisterFields';
+import { MUTED, PANEL, ReadError, ReadSkeleton, ViewHeading, WriteError } from './WorkRegisterParts';
+import { WorkRegisterRecord } from './WorkRegisterRecord';
+import { useWorkRead, useWorkWrite } from './WorkRegisterRead';
+import { offerUndo } from './WorkRegisterTrash';
+import { PRACTICE_STATUS_LABEL, WORK_PATH } from './workLabels';
+import { BADGE, BADGE_TONE, DEADLINE_TONE } from './workStyles';
+import { openWorkEvent } from './workStore';
 
 /**
- * STUB: another agent fills this file. A practice's card at `/work/registro/:code`: its proceedings, events and diary.
+ * A practice's card at `/work/registro/:code`: header with code, client and signs (alarm, next event), its fields edited
+ * where they stand, «Sposta nel cestino» (with «Annulla»), its proceedings with their events, «Nuovo procedimento», and
+ * the diary. One read of the card (`/views/practice/:code`, the server's day with it) and one of the diary.
  */
 export function WorkPracticePage() {
   const { code = '' } = useParams();
-  return <WorkHeading title={`Pratica ${code}`} />;
+  const heading = useRef<HTMLHeadingElement>(null);
+  const navigate = useNavigate();
+  const card = useWorkRead(() => workService.practiceCard(code), code);
+  const [addingProceeding, setAddingProceeding] = useState(false);
+  const save = useWorkWrite();
+  const trash = useWorkWrite();
+  const loaded = card.data !== null;
+  // The heading takes the focus on a change of practice, once there is one to name.
+  useEffect(() => {
+    if (loaded) heading.current?.focus({ preventScroll: true });
+  }, [code, loaded]);
+
+  const back = (
+    <Link to={WORK_PATH.register} className="inline-flex min-h-11 w-fit items-center gap-1 text-sm text-ink-700 hover:underline dark:text-ink-200">
+      <ArrowLeft size={16} aria-hidden /> Registro
+    </Link>
+  );
+  if (card.status === 404 && !card.data) {
+    return (
+      <section aria-labelledby="work-view-heading" className="grid gap-3">
+        {back}
+        <ViewHeading headingRef={heading}>Pratica non trovata</ViewHeading>
+        <p className={cn('text-sm', MUTED)}>Questa pratica non c’è nel registro: può essere nel cestino o avere un altro codice.</p>
+      </section>
+    );
+  }
+  if (!card.data) {
+    return (
+      <section aria-labelledby="work-view-heading" className="grid gap-3">
+        {back}
+        <ViewHeading headingRef={heading}>{`Pratica ${code}`}</ViewHeading>
+        {card.failed ? <ReadError what="la pratica" onRetry={card.retry} /> : <ReadSkeleton />}
+      </section>
+    );
+  }
+
+  const { practice, proceedings, events, nextEvent, alarm, today } = card.data;
+  const count = nextEvent?.effectiveDate ? countdown(nextEvent.effectiveDate, today) : null;
+  const onSave = async (patch: Record<string, unknown>) =>
+    (await save.run(() => workService.updatePractice(practice.code, { ...patch, version: practice.version }), 'Non riesco a salvare la pratica. Riprova.')) !== undefined;
+  const onTrash = async () => {
+    const trashed = await trash.run(() => workService.trashPractice(practice.code, practice.version), 'Non riesco a spostare la pratica nel cestino. Riprova.');
+    if (!trashed) return;
+    offerUndo(trashed, (t) => workService.restorePractice(t.code, t.version), 'Pratica spostata nel cestino');
+    navigate(WORK_PATH.register);
+  };
+
+  return (
+    <section aria-labelledby="work-view-heading" className="grid gap-5">
+      {back}
+      {card.failed && <ReadError what="la pratica" onRetry={card.retry} />}
+      <header className="grid gap-2">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <ViewHeading headingRef={heading}>
+            <WorkCode code={practice.code} /> {practice.client ?? 'Senza cliente'} {practice.client && <PersonalMark model="WorkPractice" field="client" />}
+          </ViewHeading>
+          <Button size="lg" variant="secondary" icon={<Trash2 size={16} aria-hidden />} loading={trash.busy} onClick={onTrash}>
+            Sposta nel cestino
+          </Button>
+        </div>
+        <WriteError message={trash.error} />
+        <div className="flex min-h-11 flex-wrap items-center gap-2 text-sm">
+          <span className={MUTED}>{PRACTICE_STATUS_LABEL[practice.status]}</span>
+          {alarm && practice.status !== 'closed' && <span className={cn(BADGE, BADGE_TONE.alarm)}>{alarm.text}</span>}
+          {nextEvent ? (
+            <>
+              <span className="sr-only">Prossimo evento: </span>
+              <Button variant="quiet" size="lg" className="h-auto min-h-11 px-2 text-left" onClick={() => openWorkEvent(nextEvent.code)}>
+                {nextEvent.effectiveDate ? formatDateForDisplay(nextEvent.effectiveDate) : 'Senza data'} · {nextEvent.title}
+              </Button>
+              {count && <span className={cn(BADGE, DEADLINE_TONE[count.tone])}>{count.text}</span>}
+            </>
+          ) : (
+            <span className={MUTED}>Nessun evento in arrivo</span>
+          )}
+        </div>
+      </header>
+
+      <section aria-labelledby="work-practice-fields" className={cn('grid gap-2', PANEL)}>
+        <h3 id="work-practice-fields" className="sr-only">Dati della pratica</h3>
+        <WorkRegisterRecord
+          model="WorkPractice"
+          fields={PRACTICE_FIELDS}
+          values={practice as unknown as Record<string, unknown>}
+          version={practice.version}
+          onSave={onSave}
+          busy={save.busy}
+          error={save.error}
+          editLabel="Modifica i dati della pratica"
+          idPrefix="practice"
+        />
+      </section>
+
+      <section aria-labelledby="work-proceedings" className="grid gap-3">
+        <h3 id="work-proceedings" className="font-serif text-lg font-medium text-ink-900 dark:text-ink-50">Procedimenti</h3>
+        {proceedings.length === 0 && !addingProceeding && <p className={cn('text-sm', MUTED)}>Nessun procedimento: aggiungi il primo per metterci udienze e termini.</p>}
+        {proceedings.map((proceeding) => (
+          <WorkProceedingBlock
+            key={proceeding.code}
+            proceeding={proceeding}
+            events={events.filter((event) => event.proceeding === proceeding.code)}
+            practiceEvents={events}
+            today={today}
+          />
+        ))}
+        {addingProceeding ? (
+          <WorkProceedingNew practice={practice.code} onClose={() => setAddingProceeding(false)} />
+        ) : (
+          <div>
+            <Button size="lg" variant="secondary" icon={<Plus size={16} aria-hidden />} onClick={() => setAddingProceeding(true)}>Nuovo procedimento</Button>
+          </div>
+        )}
+      </section>
+
+      <WorkPracticeDiary practice={practice.code} />
+    </section>
+  );
 }

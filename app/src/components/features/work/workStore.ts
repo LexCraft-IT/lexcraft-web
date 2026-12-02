@@ -17,9 +17,14 @@ interface WorkState {
   eventCode: string | null;
   /** The data class of every classified field (`GET /classes`), once read. */
   classes: readonly WorkFieldClass[] | null;
+  /** Goes up after every write: every view mounted reads again (as the planner's `version`). */
+  version: number;
 }
 
-export const workStore = create<WorkState>()(() => ({ gate: { state: 'unknown' }, eventCode: null, classes: null }));
+export const workStore = create<WorkState>()(() => ({ gate: { state: 'unknown' }, eventCode: null, classes: null, version: 0 }));
+
+/** A write landed (or was refused as stale): the views mounted read again. */
+export const workChanged = () => workStore.setState((s) => ({ version: s.version + 1 }));
 
 /** Opens an event's sheet by its code, from any view. */
 export const openWorkEvent = (code: string) => workStore.setState({ eventCode: code });

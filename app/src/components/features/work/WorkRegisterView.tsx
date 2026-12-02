@@ -1,9 +1,148 @@
-import { WorkHeading } from './WorkHeading';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Filter, Plus } from 'lucide-react';
+import { cn } from '../../../lib/utils';
+import { Button } from '../../ui/Button';
+import { Select } from '../../ui/Select';
+import { workService } from '../../../services/workService';
+import { formatDateForDisplay } from '../../../utils/dateUtils';
+import { countdown } from '../planner/taskDates';
+import type { PracticeQuery, PracticeStatus, WorkArea, WorkEvent, WorkPractice } from '../../../types/work';
+import { PersonalMark } from './PersonalMark';
+import { WorkCode } from './WorkCode';
+import { WorkRegisterNew } from './WorkRegisterNew';
+import { MUTED, ReadError, ReadSkeleton, ViewHeading, WorkInput } from './WorkRegisterParts';
+import { useWorkRead } from './WorkRegisterRead';
+import { AREA_LABEL, PRACTICE_STATUS_LABEL, WORK_PATH } from './workLabels';
+import { BADGE, BADGE_TONE, DEADLINE_TONE, EVENT_ROW, ROW_LINK } from './workStyles';
+import { openWorkEvent, workStore } from './workStore';
+
+/** Per practice: its next open event (the earliest not past) and whether one of its open events rings an alarm. */
+function nextByPractice(events: WorkEvent[]) {
+  const next = new Map<string, WorkEvent>();
+  const alarms = new Set<string>();
+  for (const event of events) {
+    if (!event.open) continue;
+    if (event.alarm) alarms.add(event.practice);
+    if (event.effectiveDate === null || (event.daysLeft ?? -1) < 0) continue;
+    const best = next.get(event.practice);
+    if (!best || event.effectiveDate < (best.effectiveDate as string)) next.set(event.practice, event);
+  }
+  return { next, alarms };
+}
+
+function PracticeRow({ practice, next, alarm, today }: { practice: WorkPractice; next?: WorkEvent; alarm: boolean; today: string }) {
+  const count = next?.effectiveDate ? countdown(next.effectiveDate, today) : null;
+  return (
+    <li className={EVENT_ROW} data-practice={practice.code}>
+      <Link to={WORK_PATH.practice(practice.code)} className={cn(ROW_LINK, 'h-auto min-w-0 flex-1 basis-60 flex-col items-start justify-center gap-0 px-1 text-left')}>
+        <span className="flex items-baseline gap-2">
+          <WorkCode code={practice.code} />
+          <span className={cn('text-xs', MUTED)}>{PRACTICE_STATUS_LABEL[practice.status]}</span>
+        </span>
+        <span className="text-sm font-medium text-ink-900 dark:text-ink-50">
+          {practice.client ?? 'Senza cliente'} {practice.client && <PersonalMark model="WorkPractice" field="client" />}
+        </span>
+        {(practice.counterparty || practice.responsible) && (
+          <span className={cn('text-xs font-normal', MUTED)}>
+            {practice.counterparty && <>contro {practice.counterparty} </>}
+            {practice.counterparty && <PersonalMark model="WorkPractice" field="counterparty" />}
+            {practice.responsible && <>{practice.counterparty ? ' · ' : ''}{practice.responsible}</>}
+          </span>
+        )}
+      </Link>
+      <span className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1">
+        {alarm && practice.status !== 'closed' && <span className={cn(BADGE, BADGE_TONE.alarm)}>Allarme</span>}
+        {next ? (
+          <>
+            <span className="sr-only">Prossimo evento: </span>
+            <Button variant="quiet" size="lg" className="h-auto min-h-11 px-2 text-left" onClick={() => openWorkEvent(next.code)}>
+              <span className="text-sm">{formatDateForDisplay(next.effectiveDate as string)} · {next.title}</span>
+            </Button>
+            {count && <span className={cn(BADGE, DEADLINE_TONE[count.tone])}>{count.text}</span>}
+          </>
+        ) : (
+          <span className={cn('text-xs', MUTED)}>Nessun evento in arrivo</span>
+        )}
+      </span>
+    </li>
+  );
+}
 
 /**
- * STUB: another agent fills this file. The list of practices (P-001…): code, client, responsible, status, next event.
- * It keeps its export and its place in the routes (`App.tsx`, `OpusViews.tsx`); the shared pieces are in this folder.
+ * The register: one row per practice (code, client, state, next event) with its filters (state, person, area, text) in
+ * one row, behind «Filtri» on a phone, and «Nuova pratica». The next event is read from the open events once, so the
+ * list is one read and one more, not one per practice.
  */
 export function WorkRegisterView() {
-  return <WorkHeading title="Registro" />;
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus({ preventScroll: true }), []);
+  const gate = workStore((s) => s.gate);
+  const [typed, setTyped] = useState('');
+  const [text, setText] = useState('');
+  const [status, setStatus] = useState<PracticeStatus | ''>('');
+  const [person, setPerson] = useState('');
+  const [area, setArea] = useState<WorkArea | ''>('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [creating, setCreating] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setText(typed.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [typed]);
+
+  const query: PracticeQuery = { ...(status && { status }), ...(person && { person }), ...(area && { area }), ...(text && { text }) };
+  const filtered = Object.keys(query).length > 0;
+  const practices = useWorkRead(() => workService.listPractices(query), JSON.stringify(query));
+  const events = useWorkRead(() => workService.listEvents(), 'events');
+  const persons = useWorkRead(() => workService.list('persons'), 'persons');
+  const { next, alarms } = useMemo(() => nextByPractice(events.data ?? []), [events.data]);
+  const today = gate.state === 'present' ? gate.status.today : '';
+
+  return (
+    <section aria-labelledby="work-view-heading" className="grid gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <ViewHeading headingRef={heading}>Registro</ViewHeading>
+        <div className="flex gap-2">
+          <Button size="lg" variant="secondary" className="md:hidden" icon={<Filter size={16} aria-hidden />} aria-expanded={filtersOpen} aria-controls="work-register-filters" onClick={() => setFiltersOpen((o) => !o)}>
+            Filtri
+          </Button>
+          <Button size="lg" icon={<Plus size={16} aria-hidden />} onClick={() => setCreating(true)}>Nuova pratica</Button>
+        </div>
+      </div>
+      <div id="work-register-filters" role="search" aria-label="Filtri del registro" className={cn('grid-cols-1 gap-2 sm:grid-cols-2 md:grid md:grid-cols-4', filtersOpen ? 'grid' : 'hidden')}>
+        <WorkInput type="search" aria-label="Cerca" placeholder="Cerca per codice, cliente, controparte" value={typed} onChange={(e) => setTyped(e.target.value)} />
+        <Select size="lg" aria-label="Stato" value={status} onChange={(e) => setStatus(e.target.value as PracticeStatus | '')}>
+          <option value="">Ogni stato</option>
+          {Object.entries(PRACTICE_STATUS_LABEL).map(([key, words]) => <option key={key} value={key}>{words}</option>)}
+        </Select>
+        <Select size="lg" aria-label="Persona" value={person} onChange={(e) => setPerson(e.target.value)}>
+          <option value="">Ogni persona</option>
+          {(persons.data ?? []).map((item) => <option key={item.id} value={item.value}>{item.value}</option>)}
+        </Select>
+        <Select size="lg" aria-label="Area" value={area} onChange={(e) => setArea(e.target.value as WorkArea | '')}>
+          <option value="">Ogni area</option>
+          {Object.entries(AREA_LABEL).map(([key, words]) => <option key={key} value={key}>{words}</option>)}
+        </Select>
+      </div>
+      <p role="status" className="sr-only">
+        {practices.data ? `${practices.data.length} ${practices.data.length === 1 ? 'pratica' : 'pratiche'}` : ''}
+      </p>
+      {practices.failed && <ReadError what="le pratiche" onRetry={practices.retry} />}
+      {practices.loading && !practices.failed && <ReadSkeleton />}
+      {practices.data && practices.data.length === 0 && (
+        <div className="rounded-[8px] border border-dashed border-slate-300 px-4 py-8 text-center dark:border-slate-700">
+          <p className="font-serif text-lg text-slate-900 dark:text-slate-50">{filtered ? 'Nessuna pratica corrisponde ai filtri' : 'Nessuna pratica'}</p>
+          {!filtered && <p className={cn('mt-1 text-sm', MUTED)}>Una pratica è l’incarico di un cliente: raccoglie i suoi procedimenti e, in ciascuno, udienze, termini e scadenze.</p>}
+        </div>
+      )}
+      {practices.data && practices.data.length > 0 && (
+        <ul>
+          {practices.data.map((practice) => (
+            <PracticeRow key={practice.code} practice={practice} next={next.get(practice.code)} alarm={alarms.has(practice.code)} today={today} />
+          ))}
+        </ul>
+      )}
+      {creating && <WorkRegisterNew onClose={() => setCreating(false)} />}
+    </section>
+  );
 }
