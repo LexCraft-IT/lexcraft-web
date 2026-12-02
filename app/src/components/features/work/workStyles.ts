@@ -27,4 +27,4 @@ export const ROW_LINK = cn(buttonClassName('quiet', 'lg'), 'min-w-11 px-2');
 export const EVENT_ROW = cn('flex flex-wrap items-start gap-x-3 gap-y-1 border-b border-slate-200 py-2 dark:border-slate-800');
 
 /** The code of a practice, a proceeding or an event: the body font (the planner never uses monospace), tabular figures, so a column of them lines up. */
-export const CODE_TEXT = 'text-xs tabular-nums text-slate-600 dark:text-slate-400';
+export const CODE_TEXT = 'font-sans text-xs tabular-nums text-slate-600 dark:text-slate-400';

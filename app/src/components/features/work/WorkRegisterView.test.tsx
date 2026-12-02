@@ -54,7 +54,7 @@ describe('WorkRegisterView', () => {
     api = fakeWorkApi(routes);
     renderView();
     const code = await screen.findByText('P-001');
-    expect(code).not.toHaveClass('font-mono');
+    expect(code).toHaveClass('font-sans', 'tabular-nums');
     expect(within(code.closest('li') as HTMLElement).queryByText('dato personale')).toBeNull();
   });
 

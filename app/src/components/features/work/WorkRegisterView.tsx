@@ -100,7 +100,7 @@ export function WorkRegisterView() {
     <section aria-labelledby="work-view-heading" className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <ViewHeading headingRef={heading}>Registro</ViewHeading>
-        <div className="flex gap-2">
+        <div className="ml-auto flex gap-2">
           <Button size="lg" variant="secondary" className="md:hidden" icon={<Filter size={16} aria-hidden />} aria-expanded={filtersOpen} aria-controls="work-register-filters" onClick={() => setFiltersOpen((o) => !o)}>
             Filtri
           </Button>
