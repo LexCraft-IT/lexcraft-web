@@ -75,13 +75,17 @@ describe('the shell\'s sweep, once per browser session', () => {
   });
 
   it('is not due when the browser refuses its storage (it throws)', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+    // A storage that refuses, in place of the global one: spying on Storage.prototype misses it where the global is
+    // not jsdom's (Node 26 brings its own), and the test then passed or failed by the Node that ran it.
+    const denied = () => {
       throw new Error('denied');
-    });
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('denied');
-    });
-    expect(logoSweepDue()).toBe(false);
-    expect(() => markLogoSweep()).not.toThrow();
+    };
+    vi.stubGlobal('sessionStorage', { getItem: denied, setItem: denied, removeItem: denied, clear: () => {} });
+    try {
+      expect(logoSweepDue()).toBe(false);
+      expect(() => markLogoSweep()).not.toThrow();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
