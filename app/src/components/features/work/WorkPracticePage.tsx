@@ -17,7 +17,7 @@ import { WorkRegisterRecord } from './WorkRegisterRecord';
 import { useWorkRead, useWorkWrite } from './WorkRegisterRead';
 import { offerUndo } from './WorkRegisterTrash';
 import { PRACTICE_STATUS_LABEL, WORK_PATH } from './workLabels';
-import { BADGE, BADGE_TONE, DEADLINE_TONE } from './workStyles';
+import { BADGE, BADGE_TONE, COUNT_PILL, DEADLINE_TONE } from './workStyles';
 import { openWorkEvent } from './workStore';
 
 /**
@@ -97,7 +97,7 @@ export function WorkPracticePage() {
               <Button variant="quiet" size="lg" className="h-auto min-h-11 px-2 text-left" onClick={() => openWorkEvent(nextEvent.code)}>
                 {nextEvent.effectiveDate ? formatDateForDisplay(nextEvent.effectiveDate) : 'Senza data'} · {nextEvent.title}
               </Button>
-              {count && <span className={cn(BADGE, DEADLINE_TONE[count.tone])}>{count.text}</span>}
+              {count && <span className={cn(COUNT_PILL, DEADLINE_TONE[count.tone])}>{count.text}</span>}
             </>
           ) : (
             <span className={MUTED}>Nessun evento in arrivo</span>

@@ -1,7 +1,7 @@
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { workService } from '../../../services/workService';
 import { WORK_AREAS, type WorkArea } from '../../../types/work';
-import { asOf, useWorkLoad } from './WorkAgendaRead';
+import { useWorkLoad } from './WorkAgendaRead';
 import { WorkEventList, WorkLoading, WorkReadError } from './WorkAgendaLoad';
 import { WorkHeading } from './WorkHeading';
 import { AREA_LABEL, WORK_PATH } from './workLabels';
@@ -11,7 +11,7 @@ function AreaEvents({ area }: { area: WorkArea }) {
   const { data, failed, loading, reload } = useWorkLoad(() => workService.areaView(area), `area:${area}`);
   return (
     <div className="grid gap-4">
-      <WorkHeading title={`Area: ${AREA_LABEL[area]}`} line={data ? asOf(data.today) : ' '} />
+      <WorkHeading title={`Area: ${AREA_LABEL[area]}`} />
       <Link to={WORK_PATH.agenda} className={`${ROW_LINK} w-fit`}>Torna all’agenda</Link>
       {failed && <WorkReadError onRetry={reload} />}
       {loading && <WorkLoading />}

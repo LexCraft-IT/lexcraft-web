@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { workService } from '../../../services/workService';
 import type { AlarmCode, WorkAlert, WorkEvent } from '../../../types/work';
-import { asOf, useWorkLoad } from './WorkAgendaRead';
+import { useWorkLoad } from './WorkAgendaRead';
 import { WorkBlock, WorkEventList, WorkLoading, WorkReadError } from './WorkAgendaLoad';
 import { WorkAlertRow } from './WorkAlertList';
 import { WorkHeading } from './WorkHeading';
@@ -49,10 +49,9 @@ export function WorkAlarmsView() {
     alerts.reload();
   };
   const failed = alarms.failed || alerts.failed;
-  const day = alarms.data?.today ?? alerts.data?.today;
   return (
     <div className="grid gap-4">
-      <WorkHeading title="Allarmi" line={day ? asOf(day) : ' '} />
+      <WorkHeading title="Allarmi" same />
       {/* The outcome of a snooze, said in the server's words. */}
       <p role={notice && !notice.ok ? 'alert' : 'status'} className="min-h-0 text-sm text-slate-800 dark:text-slate-200">{notice?.text}</p>
       {failed && <WorkReadError onRetry={() => { alarms.reload(); alerts.reload(); }} />}

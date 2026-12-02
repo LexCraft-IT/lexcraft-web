@@ -3,7 +3,7 @@ import { SegmentedTabs } from '../../ui/SegmentedTabs';
 import type { WorkMonthView, WorkWeekView } from '../../../types/work';
 import { workService } from '../../../services/workService';
 import { WorkAgendaChooser } from './WorkAgendaChooser';
-import { asOf, useWorkLoad } from './WorkAgendaRead';
+import { useWorkLoad } from './WorkAgendaRead';
 import { WorkLoading, WorkReadError } from './WorkAgendaLoad';
 import { WorkAgendaMonth } from './WorkAgendaMonth';
 import { WorkAgendaWeek } from './WorkAgendaWeek';
@@ -43,7 +43,7 @@ export function WorkAgendaView() {
   };
   return (
     <div className="grid gap-4">
-      <WorkHeading title="Agenda" line={answer ? asOf(answer.view.today) : ' '} />
+      <WorkHeading title="Agenda" same />
       <div className="flex flex-wrap items-center gap-3">
         <SegmentedTabs
           size="sm"

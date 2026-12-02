@@ -14,7 +14,7 @@ import { WorkRegisterNew } from './WorkRegisterNew';
 import { MUTED, ReadError, ReadSkeleton, ViewHeading, WorkInput } from './WorkRegisterParts';
 import { useWorkRead } from './WorkRegisterRead';
 import { AREA_LABEL, PRACTICE_STATUS_LABEL, WORK_PATH } from './workLabels';
-import { BADGE, BADGE_TONE, DEADLINE_TONE, EVENT_ROW, ROW_LINK } from './workStyles';
+import { BADGE, BADGE_TONE, COUNT_PILL, DEADLINE_TONE, EVENT_ROW, ROW_LINK } from './workStyles';
 import { openWorkEvent, workStore } from './workStore';
 
 /** Per practice: its next open event (the earliest not past) and whether one of its open events rings an alarm. */
@@ -59,7 +59,7 @@ function PracticeRow({ practice, next, alarm, today }: { practice: WorkPractice;
             <Button variant="quiet" size="lg" className="h-auto min-h-11 px-2 text-left" onClick={() => openWorkEvent(next.code)}>
               <span className="text-sm">{formatDateForDisplay(next.effectiveDate as string)} · {next.title}</span>
             </Button>
-            {count && <span className={cn(BADGE, DEADLINE_TONE[count.tone])}>{count.text}</span>}
+            {count && <span className={cn(COUNT_PILL, DEADLINE_TONE[count.tone])}>{count.text}</span>}
           </>
         ) : (
           <span className={cn('text-xs', MUTED)}>Nessun evento in arrivo</span>

@@ -32,7 +32,7 @@ export function WorkHolidaysPanel() {
 
   return (
     <section className="grid gap-3" aria-labelledby="work-settings-sub">
-      <SubHeading id="work-settings-sub" hint="I festivi nazionali sono già nel calcolo. Qui i giorni di chiusura dello studio o di un ufficio. La sospensione feriale (1-31 agosto) la sceglie ogni regola.">Festività e sospensione</SubHeading>
+      <SubHeading id="work-settings-sub" hint="I festivi nazionali sono già nel calcolo: qui solo i giorni di chiusura dello studio.">Festività e sospensione</SubHeading>
       <div>
         <Button size="lg" icon={<Plus size={16} aria-hidden />} onClick={add}>Aggiungi un giorno</Button>
       </div>

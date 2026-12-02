@@ -1,5 +1,5 @@
 import { workService } from '../../../services/workService';
-import { asOf, useWorkLoad } from './WorkAgendaRead';
+import { useWorkLoad } from './WorkAgendaRead';
 import { WorkBlock, WorkEventList, WorkLoading, WorkReadError } from './WorkAgendaLoad';
 import { WorkHeading } from './WorkHeading';
 
@@ -14,7 +14,7 @@ export function WorkActsView() {
   const todo = data?.events.filter((event) => event.status !== 'draft') ?? [];
   return (
     <div className="grid gap-4">
-      <WorkHeading title="Atti" line={data ? asOf(data.today) : ' '} />
+      <WorkHeading title="Atti" same />
       {failed && <WorkReadError onRetry={reload} />}
       {loading && <WorkLoading />}
       {data && data.events.length === 0 && <p role="status" className="text-sm text-slate-700 dark:text-slate-300">Nessun atto da preparare o depositare.</p>}

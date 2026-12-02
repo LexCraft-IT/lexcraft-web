@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
 import { workService } from '../../../services/workService';
-import { asOf, useWorkLoad } from './WorkAgendaRead';
+import { useWorkLoad } from './WorkAgendaRead';
 import { WorkEventList, WorkLoading, WorkReadError } from './WorkAgendaLoad';
 import { WorkHeading } from './WorkHeading';
 import { WORK_PATH } from './workLabels';
@@ -12,7 +12,7 @@ export function WorkPersonView() {
   const { data, failed, loading, reload } = useWorkLoad(() => workService.personView(person), `person:${person}`);
   return (
     <div className="grid gap-4">
-      <WorkHeading title={`Persona: ${person}`} line={data ? asOf(data.today) : ' '} />
+      <WorkHeading title={`Persona: ${person}`} />
       <Link to={WORK_PATH.agenda} className={`${ROW_LINK} w-fit`}>Torna all’agenda</Link>
       {failed && <WorkReadError onRetry={reload} />}
       {loading && <WorkLoading />}

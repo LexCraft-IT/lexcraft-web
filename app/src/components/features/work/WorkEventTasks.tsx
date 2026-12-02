@@ -4,7 +4,7 @@ import { workService } from '../../../services/workService';
 import { formatDateForDisplay } from '../../../utils/dateUtils';
 import { plannerStore } from '../planner/plannerStore';
 import { WorkCode } from './WorkCode';
-import { MUTED, PANEL, ReadError, ReadSkeleton, WriteError } from './WorkRegisterParts';
+import { MUTED, SECTION, ReadError, ReadSkeleton, WriteError } from './WorkRegisterParts';
 import { useWorkRead, useWorkWrite } from './WorkRegisterRead';
 
 /**
@@ -27,14 +27,14 @@ export function WorkEventTasks({ code, onClose }: { code: string; onClose: () =>
   };
   if (made !== null) {
     return (
-      <div role="status" className={`flex flex-wrap items-center gap-3 ${PANEL}`}>
+      <div role="status" className={`flex flex-wrap items-center gap-3 ${SECTION}`}>
         <p className="text-sm">{made === 1 ? 'Creato 1 compito.' : `Creati ${made} compiti.`}</p>
         <Button size="lg" variant="secondary" onClick={onClose}>Chiudi</Button>
       </div>
     );
   }
   return (
-    <section aria-labelledby={`work-tasks-${code}`} className={`grid gap-2 ${PANEL}`}>
+    <section aria-labelledby={`work-tasks-${code}`} className={`grid gap-2 ${SECTION}`}>
       <h3 id={`work-tasks-${code}`} className="flex items-baseline gap-2 text-sm font-semibold text-ink-900 dark:text-ink-50">Compiti proposti <WorkCode code={code} /></h3>
       {proposals.loading && <ReadSkeleton rows={2} />}
       {proposals.failed && <ReadError what="le proposte di compiti" onRetry={proposals.retry} />}

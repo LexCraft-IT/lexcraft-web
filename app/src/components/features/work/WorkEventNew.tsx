@@ -6,7 +6,7 @@ import { workService } from '../../../services/workService';
 import { formatDateForDisplay } from '../../../utils/dateUtils';
 import type { CreateEventInput, EventType, WorkEvent, WorkProceeding, WorkRule } from '../../../types/work';
 import { BADGE, BADGE_TONE } from './workStyles';
-import { FormButtons, MUTED, PANEL, WriteError, WorkInput } from './WorkRegisterParts';
+import { FormButtons, MUTED, SECTION, WriteError, WorkInput } from './WorkRegisterParts';
 import { useWorkRead, useWorkWrite } from './WorkRegisterRead';
 import { EVENT_TYPE_LABEL } from './workLabels';
 
@@ -61,7 +61,7 @@ export function WorkEventNew({ proceeding, practiceEvents, onClose, onCreated }:
   };
   const answer = preview.data;
   return (
-    <form onSubmit={submit} className={cn('grid gap-3', PANEL)} aria-label={`Nuovo evento in ${proceeding.code}`}>
+    <form onSubmit={submit} className={cn('grid gap-3', SECTION)} aria-label={`Nuovo evento in ${proceeding.code}`}>
       <div className="grid gap-3 sm:grid-cols-2">
         <WorkInput label="Titolo" required value={title} onChange={(e) => setTitle(e.target.value)} />
         <Select size="lg" label="Tipo" value={type} onChange={(e) => setType(e.target.value as EventType)}>

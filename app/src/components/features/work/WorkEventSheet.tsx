@@ -12,12 +12,12 @@ import { WorkCode } from './WorkCode';
 import { WorkEventActions } from './WorkEventActions';
 import { WorkEventTasks } from './WorkEventTasks';
 import { EVENT_FIELDS } from './WorkRegisterFields';
-import { MUTED, PANEL, ReadError, ReadSkeleton } from './WorkRegisterParts';
+import { MUTED, SECTION, ReadError, ReadSkeleton } from './WorkRegisterParts';
 import { WorkRegisterRecord } from './WorkRegisterRecord';
 import { useWorkRead, useWorkWrite } from './WorkRegisterRead';
 import { offerUndo } from './WorkRegisterTrash';
 import { EVENT_STATUS_LABEL, EVENT_TYPE_LABEL, WORK_PATH } from './workLabels';
-import { BADGE, BADGE_TONE, DEADLINE_TONE } from './workStyles';
+import { BADGE, BADGE_TONE, COUNT_PILL, DEADLINE_TONE } from './workStyles';
 import { closeWorkEvent, openWorkEvent, workStore } from './workStore';
 
 /** The rule that gave the date: its words and, when it is not validated, the warning. */
@@ -96,7 +96,7 @@ function SheetBody({ code, today }: { code: string; today: string }) {
             <span className="sr-only">Data: </span>
             {ev.effectiveDate ? `${formatDateForDisplay(ev.effectiveDate)}${ev.time ? ` ore ${ev.time}` : ''}` : 'Senza data'}
           </span>
-          {count && <span className={cn(BADGE, DEADLINE_TONE[count.tone])}>{count.text}</span>}
+          {count && <span className={cn(COUNT_PILL, DEADLINE_TONE[count.tone])}>{count.text}</span>}
           {ev.peremptory && <span className={cn(BADGE, BADGE_TONE.warn)}>Perentorio</span>}
           {ev.alarm && <span className={cn(BADGE, BADGE_TONE.alarm)}>{ev.alarm.text}</span>}
         </p>
@@ -133,7 +133,7 @@ function SheetBody({ code, today }: { code: string; today: string }) {
         </section>
       )}
 
-      <section aria-label="Dati dell’evento" className={cn('grid gap-2', PANEL)}>
+      <section aria-label="Dati dell’evento" className={cn('grid gap-2', SECTION)}>
         <WorkRegisterRecord
           model="WorkEvent"
           fields={EVENT_FIELDS}

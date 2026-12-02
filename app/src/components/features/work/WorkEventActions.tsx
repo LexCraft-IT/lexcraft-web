@@ -6,7 +6,7 @@ import { FIELD_LABEL } from '../../ui/controlStyles';
 import { workService } from '../../../services/workService';
 import { formatDateForDisplay } from '../../../utils/dateUtils';
 import type { EventDoneInput, WorkEvent } from '../../../types/work';
-import { FormButtons, MUTED, PANEL, ReadSkeleton, WriteError, WorkInput } from './WorkRegisterParts';
+import { FormButtons, MUTED, SECTION, ReadSkeleton, WriteError, WorkInput } from './WorkRegisterParts';
 import { useWorkRead, useWorkWrite } from './WorkRegisterRead';
 import { EVENT_STATUS_LABEL } from './workLabels';
 import { openWorkEvent } from './workStore';
@@ -217,7 +217,7 @@ export function WorkEventActions({ event, today, act, onDone }: { event: WorkEve
       )}
       {!open && <WriteError message={act.error} />}
       {open && (
-        <div className={PANEL}>
+        <div className={SECTION}>
           {(open === 'filed' || open === 'accepted' || open === 'done' || open === 'not_due') && <DoneForm key={open} {...{ event, today, act, finish }} status={open} />}
           {open === 'held' && <HeldForm {...{ event, act, finish }} />}
           {open === 'postpone' && <PostponeForm {...{ event, act, finish }} />}

@@ -6,7 +6,7 @@ import type { WorkEvent } from '../../../types/work';
 import { countdown } from '../planner/taskDates';
 import { WorkCode } from './WorkCode';
 import { EVENT_STATUS_LABEL, EVENT_TYPE_LABEL, WORK_PATH } from './workLabels';
-import { BADGE, BADGE_TONE, DEADLINE_TONE, EVENT_ROW, META, ROW_LINK } from './workStyles';
+import { BADGE, BADGE_TONE, COUNT_PILL, DEADLINE_TONE, EVENT_ROW, META, ROW_LINK } from './workStyles';
 import { openWorkEvent } from './workStore';
 
 /**
@@ -40,7 +40,7 @@ export function WorkEventRow({ event, today, showPractice = true }: { event: Wor
           <span className="sr-only">Data: </span>
           {day ? `${formatDateForDisplay(day)}${event.time ? ` ore ${event.time}` : ''}` : 'Senza data'}
         </span>
-        {count && <span className={cn(BADGE, DEADLINE_TONE[count.tone])}>{count.text}</span>}
+        {count && <span className={cn(COUNT_PILL, DEADLINE_TONE[count.tone])}>{count.text}</span>}
         {!event.open && <span className={META}>{EVENT_STATUS_LABEL[event.status]}</span>}
         {event.peremptory && <span className={cn(BADGE, BADGE_TONE.warn)}>Perentorio</span>}
         {computed && <span className={cn(BADGE, BADGE_TONE.info)}>Calcolata dalla regola {event.rule}</span>}

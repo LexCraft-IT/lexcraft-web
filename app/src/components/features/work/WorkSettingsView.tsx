@@ -35,7 +35,7 @@ export function WorkSettingsView() {
 
   return (
     <section aria-labelledby="work-view-heading" className="grid gap-4">
-      <h2 id="work-view-heading" tabIndex={-1} data-focus-fallback className="font-serif text-xl font-medium text-ink-900 outline-none dark:text-ink-50">Regole e liste</h2>
+      <h2 id="work-view-heading" tabIndex={-1} data-focus-fallback className="sr-only">Regole e liste</h2>
       <div className="md:hidden">
         <Select size="lg" label="Sezione" value={view} onChange={(e) => go(e.target.value as ViewId)}>
           {VIEWS.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}

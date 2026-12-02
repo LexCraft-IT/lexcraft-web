@@ -39,7 +39,7 @@ export function WorkTemplatesPanel() {
 
   return (
     <section className="grid gap-3" aria-labelledby="work-settings-sub">
-      <SubHeading id="work-settings-sub" hint="Dopo la data di un evento, LexCraft propone questi compiti: li confermi tu, uno per uno.">Modelli di compito</SubHeading>
+      <SubHeading id="work-settings-sub">Modelli di compito</SubHeading>
       <div>
         <Button size="lg" icon={<Plus size={16} aria-hidden />} onClick={() => { setDraft([...draft, { id: '', eventType: 'deadline', ruleCode: null, title: '', daysBefore: 0, subtasks: [], version: 0 }]); clear(); }}>Aggiungi un modello</Button>
       </div>

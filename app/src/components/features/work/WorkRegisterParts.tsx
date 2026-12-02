@@ -7,6 +7,8 @@ import { CARD_RADIUS, FIELD_ERROR } from '../../ui/controlStyles';
 
 export const MUTED = 'text-slate-600 dark:text-slate-400';
 /** A block of the practice's card: a thin box, 8 px corners. */
+/** A block inside a card or a sheet: a rule above it, never a box in a box. */
+export const SECTION = 'border-t border-slate-200 pt-3 dark:border-slate-800';
 export const PANEL = cn('border border-slate-200 p-3 dark:border-slate-800', CARD_RADIUS);
 
 /** A write's refusal, in the server's words, in a live region (always mounted, empty when idle). */
@@ -52,7 +54,7 @@ export function FormButtons({ busy, saveLabel = 'Salva', onCancel }: { busy: boo
 /** The view's heading: a real `h2`, which takes the focus on a change of view (`data-focus-fallback`). */
 export function ViewHeading({ children, headingRef }: { children: ReactNode; headingRef?: React.Ref<HTMLHeadingElement> }) {
   return (
-    <h2 ref={headingRef} id="work-view-heading" tabIndex={-1} data-focus-fallback className="font-serif text-xl font-medium text-ink-900 outline-none dark:text-ink-50">
+    <h2 ref={headingRef} id="work-view-heading" tabIndex={-1} data-focus-fallback className="sr-only">
       {children}
     </h2>
   );

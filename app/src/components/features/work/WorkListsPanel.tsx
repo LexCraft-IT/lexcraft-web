@@ -76,7 +76,7 @@ function WorkListEditor({ list }: { list: WorkListName }) {
 export function WorkListsPanel({ list, onList }: { list: WorkListName; onList: (list: WorkListName) => void }) {
   return (
     <section className="grid gap-3" aria-labelledby="work-settings-sub">
-      <SubHeading id="work-settings-sub" hint="I valori che i campi propongono. L’ordine dell’elenco è l’ordine in cui compaiono.">Liste dello studio</SubHeading>
+      <SubHeading id="work-settings-sub">Liste dello studio</SubHeading>
       <div className="max-w-xs">
         <Select size="lg" label="Elenco" value={list} onChange={(e) => onList(e.target.value as WorkListName)}>
           {WORK_LISTS.map((l) => <option key={l} value={l}>{LIST_LABEL[l]}</option>)}

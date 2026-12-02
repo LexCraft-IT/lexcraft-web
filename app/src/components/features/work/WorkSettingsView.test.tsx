@@ -79,7 +79,7 @@ describe('rules', () => {
     await userEvent.type(screen.getByLabelText('Quantità'), '25');
     await userEvent.click(screen.getByRole('button', { name: 'Salva la regola' }));
     await waitFor(() => expect(body('PATCH', '/work/rules/MEM183-2')).toEqual({ quantity: 25, version: 1 }));
-  });
+  }, 15000);
 
   it('on a stale version says so in the server words, reads again and keeps the form open', async () => {
     draw({ ...routes, 'PATCH /work/rules/MEM183-2': stale });

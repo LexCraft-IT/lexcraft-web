@@ -31,7 +31,7 @@ export function WorkRulesPanel() {
 
   return (
     <section className="grid gap-3" aria-labelledby="work-settings-sub">
-      <SubHeading id="work-settings-sub" hint="Come si contano i termini: da quale giorno, per quanto, in che verso e con quali sospensioni.">Regole dei termini</SubHeading>
+      <SubHeading id="work-settings-sub">Regole dei termini</SubHeading>
       <div>
         <Button size="lg" icon={<Plus size={16} aria-hidden />} onClick={(e) => open({ kind: 'new' }, e)}>Nuova regola</Button>
       </div>
