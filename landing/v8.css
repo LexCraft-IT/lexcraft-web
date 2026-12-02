@@ -83,7 +83,6 @@ html.intro-safe:not(.intro-live) .intro { display: none; }
 /* 2,8–4 s: LEX esce a sinistra della colonnina, CRAFT a destra, l'evidenziatore si posa su CRAFT */
 .intro.is-scritta .i-lex { animation: in-lex 700ms var(--ease) 200ms forwards; }
 .intro.is-scritta .i-craft { animation: in-craft 700ms var(--ease) 200ms forwards; }
-.intro.is-scritta .lg-sel { animation: in-craft 600ms var(--ease) 650ms forwards; }
 @keyframes in-lex { to { clip-path: inset(0 0 0 0); } }
 @keyframes in-craft { to { clip-path: inset(0 0 0 0); } }
 /* 4–5 s: la carta si apre da un cerchio che contiene già tutta la scritta; il logo torna nei suoi colori e resta al centro */
@@ -209,7 +208,7 @@ main > section.sez-schermo > .wrap.grid.schermo__griglia { align-content: center
 .sez-pseudo .finestra { border-color: var(--c-linea2); }
 .segnaposti { margin-top: var(--s-6); }
 .segnaposti p { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 14px; row-gap: 6px; margin: 0; padding: 14px 0; border-top: 1px solid #3d3a35; font: 400 clamp(24px, 2.1vw, 31px)/1.15 var(--font-display); }
-.segnaposti__nome { color: #d9d4ca; text-decoration: line-through; text-decoration-color: transparent; text-decoration-thickness: 2px; transition: text-decoration-color 500ms var(--ease) var(--d, 0ms); }
+.segnaposti__nome { color: var(--c-grigio); text-decoration: line-through; text-decoration-color: transparent; text-decoration-thickness: 2px; transition: text-decoration-color 500ms var(--ease) var(--d, 0ms); }
 .segnaposti__freccia { color: #8a8478; font-size: .8em; }
 .segnaposti__seg { padding: 5px 9px 6px; border-radius: 5px; background: var(--c-ink); color: var(--c-carta); font: 600 .62em/1 var(--font-text); letter-spacing: .05em; }
 html.apertura-js .segnaposti:not(.is-fatto) :is(.segnaposti__seg, .segnaposti__freccia) { opacity: 0; translate: -8px 0; }
@@ -257,7 +256,7 @@ html.apertura-js .segnaposti:not(.is-fatto) :is(.segnaposti__seg, .segnaposti__f
 /* ================================================================ La tua IA, a tutta pagina */
 .sez-ia__testa { max-width: 900px; }
 .sez-ia__testa h2 { margin: 0 0 var(--s-4); }
-.sez-ia__testa p { margin: 0; font-size: var(--t-lead); line-height: 1.5; max-width: 44em; }
+.sez-ia__testa p { margin: 0; font-size: var(--t-lead); line-height: 1.5; max-width: 36em; }
 .flusso { position: relative; margin-top: var(--s-7); display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 3fr) minmax(0, 4fr); align-items: center; gap: var(--gutter); }
 .flusso__fili { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .filo { fill: none; stroke: var(--c-ink); stroke-width: 2.5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
@@ -343,7 +342,7 @@ footer.closing .closing__cta { justify-content: flex-end; gap: var(--s-6); }
 .closing__marchio.anima .i-scan { stroke-dashoffset: 1; }
 .closing__marchio.anima .i-marmo, .closing__marchio.anima .i-bordo { opacity: 0; }
 .closing__marchio.anima .i-lex { clip-path: inset(0 0 0 100%); }
-.closing__marchio.anima .i-craft, .closing__marchio.anima .lg-sel { clip-path: inset(0 100% 0 0); }
+.closing__marchio.anima .i-craft { clip-path: inset(0 100% 0 0); }   /* the selection is drawn by the column (gesto() in v8.js) */
 .closing__marchio.anima .i-p { fill: #c9c4bb; transition: fill 600ms var(--ease); }
 .closing__marchio.is-on .i-plinto { animation: in-su 450ms var(--ease) 0ms both; }
 .closing__marchio.is-on .i-toro { animation: in-su 450ms var(--ease) 200ms both; }
@@ -356,7 +355,6 @@ footer.closing .closing__cta { justify-content: flex-end; gap: var(--s-6); }
 .closing__marchio.is-lit .i-luce { animation: in-luce 900ms var(--ease) 350ms both; }
 .closing__marchio.is-scritta .i-lex { animation: in-lex 700ms var(--ease) 0ms forwards; }
 .closing__marchio.is-scritta .i-craft { animation: in-craft 700ms var(--ease) 0ms forwards; }
-.closing__marchio.is-scritta .lg-sel { animation: in-craft 600ms var(--ease) 450ms forwards; }
 html.apertura-js .closing__slogan { transition: opacity 700ms var(--ease), translate 700ms var(--ease); }
 .closing__cta.attesa .closing__slogan { opacity: 0; translate: 0 12px; }
 
@@ -505,6 +503,13 @@ main > section.marmo { background-color: var(--c-carta); background-image: var(-
 /* il marmo a lastre accostate (a libro, come nelle cave): l'immagine a piena risoluzione, mai stirata, si ripete senza giunte */
 main > section.marmo + section:not(.marmo), main > section:not(.marmo) + section.marmo { border-top: 1px solid color-mix(in oklab, var(--c-linea) 70%, transparent); }
 @media (max-width: 1023px), (hover: none) { main > section.marmo { background-attachment: scroll; } }
+/* on desktop the marble still stays put while the page scrolls, but as a fixed layer cut to its section (clip-path) instead of
+   background-attachment: fixed, which made the browser repaint every marble section on every scroll step: tearing and flicker */
+@media (min-width: 1024px) and (hover: hover) {
+  main > section.marmo { position: relative; isolation: isolate; clip-path: inset(0); background-image: none; background-attachment: scroll; }
+  main > section.marmo::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background-color: var(--c-carta); background-image: var(--marmo); background-position: center; background-size: 1536px 1024px; background-repeat: repeat; }
+}
 
 /* ---------- le schermate: torna l'ombra della v6, la finestra sta sopra la carta ---------- */
 .finestra, .grafo { box-shadow: var(--ombra); border: 1px solid var(--c-linea2); }
@@ -515,8 +520,8 @@ main > section.marmo + section:not(.marmo), main > section:not(.marmo) + section
 main > .hero.apertura .hero-text.apertura__corpo { display: flex; flex-direction: column; justify-content: center; align-items: center; padding-bottom: 5svh; }
 .apertura__testo { margin-top: 0; }
 .apertura .hero__proof { text-align: center; }
-/* senza orbita le funzioni stanno ferme sopra il logo, nel blocco centrato */
-.funzioni { position: relative; inset: auto; height: auto; order: -1; max-width: 860px; margin: 0 auto var(--s-6); }
+/* senza orbita le funzioni stanno ferme sotto il motto e i pulsanti, nel blocco centrato: prima il marchio, poi l'elenco */
+.funzioni { position: relative; inset: auto; height: auto; order: 1; max-width: 860px; margin: var(--s-6) auto 0; }
 html.orbita-viva .funzioni { position: absolute; inset: 0; max-width: none; margin: 0; order: 0; }
 /* l'orbita in prospettiva: le pillole davanti più grandi, nitide e con l'ombra; quelle dietro più piccole e chiare */
 html.orbita-viva .funzioni li > .funz { scale: var(--k, 1); opacity: var(--o, 1); box-shadow: 0 calc(4px + 22px * var(--z, .5)) calc(10px + 30px * var(--z, .5)) -14px rgb(43 42 40 / calc(.12 + .4 * var(--z, .5))); }
@@ -528,7 +533,9 @@ html.orbita-viva .funzioni li > .funz { scale: var(--k, 1); opacity: var(--o, 1)
 }
 /* durante il volo dell'intro il logo vero aspetta: si accende quando quello dell'intro ci arriva sopra */
 .apertura.logo-in-volo .apertura__logo { opacity: 0; }
-@media (max-width: 639px) { .funzioni { margin-bottom: var(--s-5); } }
+@media (max-width: 639px) { .funzioni { margin-top: var(--s-5); } }
+/* l'orbita anche sui portatili da 1200 a 1439: il logo un po' più piccolo e la riga sotto i pulsanti su due righe lasciano posto all'anello */
+@media (min-width: 1200px) { :root { --logo-w: min(76vw, 720px, 50vw); } html.orbita-viva .apertura .hero__proof { max-width: 40rem; margin-inline: auto; text-wrap: balance; } }
 
 /* ---------- le tendine «Come funziona», per chi vuole sapere di più ---------- */
 .piu { margin-top: var(--s-5); border-top: 1px solid var(--c-linea); border-bottom: 1px solid var(--c-linea); }
@@ -578,7 +585,6 @@ footer.closing .closing__cta { align-items: center; text-align: center; }
 .closing__marchio.is-on .i-abaco { animation: in-giu 380ms var(--ease) 320ms both; }
 .closing__marchio.is-on .i-lex { animation: in-lex 700ms var(--ease) 120ms forwards; }
 .closing__marchio.is-on .i-craft { animation: in-craft 700ms var(--ease) 120ms forwards; }
-.closing__marchio.is-on .lg-sel { animation: in-craft 600ms var(--ease) 520ms forwards; }
 .closing__marchio.is-on .i-p { fill: #efebe4; }
 .closing__marchio.is-on :is(.i-marmo, .i-bordo) { opacity: 1; transition: opacity 600ms var(--ease) 200ms; }
 .closing__marchio.is-on .i-luce { animation: in-luce 900ms var(--ease) 500ms both; }
@@ -647,11 +653,11 @@ footer.closing { padding-top: var(--sez-y); }
 /* ================================================================ Chi siamo (chi-siamo.html): i fondatori ci mettono la faccia */
 main > #chi-siamo.section { padding-top: calc(var(--sez-y) + 24px); }
 .cs-eti { margin: 0 0 18px; font: 500 15px/1.3 var(--font-text); letter-spacing: .08em; text-transform: uppercase; color: var(--c-grigio); }
-.cs-testa h1 { max-width: 32ch; font-size: clamp(38px, 4.2vw, 60px); line-height: 1.04; text-wrap: balance; }
+.cs-testa #cs-h { max-width: 32ch; font-size: clamp(38px, 4.2vw, 60px); line-height: 1.04; text-wrap: balance; }
 .cs-lead { max-width: 58ch; margin-top: 24px; font: 400 clamp(19px, 1.5vw, 22px)/1.5 var(--font-text); color: var(--c-ink2); text-wrap: pretty; }
 .cs-coppia { margin-top: clamp(40px, 4.4vw, 64px); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(32px, 5vw, 80px); }
 .cs-linkedin { display: inline-block; margin-top: 16px; }
-.cs-persona h2 { margin-top: 28px; font: 400 clamp(30px, 2.6vw, 38px)/1.1 var(--font-display); }
+.cs-persona h3 { margin-top: 28px; font: 400 clamp(30px, 2.6vw, 38px)/1.1 var(--font-display); }
 .cs-ruolo { margin: 8px 0 16px; font: 500 14px/1.3 var(--font-text); letter-spacing: .08em; text-transform: uppercase; color: var(--c-grigio); }
 .cs-persona > p:not(.cs-ruolo) { max-width: 48ch; font-size: 18px; line-height: 1.55; color: var(--c-ink2); }
 /* il ritratto su una lastra di marmo rettangolare alta quanto la foto (non ad arco: sembrava una lapide), la figura scontornata che ne esce sopra con la testa */
@@ -687,7 +693,7 @@ main > #chi-siamo.section { padding-top: calc(var(--sez-y) + 24px); }
 @media (min-width: 1024px) {
   .cs-persona { display: grid; grid-template-columns: 220px minmax(0, 1fr); column-gap: 32px; align-items: start; }
   .cs-persona > .cs-foto { grid-row: 1 / span 5; width: 100%; }
-  .cs-persona > h2 { margin-top: 6px; }
+  .cs-persona > h3 { margin-top: 6px; }
   .cs-persona > .cs-linkedin { justify-self: start; }
 }
 
@@ -756,3 +762,109 @@ html.rivela .rv.rv-in { opacity: 1; translate: 0 0; transition: opacity 650ms cu
   .faq__due { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   #domande .domande__foglio .faq__item--prezzo .faq__netto { font-size: 21px; }
 }
+
+/* ================================================================ the graph's colours (D-331)
+   Ochre, sage and the warm grey say the kind of a source (norm, judgment, note), as in the graph: only the graph and the
+   dots of the «La tua IA» flow use them. Every accent of the page is the logo's own stone, the grey under CRAFT (--sel). */
+:root { --c-norma: #a8884f; --c-sentenza: #5f8a72; --c-nota: #a39b8d; --c-norma-tinta: color-mix(in oklab, #a8884f 26%, var(--c-carta2)); }
+:root[data-theme="dark"] { --c-norma: #c9b48a; --c-sentenza: #9fb3a6; --c-nota: #6f6a61; --c-norma-tinta: color-mix(in oklab, #c9b48a 22%, var(--c-carta2)); }
+
+/* the constellation: each function is a link to its section; the icon in stone, the edge in stone and the ground in the logo's grey under the pointer or the keyboard */
+a.funz { text-decoration: none; transition: border-color 200ms var(--ease), background-color 200ms var(--ease); }
+a.funz svg { stroke: #8a8478; }
+a.funz:hover, a.funz:focus-visible { border-color: #8a8478; background: var(--sel); }
+a.funz:focus-visible { outline: 2px solid var(--c-ink); outline-offset: 3px; }
+
+/* the flow of «La tua IA»: each source in the colour of its kind, as in the graph */
+.flusso__voci li { position: relative; padding-left: 20px; }
+.flusso__voci li::before { content: ""; position: absolute; left: 8px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: var(--c-ink2); }
+.flusso__voci li.is-norma::before { background: var(--c-norma); }
+.flusso__voci li.is-sentenza::before { background: var(--c-sentenza); }
+.flusso__voci li.is-nota::before { background: var(--c-nota); }
+.flusso__voci li.is-pseudo { padding-left: 10px; }
+.flusso__voci li.is-pseudo::before { display: none; }
+
+/* the chapter being read in «Le pratiche» in ink, and the motto's highlight in the logo's grey */
+@media (min-width: 1024px) { #pratiche .mo-pc__step.is-on { border-left-color: var(--c-ink); } }
+#motto strong { background-image: linear-gradient(var(--sel), var(--sel)); }
+
+/* the reading column moves to the left edge, beside the headings, and selects the one it has come level with,
+   drawn from the left as CRAFT is in the logo; no padding, so the heading keeps its size and place */
+@media (min-width: 1280px) and (prefers-reduced-motion: no-preference) {
+  .lettura { right: auto; left: 30px; }
+}
+
+/* the engravings: the portico under «Perché LexCraft» and the library in «Domande», printed on the marble at the column's full width */
+.cs-perche__tavola { margin: var(--s-6) 0 0; }
+.cs-perche__tavola img { display: block; width: 100%; height: auto; mix-blend-mode: multiply; }
+:root[data-theme="dark"] .cs-perche__tavola img { filter: invert(.9) sepia(.15); mix-blend-mode: screen; }
+.domande__tavola img { max-width: none; }
+/* the reading thread fills with stone as the page is read; the column stands still on the reading line */
+@media (min-width: 1280px) and (prefers-reduced-motion: no-preference) {
+  .lettura::after { content: ""; position: absolute; left: 50%; top: 0; width: 1px; height: calc(var(--avanza, 0) * 100%); background: #8a8478; }
+}
+/* «Perché LexCraft»: title and words on the left, the portico on the right, centred on each other */
+@media (min-width: 1024px) { .cs-perche__testa { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; } }
+.cs-perche__titolo p { margin: var(--s-4) 0 0; }
+.cs-perche__tavola { margin: 0; }
+/* the mark in place of the word «LexCraft» in a heading: its capitals as tall as the heading's, standing on the same baseline
+   (in the mark the capitals run from y -63 to 0 in a box 130.9 high, 34 of them under the baseline) */
+.lg-titolo { display: inline-block; height: calc(.66em * 130.9 / 63); width: auto; aspect-ratio: 716.3 / 130.9; vertical-align: calc(-.66em * 34 / 63); margin-left: .08em; overflow: visible; }
+/* «Perché LexCraft» keeps the mark on its line; in the narrow card of «L'anteprima» the mark goes under «L'anteprima di» */
+@media (min-width: 768px) { #perche-h { white-space: nowrap; text-wrap: nowrap; } }
+
+/* ================================================================ the column that selects (selezioni() in v8.js)
+   The selection is drawn line by line under the words (z-index -1 inside an isolated box), the cursor is the logo's column.
+   Only transforms and opacity move: each line is a clipped box whose fill slides in, so its edge and the cursor share one clock. */
+.sel-casa { position: relative; isolation: isolate; }
+.sel-riga { position: absolute; z-index: -1; overflow: hidden; border-radius: 2px; pointer-events: none; }
+.sel-riga > span { display: block; width: 100%; height: 100%; background: var(--sel); transform: translateX(-100%); }   /* the fill slides in under the clip: its edge is the cursor */
+.sel-cur { position: absolute; left: 0; top: 0; z-index: 1; opacity: 0; pointer-events: none; --ci: var(--c-ink); --cf: #8a8478; --cs: var(--c-carta); }
+:root[data-theme="dark"] .sel-cur { --cf: #b2afa9; }                 /* the shaft as the reading column's on the dark page */
+.sel-cur svg { display: block; width: 100%; height: 100%; max-width: none; overflow: visible; }
+#domande .domande__foglio .faq__item--prezzo .faq__netto.sel-casa { text-decoration: none; }
+#motto p.sel-casa strong { background: none; }                       /* the drawn band takes the place of the static one */
+/* the pinned chapters clip their grid; the column rests just left of «Le pratiche…», outside it: the same clip, open by 32 px on the left only */
+@media screen { html main #pratiche[data-moment].is-live > .mo-pc__grid { overflow: visible; clip-path: inset(0 0 0 -32px); } }   /* print keeps the kit's: nothing clips */
+
+/* ================================================================ the gesture of the logo (gesto() in v8.js)
+   While the column crosses CRAFT it drags a passing selection: the letters in reverse, the ink of the logo as ground and the ground
+   as letters, as text being selected. Coming back it uncovers the stone selection, which stays. The colours follow the ground of
+   each logo, so a theme switch during the gesture changes nothing in it. */
+.lg-passa { pointer-events: none; }
+.lg-passa > rect { fill: var(--lg-testo, var(--c-ink)); }
+.lg-passa > use { fill: var(--lg-fondo, var(--c-carta)); }
+.lg--intro { --lg-testo: #f1eee8; --lg-fondo: #1f1e1c; }                 /* on the dark ground of the intro, before the paper opens */
+.lg--chiusura { --lg-testo: #f1eee8; --lg-fondo: var(--bg); }           /* the dark closing */
+
+/* ================================================================ the column that annotates (annota in selezioni(), v8.js)
+   The final state is the stylesheet's, so it is there without script and with reduced motion: the stone band of the logo's
+   CRAFT (--sel) under highlighted words, a stone line under underlined ones, a wavy one under the words a note is on (as the
+   app's reader marks them), the bold, the notes' cards. With the script (html.annota-js, set in the head unless motion is
+   reduced) the same marks are drawn by the column, and these rules wait for it. Only elements with data-annota change. */
+@property --grassetto { syntax: "<length>"; inherits: true; initial-value: 0px; }
+mark[data-annota] { color: inherit; background: var(--sel); border-radius: 2px; box-shadow: -2px 0 0 var(--sel), 2px 0 0 var(--sel); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+u[data-annota] { text-decoration: underline 2px #8a8478; text-underline-offset: .22em; text-decoration-skip-ink: none; }
+[data-annota="nota"] { text-decoration: underline wavy #8a8478 1.5px; text-underline-offset: .24em; text-decoration-skip-ink: none; }
+/* bold without moving a letter: a thin stroke round the glyphs, the same advance widths (a heavier weight is wider) */
+strong[data-annota] { font-weight: inherit; --grassetto: .04em; -webkit-text-stroke: var(--grassetto) currentColor; }
+html.annota-js mark[data-annota] { background: none; box-shadow: none; }
+html.annota-js :is(u[data-annota], [data-annota="nota"]) { text-decoration: none; }
+html.annota-js strong[data-annota]:not(.is-fatto) { --grassetto: 0px; }
+.ann-casa { position: relative; isolation: isolate; z-index: 1; }         /* above the note after it: the hand goes down to its sign */
+.ann-cur { transform-origin: 50% 100%; }                                   /* the click shortens the column from its base */
+.ann-riga { border-radius: 1px; }
+.ann-riga > span { background: #8a8478; }
+.ann-riga--onda > span { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 4'%3E%3Cpath d='M0 2.6 Q1.5 .6 3 2.2 T6 1.8' fill='none' stroke='black' stroke-width='1.3'/%3E%3C/svg%3E") 0 50% / 6px 100% repeat-x; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 4'%3E%3Cpath d='M0 2.6 Q1.5 .6 3 2.2 T6 1.8' fill='none' stroke='black' stroke-width='1.3'/%3E%3C/svg%3E") 0 50% / 6px 100% repeat-x; }
+/* a note: the app's card beside the text (NoteMarginCard), the words it is on in italic over its text. Under the paragraph
+   it belongs to, at every width: beside these columns there is no free margin (the screenshots take it), and its place is
+   kept from the first frame, so nothing moves when it opens */
+.nota { display: grid; grid-template-columns: 26px minmax(0, 1fr); column-gap: 10px; row-gap: 1px; align-items: start; width: fit-content; max-width: min(100%, 34rem); margin: 16px 0 0; padding: 10px 16px 11px 10px; border: 1px solid var(--c-linea); border-radius: 8px; background: var(--c-carta2); box-shadow: 0 1px 2px rgb(43 42 40 / .06); font: 400 16px/1.45 var(--font-text); color: var(--c-ink); }
+.nota__segno { grid-row: 1 / 3; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 99px; background: var(--sel); color: var(--c-ink); }
+.nota__segno svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.nota__citazione { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: italic 400 16px/1.35 var(--font-display); color: var(--c-grigio); }
+.nota__testo { min-width: 0; }
+html.annota-js .nota:not(.is-fatta) { clip-path: inset(0 100% 100% 0); }
+html.annota-js .nota:not(.is-fatta) :is(.nota__segno, .nota__citazione, .nota__testo) { opacity: 0; }
+.cs-perche__titolo .nota, .sez-ia__testa .nota { margin-top: var(--s-4); }
+@media (max-width: 639px) { .nota { font-size: 15px; } .nota__citazione { font-size: 15px; } }
