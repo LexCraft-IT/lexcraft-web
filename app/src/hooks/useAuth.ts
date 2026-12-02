@@ -10,6 +10,7 @@ import { loadAssistantFeatures } from '../store/assistantProposals';
 import { getErrorMessage } from '../utils/errors';
 import { settleShortcutUndo } from '../components/ui/notifications/notifications';
 import { claimBrowserFor, forgetUserData } from '../services/sessionEnd';
+import { removalsSettled } from '../store/deferredRemovals';
 import { isRefusalStatus } from '../services/api';
 // Registers the reset of the in-memory user state with `forgetUserData`, before any request can end a session.
 import '../services/userDataReset';
@@ -181,10 +182,12 @@ export function useAuth() {
   /**
    * Logout user
    */
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
     // The last gesture on a highlight is carried out (its removals sent) while the session is still open: it said
-    // nothing, so for the reader it is done (A4).
+    // nothing, so for the reader it is done (A4). The session ends only once those removals have an answer (2 s at
+    // most): ended first, the server would refuse them and the highlight would come back.
     settleShortcutUndo();
+    await removalsSettled();
     // Everything of the person, from every store and from the browser's storage (`sessionEnd.ts`).
     forgetUserData();
     void authService.logout();

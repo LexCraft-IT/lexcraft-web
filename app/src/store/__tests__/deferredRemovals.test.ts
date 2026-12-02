@@ -12,7 +12,7 @@ vi.mock('../../services/authService', async (importOriginal) => ({
 }));
 
 import { appStore } from '../useAppStore';
-import { forgetRemovals, holdGesture, isRemovalPending, removeAtOnce, removeManyWithUndo, savingDone, savingStarted } from '../deferredRemovals';
+import { forgetRemovals, holdGesture, isRemovalPending, removalsSettled, removeAtOnce, removeManyWithUndo, savingDone, savingStarted } from '../deferredRemovals';
 import { showText } from '../textsOnScreen';
 import { highlightService } from '../../services/highlightService';
 import { annotationService } from '../../services/annotationService';
@@ -146,6 +146,30 @@ describe('removing a highlight (A4, 5 November): no notification, held until the
     await new Promise((r) => setTimeout(r, 0));
     expect(ids()).toEqual([]);
     expect(appStore.getState().lastSyncError).toBeNull();
+  });
+
+  it('the sign-out waits for a removal on its way, and for 2 s at most (`removalsSettled`)', async () => {
+    let answer: (response: Response) => void = () => {};
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => { answer = resolve; })));
+    appStore.getState().removeHighlight('h2');
+    settleShortcutUndo();
+    let settled = false;
+    void removalsSettled().then(() => { settled = true; });
+    await Promise.resolve();
+    expect(settled).toBe(false);
+    answer(new Response(null, { status: 204 }));
+    await vi.waitFor(() => expect(settled).toBe(true));
+    // Nothing on its way: at once.
+    await expect(removalsSettled()).resolves.toBeUndefined();
+    // An answer that never comes: the time limit.
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})));
+    appStore.getState().removeHighlight('h3');
+    settleShortcutUndo();
+    const waiting = removalsSettled(2000);
+    await vi.advanceTimersByTimeAsync(2000);
+    await expect(waiting).resolves.toBeUndefined();
+    vi.useRealTimers();
   });
 
   it('at logout it is sent first, while the session is open (`settleShortcutUndo`); what the emptied store held is forgotten', () => {

@@ -97,16 +97,33 @@ export function afterSaving(key: string, then: (saved: RemovalTarget<unknown> | 
   else then(undefined);
 }
 
+/**
+ * The removals sent as the page goes or at sign-out (`keepalive`), still on their way. The sign-out waits for them
+ * (`removalsSettled`): sent after the session ended, a removal would be refused and its item would come back.
+ */
+const exitSends = new Set<Promise<unknown>>();
+
+/** Resolves once the removals on their way have an answer, or after `timeoutMs`, whichever comes first. */
+export function removalsSettled(timeoutMs = 2000): Promise<void> {
+  if (exitSends.size === 0) return Promise.resolve();
+  return Promise.race([
+    Promise.allSettled([...exitSends]).then(() => undefined),
+    new Promise<void>((resolve) => setTimeout(resolve, timeoutMs)),
+  ]);
+}
+
 /** The removal itself: by `apiClient`, or as the page goes by a `keepalive` fetch; refused, the item is put back. */
 function deleteNow<T>(what: RemovalTarget<T>, onExit: boolean, putBack: (item: T) => void, onRefused: (error: unknown) => void) {
   const sentIn = session;
   if (onExit) {
     // The session cookie goes by itself (A.1); the web's header is what the server's guard asks of a removal.
-    void fetch(`${API_BASE_URL}${what.path}`, {
+    const sending: Promise<unknown> = fetch(`${API_BASE_URL}${what.path}`, {
       method: 'DELETE',
       keepalive: true,
       headers: webClientHeaders(),
     }).catch(() => {});
+    exitSends.add(sending);
+    void sending.finally(() => exitSends.delete(sending));
     return;
   }
   inFlight.add(what.key);
