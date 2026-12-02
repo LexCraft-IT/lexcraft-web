@@ -47,10 +47,31 @@ export const logout = async (): Promise<void> => {
   try {
     await post('/auth/logout');
   } catch {
-    // the session ends on the server at its next use, or at its expiry
+    // Not confirmed by the server: its cookie would still open the session for the next person at this computer. The
+    // sign-out is sent again before anything else at the next load (`settlePendingLogout`).
+    try {
+      localStorage.setItem(LOGOUT_PENDING_KEY, '1');
+    } catch {
+      // storage refused: nothing more can be kept
+    }
   }
   window.location.href = '/login';
 };
+
+/** A sign-out the server did not confirm, to send again before `/auth/me` (`logout`). */
+export const LOGOUT_PENDING_KEY = 'lexcraft.logout-pending';
+
+async function settlePendingLogout(): Promise<void> {
+  let pending = false;
+  try {
+    pending = localStorage.getItem(LOGOUT_PENDING_KEY) !== null;
+  } catch {
+    return;
+  }
+  if (!pending) return;
+  await post('/auth/logout');
+  localStorage.removeItem(LOGOUT_PENDING_KEY);
+}
 
 // One GET /auth/me per page load, shared: every useAuth() caller (Layout, Sidebar,
 // each MERL-T slot of each article…) asked on mount, some sixteen times for one
@@ -68,19 +89,26 @@ let signedIn: boolean | null = null;
  */
 export const getCurrentUser = (): Promise<UserResponse> => {
   if (!currentUserRequest) {
-    currentUserRequest = get<UserResponse>('/auth/me').then(
-      (user) => {
-        signedIn = true;
-        return user;
-      },
-      (error: unknown) => {
-        currentUserRequest = null;
-        // Only a refusal says «not signed in»; a 429, a 5xx or no answer leave the question open.
-        const status = (error as { status?: unknown } | null)?.status;
-        if (status === 401 || status === 403) signedIn = false;
-        throw error;
-      },
-    );
+    // An answer counts only while this request is still the current one: a sign-in or sign-out made meanwhile replaced
+    // it, and an older 401 (or 200) must not undo what the reader did since.
+    const request: Promise<UserResponse> = settlePendingLogout()
+      .then(() => get<UserResponse>('/auth/me'))
+      .then(
+        (user) => {
+          if (currentUserRequest === request) signedIn = true;
+          return user;
+        },
+        (error: unknown) => {
+          if (currentUserRequest === request) {
+            currentUserRequest = null;
+            // Only a refusal says «not signed in»; a 429, a 5xx or no answer leave the question open.
+            const status = (error as { status?: unknown } | null)?.status;
+            if (status === 401 || status === 403) signedIn = false;
+          }
+          throw error;
+        },
+      );
+    currentUserRequest = request;
   }
   return currentUserRequest;
 };
@@ -89,9 +117,9 @@ export const getCurrentUser = (): Promise<UserResponse> => {
  * Change user password
  */
 export const changePassword = async (data: ChangePasswordRequest): Promise<UserResponse> => {
-  const user = await put<UserResponse>('/auth/change-password', data);
-  currentUserRequest = Promise.resolve(user);
-  return user;
+  // The server answers `{ message }`, not the user: the user stays the one already known (or is asked again).
+  await put('/auth/change-password', data);
+  return getCurrentUser();
 };
 
 /**

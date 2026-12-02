@@ -4,7 +4,7 @@ vi.mock('../api', () => ({ get: vi.fn(), post: vi.fn(), put: vi.fn() }));
 
 import { memoryStorage } from '../../test/memoryStorage';
 import { post } from '../api';
-import { isAuthenticated, logout } from '../authService';
+import { LOGOUT_PENDING_KEY, isAuthenticated, logout } from '../authService';
 
 const realLocation = window.location;
 
@@ -31,9 +31,10 @@ describe('logout', () => {
     expect(window.location.href).toBe('/login');
   });
 
-  it('goes to the login even when the server cannot be reached', async () => {
+  it('goes to the login even when the server cannot be reached, and keeps the sign-out to send again', async () => {
     vi.mocked(post).mockRejectedValueOnce(new Error('offline'));
     await logout();
     expect(window.location.href).toBe('/login');
+    expect(localStorage.getItem(LOGOUT_PENDING_KEY)).toBe('1');
   });
 });

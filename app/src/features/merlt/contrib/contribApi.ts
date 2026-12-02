@@ -42,8 +42,8 @@ export async function uploadContribDocument(
   // adapter drops the binary body during serialization, the fetch adapter
   // doesn't fix it reliably either. Native `fetch()` to the same endpoint —
   // proved empirically — succeeds with status 201. We bypass axios just for
-  // this one upload and reconstruct the auth header from localStorage. The
-  // refresh interceptor is foregone here; if the token is expired the server
+  // this one upload; the session cookie goes with `credentials: 'include'` and
+  // the web's header with it (A.1). If the session has ended the server
   // returns 401 and the caller surfaces it (the dropzone flow re-prompts).
   const baseURL = (import.meta.env.VITE_API_URL as string | undefined) || '/api';
   // Dev: Vite's `/api` proxy hangs on multipart uploads larger than a few KB

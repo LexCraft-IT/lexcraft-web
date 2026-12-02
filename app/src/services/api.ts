@@ -6,7 +6,6 @@ import type { AxiosInstance, AxiosError, InternalAxiosRequestConfig } from 'axio
 import { forgetSession } from './authService';
 import { stashReturnTo } from '../utils/returnTo';
 import { forgetUserData } from './sessionEnd';
-import { notify } from '../components/ui/notifications/notifications';
 
 // API base URL - uses relative path to leverage Vite proxy in development
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
@@ -94,20 +93,6 @@ const SERVER_WORDS: Record<string, string> = {
   'Authentication required': 'Accedi per continuare.',
   'Admin access required': 'Serve un account di amministrazione.',
 };
-
-let lastConnectionNotice = 0;
-
-/** Tells the reader once (at most every 10 s, as many requests may fail together) that the connection failed. */
-export function reportConnectionFailure(): void {
-  const now = Date.now();
-  if (now - lastConnectionNotice < 10_000) return;
-  lastConnectionNotice = now;
-  try {
-    notify({ type: 'error', message: CONNECTION_FAILED_MESSAGE, duration: 6000, ariaLive: 'assertive' });
-  } catch {
-    // no notification host (tests, the sign-in page): the request's own error still reaches its caller
-  }
-}
 
 /**
  * A 401 ends the session (A.1: no refresh; the server's session is over): everything of the person goes and the

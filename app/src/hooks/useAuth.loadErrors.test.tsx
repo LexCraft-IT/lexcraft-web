@@ -33,6 +33,7 @@ const settle = (ms = 60_000) => act(() => vi.advanceTimersByTimeAsync(ms));
 beforeEach(() => {
   vi.useFakeTimers();
   vi.mocked(authService.isAuthenticated).mockReset().mockReturnValue(true);
+  vi.mocked(authService.isSessionKnown).mockReset().mockReturnValue(true);
   vi.mocked(authService.getCurrentUser).mockReset();
   appStore.setState({ isDataLoaded: true });
 });
@@ -92,6 +93,21 @@ describe('useAuth — a failed /auth/me on load (LC13)', () => {
     expect(result.current.isAuthenticated).toBe(false);
     expect(result.current.loading).toBe(false);
     expect(authService.getCurrentUser).toHaveBeenCalledTimes(1);
+  });
+
+  it('a page just loaded (the session unknown, A.1): a 503, then the user on the retry', async () => {
+    vi.mocked(authService.isSessionKnown).mockReturnValue(false);
+    vi.mocked(authService.isAuthenticated).mockReturnValue(false);
+    const user = { id: 'u1', username: 'alice' };
+    vi.mocked(authService.getCurrentUser).mockRejectedValueOnce(answered(503)).mockResolvedValueOnce(user as never);
+    const { result } = renderHook(() => useAuth());
+
+    await settle(500);
+    expect(result.current.loading).toBe(true);
+    await settle();
+    expect(result.current.loading).toBe(false);
+    expect(result.current.isAuthenticated).toBe(true);
+    expect(result.current.user).toEqual(user);
   });
 
   it('has the user once a retry after a 429 is answered', async () => {
