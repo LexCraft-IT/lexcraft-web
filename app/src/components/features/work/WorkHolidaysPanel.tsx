@@ -14,8 +14,8 @@ import { Live, SubHeading } from './WorkSettingsKit';
  */
 export function WorkHolidaysPanel() {
   const { data, error } = useLoad(() => workService.holidays());
-  const { note, busy, run, clear } = useWrite();
-  const { draft, setDraft, dirty } = useDraft<WorkHoliday>(data);
+  const { draft, setDraft, dirty, reseed } = useDraft<WorkHoliday>(data);
+  const { note, busy, run, clear } = useWrite(reseed);
   const [problem, setProblem] = useState<string | null>(null);
 
   function add() {

@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { Input } from '../../ui/Input';
 import { Select } from '../../ui/Select';
+import { WireConfirm } from '../../ui/wireConfirm/WireConfirm';
 import { workService } from '../../../services/workService';
 import { WORK_LISTS, type ListItemInput, type WorkArea, type WorkListItem, type WorkListName } from '../../../types/work';
 import { AREA_LABEL, LIST_LABEL } from './workLabels';
@@ -13,11 +14,16 @@ import { Live, SubHeading } from './WorkSettingsKit';
 
 const AREAS = Object.keys(AREA_LABEL) as WorkArea[];
 
-function WorkListEditor({ list }: { list: WorkListName }) {
+function WorkListEditor({ list, onDirty }: { list: WorkListName; onDirty: (dirty: boolean) => void }) {
   const { data, error } = useLoad(() => workService.list(list));
-  const { note, busy, run, clear } = useWrite();
-  const { draft, setDraft, dirty } = useDraft<WorkListItem>(data);
+  const { draft, setDraft, dirty, reseed } = useDraft<WorkListItem>(data);
+  const { note, busy, run, clear } = useWrite(reseed);
   const [problem, setProblem] = useState<string | null>(null);
+  // Tells the panel whether rows are unsaved, so it asks before another list drops them.
+  useEffect(() => {
+    onDirty(dirty);
+    return () => onDirty(false);
+  }, [dirty, onDirty]);
   const withArea = list === 'proceeding_types';
 
   const move = (i: number, by: -1 | 1) => {
@@ -74,16 +80,37 @@ function WorkListEditor({ list }: { list: WorkListName }) {
 
 /** «Liste dello studio»: one list at a time, chosen in the select and kept in the address by the parent. */
 export function WorkListsPanel({ list, onList }: { list: WorkListName; onList: (list: WorkListName) => void }) {
+  const [unsaved, setUnsaved] = useState(false);
+  const [ask, setAsk] = useState<{ list: WorkListName; origin: HTMLElement | null } | null>(null);
   return (
     <section className="grid gap-3" aria-labelledby="work-settings-sub">
       <SubHeading id="work-settings-sub">Liste dello studio</SubHeading>
       <div className="max-w-xs">
-        <Select size="lg" label="Elenco" value={list} onChange={(e) => onList(e.target.value as WorkListName)}>
+        <Select
+          size="lg"
+          label="Elenco"
+          value={list}
+          onChange={(e) => (unsaved ? setAsk({ list: e.target.value as WorkListName, origin: e.currentTarget }) : onList(e.target.value as WorkListName))}
+        >
           {WORK_LISTS.map((l) => <option key={l} value={l}>{LIST_LABEL[l]}</option>)}
         </Select>
       </div>
       {list === 'persons' && <p className="text-sm text-slate-600 dark:text-slate-400">Nomi di persone <PersonalMark model="WorkListItem" field="value" /></p>}
-      <WorkListEditor key={list} list={list} />
+      <WorkListEditor key={list} list={list} onDirty={setUnsaved} />
+      <WireConfirm
+        open={ask !== null}
+        variant="danger"
+        title="Lasciare questo elenco?"
+        message="Le modifiche non salvate di questo elenco andranno perse."
+        confirmLabel="Lascia l’elenco"
+        cancelLabel="Resta qui"
+        origin={ask?.origin ?? null}
+        onConfirm={() => {
+          if (ask) onList(ask.list);
+          setAsk(null);
+        }}
+        onCancel={() => setAsk(null)}
+      />
     </section>
   );
 }

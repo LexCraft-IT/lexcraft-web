@@ -22,8 +22,8 @@ const parseLines = (text: string) => text.split('\n').map((l) => l.trim()).filte
 export function WorkTemplatesPanel() {
   const { data, error } = useLoad(() => workService.taskTemplates());
   const rules = useLoad(() => workService.listRules());
-  const { note, busy, run, clear } = useWrite();
-  const { draft, setDraft, dirty } = useDraft<WorkTaskTemplate>(data);
+  const { draft, setDraft, dirty, reseed } = useDraft<WorkTaskTemplate>(data);
+  const { note, busy, run, clear } = useWrite(reseed);
   const [problem, setProblem] = useState<string | null>(null);
   // A template for a rule needs the rule: with the rules not read (or none) its code is '' and the server would refuse it.
   const noRule = draft.some((r) => r.ruleCode === '');

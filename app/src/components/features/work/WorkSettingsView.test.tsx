@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { WorkSettingsView } from './WorkSettingsView';
+import { workChanged } from './workStore';
 import { fakeWorkApi } from './__fixtures__/fakeWorkApi';
 import * as fx from './__fixtures__';
 
@@ -188,6 +189,34 @@ describe('lists', () => {
     draw({ ...routes, 'GET /work/lists/courts': { data: { items: fx.lists.courts } } }, at);
     await screen.findByDisplayValue('Anna Rossi');
     await userEvent.selectOptions(screen.getByLabelText('Elenco'), 'courts');
+    expect(await screen.findByDisplayValue('Tribunale di Esempiopoli')).toBeInTheDocument();
+  });
+
+  it('keeps unsaved rows when a write elsewhere makes the list be read again', async () => {
+    draw({ ...routes }, at);
+    await screen.findByDisplayValue('Anna Rossi');
+    await userEvent.type(screen.getByLabelText('Voce 1'), ' bis');
+    const reads = () => api.work().filter((r) => r === 'GET /work/lists/persons').length;
+    act(() => workChanged());
+    await waitFor(() => expect(reads()).toBe(2));
+    expect(screen.getByLabelText('Voce 1')).toHaveValue('Anna Rossi bis');
+    expect(screen.getByText('Modifiche non salvate.')).toBeInTheDocument();
+  });
+
+  it('asks before another list drops unsaved rows, and goes on only when told', async () => {
+    draw({ ...routes, 'GET /work/lists/courts': { data: { items: fx.lists.courts } } }, at);
+    await screen.findByDisplayValue('Anna Rossi');
+    await userEvent.type(screen.getByLabelText('Voce 1'), ' bis');
+    await userEvent.selectOptions(screen.getByLabelText('Elenco'), 'courts');
+    const dialog = await screen.findByRole('alertdialog', { name: 'Lasciare questo elenco?' });
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Resta qui' })).toHaveFocus());
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Resta qui' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(screen.getByLabelText('Voce 1')).toHaveValue('Anna Rossi bis');
+    await userEvent.selectOptions(screen.getByLabelText('Elenco'), 'courts');
+    const again = await screen.findByRole('alertdialog');
+    await waitFor(() => expect(again).toHaveAttribute('data-ready'));
+    await userEvent.click(within(again).getByRole('button', { name: 'Lascia l’elenco' }));
     expect(await screen.findByDisplayValue('Tribunale di Esempiopoli')).toBeInTheDocument();
   });
 
