@@ -228,6 +228,17 @@ describe('task templates', () => {
     expect(sent[2]).toEqual({ eventType: 'deadline', ruleCode: null, title: 'Avvisare il cliente', daysBefore: 0, subtasks: ['Telefonare', 'Scrivere'] });
   });
 
+  it('does not let a template for a rule be saved while it has no rule', async () => {
+    draw({ ...routes, 'GET /work/rules': { data: { rules: [] } } }, at);
+    await screen.findByDisplayValue('Preparare la memoria');
+    await userEvent.click(screen.getByRole('button', { name: 'Aggiungi un modello' }));
+    await userEvent.selectOptions(screen.getAllByLabelText('Vale per')[2], 'rule');
+    expect(screen.getByRole('button', { name: 'Salva i modelli' })).toBeDisabled();
+    expect(screen.getByText('Scegli la regola di ogni modello.')).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getAllByLabelText('Vale per')[2], 'type');
+    expect(screen.getByRole('button', { name: 'Salva i modelli' })).toBeEnabled();
+  });
+
   it('on a stale version says so', async () => {
     draw({ ...routes, 'PUT /work/task-templates': stale }, at);
     await screen.findByDisplayValue('Preparare la memoria');

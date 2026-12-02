@@ -25,6 +25,8 @@ export function WorkTemplatesPanel() {
   const { note, busy, run, clear } = useWrite();
   const { draft, setDraft, dirty } = useDraft<WorkTaskTemplate>(data);
   const [problem, setProblem] = useState<string | null>(null);
+  // A template for a rule needs the rule: with the rules not read (or none) its code is '' and the server would refuse it.
+  const noRule = draft.some((r) => r.ruleCode === '');
 
   function save() {
     const bad = templateProblem(draft);
@@ -77,8 +79,9 @@ export function WorkTemplatesPanel() {
         ))}
       </ul>
       <div className="flex flex-wrap items-center gap-3">
-        <Button size="lg" disabled={!dirty} loading={busy} onClick={save}>Salva i modelli</Button>
-        {dirty && <span className="text-sm text-slate-600 dark:text-slate-400">Modifiche non salvate.</span>}
+        <Button size="lg" disabled={!dirty || noRule} loading={busy} onClick={save}>Salva i modelli</Button>
+        {noRule && <span className="text-sm text-slate-600 dark:text-slate-400">Scegli la regola di ogni modello.</span>}
+        {dirty && !noRule && <span className="text-sm text-slate-600 dark:text-slate-400">Modifiche non salvate.</span>}
       </div>
       <Live note={note} error={problem ?? error} />
     </section>
