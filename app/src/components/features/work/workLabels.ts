@@ -47,7 +47,7 @@ export const LIST_LABEL: Record<WorkListName, string> = {
 export const WORK_PATH = {
   register: '/work/registro',
   agenda: '/work/agenda',
-  acts: '/work/atti',
+  acts: '/work/depositi',
   alarms: '/work/allarmi',
   settings: '/work/impostazioni',
   practice: (code: string) => `/work/registro/${encodeURIComponent(code)}`,

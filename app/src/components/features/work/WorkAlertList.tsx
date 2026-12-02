@@ -1,0 +1,68 @@
+import { useState } from 'react';
+import { Clock } from 'lucide-react';
+import { cn } from '../../../lib/utils';
+import { Button } from '../../ui/Button';
+import { buttonClassName } from '../../ui/buttonStyles';
+import { MenuButton } from '../../ui/MenuButton';
+import { formatDateForDisplay } from '../../../utils/dateUtils';
+import { WorkConflictError, workService } from '../../../services/workService';
+import type { WorkAlert } from '../../../types/work';
+import { at, snoozeChoices } from './WorkAlertSnooze';
+import { WorkCode } from './WorkCode';
+import { EVENT_TYPE_LABEL } from './workLabels';
+import { openWorkEvent } from './workStore';
+import { BADGE, BADGE_TONE, EVENT_ROW, META } from './workStyles';
+
+/**
+ * One alert: what it says, the event it is about (opens its sheet), its date, the registers it comes from, and «Rimanda»
+ * with the times the server allows (`snooze.latest`); where that is null it cannot be snoozed, and no choice is offered.
+ * `onSnoozed` gets the server's words after a snooze or a refusal.
+ */
+export function WorkAlertRow({ alert, onDone }: { alert: WorkAlert; onDone: (message: string, ok: boolean) => void }) {
+  const [busy, setBusy] = useState(false);
+  const snooze = async (until: string) => {
+    setBusy(true);
+    try {
+      await workService.snoozeAlert(alert.id, until);
+      onDone('Avviso rimandato.', true);
+    } catch (error) {
+      // The server's Italian detail is fixed text; nothing of the alert is echoed.
+      onDone(error instanceof WorkConflictError ? error.message : 'Non riesco a rimandare l’avviso.', false);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const { event } = alert;
+  return (
+    <li className={EVENT_ROW} data-alert={alert.id}>
+      <Button variant="quiet" size="lg" onClick={() => openWorkEvent(event.code)} className="h-auto min-h-11 min-w-0 flex-1 basis-60 flex-col items-start justify-center gap-0 px-1 text-left">
+        <span className="flex items-baseline gap-2">
+          <WorkCode code={event.code} />
+          <span className="text-xs text-slate-600 dark:text-slate-400">{EVENT_TYPE_LABEL[event.type]}</span>
+        </span>
+        <span className="text-sm font-medium text-ink-900 dark:text-ink-50">{event.title}</span>
+      </Button>
+      <span className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1">
+        <span className={cn(BADGE, BADGE_TONE.alarm)}>{alert.text}</span>
+        {event.peremptory && <span className={cn(BADGE, BADGE_TONE.warn)}>Perentorio</span>}
+        <span className={META}>
+          <span className="sr-only">Data: </span>
+          {alert.effectiveDate ? `${formatDateForDisplay(alert.effectiveDate)}${event.time ? ` ore ${event.time}` : ''}` : 'Senza data'}
+        </span>
+        {alert.registers.length > 0 && <span className={META}>Registro: {alert.registers.map((register) => register.name).join(', ')}</span>}
+        {alert.snoozedUntil && <span className={META}>Rimandato fino alle {at(alert.snoozedUntil)}</span>}
+      </span>
+      {alert.snooze.latest ? (
+        <MenuButton
+          label={`Rimanda: ${event.code}`}
+          triggerClassName={cn(buttonClassName('secondary', 'lg'), 'gap-2', busy && 'pointer-events-none opacity-60')}
+          items={snoozeChoices(alert.snooze.latest, Date.now()).map((choice) => ({ label: choice.label, onSelect: () => void snooze(choice.until) }))}
+        >
+          <Clock size={16} aria-hidden /> Rimanda
+        </MenuButton>
+      ) : (
+        <span className={cn(META, 'flex min-h-11 items-center')}>Non si può rimandare</span>
+      )}
+    </li>
+  );
+}

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { OpusPage } from '../planner/OpusPage';
 import { WorkRoute } from './WorkRoute';
 import { WorkRegisterView } from './WorkRegisterView';
@@ -22,8 +22,9 @@ function renderAt(path: string) {
         <Route path="/work" element={<OpusPage />}>
           <Route path="scadenziario" element={<p>vista del planner</p>} />
           <Route path="registro" element={<WorkRoute><WorkRegisterView /></WorkRoute>} />
-          <Route path="atti" element={<WorkRoute absentTo="/pratiche"><WorkActsView /></WorkRoute>} />
+          <Route path="depositi" element={<WorkRoute><WorkActsView /></WorkRoute>} />
         </Route>
+        <Route path="/work/atti" element={<Navigate to="/pratiche" replace />} />
         <Route path="/pratiche" element={<p>le pratiche</p>} />
       </Routes>
     </MemoryRouter>,
@@ -43,8 +44,14 @@ describe('the gate of Work in three levels', () => {
     expect(workStore.getState().gate.state).toBe('absent');
   });
 
-  it('absent: the old «Atti» address still leads to the dossiers', async () => {
+  it('the old «Atti» address (LC53) still leads to the dossiers, absent or present', async () => {
     api = fakeWorkApi({});
+    renderAt('/work/atti');
+    expect(await screen.findByText('le pratiche')).toBeInTheDocument();
+  });
+
+  it('present: /work/atti is still the redirect; the acts view is at /work/depositi', async () => {
+    api = fakeWorkApi({ 'GET /work/status': { data: fx.status } });
     renderAt('/work/atti');
     expect(await screen.findByText('le pratiche')).toBeInTheDocument();
   });
@@ -66,7 +73,7 @@ describe('the gate of Work in three levels', () => {
     renderAt('/work/registro');
     const nav = await screen.findByRole('navigation', WORK_NAV);
     expect([...nav.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
-      '/work/registro', '/work/agenda', '/work/atti', '/work/allarmi', '/work/impostazioni',
+      '/work/registro', '/work/agenda', '/work/depositi', '/work/allarmi', '/work/impostazioni',
     ]);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Registro');
     expect(screen.getByRole('heading', { level: 2, name: 'Registro' })).toBeInTheDocument();
