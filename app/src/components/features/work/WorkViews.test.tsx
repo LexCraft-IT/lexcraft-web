@@ -121,7 +121,7 @@ describe('the alarms and the alerts', () => {
     const missed = await screen.findByRole('region', { name: /Avvisi persi mentre l’app era chiusa/ });
     expect(within(missed).getAllByRole('listitem')).toHaveLength(1);
     await waitFor(() => expect(api.work()).toContain('POST /work/alerts/missed/seen'));
-    const all = screen.getByRole('region', { name: /^Avvisi, 2/ });
+    const all = screen.getByRole('region', { name: /^Avvisi\s*,?\s*2/ });
     expect(within(all).queryByText('Udienza di precisazione delle conclusioni')).toBeNull();
     expect(within(all).getAllByRole('listitem')).toHaveLength(2);
   });
