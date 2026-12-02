@@ -1,0 +1,56 @@
+import type { EventChannel, EventMode, EventStatus, EventType, PracticeStatus, ProceedingStatus, QuoteStatus, WorkArea, WorkListName } from '../../../types/work';
+
+/** The words of the closed lists, in Italian: one place, so every view says «Depositato» the same way. */
+export const EVENT_TYPE_LABEL: Record<EventType, string> = { hearing: 'Udienza', deadline: 'Scadenza', check: 'Monitoraggio' };
+
+export const EVENT_STATUS_LABEL: Record<EventStatus, string> = {
+  to_do: 'Da fare',
+  draft: 'Bozza',
+  done: 'Fatto',
+  filed: 'Depositato',
+  accepted: 'Accettato',
+  held: 'Tenuta',
+  postponed: 'Rinviata',
+  not_due: 'Non dovuto',
+};
+
+export const EVENT_MODE_LABEL: Record<EventMode, string> = { in_person: 'In presenza', written: 'Trattazione scritta', remote: 'Da remoto' };
+export const EVENT_CHANNEL_LABEL: Record<EventChannel, string> = { telematic: 'Telematico', pec: 'PEC' };
+
+export const PRACTICE_STATUS_LABEL: Record<PracticeStatus, string> = {
+  active: 'Attiva',
+  in_decision: 'In decisione',
+  waiting: 'In attesa',
+  suspended: 'Sospesa',
+  closed: 'Chiusa',
+};
+export const QUOTE_STATUS_LABEL: Record<QuoteStatus, string> = { to_do: 'Da fare', sent: 'Inviato', accepted: 'Accettato', not_needed: 'Non necessario' };
+export const PROCEEDING_STATUS_LABEL: Record<ProceedingStatus, string> = { open: 'Aperto', closed: 'Chiuso' };
+
+export const AREA_LABEL: Record<WorkArea, string> = {
+  judicial: 'Giudiziale',
+  out_of_court: 'Stragiudiziale',
+  enforcement: 'Esecuzione',
+  insolvency: 'Procedure concorsuali',
+};
+
+export const LIST_LABEL: Record<WorkListName, string> = {
+  persons: 'Persone',
+  courts: 'Uffici giudiziari',
+  proceeding_types: 'Tipi di procedimento',
+  rites: 'Riti',
+  client_roles: 'Ruoli del cliente',
+  hearing_modes: 'Modalità di udienza',
+};
+
+/** The Work views' addresses: the one list, for the tabs, the links and the guards. */
+export const WORK_PATH = {
+  register: '/work/registro',
+  agenda: '/work/agenda',
+  acts: '/work/atti',
+  alarms: '/work/allarmi',
+  settings: '/work/impostazioni',
+  practice: (code: string) => `/work/registro/${encodeURIComponent(code)}`,
+  person: (name: string) => `/work/persona/${encodeURIComponent(name)}`,
+  area: (area: WorkArea) => `/work/area/${area}`,
+} as const;

@@ -1,0 +1,82 @@
+import { create } from 'zustand';
+import { workService } from '../../../services/workService';
+import type { WorkFieldClass, WorkStatus } from '../../../types/work';
+
+/**
+ * Work in three levels, as the gate and the views share it. The gate is whether `GET /api/work/status` answered 200
+ * (`present`, the desktop app's local server) or 404 (`absent`, the web: every `/api/work` path is 404 there), and
+ * `unknown` before the first answer: nothing of Work is drawn until it is `present`, and online no other `/api/work` call
+ * is ever made. Server data is read per view, never kept here (gotcha 17); the store keeps the gate, the classes (they
+ * do not change) and which event's sheet is open. Forgotten at sign-out (`userDataReset.ts`).
+ */
+export type WorkGate = { state: 'unknown' } | { state: 'absent' } | { state: 'present'; status: WorkStatus };
+
+interface WorkState {
+  gate: WorkGate;
+  /** The event whose sheet is open (`WorkEventSheet`), by code. */
+  eventCode: string | null;
+  /** The data class of every classified field (`GET /classes`), once read. */
+  classes: readonly WorkFieldClass[] | null;
+}
+
+export const workStore = create<WorkState>()(() => ({ gate: { state: 'unknown' }, eventCode: null, classes: null }));
+
+/** Opens an event's sheet by its code, from any view. */
+export const openWorkEvent = (code: string) => workStore.setState({ eventCode: code });
+export const closeWorkEvent = () => workStore.setState({ eventCode: null });
+
+// A read that started before a reset must not bring the old person's answer back.
+let epoch = 0;
+let reading: Promise<void> | null = null;
+
+/** Reads `/status`: 200 is `present`, 404 `absent`. Any other failure leaves the gate as it was (a status is logged, never a value). */
+export function readWorkStatus(): Promise<void> {
+  if (reading) return reading;
+  const mine = epoch;
+  reading = workService
+    .status()
+    .then(
+      (status) => {
+        if (mine === epoch) workStore.setState({ gate: status ? { state: 'present', status } : { state: 'absent' } });
+      },
+      (error: { status?: number } | null) => console.warn('[work] the status could not be read', error?.status ?? 'no answer'),
+    )
+    .finally(() => {
+      if (mine === epoch) reading = null;
+    });
+  return reading;
+}
+
+let readingClasses: Promise<void> | null = null;
+
+/** The classes, read once (only while the gate is `present`); marks asking at the same time share one read. */
+export function readWorkClasses(): Promise<void> {
+  if (workStore.getState().classes) return Promise.resolve();
+  if (readingClasses) return readingClasses;
+  const mine = epoch;
+  readingClasses = workService
+    .classes()
+    .then(
+      (classes) => {
+        if (mine === epoch) workStore.setState({ classes });
+      },
+      (error: { status?: number } | null) => console.warn('[work] the data classes could not be read', error?.status ?? 'no answer'),
+    )
+    .finally(() => {
+      if (mine === epoch) readingClasses = null;
+    });
+  return readingClasses;
+}
+
+/** The session ended: nothing of Work stays. */
+export function resetWork(): void {
+  epoch += 1;
+  reading = null;
+  readingClasses = null;
+  workStore.setState({ gate: { state: 'unknown' }, eventCode: null, classes: null });
+}
+
+/** Whether the server classes a field of a model as `personal` (spec §11.1): false while the classes are not read. */
+export function isPersonalField(classes: readonly WorkFieldClass[] | null, model: string, field: string): boolean {
+  return classes?.some((entry) => entry.model === model && entry.field === field && entry.class === 'personal') ?? false;
+}
