@@ -47,7 +47,7 @@ function WorkListEditor({ list }: { list: WorkListName }) {
         {draft.map((row, i) => (
           <li key={row.id || `new-${i}`} className="flex flex-wrap items-end gap-2 border-b border-slate-200 pb-2 dark:border-slate-800">
             <div className="min-w-48 flex-1">
-              <Input label={`Voce ${i + 1}`} value={row.value} onChange={(e) => setDraft(patchAt(draft, i, { value: e.target.value }))} className="md:min-h-11" />
+              <Input label={`Voce ${i + 1}`} value={row.value} onChange={(e) => setDraft(patchAt(draft, i, { value: e.target.value }))} />
             </div>
             {withArea && (
               <div className="min-w-44">

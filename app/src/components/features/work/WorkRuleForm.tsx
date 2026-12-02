@@ -56,14 +56,14 @@ export function WorkRuleForm({ rule, onClose, onCreate, onUpdate, busy, note }: 
             La regola è validata. Se cambi direzione, quantità, unità, sospensione, giorni festivi o sabato, torna «Non validata» e va riconvalidata.
           </p>
         )}
-        {!rule && <Input ref={firstRef} label="Codice" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} error={errors.code} helperText="Esempio: MEM183-3" className="md:min-h-11" autoComplete="off" />}
-        <Input ref={rule ? firstRef : undefined} label="Descrizione" value={description} onChange={(e) => setDescription(e.target.value)} error={errors.description} className="md:min-h-11" />
-        <Input label="Riferimento normativo (facoltativo)" value={reference} onChange={(e) => setReference(e.target.value)} error={errors.reference} className="md:min-h-11" />
+        {!rule && <Input ref={firstRef} label="Codice" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} error={errors.code} helperText="Esempio: MEM183-3" autoComplete="off" />}
+        <Input ref={rule ? firstRef : undefined} label="Descrizione" value={description} onChange={(e) => setDescription(e.target.value)} error={errors.description} />
+        <Input label="Riferimento normativo (facoltativo)" value={reference} onChange={(e) => setReference(e.target.value)} error={errors.reference} />
         <div className="grid gap-3 sm:grid-cols-3">
           <Select size="lg" label="Direzione" value={direction} onChange={(e) => setDirection(e.target.value as RuleDirection)}>
             {(Object.keys(DIRECTION_LABEL) as RuleDirection[]).map((d) => <option key={d} value={d}>{DIRECTION_LABEL[d]}</option>)}
           </Select>
-          <Input label="Quantità" inputMode="numeric" value={quantity} onChange={(e) => setQuantity(e.target.value)} error={errors.quantity} className="md:min-h-11" />
+          <Input label="Quantità" inputMode="numeric" value={quantity} onChange={(e) => setQuantity(e.target.value)} error={errors.quantity} />
           <Select size="lg" label="Unità" value={unit} onChange={(e) => setUnit(e.target.value as RuleUnit)} error={errors.unit}>
             <option value="days">Giorni</option>
             <option value="months">Mesi</option>
@@ -85,7 +85,7 @@ export function WorkRuleForm({ rule, onClose, onCreate, onUpdate, busy, note }: 
           <span id="rule-follows">Segue il rinvio dell’udienza</span>
           <Switch checked={follows} onCheckedChange={setFollows} aria-labelledby="rule-follows" />
         </div>
-        <Input label="Note (facoltative)" value={notes} onChange={(e) => setNotes(e.target.value)} error={errors.notes} className="md:min-h-11" />
+        <Input label="Note (facoltative)" value={notes} onChange={(e) => setNotes(e.target.value)} error={errors.notes} />
         <Live note={note?.kind === 'error' ? note : null} />
         <div className="flex flex-wrap justify-end gap-2 pt-1">
           <Button type="button" variant="secondary" size="lg" onClick={onClose}>Annulla</Button>

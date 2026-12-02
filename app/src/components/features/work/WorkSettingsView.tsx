@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { cn } from '../../../lib/utils';
+import { Button } from '../../ui/Button';
 import { Select } from '../../ui/Select';
 import { WORK_LISTS, type WorkListName } from '../../../types/work';
 import { WorkHolidaysPanel } from './WorkHolidaysPanel';
@@ -46,17 +46,15 @@ export function WorkSettingsView() {
           <ul className="grid gap-1">
             {VIEWS.map((v) => (
               <li key={v.id}>
-                <button
-                  type="button"
+                <Button
+                  variant={v.id === view ? 'secondary' : 'quiet'}
+                  size="lg"
                   aria-current={v.id === view ? 'page' : undefined}
                   onClick={() => go(v.id)}
-                  className={cn(
-                    'min-h-11 w-full rounded-[4px] px-3 text-left text-sm',
-                    v.id === view ? 'bg-ink-100 font-semibold text-ink-900 dark:bg-ink-800 dark:text-ink-50' : 'text-ink-700 hover:bg-ink-50 dark:text-ink-200 dark:hover:bg-ink-900',
-                  )}
+                  className="w-full justify-start text-left"
                 >
                   {v.label}
-                </button>
+                </Button>
               </li>
             ))}
           </ul>

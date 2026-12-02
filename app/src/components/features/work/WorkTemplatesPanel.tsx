@@ -63,10 +63,10 @@ export function WorkTemplatesPanel() {
                   {EVENT_TYPES.map((t) => <option key={t} value={t}>{EVENT_TYPE_LABEL[t]}</option>)}
                 </Select>
               )}
-              <Input label="Giorni prima" inputMode="numeric" value={String(row.daysBefore)} className="md:min-h-11"
+              <Input label="Giorni prima" inputMode="numeric" value={String(row.daysBefore)}
                 onChange={(e) => setDraft(patchAt(draft, i, { daysBefore: e.target.value.trim() === '' ? Number.NaN : Number(e.target.value) }))} />
             </div>
-            <Input label="Titolo del compito" value={row.title} onChange={(e) => setDraft(patchAt(draft, i, { title: e.target.value }))} className="md:min-h-11" />
+            <Input label="Titolo del compito" value={row.title} onChange={(e) => setDraft(patchAt(draft, i, { title: e.target.value }))} />
             {/* Uncontrolled, keyed by the saved version: typing a new line must not be eaten, a fresh read must show fresh text. */}
             <Textarea key={`${row.id}-${row.version}-${i}`} label="Sottocompiti (uno per riga)" rows={3} defaultValue={lines(row.subtasks)}
               onChange={(e) => setDraft(patchAt(draft, i, { subtasks: parseLines(e.target.value) }))} />

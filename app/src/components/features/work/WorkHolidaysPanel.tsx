@@ -40,9 +40,9 @@ export function WorkHolidaysPanel() {
       <ul className="grid gap-3">
         {draft.map((row, i) => (
           <li key={row.id || `new-${i}`} className="grid items-end gap-2 border-b border-slate-200 pb-3 sm:grid-cols-[10rem_1fr_1fr_auto] dark:border-slate-800">
-            <Input label="Data" type="date" value={row.date} onChange={(e) => setDraft(patchAt(draft, i, { date: e.target.value }))} className="md:min-h-11" />
-            <Input label="Etichetta" value={row.label} onChange={(e) => setDraft(patchAt(draft, i, { label: e.target.value }))} className="md:min-h-11" />
-            <Input label="Ufficio (vuoto: tutti)" value={row.court} onChange={(e) => setDraft(patchAt(draft, i, { court: e.target.value }))} className="md:min-h-11" />
+            <Input label="Data" type="date" value={row.date} onChange={(e) => setDraft(patchAt(draft, i, { date: e.target.value }))} />
+            <Input label="Etichetta" value={row.label} onChange={(e) => setDraft(patchAt(draft, i, { label: e.target.value }))} />
+            <Input label="Ufficio (vuoto: tutti)" value={row.court} onChange={(e) => setDraft(patchAt(draft, i, { court: e.target.value }))} />
             <Button variant="quiet" size="lg" icon={<Trash2 size={16} aria-hidden />} aria-label={`Togli il giorno ${i + 1}`} onClick={() => setDraft(draft.filter((_, j) => j !== i))}>Togli</Button>
           </li>
         ))}

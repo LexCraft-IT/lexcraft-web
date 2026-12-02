@@ -39,13 +39,13 @@ export function WorkRulePreview({ rule, onClose }: { rule: WorkRule; onClose: ()
   return (
     <Modal isOpen onClose={onClose} initialFocusRef={firstRef} title={`Prova la regola ${rule.code}`} description="Mostra la data che la regola darebbe; non salva nulla." size="md">
       <form onSubmit={submit} className="grid gap-3" noValidate>
-        <Input ref={firstRef} label="Giorno di origine" type="date" value={origin} onChange={(e) => setOrigin(e.target.value)} className="md:min-h-11" />
+        <Input ref={firstRef} label="Giorno di origine" type="date" value={origin} onChange={(e) => setOrigin(e.target.value)} />
         <Select size="lg" label="Sospensione feriale" value={suspension} onChange={(e) => setSuspension(e.target.value as Suspension)}>
           <option value="not_stated">Non indicata</option>
           <option value="yes">Si applica</option>
           <option value="no">Non si applica</option>
         </Select>
-        <Input label="Ufficio giudiziario (facoltativo, per i suoi giorni festivi)" value={court} onChange={(e) => setCourt(e.target.value)} className="md:min-h-11" />
+        <Input label="Ufficio giudiziario (facoltativo, per i suoi giorni festivi)" value={court} onChange={(e) => setCourt(e.target.value)} />
         <div className="flex justify-end">
           <Button type="submit" size="lg" loading={busy}>Calcola</Button>
         </div>
@@ -91,7 +91,7 @@ export function WorkRuleValidate({ rule, onClose, onValidate, busy, note }: {
           Confermi di aver verificato questa regola sulla norma? I termini calcolati si fidano della regola: se è sbagliata, lo sono anche le date.
           Resterà registrato chi l’ha convalidata, e sulle pratiche con termini calcolati con questa regola si aggiunge una nota nel diario.
         </p>
-        <Input ref={firstRef} label="Chi ha verificato la regola" value={by} onChange={(e) => setBy(e.target.value)} error={error ?? undefined} className="md:min-h-11" autoComplete="off" />
+        <Input ref={firstRef} label="Chi ha verificato la regola" value={by} onChange={(e) => setBy(e.target.value)} error={error ?? undefined} autoComplete="off" />
         <Live note={note?.kind === 'error' ? note : null} />
         <div className="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="secondary" size="lg" onClick={onClose}>Annulla</Button>
