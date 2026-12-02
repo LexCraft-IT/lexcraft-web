@@ -15,7 +15,7 @@ import { FormButtons, MUTED, WriteError, WorkInput } from './WorkRegisterParts';
  * A row's fields read and edited where they stand: `dl` of the filled ones, «Modifica» turns it into one short form
  * (the order of `fields` is what a lawyer fills first), «Salva» sends only what changed with the version read. The
  * caller's `onSave` does the write (`useWorkWrite`) and says whether it landed; a refusal stays in `error`, in the
- * server's words, and the form is rebuilt on the fresh row (its `version` is its key), never overwriting silently.
+ * server's words, and the form keeps what was typed with the fresh row shown over it, never overwriting silently.
  */
 export interface RecordField {
   key: string;
@@ -68,10 +68,10 @@ function fromDraft(field: RecordField, draft: string | boolean): unknown {
   return text;
 }
 
-/** The fields whose written value is not the one read. */
-function changes(fields: RecordField[], values: Record<string, unknown>, draft: Draft): Record<string, unknown> {
+/** The fields the user touched whose written value is not the one read (an untouched field is never sent: it may be someone else's newer value). */
+function changes(fields: RecordField[], values: Record<string, unknown>, draft: Draft, touched: ReadonlySet<string>): Record<string, unknown> {
   const patch: Record<string, unknown> = {};
-  for (const field of fields) {
+  for (const field of fields.filter((f) => touched.has(f.key))) {
     const next = fromDraft(field, draft[field.key] ?? '');
     const before = field.kind === 'bool' ? values[field.key] === true : (values[field.key] ?? null);
     if (next !== before) patch[field.key] = next;
@@ -95,24 +95,37 @@ function Suggestions({ id, list }: { id: string; list: WorkListName }) {
   return <datalist id={id}>{values.map((value) => <option key={value} value={value} />)}</datalist>;
 }
 
-function RecordForm({ model, fields, values, onSave, busy, error, onCancel, idPrefix, editLabel }: Omit<Props, 'version'> & { onCancel: () => void }) {
+function RecordForm({ model, fields, values, version, onSave, busy, error, onCancel, idPrefix, editLabel }: Props & { onCancel: () => void }) {
   const [draft, setDraft] = useState<Draft>(() => Object.fromEntries(fields.map((field) => [field.key, toDraft(field, values[field.key])])));
   const form = useRef<HTMLFormElement>(null);
+  const touched = useRef(new Set<string>());
+  // The version the typed values were started from: when the row's moves on (a stale 409, a change elsewhere) the form stays,
+  // with what was typed, and the fresh row is shown over it; nothing is sent until the user saves again.
+  const started = useRef(version);
   useEffect(() => {
     form.current?.querySelector<HTMLElement>('input:not([type=checkbox]), select, textarea')?.focus();
   }, []);
-  const set = (key: string, value: string | boolean) => setDraft((d) => ({ ...d, [key]: value }));
+  const set = (key: string, value: string | boolean) => {
+    touched.current.add(key);
+    setDraft((d) => ({ ...d, [key]: value }));
+  };
   // What a field's `show` reads is what is typed, so a choice that hides another field hides it at once.
   const current = { ...values, ...Object.fromEntries(fields.map((field) => [field.key, fromDraft(field, draft[field.key] ?? '')])) };
   const visible = fields.filter((field) => field.show?.(current) ?? true);
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const patch = changes(visible, values, draft);
+    const patch = changes(visible, values, draft, touched.current);
     if (Object.keys(patch).length === 0) return onCancel();
     if (await onSave(patch)) onCancel();
   };
   return (
     <form ref={form} onSubmit={submit} className="grid gap-3" aria-label={editLabel}>
+      {version !== started.current && (
+        <section aria-label="Dati aggiornati" className="grid gap-2 border-l-2 border-amber-500 pl-3">
+          <p className="text-sm font-medium text-ink-900 dark:text-ink-50">I dati sono cambiati nel frattempo. Questi sono quelli attuali; nel modulo restano i valori che hai scritto: controllali e salva di nuovo.</p>
+          <RecordList model={model} fields={fields} values={values} />
+        </section>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
         {visible.map((field) => {
           const id = `${idPrefix}-${field.key}`;
@@ -167,6 +180,24 @@ function RecordForm({ model, fields, values, onSave, busy, error, onCancel, idPr
   );
 }
 
+/** The filled fields, as a `dl`. */
+function RecordList({ model, fields, values }: { model: string; fields: RecordField[]; values: Record<string, unknown> }) {
+  const rows = fields.filter((field) => (field.show?.(values) ?? true) && shown(field, values[field.key]) !== null);
+  if (rows.length === 0) return null;
+  return (
+    <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[minmax(8rem,12rem)_1fr]">
+      {rows.map((field) => (
+        <div key={field.key} className="contents">
+          <dt className={cn('text-xs font-semibold', MUTED)}>
+            {field.label} <PersonalMark model={model} field={field.key} />
+          </dt>
+          <dd className="min-w-0 whitespace-pre-wrap break-words text-ink-900 dark:text-ink-50">{shown(field, values[field.key])}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 interface Props {
   /** The data-class model of `GET /classes` («WorkPractice»), for the personal marks. */
   model: string;
@@ -191,23 +222,11 @@ export function WorkRegisterRecord({ model, fields, values, version, onSave, bus
     wasEditing.current = editing;
   }, [editing]);
   if (editing) {
-    return <RecordForm key={version} {...{ model, fields, values, onSave, busy, error, idPrefix, editLabel }} onCancel={() => setEditing(false)} />;
+    return <RecordForm {...{ model, fields, values, version, onSave, busy, error, idPrefix, editLabel }} onCancel={() => setEditing(false)} />;
   }
-  const rows = fields.filter((field) => (field.show?.(values) ?? true) && shown(field, values[field.key]) !== null);
   return (
     <div className="grid gap-2">
-      {rows.length > 0 && (
-        <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[minmax(8rem,12rem)_1fr]">
-          {rows.map((field) => (
-            <div key={field.key} className="contents">
-              <dt className={cn('text-xs font-semibold', MUTED)}>
-                {field.label} <PersonalMark model={model} field={field.key} />
-              </dt>
-              <dd className="min-w-0 whitespace-pre-wrap break-words text-ink-900 dark:text-ink-50">{shown(field, values[field.key])}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
+      <RecordList model={model} fields={fields} values={values} />
       <div>
         <Button size="lg" ref={editButton} variant="secondary" icon={<Pencil size={16} aria-hidden />} onClick={() => setEditing(true)} aria-label={editLabel}>
           Modifica
