@@ -13,8 +13,8 @@ const GROUPS: Array<[AlarmCode, string]> = [
   ['no_date', 'Senza data'],
 ];
 
-function AlertItems({ label, items, onDone }: { label: string; items: WorkAlert[]; onDone: (message: string, ok: boolean) => void }) {
-  return <ul aria-label={label}>{items.map((alert) => <WorkAlertRow key={alert.id} alert={alert} onDone={onDone} />)}</ul>;
+function AlertItems({ label, items, onDone }: { label: string; items: WorkAlert[]; onDone: (id: string, message: string, ok: boolean) => void }) {
+  return <ul aria-label={label}>{items.map((alert) => <WorkAlertRow key={alert.id} alert={alert} onDone={(message, ok) => onDone(alert.id, message, ok)} />)}</ul>;
 }
 
 /**
@@ -36,6 +36,7 @@ export function WorkAlarmsView() {
       (answer) => {
         if (answer.alerts.length === 0) return;
         setMissed(answer.alerts);
+        // Silent on failure: the server still lists them as missed, so the next visit shows and marks them again.
         void workService.markMissedSeen(answer.alerts.map((alert) => alert.id)).catch(() => undefined);
       },
       () => undefined,
@@ -44,8 +45,10 @@ export function WorkAlarmsView() {
   const grouped = (code: AlarmCode): WorkEvent[] => alarms.data?.events.filter((event) => event.alarm?.code === code) ?? [];
   const kept = new Set(missed.map((alert) => alert.id));
   const rest = alerts.data?.alerts.filter((alert) => !kept.has(alert.id)) ?? [];
-  const done = (text: string, ok: boolean) => {
+  const done = (id: string, text: string, ok: boolean) => {
     setNotice({ text, ok });
+    // A snoozed alert is no longer «missed»: it leaves that block at once and shows among the alerts once they are read again.
+    if (ok) setMissed((list) => list.filter((alert) => alert.id !== id));
     alerts.reload();
   };
   const failed = alarms.failed || alerts.failed;

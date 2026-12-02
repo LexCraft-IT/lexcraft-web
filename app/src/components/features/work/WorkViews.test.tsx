@@ -177,6 +177,17 @@ describe('the alarms and the alerts', () => {
     expect(JSON.parse(post!.data as string).until).toBe(new Date(later + 15 * 60_000).toISOString());
   });
 
+  it('takes a snoozed alert out of the missed block at once', async () => {
+    const user = userEvent.setup();
+    const missed = { ...fx.alertMissed, id: 'E-0007.2027-03-03.to_do.hearing_without_outcome' };
+    renderAt('/work/allarmi', { ...alarmRoutes, [`POST /work/alerts/${missed.id}/snooze`]: { data: fx.alertSnoozed } });
+    const block = await screen.findByRole('region', { name: /Avvisi persi mentre l’app era chiusa/ });
+    await user.click(within(block).getByRole('button', { name: /Rimanda/ }));
+    await user.click(await screen.findByRole('menuitem', { name: /Fino alle/ }));
+    await screen.findByText('Avviso rimandato.');
+    expect(screen.queryByRole('region', { name: /Avvisi persi mentre l’app era chiusa/ })).toBeNull();
+  });
+
   it('says the server’s words when a snooze is refused', async () => {
     const user = userEvent.setup();
     renderAt('/work/allarmi', {
