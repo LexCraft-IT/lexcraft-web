@@ -1,0 +1,248 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { WorkSettingsView } from './WorkSettingsView';
+import { fakeWorkApi } from './__fixtures__/fakeWorkApi';
+import * as fx from './__fixtures__';
+
+let api: ReturnType<typeof fakeWorkApi>;
+afterEach(() => api?.restore());
+
+const draw = (routes: Parameters<typeof fakeWorkApi>[0], at = '/work/impostazioni') => {
+  api = fakeWorkApi(routes);
+  return render(<MemoryRouter initialEntries={[at]}><WorkSettingsView /></MemoryRouter>);
+};
+const body = (method: string, url: string) => {
+  const call = api.sent.filter((c) => (c.method ?? '').toUpperCase() === method && c.url === url).at(-1);
+  return call ? JSON.parse(String(call.data)) : undefined;
+};
+const stale = { status: 409, data: { error: 'version_conflict', detail: 'Modificata altrove.' } };
+
+describe('rules', () => {
+  const routes = { 'GET /work/rules': { data: { rules: fx.rules } } };
+
+  it('lists each rule with its count, direction and validation, and marks the unvalidated in words', async () => {
+    draw(routes);
+    await screen.findByText('Memoria ex art. 183, sesto comma, n. 1: trenta giorni dall’udienza.');
+    const items = screen.getAllByRole('listitem').filter((li) => li.querySelector('code'));
+    expect(items[0]).toHaveTextContent('MEM183-1');
+    expect(items[0]).toHaveTextContent('Validata da Anna Rossi');
+    expect(items[0]).toHaveTextContent('30 giorni');
+    expect(items[0]).toHaveTextContent('Sospensione feriale: sì');
+    expect(within(items[0]).queryByText('Non validata')).toBeNull();
+    expect(items[1]).toHaveTextContent('Non validata');
+    expect(within(items[0]).queryByRole('button', { name: /Convalida/ })).toBeNull();
+  });
+
+  it('says so when there are none', async () => {
+    draw({ 'GET /work/rules': { data: { rules: [] } } });
+    expect(await screen.findByText(/Nessuna regola/)).toBeInTheDocument();
+  });
+
+  it('shows a failed read in an alert', async () => {
+    draw({ 'GET /work/rules': { status: 500, data: { detail: 'Errore del server.' } } });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Errore del server.');
+  });
+
+  it('refuses a bad code at the field and creates a good one', async () => {
+    draw({ ...routes, 'POST /work/rules': { status: 201, data: fx.ruleUnvalidated } });
+    await userEvent.click(await screen.findByRole('button', { name: 'Nuova regola' }));
+    await waitFor(() => expect(screen.getByLabelText('Codice')).toHaveFocus());
+    await userEvent.type(screen.getByLabelText('Descrizione'), 'Termine di prova');
+    await userEvent.type(screen.getByLabelText('Codice'), 'x');
+    await userEvent.click(screen.getByRole('button', { name: 'Crea la regola' }));
+    expect(screen.getByText(/Codice non valido/)).toBeInTheDocument();
+    expect(api.work()).not.toContain('POST /work/rules');
+    await userEvent.clear(screen.getByLabelText('Codice'));
+    await userEvent.type(screen.getByLabelText('Codice'), 'prova-1');
+    await userEvent.click(screen.getByRole('button', { name: 'Crea la regola' }));
+    await waitFor(() => expect(body('POST', '/work/rules')).toMatchObject({ code: 'PROVA-1', description: 'Termine di prova', direction: 'forward', quantity: 30, unit: 'days' }));
+    expect(await screen.findByText(/Regola creata/)).toBeInTheDocument();
+  });
+
+  it('refuses a backward rule in months, as the server does', async () => {
+    draw(routes);
+    await userEvent.click(await screen.findByRole('button', { name: 'Nuova regola' }));
+    await userEvent.selectOptions(screen.getByLabelText('Direzione'), 'backward');
+    await userEvent.selectOptions(screen.getByLabelText('Unità'), 'months');
+    await userEvent.type(screen.getByLabelText('Descrizione'), 'x');
+    await userEvent.type(screen.getByLabelText('Codice'), 'AB');
+    await userEvent.click(screen.getByRole('button', { name: 'Crea la regola' }));
+    expect(screen.getByText('Un termine a ritroso si conta solo in giorni.')).toBeInTheDocument();
+  });
+
+  it('edits with the version read and sends only what changed', async () => {
+    draw({ ...routes, 'PATCH /work/rules/MEM183-2': { data: fx.ruleUnvalidated } });
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifica la regola MEM183-2' }));
+    await userEvent.clear(screen.getByLabelText('Quantità'));
+    await userEvent.type(screen.getByLabelText('Quantità'), '25');
+    await userEvent.click(screen.getByRole('button', { name: 'Salva la regola' }));
+    await waitFor(() => expect(body('PATCH', '/work/rules/MEM183-2')).toEqual({ quantity: 25, version: 1 }));
+  });
+
+  it('on a stale version says so in the server words, reads again and keeps the form open', async () => {
+    draw({ ...routes, 'PATCH /work/rules/MEM183-2': stale });
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifica la regola MEM183-2' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Salva la regola' }));
+    expect(await screen.findAllByText(/Modificata altrove\. Ho riletto/)).not.toHaveLength(0);
+    expect(api.work().filter((r) => r === 'GET /work/rules')).toHaveLength(2);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('tries a rule: the date and the notes the server returns, nothing saved', async () => {
+    draw({ ...routes, 'GET /work/rules/MEM183-2/preview': { data: fx.rulePreview } });
+    await userEvent.click(await screen.findByRole('button', { name: 'Prova la regola MEM183-2' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Calcola' }));
+    expect(await screen.findByText('Indica il giorno di origine.')).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Giorno di origine'), '2027-03-18');
+    await userEvent.click(screen.getByRole('button', { name: 'Calcola' }));
+    expect(await screen.findByText('Data calcolata: 17/04/2027')).toBeInTheDocument();
+    expect(screen.getByText('Regola non validata')).toBeInTheDocument();
+    expect(api.sent.find((c) => c.url?.endsWith('/preview'))?.params).toMatchObject({ origin: '2027-03-18', suspension: 'not_stated' });
+  });
+
+  it('says why a preview is refused', async () => {
+    draw({ ...routes, 'GET /work/rules/MEM183-2/preview': { data: fx.rulePreviewRefused } });
+    await userEvent.click(await screen.findByRole('button', { name: 'Prova la regola MEM183-2' }));
+    await userEvent.type(screen.getByLabelText('Giorno di origine'), '2027-03-18');
+    await userEvent.click(screen.getByRole('button', { name: 'Calcola' }));
+    expect(await screen.findByText('La data non esiste nel calendario.')).toBeInTheDocument();
+  });
+
+  it('validates only after the lawyer says who checked it, and says what that attests', async () => {
+    draw({ ...routes, 'POST /work/rules/MEM183-2/validate': { data: { rule: { ...fx.ruleUnvalidated, validated: true }, practices: 1 } } });
+    await userEvent.click(await screen.findByRole('button', { name: 'Convalida la regola MEM183-2' }));
+    expect(screen.getByText(/verificato questa regola sulla norma/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Ho verificato/ }));
+    expect(screen.getByText('Indica chi ha verificato la regola.')).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Chi ha verificato la regola'), 'Anna Rossi');
+    await userEvent.click(screen.getByRole('button', { name: /Ho verificato/ }));
+    await waitFor(() => expect(body('POST', '/work/rules/MEM183-2/validate')).toEqual({ version: 1, validatedBy: 'Anna Rossi' }));
+    expect(await screen.findByText('Regola convalidata.')).toBeInTheDocument();
+  });
+});
+
+describe('holidays', () => {
+  const routes = { 'GET /work/holidays': () => ({ data: { holidays: structuredClone(fx.holidays) } }) };
+  const at = '/work/impostazioni?vista=festivita';
+
+  it('opens on the sub-view named in the address and lists the days', async () => {
+    draw(routes, at);
+    expect(await screen.findByDisplayValue('Festa del patrono (esempio)')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Festività e sospensione' })).toBeInTheDocument();
+  });
+
+  it('adds a day and saves the whole list with the versions read', async () => {
+    draw({ ...routes, 'PUT /work/holidays': { data: { holidays: fx.holidays } } }, at);
+    await screen.findByDisplayValue('Festa del patrono (esempio)');
+    expect(screen.getByRole('button', { name: 'Salva' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Aggiungi un giorno' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Ogni giorno ha una data.');
+    await userEvent.type(screen.getAllByLabelText('Data')[2], '2027-12-24');
+    await userEvent.type(screen.getAllByLabelText('Etichetta')[2], 'Vigilia (esempio)');
+    await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
+    await waitFor(() => expect(body('PUT', '/work/holidays').items).toHaveLength(3));
+    expect(body('PUT', '/work/holidays').items[0]).toMatchObject({ id: 'hol-0001', version: 1 });
+    expect(body('PUT', '/work/holidays').items[2]).toEqual({ date: '2027-12-24', label: 'Vigilia (esempio)', court: '' });
+  });
+
+  it('removes a day and, on a stale version, reads again', async () => {
+    draw({ ...routes, 'PUT /work/holidays': stale }, at);
+    await screen.findByDisplayValue('Festa del patrono (esempio)');
+    await userEvent.click(screen.getByRole('button', { name: 'Togli il giorno 1' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Modificata altrove. Ho riletto');
+    expect(await screen.findByDisplayValue('Festa del patrono (esempio)')).toBeInTheDocument();
+  });
+});
+
+describe('lists', () => {
+  const routes = { 'GET /work/lists/persons': () => ({ data: { items: structuredClone(fx.lists.persons) } }), 'GET /work/lists/proceeding_types': { data: { items: fx.lists.proceeding_types } } };
+  const at = '/work/impostazioni?vista=liste';
+
+  it('reorders, renames and saves with positions by order', async () => {
+    draw({ ...routes, 'PUT /work/lists/persons': { data: { items: fx.lists.persons } } }, at);
+    await screen.findByDisplayValue('Anna Rossi');
+    await userEvent.click(screen.getByRole('button', { name: 'Sposta in basso la voce 1' }));
+    await userEvent.clear(screen.getByLabelText('Voce 1'));
+    await userEvent.type(screen.getByLabelText('Voce 1'), 'Carla Neri');
+    await userEvent.click(screen.getByRole('button', { name: 'Salva l’elenco' }));
+    await waitFor(() => expect(body('PUT', '/work/lists/persons').items.map((i: { value: string }) => i.value)).toEqual(['Carla Neri', 'Anna Rossi', 'Luca Bianchi']));
+    expect(body('PUT', '/work/lists/persons').items[0]).toMatchObject({ id: 'lst-p2', version: 1 });
+  });
+
+  it('keeps the area of a proceeding type and refuses a value twice', async () => {
+    draw({ ...routes, 'PUT /work/lists/proceeding_types': { data: { items: fx.lists.proceeding_types } } }, '/work/impostazioni?vista=liste&elenco=proceeding_types');
+    await screen.findByDisplayValue('Mediazione');
+    expect(screen.getAllByLabelText('Area')[2]).toHaveValue('out_of_court');
+    await userEvent.click(screen.getByRole('button', { name: 'Aggiungi una voce' }));
+    await userEvent.type(screen.getByLabelText('Voce 4'), 'Mediazione');
+    await userEvent.click(screen.getByRole('button', { name: 'Salva l’elenco' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Un valore è indicato due volte.');
+    expect(api.work()).not.toContain('PUT /work/lists/proceeding_types');
+  });
+
+  it('changes list from the select and keeps it in the address', async () => {
+    draw({ ...routes, 'GET /work/lists/courts': { data: { items: fx.lists.courts } } }, at);
+    await screen.findByDisplayValue('Anna Rossi');
+    await userEvent.selectOptions(screen.getByLabelText('Elenco'), 'courts');
+    expect(await screen.findByDisplayValue('Tribunale di Esempiopoli')).toBeInTheDocument();
+  });
+
+  it('removes an entry and on a stale version reads again', async () => {
+    draw({ ...routes, 'PUT /work/lists/persons': stale }, at);
+    await screen.findByDisplayValue('Anna Rossi');
+    await userEvent.click(screen.getByRole('button', { name: 'Togli la voce 1' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Salva l’elenco' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Modificata altrove');
+    expect(await screen.findByDisplayValue('Anna Rossi')).toBeInTheDocument();
+  });
+});
+
+describe('task templates', () => {
+  const routes = { 'GET /work/task-templates': { data: { templates: fx.taskTemplates } }, 'GET /work/rules': { data: { rules: fx.rules } } };
+  const at = '/work/impostazioni?vista=modelli';
+
+  it('shows each template for its event type or its rule', async () => {
+    draw(routes, at);
+    expect(await screen.findByDisplayValue('Preparare la memoria')).toBeInTheDocument();
+    expect(screen.getAllByLabelText('Vale per')[0]).toHaveValue('type');
+    expect(screen.getAllByLabelText('Vale per')[1]).toHaveValue('rule');
+    expect(screen.getByLabelText('Regola')).toHaveValue('MEM183-1');
+  });
+
+  it('adds a template with its subtasks and saves it new, the others with their versions', async () => {
+    draw({ ...routes, 'PUT /work/task-templates': { data: { templates: fx.taskTemplates } } }, at);
+    await screen.findByDisplayValue('Preparare la memoria');
+    await userEvent.click(screen.getByRole('button', { name: 'Aggiungi un modello' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Salva i modelli' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Ogni modello ha un titolo.');
+    await userEvent.type(screen.getAllByLabelText('Titolo del compito')[2], 'Avvisare il cliente');
+    await userEvent.type(screen.getAllByLabelText('Sottocompiti (uno per riga)')[2], 'Telefonare{enter}Scrivere');
+    await userEvent.click(screen.getByRole('button', { name: 'Salva i modelli' }));
+    await waitFor(() => expect(body('PUT', '/work/task-templates').templates).toHaveLength(3));
+    const sent = body('PUT', '/work/task-templates').templates;
+    expect(sent[0]).toMatchObject({ id: 'tpl-0001', version: 1, eventType: 'deadline', ruleCode: null });
+    expect(sent[2]).toEqual({ eventType: 'deadline', ruleCode: null, title: 'Avvisare il cliente', daysBefore: 0, subtasks: ['Telefonare', 'Scrivere'] });
+  });
+
+  it('on a stale version says so', async () => {
+    draw({ ...routes, 'PUT /work/task-templates': stale }, at);
+    await screen.findByDisplayValue('Preparare la memoria');
+    await userEvent.click(screen.getByRole('button', { name: 'Togli il modello 1' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Salva i modelli' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Modificata altrove');
+  });
+});
+
+describe('navigation', () => {
+  it('changes sub-view, keeps it in the address and moves the focus to its heading', async () => {
+    draw({ 'GET /work/rules': { data: { rules: [] } }, 'GET /work/holidays': { data: { holidays: [] } } });
+    await screen.findByText(/Nessuna regola/);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Festività e sospensione' })[0]);
+    const heading = await screen.findByRole('heading', { name: 'Festività e sospensione' });
+    expect(heading).toHaveFocus();
+  });
+});
