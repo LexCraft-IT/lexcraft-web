@@ -8,7 +8,6 @@ import { workService } from '../../../services/workService';
 import { formatDateForDisplay } from '../../../utils/dateUtils';
 import { countdown } from '../planner/taskDates';
 import type { PracticeQuery, PracticeStatus, WorkArea, WorkEvent, WorkPractice } from '../../../types/work';
-import { PersonalMark } from './PersonalMark';
 import { WorkCode } from './WorkCode';
 import { WorkRegisterNew } from './WorkRegisterNew';
 import { MUTED, ReadError, ReadSkeleton, ViewHeading, WorkInput } from './WorkRegisterParts';
@@ -42,12 +41,11 @@ function PracticeRow({ practice, next, alarm, today }: { practice: WorkPractice;
           {alarm && practice.status !== 'closed' && <span className={cn(BADGE, BADGE_TONE.alarm)}>Allarme</span>}
         </span>
         <span className="text-sm font-medium text-ink-900 dark:text-ink-50">
-          {practice.client ?? 'Senza cliente'} {practice.client && <PersonalMark model="WorkPractice" field="client" />}
+          {practice.client ?? 'Senza cliente'}
         </span>
         {(practice.counterparty || practice.responsible) && (
           <span className={cn('text-xs font-normal', MUTED)}>
-            {practice.counterparty && <>contro {practice.counterparty} </>}
-            {practice.counterparty && <PersonalMark model="WorkPractice" field="counterparty" />}
+            {practice.counterparty && <>contro {practice.counterparty}</>}
             {practice.responsible && <>{practice.counterparty ? ' · ' : ''}{practice.responsible}</>}
           </span>
         )}
@@ -71,7 +69,7 @@ function PracticeRow({ practice, next, alarm, today }: { practice: WorkPractice;
 
 /**
  * The register: one row per practice (code, client, state, next event) with its filters (state, person, area, text) in
- * one row, behind «Filtri» on a phone, and «Nuova pratica». The next event is read from the open events once, so the
+ * one row, behind «Filtri» on a phone, and «Nuova pratica» (a secondary button, like the planner's «Cestino»; the personal-data mark is on the practice card and the sheets, not in these rows). The next event is read from the open events once, so the
  * list is one read and one more, not one per practice.
  */
 export function WorkRegisterView() {
@@ -106,20 +104,20 @@ export function WorkRegisterView() {
           <Button size="lg" variant="secondary" className="md:hidden" icon={<Filter size={16} aria-hidden />} aria-expanded={filtersOpen} aria-controls="work-register-filters" onClick={() => setFiltersOpen((o) => !o)}>
             Filtri
           </Button>
-          <Button size="lg" icon={<Plus size={16} aria-hidden />} onClick={() => setCreating(true)}>Nuova pratica</Button>
+          <Button size="lg" variant="secondary" icon={<Plus size={16} aria-hidden />} onClick={() => setCreating(true)}>Nuova pratica</Button>
         </div>
       </div>
       <div id="work-register-filters" role="search" aria-label="Filtri del registro" className={cn('grid-cols-1 gap-2 sm:grid-cols-2 md:grid md:grid-cols-4', filtersOpen ? 'grid' : 'hidden')}>
-        <WorkInput type="search" aria-label="Cerca" placeholder="Cerca per codice, cliente, controparte" value={typed} onChange={(e) => setTyped(e.target.value)} />
-        <Select size="lg" aria-label="Stato" value={status} onChange={(e) => setStatus(e.target.value as PracticeStatus | '')}>
+        <WorkInput type="search" aria-label="Cerca" placeholder="Cerca nel registro" value={typed} onChange={(e) => setTyped(e.target.value)} />
+        <Select size="lg" className="md:text-sm" aria-label="Stato" value={status} onChange={(e) => setStatus(e.target.value as PracticeStatus | '')}>
           <option value="">Ogni stato</option>
           {Object.entries(PRACTICE_STATUS_LABEL).map(([key, words]) => <option key={key} value={key}>{words}</option>)}
         </Select>
-        <Select size="lg" aria-label="Persona" value={person} onChange={(e) => setPerson(e.target.value)}>
+        <Select size="lg" className="md:text-sm" aria-label="Persona" value={person} onChange={(e) => setPerson(e.target.value)}>
           <option value="">Ogni persona</option>
           {(persons.data ?? []).map((item) => <option key={item.id} value={item.value}>{item.value}</option>)}
         </Select>
-        <Select size="lg" aria-label="Area" value={area} onChange={(e) => setArea(e.target.value as WorkArea | '')}>
+        <Select size="lg" className="md:text-sm" aria-label="Area" value={area} onChange={(e) => setArea(e.target.value as WorkArea | '')}>
           <option value="">Ogni area</option>
           {Object.entries(AREA_LABEL).map(([key, words]) => <option key={key} value={key}>{words}</option>)}
         </Select>

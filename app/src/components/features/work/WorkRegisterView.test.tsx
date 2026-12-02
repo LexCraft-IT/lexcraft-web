@@ -50,6 +50,14 @@ describe('WorkRegisterView', () => {
     expect(screen.getByText('P-002').closest('li')).toHaveTextContent('Chiusa');
   });
 
+  it('keeps the personal-data mark and the monospace font out of its rows', async () => {
+    api = fakeWorkApi(routes);
+    renderView();
+    const code = await screen.findByText('P-001');
+    expect(code).not.toHaveClass('font-mono');
+    expect(within(code.closest('li') as HTMLElement).queryByText('dato personale')).toBeNull();
+  });
+
   it('says what a practice is when there is none', async () => {
     api = fakeWorkApi({ ...routes, 'GET /work/practices': { data: { practices: [] } } });
     renderView();
