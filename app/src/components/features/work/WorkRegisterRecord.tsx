@@ -101,7 +101,7 @@ function RecordForm({ model, fields, values, version, onSave, busy, error, onCan
   const touched = useRef(new Set<string>());
   // The version the typed values were started from: when the row's moves on (a stale 409, a change elsewhere) the form stays,
   // with what was typed, and the fresh row is shown over it; nothing is sent until the user saves again.
-  const started = useRef(version);
+  const [started] = useState(version);
   useEffect(() => {
     form.current?.querySelector<HTMLElement>('input:not([type=checkbox]), select, textarea')?.focus();
   }, []);
@@ -120,7 +120,7 @@ function RecordForm({ model, fields, values, version, onSave, busy, error, onCan
   };
   return (
     <form ref={form} onSubmit={submit} className="grid gap-3" aria-label={editLabel}>
-      {version !== started.current && (
+      {version !== started && (
         <section aria-label="Dati aggiornati" className="grid gap-2 border-l-2 border-amber-500 pl-3">
           <p className="text-sm font-medium text-ink-900 dark:text-ink-50">I dati sono cambiati nel frattempo. Questi sono quelli attuali; nel modulo restano i valori che hai scritto: controllali e salva di nuovo.</p>
           <RecordList model={model} fields={fields} values={values} />
