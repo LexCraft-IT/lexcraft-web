@@ -717,7 +717,7 @@ function assestata() {
    Each screenshot of the app has a -dark twin; the src and srcset swap when the theme changes (the images sit lower than the
    first screen and load lazily, so a dark page fetches only the dark set). Atti and Pseudonimizza have no dark twin. */
 function schermate() {
-  const nomi = ['attivita', 'pratiche', 'fonti', 'compiti', 'ricerca', 'analizza', 'learn', 'forum'];
+  const nomi = ['attivita', 'pratiche', 'fonti', 'compiti', 'ricerca', 'analizza', 'learn', 'forum', 'termini'];
   const re = new RegExp(`img/(${nomi.join('|')})-(?!dark-)`, 'g');
   const els = [...document.querySelectorAll('img[src], source[srcset]')].filter(e => re.test((e.getAttribute('srcset') || '') + (e.getAttribute('src') || '')) && (re.lastIndex = 0, true));
   els.forEach(e => { e.dataset.chiaro = JSON.stringify([e.getAttribute('src'), e.getAttribute('srcset')]); });
