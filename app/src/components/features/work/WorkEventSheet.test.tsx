@@ -20,6 +20,7 @@ afterEach(() => {
 });
 
 const common = {
+  'GET /work/status': { data: fx.status },
   'GET /work/events': { data: { events: fx.eventList } },
   'GET /work/rules': { data: { rules: fx.rules } },
   'GET /work/rules/MEM183-1': { data: fx.ruleValidated },
@@ -95,6 +96,14 @@ describe('WorkEventSheet: the actions', () => {
     await waitFor(() => expect(body('POST', '/work/events/E-0002/done')).toEqual({ version: 1, status: 'filed', date: fx.TODAY }));
     expect(await within(dialog).findByText('Evento segnato «Depositato».')).toBeInTheDocument();
     expect(api.work().some((r) => r.includes('task-proposals'))).toBe(false);
+  });
+
+  it('takes the server\'s day again when the sheet opens, so a status from before midnight does not set the date', async () => {
+    workStore.setState({ gate: { state: 'present', status: { ...fx.status, today: '2027-03-09' } } });
+    const dialog = await openEvent(fx.eventComputed, { 'GET /work/status': { data: fx.status } });
+    await waitFor(() => expect(api.work()).toContain('GET /work/status'));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Depositato' }));
+    await waitFor(() => expect(within(dialog).getByLabelText('Data')).toHaveValue(fx.TODAY));
   });
 
   it('proposes the tasks of an open event on request and creates only the confirmed ones', async () => {

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ListChecks, Trash2 } from 'lucide-react';
 import { cn } from '../../../lib/utils';
@@ -18,7 +18,7 @@ import { useWorkRead, useWorkWrite } from './WorkRegisterRead';
 import { offerUndo } from './WorkRegisterTrash';
 import { EVENT_STATUS_LABEL, EVENT_TYPE_LABEL, WORK_PATH } from './workLabels';
 import { BADGE, BADGE_TONE, COUNT_PILL, DEADLINE_TONE } from './workStyles';
-import { closeWorkEvent, openWorkEvent, workStore } from './workStore';
+import { closeWorkEvent, openWorkEvent, readWorkStatus, workStore } from './workStore';
 
 /** The rule that gave the date: its words and, when it is not validated, the warning. */
 function RuleLine({ event }: { event: WorkEvent }) {
@@ -163,6 +163,10 @@ export function WorkEventSheet() {
   const code = workStore((s) => s.eventCode);
   const gate = workStore((s) => s.gate);
   const today = gate.state === 'present' ? gate.status.today : '';
+  // The status read at mount may be a day old after midnight: the sheet takes the server's day again each time it opens.
+  useEffect(() => {
+    if (code) void readWorkStatus();
+  }, [code]);
   return (
     <Modal isOpen={code !== null} onClose={closeWorkEvent} title={code ? `Evento ${code}` : undefined} size="lg" phoneFullScreen>
       {code && <SheetBody key={code} code={code} today={today} />}
