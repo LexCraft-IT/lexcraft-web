@@ -21,7 +21,7 @@ const PAGES: ReadonlyArray<readonly [RegExp, string]> = [
   // Work in three levels (desktop app only).
   [/^\/work\/registro(\/|$)/, 'Registro'],
   [/^\/work\/agenda(\/|$)/, 'Agenda'],
-  [/^\/work\/atti(\/|$)/, 'Atti'],
+  [/^\/work\/depositi(\/|$)/, 'Atti'],
   [/^\/work\/allarmi(\/|$)/, 'Allarmi'],
   [/^\/work\/persona(\/|$)/, 'Persona'],
   [/^\/work\/area(\/|$)/, 'Area'],

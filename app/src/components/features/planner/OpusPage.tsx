@@ -26,7 +26,7 @@ const VIEWS = [
 const WORK_VIEWS = [
   { path: 'registro', label: 'Registro', short: 'Registro', icon: BookOpen },
   { path: 'agenda', label: 'Agenda', short: 'Agenda', icon: CalendarRange },
-  { path: 'atti', label: 'Atti', short: 'Atti', icon: FileText },
+  { path: 'depositi', label: 'Atti', short: 'Atti', icon: FileText },
   { path: 'allarmi', label: 'Allarmi', short: 'Allarmi', icon: BellRing },
   { path: 'impostazioni', label: 'Regole e liste', short: 'Regole', icon: SlidersHorizontal },
 ];

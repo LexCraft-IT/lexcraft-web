@@ -182,8 +182,8 @@ function App() {
             <Route path="registro" element={<WorkRoute><WorkRegisterView /></WorkRoute>} />
             <Route path="registro/:code" element={<WorkRoute><WorkPracticePage /></WorkRoute>} />
             <Route path="agenda" element={<WorkRoute><WorkAgendaView /></WorkRoute>} />
-            {/* The old «Atti» address (LC53) leads to the dossiers where Work is absent. */}
-            <Route path="atti" element={<WorkRoute absentTo="/pratiche"><WorkActsView /></WorkRoute>} />
+            {/* «Atti» (the telematic filings) is at /work/depositi: /work/atti stays LC53's redirect below. */}
+            <Route path="depositi" element={<WorkRoute><WorkActsView /></WorkRoute>} />
             <Route path="allarmi" element={<WorkRoute><WorkAlarmsView /></WorkRoute>} />
             <Route path="persona/:person" element={<WorkRoute><WorkPersonView /></WorkRoute>} />
             <Route path="area/:area" element={<WorkRoute><WorkAreaView /></WorkRoute>} />
@@ -205,6 +205,7 @@ function App() {
             </ComingSoon>} />
           </Route>
           {/* LC53: the act editor is gone; its addresses lead to the act's dossier («Atti» tab), else to the dossiers. */}
+          <Route path="work/atti" element={<Navigate to="/pratiche" replace />} />
           <Route path="work/atti/:id" element={<OldAttoRedirect />} />
           <Route path="history" element={<HistoryView />} />
           <Route path="environments" element={<EnvironmentsRedirect />} />
