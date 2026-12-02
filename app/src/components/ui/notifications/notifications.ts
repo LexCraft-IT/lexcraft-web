@@ -207,7 +207,7 @@ export function resetNotifications() {
   handlers.forEach((h) => h.countdown?.stop());
   handlers.clear();
   undoneSlots.clear();
-  // Forgotten, not carried out: the logout carries it out first (`settleShortcutUndo`), while the token is there.
+  // Forgotten, not carried out: the logout carries it out first (`settleShortcutUndo`), while the session is open.
   shortcutHeld = null;
   notificationStore.setState({ entries: [], announced: { polite: null, assertive: null }, shortcutUndo: null });
   // Told last, the list already empty: what they held ends (an «Annulla» resolves as not standing, its undo not run).

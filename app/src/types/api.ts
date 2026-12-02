@@ -19,10 +19,9 @@ export interface UserLoginRequest {
   password: string;
 }
 
-export interface TokenResponse {
-  access_token: string;
-  refresh_token: string;
-  token_type: string;
+/** The sign-in's answer (A.1): the user; the session is the cookie the server set. */
+export interface LoginResponse {
+  user: UserResponse;
 }
 
 export interface RegisterResponse {

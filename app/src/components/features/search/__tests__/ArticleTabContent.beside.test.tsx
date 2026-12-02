@@ -13,7 +13,7 @@ vi.mock('../../../../services/articleDiscussionService', () => ({
   },
 }));
 vi.mock('../../../../services/studiaService', () => ({ studiaService: { forArticle: () => Promise.resolve([]) } }));
-vi.mock('../../../../services/authService', () => ({ isAuthenticated: () => true }));
+vi.mock('../../../../services/authService', () => ({ isSessionKnown: () => true, isAuthenticated: () => true }));
 vi.mock('../../../../services/notificationService', () => ({ notificationService: { checkNorma: vi.fn().mockResolvedValue({ changed: false }) } }));
 // «Chiedi a MERL-T» would be offered: the window must not draw it.
 vi.mock('../../../../features/merlt/useMerltFeatures', () => ({

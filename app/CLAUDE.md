@@ -11,6 +11,13 @@ and past release notes. `src/lexcraft.guard.test.ts` refuses «VisuaLex» on a l
 
 ### Frontend (`apps/web/src`)
 
+- **The session is a cookie (A.1, G-455).** The server sets it at sign-in; scripts cannot read it, and no token is ever
+  kept in the browser. «Am I signed in?» is a state in memory (`authService.isAuthenticated`), answered by `/auth/me` at
+  start and by sign-in and sign-out. Every request carries `X-VisuaLex-Client: web` (the axios client by default,
+  `legalFetch` on writes, a hand-made `fetch` with `webClientHeaders()`), which the server's CSRF guard asks of every
+  write. A 401 ends the session (no refresh), except on `/auth/me`, the sign-in and the sign-up; a 403 `csrf_refused` is
+  an error to show, never a sign-out. The API stays on the page's own origin (`/api`).
+
 - `App.tsx` — routing. **Pages loaded with their route** (P1): Dossier, the Forum and its Community, Opus (its frame
   and views in one fetch), «Analizza documento», the Cronologia, «Crediti» and «Collega un'app AI» are `lazy` routes,
   as Gymnasium's, Academia's and the admin's were. Their modules are listed once in `pageCode.ts` (`PAGE_CODE`), which the routes,

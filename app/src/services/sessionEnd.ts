@@ -38,9 +38,8 @@ export const OWNER_KEY = 'visualex.user-data-owner';
 
 export const BROWSER_STORAGE: readonly StorageEntry[] = [
   // auth
-  { area: 'local', key: 'access_token', kind: 'auth', what: 'the access token' },
-  { area: 'local', key: 'refresh_token', kind: 'auth', what: 'the refresh token' },
   { area: 'local', key: OWNER_KEY, kind: 'auth', what: 'the id of the person whose data this browser holds' },
+  { area: 'local', key: 'lexcraft.logout-pending', kind: 'auth', what: 'a sign-out the server did not confirm, sent again at the next load (A.1)' },
   { area: 'session', key: 'vlx:return-to', kind: 'auth', what: 'the page to go back to after signing in again' },
   // the store
   { area: 'local', key: 'visualex-storage', kind: 'store', what: 'settings, panel positions, and the Ricerca practices of before LC60 until the riquadro is answered (only copy: parked, see PARKED_STORE_FIELDS)' },

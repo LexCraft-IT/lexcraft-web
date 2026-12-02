@@ -11,7 +11,7 @@ vi.mock('../services/articleDiscussionService', () => ({
   },
 }));
 
-vi.mock('../services/authService', () => ({
+vi.mock('../services/authService', () => ({ isSessionKnown: () => true,
   isAuthenticated: vi.fn(),
 }));
 

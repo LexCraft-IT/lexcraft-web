@@ -23,7 +23,7 @@ vi.mock('../../../../services/articleDiscussionService', () => ({
 }));
 // The cards row reads the study cards of the article; they are not under test.
 vi.mock('../../../../services/studiaService', () => ({ studiaService: { forArticle: () => Promise.resolve([]) } }));
-vi.mock('../../../../services/authService', () => ({ isAuthenticated: () => true }));
+vi.mock('../../../../services/authService', () => ({ isSessionKnown: () => true, isAuthenticated: () => true }));
 vi.mock('../../../../services/notificationService', () => ({ notificationService: { checkNorma } }));
 // The entry that asks MERL-T is drawn in the development mode only; this suite is about the text in force.
 vi.mock('../../../../features/devMode/useDevMode', () => ({ useDevMode: () => true }));

@@ -271,8 +271,6 @@ export function removeProposal(dossierId: string, itemId: string, proposalId: st
     });
     moveCount(dossierId, itemId, null, removed.note?.state ?? null);
   };
-  // So that a removal sent as the page goes carries a token still good (it is sent with no refresh).
-  void assistantService.refreshForExit();
   assistantProposalsStore.setState((s) => ({ byItem: { ...s.byItem, [itemId]: (s.byItem[itemId] ?? []).filter((p) => p.id !== proposalId) } }));
   moveCount(dossierId, itemId, removed.note?.state ?? null, null);
 

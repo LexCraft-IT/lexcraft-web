@@ -1,5 +1,5 @@
 /**
- * Authentication service for user registration, login, and token management
+ * Authentication: sign-up, sign-in and sign-out, the current user. The session is a cookie the server sets (A.1).
  */
 import { post, get, put } from './api';
 import { forgetReturnTo } from '../utils/returnTo';
@@ -7,7 +7,7 @@ import { publishUser } from './authEvents';
 import type {
   UserRegisterRequest,
   UserLoginRequest,
-  TokenResponse,
+  LoginResponse,
   UserResponse,
   ChangePasswordRequest,
   RegisterResponse,
@@ -21,35 +21,57 @@ export const register = async (data: UserRegisterRequest): Promise<RegisterRespo
 };
 
 /**
- * Login user and store tokens
+ * Sign in (A.1): the server opens a session and sets its cookie, which scripts cannot read; the answer is the user,
+ * with no token. The `X-VisuaLex-Client: web` header every request of `apiClient` carries is what asks for the cookie.
  */
-export const login = async (credentials: UserLoginRequest): Promise<TokenResponse> => {
-  const response = await post<TokenResponse>('/auth/login', credentials);
-
-  // Store tokens in localStorage
-  localStorage.setItem('access_token', response.access_token);
-  localStorage.setItem('refresh_token', response.refresh_token);
-  currentUserRequest = null;
-
+export const login = async (credentials: UserLoginRequest): Promise<LoginResponse> => {
+  const response = await post<LoginResponse>('/auth/login', credentials);
+  signedIn = true;
+  currentUserRequest = Promise.resolve(response.user);
   return response;
 };
 
-/** Drop both tokens, and nothing else: no redirect, the other data of the browser stays. */
-export const clearTokens = (): void => {
-  localStorage.removeItem('access_token');
-  localStorage.removeItem('refresh_token');
+/** The session is gone (refused, or signed out): only the state in memory, no redirect, nothing else. */
+export const forgetSession = (): void => {
+  signedIn = false;
+  currentUserRequest = null;
 };
 
 /**
- * Logout user (clear tokens)
+ * Sign out: the server ends this session and clears its cookie (`POST /auth/logout`), then the sign-in page. A server
+ * that cannot be reached does not keep the reader in: the page goes to the sign-in all the same.
  */
-export const logout = (): void => {
-  clearTokens();
-  currentUserRequest = null;
+export const logout = async (): Promise<void> => {
+  forgetSession();
   forgetReturnTo();
-  // Optionally redirect to login page
+  try {
+    await post('/auth/logout');
+  } catch {
+    // Not confirmed by the server: its cookie would still open the session for the next person at this computer. The
+    // sign-out is sent again before anything else at the next load (`settlePendingLogout`).
+    try {
+      localStorage.setItem(LOGOUT_PENDING_KEY, '1');
+    } catch {
+      // storage refused: nothing more can be kept
+    }
+  }
   window.location.href = '/login';
 };
+
+/** A sign-out the server did not confirm, to send again before `/auth/me` (`logout`). */
+export const LOGOUT_PENDING_KEY = 'lexcraft.logout-pending';
+
+async function settlePendingLogout(): Promise<void> {
+  let pending = false;
+  try {
+    pending = localStorage.getItem(LOGOUT_PENDING_KEY) !== null;
+  } catch {
+    return;
+  }
+  if (!pending) return;
+  await post('/auth/logout');
+  localStorage.removeItem(LOGOUT_PENDING_KEY);
+}
 
 // One GET /auth/me per page load, shared: every useAuth() caller (Layout, Sidebar,
 // each MERL-T slot of each article…) asked on mount, some sixteen times for one
@@ -57,14 +79,36 @@ export const logout = (): void => {
 let currentUserRequest: Promise<UserResponse> | null = null;
 
 /**
+ * «Am I signed in?», in memory (A.1, «For the web owner» 3): unknown (null) until `/auth/me` answers, then true or
+ * false; set by sign-in and sign-out too. The session itself is a cookie the page cannot read.
+ */
+let signedIn: boolean | null = null;
+
+/**
  * Get current authenticated user info
  */
 export const getCurrentUser = (): Promise<UserResponse> => {
   if (!currentUserRequest) {
-    currentUserRequest = get<UserResponse>('/auth/me').catch((error: unknown) => {
-      currentUserRequest = null;
-      throw error;
-    });
+    // An answer counts only while this request is still the current one: a sign-in or sign-out made meanwhile replaced
+    // it, and an older 401 (or 200) must not undo what the reader did since.
+    const request: Promise<UserResponse> = settlePendingLogout()
+      .then(() => get<UserResponse>('/auth/me'))
+      .then(
+        (user) => {
+          if (currentUserRequest === request) signedIn = true;
+          return user;
+        },
+        (error: unknown) => {
+          if (currentUserRequest === request) {
+            currentUserRequest = null;
+            // Only a refusal says «not signed in»; a 429, a 5xx or no answer leave the question open.
+            const status = (error as { status?: unknown } | null)?.status;
+            if (status === 401 || status === 403) signedIn = false;
+          }
+          throw error;
+        },
+      );
+    currentUserRequest = request;
   }
   return currentUserRequest;
 };
@@ -73,9 +117,9 @@ export const getCurrentUser = (): Promise<UserResponse> => {
  * Change user password
  */
 export const changePassword = async (data: ChangePasswordRequest): Promise<UserResponse> => {
-  const user = await put<UserResponse>('/auth/change-password', data);
-  currentUserRequest = Promise.resolve(user);
-  return user;
+  // The server answers `{ message }`, not the user: the user stays the one already known (or is asked again).
+  await put('/auth/change-password', data);
+  return getCurrentUser();
 };
 
 /**
@@ -90,59 +134,16 @@ export const setDevMode = async (enabled: boolean): Promise<UserResponse> => {
   return user;
 };
 
-/**
- * Check if user is authenticated (has any access token in storage).
- *
- * Intentionally does NOT verify `exp`: an expired access_token is still a
- * signal that the user has a session and lets the refresh flow kick in.
- * Call `isAccessTokenExpired()` when you specifically need freshness.
- */
-export const isAuthenticated = (): boolean => {
-  const token = localStorage.getItem('access_token');
-  return token !== null;
-};
+/** Whether the reader is signed in, as far as this page knows (see `signedIn`). */
+export const isAuthenticated = (): boolean => signedIn === true;
 
-/**
- * Decode the `exp` claim (unix seconds) from a JWT without verifying the
- * signature. Returns null if the token is malformed or has no `exp`.
- * Used purely to decide if we should refresh proactively — the backend
- * still verifies signatures on every request.
- */
-function readExpSeconds(token: string | null): number | null {
-  if (!token) return null;
-  const parts = token.split('.');
-  if (parts.length !== 3) return null;
-  try {
-    // Base64URL → base64, pad to multiple of 4
-    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
-    const padded = base64 + '==='.slice((base64.length + 3) % 4);
-    const payload = JSON.parse(atob(padded)) as { exp?: unknown };
-    return typeof payload.exp === 'number' ? payload.exp : null;
-  } catch {
-    return null;
-  }
+/** Whether `/auth/me` (or a sign-in or sign-out) has answered the question yet. */
+export const isSessionKnown = (): boolean => signedIn !== null;
+
+// The tokens of before the session cookie (A.1) go once, at the first load after the release.
+try {
+  localStorage.removeItem('access_token');
+  localStorage.removeItem('refresh_token');
+} catch {
+  // storage unavailable: nothing to remove
 }
-
-/**
- * True if the stored access token is missing an `exp` that is still in the
- * future. A small clock-skew window keeps us from racing the exact boundary.
- */
-export const isAccessTokenExpired = (skewSeconds = 10): boolean => {
-  const exp = readExpSeconds(localStorage.getItem('access_token'));
-  if (exp === null) return false;
-  return exp * 1000 <= Date.now() + skewSeconds * 1000;
-};
-
-/**
- * Get access token from localStorage
- */
-export const getAccessToken = (): string | null => {
-  return localStorage.getItem('access_token');
-};
-
-/**
- * Get refresh token from localStorage
- */
-export const getRefreshToken = (): string | null => {
-  return localStorage.getItem('refresh_token');
-};

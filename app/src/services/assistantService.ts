@@ -1,5 +1,4 @@
-import { apiClient, getFreshAccessToken } from './api';
-import { getAccessToken } from './authService';
+import { apiClient, webClientHeaders } from './api';
 import type { AiReviewState, Proposal } from '../types';
 import type { DossierItemApi } from './dossierService';
 
@@ -61,17 +60,12 @@ export const assistantService = {
    * The same removal as the page goes (`pagehide`): a `keepalive` fetch, which the browser carries out after the page
    * is gone, where an ordinary request is often cancelled. Nothing waits for its answer.
    */
-  /** Refreshes the session's token now if it is about to expire: the exit's removal cannot refresh it. */
-  async refreshForExit(): Promise<void> {
-    await getFreshAccessToken().catch(() => null);
-  },
-
   removeProposalOnExit(dossierId: string, itemId: string, proposalId: string): void {
-    const token = getAccessToken();
+    // The session cookie goes by itself (A.1); the web's header is what the server's guard asks of a removal.
     void fetch(`${API_BASE_URL}${proposal(dossierId, itemId, proposalId)}`, {
       method: 'DELETE',
       keepalive: true,
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      headers: webClientHeaders(),
     }).catch(() => {});
   },
 
