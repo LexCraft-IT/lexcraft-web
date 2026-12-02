@@ -1,15 +1,170 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ListChecks, Trash2 } from 'lucide-react';
+import { cn } from '../../../lib/utils';
+import { Button } from '../../ui/Button';
 import { Modal } from '../../ui/Modal';
-import { closeWorkEvent, workStore } from './workStore';
+import { workService } from '../../../services/workService';
+import { formatDateForDisplay } from '../../../utils/dateUtils';
+import { countdown } from '../planner/taskDates';
+import type { WorkEvent } from '../../../types/work';
+import { WorkCode } from './WorkCode';
+import { WorkEventActions } from './WorkEventActions';
+import { WorkEventTasks } from './WorkEventTasks';
+import { EVENT_FIELDS } from './WorkRegisterFields';
+import { MUTED, PANEL, ReadError, ReadSkeleton } from './WorkRegisterParts';
+import { WorkRegisterRecord } from './WorkRegisterRecord';
+import { useWorkRead, useWorkWrite } from './WorkRegisterRead';
+import { offerUndo } from './WorkRegisterTrash';
+import { EVENT_STATUS_LABEL, EVENT_TYPE_LABEL, WORK_PATH } from './workLabels';
+import { BADGE, BADGE_TONE, DEADLINE_TONE } from './workStyles';
+import { closeWorkEvent, openWorkEvent, workStore } from './workStore';
+
+/** The rule that gave the date: its words and, when it is not validated, the warning. */
+function RuleLine({ event }: { event: WorkEvent }) {
+  const rule = useWorkRead(() => workService.getRule(event.rule as string), event.rule as string);
+  return (
+    <p className="text-sm">
+      Regola <WorkCode code={event.rule as string} />
+      {rule.data && <> · {rule.data.description}{rule.data.reference ? ` (${rule.data.reference})` : ''}</>}
+      {event.ruleValidated === false && <span className={cn(BADGE, BADGE_TONE.warn, 'ml-2')}>Regola non validata</span>}
+    </p>
+  );
+}
+
+/** Where the date comes from: written by hand, replaced by hand, or computed from another event with a rule. */
+function DateOrigin({ event }: { event: WorkEvent }) {
+  const marks = event.marks.filter((mark) => mark.code !== 'rule-unvalidated');
+  return (
+    <div className="grid gap-1">
+      {event.origin === null && <p className={cn('text-sm', MUTED)}>Data scritta a mano.</p>}
+      {event.origin !== null && event.manualOverride !== null && (
+        <p className={cn('text-sm', MUTED)}>
+          Data scritta a mano al posto di quella calcolata{event.computedDate ? ` (${formatDateForDisplay(event.computedDate)})` : ''}.
+        </p>
+      )}
+      {event.origin !== null && (
+        <p className="flex flex-wrap items-center gap-2 text-sm">
+          Calcolata dall’evento
+          <Button variant="quiet" size="lg" onClick={() => openWorkEvent(event.origin as string)}>{event.origin}</Button>
+        </p>
+      )}
+      {event.rule !== null && <RuleLine event={event} />}
+      {marks.map((mark) => (
+        <p key={mark.code} className={cn(BADGE, BADGE_TONE.warn, 'w-fit')}>{mark.text}</p>
+      ))}
+    </div>
+  );
+}
+
+function SheetBody({ code, today }: { code: string; today: string }) {
+  const event = useWorkRead(() => workService.getEvent(code), code);
+  const [tasks, setTasks] = useState(false);
+  const save = useWorkWrite();
+  const act = useWorkWrite();
+  if (!event.data) {
+    if (event.status === 404) return <p className="text-sm">Questo evento non c’è più.</p>;
+    return event.failed ? <ReadError what="l’evento" onRetry={event.retry} /> : <ReadSkeleton />;
+  }
+  const ev = event.data;
+  const count = ev.effectiveDate && ev.open ? countdown(ev.effectiveDate, today) : null;
+  const onSave = async (patch: Record<string, unknown>) =>
+    (await save.run(() => workService.updateEvent(ev.code, { ...patch, version: ev.version }), 'Non riesco a salvare l’evento. Riprova.')) !== undefined;
+  const onTrash = async () => {
+    const trashed = await act.run(() => workService.trashEvent(ev.code, ev.version), 'Non riesco a spostare l’evento nel cestino. Riprova.');
+    if (!trashed) return;
+    closeWorkEvent();
+    offerUndo(trashed, (t) => workService.restoreEvent(t.code, t.version), 'Evento spostato nel cestino');
+  };
+  return (
+    <div className="grid gap-4">
+      {event.failed && <ReadError what="l’evento" onRetry={event.retry} />}
+      <header className="grid gap-2">
+        <h3 className="text-lg font-medium text-ink-900 dark:text-ink-50">{ev.title}</h3>
+        <p className={cn('flex flex-wrap items-center gap-x-2 gap-y-1 text-sm', MUTED)}>
+          <WorkCode code={ev.code} />
+          <span>{EVENT_TYPE_LABEL[ev.type]}</span>
+          <span>{EVENT_STATUS_LABEL[ev.status]}</span>
+          <Link to={WORK_PATH.practice(ev.practice)} onClick={closeWorkEvent} className="inline-flex min-h-11 items-center underline" aria-label={`Apri la pratica ${ev.practice}`}>
+            {ev.practice}
+          </Link>
+          <span>{ev.proceeding}</span>
+        </p>
+        <p className="flex flex-wrap items-center gap-2 text-base">
+          <span>
+            <span className="sr-only">Data: </span>
+            {ev.effectiveDate ? `${formatDateForDisplay(ev.effectiveDate)}${ev.time ? ` ore ${ev.time}` : ''}` : 'Senza data'}
+          </span>
+          {count && <span className={cn(BADGE, DEADLINE_TONE[count.tone])}>{count.text}</span>}
+          {ev.peremptory && <span className={cn(BADGE, BADGE_TONE.warn)}>Perentorio</span>}
+          {ev.alarm && <span className={cn(BADGE, BADGE_TONE.alarm)}>{ev.alarm.text}</span>}
+        </p>
+        <DateOrigin event={ev} />
+        {ev.hearingOutcome && <p className="text-sm"><span className={MUTED}>Esito: </span>{ev.hearingOutcome}</p>}
+        {ev.type === 'check' && ev.recheckOn && ev.open && <p className="text-sm"><span className={MUTED}>Da ricontrollare il </span>{formatDateForDisplay(ev.recheckOn)}</p>}
+        {ev.taskWarnings.length > 0 && (
+          <p className={cn(BADGE, BADGE_TONE.warn, 'w-fit')}>
+            {ev.taskWarnings.length === 1 ? 'Un compito è pianificato dopo la scadenza.' : `${ev.taskWarnings.length} compiti sono pianificati dopo la scadenza.`}
+          </p>
+        )}
+      </header>
+
+      <WorkEventActions event={ev} today={today} act={act} onDone={() => setTasks(true)} />
+
+      {tasks ? (
+        <WorkEventTasks code={ev.code} onClose={() => setTasks(false)} />
+      ) : (
+        ev.open && (
+          <div>
+            <Button size="lg" variant="quiet" icon={<ListChecks size={16} aria-hidden />} onClick={() => setTasks(true)}>Compiti proposti</Button>
+          </div>
+        )
+      )}
+
+      {ev.openTasks.length > 0 && (
+        <section aria-label="Compiti collegati" className="grid gap-1">
+          <h3 className={cn('text-xs font-semibold', MUTED)}>Compiti collegati</h3>
+          <ul className="text-sm">
+            {ev.openTasks.map((task) => (
+              <li key={task.id}>{task.title}{task.dueDate ? ` · scadenza ${formatDateForDisplay(task.dueDate)}` : ''}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section aria-label="Dati dell’evento" className={cn('grid gap-2', PANEL)}>
+        <WorkRegisterRecord
+          model="WorkEvent"
+          fields={EVENT_FIELDS}
+          values={ev as unknown as Record<string, unknown>}
+          version={ev.version}
+          onSave={onSave}
+          busy={save.busy}
+          error={save.error}
+          editLabel="Modifica i dati dell’evento"
+          idPrefix={`event-${ev.code}`}
+        />
+      </section>
+      <div>
+        <Button size="lg" variant="quiet" icon={<Trash2 size={16} aria-hidden />} loading={act.busy} onClick={onTrash}>Sposta nel cestino</Button>
+      </div>
+    </div>
+  );
+}
 
 /**
- * STUB: another agent fills this file. The sheet of an event, opened by code from any view (`openWorkEvent`) and mounted
- * once in Work's page (`OpusPage`). It draws nothing while no event is open.
+ * The sheet of an event, opened by its code from any view (`openWorkEvent`) and mounted once, in Work's page. It reads
+ * the event itself (never a copy from the list), so a write made elsewhere is what it shows; every write names the
+ * version read and a 409 is said in the server's words before the sheet reads again. It draws nothing while no event
+ * is open.
  */
 export function WorkEventSheet() {
   const code = workStore((s) => s.eventCode);
+  const gate = workStore((s) => s.gate);
+  const today = gate.state === 'present' ? gate.status.today : '';
   return (
-    <Modal isOpen={code !== null} onClose={closeWorkEvent} title={code ? `Evento ${code}` : undefined} size="lg">
-      <p className="text-sm text-slate-600 dark:text-slate-400">In preparazione.</p>
+    <Modal isOpen={code !== null} onClose={closeWorkEvent} title={code ? `Evento ${code}` : undefined} size="lg" phoneFullScreen>
+      {code && <SheetBody key={code} code={code} today={today} />}
     </Modal>
   );
 }
