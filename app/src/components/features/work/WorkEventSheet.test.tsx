@@ -165,6 +165,16 @@ describe('WorkEventSheet: the actions', () => {
     expect(status).toHaveTextContent('Restano sull’udienza rinviata: E-0003.');
   });
 
+  it('lists the events computed from a hearing of a closed practice, as the server does, but not the ones already closed', async () => {
+    const inClosedPractice = { ...fx.eventComputed, open: false };
+    const filed = { ...fx.eventComputed, code: 'E-0021', title: 'Termine già depositato', status: 'filed' as const, open: false };
+    const dialog = await openEvent(fx.eventHearing, { 'GET /work/events': { data: { events: [fx.eventHearing, inClosedPractice, filed] } } });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Rinvia' }));
+    const follow = await within(dialog).findByRole('group', { name: 'Eventi calcolati da questa udienza' });
+    expect(within(follow).getByRole('checkbox', { name: /E-0002/ })).toBeInTheDocument();
+    expect(within(follow).queryByRole('checkbox', { name: /E-0021/ })).toBeNull();
+  });
+
   it('closes a check or gives it a new date', async () => {
     const dialog = await openEvent(fx.eventCheck, { 'POST /work/events/E-0005/recheck': { data: fx.eventCheck } });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Ricontrolla' }));

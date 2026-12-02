@@ -77,13 +77,18 @@ function HeldForm({ event, act, finish }: { event: WorkEvent; act: Write; finish
   );
 }
 
+/** The states the server treats as closed (`alarms.ts` `CLOSING_STATES`). */
+const CLOSING_STATES: readonly string[] = ['done', 'filed', 'accepted', 'held', 'postponed', 'not_due'];
+
 function PostponeForm({ event, act, finish }: { event: WorkEvent; act: Write; finish: (r: Result) => void }) {
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
   const [chosen, setChosen] = useState<Record<string, boolean>>({});
   const around = useWorkRead(async () => ({ events: await workService.listEvents({ practice: event.practice }), rules: await workService.listRules() }), event.code);
-  // The events computed from this hearing that are still open, in any proceeding of the practice (an origin may sit in another one), and what the server would move by default.
-  const dependents = (around.data?.events ?? []).filter((e) => e.origin === event.code && e.open);
+  // The events computed from this hearing that are not in a closing state, in any proceeding of the practice (an origin may
+  // sit in another one), and what the server would move by default. Not `e.open`: that is also false in a closed practice,
+  // where the server still lists them.
+  const dependents = (around.data?.events ?? []).filter((e) => e.origin === event.code && !CLOSING_STATES.includes(e.status));
   const follows = (e: WorkEvent) => chosen[e.code] ?? around.data?.rules.find((r) => r.code === e.rule)?.followsPostponement ?? false;
   const submit = async (e: FormEvent) => {
     e.preventDefault();
