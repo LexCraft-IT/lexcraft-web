@@ -22,7 +22,7 @@ vi.mock('../../../../services/articleDiscussionService', () => ({
   },
 }));
 
-vi.mock('../../../../services/authService', () => ({ isAuthenticated: () => true }));
+vi.mock('../../../../services/authService', () => ({ isSessionKnown: () => true, isAuthenticated: () => true }));
 vi.mock('../../../../features/merlt/useMerltFeatures', () => ({
   useMerltFeatures: () => ({ canContribute: false, qaAskable: true, consentLevel: 'basic', merltEnabled: true }),
 }));

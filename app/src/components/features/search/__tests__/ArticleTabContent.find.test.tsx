@@ -22,7 +22,7 @@ vi.mock('../../../../services/articleDiscussionService', () => ({
 }));
 // The cards row reads the study cards of the article; they are not under test.
 vi.mock('../../../../services/studiaService', () => ({ studiaService: { forArticle: () => Promise.resolve([]) } }));
-vi.mock('../../../../services/authService', () => ({ isAuthenticated: () => true }));
+vi.mock('../../../../services/authService', () => ({ isSessionKnown: () => true, isAuthenticated: () => true }));
 vi.mock('../../../../services/notificationService', () => ({ notificationService: { checkNorma } }));
 vi.mock('../../../../features/merlt/useMerltFeatures', () => ({
   useMerltFeatures: () => ({ canContribute: false, qaAskable: true, consentLevel: 'basic', merltEnabled: true }),
