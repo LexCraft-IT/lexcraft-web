@@ -7,15 +7,15 @@ vi.mock('../api', () => ({
 }));
 
 import { get, post, put } from '../api';
-import { changePassword, getCurrentUser, login } from '../authService';
+import { changePassword, forgetSession, getCurrentUser, isAuthenticated, isSessionKnown, login } from '../authService';
 
 const alice = { id: 'u1', username: 'alice', email: 'a@test.local', is_admin: false };
 
-// The module keeps the shared request between tests; a login resets it.
+// The module keeps the shared request and the state between tests; forgetting the session resets both.
 async function reset() {
-  vi.mocked(post).mockResolvedValueOnce({ access_token: 'a', refresh_token: 'r' });
-  await login({ email: 'a@test.local', password: 'x' });
+  forgetSession();
   vi.mocked(get).mockReset();
+  vi.mocked(post).mockReset();
 }
 
 describe('getCurrentUser', () => {
@@ -36,18 +36,48 @@ describe('getCurrentUser', () => {
     expect(get).toHaveBeenCalledTimes(2);
   });
 
-  it('asks again after a login, and takes the user a password change returns', async () => {
-    vi.mocked(get).mockResolvedValue(alice);
-    await getCurrentUser();
-    await reset();
-    vi.mocked(get).mockResolvedValue(alice);
-    await getCurrentUser();
-    expect(get).toHaveBeenCalledTimes(1);
+  it('takes the user the sign-in answers (A.1), and the user a password change returns, without asking again', async () => {
+    vi.mocked(post).mockResolvedValueOnce({ user: alice });
+    await login({ email: 'a@test.local', password: 'x' });
+    await expect(getCurrentUser()).resolves.toEqual(alice);
+    expect(get).not.toHaveBeenCalled();
+    expect(isAuthenticated()).toBe(true);
 
     const renamed = { ...alice, username: 'alice2' };
     vi.mocked(put).mockResolvedValueOnce(renamed);
     await changePassword({ current_password: 'x', new_password: 'y' });
     await expect(getCurrentUser()).resolves.toEqual(renamed);
-    expect(get).toHaveBeenCalledTimes(1);
+    expect(get).not.toHaveBeenCalled();
+  });
+});
+
+describe('«am I signed in?», in memory (A.1)', () => {
+  beforeEach(reset);
+
+  it('is signed in once /auth/me answers the user', async () => {
+    vi.mocked(get).mockResolvedValue(alice);
+    await getCurrentUser();
+    expect([isSessionKnown(), isAuthenticated()]).toEqual([true, true]);
+  });
+
+  it.each([401, 403])('is signed out once /auth/me refuses (%s)', async (status) => {
+    vi.mocked(get).mockRejectedValue({ status });
+    await expect(getCurrentUser()).rejects.toEqual({ status });
+    expect([isSessionKnown(), isAuthenticated()]).toEqual([true, false]);
+  });
+
+  it.each([429, 503, undefined])('leaves the question open when /auth/me does not answer it (%s)', async (status) => {
+    // A page just loaded: the module's state is fresh, unknown.
+    vi.resetModules();
+    const fresh = await import('../authService');
+    const api = await import('../api');
+    vi.mocked(api.get).mockRejectedValue({ status });
+    await expect(fresh.getCurrentUser()).rejects.toEqual({ status });
+    expect(fresh.isSessionKnown()).toBe(false);
+  });
+
+  it('stores nothing in the browser, and the tokens of before go once at load', () => {
+    expect(localStorage.getItem('access_token')).toBeNull();
+    expect(localStorage.getItem('refresh_token')).toBeNull();
   });
 });

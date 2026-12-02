@@ -1,3 +1,4 @@
+import { webClientHeaders } from '../../../services/api';
 import { apiClient } from '../../../services/api';
 import type {
   ExtractDocumentResponse,
@@ -44,7 +45,6 @@ export async function uploadContribDocument(
   // this one upload and reconstruct the auth header from localStorage. The
   // refresh interceptor is foregone here; if the token is expired the server
   // returns 401 and the caller surfaces it (the dropzone flow re-prompts).
-  const token = localStorage.getItem('access_token');
   const baseURL = (import.meta.env.VITE_API_URL as string | undefined) || '/api';
   // Dev: Vite's `/api` proxy hangs on multipart uploads larger than a few KB
   // (small files succeed, multi-MB PDFs ERR_TIMED_OUT mid-stream). The BFF is
@@ -61,7 +61,8 @@ export async function uploadContribDocument(
   try {
     res = await fetch(uploadURL, {
       method: 'POST',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      // The session cookie goes with `credentials: 'include'` (A.1); the web's header is what the server's guard asks.
+      headers: webClientHeaders(),
       body: form,
       signal: ac.signal,
       credentials: 'include',

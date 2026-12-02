@@ -85,7 +85,14 @@ function routePreload(): Plugin {
 
 // https://vitejs.dev/config/
 // The Python API: start.sh moves it off 5000 when VISUALEX_API_PORT says so (macOS AirPlay holds 5000).
-const PYTHON_API = `http://localhost:${process.env.VISUALEX_API_PORT || 5000}`
+// The session cookie (A.1) is the Node server's alone: it is not sent on to the Python API, as the ingress does not in
+// production.
+const PYTHON_API = {
+  target: `http://localhost:${process.env.VISUALEX_API_PORT || 5000}`,
+  configure: (proxy: { on: (event: 'proxyReq', listener: (request: { removeHeader: (name: string) => void }) => void) => void }) => {
+    proxy.on('proxyReq', (request) => request.removeHeader('cookie'))
+  },
+}
 
 export default defineConfig({
   plugins: [react(), routePreload()],

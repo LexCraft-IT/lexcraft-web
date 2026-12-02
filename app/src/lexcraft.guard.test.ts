@@ -12,6 +12,7 @@ const ALLOWED: Record<string, string> = {
   [join('components', 'features', 'dossier', 'PublishDossierDialog.tsx')]: 'the owner\'s publication warning: to confirm',
   [join('features', 'merlt', 'ops', 'ingestion', 'IngestionRunForm.tsx')]: 'admin only: names the backend\'s `visualex_tree` source',
   [join('features', 'merlt', 'ops', 'ingestion', 'BatchListTable.tsx')]: 'admin only: names the backend\'s `visualex_tree` source',
+  [join('services', 'api.ts')]: 'never on screen: `X-VisuaLex-Client`, the header the server\'s CSRF guard reads (A.1)',
 };
 
 function sources(dir: string): string[] {

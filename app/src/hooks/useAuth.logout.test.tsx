@@ -5,6 +5,9 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 vi.mock('../services/assistantService', () => ({ assistantService: { features: vi.fn(async () => ({ assistantPassages: false })) } }));
 vi.mock('../services/authService', () => ({
   isAuthenticated: () => false,
+  // Known and signed out at start (A.1: the session is in memory, no token to read).
+  isSessionKnown: () => true,
+  forgetSession: vi.fn(),
   logout: vi.fn(),
   login: vi.fn(),
   register: vi.fn(),

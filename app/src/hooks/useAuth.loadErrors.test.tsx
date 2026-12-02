@@ -6,6 +6,8 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 vi.mock('../services/assistantService', () => ({ assistantService: { features: vi.fn(async () => ({ assistantPassages: false })) } }));
 vi.mock('../services/authService', () => ({
   isAuthenticated: vi.fn(() => true),
+  isSessionKnown: vi.fn(() => true),
+  forgetSession: vi.fn(),
   logout: vi.fn(),
   login: vi.fn(),
   register: vi.fn(),

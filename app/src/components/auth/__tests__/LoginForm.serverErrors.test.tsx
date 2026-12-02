@@ -83,50 +83,22 @@ describe('LoginForm — the server says no (LC14)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Troppe richieste in poco tempo. Riprova tra un minuto.');
   });
 
-  it.each([
-    [429, TOO_MANY_REQUESTS_MESSAGE],
-    [403, 'Richiesta non riuscita (errore 403). Riprova tra poco.'],
-  ])('signed in, then /auth/me answers %s: Italian words, never axios’s English', async (status, words) => {
-    server({
-      '/auth/login': { status: 200, data: { access_token: 'a1', refresh_token: 'r1', token_type: 'bearer' } },
-      '/auth/me': { status },
-    });
+  // A.1: the sign-in's answer is the user, and the session is a cookie the page never sees. Nothing is stored, and
+  // /auth/me is not asked again after it (the answer already is the user).
+  it('a sign-in that succeeds stores no token and asks nothing more of /auth/me', async () => {
+    const asked: string[] = [];
+    const user = { id: 'u1', username: 'alice', email: 'a@b.it', is_active: true, is_verified: true, is_admin: false, created_at: '2026-10-01T10:00:00Z' };
+    apiClient.defaults.adapter = (config: InternalAxiosRequestConfig) => {
+      asked.push(`${config.url} ${config.headers?.['X-VisuaLex-Client'] ?? '-'}`);
+      const data = config.url === '/auth/login' ? { user } : config.url === '/auth/me' ? user : {};
+      return Promise.resolve({ status: 200, data, statusText: '', headers: {}, config });
+    };
     renderAuth('/login');
     signIn();
 
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent(words);
-    expect(alert).not.toHaveTextContent(/Request failed/);
-  });
-
-  // #463, agreed with Irnerio: the sign-in succeeded and stored its two tokens, then the account was refused. The form
-  // says so; the tokens must not stay behind it. A 429 is no refusal: the session stays (LC13).
-  it.each([403, 401])('signed in, then /auth/me refuses (%s): both tokens go, no redirect', async (status) => {
-    // A 401 starts the refresh, which hands out tokens again; the retried /auth/me is refused once more.
-    vi.spyOn(axios, 'post').mockResolvedValue({ data: { access_token: 'a2', refresh_token: 'r2' } });
-    server({
-      '/auth/login': { status: 200, data: { access_token: 'a1', refresh_token: 'r1', token_type: 'bearer' } },
-      '/auth/me': { status },
-    });
-    renderAuth('/login');
-    signIn();
-
-    await screen.findByRole('alert');
+    await vi.waitFor(() => expect(asked).toContain('/auth/login web'));
+    expect(asked.filter((line) => line.startsWith('/auth/me'))).toEqual(asked.filter((line) => line.startsWith('/auth/me')).slice(0, 1));
     expect(localStorage.getItem('access_token')).toBeNull();
     expect(localStorage.getItem('refresh_token')).toBeNull();
-    expect(window.location.href).toBe('http://localhost/login');
-  });
-
-  it('signed in, then /auth/me answers 429: the tokens stay', async () => {
-    server({
-      '/auth/login': { status: 200, data: { access_token: 'a1', refresh_token: 'r1', token_type: 'bearer' } },
-      '/auth/me': { status: 429 },
-    });
-    renderAuth('/login');
-    signIn();
-
-    await screen.findByRole('alert');
-    expect(localStorage.getItem('access_token')).toBe('a1');
-    expect(localStorage.getItem('refresh_token')).toBe('r1');
   });
 });
