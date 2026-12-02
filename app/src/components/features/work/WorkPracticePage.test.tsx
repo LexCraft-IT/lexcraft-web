@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { WorkPracticePage } from './WorkPracticePage';
+import { notificationStore, undoNotification } from '../../ui/notifications/notifications';
 import { closeWorkEvent, resetWork, workStore } from './workStore';
 import { fakeWorkApi } from './__fixtures__/fakeWorkApi';
 import * as fx from './__fixtures__';
@@ -94,6 +95,24 @@ describe('WorkPracticePage', () => {
     expect(await screen.findByText('il registro')).toBeInTheDocument();
     const del = api.sent.find((c) => c.method === 'delete');
     expect(del?.params).toEqual({ version: 3 });
+    // «Annulla» restores it with the version the server gave back, and the toast says no title.
+    const toast = notificationStore.getState().entries.find((entry) => entry.undoable);
+    expect(toast?.message).toBe('Pratica spostata nel cestino');
+    api.restore();
+    api = fakeWorkApi({ ...routes, 'POST /work/practices/P-001/restore': { data: { ...fx.practiceActive, version: 5 } } });
+    await undoNotification(toast!.id);
+    expect(body('POST', '/work/practices/P-001/restore')).toEqual({ version: 4 });
+  });
+
+  it('edits a proceeding with its own version', async () => {
+    api = fakeWorkApi({ ...routes, 'PATCH /work/proceedings/P-001-A': { data: { ...fx.proceedingCivil, version: 3 } } });
+    renderCard();
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifica i dati di P-001-A' }));
+    const docket = screen.getByLabelText(/R\.G\./);
+    await userEvent.clear(docket);
+    await userEvent.type(docket, '999/2027');
+    await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
+    await waitFor(() => expect(body('PATCH', '/work/proceedings/P-001-A')).toEqual({ docketNumber: '999/2027', version: 2 }));
   });
 
   it('adds a proceeding', async () => {
@@ -104,6 +123,23 @@ describe('WorkPracticePage', () => {
     await userEvent.type(within(form).getByLabelText('Tipo'), 'Mediazione');
     await userEvent.click(within(form).getByRole('button', { name: 'Salva' }));
     await waitFor(() => expect(body('POST', '/work/proceedings')).toEqual({ practice: 'P-001', type: 'Mediazione' }));
+  });
+
+  it('previews from the starting event\'s receipt time and channel, as the server computes', async () => {
+    const pec = { ...fx.eventHearing, channel: 'pec' as const, receivedAtTime: '21:30' };
+    api = fakeWorkApi({
+      ...routes,
+      'GET /work/views/practice/P-001': { data: { ...fx.practiceCard, events: [pec] } },
+      'GET /work/rules/MEM183-1/preview': { data: fx.rulePreview },
+    });
+    renderCard();
+    await userEvent.click(await screen.findByRole('button', { name: 'Nuovo evento in P-001-A' }));
+    const form = screen.getByRole('form', { name: 'Nuovo evento in P-001-A' });
+    await userEvent.click(within(form).getByLabelText('Calcolata da un altro evento'));
+    await userEvent.selectOptions(within(form).getByLabelText('Evento di partenza'), 'E-0001');
+    await userEvent.selectOptions((await within(form).findByRole('option', { name: /MEM183-1/ })).closest('select') as HTMLSelectElement, 'MEM183-1');
+    await within(form).findByText('17/04/2027');
+    expect(api.sent.find((c) => c.url === '/work/rules/MEM183-1/preview')?.params).toMatchObject({ origin: '2027-03-18', time: '21:30', pec: 'true' });
   });
 
   it('adds an event by a rule: shows the date the rule would give before saving, and says the rule is not validated', async () => {
@@ -125,7 +161,7 @@ describe('WorkPracticePage', () => {
     // Nothing was saved yet.
     expect(api.work().some((r) => r === 'POST /work/events')).toBe(false);
     const preview = api.sent.find((c) => c.url === '/work/rules/MEM183-2/preview');
-    expect(preview?.params).toMatchObject({ origin: '2027-03-18', time: '09:30', suspension: 'yes', court: 'Tribunale di Esempiopoli' });
+    expect(preview?.params).toMatchObject({ origin: '2027-03-18', suspension: 'yes', court: 'Tribunale di Esempiopoli' });
     await userEvent.click(within(form).getByRole('button', { name: 'Salva' }));
     await waitFor(() => expect(body('POST', '/work/events')).toEqual({ proceeding: 'P-001-A', title: 'Memoria di replica', type: 'hearing', origin: 'E-0001', rule: 'MEM183-2' }));
   });

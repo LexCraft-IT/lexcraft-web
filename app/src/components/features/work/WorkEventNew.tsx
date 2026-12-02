@@ -40,9 +40,10 @@ export function WorkEventNew({ proceeding, practiceEvents, onClose, onCreated }:
     async () =>
       ready
         ? workService.previewRule(rule, {
-            // The preview counts from the starting event's day (its own time and channel with it), not from its code.
+            // The preview counts from the starting event's day, with the time its notice was received and its channel
+            // (what the server computes from, `computation.ts`), not from its code.
             origin: start.date as string,
-            ...(start.time ? { time: start.time } : {}),
+            ...(start.receivedAtTime ? { time: start.receivedAtTime } : {}),
             ...(start.channel === 'pec' ? { pec: true } : {}),
             suspension: proceeding.summerSuspension ?? 'not_stated',
             ...(proceeding.court ? { court: proceeding.court } : {}),

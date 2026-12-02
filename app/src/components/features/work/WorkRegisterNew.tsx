@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Modal } from '../../ui/Modal';
 import { workService } from '../../../services/workService';
@@ -20,6 +20,7 @@ export function WorkRegisterNew({ onClose }: { onClose: () => void }) {
   const [code, setCode] = useState('');
   const { busy, error, run } = useWorkWrite();
   const navigate = useNavigate();
+  const first = useRef<HTMLInputElement>(null);
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const input: CreatePracticeInput = {
@@ -35,11 +36,11 @@ export function WorkRegisterNew({ onClose }: { onClose: () => void }) {
     navigate(WORK_PATH.practice(practice.code));
   };
   return (
-    <Modal isOpen onClose={onClose} title="Nuova pratica" size="md">
+    <Modal isOpen onClose={onClose} title="Nuova pratica" size="md" initialFocusRef={first}>
       <form onSubmit={submit} className="grid gap-3">
-        <WorkInput label="Cliente" value={client} onChange={(e) => setClient(e.target.value)} />
+        <WorkInput ref={first} label="Cliente" value={client} onChange={(e) => setClient(e.target.value)} />
         <WorkInput label="Controparte" value={counterparty} onChange={(e) => setCounterparty(e.target.value)} />
-        <WorkInput label="Nome del dossier" helperText="Se vuoto, il dossier prende il codice della pratica." value={name} onChange={(e) => setName(e.target.value)} />
+        <WorkInput label="Nome del fascicolo" helperText="Se vuoto, il fascicolo prende il codice della pratica." value={name} onChange={(e) => setName(e.target.value)} />
         <WorkInput label="Codice" helperText="Se vuoto, LexCraft assegna il prossimo (P-001, P-002…)." placeholder="Assegnato da LexCraft" value={code} onChange={(e) => setCode(e.target.value)} />
         <WriteError message={error} />
         <FormButtons busy={busy} saveLabel="Crea la pratica" onCancel={onClose} />

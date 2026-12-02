@@ -81,8 +81,8 @@ function PostponeForm({ event, act, finish }: { event: WorkEvent; act: Write; fi
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
   const [chosen, setChosen] = useState<Record<string, boolean>>({});
-  const around = useWorkRead(async () => ({ events: await workService.listEvents({ proceeding: event.proceeding }), rules: await workService.listRules() }), event.code);
-  // The events computed from this hearing that are still open, and what the server would move by default.
+  const around = useWorkRead(async () => ({ events: await workService.listEvents({ practice: event.practice }), rules: await workService.listRules() }), event.code);
+  // The events computed from this hearing that are still open, in any proceeding of the practice (an origin may sit in another one), and what the server would move by default.
   const dependents = (around.data?.events ?? []).filter((e) => e.origin === event.code && e.open);
   const follows = (e: WorkEvent) => chosen[e.code] ?? around.data?.rules.find((r) => r.code === e.rule)?.followsPostponement ?? false;
   const submit = async (e: FormEvent) => {
@@ -179,17 +179,17 @@ function PaymentForm({ event, today, act, finish }: { event: WorkEvent; today: s
  * The event's actions as clear buttons, each opening one short form under them: «Depositato», «Accettato», «Fatto»,
  * «Non dovuto» (with the date), «Tenuta» (outcome, next hearing), «Rinvia» (new date and the events that follow it),
  * «Ricontrolla», «Pagamento». They name the version read; a refusal (a 409 included) is shown in the server's words
- * and the sheet reads again. What an action did is said in a live region; `onDone` tells the sheet to offer the
- * tasks the event may generate. A closed event offers «Riapri» only.
+ * and the sheet reads again. What an action did is said in a live region; `onDone` tells the sheet an action landed and
+ * the code of the hearing it created, whose tasks the lawyer may now confirm (a closed event generates none). A closed event offers «Riapri» only.
  */
-export function WorkEventActions({ event, today, act, onDone }: { event: WorkEvent; today: string; act: Write; onDone: () => void }) {
+export function WorkEventActions({ event, today, act, onDone }: { event: WorkEvent; today: string; act: Write; onDone: (nextEvent?: string) => void }) {
   const [open, setOpen] = useState<Open>(null);
   const [result, setResult] = useState<Result | null>(null);
   const finish = (r: Result) => {
     setOpen(null);
     if (r.text) {
       setResult(r);
-      onDone();
+      onDone(r.next?.code);
     }
   };
   const reopen = async () => {

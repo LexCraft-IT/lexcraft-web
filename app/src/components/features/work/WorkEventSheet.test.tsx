@@ -87,22 +87,27 @@ describe('WorkEventSheet: the event', () => {
 });
 
 describe('WorkEventSheet: the actions', () => {
-  it('files a deadline on the server\'s day, then proposes the tasks and creates only the confirmed ones', async () => {
-    const dialog = await openEvent(fx.eventComputed, {
-      'POST /work/events/E-0002/done': { data: { ...fx.eventComputed, status: 'filed', open: false, version: 2 } },
-      'POST /work/events/E-0002/tasks': { status: 201, data: { event: 'E-0002', tasks: [] } },
-    });
+  it('files a deadline on the server\'s day and proposes no tasks: a closed event generates none', async () => {
+    const dialog = await openEvent(fx.eventComputed, { 'POST /work/events/E-0002/done': { data: { ...fx.eventComputed, status: 'filed', open: false, version: 2 } } });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Depositato' }));
     expect(within(dialog).getByLabelText('Data')).toHaveValue(fx.TODAY);
     await userEvent.click(within(dialog).getByRole('button', { name: 'Segna «Depositato»' }));
     await waitFor(() => expect(body('POST', '/work/events/E-0002/done')).toEqual({ version: 1, status: 'filed', date: fx.TODAY }));
     expect(await within(dialog).findByText('Evento segnato «Depositato».')).toBeInTheDocument();
+    expect(api.work().some((r) => r.includes('task-proposals'))).toBe(false);
+  });
+
+  it('proposes the tasks of an open event on request and creates only the confirmed ones', async () => {
+    const wire = { id: 'tsk-9', title: 'Verificare il deposito', description: null, priority: 4, labels: [], position: 0, parent_id: null, dossier_id: 'dos-0001', dossier_item_id: null, planned_date: '2027-04-17', planned_time: null, due_date: '2027-04-17', due_time: null, recurrence: null, recurrence_from: 'pianificata', origin: 'lavoro', completed_at: null, deleted_at: null, created_at: '', updated_at: '', work_event: 'E-0002', subtasks: [] };
+    const dialog = await openEvent(fx.eventComputed, { 'POST /work/events/E-0002/tasks': { status: 201, data: { event: 'E-0002', tasks: [wire] } } });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Compiti proposti' }));
+    const proposals = await within(dialog).findByRole('region', { name: /Compiti proposti/ });
     // Nothing is created until the lawyer confirms.
-    const proposals = await within(dialog).findByRole('region', { name: 'Compiti proposti' });
     expect(api.work().some((r) => r === 'POST /work/events/E-0002/tasks')).toBe(false);
-    await userEvent.click(within(proposals).getByRole('checkbox', { name: /Verificare il deposito/ }));
+    await userEvent.click(await within(proposals).findByRole('checkbox', { name: /Verificare il deposito/ }));
     await userEvent.click(within(proposals).getByRole('button', { name: 'Crea i compiti scelti' }));
     await waitFor(() => expect(body('POST', '/work/events/E-0002/tasks')).toEqual({ proposals: [{ template: 'tpl-0001' }] }));
+    expect(await within(dialog).findByText('Creato 1 compito.')).toBeInTheDocument();
   });
 
   it('closes an event as not due with no date', async () => {
@@ -113,26 +118,39 @@ describe('WorkEventSheet: the actions', () => {
   });
 
   it('says a hearing is held with its outcome and the next hearing, and offers to open it', async () => {
-    const dialog = await openEvent(fx.eventHearing, { 'POST /work/events/E-0001/held': { data: fx.eventHeldAnswer } });
+    const dialog = await openEvent(fx.eventHearing, {
+      'POST /work/events/E-0001/held': { data: fx.eventHeldAnswer },
+      'GET /work/events/E-0012/task-proposals': { data: { ...fx.taskProposals, event: 'E-0012' } },
+    });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Tenuta' }));
     await userEvent.type(within(dialog).getByLabelText('Esito'), 'Rinvio per la discussione.');
     await userEvent.click(within(dialog).getByLabelText('Fissa la prossima udienza'));
     await userEvent.type(within(dialog).getByLabelText('Giorno della prossima udienza'), '2027-04-08');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Segna «Tenuta»' }));
     await waitFor(() => expect(body('POST', '/work/events/E-0001/held')).toEqual({ version: 1, outcome: 'Rinvio per la discussione.', nextHearing: { date: '2027-04-08' } }));
+    // The closed hearing generates no tasks; the one it created does, and is the one proposed.
+    expect(await within(dialog).findByRole('region', { name: /Compiti proposti E-0012/ })).toBeInTheDocument();
+    expect(api.work().some((r) => r === 'GET /work/events/E-0001/task-proposals')).toBe(false);
     await userEvent.click(await within(dialog).findByRole('button', { name: 'Apri la prossima udienza' }));
     expect(workStore.getState().eventCode).toBe('E-0012');
   });
 
   it('postpones a hearing: the events computed from it are listed with the server\'s default, and the answer says which moved', async () => {
-    const dialog = await openEvent(fx.eventHearing, { 'POST /work/events/E-0001/postpone': { data: fx.eventPostponeAnswer } });
+    // A term computed from the hearing may sit in another proceeding of the practice: it is listed too.
+    const elsewhere = { ...fx.eventComputed, code: 'E-0020', title: 'Termine nell’altro procedimento', proceeding: 'P-001-B' };
+    const dialog = await openEvent(fx.eventHearing, {
+      'GET /work/events': { data: { events: [...fx.eventList, elsewhere] } },
+      'POST /work/events/E-0001/postpone': { data: fx.eventPostponeAnswer },
+    });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Rinvia' }));
     const follow = await within(dialog).findByRole('group', { name: 'Eventi calcolati da questa udienza' });
     expect(within(follow).getByRole('checkbox', { name: /E-0002/ })).toBeChecked();
     expect(within(follow).getByRole('checkbox', { name: /E-0003/ })).not.toBeChecked();
+    expect(within(follow).getByRole('checkbox', { name: /E-0020/ })).toBeChecked();
+    expect(api.sent.find((c) => c.url === '/work/events')?.params).toMatchObject({ practice: 'P-001' });
     await userEvent.type(within(dialog).getByLabelText('Nuova data'), '2027-04-22');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Rinvia l’udienza' }));
-    await waitFor(() => expect(body('POST', '/work/events/E-0001/postpone')).toEqual({ version: 1, date: '2027-04-22', follow: ['E-0002'] }));
+    await waitFor(() => expect(body('POST', '/work/events/E-0001/postpone')).toEqual({ version: 1, date: '2027-04-22', follow: ['E-0002', 'E-0020'] }));
     const status = await within(dialog).findByText(/Udienza rinviata al 22\/04\/2027/);
     expect(status).toHaveTextContent('Passano alla nuova udienza: E-0002.');
     expect(status).toHaveTextContent('Restano sull’udienza rinviata: E-0003.');

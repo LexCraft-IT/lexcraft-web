@@ -59,7 +59,8 @@ function DateOrigin({ event }: { event: WorkEvent }) {
 
 function SheetBody({ code, today }: { code: string; today: string }) {
   const event = useWorkRead(() => workService.getEvent(code), code);
-  const [tasks, setTasks] = useState(false);
+  // The event whose proposed tasks are on screen: this one, asked for, or the hearing an action has just created.
+  const [tasksFor, setTasksFor] = useState<string | null>(null);
   const save = useWorkWrite();
   const act = useWorkWrite();
   if (!event.data) {
@@ -109,14 +110,14 @@ function SheetBody({ code, today }: { code: string; today: string }) {
         )}
       </header>
 
-      <WorkEventActions event={ev} today={today} act={act} onDone={() => setTasks(true)} />
+      <WorkEventActions event={ev} today={today} act={act} onDone={(next) => next && setTasksFor(next)} />
 
-      {tasks ? (
-        <WorkEventTasks code={ev.code} onClose={() => setTasks(false)} />
+      {tasksFor ? (
+        <WorkEventTasks key={tasksFor} code={tasksFor} onClose={() => setTasksFor(null)} />
       ) : (
         ev.open && (
           <div>
-            <Button size="lg" variant="quiet" icon={<ListChecks size={16} aria-hidden />} onClick={() => setTasks(true)}>Compiti proposti</Button>
+            <Button size="lg" variant="quiet" icon={<ListChecks size={16} aria-hidden />} onClick={() => setTasksFor(ev.code)}>Compiti proposti</Button>
           </div>
         )
       )}

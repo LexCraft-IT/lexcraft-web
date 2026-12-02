@@ -94,6 +94,18 @@ describe('WorkRegisterView', () => {
     expect(JSON.parse(post?.data as string)).toEqual({ client: 'Delta Esempio' });
   });
 
+  it('works by keyboard: Enter opens the dialog, Enter in a field creates the practice', async () => {
+    api = fakeWorkApi({ ...routes, 'POST /work/practices': { status: 201, data: { ...fx.practiceActive, code: 'P-004', version: 1 } } });
+    renderView();
+    await screen.findByText('P-001');
+    screen.getByRole('button', { name: 'Nuova pratica' }).focus();
+    await userEvent.keyboard('{Enter}');
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.click(within(dialog).getByLabelText('Cliente'));
+    await userEvent.keyboard('Zeta Esempio{Enter}');
+    expect(await screen.findByText('scheda della pratica')).toBeInTheDocument();
+  });
+
   it('shows the server\'s refusal of a new practice and stays open', async () => {
     api = fakeWorkApi({ ...routes, 'POST /work/practices': { status: 409, data: { error: 'conflict', detail: 'Questo codice è già stato usato.' } } });
     renderView();
