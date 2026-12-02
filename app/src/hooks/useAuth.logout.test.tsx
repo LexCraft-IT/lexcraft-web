@@ -14,6 +14,11 @@ vi.mock('../services/authService', () => ({
   getCurrentUser: vi.fn(),
 }));
 vi.mock('../services/decisionService', () => ({ fetchDecision: vi.fn() }));
+const removalsSettled = vi.fn(async () => {});
+vi.mock('../store/deferredRemovals', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../store/deferredRemovals')>()),
+  removalsSettled: () => removalsSettled(),
+}));
 vi.mock('../services/studiaService', () => ({ studiaService: { forArticle: vi.fn() } }));
 
 import * as authService from '../services/authService';
@@ -39,7 +44,7 @@ describe('useAuth — logout', () => {
     const { result } = renderHook(() => useAuth());
     await waitFor(() => expect(result.current.loading).toBe(false));
 
-    act(() => { result.current.logout(); });
+    await act(async () => { await result.current.logout(); });
 
     const s = appStore.getState();
     expect(s.pendingDecision).toBeNull();
@@ -58,7 +63,7 @@ describe('useAuth — logout', () => {
     const { result } = renderHook(() => useAuth());
     await waitFor(() => expect(result.current.loading).toBe(false));
 
-    act(() => { result.current.logout(); });
+    await act(async () => { await result.current.logout(); });
 
     const next = renderHook(() => useArticleCards(urn));
     expect(next.result.current.status).toBe('loading');
@@ -73,10 +78,24 @@ describe('useAuth — logout', () => {
     const { result } = renderHook(() => useAuth());
     await waitFor(() => expect(result.current.loading).toBe(false));
 
-    act(() => { result.current.logout(); });
+    await act(async () => { await result.current.logout(); });
 
     expect(settle).toHaveBeenCalledExactlyOnceWith(true);
     expect(authService.logout).toHaveBeenCalled();
+  });
+
+  it('ends the session only once the removals just sent have an answer: a highlight removed just before does not come back', async () => {
+    vi.mocked(authService.logout).mockClear();
+    let answered: () => void = () => {};
+    removalsSettled.mockImplementationOnce(() => new Promise<void>((resolve) => { answered = resolve; }));
+    const { result } = renderHook(() => useAuth());
+    let done = false;
+    act(() => { void result.current.logout().then(() => { done = true; }); });
+    await act(async () => { await Promise.resolve(); });
+    expect(authService.logout).not.toHaveBeenCalled();
+    await act(async () => { answered(); await Promise.resolve(); });
+    await vi.waitFor(() => expect(done).toBe(true));
+    expect(authService.logout).toHaveBeenCalledTimes(1);
   });
 
   it('forgets what applications proposed on the last reader\'s dossiers (D7b)', async () => {
@@ -84,7 +103,7 @@ describe('useAuth — logout', () => {
     const { result } = renderHook(() => useAuth());
     await waitFor(() => expect(result.current.loading).toBe(false));
 
-    act(() => { result.current.logout(); });
+    await act(async () => { await result.current.logout(); });
 
     expect(assistantProposalsStore.getState()).toEqual({ enabled: false, byItem: {}, busy: {}, moving: null });
   });
@@ -94,7 +113,7 @@ describe('useAuth — logout', () => {
     const { result } = renderHook(() => useAuth());
     await waitFor(() => expect(result.current.loading).toBe(false));
 
-    act(() => { result.current.logout(); });
+    await act(async () => { await result.current.logout(); });
 
     expect(localStorage.getItem('visualex.studia.visto')).toBeNull();
   });

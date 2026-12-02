@@ -828,8 +828,8 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
                   tabIndex={-1}
                   onClick={() => {
                     setShowUserMenu(false);
-                    logout();
-                    navigate('/login');
+                    // The sign-out waits for the removals just sent (`useAuth.logout`), then the sign-in page.
+                    void logout().then(() => navigate('/login'));
                   }}
                   className={menuItemClass}
                 >
