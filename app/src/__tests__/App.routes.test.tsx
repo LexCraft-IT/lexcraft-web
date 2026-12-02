@@ -47,12 +47,20 @@ vi.mock('../components/features/planner/OpusPage', async () => {
   const { Outlet } = await import('react-router-dom');
   return { OpusPage: () => <div data-testid="opus-page"><Outlet /></div> };
 });
-vi.mock('../components/features/planner/OpusViews', () => ({
+vi.mock('../components/features/planner/OpusViews', async () => {
+  const { Navigate } = await import('react-router-dom');
+  const view = (name: string) => () => <h2>{name}</h2>;
+  return {
+  // Work in three levels (desktop app only): the gate as the web has it, absent, so each address leads on.
+  WorkRoute: ({ absentTo = '/work/scadenziario' }: { absentTo?: string }) => <Navigate to={absentTo} replace />,
+  WorkRegisterView: view('Registro'), WorkPracticePage: view('Pratica'), WorkAgendaView: view('Agenda'), WorkActsView: view('Atti'),
+  WorkAlarmsView: view('Allarmi'), WorkPersonView: view('Persona'), WorkAreaView: view('Area'), WorkSettingsView: view('Regole e liste'),
   TodayView: () => <h2>Scadenziario</h2>,
   UpcomingView: () => <h2>Prossimi giorni</h2>,
   InboxView: () => <h2>Lista d’ingresso</h2>,
   TaskTrashView: () => <h2>Cestino</h2>,
-}));
+  };
+});
 vi.mock('../components/features/bulletin/BulletinBoardPage', () => ({ BulletinBoardPage: () => <div data-testid="forum" /> }));
 vi.mock('../services/articleDiscussionService', () => ({
   articleDiscussionService: {
@@ -203,7 +211,17 @@ describe('App routing', () => {
     expect(screen.getByTestId('opus-page')).toBeInTheDocument();
   });
 
-  // LC53: the act editor is gone; its list leads to the dossiers, an act to its redirect (tested in atti.test.tsx).
+  // Work in three levels is the desktop app's: with no `/api/work` (the web) each of its addresses leads to the planner.
+  it.each(['/work/registro', '/work/registro/P-001', '/work/agenda', '/work/allarmi', '/work/persona/Anna', '/work/area/judicial', '/work/impostazioni'])(
+    '%s leads to the planner where Work is absent',
+    async (path) => {
+      renderAt(path);
+      expect(await screen.findByRole('heading', { name: 'Scadenziario' })).toBeInTheDocument();
+      expect(window.location.pathname).toBe('/work/scadenziario');
+    },
+  );
+
+  // LC53: the act editor is gone; its list leads to the dossiers (where Work is absent), an act to its redirect (tested in atti.test.tsx).
   it('/work/atti leads to the dossiers, outside Opus’s frame', async () => {
     renderAt('/work/atti');
     expect(await screen.findByTestId('dossier-page')).toBeInTheDocument();

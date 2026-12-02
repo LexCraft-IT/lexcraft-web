@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { Link, useLocation, useOutlet } from 'react-router-dom';
 import { scrollParentOf } from '../practice/practiceView';
-import { CalendarDays, CalendarCheck, Inbox, Trash2 } from 'lucide-react';
+import { BellRing, BookOpen, CalendarDays, CalendarCheck, CalendarRange, FileText, Inbox, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { pageName } from '../../../features/sections/pageNames';
 import { PageFrame } from '../../layout/PageFrame';
@@ -11,6 +11,8 @@ import { buttonClassName } from '../../ui/buttonStyles';
 import { plannerStore } from './plannerStore';
 import { setFootBarRoom } from '../../ui/notifications/footBar';
 import { TASK_BASE, TaskSectionContext, type TaskSection } from './taskSection';
+import { useWorkStatus } from '../work/useWorkStatus';
+import { WorkEventSheet } from '../work/WorkEventSheet';
 
 /** The planner's three views, tabs of the page since Work's bar lists only its five entries (D-315, LC8): the short
  *  word on a phone, where they are the bar at the foot, the full name from `md`, one name each (LC83). */
@@ -20,8 +22,19 @@ const VIEWS = [
   { path: 'ingresso', label: "Lista d'ingresso", short: 'Ingresso', icon: Inbox },
 ];
 
+/** Work in three levels (desktop app only): a second row of tabs, drawn while `/api/work/status` answered 200. Provisional words. */
+const WORK_VIEWS = [
+  { path: 'registro', label: 'Registro', short: 'Registro', icon: BookOpen },
+  { path: 'agenda', label: 'Agenda', short: 'Agenda', icon: CalendarRange },
+  { path: 'atti', label: 'Atti', short: 'Atti', icon: FileText },
+  { path: 'allarmi', label: 'Allarmi', short: 'Allarmi', icon: BellRing },
+  { path: 'impostazioni', label: 'Regole e liste', short: 'Regole', icon: SlidersHorizontal },
+];
+/** Their other addresses: a practice's card is under `registro`, a person's and an area's have their own. */
+const WORK_PATHS = [...WORK_VIEWS.map((view) => view.path), 'persona', 'area'];
+
 /** The views in the tabs' order, the trash after them (its way back is the tabs): the order of their slide (LC98). */
-const VIEW_ORDER = [...VIEWS.map((view) => view.path), 'cestino'];
+const VIEW_ORDER = [...VIEWS.map((view) => view.path), 'cestino', ...WORK_PATHS];
 
 /** `Button variant="secondary"`'s look (LC110). Below `lg` `IconButton`'s square with the icon, the words for a screen
  *  reader (LC38): at 768 px the title, the tabs and both options in words do not fit one row (LC83). From `lg` the
@@ -50,9 +63,14 @@ export function OpusPage() {
   // the tools that are coming.
   const inView = VIEWS.some((view) => view.path === viewPath);
   const inTrash = viewPath === 'cestino';
+  // Work in three levels: the gate is read for Work's own page only; its tabs and views are drawn once it is open.
+  const gate = useWorkStatus(section === 'work');
+  const levelsOpen = gate.state === 'present';
+  const inLevels = section === 'work' && WORK_PATHS.includes(viewPath);
+  const levelsShown = inLevels && levelsOpen;
   const inboxCount = plannerStore((s) => s.inboxCount);
   const tabs = useRef<HTMLDivElement>(null);
-  const tabsShown = inView || inTrash;
+  const tabsShown = inView || inTrash || levelsShown;
   // On a phone the views' bar is held at the screen's foot: its room there (its height and the safe area under it,
   // `footBarStore`), so the notifications rise over it and the page keeps both free (LC85, Papiniano on #585). From md
   // the bar is in the header: no room.
@@ -84,14 +102,14 @@ export function OpusPage() {
   return (
     <PageFrame
       // «Attività» over the three views (LC130); the trash and the tools that are coming keep their own name (L-37).
-      title={inView ? 'Attività' : pageName(pathname) ?? 'Attività'}
+      title={inView || (inLevels && !levelsOpen) ? 'Attività' : pageName(pathname) ?? 'Attività'}
       kicker={section === 'learn' ? 'gymnasium' : section === 'forum' ? 'forum' : 'opus'}
       section={section === 'learn' ? 'gymnasium' : section === 'forum' ? 'forum' : 'opus'}
       className="h-full"
       // On a phone the options are icons beside the title (LC33, after Todoist: the title, then the list).
       actionBeside
-      headerClassName={(inView || inTrash) ? 'md:flex-wrap md:gap-y-3 md:sticky md:top-[var(--phone-bar-offset,0px)] md:z-10 md:bg-slate-50 md:py-1.5 md:dark:bg-slate-950' : undefined}
-      beside={(inView || inTrash) && (
+      headerClassName={tabsShown ? 'md:flex-wrap md:gap-y-3 md:sticky md:top-[var(--phone-bar-offset,0px)] md:z-10 md:bg-slate-50 md:py-1.5 md:dark:bg-slate-950' : undefined}
+      beside={tabsShown && (
         // `SegmentedTabLinks` (LC110): each view has its address. On a phone the views are a bar at the screen's foot,
         // where the thumb is (LC33, after Todoist's «In arrivo · Oggi · Prossime»); from md a row of their own under the
         // title and the trash (LC130).
@@ -99,6 +117,7 @@ export function OpusPage() {
           ref={tabs}
           className={cn(
             'md:order-last md:basis-full',
+            levelsOpen && 'grid gap-1.5',
             'max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:border-t max-md:border-slate-200 max-md:bg-card max-md:px-3 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))] max-md:pt-1.5 max-md:dark:border-slate-800',
           )}
         >
@@ -130,6 +149,27 @@ export function OpusPage() {
               ),
             }))}
           />
+          {/* Work in three levels (desktop app only): its own row, so the planner's three tabs stay as they are. */}
+          {levelsOpen && section === 'work' && (
+            <SegmentedTabLinks
+              label="Registro e agenda di Work"
+              size="sm"
+              footBar
+              onNavigate={keepPlace}
+              className="w-full md:w-fit"
+              tabClassName="whitespace-nowrap md:px-4 md:text-[13px]"
+              links={WORK_VIEWS.map((view) => ({
+                to: `${base}/${view.path}`,
+                icon: <view.icon size={20} strokeWidth={1.75} />,
+                label: (
+                  <span className="inline-flex items-baseline">
+                    <span className="md:hidden">{view.short}</span>
+                    <span className="hidden md:inline">{view.label}</span>
+                  </span>
+                ),
+              }))}
+            />
+          )}
         </div>
       )}
       action={inView && (<>
@@ -142,9 +182,11 @@ export function OpusPage() {
       {/* At least a screen tall: a view that mounts empty while it loads never shortens the page under the reader. It
           slides in from the side of its tab (LC98). */}
       <ViewSlide view={viewPath} order={VIEW_ORDER}>
-        <div className={cn('min-h-[calc(100dvh-8rem)]', (inView || inTrash) && 'max-md:pb-24')}>
+        <div className={cn('min-h-[calc(100dvh-8rem)]', tabsShown && (levelsOpen ? 'max-md:pb-40' : 'max-md:pb-24'))}>
           <TaskSectionContext.Provider value={section}>{outlet}</TaskSectionContext.Provider>
         </div>
+        {/* Mounted once, for every Work view: an event opens by its code (`openWorkEvent`). */}
+        {levelsOpen && section === 'work' && <WorkEventSheet />}
       </ViewSlide>
     </PageFrame>
   );

@@ -1099,6 +1099,33 @@ checks the files; «termine calcolato» comes with wave 2 and its warning), and 
   that may shrink): with the implicit `auto` track one `truncate` line — the dossier's name — widened every row to
   763 px on a 390 px phone and clipped it (seen by «occhi», the headless pass, 20 October 2026).
 
+### Work in three levels (desktop app only)
+
+Practice → proceeding → event, with terms computed by rules. The core mounts `/api/work` only in local mode (the desktop
+app's server); online every path is 404. `components/features/work/`; `types/work.ts` (the server's camelCase, nothing
+mapped); `services/workService.ts` (one function per route of `router.ts`; stages 1-2 only: no Excel, folder, mirror,
+register merge or archive). Not in `planner/`: `plannerStyle.test.ts` forbids computed-term wording there.
+
+- **The gate**: `workStore.gate` is `unknown | absent | present(status)`, read from `GET /api/work/status` (200 present,
+  404 absent: `workService.status()` answers `null`, never an error or a toast; any other failure leaves the gate as it
+  was). `useWorkStatus(enabled)` reads it once when `OpusPage` first needs it and again when the tab becomes visible;
+  online that is the only `/api/work` call ever made. Forgotten at sign-out (`resetWork`, in `userDataReset.ts`).
+- **Routes** (children of `/work`, in `App.tsx`, each inside `WorkRoute`: nothing while `unknown`, a redirect to
+  `/work/scadenziario` once `absent`): `registro` (practices), `registro/:code` (a practice's card), `agenda` (week,
+  month), `atti`, `allarmi` (alarms and alerts), `persona/:person`, `area/:area`, `impostazioni` («Regole e liste»).
+  `/work/atti` when absent keeps the old redirect to `/pratiche` (LC53). Tabs: a second `SegmentedTabLinks` row in
+  `OpusPage` («Registro e agenda di Work»), drawn only while `present`. «Pratiche» on screen means the dossiers: never
+  use it here. The views travel in Opus's chunk (`OpusViews` re-exports `work/workViews.ts`; `pageCode.ts` is unchanged).
+- **Shared pieces**: `WorkEventRow` (an event in a `<ul>`: code, kind, effective date, «Calcolata dalla regola …»,
+  «Regola non validata», the server's marks, the alarm, the practice's code as a link), `WorkCode`, `PersonalMark` (by the
+  data class of `GET /classes`, read once), `workLabels.ts` (the closed lists in Italian, `WORK_PATH`), `workStyles.ts`
+  (the planner's tokens). `openWorkEvent(code)` opens `WorkEventSheet` from any view; it is mounted once, in `OpusPage`.
+- **Errors**: a 409 is a `WorkConflictError` (`stale` for `version_conflict`: reload the row; else the server's refusal
+  as it is); the message is the server's Italian `detail`. A write names the `version` it read.
+- **Fixtures** (`work/__fixtures__/`, invented data; `fakeWorkApi` answers `'METHOD /work/…'` in a test).
+- **No client data in toasts or logs**: a title, name, note or any field may name a client. Log a status only; never put
+  a value of a row in a toast, an error or `console`. Today is the server's day (`status.today`, each view's `today`).
+
 ## Frontend State
 
 One Zustand store (`store/useAppStore.ts`) with Immer. Always mutate through

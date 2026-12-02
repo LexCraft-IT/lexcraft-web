@@ -314,3 +314,6 @@ export function TaskTrashView() {
     </ViewFrame>
   );
 }
+
+// Work in three levels (desktop app only): its views travel in Opus's chunk (`PAGE_CODE.opus`), drawn while the gate is open.
+export { WorkRegisterView, WorkPracticePage, WorkAgendaView, WorkActsView, WorkAlarmsView, WorkPersonView, WorkAreaView, WorkSettingsView, WorkRoute } from '../work/workViews';

@@ -1,9 +1,19 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { OpusPage } from './OpusPage';
 import { plannerStore } from './plannerStore';
 import { CONTROL_HEIGHT } from '../../ui/controlStyles';
+import { fakeWorkApi } from '../work/__fixtures__/fakeWorkApi';
+import { resetWork } from '../work/workStore';
+
+// Work's page reads `/api/work/status` (404 here, as on the web): the planner's tabs are the same with Work absent.
+let work: ReturnType<typeof fakeWorkApi>;
+beforeEach(() => {
+  resetWork();
+  work = fakeWorkApi({});
+});
+afterEach(() => work.restore());
 
 function renderAt(path: string) {
   render(

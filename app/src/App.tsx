@@ -37,6 +37,16 @@ const TodayView = lazy(() => PAGE_CODE.opus().then(([, m]) => ({ default: m.Toda
 const UpcomingView = lazy(() => PAGE_CODE.opus().then(([, m]) => ({ default: m.UpcomingView })));
 const InboxView = lazy(() => PAGE_CODE.opus().then(([, m]) => ({ default: m.InboxView })));
 const TaskTrashView = lazy(() => PAGE_CODE.opus().then(([, m]) => ({ default: m.TaskTrashView })));
+// Work in three levels (desktop app only): in Opus's chunk too, behind `WorkRoute`'s gate.
+const WorkRoute = lazy(() => PAGE_CODE.opus().then(([, m]) => ({ default: m.WorkRoute })));
+const WorkRegisterView = lazy(() => PAGE_CODE.opus().then(([, m]) => ({ default: m.WorkRegisterView })));
+const WorkPracticePage = lazy(() => PAGE_CODE.opus().then(([, m]) => ({ default: m.WorkPracticePage })));
+const WorkAgendaView = lazy(() => PAGE_CODE.opus().then(([, m]) => ({ default: m.WorkAgendaView })));
+const WorkActsView = lazy(() => PAGE_CODE.opus().then(([, m]) => ({ default: m.WorkActsView })));
+const WorkAlarmsView = lazy(() => PAGE_CODE.opus().then(([, m]) => ({ default: m.WorkAlarmsView })));
+const WorkPersonView = lazy(() => PAGE_CODE.opus().then(([, m]) => ({ default: m.WorkPersonView })));
+const WorkAreaView = lazy(() => PAGE_CODE.opus().then(([, m]) => ({ default: m.WorkAreaView })));
+const WorkSettingsView = lazy(() => PAGE_CODE.opus().then(([, m]) => ({ default: m.WorkSettingsView })));
 const AdminPage = lazy(() => import('./pages/AdminPage').then(m => ({ default: m.AdminPage })));
 const MerltHubPage = lazy(() =>
   import('./pages/MerltHubPage').then(m => ({ default: m.MerltHubPage })),
@@ -168,6 +178,16 @@ function App() {
             <Route path="prossimi" element={<UpcomingView />} />
             <Route path="ingresso" element={<InboxView />} />
             <Route path="cestino" element={<TaskTrashView />} />
+            {/* Work in three levels: only while the core answers `/api/work/status` (the desktop app); else the planner. */}
+            <Route path="registro" element={<WorkRoute><WorkRegisterView /></WorkRoute>} />
+            <Route path="registro/:code" element={<WorkRoute><WorkPracticePage /></WorkRoute>} />
+            <Route path="agenda" element={<WorkRoute><WorkAgendaView /></WorkRoute>} />
+            {/* The old «Atti» address (LC53) leads to the dossiers where Work is absent. */}
+            <Route path="atti" element={<WorkRoute absentTo="/pratiche"><WorkActsView /></WorkRoute>} />
+            <Route path="allarmi" element={<WorkRoute><WorkAlarmsView /></WorkRoute>} />
+            <Route path="persona/:person" element={<WorkRoute><WorkPersonView /></WorkRoute>} />
+            <Route path="area/:area" element={<WorkRoute><WorkAreaView /></WorkRoute>} />
+            <Route path="impostazioni" element={<WorkRoute><WorkSettingsView /></WorkRoute>} />
             {/* D-324: the desktop app's; announced in Work (LC47). */}
             <Route path="pseudonimizzatore" element={<ComingSoon>
               <p className="text-xs font-medium">in arrivo</p>
@@ -185,7 +205,6 @@ function App() {
             </ComingSoon>} />
           </Route>
           {/* LC53: the act editor is gone; its addresses lead to the act's dossier («Atti» tab), else to the dossiers. */}
-          <Route path="work/atti" element={<Navigate to="/pratiche" replace />} />
           <Route path="work/atti/:id" element={<OldAttoRedirect />} />
           <Route path="history" element={<HistoryView />} />
           <Route path="environments" element={<EnvironmentsRedirect />} />
