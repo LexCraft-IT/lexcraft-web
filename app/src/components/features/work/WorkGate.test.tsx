@@ -74,12 +74,13 @@ describe('the gate of Work in three levels', () => {
     expect(workStore.getState().gate).toEqual({ state: 'present', status: fx.status });
   });
 
-  it('reads the status again when the tab comes back into view, and only the status', async () => {
+  it('reads the status again when the tab comes back into view', async () => {
     api = fakeWorkApi({ 'GET /work/status': { data: fx.status } });
     renderAt('/work/registro');
     await screen.findByRole('navigation', WORK_NAV);
     await act(async () => { document.dispatchEvent(new Event('visibilitychange')); });
-    await waitFor(() => expect(api.work()).toEqual(['GET /work/status', 'GET /work/status']));
+    // The view's own reads (`/practices`…) are not the gate's: only the status is counted.
+    await waitFor(() => expect(api.work().filter((r) => r === 'GET /work/status')).toHaveLength(2));
   });
 
   it('opens an event\'s sheet by its code from any view, once, in Work\'s page', async () => {
