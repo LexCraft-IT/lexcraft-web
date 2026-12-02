@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Clock } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { Button } from '../../ui/Button';
@@ -7,7 +7,7 @@ import { MenuButton } from '../../ui/MenuButton';
 import { formatDateForDisplay } from '../../../utils/dateUtils';
 import { WorkConflictError, workService } from '../../../services/workService';
 import type { WorkAlert } from '../../../types/work';
-import { at, snoozeChoices } from './WorkAlertSnooze';
+import { at, snoozeChoices, snoozeUntil } from './WorkAlertSnooze';
 import { WorkCode } from './WorkCode';
 import { EVENT_TYPE_LABEL } from './workLabels';
 import { openWorkEvent } from './workStore';
@@ -20,7 +20,10 @@ import { BADGE, BADGE_TONE, EVENT_ROW, META } from './workStyles';
  */
 export function WorkAlertRow({ alert, onDone }: { alert: WorkAlert; onDone: (message: string, ok: boolean) => void }) {
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   const snooze = async (until: string) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     try {
       await workService.snoozeAlert(alert.id, until);
@@ -29,6 +32,7 @@ export function WorkAlertRow({ alert, onDone }: { alert: WorkAlert; onDone: (mes
       // The server's Italian detail is fixed text; nothing of the alert is echoed.
       onDone(error instanceof WorkConflictError ? error.message : 'Non riesco a rimandare l’avviso.', false);
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };
@@ -56,7 +60,8 @@ export function WorkAlertRow({ alert, onDone }: { alert: WorkAlert; onDone: (mes
         <MenuButton
           label={`Rimanda: ${event.code}`}
           triggerClassName={cn(buttonClassName('secondary', 'lg'), 'gap-2', busy && 'pointer-events-none opacity-60')}
-          items={snoozeChoices(alert.snooze.latest, Date.now()).map((choice) => ({ label: choice.label, onSelect: () => void snooze(choice.until) }))}
+          disabled={busy}
+          items={snoozeChoices(alert.snooze.latest, Date.now()).map((choice) => ({ label: choice.label, onSelect: () => void snooze(snoozeUntil(choice.minutes, alert.snooze.latest as string, Date.now())) }))}
         >
           <Clock size={16} aria-hidden /> Rimanda
         </MenuButton>

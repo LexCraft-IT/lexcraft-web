@@ -50,7 +50,11 @@ export function workFailure(error: unknown, fallback: string): string {
 export function useWorkWrite() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const going = useRef(false);
   const run = useCallback(async <T,>(write: () => Promise<T>, fallback: string): Promise<T | undefined> => {
+    // A second submit before the re-render (a double click, Enter twice) must not send the write again.
+    if (going.current) return undefined;
+    going.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -63,6 +67,7 @@ export function useWorkWrite() {
       if (status !== undefined && status >= 400 && status < 500) workChanged();
       return undefined;
     } finally {
+      going.current = false;
       setBusy(false);
     }
   }, []);

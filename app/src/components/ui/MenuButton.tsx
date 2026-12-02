@@ -55,6 +55,8 @@ export interface MenuButtonProps {
   className?: string;
   /** Called each time the menu opens (the section switcher fetches the code of the pages it leads to). */
   onOpen?: () => void;
+  /** The trigger disabled (a write on its way). */
+  disabled?: boolean;
 }
 
 /**
@@ -63,7 +65,7 @@ export interface MenuButtonProps {
  * outside closes. Clicks never reach the card it sits in. The dossier's menus. The list appears under the trigger,
  * aligned to its edge, by a fade and a 4 px shift (`MenuSurface`, LC102).
  */
-export function MenuButton({ label, title, items, children, triggerClassName, align = 'right', placement = 'below', heading, menuClassName, className, onOpen }: MenuButtonProps) {
+export function MenuButton({ label, title, items, children, triggerClassName, align = 'right', placement = 'below', heading, menuClassName, className, onOpen, disabled }: MenuButtonProps) {
   // null = closed; otherwise which item takes the focus once the menu is drawn.
   const [openAt, setOpenAt] = useState<'first' | 'last' | null>(null);
   const open = openAt !== null;
@@ -157,6 +159,7 @@ export function MenuButton({ label, title, items, children, triggerClassName, al
         type="button"
         aria-label={label}
         title={title}
+        disabled={disabled}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}

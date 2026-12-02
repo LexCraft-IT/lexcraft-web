@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -159,6 +159,22 @@ describe('the alarms and the alerts', () => {
     const post = api.sent.find((c) => c.method === 'post' && c.url?.endsWith('/snooze'));
     expect(JSON.parse(post!.data as string).until).toBe('2027-03-10T22:59:59.999Z');
     await waitFor(() => expect(api.work().filter((r) => r === 'GET /work/alerts').length).toBe(2));
+  });
+
+  it('takes the snooze time when the choice is clicked, not when the row was drawn', async () => {
+    const user = userEvent.setup();
+    const t0 = Date.now();
+    renderAt('/work/allarmi', { ...alarmRoutes, 'GET /work/alerts/missed': { data: { today: fx.TODAY, alerts: [] } }, 'POST /work/alerts/E-0006.2027-03-05.to_do.overdue/snooze': { data: fx.alertSnoozed } });
+    const item = (await screen.findAllByRole('listitem')).find((li) => li.getAttribute('data-alert')?.startsWith('E-0006'))!;
+    await user.click(within(item).getByRole('button', { name: /Rimanda/ }));
+    const choice = await screen.findByRole('menuitem', { name: /Tra 15 minuti/ });
+    const later = t0 + 2 * 3_600_000;
+    const spy = vi.spyOn(Date, 'now').mockReturnValue(later);
+    await user.click(choice);
+    spy.mockRestore();
+    await screen.findByText('Avviso rimandato.');
+    const post = api.sent.find((c) => c.method === 'post' && c.url?.endsWith('/snooze'));
+    expect(JSON.parse(post!.data as string).until).toBe(new Date(later + 15 * 60_000).toISOString());
   });
 
   it('says the server’s words when a snooze is refused', async () => {
