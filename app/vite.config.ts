@@ -134,7 +134,9 @@ export default defineConfig({
       '/version': PYTHON_API,
       '/health': PYTHON_API,
       // Node.js backend routes (port 3001)
-      '/api': 'http://localhost:3001',
+      // The browser's Host is kept (the shorthand would rewrite it to :3001): the server's CSRF guard accepts a write
+      // whose Origin is the request's own host (A.1), so the web works on any development port, not only on 5173.
+      '/api': { target: 'http://localhost:3001', changeOrigin: false },
     }
   }
 })
