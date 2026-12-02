@@ -13,8 +13,8 @@ import { Live, SubHeading } from './WorkSettingsKit';
  * national holidays it computes itself. The feriale period (1-31 August) is not a list: each rule says whether it applies.
  */
 export function WorkHolidaysPanel() {
-  const { data, error, reload } = useLoad(() => workService.holidays());
-  const { note, busy, run, clear } = useWrite(reload);
+  const { data, error } = useLoad(() => workService.holidays());
+  const { note, busy, run, clear } = useWrite();
   const { draft, setDraft, dirty } = useDraft<WorkHoliday>(data);
   const [problem, setProblem] = useState<string | null>(null);
 

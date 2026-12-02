@@ -65,7 +65,7 @@ export function WorkAgendaWeek({ view }: { view: WorkWeekView }) {
                     <span className="tabular-nums">{date}</span>
                   </span>
                   <span aria-hidden className={cn('text-[11px] font-medium leading-none tabular-nums text-slate-600 dark:text-slate-400', count === 0 && 'invisible')}>{count}</span>
-                  {day === selected && <span aria-hidden className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-primary-700 dark:bg-primary-300" />}
+                  {day === selected && <span aria-hidden className="absolute inset-x-2 -bottom-px h-0.5 bg-primary-700 dark:bg-primary-300" />}
                 </button>
               </li>
             );

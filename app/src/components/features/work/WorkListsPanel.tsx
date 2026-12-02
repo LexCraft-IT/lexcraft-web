@@ -14,8 +14,8 @@ import { Live, SubHeading } from './WorkSettingsKit';
 const AREAS = Object.keys(AREA_LABEL) as WorkArea[];
 
 function WorkListEditor({ list }: { list: WorkListName }) {
-  const { data, error, reload } = useLoad(() => workService.list(list));
-  const { note, busy, run, clear } = useWrite(reload);
+  const { data, error } = useLoad(() => workService.list(list));
+  const { note, busy, run, clear } = useWrite();
   const { draft, setDraft, dirty } = useDraft<WorkListItem>(data);
   const [problem, setProblem] = useState<string | null>(null);
   const withArea = list === 'proceeding_types';

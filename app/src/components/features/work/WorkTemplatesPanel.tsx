@@ -20,9 +20,9 @@ const parseLines = (text: string) => text.split('\n').map((l) => l.trim()).filte
  * subtasks. The lawyer confirms each proposal on the event; nothing is created by itself.
  */
 export function WorkTemplatesPanel() {
-  const { data, error, reload } = useLoad(() => workService.taskTemplates());
+  const { data, error } = useLoad(() => workService.taskTemplates());
   const rules = useLoad(() => workService.listRules());
-  const { note, busy, run, clear } = useWrite(reload);
+  const { note, busy, run, clear } = useWrite();
   const { draft, setDraft, dirty } = useDraft<WorkTaskTemplate>(data);
   const [problem, setProblem] = useState<string | null>(null);
 

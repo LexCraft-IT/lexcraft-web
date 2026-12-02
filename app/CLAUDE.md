@@ -1125,6 +1125,28 @@ register merge or archive). Not in `planner/`: `plannerStyle.test.ts` forbids co
 - **Fixtures** (`work/__fixtures__/`, invented data; `fakeWorkApi` answers `'METHOD /work/…'` in a test).
 - **No client data in toasts or logs**: a title, name, note or any field may name a client. Log a status only; never put
   a value of a row in a toast, an error or `console`. Today is the server's day (`status.today`, each view's `today`).
+- **Refresh after a write**: one rule. A write anywhere (event sheet, practice card, register, settings) ends in
+  `workChanged()` (bumps `workStore.version`), and every read hook of Work depends on that version: `useWorkRead(read,
+  key)` (register; views through `useWorkLoad`, a thin wrapper) and `useLoad` (settings). The old data stays on screen
+  while it reads again, a read for another `key` never shows under the new heading. A new Work read hook must depend on
+  `version`; a new write must call `workChanged()` (through `useWorkWrite().run()` or settings' `useWrite`).
+- **Register and card**: reads via `useWorkRead` (also on «Riprova»); writes via `useWorkWrite().run()`, which bumps
+  `workChanged()` after a write lands or a 4xx (a stale version, a gone row). Trash goes through
+  `offerUndo(trashed, restore, fixedText)`, fixed toast text. `WorkRegisterRecord` + `WorkRegisterFields.ts` are the
+  single editor for practice, proceeding and event fields; `PersonalMark` models `WorkPractice`, `WorkProceeding` and
+  `WorkEvent`. A practice's next code is known only after `POST /practices`. The word «dossier» is never on screen
+  (`pratiche.guard`): the field says «fascicolo».
+- **Views**: the agenda mode is in `localStorage` `lexcraft-work-agenda-mode`. The week API has no date parameter; the
+  month is `?month=AAAA-MM`, the grid one `<ol>` of day buttons (a calendar from `md`; on a phone only the days with
+  events plus today). Alert snooze choices come from `snooze.latest` (`WorkAlertSnooze.ts`); null means no control.
+  Missed alerts are shown first, then marked seen once. `/work/depositi` is «Atti»; `/work/atti` is only LC53's redirect
+  to `/pratiche`.
+- **Settings** (`/work/impostazioni?vista=regole|festivita|liste|modelli`, plus `&elenco=<list>`): each panel edits a
+  local draft (`useDraft`) and saves a whole-list PUT carrying each row's `id` and `version`; a stale 409 shows the
+  server's detail, reads again and replaces the draft. Holidays are the firm's own days only: national holidays and the
+  1-31 August suspension live in the term engine, and each rule has `summerSuspension`. A rule PATCH that changes a
+  computing setting unvalidates it; validation names who verified. Client checks in `WorkRuleLogic.ts` and
+  `WorkSettingsChecks.ts` mirror the server's zod rules. Field/Select heights cannot be overridden (`controls.test`).
 
 ## Frontend State
 

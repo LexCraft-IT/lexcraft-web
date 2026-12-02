@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { WorkAgendaView } from './WorkAgendaView';
@@ -7,7 +7,8 @@ import { WorkActsView } from './WorkActsView';
 import { WorkAlarmsView } from './WorkAlarmsView';
 import { WorkPersonView } from './WorkPersonView';
 import { WorkAreaView } from './WorkAreaView';
-import { closeWorkEvent, resetWork, workStore } from './workStore';
+import { WorkEventSheet } from './WorkEventSheet';
+import { closeWorkEvent, openWorkEvent, resetWork, workStore } from './workStore';
 import { fakeWorkApi, type FakeWorkRoutes } from './__fixtures__/fakeWorkApi';
 import * as fx from './__fixtures__';
 
@@ -61,6 +62,28 @@ describe('the agenda', () => {
     expect(localStorage.getItem('lexcraft-work-agenda-mode')).toBe('month');
     await user.click(within(days).getByRole('button', { name: /giovedì 18 marzo: 1 udienza/ }));
     expect(screen.getByRole('list', { name: /Eventi del giovedì 18 marzo/ })).toHaveTextContent('Prima udienza');
+  });
+
+  it('reads again after a write in the event sheet', async () => {
+    const user = userEvent.setup();
+    workStore.setState({ gate: { state: 'present', status: fx.status }, classes: fx.classes });
+    api = fakeWorkApi({
+      ...agendaRoutes,
+      'GET /work/events/E-0001': { data: fx.eventHearing },
+      'GET /work/rules': { data: { rules: fx.rules } },
+      'GET /work/events': { data: { events: fx.eventList } },
+      'PATCH /work/events/E-0001': { data: { ...fx.eventHearing, version: 2 } },
+    } as never);
+    render(<MemoryRouter initialEntries={['/work/agenda']}><WorkAgendaView /><WorkEventSheet /></MemoryRouter>);
+    await screen.findByRole('list', { name: /Giorni da/ });
+    const weeks = () => api.work().filter((r) => r === 'GET /work/views/week').length;
+    expect(weeks()).toBe(1);
+    act(() => openWorkEvent('E-0001'));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(await within(dialog).findByRole('button', { name: 'Modifica i dati dell’evento' }));
+    await user.type(within(dialog).getByLabelText(/Titolo/), ' bis');
+    await user.click(within(dialog).getByRole('button', { name: 'Salva' }));
+    await waitFor(() => expect(weeks()).toBeGreaterThan(1));
   });
 
   it('asks for the next month by its name', async () => {

@@ -16,8 +16,8 @@ type Dialog = { kind: 'new' } | { kind: 'edit' | 'preview' | 'validate'; rule: W
 
 /** «Regole dei termini»: the catalogue and the firm's rules. A validated rule may be edited (the server unvalidates it). */
 export function WorkRulesPanel() {
-  const { data, error, reload } = useLoad(() => workService.listRules());
-  const { note, busy, run } = useWrite(reload);
+  const { data, error } = useLoad(() => workService.listRules());
+  const { note, busy, run } = useWrite();
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const opener = useRef<HTMLElement | null>(null);
   const open = (d: Dialog, e: React.MouseEvent<HTMLElement>) => {

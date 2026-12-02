@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { WorkConflictError } from '../../../services/workService';
+import { workChanged, workStore } from './workStore';
 
 /** The server's Italian `detail` of a failure (never a value we sent), or a fixed line. */
 export function failureText(error: unknown): string {
@@ -7,10 +8,11 @@ export function failureText(error: unknown): string {
   return typeof message === 'string' && message ? message : 'Operazione non riuscita.';
 }
 
-/** Reads once and again on `reload`; a failure is a line, never a toast. */
+/** Reads once, after every write anywhere in Work (`workStore.version`) and on `reload`; a failure is a line, never a toast. */
 export function useLoad<T>(read: () => Promise<T>) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const version = workStore((s) => s.version);
   const readRef = useRef(read);
   useEffect(() => {
     readRef.current = read;
@@ -25,7 +27,7 @@ export function useLoad<T>(read: () => Promise<T>) {
   }, []);
   useEffect(() => {
     void reload();
-  }, [reload]);
+  }, [reload, version]);
   return { data, error, reload };
 }
 
@@ -38,7 +40,7 @@ export interface WriteNote {
  * Runs a write: the answer is a line in a live region. A stale version says so in the server's words and reads again,
  * so the fresh rows are on screen; nothing is overwritten silently.
  */
-export function useWrite(reload: () => Promise<void>) {
+export function useWrite() {
   const [note, setNote] = useState<WriteNote | null>(null);
   const [busy, setBusy] = useState(false);
   const run = useCallback(
@@ -47,12 +49,12 @@ export function useWrite(reload: () => Promise<void>) {
       setNote(null);
       try {
         await write();
-        await reload();
+        workChanged();
         setNote({ kind: 'ok', text: ok });
         return true;
       } catch (e) {
         if (e instanceof WorkConflictError && e.stale) {
-          await reload();
+          workChanged();
           setNote({ kind: 'error', text: `${e.message} Ho riletto i dati: controlla e riprova.` });
         } else setNote({ kind: 'error', text: failureText(e) });
         return false;
@@ -60,7 +62,7 @@ export function useWrite(reload: () => Promise<void>) {
         setBusy(false);
       }
     },
-    [reload],
+    [],
   );
   return { note, busy, run, clear: () => setNote(null) };
 }
