@@ -179,7 +179,7 @@ describe('the alarms and the alerts', () => {
     const item = (await screen.findAllByRole('listitem')).find((li) => li.getAttribute('data-alert'))!;
     expect(within(item).queryByRole('button', { name: /Rimanda/ })).toBeNull();
     expect(item).toHaveTextContent('Non si può rimandare');
-    expect(item).toHaveTextContent('Registro: Registro principale');
+    expect(item).toHaveTextContent('Registro principale');
   });
 
   it('opens the event’s sheet from an alert', async () => {

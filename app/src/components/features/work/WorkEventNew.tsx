@@ -14,7 +14,7 @@ import { EVENT_TYPE_LABEL } from './workLabels';
  * «Nuovo evento» on a proceeding: title and kind first, then the date, either written by hand or computed from another
  * event of the practice by a rule of the catalogue. Choosing the two, the date the rule would give is read from the
  * server (`/rules/:code/preview`, on the proceeding's court and summer suspension) and shown before saving, with the
- * Saturday note and «Regola non validata» when the rule is not validated. Nothing is saved until «Salva».
+ * Saturday note and «Regola non convalidata» when the rule is not validated. Nothing is saved until «Salva».
  */
 export function WorkEventNew({ proceeding, practiceEvents, onClose, onCreated }: {
   proceeding: WorkProceeding;
@@ -91,7 +91,7 @@ export function WorkEventNew({ proceeding, practiceEvents, onClose, onCreated }:
             </Select>
             <Select size="lg" label="Regola" required value={rule} onChange={(e) => setRule(e.target.value)}>
               <option value="">—</option>
-              {(rules.data ?? []).map((r) => <option key={r.code} value={r.code}>{r.code} · {r.description}{r.validated ? '' : ' (non validata)'}</option>)}
+              {(rules.data ?? []).map((r) => <option key={r.code} value={r.code}>{r.code} · {r.description}{r.validated ? '' : ' (non convalidata)'}</option>)}
             </Select>
           </div>
         )}
@@ -104,7 +104,7 @@ export function WorkEventNew({ proceeding, practiceEvents, onClose, onCreated }:
           )}
           {ready && answer?.ok === false && <p className="font-medium text-red-600 dark:text-red-400">{answer.refused}</p>}
           {ready && (chosen?.validated === false || answer?.ok === true && answer.marks.some((m) => m.code === 'rule-unvalidated')) && (
-            <p className={cn(BADGE, BADGE_TONE.warn, 'w-fit')}>Regola non validata: la data è indicativa.</p>
+            <p className={cn(BADGE, BADGE_TONE.warn, 'w-fit')}>Regola non convalidata: la data è indicativa.</p>
           )}
           {ready && preview.failed && <p className={MUTED}>Non riesco a calcolare la data ora.</p>}
         </div>

@@ -145,7 +145,7 @@ describe('WorkPracticePage', () => {
   it('adds an event by a rule: shows the date the rule would give before saving, and says the rule is not validated', async () => {
     api = fakeWorkApi({
       ...routes,
-      'GET /work/rules/MEM183-2/preview': { data: { ok: true, day: '2027-04-27', marks: [{ code: 'saturday-moved', text: 'La data si è spostata per un sabato: verificare la regola' }, { code: 'rule-unvalidated', text: 'Regola non validata' }] } },
+      'GET /work/rules/MEM183-2/preview': { data: { ok: true, day: '2027-04-27', marks: [{ code: 'saturday-moved', text: 'La data si è spostata per un sabato: verificare la regola' }, { code: 'rule-unvalidated', text: 'Regola non convalidata' }] } },
       'POST /work/events': { status: 201, data: fx.eventUnvalidatedRule },
     });
     renderCard();
@@ -157,7 +157,7 @@ describe('WorkPracticePage', () => {
     await userEvent.selectOptions(await within(form).findByRole('option', { name: /MEM183-2/ }).then((o) => o.closest('select') as HTMLSelectElement), 'MEM183-2');
     expect(await within(form).findByText('27/04/2027')).toBeInTheDocument();
     expect(within(form).getByText(/La data si è spostata per un sabato/)).toBeInTheDocument();
-    expect(within(form).getByText('Regola non validata: la data è indicativa.')).toBeInTheDocument();
+    expect(within(form).getByText('Regola non convalidata: la data è indicativa.')).toBeInTheDocument();
     // Nothing was saved yet.
     expect(api.work().some((r) => r === 'POST /work/events')).toBe(false);
     const preview = api.sent.find((c) => c.url === '/work/rules/MEM183-2/preview');

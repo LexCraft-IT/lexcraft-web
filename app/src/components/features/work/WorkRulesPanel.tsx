@@ -46,12 +46,12 @@ export function WorkRulesPanel() {
               {rule.validated ? (
                 <span className={`${BADGE} ${BADGE_TONE.info}`}>
                   <CircleCheck size={12} aria-hidden />
-                  Validata{rule.validatedBy ? ` da ${rule.validatedBy}` : ''}{rule.validatedAt ? ` il ${formatDateForDisplay(rule.validatedAt.slice(0, 10))}` : ''}
+                  Convalidata{rule.validatedBy ? ` da ${rule.validatedBy}` : ''}{rule.validatedAt ? ` il ${formatDateForDisplay(rule.validatedAt.slice(0, 10))}` : ''}
                 </span>
               ) : (
                 <span className={`${BADGE} ${BADGE_TONE.warn}`}>
                   <CircleDashed size={12} aria-hidden />
-                  Non validata
+                  Non convalidata
                 </span>
               )}
             </div>
@@ -73,7 +73,7 @@ export function WorkRulesPanel() {
       </ul>
       {dialog?.kind === 'new' && (
         <WorkRuleForm rule={null} busy={busy} note={note} onClose={close}
-          onCreate={(input: CreateRuleInput) => run(() => workService.createRule(input), 'Regola creata. Non è validata: convalidala dopo averla verificata sulla norma.')}
+          onCreate={(input: CreateRuleInput) => run(() => workService.createRule(input), 'Regola creata. Non è convalidata: convalidala dopo averla verificata sulla norma.')}
           onUpdate={async () => false} />
       )}
       {dialog?.kind === 'edit' && (

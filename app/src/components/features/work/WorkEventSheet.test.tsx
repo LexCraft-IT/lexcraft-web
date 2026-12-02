@@ -55,7 +55,7 @@ describe('WorkEventSheet: the event', () => {
     expect(within(dialog).getByRole('button', { name: 'E-0001' })).toBeInTheDocument();
     expect(await within(dialog).findByText(/Memoria di replica: venti giorni/)).toBeInTheDocument();
     expect(dialog).toHaveTextContent('La data si è spostata per un sabato');
-    expect(dialog).toHaveTextContent('Regola non validata');
+    expect(dialog).toHaveTextContent('Regola non convalidata');
     await userEvent.click(within(dialog).getByRole('button', { name: 'E-0001' }));
     expect(workStore.getState().eventCode).toBe('E-0001');
   });

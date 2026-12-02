@@ -39,6 +39,7 @@ function PracticeRow({ practice, next, alarm, today }: { practice: WorkPractice;
         <span className="flex items-baseline gap-2">
           <WorkCode code={practice.code} />
           <span className={cn('text-xs', MUTED)}>{PRACTICE_STATUS_LABEL[practice.status]}</span>
+          {alarm && practice.status !== 'closed' && <span className={cn(BADGE, BADGE_TONE.alarm)}>Allarme</span>}
         </span>
         <span className="text-sm font-medium text-ink-900 dark:text-ink-50">
           {practice.client ?? 'Senza cliente'} {practice.client && <PersonalMark model="WorkPractice" field="client" />}
@@ -51,12 +52,11 @@ function PracticeRow({ practice, next, alarm, today }: { practice: WorkPractice;
           </span>
         )}
       </Link>
-      <span className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1">
-        {alarm && practice.status !== 'closed' && <span className={cn(BADGE, BADGE_TONE.alarm)}>Allarme</span>}
+      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1 sm:min-h-11 sm:px-0">
         {next ? (
           <>
             <span className="sr-only">Prossimo evento: </span>
-            <Button variant="quiet" size="lg" className="h-auto min-h-11 px-2 text-left" onClick={() => openWorkEvent(next.code)}>
+            <Button variant="quiet" size="lg" className="h-auto min-h-11 px-0 text-left sm:px-1" onClick={() => openWorkEvent(next.code)}>
               <span className="text-sm">{formatDateForDisplay(next.effectiveDate as string)} · {next.title}</span>
             </Button>
             {count && <span className={cn(COUNT_PILL, DEADLINE_TONE[count.tone])}>{count.text}</span>}

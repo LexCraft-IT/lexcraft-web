@@ -80,7 +80,7 @@ export function WorkPracticePage() {
       {card.failed && <ReadError what="la pratica" onRetry={card.retry} />}
       <header className="grid gap-2">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <ViewHeading headingRef={heading}>
+          <ViewHeading headingRef={heading} visible>
             <WorkCode code={practice.code} /> {practice.client ?? 'Senza cliente'} {practice.client && <PersonalMark model="WorkPractice" field="client" />}
           </ViewHeading>
           <Button size="lg" variant="secondary" icon={<Trash2 size={16} aria-hidden />} loading={trash.busy} onClick={onTrash}>

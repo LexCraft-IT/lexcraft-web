@@ -52,9 +52,9 @@ export function FormButtons({ busy, saveLabel = 'Salva', onCancel }: { busy: boo
 }
 
 /** The view's heading: a real `h2`, which takes the focus on a change of view (`data-focus-fallback`). */
-export function ViewHeading({ children, headingRef }: { children: ReactNode; headingRef?: React.Ref<HTMLHeadingElement> }) {
+export function ViewHeading({ children, headingRef, visible = false }: { children: ReactNode; headingRef?: React.Ref<HTMLHeadingElement>; visible?: boolean }) {
   return (
-    <h2 ref={headingRef} id="work-view-heading" tabIndex={-1} data-focus-fallback className="sr-only">
+    <h2 ref={headingRef} id="work-view-heading" tabIndex={-1} data-focus-fallback className={visible ? 'font-serif text-xl font-medium text-ink-900 dark:text-ink-50' : 'sr-only'}>
       {children}
     </h2>
   );

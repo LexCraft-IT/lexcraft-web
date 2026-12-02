@@ -42,14 +42,14 @@ export function WorkAlertRow({ alert, onDone }: { alert: WorkAlert; onDone: (mes
         </span>
         <span className="text-sm font-medium text-ink-900 dark:text-ink-50">{event.title}</span>
       </Button>
-      <span className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1">
+      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1 sm:min-h-11 sm:px-0">
         <span className={cn(BADGE, BADGE_TONE.alarm)}>{alert.text}</span>
         {event.peremptory && <span className={cn(BADGE, BADGE_TONE.warn)}>Perentorio</span>}
         <span className={META}>
           <span className="sr-only">Data: </span>
           {alert.effectiveDate ? `${formatDateForDisplay(alert.effectiveDate)}${event.time ? ` ore ${event.time}` : ''}` : 'Senza data'}
         </span>
-        {alert.registers.length > 0 && <span className={META}>Registro: {alert.registers.map((register) => register.name).join(', ')}</span>}
+        {alert.registers.length > 0 && <span className={META}>{alert.registers.map((register) => register.name).join(', ')}</span>}
         {alert.snoozedUntil && <span className={META}>Rimandato fino alle {at(alert.snoozedUntil)}</span>}
       </span>
       {alert.snooze.latest ? (
@@ -61,7 +61,7 @@ export function WorkAlertRow({ alert, onDone }: { alert: WorkAlert; onDone: (mes
           <Clock size={16} aria-hidden /> Rimanda
         </MenuButton>
       ) : (
-        <span className={cn(META, 'flex min-h-11 items-center')}>Non si può rimandare</span>
+        <span className={cn(META, 'flex items-center px-1 sm:min-h-11')}>Non si può rimandare</span>
       )}
     </li>
   );

@@ -53,7 +53,7 @@ export function WorkRuleForm({ rule, onClose, onCreate, onUpdate, busy, note }: 
       <form onSubmit={submit} className="grid gap-3" noValidate>
         {rule?.validated && (
           <p role="note" className="text-sm text-slate-700 dark:text-slate-300">
-            La regola è validata. Se cambi direzione, quantità, unità, sospensione, giorni festivi o sabato, torna «Non validata» e va riconvalidata.
+            La regola è convalidata. Se cambi direzione, quantità, unità, sospensione, giorni festivi o sabato, torna «Non convalidata» e va riconvalidata.
           </p>
         )}
         {!rule && <Input ref={firstRef} label="Codice" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} error={errors.code} helperText="Esempio: MEM183-3" autoComplete="off" />}

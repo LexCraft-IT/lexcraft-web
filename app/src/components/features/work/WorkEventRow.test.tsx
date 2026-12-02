@@ -33,20 +33,20 @@ describe('WorkEventRow', () => {
     expect(li).toHaveTextContent('18/03/2027 ore 09:30');
     expect(li).toHaveTextContent('mancano 8 giorni');
     expect(li).not.toHaveTextContent('Calcolata');
-    expect(li).not.toHaveTextContent('Regola non validata');
+    expect(li).not.toHaveTextContent('Regola non convalidata');
   });
 
   it('says a date a validated rule computed, with the rule, and nothing about validation', () => {
     const li = row(fx.eventComputed);
     expect(li).toHaveTextContent('Calcolata dalla regola MEM183-1');
     expect(li).toHaveTextContent('Perentorio');
-    expect(li).not.toHaveTextContent('Regola non validata');
+    expect(li).not.toHaveTextContent('Regola non convalidata');
   });
 
   it('marks an unvalidated rule once and the Saturday that moved the date', () => {
     const li = row(fx.eventUnvalidatedRule);
     expect(li).toHaveTextContent('Calcolata dalla regola MEM183-2');
-    expect(within(li).getAllByText('Regola non validata')).toHaveLength(1);
+    expect(within(li).getAllByText('Regola non convalidata')).toHaveLength(1);
     expect(li).toHaveTextContent('La data si è spostata per un sabato');
     expect(li).toHaveTextContent('Sospensione feriale non indicata');
   });
@@ -61,10 +61,10 @@ describe('WorkEventRow', () => {
     expect(within(li).getAllByText('Senza data')).toHaveLength(2);
   });
 
-  it('counts an overdue deadline and shows its alarm', () => {
+  it('counts an overdue deadline and does not repeat its alarm', () => {
     const li = row(fx.eventOverdue);
     expect(li).toHaveTextContent('scaduto da 5 giorni');
-    expect(li).toHaveTextContent('Scaduto');
+    expect(li).not.toHaveTextContent('Scaduto'); // the count says it
   });
 
   it('shows the state of a closed event instead of a count', () => {

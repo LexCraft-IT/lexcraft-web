@@ -27,7 +27,7 @@ function RuleLine({ event }: { event: WorkEvent }) {
     <p className="text-sm">
       Regola <WorkCode code={event.rule as string} />
       {rule.data && <> · {rule.data.description}{rule.data.reference ? ` (${rule.data.reference})` : ''}</>}
-      {event.ruleValidated === false && <span className={cn(BADGE, BADGE_TONE.warn, 'ml-2')}>Regola non validata</span>}
+      {event.ruleValidated === false && <span className={cn(BADGE, BADGE_TONE.warn, 'ml-2')}>Regola non convalidata</span>}
     </p>
   );
 }
@@ -98,7 +98,7 @@ function SheetBody({ code, today }: { code: string; today: string }) {
           </span>
           {count && <span className={cn(COUNT_PILL, DEADLINE_TONE[count.tone])}>{count.text}</span>}
           {ev.peremptory && <span className={cn(BADGE, BADGE_TONE.warn)}>Perentorio</span>}
-          {ev.alarm && <span className={cn(BADGE, BADGE_TONE.alarm)}>{ev.alarm.text}</span>}
+          {ev.alarm && ev.alarm.code !== 'overdue' && <span className={cn(BADGE, BADGE_TONE.alarm)}>{ev.alarm.text}</span>}
         </p>
         <DateOrigin event={ev} />
         {ev.hearingOutcome && <p className="text-sm"><span className={MUTED}>Esito: </span>{ev.hearingOutcome}</p>}

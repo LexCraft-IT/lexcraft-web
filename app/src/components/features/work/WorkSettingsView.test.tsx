@@ -27,11 +27,11 @@ describe('rules', () => {
     await screen.findByText('Memoria ex art. 183, sesto comma, n. 1: trenta giorni dall’udienza.');
     const items = screen.getAllByRole('listitem').filter((li) => li.querySelector('code'));
     expect(items[0]).toHaveTextContent('MEM183-1');
-    expect(items[0]).toHaveTextContent('Validata da Anna Rossi');
+    expect(items[0]).toHaveTextContent('Convalidata da Anna Rossi');
     expect(items[0]).toHaveTextContent('30 giorni');
     expect(items[0]).toHaveTextContent('Sospensione feriale: sì');
-    expect(within(items[0]).queryByText('Non validata')).toBeNull();
-    expect(items[1]).toHaveTextContent('Non validata');
+    expect(within(items[0]).queryByText('Non convalidata')).toBeNull();
+    expect(items[1]).toHaveTextContent('Non convalidata');
     expect(within(items[0]).queryByRole('button', { name: /Convalida/ })).toBeNull();
   });
 
