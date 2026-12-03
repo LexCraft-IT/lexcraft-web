@@ -1201,7 +1201,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
           {!isDesktop && atHandHasRows && <Column desktop={isDesktop}>{atHandColumn}</Column>}
           <Column desktop={isDesktop}>{actColumn}</Column>
           {(isDesktop || !atHandHasRows) && (
-            <Column desktop={isDesktop} className={isDesktop ? 'border-l border-ink-100 pl-2 dark:border-ink-800' : undefined}>{atHandColumn}</Column>
+            <Column desktop={isDesktop} className={isDesktop ? 'pl-2' : undefined}>{atHandColumn}</Column>
           )}
         </div>
       )}
