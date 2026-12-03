@@ -10,7 +10,11 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant | 'ghost' | 'outline';
   size?: ButtonSize;
   icon?: ReactNode;
-  /** Disables the button and puts a spinner in the icon's place; the label stays, so the width does not jump. */
+  /**
+   * Disables the button and puts a spinner in the icon's place; the label stays, so the width does not jump. With no icon
+   * and a plain label the spinner is drawn over the label, which keeps its room: a spinner beside it widened the button
+   * by 24 px and moved the buttons next to it.
+   */
   loading?: boolean;
   /** The outcome of the last press, shown until the caller clears it: a red ring and an alert sign, or a check. */
   status?: 'error' | 'success';
@@ -39,6 +43,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       if (typeof ref === 'function') ref(el);
       else if (ref) ref.current = el;
     }, [ref]);
+    const over = Boolean(loading && !icon && typeof children === 'string');
     const sign = loading ? (
       <span className="size-4 rounded-full border-2 border-current border-t-transparent animate-spin" aria-hidden="true" />
     ) : status === 'error' ? (
@@ -54,6 +59,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         ref={setRefs}
         className={cn(
           buttonClassName(variant, size),
+          over && 'relative',
           status === 'error' && 'ring-2 ring-red-500 ring-offset-2 ring-offset-background',
           className
         )}
@@ -62,8 +68,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         data-status={status}
         {...props}
       >
-        {sign && <span className="inline-flex shrink-0">{sign}</span>}
-        {children}
+        {sign && <span className={over ? 'absolute inset-0 inline-flex items-center justify-center' : 'inline-flex shrink-0'}>{sign}</span>}
+        {over ? <span className="opacity-0">{children}</span> : children}
       </button>
     );
   }

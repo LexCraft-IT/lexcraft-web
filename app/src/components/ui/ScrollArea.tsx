@@ -17,12 +17,18 @@ export interface ScrollAreaProps extends Omit<HTMLAttributes<HTMLDivElement>, 'c
   viewClassName?: string;
   /** The rail's name for a screen reader. */
   label?: string;
+  /**
+   * Keep the rail's 24 px column whether or not the content overflows. Without it the column comes and goes as the content
+   * crosses the height of the area, and the area, and what is centred in it, moves by half of it at a click. For the page and
+   * the lists whose length changes with what is done in them; a dialog's short body does not need the empty column.
+   */
+  reserve?: boolean;
   children?: React.ReactNode;
 }
 
 const THUMB = 31;
 
-export function ScrollArea({ ref, className, viewClassName, label = 'Scorrimento', children, id, ...rest }: ScrollAreaProps) {
+export function ScrollArea({ ref, className, viewClassName, label = 'Scorrimento', reserve = false, children, id, ...rest }: ScrollAreaProps) {
   const auto = useId();
   const viewId = id ?? `scroll-${auto}`;
   const viewRef = useRef<HTMLDivElement | null>(null);
@@ -123,7 +129,7 @@ export function ScrollArea({ ref, className, viewClassName, label = 'Scorrimento
       data-rail={overflow ? '' : undefined}
       data-on={on || drag ? '' : undefined}
       data-drag={drag ? '' : undefined}
-      className={cn('sa grid min-h-0 min-w-0 [grid-template-rows:minmax(0,1fr)]', overflow ? '[grid-template-columns:minmax(0,1fr)_24px]' : '[grid-template-columns:minmax(0,1fr)_0px]', className)}
+      className={cn('sa grid min-h-0 min-w-0 [grid-template-rows:minmax(0,1fr)]', overflow || reserve ? '[grid-template-columns:minmax(0,1fr)_24px]' : '[grid-template-columns:minmax(0,1fr)_0px]', className)}
       style={{ '--sa-in': `${SCROLL_RAIL.in}ms`, '--sa-out': `${SCROLL_RAIL.out}ms`, '--sa-grow': `${SCROLL_RAIL.grow}ms` } as CSSProperties}
     >
       <div ref={setView} id={viewId} className={cn('sa-view min-h-0 overflow-y-scroll', viewClassName)} onScroll={onScroll} {...rest}>

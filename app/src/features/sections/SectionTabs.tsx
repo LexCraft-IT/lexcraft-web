@@ -42,9 +42,11 @@ export function SectionTabs({ forumCount, onChoose, inDrawer = false }: { forumC
               'focus-visible:outline-none ',
               // 44 px on a touch screen, which the drawer is; the desktop bar keeps the prototype's 30.
               inDrawer && 'h-11',
+              // One weight for all: a bolder chosen tab is wider, and the tabs beside it moved 0.7 px at the click; its ground says which.
+              'font-medium',
               active
-                ? 'bg-ink-300/70 font-semibold text-slate-900 transition-colors duration-100 dark:bg-ink-700/60 dark:text-slate-50'
-                : 'vlx-hover-tile font-medium text-slate-600 dark:text-slate-400',
+                ? 'bg-ink-300/70 text-slate-900 transition-colors duration-100 dark:bg-ink-700/60 dark:text-slate-50'
+                : 'vlx-hover-tile text-slate-600 dark:text-slate-400',
             )}
           >
             {s.name}
