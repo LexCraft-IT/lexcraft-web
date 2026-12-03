@@ -81,6 +81,7 @@ describe('ConnectPage', () => {
       expect(screen.getByText('LexCraft — MacBook (macOS 27.2)')).toBeInTheDocument();
       expect(screen.getByText(/Cercare e leggere le fonti pubbliche/)).toBeInTheDocument();
       expect(screen.getByText('Le parole che cerchi escono dal computer verso LexCraft, come sul web; i dati delle pratiche non escono mai.')).toBeInTheDocument();
+      expect(screen.getByText(/Il nome del computer lo ha scelto l’app\. Vai avanti solo se hai appena premuto «Collega» nell’app\./)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Collega' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Annulla' })).toBeInTheDocument();
       // None of the AI application's page: no deletion box, no «Autorizza»/«Rifiuta», no «non verificata», no personal-data warning.

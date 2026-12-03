@@ -130,7 +130,7 @@ export function ConnectPage() {
             </p>
 
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Vai avanti solo se hai appena premuto «Collega» nell’app. Puoi togliere il collegamento in qualsiasi momento da Impostazioni → Applicazioni collegate.
+              Il nome del computer lo ha scelto l’app. Vai avanti solo se hai appena premuto «Collega» nell’app. Puoi togliere il collegamento in qualsiasi momento da Impostazioni → Applicazioni collegate.
             </p>
 
             <div className="flex justify-end gap-2">

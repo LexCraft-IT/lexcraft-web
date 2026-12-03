@@ -25,6 +25,8 @@ import { DecisionTextView } from './DecisionTextView';
 import { DecisionCardContext } from './decisionCardContext';
 import { useVariante } from '../../../spike/variante';
 import { useIsDesktop } from '../../../hooks/useIsDesktop';
+import { ConnectOnlinePanel } from '../../../features/onlineAccess/ConnectOnlinePanel';
+import { ONLINE_SIGN_IN_FONTE } from '../../../services/localOnline';
 
 export interface DecisionViewProps {
   /** null while the decision is being fetched */
@@ -292,6 +294,9 @@ export function DecisionView({
         )}
       </Alert>
     );
+  } else if (answer.esito === 'fonte_non_raggiungibile' && answer.fonte === ONLINE_SIGN_IN_FONTE) {
+    // The desktop app, not signed in to LexCraft online (G-659): the panel that signs in, then reads again.
+    body = <ConnectOnlinePanel className="p-3" onConnected={onRetry} />;
   } else if (answer.esito === 'fonte_non_raggiungibile') {
     // Our own failures (the limit of requests, the network, an answer that was not the route's) are
     // told apart from a source that is silent, and never blamed on it (`unreachableMessage`). A source

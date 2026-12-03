@@ -228,11 +228,11 @@ describe('ArticleDiscussionPanel', () => {
     render(<ArticleDiscussionPanel anchor={dummyAnchor} isOpen={true} onClose={vi.fn()} />);
     const link = await screen.findByRole('button', { name: 'Ricollega LexCraft per leggerle qui' });
 
-    // Once the sign-in reaches the glosse, the next read of the list (which now answers) replaces the note.
-    getOnlineState.mockResolvedValue({ available: true, signedIn: true, glosse: true });
     fireEvent.click(link);
-    expect(requestOnlineSignIn).toHaveBeenCalledTimes(1);
     expect(await screen.findByText('Completa l’accesso nel browser…')).toBeInTheDocument();
+    expect(requestOnlineSignIn).toHaveBeenCalledTimes(1);
+    // Once the sign-in reaches the glosse (a change seen after the request), the next read of the list (which now answers) replaces the note.
+    getOnlineState.mockResolvedValue({ available: true, signedIn: true, glosse: true });
     expect(await screen.findByText('Titolo discussione', undefined, { timeout: 5000 })).toBeInTheDocument();
     expect(articleDiscussionService.list).toHaveBeenCalledTimes(2);
     expect(screen.queryByText('Le glosse della comunità si leggono sul web di LexCraft.')).not.toBeInTheDocument();

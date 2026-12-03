@@ -1,5 +1,6 @@
 /** POST /fetch_decision through legalFetch (design 2026-10-01 §3). */
 import { legalFetch } from './legalFetch';
+import { ONLINE_SIGN_IN_FONTE, isOnlineSignInResponse } from './localOnline';
 import type { DecisionReference, FetchDecisionAnswer } from '../types/decisions';
 
 /** The six answers the route's handler writes (design 2026-10-01 §3): a new one fails to compile here. */
@@ -33,6 +34,8 @@ export async function fetchDecision(reference: DecisionReference): Promise<Fetch
     body: JSON.stringify(reference),
   });
   // the quota of the login gate or the per-IP rate limit: no `esito`, and never "not found"
+  // The desktop app, not yet signed in to LexCraft online (G-659): told apart, for the panel that signs in.
+  if (await isOnlineSignInResponse(response)) return { esito: 'fonte_non_raggiungibile', fonte: ONLINE_SIGN_IN_FONTE };
   if (response.status === 429) return { esito: 'fonte_non_raggiungibile', fonte: 'quota' };
   let body: unknown = null;
   try {

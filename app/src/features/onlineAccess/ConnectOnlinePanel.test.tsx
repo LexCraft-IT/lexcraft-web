@@ -50,6 +50,8 @@ describe('ConnectOnlinePanel', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Completa l’accesso nel browser…');
     expect(screen.queryByRole('button', { name: 'Collega' })).toBeNull();
 
+    // (The state asked once before the request, to know what it was; then every 2 s.)
+    getOnlineState.mockClear();
     await tick(ONLINE_POLL_MS);
     await tick(ONLINE_POLL_MS);
     expect(getOnlineState).toHaveBeenCalledTimes(2);
@@ -70,18 +72,56 @@ describe('ConnectOnlinePanel', () => {
     expect(getOnlineState).not.toHaveBeenCalled();
   });
 
-  it('is already connected, and retries, when the app turns out to be signed in as the panel opens', async () => {
+  it('already signed in as the panel opens (a token the online server refused): never retries by itself, offers «Riprova» and «Collega di nuovo»', async () => {
     getOnlineState.mockResolvedValue(IN);
     const onConnected = vi.fn();
     render(<ConnectOnlinePanel onConnected={onConnected} />);
     await settle();
-    expect(screen.getByRole('status')).toHaveTextContent('Collegato a LexCraft online');
-    await tick(CONNECTED_MOMENT_MS);
-    expect(onConnected).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('status')).toBeNull();
+    await tick(CONNECTED_MOMENT_MS * 5);
+    expect(onConnected).not.toHaveBeenCalled();
     expect(requestOnlineSignIn).not.toHaveBeenCalled();
+
+    // «Riprova» is a hand's retry, once per press.
+    fireEvent.click(screen.getByRole('button', { name: 'Riprova' }));
+    expect(onConnected).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Collega di nuovo' })).toBeEnabled();
   });
 
-  it('stops after ten minutes and offers «Collega» again', async () => {
+  it('«Collega di nuovo» from a signed-in app waits for a change, never retries on the state it already had, and keeps «Riprova»', async () => {
+    getOnlineState.mockResolvedValue(IN);
+    const onConnected = vi.fn();
+    render(<ConnectOnlinePanel onConnected={onConnected} />);
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Collega di nuovo' }));
+    await settle();
+    expect(requestOnlineSignIn).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('status')).toHaveTextContent('Completa l’accesso nel browser…');
+    await tick(ONLINE_POLL_MS * 3);
+    expect(onConnected).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Riprova' })).toBeInTheDocument();
+
+    // The app lets go of the token and signs in again: that is a change, and it retries once.
+    getOnlineState.mockResolvedValue(OUT);
+    await tick(ONLINE_POLL_MS);
+    getOnlineState.mockResolvedValue(IN);
+    await tick(ONLINE_POLL_MS);
+    await tick(CONNECTED_MOMENT_MS);
+    expect(onConnected).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers «Riapri il browser» while waiting: the same request again, the waiting not restarted', async () => {
+    render(<ConnectOnlinePanel onConnected={vi.fn()} />);
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Collega' }));
+    await settle();
+    expect(requestOnlineSignIn).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Riapri il browser' }));
+    expect(requestOnlineSignIn).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('status')).toHaveTextContent('Completa l’accesso nel browser…');
+  });
+
+  it('stops after five minutes, as the app waits for the browser, and offers «Collega» again', async () => {
     render(<ConnectOnlinePanel onConnected={vi.fn()} />);
     await settle();
     fireEvent.click(screen.getByRole('button', { name: 'Collega' }));

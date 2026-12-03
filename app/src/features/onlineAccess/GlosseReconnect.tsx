@@ -16,7 +16,7 @@ interface GlosseReconnectProps {
  */
 export function GlosseReconnect({ onReconnected }: GlosseReconnectProps) {
   const [state, setState] = useState<OnlineState | null>(null);
-  const { phase, start } = useOnlineSignIn((next) => next.glosse);
+  const { phase, start, reopen } = useOnlineSignIn((next) => next.glosse);
 
   useEffect(() => {
     let cancelled = false;
@@ -34,7 +34,12 @@ export function GlosseReconnect({ onReconnected }: GlosseReconnectProps) {
 
   if (phase === 'connected') return null;
   if (phase === 'waiting') {
-    return <p role="status" className="mt-1 text-xs text-slate-600 dark:text-slate-300">Completa l’accesso nel browser…</p>;
+    return (
+      <div className="mt-1">
+        <p role="status" className="text-xs text-slate-600 dark:text-slate-300">Completa l’accesso nel browser…</p>
+        <Button type="button" variant="link" size="sm" onClick={reopen}>Riapri il browser</Button>
+      </div>
+    );
   }
   if (!state?.available || !state.signedIn || state.glosse) return null;
   return (

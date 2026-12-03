@@ -21,8 +21,11 @@ interface ConnectOnlinePanelProps {
  * request again by itself.
  */
 export function ConnectOnlinePanel({ onConnected, className }: ConnectOnlinePanelProps) {
-  const { phase, start } = useOnlineSignIn((state) => state.signedIn, { checkFirst: true });
+  const { phase, start, reopen, heldBefore } = useOnlineSignIn((state) => state.signedIn, { checkFirst: true });
 
+  // The request runs again by itself only when the sign-in is seen to be made after «Collega» (`connected`: `signedIn`
+  // turned true): never because the app already looked signed in, which would repeat, in a loop, a request that the
+  // online server refuses.
   useEffect(() => {
     if (phase !== 'connected') return undefined;
     const timer = window.setTimeout(onConnected, CONNECTED_MOMENT_MS);
@@ -32,6 +35,7 @@ export function ConnectOnlinePanel({ onConnected, className }: ConnectOnlinePane
   }, [phase]);
 
   const asking = phase === 'idle' || phase === 'starting' || phase === 'failed' || phase === 'timeout';
+  const retryByHand = phase === 'already' || (phase === 'waiting' && heldBefore);
 
   return (
     <Card role="region" aria-label="Collega LexCraft online" className={className ?? 'w-full max-w-md p-4 shadow-lg'}>
@@ -45,9 +49,14 @@ export function ConnectOnlinePanel({ onConnected, className }: ConnectOnlinePane
               Collegato a LexCraft online
             </p>
           ) : phase === 'waiting' ? (
-            <p role="status" className="pt-2 text-sm font-semibold text-slate-900 dark:text-white">
-              Completa l’accesso nel browser…
-            </p>
+            <>
+              <p role="status" className="pt-2 text-sm font-semibold text-slate-900 dark:text-white">
+                Completa l’accesso nel browser…
+              </p>
+              <Button type="button" variant="link" size="sm" onClick={reopen}>
+                Riapri il browser
+              </Button>
+            </>
           ) : phase === 'unavailable' ? (
             <p role="alert" className="pt-2 text-sm text-slate-700 dark:text-slate-200">
               Questa copia di LexCraft non ha un collegamento online.
@@ -58,6 +67,11 @@ export function ConnectOnlinePanel({ onConnected, className }: ConnectOnlinePane
                 Collega LexCraft al tuo account per cercare norme e sentenze.
               </p>
               <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">{ONLINE_PRIVACY_SENTENCE}</p>
+              {phase === 'already' && (
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  L’app risulta già collegata, ma LexCraft online non ha accettato la richiesta. Puoi riprovare, o collegare di nuovo.
+                </p>
+              )}
               {phase === 'failed' && (
                 <p role="alert" className="text-xs text-red-700 dark:text-red-300">
                   Non sono riuscito ad avviare l’accesso. Riprova.
@@ -70,11 +84,18 @@ export function ConnectOnlinePanel({ onConnected, className }: ConnectOnlinePane
               )}
             </>
           )}
-          {asking && (
-            <Button size="sm" onClick={() => void start()} loading={phase === 'starting'}>
-              Collega
-            </Button>
-          )}
+          <div className="flex flex-wrap gap-2">
+            {retryByHand && (
+              <Button size="sm" onClick={onConnected}>
+                Riprova
+              </Button>
+            )}
+            {(asking || phase === 'already') && (
+              <Button size="sm" variant={phase === 'already' ? 'secondary' : 'primary'} onClick={() => void start()} loading={phase === 'starting'}>
+                {phase === 'already' ? 'Collega di nuovo' : 'Collega'}
+              </Button>
+            )}
+          </div>
         </div>
       </div>
     </Card>

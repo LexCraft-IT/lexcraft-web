@@ -19,6 +19,9 @@ export interface OnlineState {
 /** The sentence that tells the lawyer what leaves the computer, said before each sign-in. */
 export const ONLINE_PRIVACY_SENTENCE = 'Le parole che cerchi escono dal computer verso LexCraft, come sul web; i dati delle pratiche non escono mai.';
 
+/** The `fonte` a decision service answers (`fonte_non_raggiungibile`) when the local server asks for a sign-in. */
+export const ONLINE_SIGN_IN_FONTE = 'accesso';
+
 /** The code the local server gives a source request it could not forward for want of a sign-in. */
 export const ONLINE_SIGN_IN_CODE = 'online_sign_in';
 
