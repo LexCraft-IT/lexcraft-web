@@ -171,10 +171,10 @@
     100% { opacity: 0; }
   }
 
-  /* Type (Pietra, D-156): Newsreader (optical size axis) to read and for titles, Schibsted Grotesk for the interface, Geist Mono for
-     identifiers (trial of Luca 3-12). Self-hosted through @fontsource-variable (imported in main.tsx). */
-  --font-sans: 'Schibsted Grotesk Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif;
-  --font-serif: 'Newsreader Variable', 'Iowan Old Style', Georgia, serif;
+  /* Type (Pietra, D-156): EB Garamond to read and for titles, Inter for the interface, Geist Mono for
+     identifiers. Self-hosted through @fontsource-variable (imported in main.tsx). */
+  --font-sans: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif;
+  --font-serif: 'EB Garamond Variable', 'Iowan Old Style', Georgia, serif;
   --font-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, monospace;
 
   /* Radius, «Pietra 2»: sm a chip or a tag (6), md a field or a select (14), lg a card, a panel or a tile (18), xl a
