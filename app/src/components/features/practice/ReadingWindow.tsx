@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
+import { ScrollArea } from '../../ui/ScrollArea';
 import { X } from 'lucide-react';
 import { IconButton } from '../../ui/IconButton';
 import { cn } from '../../../lib/utils';
@@ -127,9 +128,9 @@ export function ReadingWindow({ practiceId, besideRef, onCrossReference, clearTo
           />
         </header>
       )}
-      <div data-reading-window-body className={cn('min-h-0 flex-1 overflow-y-auto pt-3', banco ? 'px-[var(--banco-inset,0.75rem)]' : 'px-3', BODY_PADDING_BOTTOM)}>
+      <ScrollArea data-reading-window-body className="flex-1" viewClassName={cn('pt-3', banco ? 'px-[var(--banco-inset,0.75rem)]' : 'px-3', BODY_PADDING_BOTTOM)} label="Scorrimento del testo">
         <ReadingWindowBody practiceId={practiceId} besideRef={besideRef} subject={subject} onCrossReference={onCrossReference} />
-      </div>
+      </ScrollArea>
     </section>
   );
   if (!banco) return window_;

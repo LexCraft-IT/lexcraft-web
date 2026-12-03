@@ -1891,3 +1891,11 @@
 .sa-rail:hover .sa-thumb, [data-drag] .sa-thumb, .sa-rail:focus-visible .sa-thumb { opacity: 1; }
 .sa-rail:focus-visible::before { --w: 3px; }
 @media (prefers-reduced-motion: reduce) { .sa-rail::before, .sa-thumb { transition: none !important; } }
+/* Touch keeps the native bar and indicator (a 24 px rail beside the page costs a phone too much, and iOS draws no
+   indicator where `scrollbar-width` is none). */
+@media (pointer: coarse) {
+  [data-scroll-area] { grid-template-columns: minmax(0, 1fr) 0px !important; }
+  .sa-rail { display: none; }
+  .sa-view { scrollbar-width: auto; }
+  .sa-view::-webkit-scrollbar { display: revert; }
+}

@@ -1,4 +1,5 @@
 import { ChevronLeft } from 'lucide-react';
+import { ScrollArea } from '../../ui/ScrollArea';
 import { Button } from '../../ui/Button';
 import { useAppStore } from '../../../store/useAppStore';
 import type { ArticleData } from '../../../types';
@@ -46,9 +47,9 @@ export function ReadingFullScreen({ onCrossReference, practiceId }: ReadingFullS
         </h3>
       </header>
       {/* The back control and the feedback button float over the bottom edge: the body keeps clear of them. */}
-      <div data-reading-window-body className="min-h-0 flex-1 overflow-y-auto px-3 pb-28 pt-3">
+      <ScrollArea data-reading-window-body className="flex-1" viewClassName="px-3 pb-28 pt-3" label="Scorrimento del testo">
         <ReadingWindowBody practiceId={reader.practiceId} besideRef={reader.ref} subject={subject} onCrossReference={onCrossReference} />
-      </div>
+      </ScrollArea>
     </section>
   );
 }

@@ -2,6 +2,7 @@ import { SectionBackdrop } from './SectionBackdrop';
 import { useState, useEffect, useRef, lazy, Suspense, Component, type ReactNode } from 'react';
 import { useLocation, useNavigate, useOutlet } from 'react-router-dom';
 import { useStickyVeil } from '../../hooks/useStickyVeil';
+import { ScrollArea } from '../ui/ScrollArea';
 import { AtLocation } from './AtLocation';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Sidebar } from './Sidebar';
@@ -522,14 +523,12 @@ export function Layout() {
 
         {/* Content Area. `vlx-page`: the one part a section change's View Transition animates (index.css, T1); the
             sidebar, the floating buttons and the search bar stay still. */}
-        <div
+        <ScrollArea
           ref={setScroller}
-          className={cn(
-            'vlx-page flex-1 overflow-y-auto w-full h-full',
-            // A page that grows past the window («Oggi», «Progressi», «Collega un'app AI», as it loads) drew its 8 px bar
-            // and moved the centred column 4 px to the left: the room is kept. Not on the search page, whose practice row
-            // is the scroller's height (`h-app-row`) and would only lose 8 px to an empty gutter.
-            !onSearchPage && '[scrollbar-gutter:stable]',
+          label="Scorrimento della pagina"
+          className="flex-1 w-full h-full"
+          viewClassName={cn(
+            'vlx-page w-full h-full',
             // What the keyboard's focus or an anchor scrolls to stops under the phone's bar, not behind it (WCAG 2.4.11).
             showPhoneBar && 'max-lg:scroll-pt-[calc(3.5rem+env(safe-area-inset-top)+0.5rem)]',
           )}
@@ -567,7 +566,7 @@ export function Layout() {
           {/* LC85: while notifications show at the bottom, the page can scroll its last rows above them. Not on the
               search page, whose practice columns are the scroller's height and scroll on their own. */}
           {!onSearchPage && notificationRoom > 0 && <div aria-hidden data-notification-room="" style={{ height: notificationRoom }} />}
-        </div>
+        </ScrollArea>
       </main>
 
       {/* LC60: the Corpus's practices a browser kept become pratiche, once, by the user's choice. */}

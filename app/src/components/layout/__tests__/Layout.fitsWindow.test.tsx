@@ -32,8 +32,9 @@ describe('Layout — the document never scrolls', () => {
     expect(root).not.toHaveClass('min-h-screen', 'h-screen');
     const main = container.querySelector('main') as HTMLElement;
     expect(main).toHaveClass('h-full', 'overflow-hidden');
-    const scroller = main.querySelector('.overflow-y-auto') as HTMLElement;
+    const scroller = main.querySelector('.sa-view') as HTMLElement;
     expect(scroller).not.toBeNull();
+    expect(scroller).toHaveClass('overflow-y-scroll');
     // The content area pads 2 rem above and below it at `md`: the practice row's `h-app-row` (100dvh - 4rem)
     // is that, so the scroller's content is exactly its height with windows beside. The frame (U1) changes the margins
     // on the sides only.
@@ -41,17 +42,18 @@ describe('Layout — the document never scrolls', () => {
   });
 });
 
-// A page that grows past the window drew its bar and moved the centred column sideways by half of it.
-describe('Layout — the scrollbar moves nothing', () => {
-  it('keeps the bar\'s room on a page that scrolls', () => {
+// The native bar is hidden (L-94, Luca 3-12): the column scrollbar's rail is a grid column of its own, so a page that
+// grows past the window moves nothing sideways by a bar, and the search page (no overflow) draws no rail.
+describe('Layout — the column scrollbar moves nothing', () => {
+  it('keeps a column for the rail beside a page that scrolls', () => {
     const { container } = at('/learn/progressi');
-    const scroller = container.querySelector('main .overflow-y-auto') as HTMLElement;
-    expect(scroller).toHaveClass('[scrollbar-gutter:stable]');
+    const scroller = container.querySelector('main .sa-view') as HTMLElement;
+    expect(scroller.parentElement).toHaveClass('grid');
+    expect(scroller).not.toHaveClass('[scrollbar-gutter:stable]');
   });
 
-  it('keeps none on the search page, whose practice row is the scroller\'s height', () => {
+  it('draws no rail on the search page, whose practice row is the scroller\'s height', () => {
     const { container } = at('/');
-    const scroller = container.querySelector('main .overflow-y-auto') as HTMLElement;
-    expect(scroller).not.toHaveClass('[scrollbar-gutter:stable]');
+    expect(container.querySelector('main [role="scrollbar"]')).toBeNull();
   });
 });

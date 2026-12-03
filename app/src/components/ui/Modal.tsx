@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react';
+import { ScrollArea } from './ScrollArea';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { X } from 'lucide-react';
@@ -181,9 +182,9 @@ export function Modal({
       )}
 
       {children != null && children !== false && (
-        <div className={cn('flex-1 overflow-y-auto p-6', contentClassName)}>
+        <ScrollArea className="flex-1" viewClassName={cn('p-6', contentClassName)}>
           {children}
-        </div>
+        </ScrollArea>
       )}
 
       {footer && (

@@ -180,7 +180,7 @@ describe('ReadingWindow (spec §4.1)', () => {
     const { practiceId, articleRef } = practiceWithTwoWindows();
     draw(practiceId, [articleRef]);
     expect(windowOf(articleRef).querySelector('[data-reading-window-body]')).toHaveClass(
-      'overflow-y-auto', 'pb-[calc(var(--practice-bar-height,3.75rem)+2.25rem)]',
+      'overflow-y-scroll', 'pb-[calc(var(--practice-bar-height,3.75rem)+2.25rem)]',
     );
   });
 });

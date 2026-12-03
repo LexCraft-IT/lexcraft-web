@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, type CSSProperties, useLayoutEffect, useState, useSyncExternalStore, useCallback, useMemo, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type Ref } from 'react';
+import { ScrollArea } from '../../ui/ScrollArea';
 import { Command, useCommandState } from 'cmdk';
 import { createPortal } from 'react-dom';
 import { ArticlePeek } from './ArticlePeek';
@@ -100,6 +101,12 @@ const CASCADE_WINDOW_MS = 520;
 function cascadeSlot(groups: { acts: unknown[] }[], g: number, a: number): number | undefined {
   const n = groups.slice(0, g).reduce((sum, group) => sum + group.acts.length, 0) + a;
   return n < CASCADE_ROWS ? n : undefined;
+}
+/** On a computer a column scrolls in the column scrollbar (`ScrollArea`, L-94); on a phone it is the page's own scroll. */
+function Column({ desktop, className, children }: { desktop: boolean; className?: string; children: ReactNode }) {
+  return desktop
+    ? <ScrollArea className={cn('min-h-0', className)} viewClassName="relative overscroll-contain pb-2" label="Scorrimento dell'elenco">{children}</ScrollArea>
+    : <motion.div layoutScroll className={cn('relative pb-2', className)}>{children}</motion.div>;
 }
 const SEARCH_TIMING = { open: SEARCH_OPEN, close: SEARCH_CLOSE, still: { open: SEARCH_OPEN_STILL, close: SEARCH_CLOSE_STILL } };
 
@@ -1129,7 +1136,6 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
   );
 
   // ── The body of each step ───────────────────────────────────────────────────────────────────────
-  const scrollColumn = isDesktop ? 'relative min-h-0 overflow-y-auto overscroll-contain custom-scrollbar [scrollbar-gutter:stable] pb-2' : 'relative pb-2';
   // «A portata di mano» has rows: something saved at rest, or a match while typing.
   const atHandHasRows = typed
     ? visibleQuickNorms.length > 0 || visibleAliases.length > 0 || showAliasDoor || showHistoryDoor || visiblePresets.length > 0
@@ -1180,10 +1186,10 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
           <div className={cn(peekCitation ? 'flex min-h-0 flex-col' : 'contents')}>
             {readAsRow}
             {/* Under it, only what still matches (a favourite «Art. 2043 c.c.», an alias, an act), in one column. */}
-            <motion.div layoutScroll className={cn(scrollColumn, isDesktop && 'flex-1')}>
+            <Column desktop={isDesktop} className={isDesktop ? 'flex-1' : undefined}>
               {atHandHasRows && atHandColumn}
               {actGroups.length > 0 && actColumn}
-            </motion.div>
+            </Column>
           </div>
           {peekCitation && <ArticlePeek citation={peekCitation} label={citationPreview ?? ''} />}
         </div>
@@ -1192,10 +1198,10 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
           {/* The order drawn is the keyboard's. On a computer the acts come first: the row chosen as the menu
               opens is the first act. On a phone «A portata di mano» comes first when it holds something, so a
               favourite is not under forty acts. */}
-          {!isDesktop && atHandHasRows && <motion.div layoutScroll className={scrollColumn}>{atHandColumn}</motion.div>}
-          <motion.div layoutScroll className={scrollColumn}>{actColumn}</motion.div>
+          {!isDesktop && atHandHasRows && <Column desktop={isDesktop}>{atHandColumn}</Column>}
+          <Column desktop={isDesktop}>{actColumn}</Column>
           {(isDesktop || !atHandHasRows) && (
-            <motion.div layoutScroll className={cn(scrollColumn, isDesktop && 'border-l border-ink-100 pl-2 dark:border-ink-800')}>{atHandColumn}</motion.div>
+            <Column desktop={isDesktop} className={isDesktop ? 'border-l border-ink-100 pl-2 dark:border-ink-800' : undefined}>{atHandColumn}</Column>
           )}
         </div>
       )}

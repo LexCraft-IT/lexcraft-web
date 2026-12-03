@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { ScrollArea } from '../../ui/ScrollArea';
 import { Link } from 'react-router-dom';
 import { CheckCheck, ChevronDown, ChevronUp, Folder, Inbox, MoreHorizontal, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { Modal } from '../../ui/Modal';
@@ -239,7 +240,7 @@ function SheetBody({ task, today, headingId, listed, familyFailed, familyOptimis
   };
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+    <ScrollArea className="flex-1" viewClassName="overscroll-contain" label="Scorrimento del compito">
       {error && (
         <p role="alert" className="mx-4 mt-3 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 md:mx-6 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200">
           {error}
@@ -280,7 +281,7 @@ function SheetBody({ task, today, headingId, listed, familyFailed, familyOptimis
           )}
         </div>
       </div>
-    </div>
+    </ScrollArea>
   );
 }
 
