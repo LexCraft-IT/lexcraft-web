@@ -430,7 +430,7 @@ function DescriptionField({ value, onCommit }: { value: string; onCommit: (text:
         onClick={(e) => {
           if (!(e.target as HTMLElement).closest('a')) start();
         }}
-        className="min-w-0 flex-1 cursor-text whitespace-pre-line px-1 py-1 text-[15px] leading-relaxed text-slate-700 [overflow-wrap:anywhere] dark:text-slate-300"
+        className="min-w-0 cursor-text whitespace-pre-line px-1 py-1 text-[15px] leading-relaxed text-slate-700 [overflow-wrap:anywhere] dark:text-slate-300"
       >
         <LinkedText text={value} />
       </p>
