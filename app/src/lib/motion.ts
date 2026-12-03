@@ -87,3 +87,15 @@ export const PROGRESS_SWEEP = 1.5;
  * it appears and goes with no transition (`index.css`).
  */
 export const SCROLL_RAIL = { in: 200, out: 300, hold: 900, grow: 150 } as const;
+
+/**
+ * The file drop's choreography (`UploadDrop`, Pietra 2). Uploading a file is a rare action (LC132's rarest row: a
+ * confirmation), so these times may be longer than a repeated action's; a keystroke or a row that opens still is not.
+ * In ms: the file's icon coming in and its name appearing, the fill that crosses the box at 100 %, the confirmation's
+ * icon (a wait, then the tick), and the least time the stages stay up so a quick read is still seen. `floor` only
+ * holds the picture: the result of the work is never delayed by it. Under reduced motion there is no fill and no
+ * movement: the stages are fades and words.
+ */
+export const UPLOAD = { enter: 200, name: 200, fill: 400, confirm: 650, tick: 400, floor: 600, collapse: 280, spark: 500 } as const;
+/** The name fades out from this progress (%), when the real progress is known. */
+export const UPLOAD_NAME_FADE_AT = 94;
