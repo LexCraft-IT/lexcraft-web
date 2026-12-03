@@ -44,6 +44,8 @@ describe('WorkPracticePage', () => {
     api = fakeWorkApi(routes);
     renderCard();
     await screen.findByRole('button', { name: 'Modifica i dati della pratica' });
+    // The alarm is about another event: it must not read as the next event's state.
+    expect(screen.getByText('Un evento è scaduto da 5 giorni')).toBeInTheDocument();
     const heading = screen.getByRole('heading', { level: 2 });
     expect(heading).toHaveTextContent('P-001');
     expect(heading).toHaveTextContent('Società Alfa Esempio S.r.l.');

@@ -108,7 +108,7 @@ export function WorkPracticePage() {
         <WriteError message={trash.error} />
         <div className="flex min-h-11 flex-wrap items-center gap-2 text-sm">
           <span className={MUTED}>{PRACTICE_STATUS_LABEL[practice.status]}</span>
-          {alarm && practice.status !== 'closed' && <span className={cn(BADGE, BADGE_TONE.alarm)}>{alarm.text}</span>}
+          {alarm && practice.status !== 'closed' && <span className={cn(BADGE, BADGE_TONE.alarm)}>{practiceAlarmText(alarm)}</span>}
           {nextEvent ? (
             <>
               <span className="sr-only">Prossimo evento: </span>
@@ -195,4 +195,11 @@ export function WorkPracticePage() {
       </SegmentedTabPanel>
     </section>
   );
+}
+
+// The header also shows the next event's countdown: an alarm about another event must say so (Luca, 3-12).
+function practiceAlarmText(alarm: { code: string; text: string; daysPast?: number }): string {
+  if (alarm.code !== 'overdue') return alarm.text;
+  if (!alarm.daysPast) return 'Un evento è scaduto';
+  return `Un evento è scaduto da ${alarm.daysPast} ${alarm.daysPast === 1 ? 'giorno' : 'giorni'}`;
 }
