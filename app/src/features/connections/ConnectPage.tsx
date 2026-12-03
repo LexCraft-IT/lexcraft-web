@@ -6,6 +6,7 @@ import { Card } from '../../components/ui/Card';
 import { CARD_RADIUS } from '../../components/ui/controlStyles';
 import { cn } from '../../lib/utils';
 import { getErrorMessage } from '../../utils/errors';
+import { ONLINE_PRIVACY_SENTENCE } from '../../services/localOnline';
 import { connectionsService, type AuthorizationRequestView } from './connectionsService';
 
 type PageState =
@@ -49,7 +50,8 @@ export function ConnectPage() {
       .getRequest(requestId)
       .then((request) => {
         if (cancelled) return;
-        setAllowDelete(Boolean(request.deletion?.granted));
+        // The app on a computer never asks to delete: nothing of the deletion box carries over to it.
+        setAllowDelete(request.client.kind !== 'desktop' && Boolean(request.deletion?.granted));
         setState({ status: 'ready', request });
       })
       .catch((error: unknown) => {
@@ -74,12 +76,15 @@ export function ConnectPage() {
     }
   };
 
+  // The desktop app on one computer (G-659): one screen of its own, without the AI application's warnings.
+  const desktop = (state.status === 'ready' || state.status === 'deciding') && state.request.client.kind === 'desktop';
+
   return (
     <main className="min-h-svh flex items-center justify-center bg-slate-50 dark:bg-slate-900 px-4 py-10">
       {/* `Card`'s box (LC116): a region named by its heading, as the `section` it was. */}
       <Card role="region" aria-labelledby="connect-title" className="w-full max-w-lg p-6 shadow-sm">
         <h1 id="connect-title" className="flex items-center gap-2 text-lg font-semibold text-slate-900 dark:text-white">
-          <Link2 size={20} aria-hidden /> Collegare un’applicazione a LexCraft
+          <Link2 size={20} aria-hidden /> {desktop ? 'Collega questo computer a LexCraft' : 'Collegare un’applicazione a LexCraft'}
         </h1>
 
         {state.status === 'loading' && <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">Caricamento della richiesta…</p>}
@@ -97,12 +102,52 @@ export function ConnectPage() {
           </p>
         )}
 
-        {(state.status === 'ready' || state.status === 'deciding') && (
+        {desktop && (state.status === 'ready' || state.status === 'deciding') && (
           <div className="mt-4 space-y-4">
             <div>
-              <p className="text-sm text-slate-500 dark:text-slate-400">
-                {state.request.client.kind === 'desktop' ? 'L’app LexCraft sul computer' : 'L’applicazione'}
+              <p className="text-sm text-slate-500 dark:text-slate-400">Questo computer</p>
+              <p className="text-base font-semibold text-slate-900 dark:text-white break-words">
+                {state.request.client.name ?? 'Computer senza nome'}
               </p>
+            </div>
+
+            <div>
+              <p className="text-sm font-medium text-slate-700 dark:text-slate-200">L’app potrà:</p>
+              <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-slate-600 dark:text-slate-300">
+                {state.request.scopes.map((scope) => (
+                  <li key={scope.scope}>{scope.label}</li>
+                ))}
+              </ul>
+            </div>
+
+            <p
+              role="note"
+              aria-label="Dati personali"
+              className={cn('flex items-start gap-2 bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950/30 dark:text-amber-300', CARD_RADIUS)}
+            >
+              <ShieldAlert size={16} className="mt-0.5 shrink-0" aria-hidden />
+              <span>{ONLINE_PRIVACY_SENTENCE}</span>
+            </p>
+
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Il nome del computer lo ha scelto l’app. Vai avanti solo se hai appena premuto «Collega» nell’app. Puoi togliere il collegamento in qualsiasi momento da Impostazioni → Applicazioni collegate.
+            </p>
+
+            <div className="flex justify-end gap-2">
+              <Button variant="ghost" onClick={() => void decide(false)} disabled={state.status === 'deciding'}>
+                Annulla
+              </Button>
+              <Button onClick={() => void decide(true)} loading={state.status === 'deciding'} disabled={state.status === 'deciding'}>
+                Collega
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {!desktop && (state.status === 'ready' || state.status === 'deciding') && (
+          <div className="mt-4 space-y-4">
+            <div>
+              <p className="text-sm text-slate-500 dark:text-slate-400">L’applicazione</p>
               <p className="text-base font-semibold text-slate-900 dark:text-white break-words">
                 {state.request.client.name ?? 'Applicazione senza nome'}
               </p>

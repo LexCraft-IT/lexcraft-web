@@ -10,6 +10,8 @@ import { TOUCH_TARGET_RESPONSIVE } from '../../../constants/interactions';
 import type { ReadingBackEntry } from '../../../utils/readingBackStack';
 import type { DecisionArchive, DecisionSearchHit, DecisionSearchQuery, SearchDecisionsAnswer } from '../../../types/decisions';
 import { Button } from '../../ui/Button';
+import { ConnectOnlinePanel } from '../../../features/onlineAccess/ConnectOnlinePanel';
+import { ONLINE_SIGN_IN_FONTE } from '../../../services/localOnline';
 import { sentenzaFromDecision } from '../dossier/dossierUtils';
 import { CaseLawRow } from '../search/caseLaw/CaseLawRow';
 import { useCaseLawFilters, useReportCaseLawYears } from '../search/caseLaw/caseLawFiltersContext';
@@ -358,7 +360,12 @@ export function DecisionResultList({ query, besideId, backEntry, yearRange }: De
 
       {loading && <p role="status" className="text-sm text-slate-500 dark:text-slate-400">Ricerca in corso…</p>}
 
-      {problem && (
+      {problem && problem.esito === 'fonte_non_raggiungibile' && problem.fonte === ONLINE_SIGN_IN_FONTE && (
+        // The desktop app, not signed in to LexCraft online (G-659): the panel that signs in, then searches again.
+        <ConnectOnlinePanel className="p-3" onConnected={() => load(last ? last.pagina + 1 : 1)} />
+      )}
+
+      {problem && !(problem.esito === 'fonte_non_raggiungibile' && problem.fonte === ONLINE_SIGN_IN_FONTE) && (
         <div role="alert" className="text-sm text-slate-700 dark:text-slate-200">
           <p>{problemMessage(problem)}</p>
           {problem.esito !== 'non_supportata' && problem.esito !== 'richiesta_non_valida' && (
