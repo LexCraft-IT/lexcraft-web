@@ -30,8 +30,8 @@ import { isAuthenticated } from '../../../services/authService';
 
 /** A block of the desk: the cards' lighter paper (`bg-card`, #faf8f4, no pure white) on the app's paper, a hairline and the cards' shadow (Pietra: cards `shadow-sm`). The blocks
  *  drawn by other files bring their own top margin: none inside a tile. Empty (a block with nothing to show), not drawn. */
-const TILE = 'min-w-0 rounded-[8px] border border-slate-200 bg-card p-6 shadow-sm empty:hidden *:mt-0 max-md:p-4 max-md:*:mt-0 dark:border-slate-800 dark:bg-slate-900';
-const TILE_TITLE = 'mb-3 font-serif text-2xl font-medium text-slate-900 max-md:mb-2 max-md:text-xl dark:text-slate-50';
+const TILE = 'min-w-0 rounded-lg border border-slate-200 bg-card p-6 shadow-sm empty:hidden *:mt-0 max-md:p-4 max-md:*:mt-0 dark:border-slate-800 dark:bg-slate-900';
+const TILE_TITLE = 'mb-3 font-sans text-2xl font-medium text-slate-900 max-md:mb-2 max-md:text-xl dark:text-slate-50';
 
 const ROW =
   'group flex w-full min-h-[44px] items-center gap-4 border-t border-slate-200 py-3.5 max-md:py-2.5 text-left transition-colors hover:bg-slate-100/60 focus-visible:outline-none dark:border-slate-800 dark:hover:bg-slate-900/60';
@@ -66,7 +66,7 @@ export function Scrivania() {
       id="tour-main-content"
       className={cn(
         // Luca 28-11: less empty stone above the date.
-        'w-full min-h-full bg-slate-50 px-6 pb-24 pt-8 dark:bg-slate-950 md:pt-10',
+        'w-full min-h-full px-6 pb-24 pt-8 md:pt-10',
         // On a phone (M1): the page's 16 px margin (the layout's: the reader's column has none of its own below md since R3b, and
         // the Scrivania none either), and the
         // block centred in the window under the search bar when it is shorter than it (the layout's padding taken off:
@@ -115,7 +115,7 @@ export function Scrivania() {
           <div className={TILE}>
             {(
               <section aria-labelledby="scrivania-riprendi">
-                <h2 id="scrivania-riprendi" className="mb-3 font-serif text-2xl font-medium text-slate-900 max-md:mb-2 max-md:text-xl dark:text-slate-50">Riprendi</h2>
+                <h2 id="scrivania-riprendi" className="mb-3 font-sans text-2xl font-medium text-slate-900 max-md:mb-2 max-md:text-xl dark:text-slate-50">Riprendi</h2>
                 {recent.length === 0 ? (
                   <p className="border-t border-slate-200 pt-4 text-[15px] leading-relaxed text-slate-500 dark:border-slate-800 dark:text-slate-400">
                     Nessuna pratica in corso. <Link to="/pratiche" className="underline underline-offset-4 hover:text-slate-900 dark:hover:text-slate-50">Vai a Pratiche</Link>
@@ -127,7 +127,7 @@ export function Scrivania() {
                       {/* bare-button: a row of the list that is a whole option, the dossier's name and its count. */}
                       <button className={cn(ROW, 'py-2 max-md:py-2')} onClick={() => navigate(`/pratiche?dossier=${d.id}`)}>
                         {/* One line (Luca 28-11): the name, then its kind and count at the right. */}
-                        <span title={d.title} className="min-w-0 flex-1 truncate font-serif text-[17px] text-slate-900 dark:text-slate-50">{d.title}</span>
+                        <span title={d.title} className="min-w-0 flex-1 truncate font-sans font-medium text-[17px] text-slate-900 dark:text-slate-50">{d.title}</span>
                         {/* Two fixed columns (Luca 28-11, «asimmetria»): the kind from its left edge, the count to its right one. */}
                         <span className="hidden w-32 shrink-0 truncate text-sm text-slate-500 sm:block dark:text-slate-400">{kindLabel(d.kind)}</span>
                         <span className="w-16 shrink-0 text-right text-sm tabular-nums text-slate-500 dark:text-slate-400">
@@ -146,7 +146,7 @@ export function Scrivania() {
           <div className={TILE}>
             <section id="tour-quick-norms" aria-labelledby="scrivania-frequenti">
               <div className="mb-3 flex items-baseline justify-between gap-4">
-                <h2 id="scrivania-frequenti" className="font-serif text-2xl font-medium text-slate-900 max-md:text-xl dark:text-slate-50">Ricerche frequenti</h2>
+                <h2 id="scrivania-frequenti" className="font-sans text-2xl font-medium text-slate-900 max-md:text-xl dark:text-slate-50">Ricerche frequenti</h2>
                 <Button type="button" variant="quiet" onClick={() => openSettings('norme-rapide')} icon={<Plus aria-hidden="true" size={14} />} className="gap-1.5 px-2 text-sm">
                   Gestisci
                 </Button>
@@ -167,7 +167,7 @@ export function Scrivania() {
                           triggerSearch(qn.searchParams);
                         }}
                       >
-                        <span title={qn.label} className="min-w-0 flex-1 truncate font-serif text-[19px] text-slate-900 max-md:text-[17px] dark:text-slate-50">{qn.label}</span>
+                        <span title={qn.label} className="min-w-0 flex-1 truncate font-sans font-medium text-[19px] text-slate-900 max-md:text-[17px] dark:text-slate-50">{qn.label}</span>
                         <span className="hidden shrink-0 text-sm text-slate-500 sm:block dark:text-slate-400">{qn.searchParams.act_type}</span>
                         <ArrowUpRight aria-hidden="true" size={16} className="shrink-0 text-slate-400 transition-colors group-hover:text-primary-600" />
                       </button>

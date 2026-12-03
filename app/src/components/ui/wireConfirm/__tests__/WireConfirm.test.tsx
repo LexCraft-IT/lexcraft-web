@@ -182,7 +182,7 @@ describe('WireConfirm — a confirmation drawn from its button (K1b)', () => {
     const onCancelled = vi.fn();
     render(<Host onCancelled={onCancelled} />);
     await user.click(screen.getByRole('button', { name: 'Elimina i miei dati' }));
-    fireEvent.click(document.querySelector('.bg-ink-950\\/30')!);
+    fireEvent.click(document.querySelector('.bg-ink-950\\/25')!);
     expect(onCancelled).toHaveBeenCalledTimes(1);
   });
 

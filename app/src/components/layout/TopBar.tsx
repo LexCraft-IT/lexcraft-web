@@ -106,26 +106,26 @@ export function TopBar({ section, pathname, search = '', scroller, actions, onSe
       {/* Luca 26-11: the path fades out as the island grows over it and back as it shrinks, never cut under it. From the
           store's own flag, not a selector: every browser, at once. */}
       <nav aria-label="Percorso" data-bar-path="" aria-hidden={paletteOpen || undefined} className={cn('min-w-0 overflow-hidden transition-opacity', paletteOpen && 'pointer-events-none opacity-0')}>
-        <ol className="flex min-w-0 items-center gap-2 whitespace-nowrap text-[13px] text-slate-600 dark:text-slate-400">
+        <ol className="flex min-w-0 items-center gap-2 whitespace-nowrap leading-8 text-[13px] text-ink-500 dark:text-ink-400">
           {/* The section is where one is, not a way somewhere (Luca 28-11: «Work» always led to the Scadenziario). The
               sections are changed from the sidebar's tabs. */}
           <li className="shrink-0">{section.name}</li>
           {page && (
             /* With a leaf after it the page never shrinks under its word (it overlapped the leaf, Luca 28-11). */
             <li className={cn('flex items-center gap-2', leaf ? 'shrink-0' : 'min-w-0')}>
-              <ChevronRight aria-hidden size={14} className="shrink-0" />
+              <ChevronRight aria-hidden size={12} className="shrink-0 text-ink-400 dark:text-ink-500" />
               {leaf ? (
-                <Link to={list} className={cn('shrink-0 rounded-sm hover:text-slate-900 dark:hover:text-slate-100', FOCUS_RING)}>{page}</Link>
+                <Link to={list} className={cn('shrink-0 rounded-sm hover:text-ink-900 dark:hover:text-ink-50', FOCUS_RING)}>{page}</Link>
               ) : (
-                <span aria-current="page" className="truncate font-semibold text-slate-900 dark:text-slate-50">{page}</span>
+                <span aria-current="page" className="truncate font-medium text-ink-900 dark:text-ink-50">{page}</span>
               )}
             </li>
           )}
           {leaf && (
             <li className="flex min-w-0 items-center gap-2">
-              <ChevronRight aria-hidden size={14} className="shrink-0" />
+              <ChevronRight aria-hidden size={12} className="shrink-0 text-ink-400 dark:text-ink-500" />
               {/* Three steps at most, the last cut at 16 rem: the path never reaches the search. */}
-              <span aria-current="page" title={leaf} className="max-w-64 truncate font-semibold text-slate-900 dark:text-slate-50">{leaf}</span>
+              <span aria-current="page" title={leaf} className="max-w-64 truncate font-medium text-ink-900 dark:text-ink-50">{leaf}</span>
             </li>
           )}
         </ol>

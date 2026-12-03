@@ -40,7 +40,7 @@ type AdminSection = 'utenti' | 'problemi-segnalati' | 'pratiche-pubblicate' | 'p
 /** The «⋯» of a row: `IconButton`'s quiet look on `MenuButton`'s own trigger. */
 const ROW_MENU = cn(buttonClassName('quiet'), 'min-w-11 px-0 md:min-w-9');
 /** A native checkbox: in the dark theme the browser draws it dark too. */
-const CHECKBOX = 'size-4 rounded border-slate-300 dark:[color-scheme:dark]';
+const CHECKBOX = 'size-4 rounded-sm border-slate-300 dark:[color-scheme:dark]';
 /** A filter's menu in a part's heading row: as wide as its longest choice needs. */
 // 36 px narrower on a phone, so two menus and «Aggiorna» keep one row at 390.
 const FILTER = 'w-36 md:w-40';

@@ -236,7 +236,7 @@ export function CompletionPicker(props: CompletionPickerProps) {
               onKeyDown={onFieldKey}
               placeholder="es. l. 241/1990, gdpr, codice del consumo"
               className={cn(
-                'mt-1 block min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3 text-slate-900 placeholder:text-slate-500 dark:placeholder:text-slate-400',
+                'mt-1 block min-h-[44px] w-full rounded-lg border border-slate-300 bg-card px-3 text-slate-900 placeholder:text-slate-500 dark:placeholder:text-slate-400',
                 'dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100',
                 FIELD_TEXT, FOCUS_RING,
               )}
@@ -389,7 +389,7 @@ function AnchoredDialog({ anchor, titleId, title, onClose, initialFocus, childre
           style={floatingStyles}
           {...getFloatingProps()}
           aria-labelledby={titleId}
-          className={cn('flex w-[min(26rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900', Z_INDEX.modal)}
+          className={cn('flex w-[min(26rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-xl border border-slate-200 bg-card shadow-lg dark:border-slate-700 dark:bg-slate-900', Z_INDEX.modal)}
         >
           <header className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-100 py-1 pl-4 pr-1 dark:border-slate-800">
             <h2 id={titleId} className="min-w-0 text-base font-semibold text-slate-900 [overflow-wrap:anywhere] dark:text-slate-100">{title}</h2>

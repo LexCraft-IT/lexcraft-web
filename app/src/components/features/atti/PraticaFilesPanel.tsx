@@ -3,6 +3,8 @@ import { Download, FilePlus, RotateCcw, Trash2, Upload, X } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { cn } from '../../../lib/utils';
+import { UploadStatus } from '../../ui/UploadStatus';
+import { UPLOAD } from '../../../lib/motion';
 import { saveBlob } from '../../../utils/saveBlob';
 import {
   FILES_OFF_MESSAGE,
@@ -66,6 +68,7 @@ export function PraticaFilesPanel({ dossierId, headingClass, onCount }: { dossie
   const [chosenFrom, setChosenFrom] = useState<HTMLElement | null>(null);
   const [deleteFrom, setDeleteFrom] = useState<HTMLElement | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [sending, setSending] = useState<{ name: string; stage: 'working' | 'done' } | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -88,22 +91,29 @@ export function PraticaFilesPanel({ dossierId, headingClass, onCount }: { dossie
   }, [dossierId, reload, onCount]);
 
   /** Runs an action on the files, then reads them again; its failure is said in the page. */
-  const run = async (action: () => Promise<unknown>, fallback: string, success = '') => {
+  const run = async (action: () => Promise<unknown>, fallback: string, success = ''): Promise<boolean> => {
     setActionError(null);
     setDone('');
     try {
       await action();
       setDone(success);
       setReload((n) => n + 1);
+      return true;
     } catch (failure) {
       setActionError(praticaFilesError(failure, fallback));
+      return false;
     }
   };
 
   const upload = async (file: File, of?: string) => {
     setBusy(true);
-    await run(() => praticaFilesService.upload(dossierId, file, of), 'Il file non è stato caricato. Riprova.', `«${file.name}» caricato.`);
+    // The upload is one `fetch`: it reports no progress, so no percentage is shown, only the true stage (`UploadStatus`).
+    setSending({ name: file.name, stage: 'working' });
+    const ok = await run(() => praticaFilesService.upload(dossierId, file, of), 'Il file non è stato caricato. Riprova.', `«${file.name}» caricato.`);
     setBusy(false);
+    if (!ok) return setSending(null);
+    setSending({ name: file.name, stage: 'done' });
+    window.setTimeout(() => setSending(null), UPLOAD.fill + UPLOAD.confirm + 2200);
   };
 
   const take = (file: File | undefined, of?: string) => {
@@ -175,7 +185,7 @@ export function PraticaFilesPanel({ dossierId, headingClass, onCount }: { dossie
                 {groups.map((group) => (
                   <li key={group.id} className="flex flex-col gap-2 border-b border-slate-200 py-3 dark:border-slate-800">
                     <span className="min-w-0">
-                      <span className="block break-words font-serif text-lg text-slate-900 dark:text-slate-50">{group.nome}</span>
+                      <span className="block break-words font-sans font-medium text-lg text-slate-900 dark:text-slate-50">{group.nome}</span>
                       <span className="block text-sm text-slate-600 dark:text-slate-400">
                         {`${kindOf(group.mime)} · ${weight(group.peso)} · ${byWhom(group, false)} il ${changedOn(group.createdAt)}`}
                       </span>
@@ -229,12 +239,14 @@ export function PraticaFilesPanel({ dossierId, headingClass, onCount }: { dossie
 
       <section aria-labelledby={uploadHeading} className="flex flex-col gap-2">
         <h3 id={uploadHeading} className={headingClass}>Carica un file</h3>
+        {sending && <UploadStatus stage={sending.stage} name={sending.name} words="Invio al server…" />}
         <div
           onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
           onDragLeave={() => setDragging(false)}
           onDrop={onDrop}
           className={cn(
             'flex flex-wrap items-center gap-3 rounded-lg border-2 border-dashed px-4 py-4',
+            sending && 'hidden',
             dragging ? 'border-primary-500 bg-primary-50 dark:bg-primary-950' : 'border-slate-300 dark:border-slate-700',
           )}
         >

@@ -248,7 +248,7 @@ export function DossierReadingView({ dossier, showToast, onTrashChanged }: Props
       {/* The act's PDF opens in the page, above the reading (LC124, L-73). */}
       <PDFViewer isOpen={pdf.isOpen} onClose={() => setPdf((p) => ({ ...p, isOpen: false }))} pdfUrl={pdf.url} isLoading={pdf.isLoading} />
       {practiceId && (empty ? (
-        <p className="rounded-[8px] border border-dashed border-slate-300 px-4 py-12 text-center text-sm text-slate-600 dark:border-slate-700 dark:text-slate-300">
+        <p className="rounded-lg border border-dashed border-slate-300 px-4 py-12 text-center text-sm text-slate-600 dark:border-slate-700 dark:text-slate-300">
           Questa pratica non ha ancora norme o sentenze da leggere.
         </p>
       ) : (

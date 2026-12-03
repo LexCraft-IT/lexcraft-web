@@ -40,7 +40,7 @@ function CardTile({ card, selected }: { card: Scheda; selected: boolean }) {
         to={`/learn/schede/${encodeURIComponent(card.id)}`}
         aria-current={selected ? 'true' : undefined}
         className={cn(
-          'flex h-full min-h-[44px] flex-col gap-2 rounded-[8px] border p-3.5 transition-colors',
+          'flex h-full min-h-[44px] flex-col gap-2 rounded-lg border p-3.5 transition-colors',
           FOCUS_RING,
           selected
             ? cn('border-2 bg-primary-50 dark:bg-primary-900/30', INK_BORDER)
@@ -79,7 +79,7 @@ export function CardGroups({ groups, selectedId, folded, onToggleFold, grid = fa
         const total = group.istituti.reduce((sum, institute) => sum + institute.cards.length, 0);
         return (
           <section key={group.materia} aria-label={MATERIA_LABEL[group.materia]} className="min-w-0">
-            <h2 className="flex flex-wrap items-baseline gap-x-2 pb-1 font-serif text-lg font-medium tracking-tight text-slate-900 dark:text-slate-50">
+            <h2 className="flex flex-wrap items-baseline gap-x-2 pb-1 font-sans text-lg font-medium tracking-tight text-slate-900 dark:text-slate-50">
               <span aria-hidden className="h-2.5 w-2.5 shrink-0 self-center rounded-full" style={{ backgroundColor: subjectHue(group.materia) }} />
               {MATERIA_LABEL[group.materia]}
               <span className={cn('font-sans text-xs font-normal', MUTED_TEXT)}>{count(total)}</span>

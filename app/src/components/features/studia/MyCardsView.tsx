@@ -372,7 +372,7 @@ export function MyCardsView() {
               {loading && cards.length === 0 && !error && <p className={cn('text-sm', MUTED_TEXT)}>Carico le schede…</p>}
               {!loading && !error && cards.length === 0 &&
                 (filtered ? (
-                  <div className="grid justify-items-center gap-1 rounded-[8px] border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-700 dark:border-slate-700 dark:text-slate-200">
+                  <div className="grid justify-items-center gap-1 rounded-lg border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-700 dark:border-slate-700 dark:text-slate-200">
                     <p>Nessuna scheda con questi filtri.</p>
                     <Button type="button" variant="link" onClick={resetFilters}>
                       Azzera i filtri

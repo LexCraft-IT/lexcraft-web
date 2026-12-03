@@ -44,11 +44,11 @@ export function MissionList({ data, loading }: MissionListProps) {
     // The list's shape is known before the read: its places at their final size, so nothing below jumps.
     return loading ? (
       <div aria-hidden className="space-y-3">
-        <div className="h-7 w-48 rounded bg-slate-100 dark:bg-slate-800/60" />
+        <div className="h-7 w-48 rounded-sm bg-slate-100 dark:bg-slate-800/60" />
         <div className={cn(TILE, 'divide-y divide-slate-100 px-4 dark:divide-slate-800 md:px-6')}>
           {GROUPS.map(({ group }) => (
             <div key={group} className="space-y-4 py-4">
-              <div className="h-5 w-28 rounded bg-slate-100 dark:bg-slate-800/60" />
+              <div className="h-5 w-28 rounded-sm bg-slate-100 dark:bg-slate-800/60" />
               {Array.from({ length: SKELETON_ROWS[group] }, (_, row) => (
                 <div key={row} className="h-6 rounded-md bg-slate-100 motion-safe:animate-pulse dark:bg-slate-800/60" />
               ))}

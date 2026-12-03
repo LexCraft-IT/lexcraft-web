@@ -524,7 +524,7 @@ export function SelectionPopup({
       onMouseDown={(e) => e.stopPropagation()}
     >
       {/* Main popup */}
-      <div className="bg-slate-900 dark:bg-slate-800 text-white rounded-[8px] shadow-md border border-slate-700 overflow-hidden">
+      <div className="bg-slate-900 dark:bg-slate-800 text-white rounded-xl shadow-md border border-slate-700 overflow-hidden">
         {/* Main actions */}
           <div className="flex items-center">
             {!copyOnly && (

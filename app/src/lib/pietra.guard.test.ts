@@ -7,8 +7,10 @@ import { join, relative } from 'node:path';
 // ink for all four since LC16, `theme.test.ts`);
 // `blue-*` and `indigo-*` are aliases of toga that only hid where the old blue still stood, `purple-*` and `violet-*`
 // hues of no section; and the two scales themselves stay warm and near-grey, so the blue cannot come back by value. Sizes: no
-// text under 11 px. Elevation: cards `shadow-sm` or a border, menus and popovers `shadow-md`, windows `shadow-lg`, never
-// `xl` or `2xl`. Flat paper: no gradient but the loading skeleton's shimmer.
+// text under 11 px. Elevation («Pietra 2», the slab): cards `shadow-sm`, menus and popovers `shadow-md`, windows `shadow-lg`, a
+// small raised thing `shadow-xs`; all of them are the `--shadow-*` tokens of `index.css`, and nothing else draws a shadow.
+// `xl` and `2xl` stay equal to `lg` in the tokens and are never written. No gradient but the loading skeleton's shimmer and,
+// only in `index.css`, the canvas wash (`--canvas`) and the sheen (`--sheen`).
 const src = join(__dirname, '..'); // apps/web/src
 
 function sources(dir: string): string[] {
@@ -57,6 +59,42 @@ describe('Pietra\'s sizes, elevation and paper', () => {
 
   it('no shadow is `xl` or `2xl`', () => {
     expect(hits(/\bshadow-(?:xl|2xl)\b/)).toEqual([]);
+  });
+
+  // «Pietra 2»: a shadow comes from a token (`shadow-xs|sm|md|lg`, `inset-shadow-xs`), so one file redraws every surface and the
+  // dark theme follows. A hand-written `shadow-[…]` or `drop-shadow` is a second look. The one left is Learn's «due» step, a hard
+  // 3 px ledge (a pressed key, not a soft shadow) in the action's own colour, which belongs to its area's pass.
+  it('draws no shadow by hand: only the tokens', () => {
+    const LEDGE = join('components', 'features', 'studia', 'progress', 'LearnPath.tsx');
+    expect(hits(/\bshadow-\[|\bdrop-shadow|\bshadow-inner\b/, [LEDGE])).toEqual([]);
+    expect(hits(/\bshadow-\[/).filter((h) => h.startsWith(LEDGE))).toHaveLength(1);
+  });
+
+  it('the shadow tokens are the slab: a top light, a contact shadow and a wide soft one, in warm brown-black, light and dark', () => {
+    const css = readFileSync(join(src, 'index.css'), 'utf8');
+    const light = css.match(/^ {4}--sh-md: (.*);$/m)?.[1] ?? '';
+    const dark = [...css.matchAll(/^ {4}--sh-md: (.*);$/gm)][1]?.[1] ?? '';
+    expect(light).toContain('rgb(58 42 22');
+    expect(dark).toContain('rgb(14 9 3');
+    for (const value of [light, dark]) expect(value).toMatch(/^inset 0 1px 0 .*, 0 2px 4px .*, 0 \d+px \d+px -\d+px /);
+    // The theme tokens only point at the sets, so a utility works in both themes.
+    for (const name of ['xs', 'sm', 'md', 'lg']) expect(css).toContain(`--shadow-${name}: var(--sh-${name});`);
+  });
+
+  // «Pietra 2» names two exceptions to the flat paper, both only in `index.css` and both tokens: the canvas wash behind the
+  // app (`--canvas`, light and dark) and the sheen (`--sheen`, the light along the top of an inverted surface). No component
+  // draws a gradient of its own: a source that writes `-gradient(` is on the list below, each with why.
+  it('the canvas wash and the sheen are the only new gradients, and live in index.css', () => {
+    const css = readFileSync(join(src, 'index.css'), 'utf8');
+    expect([...css.matchAll(/^ {4}--canvas: (.*);$/gm)].map((m) => /radial-gradient/.test(m[1]))).toEqual([true, true]);
+    expect([...css.matchAll(/^ {4}--sheen: (.*);$/gm)]).toHaveLength(2);
+    const GRADIENT_SOURCES: Record<string, string> = {
+      [join('components', 'layout', 'SectionBackdrop.tsx')]: 'a mask that fades a section\'s scene at its edge (an alpha ramp, no colour)',
+      [join('components', 'features', 'dossier', 'NoteText.tsx')]: 'a mask that fades a folded note (an alpha ramp, no colour)',
+      [join('components', 'features', 'compare', 'compareParts.tsx')]: 'the comparison\'s hatch (a sign, not a shade)',
+    };
+    expect(hits(/-gradient\(/, Object.keys(GRADIENT_SOURCES)).filter((h) => !h.startsWith('features/merlt'))).toEqual([]);
+    expect(Object.keys(GRADIENT_SOURCES).filter((file) => !/-gradient\(/.test(readFileSync(join(src, file), 'utf8')))).toEqual([]);
   });
 
   it('no gradient, but the loading skeleton\'s shimmer', () => {

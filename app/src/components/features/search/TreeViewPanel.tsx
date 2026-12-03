@@ -442,7 +442,7 @@ export function TreeViewPanel({
       <section
         aria-labelledby={titleId}
         className={cn(
-          'my-2 flex flex-col overflow-hidden rounded-[8px] border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900',
+          'my-2 flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-card dark:border-slate-700 dark:bg-slate-900',
           drawer ? 'max-h-[70vh]' : 'max-h-[min(60vh,32rem)]',
         )}
       >

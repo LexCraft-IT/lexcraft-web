@@ -426,7 +426,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
       data-act-id={act.id}
       // A section of the page (R3: one level of paper, the practice's): its title and a hairline. In the overview's grid
       // a panel (U2): a hairline box on the page's own ground, no shadow.
-      className={cn('practice-act', isPanel && 'rounded-[8px] border border-slate-200 px-3 pb-2 dark:border-slate-800', layout !== 'phone' && PRACTICE_VT)}
+      className={cn('practice-act', isPanel && 'rounded-lg border border-slate-200 px-3 pb-2 dark:border-slate-800', layout !== 'phone' && PRACTICE_VT)}
     >
       {/* The sticky-row convention: opaque — the page's own ground —, over the rows it heads (and over an open
           row's sticky toolbar, which slides up under it as the row ends). */}
@@ -479,7 +479,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
               }}
               // The act's title, in the reader's serif (R3): 22 px; 17 px in the index, a heading among its entries.
               className={cn(
-                'flex min-h-[44px] min-w-0 cursor-pointer items-center gap-2 rounded-md font-serif font-medium leading-tight text-slate-900 md:min-h-0 dark:text-white focus-visible:outline-none ',
+                'flex min-h-[44px] min-w-0 cursor-pointer items-center gap-2 rounded-md font-sans font-medium leading-tight text-slate-900 md:min-h-0 dark:text-white focus-visible:outline-none ',
                 isIndex ? 'text-[17px]' : 'text-[22px]',
               )}
             >

@@ -17,7 +17,7 @@ const idle = vi.hoisted(() => ({ runs: [] as Array<() => void> }));
 vi.mock('../../../lib/idle', () => ({ whenIdle: (run: () => void) => { idle.runs.push(run); return () => {}; } }));
 
 import { CommandPalette } from './CommandPalette';
-import { SEARCH_CLOSE, SEARCH_OPEN } from '../../../lib/motion';
+import { SEARCH_CLOSE, SEARCH_CLOSE_STILL, SEARCH_OPEN, SEARCH_OPEN_STILL } from '../../../lib/motion';
 import { appStore } from '../../../store/useAppStore';
 import { SEARCH_FIELD_FORM_ID, SEARCH_ISLAND_ID } from '../../../utils/searchFieldControl';
 import type { CustomAlias, QuickNorm } from '../../../types';
@@ -203,7 +203,7 @@ describe('CommandPalette — the island in the bar (LC69, L-75)', () => {
     Reflect.deleteProperty(Element.prototype, 'animate');
   });
 
-  it('the field grows out of the pill to both sides at once, in 180 ms; «Chiudi» fades in; the pill hidden under it (LC132)', () => {
+  it('the field grows out of the pill to both sides at once, in 400 ms (the Dynamic Island spring, Luca 3-12); «Chiudi» fades in; the pill hidden under it (LC132)', () => {
     asDesktop(true);
     recordAnimations();
     const pill = pillInBar();
@@ -212,7 +212,7 @@ describe('CommandPalette — the island in the bar (LC69, L-75)', () => {
     const grow = runOn(shapeOf());
     expect(grow).toBeDefined();
     expect(grow.options.delay ?? 0).toBe(0);
-    expect(grow.options.duration).toBe(180);
+    expect(grow.options.duration).toBe(400);
     expect(grow.keyframes[0]).toMatchObject({ top: '0px', right: '208px', bottom: '0px', left: '208px', borderRadius: '16px' });
     expect(grow.keyframes.at(-1)).toMatchObject({ top: '0px', right: '0px', bottom: '0px', left: '0px' });
     expect(grow.options).toMatchObject(SEARCH_OPEN);
@@ -223,14 +223,14 @@ describe('CommandPalette — the island in the bar (LC69, L-75)', () => {
     expect(field.keyframes.at(-1)).toMatchObject({ transform: 'translate(0px, 0px)', opacity: 1 });
     expect(field.options).toMatchObject(SEARCH_OPEN);
     // … and «Chiudi» fades in beside it, from a quarter of the way.
-    expect(runOn(screen.getByRole('button', { name: 'Chiudi' })).keyframes).toEqual([{ opacity: 0 }, { opacity: 0, offset: 0.25 }, { opacity: 1 }]);
+    expect(runOn(screen.getByRole('button', { name: 'Chiudi' })).keyframes).toEqual([{ opacity: 0, filter: 'blur(6px)' }, { opacity: 0, filter: 'blur(6px)', offset: 0.25 }, { opacity: 1, filter: 'blur(0px)' }]);
     expect(pill.style.opacity).toBe('0');
     expect(document.querySelector('[data-palette-veil]')).toBeNull();
     end(grow);
     expect(grow.animation.cancel).toHaveBeenCalled();
   });
 
-  it('the band grows in height and pushes the page, by the island\'s times (180 and 120 ms); closing, the reverse', () => {
+  it('the band grows in height and pushes the page, by the island\'s times (400 and 190 ms); closing, the reverse', () => {
     asDesktop(true);
     recordAnimations();
     pillInBar();
@@ -245,7 +245,7 @@ describe('CommandPalette — the island in the bar (LC69, L-75)', () => {
     const shut = runOn(document.querySelector('[data-palette-band]')!);
     expect(shut.keyframes.at(-1)).toEqual({ height: '0px' });
     expect(shut.options).toMatchObject(SEARCH_CLOSE);
-    expect(shut.options.duration).toBe(120);
+    expect(shut.options.duration).toBe(190);
   });
 
   it('takes the keys from the first frame of the opening: the field has the focus as the island starts to grow, no letter lost (LC129, LC132)', async () => {
@@ -407,7 +407,7 @@ describe('CommandPalette — the island in the bar (LC69, L-75)', () => {
     expect(pill.style.opacity).toBe('0');
   });
 
-  it('under reduced motion only fades, the field and the band on ⌘K\'s own times (180 and 120 ms, LC133)', () => {
+  it('under reduced motion only fades, the field and the band on ⌘K\'s own times before the Dynamic Island\'s (180 and 120 ms, no spring, no blur, LC133)', () => {
     asDesktop(true);
     recordAnimations();
     motionPref.reduced = true;
@@ -416,15 +416,15 @@ describe('CommandPalette — the island in the bar (LC69, L-75)', () => {
     rerender(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} />);
     const root = () => shapeOf().parentElement!;
     expect(runOn(root()).keyframes).toEqual([{ opacity: 0 }, { opacity: 1 }]);
-    expect(runOn(root()).options).toMatchObject(SEARCH_OPEN);
+    expect(runOn(root()).options).toMatchObject(SEARCH_OPEN_STILL);
     expect(runs.filter((run) => run.el === shapeOf())).toEqual([]);
     expect(pill.style.opacity).toBe('');
     rerender(<CommandPalette isOpen={false} onClose={vi.fn()} onSearch={vi.fn()} />);
     expect(runOn(root()).keyframes.at(-1)).toEqual({ opacity: 0 });
-    expect(runOn(root()).options).toMatchObject(SEARCH_CLOSE);
+    expect(runOn(root()).options).toMatchObject(SEARCH_CLOSE_STILL);
     // The band only fades too, on the same times: its content, no height.
     const fades = runs.filter((run) => run.el.parentElement?.hasAttribute('data-palette-band'));
-    expect(fades.map((run) => run.options.duration)).toEqual([SEARCH_OPEN.duration, SEARCH_CLOSE.duration]);
+    expect(fades.map((run) => run.options.duration)).toEqual([SEARCH_OPEN_STILL.duration, SEARCH_CLOSE_STILL.duration]);
     expect(runs.some((run) => run.el.hasAttribute('data-palette-band'))).toBe(false);
   });
 

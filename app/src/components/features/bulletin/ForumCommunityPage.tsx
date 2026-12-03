@@ -111,7 +111,7 @@ export function ForumCommunityPage() {
               <h2 id="community-feed-heading" className="sr-only">Discussioni</h2>
               {firstLoad && <p role="status" className="text-sm text-slate-600 dark:text-slate-400">Caricamento delle discussioni…</p>}
               {failed && (
-                <div role="alert" className="mb-3 rounded-[8px] border border-slate-200 p-4 text-sm text-slate-700 dark:border-slate-800 dark:text-slate-300">
+                <div role="alert" className="mb-3 rounded-lg border border-slate-200 p-4 text-sm text-slate-700 dark:border-slate-800 dark:text-slate-300">
                   Impossibile caricare le discussioni.{' '}
                   <Button type="button" variant="link" onClick={() => void load(items.length ? page + 1 : 1)} className="font-semibold">Riprova</Button>
                 </div>
@@ -190,7 +190,7 @@ function FeedRow({ item }: { item: CommunityFeedItem }) {
         to={`${COMMUNITY_PATH}/${encodeURIComponent(item.id)}`}
         // The title first for a screen reader, then what the row says around it.
         aria-label={`${rowTitle(item)}: ${[item.materia && MATERIA_LABEL[item.materia], item.user.username && `di ${item.user.username}`, `su ${sourceLabel(item)}`, count(item.replyCount, 'risposta', 'risposte'), count(item.voteCount, 'voto utile', 'voti utili'), item.acceptedCommentId && 'risposta accettata'].filter(Boolean).join(', ')}`}
-        className={cn('flex gap-4 rounded-[8px] px-2 py-4 transition-colors hover:bg-slate-100 dark:hover:bg-slate-900', FOCUS_RING)}
+        className={cn('flex gap-4 rounded-lg px-2 py-4 transition-colors hover:bg-slate-100 dark:hover:bg-slate-900', FOCUS_RING)}
       >
         <span aria-hidden className="flex w-10 shrink-0 flex-col items-center pt-0.5 text-slate-600 dark:text-slate-400">
           <span className="font-serif text-xl leading-none text-slate-900 tabular-nums dark:text-slate-50">{item.voteCount}</span>
@@ -207,7 +207,7 @@ function FeedRow({ item }: { item: CommunityFeedItem }) {
             {item.user.username && <AuthorName name={item.user.username} />}
             <span>su {sourceLabel(item)}</span>
           </span>
-          <span className="mt-1 block font-serif text-[19px] leading-snug text-slate-900 dark:text-slate-50">{rowTitle(item)}</span>
+          <span className="mt-1 block font-sans font-medium text-[19px] leading-snug text-slate-900 dark:text-slate-50">{rowTitle(item)}</span>
           {!item.deleted && item.excerpt && <span className="mt-1 line-clamp-2 block text-sm text-slate-700 dark:text-slate-300">{item.excerpt}</span>}
           <span className="mt-2 flex flex-wrap items-center gap-3 text-[13px] text-slate-600 dark:text-slate-400">
             <span>{count(item.replyCount, 'risposta', 'risposte')}</span>

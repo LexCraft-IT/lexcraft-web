@@ -368,7 +368,7 @@ describe('DossierDetailView — an import from the act\'s index (K1a)', () => {
 
 // A dossier's page in the planner's shape (S7c).
 describe('DossierDetailView — in the frame, in the planner\'s shape (S7c)', () => {
-  it('titles the page with the dossier\'s name in the reader\'s serif, no icon, its section\'s phrase over it', () => {
+  it('titles the page with the dossier\'s name in Inter (L-90), no icon, its section\'s phrase over it', () => {
     renderView({ ...dossier, kind: 'studio', description: 'Ricorso in appello' });
     const title = screen.getByRole('heading', { level: 1, name: dossier.title });
     expect(title).toHaveClass('font-serif');
@@ -386,7 +386,7 @@ describe('DossierDetailView — in the frame, in the planner\'s shape (S7c)', ()
     for (const name of ['Aggiungi', 'Esporta', 'Altre azioni']) expect(row).toContainElement(screen.getByRole('button', { name }));
     // Under the title, not beside it: a long name would be squeezed.
     expect(screen.getByRole('heading', { level: 1 }).closest('header')).not.toContainElement(open);
-    expect(open).toHaveClass('min-h-11', 'min-w-11', 'rounded-md');
+    expect(open).toHaveClass('min-h-11', 'min-w-11', 'rounded-full');
     expect(screen.getByRole('button', { name: 'Altre azioni' })).toHaveClass('min-h-11', 'min-w-11');
     for (const button of within(row).getAllByRole('button')) expect(button).toHaveClass('min-h-11');
   });
@@ -421,7 +421,7 @@ describe('DossierDetailView — in the frame, in the planner\'s shape (S7c)', ()
   it('draws the free notes as rows: the words, then a grey line with the date, the removal at the right', () => {
     renderView();
     const notes = screen.getByRole('region', { name: /Note \(1\)/ });
-    expect(within(notes).getByRole('heading', { level: 2 })).toHaveClass('font-serif');
+    expect(within(notes).getByRole('heading', { level: 2 })).toHaveClass('font-sans');
     expect(within(notes).getByRole('heading', { level: 2 }).className).not.toMatch(/uppercase/);
     const words = within(notes).getByText('Verificare la decorrenza');
     const date = within(notes).getByText('4 ottobre 2026');
@@ -431,8 +431,8 @@ describe('DossierDetailView — in the frame, in the planner\'s shape (S7c)', ()
     // `IconButton size="lg"`: 44 px square at every width.
     expect(within(notes).getByRole('button', { name: 'Rimuovi nota' })).toHaveClass('min-h-11', 'min-w-11');
     expect(within(notes).getByRole('button', { name: 'Rimuovi nota' }).className).not.toMatch(/md:min-[hw]-/);
-    // A box that holds: `Card`, 8 px.
-    expect(notes).toHaveClass('rounded-[8px]');
+    // A box that holds: `Card`, 18 px.
+    expect(notes).toHaveClass('rounded-lg');
   });
 });
 

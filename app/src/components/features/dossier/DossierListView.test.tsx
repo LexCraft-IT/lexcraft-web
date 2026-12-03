@@ -460,7 +460,7 @@ describe('DossierListView — cards and the empty list (S7c)', () => {
     }], practices: [], activePracticeId: null, searchTrigger: null, searchQueue: [] });
     render(<MemoryRouter><DossierListView onSelect={() => {}} showToast={() => {}} /></MemoryRouter>);
     const card = screen.getByRole('button', { name: 'Apri la pratica Pratica Rossi' });
-    expect(within(card).getByRole('heading', { level: 2, name: 'Pratica Rossi' })).toHaveClass('font-serif');
+    expect(within(card).getByRole('heading', { level: 2, name: 'Pratica Rossi' })).toHaveClass('font-sans');
     const line = within(card).getByText('1 nota').closest('p')!;
     // Said as it is seen: the spaces round «·» are in the text.
     expect(line).toHaveTextContent(/^1 fonte · 1 articolo · 1 nota$/);

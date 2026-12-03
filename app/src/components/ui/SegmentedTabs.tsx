@@ -2,7 +2,7 @@ import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { LayoutGroup, motion, useReducedMotion } from 'framer-motion';
 import { FOCUS_RING } from '../../constants/interactions';
-import { CARD_RADIUS, CONTROL_RADIUS } from './controlStyles';
+import { PILL_RADIUS } from './controlStyles';
 import { cn } from '../../lib/utils';
 import { markTransition, panelEntrance, PANEL_ENTRANCE_TIMING } from './segmentedTabsMotion';
 
@@ -43,7 +43,7 @@ export interface SegmentedTabsProps<T extends string> {
   tabClassName?: string;
   /**
    * `sm` (LC106): a choice set among the fields of a row, the whole row as tall as they are — 44 px on a phone, 36
-   * from md (`CONTROL_HEIGHT.md`) — and their 4 px corners (`CONTROL_RADIUS`).
+   * from md (`CONTROL_HEIGHT.md`) — and their pill corners (`PILL_RADIUS`).
    */
   size?: 'md' | 'sm';
   /** Held still (a request on its way): each segment says so (`aria-disabled`) and neither a click nor a key moves it. */
@@ -52,20 +52,20 @@ export interface SegmentedTabsProps<T extends string> {
 
 const tabId = (panelId: string, id: string) => `${panelId}-tab-${id}`;
 
-/** The mark's corners (`rounded-md`) and shadow (`shadow-sm`). */
-const MARK_STYLE = { borderRadius: 6, boxShadow: '0 1px 2px 0 rgb(0 0 0 / 0.05)' };
+/** The mark's corners (a pill) and shadow (`--shadow-xs`, the slab's small one). */
+const MARK_STYLE = { borderRadius: 9999, boxShadow: 'var(--shadow-xs)' };
 
-const TRACK = cn('flex gap-1 bg-slate-100 p-1 dark:bg-slate-800', CARD_RADIUS);
+const TRACK = cn('flex gap-1 bg-secondary p-1 inset-shadow-xs', PILL_RADIUS);
 // The small row (LC114, the consultant's rule: a segment is 44 px to touch on a phone): on a phone segments of 44 px
 // with no track round them, the row 44; from md 2 px of track round segments of 32, the row `CONTROL_HEIGHT.md`'s 36.
-const TRACK_SM = cn('md:p-0.5', CONTROL_RADIUS);
+const TRACK_SM = cn('md:p-0.5', PILL_RADIUS);
 const SEGMENT_SM = 'min-h-11 px-3 text-xs md:min-h-8';
-/** The small mark's corners: 2 px inside the track's 4. */
-const MARK_STYLE_SM = { ...MARK_STYLE, borderRadius: 2 };
+/** The small mark's corners: a pill inside the track's. */
+const MARK_STYLE_SM = MARK_STYLE;
 // The words change colour over the mark's slide (`spring.snappy`, 0.3 s).
-const SEGMENT = 'relative flex min-h-[44px] items-center justify-center rounded-md text-sm font-medium transition-colors duration-(--dur-scene)';
+const SEGMENT = 'relative flex min-h-[44px] items-center justify-center rounded-full text-sm font-medium transition-colors duration-(--dur-scene)';
 const segmentTone = (active: boolean) =>
-  active ? 'text-slate-900 dark:text-ink-950' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white';
+  active ? 'text-slate-900 dark:text-ink-50' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white';
 
 /** The chosen segment's mark, measured again only when `choice` changes, not on every render of the page around it. */
 function SegmentedMark({ choice, small = false, className }: { choice: string; small?: boolean; className?: string }) {
@@ -76,7 +76,7 @@ function SegmentedMark({ choice, small = false, className }: { choice: string; s
       layoutDependency={choice}
       data-segmented-mark
       aria-hidden
-      className={cn('absolute inset-0 bg-white dark:bg-toga-400', className)}
+      className={cn('absolute inset-0 bg-card dark:bg-border', className)}
       // The corners and the shadow in `style`, which Framer corrects as the mark stretches between tabs of different
       // widths; as classes they were squashed during the slide.
       style={small ? MARK_STYLE_SM : MARK_STYLE}
@@ -124,7 +124,7 @@ export function SegmentedTabs<T extends string>({ tabs, value, onChange, label, 
               tabIndex={active ? 0 : -1}
               aria-disabled={disabled || undefined}
               onClick={() => { if (!disabled) onChange(tab.id); }}
-              className={cn(SEGMENT, small && cn(SEGMENT_SM, CONTROL_RADIUS), FOCUS_RING, segmentTone(active), 'aria-disabled:cursor-not-allowed', tabClassName)}
+              className={cn(SEGMENT, small && SEGMENT_SM, FOCUS_RING, segmentTone(active), 'aria-disabled:cursor-not-allowed', tabClassName)}
             >
               {active && <SegmentedMark choice={value} small={small} />}
               <span className="relative flex items-center gap-2">{tab.label}</span>
@@ -195,7 +195,7 @@ export function SegmentedTabLinks({ links, label, onNavigate, className, tabClas
             end={link.end}
             onClick={onNavigate}
             className={({ isActive }) => cn(
-              SEGMENT, small && cn(SEGMENT_SM, CONTROL_RADIUS), FOCUS_RING, segmentTone(isActive),
+              SEGMENT, small && SEGMENT_SM, FOCUS_RING, segmentTone(isActive),
               footBar && cn(FOOT_SEGMENT, isActive && FOOT_TONE), tabClassName,
             )}
           >

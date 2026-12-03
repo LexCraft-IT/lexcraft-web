@@ -201,7 +201,7 @@ export function ProgressPage() {
             ) : (
               <div aria-hidden className={cn('grid gap-2', CARD_GRID_COLUMNS)}>
                 {[0, 1, 2, 3, 4].map((n) => (
-                  <Skeleton key={n} className={cn('rounded-[8px]', SUBJECT_CARD_HEIGHT)} />
+                  <Skeleton key={n} className={cn('rounded-lg', SUBJECT_CARD_HEIGHT)} />
                 ))}
               </div>
             )}

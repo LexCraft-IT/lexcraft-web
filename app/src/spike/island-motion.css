@@ -11,7 +11,8 @@
     animation: island-words 380ms backwards;
     animation-delay: 90ms;
   }
-  [data-opening] [data-cascade] {
+  [data-opening] [data-cascade],
+  [data-opening] [data-cascade-group] [cmdk-group-heading] {
     animation: island-row var(--island-row-dur) var(--ease-out) backwards;
     animation-delay: calc(var(--cascade, 0) * 30ms);
   }

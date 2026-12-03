@@ -56,7 +56,7 @@ export function ProposalCard({
     };
     if (!aiNote) {
         return (
-            <div className="relative overflow-hidden rounded-[8px] border border-slate-200 bg-slate-50 py-1 pl-3.5 pr-1 text-sm dark:border-slate-700 dark:bg-slate-800/50">
+            <div className="relative overflow-hidden rounded-lg border border-slate-200 bg-slate-50 py-1 pl-3.5 pr-1 text-sm dark:border-slate-700 dark:bg-slate-800/50">
                 <span aria-hidden className="absolute inset-y-0 left-0 w-1" style={{ backgroundColor: getHighlightSwatch(highlight.color) }} />
                 <p className="line-clamp-3 pr-1.5 pt-1 text-slate-800 dark:text-slate-200">&ldquo;{highlight.text}&rdquo;</p>
                 <PassageBounds originalText={proposal.originalText} onMove={onMove} />
@@ -76,7 +76,7 @@ export function ProposalCard({
         );
     }
     return (
-        <div className="relative overflow-hidden rounded-[8px] border border-slate-200 bg-slate-50 py-2 pl-3.5 pr-1 text-sm dark:border-slate-700 dark:bg-slate-800/50">
+        <div className="relative overflow-hidden rounded-lg border border-slate-200 bg-slate-50 py-2 pl-3.5 pr-1 text-sm dark:border-slate-700 dark:bg-slate-800/50">
             <span aria-hidden className="absolute inset-y-0 left-0 w-1" style={{ backgroundColor: getHighlightSwatch(highlight.color) }} />
             <p className="line-clamp-3 pr-1.5 text-slate-800 dark:text-slate-200">&ldquo;{highlight.text}&rdquo;</p>
             <PassageBounds originalText={proposal.originalText} onMove={onMove} />
@@ -151,7 +151,7 @@ function PassageBounds({ originalText, onMove }: { originalText?: string; onMove
                 )}
             </div>
             {showOriginal && originalText !== undefined && (
-                <div id={originalId} className="rounded-md border border-dashed border-slate-300 bg-white px-2 py-1.5 dark:border-slate-600 dark:bg-slate-900">
+                <div id={originalId} className="rounded-md border border-dashed border-slate-300 bg-card px-2 py-1.5 dark:border-slate-600 dark:bg-slate-900">
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">Evidenziazione dell'IA</p>
                     <p className="mt-0.5 line-clamp-4 text-sm text-slate-700 [overflow-wrap:anywhere] dark:text-slate-300">&ldquo;{originalText}&rdquo;</p>
                 </div>

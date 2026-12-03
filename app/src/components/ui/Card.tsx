@@ -8,16 +8,16 @@ export interface CardProps extends HTMLAttributes<HTMLDivElement> {
   children: ReactNode;
 }
 
-/** One box (LC104, Pietra): the paper of a card, 8 px corners (`CARD_RADIUS`), the fields' outline, no shadow at rest. */
+/** One box (LC104, Pietra): the paper of a card, 18 px corners (`CARD_RADIUS`), the hairline outline and the slab's shadow (`shadow-sm`). */
 export const Card = forwardRef<HTMLDivElement, CardProps>(
   ({ hover = false, children, className, ...props }, ref) => {
     // A card that lifts stands alone: a row or a list item takes the colour change only (HOVER_LIFT).
     const hoverStyles = hover
-      ? cn('hover:border-ink-300 dark:hover:border-ink-700 cursor-pointer', TRANSITION, HOVER_LIFT)
+      ? cn('hover:border-ink-300 hover:shadow-md dark:hover:border-ink-700 cursor-pointer', TRANSITION, HOVER_LIFT)
       : '';
 
     return (
-      <div ref={ref} className={cn('bg-card', CARD_RADIUS, CONTROL_BORDER, hoverStyles, className)} {...props}>
+      <div ref={ref} className={cn('bg-card shadow-sm', CARD_RADIUS, CONTROL_BORDER, hoverStyles, className)} {...props}>
         {children}
       </div>
     );

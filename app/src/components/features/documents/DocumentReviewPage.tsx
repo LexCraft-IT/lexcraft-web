@@ -131,7 +131,7 @@ function pulse(mark: HTMLElement) {
 }
 
 // Each column scrolls on its own: a document of 300 pages never makes the page scroll.
-const PANEL = 'flex min-h-0 flex-col overflow-hidden rounded-[8px] border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900';
+const PANEL = 'flex min-h-0 flex-col overflow-hidden rounded-lg border shadow-sm border-slate-200 bg-card dark:border-slate-800 dark:bg-slate-900';
 const PANEL_HEAD = 'flex min-h-11 shrink-0 items-center border-b border-slate-200 px-4 text-sm font-medium text-slate-700 dark:border-slate-800 dark:text-slate-300';
 // Contained on a computer only: on a phone the stacked panels hand a swipe on to the page at their ends.
 const PANEL_BODY = 'relative min-h-0 flex-1 overflow-y-auto lg:overscroll-contain';

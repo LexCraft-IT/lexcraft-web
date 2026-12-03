@@ -10,7 +10,7 @@ import { FOCUS_RING } from '../../../constants/interactions';
 export const HUB_TILE = 'flex h-full flex-col rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900';
 
 /** A card's heading: the reader's serif, sentence case. */
-export const HUB_HEADING = 'flex items-center gap-2 font-serif text-lg font-medium tracking-tight text-slate-900 dark:text-slate-50';
+export const HUB_HEADING = 'flex items-center gap-2 font-sans text-lg font-medium tracking-tight text-slate-900 dark:text-slate-50';
 
 /** A card's text. */
 export const HUB_TEXT = 'text-sm text-slate-700 dark:text-slate-300';

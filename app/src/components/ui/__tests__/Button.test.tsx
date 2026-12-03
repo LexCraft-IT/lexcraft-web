@@ -21,9 +21,9 @@ describe('Button', () => {
     expect(button).not.toHaveClass('ring-red-500');
   });
 
-  it('is 36 px on a desktop and 44 px on a phone, and presses to 0.97', () => {
+  it('is 36 px on a desktop and 44 px on a phone, and sinks 1 px when pressed', () => {
     render(<Button>Apri</Button>);
-    expect(screen.getByRole('button', { name: 'Apri' })).toHaveClass('min-h-11', 'md:min-h-9', 'active:scale-[0.97]');
+    expect(screen.getByRole('button', { name: 'Apri' })).toHaveClass('min-h-11', 'md:min-h-9', 'active:translate-y-px');
   });
 
   it('draws the earlier names as the four variants', () => {
@@ -48,14 +48,15 @@ describe('Button', () => {
     );
     for (const name of ['Uno', 'Due']) {
       const { className } = screen.getByRole('button', { name });
-      expect(className).not.toMatch(/gradient|shadow-|hover:-?translate-|transition-all/);
+      // The slab's small shadow at rest (`shadow-xs`), gone when pressed (`active:shadow-none`): no bigger one.
+      expect(className).not.toMatch(/gradient|shadow-(?!xs\b|none\b)|hover:-?translate-|transition-all/);
     }
   });
 
-  it('presses to 0.97 in 120 ms on `--ease-out` (Y1)', () => {
+  it('sinks in 120 ms on `--ease-out` (Y1, «Pietra 2»)', () => {
     render(<Button>Premi</Button>);
     const { className } = screen.getByRole('button', { name: 'Premi' });
-    expect(className).toContain('active:scale-[0.97]');
+    expect(className).toContain('active:translate-y-px');
     expect(className).toContain('duration-(--dur-press)');
     expect(className).not.toContain('duration-150');
     expect(className).toContain('ease-out');

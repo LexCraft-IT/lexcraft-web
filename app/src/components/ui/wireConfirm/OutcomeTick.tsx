@@ -44,7 +44,7 @@ export function OutcomeTick({ label, box, still, onDone }: OutcomeTickProps) {
     <motion.div
       aria-hidden
       className={cn(
-        'pointer-events-none fixed flex items-center justify-center gap-1.5 whitespace-nowrap border border-emerald-200 bg-white px-2 text-sm font-medium text-emerald-800 shadow-sm', CONTROL_RADIUS,
+        'pointer-events-none fixed flex items-center justify-center gap-1.5 whitespace-nowrap border border-emerald-200 bg-card px-2 text-sm font-medium text-emerald-800 shadow-sm', CONTROL_RADIUS,
         'dark:border-emerald-900/60 dark:bg-ink-900 dark:text-emerald-300',
         Z_INDEX.modal,
       )}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
+import { ScrollArea } from '../../ui/ScrollArea';
 import { X } from 'lucide-react';
 import { IconButton } from '../../ui/IconButton';
 import { cn } from '../../../lib/utils';
@@ -91,7 +92,7 @@ export function ReadingWindow({ practiceId, besideRef, onCrossReference, clearTo
       onPointerDownCapture={banco ? () => panel?.activate(besideRef.id) : undefined}
       onFocusCapture={banco ? () => panel?.activate(besideRef.id) : undefined}
       className={cn(
-        'flex h-full focus:outline-none min-w-0 flex-col overflow-hidden rounded-[8px] border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800',
+        'flex h-full focus:outline-none min-w-0 flex-col overflow-hidden rounded-lg border shadow-sm border-slate-200 bg-card dark:border-slate-700 dark:bg-slate-800',
         banco && 'practice-act',
       )}
     >
@@ -127,9 +128,9 @@ export function ReadingWindow({ practiceId, besideRef, onCrossReference, clearTo
           />
         </header>
       )}
-      <div data-reading-window-body className={cn('min-h-0 flex-1 overflow-y-auto pt-3', banco ? 'px-[var(--banco-inset,0.75rem)]' : 'px-3', BODY_PADDING_BOTTOM)}>
+      <ScrollArea data-reading-window-body className="flex-1" viewClassName={cn('pt-3', banco ? 'px-[var(--banco-inset,0.75rem)]' : 'px-3', BODY_PADDING_BOTTOM)} label="Scorrimento del testo">
         <ReadingWindowBody practiceId={practiceId} besideRef={besideRef} subject={subject} onCrossReference={onCrossReference} />
-      </div>
+      </ScrollArea>
     </section>
   );
   if (!banco) return window_;

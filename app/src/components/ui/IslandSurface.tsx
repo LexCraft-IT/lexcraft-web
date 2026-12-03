@@ -2,8 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type HTMLAttributes, type ReactNode
 import { usePresence } from 'framer-motion';
 import { cn } from '../../lib/utils';
 import { ISLAND_CLOSE, ISLAND_OPEN } from '../../lib/motion';
-import { ISLAND_SURFACE } from '../../utils/searchFieldControl';
-import { CARD_RADIUS } from './controlStyles';
+import { ISLAND_PANEL } from '../../utils/searchFieldControl';
 import { now, useReducedMotionLive } from './islandMotion';
 
 /**
@@ -96,7 +95,9 @@ export interface IslandSurfaceProps extends Omit<HTMLAttributes<HTMLDivElement>,
   /** Grows only from a source under its box (the search's pill or field); elsewhere it fades. */
   within?: boolean;
   /** Its two ways' times, the fade's under reduced motion too: the island's by default; a repeated action takes shorter ones (`lib/motion.ts`, LC132, LC133). */
-  timing?: { open: KeyframeAnimationOptions; close: KeyframeAnimationOptions };
+  timing?: { open: KeyframeAnimationOptions; close: KeyframeAnimationOptions; still?: { open: KeyframeAnimationOptions; close: KeyframeAnimationOptions } };
+  /** px of blur the content (the field's neighbours) has as it comes in and goes out, with its fade; never under reduced motion. */
+  contentBlur?: number;
   /** The shape's look: ground, edge, corners, shadow. The content's corners must match its corners. */
   surfaceClassName?: string;
   contentClassName?: string;
@@ -110,10 +111,11 @@ export function IslandSurface({
   onClosed,
   hideSource = false,
   within = false,
-  timing: ways = { open: ISLAND_OPEN, close: ISLAND_CLOSE },
+  timing: given = { open: ISLAND_OPEN, close: ISLAND_CLOSE },
+  contentBlur = 0,
   className,
-  surfaceClassName = cn('shadow-lg', CARD_RADIUS, ISLAND_SURFACE),
-  contentClassName = cn('relative flex min-h-0 flex-1 flex-col overflow-hidden', CARD_RADIUS),
+  surfaceClassName = cn('shadow-lg rounded-xl', ISLAND_PANEL),
+  contentClassName = cn('relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl'),
   children,
   ...rest
 }: IslandSurfaceProps) {
@@ -121,6 +123,7 @@ export function IslandSurface({
   const shapeRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const still = useReducedMotionLive();
+  const ways = still && given.still ? given.still : given;
   const [presence, safeToRemove] = usePresence();
   const isPresent = open ?? presence;
   const remove = useRef(onClosed ?? safeToRemove);
@@ -193,6 +196,8 @@ export function IslandSurface({
         const element = source instanceof HTMLElement ? source : null;
         // Under reduced motion the fade takes the owner's times as well: a repeated action is no slower without motion (LC133).
         const timing = { ...ways.open, fill: 'backwards' as const };
+        const blur = still ? 0 : contentBlur;
+        const blurred = (opacity: number, b: number): Keyframe => (blur ? { opacity, filter: `blur(${b}px)` } : { opacity });
         // LC81: the field, at its place now (nothing runs on it), and where it starts: on the pill, or where it is.
         const fieldHome = field && fieldOn(field, field.getBoundingClientRect());
         const fieldFrom = field && (was?.field ?? (from && element ? { ...fieldOn(field, element.getBoundingClientRect()), opacity: 1 } : null));
@@ -203,7 +208,7 @@ export function IslandSurface({
               : shape.animate([{ ...shapeAt(from!), boxShadow: noShadow(shadow) }, { ...shapeAt(full), boxShadow: shadow }], timing),
             content.animate([{ clipPath: was ? was.content.clipPath : clipAt(from!) }, { clipPath: clipAt(full) }], timing),
             field!.animate([fieldFrom, { ...fieldHome, opacity: 1 }], timing),
-            ...others.map((el) => el.animate(was ? [was.rest, { opacity: 1 }] : [{ opacity: 0 }, { opacity: 0, offset: CONTENT_FROM }, { opacity: 1 }], timing)),
+            ...others.map((el) => el.animate(was ? [was.rest, blurred(1, 0)] : [blurred(0, blur), { ...blurred(0, blur), offset: CONTENT_FROM }, blurred(1, 0)], timing)),
             ...(was ? [root.animate([was.root, { opacity: 1 }], timing)] : []),
           ]
           : was
@@ -247,6 +252,8 @@ export function IslandSurface({
     const pill = hidden.current;
     const to = still ? null : insetOf(pill ?? source, root.getBoundingClientRect(), within);
     const timing = { ...ways.close, fill: 'forwards' as const };
+    const blur = still ? 0 : contentBlur;
+    const blurred = (opacity: number): Keyframe => (blur ? { opacity, filter: `blur(${blur}px)` } : { opacity });
     const shapeNow = was?.shape ?? { ...shapeAt(full), boxShadow: shadow, opacity: 1 };
     const contentNow = was?.content ?? { clipPath: clipAt(full), opacity: 1 };
     // LC81: the field goes back onto the pill, seen to the end, and gives way to it in the same crossfade as the shape.
@@ -256,7 +263,7 @@ export function IslandSurface({
         shape.animate([shapeNow, { opacity: 1, offset: PILL_FROM }, { ...shapeAt(to), boxShadow: noShadow(shadow), opacity: 0 }], timing),
         content.animate([{ clipPath: contentNow.clipPath }, { clipPath: clipAt(to) }], timing),
         field.animate([was?.field ?? { ...fieldOn(field, field.getBoundingClientRect()), opacity: 1 }, { opacity: 1, offset: PILL_FROM }, { ...fieldOn(field, back.getBoundingClientRect()), opacity: 0 }], timing),
-        ...others.map((el) => el.animate([was?.rest ?? { opacity: 1 }, { opacity: 0, offset: CONTENT_UNTIL }, { opacity: 0 }], timing)),
+        ...others.map((el) => el.animate([was?.rest ?? { opacity: 1 }, { ...blurred(0), offset: CONTENT_UNTIL }, blurred(0)], timing)),
         ...(pill ? [pill.animate([{ opacity: 0 }, { opacity: 0, offset: PILL_FROM }, { opacity: 1 }], timing)] : []),
       ]
       : to

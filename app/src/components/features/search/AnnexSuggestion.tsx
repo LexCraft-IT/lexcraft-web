@@ -94,7 +94,7 @@ export function AnnexSuggestion({
           exit={{ opacity: 0, y: -10, scale: 0.98 }}
           transition={spring.snappy}
           className={cn(
-            "flex items-center gap-3 p-3 rounded-[8px] border overflow-hidden relative",
+            "flex items-center gap-3 p-3 rounded-lg border overflow-hidden relative",
             // Flat paper with the notice's tint (Y1): no gradient, no glow.
             "bg-amber-50 dark:bg-amber-900/20",
             "border-amber-200/80 dark:border-amber-700/50",
@@ -102,7 +102,7 @@ export function AnnexSuggestion({
           )}
         >
           {/* Icon */}
-          <div className="w-9 h-9 rounded-[8px] bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center flex-shrink-0">
+          <div className="w-9 h-9 rounded-md bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center flex-shrink-0">
             <Paperclip size={18} aria-hidden className="text-amber-700 dark:text-amber-300" />
           </div>
 
