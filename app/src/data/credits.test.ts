@@ -20,8 +20,8 @@ const APPROVED_SOURCES: Record<string, string> = {
 
 /** Each typeface entry and the packages it covers (the `geist` entry is Geist Mono, its id kept for `/crediti#geist`). */
 const FONTS = {
-  'eb-garamond': ['@fontsource-variable/eb-garamond'],
-  inter: ['@fontsource-variable/inter'],
+  newsreader: ['@fontsource-variable/newsreader'],
+  'schibsted-grotesk': ['@fontsource-variable/schibsted-grotesk'],
   geist: ['@fontsource-variable/geist-mono'],
 } as const;
 
