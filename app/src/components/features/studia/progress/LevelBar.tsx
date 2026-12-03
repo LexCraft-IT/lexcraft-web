@@ -37,7 +37,7 @@ export function LevelBar({ livello, className }: { livello: XpLivello; className
           initial={levelUp && !reduce ? { scale: 1.5 } : false}
           animate={{ scale: 1 }}
           transition={{ duration: dur.scene, ease: ease.out }}
-          className={cn('origin-left font-sans text-2xl font-medium leading-none tabular-nums', INK_TEXT)}
+          className={cn('origin-left font-serif text-2xl font-medium leading-none tabular-nums', INK_TEXT)}
         >
           Livello {formatCount(livello.livello)}
         </motion.p>

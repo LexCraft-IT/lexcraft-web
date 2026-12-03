@@ -133,7 +133,7 @@ export const DropZone = forwardRef<HTMLButtonElement, DropZoneProps>(function Dr
 
       {/* The children let the drag through, so moving over one is still being over the box. */}
       {/* Positioned, so they are drawn over the tinted ground (itself positioned). */}
-      <span className="pointer-events-none relative font-sans text-lg text-slate-900 dark:text-slate-50">{title}</span>
+      <span className="pointer-events-none relative font-serif text-lg text-slate-900 dark:text-slate-50">{title}</span>
       <span className="pointer-events-none relative mt-1 text-sm text-slate-600 dark:text-slate-400">TXT, Markdown, HTML o DOCX, fino a 15 MB</span>
       {/* Drawn as a button, not one: the box itself is the button, and a button holds no other. On a phone the title
           already says to choose. */}

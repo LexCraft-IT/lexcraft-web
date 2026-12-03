@@ -41,7 +41,7 @@ export function RecallStep({ blocco, where, fase, scritto, onScritto, spans, onS
     <div className="grid grid-cols-1 gap-6">
       <div className="grid grid-cols-1 gap-1">
         <p className={cn('text-sm font-medium', MUTED_TEXT)}>{where} · Richiamo</p>
-        <h1 ref={headingRef} tabIndex={-1} className="break-words font-sans text-2xl font-medium tracking-tight text-slate-900 focus:outline-none md:text-3xl dark:text-slate-50">
+        <h1 ref={headingRef} tabIndex={-1} className="break-words font-serif text-2xl font-medium tracking-tight text-slate-900 focus:outline-none md:text-3xl dark:text-slate-50">
           {fase === 'domande' ? `Domande su «${title}»` : `Che cosa ricordi di «${title}»?`}
         </h1>
       </div>

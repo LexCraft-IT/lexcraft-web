@@ -96,7 +96,7 @@ describe('DocumentReviewPage — before a document', () => {
   it('has a title with its phrase, which says once what stays and what goes (#376 §6.4, G-401; LC29)', () => {
     render(<DocumentReviewPage />);
     // «in sviluppo» beside the title, and the line that says what it means (LC47).
-    expect(screen.getByRole('heading', { level: 1, name: 'Analizza documento in sviluppo' })).toHaveClass('font-sans');
+    expect(screen.getByRole('heading', { level: 1, name: 'Analizza documento in sviluppo' })).toHaveClass('font-serif');
     expect(screen.getByText('Funziona già, ma è ancora in sviluppo: i risultati vanno controllati. Con l’app da scrivania arriverà una lettura più completa, con un modello di IA che gira sul tuo computer.')).toBeInTheDocument();
     expect(screen.getByText('Trova le norme citate in un atto. Il documento resta sul tuo computer: a LexCraft arrivano solo le citazioni trovate, come in una ricerca.')).toBeInTheDocument();
     // Once (Luca, LC29: «è duplicato 2 volte, dai, su»): no badge, nothing in the box.
@@ -135,7 +135,7 @@ describe('DocumentReviewPage — before a document', () => {
     await waitFor(() => expect(zone).toHaveAttribute('data-phase', 'idle'));
     expect(zone).toHaveTextContent('Trascina qui il documento');
     // A child of the box is the box: no `dragleave` to fool it.
-    fireEvent.dragOver(zone.querySelector('span.font-sans')!, { dataTransfer });
+    fireEvent.dragOver(zone.querySelector('span.font-serif')!, { dataTransfer });
     expect(zone).toHaveAttribute('data-phase', 'over');
 
     fireEvent.drop(zone, { dataTransfer });

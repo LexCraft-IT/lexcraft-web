@@ -145,7 +145,7 @@ export function Modal({
               {title && (
                 <h2
                   id={titleId}
-                  className="font-sans text-[22px] font-semibold leading-tight tracking-tight text-slate-900 dark:text-slate-100"
+                  className="font-serif text-[22px] font-normal leading-tight text-slate-900 dark:text-slate-100"
                 >
                   {title}
                 </h2>

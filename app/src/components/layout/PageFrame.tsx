@@ -3,8 +3,8 @@ import { kickerOf, type SectionId } from '../../features/sections/sections';
 import { cn } from '../../lib/utils';
 import type { PageWidth } from './frame';
 
-/** A page's title: Inter (L-90, «Pietra 2»; EB Garamond is for reading text), 28 px on a phone and 30 px from `md`, the same on every section page. */
-export const PAGE_TITLE = 'font-sans text-[28px] font-semibold leading-tight tracking-tight text-slate-900 md:text-3xl dark:text-slate-50';
+/** A page's title: EB Garamond, 28 px on a phone and 30 px from `md`, the same on every section page. */
+export const PAGE_TITLE = 'font-serif text-[28px] font-medium leading-tight tracking-tight text-slate-900 md:text-3xl dark:text-slate-50';
 
 /**
  * Room on the right of a top row with controls (a header's action, the practice's table), for `Layout`'s full-screen

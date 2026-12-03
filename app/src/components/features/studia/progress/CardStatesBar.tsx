@@ -64,7 +64,7 @@ export function CardStatesBar({ stati }: CardStatesBarProps) {
               {state.label}
             </dt>
             <dd className="flex flex-wrap items-baseline gap-x-1.5">
-              <span className={cn('font-sans text-2xl font-medium leading-none tabular-nums md:text-3xl', INK_TEXT)}>{formatCount(stati[state.key])}</span>
+              <span className={cn('font-serif text-2xl font-medium leading-none tabular-nums md:text-3xl', INK_TEXT)}>{formatCount(stati[state.key])}</span>
               <span className={cn('text-xs tabular-nums', MUTED_TEXT)}>{share(state.key)}</span>
             </dd>
           </div>

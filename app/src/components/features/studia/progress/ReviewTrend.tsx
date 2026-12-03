@@ -249,7 +249,7 @@ export function ReviewTrend({ calendario, today, obiettivo, hue, narrowed = fals
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="grid gap-1">
           {/* The numbers fade into new ones; the total counts up only on opening. */}
-          <p className={cn('font-sans text-4xl font-medium leading-none tabular-nums', INK_TEXT)}>
+          <p className={cn('font-serif text-4xl font-medium leading-none tabular-nums', INK_TEXT)}>
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.span key={`${period}-${series.total}`} className="inline-block" initial={still ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={still ? undefined : { opacity: 0 }} transition={{ duration: FADE_S }}>
                 <Total value={series.total} count={opened && totalKey === openingTotal} />

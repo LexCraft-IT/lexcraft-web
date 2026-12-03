@@ -375,7 +375,7 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
             <section aria-labelledby="dossier-list-empty" className="col-span-full mx-auto flex w-full max-w-lg flex-col items-center px-2 py-10 text-center md:py-16">
               {/* LC35: the empty folder, an engraving. */}
               <Illustration name="dossier-vuoti" className="mb-5 h-28 w-28" />
-              <h2 id="dossier-list-empty" className="font-sans text-[22px] font-normal leading-tight text-slate-900 dark:text-slate-50">
+              <h2 id="dossier-list-empty" className="font-serif text-[22px] font-normal leading-tight text-slate-900 dark:text-slate-50">
                 {sectionKind ? `Nessuna ${kindLabel(sectionKind).toLowerCase()}` : 'Nessuna pratica creata'}
               </h2>
               <p className="mt-3 text-slate-700 dark:text-slate-300">
@@ -425,7 +425,7 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
                 )}
               >
                 <div className="flex items-start gap-2">
-                  <h2 className="min-w-0 flex-1 break-words pt-2 font-sans text-lg font-medium leading-snug tracking-tight text-slate-900 line-clamp-2 md:text-xl dark:text-slate-50">
+                  <h2 className="min-w-0 flex-1 break-words pt-2 font-serif text-lg font-medium leading-snug tracking-tight text-slate-900 line-clamp-2 md:text-xl dark:text-slate-50">
                     {dossier.title}
                   </h2>
                   <div id={idx === 0 ? 'tour-dossier-card-actions' : undefined} className="-mr-2 -mt-1 flex shrink-0 items-center">

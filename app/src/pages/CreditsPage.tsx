@@ -43,7 +43,7 @@ export function CreditEntry({ credit }: { credit: Credit }) {
       // A card, as tall as its row's other one; its links at its foot.
       className={cn('flex h-full scroll-mt-6 flex-col rounded-xl border border-slate-200 bg-white p-5 md:p-6 dark:border-slate-800 dark:bg-slate-900')}
     >
-      <h3 id={titleId} className="font-sans text-xl font-medium text-slate-900 [overflow-wrap:anywhere] dark:text-slate-50">
+      <h3 id={titleId} className="font-serif text-xl font-medium text-slate-900 [overflow-wrap:anywhere] dark:text-slate-50">
         {credit.name}
       </h3>
       <p className="mt-0.5 text-sm text-slate-600 [overflow-wrap:anywhere] dark:text-slate-400">{credit.holder}</p>
@@ -226,7 +226,7 @@ export function CreditsPage() {
                       // Reached from the index, it takes the focus (no ring: not a control, LC143).
                       className={cn('scroll-mt-6 rounded-xl', index > 0 && 'mt-12')}
                     >
-                      <h2 id={headingId} className="font-sans text-2xl font-medium text-slate-900 dark:text-slate-50">
+                      <h2 id={headingId} className="font-serif text-2xl font-medium text-slate-900 dark:text-slate-50">
                         {group.title}
                       </h2>
                       {/* Two a row from 1280 px, as tall as each other; one below. */}

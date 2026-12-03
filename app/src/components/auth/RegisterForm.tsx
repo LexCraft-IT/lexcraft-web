@@ -151,7 +151,7 @@ export function RegisterForm({ onBusy, onRegistered, onSwitch }: RegisterFormPro
         <h2
           ref={doneHeading}
           tabIndex={-1}
-          className="font-sans text-2xl font-medium text-slate-900 outline-none dark:text-slate-50"
+          className="font-serif text-2xl font-medium text-slate-900 outline-none dark:text-slate-50"
         >
           Registrazione completata
         </h2>

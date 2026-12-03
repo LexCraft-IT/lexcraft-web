@@ -283,7 +283,7 @@ function CourseHeader({ data, onRename, onExport, onTrash }: { data: CorsoPagina
         Tutti i percorsi
       </Link>
       <div className="flex items-start justify-between gap-3">
-        <h2 className="min-w-0 break-words font-sans text-2xl font-medium leading-snug tracking-tight text-slate-900 md:text-3xl dark:text-slate-50">
+        <h2 className="min-w-0 break-words font-serif text-2xl font-medium leading-snug tracking-tight text-slate-900 md:text-3xl dark:text-slate-50">
           {data.titolo}
         </h2>
         <MenuButton

@@ -77,7 +77,7 @@ export function StreakBadge({ attuale, record, ultimiGiorni, pop = false, compac
               initial={grew && !reduce ? { scale: 1.35 } : false}
               animate={{ scale: 1 }}
               transition={spring.gentle}
-              className={cn('inline-block origin-left font-sans text-4xl font-bold leading-none tabular-nums md:text-5xl', INK_TEXT)}
+              className={cn('inline-block origin-left font-serif text-4xl font-bold leading-none tabular-nums md:text-5xl', INK_TEXT)}
             >
               {attuale}
             </motion.span>

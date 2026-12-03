@@ -59,7 +59,7 @@ export function RassegneBlock() {
   return (
     <section className="mt-14 max-md:mt-10" aria-labelledby="scrivania-rassegne">
       <div className="mb-3 flex items-baseline justify-between gap-4">
-        <h2 id="scrivania-rassegne" className="font-sans text-2xl font-semibold text-slate-900 max-md:text-xl dark:text-slate-50">Rassegne del Massimario</h2>
+        <h2 id="scrivania-rassegne" className="font-serif text-2xl font-medium text-slate-900 max-md:text-xl dark:text-slate-50">Rassegne del Massimario</h2>
         <Link to="/rassegne" className={buttonClassName('link')}>Apri</Link>
       </div>
       <form role="search" aria-label="Cerca nelle rassegne" onSubmit={submit} className="flex items-end gap-2">

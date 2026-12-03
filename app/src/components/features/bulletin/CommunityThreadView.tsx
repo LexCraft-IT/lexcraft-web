@@ -266,7 +266,7 @@ export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
         {thread.materia && <span className="font-semibold text-slate-800 dark:text-slate-200">{MATERIA_LABEL[thread.materia]}</span>}
         {thread.user.username ? <AuthorName name={thread.user.username} when={day(thread.createdAt)} /> : <span>{day(thread.createdAt)}</span>}
       </div>
-      <h2 id="community-thread-title" ref={heading} tabIndex={-1} className="mt-2 font-sans text-[28px] font-normal leading-tight text-slate-900 focus:outline-none dark:text-slate-50">
+      <h2 id="community-thread-title" ref={heading} tabIndex={-1} className="mt-2 font-serif text-[28px] font-normal leading-tight text-slate-900 focus:outline-none dark:text-slate-50">
         {title}
       </h2>
       <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">

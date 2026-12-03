@@ -3236,8 +3236,8 @@ the guards (`test/commonControlsGuard.ts`, `styleRules.guard.test.ts`, `lib/piet
   border (`--focus-line`) is a step darker, so focus still shows. The secondary button and cards keep the hairline (`CONTROL_BORDER`).
 - *Inverted surface*: `--inv` / `--inv-ink` (warm ink with cream text; cream with ink in the dark) and `--sheen` (the light along
   its top), for the surfaces that will use them; text on it is 4.5:1. The canvas and the sheen are the only gradients, only in `index.css`.
-- *Headings* (L-90): Inter (`font-sans`) for page titles (`PAGE_TITLE`), card and section titles and big numbers; EB Garamond
-  (`font-serif`, `.vlx-*`) stays for legal reading text (articles, judgments, notes, Studia lessons).
+- *Headings* (L-90, revised 3-12): titles stay in EB Garamond (`font-serif`) as before Pietra 2: page titles (`PAGE_TITLE`), card and
+  section titles, big numbers, the Scrivania greeting, dialogs and empty states. Inter (`font-sans`) is for the interface (labels, buttons, fields).
 - *App frame* (L-91): not drawn yet: the web app has no flag that says it runs inside the desktop app, and the frame must
   appear on the web only (from 1280 px, never on a phone).
 

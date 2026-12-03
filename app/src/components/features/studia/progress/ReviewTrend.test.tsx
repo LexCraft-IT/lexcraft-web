@@ -145,7 +145,7 @@ describe('ReviewTrend (G7)', () => {
       return <ReviewTrend calendario={calendario} today={TODAY} obiettivo={10} period={period} onPeriod={setPeriod} intro />;
     }
     render(<Page />);
-    const total = () => document.querySelector('p.font-sans.text-4xl')!;
+    const total = () => document.querySelector('p.font-serif')!;
     await waitFor(() => expect(total()).toHaveTextContent('168'), { timeout: 3000 });
     fireEvent.click(screen.getByRole('tab', { name: '7 giorni' }));
     fireEvent.click(screen.getByRole('tab', { name: '30 giorni' }));

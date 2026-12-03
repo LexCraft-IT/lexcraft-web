@@ -43,7 +43,7 @@ export function ArticlePeek({ citation, label }: { citation: ParsedCitation; lab
   return (
     <aside aria-label={`Anteprima di ${label}`} className="min-h-0 overflow-hidden rounded-md bg-card px-6 py-5 shadow-md ring-1 ring-slate-900/5 dark:ring-white/5">
       <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Anteprima · testo vigente</p>
-      <p className="mt-1 font-sans text-xl font-semibold text-slate-900 dark:text-slate-50">{label}</p>
+      <p className="mt-1 font-serif text-xl font-medium text-slate-900 dark:text-slate-50">{label}</p>
       <p className="mt-3 whitespace-pre-line font-serif text-[17px] leading-relaxed text-slate-800 dark:text-slate-200">{clipped}</p>
     </aside>
   );

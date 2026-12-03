@@ -709,7 +709,7 @@ describe('ReviewHome', () => {
       progress.mockResolvedValue(answer(12, 8));
       renderHome();
       const day = await screen.findByRole('region', { name: 'Il ripasso di oggi' });
-      expect(within(day).getByText('12 da ripassare, 8 nuove')).toHaveClass('font-sans', 'md:text-4xl');
+      expect(within(day).getByText('12 da ripassare, 8 nuove')).toHaveClass('font-serif', 'md:text-4xl');
       expect(within(day).getByText('lunedì 19 ottobre')).toBeInTheDocument();
       expect(within(day).queryByText(/^Oggi/)).toBeNull();
       expect(screen.queryByText(/^Oggi:/)).toBeNull();

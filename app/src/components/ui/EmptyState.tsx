@@ -21,7 +21,7 @@ export function EmptyState({ variant, title, description, action, className, art
   return (
     <div data-variant={variant} className={cn('text-center py-12 md:py-16 px-4', className)}>
       {art && <Illustration name={art} className="mx-auto mb-5 h-28 w-28" />}
-      <h3 className="mb-2 font-sans text-[22px] font-semibold leading-tight tracking-tight text-slate-900 dark:text-slate-50">
+      <h3 className="mb-2 font-serif text-[22px] font-normal leading-tight text-slate-900 dark:text-slate-50">
         {title}
       </h3>
 

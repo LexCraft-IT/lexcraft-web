@@ -479,7 +479,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
               }}
               // The act's title, in the reader's serif (R3): 22 px; 17 px in the index, a heading among its entries.
               className={cn(
-                'flex min-h-[44px] min-w-0 cursor-pointer items-center gap-2 rounded-md font-sans font-medium leading-tight text-slate-900 md:min-h-0 dark:text-white focus-visible:outline-none ',
+                'flex min-h-[44px] min-w-0 cursor-pointer items-center gap-2 rounded-md font-serif font-medium leading-tight text-slate-900 md:min-h-0 dark:text-white focus-visible:outline-none ',
                 isIndex ? 'text-[17px]' : 'text-[22px]',
               )}
             >

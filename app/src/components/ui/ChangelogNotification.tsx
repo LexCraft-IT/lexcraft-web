@@ -220,7 +220,7 @@ export function ReleaseNews({ news }: { news: VersionNews[] }) {
         <section key={version} aria-labelledby={`novita-${version}`} className="py-5 first:pt-0 last:pb-0">
           <h3
             id={`novita-${version}`}
-            className="mb-3 font-sans text-xl font-semibold text-slate-900 dark:text-slate-50"
+            className="mb-3 font-serif text-xl font-medium text-slate-900 dark:text-slate-50"
           >
             Versione {version}
           </h3>

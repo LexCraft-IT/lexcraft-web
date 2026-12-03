@@ -336,7 +336,7 @@ function TitleField({ value, onCommit }: { value: string; onCommit: (title: stri
         commit();
       }}
       className={cn(
-        'block w-full resize-none overflow-hidden rounded-md bg-transparent px-1 py-1.5 font-sans text-2xl font-medium leading-snug text-slate-900 hover:bg-slate-50 dark:text-slate-50 dark:hover:bg-slate-800/50',
+        'block w-full resize-none overflow-hidden rounded-md bg-transparent px-1 py-1.5 font-serif text-2xl font-medium leading-snug text-slate-900 hover:bg-slate-50 dark:text-slate-50 dark:hover:bg-slate-800/50',
         'focus-visible:outline-none ',
       )}
     />

@@ -43,7 +43,7 @@ export interface DayBlockProps {
 const PRIMARY = 'mt-1 w-full px-10 md:w-auto md:min-w-64';
 
 /** The block's large line: EB Garamond, 30 px on a phone and 36 px from `md`. */
-const LARGE = cn('max-w-prose font-sans text-3xl font-medium leading-tight tracking-tight md:text-4xl', INK_TEXT);
+const LARGE = cn('max-w-prose font-serif text-3xl font-medium leading-tight tracking-tight md:text-4xl', INK_TEXT);
 
 /**
  * The small line on top: the server's day, «giovedì 22 ottobre» — the page's title says «Oggi» already (G8) —; narrowed

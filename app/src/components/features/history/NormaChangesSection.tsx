@@ -61,7 +61,7 @@ export function NormaChangesSection({ onOpen, className }: NormaChangesSectionPr
   return (
     <section aria-labelledby="norma-changes-title" className={className}>
       <div className="mb-3 flex items-baseline justify-between gap-4 max-md:mb-2">
-        <h2 id="norma-changes-title" className="font-sans text-2xl font-semibold text-slate-900 max-md:text-xl dark:text-slate-50">
+        <h2 id="norma-changes-title" className="font-serif text-2xl font-medium text-slate-900 max-md:text-xl dark:text-slate-50">
           Norme salvate aggiornate
         </h2>
         {notifications.length > 0 && (

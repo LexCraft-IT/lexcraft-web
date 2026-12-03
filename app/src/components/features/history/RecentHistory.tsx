@@ -114,7 +114,7 @@ export function RecentHistory({ rowClassName }: { rowClassName: string }) {
   return (
     <section className="mt-12 max-md:mt-10" aria-labelledby="scrivania-recenti">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 max-md:mb-2">
-        <h2 id="scrivania-recenti" className="font-sans text-2xl font-semibold text-slate-900 max-md:text-xl dark:text-slate-50">Letto di recente</h2>
+        <h2 id="scrivania-recenti" className="font-serif text-2xl font-medium text-slate-900 max-md:text-xl dark:text-slate-50">Letto di recente</h2>
         <SegmentedTabs size="sm" label="Come vedere la cronologia" tabs={VIEWS} value={view} onChange={choose} panelId={panelId} />
       </div>
       <SegmentedTabPanel panelId={panelId} order={ORDER} value={view}>
