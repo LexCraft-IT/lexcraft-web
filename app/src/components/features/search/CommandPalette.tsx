@@ -73,7 +73,10 @@ const ROW = 'relative isolate flex min-h-[44px] w-full cursor-pointer items-cent
 const ROW_ICON = 'shrink-0 text-ink-500 dark:text-ink-400';
 const SUBTLE = 'text-ink-600 dark:text-ink-400';
 // A group's heading, drawn by cmdk (`heading`), which also names the group for a screen reader.
-const GROUP_WITH_HEADING = '[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-ink-600 dark:[&_[cmdk-group-heading]]:text-ink-400';
+// A section label, not a row (Luca 3-12): small capitals' worth of caps, wide tracking, muted warm ink, more air above than below, never selected.
+const GROUP_WITH_HEADING = '[&_[cmdk-group-heading]]:select-none [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-4 [&_[cmdk-group-heading]]:font-sans [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-[0.06em] [&_[cmdk-group-heading]]:text-ink-500 dark:[&_[cmdk-group-heading]]:text-ink-400';
+/** A group's label enters the opening's cascade with its place (`island-motion.css`): `--cascade` on the group, read by its heading. */
+const atCascade = (n: number | undefined) => (n === undefined ? {} : ({ 'data-cascade-group': '', style: { '--cascade': n } as CSSProperties }));
 // Pietra's type (LC81): a serif title at 18 px and weight 400, as its headings; a group's name 12 px, weight 600.
 const COLUMN_TITLE = 'px-3 pt-3 font-sans text-lg font-medium text-ink-900 dark:text-ink-50';
 const QUIET_LINE = 'px-3 py-2 text-sm text-ink-600 dark:text-ink-400';
@@ -984,13 +987,14 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
   // replaced by cmdk's own, so it lives on a container of ours.
   const actColumn = (
     <div id="command-palette-results">
-      <div aria-hidden className={COLUMN_TITLE}>Scegli l'atto</div>
+      <div aria-hidden className={COLUMN_TITLE} data-cascade="" style={{ '--cascade': 0 } as CSSProperties}>Scegli l'atto</div>
       {actGroups.length === 0 && <p className={QUIET_LINE}>{noActLine}</p>}
       {actGroups.map((group, g) => (
         <Command.Group
           key={group.heading}
           heading={group.heading}
           className={GROUP_WITH_HEADING}
+          {...atCascade(cascadeSlot(actGroups, g, 0))}
         >
           <>
             {group.acts.map((act, a) => (
@@ -1017,12 +1021,13 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
   const hiddenAliases = typed ? 0 : sortedAliases.length - visibleAliases.length;
   const atHandColumn = (
     <div>
-      <div aria-hidden className={COLUMN_TITLE}>A portata di mano</div>
+      <div aria-hidden className={COLUMN_TITLE} data-cascade="" style={{ '--cascade': 0 } as CSSProperties}>A portata di mano</div>
 
       {(!typed || visibleQuickNorms.length > 0) && (
         <Command.Group
           id="command-palette-quick-norms"
           heading="Preferiti"
+          {...atCascade(1)}
           // The heading is 44 px at every width, taller than «Gestisci» (44 on a phone, 36 from md), which sits in it and covers no row.
           className={cn('relative', GROUP_WITH_HEADING, '[&_[cmdk-group-heading]]:flex [&_[cmdk-group-heading]]:min-h-[44px] [&_[cmdk-group-heading]]:items-end')}
         >
@@ -1059,7 +1064,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
       )}
 
       {(!typed || visibleAliases.length > 0 || showAliasDoor) && (
-        <Command.Group heading="I tuoi alias" className={GROUP_WITH_HEADING}>
+        <Command.Group heading="I tuoi alias" className={GROUP_WITH_HEADING} {...atCascade(2)}>
           {/* At rest this line is the only trace the presets leave. */}
           {presetEntries.length > 0 && (
             <p className={cn('truncate px-3 pb-1 text-xs', SUBTLE)}>
@@ -1092,7 +1097,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
       )}
 
       {showHistoryDoor && (
-        <Command.Group heading="Cronologia" className={GROUP_WITH_HEADING}>
+        <Command.Group heading="Cronologia" className={GROUP_WITH_HEADING} {...atCascade(3)}>
           <PaletteRow value="cronologia letto di recente" onSelect={handleOpenHistory}>
             <Clock size={14} aria-hidden className={ROW_ICON} />
             <span className="min-w-0 flex-1 truncate">Le norme e le sentenze che hai aperto</span>
@@ -1124,7 +1129,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
   );
 
   // ── The body of each step ───────────────────────────────────────────────────────────────────────
-  const scrollColumn = isDesktop ? 'relative min-h-0 overflow-y-auto overscroll-contain custom-scrollbar pb-2' : 'relative pb-2';
+  const scrollColumn = isDesktop ? 'relative min-h-0 overflow-y-auto overscroll-contain custom-scrollbar [scrollbar-gutter:stable] pb-2' : 'relative pb-2';
   // «A portata di mano» has rows: something saved at rest, or a match while typing.
   const atHandHasRows = typed
     ? visibleQuickNorms.length > 0 || visibleAliases.length > 0 || showAliasDoor || showHistoryDoor || visiblePresets.length > 0
@@ -1357,7 +1362,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
               </>
             ) : (
               // On a phone the field stays at the top and the rest scrolls under it.
-              <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]">
                 {body}
                 {filtersBlock}
               </div>
