@@ -128,16 +128,16 @@ describe('Modal', () => {
     offsetParent.mockRestore();
   });
 
-  // LC119: a confirmation stays after L-73 (L-74), on a box's 8 px; the other windows keep 14 until they go.
-  it('rounds a confirmation\'s shape and content at 8 px, a window that grows at 14', () => {
+  // LC119: a confirmation stays after L-73 (L-74), on a box's 18 px; the other windows keep 20 until they go.
+  it('rounds a confirmation\'s shape and content at 18 px, a window that grows at 20', () => {
     const { unmount } = render(<ConfirmDialog open title="Eliminare?" message="Non si annulla." origin={null} onConfirm={() => {}} onCancel={() => {}} />);
     const confirm = screen.getByRole('alertdialog');
-    expect(confirm.querySelectorAll('.rounded-\\[8px\\]')).toHaveLength(2);
-    expect(confirm.querySelector('.rounded-2xl')).toBeNull();
+    expect(confirm.querySelectorAll('.rounded-lg')).toHaveLength(2);
+    expect(confirm.querySelector('.rounded-xl')).toBeNull();
     unmount();
     render(<Modal isOpen onClose={() => {}} title="Finestra" growFrom={null}><p>Testo</p></Modal>);
     const window = screen.getByRole('dialog');
-    expect(window.querySelectorAll('.rounded-2xl')).toHaveLength(2);
-    expect(window.querySelector('.rounded-\\[8px\\]')).toBeNull();
+    expect(window.querySelectorAll('.rounded-xl')).toHaveLength(2);
+    expect(window.querySelector('.rounded-lg')).toBeNull();
   });
 });

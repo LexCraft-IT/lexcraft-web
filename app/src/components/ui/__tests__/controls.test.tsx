@@ -11,7 +11,7 @@ import { Textarea } from '../Textarea';
 import { Switch } from '../Switch';
 import { Card } from '../Card';
 import { FIELD_CONTROL } from '../controlStyles';
-import { CARD_RADIUS, CONTROL_BORDER, CONTROL_HEIGHT, CONTROL_RADIUS, type ControlSize } from '../controlStyles';
+import { CARD_RADIUS, CONTROL_BORDER, CONTROL_HEIGHT, CONTROL_RADIUS, FIELD_BORDER, PILL_RADIUS, type ControlSize } from '../controlStyles';
 
 const SRC = resolve(process.cwd(), 'src');
 const classes = (el: HTMLElement) => el.className.split(/\s+/);
@@ -45,8 +45,9 @@ describe('Button, IconButton, Input and Select speak one language', () => {
       screen.getByRole('textbox', { name: 'Numero' }),
       screen.getByRole('combobox', { name: 'Materia' }),
     ];
+    // «Pietra 2»: a button is a pill, a field is 14 px.
     for (const control of controls) {
-      expect(radii(control)).toEqual([CONTROL_RADIUS]);
+      expect(radii(control)).toEqual([control.tagName === 'BUTTON' ? PILL_RADIUS : CONTROL_RADIUS]);
       expect(heights(control)).toEqual(CONTROL_HEIGHT.md.split(' '));
     }
   });
@@ -65,7 +66,8 @@ describe('Button, IconButton, Input and Select speak one language', () => {
     }
   });
 
-  it('draw the field\'s border with the secondary button\'s ink', () => {
+  // «Pietra 2»: the secondary button keeps the hairline (a button is no field), a field's edge is `--field`, 3:1.
+  it('draw a field\'s border with `--field`, the secondary button\'s with the hairline', () => {
     render(
       <>
         <Button variant="secondary">Annulla</Button>
@@ -73,9 +75,8 @@ describe('Button, IconButton, Input and Select speak one language', () => {
         <Select label="Materia"><option>Civile</option></Select>
       </>,
     );
-    for (const el of [screen.getByRole('button'), screen.getByRole('textbox'), screen.getByRole('combobox')]) {
-      expect(el).toHaveClass('border', 'border-ink-200', 'dark:border-ink-800');
-    }
+    expect(screen.getByRole('button')).toHaveClass('border', 'border-ink-200', 'dark:border-ink-800');
+    for (const el of [screen.getByRole('textbox'), screen.getByRole('combobox')]) expect(el).toHaveClass(...FIELD_BORDER.split(' '));
   });
 
   it('carry no `glass` look, in the components nor in their uses', () => {
@@ -124,7 +125,7 @@ describe('Textarea, Switch and Card', () => {
     const area = screen.getByRole('textbox', { name: 'Domanda' });
     for (const el of [screen.getByRole('textbox', { name: 'Istituto' }), screen.getByRole('combobox'), area]) {
       expect(radii(el)).toEqual([CONTROL_RADIUS]);
-      expect(el).toHaveClass(...CONTROL_BORDER.split(' '));
+      expect(el).toHaveClass(...FIELD_BORDER.split(' '));
     }
     expect(screen.getByText('Domanda').className).toBe(screen.getByText('Istituto').className);
   });
@@ -151,14 +152,14 @@ describe('Textarea, Switch and Card', () => {
     expect(toggle).toHaveClass('min-h-[44px]', 'min-w-[44px]');
   });
 
-  it('draw one card, with no variant: 8 px corners, the fields\' border, no shadow at rest', () => {
+  it('draw one card, with no variant: 18 px corners, the hairline, the slab\'s shadow', () => {
     render(<Card data-testid="card">Contenuto</Card>);
     const card = screen.getByTestId('card');
-    // LC106, the consultant's rule: 4 px for what is pressed or typed in, 8 px for what holds.
+    // LC106, the consultant's rule, on «Pietra 2»'s scale: 14 px for what is typed in, 18 px for what holds.
     expect(radii(card)).toEqual([CARD_RADIUS]);
-    expect(CARD_RADIUS).toBe('rounded-[8px]');
+    expect(CARD_RADIUS).toBe('rounded-lg');
     expect(card).toHaveClass(...CONTROL_BORDER.split(' '));
-    expect(classes(card).filter((c) => /^shadow/.test(c))).toEqual([]);
+    expect(classes(card).filter((c) => /^shadow/.test(c))).toEqual(['shadow-sm']);
     expect(readFileSync(join(SRC, 'components', 'ui', 'Card.tsx'), 'utf8')).not.toMatch(/variant/);
   });
 });
@@ -166,7 +167,8 @@ describe('Textarea, Switch and Card', () => {
 describe('a field\'s focus (LC146)', () => {
   it('moves the border to the quiet line and draws no ring, halo or outline', () => {
     expect(FIELD_CONTROL).toContain('focus:border-(--focus-line)');
-    expect(FIELD_CONTROL).not.toMatch(/ring|shadow|focus:border-toga/);
+    // The field's only shadow is its slight inset (`inset-shadow-xs`).
+    expect(FIELD_CONTROL).not.toMatch(/ring|(?<!inset-)shadow|focus:border-toga/);
     render(<><Input label="Cerca" /><Select label="Tipo"><option>a</option></Select><Textarea label="Nota" /></>);
     for (const field of [screen.getByLabelText('Cerca'), screen.getByLabelText('Tipo'), screen.getByLabelText('Nota')]) {
       expect(field).toHaveClass('focus:border-(--focus-line)');

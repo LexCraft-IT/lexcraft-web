@@ -2,8 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type HTMLAttributes, type ReactNode
 import { usePresence } from 'framer-motion';
 import { cn } from '../../lib/utils';
 import { ISLAND_CLOSE, ISLAND_OPEN } from '../../lib/motion';
-import { ISLAND_SURFACE } from '../../utils/searchFieldControl';
-import { CARD_RADIUS } from './controlStyles';
+import { ISLAND_PANEL } from '../../utils/searchFieldControl';
 import { now, useReducedMotionLive } from './islandMotion';
 
 /**
@@ -112,8 +111,8 @@ export function IslandSurface({
   within = false,
   timing: ways = { open: ISLAND_OPEN, close: ISLAND_CLOSE },
   className,
-  surfaceClassName = cn('shadow-lg', CARD_RADIUS, ISLAND_SURFACE),
-  contentClassName = cn('relative flex min-h-0 flex-1 flex-col overflow-hidden', CARD_RADIUS),
+  surfaceClassName = cn('shadow-lg rounded-xl', ISLAND_PANEL),
+  contentClassName = cn('relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl'),
   children,
   ...rest
 }: IslandSurfaceProps) {

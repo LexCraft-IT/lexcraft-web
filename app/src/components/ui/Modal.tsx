@@ -37,7 +37,7 @@ export interface ModalProps {
    */
   growFrom?: IslandSource;
   /**
-   * A box's 8 px corners (`CARD_RADIUS`) for the shape and the content alike, instead of the windows' 14: the
+   * A box's 18 px corners (`CARD_RADIUS`) for the shape and the content alike, instead of the windows' 20: the
    * confirmations', which stay after L-73 (L-74). The other windows keep theirs until they move into the page (LC119).
    */
   cardCorners?: boolean;
@@ -131,7 +131,7 @@ export function Modal({
           {icon && (variant === 'danger' || variant === 'success') && (
             <div
               className={cn(
-                'shrink-0 flex items-center justify-center w-10 h-10 rounded-lg',
+                'shrink-0 flex items-center justify-center w-10 h-10 rounded-full',
                 variantIconStyles[variant]
               )}
               aria-hidden="true"
@@ -145,7 +145,7 @@ export function Modal({
               {title && (
                 <h2
                   id={titleId}
-                  className="font-serif text-[22px] font-normal leading-tight text-slate-900 dark:text-slate-100"
+                  className="font-sans text-[22px] font-semibold leading-tight tracking-tight text-slate-900 dark:text-slate-100"
                 >
                   {title}
                 </h2>
@@ -167,7 +167,7 @@ export function Modal({
               onClick={onClose}
               aria-label="Chiudi"
               className={cn(
-                'inline-flex min-h-[44px] min-w-[44px] items-center justify-center md:min-h-0 md:min-w-0 p-1.5 rounded-lg ml-auto shrink-0',
+                'inline-flex min-h-[44px] min-w-[44px] items-center justify-center md:min-h-0 md:min-w-0 p-1.5 rounded-full ml-auto shrink-0',
                 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300',
                 'hover:bg-slate-100 dark:hover:bg-slate-800',
                 'transition-colors duration-150',
@@ -191,7 +191,7 @@ export function Modal({
           className={cn(
             'flex items-center justify-end gap-3 px-6 py-4 shrink-0',
             'border-t border-slate-100 dark:border-slate-800',
-            'bg-slate-50/50 dark:bg-slate-900/50 rounded-b-2xl'
+            'bg-slate-50/50 dark:bg-slate-900/50 rounded-b-xl'
           )}
         >
           {footer}
@@ -227,10 +227,10 @@ export function Modal({
                 aria-describedby={descriptionId}
                 onClick={(e) => e.stopPropagation()}
                 className={cn('w-full pointer-events-auto max-h-[90vh] flex flex-col', sizeStyles[size], className)}
-                surfaceClassName={cn('bg-white dark:bg-slate-900 shadow-lg border border-slate-200 dark:border-slate-800', cardCorners ? CARD_RADIUS : 'rounded-2xl')}
-                // The content's corners are the shape's, so nothing jumps as it grows: the island's own (8 px) for a
+                surfaceClassName={cn('bg-white dark:bg-slate-900 shadow-lg border border-slate-200 dark:border-slate-800', cardCorners ? CARD_RADIUS : 'rounded-xl')}
+                // The content's corners are the shape's, so nothing jumps as it grows: the island's own (18 px) for a
                 // confirmation; else the window's, the same as when it does not grow, until L-73 (LC119).
-                contentClassName={cardCorners ? undefined : 'relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl'}
+                contentClassName={cn('relative flex min-h-0 flex-1 flex-col overflow-hidden', cardCorners ? CARD_RADIUS : 'rounded-xl')}
               >
                 {body}
               </IslandSurface>
@@ -249,7 +249,7 @@ export function Modal({
                 className={cn(
                   'w-full pointer-events-auto',
                   'bg-white dark:bg-slate-900',
-                  'rounded-2xl shadow-lg',
+                  'rounded-xl shadow-lg',
                   'border border-slate-200 dark:border-slate-800',
                   'max-h-[90vh] flex flex-col',
                   sizeStyles[size],
