@@ -70,7 +70,7 @@ export function Sheet({ title, onClose, initialFocusRef, closeOnEscape = false, 
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={panel}
-        className={cn('fixed inset-0 bg-ink-950/40', Z_INDEX.modal)}
+        className={cn('fixed inset-0 bg-ink-950/30 backdrop-blur-[3px]', Z_INDEX.modal)}
         aria-hidden
         onClick={closeOnBackdrop ? onClose : undefined}
       />

@@ -212,7 +212,7 @@ export function Modal({
             exit={{ opacity: 0 }}
             transition={panel}
             onClick={closeOnBackdrop ? onClose : undefined}
-            className={cn('fixed inset-0 bg-ink-950/40', Z_INDEX.modal)}
+            className={cn('fixed inset-0 bg-ink-950/30 backdrop-blur-[3px]', Z_INDEX.modal)}
             aria-hidden="true"
           />
 

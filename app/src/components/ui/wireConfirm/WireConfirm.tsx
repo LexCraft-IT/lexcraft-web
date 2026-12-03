@@ -303,7 +303,7 @@ function WireLayer({ id, title, message, cancelLabel, confirmLabel, variant, emp
     <div className={cn('fixed inset-0', Z_INDEX.modal)}>
       <motion.div
         aria-hidden
-        className="absolute inset-0 bg-ink-950/30"
+        className="absolute inset-0 bg-ink-950/25 backdrop-blur-[3px]"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1, transition: { duration: ISLAND_OPEN.duration / 1000 } }}
         exit={{ opacity: 0, transition: { duration: ISLAND_CLOSE.duration / 1000 } }}
