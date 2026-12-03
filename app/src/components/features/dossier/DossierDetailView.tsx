@@ -549,7 +549,7 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
         <div ref={viewTop} aria-hidden />
         {/* In «Fonti» the act's own head sticks at the top while reading (#529, Papiniano): the tabs scroll away there,
             or the two sticky heads overlap and the tabs vanish under it. */}
-        <div className={cn('-mx-2 mb-6 px-2 py-2', view !== 'fonti' && 'sticky top-0 z-10')}>
+        <div className={cn('-mx-2 mb-6 px-2 py-2', view !== 'fonti' && 'sticky-veil sticky top-0 z-10')}>
         <SegmentedTabs
           tabs={[
             { id: 'fonti', label: 'Fonti', extra: <span className="relative font-mono text-xs text-slate-500 dark:text-slate-400">{dossier.items.length}</span> },

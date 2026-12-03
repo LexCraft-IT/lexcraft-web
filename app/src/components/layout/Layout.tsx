@@ -1,6 +1,7 @@
 import { SectionBackdrop } from './SectionBackdrop';
 import { useState, useEffect, useRef, lazy, Suspense, Component, type ReactNode } from 'react';
 import { useLocation, useNavigate, useOutlet } from 'react-router-dom';
+import { useStickyVeil } from '../../hooks/useStickyVeil';
 import { AtLocation } from './AtLocation';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Sidebar } from './Sidebar';
@@ -150,6 +151,7 @@ export function Layout() {
   const sectionName = activeSection.name;
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const [phoneBarElement, setPhoneBarElement] = useState<HTMLElement | null>(null);
+  useStickyVeil(scroller, pathname);
   const phoneBar = useHideOnScroll(scroller, { enabled: showPhoneBar && !sidebarOpen, resetKey: pathname, bar: phoneBarElement });
   // The bar's name (G8, as iOS's large titles): nothing in the middle while the page's own title is in sight under the
   // bar — it says the name already —, the page's name once the title has scrolled out (`PhoneTopBar` fades it in). A

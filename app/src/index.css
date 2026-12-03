@@ -1824,3 +1824,30 @@
 :is(input, textarea, select):is(:focus, :focus-visible):not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]) {
   outline: none;
 }
+
+/* A pinned row is bare at rest and, once the content scrolls under it (`data-stuck`, set by `useStickyVeil`), gets the
+   page's warm ground (the secondary tone, nearer the canvas than the paper) at 80 % over a blur, its far edge faded by a mask, so no hard rectangle shows (Luca 3-12). The
+   veil is a pseudo-element behind the row's content; its mask never touches the content. */
+.sticky-veil { isolation: isolate; }
+.sticky-veil::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 -16px -16px;
+  pointer-events: none;
+  background: hsl(var(--secondary) / 0.8);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent), linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+  mask-composite: intersect;
+  -webkit-mask-composite: source-in;
+  opacity: 0;
+  transition: opacity var(--dur-pop) ease-out;
+}
+.sticky-veil[data-stuck]::before { opacity: 1; }
+/* A bottom row fades toward the top instead. */
+.sticky-veil[class*='bottom-0']::before {
+  inset: -16px -16px 0;
+  mask-image: linear-gradient(to top, #000 calc(100% - 16px), transparent), linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+}
+@media (prefers-reduced-motion: reduce) { .sticky-veil::before { transition: none; } }
