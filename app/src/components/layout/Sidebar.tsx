@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { MenuSurface } from '../ui/MenuSurface';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence, LayoutGroup, useReducedMotion } from 'framer-motion';
-import { Plug, Search, BellRing, Folder, FolderOpen, CalendarCheck, MessagesSquare, Clock, Moon, Sun, Settings, LogOut, Shield, Keyboard, Scale, Network, ScrollText, Bug, Repeat, ChartColumn, Layers, ClipboardCheck, PanelLeftClose, PanelLeftOpen, Route, type LucideIcon } from 'lucide-react';
+import { Plug, Search, BellRing, Folder, FolderOpen, CalendarCheck, MessagesSquare, Clock, Moon, Sun, Settings, LogOut, Shield, Keyboard, Scale, Network, ScrollText, Bug, Repeat, ChartColumn, Layers, ClipboardCheck, PanelLeftClose, PanelLeftOpen, Route, LayoutDashboard, type LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { isMerltEnabled } from '../../features/merlt/featureFlag';
 import { isMerltGraphEnabled } from '../../features/merlt/graph/featureFlag';
@@ -27,6 +27,7 @@ import { plannerStore } from '../features/planner/plannerStore';
 import { useAppStore } from '../../store/useAppStore';
 import { corpusPractices } from '../../utils/practice';
 import { todayCountLabel } from '../features/planner/taskDates';
+import { useWorkStatus } from '../features/work/useWorkStatus';
 import { useCoursesSwitch } from '../features/studia/corsi/coursesSwitch';
 
 interface SidebarProps {
@@ -354,6 +355,8 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
   const { section, active } = useSection();
   const { count: forumNotifications } = useForumNotifications(!!user);
   // Overdue plus today's tasks (`PlannerHost` reads them): beside «Attività», Work's and Learn's each (LC130).
+  // Work's gestionale (Pietra 2): its «Quadro» is listed only where the core answers `/api/work/status` (the desktop app).
+  const gestionale = useWorkStatus().state === 'present';
   const todayCount = plannerStore((s) => s.todayCount?.work) ?? 0;
   const studyTodayCount = plannerStore((s) => s.todayCount?.learn) ?? 0;
   const forumTodayCount = plannerStore((s) => s.todayCount?.forum) ?? 0;
@@ -593,6 +596,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
               <>
                 {/* Scadenziario, Ricerca, Dossier, then the tools that are coming (D-315, LC47, LC48). «Prossimi
                     giorni» and «Lista d'ingresso» are tabs of Work's page (`OpusPage`), «Rassegne» a link of the search page (LC8). */}
+                {gestionale && <NavItem to="/work/quadro" activeOn={['/work/registro', '/work/agenda', '/work/depositi', '/work/allarmi', '/work/persona', '/work/area', '/work/impostazioni']} icon={LayoutDashboard} label="Quadro" onClick={closeMobile} layout={layout} />}
                 {searchEntry('Ricerca', ['/rassegne', '/documents'])}
                 <NavItem to="/work/scadenziario" activeOn={['/work/prossimi', '/work/ingresso', '/work/cestino']} icon={CalendarCheck} label="Attività" onClick={closeMobile} badgeCount={todayCount} badgeLabel={todayCountLabel(todayCount)} layout={layout} />
                 <NavItem to="/pratiche" icon={Folder} label="Pratiche" onClick={closeMobile} id="tour-nav-dossier" layout={layout} />

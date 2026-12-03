@@ -65,6 +65,7 @@ export const BROWSER_STORAGE: readonly StorageEntry[] = [
   { area: 'local', key: 'visualex-section', kind: 'device', what: 'the section last open' },
   { area: 'local', key: 'visualex-sidebar', kind: 'device', what: 'the sidebar width' },
   { area: 'local', key: 'lexcraft.scrivania.recenti', kind: 'device', what: 'the Scrivania\'s «Letto di recente» tab, Pila or Lista' },
+  { area: 'local', key: 'lexcraft-work-agenda-mode', kind: 'device', what: 'Work: the agenda shown as week or month' },
   { area: 'local', key: 'visualex_tour', kind: 'device', what: 'the guided tours already seen' },
   { area: 'local', key: 'visualex_last_seen_version', kind: 'device', what: 'the version whose notes were shown' },
   { area: 'session', key: 'visualex_version_last_check', kind: 'device', what: 'when the version was last checked, and the version number it answered' },
