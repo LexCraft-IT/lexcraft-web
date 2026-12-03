@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 
 const rows = Array.from({ length: 6 }, (_, i) => ({ id: `n${i}`, act_type: 'codice civile', decision_key: null, article: String(2043 + i), created_at: '2026-11-28T10:00:00.000Z' }));
 vi.mock('../../../services/historyService', () => ({ getHistory: () => Promise.resolve(rows) }));
-vi.mock('../../../services/authService', () => ({ isAuthenticated: () => true }));
+vi.mock('../../../services/authService', () => ({ isSessionKnown: () => true, isAuthenticated: () => true }));
 import { RecentHistory } from './RecentHistory';
 
 describe('the pile', () => {

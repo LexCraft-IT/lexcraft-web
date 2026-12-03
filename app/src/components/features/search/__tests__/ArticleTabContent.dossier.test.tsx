@@ -10,7 +10,7 @@ vi.mock('../../../../services/articleDiscussionService', () => ({
   },
 }));
 vi.mock('../../../../services/studiaService', () => ({ studiaService: { forArticle: () => Promise.resolve([]) } }));
-vi.mock('../../../../services/authService', () => ({ isAuthenticated: () => true }));
+vi.mock('../../../../services/authService', () => ({ isSessionKnown: () => true, isAuthenticated: () => true }));
 vi.mock('../../../../services/notificationService', () => ({ notificationService: { checkNorma: vi.fn(async () => ({ changed: false })) } }));
 vi.mock('../../../../features/devMode/useDevMode', () => ({ useDevMode: () => false }));
 vi.mock('../../../../features/merlt/useMerltFeatures', () => ({

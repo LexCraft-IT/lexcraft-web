@@ -61,17 +61,18 @@ describe('a weak password at sign-up (#463)', () => {
   });
 });
 
-describe('a 401 on any other route', () => {
-  it('still starts the refresh, and a refused one still ends the session', async () => {
-    localStorage.setItem('access_token', 'stale');
-    localStorage.setItem('refresh_token', 'r1');
-    const refresh = vi.spyOn(axios, 'post').mockRejectedValue(new AxiosError('refused', undefined, undefined, null, {
-      status: 401, data: {}, statusText: '', headers: {}, config: {} as never,
-    }));
+describe('a 401 on any other route (A.1: no refresh)', () => {
+  it('ends the session: the sign-in page, and no refresh is asked', async () => {
+    const refresh = vi.spyOn(axios, 'post');
+    answer(401);
+    await expect(apiClient.get('/dossiers')).rejects.toBeTruthy();
+    expect(refresh).not.toHaveBeenCalled();
+    expect(window.location.href).toBe('/login');
+  });
+
+  it('but not on /auth/me, whose 401 at start only says «not signed in»', async () => {
     answer(401);
     await expect(apiClient.get('/auth/me')).rejects.toBeTruthy();
-    expect(refresh).toHaveBeenCalledWith('/api/auth/refresh', { refresh_token: 'r1' });
-    expect(localStorage.getItem('access_token')).toBeNull();
-    expect(window.location.href).toBe('/login');
+    expect(window.location.href).not.toBe('/login');
   });
 });

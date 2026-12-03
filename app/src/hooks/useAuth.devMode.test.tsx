@@ -18,7 +18,7 @@ const user = (allowed: boolean, on: boolean) => ({
 async function signIn(me: ReturnType<typeof user>) {
   // A login resets the shared /auth/me request the module keeps between tests.
   const { post } = await import('../services/api');
-  vi.mocked(post).mockResolvedValueOnce({ access_token: 'a', refresh_token: 'r' });
+  vi.mocked(post).mockResolvedValueOnce({ user: me });
   await authService.login({ email: 'a@test.local', password: 'x' });
   vi.mocked(get).mockReset().mockResolvedValue(me);
 }
@@ -72,7 +72,8 @@ describe('useAuth — development mode', () => {
     expect(put).toHaveBeenCalledWith('/auth/dev-mode', { enabled: true });
     expect(sidebar.result.current.devMode).toBe(true);
     expect(article.result.current.devMode).toBe(true);
-    expect(get).toHaveBeenCalledTimes(1);
+    // No reload: the sign-in's answer is the user (A.1), so /auth/me is never asked.
+    expect(get).not.toHaveBeenCalled();
 
     vi.mocked(put).mockResolvedValueOnce(user(true, false));
     await act(async () => { await article.result.current.setDevMode(false); });

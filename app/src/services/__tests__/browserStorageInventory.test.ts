@@ -84,7 +84,9 @@ describe('the inventory of the browser storage', () => {
     const keys = written.map((w) => w.key);
     expect(keys).toContain('merlt-qa-thread-v1');
     expect(keys).toContain('visualex-storage');
-    expect(keys).toContain('access_token');
+    // The session is a cookie the page cannot read (A.1): no token is written anywhere any more.
+    expect(keys).not.toContain('access_token');
+    expect(keys).not.toContain('refresh_token');
     expect(keys).toContain('visualex:case-law-open:*');
   });
 

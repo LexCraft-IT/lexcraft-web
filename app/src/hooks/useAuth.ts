@@ -10,6 +10,7 @@ import { loadAssistantFeatures } from '../store/assistantProposals';
 import { getErrorMessage } from '../utils/errors';
 import { settleShortcutUndo } from '../components/ui/notifications/notifications';
 import { claimBrowserFor, forgetUserData } from '../services/sessionEnd';
+import { removalsSettled } from '../store/deferredRemovals';
 import { isRefusalStatus } from '../services/api';
 // Registers the reset of the in-memory user state with `forgetUserData`, before any request can end a session.
 import '../services/userDataReset';
@@ -40,8 +41,8 @@ export function useAuth() {
   useEffect(() => {
     let unmounted = false;
     const loadUser = async (attempt = 0): Promise<void> => {
-      if (!authService.isAuthenticated()) {
-        // Also when the token went during a retry's pause: no token is never signed in.
+      // Already known to be out (a sign-out, a refused session) in this page: no question to ask.
+      if (authService.isSessionKnown() && !authService.isAuthenticated()) {
         setState((prev) => ({ ...prev, loading: false, isAuthenticated: false }));
         return;
       }
@@ -65,9 +66,11 @@ export function useAuth() {
           void loadAssistantFeatures();
         }
       } catch (error) {
-        // Only a refusal (401, 403) or a token gone (a refused refresh cleared it) ends the session. A 429, a 5xx or
-        // no answer keeps it: the user is asked again after a pause, still loading, a few times (LC13).
-        const refused = !authService.isAuthenticated() || isRefusalStatus((error as { status?: unknown } | null)?.status);
+        // Only a refusal (401, 403) says «not signed in», or a session ended meanwhile. A 429, a 5xx or no answer
+        // keeps the question open: the user is asked again after a pause, still loading, a few times (LC13).
+        const refused =
+          isRefusalStatus((error as { status?: unknown } | null)?.status) ||
+          (authService.isSessionKnown() && !authService.isAuthenticated());
         if (!refused && attempt < LOAD_USER_RETRY_DELAYS_MS.length) {
           if (!unmounted) setState((prev) => ({ ...prev, retrying: true }));
           await new Promise((resolve) => setTimeout(resolve, LOAD_USER_RETRY_DELAYS_MS[attempt]));
@@ -162,10 +165,10 @@ export function useAuth() {
 
       return user;
     } catch (error) {
-      // Signed in, then the account refused (401, 403): the tokens just stored go with the failure, and the form stays,
-      // no redirect (#463). A 429, a 5xx or no answer keep them: the session is not refused (LC13).
+      // Signed in, then the account refused (401, 403): the session is forgotten with the failure, and the form stays,
+      // no redirect (#463). A 429, a 5xx or no answer keep it: the session is not refused (LC13).
       if (signedIn && isRefusalStatus((error as { status?: unknown } | null)?.status)) {
-        authService.clearTokens();
+        authService.forgetSession();
       }
       setState((prev) => ({
         ...prev,
@@ -179,13 +182,15 @@ export function useAuth() {
   /**
    * Logout user
    */
-  const logout = useCallback(() => {
-    // The last gesture on a highlight is carried out (its removals sent) while the token is still there: it said
-    // nothing, so for the reader it is done (A4).
+  const logout = useCallback(async () => {
+    // The last gesture on a highlight is carried out (its removals sent) while the session is still open: it said
+    // nothing, so for the reader it is done (A4). The session ends only once those removals have an answer (2 s at
+    // most): ended first, the server would refuse them and the highlight would come back.
     settleShortcutUndo();
+    await removalsSettled();
     // Everything of the person, from every store and from the browser's storage (`sessionEnd.ts`).
     forgetUserData();
-    authService.logout();
+    void authService.logout();
     setState({
       user: null,
       loading: false,

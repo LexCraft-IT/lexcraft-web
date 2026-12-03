@@ -6,19 +6,13 @@ vi.mock('../../services/highlightService', () => ({
 vi.mock('../../services/annotationService', () => ({
   annotationService: { delete: vi.fn(), getByNormaKeyPrefix: vi.fn(), create: vi.fn(), update: vi.fn() },
 }));
-vi.mock('../../services/api', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../services/api')>()),
-  getFreshAccessToken: vi.fn(async () => 'fresh'),
-}));
 vi.mock('../../services/authService', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../services/authService')>()),
   isAuthenticated: () => true,
-  getAccessToken: () => 'token-1',
 }));
 
 import { appStore } from '../useAppStore';
-import { getFreshAccessToken } from '../../services/api';
-import { forgetRemovals, holdGesture, isRemovalPending, removeAtOnce, removeManyWithUndo, savingDone, savingStarted } from '../deferredRemovals';
+import { forgetRemovals, holdGesture, isRemovalPending, removalsSettled, removeAtOnce, removeManyWithUndo, savingDone, savingStarted } from '../deferredRemovals';
 import { showText } from '../textsOnScreen';
 import { highlightService } from '../../services/highlightService';
 import { annotationService } from '../../services/annotationService';
@@ -118,27 +112,18 @@ describe('removing a highlight (A4, 5 November): no notification, held until the
     expect(appStore.getState().lastSyncError).toBeNull();
   });
 
-  it('as the page goes it is sent at once, by a keepalive fetch with the token, and the key no longer undoes it', () => {
+  it('as the page goes it is sent at once, by a keepalive fetch with the web header (the session cookie goes by itself), and the key no longer undoes it', () => {
     const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
     vi.stubGlobal('fetch', fetchMock);
     appStore.getState().removeHighlight('h2');
     window.dispatchEvent(new Event('pagehide'));
     expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/\/highlights\/h2$/), expect.objectContaining({
-      method: 'DELETE', keepalive: true, headers: { Authorization: 'Bearer token-1' },
+      method: 'DELETE', keepalive: true, headers: { 'X-VisuaLex-Client': 'web' },
     }));
     expect(runShortcutUndo()).toBeNull();
     expect(highlightService.delete).not.toHaveBeenCalled();
     window.dispatchEvent(new Event('pagehide'));
     expect(fetchMock).toHaveBeenCalledTimes(1);
-  });
-
-  it('a keepalive refused for a token run out, the page alive: sent again by the client, which refreshes it', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 401 })));
-    appStore.getState().removeHighlight('h2');
-    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
-    document.dispatchEvent(new Event('visibilitychange'));
-    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
-    await vi.waitFor(() => expect(highlightService.delete).toHaveBeenCalledExactlyOnceWith('h2'));
   });
 
   it('a reading while it waits does not draw it back', async () => {
@@ -163,13 +148,37 @@ describe('removing a highlight (A4, 5 November): no notification, held until the
     expect(appStore.getState().lastSyncError).toBeNull();
   });
 
-  it('at logout it is sent first, while the token is there (`settleShortcutUndo`); what the emptied store held is forgotten', () => {
+  it('the sign-out waits for a removal on its way, and for 2 s at most (`removalsSettled`)', async () => {
+    let answer: (response: Response) => void = () => {};
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => { answer = resolve; })));
+    appStore.getState().removeHighlight('h2');
+    settleShortcutUndo();
+    let settled = false;
+    void removalsSettled().then(() => { settled = true; });
+    await Promise.resolve();
+    expect(settled).toBe(false);
+    answer(new Response(null, { status: 204 }));
+    await vi.waitFor(() => expect(settled).toBe(true));
+    // Nothing on its way: at once.
+    await expect(removalsSettled()).resolves.toBeUndefined();
+    // An answer that never comes: the time limit.
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})));
+    appStore.getState().removeHighlight('h3');
+    settleShortcutUndo();
+    const waiting = removalsSettled(2000);
+    await vi.advanceTimersByTimeAsync(2000);
+    await expect(waiting).resolves.toBeUndefined();
+    vi.useRealTimers();
+  });
+
+  it('at logout it is sent first, while the session is open (`settleShortcutUndo`); what the emptied store held is forgotten', () => {
     const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
     vi.stubGlobal('fetch', fetchMock);
     appStore.getState().removeHighlight('h2');
     settleShortcutUndo();
     expect(fetchMock).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/\/highlights\/h2$/), expect.objectContaining({
-      method: 'DELETE', keepalive: true, headers: { Authorization: 'Bearer token-1' },
+      method: 'DELETE', keepalive: true, headers: { 'X-VisuaLex-Client': 'web' },
     }));
     appStore.getState().removeHighlight('h3');
     // The store emptied without it (a session that ended unannounced): nothing more is sent.
@@ -415,28 +424,6 @@ describe('holdGesture: a gesture held for the key alone (A4)', () => {
     expect(runShortcutUndo()).toBe('Evidenziazione rimossa');
     expect(putBack.mock.calls).toEqual([['b']]);
     expect(b.remove).not.toHaveBeenCalled();
-  });
-
-  it('keeps the token fresh while its removals wait, and stops once they are sent or taken back', async () => {
-    vi.useFakeTimers();
-    vi.mocked(getFreshAccessToken).mockClear();
-    holdGesture({ message: 'Evidenziazione rimossa', onScreen: () => true, targets: [target('a')], putBack: vi.fn(), onRefused: vi.fn() });
-    vi.mocked(getFreshAccessToken).mockClear();
-    vi.advanceTimersByTime(60_000);
-    expect(getFreshAccessToken).toHaveBeenCalledExactlyOnceWith(120);
-    runShortcutUndo();
-    vi.advanceTimersByTime(5 * 60_000);
-    expect(getFreshAccessToken).toHaveBeenCalledTimes(1);
-  });
-
-  it('keeps the token fresh for a removal moved meanwhile to the id the server gave its highlight', () => {
-    vi.useFakeTimers();
-    savingStarted('y:temp');
-    holdGesture({ message: 'Evidenziazione rimossa', onScreen: () => true, targets: [target('temp')], putBack: vi.fn(), onRefused: vi.fn() });
-    savingDone('y:temp', target('server'));
-    vi.mocked(getFreshAccessToken).mockClear();
-    vi.advanceTimersByTime(3 * 60_000);
-    expect(getFreshAccessToken).toHaveBeenCalledTimes(3);
   });
 
   it('a part refused takes the gesture back at once, and the key with it', async () => {

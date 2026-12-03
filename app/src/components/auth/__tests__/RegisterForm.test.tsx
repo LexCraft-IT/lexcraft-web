@@ -5,7 +5,7 @@ vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ login: vi.fn(), loa
 import { PASSWORD_RULE_ERROR } from '../../../services/api';
 
 const register = vi.fn();
-vi.mock('../../../services/authService', () => ({ register: (...args: unknown[]) => register(...args) }));
+vi.mock('../../../services/authService', () => ({ isSessionKnown: () => true, register: (...args: unknown[]) => register(...args) }));
 
 import { renderAuth } from './renderAuth';
 

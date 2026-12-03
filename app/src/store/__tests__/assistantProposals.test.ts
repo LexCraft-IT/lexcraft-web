@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../services/assistantService', () => ({
   assistantService: {
-    features: vi.fn(), listProposals: vi.fn(), setProposalState: vi.fn(), editProposalNote: vi.fn(), moveProposal: vi.fn(), removeProposal: vi.fn(), removeProposalOnExit: vi.fn(), refreshForExit: vi.fn(async () => {}),
+    features: vi.fn(), listProposals: vi.fn(), setProposalState: vi.fn(), editProposalNote: vi.fn(), moveProposal: vi.fn(), removeProposal: vi.fn(), removeProposalOnExit: vi.fn(),
     setNoteEntryState: vi.fn(), editNoteEntryText: vi.fn(),
   },
 }));
@@ -367,11 +367,6 @@ describe('D7b proposals — the bin and «Annulla»', () => {
     expect(assistantProposalsStore.getState().byItem.a1.map((p) => p.id)).toEqual(['p2']);
     expect(counts()).toBeNull();
     expect(notificationStore.getState().entries.some((e) => e.type === 'error')).toBe(false);
-  });
-
-  it('a removal refreshes the token now, for an exit that could not', () => {
-    removeProposal('d1', 'a1', 'p1');
-    expect(assistantService.refreshForExit).toHaveBeenCalledTimes(1);
   });
 
   it('a write answered after the bin was pressed draws and counts nothing', async () => {

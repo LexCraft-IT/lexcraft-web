@@ -1,13 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { handleUnauthenticated } from '../api';
+import { isAuthenticated, isSessionKnown } from '../authService';
 
 // jsdom cannot navigate: stand in for window.location, so the redirect can be read.
 const realLocation = window.location;
 
 beforeEach(() => {
   sessionStorage.clear();
-  localStorage.setItem('access_token', 'a');
-  localStorage.setItem('refresh_token', 'r');
   vi.stubGlobal('location', {
     pathname: '/sentenze/cassazione/99999/2024',
     search: '?sezione=3',
@@ -24,11 +23,10 @@ afterEach(() => {
 });
 
 describe('handleUnauthenticated', () => {
-  it('keeps the address the reader was on, drops the tokens and sends them to the login', () => {
+  it('keeps the address the reader was on, forgets the session and sends them to the login', () => {
     handleUnauthenticated();
     expect(sessionStorage.getItem('vlx:return-to')).toBe('/sentenze/cassazione/99999/2024?sezione=3');
     expect(window.location.href).toBe('/login');
-    expect(localStorage.getItem('access_token')).toBeNull();
-    expect(localStorage.getItem('refresh_token')).toBeNull();
+    expect([isSessionKnown(), isAuthenticated()]).toEqual([true, false]);
   });
 });

@@ -14,7 +14,6 @@ vi.mock('../services/authService', async (importOriginal) => {
   return {
     ...actual,
     isAuthenticated: () => true,
-    isAccessTokenExpired: () => false,
     getCurrentUser: vi.fn(async () => ({ id: 'u1', email: 'a@b.it', username: 'anteprima', is_active: true, is_admin: false, dev_mode: false, created_at: '' })),
   };
 });
