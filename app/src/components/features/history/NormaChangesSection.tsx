@@ -61,7 +61,7 @@ export function NormaChangesSection({ onOpen, className }: NormaChangesSectionPr
   return (
     <section aria-labelledby="norma-changes-title" className={className}>
       <div className="mb-3 flex items-baseline justify-between gap-4 max-md:mb-2">
-        <h2 id="norma-changes-title" className="font-serif text-2xl font-medium text-slate-900 max-md:text-xl dark:text-slate-50">
+        <h2 id="norma-changes-title" className="font-sans text-2xl font-medium text-slate-900 max-md:text-xl dark:text-slate-50">
           Norme salvate aggiornate
         </h2>
         {notifications.length > 0 && (
@@ -78,7 +78,7 @@ export function NormaChangesSection({ onOpen, className }: NormaChangesSectionPr
             return (
               <li key={item.id} className="flex min-h-[44px] items-center justify-between gap-4 border-t border-slate-200 py-3.5 max-md:py-2.5 dark:border-slate-800">
                 <div className="min-w-0">
-                  <p className="truncate font-serif text-[19px] text-slate-900 max-md:text-[17px] dark:text-slate-50">{normaChangeLabel(item)}</p>
+                  <p className="truncate font-sans font-medium text-[19px] text-slate-900 max-md:text-[17px] dark:text-slate-50">{normaChangeLabel(item)}</p>
                   <p className="text-sm text-slate-500 dark:text-slate-400">
                     Il testo è cambiato · {formatDistanceToNow(new Date(item.createdAt), { addSuffix: true, locale: it })}
                   </p>

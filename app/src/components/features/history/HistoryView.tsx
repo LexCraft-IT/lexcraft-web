@@ -385,7 +385,7 @@ function HistoryRow({ item, menuItems, onOpen, onRemove, children }: {
       </span>
       <Kind aria-hidden size={14} className="shrink-0 text-slate-400 dark:text-slate-500" />
       <span className="sr-only">{kindOf(item)}: </span>
-      <span className="min-w-0 flex-1 truncate font-serif text-[17px] text-slate-900 dark:text-slate-50">{label}</span>
+      <span className="min-w-0 flex-1 truncate font-sans font-medium text-[17px] text-slate-900 dark:text-slate-50">{label}</span>
       {heading && <span className="max-w-[40%] shrink-0 truncate text-sm text-slate-500 dark:text-slate-400">{heading}</span>}
     </>
   );

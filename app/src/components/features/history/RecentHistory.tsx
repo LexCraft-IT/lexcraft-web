@@ -100,10 +100,10 @@ export function RecentHistory({ rowClassName }: { rowClassName: string }) {
           <span className="min-w-0 truncate text-xs text-slate-500 dark:text-slate-400">{kindOf(item)}{timeOf(item) && ` · letto alle ${timeOf(item)}`}</span>
           {!actShown && resume}
         </span>
-        <span className="mt-1 block font-serif text-[36px] font-medium leading-[1.05] tracking-tight text-slate-900 max-md:text-[28px] dark:text-slate-50">{label}</span>
+        <span className="mt-1 block font-sans text-[36px] font-medium leading-[1.05] tracking-tight text-slate-900 max-md:text-[28px] dark:text-slate-50">{label}</span>
         {actShown && (
           <span className="mt-2 flex items-center gap-3">
-            <span className="min-w-0 truncate font-serif text-xl italic text-slate-500 dark:text-slate-400">{actShown}</span>
+            <span className="min-w-0 truncate font-sans font-medium text-xl text-slate-500 dark:text-slate-400">{actShown}</span>
             {resume}
           </span>
         )}
@@ -114,7 +114,7 @@ export function RecentHistory({ rowClassName }: { rowClassName: string }) {
   return (
     <section className="mt-12 max-md:mt-10" aria-labelledby="scrivania-recenti">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 max-md:mb-2">
-        <h2 id="scrivania-recenti" className="font-serif text-2xl font-medium text-slate-900 max-md:text-xl dark:text-slate-50">Letto di recente</h2>
+        <h2 id="scrivania-recenti" className="font-sans text-2xl font-medium text-slate-900 max-md:text-xl dark:text-slate-50">Letto di recente</h2>
         <SegmentedTabs size="sm" label="Come vedere la cronologia" tabs={VIEWS} value={view} onChange={choose} panelId={panelId} />
       </div>
       <SegmentedTabPanel panelId={panelId} order={ORDER} value={view}>
@@ -136,7 +136,7 @@ export function RecentHistory({ rowClassName }: { rowClassName: string }) {
             {/* bare-button: a sheet of the pile, whole when it is the active one, its name only otherwise: a click takes it up again. */}
             <button className={sheet} onClick={() => open_(item)}>
               <span data-sheet-compact="" aria-hidden="true" className={cn(SHEET_PAD, 'absolute inset-x-0 top-0 flex items-start gap-3 pt-2')}>
-                <span className="truncate font-serif text-lg text-slate-900 dark:text-slate-50">{historyLabel(item)}</span>
+                <span className="truncate font-sans font-medium text-lg text-slate-900 dark:text-slate-50">{historyLabel(item)}</span>
                 <span className="shrink-0 pt-1 text-xs text-slate-500 dark:text-slate-400">{timeOf(item)}</span>
               </span>
               {wholeSheet(item)}
@@ -151,7 +151,7 @@ export function RecentHistory({ rowClassName }: { rowClassName: string }) {
               {/* bare-button: a row of the list that is a whole option, on one line (Luca 28-11): the time, the citation, its act. */}
               <button className={cn(rowClassName, 'py-2 max-md:py-2')} onClick={() => open_(item)}>
                 <span className="w-11 shrink-0 text-sm tabular-nums text-slate-500 dark:text-slate-400">{timeOf(item)}</span>
-                <span className="min-w-0 flex-1 truncate font-serif text-[17px] text-slate-900 dark:text-slate-50">{historyLabel(item)}</span>
+                <span className="min-w-0 flex-1 truncate font-sans font-medium text-[17px] text-slate-900 dark:text-slate-50">{historyLabel(item)}</span>
                 <span className="max-w-[45%] shrink-0 truncate text-sm text-slate-500 dark:text-slate-400">{actHeadingOf(item) || kindOf(item)}</span>
                 <ArrowUpRight aria-hidden="true" size={16} className="shrink-0 text-slate-400 transition-colors group-hover:text-primary-600" />
               </button>

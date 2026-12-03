@@ -23,7 +23,7 @@ export const TILE = 'rounded-lg border border-slate-200 bg-card shadow-sm dark:b
  * A block's heading: the reader's serif, in sentence case. One type language (Gymnasium spec §5.1): headings
  * in EB Garamond, labels in Inter; no small capitals and no double rule.
  */
-export const BLOCK_HEADING = 'font-serif text-xl font-medium tracking-tight text-slate-900 dark:text-slate-50';
+export const BLOCK_HEADING = 'font-sans text-xl font-medium tracking-tight text-slate-900 dark:text-slate-50';
 
 export const FOCUS_RING = 'focus-visible:outline-none ';
 

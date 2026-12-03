@@ -122,7 +122,7 @@ function CourseRow({ course }: { course: CorsoInLista }) {
       )}
     >
       <span className="grid min-w-0 grid-cols-1 gap-1.5">
-        <span className="break-words font-serif text-lg font-medium leading-snug text-slate-900 dark:text-slate-50">{course.titolo}</span>
+        <span className="break-words font-sans text-lg font-medium leading-snug text-slate-900 dark:text-slate-50">{course.titolo}</span>
         <span className={cn('flex flex-wrap items-center gap-x-3 gap-y-1 text-sm', MUTED_TEXT)}>
           <span className="inline-flex items-center gap-1.5">
             <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: subjectHue(course.materia) }} />

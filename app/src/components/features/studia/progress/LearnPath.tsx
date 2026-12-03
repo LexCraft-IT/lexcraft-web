@@ -117,7 +117,7 @@ function Unit({ materia, stops, counts, here }: { materia: Materia; stops: Tappa
               >
                 <Node kind={kind} due={stop.dovute} />
                 <span className="min-w-0 flex-1">
-                  <span className="block font-serif text-base leading-snug text-slate-900 [overflow-wrap:anywhere] sm:text-lg dark:text-slate-50">{stop.istituto}</span>
+                  <span className="block font-sans font-medium text-base leading-snug text-slate-900 [overflow-wrap:anywhere] sm:text-lg dark:text-slate-50">{stop.istituto}</span>
                   <span id={`${headingId}-${index}`} className={cn('block text-[13px] tabular-nums', MUTED_TEXT)}>{stopLine(stop)}</span>
                 </span>
                 {/* «Sei qui»: the logo's column, as the sidebar's active entry, and the one start of this subject. */}
@@ -163,7 +163,7 @@ function LessonNode({ materia, label, cards }: { materia: Materia; label: string
         {open ? <ListChecks size={20} /> : <Lock size={18} />}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block font-serif text-base leading-snug text-slate-900 sm:text-lg dark:text-slate-50">Lezione breve</span>
+        <span className="block font-sans font-medium text-base leading-snug text-slate-900 sm:text-lg dark:text-slate-50">Lezione breve</span>
         <span className={cn('block text-[13px]', MUTED_TEXT)}>{line}</span>
       </span>
     </>

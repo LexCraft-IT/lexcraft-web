@@ -693,7 +693,7 @@ export function ArticleDiscussionPanel({
           <h3 id={marginHeadingId} className="sr-only">Glosse</h3>
         ) : (
           <div data-gloss-row="" className="flex items-center justify-between gap-2">
-            <h3 id={marginHeadingId} className="font-serif text-lg leading-tight text-slate-900 dark:text-white">Glosse</h3>
+            <h3 id={marginHeadingId} className="font-sans font-medium text-lg leading-tight text-slate-900 dark:text-white">Glosse</h3>
             <IconButton size="sm" onClick={onClose} aria-label="Chiudi glosse" icon={<X aria-hidden />} className="-mr-2" />
           </div>
         )}
@@ -775,7 +775,7 @@ export function ArticleDiscussionPanel({
       <div className="mb-4 grid gap-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h3 id="article-discussions-title" className="inline font-serif text-xl leading-tight text-slate-900 dark:text-white">{heading}</h3>
+            <h3 id="article-discussions-title" className="inline font-sans font-medium text-xl leading-tight text-slate-900 dark:text-white">{heading}</h3>
             {label && <span className="ml-2 text-xs text-slate-500 dark:text-slate-400">{label}</span>}
           </div>
           <IconButton onClick={onClose} aria-label="Chiudi glosse" icon={<X aria-hidden />} className="-mr-2 -mt-1" />
