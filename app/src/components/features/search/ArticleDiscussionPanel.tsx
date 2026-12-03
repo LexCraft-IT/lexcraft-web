@@ -4,6 +4,7 @@ import { ChevronDown, ChevronUp, LocateFixed, PenLine, Plus, Send, X } from 'luc
 import { Z_INDEX } from '../../../constants/zIndex';
 import type { ArticleDiscussionThread, ThreadPassage } from '../../../types';
 import { articleDiscussionService, type DiscussionAnchor } from '../../../services/articleDiscussionService';
+import { ONLINE_SECTION_NOTE, isOnlineSection } from '../../../services/api';
 import { cn } from '../../../lib/utils';
 import { useAuth } from '../../../hooks/useAuth';
 import { ReplyForm, ReportButton, VoteButton } from './discussionControls';
@@ -131,6 +132,8 @@ export function ArticleDiscussionPanel({
   const [threads, setThreads] = useState<ArticleDiscussionThread[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // The desktop app (local mode): the glosse live online only, and the panel says so quietly instead of failing.
+  const [onlineOnly, setOnlineOnly] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [sort, setSort] = useState<'recent' | 'active' | 'popular'>('recent');
   const [composerOpen, setComposerOpen] = useState(false);
@@ -171,8 +174,14 @@ export function ArticleDiscussionPanel({
       setThreads(response.data);
       // The list is a page: the count is the server's total.
       setTotal(response.pagination?.total ?? response.data.length);
-    } catch {
-      setError('Impossibile caricare le glosse. Riprova tra poco.');
+    } catch (failure) {
+      if (isOnlineSection(failure)) {
+        setOnlineOnly(true);
+        setThreads([]);
+        setTotal(0);
+      } else {
+        setError('Impossibile caricare le glosse. Riprova tra poco.');
+      }
     } finally {
       setIsLoading(false);
     }
@@ -461,7 +470,11 @@ export function ArticleDiscussionPanel({
         </form>
   );
 
-  const statuses = (
+  const statuses = onlineOnly ? (
+    <p role="status" className="mb-3 rounded-[8px] border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+      {ONLINE_SECTION_NOTE}
+    </p>
+  ) : (
     <>
       {error && <div role="alert" className="mb-3 rounded-[8px] border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900/40 dark:bg-red-950/20 dark:text-red-300">{error}</div>}
       {passageThreadsLoading && (
@@ -703,7 +716,7 @@ export function ArticleDiscussionPanel({
         <p data-gloss-row="" className="text-xs text-slate-500 dark:text-slate-400">
           Le glosse sono pubbliche nel Forum: per un appunto privato usa una nota.
         </p>
-        <div data-gloss-row="">
+        <div data-gloss-row="" hidden={onlineOnly}>
           {composerOpen ? composer : (
             // Closed until asked for: one line (Luca, 17-11: less in the way).
             // bare-button: the composer's closed line, drawn as the field it opens into.
@@ -721,7 +734,7 @@ export function ArticleDiscussionPanel({
         {isLoading ? (
           <p data-gloss-row="" className="text-sm text-slate-400">Caricamento glosse…</p>
         ) : threads.length === 0 ? (
-          passageLoadError || passageThreadsLoading ? null : (
+          onlineOnly || passageLoadError || passageThreadsLoading ? null : (
             <p data-gloss-row="" className="text-sm text-slate-500 dark:text-slate-400">{emptyNotice}</p>
           )
         ) : (
@@ -775,16 +788,18 @@ export function ArticleDiscussionPanel({
               <option value="popular">Più votate</option>
             </Select>
           </div>
-          <Button type="button" onClick={() => setComposerOpen(value => !value)} icon={<Plus size={14} aria-hidden />}>
-            Nuova glossa
-          </Button>
+          {!onlineOnly && (
+            <Button type="button" onClick={() => setComposerOpen(value => !value)} icon={<Plus size={14} aria-hidden />}>
+              Nuova glossa
+            </Button>
+          )}
         </div>
       </div>
 
       {composerOpen && composer}
 
       {statuses}
-      {isLoading ? <p className="text-sm text-slate-400">Caricamento glosse…</p> : threads.length === 0 && (passageLoadError || passageThreadsLoading) ? null : threads.length === 0 ? <p className="rounded-[8px] border border-dashed border-slate-200 dark:border-slate-700 p-6 text-center text-sm text-slate-500">Nessuna glossa ancora. Puoi essere il primo a porre una domanda.</p> : (
+      {isLoading ? <p className="text-sm text-slate-400">Caricamento glosse…</p> : threads.length === 0 && (onlineOnly || passageLoadError || passageThreadsLoading) ? null : threads.length === 0 ? <p className="rounded-[8px] border border-dashed border-slate-200 dark:border-slate-700 p-6 text-center text-sm text-slate-500">Nessuna glossa ancora. Puoi essere il primo a porre una domanda.</p> : (
         <div className="space-y-3">
           {threads.map(renderThread)}
         </div>

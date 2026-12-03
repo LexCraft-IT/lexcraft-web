@@ -55,6 +55,18 @@ export function isRefusalStatus(status: unknown): boolean {
   return status === 401 || status === 403;
 }
 
+/**
+ * Whether an answer is the desktop app's «online section» (its local server, G-612 §6): a part of LexCraft that lives
+ * online only, the community's glosse say. It is not an error to show: the app does so by design.
+ */
+export function isOnlineSection(error: unknown): boolean {
+  const failure = error as { status?: unknown; data?: { code?: unknown } } | null;
+  return failure?.status === 503 && failure.data?.code === 'online_section';
+}
+
+/** What the desktop app says, quietly, where an online section would be. */
+export const ONLINE_SECTION_NOTE = 'Le glosse della comunità si leggono sul web di LexCraft.';
+
 /** The plain words a reader gets when the server could not be reached. */
 export const CONNECTION_FAILED_MESSAGE = 'Connessione al server non riuscita. La sessione resta aperta: riprova tra poco.';
 
