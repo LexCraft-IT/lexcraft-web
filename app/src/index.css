@@ -62,10 +62,10 @@
   --color-ink-400: oklch(75.5% 0.009 84.6);
   --color-ink-500: oklch(47% 0.014 79.7);
   --color-ink-600: oklch(40.2% 0.007 84.6);
-  --color-ink-700: oklch(37.2% 0.007 84.6);
-  --color-ink-800: oklch(33.3% 0.005 91.5);
-  --color-ink-900: oklch(28.5% 0.004 84.6);
-  --color-ink-950: oklch(23.5% 0.004 84.6);
+  --color-ink-700: oklch(37.2% 0.010 80);
+  --color-ink-800: oklch(33.3% 0.010 78);
+  --color-ink-900: oklch(28.5% 0.009 78);
+  --color-ink-950: oklch(23.5% 0.008 78);
   --color-toga-50: oklch(87.1% 0.015 84.6);
   --color-toga-100: oklch(83.7% 0.018 84.6);
   --color-toga-200: oklch(79.6% 0.015 84.6);
@@ -212,20 +212,20 @@
    ═══════════════════════════════════════════════════════════ */
 @layer base {
   /* The semantic tokens keep the HSL-triplet form (code reads `hsl(var(--x))`); their values are
-     Pietra's: paper ink-50, surface #faf8f4 (cards and popovers), text ink-900, secondary text ink-500,
+     Pietra's: paper ink-50, surface #f3efe7 (cards and popovers; Luca 3-12: no near-white, they melt into the canvas and stand out by their shadow), text ink-900, secondary text ink-500,
      rule ink-200, hover ink-100, action and focus the ink (toga-600). */
   :root {
     --background: 40 24.3% 92.7%;
     --foreground: 40 3.6% 16.3%;
 
-    --card: 40 37.5% 96.9%;
+    --card: 40 33.3% 92.9%;
     --card-foreground: 40 3.6% 16.3%;
 
-    --popover: 40 37.5% 96.9%;
+    --popover: 40 33.3% 92.9%;
     --popover-foreground: 40 3.6% 16.3%;
 
     --primary: 40 3.6% 16.3%;
-    --primary-foreground: 40 37.5% 96.9%;
+    --primary-foreground: 40 33.3% 92.9%;
 
     --secondary: 40 23.1% 89.8%;
     --secondary-foreground: 40 3.6% 16.3%;
@@ -311,32 +311,32 @@
      DARK THEME
      ═══════════════════════════════════════════════════════════ */
   .dark {
-    --background: 40 5.1% 11.6%;
+    --background: 36 9.8% 10%;
     --foreground: 40 24.3% 92.7%;
 
-    --card: 40 3.6% 16.3%;
+    --card: 34 10.1% 13.5%;
     --card-foreground: 40 24.3% 92.7%;
 
-    --popover: 40 3.6% 16.3%;
+    --popover: 34 10.1% 13.5%;
     --popover-foreground: 40 24.3% 92.7%;
 
     --primary: 40 24.3% 92.7%;
-    --primary-foreground: 40 5.1% 11.6%;
+    --primary-foreground: 36 9.8% 10%;
 
-    --secondary: 45 3.8% 20.8%;
+    --secondary: 33 10.3% 17.1%;
     --secondary-foreground: 40 24.3% 92.7%;
 
-    --muted: 45 3.8% 20.8%;
+    --muted: 33 10.3% 17.1%;
     --muted-foreground: 40 5.5% 68%;
 
-    --accent: 45 3.8% 20.8%;
+    --accent: 33 10.3% 17.1%;
     --accent-foreground: 40 24.3% 92.7%;
 
     --destructive: 0 70% 60%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 45 3.8% 20.8%;
-    --input: 45 3.8% 20.8%;
+    --border: 38 10.5% 20.6%;
+    --input: 38 10.5% 20.6%;
     --ring: 40 24.3% 92.7%;
 
     --field: #80796b;
@@ -348,7 +348,7 @@
     --sh-xl: inset 0 1px 0 rgb(255 240 215 / 0.08), 0 2px 4px rgb(14 9 3 / 0.5), 0 24px 48px -12px rgb(14 9 3 / 0.8);
     --sh-2xl: inset 0 1px 0 rgb(255 240 215 / 0.08), 0 2px 4px rgb(14 9 3 / 0.5), 0 24px 48px -12px rgb(14 9 3 / 0.8);
     --inset-sh: inset 0 1px 2px rgb(14 9 3 / 0.4);
-    --canvas: radial-gradient(1000px 640px at 10% 6%, #3a352e, transparent 62%), radial-gradient(900px 700px at 92% 96%, #2d2924, transparent 64%), linear-gradient(160deg, #191714, #0d0c0a);
+    --canvas: radial-gradient(1000px 640px at 10% 6%, #3a352e, transparent 62%), radial-gradient(900px 700px at 92% 96%, #2d2924, transparent 64%), linear-gradient(160deg, #1f1d19, #151310);
     --inv: #efeae0;
     --inv-ink: #1c1a17;
     --sheen: rgb(255 248 232 / 0.95);
