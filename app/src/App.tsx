@@ -37,6 +37,19 @@ const TodayView = lazy(() => PAGE_CODE.opus().then(([, m]) => ({ default: m.Toda
 const UpcomingView = lazy(() => PAGE_CODE.opus().then(([, m]) => ({ default: m.UpcomingView })));
 const InboxView = lazy(() => PAGE_CODE.opus().then(([, m]) => ({ default: m.InboxView })));
 const TaskTrashView = lazy(() => PAGE_CODE.opus().then(([, m]) => ({ default: m.TaskTrashView })));
+// Work's gestionale (Pietra 2, v4.1): the views travel in one chunk, behind `WorkRoute`'s gate (the desktop app).
+const workViews = () => import('./components/features/work/workViews');
+const WorkPage = lazy(() => import('./components/features/work/WorkPage').then(m => ({ default: m.WorkPage })));
+const WorkRoute = lazy(() => workViews().then(m => ({ default: m.WorkRoute })));
+const WorkQuadroView = lazy(() => workViews().then(m => ({ default: m.WorkQuadroView })));
+const WorkRegisterView = lazy(() => workViews().then(m => ({ default: m.WorkRegisterView })));
+const WorkPracticePage = lazy(() => workViews().then(m => ({ default: m.WorkPracticePage })));
+const WorkAgendaView = lazy(() => workViews().then(m => ({ default: m.WorkAgendaView })));
+const WorkActsView = lazy(() => workViews().then(m => ({ default: m.WorkActsView })));
+const WorkAlarmsView = lazy(() => workViews().then(m => ({ default: m.WorkAlarmsView })));
+const WorkPersonView = lazy(() => workViews().then(m => ({ default: m.WorkPersonView })));
+const WorkAreaView = lazy(() => workViews().then(m => ({ default: m.WorkAreaView })));
+const WorkSettingsView = lazy(() => workViews().then(m => ({ default: m.WorkSettingsView })));
 const AdminPage = lazy(() => import('./pages/AdminPage').then(m => ({ default: m.AdminPage })));
 const MerltHubPage = lazy(() =>
   import('./pages/MerltHubPage').then(m => ({ default: m.MerltHubPage })),
@@ -183,6 +196,19 @@ function App() {
               <p>Mostrerà come le tue pratiche si collegano attraverso le norme, le sentenze e le massime che usi: per esempio, in quali pratiche hai già citato un articolo e con quali argomenti.</p>
               <p>Lo vedrai solo tu, e collegherà le pratiche attraverso le fonti, non attraverso i nomi dei clienti.</p>
             </ComingSoon>} />
+          </Route>
+          {/* Work's gestionale: siblings of the planner's `work` route, under their own frame (`WorkPage`), only while the core answers `/api/work/status`; else the planner. */}
+          <Route element={<WorkPage />}>
+            <Route path="work/quadro" element={<WorkRoute><WorkQuadroView /></WorkRoute>} />
+            <Route path="work/registro" element={<WorkRoute><WorkRegisterView /></WorkRoute>} />
+            <Route path="work/registro/:code" element={<WorkRoute><WorkPracticePage /></WorkRoute>} />
+            <Route path="work/agenda" element={<WorkRoute><WorkAgendaView /></WorkRoute>} />
+            {/* «Atti» (the telematic filings) is at /work/depositi: /work/atti stays LC53's redirect below. */}
+            <Route path="work/depositi" element={<WorkRoute><WorkActsView /></WorkRoute>} />
+            <Route path="work/allarmi" element={<WorkRoute><WorkAlarmsView /></WorkRoute>} />
+            <Route path="work/persona/:person" element={<WorkRoute><WorkPersonView /></WorkRoute>} />
+            <Route path="work/area/:area" element={<WorkRoute><WorkAreaView /></WorkRoute>} />
+            <Route path="work/impostazioni" element={<WorkRoute><WorkSettingsView /></WorkRoute>} />
           </Route>
           {/* LC53: the act editor is gone; its addresses lead to the act's dossier («Atti» tab), else to the dossiers. */}
           <Route path="work/atti" element={<Navigate to="/pratiche" replace />} />
