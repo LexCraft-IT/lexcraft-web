@@ -51,6 +51,20 @@ describe('useArticlePassageThreads', () => {
     expect(articleDiscussionService.listPassages).toHaveBeenCalledWith({ normaKey: 'k1', articleId: 'art1' });
   });
 
+  it('in the desktop app (an online section) returns no threads and no error: nothing to report (G-612)', async () => {
+    vi.mocked(articleDiscussionService.listPassages).mockRejectedValue({ status: 503, message: 'Sezione online', data: { code: 'online_section' } });
+    const { result } = renderHook(() => useArticlePassageThreads({ normaKey: 'k-online', articleId: 'art-online' }));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.error).toBe(false);
+    expect(result.current.threads).toEqual([]);
+  });
+
+  it('still reports any other failure', async () => {
+    vi.mocked(articleDiscussionService.listPassages).mockRejectedValue({ status: 503, message: 'Servizio non disponibile', data: { detail: 'x' } });
+    const { result } = renderHook(() => useArticlePassageThreads({ normaKey: 'k-down', articleId: 'art-down' }));
+    await waitFor(() => expect(result.current.error).toBe(true));
+  });
+
   it('returns [] and does not call the service when not authenticated or disabled', async () => {
     vi.mocked(isAuthenticated).mockReturnValue(false);
 
