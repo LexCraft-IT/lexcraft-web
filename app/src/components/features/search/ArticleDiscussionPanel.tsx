@@ -5,6 +5,7 @@ import { Z_INDEX } from '../../../constants/zIndex';
 import type { ArticleDiscussionThread, ThreadPassage } from '../../../types';
 import { articleDiscussionService, type DiscussionAnchor } from '../../../services/articleDiscussionService';
 import { ONLINE_SECTION_NOTE, isOnlineSection } from '../../../services/api';
+import { GlosseReconnect } from '../../../features/onlineAccess/GlosseReconnect';
 import { cn } from '../../../lib/utils';
 import { useAuth } from '../../../hooks/useAuth';
 import { ReplyForm, ReportButton, VoteButton } from './discussionControls';
@@ -186,6 +187,13 @@ export function ArticleDiscussionPanel({
       setIsLoading(false);
     }
   }, [anchor, sort]);
+
+  // The desktop app signed in again with the glosse in reach (G-659): the list is read again, and the signs on the passages.
+  const reconnected = useCallback(() => {
+    setOnlineOnly(false);
+    void load();
+    onRetryPassageLoad?.();
+  }, [load, onRetryPassageLoad]);
 
   // Fetch only while the panel is shown; the margin at once, for the button's count, and once.
   const fetching = isMargin || isOpen;
@@ -471,9 +479,11 @@ export function ArticleDiscussionPanel({
   );
 
   const statuses = onlineOnly ? (
-    <p role="status" className="mb-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
-      {ONLINE_SECTION_NOTE}
-    </p>
+    <div className="mb-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+      <p role="status">{ONLINE_SECTION_NOTE}</p>
+      {/* G-659: signed in online but not for the glosse: a link signs in again, and they are read here. */}
+      <GlosseReconnect onReconnected={reconnected} />
+    </div>
   ) : (
     <>
       {error && <div role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900/40 dark:bg-red-950/20 dark:text-red-300">{error}</div>}

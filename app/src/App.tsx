@@ -4,7 +4,7 @@ import { SearchPage } from './pages/SearchPage';
 import { AuthPage } from './pages/AuthPage';
 import { ConsentProvider } from './features/merlt/consent/ConsentContext';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
-import { ConnectPage } from './features/connections/ConnectPage';
+import { ConnectGate } from './features/connections/ConnectGate';
 import { AdminRoute } from './components/auth/AdminRoute';
 import { DecisionAddress } from './components/features/decisions/DecisionAddress';
 // In the first chunk, as the dialog it replaces was (LC84): opened from every page, never waited for.
@@ -151,15 +151,9 @@ function App() {
         </Route>
         {/* The sources and their licences: public, so an attribution reads without an account. */}
         <Route path="/crediti" element={<PageBoundary><CreditsPage /></PageBoundary>} />
-        {/* The OAuth consent page (MCP spike): signed in, outside the app layout. */}
-        <Route
-          path="/connect"
-          element={
-            <ProtectedRoute>
-              <ConnectPage />
-            </ProtectedRoute>
-          }
-        />
+        {/* The OAuth consent page (MCP spike), outside the app layout: signed in, the page; not signed in, the sign-in
+            form on the same page and the consent in place (G-659). */}
+        <Route path="/connect" element={<ConnectGate />} />
 
         {/* Protected app routes with layout */}
         <Route

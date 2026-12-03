@@ -1,5 +1,6 @@
 /** POST /search_eu_case_law through legalFetch (case-law section spec, D1). */
 import { legalFetch } from './legalFetch';
+import { ONLINE_SIGN_IN_FONTE, isOnlineSignInResponse } from './localOnline';
 import type { EuCaseLawAnswer } from '../types/decisions';
 import type { EuCaseLawQuery } from '../utils/euCaseLaw';
 
@@ -30,6 +31,8 @@ export async function searchEuCaseLaw({ celex, articolo }: EuCaseLawQuery): Prom
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ celex, articolo }),
   });
+  // The desktop app, not yet signed in to LexCraft online (G-659): told apart, for the panel that signs in.
+  if (await isOnlineSignInResponse(response)) return { esito: 'fonte_non_raggiungibile', fonte: ONLINE_SIGN_IN_FONTE };
   if (response.status === 429) return { esito: 'fonte_non_raggiungibile', fonte: 'quota' };
   let body: unknown = null;
   try {

@@ -24,6 +24,8 @@ import { IconButton } from '../../ui/IconButton';
 import { deriveVersionInfo } from '../../../utils/versionDisplay';
 import { parseSearchDeepLink, SEARCH_PARAM } from '../../../utils/deepLinks';
 import { legalFetch } from '../../../services/legalFetch';
+import { isOnlineSignInResponse } from '../../../services/localOnline';
+import { ConnectOnlinePanel } from '../../../features/onlineAccess/ConnectOnlinePanel';
 import { WORKSPACE_AREA_ID } from '../../../utils/workspaceOrigin';
 import { useIsDesktop } from '../../../hooks/useIsDesktop';
 import { besideRefFor, corpusPractices, practiceArticleKey } from '../../../utils/practice';
@@ -74,6 +76,10 @@ export function SearchPanel() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [partialErrors, setPartialErrors] = useState<string[]>([]);
+  // The desktop app is not signed in to LexCraft online (G-659): the search that failed for it, to run again once it is.
+  // `attempt` is the panel's key: a search refused again gets a fresh panel, even if both renders were batched.
+  const [signInNeeded, setSignInNeeded] = useState<{ params: SearchParams; attempt: number } | null>(null);
+  const signInAttempts = useRef(0);
   const [searchParams, setSearchParams] = useSearchParams();
   const [loadingProgress, setLoadingProgress] = useState<{ loaded: number; total?: number } | null>(null);
   const {
@@ -269,6 +275,7 @@ export function SearchPanel() {
 
     setIsLoading(true);
     setError(null);
+    setSignInNeeded(null);
     setPartialErrors([]);
     filteredOutRef.current = 0;
     acceptedRef.current = 0;
@@ -318,6 +325,12 @@ export function SearchPanel() {
         signal: controller.signal,
       });
 
+      // The desktop app, not yet signed in to LexCraft online: not an error, a panel that signs in and searches again.
+      if (!response.ok && await isOnlineSignInResponse(response)) {
+        signInAttempts.current += 1;
+        setSignInNeeded({ params, attempt: signInAttempts.current });
+        return;
+      }
       // The API says why in Italian (a range whose index cannot be read, an article not in the act).
       if (!response.ok) throw new Error(await responseErrorMessage(response, 'Errore nella richiesta'));
 
@@ -718,6 +731,17 @@ export function SearchPanel() {
               </div>
               <IconButton size="sm" onClick={() => setPartialErrors([])} aria-label="Chiudi avviso risultato parziale" icon={<X aria-hidden />} className="shrink-0" />
             </div>
+          </motion.div>
+        )}
+        {signInNeeded && (
+          <motion.div
+            key="sign-in-needed"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 20 }}
+            className={cn('fixed bottom-24 right-4 w-full max-w-md px-4 md:bottom-40', Z_INDEX.toast)}
+          >
+            <ConnectOnlinePanel key={signInNeeded.attempt} onConnected={() => void handleSearch(signInNeeded.params)} />
           </motion.div>
         )}
         {error && (
