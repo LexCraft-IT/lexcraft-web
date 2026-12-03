@@ -105,7 +105,7 @@ function cascadeSlot(groups: { acts: unknown[] }[], g: number, a: number): numbe
 /** On a computer a column scrolls in the column scrollbar (`ScrollArea`, L-94); on a phone it is the page's own scroll. */
 function Column({ desktop, className, children }: { desktop: boolean; className?: string; children: ReactNode }) {
   return desktop
-    ? <ScrollArea className={cn('min-h-0', className)} viewClassName="relative overscroll-contain pb-2" label="Scorrimento dell'elenco">{children}</ScrollArea>
+    ? <ScrollArea className={cn('min-h-0', className)} viewClassName="relative overscroll-contain pb-2" label="Scorrimento dell'elenco" reserve>{children}</ScrollArea>
     : <motion.div layoutScroll className={cn('relative pb-2', className)}>{children}</motion.div>;
 }
 const SEARCH_TIMING = { open: SEARCH_OPEN, close: SEARCH_CLOSE, still: { open: SEARCH_OPEN_STILL, close: SEARCH_CLOSE_STILL } };

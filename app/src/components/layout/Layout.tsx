@@ -526,6 +526,7 @@ export function Layout() {
         <ScrollArea
           ref={setScroller}
           label="Scorrimento della pagina"
+          reserve
           className="flex-1 w-full h-full"
           viewClassName={cn(
             'vlx-page w-full h-full',
