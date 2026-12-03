@@ -28,8 +28,8 @@ const PACK_FOOT = 'inline-flex min-h-[44px] items-center gap-1.5 text-sm font-me
  * list and the cards held while it loads share it, so the one takes the other's place.
  */
 const LAYOUT = `-mx-1 flex gap-3 px-1 pb-3 pt-1 @min-[61.5rem]:grid @min-[61.5rem]:pb-1 ${CARD_GRID_COLUMNS}`;
-const CARD = 'flex w-56 shrink-0 snap-start flex-col justify-between gap-2 rounded-[8px] border border-slate-200 bg-white p-3 shadow-sm @min-[61.5rem]:w-auto dark:border-slate-700 dark:bg-slate-900';
-const BAR = 'rounded bg-slate-100 dark:bg-slate-800';
+const CARD = 'flex w-56 shrink-0 snap-start flex-col justify-between gap-2 rounded-lg border border-slate-200 bg-card p-3 shadow-sm @min-[61.5rem]:w-auto dark:border-slate-700 dark:bg-slate-900';
+const BAR = 'rounded-sm bg-slate-100 dark:bg-slate-800';
 /** While the packs load: cards of their size — a name on two lines in the row (the cards stretch to the tallest), on one
  *  in the grid (at 20rem the names fit one, the longest 41 characters), the count, the button's 44 px — as many as the
  *  packs of «Tutte le categorie», where the Forum opens, so the Forum below hardly moves when they arrive (a name that
@@ -103,7 +103,7 @@ export function StudyPacksBand({ category, onAdded, onError, onShown }: Props) {
   return (
     <section aria-labelledby="study-packs" aria-busy={packs === undefined || undefined} className="@container min-w-0 space-y-3">
       <div className="flex flex-wrap items-baseline gap-x-2">
-        <h2 id="study-packs" className="font-serif text-xl font-medium tracking-tight text-slate-900 dark:text-slate-50">
+        <h2 id="study-packs" className="font-sans text-xl font-medium tracking-tight text-slate-900 dark:text-slate-50">
           Pronti da LexCraft
         </h2>
         <span className="text-sm text-slate-600 dark:text-slate-400">dossier di studio da aggiungere ai tuoi</span>
@@ -134,7 +134,7 @@ export function StudyPacksBand({ category, onAdded, onError, onShown }: Props) {
           aria-labelledby="study-packs"
           className={cn(
             LAYOUT,
-            'snap-x overflow-x-auto rounded-[8px] @min-[61.5rem]:overflow-x-visible',
+            'snap-x overflow-x-auto rounded-lg @min-[61.5rem]:overflow-x-visible',
             'focus-visible:outline-none ',
           )}
         >
@@ -143,7 +143,7 @@ export function StudyPacksBand({ category, onAdded, onError, onShown }: Props) {
             return (
               <li key={pack.key} className={CARD}>
                 <span className="min-w-0">
-                  <span className="line-clamp-2 break-words font-serif text-base font-medium leading-snug text-slate-900 dark:text-slate-50" title={pack.description}>
+                  <span className="line-clamp-2 break-words font-sans text-base font-medium leading-snug text-slate-900 dark:text-slate-50" title={pack.description}>
                     {pack.name}
                   </span>
                   <span className="mt-0.5 flex items-center gap-1.5 text-sm text-slate-600 dark:text-slate-400">

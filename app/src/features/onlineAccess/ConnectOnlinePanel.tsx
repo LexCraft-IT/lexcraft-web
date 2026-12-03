@@ -43,7 +43,7 @@ export function ConnectOnlinePanel({ onConnected, className }: ConnectOnlinePane
   return (
     <Card role="region" aria-label="Collega LexCraft online" className={className ?? 'w-full max-w-md p-4 shadow-lg'}>
       <div className="flex items-start gap-3">
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-[8px] bg-primary-50 text-primary-600 dark:bg-primary-900/20 dark:text-primary-400">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600 dark:bg-primary-900/20 dark:text-primary-400">
           {phase === 'connected' ? <CheckCircle2 size={20} aria-hidden /> : <Link2 size={20} aria-hidden />}
         </div>
         <div className="min-w-0 flex-1 space-y-2">

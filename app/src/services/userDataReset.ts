@@ -14,6 +14,7 @@ import { clearRassegneCache } from '../components/features/rassegne/useRassegne'
 import { clearConsentRead } from '../features/merlt/consent/consentRead';
 import { forgetSeenProgress } from '../components/features/studia/progress/seenProgress';
 import { forgetModuleSessions } from '../components/features/studia/corsi/moduleSteps';
+import { resetWork } from '../components/features/work/workStore';
 import { onSessionEnd, onWorkRestored } from './sessionEnd';
 
 export function resetUserState(): void {
@@ -27,6 +28,7 @@ export function resetUserState(): void {
   forgetSeenProgress();
   forgetModuleSessions();
   resetAssistantProposals();
+  resetWork();
 }
 
 onSessionEnd(resetUserState);

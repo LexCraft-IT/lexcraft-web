@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { MenuSurface } from '../ui/MenuSurface';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence, LayoutGroup, useReducedMotion } from 'framer-motion';
-import { Plug, Search, BellRing, Folder, FolderOpen, CalendarCheck, MessagesSquare, Clock, Moon, Sun, Settings, LogOut, Shield, Keyboard, Scale, Network, ScrollText, Bug, Repeat, ChartColumn, Layers, ClipboardCheck, PanelLeftClose, PanelLeftOpen, Route, type LucideIcon } from 'lucide-react';
+import { Plug, Search, BellRing, Folder, FolderOpen, CalendarCheck, MessagesSquare, Clock, Moon, Sun, Settings, LogOut, Shield, Keyboard, Scale, Network, ScrollText, Bug, Repeat, ChartColumn, Layers, ClipboardCheck, PanelLeftClose, PanelLeftOpen, Route, LayoutDashboard, type LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { isMerltEnabled } from '../../features/merlt/featureFlag';
 import { isMerltGraphEnabled } from '../../features/merlt/graph/featureFlag';
@@ -27,6 +27,7 @@ import { plannerStore } from '../features/planner/plannerStore';
 import { useAppStore } from '../../store/useAppStore';
 import { corpusPractices } from '../../utils/practice';
 import { todayCountLabel } from '../features/planner/taskDates';
+import { useWorkStatus } from '../features/work/useWorkStatus';
 import { useCoursesSwitch } from '../features/studia/corsi/coursesSwitch';
 
 interface SidebarProps {
@@ -211,14 +212,15 @@ function NavItem({ to, icon: Icon, label, shortLabel, onClick, id, badgeCount, b
       // hear «current page» twice (on `/work/prossimi`, here and on the planner's tab, #448).
       aria-current={pathname === to ? 'page' : isActive ? 'true' : undefined}
       className={cn(
-        "relative flex shrink-0 items-center rounded-xl transition-colors duration-(--dur-pop)",
+        "relative flex shrink-0 items-center rounded-full transition-colors duration-(--dur-pop)",
         "hover:bg-slate-100 dark:hover:bg-slate-800",
         // The icon keeps the same 44 px box in every layout, so widening the bar moves no icon. No `overflow-hidden`:
         // it clipped the active column, which sits left of the row; the words truncate on their own.
         // LC21: with words the row is the prototype's, 36 px (the drawer's 44, a touch target), the icon 12 px in and 12 from the
         // words; the rail keeps its 44 px square.
         words ? cn("w-full gap-3 pl-3 pr-2", layout === 'drawer' ? "h-11" : "h-9") : "w-11 h-11",
-        isActive && "bg-primary-50 dark:bg-primary-900/25"
+        // Raised on the page, as a pill: the highlighter under it, the slab's small shadow («Pietra 2»).
+        isActive && "bg-primary-50 shadow-xs dark:bg-primary-900/25"
       )}
       onClick={() => {
         hide();
@@ -329,8 +331,8 @@ function WidthToggle({ layout, onToggle }: { layout: SidebarLayout; onToggle: ()
       }}
       {...(wide ? {} : handlers)}
       className={cn(
-        "flex shrink-0 items-center rounded-xl transition-colors duration-(--dur-pop)",
-        wide ? "h-9 rounded-lg pl-3 gap-3" : "h-11",
+        "flex shrink-0 items-center rounded-full transition-colors duration-(--dur-pop)",
+        wide ? "h-9 pl-3 gap-3" : "h-11",
         SIDEBAR_TOGGLE_TEXT,
         "hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100",
         "focus-visible:outline-none ",
@@ -353,6 +355,8 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
   const { section, active } = useSection();
   const { count: forumNotifications } = useForumNotifications(!!user);
   // Overdue plus today's tasks (`PlannerHost` reads them): beside «Attività», Work's and Learn's each (LC130).
+  // Work's gestionale (Pietra 2): its «Quadro» is listed only where the core answers `/api/work/status` (the desktop app).
+  const gestionale = useWorkStatus().state === 'present';
   const todayCount = plannerStore((s) => s.todayCount?.work) ?? 0;
   const studyTodayCount = plannerStore((s) => s.todayCount?.learn) ?? 0;
   const forumTodayCount = plannerStore((s) => s.todayCount?.forum) ?? 0;
@@ -471,8 +475,9 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
         // the phone's drawer has room for its words.
         layout === 'drawer' ? "w-[17rem] max-w-[85vw]" : "w-full",
         // Solid: nothing scrolls under the rail on a computer, and on a phone the drawer has its own scrim.
-        // LC21: the prototype's bar, a step darker than the page in the light, the page's own ground in the dark.
-        "bg-slate-100 dark:bg-slate-950",
+        // LC21: the prototype's bar, a step darker than the page in the light, the page's own ground in the dark. On a
+        // computer («Pietra 2») a veil over the canvas, so the wash shows through; the drawer stays solid.
+        layout === 'drawer' ? "bg-slate-100 dark:bg-slate-950" : "bg-slate-100/60 dark:bg-white/[0.035]",
         "border-r border-slate-200 dark:border-slate-800",
         // Mobile slide: its times in `style` (below)
         "transform transition-transform",
@@ -591,6 +596,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
               <>
                 {/* Scadenziario, Ricerca, Dossier, then the tools that are coming (D-315, LC47, LC48). «Prossimi
                     giorni» and «Lista d'ingresso» are tabs of Work's page (`OpusPage`), «Rassegne» a link of the search page (LC8). */}
+                {gestionale && <NavItem to="/work/quadro" activeOn={['/work/registro', '/work/agenda', '/work/depositi', '/work/allarmi', '/work/persona', '/work/area', '/work/impostazioni']} icon={LayoutDashboard} label="Quadro" onClick={closeMobile} layout={layout} />}
                 {searchEntry('Ricerca', ['/rassegne', '/documents'])}
                 <NavItem to="/work/scadenziario" activeOn={['/work/prossimi', '/work/ingresso', '/work/cestino']} icon={CalendarCheck} label="Attività" onClick={closeMobile} badgeCount={todayCount} badgeLabel={todayCountLabel(todayCount)} layout={layout} />
                 <NavItem to="/pratiche" icon={Folder} label="Pratiche" onClick={closeMobile} id="tour-nav-dossier" layout={layout} />
@@ -637,11 +643,11 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
           onClick={() => (showUserMenu ? closeMenu(false) : openMenu('first'))}
           onKeyDown={onTriggerKeyDown}
           className={cn(
-            "relative flex shrink-0 items-center rounded-xl transition-colors duration-(--dur-pop)",
+            "relative flex shrink-0 items-center rounded-full transition-colors duration-(--dur-pop)",
             "hover:bg-slate-100 dark:hover:bg-slate-800",
             // The avatar is 36 px below `md` and 32 px from it: inset as in the rail, so widening moves it not.
             words ? cn("w-full gap-2.5 overflow-hidden px-2 text-left", layout === 'drawer' ? "h-11" : "h-10") : "justify-center w-11 h-11",
-            showUserMenu && "bg-primary-50 dark:bg-primary-900/25"
+            showUserMenu && "bg-primary-50 shadow-xs dark:bg-primary-900/25"
           )}
         >
           {/* No `whileTap`: it made this box a second Tab stop inside the button (`tabindex="0"`). */}
@@ -680,7 +686,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
               openSettings();
             }}
             className={cn(
-              "flex min-w-0 flex-1 items-center gap-3 rounded-lg pl-3 text-left transition-colors duration-(--dur-pop)",
+              "flex min-w-0 flex-1 items-center gap-3 rounded-full pl-3 text-left transition-colors duration-(--dur-pop)",
               layout === 'drawer' ? "h-11" : "h-9",
               SIDEBAR_TOGGLE_TEXT,
               "hover:bg-slate-200/70 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100",
@@ -701,7 +707,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
               aria-label="Dicci cosa ti serve"
               title="Dicci cosa ti serve"
               className={cn(
-                "grid shrink-0 place-items-center rounded-lg transition-colors duration-(--dur-pop)",
+                "grid shrink-0 place-items-center rounded-full transition-colors duration-(--dur-pop)",
                 layout === 'drawer' ? "h-11 w-11" : "h-9 w-9",
                 SIDEBAR_TOGGLE_TEXT,
                 "hover:bg-slate-200/70 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100",
@@ -736,7 +742,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
               aria-label="Menu utente"
               onKeyDown={onMenuKeyDown}
               style={{ bottom: menuPosition.bottom, left: menuPosition.left, maxHeight: menuPosition.maxHeight > 0 ? menuPosition.maxHeight : undefined }}
-              className={cn("fixed w-64 overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-white py-2 shadow-md dark:border-slate-700 dark:bg-slate-800", Z_INDEX.menuPanel)}
+              className={cn("fixed w-64 overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-card py-2 shadow-md dark:border-slate-700 dark:bg-slate-800", Z_INDEX.menuPanel)}
             >
               {/* User Info: the initial, as on the avatar, beside the name and the address */}
               <div className="flex items-center gap-3 px-4 pb-3 pt-2">

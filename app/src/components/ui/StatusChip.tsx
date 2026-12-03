@@ -66,7 +66,7 @@ export function StatusChip({
   return (
     <span
       className={cn(
-        'inline-flex items-center font-medium rounded-md',
+        'inline-flex items-center font-medium rounded-sm',
         config.containerClass,
         sizeStyles[size],
         className

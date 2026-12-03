@@ -214,7 +214,7 @@ export function ValidationQueueView() {
                       type="button"
                       aria-expanded={openFor === card.id}
                       onClick={() => setOpenFor(openFor === card.id ? null : card.id)}
-                      className={cn('flex min-h-[44px] w-full items-center justify-between rounded text-left text-sm font-semibold text-slate-700 dark:text-slate-200', FOCUS_RING)}
+                      className={cn('flex min-h-[44px] w-full items-center justify-between rounded-sm text-left text-sm font-semibold text-slate-700 dark:text-slate-200', FOCUS_RING)}
                     >
                       Testo dell’articolo
                       <ChevronDown size={16} aria-hidden className={cn('transition-transform motion-reduce:transition-none', openFor === card.id && 'rotate-180')} />
@@ -235,7 +235,7 @@ export function ValidationQueueView() {
           {/* Pinned to the bottom of the screen at every width, so a long card or a tall article never pushes it out of reach. */}
           <div
             className={cn(
-              'sticky bottom-0 -mx-4 border-t border-slate-200 bg-slate-50 px-4 py-3 md:-mx-2 md:px-2 dark:border-slate-800 dark:bg-slate-950',
+              'sticky-veil sticky bottom-0 -mx-4 border-t border-slate-200 px-4 py-3 md:-mx-2 md:px-2 dark:border-slate-800',
               Z_INDEX.sticky,
             )}
           >

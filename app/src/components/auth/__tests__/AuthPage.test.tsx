@@ -132,7 +132,7 @@ describe('AuthPage: two tabs on one page', () => {
   // LC116: the app's one row of tabs, small (44 px on a phone, 36 from md), its mark under the chosen tab.
   it('draws the tabs with the common row, its mark under the chosen one', () => {
     renderAuth('/login');
-    expect(tab('Accedi')).toHaveClass('min-h-11', 'md:min-h-8', 'rounded-md');
+    expect(tab('Accedi')).toHaveClass('min-h-11', 'md:min-h-8', 'rounded-full');
     expect(tab('Accedi').querySelector('[data-segmented-mark]')).not.toBeNull();
     fireEvent.click(tab('Registrati'));
     expect(tab('Accedi').querySelector('[data-segmented-mark]')).toBeNull();

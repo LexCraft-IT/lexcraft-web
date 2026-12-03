@@ -303,7 +303,7 @@ function WireLayer({ id, title, message, cancelLabel, confirmLabel, variant, emp
     <div className={cn('fixed inset-0', Z_INDEX.modal)}>
       <motion.div
         aria-hidden
-        className="absolute inset-0 bg-ink-950/30"
+        className="absolute inset-0 bg-ink-950/25 backdrop-blur-[3px]"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1, transition: { duration: ISLAND_OPEN.duration / 1000 } }}
         exit={{ opacity: 0, transition: { duration: ISLAND_CLOSE.duration / 1000 } }}
@@ -322,7 +322,7 @@ function WireLayer({ id, title, message, cancelLabel, confirmLabel, variant, emp
           // Its buttons answer (they have risen into sight).
           data-ready={ready || undefined}
           className="pointer-events-auto w-full max-w-sm"
-          surfaceClassName={cn('border border-ink-200 bg-white shadow-lg dark:border-ink-700 dark:bg-ink-900', CARD_RADIUS)}
+          surfaceClassName={cn('border border-ink-200 bg-card shadow-lg dark:border-ink-700 dark:bg-ink-900', CARD_RADIUS)}
           contentClassName={cn('relative p-5', CARD_RADIUS)}
         >
           <h2 id={`${id}-title`} className="text-base font-semibold text-ink-900 dark:text-ink-50">

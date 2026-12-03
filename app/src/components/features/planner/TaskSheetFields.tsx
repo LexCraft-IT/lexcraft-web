@@ -30,7 +30,7 @@ const ROW_LABEL = 'text-sm font-medium text-slate-700 dark:text-slate-300';
 
 function FieldRow({ label, labelFor, labelId, children }: { label: string; labelFor?: string; labelId?: string; children: ReactNode }) {
   return (
-    <div className="grid gap-1 border-b border-slate-200 py-3 last:border-b-0 dark:border-slate-800">
+    <div className="grid gap-1.5">
       {labelFor ? (
         <label htmlFor={labelFor} id={labelId} className={ROW_LABEL}>{label}</label>
       ) : (
@@ -112,15 +112,18 @@ function DayAndTime({ day, time, dayLabel, timeLabel, disabled, describedBy, onD
           className="px-2"
         />
       </div>
-      <div className="w-[6.5rem] shrink-0">
-        <Input
-          type="time"
-          aria-label={timeLabel}
-          disabled={disabled || !day}
-          {...timeField}
-          className="px-2"
-        />
-      </div>
+      {/* The time waits for a day: with none there is nothing to set, and no «--:--» to read. */}
+      {day && (
+        <div className="w-[6.5rem] shrink-0">
+          <Input
+            type="time"
+            aria-label={timeLabel}
+            disabled={disabled}
+            {...timeField}
+            className="px-2"
+          />
+        </div>
+      )}
     </div>
   );
 }
@@ -145,6 +148,15 @@ export function TaskSheetFields({ task, today, onSave, onCompleteForever }: Prop
     onSave({ dossierId: dossierId || null, ...(origin ? { origin } : {}) }, { dossierId: dossierId || null, ...(origin ? { origin } : {}) });
   };
 
+  // Said only when it tells something: why the field is off, a rule that is not obvious, what it needs.
+  const hint = task.dueDate
+    ? 'Un compito con un termine finale non si ripete.'
+    : task.recurrence === RECURRENCE_RULES.workingDays
+      ? 'Dal lunedì al venerdì, festività nazionali escluse.'
+      : !task.recurrence && !task.plannedDate
+        ? 'Richiede la data pianificata.'
+        : null;
+
   const addLabels = () => {
     const labels = parseLabels([...task.labels, newLabel].join(','));
     setNewLabel('');
@@ -152,7 +164,7 @@ export function TaskSheetFields({ task, today, onSave, onCompleteForever }: Prop
   };
 
   return (
-    <div className="grid min-w-0 grid-cols-1">
+    <div className="grid min-w-0 grid-cols-1 gap-5 py-2">
       <FieldRow label="Pratica" labelId={`${id}-dossier`}>
         {task.parentId ? (
           <p className="px-2 py-2 text-sm text-slate-700 [overflow-wrap:anywhere] dark:text-slate-300">
@@ -184,22 +196,23 @@ export function TaskSheetFields({ task, today, onSave, onCompleteForever }: Prop
           dayLabel="Termine finale"
           timeLabel="Ora del termine finale"
           disabled={task.recurrence !== null}
-          describedBy={`${id}-due-hint`}
+          describedBy={task.recurrence || due ? `${id}-due-hint` : undefined}
           onDay={(day) => onSave({ dueDate: day || null, ...(day ? {} : { dueTime: null }) }, { dueDate: day || null, ...(day ? {} : { dueTime: null }) })}
           onTime={(time) => onSave({ dueTime: time || null }, { dueTime: time || null })}
         />
-        <p id={`${id}-due-hint`} className={FIELD_HELP}>
-          {task.recurrence ? (
-            'Un compito che si ripete non ha termine finale.'
-          ) : due ? (
-            <span className={cn('inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs font-semibold', DEADLINE_TONE[due.tone])}>
-              <Hourglass size={12} aria-hidden />
-              {due.tone === 'today' ? 'Scade oggi' : due.text.charAt(0).toUpperCase() + due.text.slice(1)}
-            </span>
-          ) : (
-            'Entro quando va fatto: non si sposta.'
-          )}
-        </p>
+        {/* Said only when it tells something: why the field is off, or how far the deadline is. */}
+        {(task.recurrence || due) && (
+          <p id={`${id}-due-hint`} className={FIELD_HELP}>
+            {task.recurrence ? (
+              'Un compito che si ripete non ha termine finale.'
+            ) : due ? (
+              <span className={cn('inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs font-semibold', DEADLINE_TONE[due.tone])}>
+                <Hourglass size={12} aria-hidden />
+                {due.tone === 'today' ? 'Scade oggi' : due.text.charAt(0).toUpperCase() + due.text.slice(1)}
+              </span>
+            ) : null}
+          </p>
+        )}
       </FieldRow>
 
       <FieldRow label="Priorità" labelId={`${id}-priority`}>
@@ -247,8 +260,7 @@ export function TaskSheetFields({ task, today, onSave, onCompleteForever }: Prop
         <Input
           id={`${id}-labels`}
           value={newLabel}
-          placeholder="Aggiungi un'etichetta"
-          aria-describedby={`${id}-labels-hint`}
+          placeholder="Aggiungi un'etichetta (Invio)"
           onChange={(e) => setNewLabel(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ',') {
@@ -266,7 +278,6 @@ export function TaskSheetFields({ task, today, onSave, onCompleteForever }: Prop
           autoComplete="off"
           className="px-2"
         />
-        <p id={`${id}-labels-hint`} className={FIELD_HELP}>Invio o virgola per aggiungerla.</p>
       </FieldRow>
 
       <FieldRow label="Ripetizione" labelFor={`${id}-recurrence`}>
@@ -274,7 +285,7 @@ export function TaskSheetFields({ task, today, onSave, onCompleteForever }: Prop
           id={`${id}-recurrence`}
           value={task.recurrence ?? ''}
           disabled={task.dueDate !== null}
-          aria-describedby={`${id}-recurrence-hint`}
+          aria-describedby={hint ? `${id}-recurrence-hint` : undefined}
           onChange={(e) => {
             const recurrence = (e.target.value || null) as RecurrenceRule | null;
             onSave({ recurrence }, { recurrence, ...(recurrence ? { recurrenceFrom: task.recurrenceFrom } : {}) });
@@ -301,15 +312,7 @@ export function TaskSheetFields({ task, today, onSave, onCompleteForever }: Prop
             ))}
           </Select>
         )}
-        <p id={`${id}-recurrence-hint`} className={FIELD_HELP}>
-          {task.dueDate
-            ? 'Un compito con un termine finale non si ripete.'
-            : task.recurrence === RECURRENCE_RULES.workingDays
-              ? 'Dal lunedì al venerdì, festività nazionali escluse.'
-              : task.recurrence
-                ? 'Alla spunta il compito torna alla data successiva.'
-                : 'Richiede la data pianificata.'}
-        </p>
+        {hint && <p id={`${id}-recurrence-hint`} className={FIELD_HELP}>{hint}</p>}
         {task.recurrence && (
           <Button variant="quiet" icon={<CheckCheck size={16} aria-hidden />} onClick={onCompleteForever} className="-mx-2 justify-self-start px-2">
             Completa per sempre

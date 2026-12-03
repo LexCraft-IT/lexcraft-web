@@ -103,14 +103,15 @@ describe('the motion of SegmentedTabs', () => {
     expect(view.style.animationDuration).toBe(`${dur.pop * 1000}ms`);
     expect(view.style.animationTimingFunction).toBe(`cubic-bezier(${ease.out.join(', ')})`);
   });
-  // LC19: in the dark the chosen option of a group is the light ink with dark text, as every other group's; the grey
-  // mark on the grey track hardly stood out.
-  it('marks the chosen tab in the light ink in the dark, with dark text', () => {
+  // Luca 3-12: la scheda attiva crema in scuro stride; tono caldo scuro come nel prototipo v4.1 (LC19 stays for the
+  // primary buttons, the switches and the ticked boxes): a raised warm dark mark (`dark:bg-border`, #3a362f) with light ink text.
+  it('marks the chosen tab in a raised warm dark in the dark, with light text, not cream', () => {
     render(<Harness />);
     const chosen = screen.getByRole('tab', { name: 'UNO' });
-    expect(chosen).toHaveClass('dark:text-ink-950');
-    expect(chosen.querySelector('[data-segmented-mark]')).toHaveClass('dark:bg-toga-400');
-    expect(screen.getByRole('tab', { name: 'DUE' })).not.toHaveClass('dark:text-ink-950');
+    expect(chosen).toHaveClass('dark:text-ink-50');
+    expect(chosen.querySelector('[data-segmented-mark]')).toHaveClass('dark:bg-border');
+    expect(chosen.querySelector('[data-segmented-mark]')).not.toHaveClass('dark:bg-toga-400');
+    expect(screen.getByRole('tab', { name: 'DUE' })).not.toHaveClass('dark:text-ink-50');
   });
 
 });
@@ -183,8 +184,8 @@ describe('SegmentedTabLinks', () => {
   // LC110: Opus's views, at their header's height from md and a bar at the screen's foot on a phone.
   it('in the small size stands at the fields\' height and corners', () => {
     render(<MemoryRouter initialEntries={['/viste/oggi']}><SegmentedTabLinks size="sm" links={LINKS} label="Viste" /></MemoryRouter>);
-    expect(screen.getByRole('navigation', { name: 'Viste' })).toHaveClass('md:p-0.5', 'rounded-md');
-    for (const link of screen.getAllByRole('link')) expect(link).toHaveClass('min-h-11', 'md:min-h-8', 'rounded-md');
+    expect(screen.getByRole('navigation', { name: 'Viste' })).toHaveClass('md:p-0.5', 'rounded-full');
+    for (const link of screen.getAllByRole('link')) expect(link).toHaveClass('min-h-11', 'md:min-h-8', 'rounded-full');
   });
 
   it('as a foot bar puts each icon over its words on a phone, the mark tinted, the icon hidden from md', () => {
@@ -204,13 +205,13 @@ describe('SegmentedTabLinks', () => {
 
 // LC106: the small row stands among the fields at their height and corners.
 describe('SegmentedTabs, small', () => {
-  it('makes the row 44 px on a phone and 36 from md, with 4 px corners', () => {
+  it('makes the row 44 px on a phone and 36 from md, with pill corners', () => {
     render(<SegmentedTabs size="sm" label="Ordina" tabs={[{ id: 'a', label: 'Data' }, { id: 'b', label: 'Nome' }]} value="a" onChange={() => {}} />);
     const row = screen.getByRole('radiogroup', { name: 'Ordina' });
     // LC114: segments of 44 px with no track round them on a phone (the row 44); 2 px of track round 32 from md.
-    expect(row).toHaveClass('md:p-0.5', 'rounded-md');
-    expect(row).not.toHaveClass('p-1', 'p-0.5', 'rounded-lg', 'rounded-[8px]');
-    for (const radio of screen.getAllByRole('radio')) expect(radio).toHaveClass('min-h-11', 'md:min-h-8', 'rounded-md');
+    expect(row).toHaveClass('md:p-0.5', 'rounded-full');
+    expect(row).not.toHaveClass('p-1', 'p-0.5', 'rounded-lg', 'rounded-md');
+    for (const radio of screen.getAllByRole('radio')) expect(radio).toHaveClass('min-h-11', 'md:min-h-8', 'rounded-full');
   });
 });
 

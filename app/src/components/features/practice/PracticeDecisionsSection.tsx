@@ -18,7 +18,7 @@ import { matchesQuery, useFontiTools } from './fontiTools';
  * The decisions' strip (U2), in Pietra since LC61: the acts' panel hairline, no wash; the gavel in the ink's grey
  * (the mint wash and the green gavel were left over from before LC37).
  */
-const DECISIONS_STRIP = 'rounded-[8px] border border-slate-200 px-3 pb-2 dark:border-slate-800';
+const DECISIONS_STRIP = 'rounded-lg border border-slate-200 px-3 pb-2 dark:border-slate-800';
 const DECISIONS_MARK = 'text-slate-500 dark:text-slate-400';
 
 /**
@@ -63,7 +63,7 @@ export function PracticeDecisionsSection({ practiceId, layout }: { practiceId: s
       <h3
         id={headingId}
         className={cn(
-          'flex items-center gap-2 border-b font-serif font-medium leading-tight text-slate-900 dark:text-white',
+          'flex items-center gap-2 border-b font-sans font-medium leading-tight text-slate-900 dark:text-white',
           'border-slate-200 dark:border-slate-800',
           isIndex ? 'py-1.5 text-[17px]' : 'py-2 text-[22px]',
         )}

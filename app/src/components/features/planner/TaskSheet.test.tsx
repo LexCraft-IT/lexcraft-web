@@ -192,6 +192,55 @@ describe('the task sheet', () => {
     expect(await screen.findByRole('dialog', { name: 'Compito p' })).toBeInTheDocument();
   });
 
+  it('closes the subtask field with Esc (not the sheet), with «Annulla», and on a blur while empty', async () => {
+    const sheet = await openSheet([task('p')], 'Compito p');
+    // The window keeps the focus for its first 50 ms.
+    await act(() => new Promise((r) => setTimeout(r, 120)));
+    const open = () => fireEvent.click(within(sheet).getByRole('button', { name: 'Aggiungi un sottocompito' }));
+    open();
+    let field = within(sheet).getByLabelText('Nuovo sottocompito');
+    fireEvent.change(field, { target: { value: 'Bozza' } });
+    // A blur with text keeps the text.
+    fireEvent.blur(field, { relatedTarget: document.body });
+    expect(within(sheet).getByLabelText('Nuovo sottocompito')).toHaveValue('Bozza');
+    fireEvent.keyDown(field, { key: 'Escape' });
+    expect(screen.getByRole('dialog', { name: 'Compito p' })).toBeInTheDocument();
+    expect(within(sheet).queryByLabelText('Nuovo sottocompito')).toBeNull();
+    await waitFor(() => expect(within(sheet).getByRole('button', { name: 'Aggiungi un sottocompito' })).toHaveFocus());
+    open();
+    field = within(sheet).getByLabelText('Nuovo sottocompito');
+    fireEvent.change(field, { target: { value: 'Bozza' } });
+    fireEvent.click(within(sheet).getByRole('button', { name: /Annulla/ }));
+    expect(within(sheet).queryByLabelText('Nuovo sottocompito')).toBeNull();
+    open();
+    fireEvent.blur(within(sheet).getByLabelText('Nuovo sottocompito'), { relatedTarget: document.body });
+    expect(within(sheet).queryByLabelText('Nuovo sottocompito')).toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Compito p' })).toBeInTheDocument();
+  });
+
+  it('keeps «Aggiungi un sottocompito» out of the sheet\'s menu (the row in Sottocompiti does it)', async () => {
+    const sheet = await openSheet([task('a')], 'Compito a');
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Altre azioni sul compito' }));
+    expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Sposta nel cestino']);
+  });
+
+  it('slides only the body, in the arrow\'s direction, when an arrow moves to another task', async () => {
+    const animate = vi.fn(function (this: Element) { return { cancel() {}, finished: Promise.resolve(), addEventListener() {} }; });
+    Element.prototype.animate = animate as never;
+    const slides = () => animate.mock.contexts.filter((el) => (el as Element).className.includes('min-h-full'));
+    try {
+      const sheet = await openSheet([task('a'), task('b')], 'Compito a');
+      expect(slides()).toHaveLength(0);
+      fireEvent.click(within(sheet).getByRole('button', { name: 'Compito successivo' }));
+      await screen.findByRole('dialog', { name: 'Compito b' });
+      expect(slides()).toHaveLength(1);
+      const at = animate.mock.contexts.findIndex((el) => (el as Element).className.includes('min-h-full'));
+      expect((animate.mock.calls[at] as unknown as [Keyframe[]])[0][0].transform).toBe('translateY(12px)');
+    } finally {
+      delete (Element.prototype as { animate?: unknown }).animate;
+    }
+  });
+
   it('hands the focus to the next subtask when one is ticked, then to the field', async () => {
     const p = task('p');
     const tasks = [p, task('s1', { parentId: 'p' }), task('s2', { parentId: 'p' })];

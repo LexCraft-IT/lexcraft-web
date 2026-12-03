@@ -55,7 +55,7 @@ export function EndProgrammeOffer({ deleted, missing, onEnd, busy }: {
   const count = missing.moduli.contati;
   const rest = count === 1 ? 'con l’unico modulo che c’è' : `con i ${count} moduli che ci sono`;
   return (
-    <div className="grid grid-cols-1 gap-2 rounded-[8px] border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
+    <div className="grid grid-cols-1 gap-2 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
       <p className="max-w-measure break-words">
         Hai eliminato il modulo {deleted.ordine}, «{deleted.titolo}». Se non vuoi altri moduli, il programma può finire {rest}
         {closingOpensExam(missing) ? ', così l’esame potrà aprirsi.' : '.'}

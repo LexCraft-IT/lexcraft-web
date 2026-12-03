@@ -104,7 +104,7 @@ function ChangeRow({ change }: { change: ItemChange }) {
   return (
     <li className="space-y-1 py-2">
       <p className="flex flex-wrap items-baseline gap-2 text-sm">
-        <span className={cn('rounded-[4px] px-1.5 py-0.5 text-xs font-semibold', KIND_STYLE[change.kind])}>{CHANGE_WORDS[change.kind]}</span>
+        <span className={cn('rounded-sm px-1.5 py-0.5 text-xs font-semibold', KIND_STYLE[change.kind])}>{CHANGE_WORDS[change.kind]}</span>
         <span className="text-slate-900 [overflow-wrap:anywhere] dark:text-slate-100">{change.label}</span>
       </p>
       {/* Every note is titled «Nota»: a note that came or went is told by its text. */}
@@ -115,10 +115,10 @@ function ChangeRow({ change }: { change: ItemChange }) {
         <p className="text-sm leading-relaxed text-slate-700 [overflow-wrap:anywhere] dark:text-slate-300">
           {change.words.map((part, i) =>
             part.added ? (
-              <ins key={i} className="rounded-[4px] bg-emerald-100 dark:bg-emerald-900/40"><span className="sr-only">aggiunto: </span>{part.value}</ins>
+              <ins key={i} className="rounded-sm bg-emerald-100 dark:bg-emerald-900/40"><span className="sr-only">aggiunto: </span>{part.value}</ins>
             ) : part.removed ? (
               // A word that went and the one that came in its place touch: a space between them.
-              <Fragment key={i}><del className="rounded-[4px] bg-red-100 dark:bg-red-900/40"><span className="sr-only">tolto: </span>{part.value}</del>{change.words![i + 1]?.added && !/\s$/.test(part.value) ? ' ' : null}</Fragment>
+              <Fragment key={i}><del className="rounded-sm bg-red-100 dark:bg-red-900/40"><span className="sr-only">tolto: </span>{part.value}</del>{change.words![i + 1]?.added && !/\s$/.test(part.value) ? ' ' : null}</Fragment>
             ) : (
               <span key={i}>{part.value}</span>
             ),

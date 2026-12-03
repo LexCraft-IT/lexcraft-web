@@ -105,21 +105,21 @@ export function SharedEnvironmentCard({
       className={cn(
         // Resting depth only (LC30): the card is not a link, and a hover lift would make a stacking context that traps the
         // «⋯» menu under the next card.
-        'group relative flex h-full flex-col rounded-[8px] border',
+        'group relative flex h-full flex-col rounded-lg border',
         // Withdrawn: a dashed edge on a quieter paper, and the badge — no opacity, which would trap the «⋯» menu in a
         // stacking context of its own and fade the text under AA.
         isWithdrawn
           ? 'border-dashed border-slate-400 bg-slate-50 dark:border-slate-600 dark:bg-slate-900/60'
-          : 'border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900',
+          : 'border-slate-200 bg-card shadow-sm dark:border-slate-700 dark:bg-slate-900',
       )}
     >
       {/* The category's hue down the leading edge, from its token; no clipping on the card, so the «⋯» menu can hang out. */}
-      <span aria-hidden="true" className="absolute -bottom-px -left-px -top-px w-1 rounded-l-[8px]" style={{ backgroundColor: hue }} />
+      <span aria-hidden="true" className="absolute -bottom-px -left-px -top-px w-1 rounded-l-lg" style={{ backgroundColor: hue }} />
 
       <div className="flex flex-1 flex-col p-4 pl-5">
         {/* The title, the badges of the state, the «⋯» menu. */}
         <div className="flex items-start gap-2">
-          <h3 id={titleId} className="min-w-0 flex-1 break-words font-serif text-lg font-medium leading-snug text-slate-900 line-clamp-2 dark:text-slate-50">
+          <h3 id={titleId} className="min-w-0 flex-1 break-words font-sans text-lg font-medium leading-snug text-slate-900 line-clamp-2 dark:text-slate-50">
             {environment.title}
           </h3>
           <div className="flex shrink-0 items-center gap-1">

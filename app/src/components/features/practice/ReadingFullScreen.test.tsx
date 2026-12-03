@@ -173,7 +173,7 @@ describe('ReadingFullScreen (spec §8, T19)', () => {
     const { practiceId, articleRef } = practiceWithTwoWindows();
     s().openPhoneReader(practiceId, articleRef);
     draw();
-    expect(reader().querySelector('[data-reading-window-body]')).toHaveClass('overflow-y-auto', 'pb-28');
+    expect(reader().querySelector('[data-reading-window-body]')).toHaveClass('overflow-y-scroll', 'pb-28');
     // the page never scrolls: the reader is as tall as the content area
     expect(reader()).toHaveClass('h-app-row');
   });

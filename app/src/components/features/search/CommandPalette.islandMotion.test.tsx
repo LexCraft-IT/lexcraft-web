@@ -19,10 +19,13 @@ describe('CommandPalette — the opening\'s flourish (island-motion.css)', () =>
     motion.still = false;
     const { container } = open();
     expect(container.querySelector('[data-opening]')).not.toBeNull();
-    const slots = [...container.querySelectorAll<HTMLElement>('[data-cascade]')].map((r) => r.style.getPropertyValue('--cascade'));
+    const slots = [...container.querySelectorAll<HTMLElement>('[cmdk-item][data-cascade]')].map((r) => r.style.getPropertyValue('--cascade'));
     expect(slots.length).toBeGreaterThan(0);
     expect(slots.length).toBeLessThanOrEqual(8);
     expect(slots[0]).toBe('0');
+    // The column titles and the groups' labels come in with the rows (Luca 3-12): none shows at once.
+    expect(container.querySelectorAll('div[data-cascade]:not([cmdk-item])').length).toBe(2);
+    expect(container.querySelectorAll('[data-cascade-group]').length).toBeGreaterThan(0);
     expect(screen.getByPlaceholderText(/^Norma, sentenza o tema/)).toHaveFocus();
   });
 

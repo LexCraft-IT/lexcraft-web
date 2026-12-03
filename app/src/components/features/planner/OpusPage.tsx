@@ -90,7 +90,7 @@ export function OpusPage() {
       className="h-full"
       // On a phone the options are icons beside the title (LC33, after Todoist: the title, then the list).
       actionBeside
-      headerClassName={(inView || inTrash) ? 'md:flex-wrap md:gap-y-3 md:sticky md:top-[var(--phone-bar-offset,0px)] md:z-10 md:bg-slate-50 md:py-1.5 md:dark:bg-slate-950' : undefined}
+      headerClassName={(inView || inTrash) ? 'sticky-veil md:flex-wrap md:gap-y-3 md:sticky md:top-[var(--phone-bar-offset,0px)] md:z-10 md:py-1.5' : undefined}
       beside={(inView || inTrash) && (
         // `SegmentedTabLinks` (LC110): each view has its address. On a phone the views are a bar at the screen's foot,
         // where the thumb is (LC33, after Todoist's «In arrivo · Oggi · Prossime»); from md a row of their own under the

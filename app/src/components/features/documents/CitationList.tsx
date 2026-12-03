@@ -50,7 +50,7 @@ const TAG = 'mt-1 block text-[12px] leading-snug text-slate-600 [overflow-wrap:a
 function Passage({ passage }: { passage: CitedPassage }) {
   const { before, match, after, cutBefore, cutAfter } = passage;
   return (
-    <span className="mt-0.5 block truncate font-serif text-sm text-slate-600 dark:text-slate-400">
+    <span className="mt-0.5 block truncate font-sans font-medium text-sm text-slate-600 dark:text-slate-400">
       {cutBefore && '…'}{before}<span className="text-slate-900 dark:text-slate-100">{match}</span>{after}{cutAfter && '…'}
     </span>
   );
@@ -59,7 +59,7 @@ function Passage({ passage }: { passage: CitedPassage }) {
 /** The heading of a group of the list, with its count read as words. */
 function GroupHeading({ id, children, count, noun, badge }: { id: string; children: ReactNode; count: number; noun: [string, string]; badge?: boolean }) {
   return (
-    <h3 id={id} className="flex items-baseline gap-1.5 px-4 pb-1.5 pt-4 font-serif text-[1.0625rem] font-medium text-slate-900 dark:text-slate-50">
+    <h3 id={id} className="flex items-baseline gap-1.5 px-4 pb-1.5 pt-4 font-sans text-[1.0625rem] font-medium text-slate-900 dark:text-slate-50">
       <span className="min-w-0 [overflow-wrap:anywhere]">{children}</span>{' '}
       {badge ? (
         // The one colour the page adds (#376 §5.6): the count of what waits for the user.
@@ -231,7 +231,7 @@ export const CitationList = memo(function CitationList(props: CitationListProps)
               aria-expanded={showDismissed}
               aria-controls="doc-dismissed"
               onClick={() => setShowDismissed((v) => !v)}
-              className={cn('flex min-h-[44px] w-full items-center gap-1.5 px-4 text-left font-serif text-[1.0625rem] font-medium text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800/50', TRANSITION, FOCUS_RING, '')}
+              className={cn('flex min-h-[44px] w-full items-center gap-1.5 px-4 text-left font-sans text-[1.0625rem] font-medium text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800/50', TRANSITION, FOCUS_RING, '')}
             >
               <span aria-hidden="true" className={cn('inline-block text-slate-400 transition-transform motion-reduce:transition-none', showDismissed && 'rotate-90')}>›</span>
               Non sono norme <span className="font-sans text-sm tabular-nums text-slate-600 dark:text-slate-400">({dismissed.length})</span>

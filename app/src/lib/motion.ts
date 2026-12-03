@@ -6,6 +6,20 @@ export const ease = {
   drawer: [0.32, 0.72, 0, 1],
 } as const;
 
+/**
+ * A SwiftUI spring (`duration` is the perceived time in seconds, `bounce` 0–1) sampled as a CSS `linear()` easing over
+ * `settle` seconds (24 steps, ending on 1). CSS has no spring easing; the samples are the spring's own curve.
+ */
+export function springEasing({ duration, bounce }: { duration: number; bounce: number }, settle: number): string {
+  const w = (2 * Math.PI) / duration;
+  const z = 1 - bounce;
+  const wd = w * Math.sqrt(1 - z * z);
+  const at = (t: number) => 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + ((z * w) / wd) * Math.sin(wd * t));
+  const steps = 24;
+  const points = Array.from({ length: steps + 1 }, (_, i) => (i === 0 ? 0 : i === steps ? 1 : Math.round(at((settle * i) / steps) * 1000) / 1000));
+  return `linear(${points.join(', ')})`;
+}
+
 export const dur = { press: 0.12, pop: 0.18, panel: 0.24, scene: 0.32 } as const;
 
 export const spring = {
@@ -25,17 +39,24 @@ export const ISLAND_CLOSE = { duration: 220, easing: `cubic-bezier(${ease.out.jo
  * often a gesture comes, the less it moves:
  * - a keystroke moves nothing (a letter, an arrow in a list: the change is there in the same frame);
  * - a repeated action (a row that opens, a notification, ⌘K) takes at most 150–200 ms, with no spring and no cascade;
- *   the one exception is ⌘K's opening: since 28-11 Luca and Guglielmo wanted a small bounce on the field's words and a
- *   short cascade of the acts (`island-motion.css`), on the opening only and never delaying the input;
+ *   the exception is ⌘K: since 28-11 Luca and Guglielmo wanted a small bounce on the field's words and a short cascade
+ *   of the acts (`island-motion.css`), on the opening only and never delaying the input. ⌘K: dal 3-12 tempi della
+ *   Dynamic Island di iPhone, su richiesta di Luca (apertura a molla ~0,32 s con rimbalzo minimo, chiusura 190 ms); il
+ *   campo non aspetta: il focus arriva subito;
  * - a change of place (a page, a view) takes 180 ms.
  * Rare moments (a confirmation, a Gymnasium reward, the first draw of a page) keep their own times above. Under reduced
- * motion only fades remain, never slower than the motion (LC133): a repeated action's on its own times (⌘K 180/120, the
+ * motion only fades remain, never slower than the motion (LC133): a repeated action's on its own times (⌘K 400/190 under reduced motion too, the
  * notifications 200/150), `Expand`'s default on its earlier ones, `ViewSlide`'s on `PageFade`'s (180 ms, linear). Every
  * time below is one of these; a new one names its row of the rule.
  */
 /** ⌘K's island, the field that grows out of the pill, and its band (a repeated action): at once, no wait. */
-export const SEARCH_OPEN = { duration: 180, easing: `cubic-bezier(${ease.drawer.join(', ')})` } as const;
-export const SEARCH_CLOSE = { duration: 120, easing: `cubic-bezier(${ease.out.join(', ')})` } as const;
+export const SEARCH_OPEN = { duration: 400, easing: springEasing({ duration: 0.32, bounce: 0.15 }, 0.4) } as const;
+/** ⌘K under reduced motion: only fades, on the times they had before the Dynamic Island's (LC133): no spring, no blur. */
+export const SEARCH_OPEN_STILL = { duration: 180, easing: `cubic-bezier(${ease.drawer.join(', ')})` } as const;
+export const SEARCH_CLOSE_STILL = { duration: 120, easing: `cubic-bezier(${ease.out.join(', ')})` } as const;
+export const SEARCH_CLOSE = { duration: 190, easing: `cubic-bezier(${ease.out.join(', ')})` } as const;
+/** The blur (px) the search island's content has as it comes and as it goes: sharp as the shape settles (Dynamic Island's timing). */
+export const SEARCH_BLUR = 6;
 /** A repeated action that opens and closes: `Expand`'s space, the notifications, the phone's drawer. */
 export const REPEAT_OPEN = { duration: 200, easing: `cubic-bezier(${ease.drawer.join(', ')})` } as const;
 export const REPEAT_CLOSE = { duration: 150, easing: `cubic-bezier(${ease.out.join(', ')})` } as const;
@@ -59,3 +80,22 @@ export const MENU_SHIFT = 4;
  * `dur`, which would make it frantic.
  */
 export const PROGRESS_SWEEP = 1.5;
+
+/**
+ * The column scrollbar (`ScrollArea`, L-94, Luca 3-12, variant A): the cursor comes in while the area scrolls or the
+ * pointer is over it, and fades `hold` ms after the last movement; the rail thickens in `grow`. Under reduced motion
+ * it appears and goes with no transition (`index.css`).
+ */
+export const SCROLL_RAIL = { in: 200, out: 300, hold: 900, grow: 150 } as const;
+
+/**
+ * The file drop's choreography (`UploadDrop`, Pietra 2). Uploading a file is a rare action (LC132's rarest row: a
+ * confirmation), so these times may be longer than a repeated action's; a keystroke or a row that opens still is not.
+ * In ms: the file's icon coming in and its name appearing, the fill that crosses the box at 100 %, the confirmation's
+ * icon (a wait, then the tick), and the least time the stages stay up so a quick read is still seen. `floor` only
+ * holds the picture: the result of the work is never delayed by it. Under reduced motion there is no fill and no
+ * movement: the stages are fades and words.
+ */
+export const UPLOAD = { enter: 200, name: 200, fill: 400, confirm: 650, tick: 400, floor: 600, collapse: 280, spark: 500 } as const;
+/** The name fades out from this progress (%), when the real progress is known. */
+export const UPLOAD_NAME_FADE_AT = 94;

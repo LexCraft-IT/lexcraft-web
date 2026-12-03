@@ -64,7 +64,7 @@ export function ReplyForm({ onSend, placeholder = 'Scrivi una risposta…', send
   };
   return (
     <form onSubmit={event => void submit(event)} className="mt-3 flex gap-2">
-      <textarea ref={field} value={body} onChange={event => setBody(event.target.value)} required rows={2} placeholder={placeholder} aria-label={placeholder} className="min-w-0 flex-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm" />
+      <textarea ref={field} value={body} onChange={event => setBody(event.target.value)} required rows={2} placeholder={placeholder} aria-label={placeholder} className="min-w-0 flex-1 rounded-md border border-slate-200 dark:border-slate-700 bg-card dark:bg-slate-900 px-3 py-2 text-sm" />
       {/* LC114: 36 px from md (44 on a phone), the common control's height, as the commands beside it; it was 32. */}
       <IconButton type="submit" variant="primary" aria-label={sendLabel} icon={<Send aria-hidden />} className="self-end" />
     </form>
@@ -92,7 +92,7 @@ export function ReportButton({ onReport, label, inline = false }: { onReport: ()
       {/* `inline` (the article's margin, L-73): the question under the row, in the page, not a dialog over it. The
           parent row wraps, so it takes a line of its own. */}
       {inline && asking && (
-        <div role="group" aria-label="Segnalare ai moderatori?" className="basis-full rounded-[8px] border border-red-200 bg-red-50 p-2.5 text-xs text-red-800 dark:border-red-900/40 dark:bg-red-950/20 dark:text-red-300">
+        <div role="group" aria-label="Segnalare ai moderatori?" className="basis-full rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs text-red-800 dark:border-red-900/40 dark:bg-red-950/20 dark:text-red-300">
           <p>{question}</p>
           <div className="mt-2 flex justify-end gap-2">
             {/* 44 px to touch at every width: the question is in the margin, on a phone too. */}

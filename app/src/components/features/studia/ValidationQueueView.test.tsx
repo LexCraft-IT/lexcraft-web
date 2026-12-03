@@ -219,13 +219,13 @@ describe('«Da validare», voting', () => {
 });
 
 describe('«Da validare», the keyboard and the vote bar', () => {
-  it('keeps the vote bar pinned to the bottom at every width, with its own background', async () => {
+  it('keeps the vote bar pinned to the bottom at every width, with its veil once content scrolls under it (`data-stuck`)', async () => {
     for (const desktop of [true, false]) {
       setDesktop(desktop);
       const { unmount } = render(<ValidationQueueView />);
       await screen.findByText('Domanda c1?');
       const bar = screen.getByRole('group', { name: 'Il tuo giudizio' }).parentElement!;
-      expect(bar).toHaveClass('sticky', 'bottom-0', 'border-t', 'bg-slate-50');
+      expect(bar).toHaveClass('sticky', 'sticky-veil', 'bottom-0', 'border-t');
       expect(bar.className).not.toMatch(/\bmd:(static|bg-transparent|border-t-0)\b/);
       unmount();
     }

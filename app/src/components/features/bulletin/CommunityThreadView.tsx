@@ -189,7 +189,7 @@ export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
   };
 
   const back = (
-    <Link to={COMMUNITY_PATH} className={cn('mb-4 inline-flex min-h-[44px] items-center gap-1.5 rounded text-sm font-medium text-slate-700 dark:text-slate-300', FOCUS_RING)}>
+    <Link to={COMMUNITY_PATH} className={cn('mb-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-sm text-sm font-medium text-slate-700 dark:text-slate-300', FOCUS_RING)}>
       <ArrowLeft size={16} aria-hidden /> Torna alle discussioni
     </Link>
   );
@@ -198,7 +198,7 @@ export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
     return (
       <div>
         {back}
-        <div role="alert" className="rounded-[8px] border border-slate-200 p-6 text-sm text-slate-700 dark:border-slate-800 dark:text-slate-300">
+        <div role="alert" className="rounded-lg border border-slate-200 p-6 text-sm text-slate-700 dark:border-slate-800 dark:text-slate-300">
           {loadError === 'missing' ? 'Questa discussione non c’è più.' : (
             <>
               Impossibile caricare la discussione.{' '}
@@ -292,8 +292,8 @@ export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
         )}
       </div>
 
-      {error && <div role="alert" className="mt-4 rounded-[8px] border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900/40 dark:bg-red-950/20 dark:text-red-300">{error}</div>}
-      {notice && <div role="status" className="mt-4 rounded-[8px] border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-950/20 dark:text-emerald-300">{notice}</div>}
+      {error && <div role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900/40 dark:bg-red-950/20 dark:text-red-300">{error}</div>}
+      {notice && <div role="status" className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-950/20 dark:text-emerald-300">{notice}</div>}
 
       <h3 id="community-replies" className="mt-6 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-600 dark:text-slate-400">
         {thread.replyCount === 1 ? '1 risposta' : `${thread.replyCount} risposte`}

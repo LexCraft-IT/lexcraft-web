@@ -94,7 +94,7 @@ export function StreakBadge({ attuale, record, ultimiGiorni, pop = false, compac
               data-stato={stato}
               title={`${formatDayLong(giorno)}: ${DAY_STATE_LABEL[stato]}`}
               className={cn(
-                'grid h-5 w-5 place-content-center rounded-[4px] border-[1.5px]',
+                'grid h-5 w-5 place-content-center rounded-sm border-[1.5px]',
                 stato === 'fatto' && cn(INK_BG, INK_BORDER, ON_INK),
                 stato === 'riposo' && cn('border-dashed', INK_BORDER),
                 stato === 'saltato' && 'border-slate-300 dark:border-slate-600',

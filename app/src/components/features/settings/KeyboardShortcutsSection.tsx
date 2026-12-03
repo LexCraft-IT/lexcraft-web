@@ -78,7 +78,7 @@ function KeyBadge({ children }: { children: React.ReactNode }) {
         'text-xs font-medium',
         'bg-slate-100 dark:bg-slate-800',
         'border border-slate-300 dark:border-slate-600',
-        'rounded shadow-sm',
+        'rounded-sm shadow-sm',
         'text-slate-700 dark:text-slate-300'
       )}
     >
@@ -112,7 +112,7 @@ export function KeyboardShortcutsSection() {
   return (
       <div className="space-y-6">
         {/* Header info */}
-        <div className="flex items-center gap-3 p-3 rounded-[8px] bg-primary-50 dark:bg-primary-900/20 border border-primary-100 dark:border-primary-900/30">
+        <div className="flex items-center gap-3 p-3 rounded-lg bg-primary-50 dark:bg-primary-900/20 border border-primary-100 dark:border-primary-900/30">
           <div className="w-10 h-10 rounded-md bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
             <Keyboard size={20} className="text-primary-600 dark:text-primary-400" />
           </div>

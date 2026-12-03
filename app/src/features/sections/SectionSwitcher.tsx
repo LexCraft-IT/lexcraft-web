@@ -142,7 +142,7 @@ export function SectionSwitcher({ forumCount, onChoose, withName = false, inDraw
   // transition (T1, 200 ms) stays, for a section that someday takes a value of its own.
   const mark = (
     <>
-      <span aria-hidden data-section={section} className="vlx-section-mark grid h-9 w-9 shrink-0 place-items-center rounded-[10px] text-white transition-colors duration-200 ease-out motion-reduce:transition-none">
+      <span aria-hidden data-section={section} className="vlx-section-mark grid h-9 w-9 shrink-0 place-items-center rounded-md text-white transition-colors duration-200 ease-out motion-reduce:transition-none">
         <active.icon className="h-5 w-5" strokeWidth={1.75} />
       </span>
       {forumDot && (
@@ -294,7 +294,7 @@ function SectionMenu({ ref, id, sections, checked, current, forumCount, opusCoun
       onKeyDown={onKey}
       className={cn(
         Z_INDEX.dropdown,
-        'absolute top-full mt-1 origin-top rounded-xl border border-slate-200 bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-slate-800',
+        'absolute top-full mt-1 origin-top rounded-xl border border-slate-200 bg-card py-1 shadow-lg dark:border-slate-700 dark:bg-slate-800',
         // In the phone's drawer, as wide as the drawer less 32 px (16 on each side; the switcher's row has 10).
         inDrawer ? 'left-1.5 w-[calc(100%-12px)]' : 'left-0 w-72',
       )}

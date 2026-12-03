@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, type CSSProperties, useLayoutEffect, useState, useSyncExternalStore, useCallback, useMemo, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type Ref } from 'react';
+import { ScrollArea } from '../../ui/ScrollArea';
 import { Command, useCommandState } from 'cmdk';
 import { createPortal } from 'react-dom';
 import { ArticlePeek } from './ArticlePeek';
@@ -6,7 +7,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { BookOpen, ChevronDown, Clock, ChevronRight, FileText, Gavel, Library, List, Search, Settings2, SlidersHorizontal, Tag, X, Zap } from 'lucide-react';
 import type { SearchParams, CustomAlias, SearchFilters } from '../../../types';
 import { cn } from '../../../lib/utils';
-import { SEARCH_CLOSE, SEARCH_OPEN, dur, ease } from '../../../lib/motion';
+import { SEARCH_BLUR, SEARCH_CLOSE, SEARCH_CLOSE_STILL, SEARCH_OPEN, SEARCH_OPEN_STILL, dur, ease } from '../../../lib/motion';
 import { parseItalianDate } from '../../../utils/dateUtils';
 import { useAppStore } from '../../../store/useAppStore';
 import { useShallow } from 'zustand/react/shallow';
@@ -73,9 +74,12 @@ const ROW = 'relative isolate flex min-h-[44px] w-full cursor-pointer items-cent
 const ROW_ICON = 'shrink-0 text-ink-500 dark:text-ink-400';
 const SUBTLE = 'text-ink-600 dark:text-ink-400';
 // A group's heading, drawn by cmdk (`heading`), which also names the group for a screen reader.
-const GROUP_WITH_HEADING = '[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-ink-600 dark:[&_[cmdk-group-heading]]:text-ink-400';
+// A section label, not a row (Luca 3-12): small capitals' worth of caps, wide tracking, muted warm ink, more air above than below, never selected.
+const GROUP_WITH_HEADING = '[&_[cmdk-group-heading]]:select-none [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-4 [&_[cmdk-group-heading]]:font-sans [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-[0.06em] [&_[cmdk-group-heading]]:text-ink-500 dark:[&_[cmdk-group-heading]]:text-ink-400';
+/** A group's label enters the opening's cascade with its place (`island-motion.css`): `--cascade` on the group, read by its heading. */
+const atCascade = (n: number | undefined) => (n === undefined ? {} : ({ 'data-cascade-group': '', style: { '--cascade': n } as CSSProperties }));
 // Pietra's type (LC81): a serif title at 18 px and weight 400, as its headings; a group's name 12 px, weight 600.
-const COLUMN_TITLE = 'px-3 pt-3 font-serif text-lg font-normal text-ink-900 dark:text-ink-50';
+const COLUMN_TITLE = 'px-3 pt-3 font-sans text-lg font-medium text-ink-900 dark:text-ink-50';
 const QUIET_LINE = 'px-3 py-2 text-sm text-ink-600 dark:text-ink-400';
 
 /**
@@ -98,7 +102,13 @@ function cascadeSlot(groups: { acts: unknown[] }[], g: number, a: number): numbe
   const n = groups.slice(0, g).reduce((sum, group) => sum + group.acts.length, 0) + a;
   return n < CASCADE_ROWS ? n : undefined;
 }
-const SEARCH_TIMING = { open: SEARCH_OPEN, close: SEARCH_CLOSE };
+/** On a computer a column scrolls in the column scrollbar (`ScrollArea`, L-94); on a phone it is the page's own scroll. */
+function Column({ desktop, className, children }: { desktop: boolean; className?: string; children: ReactNode }) {
+  return desktop
+    ? <ScrollArea className={cn('min-h-0', className)} viewClassName="relative overscroll-contain pb-2" label="Scorrimento dell'elenco">{children}</ScrollArea>
+    : <motion.div layoutScroll className={cn('relative pb-2', className)}>{children}</motion.div>;
+}
+const SEARCH_TIMING = { open: SEARCH_OPEN, close: SEARCH_CLOSE, still: { open: SEARCH_OPEN_STILL, close: SEARCH_CLOSE_STILL } };
 
 /**
  * The tint under the row the keyboard (or the pointer) has chosen: it is where the key is, in the same frame, with no
@@ -984,13 +994,14 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
   // replaced by cmdk's own, so it lives on a container of ours.
   const actColumn = (
     <div id="command-palette-results">
-      <div aria-hidden className={COLUMN_TITLE}>Scegli l'atto</div>
+      <div aria-hidden className={COLUMN_TITLE} data-cascade="" style={{ '--cascade': 0 } as CSSProperties}>Scegli l'atto</div>
       {actGroups.length === 0 && <p className={QUIET_LINE}>{noActLine}</p>}
       {actGroups.map((group, g) => (
         <Command.Group
           key={group.heading}
           heading={group.heading}
           className={GROUP_WITH_HEADING}
+          {...atCascade(cascadeSlot(actGroups, g, 0))}
         >
           <>
             {group.acts.map((act, a) => (
@@ -1017,12 +1028,13 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
   const hiddenAliases = typed ? 0 : sortedAliases.length - visibleAliases.length;
   const atHandColumn = (
     <div>
-      <div aria-hidden className={COLUMN_TITLE}>A portata di mano</div>
+      <div aria-hidden className={COLUMN_TITLE} data-cascade="" style={{ '--cascade': 0 } as CSSProperties}>A portata di mano</div>
 
       {(!typed || visibleQuickNorms.length > 0) && (
         <Command.Group
           id="command-palette-quick-norms"
           heading="Preferiti"
+          {...atCascade(1)}
           // The heading is 44 px at every width, taller than «Gestisci» (44 on a phone, 36 from md), which sits in it and covers no row.
           className={cn('relative', GROUP_WITH_HEADING, '[&_[cmdk-group-heading]]:flex [&_[cmdk-group-heading]]:min-h-[44px] [&_[cmdk-group-heading]]:items-end')}
         >
@@ -1059,7 +1071,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
       )}
 
       {(!typed || visibleAliases.length > 0 || showAliasDoor) && (
-        <Command.Group heading="I tuoi alias" className={GROUP_WITH_HEADING}>
+        <Command.Group heading="I tuoi alias" className={GROUP_WITH_HEADING} {...atCascade(2)}>
           {/* At rest this line is the only trace the presets leave. */}
           {presetEntries.length > 0 && (
             <p className={cn('truncate px-3 pb-1 text-xs', SUBTLE)}>
@@ -1092,7 +1104,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
       )}
 
       {showHistoryDoor && (
-        <Command.Group heading="Cronologia" className={GROUP_WITH_HEADING}>
+        <Command.Group heading="Cronologia" className={GROUP_WITH_HEADING} {...atCascade(3)}>
           <PaletteRow value="cronologia letto di recente" onSelect={handleOpenHistory}>
             <Clock size={14} aria-hidden className={ROW_ICON} />
             <span className="min-w-0 flex-1 truncate">Le norme e le sentenze che hai aperto</span>
@@ -1124,7 +1136,6 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
   );
 
   // ── The body of each step ───────────────────────────────────────────────────────────────────────
-  const scrollColumn = isDesktop ? 'relative min-h-0 overflow-y-auto overscroll-contain custom-scrollbar pb-2' : 'relative pb-2';
   // «A portata di mano» has rows: something saved at rest, or a match while typing.
   const atHandHasRows = typed
     ? visibleQuickNorms.length > 0 || visibleAliases.length > 0 || showAliasDoor || showHistoryDoor || visiblePresets.length > 0
@@ -1175,10 +1186,10 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
           <div className={cn(peekCitation ? 'flex min-h-0 flex-col' : 'contents')}>
             {readAsRow}
             {/* Under it, only what still matches (a favourite «Art. 2043 c.c.», an alias, an act), in one column. */}
-            <motion.div layoutScroll className={cn(scrollColumn, isDesktop && 'flex-1')}>
+            <Column desktop={isDesktop} className={isDesktop ? 'flex-1' : undefined}>
               {atHandHasRows && atHandColumn}
               {actGroups.length > 0 && actColumn}
-            </motion.div>
+            </Column>
           </div>
           {peekCitation && <ArticlePeek citation={peekCitation} label={citationPreview ?? ''} />}
         </div>
@@ -1187,10 +1198,10 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
           {/* The order drawn is the keyboard's. On a computer the acts come first: the row chosen as the menu
               opens is the first act. On a phone «A portata di mano» comes first when it holds something, so a
               favourite is not under forty acts. */}
-          {!isDesktop && atHandHasRows && <motion.div layoutScroll className={scrollColumn}>{atHandColumn}</motion.div>}
-          <motion.div layoutScroll className={scrollColumn}>{actColumn}</motion.div>
+          {!isDesktop && atHandHasRows && <Column desktop={isDesktop}>{atHandColumn}</Column>}
+          <Column desktop={isDesktop}>{actColumn}</Column>
           {(isDesktop || !atHandHasRows) && (
-            <motion.div layoutScroll className={cn(scrollColumn, isDesktop && 'border-l border-ink-100 pl-2 dark:border-ink-800')}>{atHandColumn}</motion.div>
+            <Column desktop={isDesktop} className={isDesktop ? 'pl-2' : undefined}>{atHandColumn}</Column>
           )}
         </div>
       )}
@@ -1327,6 +1338,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
           source={place.source}
           hideSource
           timing={SEARCH_TIMING}
+          contentBlur={SEARCH_BLUR}
           surfaceClassName=""
           contentClassName="relative flex min-w-0 items-center"
           className="w-full max-w-3xl"
@@ -1356,7 +1368,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
               </>
             ) : (
               // On a phone the field stays at the top and the rest scrolls under it.
-              <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]">
                 {body}
                 {filtersBlock}
               </div>

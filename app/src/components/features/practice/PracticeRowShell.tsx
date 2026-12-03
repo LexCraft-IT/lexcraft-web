@@ -116,9 +116,9 @@ export function PracticeRowShell({
       data-row-open={isOpen || undefined}
       // Clear of the act's sticky heading (`--practice-head`, set by the act block) when scrolled into view.
       // `@container`: a narrow column (the overview's decisions, a phone) keeps the row's name whole (LC59, #536).
-      className="group @container scroll-mt-[calc(var(--practice-head,5rem)+0.5rem)] rounded-[8px] py-1 md:pl-2 md:pr-1"
+      className="group @container scroll-mt-[calc(var(--practice-head,5rem)+0.5rem)] rounded-lg py-1 md:pl-2 md:pr-1"
     >
-      <div className="flex items-center gap-1 rounded-[8px] transition-colors hover:bg-slate-50 md:gap-2 dark:hover:bg-slate-800/60">
+      <div className="flex items-center gap-1 rounded-lg transition-colors hover:bg-slate-50 md:gap-2 dark:hover:bg-slate-800/60">
         {/* Outside the toggle (gotcha 22): its own control, 44 px to touch. */}
         {selectable && (
           <label className="-ml-2 flex min-h-[44px] min-w-[44px] flex-shrink-0 cursor-pointer items-center justify-center md:ml-0 md:min-h-0 md:min-w-0 md:p-1">

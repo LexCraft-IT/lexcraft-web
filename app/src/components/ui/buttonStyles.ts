@@ -1,6 +1,6 @@
 import { cn } from '../../lib/utils';
 import { ACTIVE, DISABLED, FOCUS_RING } from '../../constants/interactions';
-import { CONTROL_BORDER, CONTROL_HEIGHT, CONTROL_RADIUS, type ControlSize } from './controlStyles';
+import { CONTROL_BORDER, CONTROL_HEIGHT, PILL_RADIUS, type ControlSize } from './controlStyles';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'danger' | 'link';
 /** The earlier names of `quiet` and `secondary`. */
@@ -20,13 +20,13 @@ const VARIANT_ALIASES: Record<ButtonVariant | ButtonAlias, ButtonVariant> = {
 // Spec 2026-10-18-redesign-inchiostro §5.1: one accent, no gradient, no glow.
 const variantStyles: Record<ButtonVariant, string> = {
   primary: cn(
-    'border border-transparent bg-toga-600 text-white',
+    'border border-transparent bg-toga-600 text-white shadow-xs active:shadow-none',
     'hover:bg-toga-700 active:bg-toga-800',
     'dark:bg-toga-400 dark:text-ink-950 dark:disabled:bg-slate-700 dark:disabled:text-slate-400 dark:disabled:opacity-100 dark:hover:bg-toga-300 dark:active:bg-toga-200'
   ),
   secondary: cn(
     CONTROL_BORDER,
-    'bg-card text-ink-800',
+    'bg-card text-ink-800 shadow-xs active:shadow-none',
     'hover:border-ink-300 hover:bg-ink-50 hover:text-ink-900 active:bg-ink-100',
     'dark:text-ink-100 dark:hover:border-ink-700 dark:hover:bg-ink-800 dark:hover:text-ink-50'
   ),
@@ -36,7 +36,7 @@ const variantStyles: Record<ButtonVariant, string> = {
     'dark:text-ink-300 dark:hover:bg-ink-800 dark:hover:text-ink-50 dark:active:bg-ink-700'
   ),
   danger: cn(
-    'border border-transparent bg-red-600 text-white',
+    'border border-transparent bg-red-600 text-white shadow-xs active:shadow-none',
     'hover:bg-red-700 active:bg-red-800'
   ),
   // Words in ink, underlined: the quiet action set in a sentence or under a block («Vedi tutte», «Annulla»). The height
@@ -67,12 +67,12 @@ const sizeStyles: Record<ButtonSize, string> = {
 export function buttonClassName(variant: ButtonVariant | ButtonAlias = 'primary', size: ButtonSize = 'md'): string {
   return cn(
     'inline-flex items-center justify-center gap-2 py-1.5 text-center font-medium',
-    CONTROL_RADIUS,
+    PILL_RADIUS,
     // The press answers in 120 ms (Y1, `--dur-press`) on `--ease-out`, and with it the button's colours (`TRANSITION`'s
     // 150 elsewhere): one duration for every property it lists. Not the opacity (LC132): busy or disabled, and back, the
     // button changes at once, with no fade; entering it, its colours do not move either (`disabled:transition-none`), nor
     // leaving it (`Button` turns the transition off for that change, LC133).
-    'transition-[color,background-color,border-color,transform,translate,scale] duration-(--dur-press) ease-out disabled:transition-none',
+    'transition-[color,background-color,border-color,box-shadow,transform,translate,scale] duration-(--dur-press) ease-out disabled:transition-none',
     FOCUS_RING,
     DISABLED,
     ACTIVE,

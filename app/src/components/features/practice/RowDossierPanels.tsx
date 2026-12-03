@@ -8,7 +8,7 @@ import { useHostDossier } from './readingHost';
 // The cap of every note of a dossier, as `AddNoteModal` and the MCP round set it (S11).
 const MAX_NOTE_LENGTH = 4000;
 
-const PANEL = 'mb-2 mt-1 space-y-2 rounded-[8px] border border-slate-200 p-3 md:ml-6 dark:border-slate-800';
+const PANEL = 'mb-2 mt-1 space-y-2 rounded-lg border border-slate-200 p-3 md:ml-6 dark:border-slate-800';
 
 /**
  * «Aggiungi una nota» from a row's «⋯» in «Fonti» (LC86): the note's field under the row, in the page (L-73), not a
@@ -43,7 +43,7 @@ export function RowNoteComposer({ name, onSave, onDone }: { name: string; onSave
         rows={3}
         aria-label={`Nota su ${name}`}
         placeholder="Scrivi la nota…"
-        className="w-full resize-y rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 dark:border-slate-600 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-400 focus-visible:outline-none "
+        className="w-full resize-y rounded-md border border-slate-300 bg-card px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 dark:border-slate-600 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-400 focus-visible:outline-none "
       />
       <div className="flex flex-wrap items-center justify-end gap-2">
         <Button type="button" variant="quiet" onClick={onDone}>Annulla</Button>

@@ -9,7 +9,7 @@ import { CARD_RADIUS } from '../../ui/controlStyles';
 import { Toast } from '../../ui/Toast';
 
 /** A box that holds things: `Card`'s 8 px corners (`CARD_RADIUS`). */
-const PANEL = cn('border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-800', CARD_RADIUS);
+const PANEL = cn('border border-gray-200 bg-card p-5 dark:border-gray-700 dark:bg-gray-800', CARD_RADIUS);
 
 /** A whole number as typed, or null: the field may hold any text while the admin types. */
 const wholeNumber = (text: string): number | null => (/^\d+$/.test(text.trim()) ? Number(text) : null);

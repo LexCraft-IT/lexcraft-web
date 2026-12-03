@@ -197,7 +197,7 @@ export function ArticleNavigation({
           aria-label="Numero dell'articolo"
           enterKeyHint="go"
           // 16 px on a phone: under it Safari on iPhone zooms the page when the field is touched (LC70).
-          className="h-11 w-20 rounded-md border border-slate-300 bg-white px-2 text-center text-base font-medium tabular-nums text-slate-900 focus:border-primary-500 focus:outline-none md:h-7 md:text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+          className="h-11 w-20 rounded-md border border-slate-300 bg-card px-2 text-center text-base font-medium tabular-nums text-slate-900 focus:border-primary-500 focus:outline-none md:h-7 md:text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
           placeholder="Art."
         />
       ) : (

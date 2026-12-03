@@ -351,7 +351,7 @@ export function LessonSession() {
           </div>
         )}
         {graded && (
-          <div className={cn('grid gap-3 rounded-[8px] px-4 py-4', graded.giusta ? 'bg-green-50 dark:bg-green-950/40' : 'bg-red-50 dark:bg-red-950/40')}>
+          <div className={cn('grid gap-3 rounded-lg px-4 py-4', graded.giusta ? 'bg-green-50 dark:bg-green-950/40' : 'bg-red-50 dark:bg-red-950/40')}>
             <p id="lezione-correzione" role="status" className={cn('text-base font-semibold', graded.giusta ? SUCCESS_TEXT : 'text-red-700 dark:text-red-400')}>
               {graded.giusta ? 'Giusto!' : `Non è così. La risposta giusta: ${sentence(solutionWords(exercise, graded.soluzione))}`}
             </p>
