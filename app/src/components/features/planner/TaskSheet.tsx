@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { ScrollArea } from '../../ui/ScrollArea';
 import { Link } from 'react-router-dom';
 import { CheckCheck, ChevronDown, ChevronUp, Folder, Inbox, MoreHorizontal, Pencil, Plus, Trash2, X } from 'lucide-react';
@@ -22,6 +22,7 @@ import { TaskCheckbox } from './TaskCheckbox';
 import { TaskSheetFields, type SheetSave } from './TaskSheetFields';
 import { useTaskView } from './useTaskView';
 import { MENU_TRIGGER, META } from './plannerStyles';
+import { PLACE_CHANGE, VIEW_SHIFT } from '../../../lib/motion';
 
 export interface TaskSheetProps {
   task: Task;
@@ -67,6 +68,9 @@ export function TaskSheet(props: TaskSheetProps) {
   const bodyRef = useRef<HTMLDivElement>(null);
   // The field to add a subtask: where the focus starts when the sheet was opened for one.
   const addFieldRef = useRef<HTMLInputElement>(null);
+  // The way the arrows (or j and k) last moved, read once by the body that draws next: only the body slides, the header stays.
+  const [stepped, setStepped] = useState<-1 | 0 | 1>(0);
+  const slid = useCallback(() => setStepped(0), []);
   // Chosen once: a new ref would make the window give the focus back behind it and take it again 50 ms later.
   const [initialFocus] = useState<React.RefObject<HTMLElement | null>>(() => (props.focus === 'subtask' ? addFieldRef : bodyRef));
   // The task's list (its dossier's, or the inbox): its subtasks, a subtask's parent, and a copy of the task newer
@@ -78,11 +82,12 @@ export function TaskSheet(props: TaskSheetProps) {
   const dossierTitle = useAppStore((s) => (task.dossierId ? s.dossiers.find((d) => d.id === task.dossierId)?.title : undefined));
   const parent = task.parentId ? listed.find((t) => t.id === task.parentId) ?? null : null;
   // «Aggiungi un sottocompito» asked for this task: a request for another one (the arrows moved on) is not this one's.
-  const [request, setRequest] = useState({ id: props.task.id, n: props.focus === 'subtask' ? 1 : 0 });
+  const [request] = useState({ id: props.task.id, n: props.focus === 'subtask' ? 1 : 0 });
   const addRequest = request.id === task.id ? request.n : 0;
 
   const step = (direction: -1 | 1) => {
     if (direction === -1 ? !neighbours.previous : !neighbours.next) return;
+    setStepped(direction);
     onStep(direction);
     // The body is drawn again for the next task: the focus waits on the sheet, where j and k go on.
     bodyRef.current?.focus();
@@ -147,16 +152,15 @@ export function TaskSheet(props: TaskSheetProps) {
             label="Altre azioni sul compito"
             triggerClassName={MENU_TRIGGER}
             items={[
-              ...(task.parentId ? [] : [{ label: 'Aggiungi un sottocompito', icon: Plus, onSelect: () => setRequest((r) => ({ id: task.id, n: r.id === task.id ? r.n + 1 : 1 })) }]),
               ...(task.recurrence ? [{ label: 'Completa per sempre', icon: CheckCheck, onSelect: () => onCompleteForever(task, parent) }] : []),
-              { label: 'Sposta nel cestino', icon: Trash2, danger: true, separatorBefore: !task.parentId || Boolean(task.recurrence), onSelect: () => onTrash(task, parent) },
+              { label: 'Sposta nel cestino', icon: Trash2, danger: true, separatorBefore: Boolean(task.recurrence), onSelect: () => onTrash(task, parent) },
             ]}
           >
             <MoreHorizontal size={18} aria-hidden />
           </MenuButton>
           <IconButton size="lg" aria-label="Chiudi" onClick={onClose} icon={<X size={18} aria-hidden />} />
         </header>
-        <SheetBody key={task.id} {...props} task={task} headingId={headingId} listed={listed} familyFailed={family.status === 'error'} familyOptimistic={family.optimistic} parent={parent} addRequest={addRequest} addFieldRef={addFieldRef} />
+        <SheetBody key={task.id} {...props} task={task} headingId={headingId} listed={listed} familyFailed={family.status === 'error'} familyOptimistic={family.optimistic} parent={parent} addRequest={addRequest} addFieldRef={addFieldRef} stepped={stepped} onSlid={slid} />
       </div>
     </Modal>
   );
@@ -169,15 +173,31 @@ interface BodyProps extends TaskSheetProps {
   familyOptimistic: Optimistic;
   parent: Task | null;
   addRequest: number;
+  stepped: -1 | 0 | 1;
+  /** The body took the way: a subtask opened later does not slide. */
+  onSlid: () => void;
   addFieldRef: React.RefObject<HTMLInputElement | null>;
 }
 
 /** One task's body, drawn again for each task the arrows open (its edits are its own). */
-function SheetBody({ task, today, headingId, listed, familyFailed, familyOptimistic, parent, addRequest, addFieldRef, onOpenTask, onDone, onCompleteForever, onSaved }: BodyProps) {
+function SheetBody({ task, today, headingId, listed, familyFailed, familyOptimistic, parent, addRequest, addFieldRef, stepped, onSlid, onOpenTask, onDone, onCompleteForever, onSaved }: BodyProps) {
   // What the sheet shows: what was changed here while the writes travel, then the server's answer, until a newer copy
   // of the task comes from the view.
   const [local, setLocal] = useState<Task | null>(null);
   const [writing, setWriting] = useState(false);
+  // Moved to by an arrow: the body comes in by VIEW_SHIFT px from the arrow's side, fading, in PLACE_CHANGE (a repeated
+  // action, LC132); under reduced motion only the fade.
+  const slideRef = useRef<HTMLDivElement>(null);
+  const [way] = useState(stepped);
+  useLayoutEffect(() => {
+    onSlid();
+    if (!way || typeof slideRef.current?.animate !== 'function') return;
+    const still = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    slideRef.current.animate(
+      [{ opacity: 0, transform: still ? 'none' : `translateY(${way * VIEW_SHIFT}px)` }, { opacity: 1, transform: 'none' }],
+      PLACE_CHANGE,
+    );
+  }, [way, onSlid]);
   const shown = local && (writing || local.updatedAt >= task.updatedAt) ? local : task;
   const [error, setError] = useState<string | null>(null);
   // One write at a time: the changes made while one travels wait here, merged, and go together after it, so the
@@ -246,7 +266,7 @@ function SheetBody({ task, today, headingId, listed, familyFailed, familyOptimis
           {error}
         </p>
       )}
-      <div className="grid min-h-full grid-cols-1 md:grid-cols-[minmax(0,1fr)_17.5rem] md:grid-rows-[auto_1fr]">
+      <div ref={slideRef} className="grid min-h-full grid-cols-1 md:grid-cols-[minmax(0,1fr)_17.5rem] md:grid-rows-[auto_1fr]">
         <div className="min-w-0 px-2 pt-4 md:px-4 md:pt-6">
           <div className="flex items-start gap-1">
             <TaskCheckbox
@@ -450,8 +470,11 @@ function Subtasks({ parent, subtasks, today, failed, optimistic, addRequest, inp
     setLastRequest(addRequest);
     setAdding(true);
   }
+  const giveBack = useRef(false);
   useEffect(() => {
     if (adding) inputRef.current?.focus();
+    else if (giveBack.current) addButtonRef.current?.focus();
+    giveBack.current = false;
   }, [adding, addRequest, inputRef]);
 
   // The ticked subtask leaves: the focus goes to the next one, else the previous one, else the field to add one.
@@ -466,6 +489,15 @@ function Subtasks({ parent, subtasks, today, failed, optimistic, addRequest, inp
       setAdding(true);
     }
     void completeWithUndo(child, today, optimistic);
+  };
+
+  // Esc and «Annulla» give the field up and the focus goes back to the row that opens it; a blur on an empty field
+  // only closes it (the focus went elsewhere on purpose).
+  const cancel = (refocus: boolean) => {
+    setAdding(false);
+    setTitle('');
+    setError(null);
+    giveBack.current = refocus;
   };
 
   const add = async (event: FormEvent) => {
@@ -533,10 +565,12 @@ function Subtasks({ parent, subtasks, today, failed, optimistic, addRequest, inp
           onKeyDown={(e) => {
             if (e.key === 'Escape') {
               e.preventDefault();
-              setAdding(false);
-              setTitle('');
-              requestAnimationFrame(() => addButtonRef.current?.focus());
+              e.stopPropagation();
+              cancel(true);
             }
+          }}
+          onBlur={(e) => {
+            if (!busy && !title.trim() && !e.currentTarget.contains(e.relatedTarget as Node | null)) cancel(false);
           }}
           className="mt-2 flex flex-wrap gap-2"
         >
@@ -554,6 +588,9 @@ function Subtasks({ parent, subtasks, today, failed, optimistic, addRequest, inp
           </div>
           <Button type="submit" variant="secondary" disabled={busy || !title.trim()}>
             Aggiungi<span className="sr-only"> il sottocompito</span>
+          </Button>
+          <Button type="button" variant="ghost" onClick={() => cancel(true)} className="min-h-[44px]">
+            Annulla<span className="sr-only"> l'aggiunta del sottocompito</span>
           </Button>
         </form>
       ) : (
