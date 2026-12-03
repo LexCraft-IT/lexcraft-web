@@ -308,7 +308,7 @@ export function MoveProposalBar({
             aria-label={label}
             aria-describedby={`${titleId} ${helpId}`}
             className={cn(
-                'fixed inset-x-0 bottom-0 select-none border-t border-slate-200 bg-white px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-lg focus:outline-none md:inset-x-auto md:bottom-4 md:left-1/2 md:w-[min(36rem,calc(100vw-2rem))] md:-translate-x-1/2 md:rounded-[8px] md:border dark:border-slate-700 dark:bg-slate-900',
+                'fixed inset-x-0 bottom-0 select-none border-t border-slate-200 bg-white px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-lg focus:outline-none md:inset-x-auto md:bottom-4 md:left-1/2 md:w-[min(36rem,calc(100vw-2rem))] md:-translate-x-1/2 md:rounded-lg md:border dark:border-slate-700 dark:bg-slate-900',
                 Z_INDEX.floating,
             )}
         >

@@ -52,7 +52,7 @@ export function CaseLawControls({ filters, onChange, counts }: CaseLawControlsPr
   const OrderIcon = order === 'desc' ? ArrowDownWideNarrow : ArrowUpNarrowWide;
 
   return (
-    <div className="space-y-3 rounded-[8px] border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
+    <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
       <div className="flex flex-wrap items-center gap-2">
         <div role="group" aria-label="Anni" className="flex items-center gap-1.5">
           <div className="w-20">

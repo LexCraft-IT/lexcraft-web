@@ -418,9 +418,9 @@ export function ArticleDiscussionPanel({
 
   // The composer, the notices and a discussion's card: the side view's and the margin's.
   const composer = (
-        <form onSubmit={createThread} ref={composerRef} className="mb-4 rounded-[8px] border border-primary-200 dark:border-primary-900/50 bg-primary-50/50 dark:bg-primary-950/20 p-4 space-y-3">
+        <form onSubmit={createThread} ref={composerRef} className="mb-4 rounded-lg border border-primary-200 dark:border-primary-900/50 bg-primary-50/50 dark:bg-primary-950/20 p-4 space-y-3">
           {draft && (
-            <div className="rounded-[8px] border border-primary-300 dark:border-primary-800 bg-white/70 dark:bg-slate-900/70 p-2.5">
+            <div className="rounded-lg border border-primary-300 dark:border-primary-800 bg-white/70 dark:bg-slate-900/70 p-2.5">
               <span className="text-[11px] font-bold uppercase tracking-wider text-primary-600 dark:text-primary-400">
                 Glossa sul passo
               </span>
@@ -471,19 +471,19 @@ export function ArticleDiscussionPanel({
   );
 
   const statuses = onlineOnly ? (
-    <p role="status" className="mb-3 rounded-[8px] border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+    <p role="status" className="mb-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
       {ONLINE_SECTION_NOTE}
     </p>
   ) : (
     <>
-      {error && <div role="alert" className="mb-3 rounded-[8px] border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900/40 dark:bg-red-950/20 dark:text-red-300">{error}</div>}
+      {error && <div role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900/40 dark:bg-red-950/20 dark:text-red-300">{error}</div>}
       {passageThreadsLoading && (
-        <p role="status" className="mb-3 rounded-[8px] border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+        <p role="status" className="mb-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
           Aggiornamento glosse sui passaggi…
         </p>
       )}
       {passageLoadError && (
-        <div role="alert" className="mb-3 flex flex-wrap items-center gap-2 rounded-[8px] border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-300">
+        <div role="alert" className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-300">
           <span>Impossibile caricare le glosse sui passaggi. I segni potrebbero non mostrarle.</span>
           {onRetryPassageLoad && (
             <Button type="button" variant="link" onClick={onRetryPassageLoad} className="font-semibold text-amber-900 decoration-amber-400 dark:text-amber-200">
@@ -493,11 +493,11 @@ export function ArticleDiscussionPanel({
         </div>
       )}
       {passageLoadError && threads.length === 0 && !isLoading && (
-        <p className="mb-3 rounded-[8px] border border-dashed border-slate-200 p-4 text-center text-sm text-slate-500 dark:border-slate-700">
+        <p className="mb-3 rounded-lg border border-dashed border-slate-200 p-4 text-center text-sm text-slate-500 dark:border-slate-700">
           Le glosse non sono disponibili al momento, quindi l’elenco potrebbe essere incompleto.
         </p>
       )}
-      {notice && <div role="status" className="mb-3 rounded-[8px] border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-950/20 dark:text-emerald-300">{notice}</div>}
+      {notice && <div role="status" className="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-950/20 dark:text-emerald-300">{notice}</div>}
     </>
   );
 
@@ -539,7 +539,7 @@ export function ArticleDiscussionPanel({
                 id={`article-thread-${thread.id}`}
                 data-lit={isMargin && litThreadId === thread.id ? '' : undefined}
                 className={cn(
-                  'rounded-[8px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900',
+                  'rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900',
                   isMargin ? 'p-3' : 'p-4',
                   // Its passage lit in the text: the same tint as the words' underline.
                   isMargin && litThreadId === thread.id && 'border-[hsl(var(--primary)/0.55)] dark:border-[hsl(var(--primary)/0.55)]',
@@ -573,7 +573,7 @@ export function ArticleDiscussionPanel({
                 {(isDetached || (withholdDetachedPassage && isUnknown)) && (
                   <div
                     role="note"
-                    className="mt-2 rounded-[8px] border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-800 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-300"
+                    className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-800 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-300"
                   >
                     {quoteWithheld ? (
                       <p className="font-medium">
@@ -618,7 +618,7 @@ export function ArticleDiscussionPanel({
                 )}
 
                 {isTextDifferent && (
-                  <div className="mt-2 rounded-[8px] border border-slate-200 bg-slate-50 p-2 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-400">
+                  <div className="mt-2 rounded-lg border border-slate-200 bg-slate-50 p-2 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-400">
                     {textChangedNotice}
                   </div>
                 )}
@@ -630,7 +630,7 @@ export function ArticleDiscussionPanel({
                     </p>
                     <div className="mt-4 space-y-2 pl-3 border-l-2 border-slate-100 dark:border-slate-800">
                       {thread.comments.map(comment => (
-                        <div key={comment.id} className="rounded-[8px] bg-slate-50 dark:bg-slate-800/60 p-3">
+                        <div key={comment.id} className="rounded-lg bg-slate-50 dark:bg-slate-800/60 p-3">
                           <div className="flex justify-between gap-2">
                             <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">{comment.user.username}</span>
                             <VoteButton voted={comment.userVoted} count={comment.voteCount} label={`Vota la risposta di ${comment.user.username}`} own={comment.isOwner} onVote={() => void voteComment(thread.id, comment.id)} />
@@ -693,7 +693,7 @@ export function ArticleDiscussionPanel({
           <h3 id={marginHeadingId} className="sr-only">Glosse</h3>
         ) : (
           <div data-gloss-row="" className="flex items-center justify-between gap-2">
-            <h3 id={marginHeadingId} className="font-serif text-lg leading-tight text-slate-900 dark:text-white">Glosse</h3>
+            <h3 id={marginHeadingId} className="font-sans font-semibold text-lg leading-tight text-slate-900 dark:text-white">Glosse</h3>
             <IconButton size="sm" onClick={onClose} aria-label="Chiudi glosse" icon={<X aria-hidden />} className="-mr-2" />
           </div>
         )}
@@ -775,7 +775,7 @@ export function ArticleDiscussionPanel({
       <div className="mb-4 grid gap-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h3 id="article-discussions-title" className="inline font-serif text-xl leading-tight text-slate-900 dark:text-white">{heading}</h3>
+            <h3 id="article-discussions-title" className="inline font-sans font-semibold text-xl leading-tight text-slate-900 dark:text-white">{heading}</h3>
             {label && <span className="ml-2 text-xs text-slate-500 dark:text-slate-400">{label}</span>}
           </div>
           <IconButton onClick={onClose} aria-label="Chiudi glosse" icon={<X aria-hidden />} className="-mr-2 -mt-1" />
@@ -799,7 +799,7 @@ export function ArticleDiscussionPanel({
       {composerOpen && composer}
 
       {statuses}
-      {isLoading ? <p className="text-sm text-slate-400">Caricamento glosse…</p> : threads.length === 0 && (onlineOnly || passageLoadError || passageThreadsLoading) ? null : threads.length === 0 ? <p className="rounded-[8px] border border-dashed border-slate-200 dark:border-slate-700 p-6 text-center text-sm text-slate-500">Nessuna glossa ancora. Puoi essere il primo a porre una domanda.</p> : (
+      {isLoading ? <p className="text-sm text-slate-400">Caricamento glosse…</p> : threads.length === 0 && (onlineOnly || passageLoadError || passageThreadsLoading) ? null : threads.length === 0 ? <p className="rounded-lg border border-dashed border-slate-200 dark:border-slate-700 p-6 text-center text-sm text-slate-500">Nessuna glossa ancora. Puoi essere il primo a porre una domanda.</p> : (
         <div className="space-y-3">
           {threads.map(renderThread)}
         </div>

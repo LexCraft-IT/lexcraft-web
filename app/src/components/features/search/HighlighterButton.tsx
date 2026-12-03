@@ -33,7 +33,7 @@ function InkBar({ ink }: { ink: Ink }) {
   return (
     <span
       aria-hidden
-      className={cn('block h-[5px] w-4 rounded-[2px]', ink === 'none' && 'border border-dashed border-current')}
+      className={cn('block h-[5px] w-4 rounded-sm', ink === 'none' && 'border border-dashed border-current')}
       style={ink === 'none' ? undefined : { backgroundColor: `hsl(var(--hl-${ink}-bg))`, boxShadow: `inset 0 0 0 1px hsl(var(--hl-${ink}-fg))` }}
     />
   );

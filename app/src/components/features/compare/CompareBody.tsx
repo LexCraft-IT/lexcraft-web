@@ -320,7 +320,7 @@ function PhoneRows({
               {item.label && <LabelPill label={item.label} tooLong={item.tooLong} />}
             </div>
             {options.length > 0 && (
-              <div role="group" aria-label="Versione da mostrare" className="mx-4 mt-2 flex gap-1 rounded-[8px] bg-slate-100 p-1 dark:bg-slate-800">
+              <div role="group" aria-label="Versione da mostrare" className="mx-4 mt-2 flex gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
                 {options.map((o) => (
                   // bare-button: a segment of the version picker, pressed or not.
                   <button
