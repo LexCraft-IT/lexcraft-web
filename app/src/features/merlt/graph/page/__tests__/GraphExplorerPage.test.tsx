@@ -1645,7 +1645,7 @@ describe('GraphExplorerPage', () => {
     it('titles the page «Grafo» in the frame, with no icon, and puts the search wide under it', () => {
       renderAt('/labs/grafo');
       const title = screen.getByRole('heading', { level: 1, name: 'Grafo' });
-      expect(title).toHaveClass('font-serif');
+      expect(title).toHaveClass('font-sans');
       expect(title.querySelector('svg')).toBeNull();
       expect(title).toHaveAccessibleDescription('Labs');
       const search = screen.getByPlaceholderText(/cerca un articolo/i);

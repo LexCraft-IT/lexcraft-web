@@ -358,7 +358,7 @@ export function Layout() {
         aria-pressed={settings.focusMode}
         aria-keyshortcuts={FULL_SCREEN_KEYS}
         title={settings.focusMode ? `Esci dal tutto schermo (${FULL_SCREEN_SHORTCUT})` : `Tutto schermo (${FULL_SCREEN_SHORTCUT})`}
-        className="grid h-8 w-8 place-items-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+        className="grid h-8 w-8 place-items-center rounded-full text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
       >
         {settings.focusMode ? <Minimize2 size={16} aria-hidden /> : <Maximize2 size={16} aria-hidden />}
       </button>
@@ -367,7 +367,7 @@ export function Layout() {
 
   return (
     <div
-      className="h-app overflow-hidden flex bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-300"
+      className="h-app overflow-hidden flex text-slate-900 dark:text-slate-100 transition-colors duration-300"
       style={{ ['--sidebar-width' as string]: `${desktopSidebarWidth}px` }}
     >
       {/* Mobile Overlay */}
@@ -458,7 +458,7 @@ export function Layout() {
           aria-keyshortcuts={FULL_SCREEN_KEYS}
           className={cn(
             // 44 px, the touch target (it was 42: a 20 px icon in 10 px of padding and a 1 px border).
-            'hidden md:grid place-items-center h-11 w-11 fixed top-4 right-4 z-50 rounded-xl transition-colors',
+            'hidden md:grid place-items-center h-11 w-11 fixed top-4 right-4 z-50 rounded-full transition-colors',
             // Between md and lg it sits inside the bar's right end, centred on its 56 px.
             !settings.focusMode && 'max-lg:right-1 max-lg:top-[calc(env(safe-area-inset-top)+0.375rem)]',
             'shadow-sm border',
@@ -500,7 +500,7 @@ export function Layout() {
               'relative flex h-[var(--search-bar-height)] flex-shrink-0 items-center justify-center gap-1 border-b', Z_INDEX.dropdown,
               '[&:has([data-palette-slot]:not(:empty))>[data-bar-action]]:invisible',
               // LC21: the page's own ground, as the top bar of the other pages: no white band over the stone.
-              'border-slate-200 bg-slate-50/90 pl-1 pr-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl md:pr-[10.5rem] lg:pl-8 lg:pr-[17rem] lg:pt-0 dark:border-slate-800 dark:bg-slate-950/90',
+              'border-slate-200 bg-slate-50/60 pl-1 pr-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl md:pr-[10.5rem] lg:pl-8 lg:pr-[17rem] lg:pt-0 dark:border-slate-800 dark:bg-slate-950/60',
             )}
           >
             <MenuToggle {...menuToggle} />

@@ -211,14 +211,15 @@ function NavItem({ to, icon: Icon, label, shortLabel, onClick, id, badgeCount, b
       // hear «current page» twice (on `/work/prossimi`, here and on the planner's tab, #448).
       aria-current={pathname === to ? 'page' : isActive ? 'true' : undefined}
       className={cn(
-        "relative flex shrink-0 items-center rounded-xl transition-colors duration-(--dur-pop)",
+        "relative flex shrink-0 items-center rounded-full transition-colors duration-(--dur-pop)",
         "hover:bg-slate-100 dark:hover:bg-slate-800",
         // The icon keeps the same 44 px box in every layout, so widening the bar moves no icon. No `overflow-hidden`:
         // it clipped the active column, which sits left of the row; the words truncate on their own.
         // LC21: with words the row is the prototype's, 36 px (the drawer's 44, a touch target), the icon 12 px in and 12 from the
         // words; the rail keeps its 44 px square.
         words ? cn("w-full gap-3 pl-3 pr-2", layout === 'drawer' ? "h-11" : "h-9") : "w-11 h-11",
-        isActive && "bg-primary-50 dark:bg-primary-900/25"
+        // Raised on the page, as a pill: the highlighter under it, the slab's small shadow («Pietra 2»).
+        isActive && "bg-primary-50 shadow-xs dark:bg-primary-900/25"
       )}
       onClick={() => {
         hide();
@@ -329,8 +330,8 @@ function WidthToggle({ layout, onToggle }: { layout: SidebarLayout; onToggle: ()
       }}
       {...(wide ? {} : handlers)}
       className={cn(
-        "flex shrink-0 items-center rounded-xl transition-colors duration-(--dur-pop)",
-        wide ? "h-9 rounded-lg pl-3 gap-3" : "h-11",
+        "flex shrink-0 items-center rounded-full transition-colors duration-(--dur-pop)",
+        wide ? "h-9 pl-3 gap-3" : "h-11",
         SIDEBAR_TOGGLE_TEXT,
         "hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100",
         "focus-visible:outline-none ",
@@ -471,8 +472,9 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
         // the phone's drawer has room for its words.
         layout === 'drawer' ? "w-[17rem] max-w-[85vw]" : "w-full",
         // Solid: nothing scrolls under the rail on a computer, and on a phone the drawer has its own scrim.
-        // LC21: the prototype's bar, a step darker than the page in the light, the page's own ground in the dark.
-        "bg-slate-100 dark:bg-slate-950",
+        // LC21: the prototype's bar, a step darker than the page in the light, the page's own ground in the dark. On a
+        // computer («Pietra 2») a veil over the canvas, so the wash shows through; the drawer stays solid.
+        layout === 'drawer' ? "bg-slate-100 dark:bg-slate-950" : "bg-slate-100/60 dark:bg-white/[0.035]",
         "border-r border-slate-200 dark:border-slate-800",
         // Mobile slide: its times in `style` (below)
         "transform transition-transform",
@@ -637,11 +639,11 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
           onClick={() => (showUserMenu ? closeMenu(false) : openMenu('first'))}
           onKeyDown={onTriggerKeyDown}
           className={cn(
-            "relative flex shrink-0 items-center rounded-xl transition-colors duration-(--dur-pop)",
+            "relative flex shrink-0 items-center rounded-full transition-colors duration-(--dur-pop)",
             "hover:bg-slate-100 dark:hover:bg-slate-800",
             // The avatar is 36 px below `md` and 32 px from it: inset as in the rail, so widening moves it not.
             words ? cn("w-full gap-2.5 overflow-hidden px-2 text-left", layout === 'drawer' ? "h-11" : "h-10") : "justify-center w-11 h-11",
-            showUserMenu && "bg-primary-50 dark:bg-primary-900/25"
+            showUserMenu && "bg-primary-50 shadow-xs dark:bg-primary-900/25"
           )}
         >
           {/* No `whileTap`: it made this box a second Tab stop inside the button (`tabindex="0"`). */}
@@ -680,7 +682,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
               openSettings();
             }}
             className={cn(
-              "flex min-w-0 flex-1 items-center gap-3 rounded-lg pl-3 text-left transition-colors duration-(--dur-pop)",
+              "flex min-w-0 flex-1 items-center gap-3 rounded-full pl-3 text-left transition-colors duration-(--dur-pop)",
               layout === 'drawer' ? "h-11" : "h-9",
               SIDEBAR_TOGGLE_TEXT,
               "hover:bg-slate-200/70 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100",
@@ -701,7 +703,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
               aria-label="Dicci cosa ti serve"
               title="Dicci cosa ti serve"
               className={cn(
-                "grid shrink-0 place-items-center rounded-lg transition-colors duration-(--dur-pop)",
+                "grid shrink-0 place-items-center rounded-full transition-colors duration-(--dur-pop)",
                 layout === 'drawer' ? "h-11 w-11" : "h-9 w-9",
                 SIDEBAR_TOGGLE_TEXT,
                 "hover:bg-slate-200/70 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100",

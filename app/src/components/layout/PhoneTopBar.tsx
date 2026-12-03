@@ -8,7 +8,7 @@ import { SEARCH_ISLAND_ID, ISLAND_FOCUS, ISLAND_HINT, ISLAND_LENS, ISLAND_SHAPE,
 
 /** A 44 px icon button of the bar: no frame of its own, the bar is the frame. */
 const BAR_BUTTON = cn(
-  'relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-700 transition-colors duration-150',
+  'relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-700 transition-colors duration-150',
   'hover:bg-slate-200/60 active:bg-slate-200 dark:text-slate-200 dark:hover:bg-slate-800 dark:active:bg-slate-800',
   FOCUS_RING,
 );
