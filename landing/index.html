@@ -35,7 +35,7 @@
 <!-- caratteri serviti in locale (Pietra, § 4): EB Garamond per titoli e testi, Jost per il sito, Geist Mono solo per i numeri -->
 <link rel="preload" href="fonts/eb-garamond-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/eb-garamond-italic-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face { font-family: "EB Garamond"; font-style: normal; font-weight: 400 800; font-display: swap; src: url(fonts/eb-garamond-latin.woff2) format("woff2"); }
 @font-face { font-family: "EB Garamond"; font-style: italic; font-weight: 400; font-display: swap; src: url(fonts/eb-garamond-italic-latin.woff2) format("woff2"); }
@@ -49,7 +49,7 @@
 <!-- palette: i colori di Pietra (start.mjs brand), non quelli sorteggiati: il marchio del cliente vince -->
 <style>
 :root {
-  --p-bg: #f1eee8; --p-surface: #faf8f4; --p-ink: #2b2a28; --p-muted: #5f5a52;
+  --p-bg: #f1eee8; --p-surface: #f3efe7; --p-ink: #2b2a28; --p-muted: #5f5a52;
   --p-accent: #2b2a28; --p-accent-ink: #f1eee8; --p-action: #2b2a28; --p-action-ink: #f1eee8;
   --p-inv-bg: #1f1e1c; --p-inv-surface: #2b2a28; --p-inv-ink: #f1eee8; --p-inv-muted: #b2afa9;
   --p-inv-accent: #f1eee8; --p-inv-accent-ink: #1f1e1c; --p-inv-action: #f1eee8; --p-inv-action-ink: #1f1e1c;
@@ -64,7 +64,7 @@
 }
 </style>
 <link rel="stylesheet" href="assets/ui/base.css">
-<link rel="stylesheet" href="v8.css?v=40">
+<link rel="stylesheet" href="v8.css?v=43">
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
 <!-- l'intro: about 6.7 s, once per session (?intro forces it, ?nointro skips it and the logo's gesture); never with prefers-reduced-motion nor without script.
@@ -612,6 +612,6 @@ if(!rm){d.classList.add('apertura-js','annota-js');setTimeout(function(){if(!d.c
 </script>
 <script type="module" src="assets/motion/motion.js"></script>
 <script type="module" src="assets/layout/layout.js"></script>
-<script type="module" src="v8.js?v=42"></script>
+<script type="module" src="v8.js?v=43"></script>
 </body>
 </html>

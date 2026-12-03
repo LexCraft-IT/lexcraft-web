@@ -495,6 +495,9 @@ function motto() {
 
 /* ================================================================ il pulsante fisso del telefono: mai sopra l'anteprima né sopra la chiusura */
 function barra() {
+  // Pietra 2: l'intestazione è nuda a riposo e si vela (data-stuck) appena la pagina scorre, come useStickyVeil dell'app
+  const testata = document.querySelector('.nav');
+  if (testata) { const vela = () => testata.toggleAttribute('data-stuck', scrollY > 4); addEventListener('scroll', vela, { passive: true }); vela(); }
   const zone = [document.getElementById('anteprima'), document.querySelector('footer.closing')].filter(Boolean);
   const dentro = new Set();
   const io = new IntersectionObserver(es => {

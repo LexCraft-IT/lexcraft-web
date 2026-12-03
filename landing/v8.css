@@ -480,7 +480,7 @@ html:not([data-motion="off"]) body { transition: background-color 300ms var(--ea
 .tema svg { grid-area: 1 / 1; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: opacity 250ms var(--ease), rotate 400ms var(--ease); }
 :root[data-theme="dark"] .tema__luna, :root:not([data-theme="dark"]) .tema__sole { opacity: 0; rotate: -40deg; }
 .nav__actions { display: flex; align-items: center; }
-@media (max-width: 1023px) { .tema { width: 40px; height: 40px; } }
+
 /* nel tema scuro le incisioni (la biblioteca, la pagina di accesso) diventano gesso su lavagna */
 :root[data-theme="dark"] :is(.domande__tavola img, .sez-anteprima__fondo) { filter: invert(.9) sepia(.15); mix-blend-mode: screen; }
 :root[data-theme="dark"] .sez-anteprima__fondo { opacity: .3; }
@@ -868,3 +868,144 @@ html.annota-js .nota:not(.is-fatta) { clip-path: inset(0 100% 100% 0); }
 html.annota-js .nota:not(.is-fatta) :is(.nota__segno, .nota__citazione, .nota__testo) { opacity: 0; }
 .cs-perche__titolo .nota, .sez-ia__testa .nota { margin-top: var(--s-4); }
 @media (max-width: 639px) { .nota { font-size: 15px; } .nota__citazione { font-size: 15px; } }
+
+/* ====================================================================================================
+   Pietra 2 (Estetica v4.1): stesse parole, altra forma. Toni caldi (niente bianchi né grigi freddi), forme a 6/14/18/20 px,
+   bottoni a pillola, rilievo a strati sui contenitori (mai su ogni elemento), sfondo crema sfumato, intestazione che si vela
+   quando si scorre, moto sobrio (molla 0,32 s, aperture ~400 ms, chiusure ~190 ms). Valori letti da app/src/index.css.
+   Inter per interfaccia, liste, titoletti e numeri; EB Garamond solo per i grandi titoli e il testo editoriale.
+   Il blocco sta in fondo e ridefinisce: per tornare a Pietra v1 basta toglierlo (e il @font-face Inter). */
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; src: url(fonts/inter-latin-wght-normal.woff2) format("woff2"); }
+:root {
+  --font-text: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  --t-body: 17px; --t-lead: 19px; --t-small: 15px; --t-label: 15px; --t-card: 19px;
+  --r-sm: 6px; --r-md: 14px; --r-lg: 18px; --r-xl: 20px; --r-btn: 999px;
+  --pm-spring: linear(0, 0.044, 0.148, 0.276, 0.409, 0.533, 0.642, 0.734, 0.808, 0.866, 0.911, 0.943, 0.967, 0.983, 0.993, 1, 1.004, 1.006, 1.006, 1.006, 1.006, 1.005, 1.004, 1.003, 1);
+  --pm-out: cubic-bezier(.23, 1, .32, 1);
+  --c-carta2: #f3efe7; --c-linea: #d9d4ca; --c-linea2: #cfc9bd; --field: #8a8478;
+  --sh-xs: inset 0 1px 0 rgb(255 252 246 / .9), inset 0 -1px 0 rgb(58 42 22 / .05), 0 1px 1px rgb(58 42 22 / .07), 0 2px 4px -1px rgb(58 42 22 / .08);
+  --sh-sm: inset 0 1px 0 rgb(255 252 246 / .95), inset 0 -1px 0 rgb(58 42 22 / .05), 0 1px 1px rgb(58 42 22 / .07), 0 3px 6px rgb(58 42 22 / .05), 0 22px 40px -16px rgb(58 42 22 / .24);
+  --sh-md: inset 0 1px 0 rgb(255 252 246 / .9), 0 2px 4px rgb(58 42 22 / .1), 0 16px 32px -10px rgb(58 42 22 / .3);
+  --sh-lg: inset 0 1px 0 rgb(255 252 246 / .9), 0 2px 4px rgb(58 42 22 / .1), 0 24px 48px -12px rgb(58 42 22 / .35);
+  --inset-sh: inset 0 1px 2px rgb(58 42 22 / .08);
+  --canvas: radial-gradient(1000px 640px at 10% 6%, #f7f4ee, transparent 62%), radial-gradient(900px 700px at 92% 96%, #dcd5c6, transparent 64%), linear-gradient(160deg, #ebe7dd, #e0dacd);
+  --inv: #2b2a28; --inv-ink: #f4f1ea; --sheen: rgb(255 248 232 / .13);
+  --ombra: var(--sh-sm);
+  --p-surface: #f3efe7;
+}
+:root[data-theme="dark"] {
+  --c-carta: #1c1a17; --c-carta2: #26231f; --c-linea: #3a362f; --c-linea2: #4a463f; --sel: #4a463f; --field: #80796b;
+  --p-bg: #1c1a17; --p-surface: #26231f; --p-inv-bg: #151310; --p-inv-surface: #1c1a17;
+  --ground-bg: #26231f; --ground-surface: #302c27;
+  --sh-xs: inset 0 1px 0 rgb(255 240 215 / .08), inset 0 -1px 0 rgb(14 9 3 / .4), 0 1px 1px rgb(14 9 3 / .45), 0 2px 4px -1px rgb(14 9 3 / .4);
+  --sh-sm: inset 0 1px 0 rgb(255 240 215 / .08), inset 0 -1px 0 rgb(14 9 3 / .4), 0 1px 1px rgb(14 9 3 / .45), 0 3px 6px rgb(14 9 3 / .3), 0 22px 40px -16px rgb(14 9 3 / .75);
+  --sh-md: inset 0 1px 0 rgb(255 240 215 / .08), 0 2px 4px rgb(14 9 3 / .5), 0 16px 32px -10px rgb(14 9 3 / .75);
+  --sh-lg: inset 0 1px 0 rgb(255 240 215 / .08), 0 2px 4px rgb(14 9 3 / .5), 0 24px 48px -12px rgb(14 9 3 / .8);
+  --inset-sh: inset 0 1px 2px rgb(14 9 3 / .4);
+  --canvas: radial-gradient(1000px 640px at 10% 6%, #3a352e, transparent 62%), radial-gradient(900px 700px at 92% 96%, #2d2924, transparent 64%), linear-gradient(160deg, #1f1d19, #151310);
+  --inv: #efeae0; --inv-ink: #1c1a17; --sheen: rgb(255 248 232 / .95);
+  --ombra: var(--sh-sm);
+}
+@media (max-width: 639px) { :root { --t-body: 16px; --t-lead: 17px; } }
+html, body { background: var(--c-carta); }
+body { background: var(--canvas) fixed; letter-spacing: -0.003em; }
+@media (hover: none), (max-width: 1023px) { body { background-attachment: scroll; } }
+kbd { border: 1px solid var(--c-linea2); border-radius: var(--r-sm); background: var(--c-carta2); box-shadow: var(--sh-xs); }
+:focus-visible { outline: 2px solid var(--c-ink); outline-offset: 3px; }
+
+/* sfondo: la crema sfumata dell'app, fissa dietro la pagina, al posto del marmo: tutte le sezioni la lasciano vedere, senza fasce */
+:root { --marmo: none; }
+main > section.marmo, main > section.section:not(.ground-inverse):not(.ground-brand):not(.sez-pseudo) { background: transparent; }
+@media (min-width: 1024px) and (hover: hover) { main > section.marmo::before { display: none; } }
+main > section.marmo + section:not(.marmo), main > section:not(.marmo) + section.marmo { border-top: 0; }
+
+/* intestazione: senza fascia a riposo, velata (crema all'80 % su sfocatura, bordo che sfuma) quando si scorre (data-stuck: v8.js, come useStickyVeil) */
+.nav { background: transparent; border-bottom-color: transparent; isolation: isolate; }
+.nav::before { content: ""; position: absolute; z-index: -1; inset: 0 0 -16px; pointer-events: none; background: color-mix(in srgb, var(--c-carta) 80%, transparent);
+  -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent);
+  opacity: 0; transition: opacity 180ms var(--pm-out); }
+.nav[data-stuck]::before, .nav.is-open::before { opacity: 1; }
+.nav.is-open { background: var(--c-carta); }
+:root[data-theme="dark"] .nav { --bg: #1c1a17; }
+.nav__link { font-family: var(--font-text); }
+.nav__badge { text-decoration-color: var(--sel); }
+.tema { border: 0; background: var(--c-carta2); box-shadow: var(--sh-xs); }
+.tema:hover { background: var(--sel); }
+.tema:active { box-shadow: none; }
+.nav__menu { border-radius: 0 0 var(--r-xl) var(--r-xl); box-shadow: var(--sh-lg); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+@media (min-width: 1024px) { .nav__menu { background: color-mix(in srgb, var(--c-carta2) 92%, transparent); border: 1px solid var(--c-linea); border-top: 0; } }
+.menu-voce { border-radius: var(--r-md); }
+.menu-voce__ic { border: 0; border-radius: 12px; background: var(--c-carta); box-shadow: var(--sh-xs); }
+.menu-voce .t-card { font-weight: 500; }
+
+/* bottoni: pillole, il rilievo sul primario */
+.btn { border-radius: 999px; font-weight: 500; letter-spacing: -0.005em; transition: background-color 180ms var(--pm-out), color 180ms var(--pm-out), border-color 180ms var(--pm-out), box-shadow 180ms var(--pm-out), transform 180ms var(--pm-out); }
+.btn--primary { box-shadow: inset 0 1px 0 rgb(255 252 246 / .16), 0 1px 2px rgb(58 42 22 / .35), 0 8px 16px -8px rgb(58 42 22 / .45); }
+:root[data-theme="dark"] .btn--primary { box-shadow: inset 0 1px 0 rgb(255 255 255 / .6), 0 1px 2px rgb(14 9 3 / .6), 0 8px 16px -8px rgb(14 9 3 / .7); }
+.btn--primary:active { box-shadow: none; transform: scale(.985); }
+.btn--secondary { border-radius: 999px; }
+.stato-funz { background: var(--inv); color: var(--inv-ink); box-shadow: var(--sh-xs); font-family: var(--font-text); }
+.stato-funz::before { background: var(--inv-ink); opacity: .7; }
+.ground-inverse .stato-funz { background: var(--sel); color: var(--c-ink); }
+.ground-inverse .stato-funz::before { background: var(--c-ink); }
+.nav__badge, .apertura__stato { border-radius: var(--r-sm); }
+.segnaposti__seg, .flusso__mcp, .flusso__voci .seg { border-radius: var(--r-sm); }
+
+/* le pillole delle funzioni: rilievo xs, in chiaro e in scuro; l'ombra a terra cresce con la profondità dell'orbita */
+.funz { border: 0; background: var(--c-carta2); box-shadow: var(--sh-xs); font-family: var(--font-text); }
+html.orbita-viva .funzioni li > .funz { box-shadow: inset 0 1px 0 rgb(255 252 246 / .9), inset 0 -1px 0 rgb(58 42 22 / .05), 0 1px 1px rgb(58 42 22 / .07), 0 calc(3px + 14px * var(--z, .5)) calc(8px + 22px * var(--z, .5)) -10px rgb(58 42 22 / calc(.1 + .26 * var(--z, .5))); }
+:root[data-theme="dark"].orbita-viva .funzioni li > .funz { background: var(--c-carta2); border: 0;
+  box-shadow: inset 0 1px 0 rgb(255 240 215 / calc(.05 + .06 * var(--z, .5))), inset 0 -1px 0 rgb(14 9 3 / .4), 0 1px 1px rgb(14 9 3 / .45), 0 calc(3px + 14px * var(--z, .5)) calc(8px + 22px * var(--z, .5)) -10px rgb(14 9 3 / calc(.4 + .4 * var(--z, .5))); }
+.funz small, .menu-voce .t-card small { font-family: var(--font-text); font-style: normal; font-size: 12px; font-weight: 500; letter-spacing: .01em; }
+.cerchi { opacity: .8; }
+
+/* le schede e i fogli: raggi 18/20, rilievo a strati; la cornice delle schermate dell'app (vecchie) prende il raggio e il rilievo nuovi */
+.finestra, .grafo { border: 0; border-radius: var(--r-lg); background: var(--c-carta2); box-shadow: var(--sh-sm); }
+.finestra::after, .grafo::after, #pratiche .mo-pc__visual--lit::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-linea2) 70%, transparent); }
+.finestra, .grafo, #pratiche .mo-pc__visual--lit { position: relative; }
+@media (min-width: 1024px) { #pratiche.is-live .mo-pc__visuals { border: 0; border-radius: var(--r-lg); box-shadow: var(--sh-sm); } }
+@media (max-width: 1023px) { #pratiche .mo-pc__visual--lit { border: 0; border-radius: var(--r-lg); box-shadow: var(--sh-sm); } }
+.sez-schermo .finestra, .sez-schermo .finestra:not(.finestra--fax):not(.finestra--tel) { border-radius: var(--r-lg); }
+.zoom, .dettaglio__img { border: 0; border-radius: var(--r-md); box-shadow: var(--sh-sm); }
+.flusso__nodo { border: 0; border-radius: var(--r-lg); background: var(--c-carta2); box-shadow: var(--sh-sm); }
+.flusso__doc { border-radius: var(--r-sm); }
+.anteprima__modulo { border: 0; border-radius: var(--r-xl); background: var(--c-carta2); box-shadow: var(--sh-lg); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+#domande .domande__foglio { border: 0; border-radius: var(--r-xl); background: var(--c-carta2); box-shadow: var(--sh-sm); }
+.faq__due > div { border: 0; border-radius: var(--r-md); background: var(--c-carta); box-shadow: var(--inset-sh); }
+.cs-principi li { border: 0; border-radius: var(--r-lg); background: var(--c-carta2); box-shadow: var(--sh-sm); }
+.cs-foto, .cs-foto::before { border-radius: var(--r-lg); }
+.cs-foto img { border-radius: 0 0 var(--r-lg) var(--r-lg); }
+.nota { border-radius: var(--r-md); }
+.nota__segno { border-radius: 99px; }
+.grafo__eti { border-radius: var(--r-sm); }
+
+/* i campi: a incasso nella pagina, bordo Pietra, angoli 14 */
+.anteprima__modulo input, input, textarea, select { border-radius: var(--r-md); }
+.anteprima__modulo input { min-height: 50px; background: var(--c-carta); border-color: var(--field); box-shadow: var(--inset-sh); }
+:root[data-theme="dark"] .anteprima__modulo input { background: var(--c-carta); }
+
+/* caratteri: Inter per titoletti, liste e numeri; Garamond resta sui grandi titoli, sul motto e sui testi giuridici */
+#pratiche .mo-pc__step h3 { font: 600 20px/1.25 var(--font-text); letter-spacing: -0.015em; }
+#domande .domande__foglio .faq__item h3 { font: 600 20px/1.3 var(--font-text); letter-spacing: -0.015em; }
+#domande .domande__foglio .faq__item p { font-size: 17px; line-height: 1.6; }
+#domande .domande__foglio .faq__item--prezzo .faq__netto { font: 600 21px/1.3 var(--font-text); letter-spacing: -0.015em; }
+.flusso__titolo { font: 600 22px/1.2 var(--font-text); letter-spacing: -0.015em; }
+.flusso__nome { font: 600 26px/1.15 var(--font-text); letter-spacing: -0.02em; }
+.uscite b { font: 600 19px/1.25 var(--font-text); letter-spacing: -0.015em; }
+.grafo__titolo { font: 600 17px/1 var(--font-text); }
+.cs-persona h3 { font: 600 clamp(24px, 2vw, 28px)/1.15 var(--font-text); letter-spacing: -0.02em; }
+.cs-principi h3 { font: 600 clamp(21px, 1.8vw, 24px)/1.2 var(--font-text); letter-spacing: -0.02em; }
+.cs-principi__n { font: 500 44px/1 var(--font-text); letter-spacing: -0.03em; }
+.passi li::before { font-family: var(--font-text); font-variant-numeric: tabular-nums; }
+
+/* moto: la molla di Pietra 2 (0,32 s) sulle aperture, l'uscita secca a 190 ms; con prefers-reduced-motion niente (già nei blocchi sopra) */
+.tendina, details > summary + * { transition-timing-function: var(--pm-out); }
+.btn:hover { transform: translateY(-1px); }
+.btn:active { transform: scale(.985); }
+.finestra, .anteprima__modulo, .flusso__nodo, .cs-principi li { transition: box-shadow 400ms var(--pm-spring), translate 400ms var(--pm-spring); }
+@media (hover: hover) and (pointer: fine) { .cs-principi li:hover, .flusso__nodo:hover { translate: 0 -2px; box-shadow: var(--sh-md); } }
+@media (prefers-reduced-motion: reduce) { .btn:hover, .cs-principi li:hover, .flusso__nodo:hover { transform: none; translate: none; } .nav::before { transition: none; } }
+.nav__toggle { border: 0; border-radius: 999px; background: var(--c-carta2); box-shadow: var(--sh-xs); min-width: 44px; min-height: 44px; }
+.nav__toggle:active { box-shadow: none; }
+@media (max-width: 1023px) { .tema { width: 44px; height: 44px; } }
