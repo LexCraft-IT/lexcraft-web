@@ -142,7 +142,7 @@ export function SectionSwitcher({ forumCount, onChoose, withName = false, inDraw
   // transition (T1, 200 ms) stays, for a section that someday takes a value of its own.
   const mark = (
     <>
-      <span aria-hidden data-section={section} className="vlx-section-mark grid h-9 w-9 shrink-0 place-items-center rounded-[10px] text-white transition-colors duration-200 ease-out motion-reduce:transition-none">
+      <span aria-hidden data-section={section} className="vlx-section-mark grid h-9 w-9 shrink-0 place-items-center rounded-md text-white transition-colors duration-200 ease-out motion-reduce:transition-none">
         <active.icon className="h-5 w-5" strokeWidth={1.75} />
       </span>
       {forumDot && (

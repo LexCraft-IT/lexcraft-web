@@ -287,7 +287,7 @@ function FindWindowBody({ session, onClose }: { session: Session; onClose: () =>
       className={cn(
         'fixed border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900',
         Z_INDEX.findWindow,
-        isDesktop ? 'rounded-[8px]' : 'inset-x-0 top-0 w-full border-x-0 border-t-0',
+        isDesktop ? 'rounded-xl' : 'inset-x-0 top-0 w-full border-x-0 border-t-0',
       )}
     >
       <div className="flex flex-wrap items-center gap-1 px-1.5 pt-1.5">

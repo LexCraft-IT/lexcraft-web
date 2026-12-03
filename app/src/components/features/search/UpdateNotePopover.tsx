@@ -74,7 +74,7 @@ export function UpdateNotePopover({ noteId, paragraphs, anchorEl, onClose, porta
                     <div
                         style={{ transformOrigin }}
                         className={cn(
-                            'w-[min(24rem,calc(100vw-2rem))] max-h-[60vh] overflow-y-auto rounded-[8px] border shadow-md',
+                            'w-[min(24rem,calc(100vw-2rem))] max-h-[60vh] overflow-y-auto rounded-xl border shadow-md',
                             'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900',
                             'animate-in fade-in zoom-in-95 duration-(--dur-pop)',
                         )}

@@ -27,7 +27,7 @@ function originLabel(highlight: Highlight, articleId: string): string {
 export function LooseHighlightsList({ highlights, articleId, onRemove }: LooseHighlightsListProps) {
     if (highlights.length === 0) return null;
     return (
-        <section className="hidden md:block mt-8 mb-6 rounded-[8px] border border-slate-200 bg-slate-50 p-3 text-sm dark:border-slate-700 dark:bg-slate-800/50">
+        <section className="hidden md:block mt-8 mb-6 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm dark:border-slate-700 dark:bg-slate-800/50">
             <h6 className="mb-2 font-semibold text-slate-600 dark:text-slate-300">Altre evidenziazioni</h6>
             <ul className="custom-scrollbar max-h-40 space-y-2 overflow-y-auto">
                 {highlights.map((h) => (

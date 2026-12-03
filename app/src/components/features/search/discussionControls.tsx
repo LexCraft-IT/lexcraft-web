@@ -92,7 +92,7 @@ export function ReportButton({ onReport, label, inline = false }: { onReport: ()
       {/* `inline` (the article's margin, L-73): the question under the row, in the page, not a dialog over it. The
           parent row wraps, so it takes a line of its own. */}
       {inline && asking && (
-        <div role="group" aria-label="Segnalare ai moderatori?" className="basis-full rounded-[8px] border border-red-200 bg-red-50 p-2.5 text-xs text-red-800 dark:border-red-900/40 dark:bg-red-950/20 dark:text-red-300">
+        <div role="group" aria-label="Segnalare ai moderatori?" className="basis-full rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs text-red-800 dark:border-red-900/40 dark:bg-red-950/20 dark:text-red-300">
           <p>{question}</p>
           <div className="mt-2 flex justify-end gap-2">
             {/* 44 px to touch at every width: the question is in the margin, on a phone too. */}

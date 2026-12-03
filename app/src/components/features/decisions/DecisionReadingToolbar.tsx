@@ -50,7 +50,7 @@ export function DecisionReadingToolbar({
   isFindOpen = false, onToggleFind, findButtonRef, keyPassages, marginInTabs = false,
 }: DecisionReadingToolbarProps) {
   return (
-    <div data-pinned-head data-spike-toolbar="decision" className={cn('glass-toolbar sticky top-0 mb-4 flex flex-wrap items-center justify-end gap-1 rounded-t-[8px] border border-b-2 border-slate-200/50 bg-white/80 p-2 backdrop-blur-md dark:border-slate-800/50 dark:bg-slate-900/80', Z_INDEX.sticky)}>
+    <div data-pinned-head data-spike-toolbar="decision" className={cn('glass-toolbar sticky top-0 mb-4 flex flex-wrap items-center justify-end gap-1 rounded-t-lg border border-b-2 border-slate-200/50 bg-white/80 p-2 backdrop-blur-md dark:border-slate-800/50 dark:bg-slate-900/80', Z_INDEX.sticky)}>
       {!marginInTabs && keyPassages}
       {!marginInTabs && (
         <NotesHighlightsButtons

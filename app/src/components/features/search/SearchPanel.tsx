@@ -624,16 +624,16 @@ export function SearchPanel() {
       {isLoading && !hasTabs && (
         <div className="w-full p-12 space-y-8 animate-pulse">
           <div className="space-y-4">
-            <div className="h-10 bg-slate-200 dark:bg-slate-800 rounded-[8px] w-1/3" />
-            <div className="h-4 bg-slate-200 dark:bg-slate-800 rounded-[8px] w-1/2" />
+            <div className="h-10 bg-slate-200 dark:bg-slate-800 rounded-sm w-1/3" />
+            <div className="h-4 bg-slate-200 dark:bg-slate-800 rounded-sm w-1/2" />
           </div>
 
           <div className="grid grid-cols-1 gap-6">
             {Array.from({ length: expectedSkeletonCount }, (_, i) => i + 1).map(i => (
-              <div key={i} className="bg-white dark:bg-slate-900 rounded-[8px] border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+              <div key={i} className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
                 <div className="p-8 space-y-6">
                   <div className="flex gap-4 items-center">
-                    <div className="w-12 h-12 bg-slate-200 dark:bg-slate-800 rounded-[8px]" />
+                    <div className="w-12 h-12 bg-slate-200 dark:bg-slate-800 rounded-md" />
                     <div className="space-y-2 flex-1">
                       <div className="h-4 bg-slate-200 dark:bg-slate-800 rounded-md w-1/4" />
                       <div className="h-3 bg-slate-200 dark:bg-slate-800 rounded-md w-1/6" />
@@ -663,7 +663,7 @@ export function SearchPanel() {
             aria-live="polite"
             aria-atomic="true"
           >
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-4 rounded-[8px] shadow-lg flex items-start gap-4">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-4 rounded-lg shadow-sm flex items-start gap-4">
               {/* The column breathes while the texts arrive (spec 2026-10-18-redesign-inchiostro §6.3.1). */}
               <div className="flex-shrink-0 w-10 h-10 flex items-center justify-center text-primary-600 dark:text-primary-400">
                 <BookMark size={28} breathe />
@@ -705,7 +705,7 @@ export function SearchPanel() {
             role="alert"
             aria-live="polite"
           >
-            <div className="bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-900/40 p-4 rounded-[8px] shadow-lg shadow-amber-500/10 flex items-start gap-3">
+            <div className="bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-900/40 p-4 rounded-lg shadow-sm flex items-start gap-3">
               <Info size={20} className="shrink-0 text-amber-500 mt-0.5" />
               <div className="min-w-0 flex-1">
                 <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-1">Risultato parziale</h4>
@@ -730,8 +730,8 @@ export function SearchPanel() {
             aria-live="assertive"
             aria-atomic="true"
           >
-            <div className="bg-white dark:bg-slate-900 border border-red-200 dark:border-red-900/30 p-4 rounded-[8px] shadow-lg shadow-red-500/10 flex items-start gap-4">
-              <div className="flex-shrink-0 w-10 h-10 rounded-[8px] bg-red-50 dark:bg-red-900/20 flex items-center justify-center text-red-500">
+            <div className="bg-white dark:bg-slate-900 border border-red-200 dark:border-red-900/30 p-4 rounded-lg shadow-sm flex items-start gap-4">
+              <div className="flex-shrink-0 w-10 h-10 rounded-md bg-red-50 dark:bg-red-900/20 flex items-center justify-center text-red-500">
                 <SearchX size={20} />
               </div>
               <div className="flex-1 min-w-0 pt-0.5">
@@ -753,8 +753,8 @@ export function SearchPanel() {
             exit={{ opacity: 0, y: -20, x: '-50%' }}
             className={cn('fixed top-24 left-1/2 w-full max-w-md px-4', Z_INDEX.searchPanel)}
           >
-            <div className="bg-white dark:bg-slate-900 border border-primary-200 dark:border-primary-900/30 p-4 rounded-[8px] shadow-lg shadow-primary-500/10 flex items-start gap-4">
-              <div className="flex-shrink-0 w-10 h-10 rounded-[8px] bg-primary-50 dark:bg-primary-900/20 flex items-center justify-center text-primary-500">
+            <div className="bg-white dark:bg-slate-900 border border-primary-200 dark:border-primary-900/30 p-4 rounded-lg shadow-sm flex items-start gap-4">
+              <div className="flex-shrink-0 w-10 h-10 rounded-md bg-primary-50 dark:bg-primary-900/20 flex items-center justify-center text-primary-500">
                 <Info size={20} />
               </div>
               <div className="flex-1 min-w-0 pt-0.5">
