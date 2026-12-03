@@ -194,6 +194,15 @@ describe('ArticleDiscussionPanel', () => {
     expect(onFocusThread).toHaveBeenCalledWith('thread-created-draft');
   });
 
+  it('in the desktop app (an online section), says quietly where the glosse are, with no error and no way to write (G-612)', async () => {
+    vi.mocked(articleDiscussionService.list).mockRejectedValue({ status: 503, message: 'Sezione online', data: { code: 'online_section' } });
+    render(<ArticleDiscussionPanel anchor={dummyAnchor} isOpen={true} onClose={vi.fn()} />);
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Le glosse della comunità si leggono sul web di LexCraft.'));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /nuova glossa/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Nessuna glossa ancora\./)).not.toBeInTheDocument();
+  });
+
   it('shows passage-load failure separately from an empty discussion result and allows retry', async () => {
     const onRetryPassageLoad = vi.fn();
     vi.mocked(articleDiscussionService.list).mockResolvedValue({

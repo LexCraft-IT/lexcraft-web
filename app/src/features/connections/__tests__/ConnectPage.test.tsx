@@ -66,6 +66,20 @@ describe('ConnectPage', () => {
     expect(notice).toHaveTextContent(/non scrivere lì dati personali dei clienti, oppure autorizza solo app AI di cui ti fidi/i);
   });
 
+  it('names LexCraft on the computer, with its one permission and no deletion (G-659)', async () => {
+    getRequest.mockResolvedValue({
+      ...REQUEST,
+      client: { name: 'LexCraft — MacBook (macOS 27.2)', redirectHost: '127.0.0.1', registeredAutomatically: true, kind: 'desktop' },
+      scopes: [{ scope: 'sources:read', label: 'Cercare e leggere le fonti pubbliche (norme e sentenze) con il tuo account' }],
+      deletion: null,
+    });
+    renderAt('/connect?request=req-1');
+    expect(await screen.findByText('LexCraft — MacBook (macOS 27.2)')).toBeInTheDocument();
+    expect(screen.getByText('L’app LexCraft sul computer')).toBeInTheDocument();
+    expect(screen.getByText(/Cercare e leggere le fonti pubbliche/)).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+  });
+
   it('renders a name built as markup as plain text', async () => {
     getRequest.mockResolvedValue({ ...REQUEST, client: { ...REQUEST.client, name: '<img src=x onerror=alert(1)>VisuaLex' } });
     const { container } = renderAt('/connect?request=req-1');

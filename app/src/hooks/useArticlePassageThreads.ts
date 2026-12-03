@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { articleDiscussionService } from '../services/articleDiscussionService';
 import { isAuthenticated } from '../services/authService';
+import { isOnlineSection } from '../services/api';
 import { locatePassage, type PassageLocation } from '../utils/threadPassages';
 import type { ArticleDiscussionPassageSummary } from '../types';
 
@@ -100,6 +101,11 @@ export function useArticlePassageThreads(
         }
       })
       .catch((error) => {
+        // The desktop app (local mode): the glosse live online only. No signs, and nothing to report.
+        if (!cancelled && isOnlineSection(error)) {
+          setLoadedData({ requestId, key: currentKey, threads: [], error: false });
+          return;
+        }
         if (!cancelled) {
           console.warn('[useArticlePassageThreads] could not load the passage discussions', {
             normaKey,

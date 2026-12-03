@@ -100,7 +100,9 @@ export function ConnectPage() {
         {(state.status === 'ready' || state.status === 'deciding') && (
           <div className="mt-4 space-y-4">
             <div>
-              <p className="text-sm text-slate-500 dark:text-slate-400">L’applicazione</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                {state.request.client.kind === 'desktop' ? 'L’app LexCraft sul computer' : 'L’applicazione'}
+              </p>
               <p className="text-base font-semibold text-slate-900 dark:text-white break-words">
                 {state.request.client.name ?? 'Applicazione senza nome'}
               </p>
