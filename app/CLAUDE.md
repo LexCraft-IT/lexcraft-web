@@ -284,7 +284,7 @@ and past release notes. `src/lexcraft.guard.test.ts` refuses «VisuaLex» on a l
   (`credits.test.ts` holds each; never restyle one, as for root rule 23); `uses` and `terms` come only
   from the conditions read on each source's page and the owners' table, and a source enters only once
   its conditions are clear (today group A: Normattiva, EUR-Lex, Corte costituzionale, Cassazione,
-  giustizia amministrativa, Senato, CONSOB, CeRDEF; and EB Garamond, Inter and Geist Mono — the
+  giustizia amministrativa, Senato, CONSOB, CeRDEF; and Newsreader, Figtree and Geist Mono — the
   `geist` entry —, OFL-1.1 as their `@fontsource-variable` packages say: the test reads the packages, and fails
   when `main.tsx` loads a typeface no entry covers). Normattiva carries the site's
   conditions, never the open data's CC BY 4.0; the Corte costituzionale «CC BY-SA 3.0» with no version.
@@ -3236,7 +3236,8 @@ the guards (`test/commonControlsGuard.ts`, `styleRules.guard.test.ts`, `lib/piet
   border (`--focus-line`) is a step darker, so focus still shows. The secondary button and cards keep the hairline (`CONTROL_BORDER`).
 - *Inverted surface*: `--inv` / `--inv-ink` (warm ink with cream text; cream with ink in the dark) and `--sheen` (the light along
   its top), for the surfaces that will use them; text on it is 4.5:1. The canvas and the sheen are the only gradients, only in `index.css`.
-- *Headings* (L-90, revised 3-12): titles stay in EB Garamond (`font-serif`) as before Pietra 2: page titles (`PAGE_TITLE`), card and
+- *Typefaces* (L-93, Luca 3-12): caratteri: Figtree (interfaccia, `font-sans`) + Newsreader (titoli e testo giuridico, `font-serif`, asse ottico `opsz`), Geist Mono unchanged; all self-hosted (`@fontsource-variable`, SIL OFL 1.1, `data/credits.ts`). Older mentions below of EB Garamond and Inter now mean these two.
+- *Headings* (L-90, revised 3-12): titles stay in the serif (`font-serif`, now Newsreader) as before Pietra 2: page titles (`PAGE_TITLE`), card and
   section titles, big numbers, the Scrivania greeting, dialogs and empty states. Inter (`font-sans`) is for the interface (labels, buttons, fields).
 - *App frame* (L-91): not drawn yet: the web app has no flag that says it runs inside the desktop app, and the frame must
   appear on the web only (from 1280 px, never on a phone).
