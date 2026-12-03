@@ -120,20 +120,24 @@ export function ConnectedAppsSection() {
               <li key={app.id} className="flex items-start justify-between gap-3 rounded-lg bg-slate-50 p-2 dark:bg-slate-800">
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-slate-800 dark:text-slate-100 break-words">{appName(app)}</p>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">{app.kind === 'desktop' ? 'App LexCraft sul computer' : 'App AI collegata (MCP)'}</p>
                   <p className="text-xs text-slate-500">Collegata il {formatDate(app.createdAt)}</p>
                   <p className="text-xs text-slate-500">
                     {app.lastUsedAt ? `Ultimo uso: ${formatDate(app.lastUsedAt)}` : 'Mai usata'}
                   </p>
-                  <label className="mt-1 flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
-                    <input
-                      type="checkbox"
-                      role="switch"
-                      checked={app.canDelete}
-                      disabled={switching === app.id}
-                      onChange={() => void toggleDelete(app)}
-                    />
-                    Può eliminare pratiche, voci e schede
-                  </label>
+                  {/* The desktop app reads the sources and nothing else (G-659): it is never given deletion. */}
+                  {app.kind !== 'desktop' && (
+                    <label className="mt-1 flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                      <input
+                        type="checkbox"
+                        role="switch"
+                        checked={app.canDelete}
+                        disabled={switching === app.id}
+                        onChange={() => void toggleDelete(app)}
+                      />
+                      Può eliminare pratiche, voci e schede
+                    </label>
+                  )}
                 </div>
                 <button
                   type="button"
