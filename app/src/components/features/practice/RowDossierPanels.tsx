@@ -8,7 +8,7 @@ import { useHostDossier } from './readingHost';
 // The cap of every note of a dossier, as `AddNoteModal` and the MCP round set it (S11).
 const MAX_NOTE_LENGTH = 4000;
 
-const PANEL = 'mb-2 mt-1 space-y-2 rounded-[8px] border border-slate-200 p-3 md:ml-6 dark:border-slate-800';
+const PANEL = 'mb-2 mt-1 space-y-2 rounded-lg border border-slate-200 p-3 md:ml-6 dark:border-slate-800';
 
 /**
  * «Aggiungi una nota» from a row's «⋯» in «Fonti» (LC86): the note's field under the row, in the page (L-73), not a

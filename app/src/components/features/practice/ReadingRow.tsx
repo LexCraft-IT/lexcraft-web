@@ -288,7 +288,7 @@ export function ReadingRow(props: Omit<PracticeTableProps, 'layout' | 'concealed
             }}
             data-testid="practice-rail"
             className={cn(
-              'flex h-full w-full flex-col items-center gap-2 rounded-[8px] border border-slate-200 bg-white py-3 text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700',
+              'flex h-full w-full flex-col items-center gap-2 rounded-lg border border-slate-200 bg-white py-3 text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700',
               FOCUS_RING,
             )}
           >
@@ -310,7 +310,7 @@ export function ReadingRow(props: Omit<PracticeTableProps, 'layout' | 'concealed
           hidden={!overlayOpen}
           style={{ left: RAIL_WIDTH, width: `min(${INDEX_WIDTH + 24}px, calc(100% - ${RAIL_WIDTH}px))` }}
           className={cn(
-            'absolute top-0 h-app-row overflow-y-auto rounded-[8px] border border-slate-200 bg-slate-50 p-3 shadow-lg dark:border-slate-700 dark:bg-slate-900',
+            'absolute top-0 h-app-row overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-3 shadow-lg dark:border-slate-700 dark:bg-slate-900',
             Z_INDEX.dropdown,
           )}
         >
@@ -354,7 +354,7 @@ export function ReadingRow(props: Omit<PracticeTableProps, 'layout' | 'concealed
         // The shared panel: the active window's article draws its tabs here (`ArticleTabContent`).
         <div data-testid="reading-row-panel" className={cn(COLUMN_FRAME, 'pl-4')} style={{ width: panelWidth }}>
           <div data-layout="overview" data-banco-window="" className="h-full min-w-0">
-            <section className="practice-act h-full overflow-hidden rounded-[8px] border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800">
+            <section className="practice-act h-full overflow-hidden rounded-lg border shadow-sm border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800">
               <div ref={setPanelHost} data-reading-row-panel-host="" className="relative h-full overflow-y-auto overscroll-contain px-3 pb-[calc(var(--practice-bar-height,3.75rem)+2.25rem)]" />
             </section>
           </div>

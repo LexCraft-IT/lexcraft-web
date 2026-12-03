@@ -17,8 +17,8 @@ export function PasteBox({ busy, onAnalyse, bare = false }: { busy: boolean; onA
     if (value.trim() && !busy) onAnalyse(value);
   };
   return (
-    <form onSubmit={submit} className={bare ? 'flex min-w-0 flex-col gap-2' : 'flex min-w-0 flex-col gap-2 rounded-[8px] border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900'}>
-      <label htmlFor={id} className="font-serif text-lg text-slate-900 dark:text-slate-50">Oppure incolla il testo</label>
+    <form onSubmit={submit} className={bare ? 'flex min-w-0 flex-col gap-2' : 'flex min-w-0 flex-col gap-2 rounded-lg border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900'}>
+      <label htmlFor={id} className="font-sans text-lg text-slate-900 dark:text-slate-50">Oppure incolla il testo</label>
       <p id={`${id}-hint`} className="text-sm text-slate-600 dark:text-slate-400">
         Restano le parole e i paragrafi, non la formattazione: per un atto intero è meglio il file.
       </p>

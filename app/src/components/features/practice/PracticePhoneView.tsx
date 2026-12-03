@@ -184,9 +184,9 @@ function PhonePracticeHead({ practice, save, editing, rename }: {
     <div className="flex items-center gap-1 border-b border-slate-200 dark:border-slate-800">
       <div className="flex min-w-0 flex-1 flex-col pb-1 min-[390px]:flex-row min-[390px]:items-center min-[390px]:gap-2 min-[390px]:pb-0">
         {editing ? (
-          <PracticeNameInput initial={practice.label} onDone={rename.done} className="min-h-[44px] w-full font-serif text-lg" />
+          <PracticeNameInput initial={practice.label} onDone={rename.done} className="min-h-[44px] w-full font-sans text-lg" />
         ) : (
-          <h2 data-page-title="" className={cn('flex min-h-[44px] min-w-0 items-center font-serif text-lg font-medium text-slate-900 dark:text-white', countLine && 'min-[390px]:max-w-[70%] min-[390px]:shrink-0')}>
+          <h2 data-page-title="" className={cn('flex min-h-[44px] min-w-0 items-center font-sans text-lg font-medium text-slate-900 dark:text-white', countLine && 'min-[390px]:max-w-[70%] min-[390px]:shrink-0')}>
             <span className="truncate">{practice.label}</span>
           </h2>
         )}

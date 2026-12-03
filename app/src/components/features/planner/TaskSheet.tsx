@@ -241,7 +241,7 @@ function SheetBody({ task, today, headingId, listed, familyFailed, familyOptimis
   return (
     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
       {error && (
-        <p role="alert" className="mx-4 mt-3 rounded-[8px] border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 md:mx-6 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200">
+        <p role="alert" className="mx-4 mt-3 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 md:mx-6 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200">
           {error}
         </p>
       )}
@@ -336,7 +336,7 @@ function TitleField({ value, onCommit }: { value: string; onCommit: (title: stri
         commit();
       }}
       className={cn(
-        'block w-full resize-none overflow-hidden rounded-md bg-transparent px-1 py-1.5 font-serif text-2xl font-medium leading-snug text-slate-900 hover:bg-slate-50 dark:text-slate-50 dark:hover:bg-slate-800/50',
+        'block w-full resize-none overflow-hidden rounded-md bg-transparent px-1 py-1.5 font-sans text-2xl font-medium leading-snug text-slate-900 hover:bg-slate-50 dark:text-slate-50 dark:hover:bg-slate-800/50',
         'focus-visible:outline-none ',
       )}
     />
