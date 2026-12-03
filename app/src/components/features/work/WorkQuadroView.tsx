@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { cn } from '../../../lib/utils';
+import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { workService } from '../../../services/workService';
 import { addDaysToIsoDate, formatDateForDisplay } from '../../../utils/dateUtils';
@@ -45,11 +46,11 @@ function QuadroRow({ event, today }: { event: WorkEvent; today: string }) {
   const count = day ? countdown(day, today) : null;
   return (
     <li className="flex flex-wrap items-center gap-x-3 border-t border-slate-200 first:border-t-0 dark:border-slate-800">
-      <button
-        type="button"
-        // bare-button: a row of a card on the Quadro, its title over the kind and the practice (the card's own look).
+      <Button
+        variant="quiet"
+        size="lg"
         onClick={() => openWorkEvent(event.code)}
-        className="flex min-h-11 min-w-0 flex-1 basis-48 flex-col items-start justify-center py-1.5 text-left"
+        className="h-auto min-h-11 min-w-0 flex-1 basis-48 flex-col items-start justify-center gap-0 px-1 py-1.5 text-left"
       >
         <span className="text-sm font-medium text-ink-900 dark:text-ink-50">{event.title}</span>
         <span className={cn('flex items-baseline gap-2 text-xs', META)}>
@@ -57,7 +58,7 @@ function QuadroRow({ event, today }: { event: WorkEvent; today: string }) {
           <WorkCode code={event.practice} />
           {event.peremptory && <span className="font-medium text-amber-800 dark:text-amber-300">Perentorio</span>}
         </span>
-      </button>
+      </Button>
       <span className="flex items-center gap-2">
         <span className={META}>{day ? formatDateForDisplay(day) : 'Senza data'}{event.time ? ` ore ${event.time}` : ''}</span>
         {count && <span className={cn(COUNT_PILL, DEADLINE_TONE[count.tone])}>{count.text}</span>}
@@ -128,18 +129,18 @@ export function WorkQuadroView() {
               {view.onToday.length === 0 && <li className="py-2 text-sm text-ink-200">Niente in scadenza né in udienza oggi.</li>}
               {view.onToday.slice(0, 4).map((event) => (
                 <li key={event.code} className="border-t border-ink-700 first:border-t-0">
-                  <button
-                    type="button"
-                    // bare-button: a row on the dark card of «Oggi», its time before the title.
+                  <Button
+                    variant="quiet"
+                    size="lg"
                     onClick={() => openWorkEvent(event.code)}
-                    className="grid min-h-11 w-full grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-3 py-2 text-left"
+                    className="h-auto min-h-11 w-full justify-start gap-3 px-1 py-2 text-left text-ink-50 hover:bg-ink-800 hover:text-ink-50 dark:hover:bg-ink-700"
                   >
-                    <span className="text-xs tabular-nums text-ink-300">{event.time ?? 'Giornata'}</span>
-                    <span className="min-w-0">
+                    <span className="w-[4.5rem] shrink-0 text-xs font-normal tabular-nums text-ink-300">{event.time ?? 'Giornata'}</span>
+                    <span className="min-w-0 font-normal">
                       <span className="block text-sm font-medium">{event.title}</span>
                       <span className="block text-xs text-ink-300">{EVENT_TYPE_LABEL[event.type]} · {event.practice}</span>
                     </span>
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>
@@ -190,8 +191,8 @@ export function WorkQuadroView() {
                       ) : (
                         <span className={cn('truncate text-sm', META)}>Senza responsabile</span>
                       )}
-                      <span aria-hidden className="h-2 rounded-full bg-secondary">
-                        <span className="block h-2 rounded-full bg-ink-500 dark:bg-ink-400" style={{ width: `${Math.round((n / top) * 100)}%` }} />
+                      <span aria-hidden className="h-2 rounded-md bg-secondary">
+                        <span className="block h-2 rounded-md bg-ink-500 dark:bg-ink-400" style={{ width: `${Math.round((n / top) * 100)}%` }} />
                       </span>
                       <span className="text-right text-sm font-medium tabular-nums text-ink-900 dark:text-ink-50">{n}</span>
                     </li>
