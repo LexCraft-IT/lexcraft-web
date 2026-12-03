@@ -64,7 +64,7 @@ export function ReplyForm({ onSend, placeholder = 'Scrivi una risposta…', send
   };
   return (
     <form onSubmit={event => void submit(event)} className="mt-3 flex gap-2">
-      <textarea ref={field} value={body} onChange={event => setBody(event.target.value)} required rows={2} placeholder={placeholder} aria-label={placeholder} className="min-w-0 flex-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm" />
+      <textarea ref={field} value={body} onChange={event => setBody(event.target.value)} required rows={2} placeholder={placeholder} aria-label={placeholder} className="min-w-0 flex-1 rounded-md border border-slate-200 dark:border-slate-700 bg-card dark:bg-slate-900 px-3 py-2 text-sm" />
       {/* LC114: 36 px from md (44 on a phone), the common control's height, as the commands beside it; it was 32. */}
       <IconButton type="submit" variant="primary" aria-label={sendLabel} icon={<Send aria-hidden />} className="self-end" />
     </form>

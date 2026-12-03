@@ -34,7 +34,7 @@ export function AnnexSwitchDialog({
             onClick={onCancel}
             className={cn(
               'flex-1 px-5 py-3 rounded-xl text-sm font-bold transition-[color,background-color,border-color,scale]',
-              'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700',
+              'bg-card dark:bg-slate-800 border border-slate-200 dark:border-slate-700',
               'text-slate-600 dark:text-slate-300',
               'hover:bg-slate-50 dark:hover:bg-slate-700 hover:border-slate-300 dark:hover:border-slate-600',
               'active:scale-[0.98]',

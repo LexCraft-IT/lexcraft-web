@@ -37,14 +37,14 @@ export function UnmatchedAnchors({ highlights, annotations, reason, onRemoveHigh
       <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">{EXPLANATION[reason]}</p>
       <ul className="mt-2 space-y-2">
         {highlights.map((h) => (
-          <li key={`h-${h.id}`} className="relative flex items-start gap-2 overflow-hidden rounded border border-slate-100 bg-white py-1.5 pl-3 pr-1.5 dark:border-slate-700 dark:bg-slate-900">
+          <li key={`h-${h.id}`} className="relative flex items-start gap-2 overflow-hidden rounded border border-slate-100 bg-card py-1.5 pl-3 pr-1.5 dark:border-slate-700 dark:bg-slate-900">
             <span aria-hidden className="absolute inset-y-0 left-0 w-1" style={{ backgroundColor: getHighlightSwatch(h.color) }} />
             <p className="min-w-0 flex-1 text-xs text-slate-700 dark:text-slate-300">«{h.text}»</p>
             <IconButton size="sm" className={REMOVE_TINT} icon={<X aria-hidden />} aria-label={`Rimuovi evidenziazione «${h.text}»`} title="Rimuovi evidenziazione" onClick={() => onRemoveHighlight(h.id)} />
           </li>
         ))}
         {annotations.map((a) => (
-          <li key={`n-${a.id}`} className="flex items-start gap-2 rounded border border-slate-100 bg-white py-1.5 pl-3 pr-1.5 dark:border-slate-700 dark:bg-slate-900">
+          <li key={`n-${a.id}`} className="flex items-start gap-2 rounded border border-slate-100 bg-card py-1.5 pl-3 pr-1.5 dark:border-slate-700 dark:bg-slate-900">
             <div className="min-w-0 flex-1 text-xs text-slate-700 dark:text-slate-300">
               {a.anchorText && <p className="italic text-slate-500 dark:text-slate-400">«{a.anchorText}»</p>}
               <p className="whitespace-pre-wrap">{a.text}</p>

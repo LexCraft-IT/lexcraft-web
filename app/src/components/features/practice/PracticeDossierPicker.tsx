@@ -59,7 +59,7 @@ export function PracticeDossierPicker({ isOpen, onPick, onClose }: PracticeDossi
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Cerca una pratica…"
               aria-label="Cerca una pratica"
-              className="w-full rounded-md border border-slate-300 bg-white py-1.5 pl-8 pr-2.5 text-sm text-slate-900 placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              className="w-full rounded-md border border-slate-300 bg-card py-1.5 pl-8 pr-2.5 text-sm text-slate-900 placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             />
           </div>
         </div>

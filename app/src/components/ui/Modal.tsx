@@ -227,7 +227,7 @@ export function Modal({
                 aria-describedby={descriptionId}
                 onClick={(e) => e.stopPropagation()}
                 className={cn('w-full pointer-events-auto max-h-[90vh] flex flex-col', sizeStyles[size], className)}
-                surfaceClassName={cn('bg-white dark:bg-slate-900 shadow-lg border border-slate-200 dark:border-slate-800', cardCorners ? CARD_RADIUS : 'rounded-xl')}
+                surfaceClassName={cn('bg-card dark:bg-slate-900 shadow-lg border border-slate-200 dark:border-slate-800', cardCorners ? CARD_RADIUS : 'rounded-xl')}
                 // The content's corners are the shape's, so nothing jumps as it grows: the island's own (18 px) for a
                 // confirmation; else the window's, the same as when it does not grow, until L-73 (LC119).
                 contentClassName={cn('relative flex min-h-0 flex-1 flex-col overflow-hidden', cardCorners ? CARD_RADIUS : 'rounded-xl')}
@@ -248,7 +248,7 @@ export function Modal({
                 onClick={(e) => e.stopPropagation()}
                 className={cn(
                   'w-full pointer-events-auto',
-                  'bg-white dark:bg-slate-900',
+                  'bg-card dark:bg-slate-900',
                   'rounded-xl shadow-lg',
                   'border border-slate-200 dark:border-slate-800',
                   'max-h-[90vh] flex flex-col',

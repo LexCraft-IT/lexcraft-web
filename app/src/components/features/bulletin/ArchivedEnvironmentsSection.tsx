@@ -73,7 +73,7 @@ export function ArchivedEnvironmentsSection({ onRecovered, onMessage, recovering
           />
         )}
       </ForumSpace>
-      <ul className="divide-y divide-slate-100 rounded-lg shadow-sm border border-slate-200 bg-white dark:divide-slate-700 dark:border-slate-700 dark:bg-slate-800">
+      <ul className="divide-y divide-slate-100 rounded-lg shadow-sm border border-slate-200 bg-card dark:divide-slate-700 dark:border-slate-700 dark:bg-slate-800">
         {environments.map((env) => (
           <li key={env.id} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between">
             <span className="min-w-0">

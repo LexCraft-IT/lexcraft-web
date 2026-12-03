@@ -7,7 +7,7 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { CARD_RADIUS } from '../../ui/controlStyles';
 
 /** A box that holds things: `Card`'s 8 px corners (`CARD_RADIUS`). */
-const PANEL = cn('border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-800', CARD_RADIUS);
+const PANEL = cn('border border-gray-200 bg-card p-5 dark:border-gray-700 dark:bg-gray-800', CARD_RADIUS);
 const KEY = 'lingo_courses';
 
 /**

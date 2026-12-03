@@ -89,7 +89,7 @@ export function AiReviewControls({
                         {showOriginal ? "Nascondi la versione dell'IA" : "Vedi la versione dell'IA"}
                     </Button>
                     {showOriginal && (
-                        <div id={originalId} className="rounded-md border border-dashed border-slate-300 bg-white px-2 py-1.5 dark:border-slate-600 dark:bg-slate-900">
+                        <div id={originalId} className="rounded-md border border-dashed border-slate-300 bg-card px-2 py-1.5 dark:border-slate-600 dark:bg-slate-900">
                             <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">Versione dell'IA</p>
                             <p className="mt-0.5 whitespace-pre-wrap text-sm text-slate-700 [overflow-wrap:anywhere] dark:text-slate-300">{original || 'nessun testo'}</p>
                         </div>
@@ -114,7 +114,7 @@ export function AiReviewControls({
                     <span
                         aria-hidden
                         className={cn(
-                            'flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-sm border-2 bg-white transition-colors motion-reduce:transition-none dark:bg-slate-900',
+                            'flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-sm border-2 bg-card transition-colors motion-reduce:transition-none dark:bg-slate-900',
                             'peer-focus-visible:outline peer-focus-visible:outline-[1.5px] peer-focus-visible:outline-offset-1 peer-focus-visible:outline-(--focus-line)',
                             validated ? 'border-emerald-600 dark:border-emerald-400' : 'border-slate-500 dark:border-slate-400',
                         )}

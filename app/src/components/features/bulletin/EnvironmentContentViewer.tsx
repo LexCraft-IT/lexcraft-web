@@ -415,7 +415,7 @@ export function EnvironmentContentViewer({
   };
 
   return (
-    <div className="border border-slate-200 dark:border-slate-700 rounded-lg shadow-sm overflow-hidden bg-white dark:bg-slate-900">
+    <div className="border border-slate-200 dark:border-slate-700 rounded-lg shadow-sm overflow-hidden bg-card dark:bg-slate-900">
       {/* Tabs */}
       <div className="flex border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 overflow-x-auto">
         {TABS.map(tab => {
@@ -433,7 +433,7 @@ export function EnvironmentContentViewer({
                 flex items-center gap-1.5 px-3 py-2 text-xs font-medium whitespace-nowrap
                 transition-colors border-b-2 -mb-px
                 ${isActive
-                  ? 'border-primary-500 text-primary-600 dark:text-primary-400 bg-white dark:bg-slate-900'
+                  ? 'border-primary-500 text-primary-600 dark:text-primary-400 bg-card dark:bg-slate-900'
                   : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                 }
                 ${count === 0 ? 'opacity-50' : ''}

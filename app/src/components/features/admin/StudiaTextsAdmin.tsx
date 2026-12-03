@@ -26,7 +26,7 @@ const KEY_LABEL: Record<string, string> = {
 const LIMITS = { titolo: 200, corpo: 8000, conferma: 120, azione: 120 } as const;
 
 /** A box that holds things: `Card`'s 8 px corners (`CARD_RADIUS`). */
-const PANEL = cn('border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-800', CARD_RADIUS);
+const PANEL = cn('border border-gray-200 bg-card p-5 dark:border-gray-700 dark:bg-gray-800', CARD_RADIUS);
 
 /** The day a version was saved, in Rome, as DD/MM/YYYY. */
 const dayOf = (createdAt: string) => formatDateForDisplay(todayInRome(new Date(createdAt)));

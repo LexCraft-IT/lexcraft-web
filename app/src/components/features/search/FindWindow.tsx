@@ -285,7 +285,7 @@ function FindWindowBody({ session, onClose }: { session: Session; onClose: () =>
       onKeyDown={onKeyDown}
       style={isDesktop ? { left: place.x, top: place.y, width: WIDTH } : undefined}
       className={cn(
-        'fixed border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900',
+        'fixed border border-slate-200 bg-card shadow-lg dark:border-slate-700 dark:bg-slate-900',
         Z_INDEX.findWindow,
         isDesktop ? 'rounded-xl' : 'inset-x-0 top-0 w-full border-x-0 border-t-0',
       )}
@@ -340,7 +340,7 @@ function FindWindowBody({ session, onClose }: { session: Session; onClose: () =>
               className={cn(
                 'px-2',
                 scope === value
-                  ? 'bg-white text-primary-600 shadow-sm dark:bg-toga-400 dark:hover:bg-toga-300 dark:text-ink-950'
+                  ? 'bg-card text-primary-600 shadow-sm dark:bg-toga-400 dark:hover:bg-toga-300 dark:text-ink-950'
                   : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200',
               )}
             >

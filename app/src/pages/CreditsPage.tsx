@@ -41,7 +41,7 @@ export function CreditEntry({ credit }: { credit: Credit }) {
       aria-labelledby={titleId}
       tabIndex={-1}
       // A card, as tall as its row's other one; its links at its foot.
-      className={cn('flex h-full scroll-mt-6 flex-col rounded-xl border border-slate-200 bg-white p-5 md:p-6 dark:border-slate-800 dark:bg-slate-900')}
+      className={cn('flex h-full scroll-mt-6 flex-col rounded-xl border border-slate-200 bg-card p-5 md:p-6 dark:border-slate-800 dark:bg-slate-900')}
     >
       <h3 id={titleId} className="font-serif text-xl font-medium text-slate-900 [overflow-wrap:anywhere] dark:text-slate-50">
         {credit.name}

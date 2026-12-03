@@ -151,7 +151,7 @@ function PassageBounds({ originalText, onMove }: { originalText?: string; onMove
                 )}
             </div>
             {showOriginal && originalText !== undefined && (
-                <div id={originalId} className="rounded-md border border-dashed border-slate-300 bg-white px-2 py-1.5 dark:border-slate-600 dark:bg-slate-900">
+                <div id={originalId} className="rounded-md border border-dashed border-slate-300 bg-card px-2 py-1.5 dark:border-slate-600 dark:bg-slate-900">
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">Evidenziazione dell'IA</p>
                     <p className="mt-0.5 line-clamp-4 text-sm text-slate-700 [overflow-wrap:anywhere] dark:text-slate-300">&ldquo;{originalText}&rdquo;</p>
                 </div>

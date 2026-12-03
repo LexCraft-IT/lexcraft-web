@@ -43,7 +43,7 @@ export function RowNoteComposer({ name, onSave, onDone }: { name: string; onSave
         rows={3}
         aria-label={`Nota su ${name}`}
         placeholder="Scrivi la nota…"
-        className="w-full resize-y rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 dark:border-slate-600 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-400 focus-visible:outline-none "
+        className="w-full resize-y rounded-md border border-slate-300 bg-card px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 dark:border-slate-600 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-400 focus-visible:outline-none "
       />
       <div className="flex flex-wrap items-center justify-end gap-2">
         <Button type="button" variant="quiet" onClick={onDone}>Annulla</Button>

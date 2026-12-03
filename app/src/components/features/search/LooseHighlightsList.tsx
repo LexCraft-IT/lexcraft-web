@@ -31,7 +31,7 @@ export function LooseHighlightsList({ highlights, articleId, onRemove }: LooseHi
             <h6 className="mb-2 font-semibold text-slate-600 dark:text-slate-300">Altre evidenziazioni</h6>
             <ul className="custom-scrollbar max-h-40 space-y-2 overflow-y-auto">
                 {highlights.map((h) => (
-                    <li key={h.id} className="relative flex items-start gap-2 overflow-hidden rounded border border-slate-100 bg-white py-1.5 pl-3 pr-1.5 dark:border-slate-700 dark:bg-slate-900">
+                    <li key={h.id} className="relative flex items-start gap-2 overflow-hidden rounded border border-slate-100 bg-card py-1.5 pl-3 pr-1.5 dark:border-slate-700 dark:bg-slate-900">
                         <span aria-hidden className="absolute inset-y-0 left-0 w-1" style={{ backgroundColor: getHighlightSwatch(h.color) }} />
                         <div className="min-w-0 flex-1">
                             <p className="line-clamp-2 text-xs text-slate-700 dark:text-slate-300">&ldquo;{h.text}&rdquo;</p>

@@ -160,7 +160,7 @@ export function ForumExploreView({
     <div aria-hidden className={GRID}>
       {[...Array(count)].map((_, i) => (
         // As tall as a card that has come (P1: the grid grew 159 px under the strip at 1920, 209 on a phone).
-        <div key={i} className="min-h-[16.75rem] overflow-hidden rounded-lg border border-slate-200 bg-white motion-safe:animate-pulse md:min-h-[15.25rem] dark:border-slate-700 dark:bg-slate-900">
+        <div key={i} className="min-h-[16.75rem] overflow-hidden rounded-lg border border-slate-200 bg-card motion-safe:animate-pulse md:min-h-[15.25rem] dark:border-slate-700 dark:bg-slate-900">
           <div className="space-y-3 p-4">
             <div className="h-5 w-3/4 rounded-sm bg-slate-100 dark:bg-slate-800" />
             <div className="h-4 w-1/2 rounded-sm bg-slate-100 dark:bg-slate-800" />
@@ -310,7 +310,7 @@ function TopEnvironmentsWidget({ onImport }: TopEnvironmentsWidgetProps) {
 
   if (state.status === 'loading') {
     return (
-      <div className="rounded-lg shadow-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4">
+      <div className="rounded-lg shadow-sm border border-slate-200 dark:border-slate-700 bg-card dark:bg-slate-900 p-4">
         <div className="flex items-center gap-2 mb-3">
           <Trophy size={16} className="text-amber-500" />
           <h2 className="text-sm font-semibold text-slate-700 dark:text-slate-300">I più aggiunti</h2>
@@ -329,7 +329,7 @@ function TopEnvironmentsWidget({ onImport }: TopEnvironmentsWidgetProps) {
   if (items.length === 0) return null;
 
   return (
-    <div className="rounded-lg shadow-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4">
+    <div className="rounded-lg shadow-sm border border-slate-200 dark:border-slate-700 bg-card dark:bg-slate-900 p-4">
       <div className="flex items-center gap-2 mb-3">
         <Trophy size={16} className="text-amber-500" />
         <h2 className="text-sm font-semibold text-slate-700 dark:text-slate-300">I più aggiunti</h2>

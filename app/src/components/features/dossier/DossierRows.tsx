@@ -88,7 +88,7 @@ export function DossierRows({ dossiers, isDesktop, sort, dir, onSort, onSelect, 
               onKeyDown={(e) => {
                 if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onSelect(d.id); }
               }}
-              className={cn('grid cursor-pointer items-center gap-x-4 bg-white px-4 hover:bg-slate-50 dark:bg-slate-950 dark:hover:bg-slate-900', isDesktop ? cn('h-[52px]', columns) : 'grid-cols-[minmax(0,1fr)_2.75rem] py-1')}
+              className={cn('grid cursor-pointer items-center gap-x-4 bg-card px-4 hover:bg-slate-50 dark:bg-slate-950 dark:hover:bg-slate-900', isDesktop ? cn('h-[52px]', columns) : 'grid-cols-[minmax(0,1fr)_2.75rem] py-1')}
             >
               {isDesktop ? (
                 <>

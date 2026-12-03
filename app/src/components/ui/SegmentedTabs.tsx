@@ -55,7 +55,7 @@ const tabId = (panelId: string, id: string) => `${panelId}-tab-${id}`;
 /** The mark's corners (a pill) and shadow (`--shadow-xs`, the slab's small one). */
 const MARK_STYLE = { borderRadius: 9999, boxShadow: 'var(--shadow-xs)' };
 
-const TRACK = cn('flex gap-1 bg-slate-100 p-1 inset-shadow-xs dark:bg-slate-800', PILL_RADIUS);
+const TRACK = cn('flex gap-1 bg-ink-100 p-1 inset-shadow-xs dark:bg-ink-900', PILL_RADIUS);
 // The small row (LC114, the consultant's rule: a segment is 44 px to touch on a phone): on a phone segments of 44 px
 // with no track round them, the row 44; from md 2 px of track round segments of 32, the row `CONTROL_HEIGHT.md`'s 36.
 const TRACK_SM = cn('md:p-0.5', PILL_RADIUS);
@@ -76,7 +76,7 @@ function SegmentedMark({ choice, small = false, className }: { choice: string; s
       layoutDependency={choice}
       data-segmented-mark
       aria-hidden
-      className={cn('absolute inset-0 bg-white dark:bg-toga-400', className)}
+      className={cn('absolute inset-0 bg-card dark:bg-toga-400', className)}
       // The corners and the shadow in `style`, which Framer corrects as the mark stretches between tabs of different
       // widths; as classes they were squashed during the slide.
       style={small ? MARK_STYLE_SM : MARK_STYLE}

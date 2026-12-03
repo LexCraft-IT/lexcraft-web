@@ -91,7 +91,7 @@ export function ReadingWindow({ practiceId, besideRef, onCrossReference, clearTo
       onPointerDownCapture={banco ? () => panel?.activate(besideRef.id) : undefined}
       onFocusCapture={banco ? () => panel?.activate(besideRef.id) : undefined}
       className={cn(
-        'flex h-full focus:outline-none min-w-0 flex-col overflow-hidden rounded-lg border shadow-sm border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800',
+        'flex h-full focus:outline-none min-w-0 flex-col overflow-hidden rounded-lg border shadow-sm border-slate-200 bg-card dark:border-slate-700 dark:bg-slate-800',
         banco && 'practice-act',
       )}
     >

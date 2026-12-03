@@ -75,7 +75,7 @@ export function LinksPanel(props: LinksPanelProps) {
   const [why, setWhy] = useState(false);
 
   return (
-    <section aria-labelledby="doc-links" className="rounded-lg border border-slate-200 bg-white px-4 shadow-sm py-3 dark:border-slate-800 dark:bg-slate-900">
+    <section aria-labelledby="doc-links" className="rounded-lg border border-slate-200 bg-card px-4 shadow-sm py-3 dark:border-slate-800 dark:bg-slate-900">
       <h2 id="doc-links" className="flex items-center gap-2 text-sm font-medium text-slate-800 dark:text-slate-200">
         <Link2 aria-hidden size={16} className="text-slate-500 dark:text-slate-400" />
         Link alle fonti

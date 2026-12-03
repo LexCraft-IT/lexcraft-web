@@ -75,11 +75,11 @@ export function UpdateNotePopover({ noteId, paragraphs, anchorEl, onClose, porta
                         style={{ transformOrigin }}
                         className={cn(
                             'w-[min(24rem,calc(100vw-2rem))] max-h-[60vh] overflow-y-auto rounded-xl border shadow-md',
-                            'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900',
+                            'border-slate-200 bg-card dark:border-slate-700 dark:bg-slate-900',
                             'animate-in fade-in zoom-in-95 duration-(--dur-pop)',
                         )}
                     >
-                        <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-slate-100 bg-white px-3 py-1.5 dark:border-slate-800 dark:bg-slate-900">
+                        <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-slate-100 bg-card px-3 py-1.5 dark:border-slate-800 dark:bg-slate-900">
                             <span id={titleId} className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                                 Aggiornamento ({noteId})
                             </span>

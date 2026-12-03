@@ -95,7 +95,7 @@ export function CompareBody({ left, right, onRemove }: CompareBodyProps) {
       ref={rootRef}
       data-testid="compare-body"
       data-kind={comparison.kind}
-      className={cn('vlx-compare flex-1 min-h-0 overflow-y-auto bg-white dark:bg-slate-900', updatesOpen && 'vlx-updates-open')}
+      className={cn('vlx-compare flex-1 min-h-0 overflow-y-auto bg-card dark:bg-slate-900', updatesOpen && 'vlx-updates-open')}
     >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-slate-100 px-4 py-3 dark:border-slate-800">
         <p data-testid="compare-summary" className="min-w-0 flex-1 text-sm font-medium text-slate-700 dark:text-slate-200">
@@ -331,7 +331,7 @@ function PhoneRows({
                     className={cn(
                       'min-h-[44px] flex-1 rounded-md px-2 text-xs font-medium',
                       choice === o.choice
-                        ? 'bg-white text-slate-900 shadow-sm dark:bg-toga-400 dark:hover:bg-toga-300 dark:text-ink-950'
+                        ? 'bg-card text-slate-900 shadow-sm dark:bg-toga-400 dark:hover:bg-toga-300 dark:text-ink-950'
                         : 'text-slate-600 dark:text-slate-300',
                       FOCUS_RING,
                     )}

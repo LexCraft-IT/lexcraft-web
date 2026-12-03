@@ -110,7 +110,7 @@ export function SharedEnvironmentCard({
         // stacking context of its own and fade the text under AA.
         isWithdrawn
           ? 'border-dashed border-slate-400 bg-slate-50 dark:border-slate-600 dark:bg-slate-900/60'
-          : 'border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900',
+          : 'border-slate-200 bg-card shadow-sm dark:border-slate-700 dark:bg-slate-900',
       )}
     >
       {/* The category's hue down the leading edge, from its token; no clipping on the card, so the «⋯» menu can hang out. */}

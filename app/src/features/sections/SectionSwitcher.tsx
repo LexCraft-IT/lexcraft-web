@@ -294,7 +294,7 @@ function SectionMenu({ ref, id, sections, checked, current, forumCount, opusCoun
       onKeyDown={onKey}
       className={cn(
         Z_INDEX.dropdown,
-        'absolute top-full mt-1 origin-top rounded-xl border border-slate-200 bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-slate-800',
+        'absolute top-full mt-1 origin-top rounded-xl border border-slate-200 bg-card py-1 shadow-lg dark:border-slate-700 dark:bg-slate-800',
         // In the phone's drawer, as wide as the drawer less 32 px (16 on each side; the switcher's row has 10).
         inDrawer ? 'left-1.5 w-[calc(100%-12px)]' : 'left-0 w-72',
       )}

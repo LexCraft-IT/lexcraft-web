@@ -180,7 +180,7 @@ export function MenuButton({ label, title, items, children, triggerClassName, al
           above={above}
           className={cn(
             Z_INDEX.dropdown,
-            'absolute w-56 rounded-xl overflow-y-auto overscroll-contain border border-slate-200 bg-white py-1 shadow-md dark:border-slate-700 dark:bg-slate-800',
+            'absolute w-56 rounded-xl overflow-y-auto overscroll-contain border border-slate-200 bg-card py-1 shadow-md dark:border-slate-700 dark:bg-slate-800',
             above ? 'bottom-full mb-1' : 'mt-1',
             align === 'right' ? 'right-0' : 'left-0',
             menuClassName,

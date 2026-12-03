@@ -322,7 +322,7 @@ function WireLayer({ id, title, message, cancelLabel, confirmLabel, variant, emp
           // Its buttons answer (they have risen into sight).
           data-ready={ready || undefined}
           className="pointer-events-auto w-full max-w-sm"
-          surfaceClassName={cn('border border-ink-200 bg-white shadow-lg dark:border-ink-700 dark:bg-ink-900', CARD_RADIUS)}
+          surfaceClassName={cn('border border-ink-200 bg-card shadow-lg dark:border-ink-700 dark:bg-ink-900', CARD_RADIUS)}
           contentClassName={cn('relative p-5', CARD_RADIUS)}
         >
           <h2 id={`${id}-title`} className="text-base font-semibold text-ink-900 dark:text-ink-50">

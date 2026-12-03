@@ -448,7 +448,7 @@ export function ArticleDiscussionPanel({
             placeholder="Condividi una domanda o un'osservazione…"
             aria-label="Testo della glossa"
             rows={4}
-            className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
+            className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-card dark:bg-slate-900 px-3 py-2 text-sm"
           />
           {/* Optional: the Forum's Community filters by it (the server keeps it only when sent). */}
           <Select
@@ -539,7 +539,7 @@ export function ArticleDiscussionPanel({
                 id={`article-thread-${thread.id}`}
                 data-lit={isMargin && litThreadId === thread.id ? '' : undefined}
                 className={cn(
-                  'rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900',
+                  'rounded-lg border border-slate-200 dark:border-slate-800 bg-card dark:bg-slate-900',
                   isMargin ? 'p-3' : 'p-4',
                   // Its passage lit in the text: the same tint as the words' underline.
                   isMargin && litThreadId === thread.id && 'border-[hsl(var(--primary)/0.55)] dark:border-[hsl(var(--primary)/0.55)]',

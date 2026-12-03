@@ -86,7 +86,7 @@ export function Sheet({ title, onClose, initialFocusRef, closeOnEscape = false, 
           data-find-overlay=""
           className={cn(
             'fixed inset-x-0 bottom-0 flex max-h-[92vh] flex-col rounded-t-2xl border border-b-0 shadow-lg',
-            'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900',
+            'border-slate-200 bg-card dark:border-slate-800 dark:bg-slate-900',
             Z_INDEX.modal,
             className,
           )}

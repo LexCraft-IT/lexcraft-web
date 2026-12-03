@@ -48,7 +48,7 @@ export function ForumMyEnvironmentsView({
         {[...Array(3)].map((_, i) => (
           <div
             key={i}
-            className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden animate-pulse"
+            className="bg-card dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden animate-pulse"
           >
             <div className="h-10 bg-slate-100 dark:bg-slate-700" />
             <div className="p-4 space-y-3">

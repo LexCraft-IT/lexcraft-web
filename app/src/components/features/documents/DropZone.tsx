@@ -67,7 +67,7 @@ export const DropZone = forwardRef<HTMLButtonElement, DropZoneProps>(function Dr
       data-phase={phase}
       data-tab-hidden={tabHidden || undefined}
       className={cn(
-        'group relative flex min-h-48 w-full flex-col items-center justify-center overflow-hidden rounded-lg bg-white px-6 py-8 text-center dark:bg-slate-900',
+        'group relative flex min-h-48 w-full flex-col items-center justify-center overflow-hidden rounded-lg bg-card px-6 py-8 text-center dark:bg-slate-900',
         // Inset: the wrapper that closes upwards clips whatever is drawn outside the box.
         FOCUS_RING,
         className,
