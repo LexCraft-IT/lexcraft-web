@@ -121,7 +121,38 @@ describe('ConnectOnlinePanel', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Completa l’accesso nel browser…');
   });
 
-  it('stops after five minutes, as the app waits for the browser, and offers «Collega» again', async () => {
+  it('waits five minutes and thirty seconds: the shell\'s five minutes start after its discovery and registration', async () => {
+    expect(ONLINE_POLL_LIMIT_MS).toBe(330_000);
+    render(<ConnectOnlinePanel onConnected={vi.fn()} />);
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Collega' }));
+    await settle();
+    await tick(5 * 60 * 1000 + 10_000);
+    expect(screen.getByRole('status')).toHaveTextContent('Completa l’accesso nel browser…');
+    await tick(30_000);
+    expect(screen.getByRole('alert')).toHaveTextContent('L’accesso non è stato completato');
+  });
+
+  it('from an app that already looked signed in, the wait ending is not said to be a failure: a neutral line, «Riprova» and «Collega di nuovo»', async () => {
+    getOnlineState.mockResolvedValue(IN);
+    const onConnected = vi.fn();
+    render(<ConnectOnlinePanel onConnected={onConnected} />);
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Collega di nuovo' }));
+    await settle();
+    await tick(ONLINE_POLL_LIMIT_MS + ONLINE_POLL_MS);
+    expect(screen.queryByText(/non è stato completato/)).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByText('Se hai completato l’accesso nel browser, premi Riprova.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Collega di nuovo' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Riprova' }));
+    expect(onConnected).toHaveBeenCalledTimes(1);
+    // Never by itself.
+    await tick(ONLINE_POLL_MS * 5);
+    expect(onConnected).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops when the wait is over and offers «Collega» again', async () => {
     render(<ConnectOnlinePanel onConnected={vi.fn()} />);
     await settle();
     fireEvent.click(screen.getByRole('button', { name: 'Collega' }));

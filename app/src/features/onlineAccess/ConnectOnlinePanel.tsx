@@ -35,7 +35,10 @@ export function ConnectOnlinePanel({ onConnected, className }: ConnectOnlinePane
   }, [phase]);
 
   const asking = phase === 'idle' || phase === 'starting' || phase === 'failed' || phase === 'timeout';
-  const retryByHand = phase === 'already' || (phase === 'waiting' && heldBefore);
+  // Asked from an app that already looked signed in, `signedIn` never turns false: a wait that ends says nothing about
+  // the sign-in, and the panel must not claim it failed.
+  const timedOutUnknown = phase === 'timeout' && heldBefore;
+  const retryByHand = phase === 'already' || (phase === 'waiting' && heldBefore) || timedOutUnknown;
 
   return (
     <Card role="region" aria-label="Collega LexCraft online" className={className ?? 'w-full max-w-md p-4 shadow-lg'}>
@@ -77,9 +80,14 @@ export function ConnectOnlinePanel({ onConnected, className }: ConnectOnlinePane
                   Non sono riuscito ad avviare l’accesso. Riprova.
                 </p>
               )}
-              {phase === 'timeout' && (
+              {phase === 'timeout' && !heldBefore && (
                 <p role="alert" className="text-xs text-red-700 dark:text-red-300">
                   L’accesso non è stato completato. Riprova.
+                </p>
+              )}
+              {timedOutUnknown && (
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  Se hai completato l’accesso nel browser, premi Riprova.
                 </p>
               )}
             </>
@@ -91,8 +99,8 @@ export function ConnectOnlinePanel({ onConnected, className }: ConnectOnlinePane
               </Button>
             )}
             {(asking || phase === 'already') && (
-              <Button size="sm" variant={phase === 'already' ? 'secondary' : 'primary'} onClick={() => void start()} loading={phase === 'starting'}>
-                {phase === 'already' ? 'Collega di nuovo' : 'Collega'}
+              <Button size="sm" variant={phase === 'already' || timedOutUnknown ? 'secondary' : 'primary'} onClick={() => void start()} loading={phase === 'starting'}>
+                {phase === 'already' || timedOutUnknown ? 'Collega di nuovo' : 'Collega'}
               </Button>
             )}
           </div>

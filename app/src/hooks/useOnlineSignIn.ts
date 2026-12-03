@@ -13,14 +13,17 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { getOnlineState, isOnlineUnavailable, requestOnlineSignIn, type OnlineState } from '../services/localOnline';
 
 export const ONLINE_POLL_MS = 2000;
-/** As long as the app's shell waits for the browser's sign-in (5 minutes). */
-export const ONLINE_POLL_LIMIT_MS = 5 * 60 * 1000;
+/**
+ * A little over the 5 minutes the app's shell waits for the browser's sign-in: the shell starts its count after the
+ * discovery and the registration, so this one, which starts at the click, must not end before it.
+ */
+export const ONLINE_POLL_LIMIT_MS = 5 * 60 * 1000 + 30 * 1000;
 
 /**
  * `idle` nothing asked yet · `already` (with `checkFirst`) `done` held as the hook mounted, so nothing can be told by
  * waiting · `starting` the request is on its way · `waiting` the browser has the sign-in · `connected` `done` turned
- * true · `failed` the request could not be made · `unavailable` this build has no online origin · `timeout` five minutes
- * with no sign-in.
+ * true · `failed` the request could not be made · `unavailable` this build has no online origin · `timeout` the wait is over
+ * (a little more than five minutes) with no sign-in seen.
  */
 export type OnlineSignInPhase = 'idle' | 'already' | 'starting' | 'waiting' | 'connected' | 'failed' | 'unavailable' | 'timeout';
 
