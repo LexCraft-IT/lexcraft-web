@@ -87,7 +87,7 @@ function DesktopPeek({ anchorEl, onClose, ...rest }: Omit<ArticleCardsPeekProps,
           <div
             style={{ transformOrigin: getTransformOrigin(placement) }}
             className={cn(
-              'flex max-h-[inherit] w-[360px] flex-col overflow-hidden rounded-[8px] border border-slate-200 bg-card shadow-lg dark:border-slate-700 dark:bg-slate-900',
+              'flex max-h-[inherit] w-[360px] flex-col overflow-hidden rounded-lg border border-slate-200 bg-card shadow-lg dark:border-slate-700 dark:bg-slate-900',
               'motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 duration-(--dur-pop)',
             )}
           >
@@ -117,7 +117,7 @@ function MobileSheet({ onClose, ...rest }: Omit<ArticleCardsPeekProps, 'isOpen' 
         aria-modal="true"
         aria-label="Schede su questo articolo"
         className={cn(
-          'fixed inset-x-0 bottom-0 flex max-h-[70vh] flex-col rounded-t-[8px] border-t border-slate-200 bg-card dark:border-slate-800 dark:bg-slate-900',
+          'fixed inset-x-0 bottom-0 flex max-h-[70vh] flex-col rounded-t-lg border-t border-slate-200 bg-card dark:border-slate-800 dark:bg-slate-900',
           'motion-safe:animate-in motion-safe:slide-in-from-bottom duration-(--dur-panel)',
           Z_INDEX.citationPreview,
         )}
@@ -186,7 +186,7 @@ function PeekBody({ cards, articleLabel, onClose }: Pick<ArticleCardsPeekProps, 
   return (
     <>
       <header className="flex items-center justify-between gap-2 border-b border-slate-200 py-1 pl-4 pr-1 dark:border-slate-800">
-        <h3 className="min-w-0 truncate font-serif text-base font-medium text-slate-900 dark:text-slate-50">
+        <h3 className="min-w-0 truncate font-sans text-base font-medium text-slate-900 dark:text-slate-50">
           Schede su {articleLabel}
           <span className="ml-2 font-sans text-xs font-medium text-slate-600 dark:text-slate-300">{cards.length}</span>
         </h3>

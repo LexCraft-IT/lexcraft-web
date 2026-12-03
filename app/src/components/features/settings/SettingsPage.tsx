@@ -561,7 +561,7 @@ export function SettingsPage() {
                     {versionInfo && (
                         <div className="mt-3 space-y-3">
                             {/* Version & Git Info */}
-                            <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-[8px] space-y-2 text-xs">
+                            <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-lg space-y-2 text-xs">
                                 <div className="flex items-center justify-between">
                                     <span className="text-slate-500">Versione</span>
                                     <span className="font-mono font-medium text-primary-600 dark:text-primary-400">
@@ -588,7 +588,7 @@ export function SettingsPage() {
 
                             {/* Changelog */}
                             {versionInfo.changelog && versionInfo.changelog.length > 0 && (
-                                <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-[8px] text-xs">
+                                <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-lg text-xs">
                                     <p className="text-slate-500 font-medium mb-2 flex items-center gap-1">
                                         <GitCommit size={12} /> Changelog
                                     </p>
@@ -619,7 +619,7 @@ export function SettingsPage() {
                     )}
 
                     {!versionInfo && (
-                        <div className="mt-3 p-3 bg-slate-50 dark:bg-slate-800 rounded-[8px] text-xs text-slate-500 text-center">
+                        <div className="mt-3 p-3 bg-slate-50 dark:bg-slate-800 rounded-lg text-xs text-slate-500 text-center">
                             {versionLoading ? 'Caricamento…' : versionError ? (
                                 <div className="space-y-2">
                                     <p className="text-red-500">Impossibile caricare le informazioni</p>

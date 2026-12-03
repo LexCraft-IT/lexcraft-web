@@ -296,7 +296,7 @@ function Session({ id, moduloId }: { id: string; moduloId: string }) {
     middle = (
       <div className={cn(COLUMN, 'px-4 py-6')}>
         <p className="sr-only">Carico il modulo…</p>
-        <div aria-hidden className="h-72 rounded-[8px] border border-slate-200 bg-card motion-safe:animate-pulse dark:border-slate-800 dark:bg-slate-900" />
+        <div aria-hidden className="h-72 rounded-lg border border-slate-200 bg-card motion-safe:animate-pulse dark:border-slate-800 dark:bg-slate-900" />
       </div>
     );
     bar = <div aria-hidden className="h-12 rounded-md bg-slate-100 motion-safe:animate-pulse dark:bg-slate-800" />;
@@ -305,7 +305,7 @@ function Session({ id, moduloId }: { id: string; moduloId: string }) {
     const offline = read.status === 'error' && read.offline;
     middle = (
       <div className={cn(COLUMN, 'px-4 py-8')}>
-        <h1 ref={setHeading} tabIndex={-1} role="alert" className="font-serif text-xl leading-snug text-red-700 focus:outline-none dark:text-red-400">
+        <h1 ref={setHeading} tabIndex={-1} role="alert" className="font-sans text-xl leading-snug text-red-700 focus:outline-none dark:text-red-400">
           {notFound ? 'Questo modulo non c’è più: forse è stato eliminato.' : offline ? 'Sei offline o il server non risponde: non riesco a leggere il modulo.' : 'Non riesco a leggere il modulo.'}
         </h1>
       </div>
@@ -324,7 +324,7 @@ function Session({ id, moduloId }: { id: string; moduloId: string }) {
       <div className={cn(COLUMN, 'grid grid-cols-1 gap-8 px-4 pb-10 pt-4 md:pt-8')}>
         <div className="grid grid-cols-1 gap-1">
           <p className={cn('text-sm font-medium', MUTED_TEXT)}>Anteprima: il modulo non è ancora iniziato</p>
-          <h1 ref={setHeading} tabIndex={-1} className="break-words font-serif text-2xl font-medium tracking-tight text-slate-900 focus:outline-none md:text-3xl dark:text-slate-50">
+          <h1 ref={setHeading} tabIndex={-1} className="break-words font-sans text-2xl font-medium tracking-tight text-slate-900 focus:outline-none md:text-3xl dark:text-slate-50">
             {modulo.titolo}
           </h1>
         </div>
@@ -366,7 +366,7 @@ function Session({ id, moduloId }: { id: string; moduloId: string }) {
           <p className={cn('text-sm font-medium', MUTED_TEXT)}>
             {blockWhere(passo.blocco, total)} · circa {minutes} {minutes === 1 ? 'minuto' : 'minuti'} di lettura
           </p>
-          <h1 ref={setHeading} tabIndex={-1} className="break-words font-serif text-2xl font-medium tracking-tight text-slate-900 focus:outline-none md:text-3xl dark:text-slate-50">
+          <h1 ref={setHeading} tabIndex={-1} className="break-words font-sans text-2xl font-medium tracking-tight text-slate-900 focus:outline-none md:text-3xl dark:text-slate-50">
             {blockOf.titolo ?? modulo.titolo}
           </h1>
         </div>
@@ -438,7 +438,7 @@ function Session({ id, moduloId }: { id: string; moduloId: string }) {
     middle = (
       <div className={cn(COLUMN, 'px-4 py-8 md:py-14')}>
         <section className={cn(TILE, 'mx-auto grid max-w-xl gap-3 p-6 text-center md:p-8')}>
-          <h1 ref={setHeading} tabIndex={-1} className="font-serif text-2xl leading-snug text-slate-900 focus:outline-none md:text-3xl dark:text-slate-50">
+          <h1 ref={setHeading} tabIndex={-1} className="font-sans text-2xl leading-snug text-slate-900 focus:outline-none md:text-3xl dark:text-slate-50">
             Hai finito la lettura del modulo.
           </h1>
           <p className="text-base leading-relaxed text-slate-700 dark:text-slate-300">
@@ -540,7 +540,7 @@ function ModuleStart({ modulo, headingRef }: { modulo: ModuloLezione; headingRef
     <div className={cn(COLUMN, 'grid grid-cols-1 gap-6 px-4 pb-10 pt-4 md:pt-8')}>
       <div className="grid grid-cols-1 gap-1">
         <p className={cn('break-words text-sm font-medium', MUTED_TEXT)}>{modulo.corso.titolo}</p>
-        <h1 ref={headingRef} tabIndex={-1} className="break-words font-serif text-2xl font-medium tracking-tight text-slate-900 focus:outline-none md:text-3xl dark:text-slate-50">
+        <h1 ref={headingRef} tabIndex={-1} className="break-words font-sans text-2xl font-medium tracking-tight text-slate-900 focus:outline-none md:text-3xl dark:text-slate-50">
           {modulo.titolo}
         </h1>
         <p className={cn('text-sm', MUTED_TEXT)}>{facts.join(' · ')}</p>

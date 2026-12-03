@@ -73,13 +73,13 @@ export function ForumSuggestionsView({
             {[...Array(3)].map((_, i) => (
               <div
                 key={i}
-                className="bg-white dark:bg-slate-800 rounded-[8px] border border-slate-200 dark:border-slate-700 p-4 animate-pulse"
+                className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 p-4 animate-pulse"
               >
                 <div className="flex items-start gap-4">
                   <div className="w-10 h-10 bg-slate-100 dark:bg-slate-700 rounded-full" />
                   <div className="flex-1 space-y-2">
-                    <div className="h-4 bg-slate-100 dark:bg-slate-700 rounded w-1/3" />
-                    <div className="h-3 bg-slate-100 dark:bg-slate-700 rounded w-2/3" />
+                    <div className="h-4 bg-slate-100 dark:bg-slate-700 rounded-sm w-1/3" />
+                    <div className="h-3 bg-slate-100 dark:bg-slate-700 rounded-sm w-2/3" />
                   </div>
                 </div>
               </div>
@@ -106,7 +106,7 @@ export function ForumSuggestionsView({
                     key={suggestion.id}
                     type="button"
                     onClick={() => onOpenReview(suggestion)}
-                    className="w-full text-left bg-white dark:bg-slate-800 rounded-[8px] border border-slate-200 dark:border-slate-700 hover:border-primary-400 dark:hover:border-primary-600 p-4 transition-colors focus-visible:outline-none "
+                    className="w-full text-left bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-primary-400 dark:hover:border-primary-600 p-4 transition-colors focus-visible:outline-none "
                   >
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex-1 min-w-0">
@@ -154,7 +154,7 @@ export function ForumSuggestionsView({
                     type="button"
                     onClick={() => canEdit && onOpenEdit(suggestion)}
                     disabled={!canEdit}
-                    className="w-full text-left bg-white dark:bg-slate-800 rounded-[8px] border border-slate-200 dark:border-slate-700 p-4 transition-colors disabled:cursor-default enabled:hover:border-primary-400 dark:enabled:hover:border-primary-600 focus-visible:outline-none "
+                    className="w-full text-left bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 p-4 transition-colors disabled:cursor-default enabled:hover:border-primary-400 dark:enabled:hover:border-primary-600 focus-visible:outline-none "
                   >
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex-1 min-w-0">

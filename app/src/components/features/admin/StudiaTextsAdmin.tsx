@@ -34,13 +34,13 @@ const dayOf = (createdAt: string) => formatDateForDisplay(todayInRome(new Date(c
 /** The text as the user will see it: the dialog's title, paragraphs, checkbox and button, inert. */
 function TextPreview({ text, label }: { text: StudiaTextBody; label: string }) {
   return (
-    <div role="group" aria-label={label} className="space-y-3 rounded-[8px] border border-dashed border-gray-300 p-4 dark:border-gray-600">
+    <div role="group" aria-label={label} className="space-y-3 rounded-lg border border-dashed border-gray-300 p-4 dark:border-gray-600">
       <h4 className="text-base font-semibold text-slate-900 dark:text-slate-100">{text.titolo}</h4>
       <div className="space-y-3 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
         <TextParagraphs body={text.corpo} />
       </div>
       <div className="flex items-start gap-3">
-        <span aria-hidden className="mt-0.5 h-5 w-5 shrink-0 rounded border border-slate-300 dark:border-slate-600" />
+        <span aria-hidden className="mt-0.5 h-5 w-5 shrink-0 rounded-sm border border-slate-300 dark:border-slate-600" />
         <span className="text-sm font-medium text-slate-800 dark:text-slate-100">{text.conferma}</span>
       </div>
       <div>
@@ -61,7 +61,7 @@ function EarlierVersion({ version }: { version: StudiaTextVersion }) {
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
-        className="flex min-h-[44px] w-full items-center gap-2 rounded text-left text-sm text-gray-700 hover:text-gray-900 md:min-h-0 dark:text-gray-300 dark:hover:text-white focus-visible:outline-none "
+        className="flex min-h-[44px] w-full items-center gap-2 rounded-sm text-left text-sm text-gray-700 hover:text-gray-900 md:min-h-0 dark:text-gray-300 dark:hover:text-white focus-visible:outline-none "
       >
         <Chevron size={16} aria-hidden className="shrink-0" />
         <span className="font-medium">Versione {version.versione}</span>
@@ -70,7 +70,7 @@ function EarlierVersion({ version }: { version: StudiaTextVersion }) {
         </span>
       </button>
       {open && (
-        <div role="group" aria-label={`Versione ${version.versione}`} className="mt-2 space-y-3 rounded-[8px] bg-gray-50 p-4 dark:bg-gray-900/40">
+        <div role="group" aria-label={`Versione ${version.versione}`} className="mt-2 space-y-3 rounded-lg bg-gray-50 p-4 dark:bg-gray-900/40">
           <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{version.titolo}</p>
           <div className="space-y-3 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
             <TextParagraphs body={version.corpo} />

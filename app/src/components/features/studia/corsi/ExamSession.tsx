@@ -18,7 +18,7 @@ import { RecallQuestion } from './RecallStep';
 
 /** The exam's column, as the module's. */
 const COLUMN = 'mx-auto w-full max-w-3xl';
-const TITLE = 'break-words font-serif text-2xl font-medium tracking-tight text-slate-900 focus:outline-none md:text-3xl dark:text-slate-50';
+const TITLE = 'break-words font-sans text-2xl font-medium tracking-tight text-slate-900 focus:outline-none md:text-3xl dark:text-slate-50';
 const TEXT = 'max-w-measure text-base leading-relaxed text-slate-700 dark:text-slate-300';
 
 /** An exam item as `RecallQuestion` draws it: graded once the attempt is handed in (the item's type is not read there). */
@@ -165,7 +165,7 @@ function Exam({ id, esameId }: { id: string; esameId: string }) {
   } else if (phase === 'inizio' && started === 'unread') {
     middle = (
       <div className={cn(COLUMN, 'px-4 py-8')}>
-        <h1 ref={heading} tabIndex={-1} role="alert" className="font-serif text-xl leading-snug text-red-700 focus:outline-none dark:text-red-400">
+        <h1 ref={heading} tabIndex={-1} role="alert" className="font-sans text-xl leading-snug text-red-700 focus:outline-none dark:text-red-400">
           Non riesco a leggere lo stato dell’esame.
         </h1>
       </div>

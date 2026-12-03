@@ -81,7 +81,7 @@ export function CardFilters({ value, onChange, search, onSearchChange, acts, row
       // Opaque, bled over the layout's page padding (p-4 md:p-8) so cards scrolling under it do not show. On a phone it pins
       // under the bar at the top (`--phone-bar-offset`, set by `Layout`), and moves up with it when the bar slides away.
       className={cn(
-        'sticky top-[var(--phone-bar-offset,0px)] transition-[top] duration-(--dur-pop) ease-out motion-reduce:transition-none -mx-4 space-y-2 border-b border-current/10 bg-slate-50 px-4 pb-2 pt-2 md:-mx-2 md:px-2 dark:bg-slate-950',
+        'sticky top-[var(--phone-bar-offset,0px)] transition-[top] duration-(--dur-pop) ease-out motion-reduce:transition-none -mx-4 space-y-2 border-b border-current/10 bg-slate-50/60 backdrop-blur-xl px-4 pb-2 pt-2 md:-mx-2 md:px-2 dark:bg-slate-950/60',
         row && 'lg:flex lg:items-start lg:gap-2 lg:space-y-0',
         Z_INDEX.sticky,
       )}

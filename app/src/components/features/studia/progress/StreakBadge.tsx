@@ -77,7 +77,7 @@ export function StreakBadge({ attuale, record, ultimiGiorni, pop = false, compac
               initial={grew && !reduce ? { scale: 1.35 } : false}
               animate={{ scale: 1 }}
               transition={spring.gentle}
-              className={cn('inline-block origin-left font-serif text-4xl font-bold leading-none tabular-nums md:text-5xl', INK_TEXT)}
+              className={cn('inline-block origin-left font-sans text-4xl font-bold leading-none tabular-nums md:text-5xl', INK_TEXT)}
             >
               {attuale}
             </motion.span>
@@ -94,7 +94,7 @@ export function StreakBadge({ attuale, record, ultimiGiorni, pop = false, compac
               data-stato={stato}
               title={`${formatDayLong(giorno)}: ${DAY_STATE_LABEL[stato]}`}
               className={cn(
-                'grid h-5 w-5 place-content-center rounded-[4px] border-[1.5px]',
+                'grid h-5 w-5 place-content-center rounded-sm border-[1.5px]',
                 stato === 'fatto' && cn(INK_BG, INK_BORDER, ON_INK),
                 stato === 'riposo' && cn('border-dashed', INK_BORDER),
                 stato === 'saltato' && 'border-slate-300 dark:border-slate-600',
