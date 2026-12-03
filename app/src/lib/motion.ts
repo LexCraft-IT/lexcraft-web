@@ -80,3 +80,10 @@ export const MENU_SHIFT = 4;
  * `dur`, which would make it frantic.
  */
 export const PROGRESS_SWEEP = 1.5;
+
+/**
+ * The column scrollbar (`ScrollArea`, L-94, Luca 3-12, variant A): the cursor comes in while the area scrolls or the
+ * pointer is over it, and fades `hold` ms after the last movement; the rail thickens in `grow`. Under reduced motion
+ * it appears and goes with no transition (`index.css`).
+ */
+export const SCROLL_RAIL = { in: 200, out: 300, hold: 900, grow: 150 } as const;
