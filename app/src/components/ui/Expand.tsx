@@ -27,7 +27,7 @@ export interface ExpandProps extends Omit<HTMLAttributes<HTMLDivElement>, 'child
   /** Open, its height follows its content (default). Off where the content changes at a key (⌘K's band, LC129): it changes at once. */
   followContent?: boolean;
   /** Its two ways' times: a repeated action's by default (`REPEAT_OPEN`, `REPEAT_CLOSE`); ⌘K's band its island's. Given, they are the fades' under reduced motion too (LC133). */
-  timing?: { open: KeyframeAnimationOptions; close: KeyframeAnimationOptions };
+  timing?: { open: KeyframeAnimationOptions; close: KeyframeAnimationOptions; still?: { open: KeyframeAnimationOptions; close: KeyframeAnimationOptions } };
   /** How it is brought into view as it opens, at its natural height: by default only if it would leave the view (`nearest`). A selection's space keeps the selected words in view (LC142). */
   reveal?: (space: HTMLElement) => void;
   children: ReactNode;
@@ -108,7 +108,8 @@ export function Expand({ id, open, onClose, initialFocusRef, keepMounted = false
     // opening keeps the island's time: a shorter fade there showed a row's late content settling (46 px in Fonti).
     // With motion, the frequency rule's times (LC132); times given by the owner (⌘K's) hold for the fade too (LC133).
     const reduced = prefersReducedMotion();
-    const timing = reduced && !given ? (open ? ISLAND_OPEN : REDUCED_FADE) : open ? ways.open : ways.close;
+    const calm = reduced && given?.still ? given.still : ways;
+    const timing = reduced && !given ? (open ? ISLAND_OPEN : REDUCED_FADE) : open ? calm.open : calm.close;
     const fill: FillMode = open ? 'none' : 'forwards';
     const fade = inner.animate([{ opacity: fromOpacity }, { opacity: open ? 1 : 0 }], { ...timing, fill });
     const anims = [fade];

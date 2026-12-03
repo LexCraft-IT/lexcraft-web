@@ -6,7 +6,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { BookOpen, ChevronDown, Clock, ChevronRight, FileText, Gavel, Library, List, Search, Settings2, SlidersHorizontal, Tag, X, Zap } from 'lucide-react';
 import type { SearchParams, CustomAlias, SearchFilters } from '../../../types';
 import { cn } from '../../../lib/utils';
-import { SEARCH_CLOSE, SEARCH_OPEN, dur, ease } from '../../../lib/motion';
+import { SEARCH_BLUR, SEARCH_CLOSE, SEARCH_CLOSE_STILL, SEARCH_OPEN, SEARCH_OPEN_STILL, dur, ease } from '../../../lib/motion';
 import { parseItalianDate } from '../../../utils/dateUtils';
 import { useAppStore } from '../../../store/useAppStore';
 import { useShallow } from 'zustand/react/shallow';
@@ -98,7 +98,7 @@ function cascadeSlot(groups: { acts: unknown[] }[], g: number, a: number): numbe
   const n = groups.slice(0, g).reduce((sum, group) => sum + group.acts.length, 0) + a;
   return n < CASCADE_ROWS ? n : undefined;
 }
-const SEARCH_TIMING = { open: SEARCH_OPEN, close: SEARCH_CLOSE };
+const SEARCH_TIMING = { open: SEARCH_OPEN, close: SEARCH_CLOSE, still: { open: SEARCH_OPEN_STILL, close: SEARCH_CLOSE_STILL } };
 
 /**
  * The tint under the row the keyboard (or the pointer) has chosen: it is where the key is, in the same frame, with no
@@ -1327,6 +1327,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
           source={place.source}
           hideSource
           timing={SEARCH_TIMING}
+          contentBlur={SEARCH_BLUR}
           surfaceClassName=""
           contentClassName="relative flex min-w-0 items-center"
           className="w-full max-w-3xl"
