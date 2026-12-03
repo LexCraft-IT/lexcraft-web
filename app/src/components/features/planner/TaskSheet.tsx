@@ -586,10 +586,10 @@ function Subtasks({ parent, subtasks, today, failed, optimistic, addRequest, inp
               autoComplete="off"
             />
           </div>
-          <Button type="submit" variant="secondary" disabled={busy || !title.trim()}>
+          <Button type="submit" variant="secondary" disabled={busy || !title.trim()} className="md:min-h-[44px]">
             Aggiungi<span className="sr-only"> il sottocompito</span>
           </Button>
-          <Button type="button" variant="ghost" onClick={() => cancel(true)} className="min-h-[44px]">
+          <Button type="button" variant="ghost" onClick={() => cancel(true)} className="min-h-[44px] md:min-h-[44px]">
             Annulla<span className="sr-only"> l'aggiunta del sottocompito</span>
           </Button>
         </form>
