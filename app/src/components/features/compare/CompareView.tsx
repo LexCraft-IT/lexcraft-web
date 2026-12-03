@@ -20,6 +20,8 @@ import { useDialogFocus } from '../../ui/useDialogFocus';
 import { FOCUS_RING } from '../../../constants/interactions';
 import type { ArticleData } from '../../../types';
 import { legalFetch } from '../../../services/legalFetch';
+import { ConnectOnlinePanel } from '../../../features/onlineAccess/ConnectOnlinePanel';
+import { isOnlineSignInResponse } from '../../../services/localOnline';
 import { shortNorm } from '../../../utils/sources';
 import { spring } from '../../../lib/motion';
 
@@ -53,6 +55,10 @@ function ArticleSelectorPanel({ side }: ArticleSelectorPanelProps) {
   const [searchResults, setSearchResults] = useState<AvailableArticle[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
+  // The desktop app is not signed in to LexCraft online (G-659): the panel that signs in stands for the error.
+  // (a number: each refusal is a fresh panel, the key, even if two renders were batched)
+  const [signInNeeded, setSignInNeeded] = useState(0);
+  const [signInShown, setSignInShown] = useState(false);
   const [activeTab, setActiveTab] = useState<'available' | 'search'>('available');
 
   // Version selection for temporal comparison
@@ -115,6 +121,7 @@ function ArticleSelectorPanel({ side }: ArticleSelectorPanelProps) {
 
     setIsSearching(true);
     setSearchError(null);
+    setSignInShown(false);
     setSearchResults([]);
 
     try {
@@ -150,6 +157,12 @@ function ArticleSelectorPanel({ side }: ArticleSelectorPanelProps) {
         body: JSON.stringify(requestBody),
       });
 
+      // The desktop app, not signed in to LexCraft online (G-659): the panel that signs in, then searches again.
+      if (!response.ok && await isOnlineSignInResponse(response)) {
+        setSignInNeeded((n) => n + 1);
+        setSignInShown(true);
+        return;
+      }
       if (!response.ok) {
         throw new Error('Articolo non trovato');
       }
@@ -407,6 +420,9 @@ function ArticleSelectorPanel({ side }: ArticleSelectorPanelProps) {
                 </p>
               </div>
             )}
+
+            {/* The desktop app, not signed in to LexCraft online (G-659) */}
+            {signInShown && <ConnectOnlinePanel key={signInNeeded} className="p-3" onConnected={() => void handleSearch()} />}
 
             {/* Search error */}
             {searchError && (

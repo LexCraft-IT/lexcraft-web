@@ -12,6 +12,7 @@ import { KEY_PASSAGE_LABELS } from '../../utils/decisionRender';
 import { formatDecisionHeading, formatDecisionShort, notFoundMessage } from '../../utils/decisionLinks';
 import { cn } from '../../lib/utils';
 import { PreviewFrame } from './PreviewFrame';
+import { ONLINE_SIGN_IN_FONTE } from '../../services/localOnline';
 
 interface DecisionPreviewPopupProps {
   isVisible: boolean;
@@ -59,7 +60,14 @@ function Body({ reference, answer, brief }: { reference: DecisionReference; answ
     case 'non_trovata':
       return <div className="text-sm text-slate-600 dark:text-slate-400">{notFoundMessage(answer, reference)}</div>;
     case 'fonte_non_raggiungibile':
-      return <div className="text-sm text-slate-600 dark:text-slate-400">La fonte non è raggiungibile in questo momento.</div>;
+      // The desktop app, not signed in to LexCraft online (G-659): a tooltip has nothing to press, the search's panel does.
+      return (
+        <div className="text-sm text-slate-600 dark:text-slate-400">
+          {answer.fonte === ONLINE_SIGN_IN_FONTE
+            ? 'Per leggere le sentenze, collega LexCraft al tuo account: premi «Collega» nella ricerca.'
+            : 'La fonte non è raggiungibile in questo momento.'}
+        </div>
+      );
     default:
       return <div className="text-sm text-slate-600 dark:text-slate-400">Impossibile leggere la decisione.</div>;
   }
