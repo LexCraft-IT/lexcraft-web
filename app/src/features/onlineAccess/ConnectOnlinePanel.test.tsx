@@ -1,0 +1,141 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+
+const getOnlineState = vi.fn();
+const requestOnlineSignIn = vi.fn();
+vi.mock('../../services/localOnline', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../services/localOnline')>()),
+  getOnlineState: (...args: unknown[]) => getOnlineState(...args),
+  requestOnlineSignIn: (...args: unknown[]) => requestOnlineSignIn(...args),
+}));
+
+import { CONNECTED_MOMENT_MS, ConnectOnlinePanel } from './ConnectOnlinePanel';
+import { ONLINE_POLL_LIMIT_MS, ONLINE_POLL_MS } from '../../hooks/useOnlineSignIn';
+
+const OUT = { available: true, signedIn: false, glosse: false };
+const IN = { available: true, signedIn: true, glosse: false };
+
+/** Lets the promises already in flight settle, with the clock held (the timers are faked). */
+const settle = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
+const tick = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  getOnlineState.mockReset().mockResolvedValue(OUT);
+  requestOnlineSignIn.mockReset().mockResolvedValue(undefined);
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('ConnectOnlinePanel', () => {
+  it('says what to do and what leaves the computer, with «Collega» (contract §7.5)', async () => {
+    render(<ConnectOnlinePanel onConnected={vi.fn()} />);
+    await settle();
+    expect(screen.getByText('Collega LexCraft al tuo account per cercare norme e sentenze.')).toBeInTheDocument();
+    expect(screen.getByText('Le parole che cerchi escono dal computer verso LexCraft, come sul web; i dati delle pratiche non escono mai.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Collega' })).toBeEnabled();
+    expect(requestOnlineSignIn).not.toHaveBeenCalled();
+  });
+
+  it('asks the app to sign in, waits for the browser, polls every 2 s and, once signed in, runs the request again', async () => {
+    const onConnected = vi.fn();
+    render(<ConnectOnlinePanel onConnected={onConnected} />);
+    await settle();
+    getOnlineState.mockClear();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Collega' }));
+    await settle();
+    expect(requestOnlineSignIn).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('status')).toHaveTextContent('Completa l’accesso nel browser…');
+    expect(screen.queryByRole('button', { name: 'Collega' })).toBeNull();
+
+    await tick(ONLINE_POLL_MS);
+    await tick(ONLINE_POLL_MS);
+    expect(getOnlineState).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('status')).toHaveTextContent('Completa l’accesso nel browser…');
+    expect(onConnected).not.toHaveBeenCalled();
+
+    getOnlineState.mockResolvedValue(IN);
+    await tick(ONLINE_POLL_MS);
+    expect(screen.getByRole('status')).toHaveTextContent('Collegato a LexCraft online');
+    // The moment of «Collegato», then the failed request runs again, by itself.
+    expect(onConnected).not.toHaveBeenCalled();
+    await tick(CONNECTED_MOMENT_MS);
+    expect(onConnected).toHaveBeenCalledTimes(1);
+
+    // The polling is over.
+    getOnlineState.mockClear();
+    await tick(ONLINE_POLL_MS * 3);
+    expect(getOnlineState).not.toHaveBeenCalled();
+  });
+
+  it('is already connected, and retries, when the app turns out to be signed in as the panel opens', async () => {
+    getOnlineState.mockResolvedValue(IN);
+    const onConnected = vi.fn();
+    render(<ConnectOnlinePanel onConnected={onConnected} />);
+    await settle();
+    expect(screen.getByRole('status')).toHaveTextContent('Collegato a LexCraft online');
+    await tick(CONNECTED_MOMENT_MS);
+    expect(onConnected).toHaveBeenCalledTimes(1);
+    expect(requestOnlineSignIn).not.toHaveBeenCalled();
+  });
+
+  it('stops after ten minutes and offers «Collega» again', async () => {
+    render(<ConnectOnlinePanel onConnected={vi.fn()} />);
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Collega' }));
+    await settle();
+    await tick(ONLINE_POLL_LIMIT_MS + ONLINE_POLL_MS);
+    expect(screen.getByRole('alert')).toHaveTextContent('L’accesso non è stato completato');
+    expect(screen.getByRole('button', { name: 'Collega' })).toBeEnabled();
+    getOnlineState.mockClear();
+    await tick(ONLINE_POLL_MS * 5);
+    expect(getOnlineState).not.toHaveBeenCalled();
+  });
+
+  it('keeps polling through a read that fails', async () => {
+    const onConnected = vi.fn();
+    render(<ConnectOnlinePanel onConnected={onConnected} />);
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Collega' }));
+    await settle();
+    getOnlineState.mockRejectedValueOnce(new Error('down'));
+    await tick(ONLINE_POLL_MS);
+    expect(screen.getByRole('status')).toHaveTextContent('Completa l’accesso nel browser…');
+    getOnlineState.mockResolvedValue(IN);
+    await tick(ONLINE_POLL_MS);
+    expect(screen.getByRole('status')).toHaveTextContent('Collegato a LexCraft online');
+  });
+
+  it('says so, with the button kept, when the request cannot be made', async () => {
+    requestOnlineSignIn.mockRejectedValue({ status: 500, message: 'x' });
+    render(<ConnectOnlinePanel onConnected={vi.fn()} />);
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Collega' }));
+    await settle();
+    expect(screen.getByRole('alert')).toHaveTextContent('Non sono riuscito ad avviare l’accesso');
+    expect(screen.getByRole('button', { name: 'Collega' })).toBeEnabled();
+  });
+
+  it('says this copy has no online link on a 409 online_unavailable, with no button', async () => {
+    requestOnlineSignIn.mockRejectedValue({ status: 409, data: { code: 'online_unavailable' } });
+    render(<ConnectOnlinePanel onConnected={vi.fn()} />);
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Collega' }));
+    await settle();
+    expect(screen.getByRole('alert')).toHaveTextContent('non ha un collegamento online');
+    expect(screen.queryByRole('button', { name: 'Collega' })).toBeNull();
+  });
+
+  it('stops polling when the page is left', async () => {
+    const view = render(<ConnectOnlinePanel onConnected={vi.fn()} />);
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Collega' }));
+    await settle();
+    view.unmount();
+    getOnlineState.mockClear();
+    await tick(ONLINE_POLL_MS * 5);
+    expect(getOnlineState).not.toHaveBeenCalled();
+  });
+});

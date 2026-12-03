@@ -19,6 +19,15 @@ vi.mock('../../../../services/articleDiscussionService', () => ({
   },
 }));
 
+// The desktop app's link to LexCraft online (G-659): absent unless a test says otherwise, as on the web online.
+const getOnlineState = vi.hoisted(() => vi.fn());
+const requestOnlineSignIn = vi.hoisted(() => vi.fn());
+vi.mock('../../../../services/localOnline', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../../services/localOnline')>()),
+  getOnlineState: (...args: unknown[]) => getOnlineState(...args),
+  requestOnlineSignIn: (...args: unknown[]) => requestOnlineSignIn(...args),
+}));
+
 describe('ArticleDiscussionPanel', () => {
   const dummyAnchor = { normaKey: 'k1', articleId: '1453', articleLabel: '1453' };
 
@@ -73,6 +82,8 @@ describe('ArticleDiscussionPanel', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    getOnlineState.mockResolvedValue(null);
+    requestOnlineSignIn.mockResolvedValue(undefined);
     authState.isAdmin = false;
     vi.mocked(articleDiscussionService.list).mockResolvedValue({
       data: [dummyThread],
@@ -202,6 +213,30 @@ describe('ArticleDiscussionPanel', () => {
     expect(screen.queryByRole('button', { name: /nuova glossa/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/Nessuna glossa ancora\./)).not.toBeInTheDocument();
   });
+
+  it('on the web online (no /local/online) the note has no link to sign in again (G-659)', async () => {
+    vi.mocked(articleDiscussionService.list).mockRejectedValue({ status: 503, message: 'Sezione online', data: { code: 'online_section' } });
+    render(<ArticleDiscussionPanel anchor={dummyAnchor} isOpen={true} onClose={vi.fn()} />);
+    await waitFor(() => expect(screen.getByRole('status')).toBeInTheDocument());
+    await waitFor(() => expect(getOnlineState).toHaveBeenCalled());
+    expect(screen.queryByRole('button', { name: /ricollega lexcraft/i })).not.toBeInTheDocument();
+  });
+
+  it('in the desktop app, signed in without the glosse: «Ricollega LexCraft per leggerle qui» signs in again and reads the glosse (G-659)', async () => {
+    vi.mocked(articleDiscussionService.list).mockRejectedValueOnce({ status: 503, message: 'Sezione online', data: { code: 'online_section' } });
+    getOnlineState.mockResolvedValue({ available: true, signedIn: true, glosse: false });
+    render(<ArticleDiscussionPanel anchor={dummyAnchor} isOpen={true} onClose={vi.fn()} />);
+    const link = await screen.findByRole('button', { name: 'Ricollega LexCraft per leggerle qui' });
+
+    // Once the sign-in reaches the glosse, the next read of the list (which now answers) replaces the note.
+    getOnlineState.mockResolvedValue({ available: true, signedIn: true, glosse: true });
+    fireEvent.click(link);
+    expect(requestOnlineSignIn).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText('Completa l’accesso nel browser…')).toBeInTheDocument();
+    expect(await screen.findByText('Titolo discussione', undefined, { timeout: 5000 })).toBeInTheDocument();
+    expect(articleDiscussionService.list).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText('Le glosse della comunità si leggono sul web di LexCraft.')).not.toBeInTheDocument();
+  }, 10000);
 
   it('shows passage-load failure separately from an empty discussion result and allows retry', async () => {
     const onRetryPassageLoad = vi.fn();
