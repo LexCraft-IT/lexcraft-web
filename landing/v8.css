@@ -888,7 +888,8 @@ html.annota-js .nota:not(.is-fatta) :is(.nota__segno, .nota__citazione, .nota__t
   --sh-md: inset 0 1px 0 rgb(255 252 246 / .9), 0 2px 4px rgb(58 42 22 / .1), 0 16px 32px -10px rgb(58 42 22 / .3);
   --sh-lg: inset 0 1px 0 rgb(255 252 246 / .9), 0 2px 4px rgb(58 42 22 / .1), 0 24px 48px -12px rgb(58 42 22 / .35);
   --inset-sh: inset 0 1px 2px rgb(58 42 22 / .08);
-  --canvas: radial-gradient(1000px 640px at 10% 6%, #f7f4ee, transparent 62%), radial-gradient(900px 700px at 92% 96%, #dcd5c6, transparent 64%), linear-gradient(160deg, #ebe7dd, #e0dacd);
+  /* chiaroscuro: lo scuro rovesciato, ombra calda in alto a sinistra e luce in basso a destra */
+  --canvas: radial-gradient(1000px 640px at 10% 6%, #c6baa3, transparent 62%), radial-gradient(900px 700px at 92% 96%, #f8f5ef, transparent 64%), linear-gradient(160deg, #d9d0bf, #f0ece4);
   --inv: #2b2a28; --inv-ink: #f4f1ea; --sheen: rgb(255 248 232 / .13);
   --ombra: var(--sh-sm);
   --p-surface: #f3efe7;
