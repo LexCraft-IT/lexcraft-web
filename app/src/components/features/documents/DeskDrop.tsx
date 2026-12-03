@@ -18,13 +18,17 @@ import { PasteBox } from './PasteBox';
 import { Button } from '../../ui/Button';
 import { ClipboardPaste } from 'lucide-react';
 import { studyTable, studyTableNotice } from './studyTable';
+import { UPLOAD } from '../../../lib/motion';
 
 /** As on `/documents`: a browser may send `dragover` only every 350 ms ± 200 while the pointer is still. */
 const DRAG_REST_MS = 400;
 const hasFiles = (event: globalThis.DragEvent) => Array.from(event.dataTransfer?.types ?? []).includes('Files');
 const isTouch = () => typeof window.matchMedia === 'function' && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
 
-type Stage = { kind: 'idle' } | { kind: 'busy'; words: string } | { kind: 'error'; words: string };
+/** `name` is the file's (or «Testo incollato»). No `progress`: the reading is local and instant, so no percentage is drawn;
+ *  the stages are the true ones («Leggo…», «Cerco le citazioni…», «Citazioni trovate: N»). */
+type Stage = { kind: 'idle' } | { kind: 'busy'; name: string; words: string } | { kind: 'done'; name: string; words: string } | { kind: 'error'; words: string };
+const wait = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
 
 export function DeskDrop() {
   const navigate = useNavigate();
@@ -45,7 +49,7 @@ export function DeskDrop() {
     const controller = new AbortController();
     abortRef.current = controller;
     const { signal } = controller;
-    setStage({ kind: 'busy', words: 'Leggo il documento…' });
+    setStage({ kind: 'busy', name: file.name, words: 'Lettura…' });
     const reading = await readDocumentFile(file);
     if (signal.aborted) return;
     if (!reading.ok) {
@@ -63,7 +67,9 @@ export function DeskDrop() {
     await layText(text, 'Testo incollato', new File([text], 'Testo incollato.txt', { type: 'text/plain' }), controller.signal);
   };
   const layText = async (text: string, label: string, file: File, signal: AbortSignal) => {
-    setStage({ kind: 'busy', words: 'Cerco le citazioni…' });
+    setStage({ kind: 'busy', name: file.name, words: 'Cerco le citazioni…' });
+    // The picture stays up at least `UPLOAD.floor`; the result below is laid at once, never held back by it.
+    const floor = wait(UPLOAD.floor);
     try {
       // Luca 27-11: only in the browser by default — nothing is asked, not even the catalog of act names; what the
       // client parser cannot settle is read by the browser's own matcher (`analyseDocument`'s `localOnly`, §6.3).
@@ -79,7 +85,14 @@ export function DeskDrop() {
       // Closed and unread: nothing is fetched until one is opened (T17).
       table.decisions.forEach((reference) => openDecision(reference, { practiceId, open: false }));
       triggerMultiSearch(table.searches.map((params) => ({ ...params, tabLabel: label, targetPracticeId: practiceId })));
-      setStage({ kind: 'idle' });
+      const found = table.searches.length + table.decisions.length;
+      setStage({ kind: 'busy', name: file.name, words: `Citazioni trovate: ${found}` });
+      void floor.then(() => {
+        if (signal.aborted) return;
+        setStage({ kind: 'done', name: file.name, words: `Citazioni trovate: ${found}` });
+        // The pill is seen a moment, then the box is back for the next file.
+        window.setTimeout(() => !signal.aborted && setStage({ kind: 'idle' }), UPLOAD.fill + UPLOAD.confirm + 2200);
+      });
       notify({
         type: 'success',
         message: studyTableNotice(table),
@@ -151,16 +164,13 @@ export function DeskDrop() {
         landings={landings}
         touch={touch}
         busy={stage.kind === 'busy'}
+        upload={stage.kind === 'busy' ? { stage: 'working', name: stage.name, words: stage.words } : stage.kind === 'done' ? { stage: 'done', name: stage.name, words: stage.words } : stage.kind === 'error' ? { stage: 'error', reason: stage.words } : null}
         onChoose={() => inputRef.current?.click()}
         className="min-h-36 bg-transparent dark:bg-transparent"
       />
-      <p
-        role={stage.kind === 'error' ? 'alert' : 'status'}
-        className={stage.kind === 'error' ? 'mt-2 text-sm text-red-700 dark:text-red-400' : 'mt-2 text-sm text-slate-600 dark:text-slate-400'}
-      >
-        {stage.kind === 'idle'
-          ? 'Apro in una ricerca nuova le norme e le sentenze che cita. Il documento e le citazioni restano nel browser.'
-          : stage.words}
+      {/* The stages and the errors are said by the box itself (`UploadStatus`, an alert for a failure). */}
+      <p role="status" className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+        Apro in una ricerca nuova le norme e le sentenze che cita. Il documento e le citazioni restano nel browser.
       </p>
       {/* Luca 28-11: the text pasted too, so the Scrivania does what `/documents` did. Folded: the drop is the main way. */}
       {pasting ? (

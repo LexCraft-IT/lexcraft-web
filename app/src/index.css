@@ -37,6 +37,8 @@
   --color-quicknorm-foreground: hsl(var(--quicknorm-foreground));
   --color-alias: hsl(var(--alias));
   --color-alias-foreground: hsl(var(--alias-foreground));
+  --color-inv: var(--inv);
+  --color-inv-ink: var(--inv-ink);
   --color-success: hsl(var(--success));
   --color-success-foreground: hsl(var(--success-foreground));
   --color-warning: hsl(var(--warning));

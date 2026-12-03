@@ -4,12 +4,16 @@ import { FOCUS_RING } from '../../../constants/interactions';
 import { dur, ease } from '../../../lib/motion';
 import { buttonClassName } from '../../ui/buttonStyles';
 import { cn } from '../../../lib/utils';
+import { UploadError, UploadStatus, type UploadStatusProps } from '../../ui/UploadStatus';
 
 /**
  * Where a file is: nowhere near (`idle`), dragged over the window (`page`), or over the box itself (`over`).
  * Read from `dragover` only (`DocumentReviewPage`): `dragenter` and `dragleave` fire between children too.
  */
 export type DropPhase = 'idle' | 'page' | 'over';
+
+/** What the box shows after a file is taken (`UploadStatus`), or why it was not (an error keeps the box, to try again). */
+export type DropUpload = (Omit<UploadStatusProps, 'className'>) | { stage: 'error'; reason: string };
 
 export interface DropZoneProps {
   phase: DropPhase;
@@ -19,6 +23,8 @@ export interface DropZoneProps {
   touch: boolean;
   busy: boolean;
   onChoose: () => void;
+  /** Set once a file is taken: working, done, or an error with its reason. Left out, the box is the plain drop zone. */
+  upload?: DropUpload | null;
   /** The Scrivania's lower box (Luca 27-11). */
   className?: string;
 }
@@ -31,9 +37,10 @@ export interface DropZoneProps {
  * (the whole box is the one button). Where the document goes is said once, by the page's line. Under reduced motion
  * nothing moves.
  */
-export const DropZone = forwardRef<HTMLButtonElement, DropZoneProps>(function DropZone({ phase, landings, touch, busy, onChoose, className }, ref) {
+export const DropZone = forwardRef<HTMLButtonElement, DropZoneProps>(function DropZone({ phase, landings, touch, busy, onChoose, upload, className }, ref) {
   const still = useReducedMotion() ?? false;
   const frame = useRef<HTMLSpanElement>(null);
+  const statusShown = upload?.stage === 'working' || upload?.stage === 'done';
   const [size, setSize] = useState({ width: 0, height: 0 });
   // A hidden tab stops the dashes (`index.css`): nothing turns where nobody looks.
   const [tabHidden, setTabHidden] = useState(() => typeof document !== 'undefined' && document.hidden);
@@ -53,9 +60,13 @@ export const DropZone = forwardRef<HTMLButtonElement, DropZoneProps>(function Dr
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+    // The frame is not there while the status replaces the box: measured again when the box comes back (an error).
+  }, [statusShown]);
 
-  const title = phase === 'over' ? 'Rilascia per leggerlo' : phase === 'page' ? 'Lascia qui il documento' : touch ? 'Scegli un documento' : 'Trascina qui il documento';
+  if (upload && upload.stage !== 'error') return <UploadStatus {...upload} className={className} />;
+  const failed = upload?.stage === 'error' ? upload.reason : null;
+
+  const title = failed ? 'Non è stato possibile caricarlo' : phase === 'over' ? 'Rilascia per leggerlo' : phase === 'page' ? 'Lascia qui il documento' : touch ? 'Scegli un documento' : 'Trascina qui il documento';
 
   return (
     // bare-button: the whole drop zone, a box that takes a file and opens the picker.
@@ -96,7 +107,7 @@ export const DropZone = forwardRef<HTMLButtonElement, DropZoneProps>(function Dr
                 strokeDasharray="8 6"
                 className={cn(
                   'transition-opacity duration-(--dur-pop)',
-                  kind === 'rest' ? 'stroke-slate-300 dark:stroke-slate-700' : 'stroke-primary-600 dark:stroke-primary-400',
+                  kind === 'rest' ? (failed ? 'stroke-red-700 dark:stroke-red-400' : 'stroke-slate-300 dark:stroke-slate-700') : 'stroke-primary-600 dark:stroke-primary-400',
                   // Each turns only while it is shown.
                   (kind === 'rest' ? phase === 'idle' : phase === 'page') ? cn('opacity-100', kind === 'rest' ? 'vlx-dash' : 'vlx-dash-run') : 'opacity-0',
                 )}
@@ -134,7 +145,11 @@ export const DropZone = forwardRef<HTMLButtonElement, DropZoneProps>(function Dr
       {/* The children let the drag through, so moving over one is still being over the box. */}
       {/* Positioned, so they are drawn over the tinted ground (itself positioned). */}
       <span className="pointer-events-none relative font-sans font-medium text-lg text-slate-900 dark:text-slate-50">{title}</span>
-      <span className="pointer-events-none relative mt-1 text-sm text-slate-600 dark:text-slate-400">TXT, Markdown, HTML o DOCX, fino a 15 MB</span>
+      {failed ? (
+        <UploadError reason={failed} className="pointer-events-none relative mt-1" />
+      ) : (
+        <span className="pointer-events-none relative mt-1 text-sm text-slate-600 dark:text-slate-400">TXT, Markdown, HTML o DOCX, fino a 15 MB</span>
+      )}
       {/* Drawn as a button, not one: the box itself is the button, and a button holds no other. On a phone the title
           already says to choose. */}
       {!touch && (

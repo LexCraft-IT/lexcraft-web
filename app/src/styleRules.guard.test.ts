@@ -158,6 +158,7 @@ const PILLS: Record<string, number> = {
   'components/ui/Sheet.tsx': 1,
   'components/ui/Skeleton.tsx': 1,
   'components/ui/Switch.tsx': 3,
+  'components/ui/UploadStatus.tsx': 2, // the «Caricato» pill and its spark's dots
   'components/ui/controlStyles.ts': 1,
   'features/connections/AiWaysDiagram.tsx': 1,
   'features/sections/SectionSwitcher.tsx': 2,
