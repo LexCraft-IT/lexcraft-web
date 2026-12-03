@@ -32,8 +32,8 @@ export const SEARCH_FIELD_FORM_ID = 'search-field-form';
 export const SEARCH_ISLAND_ID = 'search-island';
 /** The island's panel (LC69), Pietra's card: the ground and the hairline it grows into. */
 export const ISLAND_PANEL = 'border border-border bg-card';
-/** The pill and the panel's field (a field: its edge is `--field`, 3:1, «Pietra 2»; the pill's own ground, a little sunk). */
-export const ISLAND_SURFACE = 'border border-(--field) bg-card inset-shadow-xs';
+/** The pill and the panel's field (a field: its edge is `--field`, 3:1, «Pietra 2»; the pill is raised a little, like the cards: `shadow-xs`). */
+export const ISLAND_SURFACE = 'border border-(--field) bg-card shadow-xs';
 /**
  * The pill's hover and focus: hover darkens the edge; focus (any way, LC146) only moves the edge to `--focus-line`, one
  * step darker. No ring, no halo, no second edge.

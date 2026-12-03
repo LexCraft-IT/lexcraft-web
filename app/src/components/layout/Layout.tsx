@@ -500,7 +500,7 @@ export function Layout() {
               'relative flex h-[var(--search-bar-height)] flex-shrink-0 items-center justify-center gap-1 border-b', Z_INDEX.dropdown,
               '[&:has([data-palette-slot]:not(:empty))>[data-bar-action]]:invisible',
               // LC21: the page's own ground, as the top bar of the other pages: no white band over the stone.
-              'border-slate-200 bg-slate-50/60 pl-1 pr-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl md:pr-[10.5rem] lg:pl-8 lg:pr-[17rem] lg:pt-0 dark:border-slate-800 dark:bg-slate-950/60',
+              'border-slate-200 pl-1 pr-4 pt-[env(safe-area-inset-top)] md:pr-[10.5rem] lg:pl-8 lg:pr-[17rem] lg:pt-0 dark:border-slate-800',
             )}
           >
             <MenuToggle {...menuToggle} />

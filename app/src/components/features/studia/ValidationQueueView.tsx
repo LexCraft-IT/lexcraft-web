@@ -235,7 +235,7 @@ export function ValidationQueueView() {
           {/* Pinned to the bottom of the screen at every width, so a long card or a tall article never pushes it out of reach. */}
           <div
             className={cn(
-              'sticky bottom-0 -mx-4 border-t border-slate-200 bg-slate-50/60 backdrop-blur-xl px-4 py-3 md:-mx-2 md:px-2 dark:border-slate-800 dark:bg-slate-950/60',
+              'sticky bottom-0 -mx-4 border-t border-slate-200 px-4 py-3 md:-mx-2 md:px-2 dark:border-slate-800',
               Z_INDEX.sticky,
             )}
           >

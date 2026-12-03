@@ -286,7 +286,7 @@ export function HistoryView() {
             )}
             {days.map(({ key, label, items }) => (
               <section key={key} aria-label={label} className="group/day">
-                <div className="sticky top-[var(--phone-bar-offset,0px)] z-10 flex items-center justify-between gap-4 bg-slate-50/80 py-1.5 backdrop-blur-md dark:bg-slate-950/80">
+                <div className="sticky top-[var(--phone-bar-offset,0px)] z-10 flex items-center justify-between gap-4 py-1.5">
                   {/* The day as a label with its count (Luca 28-11): the list is the content, not its headings. */}
                   <h2 className="text-sm font-semibold text-slate-700 first-letter:uppercase dark:text-slate-300">
                     {label} <span className="font-normal text-slate-500 dark:text-slate-400">· {items.length}</span>
