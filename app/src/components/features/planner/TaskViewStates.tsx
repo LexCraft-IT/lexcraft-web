@@ -39,7 +39,7 @@ export function TaskViewEmpty({ title, line, art }: { title: string; line?: stri
   return (
     <div className={cn('border border-dashed border-slate-300 px-4 py-8 text-center dark:border-slate-700', CARD_RADIUS)}>
       {art && <Illustration name={art} className="mx-auto mb-4 h-24 w-24" />}
-      <p className="font-serif text-lg text-slate-900 dark:text-slate-50">{title}</p>
+      <p className="font-sans text-lg text-slate-900 dark:text-slate-50">{title}</p>
       {line && <p className={cn('mt-1 text-sm', MUTED_TEXT)}>{line}</p>}
     </div>
   );

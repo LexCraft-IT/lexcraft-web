@@ -135,7 +135,7 @@ describe('DocumentReviewPage — before a document', () => {
     await waitFor(() => expect(zone).toHaveAttribute('data-phase', 'idle'));
     expect(zone).toHaveTextContent('Trascina qui il documento');
     // A child of the box is the box: no `dragleave` to fool it.
-    fireEvent.dragOver(zone.querySelector('span.font-serif')!, { dataTransfer });
+    fireEvent.dragOver(zone.querySelector('span.font-sans')!, { dataTransfer });
     expect(zone).toHaveAttribute('data-phase', 'over');
 
     fireEvent.drop(zone, { dataTransfer });

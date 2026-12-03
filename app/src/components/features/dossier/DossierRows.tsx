@@ -52,7 +52,7 @@ export function DossierRows({ dossiers, isDesktop, sort, dir, onSort, onSelect, 
   };
 
   return (
-    <div role="table" aria-label="Pratiche" className="overflow-hidden rounded-[8px] border border-slate-200 dark:border-slate-800">
+    <div role="table" aria-label="Pratiche" className="overflow-hidden rounded-lg border shadow-sm border-slate-200 dark:border-slate-800">
       {isDesktop && (
         <div role="row" className={cn('grid items-center gap-4 border-b border-slate-200 bg-slate-50 px-4 dark:border-slate-800 dark:bg-slate-900', columns)}>
           {header('name', 'Nome')}

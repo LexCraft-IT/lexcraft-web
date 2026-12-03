@@ -175,7 +175,7 @@ export function PraticaFilesPanel({ dossierId, headingClass, onCount }: { dossie
                 {groups.map((group) => (
                   <li key={group.id} className="flex flex-col gap-2 border-b border-slate-200 py-3 dark:border-slate-800">
                     <span className="min-w-0">
-                      <span className="block break-words font-serif text-lg text-slate-900 dark:text-slate-50">{group.nome}</span>
+                      <span className="block break-words font-sans text-lg text-slate-900 dark:text-slate-50">{group.nome}</span>
                       <span className="block text-sm text-slate-600 dark:text-slate-400">
                         {`${kindOf(group.mime)} · ${weight(group.peso)} · ${byWhom(group, false)} il ${changedOn(group.createdAt)}`}
                       </span>

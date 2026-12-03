@@ -431,7 +431,7 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
   );
 
   const emptyDossier = (
-    <div className="bg-slate-50 dark:bg-slate-800/50 rounded-[8px] border-2 border-dashed border-slate-200 dark:border-slate-700">
+    <div className="bg-slate-50 dark:bg-slate-800/50 rounded-lg border-2 border-dashed border-slate-200 dark:border-slate-700">
       <EmptyState
         variant="dossier"
         title="Pratica vuota"
@@ -549,7 +549,7 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
         <div ref={viewTop} aria-hidden />
         {/* In «Fonti» the act's own head sticks at the top while reading (#529, Papiniano): the tabs scroll away there,
             or the two sticky heads overlap and the tabs vanish under it. */}
-        <div className={cn('-mx-2 mb-6 bg-slate-50 px-2 py-2 dark:bg-slate-950', view !== 'fonti' && 'sticky top-0 z-10')}>
+        <div className={cn('-mx-2 mb-6 bg-slate-50/60 px-2 py-2 backdrop-blur-xl dark:bg-slate-950/60', view !== 'fonti' && 'sticky top-0 z-10')}>
         <SegmentedTabs
           tabs={[
             { id: 'fonti', label: 'Fonti', extra: <span className="relative font-mono text-xs text-slate-500 dark:text-slate-400">{dossier.items.length}</span> },

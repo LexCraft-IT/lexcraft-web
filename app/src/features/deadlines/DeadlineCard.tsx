@@ -71,7 +71,7 @@ export function DeadlineCard({ dossierId }: { dossierId: string }) {
       ) : (
         <div aria-live="polite" className="space-y-3">
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/40">
-            <p className="font-serif text-2xl font-medium tracking-tight text-slate-900 [overflow-wrap:anywhere] dark:text-slate-50">
+            <p className="font-sans text-2xl font-medium tracking-tight text-slate-900 [overflow-wrap:anywhere] dark:text-slate-50">
               {result.actLabel} entro {formatLong(result.deadline)}
             </p>
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{result.basis} · {result.article}</p>

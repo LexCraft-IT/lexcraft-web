@@ -6,7 +6,7 @@ import { FOCUS_RING } from '../studia/progress/tokens';
 import { plannerStore } from './plannerStore';
 import { MENU_TRIGGER } from './plannerStyles';
 
-export const GROUP_HEADING = 'font-serif text-lg font-medium text-slate-900 dark:text-slate-50';
+export const GROUP_HEADING = 'font-sans text-lg font-medium text-slate-900 dark:text-slate-50';
 const COUNT = 'ml-2 font-sans text-sm font-normal text-slate-600 dark:text-slate-400';
 
 interface Props {

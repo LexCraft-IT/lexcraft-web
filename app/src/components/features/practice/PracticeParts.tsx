@@ -47,7 +47,7 @@ export function PracticeNotice() {
 /** An empty practice (spec §3.1): it says so and offers the search page's field. */
 export function PracticeEmpty() {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-[8px] border border-dashed border-slate-300 px-4 py-12 text-center dark:border-slate-700">
+    <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-slate-300 px-4 py-12 text-center dark:border-slate-700">
       <p className="text-sm font-medium text-slate-600 dark:text-slate-300">Pratica vuota</p>
       <Button type="button" onClick={() => focusSearchFieldOrPalette()} icon={<Search size={16} aria-hidden />}>
         Cerca una norma o una sentenza

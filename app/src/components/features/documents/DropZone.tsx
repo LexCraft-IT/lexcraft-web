@@ -67,7 +67,7 @@ export const DropZone = forwardRef<HTMLButtonElement, DropZoneProps>(function Dr
       data-phase={phase}
       data-tab-hidden={tabHidden || undefined}
       className={cn(
-        'group relative flex min-h-48 w-full flex-col items-center justify-center overflow-hidden rounded-[8px] bg-white px-6 py-8 text-center dark:bg-slate-900',
+        'group relative flex min-h-48 w-full flex-col items-center justify-center overflow-hidden rounded-lg bg-white px-6 py-8 text-center dark:bg-slate-900',
         // Inset: the wrapper that closes upwards clips whatever is drawn outside the box.
         FOCUS_RING,
         className,
@@ -122,7 +122,7 @@ export const DropZone = forwardRef<HTMLButtonElement, DropZoneProps>(function Dr
             <motion.span
               key={landings}
               data-drop-wave=""
-              className="absolute inset-0 rounded-[8px] border-2 border-primary-500/60"
+              className="absolute inset-0 rounded-lg border-2 border-primary-500/60"
               initial={{ opacity: 0.7, scale: 1 }}
               animate={{ opacity: 0, scale: 0.94 }}
               transition={{ duration: dur.scene * 2, ease: ease.out }}
@@ -133,7 +133,7 @@ export const DropZone = forwardRef<HTMLButtonElement, DropZoneProps>(function Dr
 
       {/* The children let the drag through, so moving over one is still being over the box. */}
       {/* Positioned, so they are drawn over the tinted ground (itself positioned). */}
-      <span className="pointer-events-none relative font-serif text-lg text-slate-900 dark:text-slate-50">{title}</span>
+      <span className="pointer-events-none relative font-sans text-lg text-slate-900 dark:text-slate-50">{title}</span>
       <span className="pointer-events-none relative mt-1 text-sm text-slate-600 dark:text-slate-400">TXT, Markdown, HTML o DOCX, fino a 15 MB</span>
       {/* Drawn as a button, not one: the box itself is the button, and a button holds no other. On a phone the title
           already says to choose. */}

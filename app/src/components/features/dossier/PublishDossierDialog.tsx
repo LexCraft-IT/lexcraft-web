@@ -334,7 +334,7 @@ export function PublishDossierForm({ dossier, otherDossiers, onClose, onPublishe
           )}
         </section>
 
-        <section aria-labelledby="publish-warning" className="flex items-start gap-2 rounded-[8px] bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+        <section aria-labelledby="publish-warning" className="flex items-start gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
           <ShieldAlert size={18} className="mt-0.5 shrink-0" aria-hidden />
           <div className="space-y-1">
             <h3 id="publish-warning" className="font-semibold">Stai per rendere pubblica questa pratica.</h3>

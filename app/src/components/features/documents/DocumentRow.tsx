@@ -30,7 +30,7 @@ export function DocumentRow({ job, onDismiss }: { job: DocumentJob; onDismiss: (
     <div
       data-stage={job.stage}
       className={cn(
-        'flex min-h-14 items-center gap-3 rounded-[8px] border px-3 py-2',
+        'flex min-h-14 items-center gap-3 rounded-lg border px-3 py-2',
         failed ? 'vlx-shake border-red-300 bg-red-50 dark:border-red-900/60 dark:bg-red-950/30' : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900',
       )}
     >
