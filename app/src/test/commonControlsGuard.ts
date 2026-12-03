@@ -23,9 +23,10 @@ export interface StyleViolation { rule: StyleRule; line: number; text: string }
 const BARE_TAG = /<(button|select|input|textarea|motion\.button)\b/;
 /** A bare input of these types draws no field: nothing to hand to `Input`. */
 const FREE_INPUT = /\btype="(checkbox|radio|file|hidden)"/;
-// 4 px for what is pressed or typed in (`CONTROL_RADIUS`), 8 px for what holds things (`CARD_RADIUS`). A mark or a glyph
-// drawn under 4 px (a citation underlined in the text, a file's icon) is drawing, not a box.
-const OFF_RADIUS = /\brounded-(t-|b-|l-|r-|s-|e-|tl-|tr-|bl-|br-|ss-|se-|es-|ee-)?((lg|xl|2xl|3xl)\b|\[(?!([1-3]|4|8)px\]))/;
+// «Pietra 2» radii come from the scale in `index.css` (`rounded-sm|md|lg|xl|2xl|full`: 6, 14, 18, 20, 24 px, a pill), never from
+// a hand-picked number: an arbitrary `rounded-[Npx]` is allowed only at a value of the scale, and `3xl` is off the scale. A
+// mark or a glyph drawn under 6 px (a citation underlined in the text, a file's icon) is drawing, not a box: `[1-3]px` stay.
+const OFF_RADIUS = /\brounded-(t-|b-|l-|r-|s-|e-|tl-|tr-|bl-|br-|ss-|se-|es-|ee-)?(3xl\b|\[(?!([1-3]|6|14|18|20|24)px\]))/;
 // The motion tokens (`--dur-*`, `lib/motion.ts`) or the components' own. A notice's time on screen is no motion.
 const HAND_DURATION = /\bduration-(\d|\[)|\bduration: *(0?\.\d|[1-9]\d{0,2}\b)/;
 
@@ -44,7 +45,7 @@ function tagFrom(source: string[], at: number, column: number): string {
 /**
  * The app's rules of style for one source (LC118), `path` from `src/`: no bare `<button>`, `<select>`, `<input>` (but a
  * checkbox, a radio, a file or a hidden one) or `<textarea>` outside `components/ui`, unless the line above gives its
- * reason (`bare-button: …`); radii of 4 and 8 px only; no duration by hand outside `lib/motion.ts`. Comments apart.
+ * reason (`bare-button: …`); radii from the scale only (`OFF_RADIUS`); no duration by hand outside `lib/motion.ts`. Comments apart.
  */
 export function styleViolations(path: string, text: string): StyleViolation[] {
   const source = text.split('\n');
