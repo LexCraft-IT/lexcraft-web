@@ -30,7 +30,7 @@ const card = 'rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-
 // An anchor scrolled to the top clears the Focus toggle from lg; below lg the layout's scroller stops it under the
 // phone's bar, the iPhone's top edge included (its `scroll-padding-top`), and this adds the page's air.
 const anchorTarget = 'scroll-mt-4 lg:scroll-mt-20';
-const partTitle = 'font-serif text-2xl font-medium tracking-tight text-slate-900 dark:text-slate-50';
+const partTitle = 'font-sans text-2xl font-medium tracking-tight text-slate-900 dark:text-slate-50';
 const focusRing = 'focus-visible:outline-none ';
 
 /** A page outside VisuaLex, in a new tab, said so to a screen reader; 44 px high at every width. */
@@ -41,7 +41,7 @@ function ExternalAnchor({ href, children }: { href: string; children: string }) 
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
-        'inline-flex min-h-[44px] items-center gap-1 rounded font-medium text-primary-700 underline underline-offset-2 hover:text-primary-800 dark:text-primary-300 dark:hover:text-primary-200',
+        'inline-flex min-h-[44px] items-center gap-1 rounded-sm font-medium text-primary-700 underline underline-offset-2 hover:text-primary-800 dark:text-primary-300 dark:hover:text-primary-200',
         focusRing,
       )}
     >

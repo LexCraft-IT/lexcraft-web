@@ -225,7 +225,7 @@ describe('«Da validare», the keyboard and the vote bar', () => {
       const { unmount } = render(<ValidationQueueView />);
       await screen.findByText('Domanda c1?');
       const bar = screen.getByRole('group', { name: 'Il tuo giudizio' }).parentElement!;
-      expect(bar).toHaveClass('sticky', 'bottom-0', 'border-t', 'bg-slate-50');
+      expect(bar).toHaveClass('sticky', 'bottom-0', 'border-t', 'bg-slate-50/60');
       expect(bar.className).not.toMatch(/\bmd:(static|bg-transparent|border-t-0)\b/);
       unmount();
     }

@@ -18,12 +18,12 @@ export const MUTED_TEXT = 'text-slate-500 dark:text-slate-400';
 /** A tile of the dashboard: the missions, the statistics, a stop of the road. */
 // LC23: the prototype's surface (#faf8f4 on the stone page), not white.
 // LC112: 8 px, a box that holds things (`CARD_RADIUS`, the consultant's rule).
-export const TILE = 'rounded-[8px] border border-slate-200 bg-card dark:border-slate-800 dark:bg-slate-900';
+export const TILE = 'rounded-lg border border-slate-200 bg-card shadow-sm dark:border-slate-800 dark:bg-slate-900';
 /**
  * A block's heading: the reader's serif, in sentence case. One type language (Gymnasium spec §5.1): headings
  * in EB Garamond, labels in Inter; no small capitals and no double rule.
  */
-export const BLOCK_HEADING = 'font-serif text-xl font-medium tracking-tight text-slate-900 dark:text-slate-50';
+export const BLOCK_HEADING = 'font-sans text-xl font-medium tracking-tight text-slate-900 dark:text-slate-50';
 
 export const FOCUS_RING = 'focus-visible:outline-none ';
 

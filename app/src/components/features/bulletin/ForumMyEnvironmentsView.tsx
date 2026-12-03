@@ -48,13 +48,13 @@ export function ForumMyEnvironmentsView({
         {[...Array(3)].map((_, i) => (
           <div
             key={i}
-            className="bg-white dark:bg-slate-800 rounded-[8px] border border-slate-200 dark:border-slate-700 overflow-hidden animate-pulse"
+            className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden animate-pulse"
           >
             <div className="h-10 bg-slate-100 dark:bg-slate-700" />
             <div className="p-4 space-y-3">
-              <div className="h-5 bg-slate-100 dark:bg-slate-700 rounded w-3/4" />
-              <div className="h-4 bg-slate-100 dark:bg-slate-700 rounded w-full" />
-              <div className="h-4 bg-slate-100 dark:bg-slate-700 rounded w-1/2" />
+              <div className="h-5 bg-slate-100 dark:bg-slate-700 rounded-sm w-3/4" />
+              <div className="h-4 bg-slate-100 dark:bg-slate-700 rounded-sm w-full" />
+              <div className="h-4 bg-slate-100 dark:bg-slate-700 rounded-sm w-1/2" />
             </div>
           </div>
         ))}

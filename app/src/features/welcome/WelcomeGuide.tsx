@@ -57,7 +57,7 @@ export function WelcomeGuide() {
           <>
             <LexCraftLogo className="h-auto w-[180px]" />
             <p className="mt-1.5 font-serif text-[17px] italic text-slate-600 dark:text-slate-300">La legge è ancora uguale per tutti</p>
-            <h2 id={TITLE_ID} ref={title} tabIndex={-1} className="mt-8 font-serif text-[26px] leading-tight text-slate-900 focus:outline-none dark:text-slate-50">
+            <h2 id={TITLE_ID} ref={title} tabIndex={-1} className="mt-8 font-sans text-[26px] leading-tight text-slate-900 focus:outline-none dark:text-slate-50">
               Le norme, le sentenze e il tuo lavoro sopra.
             </h2>
             <ul className="mt-6 divide-y divide-slate-200 border-y border-slate-200 dark:divide-slate-800 dark:border-slate-800">
@@ -74,7 +74,7 @@ export function WelcomeGuide() {
           </>
         ) : (
           <>
-            <h2 id={TITLE_ID} ref={title} tabIndex={-1} className="font-serif text-[26px] leading-tight text-slate-900 focus:outline-none dark:text-slate-50">
+            <h2 id={TITLE_ID} ref={title} tabIndex={-1} className="font-sans text-[26px] leading-tight text-slate-900 focus:outline-none dark:text-slate-50">
               Comincia da una norma.
             </h2>
             <p className="mt-3 text-slate-700 dark:text-slate-300">
@@ -94,7 +94,7 @@ export function WelcomeGuide() {
             </div>
             <p className="mt-6 text-sm text-slate-600 dark:text-slate-400 [@media(pointer:coarse)]:hidden">
               Da qualunque pagina,{' '}
-              <kbd className="rounded border border-slate-300 px-1.5 py-0.5 font-mono text-xs dark:border-slate-700">{PALETTE_SHORTCUT}</kbd>{' '}
+              <kbd className="rounded-sm border border-slate-300 px-1.5 py-0.5 font-mono text-xs dark:border-slate-700">{PALETTE_SHORTCUT}</kbd>{' '}
               apre la ricerca.
             </p>
           </>
