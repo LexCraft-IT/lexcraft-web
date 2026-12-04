@@ -19,9 +19,11 @@ interface WorkState {
   classes: readonly WorkFieldClass[] | null;
   /** Goes up after every write: every view mounted reads again (as the planner's `version`). */
   version: number;
+  /** The events (codes) the Avvisi band shows in its short list: the Agenda's own lists leave them out, one row per event on the page. */
+  avvisiShown: readonly string[];
 }
 
-export const workStore = create<WorkState>()(() => ({ gate: { state: 'unknown' }, eventCode: null, classes: null, version: 0 }));
+export const workStore = create<WorkState>()(() => ({ gate: { state: 'unknown' }, eventCode: null, classes: null, version: 0, avvisiShown: [] }));
 
 /** A write landed (or was refused as stale): the views mounted read again. */
 export const workChanged = () => workStore.setState((s) => ({ version: s.version + 1 }));
@@ -93,7 +95,7 @@ export function resetWork(): void {
   reading = null;
   readingClasses = null;
   practicesRead = null;
-  workStore.setState({ gate: { state: 'unknown' }, eventCode: null, classes: null });
+  workStore.setState({ gate: { state: 'unknown' }, eventCode: null, classes: null, avvisiShown: [] });
 }
 
 /** Whether the server classes a field of a model as `personal` (spec §11.1): false while the classes are not read. */

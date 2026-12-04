@@ -18,7 +18,7 @@ import { BADGE, BADGE_TONE, EVENT_ROW, META } from './workStyles';
  * with the times the server allows (`snooze.latest`); where that is null it cannot be snoozed, and no choice is offered.
  * `onSnoozed` gets the server's words after a snooze or a refusal.
  */
-export function WorkAlertRow({ alert, onDone, isNew = false }: { alert: WorkAlert; onDone: (message: string, ok: boolean) => void; isNew?: boolean }) {
+export function WorkAlertRow({ alert, onDone, isNew = false, also = [] }: { alert: WorkAlert; onDone: (message: string, ok: boolean) => void; isNew?: boolean; also?: readonly string[] }) {
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const snooze = async (until: string) => {
@@ -48,6 +48,8 @@ export function WorkAlertRow({ alert, onDone, isNew = false }: { alert: WorkAler
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1 sm:min-h-11 sm:px-0">
         {isNew && <span className={cn(BADGE, BADGE_TONE.info)}>Nuovo</span>}
         <span className={cn(BADGE, BADGE_TONE.alarm)}>{alert.text}</span>
+        {/* The event's other alerts: one row per event, the rest said here. */}
+        {also.map((text) => <span key={text} className={cn(BADGE, BADGE_TONE.warn)}>{text}</span>)}
         {event.peremptory && <span className={cn(BADGE, BADGE_TONE.warn)}>Perentorio</span>}
         <span className={META}>
           <span className="sr-only">Data: </span>
