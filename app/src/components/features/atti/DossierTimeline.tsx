@@ -143,10 +143,13 @@ function DiaryComposer({ practice }: { practice: string }) {
     <form onSubmit={submit} className="grid gap-2" aria-label="Nuova voce del diario">
       <Textarea aria-label="Testo della voce" rows={2} value={text} onChange={(e) => setText(e.target.value)} />
       <div className="flex flex-wrap items-end gap-2">
-        <Select size="lg" aria-label="Tipo di voce" className="w-auto" value={kind} onChange={(e) => setKind(e.target.value as 'note' | 'outcome')}>
-          <option value="note">Nota</option>
-          <option value="outcome">Esito</option>
-        </Select>
+        {/* `Select` fills its box: the box is what is 10 rem wide, so the button sits beside it. */}
+        <div className="w-40">
+          <Select size="lg" aria-label="Tipo di voce" value={kind} onChange={(e) => setKind(e.target.value as 'note' | 'outcome')}>
+            <option value="note">Nota</option>
+            <option value="outcome">Esito</option>
+          </Select>
+        </div>
         <Button size="lg" type="submit" loading={busy} disabled={text.trim() === ''}>Aggiungi al diario</Button>
       </div>
       <WriteError message={error} />
