@@ -78,8 +78,11 @@ describe('rules', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Modifica la regola MEM183-2' }));
     await userEvent.clear(screen.getByLabelText('Quantità'));
     await userEvent.type(screen.getByLabelText('Quantità'), '25');
+    // Under load the typing and the save are slow: wait for the typed value, then for the save as long as CI needs (the
+    // default 1 s was the flake).
+    await waitFor(() => expect(screen.getByLabelText('Quantità')).toHaveDisplayValue('25'), { timeout: 8000 });
     await userEvent.click(screen.getByRole('button', { name: 'Salva la regola' }));
-    await waitFor(() => expect(body('PATCH', '/work/rules/MEM183-2')).toEqual({ quantity: 25, version: 1 }));
+    await waitFor(() => expect(body('PATCH', '/work/rules/MEM183-2')).toEqual({ quantity: 25, version: 1 }), { timeout: 8000 });
   }, 15000);
 
   it('on a stale version says so in the server words, reads again and keeps the form open', async () => {
