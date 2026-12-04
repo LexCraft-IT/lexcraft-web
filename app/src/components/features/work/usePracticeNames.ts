@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { useAppStore } from '../../../store/useAppStore';
-import { workService } from '../../../services/workService';
 import { useWorkRead } from './WorkRegisterRead';
+import { readPracticesShared } from './workStore';
 
 /** What a view says of a practice: its real name and where its page is. The code (`P-001`) is the practice page's label. */
 export interface PracticeIdentity {
@@ -16,7 +16,7 @@ export interface PracticeIdentity {
  */
 export function usePracticeNames() {
   const dossiers = useAppStore((s) => s.dossiers);
-  const practices = useWorkRead(() => workService.listPractices(), 'practice-names');
+  const practices = useWorkRead(readPracticesShared, 'practice-names');
   const byCode = useMemo(() => {
     const titles = new Map(dossiers.map((dossier) => [dossier.id, dossier.title]));
     const map = new Map<string, PracticeIdentity>();

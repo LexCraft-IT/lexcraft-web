@@ -1,11 +1,11 @@
-import { Link } from 'react-router-dom';
 import { cn } from '../../../lib/utils';
 import { Button } from '../../ui/Button';
 import { formatDateForDisplay } from '../../../utils/dateUtils';
 import type { WorkEvent } from '../../../types/work';
 import { countdown } from '../planner/taskDates';
+import { PracticeLink } from './PracticeLink';
 import { WorkCode } from './WorkCode';
-import { EVENT_STATUS_LABEL, EVENT_TYPE_LABEL, WORK_PATH } from './workLabels';
+import { EVENT_STATUS_LABEL, EVENT_TYPE_LABEL } from './workLabels';
 import { BADGE, BADGE_TONE, COUNT_PILL, DEADLINE_TONE, EVENT_ROW, META, ROW_LINK } from './workStyles';
 import { openWorkEvent } from './workStore';
 
@@ -23,7 +23,8 @@ export function WorkEventRow({ event, today, showPractice = true }: { event: Wor
   const marks = event.marks.filter((mark) => mark.code !== 'rule-unvalidated');
   // «Scaduto» says what the count already says.
   const alarm = event.alarm?.code === 'overdue' ? null : event.alarm;
-  const signs = event.peremptory || computed || event.ruleValidated === false || marks.length > 0 || alarm;
+  const tasks = event.open ? event.openTasks.length : 0;
+  const signs = event.peremptory || computed || event.ruleValidated === false || marks.length > 0 || alarm || tasks > 0;
   return (
     <li className={EVENT_ROW} data-event={event.code}>
       <div className="min-w-0 flex-1 basis-60">
@@ -48,6 +49,8 @@ export function WorkEventRow({ event, today, showPractice = true }: { event: Wor
               <span key={mark.code} className={cn(BADGE, BADGE_TONE.warn)}>{mark.text}</span>
             ))}
             {alarm && <span className={cn(BADGE, BADGE_TONE.alarm)}>{alarm.text}</span>}
+            {/* The tasks the core made from this event: its own, listed nowhere else on the Agenda. */}
+            {tasks > 0 && <span className={cn(BADGE, BADGE_TONE.info)}>{tasks === 1 ? '1 compito collegato' : `${tasks} compiti collegati`}</span>}
           </span>
         )}
       </div>
@@ -59,11 +62,7 @@ export function WorkEventRow({ event, today, showPractice = true }: { event: Wor
         {count && <span className={cn(COUNT_PILL, DEADLINE_TONE[count.tone])}>{count.text}</span>}
         {!event.open && <span className={META}>{EVENT_STATUS_LABEL[event.status]}</span>}
       </span>
-      {showPractice && (
-        <Link to={WORK_PATH.practice(event.practice)} className={ROW_LINK} aria-label={`Pratica ${event.practice}`}>
-          <WorkCode code={event.practice} />
-        </Link>
-      )}
+      {showPractice && <PracticeLink code={event.practice} className={cn(ROW_LINK, 'max-w-60 justify-start')} />}
     </li>
   );
 }
