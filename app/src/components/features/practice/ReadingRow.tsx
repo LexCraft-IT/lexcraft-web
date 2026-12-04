@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { FOCUS_RING } from '../../../constants/interactions';
-import { Z_INDEX } from '../../../constants/zIndex';
 import { cn } from '../../../lib/utils';
 import { appStore, useAppStore } from '../../../store/useAppStore';
 import { FIND_WINDOW_ESTIMATED_HEIGHT, FIND_WINDOW_MARGIN, FIND_WINDOW_WIDTH, setFindWindowDefaultPlace } from '../../../utils/findWindowControl';
@@ -8,7 +8,8 @@ import { MAX_BESIDE, besideRefOfRow, practiceCounts, type BesideRef, type Practi
 import { scrollParentOf } from '../../../utils/scrollParent';
 import { workspaceOrigin } from '../../../utils/workspaceOrigin';
 import { FOCUS_BUTTON_CLEARANCE } from '../../layout/PageFrame';
-import { INDEX_WIDTH, RAIL_WIDTH, bancoLayout, besideLayout } from './besideLayout';
+import { INDEX_WIDTH, MIN_WINDOW_WIDTH, RAIL_WIDTH, WINDOW_GAP, bancoPanelWidth, stripWidth, windowSizes } from './besideLayout';
+import { WindowStrip } from './WindowStrip';
 import { WindowPanelContext, type WindowPanel } from './windowPanel';
 import { useVariante } from '../../../spike/variante';
 import { useIsDesktop } from '../../../hooks/useIsDesktop';
@@ -16,7 +17,6 @@ import { useHostDossier } from './readingHost';
 import { PracticeTable, type PracticeTableProps } from './PracticeTable';
 import { useHostedPractice } from './readingHost';
 import { ReadingWindow } from './ReadingWindow';
-import { PRACTICE_VT, practiceTransitionName } from './practiceSwitch';
 
 const NO_WINDOWS: BesideRef[] = [];
 
@@ -26,7 +26,7 @@ const PINNED_GAP = 16;
 /** The practice header, the first act's heading and the pinned reading bar. */
 const FIRST_GROUP = 3;
 
-const OVERLAY_ID = 'reading-row-overlay';
+const INDEX_ID = 'reading-row-index';
 
 /** A row's column is as tall as the viewport less the margins above and below it, and holds its
  *  place while the table beside it scrolls (the windows are in-flow columns, spec §4). */
@@ -103,7 +103,7 @@ export function ReadingRow(props: Omit<PracticeTableProps, 'layout' | 'concealed
   const practice = useHostedPractice(props.practiceId);
   const revealPending = useAppStore((s) => practice !== undefined && s.pendingReveal?.practiceId === practice.id);
   const windows = practice?.beside ?? NO_WINDOWS;
-  const count = Math.min(windows.length, MAX_BESIDE) as 0 | 1 | 2;
+  const count = Math.min(windows.length, MAX_BESIDE);
   const reading = count > 0;
 
   const rootRef = useRef<HTMLDivElement>(null);
@@ -125,16 +125,20 @@ export function ReadingRow(props: Omit<PracticeTableProps, 'layout' | 'concealed
   // Only an article's window asks (a decision's keeps its title bar and the panel stays where it was).
   const activate = useCallback((windowId: string) => setChosenId(windowId), [setChosenId]);
   const [panelHost, setPanelHost] = useState<HTMLElement | null>(null);
-  const bancoLayoutNow = bancoLayout(width, count, articleIds.length > 0);
-  const layout = banco && reading
-    ? { table: 0 as const, windows: bancoLayoutNow.windows }
-    : besideLayout(width, count, variante === 'b' && windows[0]?.kind === 'decision');
-  const panelWidth = banco && reading ? bancoLayoutNow.panel : 0;
+  // The reading view's columns, side by side: the rail, the index (which the rail's button closes and opens, never over a
+  // window), the row of windows and, in the «lettura pulita», the shared panel.
+  // Open of itself while the windows still fit beside it; narrower, closed, until the reader opens or closes it.
+  const [indexChoice, setIndexChoice] = useState<boolean | null>(null);
+  // By itself the index is open while the windows (two, at most, count for this) still have their least beside it.
+  const need = Math.max(1, Math.min(count, 2));
+  const indexOpen = indexChoice ?? stripWidth(width, true) >= need * MIN_WINDOW_WIDTH + (need - 1) * WINDOW_GAP;
+  const withIndex = !banco && reading;
+  const panelWidth = banco && reading ? bancoPanelWidth(width, articleIds.length > 0) : 0;
+  const sizes = windowSizes(stripWidth(width, indexOpen, withIndex) - panelWidth, count);
   const windowPanel = useMemo<WindowPanel | null>(
     () => (banco && reading ? { host: panelWidth > 0 ? panelHost : null, activeId, activate } : null),
     [banco, reading, panelWidth, panelHost, activeId, activate],
   );
-  const isRail = layout.table === 'rail';
   useOverviewScroll(rootRef, practice?.id, reading);
 
   // In the reading view a row the practice reveals (a search that landed, a pick in the structure window, the act's
@@ -170,50 +174,6 @@ export function ReadingRow(props: Omit<PracticeTableProps, 'layout' | 'concealed
       : tableRef.current?.querySelector<HTMLElement>(FOCUSABLE);
     target?.focus({ preventScroll: true });
   }, [reading]);
-
-  // The rail's overlay is open for one practice and one set of windows: switching practice, a layout
-  // that has room for the index again, or a window opening or closing (an entry pressed in the overlay
-  // itself) closes it; so does a window being asked to take focus, or the overlay would stay open over
-  // the window it sent focus to.
-  const windowsKey = practice ? `${practice.id}#${windows.map((w) => w.id).join('|')}` : null;
-  const focusNamesWindow = useAppStore((s) => s.windowFocusRequest !== null && windows.some((w) => w.id === s.windowFocusRequest));
-  const [openFor, setOpenFor] = useState<string | null>(null);
-  if (openFor !== null && (!isRail || openFor !== windowsKey || focusNamesWindow)) setOpenFor(null);
-  const overlayOpen = isRail && windowsKey !== null && openFor === windowsKey;
-
-  useEffect(() => {
-    if (!overlayOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return;
-      // A dialog opened from the table (a confirmation) takes this Esc; the overlay stays under it.
-      if (document.querySelector('[aria-modal="true"]')) return;
-      setOpenFor(null);
-      railButtonRef.current?.focus();
-    };
-    const onPointerDown = (e: PointerEvent) => {
-      const target = e.target instanceof Element ? e.target : null;
-      if (!target || tableRef.current?.contains(target) || railButtonRef.current?.contains(target)) return;
-      // What the table's own controls open outside it (a confirmation, a menu, the structure window,
-      // the find window, Study Mode) is part of the overlay's use, not a click away from it.
-      if (target.closest('[role="dialog"], [aria-modal="true"], [role="menu"], [data-floating-tool], [data-find-overlay]')) return;
-      setOpenFor(null);
-    };
-    document.addEventListener('keydown', onKeyDown);
-    document.addEventListener('pointerdown', onPointerDown);
-    return () => {
-      document.removeEventListener('keydown', onKeyDown);
-      document.removeEventListener('pointerdown', onPointerDown);
-    };
-  }, [overlayOpen]);
-
-  // Opened by the reader on the rail, the overlay takes the focus (its first control).
-  const focusOnOpenRef = useRef(false);
-  useEffect(() => {
-    if (!overlayOpen || !focusOnOpenRef.current) return;
-    focusOnOpenRef.current = false;
-    const overlay = tableRef.current;
-    (overlay?.querySelector<HTMLElement>(FOCUSABLE) ?? overlay)?.focus();
-  }, [overlayOpen]);
 
   // The find window's default place (spec §4.4), asked when it opens: right-aligned in its target
   // column and under whatever is pinned at the column's top, never over a control: the practice
@@ -261,8 +221,6 @@ export function ReadingRow(props: Omit<PracticeTableProps, 'layout' | 'concealed
     return () => setFindWindowDefaultPlace(null);
   }, []);
 
-  const tableWidth = layout.table === 'rail' ? undefined : layout.table;
-
   return (
     <div
       ref={rootRef}
@@ -272,83 +230,61 @@ export function ReadingRow(props: Omit<PracticeTableProps, 'layout' | 'concealed
     >
       {/* Before the table, so the table keeps its place among the children and its one instance as the view changes:
           the act blocks hold the structure window and Study Mode, which a pick from them must not unmount. */}
-      {isRail && practice && (
+      {withIndex && practice && (
         <div data-testid="reading-row-rail" className={COLUMN_FRAME} style={{ width: RAIL_WIDTH }}>
-          {/* bare-button: the practice's rail, a column the row's height with the count and the vertical word. */}
+          {/* bare-button: the index's rail, a column the row's height with the count and the vertical word; it opens and closes the index in place. */}
           <button
             ref={railButtonRef}
             type="button"
-            aria-expanded={overlayOpen}
-            aria-controls={OVERLAY_ID}
-            aria-label={`Pratica ${practice.label}`}
-            title={practice.label}
-            onClick={() => {
-              focusOnOpenRef.current = !overlayOpen;
-              setOpenFor(overlayOpen ? null : windowsKey);
-            }}
+            aria-expanded={indexOpen}
+            aria-controls={INDEX_ID}
+            aria-label={indexOpen ? `Chiudi l'indice della pratica ${practice.label}` : `Apri l'indice della pratica ${practice.label}`}
+            title={indexOpen ? "Chiudi l'indice" : `Pratica ${practice.label}`}
+            onClick={() => setIndexChoice(!indexOpen)}
             data-testid="practice-rail"
             className={cn(
               'flex h-full w-full flex-col items-center gap-2 rounded-lg border border-slate-200 bg-card py-3 text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700',
               FOCUS_RING,
             )}
           >
+            {indexOpen ? <PanelLeftClose size={16} aria-hidden /> : <PanelLeftOpen size={16} aria-hidden />}
             <RailCount practice={practice} />
-            <span aria-hidden className="text-sm font-medium [writing-mode:vertical-rl]">Pratica</span>
+            <span aria-hidden className="text-sm font-medium [writing-mode:vertical-rl]">{indexOpen ? 'Indice' : 'Pratica'}</span>
           </button>
         </div>
       )}
-      {isRail ? (
-        // The rail's overlay: the index, unfolded over the windows — its own width and the overlay's padding —, hidden
-        // while closed but kept mounted, so what its act blocks hold (the structure window, Study Mode) stays open.
-        <div
-          ref={tableRef}
-          id={OVERLAY_ID}
-          tabIndex={-1}
-          role="region"
-          aria-label={`Pratica ${practice?.label ?? ''}`}
-          data-testid="reading-row-overlay"
-          hidden={!overlayOpen}
-          style={{ left: RAIL_WIDTH, width: `min(${INDEX_WIDTH + 24}px, calc(100% - ${RAIL_WIDTH}px))` }}
-          className={cn(
-            'absolute top-0 h-app-row overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-3 shadow-lg dark:border-slate-700 dark:bg-slate-900',
-            Z_INDEX.dropdown,
-          )}
-        >
-          <PracticeTable {...props} layout="index" concealed={!overlayOpen} />
-        </div>
-      ) : (
-        <div
-          ref={tableRef}
-          data-testid="reading-row-table"
-          data-view={reading ? 'index' : 'overview'}
-          hidden={banco && reading}
-          // Alone in the row it ends at the frame's right edge: its header and the act's pinned heading keep clear of
-          // the full-screen button, which floats there in full screen (the last window keeps its own, `clearTopRight`).
-          className={cn('min-w-0', reading ? 'flex-none pr-4' : cn('w-full', FOCUS_BUTTON_CLEARANCE))}
-          style={reading ? { width: tableWidth } : undefined}
-        >
-          <PracticeTable {...props} layout={reading ? 'index' : 'overview'} concealed={banco && reading} />
-        </div>
-      )}
+      <div
+        ref={tableRef}
+        id={INDEX_ID}
+        data-testid="reading-row-table"
+        data-view={reading ? 'index' : 'overview'}
+        // Closed, the index stays mounted, hidden: what its act blocks hold (the structure window, Study Mode) stays open.
+        hidden={(banco && reading) || (withIndex && !indexOpen)}
+        // Alone in the row it ends at the frame's right edge: its header and the act's pinned heading keep clear of
+        // the full-screen button, which floats there in full screen (the last window keeps its own, `clearTopRight`).
+        className={cn('min-w-0', reading ? 'flex-none px-4' : cn('w-full', FOCUS_BUTTON_CLEARANCE))}
+        style={reading ? { width: INDEX_WIDTH } : undefined}
+      >
+        <PracticeTable {...props} layout={reading ? 'index' : 'overview'} concealed={(banco && reading) || (withIndex && !indexOpen)} />
+      </div>
       <WindowPanelContext.Provider value={windowPanel}>
-      {practice && windows.slice(0, MAX_BESIDE).map((ref, index) => (
-        <div
-          key={ref.id}
-          data-testid="reading-row-window"
-          // A piece of the passage between the views (L-62): the window comes in from the right, and goes back there.
-          className={cn(COLUMN_FRAME, 'pl-4', PRACTICE_VT)}
-          style={{ width: layout.windows[index], ['--vlx-vt' as string]: practiceTransitionName('practice-window', String(index)) }}
-        >
-          <ReadingWindow
+        {practice && reading && (
+          <WindowStrip
             practiceId={practice.id}
-            besideRef={ref}
-            onCrossReference={props.onCrossReference}
-            onViewPdf={props.onViewPdf}
-            // The right-hand window ends under Layout's full-screen toggle (fixed, top right).
-            clearTopRight={index === Math.min(windows.length, MAX_BESIDE) - 1}
+            windows={windows.slice(0, MAX_BESIDE)}
+            windowWidth={sizes.width}
+            render={(ref, index) => (
+              <ReadingWindow
+                practiceId={practice.id}
+                besideRef={ref}
+                onCrossReference={props.onCrossReference}
+                onViewPdf={props.onViewPdf}
+                // The right-hand window ends under Layout's full-screen toggle (fixed, top right).
+                clearTopRight={index === count - 1}
+              />
+            )}
           />
-        </div>
-      ))}
+        )}
       </WindowPanelContext.Provider>
       {panelWidth > 0 && (
         // The shared panel: the active window's article draws its tabs here (`ArticleTabContent`).

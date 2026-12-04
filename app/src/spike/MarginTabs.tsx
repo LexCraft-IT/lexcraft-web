@@ -50,6 +50,14 @@ export function MarginTabs({ idBase, label, tabs, active, onPick }: MarginTabsPr
     if (!tab) return undefined;
     const place = () => setLine((was) => ({ x: tab.offsetLeft, w: tab.offsetWidth, moved: was !== null }));
     place();
+    // The row scrolls sideways when the tabs do not all fit: the chosen one is always in view.
+    const list = listRef.current;
+    if (list && list.scrollWidth > list.clientWidth) {
+      const left = tab.offsetLeft - 12;
+      const right = tab.offsetLeft + tab.offsetWidth + 12;
+      if (left < list.scrollLeft) list.scrollLeft = Math.max(0, left);
+      else if (right > list.scrollLeft + list.clientWidth) list.scrollLeft = right - list.clientWidth;
+    }
     if (typeof ResizeObserver === 'undefined') return undefined;
     const observer = new ResizeObserver(place);
     observer.observe(tab);

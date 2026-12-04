@@ -494,6 +494,8 @@ interface AppState {
     openBeside: (practiceId: string, ref: BesideRef, askerId?: string, options?: { focus?: boolean }) => void;
     /** Closes the window; its subject stays in the table (D7). */
     closeBeside: (practiceId: string, refId: string) => void;
+    /** Reorder the windows beside: the window `refId` goes to place `to` (clamped), the others keep their order. */
+    moveBeside: (practiceId: string, refId: string, to: number) => void;
     /**
      * The window `fromId` shows `ref` instead, in the same place (a window's article stepper): the other window does not
      * move, and the one that comes in takes the focus. When another window already shows that subject nothing moves
@@ -1458,6 +1460,19 @@ const appStore = createStore<AppState>()(
                 set((state) => {
                     const practice = state.practices.find((p) => p.id === practiceId) as Practice;
                     practice.beside = practice.beside.filter((b) => b.id !== refId);
+                });
+            },
+
+            moveBeside: (practiceId, refId, to) => {
+                const beside = get().practices.find((p) => p.id === practiceId)?.beside;
+                const from = beside ? beside.findIndex((b) => b.id === refId) : -1;
+                if (!beside || from < 0) return;
+                const target = Math.max(0, Math.min(beside.length - 1, Math.trunc(to)));
+                if (target === from) return;
+                set((state) => {
+                    const held = (state.practices.find((p) => p.id === practiceId) as Practice).beside;
+                    const [moved] = held.splice(from, 1);
+                    held.splice(target, 0, moved);
                 });
             },
 

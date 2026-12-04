@@ -132,7 +132,7 @@ describe('SearchPanel with the windows beside (spec §4.5)', () => {
     await waitFor(() => expect(screen.getAllByTestId('reader').map((r) => r.getAttribute('data-variant'))).toEqual(['beside']));
   });
 
-  it('with two windows open, the cited norm replaces the oldest OTHER window: the asker, the oldest, stays', async () => {
+  it('with two windows open, the cited norm opens beside them: nothing is replaced', async () => {
     env.lines = [ccArticle('2043')];
     const { practiceId, actId } = s().addArticlesToPractice(null, L24, [article(L24, '5')]);
     const five = practiceArticleKey(article(L24, '5'));
@@ -146,11 +146,11 @@ describe('SearchPanel with the windows beside (spec §4.5)', () => {
     const cited = s().practices[0].acts.find((a) => a.id !== actId);
     if (!cited) throw new Error('the cited act did not land');
     await waitFor(() => expect(s().practices[0].beside.map((b) => b.id)).toEqual([
-      decisionWindowId(decisionId), articleWindowId(cited.id, practiceArticleKey(cited.articles[0])),
+      decisionWindowId(decisionId), articleWindowId(actId, five), articleWindowId(cited.id, practiceArticleKey(cited.articles[0])),
     ]));
   });
 
-  it('a norm cited from an article window that the act already holds opens beside it, replacing the other window, nothing searched', async () => {
+  it('a norm cited from an article window that the act already holds opens beside the windows already open, nothing searched', async () => {
     env.jumpTo = '7';
     const { practiceId, actId } = s().addArticlesToPractice(null, L24, [article(L24, '5'), article(L24, '7')]);
     const five = practiceArticleKey(article(L24, '5'));
@@ -162,7 +162,7 @@ describe('SearchPanel with the windows beside (spec §4.5)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Citazione in art. 5 (beside)' }));
     const seven = practiceArticleKey(article(L24, '7'));
     await waitFor(() => expect(s().practices[0].beside.map((b) => b.id)).toEqual([
-      articleWindowId(actId, five), articleWindowId(actId, seven),
+      articleWindowId(actId, five), decisionWindowId(decisionId), articleWindowId(actId, seven),
     ]));
     expect(env.requests).toEqual([]);
   });
