@@ -35,6 +35,12 @@ const HAND_DURATION = /\bduration-(\d|\[)|\bduration: *(0?\.\d|[1-9]\d{0,2}\b)/;
 // (`text-ink-900`, `text-[#fff]`, `text-[color:…]`) and not an alignment (`text-left`).
 const FONT_SIZE = /(?<![\w-])(?:[\w-]+:)*text-(xs|sm|base|lg|xl|[2-9]xl|\[(?:\d|\.\d|length:|calc|max|min|clamp)[^\]]*\])(?:\/[\w.[\]-]+)?(?![\w-])/g;
 const SCALE = new Set(['xs', 'sm']);
+/**
+ * Files whose bare buttons must write their size: a button inherits the page's 16 px, and the words inside a span set to 14
+ * do not change that (the sidebar's «Impostazioni», «Riduci» and profile menu read 16 beside the entries above at 14). A
+ * `className={name}` that names a constant is read as stating it, the constant being the file's own.
+ */
+const WRITES_SIZE = ['components/layout/Sidebar.tsx'];
 
 /** The value of the `className` attribute of a tag read by `tagFrom`, the tag's own: not a nested element in an `icon={…}`. */
 function classNameOf(tag: string): string {
@@ -97,7 +103,9 @@ export function styleViolations(path: string, text: string): StyleViolation[] {
       // A bare control with its reason on the line above is a row of content (a task's title, an accordion's heading): its words are the row's.
       const own = control[1] === 'Button' || control[1] === 'IconButton';
       const reasoned = /bare-(button|select|input|textarea): \S/.test(source[at - 1] ?? '');
-      if (own ? sizes.length > 0 : !reasoned && sizes.some((size) => !SCALE.has(size))) {
+      const classes = classNameOf(tagFrom(source, at, control.index));
+      const unstated = !own && WRITES_SIZE.includes(path) && sizes.length === 0 && !/^\{[\w.]+\}$/.test(classes);
+      if (own ? sizes.length > 0 : unstated || (!reasoned && sizes.some((size) => !SCALE.has(size)))) {
         found.push({ rule: 'size', line: at + 1, text: trimmed });
       }
     }

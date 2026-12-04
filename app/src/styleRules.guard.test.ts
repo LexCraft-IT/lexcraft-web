@@ -250,6 +250,13 @@ describe('styleViolations', () => {
     expect(rules('pages/X.tsx', '{/* bare-button: the task\'s title, a row of content */}\n<button className="text-[15px]" />')).toEqual([]);
   });
 
+  it('wants a size on the bare buttons of the sidebar, which would read the page\'s 16 px', () => {
+    const sidebar = 'components/layout/Sidebar.tsx';
+    expect(rules(sidebar, '<button type="button" className={cn("flex h-9", OPEN && "w-full")}>')).toEqual(['size:1', 'bare:1'].sort());
+    expect(rules(sidebar, '<button className={cn("flex text-sm", X)} />\n<button className={menuItemClass} />')).toEqual(['bare:1', 'bare:2']);
+    expect(rules('pages/X.tsx', '{/* bare-button: a chip */}\n<button className="flex" />')).toEqual([]);
+  });
+
   it('reads no comment', () => {
     expect(rules('pages/X.tsx', '// a `<button>` drawn rounded-lg\n/**\n * duration-150 <select>\n */')).toEqual([]);
   });

@@ -212,7 +212,7 @@ function NavItem({ to, icon: Icon, label, shortLabel, onClick, id, badgeCount, b
       // hear «current page» twice (on `/work/prossimi`, here and on the planner's tab, #448).
       aria-current={pathname === to ? 'page' : isActive ? 'true' : undefined}
       className={cn(
-        "relative flex shrink-0 items-center rounded-full transition-colors duration-(--dur-pop)",
+        "relative flex shrink-0 items-center rounded-full text-sm transition-colors duration-(--dur-pop)",
         "hover:bg-slate-100 dark:hover:bg-slate-800",
         // The icon keeps the same 44 px box in every layout, so widening the bar moves no icon. No `overflow-hidden`:
         // it clipped the active column, which sits left of the row; the words truncate on their own.
@@ -331,7 +331,7 @@ function WidthToggle({ layout, onToggle }: { layout: SidebarLayout; onToggle: ()
       }}
       {...(wide ? {} : handlers)}
       className={cn(
-        "flex shrink-0 items-center rounded-full transition-colors duration-(--dur-pop)",
+        "flex shrink-0 items-center rounded-full text-sm transition-colors duration-(--dur-pop)",
         wide ? "h-9 pl-3 gap-3" : "h-11",
         SIDEBAR_TOGGLE_TEXT,
         "hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100",
@@ -643,7 +643,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
           onClick={() => (showUserMenu ? closeMenu(false) : openMenu('first'))}
           onKeyDown={onTriggerKeyDown}
           className={cn(
-            "relative flex shrink-0 items-center rounded-full transition-colors duration-(--dur-pop)",
+            "relative flex shrink-0 items-center rounded-full text-sm transition-colors duration-(--dur-pop)",
             "hover:bg-slate-100 dark:hover:bg-slate-800",
             // The avatar is 36 px below `md` and 32 px from it: inset as in the rail, so widening moves it not.
             words ? cn("w-full gap-2.5 overflow-hidden px-2 text-left", layout === 'drawer' ? "h-11" : "h-10") : "justify-center w-11 h-11",
@@ -686,7 +686,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
               openSettings();
             }}
             className={cn(
-              "flex min-w-0 flex-1 items-center gap-3 rounded-full pl-3 text-left transition-colors duration-(--dur-pop)",
+              "flex min-w-0 flex-1 items-center gap-3 rounded-full pl-3 text-left text-sm transition-colors duration-(--dur-pop)",
               layout === 'drawer' ? "h-11" : "h-9",
               SIDEBAR_TOGGLE_TEXT,
               "hover:bg-slate-200/70 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100",
@@ -707,7 +707,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
               aria-label="Dicci cosa ti serve"
               title="Dicci cosa ti serve"
               className={cn(
-                "grid shrink-0 place-items-center rounded-full transition-colors duration-(--dur-pop)",
+                "grid shrink-0 place-items-center rounded-full text-sm transition-colors duration-(--dur-pop)",
                 layout === 'drawer' ? "h-11 w-11" : "h-9 w-9",
                 SIDEBAR_TOGGLE_TEXT,
                 "hover:bg-slate-200/70 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100",
