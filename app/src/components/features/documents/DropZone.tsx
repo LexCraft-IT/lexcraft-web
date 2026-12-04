@@ -144,7 +144,7 @@ export const DropZone = forwardRef<HTMLButtonElement, DropZoneProps>(function Dr
 
       {/* The children let the drag through, so moving over one is still being over the box. */}
       {/* Positioned, so they are drawn over the tinted ground (itself positioned). */}
-      <span className="pointer-events-none relative font-sans font-medium text-lg text-slate-900 dark:text-slate-50">{title}</span>
+      <span className="pointer-events-none relative font-serif text-lg text-slate-900 dark:text-slate-50">{title}</span>
       {failed ? (
         <UploadError reason={failed} className="pointer-events-none relative mt-1" />
       ) : (

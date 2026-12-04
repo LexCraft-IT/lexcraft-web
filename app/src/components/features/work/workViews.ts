@@ -3,10 +3,8 @@
 export { WorkQuadroView } from './WorkQuadroView';
 export { WorkRegisterView } from './WorkRegisterView';
 export { WorkPracticePage } from './WorkPracticePage';
-export { WorkAgendaView } from './WorkAgendaView';
+export { AgendaMonthView } from './AgendaMonthView';
 export { WorkActsView } from './WorkActsView';
-export { WorkAlarmsView } from './WorkAlarmsView';
-export { WorkPersonView } from './WorkPersonView';
-export { WorkAreaView } from './WorkAreaView';
+export { PersonRedirect, AreaRedirect } from './WorkLegacyRedirects';
 export { WorkSettingsView } from './WorkSettingsView';
 export { WorkRoute } from './WorkRoute';

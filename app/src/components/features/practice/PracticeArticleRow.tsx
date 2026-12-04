@@ -168,7 +168,7 @@ export function PracticeArticleRow({
       header={(
         <>
           <span className="min-w-0 flex-1 truncate text-sm md:text-[15px]">
-            <span className="font-medium text-slate-900 dark:text-white">{articleLabel(norma)}</span>
+            <span className="font-medium text-slate-900 dark:text-slate-50">{articleLabel(norma)}</span>
             {rubrica && (
               <span className="text-slate-500 dark:text-slate-400">
                 {' · '}

@@ -50,7 +50,7 @@ export const ISLAND_SHAPE = 'relative flex h-10 min-w-0 items-center rounded-ful
 export const ISLAND_TEXT = 'text-[length:max(1rem,16px)] md:text-sm lg:text-[13px]';
 export const ISLAND_LENS = 'pointer-events-none absolute left-3 size-4 shrink-0 text-slate-400 lg:size-[15px]';
 /** The pill's words and its hint, the field's text and placeholder. */
-export const ISLAND_WORDS = 'text-slate-900 dark:text-white';
+export const ISLAND_WORDS = 'text-slate-900 dark:text-slate-50';
 export const ISLAND_HINT = 'text-slate-500 dark:text-slate-400';
 export const ISLAND_PLACEHOLDER = 'Norma, sentenza o tema';
 /**

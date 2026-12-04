@@ -77,7 +77,7 @@ export function ArchivedEnvironmentsSection({ onRecovered, onMessage, recovering
         {environments.map((env) => (
           <li key={env.id} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between">
             <span className="min-w-0">
-              <span className="block truncate text-sm font-medium text-slate-900 dark:text-white">{env.name}</span>
+              <span className="block truncate text-sm font-medium text-slate-900 dark:text-slate-50">{env.name}</span>
               <span className="block text-xs text-slate-500 dark:text-slate-400">
                 {env.dossiers.length} {env.dossiers.length === 1 ? 'dossier' : 'dossier'} · {env.annotations.length} {env.annotations.length === 1 ? 'nota' : 'note'} · {env.highlights.length} {env.highlights.length === 1 ? 'evidenziazione' : 'evidenziazioni'}
               </span>

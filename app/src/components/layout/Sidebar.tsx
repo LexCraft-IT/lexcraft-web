@@ -241,15 +241,15 @@ function NavItem({ to, icon: Icon, label, shortLabel, onClick, id, badgeCount, b
               `whileTap` gave this box `tabindex="0"`, a second Tab stop in every entry (#448). */}
           <div className={cn("grid shrink-0 place-items-center transition-transform duration-(--dur-press) motion-safe:active:scale-95", words ? "h-5 w-5" : "h-11 w-11")}>
             <Icon
-              size={words ? 18 : 22}
+              size={words ? 18 : 20}
               aria-hidden
               className={cn(
                 "transition-colors duration-(--dur-pop)",
                 words
                   ? cn("stroke-[1.5px]", isActive ? "text-slate-900 dark:text-slate-50" : "text-slate-600 dark:text-slate-400")
                   : isActive
-                    ? "text-primary-600 dark:text-primary-400 stroke-[2.5px]"
-                    : "text-slate-500 dark:text-slate-400 stroke-[2px]"
+                    ? "text-primary-600 dark:text-primary-400 stroke-[1.75px]"
+                    : "text-slate-500 dark:text-slate-400 stroke-[1.75px]"
               )}
             />
           </div>
@@ -339,7 +339,7 @@ function WidthToggle({ layout, onToggle }: { layout: SidebarLayout; onToggle: ()
         wide ? "w-full overflow-hidden" : "w-11",
       )}
     >
-      <span className={cn("grid shrink-0 place-items-center", wide ? "h-5 w-5" : "h-11 w-11")}><Icon size={wide ? 18 : 20} strokeWidth={wide ? 1.5 : 2} aria-hidden /></span>
+      <span className={cn("grid shrink-0 place-items-center", wide ? "h-5 w-5" : "h-11 w-11")}><Icon size={wide ? 18 : 20} strokeWidth={wide ? 1.5 : 1.75} aria-hidden /></span>
       {wide && <span aria-hidden className="min-w-0 truncate whitespace-nowrap text-sm font-medium">Riduci</span>}
       <AnimatePresence>
         {!wide && shown && <SidebarTooltip anchor={el} label={label} onDismiss={hide} />}
@@ -596,9 +596,9 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
               <>
                 {/* Scadenziario, Ricerca, Dossier, then the tools that are coming (D-315, LC47, LC48). «Prossimi
                     giorni» and «Lista d'ingresso» are tabs of Work's page (`OpusPage`), «Rassegne» a link of the search page (LC8). */}
-                {gestionale && <NavItem to="/work/quadro" activeOn={['/work/registro', '/work/agenda', '/work/depositi', '/work/allarmi', '/work/persona', '/work/area', '/work/impostazioni']} icon={LayoutDashboard} label="Quadro" onClick={closeMobile} layout={layout} />}
+                {gestionale && <NavItem to="/work/quadro" activeOn={['/work/registro', '/work/depositi', '/work/impostazioni']} icon={LayoutDashboard} label="Quadro" onClick={closeMobile} layout={layout} />}
                 {searchEntry('Ricerca', ['/rassegne', '/documents'])}
-                <NavItem to="/work/scadenziario" activeOn={['/work/prossimi', '/work/ingresso', '/work/cestino']} icon={CalendarCheck} label="Attività" onClick={closeMobile} badgeCount={todayCount} badgeLabel={todayCountLabel(todayCount)} layout={layout} />
+                <NavItem to="/work/scadenziario" activeOn={['/work/prossimi', '/work/mese', '/work/ingresso', '/work/cestino']} icon={CalendarCheck} label="Agenda" onClick={closeMobile} badgeCount={todayCount} badgeLabel={todayCountLabel(todayCount)} layout={layout} />
                 <NavItem to="/pratiche" icon={Folder} label="Pratiche" onClick={closeMobile} id="tour-nav-dossier" layout={layout} />
                 {/* Luca 28-11: no Pseudonimizzatore and no Grafo delle pratiche on the web — they are the desktop app's (D-324);
                     no «Analizza documento» — it is on the Scrivania, `/documents` stays as «Rivedi il documento»'s page. */}
@@ -750,7 +750,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
                   {user?.username?.charAt(0).toUpperCase()}
                 </span>
                 <div className="min-w-0">
-                  <p className="font-medium text-slate-900 dark:text-white text-sm truncate">
+                  <p className="font-medium text-slate-900 dark:text-slate-50 text-sm truncate">
                     {user?.username}
                   </p>
                   <p className="text-xs text-slate-500 truncate">{user?.email}</p>

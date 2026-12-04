@@ -25,7 +25,7 @@ const DELETIONS: Record<AiClient['confirmsDeletions'], { text: string; tone: str
   depends: { text: 'Funziona; le eliminazioni solo se l’app mostra il modulo di conferma', tone: 'text-amber-700 dark:text-amber-400' },
 };
 
-const sectionTitle = 'text-base font-semibold text-slate-900 dark:text-white';
+const sectionTitle = 'text-base font-semibold text-slate-900 dark:text-slate-50';
 const card = 'rounded-xl border border-slate-200 bg-card p-4 dark:border-slate-700 dark:bg-slate-800';
 // An anchor scrolled to the top clears the Focus toggle from lg; below lg the layout's scroller stops it under the
 // phone's bar, the iPhone's top edge included (its `scroll-padding-top`), and this adds the page's air.
@@ -58,7 +58,7 @@ function ClientCard({ client }: { client: AiClient | LegalItClient }) {
   const headingId = `ai-client-${client.id}`;
   return (
     <article aria-labelledby={headingId} className={card}>
-      <h3 id={headingId} className="text-sm font-semibold text-slate-900 dark:text-white">
+      <h3 id={headingId} className="text-sm font-semibold text-slate-900 dark:text-slate-50">
         {client.name}
       </h3>
       <p className="text-xs text-slate-500">{client.kind}</p>
@@ -126,7 +126,7 @@ function LegalItSection() {
       </p>
 
       <div aria-labelledby="legal-it-uv" role="group" className={card}>
-        <h3 id="legal-it-uv" className="text-sm font-semibold text-slate-900 dark:text-white">
+        <h3 id="legal-it-uv" className="text-sm font-semibold text-slate-900 dark:text-slate-50">
           Prima installa uv
         </h3>
         <p className="mt-1 text-sm text-slate-700 dark:text-slate-200">
@@ -229,7 +229,7 @@ export function ConnectAiAppPage() {
                     focusRing,
                   )}
                 >
-                  <span className="text-sm font-semibold text-slate-900 dark:text-white">{part.name}</span>
+                  <span className="text-sm font-semibold text-slate-900 dark:text-slate-50">{part.name}</span>
                   <span className="text-xs text-slate-600 dark:text-slate-300">{part.line}</span>
                 </a>
               </li>

@@ -47,7 +47,7 @@ export function BatchListTable({
   return (
     <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
       <div className="px-6 py-3 border-b border-gray-200 dark:border-gray-700">
-        <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
+        <h3 className="text-sm font-semibold text-gray-900 dark:text-slate-50">
           {title} ({batches.length})
         </h3>
       </div>
@@ -129,7 +129,7 @@ function BatchRow({
       className="cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors focus-visible:outline-none "
     >
       <td className="px-6 py-4">
-        <p className="font-medium text-gray-900 dark:text-white">{batch.scope_label}</p>
+        <p className="font-medium text-gray-900 dark:text-slate-50">{batch.scope_label}</p>
         {batch.error && (
           <p className="mt-0.5 text-xs text-red-600 dark:text-red-400 line-clamp-1">{batch.error}</p>
         )}

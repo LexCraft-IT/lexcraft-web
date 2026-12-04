@@ -18,6 +18,7 @@ import { subscribeSearchField } from '../../utils/searchFieldControl';
 import { sectionStore } from '../../features/sections/useSection';
 import { plannerStore } from '../features/planner/plannerStore';
 import { workStore } from '../features/work/workStore';
+import * as workFx from '../features/work/__fixtures__';
 
 /** Work's entries (Luca 27-11: every section opens on Ricerca, Attività, its dossiers; no «Atti» since LC53), then the desktop app's
  *  two tools; no «Analizza documento» since Luca 28-11 (it is on the Scrivania). The planner's other two views are tabs of Work's page. */
@@ -183,15 +184,38 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
     }
   });
 
-  it('Work: exactly Ricerca, Attività, Pratiche; the desktop app\'s tools are not on the web (Luca 28-11)', () => {
+  it('Work: exactly Ricerca, Agenda, Pratiche; the desktop app\'s tools are not on the web (Luca 28-11)', () => {
     renderSidebar('/');
     expect(hrefs()).toEqual(OPUS_HREFS);
     const opus = screen.getByRole('group', { name: 'Work' });
     const names = within(opus).getAllByRole('link').map((a) => a.getAttribute('aria-label'));
-    expect(names).toEqual(['Ricerca', 'Attività', 'Pratiche']);
+    expect(names).toEqual(['Ricerca', 'Agenda', 'Pratiche']);
     expect(screen.queryByRole('link', { name: /Pseudonimizzatore|Grafo delle pratiche/ })).toBeNull();
     // Work's way to the search is its own «Ricerca», once.
     expect(screen.getAllByRole('link', { name: 'Ricerca' })).toHaveLength(1);
+  });
+
+  it('Work without Work (the gate absent, the web): «Agenda» for the tasks alone, and no entry of Work\'s own', () => {
+    workStore.setState({ gate: { state: 'absent' } });
+    renderSidebar('/work/prossimi');
+    const opus = screen.getByRole('group', { name: 'Work' });
+    const agenda = within(opus).getByRole('link', { name: 'Agenda' });
+    expect(agenda).toHaveAttribute('href', '/work/scadenziario');
+    // Lit on the week's tab too: the tasks' views are the Agenda's.
+    expect(agenda).toHaveAttribute('aria-current', 'true');
+    expect(screen.queryByRole('link', { name: 'Attività' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Quadro|Registro|Avvisi|Allarmi/ })).toBeNull();
+  });
+
+  it('Work with Work (the gate present): «Quadro» beside «Agenda»; the month and the settings are lit under their entries', () => {
+    workStore.setState({ gate: { state: 'present', status: workFx.status } });
+    renderSidebar('/work/mese');
+    expect(screen.getByRole('link', { name: 'Quadro' })).toHaveAttribute('href', '/work/quadro');
+    expect(screen.getByRole('link', { name: 'Agenda' })).toHaveAttribute('aria-current', 'true');
+    cleanup();
+    renderSidebar('/work/registro');
+    expect(screen.getByRole('link', { name: 'Quadro' })).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('link', { name: 'Agenda' })).not.toHaveAttribute('aria-current');
   });
 
   it('Work: «Ricerca» leads to the search with the cursor in its field, and carries the id the tours point at', () => {
@@ -207,16 +231,16 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
     unsubscribe();
   });
 
-  it.each(['wide', 'drawer'] as const)('Work: the bar writes and names the tasks\' entry «Attività» (%s, LC130)', (layout) => {
+  it.each(['wide', 'drawer'] as const)('Work: the bar writes and names the tasks\' entry «Agenda» (%s, LC130)', (layout) => {
     // The owner, 19 Nov 2026: «al posto di scadenze io scriverei in tutta l'app […] attività».
     render(
       <MemoryRouter initialEntries={['/work/scadenziario']}>
         <Sidebar theme="light" isOpen layout={layout} serviceHealth={serviceHealth} {...handlers} />
       </MemoryRouter>,
     );
-    const entry = screen.getByRole('link', { name: /^Attività/ });
+    const entry = screen.getByRole('link', { name: /^Agenda/ });
     expect(entry.getAttribute('href')).toBe('/work/scadenziario');
-    expect(entry).toHaveTextContent(/Attività/);
+    expect(entry).toHaveTextContent(/Agenda/);
     expect(entry).not.toHaveTextContent(/Scadenz/);
   });
 
@@ -268,7 +292,7 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
         <Sidebar theme="light" isOpen layout={layout} serviceHealth={serviceHealth} {...handlers} />
       </MemoryRouter>,
     );
-    const today = screen.getByRole('link', { name: 'Attività' });
+    const today = screen.getByRole('link', { name: 'Agenda' });
     expect(today).toHaveClass('bg-primary-50');
     expect(document.getElementById('tour-sidebar')!.querySelectorAll('svg.vlx-book')).toHaveLength(0);
   });
@@ -280,16 +304,16 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
         <Sidebar theme="light" isOpen layout={layout} serviceHealth={serviceHealth} {...handlers} />
       </MemoryRouter>,
     );
-    const today = screen.getByRole('link', { name: 'Attività' });
+    const today = screen.getByRole('link', { name: 'Agenda' });
     expect(today).toHaveAttribute('aria-current', 'page');
     expect(today).toHaveClass('bg-primary-50');
     expect(document.getElementById('tour-sidebar')!.querySelectorAll('svg.vlx-book')).toHaveLength(0);
   });
 
-  it('keeps «Attività» lit on the planner\'s other views and the trash, «Ricerca» on the search tools, in Work', () => {
+  it('keeps «Agenda» lit on the planner\'s other views and the trash, «Ricerca» on the search tools, in Work', () => {
     for (const path of ['/work/prossimi', '/work/ingresso', '/work/cestino']) {
       renderSidebar(path);
-      const today = screen.getByRole('link', { name: 'Attività' });
+      const today = screen.getByRole('link', { name: 'Agenda' });
       // Lit for a page of its own, not its address: «true», so a screen reader says «current page» once, on the tab (#448).
       expect(today, path).toHaveAttribute('aria-current', 'true');
       expect(today, path).toHaveClass('bg-primary-50');
@@ -309,10 +333,10 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
 
   it('says «page» only on the entry\'s own address, «true» when it is lit for a page under it or of its own', () => {
     renderSidebar('/work/scadenziario');
-    expect(screen.getByRole('link', { name: 'Attività' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Agenda' })).toHaveAttribute('aria-current', 'page');
     cleanup();
     renderSidebar('/work/prossimi');
-    expect(screen.getByRole('link', { name: 'Attività' })).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('link', { name: 'Agenda' })).toHaveAttribute('aria-current', 'true');
     cleanup();
     sectionStore.setState({ section: 'gymnasium' });
     renderSidebar('/learn/schede/42');
@@ -353,15 +377,15 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
     expect(within(document.getElementById('tour-sidebar')!).queryAllByText('in arrivo')).toHaveLength(0);
   });
 
-  it('counts the overdue and today\'s tasks beside «Attività», and says it in words (row 16)', () => {
+  it('counts the overdue and today\'s tasks beside «Agenda», and says it in words (row 16)', () => {
     plannerStore.setState({ todayCount: { work: 3, learn: 0, forum: 0 } });
     try {
       renderSidebar('/work/scadenziario');
-      const today = screen.getByRole('link', { name: 'Attività, 3 compiti per oggi o scaduti' });
+      const today = screen.getByRole('link', { name: 'Agenda, 3 compiti per oggi o scaduti' });
       expect(today).toHaveAttribute('aria-current', 'page');
       expect(today).toHaveTextContent('3');
       cleanupAndRender('/work/scadenziario', () => plannerStore.setState({ todayCount: { work: 0, learn: 0, forum: 0 } }));
-      expect(screen.getByRole('link', { name: 'Attività' })).not.toHaveTextContent(/\d/);
+      expect(screen.getByRole('link', { name: 'Agenda' })).not.toHaveTextContent(/\d/);
     } finally {
       plannerStore.setState({ todayCount: null });
     }
@@ -1044,7 +1068,7 @@ describe('Sidebar — the words', () => {
     renderLayout('drawer', '/work/scadenziario');
     const tabs = screen.getByRole('group', { name: 'Sezioni' });
     expect(within(tabs).getAllByRole('button').map((b) => b.textContent)).toEqual(['Work', 'Learn', 'Forum', 'Labs']);
-    expect(within(tabs).getByRole('button', { name: 'Vai a Work: Attività' })).toHaveAttribute('aria-current', 'true');
+    expect(within(tabs).getByRole('button', { name: 'Vai a Work: Agenda' })).toHaveAttribute('aria-current', 'true');
     // 44 px in the drawer, a touch target.
     expect(within(tabs).getByRole('button', { name: 'Labs' })).toHaveClass('h-11');
     fireEvent.click(within(tabs).getByRole('button', { name: 'Learn' }));

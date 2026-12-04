@@ -48,12 +48,12 @@ export function ConnectOnlinePanel({ onConnected, className }: ConnectOnlinePane
         </div>
         <div className="min-w-0 flex-1 space-y-2">
           {phase === 'connected' ? (
-            <p role="status" className="pt-2 text-sm font-semibold text-slate-900 dark:text-white">
+            <p role="status" className="pt-2 text-sm font-semibold text-slate-900 dark:text-slate-50">
               Collegato a LexCraft online
             </p>
           ) : phase === 'waiting' ? (
             <>
-              <p role="status" className="pt-2 text-sm font-semibold text-slate-900 dark:text-white">
+              <p role="status" className="pt-2 text-sm font-semibold text-slate-900 dark:text-slate-50">
                 Completa l’accesso nel browser…
               </p>
               <Button type="button" variant="link" size="sm" onClick={reopen}>
@@ -66,7 +66,7 @@ export function ConnectOnlinePanel({ onConnected, className }: ConnectOnlinePane
             </p>
           ) : (
             <>
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">
+              <p className="text-sm font-semibold text-slate-900 dark:text-slate-50">
                 Collega LexCraft al tuo account per cercare norme e sentenze.
               </p>
               <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">{ONLINE_PRIVACY_SENTENCE}</p>

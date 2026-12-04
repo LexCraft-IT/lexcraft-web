@@ -278,7 +278,7 @@ export function PublishDossierForm({ dossier, otherDossiers, onClose, onPublishe
         </div>
 
         <section aria-labelledby="publish-preview">
-          <h3 id="publish-preview" className="text-sm font-semibold text-slate-900 dark:text-white">Cosa diventa pubblico</h3>
+          <h3 id="publish-preview" className="text-sm font-semibold text-slate-900 dark:text-slate-50">Cosa diventa pubblico</h3>
           {load.status === 'loading' && <p role="status" className="mt-2 text-sm text-slate-500">Leggo le note e le evidenziazioni…</p>}
           {load.status === 'error' && (
             <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">Non riesco a leggere le note e le evidenziazioni. Chiudi e riprova.</p>

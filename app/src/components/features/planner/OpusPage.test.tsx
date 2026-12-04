@@ -1,9 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { OpusPage } from './OpusPage';
 import { plannerStore } from './plannerStore';
 import { CONTROL_HEIGHT } from '../../ui/controlStyles';
+import { resetWork, workStore } from '../work/workStore';
+import { fakeWorkApi } from '../work/__fixtures__/fakeWorkApi';
+import * as fx from '../work/__fixtures__';
+
+// The web's answer, known: Work's page asks for the gate and must not send a real request that fails after the test.
+beforeEach(() => workStore.setState({ gate: { state: 'absent' } }));
+afterEach(() => resetWork());
 
 function renderAt(path: string) {
   render(
@@ -32,10 +39,10 @@ describe('Work\'s page', () => {
     expect(screen.getByRole('link', { name: 'Cestino dei compiti' })).toBeInTheDocument();
   });
 
-  it.each(['/work/scadenziario', '/work/prossimi', '/work/ingresso'])('on %s says «Attività» once, the tabs under it in the one header (LC83, LC130)', (path) => {
+  it.each(['/work/scadenziario', '/work/prossimi', '/work/ingresso'])('on %s says «Agenda» once, the tabs under it in the one header (LC83, LC130)', (path) => {
     renderAt(path);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Attività$/);
-    expect(screen.getAllByText('Attività')).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Agenda$/);
+    expect(screen.getAllByText('Agenda')).toHaveLength(1);
     const header = screen.getByRole('banner');
     expect(header).toContainElement(screen.getByRole('navigation', { name: 'Viste di Work' }));
     // From md the views are a row of their own, under the title and the trash (LC130).
@@ -105,5 +112,37 @@ describe('Work\'s page', () => {
     for (const link of screen.getByRole('navigation', { name: 'Viste di Work' }).querySelectorAll('a')) {
       expect(link).toHaveClass('md:text-[13px]', 'max-md:text-xs');
     }
+  });
+});
+
+// Work's Agenda: where Work is (the desktop app) the week holds the events and the month comes; online it is the tasks alone.
+describe('Work\'s Agenda with Work (the desktop app)', () => {
+  it('shows Scadenziario, Settimana, Mese and Lista d\'ingresso, and the «Avvisi» band over them', async () => {
+    const api = fakeWorkApi({
+      'GET /work/alerts': { data: fx.alerts },
+      'GET /work/alerts/missed': { data: { today: fx.TODAY, alerts: [] } },
+      'GET /work/views/alarms': { data: fx.alarmsView },
+      'GET /work/practices': { data: { practices: fx.practiceList } },
+    });
+    workStore.setState({ gate: { state: 'present', status: fx.status }, classes: fx.classes });
+    renderAt('/work/prossimi');
+    const views = screen.getByRole('navigation', { name: 'Viste di Work' });
+    expect([...views.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['/work/scadenziario', '/work/prossimi', '/work/mese', '/work/ingresso']);
+    expect(views).toHaveTextContent('Settimana');
+    expect(views).toHaveTextContent('Mese');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Agenda$/);
+    expect(await screen.findByRole('region', { name: /Avvisi/ })).toBeInTheDocument();
+    api.restore();
+  });
+
+  it('online has no Mese, no band and no request to Work', () => {
+    const api = fakeWorkApi({});
+    renderAt('/work/scadenziario');
+    const views = screen.getByRole('navigation', { name: 'Viste di Work' });
+    expect([...views.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['/work/scadenziario', '/work/prossimi', '/work/ingresso']);
+    expect(views).toHaveTextContent('Prossimi giorni');
+    expect(screen.queryByRole('region', { name: /Avvisi/ })).toBeNull();
+    expect(api.work()).toEqual([]);
+    api.restore();
   });
 });
