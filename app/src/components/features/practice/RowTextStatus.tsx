@@ -4,13 +4,14 @@ import { Button } from '../../ui/Button';
 import type { RowTextState } from './useRowText';
 
 /** In a bound row's text's place while it comes, or after it failed (LC54): said in words, with «Riprova». */
-export function RowTextStatus({ state, onRetry }: { state: Exclude<RowTextState, null>; onRetry: () => void }) {
+export function RowTextStatus({ state, reason, onRetry }: { state: Exclude<RowTextState, null>; reason?: string; onRetry: () => void }) {
   if (state === 'loading') {
-    return <p role="status" className="py-3 text-sm text-slate-600 dark:text-slate-400">Carico il testo…</p>;
+    return <p role="status" data-row-text-status className="py-3 text-sm text-slate-600 dark:text-slate-400">Carico il testo…</p>;
   }
   return (
-    <div role="alert" className="py-3">
+    <div role="alert" data-row-text-status className="py-3">
       <p className="text-sm text-slate-700 dark:text-slate-300">Non riesco a leggere il testo.</p>
+      {reason && <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{reason}</p>}
       <div className="mt-2">
         <Button variant="secondary" size="sm" icon={<RotateCw size={16} />} className={TOUCH_TARGET_RESPONSIVE} onClick={onRetry}>
           Riprova

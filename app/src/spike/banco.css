@@ -1013,3 +1013,9 @@ html[data-variante="b"] [data-reading-row-panel-host] [data-panel] {
     border-color: var(--color-slate-500);
   }
 }
+
+/* A bound row's text still coming, or failed: the variant takes the padding off the row's region (the text brings its
+   own), so the status brings the row's own, under the heading's chevron, not on the card's edge. */
+html[data-variante="b"] [data-practice-row] [data-row-text-status] {
+  padding-inline: 2.5rem 1rem;
+}

@@ -46,7 +46,11 @@ export function fetchArticleForNorma(norma: NormaVisitata): Promise<ArticleData>
           ...(norma.allegato ? { annex: norma.allegato } : {}),
         }),
       });
-      if (!response.ok) throw new Error(`Errore nella richiesta (${response.status})`);
+      if (!response.ok) {
+        // The server says why in `detail` («Per questo testo serve la rete.»): the reader shows it, not a bare status.
+        const why = await response.json().then((b: { detail?: unknown }) => (typeof b?.detail === 'string' ? b.detail : ''), () => '');
+        throw new Error(why || `Errore nella richiesta (${response.status})`);
+      }
       const results = (await response.json()) as ArticleData[] | ArticleData;
       const first = Array.isArray(results) ? results[0] : results;
       if (!first || first.error || !first.article_text) {

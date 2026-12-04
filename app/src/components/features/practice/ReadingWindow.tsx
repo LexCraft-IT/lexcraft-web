@@ -172,7 +172,7 @@ export function ReadingWindowBody({ practiceId, besideRef, subject, onCrossRefer
   }
   if (subject.kind === 'article') {
     const { article } = subject;
-    if (textState) return <RowTextStatus state={textState} onRetry={() => retryRowText(practiceId, actId, article)} />;
+    if (textState) return <RowTextStatus state={textState} reason={article.error} onRetry={() => retryRowText(practiceId, actId, article)} />;
     return (
       <ArticleTabContent
         data={subject.article}
