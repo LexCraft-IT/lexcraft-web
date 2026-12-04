@@ -30,4 +30,27 @@ describe('TopBar — the path over the planner', () => {
       scroller.remove();
     }
   });
+
+  it('«Work» leads to the Quadro where Work is, and is a word elsewhere or on the Quadro', async () => {
+    const { workStore } = await import('../../features/work/workStore');
+    const bar = (pathname: string) => render(
+      <MemoryRouter>
+        <TopBar section={SECTIONS[0]} pathname={pathname} scroller={null} onSearch={vi.fn()} actions={null} />
+      </MemoryRouter>,
+    );
+    // The gate unknown or absent (the web): not a link.
+    const web = bar('/work/scadenziario');
+    expect(within(screen.getByRole('navigation', { name: 'Percorso' })).queryByRole('link', { name: 'Work' })).toBeNull();
+    web.unmount();
+    workStore.setState({ gate: { state: 'present', status: {} as never } });
+    try {
+      const app = bar('/work/scadenziario');
+      expect(within(screen.getByRole('navigation', { name: 'Percorso' })).getByRole('link', { name: 'Work' })).toHaveAttribute('href', '/work/quadro');
+      app.unmount();
+      bar('/work/quadro');
+      expect(within(screen.getByRole('navigation', { name: 'Percorso' })).queryByRole('link', { name: 'Work' })).toBeNull();
+    } finally {
+      workStore.setState({ gate: { state: 'unknown' } });
+    }
+  });
 });
