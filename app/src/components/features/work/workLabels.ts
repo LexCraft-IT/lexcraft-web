@@ -52,6 +52,16 @@ export const WORK_PATH = {
   alarms: '/work/allarmi',
   settings: '/work/impostazioni',
   practice: (code: string) => `/work/registro/${encodeURIComponent(code)}`,
+  /** The practice's page is its dossier's: `vista` is the tab (a section of Work, or «compiti»), «Quadro» by default. */
+  practiceInDossier: (dossierId: string, vista = 'quadro') => `/pratiche?dossier=${encodeURIComponent(dossierId)}&vista=${vista}`,
   person: (name: string) => `/work/persona/${encodeURIComponent(name)}`,
   area: (area: WorkArea) => `/work/area/${area}`,
 } as const;
+
+/** The tabs Work adds to its dossier's page (`?vista=`), the practice's own sections. */
+export const WORK_SECTIONS = [
+  { id: 'quadro', label: 'Quadro' },
+  { id: 'procedimenti', label: 'Procedimenti' },
+  { id: 'diario', label: 'Diario' },
+] as const;
+export type WorkSection = (typeof WORK_SECTIONS)[number]['id'];
