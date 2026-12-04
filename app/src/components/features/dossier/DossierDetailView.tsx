@@ -122,9 +122,11 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
     const vista = new URLSearchParams(window.location.search).get('vista');
     return vista === 'atti' || vista === 'compiti' || WORK_SECTIONS.some((section) => section.id === vista) ? (vista as DossierView) : 'fonti';
   });
-  // A section of Work waits for its practice (and shows no tab where there is none): until then, «Fonti».
+  // A section of Work waits for its practice (and shows no tab where there is none). While the practice is still being
+  // read the page stays on the section the address asked for, empty, so it opens already there — never «Fonti» first
+  // and then a change; once the read says there is no practice, «Fonti».
   const workSection = WORK_SECTIONS.find((section) => section.id === asked)?.id;
-  const view: DossierView = workSection && !work.card ? 'fonti' : asked;
+  const view: DossierView = workSection && !work.card && !work.pending ? 'fonti' : asked;
   // The panel's entrance at each change of tab: the one `SegmentedTabs` plays (`panelEntrance`), the way the choice moved.
   // The panels stay mounted and hidden, so the animation starts as the shown one stops being `hidden`; none on the first drawing.
   const tabOrder: ReadonlyArray<DossierView> = ['fonti', 'atti', 'compiti', 'cronologia', ...WORK_SECTIONS.map((section) => section.id)];
@@ -608,13 +610,13 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
         <div className={cn('-mx-2 mb-6 px-2 py-2', view !== 'fonti' && 'sticky-veil sticky top-0 z-10')}>
         <SegmentedTabs
           tabs={[
-            { id: 'fonti', label: 'Fonti', extra: <span className="relative font-mono text-xs text-slate-500 dark:text-slate-400">{dossier.items.length}</span> },
-            { id: 'atti', label: 'Atti', extra: attiCount === null ? undefined : <span className="relative font-mono text-xs text-slate-500 dark:text-slate-400">{attiCount}</span> },
+            { id: 'fonti', label: 'Fonti', extra: <span className="relative text-xs tabular-nums text-slate-500 dark:text-slate-400">{dossier.items.length}</span> },
+            { id: 'atti', label: 'Atti', extra: attiCount === null ? undefined : <span className="relative text-xs tabular-nums text-slate-500 dark:text-slate-400">{attiCount}</span> },
             { id: 'compiti', label: 'Compiti' },
             // LC137: the facts by date, in a pratica di lavoro only (as its deadlines).
             ...(dossier.kind !== 'studio' ? [{ id: 'cronologia' as const, label: 'Cronologia' }] : []),
             // Work's sections, where the dossier has a practice (the desktop app).
-            ...(work.card ? WORK_SECTIONS.map((section) => ({ id: section.id, label: section.label })) : []),
+            ...(work.card || (workSection && work.pending) ? WORK_SECTIONS.map((section) => ({ id: section.id, label: section.label })) : []),
           ]}
           value={view}
           onChange={chooseView}
@@ -622,7 +624,7 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
           panelId={VIEW_PANEL}
           className="w-fit max-w-full"
           // The tabs whole on a 390 px phone (LC54): less padding below `sm`.
-          tabClassName="gap-1.5 px-2.5 font-serif text-base sm:gap-2 sm:px-4"
+          tabClassName="gap-1.5 px-2.5 font-sans sm:gap-2 sm:px-4"
           // LC113 (the consultant on #640 and #660): segments of 44 px on a phone (the track 48) and 32 in a track of 36 from md, 4 px corners, as Learn's period (#657).
           size="sm"
         />

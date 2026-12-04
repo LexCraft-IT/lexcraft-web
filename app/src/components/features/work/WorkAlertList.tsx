@@ -39,7 +39,7 @@ export function WorkAlertRow({ alert, onDone, isNew = false }: { alert: WorkAler
   const { event } = alert;
   return (
     <li className={EVENT_ROW} data-alert={alert.id}>
-      <Button variant="quiet" size="lg" onClick={() => openWorkEvent(event.code)} className="h-auto min-h-11 min-w-0 flex-1 basis-60 flex-col items-start justify-center gap-0 px-1 text-left">
+      <Button variant="quiet" size="lg" onClick={() => openWorkEvent(event.code)} className="h-auto min-h-11 min-w-0 flex-1 basis-60 flex-col items-start justify-center gap-0 rounded-lg px-2 text-left">
         <span className="flex items-baseline gap-2">
           <span className="text-xs text-slate-600 dark:text-slate-400">{EVENT_TYPE_LABEL[event.type]}</span>
         </span>

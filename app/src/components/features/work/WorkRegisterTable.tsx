@@ -81,7 +81,7 @@ export function WorkRegisterTable({ rows, today }: { rows: RegisterRowData[]; to
                         variant="quiet"
                         size="lg"
                         onClick={() => openWorkEvent(next.code)}
-                        className="h-auto min-h-11 max-w-full flex-col items-start justify-center gap-0 px-1 py-1 text-left"
+                        className="h-auto min-h-11 max-w-full flex-col items-start justify-center gap-0 rounded-lg px-2 py-1 text-left"
                       >
                         <span className="block max-w-full truncate text-sm font-medium text-ink-900 dark:text-ink-50">{next.title}</span>
                         <span className={cn('flex flex-wrap items-center gap-x-2 text-xs font-normal', MUTED)}>
