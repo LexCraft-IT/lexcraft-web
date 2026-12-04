@@ -7,7 +7,7 @@ import type { WorkEvent } from '../../../types/work';
 import { countdown } from '../planner/taskDates';
 import type { PracticeIdentity } from './usePracticeNames';
 import { EVENT_STATUS_LABEL, WORK_PATH } from './workLabels';
-import { BADGE, BADGE_TONE, COUNT_PILL, DEADLINE_TONE, META } from './workStyles';
+import { BADGE, BADGE_TONE, COUNT_PILL, DEADLINE_TONE, EVENT_ROW_BUTTON, META } from './workStyles';
 import { openWorkEvent } from './workStore';
 
 /**
@@ -20,12 +20,12 @@ export function WorkActRow({ event, today, practice }: { event: WorkEvent; today
   const count = day && event.open ? countdown(day, today) : null;
   const alarm = event.alarm?.code === 'overdue' ? null : event.alarm;
   return (
-    <li className="grid items-center gap-x-4 border-b border-slate-200 py-1.5 sm:grid-cols-[minmax(0,1fr)_auto_auto] dark:border-slate-800" data-event={event.code}>
+    <li className="grid items-center gap-x-4 rounded-md border-b border-slate-200 px-1 py-1.5 transition-colors hover:bg-ink-100/70 sm:grid-cols-[minmax(0,1fr)_auto_auto] dark:border-slate-800 dark:hover:bg-ink-800/50" data-event={event.code}>
       <Button
         variant="quiet"
         size="lg"
         onClick={() => openWorkEvent(event.code)}
-        className="h-auto min-h-11 w-full min-w-0 flex-col items-start justify-center gap-0 rounded-lg px-2 py-1 text-left"
+        className={cn(EVENT_ROW_BUTTON, 'h-auto min-h-11 w-full min-w-0 flex-col items-start justify-center gap-0 px-2 py-1 text-left')}
       >
         <span className="text-sm font-medium text-ink-900 dark:text-ink-50">{event.title}</span>
         <span className={cn('flex flex-wrap items-baseline gap-x-2 text-xs font-normal', META)}>

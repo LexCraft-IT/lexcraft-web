@@ -17,6 +17,7 @@ import { plannerStore } from '../planner/plannerStore';
 import { sectionOfDossierKind, sectionStore } from '../../../features/sections/useSection';
 import { cn } from '../../../lib/utils';
 import { Button } from '../../ui/Button';
+import { TILE_STYLE, TILE_TITLE_STYLE } from '../../ui/tileStyles';
 import { useOpenSettings } from '../settings/settingsRoute';
 import { NormaChangesSection } from '../history/NormaChangesSection';
 import { RecentHistory } from '../history/RecentHistory';
@@ -28,10 +29,10 @@ import { isAuthenticated } from '../../../services/authService';
 
 // LC21: no cascade (it was 40 ms a block): the desk is opened tens of times a day, its blocks are there at once.
 
-/** A block of the desk: the cards' lighter paper (`bg-card`, #faf8f4, no pure white) on the app's paper, a hairline and the cards' shadow (Pietra: cards `shadow-sm`). The blocks
+/** A block of the desk: the shared tile (`ui/Tile`: the cards' paper, hairline, corners, shadow, padding). The blocks
  *  drawn by other files bring their own top margin: none inside a tile. Empty (a block with nothing to show), not drawn. */
-const TILE = 'min-w-0 rounded-lg border border-slate-200 bg-card p-6 shadow-sm empty:hidden *:mt-0 max-md:p-4 max-md:*:mt-0 dark:border-slate-800 dark:bg-slate-900';
-const TILE_TITLE = 'mb-3 font-serif text-2xl font-medium text-slate-900 max-md:mb-2 max-md:text-xl dark:text-slate-50';
+const TILE = cn(TILE_STYLE, 'empty:hidden *:mt-0 max-md:*:mt-0');
+const TILE_TITLE = cn(TILE_TITLE_STYLE, 'mb-3 max-md:mb-2');
 
 const ROW =
   'group flex w-full min-h-[44px] items-center gap-4 border-t border-slate-200 py-3.5 max-md:py-2.5 text-left transition-colors hover:bg-slate-100/60 focus-visible:outline-none dark:border-slate-800 dark:hover:bg-slate-900/60';
