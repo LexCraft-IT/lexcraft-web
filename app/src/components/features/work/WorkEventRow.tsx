@@ -6,7 +6,7 @@ import { countdown } from '../planner/taskDates';
 import { PracticeLink } from './PracticeLink';
 import { WorkCode } from './WorkCode';
 import { EVENT_STATUS_LABEL, EVENT_TYPE_LABEL } from './workLabels';
-import { BADGE, BADGE_TONE, COUNT_PILL, DEADLINE_TONE, META } from './workStyles';
+import { BADGE, BADGE_TONE, COUNT_PILL, DEADLINE_TONE, EVENT_ROW_BUTTON, META } from './workStyles';
 import { openWorkEvent } from './workStore';
 
 /**
@@ -29,7 +29,7 @@ export function WorkEventRow({ event, today, showPractice = true }: { event: Wor
     // Fixed columns from `sm` (Luca 4-12): the title and its signs, the date with its count (right-aligned, one width),
     // the practice with room for two lines; the same on every row, whatever the signs or the name.
     <li
-      className={cn('grid items-center gap-x-4 border-b border-slate-200 py-2 dark:border-slate-800', showPractice ? 'sm:grid-cols-[minmax(0,1fr)_13.5rem_15rem]' : 'sm:grid-cols-[minmax(0,1fr)_13.5rem]')}
+      className={cn('grid items-center gap-x-4 rounded-md border-b border-slate-200 px-1 py-2 transition-colors hover:bg-ink-100/70 dark:border-slate-800 dark:hover:bg-ink-800/50', showPractice ? 'sm:grid-cols-[minmax(0,1fr)_13.5rem_15rem]' : 'sm:grid-cols-[minmax(0,1fr)_13.5rem]')}
       data-event={event.code}
     >
       <div className="min-w-0">
@@ -37,7 +37,7 @@ export function WorkEventRow({ event, today, showPractice = true }: { event: Wor
           variant="quiet"
           size="lg"
           onClick={() => openWorkEvent(event.code)}
-          className="h-auto min-h-11 w-full min-w-0 flex-col items-start justify-center gap-0 rounded-lg px-2 text-left"
+          className={cn(EVENT_ROW_BUTTON, 'h-auto min-h-11 w-full min-w-0 flex-col items-start justify-center gap-0 px-2 text-left')}
         >
           <span className="flex items-baseline gap-2">
             <WorkCode code={event.code} />

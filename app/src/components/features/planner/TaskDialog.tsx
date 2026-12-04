@@ -4,6 +4,9 @@ import { useAppStore } from '../../../store/useAppStore';
 import { taskService } from '../../../services/taskService';
 import type { Task } from '../../../types/tasks';
 import { Button } from '../../ui/Button';
+import { SegmentedTabs } from '../../ui/SegmentedTabs';
+import { AgendaEventPane } from '../work/AgendaEventPane';
+import { workStore } from '../work/workStore';
 import { draftProblem, emptyDraft, inputFromDraft, type TaskDraft } from './taskDraft';
 import { failureMessage, plannerStore } from './plannerStore';
 import { TaskFields } from './TaskFields';
@@ -15,6 +18,8 @@ interface Props {
   section: TaskSection;
   onClose: () => void;
   onCreated?: (task: Task) => void;
+  /** Where Work is: the window opens on a task or on an event (a hearing, a term). */
+  startKind?: 'task' | 'event';
 }
 
 /**
@@ -22,13 +27,18 @@ interface Props {
  * waits for the server; a refusal keeps what was typed and says why, in the server's words. An existing task opens
  * in its sheet (`TaskSheet`), which saves each field as it changes.
  */
-export function TaskDialog({ defaults, section, onClose, onCreated }: Props) {
+export function TaskDialog({ defaults, section, onClose, onCreated, startKind = 'task' }: Props) {
   const [draft, setDraft] = useState<TaskDraft>(() => emptyDraft(defaults));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const titleRef = useRef<HTMLInputElement>(null);
   const dossiers = useAppStore((s) => s.dossiers);
   const formId = `${useId()}-form`;
+  // Work's page, with Work there (the desktop app): the one window for a new item is for a task or for a hearing or term
+  // (Luca 4 Dec 2026: «un solo modo di creare»). Elsewhere it is the task window as it was.
+  const withWork = workStore((s) => s.gate.state === 'present') && section === 'work';
+  const [what, setWhat] = useState<'task' | 'event'>(withWork ? startKind : 'task');
+  const eventKind = withWork && what === 'event';
 
   const save = async (event?: FormEvent) => {
     event?.preventDefault();
@@ -58,18 +68,38 @@ export function TaskDialog({ defaults, section, onClose, onCreated }: Props) {
     <Modal
       isOpen
       onClose={onClose}
-      title="Nuovo compito"
+      title={withWork ? 'Nuovo impegno' : 'Nuovo compito'}
       size="lg"
-      initialFocusRef={titleRef}
-      footer={
+      initialFocusRef={eventKind ? undefined : titleRef}
+      footer={eventKind ? undefined : (
         <div className="flex w-full justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onClose}>Annulla</Button>
           <Button type="submit" form={formId} disabled={busy}>
             {busy ? 'Salvo…' : 'Aggiungi'}
           </Button>
         </div>
-      }
+      )}
     >
+      {withWork && (
+        <SegmentedTabs
+          size="sm"
+          label="Che cos’è"
+          className="mb-4 w-fit"
+          tabs={[{ id: 'task', label: 'Compito' }, { id: 'event', label: 'Udienza o termine' }]}
+          value={what}
+          onChange={setWhat}
+        />
+      )}
+      {eventKind ? (
+        <AgendaEventPane
+          title={draft.title}
+          onClose={onClose}
+          onCreated={() => {
+            plannerStore.getState().notify('Evento aggiunto');
+            onClose();
+          }}
+        />
+      ) : (
       <form id={formId} onSubmit={save} noValidate className="grid gap-5">
         {error && (
           <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200">
@@ -78,6 +108,7 @@ export function TaskDialog({ defaults, section, onClose, onCreated }: Props) {
         )}
         <TaskFields draft={draft} onChange={setDraft} withText full titleRef={titleRef} />
       </form>
+      )}
     </Modal>
   );
 }
