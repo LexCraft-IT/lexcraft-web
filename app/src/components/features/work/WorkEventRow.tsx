@@ -6,7 +6,7 @@ import { countdown } from '../planner/taskDates';
 import { PracticeLink } from './PracticeLink';
 import { WorkCode } from './WorkCode';
 import { EVENT_STATUS_LABEL, EVENT_TYPE_LABEL } from './workLabels';
-import { BADGE, BADGE_TONE, COUNT_PILL, DEADLINE_TONE, EVENT_ROW, META } from './workStyles';
+import { BADGE, BADGE_TONE, COUNT_PILL, DEADLINE_TONE, META } from './workStyles';
 import { openWorkEvent } from './workStore';
 
 /**
@@ -26,8 +26,13 @@ export function WorkEventRow({ event, today, showPractice = true }: { event: Wor
   const tasks = event.open ? event.openTasks.length : 0;
   const signs = event.peremptory || computed || event.ruleValidated === false || marks.length > 0 || alarm || tasks > 0;
   return (
-    <li className={EVENT_ROW} data-event={event.code}>
-      <div className="min-w-0 flex-1 basis-60">
+    // Fixed columns from `sm` (Luca 4-12): the title and its signs, the date with its count (right-aligned, one width),
+    // the practice with room for two lines; the same on every row, whatever the signs or the name.
+    <li
+      className={cn('grid items-center gap-x-4 border-b border-slate-200 py-2 dark:border-slate-800', showPractice ? 'sm:grid-cols-[minmax(0,1fr)_13.5rem_15rem]' : 'sm:grid-cols-[minmax(0,1fr)_13.5rem]')}
+      data-event={event.code}
+    >
+      <div className="min-w-0">
         <Button
           variant="quiet"
           size="lg"
@@ -54,7 +59,7 @@ export function WorkEventRow({ event, today, showPractice = true }: { event: Wor
           </span>
         )}
       </div>
-      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1 sm:min-h-11 sm:px-0">
+      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 px-2 sm:min-h-11 sm:justify-end sm:px-0">
         <span className={META}>
           <span className="sr-only">Data: </span>
           {day ? `${formatDateForDisplay(day)}${event.time ? ` ore ${event.time}` : ''}` : 'Senza data'}
@@ -62,7 +67,7 @@ export function WorkEventRow({ event, today, showPractice = true }: { event: Wor
         {count && <span className={cn(COUNT_PILL, DEADLINE_TONE[count.tone])}>{count.text}</span>}
         {!event.open && <span className={META}>{EVENT_STATUS_LABEL[event.status]}</span>}
       </span>
-      {showPractice && <PracticeLink code={event.practice} className={cn(META, 'min-h-11 max-w-60 rounded-md px-2')} />}
+      {showPractice && <PracticeLink code={event.practice} className={cn(META, 'min-h-11 rounded-md px-2 sm:px-0')} />}
     </li>
   );
 }

@@ -68,7 +68,7 @@ export function WorkAgendaMonth({ view, onMonth, direction = 1 }: { view: WorkMo
         <Button variant="secondary" aria-label="Mese successivo" icon={<ChevronRight size={18} aria-hidden />} onClick={() => onMonth(shiftMonth(first, 1))}>{null}</Button>
       </div>
       <MonthEnter month={first} direction={direction} className="grid gap-3">
-      <p className="hidden grid-cols-7 gap-1 text-center text-xs text-slate-600 md:grid dark:text-slate-400" aria-hidden>
+      <p className="hidden grid-cols-7 gap-1 text-center text-xs text-slate-600 md:grid dark:text-slate-300" aria-hidden>
         {WEEKDAYS.map((name) => <span key={name}>{name}</span>)}
       </p>
       <ol aria-label={`Giorni di ${title}`} className="grid gap-1 md:grid-cols-7">
@@ -90,14 +90,14 @@ export function WorkAgendaMonth({ view, onMonth, direction = 1 }: { view: WorkMo
                   // The day chosen stays marked (tint and border); the others answer the pointer.
                   day.date === selected.date
                     ? 'border-primary-700 bg-primary-50 dark:border-primary-300 dark:bg-primary-950/40'
-                    : 'border-slate-200 hover:border-slate-300 hover:bg-slate-100/70 dark:border-slate-800 dark:hover:border-slate-700 dark:hover:bg-slate-800/50',
-                  day.date.slice(0, 7) !== first.slice(0, 7) ? 'text-slate-500 dark:text-slate-400' : 'text-slate-900 dark:text-slate-50',
+                    : 'border-slate-200 hover:border-slate-300 hover:bg-slate-100/70 dark:border-slate-700 dark:hover:border-slate-600 dark:hover:bg-slate-800/50',
+                  day.date.slice(0, 7) !== first.slice(0, 7) ? 'text-slate-500 dark:text-slate-300' : 'text-slate-900 dark:text-slate-50',
                   day.date === today && 'font-semibold',
                   FOCUS_RING,
                 )}
               >
                 <span className="tabular-nums"><span className="md:hidden">{longDay(day.date, today)}</span><span className="max-md:hidden">{dayNumber}</span></span>
-                <span className="flex min-w-0 flex-wrap gap-x-2 text-xs font-normal text-slate-700 dark:text-slate-300" aria-hidden>
+                <span className="flex min-w-0 flex-wrap gap-x-2 text-xs font-normal text-slate-700 dark:text-slate-200" aria-hidden>
                   {summary.map((text) => <span key={text}>{text}</span>)}
                 </span>
               </button>
