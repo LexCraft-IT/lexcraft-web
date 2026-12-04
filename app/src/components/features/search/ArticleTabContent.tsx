@@ -232,7 +232,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     const toggleSpace = (name: NonNullable<typeof space>) => setSpace((s) => (s === name ? null : name));
     const closeSpace = (name: NonNullable<typeof space>) => setSpace((s) => (s === name ? null : s));
     const dossierSpaceId = useId();
-    const [toastMessage, setToastMessage] = useState<{ text: string; type: 'success' | 'error' | 'info' } | null>(null);
+    const [toastMessage, setToastMessage] = useState<{ text: string; type: 'success' | 'error' | 'info'; link?: { text: string; to: string } } | null>(null);
     // Local visibility toggle: when true, the article body keeps the markup
     // (so highlights aren't lost) but renders `.highlight-mark` transparent
     // via the `.highlights-hidden` class scoped to contentRef. Per-article,
@@ -362,8 +362,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         );
     }, [highlights, itemKey, uniqueArticleId]);
 
-    const showToast = (text: string, type: 'success' | 'error' | 'info' = 'success') => {
-        setToastMessage({ text, type });
+    const showToast = (text: string, type: 'success' | 'error' | 'info' = 'success', link?: { text: string; to: string }) => {
+        setToastMessage({ text, type, link });
     };
 
     // The reader's marks, as every surface that renders them does them (hooks/useAnnotationActions).
@@ -452,7 +452,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
 
     useEffect(() => {
         if (!toastMessage) return;
-        const timeout = setTimeout(() => setToastMessage(null), 3000);
+        const timeout = setTimeout(() => setToastMessage(null), toastMessage.link ? 6000 : 3000);
         return () => clearTimeout(timeout);
     }, [toastMessage]);
 
@@ -1119,7 +1119,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 isOpen={space === 'dossier'}
                 onClose={() => closeSpace('dossier')}
                 norma={norma_data}
-                onAdded={(_dossierId, title) => showToast(`Aggiunto a «${title}»`, 'success')}
+                onAdded={(dossierId, title) => showToast(`Aggiunto a «${title}»`, 'success', { text: `«${title}»`, to: `/pratiche?dossier=${encodeURIComponent(dossierId)}` })}
                 onDuplicate={(title) => showToast(`Già presente in «${title}»`, 'info')}
             />
 
@@ -1345,6 +1345,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
             {toastMessage && (
                 <Toast
                     message={toastMessage.text}
+                    link={toastMessage.link}
+                    duration={toastMessage.link ? 6000 : 3000}
                     type={toastMessage.type}
                     isVisible={!!toastMessage}
                     onClose={() => setToastMessage(null)}
