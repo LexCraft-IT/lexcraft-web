@@ -13,8 +13,9 @@ export const ASSISTANT_PAGE = 'Assistente';
 export const GRAPH_PAGE = 'Grafo';
 
 const PAGES: ReadonlyArray<readonly [RegExp, string]> = [
-  // Work's Agenda adds the month to the planner's views (with Work, «prossimi» is «Settimana»).
-  [/^\/work\/mese(\/|$)/, 'Mese'],
+  // Work's Agenda is one page with four views (Scadenziario, Settimana, Mese, Lista d'ingresso) and the bin: the bar's path
+  // and the phone's title name the page, «Agenda», as the sidebar and the title do (the views are its tabs).
+  [/^\/work\/(mese|scadenziario|prossimi|ingresso|cestino)(\/|$)/, 'Agenda'],
   // Work's planner and Learn's (LC130), the same views.
   [/^\/(work|learn\/attivita)\/scadenziario(\/|$)/, 'Scadenziario'],
   [/^\/(work|learn\/attivita)\/prossimi(\/|$)/, 'Prossimi giorni'],
