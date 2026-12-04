@@ -75,6 +75,17 @@ describe('DossierDetailView and Work: three states', () => {
     expect(screen.getByRole('tab', { name: /Fonti/ })).toHaveAttribute('aria-selected', 'true');
   });
 
+  it('opened with «?vista=quadro» it never shows «Fonti» first, and its tabs use the interface font', async () => {
+    window.history.replaceState({}, '', '/pratiche?vista=quadro');
+    workStore.setState({ gate: { state: 'present', status: fx.status } });
+    api = fakeWorkApi(routes);
+    renderView(lavoro(fx.practiceActive.dossierId));
+    // While the card loads the selected tab is not «Fonti» (no flash, no Fonti→Quadro slide).
+    expect(screen.queryByRole('tab', { name: /^Fonti/, selected: true })).toBeNull();
+    await waitFor(() => expect(screen.getByRole('tab', { name: /^Quadro/ })).toHaveAttribute('aria-selected', 'true'));
+    for (const tab of screen.getAllByRole('tab')) expect(tab.className).toContain('font-sans');
+  });
+
   it('Work present, dossier with no practice: the page is as it is without Work', async () => {
     workStore.setState({ gate: { state: 'present', status: fx.status } });
     api = fakeWorkApi(routes);
