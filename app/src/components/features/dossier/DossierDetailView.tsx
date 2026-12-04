@@ -12,9 +12,8 @@ import {
   Star,
   StickyNote,
   Plus,
-  MoreHorizontal,
   History,
-  GitCompare,
+  ArrowLeftRight,
 } from 'lucide-react';
 import { AttributionChip } from '../bulletin/AttributionChip';
 import { useNavigate } from 'react-router-dom';
@@ -35,6 +34,9 @@ import { DossierPdfDialog, type DossierPdfOptions } from './DossierPdfDialog';
 import { lastActTitle, resolveBlockUrn } from './useActDetails';
 import { fetchActRubriche } from '../../../utils/actStructureCache';
 import { MenuButton } from '../../ui/MenuButton';
+import { IconButton } from '../../ui/IconButton';
+import { Tooltip } from '../../ui/Tooltip';
+import { panelEntrance, PANEL_ENTRANCE_TIMING } from '../../ui/segmentedTabsMotion';
 import { DossierRecentlyRemoved } from './DossierRecentlyRemoved';
 import { DossierAttiPanel } from '../atti/DossierAttiPanel';
 import { DossierReadingView } from './DossierReadingView';
@@ -123,6 +125,15 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
   // A section of Work waits for its practice (and shows no tab where there is none): until then, «Fonti».
   const workSection = WORK_SECTIONS.find((section) => section.id === asked)?.id;
   const view: DossierView = workSection && !work.card ? 'fonti' : asked;
+  // The panel's entrance at each change of tab: the one `SegmentedTabs` plays (`panelEntrance`), the way the choice moved.
+  // The panels stay mounted and hidden, so the animation starts as the shown one stops being `hidden`; none on the first drawing.
+  const tabOrder: ReadonlyArray<DossierView> = ['fonti', 'atti', 'compiti', 'cronologia', ...WORK_SECTIONS.map((section) => section.id)];
+  const [shownView, setShownView] = useState({ value: view, direction: 0, changed: false });
+  if (shownView.value !== view) {
+    setShownView({ value: view, direction: Math.sign(tabOrder.indexOf(view) - tabOrder.indexOf(shownView.value)), changed: true });
+  }
+  const entrance = (id: DossierView) => (id === view ? panelEntrance(shownView.direction, shownView.changed) : '');
+  const entranceStyle = shownView.changed ? PANEL_ENTRANCE_TIMING : undefined;
   const [attiCount, setAttiCount] = useState<number | null>(null);
   // «Cronologia»'s «Apri nella pratica» (LC137): the entry to bring into view once «Fonti» is shown.
   const [openEntry, setOpenEntry] = useState<ChronologyEntry | null>(null);
@@ -427,26 +438,40 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
         <span className="hidden sm:inline">Esporta</span>
       </MenuButton>
       <DossierForumActions dossier={dossier} showToast={showToast} buttonClassName={HEADER_BUTTON} onPublish={() => setPublishing(true)} publishOpen={publishing} />
-      <MenuButton
-        label="Altre azioni"
-        triggerClassName={HEADER_ICON_BUTTON}
-        items={[
-          { label: 'Modifica', icon: Edit2, onSelect: () => setEditing(true) },
-          // Comparing is not exporting (LC121, the consultant on #678): with the dossier's own actions.
-          { label: 'Confronta versioni', icon: GitCompare, onSelect: () => setComparing(true) },
-          { label: dossier.isPinned ? 'Rimuovi dai preferiti' : 'Aggiungi ai preferiti', icon: Star, onSelect: () => toggleDossierPin(dossier.id) },
-          // With a Work practice the dossier is not deleted (the core answers 409): «Sposta nel cestino» takes the practice's place.
-          work.card
-            ? { label: 'Sposta nel cestino', icon: Trash2, danger: true, separatorBefore: true, disabled: work.trashBusy, onSelect: () => void work.trash() }
-            : { label: 'Elimina la pratica', icon: Trash2, danger: true, separatorBefore: true, onSelect: () => {
-              // No confirmation: the dossier goes to the trash and the notification's «Annulla» restores it (K1a).
-              deleteDossierWithUndo(dossier, trashChanged);
-              onBack();
-            } },
-        ]}
-      >
-        <MoreHorizontal size={18} />
-      </MenuButton>
+      {/* Four icon buttons in place of «⋯» (Luca, 4 Dec): few commands never hide behind a menu. */}
+      <Tooltip content="Modifica">
+        <IconButton variant="secondary" aria-label="Modifica" icon={<Edit2 aria-hidden />} onClick={() => setEditing(true)} className={HEADER_ICON_BUTTON} />
+      </Tooltip>
+      {/* Comparing is not exporting (LC121, the consultant on #678): with the dossier's own actions. */}
+      <Tooltip content="Confronta versioni">
+        <IconButton variant="secondary" aria-label="Confronta versioni" icon={<ArrowLeftRight aria-hidden />} onClick={() => setComparing(true)} className={HEADER_ICON_BUTTON} />
+      </Tooltip>
+      <Tooltip content="Preferiti">
+        <IconButton
+          variant="secondary"
+          aria-label="Preferiti"
+          aria-pressed={!!dossier.isPinned}
+          icon={<Star aria-hidden className={dossier.isPinned ? 'fill-current' : undefined} />}
+          onClick={() => toggleDossierPin(dossier.id)}
+          className={HEADER_ICON_BUTTON}
+        />
+      </Tooltip>
+      {/* With a Work practice the dossier is not deleted (the core answers 409): the trash takes the practice's place. */}
+      <Tooltip content="Sposta nel cestino">
+        <IconButton
+          variant="secondary"
+          aria-label="Sposta nel cestino"
+          icon={<Trash2 aria-hidden />}
+          disabled={work.card ? work.trashBusy : false}
+          className={cn(HEADER_ICON_BUTTON, 'text-red-700 dark:text-red-400')}
+          onClick={() => {
+            if (work.card) { void work.trash(); return; }
+            // No confirmation: the dossier goes to the trash and the notification's «Annulla» restores it (K1a).
+            deleteDossierWithUndo(dossier, trashChanged);
+            onBack();
+          }}
+        />
+      </Tooltip>
     </div>
   );
 
@@ -602,13 +627,13 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
           size="sm"
         />
         </div>
-        <div id={VIEW_PANEL} role="tabpanel" aria-labelledby={`${VIEW_PANEL}-tab-${view}`} className="min-h-[calc(100dvh-8rem)]">
-        <div hidden={view !== 'compiti'}>
+        <div id={VIEW_PANEL} role="tabpanel" aria-labelledby={`${VIEW_PANEL}-tab-${view}`} className="-mx-2 min-h-[calc(100dvh-8rem)] overflow-x-clip px-2">
+        <div hidden={view !== 'compiti'} className={entrance('compiti')} style={entranceStyle}>
           {dossier.kind !== 'studio' && <DeadlineCard dossierId={dossier.id} />}
           <DossierTasksPanel dossierId={dossier.id} />
         </div>
         {dossier.kind !== 'studio' && (
-          <div hidden={view !== 'cronologia'}>
+          <div hidden={view !== 'cronologia'} className={entrance('cronologia')} style={entranceStyle}>
             <DossierChronology
               items={dossier.items}
               onOpen={(entry) => {
@@ -620,9 +645,11 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
           </div>
         )}
         {work.card && workSection && (
-          <Suspense fallback={null}><WorkPracticeSection card={work.card} section={workSection} /></Suspense>
+          <div key={workSection} className={entrance(workSection)} style={entranceStyle}>
+            <Suspense fallback={null}><WorkPracticeSection card={work.card} section={workSection} /></Suspense>
+          </div>
         )}
-        <div hidden={view !== 'atti'}>
+        <div hidden={view !== 'atti'} className={entrance('atti')} style={entranceStyle}>
           <DossierAttiPanel dossierId={dossier.id} onCount={setAttiCount} />
         </div>
         {/* «Fonti» (LC86): the reading — each act a block, each article a closed row that opens in place —, then the
@@ -630,6 +657,8 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
             and its reading stay as they were. */}
         <div
           hidden={view !== 'fonti'}
+          className={entrance('fonti')}
+          style={entranceStyle}
           // Esc ends the selection, wherever the focus is in «Fonti», unless something in it took the key first.
           onKeyDown={(e) => { if (e.key === 'Escape' && selecting && !e.defaultPrevented) stopSelecting(); }}
         >
