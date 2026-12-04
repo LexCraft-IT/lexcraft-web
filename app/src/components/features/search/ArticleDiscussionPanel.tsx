@@ -716,7 +716,8 @@ export function ArticleDiscussionPanel({
                 variant="quiet"
                 aria-pressed={sort === value}
                 onClick={() => setSort(value)}
-                className="px-1.5 font-normal text-slate-500 aria-pressed:font-semibold aria-pressed:text-slate-900 dark:text-slate-400 dark:aria-pressed:text-white"
+                // The weight stays: a bolder pressed word is wider, and the words beside it moved at the click.
+                className="px-1.5 text-slate-500 aria-pressed:text-slate-900 aria-pressed:underline aria-pressed:decoration-1 aria-pressed:underline-offset-4 dark:text-slate-400 dark:aria-pressed:text-white"
               >
                 {name}
               </Button>

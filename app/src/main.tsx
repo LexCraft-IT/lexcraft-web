@@ -1,5 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { MotionConfig } from 'framer-motion'
 // Self-hosted faces (spec 2026-10-18-redesign-inchiostro §4.2): no request to a third-party font server.
 import '@fontsource-variable/eb-garamond/wght.css'
 import '@fontsource-variable/eb-garamond/wght-italic.css'
@@ -23,6 +24,9 @@ startScrivaniaSpike()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    {/* Reduced motion for every Framer animation, also the ones that do not ask (16 files): transforms and layout stop, opacity stays. */}
+    <MotionConfig reducedMotion="user">
+      <App />
+    </MotionConfig>
   </StrictMode>,
 )

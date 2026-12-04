@@ -421,6 +421,8 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
                   // pointer, in `TRANSITION`'s time; the press brings it back down.
                   'dossier-card group relative flex flex-col p-4 active:scale-[0.98] motion-reduce:active:scale-100 md:p-5',
                   '[@media(hover:hover)_and_(pointer:fine)]:active:translate-y-0',
+                  // A press on a control inside the card (its «Azioni» menu) is that control's, not the card's: the card stays still.
+                  'has-[button:active]:scale-100 [@media(hover:hover)_and_(pointer:fine)]:has-[button:active]:-translate-y-px',
                   FOCUS_RING,
                 )}
               >
