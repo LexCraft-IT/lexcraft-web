@@ -52,7 +52,13 @@ const byWhom = (file: PraticaFile, feminine: boolean) =>
  * The case's files (LC53, spec §12): the originals, the last changed first, each with its versions under it, and the
  * case's trash; then «Carica un file», with the notice before the first upload.
  */
-export function PraticaFilesPanel({ dossierId, headingClass, onCount }: { dossierId: string; headingClass: string; onCount?: (count: number) => void }) {
+export function PraticaFilesPanel({ dossierId, headingClass, onCount, ruolo = 'atto' }: { dossierId: string; headingClass: string; onCount?: (count: number) => void; ruolo?: 'atto' | 'fonte' }) {
+  // The same panel lists the firm's acts («Atti») and the outside sources the user brought («Fonti»), by the file's role.
+  const source = ruolo === 'fonte';
+  const words = source
+    ? { list: 'Fonti esterne', listLabel: 'Fonti esterne della pratica', empty: 'Nessuna fonte esterna: carica qui le linee guida di settore o altri documenti che ti servono come fonte.', upload: 'Carica una fonte', trashed: 'Cestino delle fonti esterne' }
+    : { list: 'File', listLabel: 'File della pratica', empty: 'Questa pratica non ha ancora file.', upload: 'Carica un file', trashed: 'Cestino della pratica' };
+  const mine = (file: { ruolo?: 'atto' | 'fonte' }) => (file.ruolo ?? 'atto') === ruolo;
   const filesHeading = useId();
   const uploadHeading = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -78,7 +84,7 @@ export function PraticaFilesPanel({ dossierId, headingClass, onCount }: { dossie
         if (!alive) return;
         setData(answer);
         setListError(null);
-        onCount?.(answer.files.length);
+        onCount?.(answer.files.filter((file) => (file.ruolo ?? 'atto') === ruolo).length);
       },
       (failure) => {
         if (!alive) return;
@@ -89,7 +95,7 @@ export function PraticaFilesPanel({ dossierId, headingClass, onCount }: { dossie
     return () => {
       alive = false;
     };
-  }, [dossierId, reload, onCount]);
+  }, [dossierId, reload, onCount, ruolo]);
 
   /** Runs an action on the files, then reads them again; its failure is said in the page. */
   const run = async (action: () => Promise<unknown>, fallback: string, success = ''): Promise<boolean> => {
@@ -110,7 +116,7 @@ export function PraticaFilesPanel({ dossierId, headingClass, onCount }: { dossie
     setBusy(true);
     // The upload is one `fetch`: it reports no progress, so no percentage is shown, only the true stage (`UploadStatus`).
     setSending({ name: file.name, stage: 'working' });
-    const ok = await run(() => praticaFilesService.upload(dossierId, file, of), 'Il file non è stato caricato. Riprova.', `«${file.name}» caricato.`);
+    const ok = await run(() => praticaFilesService.upload(dossierId, file, of, ruolo), 'Il file non è stato caricato. Riprova.', `«${file.name}» caricato.`);
     setBusy(false);
     if (!ok) return setSending(null);
     setSending({ name: file.name, stage: 'done' });
@@ -158,12 +164,12 @@ export function PraticaFilesPanel({ dossierId, headingClass, onCount }: { dossie
     take(event.dataTransfer.files?.[0]);
   };
 
-  const groups = data ? [...data.files].sort((a, b) => lastChange(b) - lastChange(a)) : [];
+  const groups = data ? data.files.filter(mine).sort((a, b) => lastChange(b) - lastChange(a)) : [];
 
   return (
     <>
       <section aria-labelledby={filesHeading} className={cn(TILE, 'flex min-w-0 flex-col gap-3 p-3 md:p-4')}>
-        <h3 id={filesHeading} className={headingClass}>File</h3>
+        <h3 id={filesHeading} className={headingClass}>{words.list}</h3>
         {actionError && <p role="alert" className="text-[15px] text-red-700 dark:text-red-400">{actionError}</p>}
         <p role="status" className="text-sm text-slate-600 empty:hidden dark:text-slate-400">{done}</p>
         {listError ? (
@@ -180,9 +186,9 @@ export function PraticaFilesPanel({ dossierId, headingClass, onCount }: { dossie
         ) : (
           <>
             {groups.length === 0 ? (
-              <p className="text-sm text-slate-600 dark:text-slate-400">Questa pratica non ha ancora file.</p>
+              <p className="text-sm text-slate-600 dark:text-slate-400">{words.empty}</p>
             ) : (
-              <ul aria-label="File della pratica" className="border-t border-slate-200 dark:border-slate-800">
+              <ul aria-label={words.listLabel} className="border-t border-slate-200 dark:border-slate-800">
                 {groups.map((group) => (
                   <li key={group.id} className="flex flex-col gap-2 border-b border-slate-200 py-3 dark:border-slate-800">
                     <span className="min-w-0">
@@ -218,11 +224,11 @@ export function PraticaFilesPanel({ dossierId, headingClass, onCount }: { dossie
                 ))}
               </ul>
             )}
-            {data.cestino.length > 0 && (
+            {data.cestino.filter(mine).length > 0 && (
               <div className="flex flex-col gap-2 pt-2">
-                <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Cestino della pratica</h4>
-                <ul aria-label="Cestino della pratica" className="flex flex-col gap-2">
-                  {data.cestino.map((file) => (
+                <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{words.trashed}</h4>
+                <ul aria-label={words.trashed} className="flex flex-col gap-2">
+                  {data.cestino.filter(mine).map((file) => (
                     <li key={file.id} className="flex flex-wrap items-center gap-2">
                       <span className="min-w-0 flex-1 break-words text-sm text-slate-700 dark:text-slate-300">
                         {file.versioneDi ? `${file.nome}, versione ${file.versione}` : file.nome}
@@ -239,7 +245,7 @@ export function PraticaFilesPanel({ dossierId, headingClass, onCount }: { dossie
       </section>
 
       <section aria-labelledby={uploadHeading} className="flex flex-col gap-2">
-        <h3 id={uploadHeading} className={headingClass}>Carica un file</h3>
+        <h3 id={uploadHeading} className={headingClass}>{words.upload}</h3>
         {sending && <UploadStatus stage={sending.stage} name={sending.name} words="Invio al server…" />}
         <div
           onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
@@ -251,7 +257,7 @@ export function PraticaFilesPanel({ dossierId, headingClass, onCount }: { dossie
             dragging ? 'border-primary-500 bg-primary-50 dark:bg-primary-950' : 'border-slate-300 dark:border-slate-700',
           )}
         >
-          <Button icon={<Upload size={16} aria-hidden />} loading={busy} disabled={filesOff} onClick={(event) => choose(event.currentTarget)}>Carica un file</Button>
+          <Button icon={<Upload size={16} aria-hidden />} loading={busy} disabled={filesOff} onClick={(event) => choose(event.currentTarget)}>{words.upload}</Button>
           {!filesOff && <span className="text-sm text-slate-600 max-md:hidden dark:text-slate-400">oppure trascinalo qui.</span>}
           <input
             ref={input}

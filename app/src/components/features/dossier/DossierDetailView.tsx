@@ -39,6 +39,8 @@ import { Tooltip } from '../../ui/Tooltip';
 import { panelEntrance, PANEL_ENTRANCE_TIMING } from '../../ui/segmentedTabsMotion';
 import { DossierRecentlyRemoved } from './DossierRecentlyRemoved';
 import { DossierAttiPanel } from '../atti/DossierAttiPanel';
+import { PraticaFilesPanel } from '../atti/PraticaFilesPanel';
+import { BLOCK_HEADING } from '../studia/progress/tokens';
 import { DossierReadingView } from './DossierReadingView';
 import { FontiToolbar } from './FontiToolbar';
 import { FontiToolsContext, matchesQuery, type FontiTools } from '../practice/fontiTools';
@@ -668,6 +670,10 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
               </div>
             </FontiToolsContext.Provider>
           )}
+          {/* The outside sources the user brought (sector guidelines, practice notes): files, kept apart from the acts. */}
+          <div className="mt-6 flex flex-col gap-6">
+            <PraticaFilesPanel dossierId={dossier.id} headingClass={BLOCK_HEADING} ruolo="fonte" />
+          </div>
           {trash && recentlyRemoved}
         </div>
         </div>

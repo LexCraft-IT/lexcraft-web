@@ -131,7 +131,7 @@ describe('the dossier\'s «Atti» tab (LC53)', () => {
     expect(dialog).toHaveTextContent('È una prova: non caricare atti veri di clienti.');
     expect(files.upload).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Ho capito, carica' }));
-    await waitFor(() => expect(files.upload).toHaveBeenCalledWith('d1', expect.any(File), undefined));
+    await waitFor(() => expect(files.upload).toHaveBeenCalledWith('d1', expect.any(File), undefined, 'atto'));
     expect(localStorage.getItem(NOTICE_KEY)).toBe('1');
 
     pick(pdf('Secondo.pdf'));
@@ -155,7 +155,7 @@ describe('the dossier\'s «Atti» tab (LC53)', () => {
     const list = await screen.findByRole('list', { name: 'File della pratica' });
     fireEvent.click(within(list).getAllByRole('button', { name: /Carica una versione nuova/ })[0]);
     pick(pdf());
-    await waitFor(() => expect(files.upload).toHaveBeenCalledWith('d1', expect.any(File), 'f1'));
+    await waitFor(() => expect(files.upload).toHaveBeenCalledWith('d1', expect.any(File), 'f1', 'atto'));
   });
 
   it('a file over 25 MB is refused before it is sent', async () => {
