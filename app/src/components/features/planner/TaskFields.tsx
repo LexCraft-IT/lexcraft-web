@@ -136,7 +136,7 @@ export function TaskFields({ draft, onChange, withText = false, dossierLocked = 
             <Input label="Pratica" value={lockedTitle} readOnly disabled />
           ) : (
             <Select label="Pratica" value={draft.dossierId} disabled={dossierLocked} onChange={(e) => set('dossierId', e.target.value)}>
-              <option value="">Nessuno: lista d'ingresso</option>
+              <option value="">Senza pratica</option>
               {groups.map((group) =>
                 group.label ? (
                   <optgroup key={group.label} label={group.label}>

@@ -16,12 +16,16 @@ import { FIELD_HELP } from '../../ui/controlStyles';
 import { DEADLINE_TONE, FIELD_TRIGGER, PRIORITY_FLAG } from './plannerStyles';
 import { ImpegnoResponsible } from '../work/ImpegnoResponsible';
 import { workStore } from '../work/workStore';
+import { formatDateForDisplay } from '../../../utils/dateUtils';
+import type { WorkEvent } from '../../../types/work';
 
 /** A change from the sheet: what to show at once, and what to send; false when it is refused before sending. */
 export type SheetSave = (shown: Partial<Task>, input: TaskInput) => boolean;
 
 interface Props {
   task: Task;
+  /** The event of a task that IS a hearing, a term or a check (read by the sheet), else undefined. */
+  event?: WorkEvent | null;
   today: string;
   onSave: SheetSave;
   /** «Completa per sempre», under the repetition of a repeating task, as in the «⋯». */
@@ -135,16 +139,18 @@ function DayAndTime({ day, time, dayLabel, timeLabel, disabled, describedBy, onD
  * Etichette — and the repetition last. Each saves when it changes (`onSave`); a subtask's dossier is its parent's and
  * is shown, not chosen. A repetition and a deadline switch each other off and say why, as in the quick add.
  */
-export function TaskSheetFields({ task, today, onSave, onCompleteForever }: Props) {
+export function TaskSheetFields({ task, event, today, onSave, onCompleteForever }: Props) {
   const id = useId();
   const dossiers = useAppStore((s) => s.dossiers);
   const [newLabel, setNewLabel] = useState('');
+  // The task that IS a hearing, a term or a check: its dossier and date are the event's (shown, changed in the event's section), and only a check repeats.
+  const ownedByEvent = task.isEventTask === true;
   const due = task.dueDate ? countdown(task.dueDate, today) : null;
-  const parentDossier = task.dossierId ? dossiers.find((d) => d.id === task.dossierId)?.title ?? 'Pratica' : "Lista d'ingresso";
+  const parentDossier = task.dossierId ? dossiers.find((d) => d.id === task.dossierId)?.title ?? 'Pratica' : 'Senza pratica';
 
   const moveTo = (dossierId: string) => {
     // A task moved to another dossier takes that dossier's kind as its origin (a dossier di studio: «studio»); moved
-    // to «Lista d'ingresso» it keeps its own, so it stays in its section's list (LC130).
+    // to «Senza pratica» it keeps its own, so it stays in its section's list (LC130).
     const kind = dossierId ? dossiers.find((d) => d.id === dossierId)?.kind : undefined;
     const origin = task.origin === 'forum' || !kind ? undefined : kind === 'studio' ? 'studio' : 'lavoro';
     onSave({ dossierId: dossierId || null, ...(origin ? { origin } : {}) }, { dossierId: dossierId || null, ...(origin ? { origin } : {}) });
@@ -171,17 +177,26 @@ export function TaskSheetFields({ task, today, onSave, onCompleteForever }: Prop
   return (
     <div className="grid min-w-0 grid-cols-1 gap-5 py-2">
       <FieldRow label="Pratica" labelId={`${id}-dossier`}>
-        {task.parentId ? (
+        {task.parentId || ownedByEvent ? (
           <p className="px-2 py-2 text-sm text-slate-700 [overflow-wrap:anywhere] dark:text-slate-300">
             {parentDossier}
-            <span className={cn('block', FIELD_HELP)}>Come il compito principale.</span>
+            <span className={cn('block', FIELD_HELP)}>{ownedByEvent ? 'Quella del procedimento.' : 'Come il compito principale.'}</span>
           </p>
         ) : (
           <DossierPicker value={task.dossierId ?? ''} onChange={moveTo} labelId={`${id}-dossier`} />
         )}
       </FieldRow>
 
-      <FieldRow label="Data pianificata" labelFor={`${id}-planned`}>
+      {ownedByEvent ? (
+        <FieldRow label="Data" labelId={`${id}-event-date`}>
+          <p className="px-2 py-2 text-sm text-slate-700 dark:text-slate-300">
+            {event?.effectiveDate ? `${formatDateForDisplay(event.effectiveDate)}${event.time ? ` ore ${event.time}` : ''}` : 'Senza data'}
+            <span className={cn('block', FIELD_HELP)}>Si cambia nei dati dell’evento, più sotto.</span>
+          </p>
+        </FieldRow>
+      ) : (
+        <>
+        <FieldRow label="Data pianificata" labelFor={`${id}-planned`}>
         <DayAndTime
           id={`${id}-planned`}
           day={task.plannedDate}
@@ -191,9 +206,9 @@ export function TaskSheetFields({ task, today, onSave, onCompleteForever }: Prop
           onDay={(day) => onSave({ plannedDate: day || null, ...(day ? {} : { plannedTime: null }) }, { plannedDate: day || null, ...(day ? {} : { plannedTime: null }) })}
           onTime={(time) => onSave({ plannedTime: time || null }, { plannedTime: time || null })}
         />
-      </FieldRow>
+        </FieldRow>
 
-      <FieldRow label="Termine finale" labelFor={`${id}-due`}>
+        <FieldRow label="Termine finale" labelFor={`${id}-due`}>
         <DayAndTime
           id={`${id}-due`}
           day={task.dueDate}
@@ -218,7 +233,10 @@ export function TaskSheetFields({ task, today, onSave, onCompleteForever }: Prop
             ) : null}
           </p>
         )}
-      </FieldRow>
+        </FieldRow>
+
+        </>
+      )}
 
       <FieldRow label="Priorità" labelId={`${id}-priority`}>
         <MenuButton
@@ -289,7 +307,8 @@ export function TaskSheetFields({ task, today, onSave, onCompleteForever }: Prop
         />
       </FieldRow>
 
-      <FieldRow label="Ripetizione" labelFor={`${id}-recurrence`}>
+      {(!ownedByEvent || event?.type === 'check') && (
+        <FieldRow label="Ripetizione" labelFor={`${id}-recurrence`}>
         <Select
           id={`${id}-recurrence`}
           value={task.recurrence ?? ''}
@@ -327,7 +346,8 @@ export function TaskSheetFields({ task, today, onSave, onCompleteForever }: Prop
             Completa per sempre
           </Button>
         )}
-      </FieldRow>
+        </FieldRow>
+      )}
     </div>
   );
 }

@@ -243,7 +243,7 @@ describe('QuickAddField — the line read', () => {
     expect(line).toHaveAttribute('aria-live', 'polite');
     expect(line).toBeEmptyDOMElement();
     await userEvent.type(title(), 'Udienza domani alle 10 @cliente');
-    expect(line).toHaveTextContent("Per domani alle 10:00 · etichetta «cliente» · nella lista d'ingresso");
+    expect(line).toHaveTextContent("Per domani alle 10:00 · etichetta «cliente» · senza pratica");
     await userEvent.clear(title());
     expect(line).toBeEmptyDOMElement();
   });
@@ -270,6 +270,6 @@ describe('QuickAddField — the line read', () => {
     await userEvent.type(title(), 'domani p1');
     expect(screen.getByRole('button', { name: /Aggiungi/ })).toBeDisabled();
     // Still summed up, and said aloud: the line was read (LC83).
-    expect(summaryLine()).toHaveTextContent("Per domani · priorità urgente · nella lista d'ingresso");
+    expect(summaryLine()).toHaveTextContent("Per domani · priorità urgente · senza pratica");
   });
 });

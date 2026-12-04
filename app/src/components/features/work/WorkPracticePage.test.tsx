@@ -129,14 +129,12 @@ describe('WorkPracticePage', () => {
     expect(screen.getByRole('button', { name: 'Salva' })).toBeInTheDocument();
   });
 
-  it('keeps the events already past out of «Prossimi eventi»', async () => {
+  it('lists no events in the Quadro: an event is its own task, so the practice has one list of impegni', async () => {
     api = fakeWorkApi(routes);
     renderCard();
-    const look = await screen.findByRole('region', { name: 'Da guardare subito' });
-    expect(within(look).getAllByRole('listitem').map((li) => li.getAttribute('data-event'))).toEqual(['E-0006']);
-    const next = screen.getByRole('region', { name: 'Prossimi eventi' });
-    expect(within(next).queryByText(/Pagamento del contributo unificato/)).toBeNull();
-    expect(within(next).getAllByRole('listitem').length).toBeGreaterThan(0);
+    await screen.findByRole('button', { name: /Nuovo impegno|Aggiungi/ });
+    expect(screen.queryByRole('region', { name: 'Da guardare subito' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Prossimi eventi' })).toBeNull();
   });
 
   it('edits a proceeding with its own version', async () => {

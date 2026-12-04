@@ -16,6 +16,8 @@ interface Props {
   foldKey: string;
   heading: string;
   count: number;
+  /** What the count counts, singular and plural, said to a screen reader: «compito» unless the group lists impegni (Work). */
+  unit?: readonly [string, string];
   /** The group's «⋯»: the dossier's «Apri la pratica». Adding is the field at the top's alone (LC83). */
   actions?: { label: string; icon: LucideIcon; onSelect: () => void }[];
   children: ReactNode;
@@ -26,7 +28,7 @@ interface Props {
  * the heading's own words, its state `aria-expanded`): the arrow, the name, the count, «⋯»; then its rows.
  * Folding is instant: nothing moves, under reduced motion or not, but the arrow's turn.
  */
-export function TaskGroup({ anchorId, foldKey, heading, count, actions = [], children }: Props) {
+export function TaskGroup({ anchorId, foldKey, heading, count, unit = ['compito', 'compiti'], actions = [], children }: Props) {
   const id = useId();
   const folded = plannerStore((s) => Boolean(s.folded[foldKey]));
   return (
@@ -47,7 +49,7 @@ export function TaskGroup({ anchorId, foldKey, heading, count, actions = [], chi
               <span className={COUNT}>
                 <span className="sr-only">, </span>
                 {count}
-                <span className="sr-only">{count === 1 ? ' compito' : ' compiti'}</span>
+                <span className="sr-only">{` ${count === 1 ? unit[0] : unit[1]}`}</span>
               </span>
             </span>
           </button>

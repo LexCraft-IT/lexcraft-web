@@ -34,6 +34,9 @@ import { useTaskView } from './useTaskView';
 import { inSection, useTaskSection } from './taskSection';
 import { plannerStore } from './plannerStore';
 
+/** What a count counts where Work is: a day lists hearings and terms too. */
+const IMPEGNI = ['impegno', 'impegni'] as const;
+
 interface FrameProps {
   view: TaskView;
   heading: string;
@@ -201,14 +204,14 @@ export function TodayView() {
   const agenda = useWorkAgenda({ person: '', area: '' });
   const onToday = agenda.enabled ? agenda.events.filter((event) => event.open && event.effectiveDate === agenda.today) : [];
   const eventsToday = onToday.length > 0 && agenda.today !== null && (
-    <TaskGroup key="events" foldKey="today:events" heading="Udienze e termini di oggi" count={onToday.length}>
+    <TaskGroup key="events" foldKey="today:events" unit={agenda.enabled ? IMPEGNI : undefined} heading="Udienze e termini di oggi" count={onToday.length}>
       <WorkEventList label="Udienze e termini di oggi" events={onToday} today={agenda.today} />
     </TaskGroup>
   );
   // A task entered with no date stays so: it is listed here, at the foot, as «Senza data».
   const undated = useUndatedTasks(agenda.enabled);
   const undatedGroup = (day: string, optimistic: Optimistic) => undated.tasks.length > 0 && (
-    <TaskGroup key="undated" foldKey="today:undated" heading="Senza data" count={undated.tasks.length}>
+    <TaskGroup key="undated" foldKey="today:undated" unit={agenda.enabled ? IMPEGNI : undefined} heading="Senza data" count={undated.tasks.length}>
       <TaskList label="Senza data" tasks={undated.tasks} today={day} optimistic={undated.wrap(optimistic)} subtasksOpen />
     </TaskGroup>
   );
@@ -241,17 +244,17 @@ export function TodayView() {
           <>
             {eventsToday}
             {missedDeadline.length > 0 && (
-              <TaskGroup foldKey="today:missed" heading="Termini scaduti" count={missedDeadline.length}>
+              <TaskGroup foldKey="today:missed" unit={agenda.enabled ? IMPEGNI : undefined} heading="Termini scaduti" count={missedDeadline.length}>
                 <TaskList label="Termini scaduti" tasks={missedDeadline} today={day} optimistic={optimistic} subtasksOpen />
               </TaskGroup>
             )}
             {late.length > 0 && (
-              <TaskGroup foldKey="today:late" heading="In ritardo" count={late.length}>
+              <TaskGroup foldKey="today:late" unit={agenda.enabled ? IMPEGNI : undefined} heading="In ritardo" count={late.length}>
                 <TaskList label="In ritardo" tasks={late} today={day} optimistic={optimistic} subtasksOpen />
               </TaskGroup>
             )}
             {rest.length > 0 && (
-              <TaskGroup foldKey="today:today" heading={blockHeading(day, day)} count={rest.length}>
+              <TaskGroup foldKey="today:today" unit={agenda.enabled ? IMPEGNI : undefined} heading={blockHeading(day, day)} count={rest.length}>
                 <TaskList label={dayHeading(day, day)} tasks={rest} today={day} optimistic={optimistic} subtasksOpen dayShown={day} />
               </TaskGroup>
             )}
@@ -294,6 +297,8 @@ export function UpcomingView() {
   // A day chosen before midnight, now past, gives way to today.
   const selectedFor = (today: string) => (chosen && daysFrom(today).includes(chosen) ? chosen : today);
   const events = agenda.enabled ? agenda.events : [];
+  // Where Work is, a day lists hearings and terms too: the counts say «impegni».
+  const unit = agenda.enabled ? IMPEGNI : undefined;
   // What the Avvisi band shows on top is not said again under it.
   const inBand = workStore((s) => s.avvisiShown);
   const eventsOn = (day: string) => events.filter((event) => event.effectiveDate === day);
@@ -330,7 +335,7 @@ export function UpcomingView() {
           <>
             {agenda.failed && <WorkReadError onRetry={agenda.reload} />}
             {urgent.length > 0 && (
-              <TaskGroup foldKey="upcoming:urgent" heading="Da guardare subito" count={urgent.length}>
+              <TaskGroup foldKey="upcoming:urgent" unit={unit} heading="Da guardare subito" count={urgent.length}>
                 <WorkEventList label="Date passate o mancanti" events={urgent} today={today} />
               </TaskGroup>
             )}
@@ -338,20 +343,20 @@ export function UpcomingView() {
               const listed = byDay.get(day) ?? [];
               const dayEvents = eventsOn(day);
               return (
-                <TaskGroup key={day} anchorId={`opus-day-${day}`} foldKey={`upcoming:${day}`} heading={blockHeading(day, today)} count={listed.length + dayEvents.length}>
+                <TaskGroup key={day} anchorId={`opus-day-${day}`} foldKey={`upcoming:${day}`} unit={unit} heading={blockHeading(day, today)} count={listed.length + dayEvents.length}>
                   {dayEvents.length > 0 && <WorkEventList label={`Eventi: ${dayHeading(day, today)}`} events={dayEvents} today={today} />}
                   {listed.length > 0 && <TaskList label={dayHeading(day, today)} tasks={listed} today={today} optimistic={optimistic} subtasksOpen dayShown={day} />}
                 </TaskGroup>
               );
             })}
             {later.length > 0 && (
-              <TaskGroup foldKey="upcoming:later" heading="Più avanti" count={later.length}>
+              <TaskGroup foldKey="upcoming:later" unit={unit} heading="Più avanti" count={later.length}>
                 <WorkEventList label="Più avanti" events={later} today={today} />
               </TaskGroup>
             )}
             {agenda.enabled && agenda.window && (
               <p className="text-xs text-slate-600 dark:text-slate-400">
-                Si mostrano le udienze dei prossimi {agenda.window.hearingDays} giorni e le altre scadenze dei prossimi {agenda.window.otherDays}, con ciò che è scaduto o senza data. Il mese è nella scheda «Mese».
+                Si mostrano le udienze dei prossimi {agenda.window.hearingDays} giorni e le altre scadenze dei prossimi {agenda.window.otherDays}, con gli eventi scaduti o senza data. Gli impegni senza data sono in «Oggi»; il mese è nella scheda «Mese».
               </p>
             )}
           </>

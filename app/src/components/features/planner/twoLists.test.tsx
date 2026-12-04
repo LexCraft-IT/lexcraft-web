@@ -205,7 +205,7 @@ describe('Work and Learn, two lists of tasks', () => {
     renderPlanner('/work/ingresso');
     fireEvent.click(await screen.findByRole('button', { name: 'Compito p' }));
     const sheet = await screen.findByRole('dialog', { name: 'Compito p' });
-    fireEvent.click(within(sheet).getByRole('button', { name: "Pratica Lista d'ingresso" }));
+    fireEvent.click(within(sheet).getByRole('button', { name: "Pratica Senza pratica" }));
     const search = within(sheet).getByRole('combobox', { name: 'Cerca una pratica' });
     fireEvent.change(search, { target: { value: 'esame' } });
     fireEvent.keyDown(search, { key: 'Enter' });
@@ -222,7 +222,7 @@ describe('Work and Learn, two lists of tasks', () => {
     const sheet = await screen.findByRole('dialog', { name: 'Compito s' });
     fireEvent.click(within(sheet).getByRole('button', { name: 'Pratica Esame di diritto civile' }));
     const search = within(sheet).getByRole('combobox', { name: 'Cerca una pratica' });
-    fireEvent.change(search, { target: { value: "Lista d'ingresso" } });
+    fireEvent.change(search, { target: { value: 'Senza pratica' } });
     fireEvent.keyDown(search, { key: 'Enter' });
     await waitFor(() => expect(service.update).toHaveBeenCalledWith('s', { dossierId: null }));
   });

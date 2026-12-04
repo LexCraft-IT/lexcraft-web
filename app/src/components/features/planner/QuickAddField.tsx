@@ -60,7 +60,7 @@ function summary(draft: TaskDraft, today: string, dossierTitle: string | undefin
   if (draft.priority < 4) parts.push(`priorità ${PRIORITY_LABEL[draft.priority].toLowerCase()}`);
   const labels = draft.labels.split(',').map((label) => label.trim()).filter(Boolean);
   if (labels.length > 0) parts.push(`${labels.length === 1 ? 'etichetta' : 'etichette'} ${labels.map((label) => `«${label}»`).join(', ')}`);
-  parts.push(draft.dossierId ? `nella pratica «${dossierTitle ?? '…'}»` : "nella lista d'ingresso");
+  parts.push(draft.dossierId ? `nella pratica «${dossierTitle ?? '…'}»` : 'senza pratica');
   return parts.join(' · ');
 }
 

@@ -444,7 +444,7 @@ describe('the other views', () => {
     renderAt(<InboxView />);
     expect(await screen.findByText("La lista d'ingresso è vuota")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Nuovo compito'), { target: { value: '  Chiamare il cliente ' } });
-    expect(screen.getByText("Senza data · nella lista d'ingresso")).toBeInTheDocument();
+    expect(screen.getByText("Senza data · senza pratica")).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Aggiungi il compito' }));
     await waitFor(() => expect(service.create).toHaveBeenCalled());
     expect(service.create.mock.calls[0][0]).toMatchObject({ title: 'Chiamare il cliente', plannedDate: null, dueDate: null, dossierId: null, origin: 'lavoro' });
