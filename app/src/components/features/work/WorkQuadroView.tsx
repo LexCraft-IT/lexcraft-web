@@ -21,7 +21,7 @@ const WEEK = 7;
 /** A card's title, a link to the view it summarises (v4.1: «Termini della settimana ›»). */
 function CardTitle({ to, children }: { to: string; children: string }) {
   return (
-    <h3 className="text-sm font-semibold text-ink-900 dark:text-ink-50">
+    <h3 className="font-serif text-lg font-medium text-ink-900 dark:text-ink-50">
       <Link to={to} className="inline-flex min-h-11 items-center gap-1 rounded-md hover:underline">
         {children}
         <ChevronRight size={14} aria-hidden />
@@ -111,7 +111,7 @@ export function WorkQuadroView() {
         <>
           <Card data-quadro="oggi" className="grid gap-6 border-transparent bg-ink-900 p-6 text-ink-50 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] dark:bg-ink-800">
             <div className="flex flex-col justify-between gap-4">
-              <h3 className="text-sm font-semibold">
+              <h3 className="font-serif text-lg font-medium">
                 <Link to={WORK_PATH.agenda} className="inline-flex min-h-11 items-center gap-1 rounded-md hover:underline">
                   Oggi <ChevronRight size={14} aria-hidden />
                 </Link>
