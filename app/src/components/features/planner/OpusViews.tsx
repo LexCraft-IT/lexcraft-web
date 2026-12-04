@@ -15,6 +15,7 @@ import { dossierRecency } from '../dossier/dossierUtils';
 import { kindLabel } from '../dossier/dossierKinds';
 import { AgendaFilters } from '../work/AgendaFilters';
 import { WorkEventList, WorkReadError } from '../work/WorkAgendaLoad';
+import { workStore } from '../work/workStore';
 import { useAgendaFilter, useWorkAgenda, withoutLinked } from '../work/useWorkAgenda';
 import { QuickAddField } from './QuickAddField';
 import { restoreTask } from './taskActions';
@@ -280,6 +281,8 @@ export function UpcomingView() {
   // A day chosen before midnight, now past, gives way to today.
   const selectedFor = (today: string) => (chosen && daysFrom(today).includes(chosen) ? chosen : today);
   const events = agenda.enabled ? agenda.events : [];
+  // What the Avvisi band shows on top is not said again under it.
+  const inBand = workStore((s) => s.avvisiShown);
   const eventsOn = (day: string) => events.filter((event) => event.effectiveDate === day);
   return (
     <ViewFrame
@@ -308,7 +311,7 @@ export function UpcomingView() {
       {(tasks, today, optimistic) => {
         const byDay = new Map(groupUpcoming(tasks, today).map((group) => [group.day, group.tasks]));
         const days = daysFrom(today);
-        const urgent = events.filter((event) => event.effectiveDate === null || event.effectiveDate < today);
+        const urgent = events.filter((event) => (event.effectiveDate === null || event.effectiveDate < today) && !inBand.includes(event.code));
         const later = events.filter((event) => event.effectiveDate !== null && event.effectiveDate > days[days.length - 1]);
         return (
           <>
