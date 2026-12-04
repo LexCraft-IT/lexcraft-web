@@ -3123,6 +3123,14 @@ Duplicating any of these is a defect, not a shortcut.
 Non-obvious rules baked into the codebase. Follow them so new surfaces stay
 coherent.
 
+**The house select** (`ui/Listbox`) — a select whose list is the app's own, not the system's: a select-only combobox (the
+field is a `button` with `role="combobox"`, the list a `MenuSurface` of `role="option"`s, `aria-activedescendant`; the focus
+never leaves the field). `<Listbox aria-label="Stato" value={v} onChange={set} options={[{ value: '', label: 'Ogni stato' }, …]} />`:
+controlled like `Select`, the option with `value: ''` being the «Ogni …» one; `label` draws a visible label, `placement="auto"`
+opens over the field where there is no room under it. Arrows, Home, End, Enter, Space, Escape, Tab and typing to jump are all
+handled; the list fades by `MenuSurface` (only a fade under reduced motion). Prefer it to `Select` for a filter; the register's
+three filters use it (`WorkRegisterView`).
+
 **Destructive confirmations** — only for what cannot be undone or reaches other
 people (K1a, the owner's L-35): an action whose «Annulla» puts everything back on the
 server (the 30-day trash, or a write held until the notification is gone, as an import
