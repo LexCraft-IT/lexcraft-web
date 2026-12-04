@@ -43,6 +43,7 @@ export interface DossierApi {
   // The owner's copy in the Forum, or null.
   published?: { shared_environment_id: string; version: number; is_active: boolean; updated_at: string } | null;
   forum_blocked?: boolean;
+  external_source_count?: number;
   created_at: string;
   updated_at: string;
   items: DossierItemApi[];

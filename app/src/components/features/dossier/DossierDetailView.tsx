@@ -133,7 +133,16 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
   const entranceStyle = shownView.changed ? PANEL_ENTRANCE_TIMING : undefined;
   const [attiCount, setAttiCount] = useState<number | null>(null);
   // The sources the user uploaded count with the dossier's own: both the tab and the header say them (null until read).
-  const [externalSources, setExternalSources] = useState(0);
+  const [externalSources, setExternalSources] = useState(dossier.externalSourceCount ?? 0);
+  useEffect(() => { setExternalSources(dossier.externalSourceCount ?? 0); }, [dossier.id, dossier.externalSourceCount]);
+  // The panels read the files and say how many sources there are: when that differs from what the dossier carried (an
+  // upload, a trashing), the dossier is read again so the list's card says it too. A ref keeps the callback stable.
+  const carriedSources = useRef(dossier.externalSourceCount);
+  carriedSources.current = dossier.externalSourceCount;
+  const onSourcesCount = useCallback((count: number) => {
+    setExternalSources(count);
+    if (carriedSources.current !== undefined && count !== carriedSources.current) void refreshDossier(dossier.id, { quiet: true });
+  }, [dossier.id, refreshDossier]);
   // The timeline's «Apri nella pratica» (LC137): the entry to bring into view once «Fonti» is shown.
   const [openEntry, setOpenEntry] = useState<ChronologyEntry | null>(null);
   const [editing, setEditing] = useState(false);
@@ -630,7 +639,7 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
           <DossierAttiPanel
             dossierId={dossier.id}
             onCount={setAttiCount}
-            onSourcesCount={setExternalSources}
+            onSourcesCount={onSourcesCount}
             items={dossier.items}
             practiceCode={work.card?.practice.code ?? null}
             showFacts={dossier.kind !== 'studio'}
@@ -675,7 +684,7 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
           )}
           {/* The outside sources the user brought (sector guidelines, practice notes): files, kept apart from the acts. */}
           <div className="mt-6 flex flex-col gap-6">
-            <PraticaFilesPanel dossierId={dossier.id} headingClass={BLOCK_HEADING} ruolo="fonte" onCount={setExternalSources} />
+            <PraticaFilesPanel dossierId={dossier.id} headingClass={BLOCK_HEADING} ruolo="fonte" onCount={onSourcesCount} />
           </div>
           {trash && recentlyRemoved}
         </div>

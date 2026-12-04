@@ -652,3 +652,10 @@ describe('DossierDetailView — the timeline of «Atti» (LC137)', () => {
     expect(screen.queryByRole('button', { name: /apri nella pratica/ })).toBeNull();
   });
 });
+
+describe('the sources the dossier carries', () => {
+  it('counts them in the tab and the header as the page opens, whichever tab is shown', () => {
+    renderView({ ...dossier, externalSourceCount: 3 });
+    expect(screen.getByRole('tab', { name: /^Fonti/ })).toHaveTextContent(String(dossier.items.length + 3));
+  });
+});
