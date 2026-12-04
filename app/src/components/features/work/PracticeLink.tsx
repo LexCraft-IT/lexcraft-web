@@ -12,12 +12,12 @@ export function PracticeLink({ code, className, onClick }: { code: string; class
   const { identity } = usePracticeNames();
   const { name, dossierId } = identity(code);
   // The name is its own `truncate` span: a button-styled link is `inline-flex`, whose bare text does not take an ellipsis,
-  // so a long name was cut mid-letter by the edge of its box. Now it ends in «…» inside the row, the whole name in `title`.
-  if (!dossierId) return <span className={cn('min-w-0 truncate', className)}>{name}</span>;
+  // so a long name was cut mid-letter by the edge of its box. Now it takes two lines and ends in «…» inside the row, the whole name in `title`.
+  if (!dossierId) return <span className={cn('min-w-0 line-clamp-2 break-words', className)}>{name}</span>;
   return (
     <Link to={WORK_PATH.practiceInDossier(dossierId)} onClick={onClick} title={name} className={cn('min-w-0 max-w-full underline-offset-2 hover:underline', className)}>
       <span className="sr-only">Pratica: </span>
-      <span className="min-w-0 truncate">{name}</span>
+      <span className="min-w-0 line-clamp-2 break-words">{name}</span>
     </Link>
   );
 }

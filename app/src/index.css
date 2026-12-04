@@ -1838,16 +1838,17 @@
   content: '';
   position: absolute;
   z-index: -1;
-  inset: 0 -28px -24px;
+  inset: 0 -28px -12px;
   pointer-events: none;
   /* The veil is the page's own ground: the canvas wash, fixed like the body's, so its colour is the colour under it in
      light and dark. No blur. */
   background-image: var(--canvas);
   background-attachment: fixed;
+  /* Solid under the row and 8 px past it: what scrolls beneath never shows through a title or a tab (Luca 4-12). */
   --veil-sides: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
-  -webkit-mask-image: var(--veil-sides), linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
+  -webkit-mask-image: var(--veil-sides), linear-gradient(to bottom, #000 calc(100% - 4px), transparent);
   -webkit-mask-composite: source-in;
-  mask-image: var(--veil-sides), linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
+  mask-image: var(--veil-sides), linear-gradient(to bottom, #000 calc(100% - 4px), transparent);
   mask-composite: intersect;
   opacity: 0;
   transition: opacity var(--dur-pop) ease-out;
@@ -1855,9 +1856,9 @@
 .sticky-veil[data-stuck]::before { opacity: 1; }
 /* A bottom row fades toward the top instead. */
 .sticky-veil[class*='bottom-0']::before {
-  inset: -24px -28px 0;
-  -webkit-mask-image: var(--veil-sides), linear-gradient(to top, #000 calc(100% - 24px), transparent);
-  mask-image: var(--veil-sides), linear-gradient(to top, #000 calc(100% - 24px), transparent);
+  inset: -12px -28px 0;
+  -webkit-mask-image: var(--veil-sides), linear-gradient(to top, #000 calc(100% - 4px), transparent);
+  mask-image: var(--veil-sides), linear-gradient(to top, #000 calc(100% - 4px), transparent);
 }
 @media (prefers-reduced-motion: reduce) { .sticky-veil::before { transition: none; } }
 
