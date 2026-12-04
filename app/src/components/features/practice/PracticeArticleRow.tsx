@@ -100,7 +100,7 @@ export function PracticeArticleRow({
     + (historicalLabel ? `, ${historicalLabel.charAt(0).toLowerCase()}${historicalLabel.slice(1)}` : '');
 
   // A bound row's text still coming, or failed (LC54): said in its place, never an empty reader.
-  const reader = textState ? <RowTextStatus state={textState} onRetry={() => retryRowText(practiceId, actId, article)} /> : (
+  const reader = textState ? <RowTextStatus state={textState} reason={article.error} onRetry={() => retryRowText(practiceId, actId, article)} /> : (
     <ArticleTabContent
       data={article}
       onCrossReferenceNavigate={onCrossReference}

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { ArticleDiscussionPanel } from '../ArticleDiscussionPanel';
 import { articleDiscussionService } from '../../../../services/articleDiscussionService';
 import type { ArticleDiscussionThread, ThreadPassage } from '../../../../types';
@@ -357,6 +358,23 @@ describe('ArticleDiscussionPanel', () => {
     // Click to expand again
     fireEvent.click(collapseBtn);
     expect(onFocusThread).toHaveBeenCalledWith('thread-p');
+  });
+
+  it('an expanded discussion has «Apri nella Community», at its own address; outside a router it is not offered', async () => {
+    vi.mocked(articleDiscussionService.list).mockResolvedValue({
+      data: [dummyPassageThread],
+      pagination: { page: 1, limit: 20, total: 1, pages: 1 },
+    });
+    const panel = (
+      <ArticleDiscussionPanel anchor={dummyAnchor} isOpen={true} onClose={vi.fn()} focusThreadId="thread-p" />
+    );
+    const { unmount } = render(<MemoryRouter>{panel}</MemoryRouter>);
+    const link = await screen.findByRole('link', { name: 'Apri nella Community' });
+    expect(link).toHaveAttribute('href', '/forum/community/thread-p');
+    unmount();
+    render(panel);
+    await screen.findByText('Commento sul passo');
+    expect(screen.queryByRole('link', { name: 'Apri nella Community' })).toBeNull();
   });
 
   it('"Vai al passo" appears for a located passage and calls onGoToPassage(id), and does not appear for a detached one', async () => {

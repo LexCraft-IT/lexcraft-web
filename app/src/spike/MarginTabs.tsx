@@ -97,7 +97,8 @@ export function MarginTabs({ idBase, label, tabs, active, onPick }: MarginTabsPr
           aria-hidden
           data-spike-tab-line=""
           data-moved={line.moved ? '' : undefined}
-          style={{ transform: `translateX(${line.x}px)`, width: line.w }}
+          // One transform, so its place and its length move together: it is 1 px wide, stretched to the tab's width.
+          style={{ transform: `translateX(${line.x}px) scaleX(${line.w})` }}
         />
       )}
     </div>

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, ChevronUp, LocateFixed, PenLine, Plus, Send, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, LocateFixed, MessagesSquare, PenLine, Plus, Send, X } from 'lucide-react';
+import { Link, useInRouterContext } from 'react-router-dom';
+import { buttonClassName } from '../../ui/buttonStyles';
 import { Z_INDEX } from '../../../constants/zIndex';
 import type { ArticleDiscussionThread, ThreadPassage } from '../../../types';
 import { articleDiscussionService, type DiscussionAnchor } from '../../../services/articleDiscussionService';
@@ -143,6 +145,7 @@ export function ArticleDiscussionPanel({
   const [materia, setMateria] = useState<Materia | ''>('');
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const inRouter = useInRouterContext();
   const [releasing, setReleasing] = useState<Set<string>>(new Set());
 
   // Focus tracking state (derive during render when focusThreadId prop changes)
@@ -653,6 +656,13 @@ export function ArticleDiscussionPanel({
                       <Button type="button" variant="link" onClick={() => setReplyingTo(replyingTo === thread.id ? null : thread.id)}>
                         Rispondi
                       </Button>
+                      {/* The same discussion in the Forum's Community, where it is read and answered at length. */}
+                      {inRouter && (
+                        <Link to={`/forum/community/${encodeURIComponent(thread.id)}`} className={cn(buttonClassName('link'), 'gap-1')}>
+                          <MessagesSquare size={12} aria-hidden />
+                          Apri nella Community
+                        </Link>
+                      )}
                       {/* Never on one's own gloss (LC114): the server knows the author (`isOwner`). */}
                       {!thread.isOwner && <ReportButton label="Segnala la glossa" inline={isMargin} onReport={() => void reportThread(thread.id)} />}
                       {isLocated && onGoToPassage && (
