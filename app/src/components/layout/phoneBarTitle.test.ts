@@ -3,11 +3,11 @@ import { phoneBarTitle } from './phoneBarTitle';
 
 describe('phoneBarTitle', () => {
   it.each([
-    ['/work/scadenziario', 'Scadenziario'],
+    ['/work/scadenziario', 'Agenda'],
     ['/work/pseudonimizzatore', 'Pseudonimizzatore'],    ['/work/grafo-pratiche', 'Grafo delle pratiche'],
-    ['/work/prossimi', 'Prossimi giorni'],
-    ['/work/ingresso', "Lista d'ingresso"],
-    ['/work/cestino', 'Cestino dei compiti'],
+    ['/work/prossimi', 'Agenda'],
+    ['/work/ingresso', 'Agenda'],
+    ['/work/cestino', 'Agenda'],
     ['/learn/ripasso', 'Oggi'],
     ['/learn/progressi', 'Progressi'],
     ['/learn/schede', 'Le mie schede'],

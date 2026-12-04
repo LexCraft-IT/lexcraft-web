@@ -1,8 +1,9 @@
 import { useRef } from 'react';
-import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { Navigate, useLocation, useOutlet } from 'react-router-dom';
 import { cn } from '../../../lib/utils';
 import { pageName } from '../../../features/sections/pageNames';
 import { PageFrame } from '../../layout/PageFrame';
+import { ViewSlide } from '../../layout/ViewSlide';
 import { SegmentedTabLinks } from '../../ui/SegmentedTabs';
 import { useWorkStatus } from './useWorkStatus';
 import { WorkEventSheet } from './WorkEventSheet';
@@ -16,6 +17,9 @@ const TABS = [
   { to: WORK_PATH.settings, label: 'Regole e liste' },
 ];
 
+/** The views in the tabs' order (the segment after `/work/`): a view further along slides in from the right (`ViewSlide`). */
+const VIEW_ORDER = TABS.map((tab) => tab.to.split('/')[2] ?? '');
+
 /**
  * The frame of Work's pages (the gestionale): the page's name as `h1`, the tabs on a row of their own, the pinned
  * header with its veil (`sticky-veil`), and the event's sheet mounted once for every view (`openWorkEvent`). The
@@ -24,6 +28,7 @@ const TABS = [
 export function WorkPage() {
   const { pathname } = useLocation();
   const tabs = useRef<HTMLDivElement>(null);
+  const outlet = useOutlet();
   // The gate: nothing drawn while it is not known (no flash); absent (the web), the planner is where these addresses lead.
   const gate = useWorkStatus();
   if (gate.state === 'unknown') return null;
@@ -47,7 +52,8 @@ export function WorkPage() {
         </div>
       )}
     >
-      <Outlet />
+      {/* A view, not an address: a practice's or a person's page under a tab stays in that tab's slide (LC98). */}
+      <ViewSlide view={pathname.split('/')[2] ?? ''} order={VIEW_ORDER}>{outlet}</ViewSlide>
       <WorkEventSheet />
     </PageFrame>
   );

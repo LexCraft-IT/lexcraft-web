@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { appStore } from '../../../store/useAppStore';
 import { WorkRegisterView } from './WorkRegisterView';
 import { closeWorkEvent, resetWork, workStore } from './workStore';
 import { fakeWorkApi } from './__fixtures__/fakeWorkApi';
@@ -36,26 +37,35 @@ function renderView() {
 }
 
 describe('WorkRegisterView', () => {
-  it('lists a row per practice with its code, client, state and next event, and focuses the heading', async () => {
+  it('lists a card per practice with its name, state and next event, never its code, and focuses the heading', async () => {
     api = fakeWorkApi(routes);
     renderView();
-    const first = await screen.findByText('P-001');
+    const first = await screen.findByText('Società Alfa Esempio S.r.l.');
     const row = first.closest('li') as HTMLElement;
-    expect(row).toHaveTextContent('Società Alfa Esempio S.r.l.');
     expect(row).toHaveTextContent('Attiva');
+    expect(screen.queryByText('P-001')).toBeNull();
     // The earliest open event not past: E-0005 (12/03) comes before E-0001 (18/03).
     await waitFor(() => expect(row).toHaveTextContent('12/03/2027'));
     expect(screen.getByRole('heading', { level: 2, name: 'Registro' })).toHaveFocus();
     expect(within(row).getByRole('link')).toHaveAttribute('href', '/pratiche?dossier=dos-0001&vista=quadro');
-    expect(screen.getByText('P-002').closest('li')).toHaveTextContent('Chiusa');
+    expect(screen.getByText('Gamma Immaginaria S.r.l.').closest('li')).toHaveTextContent('Chiusa');
   });
 
-  it('keeps the personal-data mark and the monospace font out of its rows', async () => {
+  it('names a practice by its dossier\'s title when the store has one', async () => {
+    appStore.setState({ dossiers: [{ id: 'dos-0001', title: 'Alfa contro Beta' } as never] });
     api = fakeWorkApi(routes);
     renderView();
-    const code = await screen.findByText('P-001');
-    expect(code).toHaveClass('font-sans', 'tabular-nums');
-    expect(within(code.closest('li') as HTMLElement).queryByText('dato personale')).toBeNull();
+    const card = (await screen.findByText('Alfa contro Beta')).closest('li') as HTMLElement;
+    // The client is still there, under the name.
+    expect(card).toHaveTextContent('Società Alfa Esempio S.r.l.');
+    appStore.setState({ dossiers: [] });
+  });
+
+  it('keeps the personal-data mark out of its cards', async () => {
+    api = fakeWorkApi(routes);
+    renderView();
+    const name = await screen.findByText('Società Alfa Esempio S.r.l.');
+    expect(within(name.closest('li') as HTMLElement).queryByText('dato personale')).toBeNull();
   });
 
   it('says what a practice is when there is none', async () => {
@@ -72,15 +82,17 @@ describe('WorkRegisterView', () => {
     api.restore();
     api = fakeWorkApi(routes);
     await userEvent.click(screen.getByRole('button', { name: 'Riprova' }));
-    expect(await screen.findByText('P-001')).toBeInTheDocument();
+    expect(await screen.findByText('Società Alfa Esempio S.r.l.')).toBeInTheDocument();
   });
 
   it('sends the filters it is given', async () => {
     api = fakeWorkApi(routes);
     renderView();
-    await screen.findByText('P-001');
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Stato' }), 'closed');
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Area' }), 'judicial');
+    await screen.findByText('Società Alfa Esempio S.r.l.');
+    await userEvent.click(screen.getByRole('combobox', { name: 'Stato' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Chiusa' }));
+    await userEvent.click(screen.getByRole('combobox', { name: 'Area' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Giudiziale' }));
     await userEvent.type(screen.getByRole('searchbox', { name: 'Cerca' }), 'Alfa');
     await waitFor(() => {
       const last = api.sent.filter((c) => c.url === '/work/practices').at(-1);
@@ -91,7 +103,7 @@ describe('WorkRegisterView', () => {
   it('creates a practice, says its code and opens its card', async () => {
     api = fakeWorkApi({ ...routes, 'POST /work/practices': { status: 201, data: { ...fx.practiceActive, code: 'P-003', version: 1 } } });
     renderView();
-    await screen.findByText('P-001');
+    await screen.findByText('Società Alfa Esempio S.r.l.');
     await userEvent.click(screen.getByRole('button', { name: 'Nuova pratica' }));
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent('LexCraft assegna il prossimo');
@@ -105,7 +117,7 @@ describe('WorkRegisterView', () => {
   it('works by keyboard: Enter opens the dialog, Enter in a field creates the practice', async () => {
     api = fakeWorkApi({ ...routes, 'POST /work/practices': { status: 201, data: { ...fx.practiceActive, code: 'P-004', version: 1 } } });
     renderView();
-    await screen.findByText('P-001');
+    await screen.findByText('Società Alfa Esempio S.r.l.');
     screen.getByRole('button', { name: 'Nuova pratica' }).focus();
     await userEvent.keyboard('{Enter}');
     const dialog = await screen.findByRole('dialog');
@@ -117,7 +129,7 @@ describe('WorkRegisterView', () => {
   it('shows the server\'s refusal of a new practice and stays open', async () => {
     api = fakeWorkApi({ ...routes, 'POST /work/practices': { status: 409, data: { error: 'conflict', detail: 'Questo codice è già stato usato.' } } });
     renderView();
-    await screen.findByText('P-001');
+    await screen.findByText('Società Alfa Esempio S.r.l.');
     await userEvent.click(screen.getByRole('button', { name: 'Nuova pratica' }));
     const dialog = await screen.findByRole('dialog');
     await userEvent.type(within(dialog).getByLabelText('Codice'), 'P-001');
@@ -128,21 +140,58 @@ describe('WorkRegisterView', () => {
   it('opens the filters behind «Filtri» (the row is hidden below md until then)', async () => {
     api = fakeWorkApi(routes);
     renderView();
-    await screen.findByText('P-001');
+    await screen.findByText('Società Alfa Esempio S.r.l.');
     const toggle = screen.getByRole('button', { name: 'Filtri' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
   });
 
-  it('shows the practices as cards, and as rows on «Elenco»; «Allarmi» keeps the ones that ring', async () => {
+  it('offers the persons of the list in its «Persona» menu, the first being «Ogni persona»', async () => {
     api = fakeWorkApi(routes);
     renderView();
-    const card = (await screen.findByText('P-001')).closest('a') as HTMLElement;
+    await screen.findByText('Società Alfa Esempio S.r.l.');
+    await userEvent.click(screen.getByRole('combobox', { name: 'Persona' }));
+    const options = screen.getAllByRole('option').map((option) => option.textContent);
+    expect(options[0]).toBe('Ogni persona');
+    expect(options).toContain(fx.lists.persons[0].value);
+  });
+
+  it('shows the practices as cards, and as a table on «Elenco»; «Allarmi» keeps the ones that ring', async () => {
+    api = fakeWorkApi(routes);
+    renderView();
+    const card = (await screen.findByText('Società Alfa Esempio S.r.l.')).closest('a') as HTMLElement;
     expect(card).toHaveAttribute('href', '/pratiche?dossier=dos-0001&vista=quadro');
     await userEvent.click(screen.getByRole('radio', { name: 'Elenco' }));
-    expect(screen.getByText('P-001').closest('li')).toHaveAttribute('data-practice', 'P-001');
+    const table = screen.getByRole('table', { name: 'Pratiche del registro' });
+    expect(within(table).getAllByRole('columnheader').map((th) => th.textContent)).toEqual([
+      'Pratica', 'Cliente', 'Controparte', 'Stato', 'Responsabile', 'Prossimo evento', 'Aperti',
+    ]);
+    const row = within(table).getByText('Società Alfa Esempio S.r.l.', { selector: 'a span' }).closest('tr') as HTMLElement;
+    expect(row).toHaveAttribute('data-practice', 'P-001');
+    expect(row).toHaveTextContent('Beta Fittizia S.p.A.');
+    expect(row).toHaveTextContent('Anna Rossi');
+    expect(row).toHaveTextContent('Attiva');
+    // The earliest open event not past, with its count.
+    await waitFor(() => expect(row).toHaveTextContent('12/03/2027'));
+    expect(row).toHaveTextContent(/manca 2 giorni|mancano 2 giorni/);
+    expect(within(row).getByRole('link')).toHaveAttribute('href', '/pratiche?dossier=dos-0001&vista=quadro');
+    expect(table).not.toHaveTextContent('P-001');
     await userEvent.click(screen.getByRole('radio', { name: 'Allarmi' }));
-    await waitFor(() => expect(screen.queryByText('P-002')).toBeNull());
+    await waitFor(() => expect(screen.queryByText('Gamma Immaginaria S.r.l.')).toBeNull());
+  });
+
+  it('opens the practice\'s page from a click anywhere on its table row, and the event\'s sheet from the next event', async () => {
+    api = fakeWorkApi(routes);
+    renderView();
+    await screen.findByText('Società Alfa Esempio S.r.l.');
+    await userEvent.click(screen.getByRole('radio', { name: 'Elenco' }));
+    const table = screen.getByRole('table');
+    const row = within(table).getByText('Beta Fittizia S.p.A.').closest('tr') as HTMLElement;
+    const event = await within(row).findByRole('button', { name: /Controllo della riserva/ });
+    await userEvent.click(event);
+    expect(workStore.getState().eventCode).toBe('E-0005');
+    await userEvent.click(within(row).getByText('Beta Fittizia S.p.A.'));
+    expect(await screen.findByText('scheda della pratica')).toBeInTheDocument();
   });
 });
