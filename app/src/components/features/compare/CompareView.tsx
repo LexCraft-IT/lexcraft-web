@@ -600,7 +600,7 @@ export function CompareView() {
                 </div>
               )}
               <div className="min-w-0">
-                <h2 id={titleId} className="font-bold text-base md:text-lg text-slate-900 dark:text-white truncate">
+                <h2 id={titleId} className="font-bold text-base md:text-lg text-slate-900 dark:text-slate-50 truncate">
                   Confronta articoli
                 </h2>
                 {isDesktop && (

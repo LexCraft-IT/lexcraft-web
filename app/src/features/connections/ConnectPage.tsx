@@ -83,7 +83,7 @@ export function ConnectPage() {
     <main className="min-h-svh flex items-center justify-center bg-slate-50 dark:bg-slate-900 px-4 py-10">
       {/* `Card`'s box (LC116): a region named by its heading, as the `section` it was. */}
       <Card role="region" aria-labelledby="connect-title" className="w-full max-w-lg p-6 shadow-sm">
-        <h1 id="connect-title" className="flex items-center gap-2 text-lg font-semibold text-slate-900 dark:text-white">
+        <h1 id="connect-title" className="flex items-center gap-2 text-lg font-semibold text-slate-900 dark:text-slate-50">
           <Link2 size={20} aria-hidden /> {desktop ? 'Collega questo computer a LexCraft' : 'Collegare un’applicazione a LexCraft'}
         </h1>
 
@@ -106,7 +106,7 @@ export function ConnectPage() {
           <div className="mt-4 space-y-4">
             <div>
               <p className="text-sm text-slate-500 dark:text-slate-400">Questo computer</p>
-              <p className="text-base font-semibold text-slate-900 dark:text-white break-words">
+              <p className="text-base font-semibold text-slate-900 dark:text-slate-50 break-words">
                 {state.request.client.name ?? 'Computer senza nome'}
               </p>
             </div>
@@ -148,7 +148,7 @@ export function ConnectPage() {
           <div className="mt-4 space-y-4">
             <div>
               <p className="text-sm text-slate-500 dark:text-slate-400">L’applicazione</p>
-              <p className="text-base font-semibold text-slate-900 dark:text-white break-words">
+              <p className="text-base font-semibold text-slate-900 dark:text-slate-50 break-words">
                 {state.request.client.name ?? 'Applicazione senza nome'}
               </p>
               <p className="text-sm text-slate-600 dark:text-slate-300">

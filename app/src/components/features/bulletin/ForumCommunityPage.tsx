@@ -207,7 +207,7 @@ function FeedRow({ item }: { item: CommunityFeedItem }) {
             {item.user.username && <AuthorName name={item.user.username} />}
             <span>su {sourceLabel(item)}</span>
           </span>
-          <span className="mt-1 block font-sans font-medium text-[19px] leading-snug text-slate-900 dark:text-slate-50">{rowTitle(item)}</span>
+          <span className="mt-1 block font-serif text-[19px] leading-snug text-slate-900 dark:text-slate-50">{rowTitle(item)}</span>
           {!item.deleted && item.excerpt && <span className="mt-1 line-clamp-2 block text-sm text-slate-700 dark:text-slate-300">{item.excerpt}</span>}
           <span className="mt-2 flex flex-wrap items-center gap-3 text-[13px] text-slate-600 dark:text-slate-400">
             <span>{count(item.replyCount, 'risposta', 'risposte')}</span>

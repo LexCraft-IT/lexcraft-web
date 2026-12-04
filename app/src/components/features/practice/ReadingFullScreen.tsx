@@ -42,7 +42,7 @@ export function ReadingFullScreen({ onCrossReference, practiceId }: ReadingFullS
         <Button type="button" variant="quiet" size="lg" onClick={closePhoneReader} icon={<ChevronLeft size={18} aria-hidden />} className="shrink-0 gap-1 pl-0 pr-2">
           Pratica
         </Button>
-        <h3 title={title} className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900 dark:text-white">
+        <h3 title={title} className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900 dark:text-slate-50">
           {title}
         </h3>
       </header>

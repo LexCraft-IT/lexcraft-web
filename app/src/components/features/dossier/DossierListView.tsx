@@ -427,7 +427,7 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
                 )}
               >
                 <div className="flex items-start gap-2">
-                  <h2 className="min-w-0 flex-1 break-words pt-2 font-sans text-lg font-medium leading-snug tracking-tight text-slate-900 line-clamp-2 md:text-xl dark:text-slate-50">
+                  <h2 className="min-w-0 flex-1 break-words pt-2 font-serif text-lg font-medium leading-snug tracking-tight text-slate-900 line-clamp-2 md:text-xl dark:text-slate-50">
                     {dossier.title}
                   </h2>
                   <div id={idx === 0 ? 'tour-dossier-card-actions' : undefined} className="-mr-2 -mt-1 flex shrink-0 items-center">

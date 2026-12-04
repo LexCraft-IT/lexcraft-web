@@ -103,7 +103,7 @@ export function StudyPacksBand({ category, onAdded, onError, onShown }: Props) {
   return (
     <section aria-labelledby="study-packs" aria-busy={packs === undefined || undefined} className="@container min-w-0 space-y-3">
       <div className="flex flex-wrap items-baseline gap-x-2">
-        <h2 id="study-packs" className="font-sans text-xl font-medium tracking-tight text-slate-900 dark:text-slate-50">
+        <h2 id="study-packs" className="font-serif text-xl font-medium tracking-tight text-slate-900 dark:text-slate-50">
           Pronti da LexCraft
         </h2>
         <span className="text-sm text-slate-600 dark:text-slate-400">dossier di studio da aggiungere ai tuoi</span>
@@ -143,7 +143,7 @@ export function StudyPacksBand({ category, onAdded, onError, onShown }: Props) {
             return (
               <li key={pack.key} className={CARD}>
                 <span className="min-w-0">
-                  <span className="line-clamp-2 break-words font-sans text-base font-medium leading-snug text-slate-900 dark:text-slate-50" title={pack.description}>
+                  <span className="line-clamp-2 break-words font-serif text-base font-medium leading-snug text-slate-900 dark:text-slate-50" title={pack.description}>
                     {pack.name}
                   </span>
                   <span className="mt-0.5 flex items-center gap-1.5 text-sm text-slate-600 dark:text-slate-400">

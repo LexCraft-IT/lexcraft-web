@@ -349,7 +349,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
                             // Inset: the row scrolls sideways on a phone and would clip a ring drawn outside the chip.
                             'focus-visible:outline-none ',
                             key === activeKey
-                              ? 'bg-slate-200/70 text-slate-900 dark:bg-slate-800 dark:text-white'
+                              ? 'bg-slate-200/70 text-slate-900 dark:bg-slate-800 dark:text-slate-50'
                               : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800',
                           )}
                         >
@@ -479,7 +479,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
               }}
               // The act's title, in the reader's serif (R3): 22 px; 17 px in the index, a heading among its entries.
               className={cn(
-                'flex min-h-[44px] min-w-0 cursor-pointer items-center gap-2 rounded-md font-sans font-medium leading-tight text-slate-900 md:min-h-0 dark:text-white focus-visible:outline-none ',
+                'flex min-h-[44px] min-w-0 cursor-pointer items-center gap-2 rounded-md font-serif font-medium leading-tight text-slate-900 md:min-h-0 dark:text-slate-50 focus-visible:outline-none ',
                 isIndex ? 'text-[17px]' : 'text-[22px]',
               )}
             >

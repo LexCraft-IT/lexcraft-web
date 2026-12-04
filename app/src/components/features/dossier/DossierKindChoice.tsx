@@ -35,7 +35,7 @@ export function DossierKindChoice({ value, onChange, disabled }: Props) {
             />
             <Icon size={18} className="mt-0.5 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden />
             <span>
-              <span className="block font-medium text-slate-900 dark:text-white">{label}</span>
+              <span className="block font-medium text-slate-900 dark:text-slate-50">{label}</span>
               <span className="block text-xs text-slate-500 dark:text-slate-400">{hint}</span>
             </span>
           </label>

@@ -257,7 +257,7 @@ function Review({ suggestion, spaceId, setBusy, onTake, onDecline, aliasConflict
                       >
                         {conflict && (
                           <>
-                            <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+                            <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-50">
                               <AlertTriangle size={16} aria-hidden className="shrink-0 text-amber-500" />
                               Trigger già in uso
                             </p>

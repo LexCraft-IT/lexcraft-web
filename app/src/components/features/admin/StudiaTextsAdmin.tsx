@@ -132,7 +132,7 @@ function TextSection({ group, onSaved, onReload }: TextSectionProps) {
   return (
     <section aria-labelledby={headingId} className={cn(PANEL, 'space-y-5')}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 id={headingId} className="text-base font-semibold text-gray-900 dark:text-white">{KEY_LABEL[group.chiave] ?? group.chiave}</h3>
+        <h3 id={headingId} className="text-base font-semibold text-gray-900 dark:text-slate-50">{KEY_LABEL[group.chiave] ?? group.chiave}</h3>
         <p className="text-sm text-gray-500 dark:text-gray-400">Versione attuale: {current.versione}</p>
       </div>
 
@@ -234,7 +234,7 @@ export function StudiaTextsAdmin() {
 
   return (
     <div className="space-y-5">
-      <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Testi di Learn</h2>
+      <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-50">Testi di Learn</h2>
 
       {failed && (
         <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-red-600 dark:text-red-400">

@@ -54,7 +54,7 @@ export function ForumSpace<T>({ value, onClose, icon, title, line, id, className
             <div className="flex min-w-0 items-center gap-3">
               {icon}
               <div className="min-w-0">
-                <h2 id={headingId} className="text-base font-semibold text-slate-900 dark:text-white">
+                <h2 id={headingId} className="text-base font-semibold text-slate-900 dark:text-slate-50">
                   {typeof title === 'string' ? title : title(shown)}
                 </h2>
                 {line && <p className="text-sm text-slate-600 dark:text-slate-400">{line(shown)}</p>}
