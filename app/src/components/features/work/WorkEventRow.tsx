@@ -6,7 +6,7 @@ import { countdown } from '../planner/taskDates';
 import { PracticeLink } from './PracticeLink';
 import { WorkCode } from './WorkCode';
 import { EVENT_STATUS_LABEL, EVENT_TYPE_LABEL } from './workLabels';
-import { BADGE, BADGE_TONE, COUNT_PILL, DEADLINE_TONE, EVENT_ROW, META, ROW_LINK } from './workStyles';
+import { BADGE, BADGE_TONE, COUNT_PILL, DEADLINE_TONE, EVENT_ROW, EVENT_ROW_BUTTON, META, ROW_LINK } from './workStyles';
 import { openWorkEvent } from './workStore';
 
 /**
@@ -32,7 +32,7 @@ export function WorkEventRow({ event, today, showPractice = true }: { event: Wor
           variant="quiet"
           size="lg"
           onClick={() => openWorkEvent(event.code)}
-          className="h-auto min-h-11 w-full min-w-0 flex-col items-start justify-center gap-0 px-1 text-left"
+          className={cn(EVENT_ROW_BUTTON, 'h-auto min-h-11 w-full min-w-0 flex-col items-start justify-center gap-0 px-1 text-left')}
         >
           <span className="flex items-baseline gap-2">
             <WorkCode code={event.code} />
