@@ -185,7 +185,7 @@ export function WorkQuadroView() {
               {load.length > 0 && (
                 <ul aria-label="Eventi aperti per persona" className="mt-1">
                   {load.map(([person, n]) => (
-                    <li key={person} className="grid min-h-11 grid-cols-[minmax(0,8rem)_minmax(0,1fr)_2rem] items-center gap-3">
+                    <li key={person} className="grid min-h-11 grid-cols-[minmax(0,12rem)_minmax(0,1fr)_2rem] items-center gap-3">
                       {person ? (
                         <Link to={WORK_PATH.person(person)} className="truncate text-sm text-ink-900 hover:underline dark:text-ink-50">{person}</Link>
                       ) : (
