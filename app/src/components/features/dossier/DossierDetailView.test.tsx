@@ -549,7 +549,7 @@ describe('DossierDetailView — one «Fonti» for the sources and the reading (L
     renderView();
     const panel = (name: string) => screen.getByRole('tab', { name }).ownerDocument.querySelector('[role="tabpanel"]')!.children;
     expect(document.querySelector('.animate-in')).toBeNull();
-    fireEvent.click(screen.getByRole('tab', { name: 'Compiti' }));
+    fireEvent.click(screen.getByRole('tab', { name: /^Compiti/ }));
     // «Compiti» is to the right of «Fonti»: the content comes in from the left, in the shared timing.
     const shown = document.querySelector('.animate-in') as HTMLElement;
     expect(shown).not.toBeNull();
@@ -557,7 +557,7 @@ describe('DossierDetailView — one «Fonti» for the sources and the reading (L
     expect(shown).not.toHaveAttribute('hidden');
     expect(shown.style.animationDuration).not.toBe('');
     expect(panel('Compiti').length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole('tab', { name: 'Fonti' }));
+    fireEvent.click(screen.getByRole('tab', { name: /^Fonti/ }));
     expect(document.querySelector('.animate-in')).toHaveClass('slide-in-from-right-3');
     expect(document.querySelectorAll('.animate-in')).toHaveLength(1);
   });
