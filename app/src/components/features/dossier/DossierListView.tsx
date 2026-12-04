@@ -7,10 +7,9 @@ import {
   Edit2,
   Trash2,
   Upload,
-  BookOpen,
   Plus,
 } from 'lucide-react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useAppStore } from '../../../store/useAppStore';
 import { cn } from '../../../lib/utils';
 import { DossierModal } from '../../ui/DossierModal';
@@ -67,7 +66,6 @@ const VIEW_CHOICES: { id: ListMode; label: string }[] = [
 export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTrash, onTrashChanged }: Props) {
   const { dossiers, updateDossier } = useAppStore();
   const isLoadingData = useAppStore((s) => s.isLoadingData);
-  const navigate = useNavigate();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -384,11 +382,6 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
               <div className="mt-8 flex w-full flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:items-center">
                 <Button type="button" onClick={() => setIsModalOpen(true)} className="sm:whitespace-nowrap" icon={<FolderPlus size={16} aria-hidden />}>
                   Crea la tua prima pratica
-                </Button>
-                {/* The ready-made study dossiers sit in the Forum (spec 2026-10-13-environments-into-forum, D12), after the
-                    community's dossiers since S7a: the address takes the reader to their strip. */}
-                <Button type="button" variant="secondary" onClick={() => navigate('/forum#pronti')} className="sm:whitespace-nowrap" icon={<BookOpen size={16} aria-hidden />}>
-                  Pronti da LexCraft
                 </Button>
               </div>
             </section>
