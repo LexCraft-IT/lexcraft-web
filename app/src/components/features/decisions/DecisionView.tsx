@@ -154,10 +154,10 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
         </Button>
         <Button
           variant="secondary"
-          size="sm"
+          // 14 px in a dossier's «Lettura», as its rows' commands (the tests of 16-11): `md`; 12 elsewhere: `sm`.
+          size={hostDossier ? 'md' : 'sm'}
           icon={<FolderPlus size={16} />}
-          // 14 px in a dossier's «Lettura», as its rows' commands (the tests of 16-11); 12 elsewhere.
-          className={cn(TOUCH_TARGET_RESPONSIVE, hostDossier && 'text-sm/5')}
+          className={TOUCH_TARGET_RESPONSIVE}
           aria-expanded={hostDossier ? undefined : adding}
           onClick={() => (hostDossier
             ? addToThisDossier(hostDossier.id, { sentenza: sentenzaFromDecision(answer.identita, answer.attributi) }, onToast, 'Aggiunta')

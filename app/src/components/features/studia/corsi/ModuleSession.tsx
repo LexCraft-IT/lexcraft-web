@@ -311,11 +311,11 @@ function Session({ id, moduloId }: { id: string; moduloId: string }) {
       </div>
     );
     bar = notFound ? (
-      <Button type="button" size="lg" className="w-full gap-3" onClick={back}>
+      <Button type="button" size="lg" cta className="w-full gap-3" onClick={back}>
         Torna al percorso
       </Button>
     ) : (
-      <Button type="button" size="lg" className="w-full gap-3" onClick={() => setReads((n) => n + 1)}>
+      <Button type="button" size="lg" cta className="w-full gap-3" onClick={() => setReads((n) => n + 1)}>
         Riprova
       </Button>
     );
@@ -389,7 +389,7 @@ function Session({ id, moduloId }: { id: string; moduloId: string }) {
       </div>
     );
     bar = (
-      <Button type="button" size="lg" className="w-full gap-3" onClick={() => goTo(step + 1)}>
+      <Button type="button" size="lg" cta className="w-full gap-3" onClick={() => goTo(step + 1)}>
         Ho letto: al richiamo
       </Button>
     );
@@ -417,19 +417,19 @@ function Session({ id, moduloId }: { id: string; moduloId: string }) {
     const next = () => goTo(step + 1);
     if (mine.fase === 'scrivi') {
       bar = (
-        <Button type="button" size="lg" className="w-full gap-3" onClick={() => setWorkOf(blockOf, { fase: 'confronta' })}>
+        <Button type="button" size="lg" cta className="w-full gap-3" onClick={() => setWorkOf(blockOf, { fase: 'confronta' })}>
           Confronta con il testo
         </Button>
       );
     } else if (mine.fase === 'confronta' && questions) {
       bar = (
-        <Button type="button" size="lg" className="w-full gap-3" onClick={() => setWorkOf(blockOf, { fase: 'domande' })}>
+        <Button type="button" size="lg" cta className="w-full gap-3" onClick={() => setWorkOf(blockOf, { fase: 'domande' })}>
           Alle domande
         </Button>
       );
     } else {
       bar = (
-        <Button type="button" size="lg" className="w-full gap-3" onClick={next}>
+        <Button type="button" size="lg" cta className="w-full gap-3" onClick={next}>
           Avanti
         </Button>
       );
@@ -448,7 +448,7 @@ function Session({ id, moduloId }: { id: string; moduloId: string }) {
       </div>
     );
     bar = (
-      <Button type="button" size="lg" className="w-full gap-3" onClick={leave}>
+      <Button type="button" size="lg" cta className="w-full gap-3" onClick={leave}>
         Torna al percorso
       </Button>
     );
@@ -463,7 +463,7 @@ function Session({ id, moduloId }: { id: string; moduloId: string }) {
       </p>
       <header className="relative shrink-0 px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
         <div className={cn(COLUMN, 'flex items-center gap-3')}>
-          <Button ref={setCloseButton} type="button" variant="quiet" size="lg" onClick={leave} aria-label="Chiudi il modulo" icon={<X size={20} aria-hidden />} className="min-w-11 shrink-0 px-2 text-sm">
+          <Button ref={setCloseButton} type="button" variant="quiet" size="lg" onClick={leave} aria-label="Chiudi il modulo" icon={<X size={20} aria-hidden />} className="min-w-11 shrink-0 px-2">
             <span aria-hidden className="hidden md:inline">
               Chiudi
             </span>
@@ -598,7 +598,7 @@ function StartActions({
   const label = notStarted ? (opening === 'busy' ? 'Inizio il modulo…' : 'Inizia il modulo') : 'Comincia a leggere';
   return (
     <div className="grid w-full justify-items-center gap-1">
-      <Button type="button" size="lg" onClick={onStart} disabled={opening === 'busy'} aria-busy={opening === 'busy' || undefined} className="w-full gap-3">
+      <Button type="button" size="lg" cta onClick={onStart} disabled={opening === 'busy'} aria-busy={opening === 'busy' || undefined} className="w-full gap-3">
         {label}
       </Button>
       {notStarted && (

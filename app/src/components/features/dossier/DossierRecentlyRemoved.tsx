@@ -36,7 +36,7 @@ export function DossierRecentlyRemoved({ entries, dossiers, onRestore, onPurge, 
           aria-expanded={open}
           aria-controls={open ? regionId : undefined}
           onClick={() => setOpen((v) => !v)}
-          className="-ml-2 px-2 text-sm/5"
+          className="-ml-2 px-2"
           icon={<ChevronDown size={16} aria-hidden className={cn('transition-transform motion-reduce:transition-none', !open && '-rotate-90')} />}
         >
           Rimossi di recente ({entries.length}): ripristina

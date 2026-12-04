@@ -106,11 +106,12 @@ describe('Work\'s page', () => {
     expect(screen.getByRole('link', { name: 'Cestino dei compiti' })).toHaveClass(...CONTROL_HEIGHT.md.split(' '), 'rounded-full');
   });
 
-  // LC111 (the consultant): the views' words at 13 px from md, as the section tabs; 12 under the icons on a phone.
-  it('writes the views at 13 px on a computer and at 12 under the icons of the bar at the foot', () => {
+  // The views' words at 12 px, the dense bars' step of the scale of the buttons' text (it was 13 px from md, LC111): as the section tabs.
+  it('writes the views at 12 px, on a computer and under the icons of the bar at the foot', () => {
     renderAt('/work/scadenziario');
     for (const link of screen.getByRole('navigation', { name: 'Viste di Work' }).querySelectorAll('a')) {
-      expect(link).toHaveClass('md:text-[13px]', 'max-md:text-xs');
+      expect(link).toHaveClass('text-xs');
+      expect(link.className).not.toMatch(/text-\[13px\]/);
     }
   });
 });

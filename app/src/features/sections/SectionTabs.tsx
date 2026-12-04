@@ -38,7 +38,7 @@ export function SectionTabs({ forumCount, onChoose, inDrawer = false }: { forumC
               onChoose?.();
             }}
             className={cn(
-              'relative h-[30px] flex-auto whitespace-nowrap rounded px-1 text-center text-[13px]',
+              'relative h-[30px] flex-auto whitespace-nowrap rounded px-1 text-center text-xs',
               'focus-visible:outline-none ',
               // 44 px on a touch screen, which the drawer is; the desktop bar keeps the prototype's 30.
               inDrawer && 'h-11',

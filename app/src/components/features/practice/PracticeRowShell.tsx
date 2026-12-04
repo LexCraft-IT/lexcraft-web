@@ -205,8 +205,9 @@ export function PracticeRowShell({
             aria-label={`Apri accanto ${removeName}`}
             title="Apri accanto"
             icon={<PanelRightOpen size={14} aria-hidden />}
-            // 14 px in a dossier's «Lettura» (LC55, a reader of fifty); the Corpus keeps its 12. Square on a phone.
-            className={cn('practice-row-beside min-w-11 md:min-w-0', ROW_COMMAND, dossier ? 'text-sm' : 'text-xs')}
+            // 14 px in a dossier's «Lettura» (LC55, a reader of fifty): `md`; the Corpus keeps its 12: `sm`. Square on a phone.
+            size={dossier ? 'md' : 'sm'}
+            className={cn('practice-row-beside min-w-11 md:min-w-0', ROW_COMMAND)}
           >
             {/* Icon-only on a phone, where the row's name needs the width. */}
             <span className="hidden md:inline">Apri accanto</span>

@@ -127,7 +127,7 @@ function NotFoundPage() {
         L'indirizzo che hai aperto non esiste o non è più disponibile.
       </p>
       {/* The page's one way on, so a button's look and 44 px at every width (Q1); a link still, since it leads elsewhere. */}
-      <Link to="/" className={cn(buttonClassName('primary', 'lg'), 'mt-2')}>
+      <Link to="/" className={cn(buttonClassName('primary', 'lg', true), 'mt-2')}>
         Torna alla ricerca
       </Link>
     </div>
