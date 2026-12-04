@@ -13,6 +13,8 @@ export const ASSISTANT_PAGE = 'Assistente';
 export const GRAPH_PAGE = 'Grafo';
 
 const PAGES: ReadonlyArray<readonly [RegExp, string]> = [
+  // Work's Agenda adds the month to the planner's views (with Work, «prossimi» is «Settimana»).
+  [/^\/work\/mese(\/|$)/, 'Mese'],
   // Work's planner and Learn's (LC130), the same views.
   [/^\/(work|learn\/attivita)\/scadenziario(\/|$)/, 'Scadenziario'],
   [/^\/(work|learn\/attivita)\/prossimi(\/|$)/, 'Prossimi giorni'],
@@ -21,11 +23,7 @@ const PAGES: ReadonlyArray<readonly [RegExp, string]> = [
   // Work's gestionale (desktop app only).
   [/^\/work\/quadro(\/|$)/, 'Quadro'],
   [/^\/work\/registro(\/|$)/, 'Registro'],
-  [/^\/work\/agenda(\/|$)/, 'Agenda'],
   [/^\/work\/depositi(\/|$)/, 'Atti'],
-  [/^\/work\/allarmi(\/|$)/, 'Allarmi'],
-  [/^\/work\/persona(\/|$)/, 'Persona'],
-  [/^\/work\/area(\/|$)/, 'Area'],
   [/^\/work\/impostazioni(\/|$)/, 'Regole e liste'],
   [/^\/work\/pseudonimizzatore(\/|$)/, 'Pseudonimizzatore'],
   [/^\/work\/grafo-pratiche(\/|$)/, 'Grafo delle pratiche'],

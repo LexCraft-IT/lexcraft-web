@@ -32,7 +32,7 @@ describe('WorkQuadroView', () => {
     expect(screen.getByRole('heading', { name: /Termini della settimana/ })).toBeInTheDocument();
     expect(screen.getByRole('list', { name: 'Prossimi termini' })).toBeInTheDocument();
     const load = await screen.findByRole('list', { name: 'Eventi aperti per persona' });
-    expect(within(load).getByText('Anna Rossi')).toHaveAttribute('href', '/work/persona/Anna%20Rossi');
+    expect(within(load).getByText('Anna Rossi')).toHaveAttribute('href', '/work/prossimi?persona=Anna%20Rossi');
     // The blocks that need backend that does not exist (hours, amounts, contacts, documents) are not drawn.
     for (const name of [/^Ore/, /Da fatturare/, /Soggetti/, /Documenti/]) expect(screen.queryByRole('heading', { name })).toBeNull();
   });

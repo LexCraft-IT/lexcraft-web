@@ -73,7 +73,7 @@ describe('the gate of Work in three levels', () => {
     renderAt('/work/registro');
     const nav = await screen.findByRole('navigation', WORK_NAV);
     expect([...nav.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
-      '/work/quadro', '/work/registro', '/work/agenda', '/work/depositi', '/work/allarmi', '/work/impostazioni',
+      '/work/quadro', '/work/registro', '/work/depositi', '/work/impostazioni',
     ]);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Registro');
     expect(screen.getByRole('heading', { level: 2, name: 'Registro' })).toBeInTheDocument();
