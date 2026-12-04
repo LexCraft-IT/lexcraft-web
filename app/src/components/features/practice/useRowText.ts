@@ -31,11 +31,6 @@ export function useRowText(practiceId: string, actId: string, article: ArticleDa
       .then(put, (e: unknown) => put({ norma_data: norma, error: e instanceof Error ? e.message : 'Testo non disponibile' }))
       .finally(() => asking.delete(key));
   }, [missing, norma, practiceId, actId]);
-  // A failure is said while the row is read; once it is closed it is let go, so opening it again asks anew.
-  const stale = !reading && bound && !!article?.error;
-  useEffect(() => {
-    if (stale && article) retryRowText(practiceId, actId, article);
-  }, [stale, article, practiceId, actId]);
   if (!bound || !article || article.article_text) return null;
   return article.error ? 'failed' : 'loading';
 }

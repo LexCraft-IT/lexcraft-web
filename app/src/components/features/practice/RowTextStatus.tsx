@@ -9,8 +9,8 @@ export function RowTextStatus({ state, onRetry }: { state: Exclude<RowTextState,
     return <p role="status" className="py-3 text-sm text-slate-600 dark:text-slate-400">Carico il testo…</p>;
   }
   return (
-    <div role="alert" className="my-2 rounded-lg border border-red-200 bg-red-50 p-3 dark:border-red-900/60 dark:bg-red-950/40">
-      <p className="text-sm font-medium text-red-900 dark:text-red-100">Non riesco a leggere il testo.</p>
+    <div role="alert" className="py-3">
+      <p className="text-sm text-slate-700 dark:text-slate-300">Non riesco a leggere il testo.</p>
       <div className="mt-2">
         <Button variant="secondary" size="sm" icon={<RotateCw size={16} />} className={TOUCH_TARGET_RESPONSIVE} onClick={onRetry}>
           Riprova
