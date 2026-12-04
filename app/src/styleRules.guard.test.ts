@@ -101,6 +101,8 @@ const PILLS: Record<string, number> = {
   'components/features/documents/DocumentRow.tsx': 2,
   'components/features/dossier/DossierDetailView.tsx': 1,
   'components/features/dossier/DossierListView.tsx': 1,
+  // the green dot of «Nella pratica»: a circle
+  'components/features/dossier/HeldInMark.tsx': 1,
   'components/features/planner/QuickAddField.tsx': 1,
   'components/features/planner/TaskCheckbox.tsx': 2,
   'components/features/planner/WeekStrip.tsx': 1,
