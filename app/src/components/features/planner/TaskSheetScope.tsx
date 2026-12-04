@@ -4,6 +4,8 @@ import { cn } from '../../../lib/utils';
 import { completeForeverWithUndo, completeWithUndo, trashWithUndo, type Optimistic } from './taskActions';
 import { focusWhenRowLeaves, moveBetweenRows } from './moveBetweenRows';
 import { TaskSheet } from './TaskSheet';
+import { workService } from '../../../services/workService';
+import { openWorkEvent } from '../work/workStore';
 
 interface SheetApi {
   /** Opens a task's sheet; `subtask`: with the field to add one. */
@@ -62,6 +64,14 @@ export function TaskSheetScope({ tasks, today, optimistic, className, children }
   const api = useMemo<SheetApi>(
     () => ({
       open: (task, focus) => {
+        // The task that IS a hearing, a term or a check opens in the event's own sheet: one window for every impegno.
+        if (task.isEventTask) {
+          void workService.readImpegno(task.id).then(
+            (answer) => (answer.event ? openWorkEvent(answer.event.code) : undefined),
+            (error: { status?: number } | null) => console.warn('[work] the impegno could not be read', error?.status ?? 'no answer'),
+          );
+          return;
+        }
         const ids = rows();
         setOpen(reach(task, ids, ids.indexOf(task.id), focus));
       },

@@ -24,7 +24,8 @@ export function WorkEventRow({ event, today, showPractice = true }: { event: Wor
   // «Scaduto» says what the count already says.
   const alarm = event.alarm?.code === 'overdue' ? null : event.alarm;
   const tasks = event.open ? event.openTasks.length : 0;
-  const signs = event.peremptory || computed || event.ruleValidated === false || marks.length > 0 || alarm || tasks > 0;
+  const own = event.impegno && event.open ? event.impegno : null;
+  const signs = own || event.peremptory || computed || event.ruleValidated === false || marks.length > 0 || alarm || tasks > 0;
   return (
     // Fixed columns from `sm` (Luca 4-12): the title and its signs, the date with its count (right-aligned, one width),
     // the practice with room for two lines; the same on every row, whatever the signs or the name.
@@ -47,6 +48,8 @@ export function WorkEventRow({ event, today, showPractice = true }: { event: Wor
         </Button>
         {signs && (
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 px-2 pb-1">
+            {own && own.priority < 4 && <span className={cn(BADGE, BADGE_TONE.info)}>{`P${own.priority}`}</span>}
+            {own?.labels.map((label) => <span key={label} className={cn(BADGE, BADGE_TONE.info)}>{label}</span>)}
             {event.peremptory && <span className={cn(BADGE, BADGE_TONE.warn)}>Perentorio</span>}
             {computed && <span className={cn(BADGE, BADGE_TONE.info)}>Calcolata dalla regola {event.rule}</span>}
             {event.ruleValidated === false && <span className={cn(BADGE, BADGE_TONE.warn)}>Regola non convalidata</span>}

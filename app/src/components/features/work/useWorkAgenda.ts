@@ -32,7 +32,7 @@ export function useAgendaFilter(): AgendaFilter & { set: (next: Partial<AgendaFi
  * Work's events as the Agenda's views draw them, from one place. `enabled` is Work being there (the desktop app) and the
  * page being Work's: online nothing is read, and the Agenda is the tasks alone. The events are the week's answer
  * (`GET /views/week`: what is overdue or undated, the hearings and terms of the server's windows); the open events
- * give `linkedTaskIds`, the tasks the core made from an event (`Task.workEventId`, not on `/api/tasks`): an event shows
+ * give `linkedTaskIds`, the tasks the core made from an event (`Task.workEventId`), and the task that is the event itself (`event.impegno`): an event shows
  * them as its own count, so the task lists leave them out — a deadline and the task made from it are one thing on the
  * page, not two. A filter keeps the events of a person or of an area.
  */
@@ -60,6 +60,8 @@ export function useWorkAgenda(filter: AgendaFilter) {
     const ids = new Set<string>();
     for (const event of open.data ?? []) if (event.open) for (const task of event.openTasks) ids.add(task.id);
     for (const event of week.data?.events ?? []) for (const task of event.openTasks) ids.add(task.id);
+    // The task that IS an event (a hearing, a term or a check made as an impegno) is the event's row, not a second one.
+    for (const event of [...(open.data ?? []), ...(week.data?.events ?? [])]) if (event.impegno) ids.add(event.impegno.id);
     return ids;
   }, [open.data, week.data]);
   const filtering = filter.person !== '' || filter.area !== '';

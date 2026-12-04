@@ -8,7 +8,7 @@
  * may put a value into a toast, a log or an error (`workService.ts` logs a status only).
  */
 
-import type { Task } from './tasks';
+import type { Task, TaskInput } from './tasks';
 
 // --- The closed lists the server validates against (`validation.ts`) -----------------------------------------
 
@@ -170,6 +170,8 @@ export interface WorkEvent {
   open: boolean;
   alarm: WorkAlarm | null;
   openTasks: WorkLinkedTask[];
+  /** The task that IS this event (made as an impegno), when it has one: not among `openTasks`, which are the tasks the event generated. */
+  impegno?: WorkImpegnoTask | null;
   /** A task planned after the date it is now due. */
   taskWarnings: WorkLinkedTask[];
   doneDate: string | null;
@@ -592,16 +594,26 @@ export interface EventTasksAnswer {
 /** The impegno (docs/superpowers/specs/2026-12-04-agenda-impegni-design.md in lexcraft-core): a task, a hearing, a deadline (a term) or a check, entered one way. */
 export type ImpegnoKind = 'task' | EventType;
 
-export interface CreateImpegnoInput {
-  kind: ImpegnoKind;
-  title: string;
-  practice?: string;
-  proceeding?: string;
-  priority?: Task['priority'];
-  labels?: string[];
-  description?: string | null;
-  /** For an event: its date (`date`, `time`) or the rule (`origin`, `rule`), and what the event adds. */
-  event?: Omit<CreateEventInput, 'proceeding' | 'title' | 'type'>;
+export type CreateImpegnoInput =
+  // A plain task: the fields of `/api/tasks`, through the same door as the rest.
+  | ({ kind: 'task'; title: string } & Omit<TaskInput, 'title'>)
+  | {
+      kind: EventType;
+      title: string;
+      practice?: string;
+      proceeding?: string;
+      priority?: Task['priority'];
+      labels?: string[];
+      description?: string | null;
+      /** For an event: its date (`date`, `time`) or the rule (`origin`, `rule`), and what the event adds. */
+      event?: Omit<CreateEventInput, 'proceeding' | 'title' | 'type'>;
+    };
+
+/** What the impegno keeps on its task: the task that IS a hearing, a term or a check, as the event answers it. */
+export interface WorkImpegnoTask {
+  id: string;
+  priority: Task['priority'];
+  labels: string[];
 }
 
 /** What `POST /work/impegni` answers: the task, and for a hearing, a term or a check its event. */

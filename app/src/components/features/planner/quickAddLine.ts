@@ -163,3 +163,19 @@ export function draftWithLine(draft: TaskDraft, line: ReadLine): TaskDraft {
   if (labels.length > 0) next.labels = [draft.labels, ...labels].filter((text) => text.trim()).join(', ');
   return next;
 }
+
+/** What a hearing, a term or a check is called when the title starts with its word: a help, never an obligation. */
+export type ImpegnoKind = 'task' | 'hearing' | 'deadline' | 'check';
+
+const KIND_WORDS: Array<[RegExp, ImpegnoKind]> = [
+  [/^udienz[ae]\b/, 'hearing'],
+  [/^(termin[ei]|scadenz[ae])\b/, 'deadline'],
+  [/^(verific[ah]e?|controll[io])\b/, 'check'],
+];
+
+/** The kind the title's first word says (the line already read: symbols and dates are not in it), or null. */
+export function guessKind(title: string): ImpegnoKind | null {
+  const first = fold(title.trim());
+  for (const [pattern, kind] of KIND_WORDS) if (pattern.test(first)) return kind;
+  return null;
+}

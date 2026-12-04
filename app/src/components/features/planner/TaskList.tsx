@@ -35,11 +35,14 @@ export function TaskList({ tasks, today, optimistic, showDossier = true, label, 
       return next;
     });
   const actions = {
+    // A hearing, a term or a check is closed from its event (it asks the outcome, the date): its sheet opens, one window for every impegno.
     onTick: (task: Task) => {
+      if (task.isEventTask) return sheet.open(task);
       focusAwayFrom(task.id);
       void completeWithUndo(task, today, optimistic);
     },
     onTrash: (task: Task) => {
+      if (task.isEventTask) return sheet.open(task);
       focusAwayFrom(task.id);
       void trashWithUndo(task, optimistic);
     },

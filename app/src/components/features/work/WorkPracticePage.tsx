@@ -7,6 +7,8 @@ import { workService } from '../../../services/workService';
 import type { WorkEvent, WorkPracticeCard } from '../../../types/work';
 import { formatDateForDisplay } from '../../../utils/dateUtils';
 import { countdown } from '../planner/taskDates';
+import { QuickAddField } from '../planner/QuickAddField';
+import { TaskSectionContext } from '../planner/taskSection';
 import { WorkPracticeDiary } from './WorkPracticeDiary';
 import { WorkEventRow } from './WorkEventRow';
 import { WorkEventSheet } from './WorkEventSheet';
@@ -103,6 +105,10 @@ export function WorkPracticeSection({ card, section }: { card: WorkPracticeCard;
     <div className="grid gap-5">
       {section === 'quadro' && (
         <>
+          {/* The one entry for an impegno of this practice: a task, a hearing, a term or a check; the practice is this one. */}
+          <TaskSectionContext.Provider value="work">
+            <QuickAddField view={null} today={today} defaults={{ dossierId: practice.dossierId, plannedDate: today }} dossierLocked practice={practice.code} />
+          </TaskSectionContext.Provider>
           <section aria-labelledby="work-practice-fields" className={cn(TILE, 'grid gap-2 p-3 md:p-4')}>
             <h3 id="work-practice-fields" className="sr-only">Dati della pratica</h3>
             <WorkRegisterRecord
@@ -142,7 +148,6 @@ export function WorkPracticeSection({ card, section }: { card: WorkPracticeCard;
               key={proceeding.code}
               proceeding={proceeding}
               events={events.filter((event) => event.proceeding === proceeding.code)}
-              practiceEvents={events}
               today={today}
             />
           ))}

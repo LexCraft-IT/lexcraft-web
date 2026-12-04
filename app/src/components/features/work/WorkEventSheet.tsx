@@ -3,16 +3,20 @@ import { ListChecks, Trash2 } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { Button } from '../../ui/Button';
 import { Modal } from '../../ui/Modal';
+import { Select } from '../../ui/Select';
+import { parseLabels } from '../planner/taskDraft';
+import { PRIORITY_LABEL } from '../planner/taskDates';
 import { workService } from '../../../services/workService';
 import { formatDateForDisplay } from '../../../utils/dateUtils';
 import { countdown } from '../planner/taskDates';
+import type { Task } from '../../../types/tasks';
 import type { WorkEvent } from '../../../types/work';
 import { PracticeLink } from './PracticeLink';
 import { WorkCode } from './WorkCode';
 import { WorkEventActions } from './WorkEventActions';
 import { WorkEventTasks } from './WorkEventTasks';
 import { EVENT_FIELDS } from './WorkRegisterFields';
-import { MUTED, SECTION, ReadError, ReadSkeleton } from './WorkRegisterParts';
+import { MUTED, SECTION, ReadError, ReadSkeleton, WorkInput, WriteError } from './WorkRegisterParts';
 import { WorkRegisterRecord } from './WorkRegisterRecord';
 import { useWorkRead, useWorkWrite } from './WorkRegisterRead';
 import { offerUndo } from './WorkRegisterTrash';
@@ -54,6 +58,33 @@ function DateOrigin({ event }: { event: WorkEvent }) {
         <p key={mark.code} className={cn(BADGE, BADGE_TONE.warn, 'w-fit')}>{mark.text}</p>
       ))}
     </div>
+  );
+}
+
+/** What the impegno keeps on its task, edited in the event's own window (one window for every impegno): priority and labels. */
+function ImpegnoTaskFields({ event }: { event: WorkEvent }) {
+  const own = event.impegno as NonNullable<WorkEvent['impegno']>;
+  const [priority, setPriority] = useState<Task['priority']>(own.priority);
+  const [labels, setLabels] = useState(own.labels.join(', '));
+  const save = useWorkWrite();
+  const changed = priority !== own.priority || parseLabels(labels).join('\n') !== own.labels.join('\n');
+  return (
+    <section aria-label="Priorità ed etichette" className={cn('grid gap-3', SECTION)}>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Select size="lg" label="Priorità" value={String(priority)} onChange={(e) => setPriority(Number(e.target.value) as Task['priority'])}>
+          {([1, 2, 3, 4] as const).map((level) => <option key={level} value={level}>{PRIORITY_LABEL[level]}</option>)}
+        </Select>
+        <WorkInput label="Etichette" value={labels} onChange={(e) => setLabels(e.target.value)} helperText="Separate da una virgola." autoComplete="off" />
+      </div>
+      <WriteError message={save.error} />
+      {changed && (
+        <div>
+          <Button size="lg" variant="secondary" loading={save.busy} onClick={() => void save.run(() => workService.updateImpegno(own.id, { priority, labels: parseLabels(labels) }), 'Non riesco a salvare. Riprova.')}>
+            Salva priorità ed etichette
+          </Button>
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -106,6 +137,8 @@ function SheetBody({ code, today }: { code: string; today: string }) {
           </p>
         )}
       </header>
+
+      {ev.impegno && ev.open && <ImpegnoTaskFields key={`${ev.impegno.id}:${ev.impegno.priority}:${ev.impegno.labels.join()}`} event={ev} />}
 
       <WorkEventActions event={ev} today={today} act={act} onDone={(next) => next && setTasksFor(next)} />
 

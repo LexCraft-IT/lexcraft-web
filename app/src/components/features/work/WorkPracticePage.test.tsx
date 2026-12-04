@@ -160,56 +160,74 @@ describe('WorkPracticePage', () => {
     await waitFor(() => expect(body('POST', '/work/proceedings')).toEqual({ practice: 'P-001', type: 'Mediazione' }));
   });
 
+  // The one entry of the Quadro: the kind a segment, the practice this one, the proceeding its only one.
+  const entry = routes2();
+  function routes2() {
+    return { ...routes, 'GET /work/proceedings': { data: { proceedings: [fx.proceedingCivil] } }, 'GET /work/events': { data: { events: fx.eventList } } };
+  }
+  const openEntry = async (kind: string) => {
+    await userEvent.click(await screen.findByRole('radio', { name: kind }));
+    return screen.getByRole('combobox', { name: 'Nuovo impegno' });
+  };
+
   it('previews from the starting event\'s receipt time and channel, as the server computes', async () => {
     const pec = { ...fx.eventHearing, channel: 'pec' as const, receivedAtTime: '21:30' };
     api = fakeWorkApi({
-      ...routes,
+      ...entry,
       'GET /work/views/practice/P-001': { data: { ...fx.practiceCard, events: [pec] } },
+      'GET /work/events': { data: { events: [pec] } },
       'GET /work/rules/MEM183-1/preview': { data: fx.rulePreview },
     });
-    renderCard('procedimenti');
-    await userEvent.click(await screen.findByRole('button', { name: 'Nuovo evento in P-001-A' }));
-    const form = screen.getByRole('form', { name: 'Nuovo evento in P-001-A' });
-    await userEvent.click(within(form).getByLabelText('Calcolata da un altro evento'));
-    await userEvent.selectOptions(within(form).getByLabelText('Evento di partenza'), 'E-0001');
-    await userEvent.selectOptions((await within(form).findByRole('option', { name: /MEM183-1/ })).closest('select') as HTMLSelectElement, 'MEM183-1');
-    await within(form).findByText('17/04/2027');
+    renderCard('quadro');
+    await openEntry('Termine');
+    await userEvent.click(await screen.findByLabelText('Calcolata da un altro evento'));
+    await userEvent.selectOptions(await screen.findByLabelText('Evento di partenza'), 'E-0001');
+    await userEvent.selectOptions((await screen.findByRole('option', { name: /MEM183-1/ })).closest('select') as HTMLSelectElement, 'MEM183-1');
+    await screen.findByText('17/04/2027');
     expect(api.sent.find((c) => c.url === '/work/rules/MEM183-1/preview')?.params).toMatchObject({ origin: '2027-03-18', time: '21:30', pec: 'true' });
   });
 
-  it('adds an event by a rule: shows the date the rule would give before saving, and says the rule is not validated', async () => {
+  it('adds a term by a rule: shows the date the rule would give before saving, and says the rule is not validated', async () => {
     api = fakeWorkApi({
-      ...routes,
+      ...entry,
       'GET /work/rules/MEM183-2/preview': { data: { ok: true, day: '2027-04-27', marks: [{ code: 'saturday-moved', text: 'La data si è spostata per un sabato: verificare la regola' }, { code: 'rule-unvalidated', text: 'Regola non convalidata' }] } },
       'POST /work/impegni': { status: 201, data: { task: impegnoTask, event: fx.eventUnvalidatedRule } },
     });
-    renderCard('procedimenti');
-    await userEvent.click(await screen.findByRole('button', { name: 'Nuovo evento in P-001-A' }));
-    const form = screen.getByRole('form', { name: 'Nuovo evento in P-001-A' });
-    await userEvent.type(within(form).getByLabelText('Titolo'), 'Memoria di replica');
-    await userEvent.click(within(form).getByLabelText('Calcolata da un altro evento'));
-    await userEvent.selectOptions(within(form).getByLabelText('Evento di partenza'), 'E-0001');
-    await userEvent.selectOptions(await within(form).findByRole('option', { name: /MEM183-2/ }).then((o) => o.closest('select') as HTMLSelectElement), 'MEM183-2');
-    expect(await within(form).findByText('27/04/2027')).toBeInTheDocument();
-    expect(within(form).getByText(/La data si è spostata per un sabato/)).toBeInTheDocument();
-    expect(within(form).getByText('Regola non convalidata: la data è indicativa.')).toBeInTheDocument();
+    renderCard('quadro');
+    const title = await openEntry('Termine');
+    await userEvent.type(title, 'Memoria di replica');
+    await userEvent.click(await screen.findByLabelText('Calcolata da un altro evento'));
+    await userEvent.selectOptions(await screen.findByLabelText('Evento di partenza'), 'E-0001');
+    await userEvent.selectOptions(await screen.findByRole('option', { name: /MEM183-2/ }).then((o) => o.closest('select') as HTMLSelectElement), 'MEM183-2');
+    expect(await screen.findByText(/La regola darebbe il/)).toHaveTextContent('27/04/2027');
+    expect(screen.getAllByText(/La data si è spostata per un sabato/).length).toBeGreaterThan(0);
+    expect(screen.getByText('Regola non convalidata: la data è indicativa.')).toBeInTheDocument();
     // Nothing was saved yet.
     expect(api.work().some((r) => r === 'POST /work/impegni')).toBe(false);
     const preview = api.sent.find((c) => c.url === '/work/rules/MEM183-2/preview');
     expect(preview?.params).toMatchObject({ origin: '2027-03-18', suspension: 'yes', court: 'Tribunale di Esempiopoli' });
-    await userEvent.click(within(form).getByRole('button', { name: 'Salva' }));
-    await waitFor(() => expect(body('POST', '/work/impegni')).toEqual({ kind: 'hearing', title: 'Memoria di replica', proceeding: 'P-001-A', priority: 1, event: { origin: 'E-0001', rule: 'MEM183-2' } }));
+    await userEvent.type(title, '{Enter}');
+    await waitFor(() => expect(body('POST', '/work/impegni')).toEqual({ kind: 'deadline', title: 'Memoria di replica', practice: 'P-001', proceeding: 'P-001-A', priority: 4, event: { origin: 'E-0001', rule: 'MEM183-2' } }));
   });
 
-  it('adds an event with a date written by hand', async () => {
-    api = fakeWorkApi({ ...routes, 'POST /work/impegni': { status: 201, data: { task: impegnoTask, event: fx.eventHearing } } });
-    renderCard('procedimenti');
-    await userEvent.click(await screen.findByRole('button', { name: 'Nuovo evento in P-001-A' }));
-    const form = screen.getByRole('form', { name: 'Nuovo evento in P-001-A' });
-    await userEvent.type(within(form).getByLabelText('Titolo'), 'Udienza di prova');
-    await userEvent.type(within(form).getByLabelText('Giorno'), '2027-05-10');
-    await userEvent.click(within(form).getByRole('button', { name: 'Salva' }));
-    await waitFor(() => expect(body('POST', '/work/impegni')).toEqual({ kind: 'hearing', title: 'Udienza di prova', proceeding: 'P-001-A', priority: 1, event: { date: '2027-05-10' } }));
+  it('adds a hearing with a date written by hand, at P1, with Enter', async () => {
+    api = fakeWorkApi({ ...entry, 'POST /work/impegni': { status: 201, data: { task: impegnoTask, event: fx.eventHearing } } });
+    renderCard('quadro');
+    const title = await openEntry('Udienza');
+    await userEvent.type(title, 'Udienza di prova');
+    await userEvent.type(await screen.findByLabelText('Giorno'), '2027-05-10');
+    await userEvent.type(title, '{Enter}');
+    await waitFor(() => expect(body('POST', '/work/impegni')).toEqual({ kind: 'hearing', title: 'Udienza di prova', practice: 'P-001', proceeding: 'P-001-A', priority: 1, event: { date: '2027-05-10' } }));
+  });
+
+  it('says what is missing and does not save, with no window opening', async () => {
+    api = fakeWorkApi({ ...entry, 'POST /work/impegni': { status: 201, data: { task: impegnoTask, event: fx.eventHearing } } });
+    renderCard('quadro');
+    const title = await openEntry('Termine');
+    await userEvent.type(title, 'Deposito{Enter}');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Scrivi il giorno');
+    expect(api.work().some((r) => r === 'POST /work/impegni')).toBe(false);
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('adds a note to the diary', async () => {

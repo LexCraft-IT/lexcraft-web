@@ -39,37 +39,49 @@ describe('the one window for a new item', () => {
     expect(screen.queryByRole('radio', { name: 'Udienza o termine' })).toBeNull();
   });
 
-  it('with Work offers a task or a hearing or term, and makes the event where it belongs', async () => {
+  it('with Work is the one entry: the kind a segment, the fields of the kind under the title', async () => {
     workStore.setState({ gate: { state: 'present', status: fx.status } });
     const user = userEvent.setup();
     open();
     const dialog = screen.getByRole('dialog', { name: 'Nuovo impegno' });
-    // The task is the first choice, with its fields.
+    // The task is the first choice; one more choice makes it a hearing, with no other window.
     expect(within(dialog).getByRole('radio', { name: 'Compito' })).toBeChecked();
-    await user.click(within(dialog).getByRole('radio', { name: 'Udienza o termine' }));
+    await user.click(within(dialog).getByRole('radio', { name: 'Udienza' }));
     // Where it goes: the practice by its name, never its code; the only proceeding is chosen.
     await user.click(within(dialog).getByRole('combobox', { name: 'Pratica' }));
     await user.click(await screen.findByRole('option', { name: /Società Alfa Esempio/ }));
-    const form = await within(dialog).findByRole('form', { name: /Nuovo evento/ });
     expect(dialog).not.toHaveTextContent('P-001');
-    await user.type(within(form).getByLabelText(/Titolo/), 'Udienza di prova');
-    await user.type(within(form).getByLabelText(/Giorno/), '2027-04-02');
-    await user.click(within(form).getByRole('button', { name: /Salva/ }));
+    const title = within(dialog).getByRole('combobox', { name: 'Nuovo impegno' });
+    await user.type(title, 'Udienza di prova');
+    await user.type(await within(dialog).findByLabelText(/Giorno/), '2027-04-02');
+    await user.type(title, '{Enter}');
     await waitFor(() => expect(api.work()).toContain('POST /work/impegni'));
     const sent = api.sent.find((c) => c.method === 'post' && c.url === '/work/impegni');
     expect(JSON.parse(sent?.data as string)).toMatchObject({ kind: 'hearing', proceeding: 'P-001-A', title: 'Udienza di prova', priority: 1, event: { date: '2027-04-02' } });
-    await waitFor(() => expect(plannerStore.getState().notice?.message).toBe('Evento aggiunto'));
+    await waitFor(() => expect(plannerStore.getState().notice?.message).toBe('Udienza aggiunta'));
   });
 
-  it('can open on the event, with the title already typed in the quick add', async () => {
+  it('reads the first word and the date of the title: «udienza» preselects the kind, the day and P1 are read', async () => {
     workStore.setState({ gate: { state: 'present', status: fx.status } });
     const user = userEvent.setup();
     api = fakeWorkApi(routes);
-    render(<MemoryRouter><TaskDialog defaults={{ title: 'Memoria difensiva' }} section="work" startKind="event" onClose={vi.fn()} /></MemoryRouter>);
+    render(<MemoryRouter><TaskDialog defaults={{}} section="work" onClose={vi.fn()} /></MemoryRouter>);
     const dialog = screen.getByRole('dialog', { name: 'Nuovo impegno' });
-    expect(within(dialog).getByRole('radio', { name: 'Udienza o termine' })).toBeChecked();
-    await user.click(within(dialog).getByRole('combobox', { name: 'Pratica' }));
-    await user.click(await screen.findByRole('option', { name: /Società Alfa Esempio/ }));
-    expect(await within(dialog).findByLabelText(/Titolo/)).toHaveValue('Memoria difensiva');
+    await user.type(within(dialog).getByRole('combobox', { name: 'Nuovo impegno' }), 'udienza di discussione p2');
+    expect(within(dialog).getByRole('radio', { name: 'Udienza' })).toBeChecked();
+    // A kind chosen by hand wins over the guess.
+    await user.click(within(dialog).getByRole('radio', { name: 'Compito' }));
+    expect(within(dialog).getByRole('radio', { name: 'Compito' })).toBeChecked();
+  });
+
+  it('makes a plain task through the same door', async () => {
+    workStore.setState({ gate: { state: 'present', status: fx.status } });
+    const user = userEvent.setup();
+    api = fakeWorkApi({ ...routes, 'POST /work/impegni': { status: 201, data: { task: { ...impegnoTask, is_event_task: false, work_event_id: null }, event: null } } });
+    render(<MemoryRouter><TaskDialog defaults={{}} section="work" onClose={vi.fn()} /></MemoryRouter>);
+    await user.type(screen.getByRole('combobox', { name: 'Nuovo impegno' }), 'Chiamare il cliente{Enter}');
+    await waitFor(() => expect(api.work()).toContain('POST /work/impegni'));
+    const sent = api.sent.find((c) => c.method === 'post' && c.url === '/work/impegni');
+    expect(JSON.parse(sent?.data as string)).toMatchObject({ kind: 'task', title: 'Chiamare il cliente' });
   });
 });

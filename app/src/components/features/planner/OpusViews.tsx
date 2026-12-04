@@ -75,7 +75,9 @@ function QuickAddEntrance({ children }: { children: ReactNode }) {
  */
 function ViewFrame({ view, heading, line, defaults, before, children, empty, select, more = false }: FrameProps) {
   // Work's or Learn's own tasks (LC130), as the page around the view says.
-  const state = useTaskView(view, undefined, useTaskSection());
+  const section = useTaskSection();
+  const state = useTaskView(view, undefined, section);
+  const workEntry = workStore((s) => s.gate.state === 'present') && section === 'work';
   const today = state.answer?.today ?? todayInRome();
   const read = state.answer?.tasks ?? [];
   const tasks = select ? select(read) : read;
@@ -93,7 +95,8 @@ function ViewFrame({ view, heading, line, defaults, before, children, empty, sel
       <h2 id={`opus-${view}`} tabIndex={-1} data-focus-fallback className="sr-only">{heading}</h2>
       {line && <p className="text-sm text-slate-600 dark:text-slate-400">{line}</p>}
       {/* Keyed on the day: a page left open overnight proposes the new day, not the one it was opened on. */}
-      {defaults && <QuickAddEntrance><QuickAddField key={today} view={view} today={today} defaults={defaults(today)} /></QuickAddEntrance>}
+      {/* Where Work is, the one entry for an impegno is at the top of the Agenda (`OpusPage`), in all its views. */}
+      {defaults && !workEntry && <QuickAddEntrance><QuickAddField key={today} view={view} today={today} defaults={defaults(today)} /></QuickAddEntrance>}
       {before?.(today, tasks)}
       <div aria-busy={state.status === 'loading'} className={cn('space-y-6', state.status === 'loading' && state.answer && 'opacity-60 transition-opacity')}>
         {state.status === 'error' && <TaskViewError onRetry={state.reload} />}
