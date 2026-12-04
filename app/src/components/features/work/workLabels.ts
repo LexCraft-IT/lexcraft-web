@@ -62,10 +62,9 @@ export const WORK_PATH = {
   area: (area: WorkArea) => `/work/prossimi?area=${area}`,
 } as const;
 
-/** The tabs Work adds to its dossier's page (`?vista=`), the practice's own sections. */
+/** The sections of the practice's «Quadro» that Work draws (the dossier's page has three tabs: Fonti, Atti, Quadro). */
 export const WORK_SECTIONS = [
   { id: 'quadro', label: 'Quadro' },
   { id: 'procedimenti', label: 'Procedimenti' },
-  { id: 'diario', label: 'Diario' },
 ] as const;
 export type WorkSection = (typeof WORK_SECTIONS)[number]['id'];

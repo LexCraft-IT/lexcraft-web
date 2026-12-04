@@ -39,7 +39,7 @@ const OTHER = { ...ORIGINAL, id: 'f3', nome: 'Procura.pdf', createdAt: '2026-11-
 const TRASHED = { ...ORIGINAL, id: 'f9', nome: 'Vecchio.txt', mime: 'text/plain', deletedAt: '2026-11-16T10:00:00Z' };
 
 function renderPanel() {
-  return render(<MemoryRouter><DossierAttiPanel dossierId="d1" /></MemoryRouter>);
+  return render(<MemoryRouter><DossierAttiPanel dossierId="d1" items={[]} practiceCode={null} showFacts={false} onOpenFact={() => {}} /></MemoryRouter>);
 }
 
 function pick(file: File) {
@@ -68,10 +68,10 @@ afterEach(() => {
 });
 
 describe('the dossier\'s «Atti» tab (LC53)', () => {
-  it('has three parts, in this order, with written headings and the limits beside the upload', async () => {
+  it('has four parts, in this order, with written headings and the limits beside the upload', async () => {
     renderPanel();
     const headings = (await screen.findAllByRole('heading', { level: 3 })).map((h) => h.textContent);
-    expect(headings).toEqual(['Istruzioni per Claude', 'File', 'Carica un file']);
+    expect(headings).toEqual(['Istruzioni per Claude', 'File', 'Carica un file', 'Linea del tempo']);
     expect(screen.getByText('Claude le legge per prime quando lavora su questa pratica.')).toBeInTheDocument();
     expect(screen.getByText('Fino a 25 MB per file. PDF, Word, ODT, RTF, TXT, JPG, PNG.')).toBeInTheDocument();
   });

@@ -444,10 +444,10 @@ describe('DossierDetailView — in the frame, in the planner\'s shape (S7c)', ()
 describe('DossierDetailView — one «Fonti» for the sources and the reading (LC86)', () => {
   afterEach(() => { window.history.replaceState(null, '', '/'); });
 
-  it('offers four views in order: Fonti, Atti, Compiti, Cronologia; the narrow padding keeps them whole on a phone', () => {
+  it('offers three views in order: Fonti, Atti, Quadro; the narrow padding keeps them whole on a phone', () => {
     renderView();
     const tabs = within(screen.getByRole('tablist', { name: 'Viste della pratica' })).getAllByRole('tab');
-    expect(tabs.map((t) => t.textContent?.replace(/\d+/g, '').trim())).toEqual(['Fonti', 'Atti', 'Compiti', 'Cronologia']);
+    expect(tabs.map((t) => t.textContent?.replace(/\d+/g, '').trim())).toEqual(['Fonti', 'Atti', 'Quadro']);
     for (const tab of tabs) expect(tab).toHaveClass('px-2.5', 'sm:px-4');
   });
 
@@ -455,7 +455,7 @@ describe('DossierDetailView — one «Fonti» for the sources and the reading (L
     renderView();
     expect(screen.getByRole('tab', { name: /^Fonti/ })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByTestId('lettura')).toHaveTextContent('d1');
-    fireEvent.click(screen.getByRole('tab', { name: 'Compiti' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Quadro' }));
     expect(screen.getByTestId('lettura')).not.toBeVisible();
     fireEvent.click(screen.getByRole('tab', { name: /^Fonti/ }));
     expect(screen.getByTestId('lettura')).toBeVisible();
@@ -476,7 +476,7 @@ describe('DossierDetailView — one «Fonti» for the sources and the reading (L
     renderView();
     const bar = () => screen.getByRole('tablist', { name: 'Viste della pratica' }).closest('div.-mx-2');
     expect(bar()).not.toHaveClass('sticky');
-    fireEvent.click(screen.getByRole('tab', { name: 'Compiti' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Quadro' }));
     expect(bar()).toHaveClass('sticky');
     fireEvent.click(screen.getByRole('tab', { name: /^Fonti/ }));
     expect(bar()).not.toHaveClass('sticky');
@@ -549,14 +549,14 @@ describe('DossierDetailView — one «Fonti» for the sources and the reading (L
     renderView();
     const panel = (name: string) => screen.getByRole('tab', { name }).ownerDocument.querySelector('[role="tabpanel"]')!.children;
     expect(document.querySelector('.animate-in')).toBeNull();
-    fireEvent.click(screen.getByRole('tab', { name: /^Compiti/ }));
-    // «Compiti» is to the right of «Fonti»: the content comes in from the left, in the shared timing.
+    fireEvent.click(screen.getByRole('tab', { name: /^Quadro/ }));
+    // «Quadro» is to the right of «Fonti»: the content comes in from the left, in the shared timing.
     const shown = document.querySelector('.animate-in') as HTMLElement;
     expect(shown).not.toBeNull();
     expect(shown).toHaveClass('fade-in', 'slide-in-from-left-3');
     expect(shown).not.toHaveAttribute('hidden');
     expect(shown.style.animationDuration).not.toBe('');
-    expect(panel('Compiti').length).toBeGreaterThan(0);
+    expect(panel('Quadro').length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('tab', { name: /^Fonti/ }));
     expect(document.querySelector('.animate-in')).toHaveClass('slide-in-from-right-3');
     expect(document.querySelectorAll('.animate-in')).toHaveLength(1);
@@ -576,7 +576,7 @@ describe('DossierDetailView — one «Fonti» for the sources and the reading (L
   });
 });
 
-describe('DossierDetailView — «Cronologia» (LC137)', () => {
+describe('DossierDetailView — the timeline of «Atti» (LC137)', () => {
   const dated: Dossier = {
     ...dossier,
     items: [
@@ -588,20 +588,20 @@ describe('DossierDetailView — «Cronologia» (LC137)', () => {
     ],
   };
 
-  it('shows the dated facts by year, oldest first, in the page under the tabs, never in a dialog', () => {
+  it('shows the dated facts by year, newest first, in the page under the tabs, never in a dialog', () => {
     renderView(dated);
-    fireEvent.click(screen.getByRole('tab', { name: 'Cronologia' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Atti' }));
     // One list, the years its headings: no card or region per year (LC145).
     expect(screen.queryByRole('region', { name: /^\d{4} / })).toBeNull();
     const y2024 = screen.getByRole('list', { name: '2024 (2)' });
     const y2025 = screen.getByRole('list', { name: '2025 (1)' });
-    expect(screen.getByRole('heading', { level: 2, name: '2024 (2)' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 4, name: '2024 (2)' })).toBeInTheDocument();
     expect(y2024.closest('.bg-card')).toBe(y2025.closest('.bg-card'));
-    expect(screen.getByRole('list', { name: '2023 (1)' }).compareDocumentPosition(y2024) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(y2024.compareDocumentPosition(y2025) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(y2025.compareDocumentPosition(y2024) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(y2024.compareDocumentPosition(screen.getByRole('list', { name: '2023 (1)' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(y2024).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      expect.stringContaining('firma del contratto'),
       expect.stringContaining('Cass. civ., n. 123/2024'),
+      expect.stringContaining('firma del contratto'),
     ]);
     expect(within(y2024).getByText(/30 giugno 2024/).closest('span')).toHaveTextContent('Nota');
     expect(within(y2024).getByText(/15 settembre 2024/).closest('span')).toHaveTextContent('Sentenza');
@@ -611,16 +611,16 @@ describe('DossierDetailView — «Cronologia» (LC137)', () => {
     expect(screen.queryByRole('button', { name: 'Apri nella pratica' })).toBeNull();
     expect(screen.getByRole('button', { name: '12 marzo 2025, Nota: Notifica della diffida — apri nella pratica' })).toHaveClass('min-h-11', 'w-[calc(100%+1rem)]');
     // The toggle says the order a press gives.
-    fireEvent.click(screen.getByRole('button', { name: 'Dal più recente' }));
-    expect(screen.getAllByRole('list', { name: /^\d{4} / }).map((r) => r.getAttribute('aria-labelledby'))).toEqual(['chronology-2025', 'chronology-2024', 'chronology-2023']);
     fireEvent.click(screen.getByRole('button', { name: 'Dal più vecchio' }));
-    expect(screen.getAllByRole('list', { name: /^\d{4} / })[0]).toHaveAccessibleName('2023 (1)');
+    expect(screen.getAllByRole('list', { name: /^\d{4} / }).map((r) => r.getAttribute('aria-labelledby'))).toEqual(['timeline-2023', 'timeline-2024', 'timeline-2025']);
+    fireEvent.click(screen.getByRole('button', { name: 'Dal più recente' }));
+    expect(screen.getAllByRole('list', { name: /^\d{4} / })[0]).toHaveAccessibleName('2025 (1)');
   });
 
   it('opens a note in «Fonti», clearing the filter, the focus on its row', () => {
     renderView(dated);
     fireEvent.change(screen.getByLabelText('Filtra le fonti della pratica'), { target: { value: 'decorrenza' } });
-    fireEvent.click(screen.getByRole('tab', { name: 'Cronologia' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Atti' }));
     fireEvent.click(screen.getByRole('button', { name: /^12 marzo 2025, Nota/ }));
     expect(screen.getByRole('tab', { name: /^Fonti/ })).toHaveAttribute('aria-selected', 'true');
     const note = document.querySelector('[data-dossier-entry="n2"]')!;
@@ -633,7 +633,7 @@ describe('DossierDetailView — «Cronologia» (LC137)', () => {
 
   it('opens the article\'s row for a note about it, the focus on the row\'s toggle', () => {
     renderView(dated);
-    fireEvent.click(screen.getByRole('tab', { name: 'Cronologia' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Atti' }));
     fireEvent.click(screen.getByRole('button', { name: /^1 febbraio 2023, Nota/ }));
     expect(appStore.getState().practiceRows['p1/act/3']).toBe(true);
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'art. 3' }));
@@ -641,13 +641,14 @@ describe('DossierDetailView — «Cronologia» (LC137)', () => {
 
   it('says how dates are read when nothing has one', () => {
     renderView();
-    fireEvent.click(screen.getByRole('tab', { name: 'Cronologia' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Atti' }));
     expect(screen.getByText(/Le note che iniziano con una data, come 12\/03\/2025/)).toBeVisible();
-    expect(screen.getByText('1 nota senza data non compare.')).toBeVisible();
+    expect(screen.getByText(/1 nota senza data non compare/)).toBeVisible();
   });
 
-  it('is not offered in a pratica di studio', () => {
+  it('shows no dated facts in a pratica di studio', () => {
     renderView({ ...dated, kind: 'studio' });
-    expect(screen.queryByRole('tab', { name: 'Cronologia' })).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'Atti' }));
+    expect(screen.queryByRole('button', { name: /apri nella pratica/ })).toBeNull();
   });
 });

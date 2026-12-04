@@ -62,17 +62,17 @@ describe('WorkPracticePage', () => {
     expect(await screen.findByText('/pratiche?dossier=dos-0001&vista=quadro')).toBeInTheDocument();
   });
 
-  it('keeps the section the old address named: «scheda=attivita» is now «Compiti»', async () => {
+  it('keeps the section the old address named: «scheda=attivita» is now the «Quadro»', async () => {
     api = fakeWorkApi(routes);
     renderAddress('/work/registro/P-001?scheda=procedimenti');
-    expect(await screen.findByText('/pratiche?dossier=dos-0001&vista=procedimenti')).toBeInTheDocument();
+    expect(await screen.findByText('/pratiche?dossier=dos-0001&vista=quadro')).toBeInTheDocument();
     api.restore();
     api = fakeWorkApi(routes);
     renderAddress('/work/registro/P-001?scheda=attivita');
-    expect(await screen.findByText('/pratiche?dossier=dos-0001&vista=compiti')).toBeInTheDocument();
+    expect(await screen.findByText('/pratiche?dossier=dos-0001&vista=quadro')).toBeInTheDocument();
   });
 
-  it('shows the status, the proceeding with its events, the next event and the diary', async () => {
+  it('shows the status, the proceeding with its events, the next event', async () => {
     api = fakeWorkApi(routes);
     renderCard();
     await screen.findByRole('button', { name: 'Modifica i dati della pratica' });
@@ -86,12 +86,6 @@ describe('WorkPracticePage', () => {
     renderCard('procedimenti');
     const proceeding = await screen.findByRole('region', { name: /P-001-A/ });
     expect(within(proceeding).getAllByRole('listitem').map((li) => li.getAttribute('data-event'))).toEqual(['E-0006', 'E-0001', 'E-0002', 'E-0003']);
-  });
-
-  it('shows the diary', async () => {
-    api = fakeWorkApi(routes);
-    renderCard('diario');
-    expect(await screen.findByText('Telefonata con il cliente: conferma la strategia.')).toBeInTheDocument();
   });
 
   it('says a practice is not found on a 404 and offers the way back', async () => {
@@ -207,13 +201,5 @@ describe('WorkPracticePage', () => {
     await userEvent.type(within(form).getByLabelText('Giorno'), '2027-05-10');
     await userEvent.click(within(form).getByRole('button', { name: 'Salva' }));
     await waitFor(() => expect(body('POST', '/work/events')).toEqual({ proceeding: 'P-001-A', title: 'Udienza di prova', type: 'hearing', date: '2027-05-10' }));
-  });
-
-  it('adds a note to the diary', async () => {
-    api = fakeWorkApi({ ...routes, 'POST /work/diary': { status: 201, data: fx.diary[0] } });
-    renderCard('diario');
-    await userEvent.type(await screen.findByLabelText('Testo della voce'), 'Sentito il cliente.');
-    await userEvent.click(screen.getByRole('button', { name: 'Aggiungi al diario' }));
-    await waitFor(() => expect(body('POST', '/work/diary')).toEqual({ practice: 'P-001', text: 'Sentito il cliente.', kind: 'note' }));
   });
 });
