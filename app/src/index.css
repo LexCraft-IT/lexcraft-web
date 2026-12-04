@@ -1829,28 +1829,35 @@
 }
 
 /* A pinned row is bare at rest and, once the content scrolls under it (`data-stuck`, set by `useStickyVeil`), gets the
-   page's own ground (the canvas, see below), its far edge faded by a mask, so no hard rectangle shows (Luca 3-12, 4-12). The
-   veil is a pseudo-element behind the row's content; its mask never touches the content. */
+   page's own ground (the canvas, see below). Every edge that is not the scroller's own fades out, so no rectangle shows:
+   the lower one over 24 px, the left and right ones over 28 px (the cards that pass under the row throw their shadows
+   a little beyond their box; a veil with hard sides cut those shadows and drew two vertical lines, worst in the dark).
+   The veil is a pseudo-element behind the row's content; its mask never touches the content. (Luca 3-12, 4-12.) */
 .sticky-veil { isolation: isolate; }
 .sticky-veil::before {
   content: '';
   position: absolute;
   z-index: -1;
-  inset: 0 -16px -16px;
+  inset: 0 -28px -24px;
   pointer-events: none;
   /* The veil is the page's own ground: the canvas wash, fixed like the body's, so its colour is the colour under it in
-     light and dark and no edge shows. Only its lower edge fades; no blur, no side mask. */
+     light and dark. No blur. */
   background-image: var(--canvas);
   background-attachment: fixed;
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent);
+  --veil-sides: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+  -webkit-mask-image: var(--veil-sides), linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: var(--veil-sides), linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
+  mask-composite: intersect;
   opacity: 0;
   transition: opacity var(--dur-pop) ease-out;
 }
 .sticky-veil[data-stuck]::before { opacity: 1; }
 /* A bottom row fades toward the top instead. */
 .sticky-veil[class*='bottom-0']::before {
-  inset: -16px -16px 0;
-  mask-image: linear-gradient(to top, #000 calc(100% - 16px), transparent);
+  inset: -24px -28px 0;
+  -webkit-mask-image: var(--veil-sides), linear-gradient(to top, #000 calc(100% - 24px), transparent);
+  mask-image: var(--veil-sides), linear-gradient(to top, #000 calc(100% - 24px), transparent);
 }
 @media (prefers-reduced-motion: reduce) { .sticky-veil::before { transition: none; } }
 
@@ -1860,24 +1867,27 @@
 .sa-view { scrollbar-width: none; -ms-overflow-style: none; }
 .sa-view::-webkit-scrollbar { display: none; }
 .sa-view:focus-visible { outline: 2px solid hsl(var(--border)); outline-offset: -2px; border-radius: 6px; }
-.sa-rail { position: relative; touch-action: none; outline: none; --w: 1px; }
+.sa-rail { position: relative; touch-action: none; outline: none; --w: 1px; --sa-line: var(--color-ink-300); }
+.dark .sa-rail { --sa-line: var(--color-ink-600); }
+/* Luca 4-12: a light line, not the page's full height (16 px of air above and below; the cursor travels the same span),
+   the same two tones in light and dark, 2 px at most. */
 .sa-rail::before {
   content: '';
   position: absolute;
-  inset-block: 0;
+  inset-block: 16px;
   left: 50%;
   width: var(--w);
   transform: translateX(-50%);
-  background: hsl(var(--border));
+  background: var(--sa-line);
   border-radius: 2px;
-  opacity: 0.45;
+  opacity: 0.4;
   transition: width var(--sa-grow) ease-out, opacity var(--sa-out) ease-out;
 }
-.sa-rail:hover, [data-drag] .sa-rail { --w: 3px; }
+.sa-rail:hover, [data-drag] .sa-rail { --w: 2px; }
 .sa-thumb {
   position: absolute;
   left: 50%;
-  top: 0;
+  top: 16px;
   width: 14px;
   margin-left: -7px;
   display: flex;
@@ -1888,10 +1898,10 @@
   pointer-events: none;
 }
 .sa-thumb svg { flex: none; }
-[data-on] > .sa-rail::before, .sa:hover > .sa-rail::before, .sa-rail:focus-visible::before { opacity: 1; }
+[data-on] > .sa-rail::before, .sa:hover > .sa-rail::before, .sa-rail:focus-visible::before { opacity: 0.85; }
 [data-on] > .sa-rail .sa-thumb, .sa:hover > .sa-rail .sa-thumb { opacity: 0.5; transition-duration: var(--sa-in); }
 .sa-rail:hover .sa-thumb, [data-drag] .sa-thumb, .sa-rail:focus-visible .sa-thumb { opacity: 1; }
-.sa-rail:focus-visible::before { --w: 3px; }
+.sa-rail:focus-visible::before { --w: 2px; }
 @media (prefers-reduced-motion: reduce) { .sa-rail::before, .sa-thumb { transition: none !important; } }
 /* Touch keeps the native bar and indicator (a 24 px rail beside the page costs a phone too much, and iOS draws no
    indicator where `scrollbar-width` is none). */

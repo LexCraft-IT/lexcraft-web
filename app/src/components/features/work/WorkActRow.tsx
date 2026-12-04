@@ -7,7 +7,7 @@ import type { WorkEvent } from '../../../types/work';
 import { countdown } from '../planner/taskDates';
 import type { PracticeIdentity } from './usePracticeNames';
 import { EVENT_STATUS_LABEL, WORK_PATH } from './workLabels';
-import { BADGE, BADGE_TONE, COUNT_PILL, DEADLINE_TONE, EVENT_ROW, META } from './workStyles';
+import { BADGE, BADGE_TONE, COUNT_PILL, DEADLINE_TONE, EVENT_ROW, EVENT_ROW_BUTTON, META } from './workStyles';
 import { openWorkEvent } from './workStore';
 
 /**
@@ -26,7 +26,7 @@ export function WorkActRow({ event, today, practice }: { event: WorkEvent; today
           variant="quiet"
           size="lg"
           onClick={() => openWorkEvent(event.code)}
-          className="h-auto min-h-11 w-full min-w-0 flex-col items-start justify-center gap-0 rounded-lg px-2 text-left"
+          className={cn(EVENT_ROW_BUTTON, 'h-auto min-h-11 w-full min-w-0 flex-col items-start justify-center gap-0 px-2 text-left')}
         >
           <span className="text-sm font-medium text-ink-900 dark:text-ink-50">{event.title}</span>
           <span className={cn('flex flex-wrap items-baseline gap-x-2 text-xs font-normal', META)}>

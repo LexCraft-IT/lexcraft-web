@@ -181,7 +181,8 @@ export function QuickAddField({ view, today, defaults, dossierLocked = false }: 
         }
       }}
       // A box that holds things, with `Card`'s corners and outline, on a field's ground: a field must look like a field (LC111).
-      className={cn(FIELD_SURFACE, CARD_RADIUS, CONTROL_BORDER)}
+      // Open, it holds fields of its own: the box is then a card's paper, or the fields' veil would lie on a veil (Luca 4-12).
+      className={cn(open ? 'bg-card' : FIELD_SURFACE, CARD_RADIUS, CONTROL_BORDER)}
     >
       {/* The field keeps its hint whole — 12 em of its own text, «Aggiungi un compito» and its padding with some room,
           whatever the reader's text size (the field stays 16 px on a phone while the page's rem shrinks) — but never
