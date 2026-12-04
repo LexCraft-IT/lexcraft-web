@@ -4,7 +4,7 @@
  * its time); the tab chosen is remembered in this browser. Nothing is drawn while it is read, when it is empty or when it cannot be read (logged: the history is
  * a convenience).
  */
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 import { useAppStore } from '../../../store/useAppStore';
@@ -41,6 +41,21 @@ export function RecentHistory({ rowClassName }: { rowClassName: string }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const panelId = useId();
+  // The panel never gets shorter than the tallest view it has shown (Luca 4 Dec 2026: «la pagina si sposta da sola» from
+  // «Pila» to «Lista»): scrolled to the bottom, a shorter view took the page's height from under the reader and the
+  // scroller clamped, 18 px of jump. The height held is a floor, only ever raised, read after each draw of a view.
+  const hold = useRef<HTMLDivElement>(null);
+  const floor = useRef(0);
+  useLayoutEffect(() => {
+    const box = hold.current;
+    if (!box) return;
+    // Set on the element itself (no render): the floor is only a minimum height, read from the view drawn now.
+    const natural = box.firstElementChild?.getBoundingClientRect().height ?? 0;
+    if (natural > floor.current) {
+      floor.current = Math.ceil(natural);
+      box.style.minHeight = `${floor.current}px`;
+    }
+  }, [view, rows]);
   const choose = (next: View) => {
     setView(next);
     try { localStorage.setItem(VIEW_KEY, next); } catch { /* the choice lasts the page */ }
@@ -117,6 +132,7 @@ export function RecentHistory({ rowClassName }: { rowClassName: string }) {
         <h2 id="scrivania-recenti" className="font-serif text-2xl font-medium text-slate-900 max-md:text-xl dark:text-slate-50">Letto di recente</h2>
         <SegmentedTabs size="sm" label="Come vedere la cronologia" tabs={VIEWS} value={view} onChange={choose} panelId={panelId} />
       </div>
+      <div ref={hold}>
       <SegmentedTabPanel panelId={panelId} order={ORDER} value={view}>
       {view === 'pila' ? (
       <ul
@@ -160,6 +176,7 @@ export function RecentHistory({ rowClassName }: { rowClassName: string }) {
         </ul>
       )}
       </SegmentedTabPanel>
+      </div>
       <div className="mt-4 flex justify-end">
         <Link to="/history" className={buttonClassName('link')}>Tutta la cronologia</Link>
       </div>

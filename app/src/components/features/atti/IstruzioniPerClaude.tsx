@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Bold, List } from 'lucide-react';
 import { Button } from '../../ui/Button';
+import { cn } from '../../../lib/utils';
+import { TILE } from '../studia/progress/tokens';
 import { MAX_ISTRUZIONI, praticaFilesError, praticaFilesService } from '../../../services/praticaFilesService';
 import { SAVE_DELAY_MS } from './attiText';
 
@@ -86,7 +88,7 @@ export function IstruzioniPerClaude({ dossierId, headingClass }: { dossierId: st
   };
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-2">
+    <section aria-labelledby={headingId} className={cn(TILE, 'flex min-w-0 flex-col gap-2 p-3 md:p-4')}>
       <h3 id={headingId} className={headingClass}>Istruzioni per Claude</h3>
       <p className="text-[15px] text-slate-600 dark:text-slate-400">Claude le legge per prime quando lavora su questa pratica.</p>
       {loadError ? (

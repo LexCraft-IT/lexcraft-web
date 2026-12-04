@@ -10,6 +10,7 @@ import type { AlertKind, AlarmCode, WorkAlert, WorkEvent } from '../../../types/
 import { useWorkLoad } from './WorkAgendaRead';
 import { WorkBlock, WorkEventList } from './WorkAgendaLoad';
 import { WorkAlertRow } from './WorkAlertList';
+import { workStore } from './workStore';
 import { BADGE, BADGE_TONE } from './workStyles';
 
 /** What the short band shows: what is overdue, a hearing with no outcome, a filing with no receipt. The rest is behind «Mostra tutti». */
@@ -17,6 +18,8 @@ const SHORT_KINDS: readonly AlertKind[] = ['overdue', 'hearing_without_outcome',
 const SHORT_MAX = 3;
 /** Most urgent first: overdue, then the hearings, then the receipts; inside a kind the oldest date first. */
 const kindRank = (kind: AlertKind) => SHORT_KINDS.indexOf(kind);
+/** Every other kind after the short ones. */
+const rank = (kind: AlertKind) => (SHORT_KINDS.includes(kind) ? kindRank(kind) : SHORT_KINDS.length);
 
 const ALARM_GROUPS: Array<[AlarmCode, string]> = [
   ['overdue', 'Scaduti'],
@@ -25,10 +28,22 @@ const ALARM_GROUPS: Array<[AlarmCode, string]> = [
   ['no_date', 'Senza data'],
 ];
 
-function Items({ items, label, onDone, fresh }: { items: WorkAlert[]; label: string; onDone: (id: string, message: string, ok: boolean) => void; fresh: ReadonlySet<string> }) {
+/** An event once (Luca 4 Dec 2026: rows said twice): the alerts of one event are one row, the most urgent kind first, the others' words beside it. */
+interface AlertGroup { alert: WorkAlert; also: string[] }
+function byEvent(alerts: readonly WorkAlert[]): AlertGroup[] {
+  const groups = new Map<string, AlertGroup>();
+  for (const alert of alerts) {
+    const group = groups.get(alert.event.code);
+    if (!group) groups.set(alert.event.code, { alert, also: [] });
+    else if (alert.text !== group.alert.text && !group.also.includes(alert.text)) group.also.push(alert.text);
+  }
+  return [...groups.values()];
+}
+
+function Items({ items, label, onDone, fresh }: { items: AlertGroup[]; label: string; onDone: (id: string, message: string, ok: boolean) => void; fresh: ReadonlySet<string> }) {
   return (
     <ul aria-label={label}>
-      {items.map((alert) => <WorkAlertRow key={alert.id} alert={alert} isNew={fresh.has(alert.id)} onDone={(message, ok) => onDone(alert.id, message, ok)} />)}
+      {items.map(({ alert, also }) => <WorkAlertRow key={alert.id} alert={alert} also={also} isNew={fresh.has(alert.id)} onDone={(message, ok) => onDone(alert.id, message, ok)} />)}
     </ul>
   );
 }
@@ -40,6 +55,10 @@ function Items({ items, label, onDone, fresh }: { items: WorkAlert[]; label: str
  * on every row. Alerts this page has never shown come marked «Nuovo» and are marked seen once on screen (the server counts
  * «missed» as «never shown»). Drawn only where Work is (the caller's gate); nothing at all when there is nothing to say.
  */
+/** Opening the list never scrolls the page (Luca 4 Dec 2026: «la pagina si sposta da sola»): `Expand`'s own `scrollIntoView` took
+ *  the page 436 px down, the button out of sight. The list grows under the band and pushes the rest down. */
+const KEEP_PLACE = () => undefined;
+
 export function AvvisiBand() {
   const alerts = useWorkLoad(() => workService.alerts(), 'avvisi-alerts');
   const alarms = useWorkLoad(() => workService.alarmsView(), 'avvisi-alarms');
@@ -64,17 +83,25 @@ export function AvvisiBand() {
     );
   }, []);
   const all = useMemo(() => alerts.data?.alerts ?? [], [alerts.data]);
-  const short = useMemo(
-    () => all
-      .filter((alert) => SHORT_KINDS.includes(alert.kind))
-      .sort((a, b) => kindRank(a.kind) - kindRank(b.kind) || (a.effectiveDate ?? '').localeCompare(b.effectiveDate ?? '')),
+  // The alerts sorted by urgency (the short kinds first, the oldest date first), then grouped by event: one row each.
+  const groups = useMemo(
+    () => byEvent([...all].sort((a, b) => rank(a.kind) - rank(b.kind) || (a.effectiveDate ?? '').localeCompare(b.effectiveDate ?? ''))),
     [all],
   );
+  const short = useMemo(() => groups.filter(({ alert }) => SHORT_KINDS.includes(alert.kind)), [groups]);
   const shown = short.slice(0, SHORT_MAX);
-  const shownIds = new Set(shown.map((alert) => alert.id));
-  const rest = all.filter((alert) => !shownIds.has(alert.id));
-  const grouped = (code: AlarmCode): WorkEvent[] => alarms.data?.events.filter((event) => event.alarm?.code === code) ?? [];
-  const alarmEvents = alarms.data?.events.length ?? 0;
+  const shownCodes = shown.map(({ alert }) => alert.event.code).join('|');
+  // The Agenda's own lists leave out what the band shows on top.
+  useEffect(() => {
+    workStore.setState({ avvisiShown: shownCodes ? shownCodes.split('|') : [] });
+    return () => workStore.setState({ avvisiShown: [] });
+  }, [shownCodes]);
+  const shownIds = new Set(shown.map(({ alert }) => alert.event.code));
+  const rest = groups.filter(({ alert }) => !shownIds.has(alert.event.code));
+  const listed = new Set(groups.map(({ alert }) => alert.event.code));
+  // An event that is already a row above (an alert) is not drawn again among the alarms.
+  const grouped = (code: AlarmCode): WorkEvent[] => alarms.data?.events.filter((event) => event.alarm?.code === code && !listed.has(event.code)) ?? [];
+  const alarmEvents = alarms.data?.events.filter((event) => !listed.has(event.code)).length ?? 0;
   const done = (_id: string, text: string, ok: boolean) => {
     setNotice({ text, ok });
     alerts.reload();
@@ -93,7 +120,7 @@ export function AvvisiBand() {
       <section aria-labelledby="agenda-avvisi-title" className="grid gap-1">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <h3 id="agenda-avvisi-title" className="text-sm font-semibold text-ink-900 dark:text-ink-50">
-            Avvisi
+            Avvisi prioritari
             {short.length > 0 && (
               <span className={cn(BADGE, BADGE_TONE.alarm, 'ml-2')}>
                 <span className="sr-only">, </span>{short.length} da guardare
@@ -110,7 +137,7 @@ export function AvvisiBand() {
               aria-controls="agenda-avvisi-all"
               onClick={toggle}
             >
-              {open ? 'Mostra meno' : hidden > 0 ? `Mostra tutti (${all.length})` : 'Mostra tutti'}
+              {open ? 'Mostra meno' : hidden > 0 ? `Mostra tutti (${groups.length})` : 'Mostra tutti'}
               <ChevronDown size={16} aria-hidden className={cn('transition-transform duration-(--dur-pop) motion-reduce:transition-none', open && 'rotate-180')} />
             </Button>
           )}
@@ -121,7 +148,7 @@ export function AvvisiBand() {
           ? <Items items={shown} label="Avvisi da guardare subito" onDone={done} fresh={fresh} />
           : <p className="py-1 text-sm text-slate-700 dark:text-slate-300">Niente di scaduto né di urgente.</p>}
       </section>
-      <Expand id="agenda-avvisi-all" open={open} onClose={() => { if (open) toggle(); trigger.current?.focus(); }}>
+      <Expand id="agenda-avvisi-all" open={open} reveal={KEEP_PLACE} onClose={() => { if (open) toggle(); trigger.current?.focus(); }}>
         <div className="grid gap-4 border-t border-slate-200 pt-3 dark:border-slate-800">
           {rest.length > 0 && (
             <WorkBlock id="agenda-avvisi-altri" heading="Altri avvisi" count={rest.length}>
