@@ -110,8 +110,12 @@ export function ReadingWindow({ practiceId, besideRef, onCrossReference, clearTo
       ) : (
         <header
           data-reading-window-header
+          // The window's handle: the arrows go to the next window, Alt and the arrows move it, a drag places it (`WindowStrip`).
+          tabIndex={0}
+          role="group"
+          aria-label={`${title}: frecce per passare alla finestra accanto, Alt e frecce per spostarla`}
           className={cn(
-            'flex min-h-[44px] flex-shrink-0 items-center gap-2 border-b border-slate-100 px-3 py-1 dark:border-slate-700',
+            'flex min-h-[44px] flex-shrink-0 cursor-grab items-center gap-2 border-b border-slate-100 px-3 py-1 focus-visible:outline focus-visible:outline-[1.5px] focus-visible:-outline-offset-2 focus-visible:outline-(--focus-line) dark:border-slate-700',
             clearTopRight && 'md:pr-12',
           )}
         >

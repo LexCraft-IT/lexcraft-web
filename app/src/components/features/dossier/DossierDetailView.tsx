@@ -102,6 +102,9 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
     refreshDossier,
   } = useAppStore();
   const navigate = useNavigate();
+  // With windows beside the table the page takes the full frame: they keep a readable width each and share what is
+  // there (the frame's 66 rem held two of them to half a window at 1920 px).
+  const windowsBeside = useAppStore((state) => state.practices.some((practice) => practice.dossierId === dossier.id && practice.beside.length > 0));
   // The dossier's Work practice, where Work is and the dossier has one (else null: the page is the dossier's alone).
   const work = useDossierWork(dossier.id);
 
@@ -517,6 +520,7 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
           line of the facts, and the actions as one row under them, at every width — beside it, a long name was
           squeezed into a narrow column (seen at 1366 px). */}
       <PageFrame
+        width={windowsBeside ? 'full' : 'work'}
         // A name of one long word (a file's, an address) wraps too, as a task's title does: never a page wider than a phone.
         title={work.card ? (
           // The practice's code in front, small, as Work's card had it; the breadcrumb ends with both.

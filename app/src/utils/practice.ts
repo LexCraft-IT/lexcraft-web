@@ -78,8 +78,8 @@ export type BesideRef =
   | { id: string; kind: 'decision'; decisionId: string }
   | { id: string; kind: 'decision-search'; query: DecisionSearchQuery; label: string };
 
-/** At most two windows beside the table (D10). */
-export const MAX_BESIDE = 2;
+/** At most six windows beside the table: the row of windows scrolls sideways when they do not all fit (D10, widened). */
+export const MAX_BESIDE = 6;
 
 /** What a practice holds that can be read: a row of an act, or a decision of «Giurisprudenza». It is
  *  what a window shows (bar a topic search) and what the way back returns to (spec §6.3). */
@@ -269,7 +269,7 @@ export function decisionOrder(decisions: PracticeDecision[]): PracticeDecision[]
 
 /**
  * The windows after `ref` is opened beside (D10, T16): nothing moves when it is already there;
- * under two, it is appended on the right; with two, the oldest window that is not the one the
+ * under the maximum, it is appended on the right; at it, the oldest window that is not the one the
  * link was clicked in (`askerId`) goes, and its subject stays in the table.
  */
 export function besideAfterOpen(beside: BesideRef[], ref: BesideRef, askerId?: string): BesideRef[] {
@@ -627,7 +627,7 @@ export function sanitizePractices(raw: unknown): { practices: Practice[]; droppe
       }
       beside.push(ref);
     }
-    if (beside.length > MAX_BESIDE) dropped.push(`${where}: ${beside.length - MAX_BESIDE} windows past the two allowed`);
+    if (beside.length > MAX_BESIDE) dropped.push(`${where}: ${beside.length - MAX_BESIDE} windows past the ${MAX_BESIDE} allowed`);
     practice.beside = beside.slice(-MAX_BESIDE);
     practices.push(practice);
   });

@@ -641,6 +641,9 @@ html.dark[data-variante="b"] :is([role="menu"], [role="listbox"]:not([cmdk-list]
   }
   html.dark[data-variante="b"] [data-testid="reading-window"] [data-spike-more] > * {
     border-color: var(--color-ink-700);
+    /* the light tile above is white at 70 %: in the dark it was a pale square that hid the icon */
+    background-color: color-mix(in srgb, var(--color-ink-800) 70%, transparent);
+    background-image: linear-gradient(var(--color-ink-700), var(--color-ink-700));
   }
   html[data-variante="b"] [data-testid="reading-window"] [data-spike-more] > * > button {
     width: 2rem;
