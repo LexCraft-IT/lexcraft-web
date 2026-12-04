@@ -9,14 +9,14 @@ import { PALETTE_SHORTCUT, SEARCH_ISLAND_ID, ISLAND_FOCUS, ISLAND_HINT, ISLAND_L
 import type { Section } from '../../features/sections/sections';
 
 /**
- * The text of the page's title (the first `h1` in the scroller, or a deeper view's `[data-bar-leaf]` heading), followed as the page draws or replaces it: the
+ * The text of the page's title (the first `h1` in the scroller, or the name a deeper view gives in `data-bar-leaf`), followed as the page draws or replaces it: the
  * breadcrumb's last step on a page deeper than its list («Dossier › Pratica 2026/14»).
  */
 function usePageHeading(scroller: HTMLElement | null, resetKey: string): string {
   const [heading, setHeading] = useState('');
   useEffect(() => {
     if (!scroller) return undefined;
-    const read = () => setHeading(scroller.querySelector('[data-bar-leaf], h1')?.textContent?.trim() ?? '');
+    const read = () => setHeading(scroller.querySelector('[data-bar-leaf]')?.getAttribute('data-bar-leaf') || scroller.querySelector('h1')?.textContent?.trim() || '');
     read();
     const observer = new MutationObserver(read);
     observer.observe(scroller, { childList: true, subtree: true, characterData: true });

@@ -105,7 +105,7 @@ export function WorkPracticePage() {
       {card.failed && <ReadError what="la pratica" onRetry={card.retry} />}
       <header className="grid gap-2">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <ViewHeading headingRef={heading} visible barLeaf>
+          <ViewHeading headingRef={heading} visible barLeaf={`${practice.code} ${practice.client ?? 'Senza cliente'}`}>
             <WorkCode code={practice.code} /> {practice.client ?? 'Senza cliente'} {practice.client && <PersonalMark model="WorkPractice" field="client" />}
           </ViewHeading>
           <MenuButton
