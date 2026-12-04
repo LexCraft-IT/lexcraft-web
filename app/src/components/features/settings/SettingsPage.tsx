@@ -150,11 +150,22 @@ export function SettingsPage() {
     // Coming in, the focus goes to the page's title, or to the part's heading when one was asked for (the colours'
     // first field for them): what was focused stays on the page left behind, and Esc works at once.
     const entered = useRef(false);
+    // The hash this effect last ran for: a change from one Work part to another (the tabs of Work's section, Luca 4-12)
+    // is the reader choosing a panel in place, not arriving.
+    const lastHash = useRef('');
     useEffect(() => {
         const page = root.current;
         const scroller = page ? scrollParentOf(page) : null;
         const id = decodeURIComponent(location.hash.slice(1));
         const part = id ? document.getElementById(id) : null;
+        const before = lastHash.current;
+        lastHash.current = location.hash;
+        if (part && scroller && entered.current && before !== location.hash && before.startsWith('#work-') && location.hash.startsWith('#work-')) {
+            // The part is where the reader is looking (its tabs were just clicked): nothing scrolls and the focus stays on the tab.
+            const there = part.getBoundingClientRect();
+            const view = scroller.getBoundingClientRect();
+            if (there.top >= view.top && there.top < view.bottom) return undefined;
+        }
         if (id === 'colori') meaningsField.current?.focus({ preventScroll: true });
         else if (part) {
             // LC92: an anchor gives the focus to its part's heading, not to the page's title.

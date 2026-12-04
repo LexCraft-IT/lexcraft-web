@@ -45,7 +45,7 @@ function PracticeRow({ practice, name, next, alarm, today }: { practice: WorkPra
         <span className="text-sm font-medium text-ink-900 dark:text-ink-50">{name}</span>
         <span className="flex items-baseline gap-2">
           <span className={cn('text-xs', MUTED)}>{PRACTICE_STATUS_LABEL[practice.status]}</span>
-          {alarm && practice.status !== 'closed' && <span className={cn(BADGE, BADGE_TONE.alarm)}>Allarme</span>}
+          {alarm && practice.status !== 'closed' && <span className={cn(BADGE, BADGE_TONE.alarm)}>Avviso</span>}
         </span>
         {(practice.client || practice.counterparty || practice.responsible) && (
           <span className={cn('text-xs font-normal', MUTED)}>
@@ -83,7 +83,7 @@ function PracticeCard({ practice, name, next, open, alarm, today }: { practice: 
       >
         <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <span className={cn('text-xs', MUTED)}>{PRACTICE_STATUS_LABEL[practice.status]}</span>
-          {alarm && practice.status !== 'closed' && <span className={cn(BADGE, BADGE_TONE.alarm)}>Allarme</span>}
+          {alarm && practice.status !== 'closed' && <span className={cn(BADGE, BADGE_TONE.alarm)}>Avviso</span>}
         </span>
         <span className="text-lg font-semibold text-ink-900 dark:text-ink-50">{name}</span>
         {practice.client && practice.client !== name && <span className={cn('text-sm', MUTED)}>{practice.client}</span>}
@@ -147,7 +147,7 @@ export function WorkRegisterView() {
     [persons.data],
   );
   const today = gate.state === 'present' ? gate.status.today : '';
-  // «Termine entro 7 giorni»: the next open event falls from today to the seventh day; «Allarmi»: an open event rings.
+  // «Termine entro 7 giorni»: the next open event falls from today to the seventh day; «Avvisi»: an open event rings.
   const shown = (practices.data ?? []).filter((practice) => {
     if (quick === 'alarms') return alarms.has(practice.code);
     if (quick === 'week') {
@@ -179,7 +179,7 @@ export function WorkRegisterView() {
           size="sm"
           label="Quali pratiche"
           className="w-fit"
-          tabs={[{ id: 'all', label: 'Tutte' }, { id: 'week', label: 'Termine entro 7 giorni' }, { id: 'alarms', label: 'Allarmi' }]}
+          tabs={[{ id: 'all', label: 'Tutte' }, { id: 'week', label: 'Termine entro 7 giorni' }, { id: 'alarms', label: 'Avvisi' }]}
           value={quick}
           onChange={setQuick}
         />

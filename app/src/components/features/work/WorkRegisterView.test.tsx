@@ -157,7 +157,7 @@ describe('WorkRegisterView', () => {
     expect(options).toContain(fx.lists.persons[0].value);
   });
 
-  it('shows the practices as cards, and as a table on «Elenco»; «Allarmi» keeps the ones that ring', async () => {
+  it('shows the practices as cards, and as a table on «Elenco»; «Avvisi» keeps the ones that ring', async () => {
     api = fakeWorkApi(routes);
     renderView();
     const card = (await screen.findByText('Società Alfa Esempio S.r.l.')).closest('a') as HTMLElement;
@@ -177,7 +177,7 @@ describe('WorkRegisterView', () => {
     expect(row).toHaveTextContent(/manca 2 giorni|mancano 2 giorni/);
     expect(within(row).getByRole('link')).toHaveAttribute('href', '/pratiche?dossier=dos-0001&vista=quadro');
     expect(table).not.toHaveTextContent('P-001');
-    await userEvent.click(screen.getByRole('radio', { name: 'Allarmi' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Avvisi' }));
     await waitFor(() => expect(screen.queryByText('Gamma Immaginaria S.r.l.')).toBeNull());
   });
 

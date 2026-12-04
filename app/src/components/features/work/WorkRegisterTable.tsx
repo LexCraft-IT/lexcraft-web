@@ -96,7 +96,7 @@ export function WorkRegisterTable({ rows, today }: { rows: RegisterRowData[]; to
                 </td>
                 <td className={cn(TD, 'whitespace-nowrap text-right')}>
                   <span className="tabular-nums">{open}</span>
-                  {alarm && practice.status !== 'closed' && <span className={cn(BADGE, BADGE_TONE.alarm, 'ml-2')}>Allarme</span>}
+                  {alarm && practice.status !== 'closed' && <span className={cn(BADGE, BADGE_TONE.alarm, 'ml-2')}>Avviso</span>}
                 </td>
               </tr>
             );
