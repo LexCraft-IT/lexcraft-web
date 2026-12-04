@@ -596,9 +596,9 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
               <>
                 {/* Scadenziario, Ricerca, Dossier, then the tools that are coming (D-315, LC47, LC48). «Prossimi
                     giorni» and «Lista d'ingresso» are tabs of Work's page (`OpusPage`), «Rassegne» a link of the search page (LC8). */}
-                {gestionale && <NavItem to="/work/quadro" activeOn={['/work/registro', '/work/agenda', '/work/depositi', '/work/allarmi', '/work/persona', '/work/area', '/work/impostazioni']} icon={LayoutDashboard} label="Quadro" onClick={closeMobile} layout={layout} />}
+                {gestionale && <NavItem to="/work/quadro" activeOn={['/work/registro', '/work/depositi', '/work/impostazioni']} icon={LayoutDashboard} label="Quadro" onClick={closeMobile} layout={layout} />}
                 {searchEntry('Ricerca', ['/rassegne', '/documents'])}
-                <NavItem to="/work/scadenziario" activeOn={['/work/prossimi', '/work/ingresso', '/work/cestino']} icon={CalendarCheck} label="Attività" onClick={closeMobile} badgeCount={todayCount} badgeLabel={todayCountLabel(todayCount)} layout={layout} />
+                <NavItem to="/work/scadenziario" activeOn={['/work/prossimi', '/work/mese', '/work/ingresso', '/work/cestino']} icon={CalendarCheck} label="Agenda" onClick={closeMobile} badgeCount={todayCount} badgeLabel={todayCountLabel(todayCount)} layout={layout} />
                 <NavItem to="/pratiche" icon={Folder} label="Pratiche" onClick={closeMobile} id="tour-nav-dossier" layout={layout} />
                 {/* Luca 28-11: no Pseudonimizzatore and no Grafo delle pratiche on the web — they are the desktop app's (D-324);
                     no «Analizza documento» — it is on the Scrivania, `/documents` stays as «Rivedi il documento»'s page. */}

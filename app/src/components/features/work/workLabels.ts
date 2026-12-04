@@ -47,15 +47,18 @@ export const LIST_LABEL: Record<WorkListName, string> = {
 export const WORK_PATH = {
   quadro: '/work/quadro',
   register: '/work/registro',
-  agenda: '/work/agenda',
+  /** The Agenda's week: tasks and events, `/work/prossimi` (it was `/work/agenda`, its old address leads here). */
+  agenda: '/work/prossimi',
+  month: '/work/mese',
   acts: '/work/depositi',
-  alarms: '/work/allarmi',
+  /** «Avvisi» are the band at the top of the Agenda; this opens the whole list under it. */
+  alarms: '/work/scadenziario?avvisi=tutti',
   settings: '/work/impostazioni',
   practice: (code: string) => `/work/registro/${encodeURIComponent(code)}`,
   /** The practice's page is its dossier's: `vista` is the tab (a section of Work, or «compiti»), «Quadro» by default. */
   practiceInDossier: (dossierId: string, vista = 'quadro') => `/pratiche?dossier=${encodeURIComponent(dossierId)}&vista=${vista}`,
-  person: (name: string) => `/work/persona/${encodeURIComponent(name)}`,
-  area: (area: WorkArea) => `/work/area/${area}`,
+  person: (name: string) => `/work/prossimi?persona=${encodeURIComponent(name)}`,
+  area: (area: WorkArea) => `/work/prossimi?area=${area}`,
 } as const;
 
 /** The tabs Work adds to its dossier's page (`?vista=`), the practice's own sections. */

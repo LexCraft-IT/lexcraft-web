@@ -8,13 +8,11 @@ import { useWorkStatus } from './useWorkStatus';
 import { WorkEventSheet } from './WorkEventSheet';
 import { WORK_PATH } from './workLabels';
 
-/** Work's own tabs (Pietra 2, v4.1): the first is the section's home. «Atti» and «Allarmi» keep the base's words. */
+/** Work's own tabs (Pietra 2, v4.1): the first is the section's home. «Atti» keeps the base's word; the Agenda (with the «Avvisi») is the sidebar's own entry. */
 const TABS = [
   { to: WORK_PATH.quadro, label: 'Quadro' },
   { to: WORK_PATH.register, label: 'Registro' },
-  { to: WORK_PATH.agenda, label: 'Agenda' },
   { to: WORK_PATH.acts, label: 'Atti' },
-  { to: WORK_PATH.alarms, label: 'Allarmi' },
   { to: WORK_PATH.settings, label: 'Regole e liste' },
 ];
 

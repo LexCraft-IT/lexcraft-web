@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { ListChecks, Trash2 } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { Button } from '../../ui/Button';
@@ -8,6 +7,7 @@ import { workService } from '../../../services/workService';
 import { formatDateForDisplay } from '../../../utils/dateUtils';
 import { countdown } from '../planner/taskDates';
 import type { WorkEvent } from '../../../types/work';
+import { PracticeLink } from './PracticeLink';
 import { WorkCode } from './WorkCode';
 import { WorkEventActions } from './WorkEventActions';
 import { WorkEventTasks } from './WorkEventTasks';
@@ -16,7 +16,7 @@ import { MUTED, SECTION, ReadError, ReadSkeleton } from './WorkRegisterParts';
 import { WorkRegisterRecord } from './WorkRegisterRecord';
 import { useWorkRead, useWorkWrite } from './WorkRegisterRead';
 import { offerUndo } from './WorkRegisterTrash';
-import { EVENT_STATUS_LABEL, EVENT_TYPE_LABEL, WORK_PATH } from './workLabels';
+import { EVENT_STATUS_LABEL, EVENT_TYPE_LABEL } from './workLabels';
 import { BADGE, BADGE_TONE, COUNT_PILL, DEADLINE_TONE } from './workStyles';
 import { closeWorkEvent, openWorkEvent, readWorkStatus, workStore } from './workStore';
 
@@ -86,10 +86,7 @@ function SheetBody({ code, today }: { code: string; today: string }) {
           <WorkCode code={ev.code} />
           <span>{EVENT_TYPE_LABEL[ev.type]}</span>
           <span>{EVENT_STATUS_LABEL[ev.status]}</span>
-          <Link to={WORK_PATH.practice(ev.practice)} onClick={closeWorkEvent} className="inline-flex min-h-11 items-center underline" aria-label={`Apri la pratica ${ev.practice}`}>
-            {ev.practice}
-          </Link>
-          <span>{ev.proceeding}</span>
+          <PracticeLink code={ev.practice} onClick={closeWorkEvent} className="inline-flex min-h-11 items-center underline" />
         </p>
         <p className="flex flex-wrap items-center gap-2 text-base">
           <span>

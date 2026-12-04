@@ -44,11 +44,10 @@ const WorkRoute = lazy(() => workViews().then(m => ({ default: m.WorkRoute })));
 const WorkQuadroView = lazy(() => workViews().then(m => ({ default: m.WorkQuadroView })));
 const WorkRegisterView = lazy(() => workViews().then(m => ({ default: m.WorkRegisterView })));
 const WorkPracticePage = lazy(() => workViews().then(m => ({ default: m.WorkPracticePage })));
-const WorkAgendaView = lazy(() => workViews().then(m => ({ default: m.WorkAgendaView })));
+const AgendaMonthView = lazy(() => workViews().then(m => ({ default: m.AgendaMonthView })));
 const WorkActsView = lazy(() => workViews().then(m => ({ default: m.WorkActsView })));
-const WorkAlarmsView = lazy(() => workViews().then(m => ({ default: m.WorkAlarmsView })));
-const WorkPersonView = lazy(() => workViews().then(m => ({ default: m.WorkPersonView })));
-const WorkAreaView = lazy(() => workViews().then(m => ({ default: m.WorkAreaView })));
+const PersonRedirect = lazy(() => workViews().then(m => ({ default: m.PersonRedirect })));
+const AreaRedirect = lazy(() => workViews().then(m => ({ default: m.AreaRedirect })));
 const WorkSettingsView = lazy(() => workViews().then(m => ({ default: m.WorkSettingsView })));
 const AdminPage = lazy(() => import('./pages/AdminPage').then(m => ({ default: m.AdminPage })));
 const MerltHubPage = lazy(() =>
@@ -174,6 +173,8 @@ function App() {
             <Route path="scadenziario" element={<TodayView />} />
             <Route path="prossimi" element={<UpcomingView />} />
             <Route path="ingresso" element={<InboxView />} />
+            {/* The Agenda's month, only where Work is (the desktop app); online it leads back to «Scadenziario». */}
+            <Route path="mese" element={<WorkRoute><AgendaMonthView /></WorkRoute>} />
             <Route path="cestino" element={<TaskTrashView />} />
             {/* D-324: the desktop app's; announced in Work (LC47). */}
             <Route path="pseudonimizzatore" element={<ComingSoon>
@@ -196,14 +197,15 @@ function App() {
             <Route path="work/quadro" element={<WorkRoute><WorkQuadroView /></WorkRoute>} />
             <Route path="work/registro" element={<WorkRoute><WorkRegisterView /></WorkRoute>} />
             <Route path="work/registro/:code" element={<WorkRoute><WorkPracticePage /></WorkRoute>} />
-            <Route path="work/agenda" element={<WorkRoute><WorkAgendaView /></WorkRoute>} />
             {/* «Atti» (the telematic filings) is at /work/depositi: /work/atti stays LC53's redirect below. */}
             <Route path="work/depositi" element={<WorkRoute><WorkActsView /></WorkRoute>} />
-            <Route path="work/allarmi" element={<WorkRoute><WorkAlarmsView /></WorkRoute>} />
-            <Route path="work/persona/:person" element={<WorkRoute><WorkPersonView /></WorkRoute>} />
-            <Route path="work/area/:area" element={<WorkRoute><WorkAreaView /></WorkRoute>} />
             <Route path="work/impostazioni" element={<WorkRoute><WorkSettingsView /></WorkRoute>} />
           </Route>
+          {/* The Agenda took the old Agenda, the Allarmi («Avvisi», a band of the Agenda) and the person's and area's pages (its filters). */}
+          <Route path="work/agenda" element={<Navigate to="/work/prossimi" replace />} />
+          <Route path="work/allarmi" element={<Navigate to="/work/scadenziario?avvisi=tutti" replace />} />
+          <Route path="work/persona/:person" element={<PersonRedirect />} />
+          <Route path="work/area/:area" element={<AreaRedirect />} />
           {/* LC53: the act editor is gone; its addresses lead to the act's dossier («Atti» tab), else to the dossiers. */}
           <Route path="work/atti" element={<Navigate to="/pratiche" replace />} />
           <Route path="work/atti/:id" element={<OldAttoRedirect />} />

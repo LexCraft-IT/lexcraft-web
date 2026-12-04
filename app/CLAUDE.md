@@ -603,8 +603,8 @@ and past release notes. `src/lexcraft.guard.test.ts` refuses «VisuaLex» on a l
   window over it — the owner, 13 Oct 2026; the first key typed opens the search menu with it; its hover label
   carries ⌘K, the palette; the quick norms' dot sits under it;
   `#tour-nav-search` is what the welcome and search tours point at), «Analizza documento» and «Rassegne» —, then the active
-  section's, in a group named after it: Work's entries (D-315, LC8, LC48), exactly, in this order, «Scadenziario» (the home, `/work/scadenziario`,
-  with the count of overdue and today's tasks, named in words: «Scadenziario, 3 compiti per oggi o scaduti»), «Ricerca» (the
+  section's, in a group named after it: Work's entries (D-315, LC8, LC48), exactly, in this order, «Agenda» (4 Dec 2026, it was «Attività»; the home, `/work/scadenziario`,
+  with the count of overdue and today's tasks, named in words: «Agenda, 3 compiti per oggi o scaduti»), «Ricerca» (the
   search, named «Ricerca» as in the other sections, with its id `#tour-nav-search` and its ⌘K), Dossier (no «Atti» since LC53: the acts are the dossier's «Atti» tab; `/work/atti` leads to `/dossier`, `/work/atti/:id` to the act's dossier with `?vista=atti`, `OldAttoRedirect`), then, after a hairline, in a group named «Strumenti sul documento» for a screen reader (LC47), «Analizza
   documento» (`/documents`, `soon="dev"`: «in sviluppo», still a working link; «Ricerca» is no longer lit there),
   «Pseudonimizzatore» `soon` (`NavItem`: «in arrivo» or «in sviluppo» under the word, 11 px, in the rail's hover label and in
@@ -635,7 +635,7 @@ and past release notes. `src/lexcraft.guard.test.ts` refuses «VisuaLex» on a l
   edge and the icon: 7.5 px left of the row (`-left-[7.5px]`), the column from 7.2 to 13.8 px of the bar, 7.2 px clear of
   the icon's box; the row has no `overflow-hidden`, which clipped it. One per section; it jumps from entry to entry, as the
   dash did (`layoutId` does not carry it, seen in the browser, #448). An entry is lit (background, column, `aria-current`)
-  on its address and on its `activeOn` ones: «Scadenziario» on `/work/prossimi`, `/work/ingresso`, `/work/cestino`, «Ricerca» on
+  on its address and on its `activeOn` ones: «Agenda» on `/work/prossimi`, `/work/mese`, `/work/ingresso`, `/work/cestino`, «Ricerca» on
   `/documents` and `/rassegne` in Work, «Assistente» on `/labs/contribuisci` and `/labs/valida` (not on the graph's).
   **Words, not only icons** (`layout`, `sidebarWidth.ts`): from `xl` the desktop column is a 224 px bar with
   icon and word and the groups' headings (the section's name, or «Learn» and «Contribuisci»), the palette's
@@ -1098,6 +1098,25 @@ checks the files; «termine calcolato» comes with wave 2 and its warning), and 
   tall with its extra height laid over the gaps (`-my-3.5`). **A list that is a `grid` gets `grid-cols-1`** (a track
   that may shrink): with the implicit `auto` track one `truncate` line — the dossier's name — widened every row to
   763 px on a 390 px phone and clipped it (seen by «occhi», the headless pass, 20 October 2026).
+
+- **The Agenda** (Work's planner, 4 Dec 2026: «Attività» of Work is «Agenda»; Learn's and the Forum's stay «Attività»). One page
+  for tasks and events, `OpusPage` with `section` Work. **Online** (`workStore.gate` not `present`) it is the planner as it
+  was: «Scadenziario», «Prossimi giorni», «Lista d'ingresso», the tasks alone, no request to `/api/work`. **With Work** (the
+  desktop app) the tabs are «Scadenziario», «Settimana» (`/work/prossimi`, the same view with the events), «Mese»
+  (`/work/mese`, `AgendaMonthView`) and «Lista d'ingresso»; the trash and the quick add are the planner's. The data come
+  from one place, `useWorkAgenda` (the week's events, `GET /views/week`, and the open events): an event shows the tasks the core made
+  from it (`Task.workEventId`, which `/api/tasks` does not send: the web learns it from `event.openTasks`) as «N compiti
+  collegati», and the task lists leave them out (`withoutLinked`): a deadline and its task are one thing, not two. «Scadenziario»
+  lists today's open events above its tasks; «Settimana» puts each day's events above its tasks, «Da guardare subito» (overdue or
+  undated events) first. «Per persona» and «Per area» (`AgendaFilters`, in the address: `?persona=`, `?area=`) filter the
+  events; with one on, the tasks are not listed (they have neither). The old addresses lead here: `/work/agenda` → `/work/prossimi`,
+  `/work/allarmi` → `/work/scadenziario?avvisi=tutti`, `/work/persona/:p` and `/work/area/:a` → `/work/prossimi` with the filter.
+  **«Avvisi»** (`AvvisiBand`, it was «Allarmi») is a band over the three views: short — at most three rows, only what is
+  overdue, hearings without outcome and filings without receipt, the most urgent first — with «Mostra tutti», which opens
+  the whole list under it (`Expand`; `?avvisi=tutti`). «Rimanda» is on each row; the alerts never shown come marked «Nuovo»
+  and are marked seen. **Practice names** (`usePracticeNames`, `PracticeLink`): wherever Work's views wrote `P-001` they write the
+  dossier's title, linked to the practice's page; the code is the practice page's own small label. The month has events only: the
+  server has no tasks-by-range view.
 
 ## Frontend State
 
