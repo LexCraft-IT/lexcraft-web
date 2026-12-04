@@ -4,8 +4,10 @@ import type { SectionId } from '../../features/sections/sections';
 /**
  * The section's scene in the empty bottom right of a short page (Luca 16-11; the consultant's seven rules in «Sfondi
  * delle sezioni»): one engraving per section, a mask in the theme's ink at 6 % (8 % on the dark), still, from lg,
- * decorative. It is drawn only in the room under the page's content, shrunk to it, so it never sits
- * behind text, a card or a button; Learn's «Oggi», already full, has none.
+ * decorative. It is drawn only in the room under the page's content, so it never sits behind text, a card or a
+ * button; Learn's «Oggi», already full, has none. One measure for every page of a section (Luca 4-12, the register's
+ * «Griglia» and «Elenco» drew it at two sizes): the plate's own height up to MAX_HEIGHT, never shrunk to the room — where
+ * the room does not hold it there is none.
  */
 const PLATES: Record<SectionId, { file: string; width: number; ratio: number; fadeRight: boolean }> = {
   opus: { file: 'sfondo-work', width: 420, ratio: 929 / 966, fadeRight: false },
@@ -17,12 +19,15 @@ const PLATES: Record<SectionId, { file: string; width: number; ratio: number; fa
 /** A plate shorter than this would be a smudge, not a scene. */
 const MIN_HEIGHT = 140;
 
+/** The most a plate is drawn at: a shorter list under it never makes it larger. */
+const MAX_HEIGHT = 280;
+
 /** Pages with no plate: Learn's «Oggi» (rule 3). */
 const WITHOUT = [/^\/learn\/ripasso\/?$/];
 
 export function SectionBackdrop({ section, pathname, scroller }: { section: SectionId; pathname: string; scroller: HTMLElement | null }) {
   const plate = PLATES[section];
-  const tallest = Math.round(plate.width * plate.ratio);
+  const tallest = Math.min(MAX_HEIGHT, Math.round(plate.width * plate.ratio));
   // The room under the content, less 16 px of air; under MIN_HEIGHT there is no plate.
   const [room, setRoom] = useState(0);
   const excluded = WITHOUT.some((re) => re.test(pathname));
@@ -47,9 +52,9 @@ export function SectionBackdrop({ section, pathname, scroller }: { section: Sect
     };
   }, [scroller, excluded, pathname]);
 
-  if (room < MIN_HEIGHT || excluded || !scroller) return null;
-  // As tall as the room, up to the plate's own height, its width following.
-  const height = Math.min(tallest, room);
+  if (room < Math.max(MIN_HEIGHT, tallest) || excluded || !scroller) return null;
+  // Always the same height for the section, its width following.
+  const height = tallest;
   const width = Math.round(height / plate.ratio);
   const url = `url(${import.meta.env.BASE_URL}illustrations/${plate.file}.webp)`;
   // A scene cut at the right (the provisional cuts): the cut fades into the paper (no new files needed).

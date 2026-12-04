@@ -25,9 +25,9 @@ const byDate = (a: WorkEvent, b: WorkEvent) => (a.effectiveDate as string).local
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** A box of the Quadro: its title, a link to the view it summarises, and what it counts, once, beside it. */
-function Panel({ title, to, aside, children, ...rest }: { title: string; to: string; aside?: ReactNode; children: ReactNode; 'data-quadro'?: string }) {
+function Panel({ title, to, aside, children, className, ...rest }: { title: string; to: string; aside?: ReactNode; children: ReactNode; className?: string; 'data-quadro'?: string }) {
   return (
-    <Card className="p-5 pt-3" {...rest}>
+    <Card className={cn('p-5 pt-3', className)} {...rest}>
       <div className="flex flex-wrap items-center justify-between gap-x-4">
         <h3 className="font-serif text-lg font-medium text-ink-900 dark:text-ink-50">
           <Link to={to} className="inline-flex min-h-11 items-center gap-1 rounded-md hover:underline">
@@ -127,9 +127,11 @@ export function WorkQuadroView() {
       {week.failed && <WorkReadError onRetry={week.reload} />}
       {week.loading && !week.failed && <WorkLoading />}
       {view && (
-        <div className={cn('grid items-start gap-4', showLoad && 'lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]')}>
-          <div className="grid min-w-0 gap-4">
-            <Card data-quadro="oggi" className="border-transparent bg-ink-900 p-5 pt-3 text-ink-50 dark:bg-ink-800">
+        // Two columns of about the same height (Luca 4-12: no right column with one box alone): «Oggi» and the load on the
+        // left, the late and the coming on the right. Under `lg` the wrappers vanish and `order` keeps the reading order.
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <div className="contents min-w-0 lg:grid lg:gap-4">
+            <Card data-quadro="oggi" className="order-1 border-transparent bg-ink-900 p-5 pt-3 text-ink-50 dark:bg-ink-800">
               <div className="flex flex-wrap items-center justify-between gap-x-4">
                 <h3 className="font-serif text-lg font-medium">
                   <Link to={WORK_PATH.agenda} className="inline-flex min-h-11 items-center gap-1 rounded-md hover:underline">
@@ -140,7 +142,7 @@ export function WorkQuadroView() {
                   {plural(view.onToday.length, 'scadenza o udienza', 'scadenze e udienze')}
                   {view.late.length > 0 && <> · <span className="font-medium text-red-300">{view.late.length} in ritardo</span></>}
                   {view.alarms > 0 && (
-                    <> · <Link to={WORK_PATH.alarms} className="rounded-md underline-offset-2 hover:underline">{plural(view.alarms, 'allarme', 'allarmi')}</Link></>
+                    <> · <Link to={WORK_PATH.alarms} className="rounded-md underline-offset-2 hover:underline">{plural(view.alarms, 'avviso', 'avvisi')}</Link></>
                   )}
                 </p>
               </div>
@@ -157,9 +159,36 @@ export function WorkQuadroView() {
               )}
             </Card>
 
+            {showLoad && (
+              <Panel data-quadro="carico" className="order-4" title="Carico per persona" to={WORK_PATH.agenda} aside={open.data ? `${open.data.length} eventi aperti` : undefined}>
+                {open.failed && <WorkReadError onRetry={open.reload} />}
+                {open.loading && !open.failed && <WorkLoading />}
+                {load.length > 0 && (
+                  <ul aria-label="Eventi aperti per persona">
+                    {load.map(([person, n]) => (
+                      <li key={person} className="grid min-h-11 grid-cols-[minmax(0,10rem)_minmax(0,1fr)_2rem] items-center gap-3">
+                        {person ? (
+                          <Link to={WORK_PATH.person(person)} className="truncate text-sm text-ink-900 hover:underline dark:text-ink-50">{person}</Link>
+                        ) : (
+                          <span className={cn('truncate text-sm', META)}>Senza responsabile</span>
+                        )}
+                        <span aria-hidden className="h-2 rounded-md bg-secondary">
+                          <span className="block h-2 rounded-md bg-ink-500 dark:bg-ink-400" style={{ width: `${Math.round((n / top) * 100)}%` }} />
+                        </span>
+                        <span className="text-right text-sm font-medium tabular-nums text-ink-900 dark:text-ink-50">{n}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Panel>
+            )}
+          </div>
+
+          <div className="contents min-w-0 lg:grid lg:gap-4">
             {view.late.length > 0 && (
               <Panel
                 data-quadro="ritardo"
+                className="order-2"
                 title="In ritardo"
                 to={WORK_PATH.alarms}
                 aside={view.late.length > LATE_ROWS ? `Le prime ${LATE_ROWS} di ${view.late.length}` : undefined}
@@ -173,6 +202,7 @@ export function WorkQuadroView() {
             {view.coming.length > 0 ? (
               <Panel
                 data-quadro="prossimi"
+                className="order-3"
                 title="Prossimi 7 giorni"
                 to={WORK_PATH.agenda}
                 aside={[
@@ -185,33 +215,9 @@ export function WorkQuadroView() {
                 </ul>
               </Panel>
             ) : (
-              <p data-quadro="prossimi" className={cn('px-1 text-sm', META)}>Nessun termine né udienza nei prossimi 7 giorni.</p>
+              <p data-quadro="prossimi" className={cn('order-3 px-1 text-sm', META)}>Nessun termine né udienza nei prossimi 7 giorni.</p>
             )}
           </div>
-
-          {showLoad && (
-            <Panel data-quadro="carico" title="Carico per persona" to={WORK_PATH.agenda} aside={open.data ? `${open.data.length} eventi aperti` : undefined}>
-              {open.failed && <WorkReadError onRetry={open.reload} />}
-              {open.loading && !open.failed && <WorkLoading />}
-              {load.length > 0 && (
-                <ul aria-label="Eventi aperti per persona">
-                  {load.map(([person, n]) => (
-                    <li key={person} className="grid min-h-11 grid-cols-[minmax(0,10rem)_minmax(0,1fr)_2rem] items-center gap-3">
-                      {person ? (
-                        <Link to={WORK_PATH.person(person)} className="truncate text-sm text-ink-900 hover:underline dark:text-ink-50">{person}</Link>
-                      ) : (
-                        <span className={cn('truncate text-sm', META)}>Senza responsabile</span>
-                      )}
-                      <span aria-hidden className="h-2 rounded-md bg-secondary">
-                        <span className="block h-2 rounded-md bg-ink-500 dark:bg-ink-400" style={{ width: `${Math.round((n / top) * 100)}%` }} />
-                      </span>
-                      <span className="text-right text-sm font-medium tabular-nums text-ink-900 dark:text-ink-50">{n}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Panel>
-          )}
         </div>
       )}
     </div>
