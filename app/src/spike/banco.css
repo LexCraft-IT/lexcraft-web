@@ -845,6 +845,10 @@ html[data-variante="b"] [data-spike-tab-line] {
   position: absolute;
   left: 0;
   bottom: 0;
+  /* 1 px wide, stretched to the tab's width by the same transform that moves it: place and length travel together
+     (as two properties, the line shrank to the new tab's width at once, then slid). */
+  width: 1px;
+  transform-origin: 0 50%;
   height: 2px;
   background: var(--color-slate-900);
   pointer-events: none;
@@ -854,7 +858,7 @@ html.dark[data-variante="b"] [data-spike-tab-line] {
 }
 @media (prefers-reduced-motion: no-preference) {
   html[data-variante="b"] [data-spike-tab-line][data-moved] {
-    transition: transform 220ms var(--ease-out), width 220ms var(--ease-out);
+    transition: transform 220ms var(--ease-out);
   }
 }
 
