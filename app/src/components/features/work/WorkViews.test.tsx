@@ -141,7 +141,7 @@ describe('the alarms and the alerts', () => {
 
   it('shows the missed alerts first, marks them seen, and does not repeat them among the alerts', async () => {
     renderAt('/work/allarmi', alarmRoutes);
-    const missed = await screen.findByRole('region', { name: /Avvisi persi mentre l’app era chiusa/ });
+    const missed = await screen.findByRole('region', { name: /Avvisi non ancora visti/ });
     expect(within(missed).getAllByRole('listitem')).toHaveLength(1);
     await waitFor(() => expect(api.work()).toContain('POST /work/alerts/missed/seen'));
     const all = screen.getByRole('region', { name: /^Avvisi\s*,?\s*2/ });
@@ -181,11 +181,11 @@ describe('the alarms and the alerts', () => {
     const user = userEvent.setup();
     const missed = { ...fx.alertMissed, id: 'E-0007.2027-03-03.to_do.hearing_without_outcome' };
     renderAt('/work/allarmi', { ...alarmRoutes, [`POST /work/alerts/${missed.id}/snooze`]: { data: fx.alertSnoozed } });
-    const block = await screen.findByRole('region', { name: /Avvisi persi mentre l’app era chiusa/ });
+    const block = await screen.findByRole('region', { name: /Avvisi non ancora visti/ });
     await user.click(within(block).getByRole('button', { name: /Rimanda/ }));
     await user.click(await screen.findByRole('menuitem', { name: /Fino alle/ }));
     await screen.findByText('Avviso rimandato.');
-    expect(screen.queryByRole('region', { name: /Avvisi persi mentre l’app era chiusa/ })).toBeNull();
+    expect(screen.queryByRole('region', { name: /Avvisi non ancora visti/ })).toBeNull();
   });
 
   it('says the server’s words when a snooze is refused', async () => {

@@ -150,7 +150,7 @@ export function WorkRegisterView() {
           <Button size="lg" variant="secondary" className="md:hidden" icon={<Filter size={16} aria-hidden />} aria-expanded={filtersOpen} aria-controls="work-register-filters" onClick={() => setFiltersOpen((o) => !o)}>
             Filtri
           </Button>
-          <Button size="lg" variant="secondary" icon={<Plus size={16} aria-hidden />} onClick={() => setCreating(true)}>Nuova pratica</Button>
+          <Button variant="secondary" icon={<Plus size={16} aria-hidden />} onClick={() => setCreating(true)}>Nuova pratica</Button>
         </div>
       </div>
       <div id="work-register-filters" role="search" aria-label="Filtri del registro" className={cn('grid-cols-1 gap-2 sm:grid-cols-2 md:grid md:grid-cols-4', filtersOpen ? 'grid' : 'hidden')}>

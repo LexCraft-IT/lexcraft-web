@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, MoreHorizontal, Plus, Trash2 } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { Button } from '../../ui/Button';
+import { buttonClassName } from '../../ui/buttonStyles';
+import { MenuButton } from '../../ui/MenuButton';
 import { SegmentedTabPanel, SegmentedTabs } from '../../ui/SegmentedTabs';
 import { workService } from '../../../services/workService';
+import type { WorkEvent } from '../../../types/work';
 import { formatDateForDisplay } from '../../../utils/dateUtils';
 import { countdown } from '../planner/taskDates';
 import { PersonalMark } from './PersonalMark';
@@ -81,7 +84,11 @@ export function WorkPracticePage() {
 
   const { practice, proceedings, events, nextEvent, alarm, today } = card.data;
   const count = nextEvent?.effectiveDate ? countdown(nextEvent.effectiveDate, today) : null;
-  const upcoming = events.filter((event) => event.open).sort((a, b) => (a.effectiveDate ?? '9999').localeCompare(b.effectiveDate ?? '9999')).slice(0, 5);
+  const byDate = (a: WorkEvent, b: WorkEvent) => (a.effectiveDate ?? '9999').localeCompare(b.effectiveDate ?? '9999');
+  // As the Agenda's «Da guardare subito»: a date already past or missing is not «next».
+  const open = events.filter((event) => event.open).sort(byDate);
+  const toLook = open.filter((event) => event.effectiveDate === null || event.effectiveDate < today);
+  const upcoming = open.filter((event) => event.effectiveDate !== null && event.effectiveDate >= today).slice(0, 5);
   const tasks = events.flatMap((event) => event.openTasks.map((task) => ({ event, task })));
   const onSave = async (patch: Record<string, unknown>) =>
     (await save.run(() => workService.updatePractice(practice.code, { ...patch, version: practice.version }), 'Non riesco a salvare la pratica. Riprova.')) !== undefined;
@@ -98,12 +105,16 @@ export function WorkPracticePage() {
       {card.failed && <ReadError what="la pratica" onRetry={card.retry} />}
       <header className="grid gap-2">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <ViewHeading headingRef={heading} visible>
+          <ViewHeading headingRef={heading} visible barLeaf={`${practice.code} ${practice.client ?? 'Senza cliente'}`}>
             <WorkCode code={practice.code} /> {practice.client ?? 'Senza cliente'} {practice.client && <PersonalMark model="WorkPractice" field="client" />}
           </ViewHeading>
-          <Button size="lg" variant="secondary" icon={<Trash2 size={16} aria-hidden />} loading={trash.busy} onClick={onTrash}>
-            Sposta nel cestino
-          </Button>
+          <MenuButton
+            label="Altre azioni sulla pratica"
+            triggerClassName={cn(buttonClassName('quiet'), 'min-w-11 px-0 md:min-w-9', trash.busy && 'pointer-events-none opacity-60')}
+            items={[{ label: 'Sposta nel cestino', icon: Trash2, danger: true, onSelect: () => void onTrash() }]}
+          >
+            <MoreHorizontal size={18} aria-hidden />
+          </MenuButton>
         </div>
         <WriteError message={trash.error} />
         <div className="flex min-h-11 flex-wrap items-center gap-2 text-sm">
@@ -141,12 +152,18 @@ export function WorkPracticePage() {
                 idPrefix="practice"
               />
             </section>
+            {toLook.length > 0 && (
+              <section aria-labelledby="work-practice-look" className="grid gap-1">
+                <h3 id="work-practice-look" className="text-base font-semibold text-ink-900 dark:text-ink-50">Da guardare subito</h3>
+                <ul>{toLook.map((event) => <WorkEventRow key={event.code} event={event} today={today} showPractice={false} />)}</ul>
+              </section>
+            )}
             <section aria-labelledby="work-practice-next" className="grid gap-1">
               <h3 id="work-practice-next" className="text-base font-semibold text-ink-900 dark:text-ink-50">Prossimi eventi</h3>
               {upcoming.length > 0 ? (
                 <ul>{upcoming.map((event) => <WorkEventRow key={event.code} event={event} today={today} showPractice={false} />)}</ul>
               ) : (
-                <p className={cn('text-sm', MUTED)}>Nessun evento aperto.</p>
+                <p className={cn('text-sm', MUTED)}>Nessun evento in arrivo.</p>
               )}
             </section>
           </>

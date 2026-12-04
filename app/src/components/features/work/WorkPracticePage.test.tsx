@@ -92,10 +92,21 @@ describe('WorkPracticePage', () => {
     expect(screen.getByRole('button', { name: 'Salva' })).toBeInTheDocument();
   });
 
+  it('keeps the events already past out of «Prossimi eventi»', async () => {
+    api = fakeWorkApi(routes);
+    renderCard();
+    const look = await screen.findByRole('region', { name: 'Da guardare subito' });
+    expect(within(look).getAllByRole('listitem').map((li) => li.getAttribute('data-event'))).toEqual(['E-0006']);
+    const next = screen.getByRole('region', { name: 'Prossimi eventi' });
+    expect(within(next).queryByText(/Pagamento del contributo unificato/)).toBeNull();
+    expect(within(next).getAllByRole('listitem').length).toBeGreaterThan(0);
+  });
+
   it('moves the practice to the trash and goes back to the register', async () => {
     api = fakeWorkApi({ ...routes, 'DELETE /work/practices/P-001': { data: { code: 'P-001', version: 4 } } });
     renderCard();
-    await userEvent.click(await screen.findByRole('button', { name: 'Sposta nel cestino' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Altre azioni sulla pratica' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Sposta nel cestino' }));
     expect(await screen.findByText('il registro')).toBeInTheDocument();
     const del = api.sent.find((c) => c.method === 'delete');
     expect(del?.params).toEqual({ version: 3 });
