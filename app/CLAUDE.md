@@ -3455,10 +3455,13 @@ meant to stay split; add new features as new files, not inside the shells:
   `TreeViewPanel.tsx` (the article index window).
 - `features/settings/` — **Impostazioni as a page** (LC84, L-73; it was `ui/SettingsModal`): `SettingsPage`, the
   route `/impostazioni`, with its parts as anchors (`#aspetto`, `#colori`, `#norme-rapide`, `#alias`, `#scorciatoie`,
-  `#aiuto`, `#sviluppo`, `#amministrazione`, `#dati`, `#merlt`, `#app-collegate`, `#informazioni`): an index at the left
+  `#aiuto`, `#sviluppo`, `#amministrazione`, `#dati`, `#merlt`, `#app-collegate`, `#informazioni`, and Work's four, `#work-regole`,
+  `#work-festivita`, `#work-liste`, `#work-modelli`): an index at the left
   from `lg`, a list at the top below it; the index changes the anchor with `replace`, and the part comes in view by the
   page's scroller alone (gotcha 34), followed for two seconds while the page grows (the aliases' catalog arrives late).
-  `KeyboardShortcutsSection`, `AliasSection` and `QuickNormsSection` are its parts (they were dialogs). Every caller asks
+  `KeyboardShortcutsSection`, `AliasSection` and `QuickNormsSection` are its parts (they were dialogs). «Work» (rules, holidays, lists and task templates: `work/WorkSettingsSection`, once Work's tab «Regole e liste») is a
+  group of the index and a part of the page only where `useWorkStatus()` is `present`, never on the web; `/work/impostazioni` is
+  `WorkSettingsRedirect` (`?vista=` becomes the anchor, `?elenco=` stays; absent, plain `/impostazioni`). Every caller asks
   the store (`openSettings(section)`, `settingsRequest`, session-only) and `Layout` turns the request into the
   navigation (`settingsRoute.ts`, `useSettingsRequests`), keeping where it came from (`settingsFrom` in the history's
   state): «Indietro» and Esc (pressed in the page or with the focus nowhere) go back there, or to `/` when it was

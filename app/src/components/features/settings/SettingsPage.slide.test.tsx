@@ -8,6 +8,7 @@ vi.mock('../../../features/merlt/privacy/MerltDataSection', () => ({ MerltDataSe
 vi.mock('../../../services/accountService', () => ({ accountService: {} }));
 
 import { SettingsPage } from './SettingsPage';
+import { workStore } from '../work/workStore';
 import { SETTINGS_PATH, useOpenSettings, useSettingsRequests } from './settingsRoute';
 import { PageSlide } from '../../ui/PageSlide';
 import { PageFade } from '../../layout/PageFade';
@@ -62,6 +63,8 @@ function reduceMotion(on: boolean) {
 
 const matchMedia = window.matchMedia;
 beforeEach(() => {
+  // Work is not under test here: the gate is answered (the web's), so the page asks nothing of the network.
+  workStore.setState({ gate: { state: 'absent' } });
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
   reduceMotion(false);
   calls = [];

@@ -48,7 +48,7 @@ const AgendaMonthView = lazy(() => workViews().then(m => ({ default: m.AgendaMon
 const WorkActsView = lazy(() => workViews().then(m => ({ default: m.WorkActsView })));
 const PersonRedirect = lazy(() => workViews().then(m => ({ default: m.PersonRedirect })));
 const AreaRedirect = lazy(() => workViews().then(m => ({ default: m.AreaRedirect })));
-const WorkSettingsView = lazy(() => workViews().then(m => ({ default: m.WorkSettingsView })));
+const WorkSettingsRedirect = lazy(() => workViews().then(m => ({ default: m.WorkSettingsRedirect })));
 const AdminPage = lazy(() => import('./pages/AdminPage').then(m => ({ default: m.AdminPage })));
 const MerltHubPage = lazy(() =>
   import('./pages/MerltHubPage').then(m => ({ default: m.MerltHubPage })),
@@ -199,13 +199,14 @@ function App() {
             <Route path="work/registro/:code" element={<WorkRoute><WorkPracticePage /></WorkRoute>} />
             {/* «Atti» (the telematic filings) is at /work/depositi: /work/atti stays LC53's redirect below. */}
             <Route path="work/depositi" element={<WorkRoute><WorkActsView /></WorkRoute>} />
-            <Route path="work/impostazioni" element={<WorkRoute><WorkSettingsView /></WorkRoute>} />
           </Route>
           {/* The Agenda took the old Agenda, the Allarmi («Avvisi», a band of the Agenda) and the person's and area's pages (its filters). */}
           <Route path="work/agenda" element={<Navigate to="/work/prossimi" replace />} />
           <Route path="work/allarmi" element={<Navigate to="/work/scadenziario?avvisi=tutti" replace />} />
           <Route path="work/persona/:person" element={<PersonRedirect />} />
           <Route path="work/area/:area" element={<AreaRedirect />} />
+          {/* «Regole e liste» left Work's tabs: Impostazioni's «Work» part is where it lives (the gate decides where it leads). */}
+          <Route path="work/impostazioni" element={<WorkSettingsRedirect />} />
           {/* LC53: the act editor is gone; its addresses lead to the act's dossier («Atti» tab), else to the dossiers. */}
           <Route path="work/atti" element={<Navigate to="/pratiche" replace />} />
           <Route path="work/atti/:id" element={<OldAttoRedirect />} />

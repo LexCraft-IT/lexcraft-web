@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { WorkSettingsView } from './WorkSettingsView';
+import { WorkSettingsSection } from './WorkSettingsSection';
 import { workChanged } from './workStore';
 import { fakeWorkApi } from './__fixtures__/fakeWorkApi';
 import * as fx from './__fixtures__';
@@ -10,9 +10,9 @@ import * as fx from './__fixtures__';
 let api: ReturnType<typeof fakeWorkApi>;
 afterEach(() => api?.restore());
 
-const draw = (routes: Parameters<typeof fakeWorkApi>[0], at = '/work/impostazioni') => {
+const draw = (routes: Parameters<typeof fakeWorkApi>[0], at = '/impostazioni') => {
   api = fakeWorkApi(routes);
-  return render(<MemoryRouter initialEntries={[at]}><WorkSettingsView /></MemoryRouter>);
+  return render(<MemoryRouter initialEntries={[at]}><WorkSettingsSection /></MemoryRouter>);
 };
 const body = (method: string, url: string) => {
   const call = api.sent.filter((c) => (c.method ?? '').toUpperCase() === method && c.url === url).at(-1);
@@ -126,7 +126,7 @@ describe('rules', () => {
 
 describe('holidays', () => {
   const routes = { 'GET /work/holidays': () => ({ data: { holidays: structuredClone(fx.holidays) } }) };
-  const at = '/work/impostazioni?vista=festivita';
+  const at = '/impostazioni#work-festivita';
 
   it('opens on the sub-view named in the address and lists the days', async () => {
     draw(routes, at);
@@ -161,7 +161,7 @@ describe('holidays', () => {
 
 describe('lists', () => {
   const routes = { 'GET /work/lists/persons': () => ({ data: { items: structuredClone(fx.lists.persons) } }), 'GET /work/lists/proceeding_types': { data: { items: fx.lists.proceeding_types } } };
-  const at = '/work/impostazioni?vista=liste';
+  const at = '/impostazioni#work-liste';
 
   it('reorders, renames and saves with positions by order', async () => {
     draw({ ...routes, 'PUT /work/lists/persons': { data: { items: fx.lists.persons } } }, at);
@@ -175,7 +175,7 @@ describe('lists', () => {
   });
 
   it('keeps the area of a proceeding type and refuses a value twice', async () => {
-    draw({ ...routes, 'PUT /work/lists/proceeding_types': { data: { items: fx.lists.proceeding_types } } }, '/work/impostazioni?vista=liste&elenco=proceeding_types');
+    draw({ ...routes, 'PUT /work/lists/proceeding_types': { data: { items: fx.lists.proceeding_types } } }, '/impostazioni?elenco=proceeding_types#work-liste');
     await screen.findByDisplayValue('Mediazione');
     expect(screen.getAllByLabelText('Area')[2]).toHaveValue('out_of_court');
     await userEvent.click(screen.getByRole('button', { name: 'Aggiungi una voce' }));
@@ -232,7 +232,7 @@ describe('lists', () => {
 
 describe('task templates', () => {
   const routes = { 'GET /work/task-templates': { data: { templates: fx.taskTemplates } }, 'GET /work/rules': { data: { rules: fx.rules } } };
-  const at = '/work/impostazioni?vista=modelli';
+  const at = '/impostazioni#work-modelli';
 
   it('shows each template for its event type or its rule', async () => {
     draw(routes, at);
@@ -278,11 +278,17 @@ describe('task templates', () => {
 });
 
 describe('navigation', () => {
-  it('changes sub-view, keeps it in the address and moves the focus to its heading', async () => {
+  it('changes part in the address (the page\'s anchor) and shows that panel only', async () => {
     draw({ 'GET /work/rules': { data: { rules: [] } }, 'GET /work/holidays': { data: { holidays: [] } } });
     await screen.findByText(/Nessuna regola/);
-    await userEvent.click(screen.getAllByRole('button', { name: 'Festività e sospensione' })[0]);
-    const heading = await screen.findByRole('heading', { name: 'Festività e sospensione' });
-    expect(heading).toHaveFocus();
+    await userEvent.click(screen.getByRole('tab', { name: 'Festività e sospensione' }));
+    expect(await screen.findByRole('heading', { name: 'Festività e sospensione' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Regole dei termini' })).toBeNull();
+    expect(screen.getByRole('tab', { name: 'Festività e sospensione' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('keeps the open list in the address and the list with it', async () => {
+    draw({ 'GET /work/lists/persons': { data: { items: fx.lists.persons } }, 'GET /work/lists/proceeding_types': { data: { items: fx.lists.proceeding_types } } }, '/impostazioni?elenco=proceeding_types#work-liste');
+    expect(await screen.findByLabelText('Elenco')).toHaveValue('proceeding_types');
   });
 });

@@ -6,5 +6,6 @@ export { WorkPracticePage } from './WorkPracticePage';
 export { AgendaMonthView } from './AgendaMonthView';
 export { WorkActsView } from './WorkActsView';
 export { PersonRedirect, AreaRedirect } from './WorkLegacyRedirects';
-export { WorkSettingsView } from './WorkSettingsView';
+export { WorkSettingsSection } from './WorkSettingsSection';
+export { WorkSettingsRedirect } from './WorkSettingsRedirect';
 export { WorkRoute } from './WorkRoute';

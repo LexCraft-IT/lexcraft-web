@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback, type MouseEvent, type ReactNode } from 'react';
+import { useState, useEffect, useRef, useCallback, lazy, Suspense, type MouseEvent, type ReactNode } from 'react';
 import { Moon, Sun, Monitor, HelpCircle, Shield, Info, GitBranch, GitCommit, Download, Trash2 } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAppStore } from '../../../store/useAppStore';
@@ -29,7 +29,12 @@ import { KeyboardShortcutsSection } from './KeyboardShortcutsSection';
 import { AliasSection } from './AliasSection';
 import { QuickNormsSection } from './QuickNormsSection';
 import { ReportProblemSection } from './ReportProblemSection';
+import { useWorkStatus } from '../work/useWorkStatus';
+import { WORK_SETTINGS_PARTS, workSettingsViewOf } from '../work/workSettingsParts';
 import type { SettingsState } from './settingsRoute';
+
+// Work's part of the page travels with Work's views (the desktop app); the web never asks for the chunk.
+const WorkSettingsSection = lazy(() => import('../work/workViews').then((m) => ({ default: m.WorkSettingsSection })));
 
 interface CommitInfo {
     hash: string;
@@ -79,6 +84,8 @@ export function SettingsPage() {
     // MERL-T's part is drawn only where MerltDataSection draws (the flag and its consent's context).
     const consent = useConsentIfProvided();
     const merltShown = isMerltEnabled() && consent !== null;
+    // Work's part is there only where Work is (the desktop app): the gate answered 200. The web has no part and no entry.
+    const workShown = useWorkStatus().state === 'present';
     const [versionInfo, setVersionInfo] = useState<VersionInfo | null>(null);
     const [versionLoading, setVersionLoading] = useState(false);
     const [versionError, setVersionError] = useState(false);
@@ -138,6 +145,8 @@ export function SettingsPage() {
     // later above the part (the aliases' catalog) would push it down: for a moment the part is brought back in view as
     // the page grows, until the reader scrolls.
     const [asked, setAsked] = useState(0);
+    // An address to a Work part (`#work-liste`) is first drawn before the gate answers: the part is looked for again then.
+    const workAnchored = workShown && location.hash.startsWith('#work-');
     // Coming in, the focus goes to the page's title, or to the part's heading when one was asked for (the colours'
     // first field for them): what was focused stays on the page left behind, and Esc works at once.
     const entered = useRef(false);
@@ -181,7 +190,7 @@ export function SettingsPage() {
             scroller.removeEventListener('wheel', stop);
             scroller.removeEventListener('touchmove', stop);
         };
-    }, [location.hash, asked]);
+    }, [location.hash, asked, workAnchored]);
 
     // The index changes the anchor in place: «Indietro» still goes back where the page was opened from. The same entry
     // chosen again brings its part back in view.
@@ -305,7 +314,7 @@ export function SettingsPage() {
     ];
 
     // LC92 (Luca, 18 Nov: «fai l'ordine più giusto»): the parts by use, in four groups; the page follows the same order.
-    const index: Array<{ group: string; parts: Array<{ id: SettingsSection; name: string; shown?: boolean }> }> = [
+    const index: Array<{ group: string; shown?: boolean; parts: Array<{ id: SettingsSection; name: string; shown?: boolean }> }> = [
         { group: 'Lettura', parts: [
             { id: 'aspetto', name: 'Aspetto' },
             { id: 'colori', name: 'Significato dei colori' },
@@ -314,6 +323,7 @@ export function SettingsPage() {
             { id: 'norme-rapide', name: 'Norme rapide' },
             { id: 'alias', name: 'Alias' },
         ] },
+        { group: 'Work', shown: workShown, parts: WORK_SETTINGS_PARTS.map(({ id, name }) => ({ id, name })) },
         { group: 'Account', parts: [
             { id: 'app-collegate', name: 'Applicazioni collegate' },
             { id: 'dati', name: 'Dati e privacy' },
@@ -339,7 +349,8 @@ export function SettingsPage() {
                         {/* LC92: plain rows, no boxes: a thin line between them and 44 px on a phone, text alone from lg; the
                             current part in bold with a mark at its left. */}
                         <div className="space-y-5 lg:space-y-4">
-                            {index.map(({ group, parts }) => {
+                            {index.map(({ group, parts, shown: groupShown }) => {
+                                if (groupShown === false) return null;
                                 const shown = parts.filter((part) => part.shown !== false);
                                 if (shown.length === 0) return null;
                                 const labelId = `impostazioni-gruppo-${group.toLowerCase()}`;
@@ -438,6 +449,15 @@ export function SettingsPage() {
                     <h3 className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-300">Alias</h3>
                     <AliasSection />
                 </Part>
+
+                {workShown && (
+                    <Part id={WORK_SETTINGS_PARTS.find((part) => part.view === workSettingsViewOf(location.hash))!.id}>
+                        <h3 className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-300">Work</h3>
+                        <Suspense fallback={null}>
+                            <WorkSettingsSection />
+                        </Suspense>
+                    </Part>
+                )}
 
                 <Part id="app-collegate"><ConnectedAppsSection /></Part>
 

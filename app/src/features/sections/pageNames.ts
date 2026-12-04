@@ -24,7 +24,6 @@ const PAGES: ReadonlyArray<readonly [RegExp, string]> = [
   [/^\/work\/quadro(\/|$)/, 'Quadro'],
   [/^\/work\/registro(\/|$)/, 'Registro'],
   [/^\/work\/depositi(\/|$)/, 'Atti'],
-  [/^\/work\/impostazioni(\/|$)/, 'Regole e liste'],
   [/^\/work\/pseudonimizzatore(\/|$)/, 'Pseudonimizzatore'],
   [/^\/work\/grafo-pratiche(\/|$)/, 'Grafo delle pratiche'],
   [/^\/learn\/ripasso(\/|$)/, 'Oggi'],
