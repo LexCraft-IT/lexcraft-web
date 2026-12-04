@@ -720,7 +720,7 @@ function assestata() {
    Each screenshot of the app has a -dark twin; the src and srcset swap when the theme changes (the images sit lower than the
    first screen and load lazily, so a dark page fetches only the dark set). Atti and Pseudonimizza have no dark twin. */
 function schermate() {
-  const nomi = ['attivita', 'pratiche', 'fonti', 'compiti', 'ricerca', 'analizza', 'learn', 'forum', 'termini'];
+  const nomi = ['quadro', 'attivita', 'pratiche', 'fonti', 'compiti', 'ricerca', 'analizza', 'learn', 'forum', 'termini'];
   const re = new RegExp(`img/(${nomi.join('|')})-(?!dark-)`, 'g');
   const els = [...document.querySelectorAll('img[src], source[srcset]')].filter(e => re.test((e.getAttribute('srcset') || '') + (e.getAttribute('src') || '')) && (re.lastIndex = 0, true));
   els.forEach(e => { e.dataset.chiaro = JSON.stringify([e.getAttribute('src'), e.getAttribute('srcset')]); });
@@ -1110,7 +1110,14 @@ function selezioni() {
   addEventListener('resize', ridisegna); document.fonts?.ready.then(ridisegna);
 }
 
-tema(); barra(); schermate(); selezioni(); rivela();
+// TODO(download): URL del .dmg firmato, da Guglielmo. Finché resta il segnaposto i pulsanti portano alla sezione #download.
+const DOWNLOAD_URL = 'SEGNAPOSTO-URL-DEL-DMG';
+function download() {
+  if (DOWNLOAD_URL.startsWith('SEGNAPOSTO')) return;
+  document.querySelectorAll('[data-download]').forEach(a => { a.href = DOWNLOAD_URL; a.setAttribute('download', ''); });
+  document.querySelectorAll('[data-download-label]').forEach(e => { e.textContent = 'Scarica per Mac'; });
+}
+tema(); barra(); schermate(); selezioni(); rivela(); download();
 if (location.hash || !document.querySelector('.apertura')) assestata();
 else { addEventListener('scroll', assestata, { passive: true }); setTimeout(assestata, 9000); }
 // l'apertura entra mentre il logo dell'intro vola al suo posto (o subito, se l'intro non c'è)

@@ -1010,3 +1010,14 @@ html.orbita-viva .funzioni li > .funz { box-shadow: inset 0 1px 0 rgb(255 252 24
 .nav__toggle { border: 0; border-radius: 999px; background: var(--c-carta2); box-shadow: var(--sh-xs); min-width: 44px; min-height: 44px; }
 .nav__toggle:active { box-shadow: none; }
 @media (max-width: 1023px) { .tema { width: 44px; height: 44px; } }
+
+/* download dell'app per Mac (sezione #download) e etichette di stato nelle voci della barra */
+.nav__link small { font: italic 400 14px/1 var(--font-display); color: var(--c-grigio); }
+.sez-download .download__intro { max-width: 62ch; margin: 0 0 var(--s-5); }
+.sez-download .btn-row { margin-bottom: var(--s-6); }
+.download__colonne { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-4); }
+.download__col { padding: var(--s-5); }
+.download__col h3 { margin: 0 0 var(--s-3); }
+.download__col ul { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s-2); }
+.download__col small { font: italic 400 15px/1 var(--font-display); color: var(--c-grigio); margin-left: 4px; }
+@media (max-width: 899px) { .download__colonne { grid-template-columns: 1fr; } }
