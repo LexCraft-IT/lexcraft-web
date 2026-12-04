@@ -59,7 +59,7 @@ export function WorkAlertRow({ alert, onDone }: { alert: WorkAlert; onDone: (mes
       {alert.snooze.latest ? (
         <MenuButton
           label={`Rimanda: ${event.code}`}
-          triggerClassName={cn(buttonClassName('secondary', 'lg'), 'gap-2', busy && 'pointer-events-none opacity-60')}
+          triggerClassName={cn(buttonClassName('secondary'), 'gap-2', busy && 'pointer-events-none opacity-60')}
           items={snoozeChoices(alert.snooze.latest, Date.now()).map((choice) => ({ label: choice.label, onSelect: () => void snooze(snoozeUntil(choice.minutes, alert.snooze.latest as string, Date.now())) }))}
         >
           <Clock size={16} aria-hidden /> Rimanda

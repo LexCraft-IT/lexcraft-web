@@ -8,7 +8,7 @@ import { WORK_AREAS } from '../../../types/work';
 import { AREA_LABEL, WORK_PATH } from './workLabels';
 import { useWorkLoad } from './WorkAgendaRead';
 
-const TRIGGER = cn(buttonClassName('secondary', 'lg'), 'gap-2');
+const TRIGGER = cn(buttonClassName('secondary'), 'gap-2');
 
 /** «Per persona» and «Per area»: the way to a person's and an area's events (the persons are the register's list). */
 export function WorkAgendaChooser() {

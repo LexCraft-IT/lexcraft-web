@@ -228,7 +228,7 @@ export function WorkRegisterRecord({ model, fields, values, version, onSave, bus
     <div className="grid gap-2">
       <RecordList model={model} fields={fields} values={values} />
       <div>
-        <Button size="lg" ref={editButton} variant="secondary" icon={<Pencil size={16} aria-hidden />} onClick={() => setEditing(true)} aria-label={editLabel}>
+        <Button ref={editButton} variant="secondary" icon={<Pencil size={16} aria-hidden />} onClick={() => setEditing(true)} aria-label={editLabel}>
           Modifica
         </Button>
       </div>
