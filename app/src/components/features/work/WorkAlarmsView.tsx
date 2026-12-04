@@ -19,7 +19,7 @@ function AlertItems({ label, items, onDone }: { label: string; items: WorkAlert[
 
 /**
  * `/work/allarmi`: the alarms (`GET /views/alarms`: what is overdue, a hearing without outcome, no date) and the alerts
- * (`GET /alerts`). The alerts missed while the app was shut come first and, once shown, are marked seen. An alert may be
+ * (`GET /alerts`). The alerts this page has never shown (new since the last visit, or all of them on the first one: the server counts «missed» as «never shown», not «raised while the app was shut») come first and, once shown, are marked seen. An alert may be
  * snoozed to the times the server allows.
  */
 export function WorkAlarmsView() {
@@ -60,8 +60,8 @@ export function WorkAlarmsView() {
       {failed && <WorkReadError onRetry={() => { alarms.reload(); alerts.reload(); }} />}
       {(alarms.loading || alerts.loading) && !failed && <WorkLoading />}
       {missed.length > 0 && (
-        <WorkBlock id="work-alerts-missed" heading="Avvisi persi mentre l’app era chiusa" count={missed.length}>
-          <AlertItems label="Avvisi persi" items={missed} onDone={done} />
+        <WorkBlock id="work-alerts-missed" heading="Avvisi non ancora visti" count={missed.length}>
+          <AlertItems label="Avvisi non ancora visti" items={missed} onDone={done} />
         </WorkBlock>
       )}
       {alarms.data && (
