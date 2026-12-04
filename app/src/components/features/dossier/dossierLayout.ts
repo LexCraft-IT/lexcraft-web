@@ -217,18 +217,18 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
  * always, the notes (free and about an article) and the decisions when there are some. The list's card and the
  * dossier's page say it alike; `countsParts` gives the parts, for a line that draws each apart.
  */
-export function countsParts(items: DossierItem[]): string[] {
+export function countsParts(items: DossierItem[], externalSources = 0): string[] {
   const layout = layoutDossier(items);
   const notes = items.filter((item) => item.type === 'note').length;
   return [
     // «Fonte», not «atto»: an «atto» is now the user's own document (Atti, D-315).
-    plural(layout.acts.length, 'fonte', 'fonti'),
+    plural(layout.acts.length + externalSources, 'fonte', 'fonti'),
     plural(layout.acts.reduce((n, act) => n + act.articles.length, 0), 'articolo', 'articoli'),
     ...(notes > 0 ? [plural(notes, 'nota', 'note')] : []),
     ...(layout.decisions.length > 0 ? [plural(layout.decisions.length, 'sentenza', 'sentenze')] : []),
   ];
 }
 
-export function countsLine(items: DossierItem[]): string {
-  return countsParts(items).join(' · ');
+export function countsLine(items: DossierItem[], externalSources = 0): string {
+  return countsParts(items, externalSources).join(' · ');
 }

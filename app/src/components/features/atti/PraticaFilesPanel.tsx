@@ -52,7 +52,7 @@ const byWhom = (file: PraticaFile, feminine: boolean) =>
  * The case's files (LC53, spec §12): the originals, the last changed first, each with its versions under it, and the
  * case's trash; then «Carica un file», with the notice before the first upload.
  */
-export function PraticaFilesPanel({ dossierId, headingClass, onCount, ruolo = 'atto' }: { dossierId: string; headingClass: string; onCount?: (count: number) => void; ruolo?: 'atto' | 'fonte' }) {
+export function PraticaFilesPanel({ dossierId, headingClass, onCount, onOtherCount, ruolo = 'atto' }: { dossierId: string; headingClass: string; onCount?: (count: number) => void; onOtherCount?: (count: number) => void; ruolo?: 'atto' | 'fonte' }) {
   // The same panel lists the firm's acts («Atti») and the outside sources the user brought («Fonti»), by the file's role.
   const source = ruolo === 'fonte';
   const words = source
@@ -85,6 +85,7 @@ export function PraticaFilesPanel({ dossierId, headingClass, onCount, ruolo = 'a
         setData(answer);
         setListError(null);
         onCount?.(answer.files.filter((file) => (file.ruolo ?? 'atto') === ruolo).length);
+        onOtherCount?.(answer.files.filter((file) => (file.ruolo ?? 'atto') !== ruolo).length);
       },
       (failure) => {
         if (!alive) return;
@@ -95,7 +96,7 @@ export function PraticaFilesPanel({ dossierId, headingClass, onCount, ruolo = 'a
     return () => {
       alive = false;
     };
-  }, [dossierId, reload, onCount, ruolo]);
+  }, [dossierId, reload, onCount, onOtherCount, ruolo]);
 
   /** Runs an action on the files, then reads them again; its failure is said in the page. */
   const run = async (action: () => Promise<unknown>, fallback: string, success = ''): Promise<boolean> => {

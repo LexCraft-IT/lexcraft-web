@@ -45,6 +45,14 @@ describe('the panel by role', () => {
     await waitFor(() => expect(onCount).toHaveBeenCalledWith(2));
   });
 
+  it('each panel reports its own count, and «Atti» the sources too, for the tab and the header', async () => {
+    const onCount = vi.fn();
+    const onOtherCount = vi.fn();
+    render(<PraticaFilesPanel dossierId="d1" headingClass="" onCount={onCount} onOtherCount={onOtherCount} />);
+    await waitFor(() => expect(onCount).toHaveBeenCalledWith(2));
+    expect(onOtherCount).toHaveBeenCalledWith(1);
+  });
+
   it('uploads a source with its role', async () => {
     const { unmount } = render(<PraticaFilesPanel dossierId="d1" headingClass="" ruolo="fonte" />);
     await screen.findByRole('list', { name: 'Fonti esterne della pratica' });

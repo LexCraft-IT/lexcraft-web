@@ -22,6 +22,7 @@ const HEADING = BLOCK_HEADING;
 interface Props {
   dossierId: string;
   onCount?: (count: number) => void;
+  onSourcesCount?: (count: number) => void;
   items: DossierItem[];
   /** The Work practice's code, where there is one (its diary joins the timeline). */
   practiceCode: string | null;
@@ -29,12 +30,12 @@ interface Props {
   onOpenFact: (entry: ChronologyEntry) => void;
 }
 
-export function DossierAttiPanel({ dossierId, onCount, items, practiceCode, showFacts, onOpenFact }: Props) {
+export function DossierAttiPanel({ dossierId, onCount, onSourcesCount, items, practiceCode, showFacts, onOpenFact }: Props) {
   return (
     <div className="flex flex-col gap-6">
       <OldDrafts dossierId={dossierId} />
       <IstruzioniPerClaude dossierId={dossierId} headingClass={HEADING} />
-      <PraticaFilesPanel dossierId={dossierId} headingClass={HEADING} onCount={onCount} />
+      <PraticaFilesPanel dossierId={dossierId} headingClass={HEADING} onCount={onCount} onOtherCount={onSourcesCount} />
       <DossierTimeline items={items} practiceCode={practiceCode} showFacts={showFacts} onOpenFact={onOpenFact} headingClass={HEADING} />
     </div>
   );

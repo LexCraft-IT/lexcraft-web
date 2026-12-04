@@ -132,6 +132,8 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
   const entrance = (id: DossierView) => (id === view ? panelEntrance(shownView.direction, shownView.changed) : '');
   const entranceStyle = shownView.changed ? PANEL_ENTRANCE_TIMING : undefined;
   const [attiCount, setAttiCount] = useState<number | null>(null);
+  // The sources the user uploaded count with the dossier's own: both the tab and the header say them (null until read).
+  const [externalSources, setExternalSources] = useState(0);
   // The timeline's «Apri nella pratica» (LC137): the entry to bring into view once «Fonti» is shown.
   const [openEntry, setOpenEntry] = useState<ChronologyEntry | null>(null);
   const [editing, setEditing] = useState(false);
@@ -164,7 +166,7 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
 
   const fullLayout = useMemo(() => layoutDossier(dossier.items), [dossier.items]);
   // What it holds, in one line, as the list's card says it (S7c).
-  const dossierCounts = countsLine(dossier.items);
+  const dossierCounts = countsLine(dossier.items, externalSources);
 
   // A note is its own row in «Fonti»; a note about an article is read in the article's row, a decision in its own.
   useEffect(() => {
@@ -605,7 +607,7 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
         <div className={cn('-mx-2 mb-6 px-2 py-2', view !== 'fonti' && 'sticky-veil sticky top-0 z-10')}>
         <SegmentedTabs
           tabs={[
-            { id: 'fonti', label: 'Fonti', extra: <span className="relative text-xs tabular-nums text-slate-500 dark:text-slate-400">{dossier.items.length}</span> },
+            { id: 'fonti', label: 'Fonti', extra: <span className="relative text-xs tabular-nums text-slate-500 dark:text-slate-400">{dossier.items.length + externalSources}</span> },
             { id: 'atti', label: 'Atti', extra: attiCount === null ? undefined : <span className="relative text-xs tabular-nums text-slate-500 dark:text-slate-400">{attiCount}</span> },
             { id: 'quadro', label: 'Quadro' },
           ]}
@@ -628,6 +630,7 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
           <DossierAttiPanel
             dossierId={dossier.id}
             onCount={setAttiCount}
+            onSourcesCount={setExternalSources}
             items={dossier.items}
             practiceCode={work.card?.practice.code ?? null}
             showFacts={dossier.kind !== 'studio'}
@@ -672,7 +675,7 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
           )}
           {/* The outside sources the user brought (sector guidelines, practice notes): files, kept apart from the acts. */}
           <div className="mt-6 flex flex-col gap-6">
-            <PraticaFilesPanel dossierId={dossier.id} headingClass={BLOCK_HEADING} ruolo="fonte" />
+            <PraticaFilesPanel dossierId={dossier.id} headingClass={BLOCK_HEADING} ruolo="fonte" onCount={setExternalSources} />
           </div>
           {trash && recentlyRemoved}
         </div>
