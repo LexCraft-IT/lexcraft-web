@@ -125,7 +125,7 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
         data-decision-heading
         className={cn(
           'rounded focus:outline-none ',
-          title === 'line' ? 'text-sm text-slate-600 dark:text-slate-400' : 'text-xl font-semibold text-slate-900 dark:text-white',
+          title === 'line' ? 'text-sm text-slate-600 dark:text-slate-400' : 'text-xl font-semibold text-slate-900 dark:text-slate-50',
         )}
       >
         {formatDecisionHeading(answer.identita, answer.attributi)}

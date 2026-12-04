@@ -186,7 +186,7 @@ function PeekBody({ cards, articleLabel, onClose }: Pick<ArticleCardsPeekProps, 
   return (
     <>
       <header className="flex items-center justify-between gap-2 border-b border-slate-200 py-1 pl-4 pr-1 dark:border-slate-800">
-        <h3 className="min-w-0 truncate font-sans text-base font-medium text-slate-900 dark:text-slate-50">
+        <h3 className="min-w-0 truncate font-serif text-base font-medium text-slate-900 dark:text-slate-50">
           Schede su {articleLabel}
           <span className="ml-2 font-sans text-xs font-medium text-slate-600 dark:text-slate-300">{cards.length}</span>
         </h3>

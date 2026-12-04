@@ -44,7 +44,7 @@ function Stop({ to, name, kind, icon, title, line }: { to: string | null; name: 
     <>
       <Node kind={kind} icon={icon} />
       <span className="min-w-0 flex-1">
-        <span className="block font-sans font-medium text-lg leading-snug text-slate-900 [overflow-wrap:anywhere] dark:text-slate-50">{title}</span>
+        <span className="block font-serif text-lg leading-snug text-slate-900 [overflow-wrap:anywhere] dark:text-slate-50">{title}</span>
         <span className={cn('block text-[13px]', MUTED_TEXT)}>{line}</span>
       </span>
     </>

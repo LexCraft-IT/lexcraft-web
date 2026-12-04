@@ -682,7 +682,7 @@ export function SearchPanel() {
                 <BookMark size={28} breathe />
               </div>
               <div className="flex-1 min-w-0 pt-0.5">
-                <h4 className="text-sm font-semibold text-slate-900 dark:text-white mb-1">
+                <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-50 mb-1">
                   Caricamento articoli…
                 </h4>
                 <p className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-relaxed">
@@ -721,7 +721,7 @@ export function SearchPanel() {
             <div className="bg-card dark:bg-slate-900 border border-amber-200 dark:border-amber-900/40 p-4 rounded-lg shadow-sm flex items-start gap-3">
               <Info size={20} className="shrink-0 text-amber-500 mt-0.5" />
               <div className="min-w-0 flex-1">
-                <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-1">Risultato parziale</h4>
+                <h4 className="text-sm font-bold text-slate-900 dark:text-slate-50 mb-1">Risultato parziale</h4>
                 <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                   {partialErrors.length} {partialErrors.length === 1 ? 'articolo non è stato elaborato' : 'articoli non sono stati elaborati'}.
                 </p>
@@ -759,7 +759,7 @@ export function SearchPanel() {
                 <SearchX size={20} />
               </div>
               <div className="flex-1 min-w-0 pt-0.5">
-                <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-1">Errore di Ricerca</h4>
+                <h4 className="text-sm font-bold text-slate-900 dark:text-slate-50 mb-1">Errore di Ricerca</h4>
                 <p className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-relaxed">{error}</p>
               </div>
               <IconButton size="sm" onClick={() => setError(null)} aria-label="Chiudi l’errore" icon={<X aria-hidden />} className="shrink-0" />
@@ -782,7 +782,7 @@ export function SearchPanel() {
                 <Info size={20} />
               </div>
               <div className="flex-1 min-w-0 pt-0.5">
-                <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-1">Navigazione allegato</h4>
+                <h4 className="text-sm font-bold text-slate-900 dark:text-slate-50 mb-1">Navigazione allegato</h4>
                 <p className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-relaxed">{annexToast.message}</p>
               </div>
               <IconButton size="sm" onClick={dismissAnnexToast} aria-label="Chiudi l’avviso" icon={<X aria-hidden />} className="shrink-0" />

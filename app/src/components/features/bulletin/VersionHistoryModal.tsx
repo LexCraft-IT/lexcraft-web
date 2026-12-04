@@ -106,7 +106,7 @@ function VersionList({ environment, spaceId, onRestored }: { environment: Shared
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-semibold text-slate-900 dark:text-white">
+                  <span className="text-sm font-semibold text-slate-900 dark:text-slate-50">
                     v{version.version}
                   </span>
                   <span className="text-xs text-slate-400 dark:text-slate-500">

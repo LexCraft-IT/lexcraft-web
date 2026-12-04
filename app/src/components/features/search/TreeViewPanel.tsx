@@ -328,7 +328,7 @@ export function TreeViewPanel({
           ROW_FOCUS,
           // The open article: a firmer ground than the hover's, no rule on its edge (Luca 28-11).
           active
-            ? 'bg-slate-200/70 text-slate-900 dark:bg-slate-700/80 dark:text-white'
+            ? 'bg-slate-200/70 text-slate-900 dark:bg-slate-700/80 dark:text-slate-50'
             : loaded
               ? 'cursor-default text-slate-700 dark:text-slate-300'
               : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800/70',

@@ -241,15 +241,15 @@ function NavItem({ to, icon: Icon, label, shortLabel, onClick, id, badgeCount, b
               `whileTap` gave this box `tabindex="0"`, a second Tab stop in every entry (#448). */}
           <div className={cn("grid shrink-0 place-items-center transition-transform duration-(--dur-press) motion-safe:active:scale-95", words ? "h-5 w-5" : "h-11 w-11")}>
             <Icon
-              size={words ? 18 : 22}
+              size={words ? 18 : 20}
               aria-hidden
               className={cn(
                 "transition-colors duration-(--dur-pop)",
                 words
                   ? cn("stroke-[1.5px]", isActive ? "text-slate-900 dark:text-slate-50" : "text-slate-600 dark:text-slate-400")
                   : isActive
-                    ? "text-primary-600 dark:text-primary-400 stroke-[2.5px]"
-                    : "text-slate-500 dark:text-slate-400 stroke-[2px]"
+                    ? "text-primary-600 dark:text-primary-400 stroke-[1.75px]"
+                    : "text-slate-500 dark:text-slate-400 stroke-[1.75px]"
               )}
             />
           </div>
@@ -339,7 +339,7 @@ function WidthToggle({ layout, onToggle }: { layout: SidebarLayout; onToggle: ()
         wide ? "w-full overflow-hidden" : "w-11",
       )}
     >
-      <span className={cn("grid shrink-0 place-items-center", wide ? "h-5 w-5" : "h-11 w-11")}><Icon size={wide ? 18 : 20} strokeWidth={wide ? 1.5 : 2} aria-hidden /></span>
+      <span className={cn("grid shrink-0 place-items-center", wide ? "h-5 w-5" : "h-11 w-11")}><Icon size={wide ? 18 : 20} strokeWidth={wide ? 1.5 : 1.75} aria-hidden /></span>
       {wide && <span aria-hidden className="min-w-0 truncate whitespace-nowrap text-sm font-medium">Riduci</span>}
       <AnimatePresence>
         {!wide && shown && <SidebarTooltip anchor={el} label={label} onDismiss={hide} />}
@@ -750,7 +750,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
                   {user?.username?.charAt(0).toUpperCase()}
                 </span>
                 <div className="min-w-0">
-                  <p className="font-medium text-slate-900 dark:text-white text-sm truncate">
+                  <p className="font-medium text-slate-900 dark:text-slate-50 text-sm truncate">
                     {user?.username}
                   </p>
                   <p className="text-xs text-slate-500 truncate">{user?.email}</p>

@@ -424,7 +424,7 @@ describe('DossierDetailView — in the frame, in the planner\'s shape (S7c)', ()
   it('draws the free notes as rows: the words, then a grey line with the date, the removal at the right', () => {
     renderView();
     const notes = screen.getByRole('region', { name: /Note \(1\)/ });
-    expect(within(notes).getByRole('heading', { level: 2 })).toHaveClass('font-sans');
+    expect(within(notes).getByRole('heading', { level: 2 })).toHaveClass('font-serif');
     expect(within(notes).getByRole('heading', { level: 2 }).className).not.toMatch(/uppercase/);
     const words = within(notes).getByText('Verificare la decorrenza');
     const date = within(notes).getByText('4 ottobre 2026');

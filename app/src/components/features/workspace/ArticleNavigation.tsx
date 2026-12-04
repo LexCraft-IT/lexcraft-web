@@ -197,7 +197,7 @@ export function ArticleNavigation({
           aria-label="Numero dell'articolo"
           enterKeyHint="go"
           // 16 px on a phone: under it Safari on iPhone zooms the page when the field is touched (LC70).
-          className="h-11 w-20 rounded-md border border-slate-300 bg-card px-2 text-center text-base font-medium tabular-nums text-slate-900 focus:border-primary-500 focus:outline-none md:h-7 md:text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+          className="h-11 w-20 rounded-md border border-slate-300 bg-card px-2 text-center text-base font-medium tabular-nums text-slate-900 focus:border-primary-500 focus:outline-none md:h-7 md:text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-50"
           placeholder="Art."
         />
       ) : (
@@ -213,7 +213,7 @@ export function ArticleNavigation({
           aria-label={index
             ? `Art. ${activeArticleId ?? '…'}: ${index.open ? 'chiudi' : 'apri'} la struttura dell'atto`
             : activeArticleId ? `Art. ${activeArticleId}, scrivi un altro numero` : 'Scrivi il numero di un articolo'}
-          className="vlx-hover-tile flex min-h-[44px] items-center gap-1 whitespace-nowrap rounded-md px-2 text-sm font-medium tabular-nums text-slate-900 md:min-h-0 md:py-0.5 dark:text-white focus-visible:outline-none "
+          className="vlx-hover-tile flex min-h-[44px] items-center gap-1 whitespace-nowrap rounded-md px-2 text-sm font-medium tabular-nums text-slate-900 md:min-h-0 md:py-0.5 dark:text-slate-50 focus-visible:outline-none "
         >
           {jumpLabel ?? `Art. ${activeArticleId ?? '…'}`}
           {index && <ChevronDown aria-hidden size={14} data-index-chevron="" className="text-slate-500" />}

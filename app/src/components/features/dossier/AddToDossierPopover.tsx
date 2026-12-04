@@ -124,7 +124,7 @@ function PopoverBody({ norma, sentenza, onClose, onAdded, onDuplicate, headingId
             <header className="px-4 py-3 flex items-center justify-between border-b border-slate-200 dark:border-slate-800 shrink-0">
                 <div className="flex items-center gap-2 min-w-0">
                     <Folder size={16} className="text-primary-500 shrink-0" />
-                    <h3 id={headingId} className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                    <h3 id={headingId} className="text-sm font-semibold text-slate-900 dark:text-slate-50 truncate">
                         Aggiungi alla pratica
                     </h3>
                 </div>

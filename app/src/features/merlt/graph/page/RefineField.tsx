@@ -70,7 +70,7 @@ export function RefineField({ busy = false, onRefine }: RefineFieldProps): React
             }}
             placeholder="Domanda di approfondimento…"
             aria-label="Domanda di approfondimento"
-            className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-50"
           />
           <Button
             type="button"

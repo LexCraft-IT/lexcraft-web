@@ -43,7 +43,7 @@ export function RowNoteComposer({ name, onSave, onDone }: { name: string; onSave
         rows={3}
         aria-label={`Nota su ${name}`}
         placeholder="Scrivi la nota…"
-        className="w-full resize-y rounded-md border border-slate-300 bg-card px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 dark:border-slate-600 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-400 focus-visible:outline-none "
+        className="w-full resize-y rounded-md border border-slate-300 bg-card px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-50 dark:placeholder:text-slate-400 focus-visible:outline-none "
       />
       <div className="flex flex-wrap items-center justify-end gap-2">
         <Button type="button" variant="quiet" onClick={onDone}>Annulla</Button>
@@ -70,7 +70,7 @@ export function RowMovePicker({ onMove, onDone, from }: { onMove: (targetId: str
   );
   return (
     <div className={PANEL}>
-      <p className="text-sm font-medium text-slate-900 dark:text-white">Sposta in un&apos;altra pratica</p>
+      <p className="text-sm font-medium text-slate-900 dark:text-slate-50">Sposta in un&apos;altra pratica</p>
       {others.length === 0 ? (
         <p className="text-sm text-slate-600 dark:text-slate-400">Nessun&apos;altra pratica disponibile.</p>
       ) : (

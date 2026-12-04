@@ -1829,7 +1829,7 @@
 }
 
 /* A pinned row is bare at rest and, once the content scrolls under it (`data-stuck`, set by `useStickyVeil`), gets the
-   page's warm ground (the secondary tone, nearer the canvas than the paper) at 80 % over a blur, its far edge faded by a mask, so no hard rectangle shows (Luca 3-12). The
+   page's own ground (the canvas, see below), its far edge faded by a mask, so no hard rectangle shows (Luca 3-12, 4-12). The
    veil is a pseudo-element behind the row's content; its mask never touches the content. */
 .sticky-veil { isolation: isolate; }
 .sticky-veil::before {
@@ -1838,12 +1838,11 @@
   z-index: -1;
   inset: 0 -16px -16px;
   pointer-events: none;
-  background: hsl(var(--secondary) / 0.8);
-  -webkit-backdrop-filter: blur(24px);
-  backdrop-filter: blur(24px);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent), linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 16px), transparent);
-  mask-composite: intersect;
-  -webkit-mask-composite: source-in;
+  /* The veil is the page's own ground: the canvas wash, fixed like the body's, so its colour is the colour under it in
+     light and dark and no edge shows. Only its lower edge fades; no blur, no side mask. */
+  background-image: var(--canvas);
+  background-attachment: fixed;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent);
   opacity: 0;
   transition: opacity var(--dur-pop) ease-out;
 }
@@ -1851,7 +1850,7 @@
 /* A bottom row fades toward the top instead. */
 .sticky-veil[class*='bottom-0']::before {
   inset: -16px -16px 0;
-  mask-image: linear-gradient(to top, #000 calc(100% - 16px), transparent), linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+  mask-image: linear-gradient(to top, #000 calc(100% - 16px), transparent);
 }
 @media (prefers-reduced-motion: reduce) { .sticky-veil::before { transition: none; } }
 

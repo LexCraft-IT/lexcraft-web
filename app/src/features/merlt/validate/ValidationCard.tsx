@@ -64,7 +64,7 @@ export function ValidationCard({ item, onVote, onSkip, onOpenNorm }: ValidationC
     <li className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-medium text-slate-900 dark:text-white">{item.title}</p>
+          <p className="font-medium text-slate-900 dark:text-slate-50">{item.title}</p>
           {item.body && (
             <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-300">{item.body}</p>
           )}

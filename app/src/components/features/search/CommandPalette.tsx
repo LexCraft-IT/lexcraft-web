@@ -79,7 +79,7 @@ const GROUP_WITH_HEADING = '[&_[cmdk-group-heading]]:select-none [&_[cmdk-group-
 /** A group's label enters the opening's cascade with its place (`island-motion.css`): `--cascade` on the group, read by its heading. */
 const atCascade = (n: number | undefined) => (n === undefined ? {} : ({ 'data-cascade-group': '', style: { '--cascade': n } as CSSProperties }));
 // Pietra's type (LC81): a serif title at 18 px and weight 400, as its headings; a group's name 12 px, weight 600.
-const COLUMN_TITLE = 'px-3 pt-3 font-sans text-lg font-medium text-ink-900 dark:text-ink-50';
+const COLUMN_TITLE = 'px-3 pt-3 font-serif text-lg font-normal text-ink-900 dark:text-ink-50';
 const QUIET_LINE = 'px-3 py-2 text-sm text-ink-600 dark:text-ink-400';
 
 /**
