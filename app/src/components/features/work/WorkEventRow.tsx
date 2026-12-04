@@ -32,7 +32,7 @@ export function WorkEventRow({ event, today, showPractice = true }: { event: Wor
           variant="quiet"
           size="lg"
           onClick={() => openWorkEvent(event.code)}
-          className="h-auto min-h-11 w-full min-w-0 flex-col items-start justify-center gap-0 px-1 text-left"
+          className="h-auto min-h-11 w-full min-w-0 flex-col items-start justify-center gap-0 rounded-lg px-2 text-left"
         >
           <span className="flex items-baseline gap-2">
             <WorkCode code={event.code} />
@@ -41,7 +41,7 @@ export function WorkEventRow({ event, today, showPractice = true }: { event: Wor
           <span className="text-sm font-medium text-ink-900 dark:text-ink-50">{event.title}</span>
         </Button>
         {signs && (
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1 pb-1">
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 px-2 pb-1">
             {event.peremptory && <span className={cn(BADGE, BADGE_TONE.warn)}>Perentorio</span>}
             {computed && <span className={cn(BADGE, BADGE_TONE.info)}>Calcolata dalla regola {event.rule}</span>}
             {event.ruleValidated === false && <span className={cn(BADGE, BADGE_TONE.warn)}>Regola non convalidata</span>}
