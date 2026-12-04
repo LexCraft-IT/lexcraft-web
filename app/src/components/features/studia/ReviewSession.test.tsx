@@ -31,7 +31,7 @@ import { GRADE_NOTE_MS } from './useGradeNote';
 import { buttonClassName } from '../../ui/buttonStyles';
 
 // The lesson's one primary action (LC112): the common `Button`, large.
-const LESSON_PRIMARY = buttonClassName('primary', 'lg');
+const LESSON_PRIMARY = buttonClassName('primary', 'lg', true);
 import { ReviewSession } from './ReviewSession';
 import { coursesSwitchStore } from './corsi/coursesSwitch';
 import { xpFields } from './__fixtures__/xp';

@@ -123,8 +123,8 @@ export function OpusPage() {
             footBar
             onNavigate={keepPlace}
             className="w-full md:w-fit"
-            // 13 px from md, as the section tabs; 12 under the icons of the bar at the foot (the consultant, LC111).
-            tabClassName="whitespace-nowrap md:px-4 md:text-[13px]"
+            // 12 px, as the section tabs and the bar at the foot (the consultant, LC111): the dense bars' step of the scale.
+            tabClassName="whitespace-nowrap md:px-4"
             links={views.map((view) => ({
               to: `${base}/${view.path}`,
               icon: <view.icon size={20} strokeWidth={1.75} />,

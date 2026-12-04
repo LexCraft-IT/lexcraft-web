@@ -103,11 +103,15 @@ describe('Button', () => {
         <Button size="sm">Piccolo</Button>
         <Button size="md">Medio</Button>
         <Button size="lg">Grande</Button>
+        <Button size="lg" cta>Principale</Button>
       </>,
     );
     expect(screen.getByRole('button', { name: 'Piccolo' })).toHaveClass('text-xs/5');
     expect(screen.getByRole('button', { name: 'Medio' })).toHaveClass('text-sm/5');
-    expect(screen.getByRole('button', { name: 'Grande' })).toHaveClass('text-base/5');
+    // `lg` is a height (44 px): its words are 14 px like `md`'s; 16 px is only the main action's, `cta`.
+    expect(screen.getByRole('button', { name: 'Grande' })).toHaveClass('text-sm/5');
+    expect(screen.getByRole('button', { name: 'Principale' })).toHaveClass('text-base/5');
+    expect(screen.getByRole('button', { name: 'Principale' })).not.toHaveClass('text-sm/5');
   });
 
   // LC117 (Papiniano on #670): the 20 px line, the padding and the 1 px border stay inside each height — 30 in the small

@@ -45,7 +45,7 @@ export function WorkPage() {
             label="Viste di Work"
             size="sm"
             className="w-full overflow-x-auto md:w-fit"
-            tabClassName="whitespace-nowrap md:px-4 md:text-[13px]"
+            tabClassName="whitespace-nowrap md:px-4"
             links={TABS.map((tab) => ({ to: tab.to, label: tab.label }))}
           />
         </div>

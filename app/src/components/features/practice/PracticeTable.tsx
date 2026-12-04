@@ -189,7 +189,7 @@ function PracticeHeader({ practice, compact, simple, headless, children }: { pra
                 disabled={item.disabled}
                 onClick={(event) => item.onSelect(event, event.currentTarget)}
                 icon={Icon ? <Icon size={16} aria-hidden /> : undefined}
-                className="gap-1.5 text-sm"
+                className="gap-1.5"
               >
                 {item.label}
               </Button>

@@ -9,6 +9,8 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** `ghost` and `outline` are the earlier names of `quiet` and `secondary`. */
   variant?: ButtonVariant | 'ghost' | 'outline';
   size?: ButtonSize;
+  /** The one main action of a screen: its words at 16 px (the scale's third step; `sm` 12, `md` and `lg` 14). Not for a row, a toolbar or a form. */
+  cta?: boolean;
   icon?: ReactNode;
   /**
    * Disables the button and puts a spinner in the icon's place; the label stays, so the width does not jump. With no icon
@@ -22,7 +24,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ variant = 'primary', size = 'md', icon, loading, status, children, className, disabled, ...props }, ref) => {
+  ({ variant = 'primary', size = 'md', cta, icon, loading, status, children, className, disabled, ...props }, ref) => {
     // Enabled ↔ disabled at once, both ways (LC133): `disabled:transition-none` covers only the way in; leaving it, the
     // colours took the press's 120 ms («Accedi» after an error, dark). For that one change the transition is off while
     // the new colours are computed, then back, so hover and press keep theirs.
@@ -58,7 +60,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       <button
         ref={setRefs}
         className={cn(
-          buttonClassName(variant, size),
+          buttonClassName(variant, size, cta),
           over && 'relative',
           status === 'error' && 'ring-2 ring-red-500 ring-offset-2 ring-offset-background',
           className

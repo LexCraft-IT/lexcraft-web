@@ -213,7 +213,7 @@ export function RecallQuestion({ domanda, numero, totale, onAnswer, chosen, onCh
       </p>
       {!answered && !onChoose && (
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="button" size="lg" onClick={() => void send()} disabled={!scelta || sending} aria-busy={sending || undefined} className="justify-self-start">
+          <Button type="button" size="lg" cta onClick={() => void send()} disabled={!scelta || sending} aria-busy={sending || undefined} className="justify-self-start">
             {failed !== null ? 'Riprova' : 'Rispondi'}
           </Button>
           {failed !== null && (

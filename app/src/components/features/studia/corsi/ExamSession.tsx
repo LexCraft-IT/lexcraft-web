@@ -173,7 +173,7 @@ function Exam({ id, esameId }: { id: string; esameId: string }) {
     bar = (
       <Button
         type="button"
-        size="lg"
+        size="lg" cta
         onClick={() => {
           setStarted(null);
           setReads((n) => n + 1);
@@ -198,7 +198,7 @@ function Exam({ id, esameId }: { id: string; esameId: string }) {
       </div>
     );
     bar = (
-      <Button type="button" size="lg" onClick={() => void start()} disabled={busy} aria-busy={busy || undefined} className="w-full gap-3">
+      <Button type="button" size="lg" cta onClick={() => void start()} disabled={busy} aria-busy={busy || undefined} className="w-full gap-3">
         {busy ? 'Inizio la prova…' : started ? 'Riprendi la prova' : 'Inizia la prova'}
       </Button>
     );
@@ -231,7 +231,7 @@ function Exam({ id, esameId }: { id: string; esameId: string }) {
     bar = (
       <Button
         type="button"
-        size="lg"
+        size="lg" cta
         disabled={busy}
         aria-busy={busy || undefined}
         // One attempt, no way back: the hand-in always asks first (LC12).
@@ -244,7 +244,7 @@ function Exam({ id, esameId }: { id: string; esameId: string }) {
   } else if (prova) {
     middle = <ExamResult id={id} esameId={esameId} prova={prova} parere={parere} headingRef={heading} />;
     bar = (
-      <Button type="button" size="lg" className="w-full gap-3" onClick={back}>
+      <Button type="button" size="lg" cta className="w-full gap-3" onClick={back}>
         Torna al percorso
       </Button>
     );
@@ -254,7 +254,7 @@ function Exam({ id, esameId }: { id: string; esameId: string }) {
     <section aria-label="Esame finale" className="flex h-full min-h-0 flex-1 flex-col">
       <header className="shrink-0 px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
         <div className={cn(COLUMN, 'flex items-center gap-3')}>
-          <Button type="button" variant="quiet" size="lg" onClick={(event) => leave(event.currentTarget)} aria-label="Chiudi la prova" icon={<X size={20} aria-hidden />} className="min-w-11 shrink-0 px-2 text-sm">
+          <Button type="button" variant="quiet" size="lg" onClick={(event) => leave(event.currentTarget)} aria-label="Chiudi la prova" icon={<X size={20} aria-hidden />} className="min-w-11 shrink-0 px-2">
             <span aria-hidden className="hidden md:inline">
               Chiudi
             </span>
@@ -426,7 +426,7 @@ function OpinionReview({ id, esameId, opinion, parere, spuntate }: { id: string;
             </label>
           ))}
           <div className="flex flex-wrap items-center gap-3 pt-1">
-            <Button type="button" size="lg" onClick={() => void save()} disabled={state === 'busy'} aria-busy={state === 'busy' || undefined}>
+            <Button type="button" size="lg" cta onClick={() => void save()} disabled={state === 'busy'} aria-busy={state === 'busy' || undefined}>
               Salva l’autovalutazione
             </Button>
             <p role="status" className={cn('text-sm font-medium', state === 'failed' ? 'text-red-700 dark:text-red-400' : SUCCESS_TEXT)}>

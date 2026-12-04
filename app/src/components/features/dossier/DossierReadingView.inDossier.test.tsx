@@ -151,7 +151,7 @@ describe('for a reader of fifty (LC55, the reviewer of #529)', () => {
   it('a row\'s commands are named, never a bare «×»; «Apri accanto» is 14 px; no chips repeat the rows (LC86)', () => {
     render(<Page />);
     expect(screen.queryByRole('button', { name: /^Togli dal tavolo/ })).toBeNull();
-    expect(rowOf('24', '5')!.getByRole('button', { name: /^Apri accanto/ })).toHaveClass('text-sm');
+    expect(rowOf('24', '5')!.getByRole('button', { name: /^Apri accanto/ })).toHaveClass('text-sm/5');
     expect(screen.queryByRole('list', { name: /Articoli sul tavolo di/ })).toBeNull();
   });
 });

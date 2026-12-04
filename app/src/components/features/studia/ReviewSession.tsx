@@ -183,7 +183,7 @@ function EndScreen({ summary, day, more, onHome, onContinue }: EndScreenProps) {
           </p>
           <SessionEndProgress data={day} />
           <div className="grid w-full justify-items-center gap-1 md:w-auto">
-            <Button type="button" size="lg" onClick={more ? onContinue : onHome} className="w-full md:w-auto md:min-w-64">
+            <Button type="button" size="lg" cta onClick={more ? onContinue : onHome} className="w-full md:w-auto md:min-w-64">
               {more ? 'Continua' : 'Torna a Oggi'}
             </Button>
             {more && (
@@ -313,7 +313,7 @@ function ReviewSessionBody() {
           </div>
         </div>
         <LessonBar>
-          <Button type="button" size="lg" onClick={() => void reload()} className="w-full">
+          <Button type="button" size="lg" cta onClick={() => void reload()} className="w-full">
             Riprova
           </Button>
         </LessonBar>
@@ -387,7 +387,7 @@ function ReviewSessionBody() {
       </p>
       <header className="relative shrink-0 px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
         <div className={cn(COLUMN, 'relative flex items-center gap-3')}>
-          <Button ref={setStopButton} type="button" variant="quiet" size="lg" onClick={leave} aria-label={showCard ? 'Interrompi' : 'Chiudi'} icon={<X size={20} aria-hidden />} className="min-w-11 shrink-0 px-2 text-sm">
+          <Button ref={setStopButton} type="button" variant="quiet" size="lg" onClick={leave} aria-label={showCard ? 'Interrompi' : 'Chiudi'} icon={<X size={20} aria-hidden />} className="min-w-11 shrink-0 px-2">
             <span aria-hidden className="hidden md:inline">
               {showCard ? 'Interrompi' : 'Chiudi'}
             </span>

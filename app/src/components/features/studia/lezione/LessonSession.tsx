@@ -142,7 +142,7 @@ function Match({ exercise, graded, busy, onAnswer }: {
         );
       })}
       {!graded && (
-        <Button type="submit" size="lg" disabled={picks.some((p) => p === null)} aria-disabled={busy} className="w-full sm:w-auto sm:justify-self-end">
+        <Button type="submit" size="lg" cta disabled={picks.some((p) => p === null)} aria-disabled={busy} className="w-full sm:w-auto sm:justify-self-end">
           Verifica
         </Button>
       )}
@@ -208,7 +208,7 @@ function EndScreen({ fine, onAgain }: { fine: NonNullable<EsitoEsercizio['fine']
       )}
       <p className={cn('text-sm', MUTED_TEXT)}>Sei al livello {fine.xp.livello.livello}.</p>
       <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-        <Button type="button" size="lg" onClick={onAgain}>
+        <Button type="button" size="lg" cta onClick={onAgain}>
           Un’altra lezione
         </Button>
         <Link to={HOME} className={buttonClassName('secondary', 'lg')}>
@@ -355,7 +355,7 @@ export function LessonSession() {
             <p id="lezione-correzione" role="status" className={cn('text-base font-semibold', graded.giusta ? SUCCESS_TEXT : 'text-red-700 dark:text-red-400')}>
               {graded.giusta ? 'Giusto!' : `Non è così. La risposta giusta: ${sentence(solutionWords(exercise, graded.soluzione))}`}
             </p>
-            <Button ref={continueRef} type="button" size="lg" onClick={next} aria-describedby="lezione-correzione" className="w-full sm:w-auto sm:justify-self-end">
+            <Button ref={continueRef} type="button" size="lg" cta onClick={next} aria-describedby="lezione-correzione" className="w-full sm:w-auto sm:justify-self-end">
               Continua
             </Button>
           </div>
@@ -406,7 +406,7 @@ function Notice({ text, onRetry }: { text: string; onRetry?: () => void }) {
       <p className="max-w-prose text-base">{text}</p>
       <div className="flex flex-wrap gap-2">
         {onRetry && (
-          <Button type="button" size="lg" onClick={onRetry}>
+          <Button type="button" size="lg" cta onClick={onRetry}>
             Riprova
           </Button>
         )}

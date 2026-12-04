@@ -65,7 +65,7 @@ export function NormaChangesSection({ onOpen, className }: NormaChangesSectionPr
           Norme salvate aggiornate
         </h2>
         {notifications.length > 0 && (
-          <Button variant="quiet" onClick={() => void markAllRead()} loading={marking} icon={<Check size={14} aria-hidden />} className="gap-1.5 px-2 text-sm">
+          <Button variant="quiet" onClick={() => void markAllRead()} loading={marking} icon={<Check size={14} aria-hidden />} className="gap-1.5 px-2">
             Segna come lette
           </Button>
         )}

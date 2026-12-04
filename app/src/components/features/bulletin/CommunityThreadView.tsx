@@ -101,8 +101,8 @@ function OwnCommands({ id, what, onEdit, onDelete }: { id: string; what: string;
   return (
     <>
       {/* `data-edit`: the edit closed, the focus comes back here (the button is drawn again, not kept). */}
-      <Button type="button" variant="link" onClick={onEdit} aria-label={`Modifica ${what}`} data-edit={id} className="text-xs">Modifica</Button>
-      <Button type="button" variant="link" onClick={(event) => onDelete(event.currentTarget)} aria-label={`Elimina ${what}`} className="text-xs">Elimina</Button>
+      <Button type="button" size="sm" variant="link" onClick={onEdit} aria-label={`Modifica ${what}`} data-edit={id}>Modifica</Button>
+      <Button type="button" size="sm" variant="link" onClick={(event) => onDelete(event.currentTarget)} aria-label={`Elimina ${what}`}>Elimina</Button>
     </>
   );
 }
@@ -322,7 +322,7 @@ export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
                     <VoteButton voted={reply.userVoted} count={reply.voteCount} label={`Vota la risposta di ${reply.user.username}`} own={reply.isOwner} onVote={() => void voteReply(reply)} />
                     {!thread.locked && (
                       // LC113: the common link, 36 px on a computer and 44 on a phone (it was 16 from md).
-                      <Button type="button" variant="link" onClick={() => setCommenting(commenting === reply.id ? null : reply.id)} aria-expanded={commenting === reply.id} aria-label={`Commenta la risposta di ${reply.user.username}`} className="text-xs">
+                      <Button type="button" size="sm" variant="link" onClick={() => setCommenting(commenting === reply.id ? null : reply.id)} aria-expanded={commenting === reply.id} aria-label={`Commenta la risposta di ${reply.user.username}`}>
                         Commenta
                       </Button>
                     )}
@@ -334,11 +334,11 @@ export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
                     )}
                     {canAccept(reply) && (
                       <Button
-                        type="button"
+                        type="button" size="sm"
                         variant="secondary"
                         onClick={() => void accept(reply.accepted ? null : reply.id)}
                         aria-label={reply.accepted ? 'Ritira l’accettazione' : `Accetta la risposta di ${reply.user.username}`}
-                        className="ml-auto px-3 text-xs"
+                        className="ml-auto px-3"
                       >
                         {reply.accepted ? 'Ritira l’accettazione' : 'Accetta'}
                       </Button>
