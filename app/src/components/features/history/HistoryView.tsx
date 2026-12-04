@@ -293,10 +293,10 @@ export function HistoryView() {
                   </h2>
                   <Button
                     variant="quiet"
-                    size="sm"
+                    size="md"
                     onClick={() => remove(items, items.length === 1 ? `Tolta 1 voce di ${label.toLowerCase()}` : `Tolte ${items.length} voci di ${label.toLowerCase()}`)}
                     aria-label={`Togli il giorno: ${label}`}
-                    className="text-sm md:opacity-0 md:focus-visible:opacity-100 md:group-hover/day:opacity-100"
+                    className="md:opacity-0 md:focus-visible:opacity-100 md:group-hover/day:opacity-100"
                   >
                     Togli il giorno
                   </Button>

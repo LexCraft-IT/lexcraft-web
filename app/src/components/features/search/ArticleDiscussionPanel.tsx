@@ -622,7 +622,7 @@ export function ArticleDiscussionPanel({
                         size="lg"
                         onClick={() => void setPassageReleased(thread.id, !thread.passageReleased)}
                         loading={releasing.has(thread.id)}
-                        className="mt-2 border-amber-300 bg-transparent px-3 text-xs font-semibold text-amber-900 hover:border-amber-400 hover:bg-amber-100 hover:text-amber-950 dark:border-amber-800 dark:text-amber-200 dark:hover:bg-amber-900/30"
+                        className="mt-2 border-amber-300 bg-transparent px-3 font-semibold text-amber-900 hover:border-amber-400 hover:bg-amber-100 hover:text-amber-950 dark:border-amber-800 dark:text-amber-200 dark:hover:bg-amber-900/30"
                       >
                         {thread.passageReleased ? 'Nascondi di nuovo' : 'Mostra a tutti'}
                       </Button>

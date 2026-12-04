@@ -178,7 +178,7 @@ export function DeskDrop() {
           <PasteBox bare busy={stage.kind === 'busy'} onAnalyse={(text) => void layPasted(text)} />
         </div>
       ) : (
-        <Button type="button" variant="quiet" onClick={() => setPasting(true)} icon={<ClipboardPaste size={16} aria-hidden />} className="mt-2 -ml-2 gap-1.5 text-sm">
+        <Button type="button" variant="quiet" onClick={() => setPasting(true)} icon={<ClipboardPaste size={16} aria-hidden />} className="mt-2 -ml-2 gap-1.5">
           Oppure incolla il testo
         </Button>
       )}
