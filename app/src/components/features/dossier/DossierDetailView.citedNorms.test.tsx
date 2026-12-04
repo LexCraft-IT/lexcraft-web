@@ -60,6 +60,7 @@ vi.mock('../decisions/DecisionEntryView', async () => {
 
 import { appStore } from '../../../store/useAppStore';
 import { DossierDetailView } from './DossierDetailView';
+import { workStore } from '../work/workStore';
 import type { Dossier } from '../../../types';
 
 const L247 = { tipo_atto: 'legge', numero_atto: '247', data: '2012-12-31' };
@@ -93,6 +94,8 @@ function renderView() {
 const articleToggle = (numero: string) => screen.queryByRole('button', { name: new RegExp(`^(Espandi|Comprimi) art\\. ${numero}`) });
 
 beforeEach(() => {
+  // Work's gate answered 404, known: no real request leaves the test to fail after it has ended.
+  workStore.setState({ gate: { state: 'absent' } });
   vi.clearAllMocks();
   vi.spyOn(console, 'error').mockImplementation(() => {});
   Element.prototype.scrollIntoView = vi.fn();

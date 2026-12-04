@@ -81,6 +81,7 @@ import { dossierService } from '../../../services/dossierService';
 import { registerUndoToastListener, type UndoToast } from '../../../hooks/useUndoableAction';
 import { DossierDetailView } from './DossierDetailView';
 import type { Dossier } from '../../../types';
+import { workStore } from '../work/workStore';
 
 const L247 = 'l. 31 dicembre 2012, n. 247';
 const L49 = 'l. 21 aprile 2023, n. 49';
@@ -117,6 +118,8 @@ function renderView(start: Dossier = dossier) {
 beforeEach(() => {
   vi.clearAllMocks();
   appStore.setState({ lastSyncError: null });
+  // The web: Work answered 404 once (its own tests: `DossierDetailView.work.test.tsx`), nothing of it is asked here.
+  workStore.setState({ gate: { state: 'absent' } });
   toast = null;
   unregister = registerUndoToastListener((t) => { toast = t; });
 });

@@ -38,7 +38,7 @@ function PracticeRow({ practice, next, alarm, today }: { practice: WorkPractice;
   const count = next?.effectiveDate ? countdown(next.effectiveDate, today) : null;
   return (
     <li className={EVENT_ROW} data-practice={practice.code}>
-      <Link to={WORK_PATH.practice(practice.code)} className={cn(ROW_LINK, 'h-auto min-w-0 flex-1 basis-60 flex-col items-start justify-center gap-0 px-1 text-left')}>
+      <Link to={WORK_PATH.practiceInDossier(practice.dossierId)} className={cn(ROW_LINK, 'h-auto min-w-0 flex-1 basis-60 flex-col items-start justify-center gap-0 px-1 text-left')}>
         <span className="flex items-baseline gap-2">
           <WorkCode code={practice.code} />
           <span className={cn('text-xs', MUTED)}>{PRACTICE_STATUS_LABEL[practice.status]}</span>
@@ -77,7 +77,7 @@ function PracticeCard({ practice, next, open, alarm, today }: { practice: WorkPr
   return (
     <li data-practice={practice.code} className="min-w-0">
       <Link
-        to={WORK_PATH.practice(practice.code)}
+        to={WORK_PATH.practiceInDossier(practice.dossierId)}
         className={cn('flex h-full min-h-11 flex-col gap-2 bg-card p-5 shadow-sm transition-shadow hover:shadow-md', CARD_RADIUS, CONTROL_BORDER)}
       >
         <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">

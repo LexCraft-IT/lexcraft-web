@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import { lazy, Suspense, useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { loadAssistantFeatures } from '../../../store/assistantProposals';
 import { CurrentDossierContext } from './currentDossier';
 import {
@@ -49,7 +49,7 @@ import { DossierChronology } from './DossierChronology';
 import type { ChronologyEntry } from './chronology';
 
 const VIEW_PANEL = 'dossier-view';
-type DossierView = 'fonti' | 'atti' | 'compiti' | 'cronologia';
+type DossierView = 'fonti' | 'atti' | 'compiti' | 'cronologia' | WorkSection;
 import type { useTrash } from './useTrash';
 import { EditDossierPanel } from './EditDossierPanel';
 import { DossierVersionsCompare } from './DossierVersionsCompare';
@@ -67,6 +67,14 @@ import { sectionOfDossierKind } from '../../../features/sections/useSection';
 import { HEADER_BUTTON, HEADER_ICON_BUTTON } from './dossierStyles';
 import { Button } from '../../ui/Button';
 import { BackLink } from '../../ui/BackLink';
+import { WorkCode } from '../work/WorkCode';
+import { WORK_SECTIONS, type WorkSection } from '../work/workLabels';
+import { WriteError } from '../work/WorkRegisterParts';
+import { useDossierWork } from '../work/useDossierWork';
+
+// Work's pieces of the page (the desktop app's): loaded only once there is a practice to draw, so the web never fetches them.
+const WorkPracticeStatus = lazy(() => import('../work/WorkPracticePage').then(m => ({ default: m.WorkPracticeStatus })));
+const WorkPracticeSection = lazy(() => import('../work/WorkPracticePage').then(m => ({ default: m.WorkPracticeSection })));
 
 type ToastType = 'success' | 'error' | 'info';
 
@@ -92,6 +100,8 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
     refreshDossier,
   } = useAppStore();
   const navigate = useNavigate();
+  // The dossier's Work practice, where Work is and the dossier has one (else null: the page is the dossier's alone).
+  const work = useDossierWork(dossier.id);
 
   // The view shown (LC21): the sources, or the dossier's tasks.
   // `?vista=atti`: the way back from an act lands on the dossier's acts.
@@ -104,8 +114,15 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
     setView(next);
     if (scroller && stuckAt !== null && scroller.scrollTop > stuckAt) scroller.scrollTop = stuckAt;
   };
-  // `?vista=atti` opens on the acts; `?vista=lettura` (LC54), the reading, is «Fonti» now (LC86).
-  const [view, setView] = useState<DossierView>(() => (new URLSearchParams(window.location.search).get('vista') === 'atti' ? 'atti' : 'fonti'));
+  // `?vista=atti` opens on the acts; `?vista=lettura` (LC54), the reading, is «Fonti» now (LC86); `?vista=compiti`, and
+  // Work's sections (`quadro`, `procedimenti`, `diario`), are where the old practice's address leads.
+  const [asked, setView] = useState<DossierView>(() => {
+    const vista = new URLSearchParams(window.location.search).get('vista');
+    return vista === 'atti' || vista === 'compiti' || WORK_SECTIONS.some((section) => section.id === vista) ? (vista as DossierView) : 'fonti';
+  });
+  // A section of Work waits for its practice (and shows no tab where there is none): until then, «Fonti».
+  const workSection = WORK_SECTIONS.find((section) => section.id === asked)?.id;
+  const view: DossierView = workSection && !work.card ? 'fonti' : asked;
   const [attiCount, setAttiCount] = useState<number | null>(null);
   // «Cronologia»'s «Apri nella pratica» (LC137): the entry to bring into view once «Fonti» is shown.
   const [openEntry, setOpenEntry] = useState<ChronologyEntry | null>(null);
@@ -418,11 +435,14 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
           // Comparing is not exporting (LC121, the consultant on #678): with the dossier's own actions.
           { label: 'Confronta versioni', icon: GitCompare, onSelect: () => setComparing(true) },
           { label: dossier.isPinned ? 'Rimuovi dai preferiti' : 'Aggiungi ai preferiti', icon: Star, onSelect: () => toggleDossierPin(dossier.id) },
-          { label: 'Elimina la pratica', icon: Trash2, danger: true, separatorBefore: true, onSelect: () => {
-            // No confirmation: the dossier goes to the trash and the notification's «Annulla» restores it (K1a).
-            deleteDossierWithUndo(dossier, trashChanged);
-            onBack();
-          } },
+          // With a Work practice the dossier is not deleted (the core answers 409): «Sposta nel cestino» takes the practice's place.
+          work.card
+            ? { label: 'Sposta nel cestino', icon: Trash2, danger: true, separatorBefore: true, disabled: work.trashBusy, onSelect: () => void work.trash() }
+            : { label: 'Elimina la pratica', icon: Trash2, danger: true, separatorBefore: true, onSelect: () => {
+              // No confirmation: the dossier goes to the trash and the notification's «Annulla» restores it (K1a).
+              deleteDossierWithUndo(dossier, trashChanged);
+              onBack();
+            } },
         ]}
       >
         <MoreHorizontal size={18} />
@@ -471,12 +491,23 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
           squeezed into a narrow column (seen at 1366 px). */}
       <PageFrame
         // A name of one long word (a file's, an address) wraps too, as a task's title does: never a page wider than a phone.
-        title={<span className="[overflow-wrap:anywhere]">{dossier.title}</span>}
+        title={work.card ? (
+          // The practice's code in front, small, as Work's card had it; the breadcrumb ends with both.
+          <span className="[overflow-wrap:anywhere]" data-bar-leaf={`${work.card.practice.code} ${dossier.title}`}>
+            <span className="mr-2 align-middle text-sm"><WorkCode code={work.card.practice.code} /></span>{dossier.title}
+          </span>
+        ) : <span className="[overflow-wrap:anywhere]">{dossier.title}</span>}
         kicker={sectionOfDossierKind(dossier.kind)}
         line={dossier.description || undefined}
       >
         <div>
         <div className="-mt-3 mb-6 space-y-2 border-b border-slate-200 pb-4 dark:border-slate-800">
+          {work.card && (
+            <>
+              <Suspense fallback={null}><WorkPracticeStatus card={work.card} /></Suspense>
+              <WriteError message={work.trashError} />
+            </>
+          )}
           {dossier.tags && dossier.tags.length > 0 && (
             <ul aria-label="Etichette" className="flex flex-wrap gap-1.5">
               {dossier.tags.map((tag) => (
@@ -557,6 +588,8 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
             { id: 'compiti', label: 'Compiti' },
             // LC137: the facts by date, in a pratica di lavoro only (as its deadlines).
             ...(dossier.kind !== 'studio' ? [{ id: 'cronologia' as const, label: 'Cronologia' }] : []),
+            // Work's sections, where the dossier has a practice (the desktop app).
+            ...(work.card ? WORK_SECTIONS.map((section) => ({ id: section.id, label: section.label })) : []),
           ]}
           value={view}
           onChange={chooseView}
@@ -585,6 +618,9 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
               }}
             />
           </div>
+        )}
+        {work.card && workSection && (
+          <Suspense fallback={null}><WorkPracticeSection card={work.card} section={workSection} /></Suspense>
         )}
         <div hidden={view !== 'atti'}>
           <DossierAttiPanel dossierId={dossier.id} onCount={setAttiCount} />

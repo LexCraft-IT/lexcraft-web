@@ -29,7 +29,7 @@ function renderView() {
     <MemoryRouter initialEntries={['/work/registro']}>
       <Routes>
         <Route path="/work/registro" element={<WorkRegisterView />} />
-        <Route path="/work/registro/:code" element={<p>scheda della pratica</p>} />
+        <Route path="/pratiche" element={<p>scheda della pratica</p>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -46,7 +46,7 @@ describe('WorkRegisterView', () => {
     // The earliest open event not past: E-0005 (12/03) comes before E-0001 (18/03).
     await waitFor(() => expect(row).toHaveTextContent('12/03/2027'));
     expect(screen.getByRole('heading', { level: 2, name: 'Registro' })).toHaveFocus();
-    expect(within(row).getByRole('link')).toHaveAttribute('href', '/work/registro/P-001');
+    expect(within(row).getByRole('link')).toHaveAttribute('href', '/pratiche?dossier=dos-0001&vista=quadro');
     expect(screen.getByText('P-002').closest('li')).toHaveTextContent('Chiusa');
   });
 
@@ -139,7 +139,7 @@ describe('WorkRegisterView', () => {
     api = fakeWorkApi(routes);
     renderView();
     const card = (await screen.findByText('P-001')).closest('a') as HTMLElement;
-    expect(card).toHaveAttribute('href', '/work/registro/P-001');
+    expect(card).toHaveAttribute('href', '/pratiche?dossier=dos-0001&vista=quadro');
     await userEvent.click(screen.getByRole('radio', { name: 'Elenco' }));
     expect(screen.getByText('P-001').closest('li')).toHaveAttribute('data-practice', 'P-001');
     await userEvent.click(screen.getByRole('radio', { name: 'Allarmi' }));

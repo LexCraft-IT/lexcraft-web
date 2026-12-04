@@ -17,6 +17,7 @@ import { REPEAT_CLOSE, REPEAT_OPEN } from '../../lib/motion';
 import { subscribeSearchField } from '../../utils/searchFieldControl';
 import { sectionStore } from '../../features/sections/useSection';
 import { plannerStore } from '../features/planner/plannerStore';
+import { workStore } from '../features/work/workStore';
 
 /** Work's entries (Luca 27-11: every section opens on Ricerca, Attività, its dossiers; no «Atti» since LC53), then the desktop app's
  *  two tools; no «Analizza documento» since Luca 28-11 (it is on the Scrivania). The planner's other two views are tabs of Work's page. */
@@ -66,6 +67,8 @@ function cleanupAndRender(path: string, before: () => void) {
 const openUserMenu = () => fireEvent.click(screen.getByRole('button', { name: /Menu utente/ }));
 
 beforeEach(() => {
+  // The web's answer, known: the sidebar's gate must not send a real request that fails after the test has ended.
+  workStore.setState({ gate: { state: 'absent' } });
   account.isAdmin = false;
   account.devMode = false;
   account.isValidator = false;

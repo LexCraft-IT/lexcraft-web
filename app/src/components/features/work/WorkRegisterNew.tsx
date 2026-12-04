@@ -33,7 +33,7 @@ export function WorkRegisterNew({ onClose }: { onClose: () => void }) {
     if (!practice) return;
     plannerStore.getState().notify(`Pratica ${practice.code} creata`);
     onClose();
-    navigate(WORK_PATH.practice(practice.code));
+    navigate(WORK_PATH.practiceInDossier(practice.dossierId));
   };
   return (
     <Modal isOpen onClose={onClose} title="Nuova pratica" size="md" initialFocusRef={first}>

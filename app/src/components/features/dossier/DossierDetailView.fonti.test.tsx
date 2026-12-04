@@ -39,6 +39,7 @@ import { registerUndoToastListener, type UndoToast } from '../../../hooks/useUnd
 import { articleRowKey, isBoundPractice, practiceArticleKey } from '../../../utils/practice';
 import type { Dossier, DossierItem } from '../../../types';
 import { DossierDetailView } from './DossierDetailView';
+import { workStore } from '../work/workStore';
 
 /** LC88: the filter and the selection at the top of the one «Fonti», on the real reading. */
 
@@ -79,6 +80,8 @@ let toast: UndoToast | null = null;
 let unregister: () => void = () => {};
 
 beforeEach(() => {
+  // Work's gate answered 404, known: no real request leaves the test to fail after it has ended.
+  workStore.setState({ gate: { state: 'absent' } });
   vi.clearAllMocks();
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
