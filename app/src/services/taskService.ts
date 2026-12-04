@@ -29,6 +29,8 @@ interface TaskWire {
   deleted_at: string | null;
   created_at: string;
   updated_at: string;
+  work_event_id?: string | null;
+  is_event_task?: boolean;
 }
 
 export function taskFromApi(wire: TaskWire): Task {
@@ -53,6 +55,7 @@ export function taskFromApi(wire: TaskWire): Task {
     deletedAt: wire.deleted_at,
     createdAt: wire.created_at,
     updatedAt: wire.updated_at,
+    ...(wire.work_event_id === undefined ? {} : { workEventId: wire.work_event_id, isEventTask: wire.is_event_task === true }),
   };
 }
 

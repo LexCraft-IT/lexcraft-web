@@ -9,6 +9,9 @@ import { closeWorkEvent, resetWork, workStore } from './workStore';
 import { fakeWorkApi } from './__fixtures__/fakeWorkApi';
 import * as fx from './__fixtures__';
 
+/** What `POST /work/impegni` answers for the task of an event (the wire's snake_case). */
+const impegnoTask = { id: 'task-1', title: 'Impegno', description: null, priority: 1, labels: [], position: 0, parent_id: null, dossier_id: null, dossier_item_id: null, planned_date: null, planned_time: null, due_date: null, due_time: null, recurrence: null, recurrence_from: 'pianificata', origin: 'lavoro', completed_at: null, deleted_at: null, created_at: '2027-01-01T00:00:00Z', updated_at: '2027-01-01T00:00:00Z', work_event_id: 'event-1', is_event_task: true };
+
 let api: ReturnType<typeof fakeWorkApi>;
 
 beforeEach(() => {
@@ -178,7 +181,7 @@ describe('WorkPracticePage', () => {
     api = fakeWorkApi({
       ...routes,
       'GET /work/rules/MEM183-2/preview': { data: { ok: true, day: '2027-04-27', marks: [{ code: 'saturday-moved', text: 'La data si è spostata per un sabato: verificare la regola' }, { code: 'rule-unvalidated', text: 'Regola non convalidata' }] } },
-      'POST /work/events': { status: 201, data: fx.eventUnvalidatedRule },
+      'POST /work/impegni': { status: 201, data: { task: impegnoTask, event: fx.eventUnvalidatedRule } },
     });
     renderCard('procedimenti');
     await userEvent.click(await screen.findByRole('button', { name: 'Nuovo evento in P-001-A' }));
@@ -191,22 +194,22 @@ describe('WorkPracticePage', () => {
     expect(within(form).getByText(/La data si è spostata per un sabato/)).toBeInTheDocument();
     expect(within(form).getByText('Regola non convalidata: la data è indicativa.')).toBeInTheDocument();
     // Nothing was saved yet.
-    expect(api.work().some((r) => r === 'POST /work/events')).toBe(false);
+    expect(api.work().some((r) => r === 'POST /work/impegni')).toBe(false);
     const preview = api.sent.find((c) => c.url === '/work/rules/MEM183-2/preview');
     expect(preview?.params).toMatchObject({ origin: '2027-03-18', suspension: 'yes', court: 'Tribunale di Esempiopoli' });
     await userEvent.click(within(form).getByRole('button', { name: 'Salva' }));
-    await waitFor(() => expect(body('POST', '/work/events')).toEqual({ proceeding: 'P-001-A', title: 'Memoria di replica', type: 'hearing', origin: 'E-0001', rule: 'MEM183-2' }));
+    await waitFor(() => expect(body('POST', '/work/impegni')).toEqual({ kind: 'hearing', title: 'Memoria di replica', proceeding: 'P-001-A', priority: 1, event: { origin: 'E-0001', rule: 'MEM183-2' } }));
   });
 
   it('adds an event with a date written by hand', async () => {
-    api = fakeWorkApi({ ...routes, 'POST /work/events': { status: 201, data: fx.eventHearing } });
+    api = fakeWorkApi({ ...routes, 'POST /work/impegni': { status: 201, data: { task: impegnoTask, event: fx.eventHearing } } });
     renderCard('procedimenti');
     await userEvent.click(await screen.findByRole('button', { name: 'Nuovo evento in P-001-A' }));
     const form = screen.getByRole('form', { name: 'Nuovo evento in P-001-A' });
     await userEvent.type(within(form).getByLabelText('Titolo'), 'Udienza di prova');
     await userEvent.type(within(form).getByLabelText('Giorno'), '2027-05-10');
     await userEvent.click(within(form).getByRole('button', { name: 'Salva' }));
-    await waitFor(() => expect(body('POST', '/work/events')).toEqual({ proceeding: 'P-001-A', title: 'Udienza di prova', type: 'hearing', date: '2027-05-10' }));
+    await waitFor(() => expect(body('POST', '/work/impegni')).toEqual({ kind: 'hearing', title: 'Udienza di prova', proceeding: 'P-001-A', priority: 1, event: { date: '2027-05-10' } }));
   });
 
   it('adds a note to the diary', async () => {

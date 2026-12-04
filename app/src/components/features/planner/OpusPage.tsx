@@ -18,17 +18,16 @@ import { TASK_BASE, TaskSectionContext, type TaskSection } from './taskSection';
 /** The planner's views, tabs of the page since Work's bar lists only its five entries (D-315, LC8): the short
  *  word on a phone, where they are the bar at the foot, the full name from `md`, one name each (LC83). Where Work is
  *  (the desktop app) «Prossimi giorni» is «Settimana», which holds the week's events with the tasks, and «Mese»
- *  is added: the Agenda, one page for tasks and events. Online it is the planner as it was: the tasks alone. */
+ *  is added: the Agenda, one page for tasks and events, three views (Oggi, Settimana, Mese: the «Lista d'ingresso» is not in it, a task with no date is Oggi's own). Online it is the planner as it was: the tasks alone. */
 const VIEWS = [
   { path: 'scadenziario', label: 'Scadenziario', short: 'Scadenziario', icon: CalendarCheck },
   { path: 'prossimi', label: 'Prossimi giorni', short: 'Prossimi', icon: CalendarDays },
   { path: 'ingresso', label: "Lista d'ingresso", short: 'Ingresso', icon: Inbox },
 ];
 const WORK_VIEWS = [
-  VIEWS[0],
+  { ...VIEWS[0], label: 'Oggi', short: 'Oggi' },
   { path: 'prossimi', label: 'Settimana', short: 'Settimana', icon: CalendarDays },
   { path: 'mese', label: 'Mese', short: 'Mese', icon: CalendarRange },
-  VIEWS[2],
 ];
 
 /** The views in the tabs' order, the trash after them (its way back is the tabs): the order of their slide (LC98). */

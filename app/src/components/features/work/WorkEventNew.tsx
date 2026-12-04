@@ -4,7 +4,8 @@ import { Select } from '../../ui/Select';
 import { FIELD_LABEL } from '../../ui/controlStyles';
 import { workService } from '../../../services/workService';
 import { formatDateForDisplay } from '../../../utils/dateUtils';
-import type { CreateEventInput, EventType, WorkEvent, WorkProceeding, WorkRule } from '../../../types/work';
+import type { Task } from '../../../types/tasks';
+import type { CreateImpegnoInput, EventType, WorkEvent, WorkProceeding, WorkRule } from '../../../types/work';
 import { BADGE, BADGE_TONE } from './workStyles';
 import { FormButtons, MUTED, SECTION, WriteError, WorkInput } from './WorkRegisterParts';
 import { useWorkRead, useWorkWrite } from './WorkRegisterRead';
@@ -26,6 +27,9 @@ export function WorkEventNew({ proceeding, practiceEvents, onClose, onCreated, i
 }) {
   const [title, setTitle] = useState(initialTitle);
   const [type, setType] = useState<EventType>('hearing');
+  // A hearing is born P1, the others P4; what the lawyer picks stays, whatever the type.
+  const [picked, setPicked] = useState<Task['priority'] | null>(null);
+  const priority: Task['priority'] = picked ?? (type === 'hearing' ? 1 : 4);
   const [how, setHow] = useState<'hand' | 'rule'>('hand');
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
@@ -56,18 +60,25 @@ export function WorkEventNew({ proceeding, practiceEvents, onClose, onCreated, i
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const base = { proceeding: proceeding.code, title: title.trim(), type };
-    const input: CreateEventInput = how === 'hand' ? { ...base, date, ...(time ? { time } : {}) } : { ...base, origin, rule };
-    const created = await run(() => workService.createEvent(input), 'Non riesco a creare l’evento. Riprova.');
-    if (created) onCreated(created);
+    // One way in for every impegno (a hearing, a term, a check): the event and its task are made together, the task
+    // carrying the priority (a hearing is born P1, and it stays editable).
+    const eventFields: NonNullable<CreateImpegnoInput['event']> = how === 'hand' ? { date, ...(time ? { time } : {}) } : { origin, rule };
+    const created = await run(
+      () => workService.createImpegno({ kind: type, title: title.trim(), proceeding: proceeding.code, priority, event: eventFields }),
+      'Non riesco a creare l’evento. Riprova.',
+    );
+    if (created?.event) onCreated(created.event);
   };
   const answer = preview.data;
   return (
     <form onSubmit={submit} className={cn('grid gap-3', SECTION)} aria-label={`Nuovo evento in ${proceeding.code}`}>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
         <WorkInput label="Titolo" required value={title} onChange={(e) => setTitle(e.target.value)} />
         <Select size="lg" label="Tipo" value={type} onChange={(e) => setType(e.target.value as EventType)}>
           {Object.entries(EVENT_TYPE_LABEL).map(([key, words]) => <option key={key} value={key}>{words}</option>)}
+        </Select>
+        <Select size="lg" label="Priorità" value={String(priority)} onChange={(e) => setPicked(Number(e.target.value) as Task['priority'])}>
+          {[1, 2, 3, 4].map((level) => <option key={level} value={level}>{`P${level}`}</option>)}
         </Select>
       </div>
       <fieldset className="grid gap-2">

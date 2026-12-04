@@ -45,6 +45,9 @@ export interface Task {
   deletedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Desktop app: the event this task is linked to (`Task.workEventId`), and whether the task IS that event (a hearing, a term or a check as an impegno) rather than one the event generated. */
+  workEventId?: string | null;
+  isEventTask?: boolean;
 }
 
 export type TaskView = 'today' | 'upcoming' | 'inbox' | 'dossier' | 'trash';

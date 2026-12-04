@@ -3,13 +3,15 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 
-vi.mock('../../../services/taskService', () => ({ taskService: { create: vi.fn(), list: vi.fn(), update: vi.fn() } }));
+vi.mock('../../../services/taskService', async (importOriginal) => ({ ...(await importOriginal<typeof import('../../../services/taskService')>()), taskService: { create: vi.fn(), list: vi.fn(), update: vi.fn() } }));
 
 import { TaskDialog } from './TaskDialog';
 import { plannerStore } from './plannerStore';
 import { resetWork, workStore } from '../work/workStore';
 import { fakeWorkApi, type FakeWorkRoutes } from '../work/__fixtures__/fakeWorkApi';
 import * as fx from '../work/__fixtures__';
+
+const impegnoTask = { id: 'task-1', title: 'Impegno', description: null, priority: 1, labels: [], position: 0, parent_id: null, dossier_id: null, dossier_item_id: null, planned_date: null, planned_time: null, due_date: null, due_time: null, recurrence: null, recurrence_from: 'pianificata', origin: 'lavoro', completed_at: null, deleted_at: null, created_at: '2027-01-01T00:00:00Z', updated_at: '2027-01-01T00:00:00Z', work_event_id: 'event-1', is_event_task: true };
 
 let api: ReturnType<typeof fakeWorkApi>;
 beforeEach(() => plannerStore.setState({ notice: null }));
@@ -23,7 +25,7 @@ const routes: FakeWorkRoutes = {
   'GET /work/proceedings': { data: { proceedings: [fx.proceedingCivil] } },
   'GET /work/events': { data: { events: fx.eventList } },
   'GET /work/rules': { data: { rules: fx.rules } },
-  'POST /work/events': { status: 201, data: { ...fx.eventHearing, code: 'E-0099', title: 'Udienza di prova' } },
+  'POST /work/impegni': { status: 201, data: { task: impegnoTask, event: { ...fx.eventHearing, code: 'E-0099', title: 'Udienza di prova' } } },
 };
 const open = (startKind: 'task' | 'event' = 'task') => {
   api = fakeWorkApi(routes);
@@ -53,9 +55,9 @@ describe('the one window for a new item', () => {
     await user.type(within(form).getByLabelText(/Titolo/), 'Udienza di prova');
     await user.type(within(form).getByLabelText(/Giorno/), '2027-04-02');
     await user.click(within(form).getByRole('button', { name: /Salva/ }));
-    await waitFor(() => expect(api.work()).toContain('POST /work/events'));
-    const sent = api.sent.find((c) => c.method === 'post' && c.url === '/work/events');
-    expect(JSON.parse(sent?.data as string)).toMatchObject({ proceeding: 'P-001-A', title: 'Udienza di prova', date: '2027-04-02' });
+    await waitFor(() => expect(api.work()).toContain('POST /work/impegni'));
+    const sent = api.sent.find((c) => c.method === 'post' && c.url === '/work/impegni');
+    expect(JSON.parse(sent?.data as string)).toMatchObject({ kind: 'hearing', proceeding: 'P-001-A', title: 'Udienza di prova', priority: 1, event: { date: '2027-04-02' } });
     await waitFor(() => expect(plannerStore.getState().notice?.message).toBe('Evento aggiunto'));
   });
 

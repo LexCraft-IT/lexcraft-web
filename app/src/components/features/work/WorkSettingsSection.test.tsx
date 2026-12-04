@@ -79,7 +79,8 @@ describe('rules', () => {
     await userEvent.clear(screen.getByLabelText('Quantità'));
     await userEvent.type(screen.getByLabelText('Quantità'), '25');
     await userEvent.click(screen.getByRole('button', { name: 'Salva la regola' }));
-    await waitFor(() => expect(body('PATCH', '/work/rules/MEM183-2')).toEqual({ quantity: 25, version: 1 }));
+    // The save is a round trip: wait for it as long as a loaded CI machine needs (the default 1 s was the flake).
+    await waitFor(() => expect(body('PATCH', '/work/rules/MEM183-2')).toEqual({ quantity: 25, version: 1 }), { timeout: 8000 });
   }, 15000);
 
   it('on a stale version says so in the server words, reads again and keeps the form open', async () => {

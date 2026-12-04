@@ -588,3 +588,24 @@ export interface EventTasksAnswer {
   event: string;
   tasks: Array<Task & { workEvent: string; subtasks: Task[] }>;
 }
+
+/** The impegno (docs/superpowers/specs/2026-12-04-agenda-impegni-design.md in lexcraft-core): a task, a hearing, a deadline (a term) or a check, entered one way. */
+export type ImpegnoKind = 'task' | EventType;
+
+export interface CreateImpegnoInput {
+  kind: ImpegnoKind;
+  title: string;
+  practice?: string;
+  proceeding?: string;
+  priority?: Task['priority'];
+  labels?: string[];
+  description?: string | null;
+  /** For an event: its date (`date`, `time`) or the rule (`origin`, `rule`), and what the event adds. */
+  event?: Omit<CreateEventInput, 'proceeding' | 'title' | 'type'>;
+}
+
+/** What `POST /work/impegni` answers: the task, and for a hearing, a term or a check its event. */
+export interface ImpegnoAnswer {
+  task: Task;
+  event: WorkEvent | null;
+}
