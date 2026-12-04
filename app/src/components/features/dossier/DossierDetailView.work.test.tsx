@@ -1,0 +1,113 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+
+// The page's own parts, reduced to what they hand over (their tests: this folder, `atti/`, `planner/`).
+vi.mock('../../../services/assistantService', () => ({ assistantService: { features: vi.fn(async () => ({ assistantPassages: false })) } }));
+vi.mock('../../../services/taskService', () => ({ taskService: { list: async () => ({ today: '2027-03-10', tasks: [], truncated: false }) } }));
+vi.mock('../../../services/dossierService', () => ({ dossierService: { getSnapshots: vi.fn(async () => []), writesInFlight: vi.fn(() => 0) } }));
+vi.mock('./DossierReadingView', () => ({ DossierReadingView: () => <div data-testid="lettura" /> }));
+vi.mock('../atti/DossierAttiPanel', () => ({ DossierAttiPanel: () => null }));
+
+import { appStore } from '../../../store/useAppStore';
+import { DossierDetailView } from './DossierDetailView';
+import type { Dossier } from '../../../types';
+import { resetWork, workStore } from '../work/workStore';
+import { fakeWorkApi } from '../work/__fixtures__/fakeWorkApi';
+import * as fx from '../work/__fixtures__';
+
+let api: ReturnType<typeof fakeWorkApi>;
+
+const lavoro = (id: string): Dossier => ({ id, title: 'Alfa Meccanica', kind: 'lavoro', createdAt: '2027-01-12T09:00:00Z', tags: [], items: [] });
+const routes = {
+  'GET /work/practices': { data: { practices: fx.practiceList } },
+  'GET /work/views/practice/P-001': { data: fx.practiceCard },
+  'GET /work/diary': { data: { entries: fx.diary } },
+  'GET /work/lists/persons': { data: { items: fx.lists.persons } },
+};
+
+function renderView(dossier: Dossier) {
+  appStore.setState({ dossiers: [dossier], pendingDossierItemIds: {}, pendingDossierOrders: {} });
+  render(
+    <MemoryRouter>
+      <DossierDetailView dossier={dossier} onBack={() => {}} showToast={() => {}} />
+    </MemoryRouter>,
+  );
+}
+const tabs = () => screen.getAllByRole('tab').map((tab) => tab.textContent?.replace(/\d+$/, '').trim());
+const openMenu = () => userEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
+
+beforeEach(() => resetWork());
+afterEach(() => {
+  api?.restore();
+  window.history.replaceState({}, '', '/');
+});
+
+describe('DossierDetailView and Work: three states', () => {
+  // The web's proof: the gate says 404 and nothing of Work is drawn or asked beyond it.
+  it('Work absent (the web): the page is the dossier\'s alone and only the gate\'s call is made', async () => {
+    api = fakeWorkApi({});
+    renderView(lavoro(fx.practiceActive.dossierId));
+    await waitFor(() => expect(workStore.getState().gate.state).toBe('absent'));
+    expect(api.work()).toEqual(['GET /work/status']);
+    expect(tabs()).toEqual(['Fonti', 'Atti', 'Compiti', 'Cronologia']);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Alfa Meccanica$/);
+    expect(screen.queryByText('P-001')).toBeNull();
+    await openMenu();
+    expect(screen.getByRole('menuitem', { name: 'Elimina la pratica' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Sposta nel cestino' })).toBeNull();
+  });
+
+  it('Work absent: «?vista=quadro» does not open a tab that is not there', async () => {
+    window.history.replaceState({}, '', '/pratiche?vista=quadro');
+    api = fakeWorkApi({});
+    renderView(lavoro(fx.practiceActive.dossierId));
+    await waitFor(() => expect(workStore.getState().gate.state).toBe('absent'));
+    expect(screen.getByRole('tab', { name: /Fonti/ })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('Work present, dossier with no practice: the page is as it is without Work', async () => {
+    workStore.setState({ gate: { state: 'present', status: fx.status } });
+    api = fakeWorkApi(routes);
+    renderView(lavoro('dos-0099'));
+    await waitFor(() => expect(api.work()).toContain('GET /work/practices'));
+    expect(tabs()).toEqual(['Fonti', 'Atti', 'Compiti', 'Cronologia']);
+    expect(screen.queryByText('P-001')).toBeNull();
+    expect(api.work().some((r) => r.includes('/views/practice'))).toBe(false);
+    await openMenu();
+    expect(screen.getByRole('menuitem', { name: 'Elimina la pratica' })).toBeInTheDocument();
+  });
+
+  it('Work present, dossier with a practice: code and state under the title, Work\'s tabs, the practice\'s trash in the menu and no dossier delete', async () => {
+    workStore.setState({ gate: { state: 'present', status: fx.status } });
+    api = fakeWorkApi({ ...routes, 'DELETE /work/practices/P-001': { data: { code: 'P-001', version: 4 } } });
+    renderView(lavoro(fx.practiceActive.dossierId));
+    const title = await screen.findByRole('heading', { level: 1 });
+    await waitFor(() => expect(title).toHaveTextContent('P-001'));
+    // The title is the dossier's name with the code in front; the breadcrumb ends with both.
+    expect(title).toHaveTextContent('Alfa Meccanica');
+    expect(title.querySelector('[data-bar-leaf]')).toHaveAttribute('data-bar-leaf', 'P-001 Alfa Meccanica');
+    expect(await screen.findByText('Un evento è scaduto da 5 giorni')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /18\/03\/2027 · Prima udienza/ })).toBeInTheDocument();
+    // «Attività» is not a tab: its tasks are «Compiti»'s.
+    expect(tabs()).toEqual(['Fonti', 'Atti', 'Compiti', 'Cronologia', 'Quadro', 'Procedimenti', 'Diario']);
+    await userEvent.click(screen.getByRole('tab', { name: 'Quadro' }));
+    expect(await screen.findByRole('button', { name: 'Modifica i dati della pratica' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Procedimenti' }));
+    expect(await screen.findByRole('region', { name: /P-001-A/ })).toBeInTheDocument();
+    await openMenu();
+    expect(screen.queryByRole('menuitem', { name: 'Elimina la pratica' })).toBeNull();
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Sposta nel cestino' }));
+    await waitFor(() => expect(api.sent.find((c) => c.method === 'delete')?.params).toEqual({ version: 3 }));
+  });
+
+  it('opens on the section the address asks for', async () => {
+    window.history.replaceState({}, '', '/pratiche?vista=diario');
+    workStore.setState({ gate: { state: 'present', status: fx.status } });
+    api = fakeWorkApi(routes);
+    renderView(lavoro(fx.practiceActive.dossierId));
+    expect(await screen.findByText('Telefonata con il cliente: conferma la strategia.')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Diario' })).toHaveAttribute('aria-selected', 'true');
+  });
+});
