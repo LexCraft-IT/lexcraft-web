@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { WorkPage } from './WorkPage';
+import { WorkSettingsRedirect } from './WorkSettingsRedirect';
 import { WorkRoute } from './WorkRoute';
 import { WorkRegisterView } from './WorkRegisterView';
 import { WorkActsView } from './WorkActsView';
@@ -15,6 +16,11 @@ let api: ReturnType<typeof fakeWorkApi>;
 beforeEach(() => resetWork());
 afterEach(() => api?.restore());
 
+function Where() {
+  const { pathname, search, hash } = useLocation();
+  return <p data-testid="where">{pathname + search + hash}</p>;
+}
+
 function renderAt(path: string) {
   render(
     <MemoryRouter initialEntries={[path]}>
@@ -26,7 +32,10 @@ function renderAt(path: string) {
         </Route>
         <Route path="/work/atti" element={<Navigate to="/pratiche" replace />} />
         <Route path="/pratiche" element={<p>le pratiche</p>} />
+        <Route path="/work/impostazioni" element={<WorkSettingsRedirect />} />
+        <Route path="/impostazioni" element={<h1>Impostazioni</h1>} />
       </Routes>
+      <Where />
     </MemoryRouter>,
   );
 }
@@ -73,7 +82,7 @@ describe('the gate of Work in three levels', () => {
     renderAt('/work/registro');
     const nav = await screen.findByRole('navigation', WORK_NAV);
     expect([...nav.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
-      '/work/quadro', '/work/registro', '/work/depositi', '/work/impostazioni',
+      '/work/quadro', '/work/registro', '/work/depositi',
     ]);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Registro');
     expect(screen.getByRole('heading', { level: 2, name: 'Registro' })).toBeInTheDocument();
@@ -105,6 +114,36 @@ describe('the gate of Work in three levels', () => {
     await screen.findByRole('navigation', WORK_NAV);
     act(() => resetWork());
     expect(workStore.getState()).toMatchObject({ gate: { state: 'unknown' }, eventCode: null, classes: null });
+  });
+});
+
+describe('«Regole e liste» moved to Impostazioni', () => {
+  const where = () => screen.getByTestId('where');
+
+  it('present: /work/impostazioni leads to the Work part of Impostazioni, keeping the sub-view and the list', async () => {
+    api = fakeWorkApi({ 'GET /work/status': { data: fx.status } });
+    renderAt('/work/impostazioni?vista=liste&elenco=rites');
+    await waitFor(() => expect(where()).toHaveTextContent('/impostazioni?elenco=rites#work-liste'));
+  });
+
+  it('present: with no sub-view it leads to the rules', async () => {
+    api = fakeWorkApi({ 'GET /work/status': { data: fx.status } });
+    renderAt('/work/impostazioni');
+    await waitFor(() => expect(where()).toHaveTextContent('/impostazioni#work-regole'));
+  });
+
+  it('absent (the web): it leads to Impostazioni, with no error and no Work part', async () => {
+    api = fakeWorkApi({});
+    renderAt('/work/impostazioni?vista=liste');
+    expect(await screen.findByRole('heading', { name: 'Impostazioni' })).toBeInTheDocument();
+    expect(where()).toHaveTextContent(/^\/impostazioni$/);
+  });
+
+  it('is not one of Work\'s tabs any more', async () => {
+    api = fakeWorkApi({ 'GET /work/status': { data: fx.status } });
+    renderAt('/work/registro');
+    const nav = await screen.findByRole('navigation', WORK_NAV);
+    expect(nav).not.toHaveTextContent('Regole e liste');
   });
 });
 

@@ -53,7 +53,8 @@ export const WORK_PATH = {
   acts: '/work/depositi',
   /** «Avvisi» are the band at the top of the Agenda; this opens the whole list under it. */
   alarms: '/work/scadenziario?avvisi=tutti',
-  settings: '/work/impostazioni',
+  /** Rules and lists are Impostazioni's «Work» part (it was a tab of Work: `/work/impostazioni` redirects here). */
+  settings: '/impostazioni#work-regole',
   practice: (code: string) => `/work/registro/${encodeURIComponent(code)}`,
   /** The practice's page is its dossier's: `vista` is the tab (a section of Work, or «compiti»), «Quadro» by default. */
   practiceInDossier: (dossierId: string, vista = 'quadro') => `/pratiche?dossier=${encodeURIComponent(dossierId)}&vista=${vista}`,

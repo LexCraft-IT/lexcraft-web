@@ -140,7 +140,8 @@ export interface ArticleTreeResponse {
 
 /** A part of the Impostazioni page, its anchor (`/impostazioni#colori`): the reader's gear opens «Significato dei colori». */
 export type SettingsSection = 'aspetto' | 'colori' | 'norme-rapide' | 'alias' | 'scorciatoie' | 'aiuto' | 'sviluppo'
-    | 'amministrazione' | 'dati' | 'merlt' | 'app-collegate' | 'segnala' | 'informazioni';
+    | 'amministrazione' | 'dati' | 'merlt' | 'app-collegate' | 'segnala' | 'informazioni'
+    | 'work-regole' | 'work-festivita' | 'work-liste' | 'work-modelli';
 
 export interface AppSettings {
     /** `system` follows the device's light or dark (LC115). */

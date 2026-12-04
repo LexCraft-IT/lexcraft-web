@@ -14,7 +14,6 @@ const TABS = [
   { to: WORK_PATH.quadro, label: 'Quadro' },
   { to: WORK_PATH.register, label: 'Registro' },
   { to: WORK_PATH.acts, label: 'Atti' },
-  { to: WORK_PATH.settings, label: 'Regole e liste' },
 ];
 
 /** The views in the tabs' order (the segment after `/work/`): a view further along slides in from the right (`ViewSlide`). */
