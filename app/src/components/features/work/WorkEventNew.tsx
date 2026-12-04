@@ -16,13 +16,15 @@ import { EVENT_TYPE_LABEL } from './workLabels';
  * server (`/rules/:code/preview`, on the proceeding's court and summer suspension) and shown before saving, with the
  * Saturday note and «Regola non convalidata» when the rule is not validated. Nothing is saved until «Salva».
  */
-export function WorkEventNew({ proceeding, practiceEvents, onClose, onCreated }: {
+export function WorkEventNew({ proceeding, practiceEvents, onClose, onCreated, initialTitle = '' }: {
+  /** What was typed before: the quick add's words, carried into the window. */
+  initialTitle?: string;
   proceeding: WorkProceeding;
   practiceEvents: WorkEvent[];
   onClose: () => void;
   onCreated: (event: WorkEvent) => void;
 }) {
-  const [title, setTitle] = useState('');
+  const [title, setTitle] = useState(initialTitle);
   const [type, setType] = useState<EventType>('hearing');
   const [how, setHow] = useState<'hand' | 'rule'>('hand');
   const [date, setDate] = useState('');

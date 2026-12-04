@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { ChevronDown, Folder, Plus, SlidersHorizontal, X } from 'lucide-react';
+import { CalendarClock, ChevronDown, Folder, Plus, SlidersHorizontal, X } from 'lucide-react';
 import { FIELD_TEXT } from '../../../constants/interactions';
 import { Expand } from '../../ui/Expand';
 import { cn } from '../../../lib/utils';
@@ -15,6 +15,7 @@ import { draftWithLine, readQuickAddLine, suggestDossiers, type DossierName, typ
 import { failureMessage, plannerStore } from './plannerStore';
 import { TaskFields } from './TaskFields';
 import { newTaskOrigin, useTaskSection } from './taskSection';
+import { workStore } from '../work/workStore';
 
 interface Props {
   /** The view it sits on: a task that will not show there is announced. */
@@ -95,6 +96,8 @@ export function QuickAddField({ view, today, defaults, dossierLocked = false }: 
   const dossierKind = task.dossierId ? dossiers.find((d) => d.id === task.dossierId)?.kind : undefined;
   // Work's or Learn's page (LC130): a task with no dossier is the section's; on a dossier's page, the dossier's kind.
   const section = useTaskSection();
+  // Work's page with Work there: a hearing or a term is made in the same window as a task (`TaskDialog`).
+  const withWork = workStore((s) => s.gate.state === 'present') && section === 'work';
 
   // A dossier chosen from the list puts the caret after its name.
   useLayoutEffect(() => {
@@ -224,6 +227,17 @@ export function QuickAddField({ view, today, defaults, dossierLocked = false }: 
             {/* Turns as the panel opens, with its height: the button's state at every width. */}
             <ChevronDown size={14} aria-hidden className={cn('shrink-0 transition-transform duration-(--dur-pop) motion-reduce:transition-none', open && 'rotate-180')} />
           </Button>
+          {withWork && (
+            <Button
+              type="button"
+              variant="quiet"
+              onClick={() => plannerStore.getState().openQuickAdd(dossierLocked ? (defaults.dossierId ?? null) : null, { kind: 'event', ...(draft.title.trim() ? { title: draft.title.trim() } : {}) })}
+              className="gap-1.5 px-2 max-sm:min-w-11 sm:px-3"
+            >
+              <CalendarClock size={16} aria-hidden />
+              <span className="sr-only sm:not-sr-only sm:text-sm sm:font-medium">Udienza o termine</span>
+            </Button>
+          )}
           <Button type="submit" disabled={busy || !task.title.trim()} className="shrink-0 px-3 max-sm:w-11 max-sm:px-0 sm:px-4">
             <Plus size={18} aria-hidden className="sm:hidden" />
             {busy ? <span className="max-sm:sr-only">Aggiungo…</span> : <><span className="max-sm:sr-only">Aggiungi</span><span className="sr-only"> il compito</span></>}

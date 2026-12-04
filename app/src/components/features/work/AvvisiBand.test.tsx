@@ -64,6 +64,21 @@ describe('the Agenda’s «Avvisi»', () => {
     expect(screen.getByRole('region', { name: /Senza data/ })).toHaveTextContent('Termine da fissare');
   });
 
+  it('says an event once: its alerts are one row, and the alarms leave out what is already a row', async () => {
+    const user = userEvent.setup();
+    // The same event overdue and with its receipt to file: one row, the second kind said beside the first.
+    const twice = { ...fx.alertRinging, id: `${fx.alertRinging.event.code}.2027-03-05.to_do.receipt_to_archive`, kind: 'receipt_to_archive' as const, text: 'Ricevute da archiviare' };
+    renderBand({ 'GET /work/alerts': { data: { today: fx.TODAY, alerts: [fx.alertRinging, twice] } } });
+    const list = await screen.findByRole('list', { name: 'Avvisi da guardare subito' });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(1);
+    expect(list).toHaveTextContent('Ricevute da archiviare');
+    expect(screen.getByRole('heading', { name: /Avvisi prioritari/ })).toBeInTheDocument();
+    // Opened, no event is a row twice (the alarm group «Scaduti» would have drawn it again).
+    await user.click(await screen.findByRole('button', { name: /Mostra tutti/ }));
+    const titles = await screen.findAllByText(fx.alertRinging.event.title);
+    expect(titles).toHaveLength(1);
+  });
+
   it('is open at «?avvisi=tutti», where the old «Allarmi» address leads', async () => {
     renderBand({}, '/work/scadenziario?avvisi=tutti');
     expect(await screen.findByRole('button', { name: 'Mostra meno' })).toBeInTheDocument();

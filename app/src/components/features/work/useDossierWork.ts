@@ -9,7 +9,8 @@ import { useWorkStatus } from './useWorkStatus';
  * gate's. `trash` is the practice's «Sposta nel cestino» (with «Annulla»); the dossier stays where it is.
  */
 export function useDossierWork(dossierId: string) {
-  const present = useWorkStatus().state === 'present';
+  const gate = useWorkStatus().state;
+  const present = gate === 'present';
   // shortcut: lists the register's practices and picks the dossier's here (the route takes no `dossierId`), fine up to a
   // few hundred practices; change when `GET /work/practices` filters by `dossierId`.
   const found = useWorkRead(
@@ -25,5 +26,7 @@ export function useDossierWork(dossierId: string) {
     const trashed = await write.run(() => workService.trashPractice(card.practice.code, card.practice.version), 'Non riesco a spostare la pratica nel cestino. Riprova.');
     if (trashed) offerUndo(trashed, (t) => workService.restorePractice(t.code, t.version), 'Pratica spostata nel cestino');
   };
-  return { card, trash, trashBusy: write.busy, trashError: write.error };
+  // Whether the card is still on its way: a link that opens on one of Work's sections waits for it (no «Fonti» in between).
+  const pending = gate === 'unknown' || (present && (found.loading || (code !== null && read.loading)));
+  return { card, pending, trash, trashBusy: write.busy, trashError: write.error };
 }

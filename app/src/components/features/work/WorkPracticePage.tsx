@@ -13,7 +13,8 @@ import { WorkEventSheet } from './WorkEventSheet';
 import { WorkProceedingBlock } from './WorkProceedingBlock';
 import { WorkProceedingNew } from './WorkProceedingNew';
 import { PRACTICE_FIELDS } from './WorkRegisterFields';
-import { MUTED, PANEL, ReadError, ReadSkeleton, ViewHeading } from './WorkRegisterParts';
+import { TILE } from '../studia/progress/tokens';
+import { MUTED, ReadError, ReadSkeleton, ViewHeading } from './WorkRegisterParts';
 import { WorkRegisterRecord } from './WorkRegisterRecord';
 import { useWorkRead, useWorkWrite } from './WorkRegisterRead';
 import { PRACTICE_STATUS_LABEL, WORK_PATH, type WorkSection } from './workLabels';
@@ -102,7 +103,7 @@ export function WorkPracticeSection({ card, section }: { card: WorkPracticeCard;
     <div className="grid gap-5">
       {section === 'quadro' && (
         <>
-          <section aria-labelledby="work-practice-fields" className={cn('grid gap-2', PANEL)}>
+          <section aria-labelledby="work-practice-fields" className={cn(TILE, 'grid gap-2 p-3 md:p-4')}>
             <h3 id="work-practice-fields" className="sr-only">Dati della pratica</h3>
             <WorkRegisterRecord
               model="WorkPractice"

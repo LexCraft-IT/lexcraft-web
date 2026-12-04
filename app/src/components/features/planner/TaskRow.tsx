@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarDays, CheckCheck, ChevronRight, Folder, Hourglass, ListTree, MoreHorizontal, Pencil, Plus, Repeat, Tag, Trash2 } from 'lucide-react';
+import { CalendarDays, CheckCheck, ChevronRight, Flag, Folder, Hourglass, ListTree, MoreHorizontal, Pencil, Plus, Repeat, Tag, Trash2 } from 'lucide-react';
 import { MenuButton } from '../../ui/MenuButton';
 import { cn } from '../../../lib/utils';
 import { useAppStore } from '../../../store/useAppStore';
@@ -10,7 +10,7 @@ import { tagLabel } from '../../../utils/tagLabel';
 import { LinkedText } from './LinkedText';
 import { TaskCheckbox } from './TaskCheckbox';
 import { countdown, dayTone, PRIORITY_LABEL, RECURRENCE_LABEL, rowDay, shortDay } from './taskDates';
-import { DAY_TONE, DEADLINE_TONE, MENU_TRIGGER, META, PRIORITY_TEXT } from './plannerStyles';
+import { DAY_TONE, DEADLINE_TONE, MENU_TRIGGER, META, PRIORITY_FLAG, PRIORITY_TEXT } from './plannerStyles';
 
 export interface TaskRowActions {
   onTick: (task: Task) => void;
@@ -161,7 +161,9 @@ export function TaskRow({ task, today, showDossier, dayShown, subtasks, onTick, 
                 </span>
               )}
               {task.priority < 4 && (
-                <span className={cn('text-xs font-semibold', PRIORITY_TEXT[task.priority])}>
+                // The flag of the priority, filled in the tick's colour, as the sheet and its menu draw it (Todoist's flag on the row).
+                <span className={cn('inline-flex items-center gap-1 text-xs font-semibold', PRIORITY_TEXT[task.priority])}>
+                  <Flag size={12} aria-hidden className={cn('shrink-0', PRIORITY_FLAG[task.priority])} />
                   {task.priority === 1 ? 'Urgente' : `Priorità ${PRIORITY_LABEL[task.priority].toLowerCase()}`}
                 </span>
               )}

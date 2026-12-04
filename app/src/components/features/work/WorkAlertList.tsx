@@ -18,7 +18,7 @@ import { BADGE, BADGE_TONE, EVENT_ROW, META } from './workStyles';
  * with the times the server allows (`snooze.latest`); where that is null it cannot be snoozed, and no choice is offered.
  * `onSnoozed` gets the server's words after a snooze or a refusal.
  */
-export function WorkAlertRow({ alert, onDone, isNew = false }: { alert: WorkAlert; onDone: (message: string, ok: boolean) => void; isNew?: boolean }) {
+export function WorkAlertRow({ alert, onDone, isNew = false, also = [] }: { alert: WorkAlert; onDone: (message: string, ok: boolean) => void; isNew?: boolean; also?: readonly string[] }) {
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const snooze = async (until: string) => {
@@ -39,7 +39,7 @@ export function WorkAlertRow({ alert, onDone, isNew = false }: { alert: WorkAler
   const { event } = alert;
   return (
     <li className={EVENT_ROW} data-alert={alert.id}>
-      <Button variant="quiet" size="lg" onClick={() => openWorkEvent(event.code)} className="h-auto min-h-11 min-w-0 flex-1 basis-60 flex-col items-start justify-center gap-0 px-1 text-left">
+      <Button variant="quiet" size="lg" onClick={() => openWorkEvent(event.code)} className="h-auto min-h-11 min-w-0 flex-1 basis-60 flex-col items-start justify-center gap-0 rounded-lg px-2 text-left">
         <span className="flex items-baseline gap-2">
           <span className="text-xs text-slate-600 dark:text-slate-400">{EVENT_TYPE_LABEL[event.type]}</span>
         </span>
@@ -48,6 +48,8 @@ export function WorkAlertRow({ alert, onDone, isNew = false }: { alert: WorkAler
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1 sm:min-h-11 sm:px-0">
         {isNew && <span className={cn(BADGE, BADGE_TONE.info)}>Nuovo</span>}
         <span className={cn(BADGE, BADGE_TONE.alarm)}>{alert.text}</span>
+        {/* The event's other alerts: one row per event, the rest said here. */}
+        {also.map((text) => <span key={text} className={cn(BADGE, BADGE_TONE.warn)}>{text}</span>)}
         {event.peremptory && <span className={cn(BADGE, BADGE_TONE.warn)}>Perentorio</span>}
         <span className={META}>
           <span className="sr-only">Data: </span>

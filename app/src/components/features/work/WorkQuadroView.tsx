@@ -52,7 +52,7 @@ function QuadroRow({ event, today, practice }: { event: WorkEvent; today: string
         variant="quiet"
         size="lg"
         onClick={() => openWorkEvent(event.code)}
-        className="h-auto min-h-11 min-w-0 flex-1 basis-48 flex-col items-start justify-center gap-0 px-1 py-1.5 text-left"
+        className="h-auto min-h-11 min-w-0 flex-1 basis-48 flex-col items-start justify-center gap-0 rounded-lg px-2 py-1.5 text-left"
       >
         <span className="text-sm font-medium text-ink-900 dark:text-ink-50">{event.title}</span>
         <span className={cn('flex flex-wrap items-baseline gap-x-2 text-xs font-normal', META)}>
