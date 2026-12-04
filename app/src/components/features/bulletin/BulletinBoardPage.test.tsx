@@ -1,8 +1,7 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import type { SharedEnvironment } from '../../../types';
-import { loadStudyPacks } from '../../../utils/studyPacks';
 import { appStore } from '../../../store/useAppStore';
 
 const service = vi.hoisted(() => ({
@@ -19,10 +18,6 @@ vi.mock('../../../services/notificationService', () => ({ notificationService: {
 vi.mock('../../../hooks/useTour', () => ({ useTour: () => ({ tryStartTour: vi.fn() }) }));
 
 import { BulletinBoardPage } from './BulletinBoardPage';
-
-beforeAll(async () => {
-  await loadStudyPacks();
-});
 
 function env(id: string, title: string, category: SharedEnvironment['category'] = 'civil'): SharedEnvironment {
   return {

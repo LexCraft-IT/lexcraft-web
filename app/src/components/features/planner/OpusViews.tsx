@@ -1,7 +1,9 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ChevronRight, FolderOpen, RotateCcw } from 'lucide-react';
 import { cn } from '../../../lib/utils';
+import { dur, ease } from '../../../lib/motion';
+import { prefersReducedMotion } from '../../../features/sections/sectionTransition';
 import { useAppStore } from '../../../store/useAppStore';
 import { addDaysToIsoDate, todayInRome } from '../../../utils/dateUtils';
 import type { Task, TaskView } from '../../../types/tasks';
@@ -11,6 +13,10 @@ import { CARD_RADIUS } from '../../ui/controlStyles';
 import { SegmentedTabs } from '../../ui/SegmentedTabs';
 import { dossierRecency } from '../dossier/dossierUtils';
 import { kindLabel } from '../dossier/dossierKinds';
+import { AgendaFilters } from '../work/AgendaFilters';
+import { WorkEventList, WorkReadError } from '../work/WorkAgendaLoad';
+import { workStore } from '../work/workStore';
+import { useAgendaFilter, useWorkAgenda, withoutLinked } from '../work/useWorkAgenda';
 import { QuickAddField } from './QuickAddField';
 import { restoreTask } from './taskActions';
 import { blockHeading, dayHeading, groupUpcoming, splitToday, UPCOMING_DAYS } from './taskDates';
@@ -37,6 +43,28 @@ interface FrameProps {
   children: (tasks: Task[], today: string, optimistic: ReturnType<typeof useTaskView>['optimistic']) => ReactNode;
   /** What an empty view shows; without it the view draws its groups all the same. */
   empty?: ReactNode;
+  /** Work's Agenda: the tasks the view lists (the ones the core made from an event are the event's, not listed twice). */
+  select?: (tasks: Task[]) => Task[];
+  /** Work's Agenda: the view has events to draw, so «empty» (about tasks) does not apply. */
+  more?: boolean;
+}
+
+/**
+ * The quick add's own entrance (Luca 4 Dec 2026: «Aggiungi un compito» stayed still between «Scadenziario» and «Lista
+ * d'ingresso», where the box is the same in the same place and the view's fade is all there is to see; it moved only
+ * coming back from the trash, where it was new). Every view brings it in with a slide of its own, 10 px up in `dur.panel`, on
+ * top of the view's fade — a movement of a part of the page, not a second page change. Not under reduced motion; without
+ * Web Animations it is simply there.
+ */
+function QuickAddEntrance({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el || typeof el.animate !== 'function' || prefersReducedMotion()) return undefined;
+    const coming = el.animate([{ transform: 'translateY(10px)' }, { transform: 'none' }], { duration: dur.panel * 1000, easing: `cubic-bezier(${ease.out.join(', ')})` });
+    return () => coming.cancel();
+  }, []);
+  return <div ref={box}>{children}</div>;
 }
 
 /**
@@ -45,11 +73,12 @@ interface FrameProps {
  * so with «Riprova» and keeps what was on screen; «today» is the server's day. One way to add, the field, in the flow
  * at every width (LC83, L-73): no button floats over the list, no sheet rises over it.
  */
-function ViewFrame({ view, heading, line, defaults, before, children, empty }: FrameProps) {
+function ViewFrame({ view, heading, line, defaults, before, children, empty, select, more = false }: FrameProps) {
   // Work's or Learn's own tasks (LC130), as the page around the view says.
   const state = useTaskView(view, undefined, useTaskSection());
   const today = state.answer?.today ?? todayInRome();
-  const tasks = state.answer?.tasks ?? [];
+  const read = state.answer?.tasks ?? [];
+  const tasks = select ? select(read) : read;
   // The inbox has no group to carry its count: its tab does (LC83). The tasks, not their subtasks.
   const count = state.answer ? tasks.filter((task) => !task.parentId).length : null;
   useEffect(() => {
@@ -64,7 +93,7 @@ function ViewFrame({ view, heading, line, defaults, before, children, empty }: F
       <h2 id={`opus-${view}`} tabIndex={-1} data-focus-fallback className="sr-only">{heading}</h2>
       {line && <p className="text-sm text-slate-600 dark:text-slate-400">{line}</p>}
       {/* Keyed on the day: a page left open overnight proposes the new day, not the one it was opened on. */}
-      {defaults && <QuickAddField key={today} view={view} today={today} defaults={defaults(today)} />}
+      {defaults && <QuickAddEntrance><QuickAddField key={today} view={view} today={today} defaults={defaults(today)} /></QuickAddEntrance>}
       {before?.(today, tasks)}
       <div aria-busy={state.status === 'loading'} className={cn('space-y-6', state.status === 'loading' && state.answer && 'opacity-60 transition-opacity')}>
         {state.status === 'error' && <TaskViewError onRetry={state.reload} />}
@@ -73,7 +102,7 @@ function ViewFrame({ view, heading, line, defaults, before, children, empty }: F
           {state.answer !== null && (
             // Mounted on an empty view too: a sheet open on the last task stays open when the task leaves the view.
             <TaskSheetScope tasks={tasks} today={today} optimistic={state.optimistic} className="space-y-8">
-              {tasks.length === 0 && empty ? empty : children(tasks, today, state.optimistic)}
+              {tasks.length === 0 && !more && empty ? empty : children(tasks, today, state.optimistic)}
             </TaskSheetScope>
           )}
         </Arrive>
@@ -163,17 +192,27 @@ export function TodayView() {
   const dossiers = useAppStore((s) => s.dossiers);
   const navigate = useNavigate();
   const titleOf = (id: string) => dossiers.find((d) => d.id === id)?.title ?? 'Pratica';
+  // Work's Agenda: today's hearings and terms above the tasks; the tasks made from an event are that event's.
+  const agenda = useWorkAgenda({ person: '', area: '' });
+  const onToday = agenda.enabled ? agenda.events.filter((event) => event.open && event.effectiveDate === agenda.today) : [];
+  const eventsToday = onToday.length > 0 && agenda.today !== null && (
+    <TaskGroup key="events" foldKey="today:events" heading="Udienze e termini di oggi" count={onToday.length}>
+      <WorkEventList label="Udienze e termini di oggi" events={onToday} today={agenda.today} />
+    </TaskGroup>
+  );
   return (
     <ViewFrame
       view="today"
       heading="Scadenziario"
       defaults={(day) => ({ plannedDate: day })}
+      select={agenda.enabled ? (tasks) => withoutLinked(tasks, agenda.linkedTaskIds) : undefined}
+      more={onToday.length > 0}
       before={(_day, tasks) => tasks.length > 0 && <GroupingToggle />}
       empty={<TodayEmpty />}
     >
       {(tasks, day, optimistic) => {
         if (grouping === 'dossier') {
-          return byDossier(tasks, titleOf).map((group) => (
+          return [eventsToday, ...byDossier(tasks, titleOf).map((group) => (
             <TaskGroup
               key={group.dossierId ?? 'inbox'}
               foldKey={`today:dossier:${group.dossierId ?? 'inbox'}`}
@@ -183,11 +222,12 @@ export function TodayView() {
             >
               <TaskList label={group.title} tasks={group.tasks} today={day} optimistic={optimistic} showDossier={false} subtasksOpen />
             </TaskGroup>
-          ));
+          ))];
         }
         const { missedDeadline, late, today: rest } = splitToday(tasks, day);
         return (
           <>
+            {eventsToday}
             {missedDeadline.length > 0 && (
               <TaskGroup foldKey="today:missed" heading="Termini scaduti" count={missedDeadline.length}>
                 <TaskList label="Termini scaduti" tasks={missedDeadline} today={day} optimistic={optimistic} subtasksOpen />
@@ -218,6 +258,9 @@ export function TodayView() {
  */
 export function UpcomingView() {
   const [chosen, setChosen] = useState<string | null>(null);
+  // Work's Agenda («Settimana»): the week's events join the tasks, per day, filtered by person or area; online it is the tasks.
+  const filter = useAgendaFilter();
+  const agenda = useWorkAgenda(filter);
   const select = (day: string) => {
     setChosen(day);
     // The content scroller alone moves, so the block's heading stops just under the strip where it sticks (its `top`,
@@ -237,33 +280,69 @@ export function UpcomingView() {
   const daysFrom = (today: string) => Array.from({ length: UPCOMING_DAYS }, (_, i) => addDaysToIsoDate(today, i));
   // A day chosen before midnight, now past, gives way to today.
   const selectedFor = (today: string) => (chosen && daysFrom(today).includes(chosen) ? chosen : today);
+  const events = agenda.enabled ? agenda.events : [];
+  // What the Avvisi band shows on top is not said again under it.
+  const inBand = workStore((s) => s.avvisiShown);
+  const eventsOn = (day: string) => events.filter((event) => event.effectiveDate === day);
   return (
     <ViewFrame
       view="upcoming"
-      heading="Prossimi giorni"
+      heading={agenda.enabled ? 'Settimana' : 'Prossimi giorni'}
       defaults={(day) => ({ plannedDate: day })}
+      // With a filter only the events are listed: a task has neither person nor area.
+      select={agenda.enabled ? (tasks) => (agenda.filtering ? [] : withoutLinked(tasks, agenda.linkedTaskIds)) : undefined}
+      more={events.length > 0}
       // Nothing in the seven days: one line, not seven groups at 0 (LC91).
-      empty={<p className="text-slate-700 dark:text-slate-300">Nessun compito nei prossimi giorni</p>}
+      empty={<p className="text-slate-700 dark:text-slate-300">{agenda.enabled ? 'Niente in agenda nei prossimi giorni' : 'Nessun compito nei prossimi giorni'}</p>}
       before={(today, tasks) => (
-        <WeekStrip
-          today={today}
-          days={daysFrom(today)}
-          selected={selectedFor(today)}
-          counts={new Map(groupUpcoming(tasks, today).map((group) => [group.day, group.tasks.length]))}
-          onSelect={select}
-        />
+        <>
+          {agenda.enabled && <AgendaFilters filter={filter} onChange={filter.set} />}
+          <WeekStrip
+            today={today}
+            days={daysFrom(today)}
+            selected={selectedFor(today)}
+            counts={new Map(daysFrom(today).map((day) => [day, (groupUpcoming(tasks, today).find((group) => group.day === day)?.tasks.length ?? 0) + eventsOn(day).length]))}
+            unit={agenda.enabled ? ['impegno', 'impegni'] : undefined}
+            onSelect={select}
+          />
+        </>
       )}
     >
       {(tasks, today, optimistic) => {
         const byDay = new Map(groupUpcoming(tasks, today).map((group) => [group.day, group.tasks]));
-        return daysFrom(today).map((day) => {
-          const listed = byDay.get(day) ?? [];
-          return (
-            <TaskGroup key={day} anchorId={`opus-day-${day}`} foldKey={`upcoming:${day}`} heading={blockHeading(day, today)} count={listed.length}>
-              {listed.length > 0 && <TaskList label={dayHeading(day, today)} tasks={listed} today={today} optimistic={optimistic} subtasksOpen dayShown={day} />}
-            </TaskGroup>
-          );
-        });
+        const days = daysFrom(today);
+        const urgent = events.filter((event) => (event.effectiveDate === null || event.effectiveDate < today) && !inBand.includes(event.code));
+        const later = events.filter((event) => event.effectiveDate !== null && event.effectiveDate > days[days.length - 1]);
+        return (
+          <>
+            {agenda.failed && <WorkReadError onRetry={agenda.reload} />}
+            {urgent.length > 0 && (
+              <TaskGroup foldKey="upcoming:urgent" heading="Da guardare subito" count={urgent.length}>
+                <WorkEventList label="Date passate o mancanti" events={urgent} today={today} />
+              </TaskGroup>
+            )}
+            {days.map((day) => {
+              const listed = byDay.get(day) ?? [];
+              const dayEvents = eventsOn(day);
+              return (
+                <TaskGroup key={day} anchorId={`opus-day-${day}`} foldKey={`upcoming:${day}`} heading={blockHeading(day, today)} count={listed.length + dayEvents.length}>
+                  {dayEvents.length > 0 && <WorkEventList label={`Eventi: ${dayHeading(day, today)}`} events={dayEvents} today={today} />}
+                  {listed.length > 0 && <TaskList label={dayHeading(day, today)} tasks={listed} today={today} optimistic={optimistic} subtasksOpen dayShown={day} />}
+                </TaskGroup>
+              );
+            })}
+            {later.length > 0 && (
+              <TaskGroup foldKey="upcoming:later" heading="Più avanti" count={later.length}>
+                <WorkEventList label="Più avanti" events={later} today={today} />
+              </TaskGroup>
+            )}
+            {agenda.enabled && agenda.window && (
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                Si mostrano le udienze dei prossimi {agenda.window.hearingDays} giorni e le altre scadenze dei prossimi {agenda.window.otherDays}, con ciò che è scaduto o senza data. Il mese è nella scheda «Mese».
+              </p>
+            )}
+          </>
+        );
       }}
     </ViewFrame>
   );

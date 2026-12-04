@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { appStore } from '../useAppStore';
-import { articleWindowId, besideRefFor, decisionWindowId, practiceArticleKey, type Practice } from '../../utils/practice';
+import { articleWindowId, besideRefFor, decisionWindowId, MAX_BESIDE, practiceArticleKey, type BesideRef, type Practice } from '../../utils/practice';
 import { peekReadingBack } from '../../utils/readingBackStack';
 import type { DecisionReference } from '../../types/decisions';
 import { L24, article } from '../../utils/__fixtures__/savedWorkspaces';
@@ -60,12 +60,13 @@ describe('a decision opened from a link: beside on the desktop, in place on a ph
     s().openBeside(practiceId, asker);
     const a = s().openDecision(REF_A, { fromLink: true, besideId: asker.id }).decisionId;
     expect(practice(practiceId).beside.map((b) => b.id)).toEqual([asker.id, decisionWindowId(a)]);
-    // The asker is the oldest window, and the one that asks: the other goes.
+    // Fill the row: the asker is the oldest window.
+    const fillers: BesideRef[] = Array.from({ length: MAX_BESIDE - 2 }, (_, i) => ({ id: `search:f${i}`, kind: 'decision-search', query: { tema: `t${i}` }, label: `T${i}` }));
+    appStore.setState((st) => ({ practices: st.practices.map((p) => (p.id === practiceId ? { ...p, beside: [asker, ...fillers, p.beside[1]] } : p)) }));
+    expect(practice(practiceId).beside).toHaveLength(MAX_BESIDE);
+    // The asker is the oldest window, and the one that asks: the oldest other goes.
     const b = s().openDecision(REF_B, { fromLink: true, besideId: asker.id }).decisionId;
-    expect(practice(practiceId).beside.map((w) => w.id)).toEqual([asker.id, decisionWindowId(b)]);
-    // Asked from a row of the table, the oldest goes.
-    const c = s().openDecision(REF_A, { fromLink: true, besideId: practiceId }).decisionId;
-    expect(practice(practiceId).beside.map((w) => w.id)).toEqual([decisionWindowId(b), decisionWindowId(c)]);
+    expect(practice(practiceId).beside.map((w) => w.id)).toEqual([asker.id, ...fillers.slice(1).map((f) => f.id), decisionWindowId(a), decisionWindowId(b)]);
     // The replaced subjects stay in the table.
     expect(practice(practiceId).acts[0].articles).toHaveLength(1);
     expect(practice(practiceId).decisions).toHaveLength(2);
@@ -239,5 +240,39 @@ describe('a phone draws no window, so it asks none to take focus (spec §6.3)', 
     s().pushReadingBack({ tabId: ref.id, blockId: 'act', articleId: '5', label: 'art. 5 l. 24/2017' });
     s().popReadingBack();
     expect(s().windowFocusRequest).toBeNull();
+  });
+});
+
+describe('moveBeside: the windows reordered (Giro 3)', () => {
+  const topics = (n: number): BesideRef[] => Array.from({ length: n }, (_, i) => ({ id: `search:m${i}`, kind: 'decision-search', query: { tema: `m${i}` }, label: `M${i}` }));
+  const order = (id: string) => practice(id).beside.map((b) => b.id);
+  function open(n: number) {
+    const id = s().createPractice('P');
+    for (const ref of topics(n)) s().openBeside(id, ref);
+    return id;
+  }
+
+  it('moves a window to a place, the others keep their order', () => {
+    const id = open(4);
+    s().moveBeside(id, 'search:m0', 2);
+    expect(order(id)).toEqual(['search:m1', 'search:m2', 'search:m0', 'search:m3']);
+    s().moveBeside(id, 'search:m3', 0);
+    expect(order(id)).toEqual(['search:m3', 'search:m1', 'search:m2', 'search:m0']);
+  });
+
+  it('clamps the place to the row, and leaves it alone for a place it already holds or a window it does not have', () => {
+    const id = open(3);
+    s().moveBeside(id, 'search:m0', 99);
+    expect(order(id)).toEqual(['search:m1', 'search:m2', 'search:m0']);
+    s().moveBeside(id, 'search:m1', -5);
+    expect(order(id)).toEqual(['search:m1', 'search:m2', 'search:m0']);
+    s().moveBeside(id, 'search:gone', 1);
+    s().moveBeside('gone', 'search:m1', 1);
+    expect(order(id)).toEqual(['search:m1', 'search:m2', 'search:m0']);
+  });
+
+  it('holds as many windows as the row allows, and no more', () => {
+    const id = open(MAX_BESIDE + 2);
+    expect(practice(id).beside).toHaveLength(MAX_BESIDE);
   });
 });

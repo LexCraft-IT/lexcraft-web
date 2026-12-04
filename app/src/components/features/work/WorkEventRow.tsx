@@ -1,12 +1,12 @@
-import { Link } from 'react-router-dom';
 import { cn } from '../../../lib/utils';
 import { Button } from '../../ui/Button';
 import { formatDateForDisplay } from '../../../utils/dateUtils';
 import type { WorkEvent } from '../../../types/work';
 import { countdown } from '../planner/taskDates';
+import { PracticeLink } from './PracticeLink';
 import { WorkCode } from './WorkCode';
-import { EVENT_STATUS_LABEL, EVENT_TYPE_LABEL, WORK_PATH } from './workLabels';
-import { BADGE, BADGE_TONE, COUNT_PILL, DEADLINE_TONE, EVENT_ROW, META, ROW_LINK } from './workStyles';
+import { EVENT_STATUS_LABEL, EVENT_TYPE_LABEL } from './workLabels';
+import { BADGE, BADGE_TONE, COUNT_PILL, DEADLINE_TONE, EVENT_ROW_BUTTON, META } from './workStyles';
 import { openWorkEvent } from './workStore';
 
 /**
@@ -23,15 +23,21 @@ export function WorkEventRow({ event, today, showPractice = true }: { event: Wor
   const marks = event.marks.filter((mark) => mark.code !== 'rule-unvalidated');
   // «Scaduto» says what the count already says.
   const alarm = event.alarm?.code === 'overdue' ? null : event.alarm;
-  const signs = event.peremptory || computed || event.ruleValidated === false || marks.length > 0 || alarm;
+  const tasks = event.open ? event.openTasks.length : 0;
+  const signs = event.peremptory || computed || event.ruleValidated === false || marks.length > 0 || alarm || tasks > 0;
   return (
-    <li className={EVENT_ROW} data-event={event.code}>
-      <div className="min-w-0 flex-1 basis-60">
+    // Fixed columns from `sm` (Luca 4-12): the title and its signs, the date with its count (right-aligned, one width),
+    // the practice with room for two lines; the same on every row, whatever the signs or the name.
+    <li
+      className={cn('grid items-center gap-x-4 rounded-md border-b border-slate-200 px-1 py-2 transition-colors hover:bg-ink-100/70 dark:border-slate-800 dark:hover:bg-ink-800/50', showPractice ? 'sm:grid-cols-[minmax(0,1fr)_13.5rem_15rem]' : 'sm:grid-cols-[minmax(0,1fr)_13.5rem]')}
+      data-event={event.code}
+    >
+      <div className="min-w-0">
         <Button
           variant="quiet"
           size="lg"
           onClick={() => openWorkEvent(event.code)}
-          className="h-auto min-h-11 w-full min-w-0 flex-col items-start justify-center gap-0 px-1 text-left"
+          className={cn(EVENT_ROW_BUTTON, 'h-auto min-h-11 w-full min-w-0 flex-col items-start justify-center gap-0 px-2 text-left')}
         >
           <span className="flex items-baseline gap-2">
             <WorkCode code={event.code} />
@@ -40,7 +46,7 @@ export function WorkEventRow({ event, today, showPractice = true }: { event: Wor
           <span className="text-sm font-medium text-ink-900 dark:text-ink-50">{event.title}</span>
         </Button>
         {signs && (
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1 pb-1">
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 px-2 pb-1">
             {event.peremptory && <span className={cn(BADGE, BADGE_TONE.warn)}>Perentorio</span>}
             {computed && <span className={cn(BADGE, BADGE_TONE.info)}>Calcolata dalla regola {event.rule}</span>}
             {event.ruleValidated === false && <span className={cn(BADGE, BADGE_TONE.warn)}>Regola non convalidata</span>}
@@ -48,10 +54,12 @@ export function WorkEventRow({ event, today, showPractice = true }: { event: Wor
               <span key={mark.code} className={cn(BADGE, BADGE_TONE.warn)}>{mark.text}</span>
             ))}
             {alarm && <span className={cn(BADGE, BADGE_TONE.alarm)}>{alarm.text}</span>}
+            {/* The tasks the core made from this event: its own, listed nowhere else on the Agenda. */}
+            {tasks > 0 && <span className={cn(BADGE, BADGE_TONE.info)}>{tasks === 1 ? '1 compito collegato' : `${tasks} compiti collegati`}</span>}
           </span>
         )}
       </div>
-      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1 sm:min-h-11 sm:px-0">
+      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 px-2 sm:min-h-11 sm:justify-end sm:px-0">
         <span className={META}>
           <span className="sr-only">Data: </span>
           {day ? `${formatDateForDisplay(day)}${event.time ? ` ore ${event.time}` : ''}` : 'Senza data'}
@@ -59,11 +67,7 @@ export function WorkEventRow({ event, today, showPractice = true }: { event: Wor
         {count && <span className={cn(COUNT_PILL, DEADLINE_TONE[count.tone])}>{count.text}</span>}
         {!event.open && <span className={META}>{EVENT_STATUS_LABEL[event.status]}</span>}
       </span>
-      {showPractice && (
-        <Link to={WORK_PATH.practice(event.practice)} className={ROW_LINK} aria-label={`Pratica ${event.practice}`}>
-          <WorkCode code={event.practice} />
-        </Link>
-      )}
+      {showPractice && <PracticeLink code={event.practice} className={cn(META, 'min-h-11 rounded-md px-2 sm:px-0')} />}
     </li>
   );
 }

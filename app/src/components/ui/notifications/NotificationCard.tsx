@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { motion, useAnimate, useDragControls, type AnimationPlaybackControls, type PanInfo } from 'framer-motion';
+import { Link, useInRouterContext } from 'react-router-dom';
 import { AlertCircle, CheckCircle2, Info, X, XCircle } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { REPEAT_CLOSE, REPEAT_OPEN, ease } from '../../../lib/motion';
@@ -74,9 +75,10 @@ export function NotificationCard({ entry, still, standalone = false, shortcut, o
   const both = Boolean(entry.undoable && entry.action);
   const closing = entry.closing !== null;
 
-  // «Annulla»'s time: the line at the bottom draws back over what is left, and stops while it is held.
+  // The time of every notification that closes by itself (Luca 4-12): the line at the bottom draws back over what is
+  // left, and stops while it is held.
   useEffect(() => {
-    if (!entry.undoable || closing) return;
+    if (entry.duration <= 0 || closing) return;
     const line = scope.current?.querySelector<HTMLElement>('[data-time]');
     if (!line) return;
     const share = entry.duration > 0 ? entry.clock.remaining / entry.duration : 0;
@@ -87,7 +89,7 @@ export function NotificationCard({ entry, still, standalone = false, shortcut, o
     }
     timeLine.current = animate(line, { scaleX: [share, 0] }, { duration: entry.clock.remaining / 1000, ease: 'linear' });
     return () => timeLine.current?.stop();
-  }, [entry.undoable, entry.clock, entry.duration, closing, animate, scope]);
+  }, [entry.clock, entry.duration, closing, animate, scope]);
 
   // Swiped away, it leaves along the swipe; every other closing goes back into its pill (`IslandSurface`, below). Stopped
   // before its end (StrictMode's second mount, in development), it runs again: a stopped animation never settles, and
@@ -238,7 +240,7 @@ export function NotificationCard({ entry, still, standalone = false, shortcut, o
             <Icon size={18} />
           </span>
           <p className={cn('min-w-0 flex-1 py-2 text-sm font-medium leading-snug [overflow-wrap:anywhere]', both && 'basis-[min(13rem,100%)]')}>
-            {entry.message}
+            <MessageWords message={entry.message} link={entry.link} />
           </p>
           <div className={cn('flex items-center gap-2', both && 'ml-auto')}>
             {entry.undoable && (
@@ -286,24 +288,35 @@ export function NotificationCard({ entry, still, standalone = false, shortcut, o
           </div>
         </div>
 
-        {/* «Annulla»'s time: the line draws back between two ticks, which grow while the time is held. */}
-        {entry.undoable && (
+        {/* The time: a line that draws back over what is left, in every notification that closes by itself. One that stays
+            until it is closed has a still dotted line instead: no countdown, so it does not look stalled. */}
+        {entry.duration > 0 ? (
           <div aria-hidden className="pointer-events-none absolute inset-x-3 bottom-0 h-px">
             <div data-time className={cn('h-px w-full origin-left', LINE_INK(entry.type))} />
-            {(['left-0', 'right-0'] as const).map((side) => (
-              <div
-                key={side}
-                className={cn(
-                  'absolute bottom-0 h-1.5 w-px origin-bottom transition-transform duration-(--dur-pop) ease-out motion-reduce:transition-none',
-                  side,
-                  LINE_INK(entry.type),
-                  entry.clock.held && 'scale-y-[2.5]',
-                )}
-              />
-            ))}
           </div>
+        ) : (
+          <div
+            aria-hidden
+            data-stays=""
+            className="pointer-events-none absolute inset-x-3 bottom-0 border-b border-dotted border-ink-400 dark:border-ink-500"
+          />
         )}
       </IslandSurface>
     </motion.div>
+  );
+}
+
+/** The message, its `link` words (when they stand in it) as a link to the app's own address; a plain `<a>` outside a router. */
+function MessageWords({ message, link }: { message: string; link?: { text: string; to: string } }) {
+  const inRouter = useInRouterContext();
+  const at = link ? message.indexOf(link.text) : -1;
+  if (!link || at < 0) return <>{message}</>;
+  const cls = 'underline decoration-slate-400 underline-offset-2 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2';
+  return (
+    <>
+      {message.slice(0, at)}
+      {inRouter ? <Link to={link.to} className={cls}>{link.text}</Link> : <a href={link.to} className={cls}>{link.text}</a>}
+      {message.slice(at + link.text.length)}
+    </>
   );
 }

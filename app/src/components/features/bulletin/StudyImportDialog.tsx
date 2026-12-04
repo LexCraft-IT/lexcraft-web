@@ -65,7 +65,7 @@ export function StudyImportDialog({
       <ul className="space-y-0.5">
         {dossiers.map((d) => (
           <li key={d.id}>
-            <span className="font-medium text-slate-900 dark:text-white">{d.title}</span>
+            <span className="font-medium text-slate-900 dark:text-slate-50">{d.title}</span>
             <span className="text-slate-500"> · {d.items.length} {d.items.length === 1 ? 'voce' : 'voci'}</span>
           </li>
         ))}

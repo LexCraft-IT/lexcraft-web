@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { appStore } from '../useAppStore';
 import {
-  articleRowKey, articleWindowId, decisionRowKey, decisionWindowId, practiceArticleKey, searchTableLabel, type BesideRef, type Practice,
+  articleRowKey, articleWindowId, decisionRowKey, decisionWindowId, MAX_BESIDE, practiceArticleKey, searchTableLabel, type BesideRef, type Practice,
 } from '../../utils/practice';
 import type { DecisionReference } from '../../types/decisions';
 import { formatDecisionShort } from '../../utils/decisionLinks';
@@ -28,6 +28,12 @@ const TOPIC: BesideRef = { id: 'search:tema', kind: 'decision-search', query: { 
 function withArticles(): { practiceId: string; actId: string; key5: string; key7: string } {
   const { practiceId, actId } = s().addArticlesToPractice(null, L24, [article(L24, '5'), article(L24, '7')]);
   return { practiceId, actId, key5: practiceArticleKey(article(L24, '5')), key7: practiceArticleKey(article(L24, '7')) };
+}
+
+/** Fills the row to `MAX_BESIDE` after the `open` windows already in it, with topic windows. */
+function fillRow(practiceId: string, open: number) {
+  const fillers: BesideRef[] = Array.from({ length: MAX_BESIDE - open }, (_, i) => ({ id: `search:f${i}`, kind: 'decision-search', query: { tema: `t${i}` }, label: `T${i}` }));
+  appStore.setState((st) => ({ practices: st.practices.map((p) => (p.id === practiceId ? { ...p, beside: [...p.beside, ...fillers] } : p)) }));
 }
 
 let savedMatchMedia: typeof window.matchMedia;
@@ -134,8 +140,13 @@ describe('openDecision: one entry per decision per practice (§6.1)', () => {
     const { practiceId, actId, key5, key7 } = withArticles();
     s().openBeside(practiceId, { id: articleWindowId(actId, key5), kind: 'article', actId, articleKey: key5 });
     s().openBeside(practiceId, { id: articleWindowId(actId, key7), kind: 'article', actId, articleKey: key7 });
+    fillRow(practiceId, 2);
     const { decisionId } = s().openDecision(FOUND, { askerId: articleWindowId(actId, key5) });
-    expect(practice(practiceId).beside.map((b) => b.id)).toEqual([articleWindowId(actId, key5), decisionWindowId(decisionId)]);
+    // The row was full: the window that asked stays, the oldest other (the article 7) goes.
+    expect(practice(practiceId).beside).toHaveLength(MAX_BESIDE);
+    expect(practice(practiceId).beside.map((b) => b.id)).toContain(articleWindowId(actId, key5));
+    expect(practice(practiceId).beside.map((b) => b.id)).not.toContain(articleWindowId(actId, key7));
+    expect(practice(practiceId).beside.at(-1)?.id).toBe(decisionWindowId(decisionId));
     // the replaced subject stays in the table
     expect(practice(practiceId).acts[0].articles).toHaveLength(2);
   });
@@ -248,10 +259,15 @@ describe('removePracticeDecision, openBeside, closeBeside', () => {
     const w7: BesideRef = { id: articleWindowId(actId, key7), kind: 'article', actId, articleKey: key7 };
     s().openBeside(practiceId, w5);
     s().openBeside(practiceId, w7);
+    fillRow(practiceId, 2);
     s().openBeside(practiceId, TOPIC);
-    expect(practice(practiceId).beside).toEqual([w7, TOPIC]);
+    // Full: the oldest (the article 5) went, the article 7 is now the oldest.
+    expect(practice(practiceId).beside).toHaveLength(MAX_BESIDE);
+    expect(practice(practiceId).beside[0]).toEqual(w7);
+    expect(practice(practiceId).beside.at(-1)).toEqual(TOPIC);
     s().closeBeside(practiceId, w7.id);
-    expect(practice(practiceId).beside).toEqual([TOPIC]);
+    expect(practice(practiceId).beside).toHaveLength(MAX_BESIDE - 1);
+    expect(practice(practiceId).beside).not.toContainEqual(w7);
     expect(practice(practiceId).acts[0].articles).toHaveLength(2);
   });
 

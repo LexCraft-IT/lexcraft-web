@@ -124,7 +124,7 @@ export function StudiaSoglieAdmin() {
   if (failed && !settings) {
     return (
       <section aria-labelledby={headingId} className={PANEL}>
-        <h3 id={headingId} className="text-base font-semibold text-gray-900 dark:text-white">Soglie di validazione</h3>
+        <h3 id={headingId} className="text-base font-semibold text-gray-900 dark:text-slate-50">Soglie di validazione</h3>
         <div role="alert" className="mt-3 flex flex-wrap items-center gap-3 text-sm text-red-600 dark:text-red-400">
           <p>Non riesco a leggere le soglie. Riprova.</p>
           <Button variant="outline" onClick={() => setRound((value) => value + 1)}>
@@ -138,7 +138,7 @@ export function StudiaSoglieAdmin() {
   if (!settings || !shown) {
     return (
       <section aria-labelledby={headingId} className={PANEL}>
-        <h3 id={headingId} className="text-base font-semibold text-gray-900 dark:text-white">Soglie di validazione</h3>
+        <h3 id={headingId} className="text-base font-semibold text-gray-900 dark:text-slate-50">Soglie di validazione</h3>
         <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">Carico le soglie…</p>
       </section>
     );
@@ -152,7 +152,7 @@ export function StudiaSoglieAdmin() {
   return (
     <section aria-labelledby={headingId} className={cn(PANEL, 'space-y-5')}>
       <div className="space-y-1">
-        <h3 id={headingId} className="text-base font-semibold text-gray-900 dark:text-white">Soglie di validazione</h3>
+        <h3 id={headingId} className="text-base font-semibold text-gray-900 dark:text-slate-50">Soglie di validazione</h3>
         <p className="text-sm text-gray-600 dark:text-gray-300">
           Quante approvazioni validano una scheda proposta, e quante «errata» la archiviano. Le schede già validate o archiviate non cambiano.
         </p>

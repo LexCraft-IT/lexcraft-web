@@ -3,14 +3,16 @@ import { Link } from 'react-router-dom';
 import { Filter, Plus } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { Button } from '../../ui/Button';
-import { Select } from '../../ui/Select';
+import { Listbox, type ListboxOption } from '../../ui/Listbox';
 import { SegmentedTabs } from '../../ui/SegmentedTabs';
 import { CARD_RADIUS, CONTROL_BORDER } from '../../ui/controlStyles';
 import { workService } from '../../../services/workService';
 import { addDaysToIsoDate, formatDateForDisplay } from '../../../utils/dateUtils';
 import { countdown } from '../planner/taskDates';
 import type { PracticeQuery, PracticeStatus, WorkArea, WorkEvent, WorkPractice } from '../../../types/work';
-import { WorkCode } from './WorkCode';
+import { useMediaQuery } from '../../../hooks/useIsDesktop';
+import { usePracticeNames } from './usePracticeNames';
+import { WorkRegisterTable } from './WorkRegisterTable';
 import { WorkRegisterNew } from './WorkRegisterNew';
 import { MUTED, ReadError, ReadSkeleton, ViewHeading, WorkInput } from './WorkRegisterParts';
 import { useWorkRead } from './WorkRegisterRead';
@@ -34,23 +36,22 @@ function nextByPractice(events: WorkEvent[]) {
   return { next, alarms, opened };
 }
 
-function PracticeRow({ practice, next, alarm, today }: { practice: WorkPractice; next?: WorkEvent; alarm: boolean; today: string }) {
+/** The practice as a row, on a phone's «Elenco»: its name, state and alarm; client and counterparty; next event with its count. */
+function PracticeRow({ practice, name, next, alarm, today }: { practice: WorkPractice; name: string; next?: WorkEvent; alarm: boolean; today: string }) {
   const count = next?.effectiveDate ? countdown(next.effectiveDate, today) : null;
   return (
     <li className={EVENT_ROW} data-practice={practice.code}>
-      <Link to={WORK_PATH.practice(practice.code)} className={cn(ROW_LINK, 'h-auto min-w-0 flex-1 basis-60 flex-col items-start justify-center gap-0 px-1 text-left')}>
+      <Link to={WORK_PATH.practiceInDossier(practice.dossierId)} className={cn(ROW_LINK, 'h-auto min-w-0 flex-1 basis-60 flex-col items-start justify-center gap-0 px-1 text-left')}>
+        <span className="text-sm font-medium text-ink-900 dark:text-ink-50">{name}</span>
         <span className="flex items-baseline gap-2">
-          <WorkCode code={practice.code} />
           <span className={cn('text-xs', MUTED)}>{PRACTICE_STATUS_LABEL[practice.status]}</span>
-          {alarm && practice.status !== 'closed' && <span className={cn(BADGE, BADGE_TONE.alarm)}>Allarme</span>}
+          {alarm && practice.status !== 'closed' && <span className={cn(BADGE, BADGE_TONE.alarm)}>Avviso</span>}
         </span>
-        <span className="text-sm font-medium text-ink-900 dark:text-ink-50">
-          {practice.client ?? 'Senza cliente'}
-        </span>
-        {(practice.counterparty || practice.responsible) && (
+        {(practice.client || practice.counterparty || practice.responsible) && (
           <span className={cn('text-xs font-normal', MUTED)}>
+            {practice.client && practice.client !== name && <>{practice.client}{practice.counterparty ? ' ' : ''}</>}
             {practice.counterparty && <>contro {practice.counterparty}</>}
-            {practice.responsible && <>{practice.counterparty ? ' · ' : ''}{practice.responsible}</>}
+            {practice.responsible && <>{practice.counterparty || (practice.client && practice.client !== name) ? ' · ' : ''}{practice.responsible}</>}
           </span>
         )}
       </Link>
@@ -71,21 +72,21 @@ function PracticeRow({ practice, next, alarm, today }: { practice: WorkPractice;
   );
 }
 
-/** The practice as a card (v4.1's grid): code, state, alarm; client; counterparty; open events; next date with its count. */
-function PracticeCard({ practice, next, open, alarm, today }: { practice: WorkPractice; next?: WorkEvent; open: number; alarm: boolean; today: string }) {
+/** The practice as a card (v4.1's grid): name; state, alarm; client; counterparty; open events; next date with its count. */
+function PracticeCard({ practice, name, next, open, alarm, today }: { practice: WorkPractice; name: string; next?: WorkEvent; open: number; alarm: boolean; today: string }) {
   const count = next?.effectiveDate ? countdown(next.effectiveDate, today) : null;
   return (
     <li data-practice={practice.code} className="min-w-0">
       <Link
-        to={WORK_PATH.practice(practice.code)}
+        to={WORK_PATH.practiceInDossier(practice.dossierId)}
         className={cn('flex h-full min-h-11 flex-col gap-2 bg-card p-5 shadow-sm transition-shadow hover:shadow-md', CARD_RADIUS, CONTROL_BORDER)}
       >
         <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <WorkCode code={practice.code} />
           <span className={cn('text-xs', MUTED)}>{PRACTICE_STATUS_LABEL[practice.status]}</span>
-          {alarm && practice.status !== 'closed' && <span className={cn(BADGE, BADGE_TONE.alarm)}>Allarme</span>}
+          {alarm && practice.status !== 'closed' && <span className={cn(BADGE, BADGE_TONE.alarm)}>Avviso</span>}
         </span>
-        <span className="text-lg font-semibold text-ink-900 dark:text-ink-50">{practice.client ?? 'Senza cliente'}</span>
+        <span className="text-lg font-semibold text-ink-900 dark:text-ink-50">{name}</span>
+        {practice.client && practice.client !== name && <span className={cn('text-sm', MUTED)}>{practice.client}</span>}
         {practice.counterparty && <span className={cn('text-sm', MUTED)}>contro {practice.counterparty}</span>}
         <span className={cn('text-sm', MUTED)}>
           {open === 0 ? 'Nessun evento aperto' : `${open} ${open === 1 ? 'aperto' : 'aperti'}`}
@@ -103,7 +104,7 @@ function PracticeCard({ practice, next, open, alarm, today }: { practice: WorkPr
 }
 
 /**
- * The register: one row per practice (code, client, state, next event) with its filters (state, person, area, text) in
+ * The register: one practice per card or table row (its real name, client, state, next event) with its filters (state, person, area, text) in
  * one row, behind «Filtri» on a phone, and «Nuova pratica» (a secondary button, like the planner's «Cestino»; the personal-data mark is on the practice card and the sheets, not in these rows). The next event is read from the open events once, so the
  * list is one read and one more, not one per practice.
  */
@@ -131,8 +132,22 @@ export function WorkRegisterView() {
   const events = useWorkRead(() => workService.listEvents(), 'events');
   const persons = useWorkRead(() => workService.list('persons'), 'persons');
   const { next, alarms, opened } = useMemo(() => nextByPractice(events.data ?? []), [events.data]);
+  const { name } = usePracticeNames();
+  const phone = useMediaQuery('(max-width: 767px)');
+  const statusOptions = useMemo<ListboxOption<PracticeStatus | ''>[]>(
+    () => [{ value: '', label: 'Ogni stato' }, ...Object.entries(PRACTICE_STATUS_LABEL).map(([value, label]) => ({ value: value as PracticeStatus, label }))],
+    [],
+  );
+  const areaOptions = useMemo<ListboxOption<WorkArea | ''>[]>(
+    () => [{ value: '', label: 'Ogni area' }, ...Object.entries(AREA_LABEL).map(([value, label]) => ({ value: value as WorkArea, label }))],
+    [],
+  );
+  const personOptions = useMemo<ListboxOption[]>(
+    () => [{ value: '', label: 'Ogni persona' }, ...(persons.data ?? []).map((item) => ({ value: item.value, label: item.value }))],
+    [persons.data],
+  );
   const today = gate.state === 'present' ? gate.status.today : '';
-  // «Termine entro 7 giorni»: the next open event falls from today to the seventh day; «Allarmi»: an open event rings.
+  // «Termine entro 7 giorni»: the next open event falls from today to the seventh day; «Avvisi»: an open event rings.
   const shown = (practices.data ?? []).filter((practice) => {
     if (quick === 'alarms') return alarms.has(practice.code);
     if (quick === 'week') {
@@ -150,30 +165,21 @@ export function WorkRegisterView() {
           <Button size="lg" variant="secondary" className="md:hidden" icon={<Filter size={16} aria-hidden />} aria-expanded={filtersOpen} aria-controls="work-register-filters" onClick={() => setFiltersOpen((o) => !o)}>
             Filtri
           </Button>
-          <Button size="lg" variant="secondary" icon={<Plus size={16} aria-hidden />} onClick={() => setCreating(true)}>Nuova pratica</Button>
+          <Button variant="secondary" icon={<Plus size={16} aria-hidden />} onClick={() => setCreating(true)}>Nuova pratica</Button>
         </div>
       </div>
       <div id="work-register-filters" role="search" aria-label="Filtri del registro" className={cn('grid-cols-1 gap-2 sm:grid-cols-2 md:grid md:grid-cols-4', filtersOpen ? 'grid' : 'hidden')}>
         <WorkInput type="search" aria-label="Cerca" placeholder="Cerca nel registro" value={typed} onChange={(e) => setTyped(e.target.value)} />
-        <Select size="lg" className="md:text-sm" aria-label="Stato" value={status} onChange={(e) => setStatus(e.target.value as PracticeStatus | '')}>
-          <option value="">Ogni stato</option>
-          {Object.entries(PRACTICE_STATUS_LABEL).map(([key, words]) => <option key={key} value={key}>{words}</option>)}
-        </Select>
-        <Select size="lg" className="md:text-sm" aria-label="Persona" value={person} onChange={(e) => setPerson(e.target.value)}>
-          <option value="">Ogni persona</option>
-          {(persons.data ?? []).map((item) => <option key={item.id} value={item.value}>{item.value}</option>)}
-        </Select>
-        <Select size="lg" className="md:text-sm" aria-label="Area" value={area} onChange={(e) => setArea(e.target.value as WorkArea | '')}>
-          <option value="">Ogni area</option>
-          {Object.entries(AREA_LABEL).map(([key, words]) => <option key={key} value={key}>{words}</option>)}
-        </Select>
+        <Listbox size="lg" className="md:[&_button]:text-sm" aria-label="Stato" value={status} onChange={setStatus} options={statusOptions} />
+        <Listbox size="lg" className="md:[&_button]:text-sm" aria-label="Persona" value={person} onChange={setPerson} options={personOptions} />
+        <Listbox size="lg" className="md:[&_button]:text-sm" aria-label="Area" value={area} onChange={setArea} options={areaOptions} />
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <SegmentedTabs
           size="sm"
           label="Quali pratiche"
           className="w-fit"
-          tabs={[{ id: 'all', label: 'Tutte' }, { id: 'week', label: 'Termine entro 7 giorni' }, { id: 'alarms', label: 'Allarmi' }]}
+          tabs={[{ id: 'all', label: 'Tutte' }, { id: 'week', label: 'Termine entro 7 giorni' }, { id: 'alarms', label: 'Avvisi' }]}
           value={quick}
           onChange={setQuick}
         />
@@ -197,17 +203,29 @@ export function WorkRegisterView() {
           {!filtered && <p className={cn('mt-1 text-sm', MUTED)}>Una pratica è l’incarico di un cliente: raccoglie i suoi procedimenti e, in ciascuno, udienze, termini e scadenze.</p>}
         </div>
       )}
-      {shown.length > 0 && layout === 'list' && (
+      {shown.length > 0 && layout === 'list' && !phone && (
+        <WorkRegisterTable
+          today={today}
+          rows={shown.map((practice) => ({
+            practice,
+            name: name(practice.code),
+            next: next.get(practice.code),
+            open: opened.get(practice.code) ?? 0,
+            alarm: alarms.has(practice.code),
+          }))}
+        />
+      )}
+      {shown.length > 0 && layout === 'list' && phone && (
         <ul>
           {shown.map((practice) => (
-            <PracticeRow key={practice.code} practice={practice} next={next.get(practice.code)} alarm={alarms.has(practice.code)} today={today} />
+            <PracticeRow key={practice.code} practice={practice} name={name(practice.code)} next={next.get(practice.code)} alarm={alarms.has(practice.code)} today={today} />
           ))}
         </ul>
       )}
       {shown.length > 0 && layout === 'grid' && (
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {shown.map((practice) => (
-            <PracticeCard key={practice.code} practice={practice} next={next.get(practice.code)} open={opened.get(practice.code) ?? 0} alarm={alarms.has(practice.code)} today={today} />
+            <PracticeCard key={practice.code} practice={practice} name={name(practice.code)} next={next.get(practice.code)} open={opened.get(practice.code) ?? 0} alarm={alarms.has(practice.code)} today={today} />
           ))}
         </ul>
       )}

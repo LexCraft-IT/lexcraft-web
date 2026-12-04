@@ -123,7 +123,10 @@ export function BulletinBoardPage() {
   }, []);
 
   // Fetch environments
+  const lastRead = useRef(0);
   const fetchEnvironments = useCallback(async (page = 1) => {
+    // Only the latest read lands: a quick change of order never lets an older answer overwrite the cards.
+    const mine = ++lastRead.current;
     setLoading(true);
     try {
       const response: SharedEnvironmentListResponse = await sharedEnvironmentService.list({
@@ -133,6 +136,7 @@ export function BulletinBoardPage() {
         sort,
         search: searchQuery || undefined,
       });
+      if (mine !== lastRead.current) return;
       setEnvironments(response.data);
       setPagination({
         page: response.pagination.page,
@@ -140,10 +144,11 @@ export function BulletinBoardPage() {
         total: response.pagination.total,
       });
     } catch (error: unknown) {
+      if (mine !== lastRead.current) return;
       const message = error instanceof Error ? error.message : 'Errore nel caricamento dei dossier pubblici';
       showToast(message, 'error');
     } finally {
-      setLoading(false);
+      if (mine === lastRead.current) setLoading(false);
     }
   }, [category, sort, searchQuery]);
 
@@ -563,8 +568,6 @@ export function BulletinBoardPage() {
             onImport={handleImportClick}
             onReport={handleReport}
             onSuggest={handleSuggest}
-            onPacksAdded={handleStudyDossiersAdded}
-            onPacksError={(message) => showToast(message, 'error')}
             onResetFilters={() => {
               setSearchQuery('');
               setCategory('all');

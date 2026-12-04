@@ -107,7 +107,8 @@ export function PlannerHost({ enabled }: { enabled: boolean }) {
     <>
       {quickAdd && (
         <TaskDialog
-          defaults={{ ...(quickAdd.dossierId ? { dossierId: quickAdd.dossierId } : {}), ...(forToday ? { plannedDate: today } : {}) }}
+          startKind={quickAdd.kind}
+          defaults={{ ...(quickAdd.dossierId ? { dossierId: quickAdd.dossierId } : {}), ...(forToday ? { plannedDate: today } : {}), ...(quickAdd.title ? { title: quickAdd.title } : {}) }}
           section={section}
           onClose={() => plannerStore.getState().closeQuickAdd()}
           onCreated={(task) => {

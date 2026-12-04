@@ -232,7 +232,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     const toggleSpace = (name: NonNullable<typeof space>) => setSpace((s) => (s === name ? null : name));
     const closeSpace = (name: NonNullable<typeof space>) => setSpace((s) => (s === name ? null : s));
     const dossierSpaceId = useId();
-    const [toastMessage, setToastMessage] = useState<{ text: string; type: 'success' | 'error' | 'info' } | null>(null);
+    const [toastMessage, setToastMessage] = useState<{ text: string; type: 'success' | 'error' | 'info'; link?: { text: string; to: string } } | null>(null);
     // Local visibility toggle: when true, the article body keeps the markup
     // (so highlights aren't lost) but renders `.highlight-mark` transparent
     // via the `.highlights-hidden` class scoped to contentRef. Per-article,
@@ -362,8 +362,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         );
     }, [highlights, itemKey, uniqueArticleId]);
 
-    const showToast = (text: string, type: 'success' | 'error' | 'info' = 'success') => {
-        setToastMessage({ text, type });
+    const showToast = (text: string, type: 'success' | 'error' | 'info' = 'success', link?: { text: string; to: string }) => {
+        setToastMessage({ text, type, link });
     };
 
     // The reader's marks, as every surface that renders them does them (hooks/useAnnotationActions).
@@ -452,7 +452,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
 
     useEffect(() => {
         if (!toastMessage) return;
-        const timeout = setTimeout(() => setToastMessage(null), 3000);
+        const timeout = setTimeout(() => setToastMessage(null), toastMessage.link ? 6000 : 3000);
         return () => clearTimeout(timeout);
     }, [toastMessage]);
 
@@ -921,6 +921,21 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
             card?.focus({ preventScroll: true });
         });
     }, [firstNoteId, closeBlock, panelHost]);
+    // A block that holds glosses only (no note, no highlight): its sign does not open a box over the text, it opens the gloss in
+    // the panel's «Glosse», the whole discussion expanded and its words lit, with «Apri nella Community» in it. A block that
+    // also holds notes or highlights keeps its sheet, which lists everything of it.
+    const threadsToPanel = Boolean(marginPanel && glossesEnabled && sheetOpen && openGroup && openGroup.threads.length > 0
+        && openGroup.notes.length === 0 && openGroup.highlights.length === 0 && openGroup.glosses.length === 0);
+    const firstThreadId = threadsToPanel ? openGroup?.threads[0]?.id : undefined;
+    useEffect(() => {
+        if (!firstThreadId) return;
+        closeBlock();
+        setPanelClosed(false);
+        // `openThread` only sets state: the one of the render the sign was pressed in is as good as any.
+        openThread(firstThreadId);
+        requestAnimationFrame(() => document.getElementById(`article-thread-${firstThreadId}`)?.scrollIntoView({ block: 'nearest' }));
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- see above
+    }, [firstThreadId, closeBlock]);
     const notesOpen = marginPanel ? activeTab === 'notes' : space === 'notes';
     const highlightsOpen = marginPanel ? activeTab === 'highlights' : space === 'highlights';
     const notesSpace = (
@@ -1119,7 +1134,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 isOpen={space === 'dossier'}
                 onClose={() => closeSpace('dossier')}
                 norma={norma_data}
-                onAdded={(_dossierId, title) => showToast(`Aggiunto a «${title}»`, 'success')}
+                onAdded={(dossierId, title) => showToast(`Aggiunto a «${title}»`, 'success', { text: `«${title}»`, to: `/pratiche?dossier=${encodeURIComponent(dossierId)}` })}
                 onDuplicate={(title) => showToast(`Già presente in «${title}»`, 'info')}
             />
 
@@ -1268,7 +1283,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
 
             <BlockAnnotationsSheet
                 containerRef={contentRef}
-                blockIndex={sheetOpen && openGroup && !notesToPanel ? openBlock : null}
+                blockIndex={sheetOpen && openGroup && !notesToPanel && !threadsToPanel ? openBlock : null}
                 blockLabel={(index) => describeBlock(article_text || '', structure.blocks[index])}
                 groups={blockGroups}
                 textHash={textHash}
@@ -1345,6 +1360,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
             {toastMessage && (
                 <Toast
                     message={toastMessage.text}
+                    link={toastMessage.link}
+                    duration={toastMessage.link ? 6000 : 3000}
                     type={toastMessage.type}
                     isVisible={!!toastMessage}
                     onClose={() => setToastMessage(null)}

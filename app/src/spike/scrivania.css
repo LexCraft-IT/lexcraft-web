@@ -304,7 +304,11 @@ html[data-variante="b"] [data-spike-tabs] {
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
-  gap: 0 0.125rem;
+  /* real room between the tabs (Giro 3); the row scrolls sideways, snapping to a tab, when they do not all fit */
+  gap: 0 0.25rem;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 0.75rem;
+  overscroll-behavior-x: contain;
   border-bottom: 1px solid var(--color-slate-200);
 }
 html.dark[data-variante="b"] [data-spike-tabs] {
@@ -326,7 +330,8 @@ html[data-variante="b"] [data-spike-tab] {
   flex: none;
   white-space: nowrap;
   margin-bottom: -1px;
-  padding: 0 0.625rem;
+  padding: 0 0.75rem;
+  scroll-snap-align: start;
   border-bottom: 2px solid transparent;
   font-size: 0.8125rem;
   font-weight: 500;
@@ -354,40 +359,30 @@ html[data-variante="b"] [data-spike-tab]:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: -2px;
 }
+/* the counter is a badge of its own, apart from the name (Giro 3): «Glosse (1)» no longer reads as «Glosse 1» run together */
 html[data-variante="b"] [data-spike-tab-count] {
-  margin-left: 0.375rem;
-  font-weight: 400;
+  margin-left: 0.5rem;
+  min-width: 1.25rem;
+  padding: 0 0.375rem;
+  border-radius: 999px;
+  background: var(--color-slate-200);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  text-align: center;
   font-variant-numeric: tabular-nums;
-  color: var(--color-slate-500);
+  color: var(--color-slate-700);
+}
+html.dark[data-variante="b"] [data-spike-tab-count] {
+  background: var(--color-slate-800);
+  color: var(--color-slate-300);
 }
 html[data-variante="b"] [data-panel] > [role="tabpanel"] {
   padding: 0.625rem 0 1rem;
 }
-/* A narrow panel (a 1366 px screen, an act with several articles): the four tabs and their counts still on one row. */
+/* The panel is a container: the tabs never squeeze in it, the row scrolls instead (Giro 3). */
 html[data-variante="b"] [data-spike-grid] > [data-panel] {
   container: spike-panel / inline-size;
-}
-@container spike-panel (max-width: 30rem) {
-  html[data-variante="b"] [data-spike-tabs] {
-    gap: 0;
-  }
-  html[data-variante="b"] [data-spike-tab] {
-    padding-inline: 0.3125rem;
-    font-size: 0.75rem;
-  }
-  html[data-variante="b"] [data-spike-tab-count] {
-    margin-left: 0.25rem;
-  }
-}
-/* Narrower still (about 345 px, a 1460 px window's panel): the five tabs stay whole on one row, 409 px needed 64 less. */
-@container spike-panel (max-width: 24rem) {
-  html[data-variante="b"] [data-spike-tab] {
-    padding-inline: 0.125rem;
-    font-size: 0.75rem;
-  }
-  html[data-variante="b"] [data-spike-tab-count] {
-    margin-left: 0.125rem;
-  }
 }
 
 /* ── The case law in its tab ──

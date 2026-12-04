@@ -19,7 +19,7 @@ export const HEADER_BUTTON = cn(buttonClassName('secondary'), 'min-w-11 px-3 whi
 export const HEADER_ICON_BUTTON = cn(buttonClassName('secondary'), 'min-w-11 px-0 md:min-w-9');
 
 /** A block's heading: the reader's serif, sentence case, no small capitals. */
-export const SECTION_HEADING = 'font-sans text-lg font-medium tracking-tight text-slate-900 dark:text-slate-50';
+export const SECTION_HEADING = 'font-serif text-lg font-medium tracking-tight text-slate-900 dark:text-slate-50';
 
 /** The count beside a block's heading. */
 export const SECTION_COUNT = 'font-sans text-sm font-normal text-slate-600 dark:text-slate-400';

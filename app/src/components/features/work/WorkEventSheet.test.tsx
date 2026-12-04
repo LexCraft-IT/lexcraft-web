@@ -22,6 +22,7 @@ afterEach(() => {
 const common = {
   'GET /work/status': { data: fx.status },
   'GET /work/events': { data: { events: fx.eventList } },
+  'GET /work/practices': { data: { practices: fx.practiceList } },
   'GET /work/rules': { data: { rules: fx.rules } },
   'GET /work/rules/MEM183-1': { data: fx.ruleValidated },
   'GET /work/rules/MEM183-2': { data: fx.ruleUnvalidated },
@@ -45,7 +46,7 @@ describe('WorkEventSheet: the event', () => {
     expect(dialog).toHaveTextContent('Evento E-0001');
     expect(dialog).toHaveTextContent('18/03/2027 ore 09:30');
     expect(dialog).toHaveTextContent('Data scritta a mano.');
-    expect(within(dialog).getByRole('link', { name: 'Apri la pratica P-001' })).toHaveAttribute('href', '/work/registro/P-001');
+    expect(await within(dialog).findByRole('link', { name: /Società Alfa Esempio/ })).toHaveAttribute('href', '/pratiche?dossier=dos-0001&vista=quadro');
     const actions = within(dialog).getByRole('group', { name: 'Azioni sull’evento' });
     expect(within(actions).getAllByRole('button').map((b) => b.textContent)).toEqual(['Tenuta', 'Rinvia', 'Non dovuta']);
   });

@@ -51,7 +51,7 @@ function IndexEntry({ shown, onOpen, label, title, removeName, onRemove, dossier
         className={cn(
           'flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-left text-sm transition-colors focus-visible:outline-none ',
           shown
-            ? 'bg-slate-200/70 text-slate-900 dark:bg-slate-800 dark:text-white'
+            ? 'bg-slate-200/70 text-slate-900 dark:bg-slate-800 dark:text-slate-50'
             : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800/60',
         )}
       >

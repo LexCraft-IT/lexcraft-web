@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { WorkEventRow } from './WorkEventRow';
 import { PersonalMark } from './PersonalMark';
 import { closeWorkEvent, isPersonalField, resetWork, workStore } from './workStore';
+import { fakeWorkApi } from './__fixtures__/fakeWorkApi';
 import * as fx from './__fixtures__';
 import type { WorkEvent } from '../../../types/work';
 
@@ -73,12 +74,21 @@ describe('WorkEventRow', () => {
     expect(li).not.toHaveTextContent(/scaduto da|mancano/);
   });
 
-  it('links the practice code to its card, and can leave it out', () => {
+  it('names the practice, never its code, and links it to its page; it can leave the practice out', async () => {
+    const api = fakeWorkApi({ 'GET /work/practices': { data: { practices: fx.practiceList } } });
     const li = row(fx.eventHearing);
-    expect(within(li).getByRole('link', { name: 'Pratica P-001' })).toHaveAttribute('href', '/work/registro/P-001');
+    const link = await within(li).findByRole('link', { name: /Società Alfa Esempio S\.r\.l\./ });
+    expect(link).toHaveAttribute('href', '/pratiche?dossier=dos-0001&vista=quadro');
+    expect(li).not.toHaveTextContent('P-001');
     document.body.innerHTML = '';
     const other = row(fx.eventHearing, { showPractice: false });
     expect(within(other).queryByRole('link')).toBeNull();
+    api.restore();
+  });
+
+  it('counts the tasks the core made from an open event, as its own', () => {
+    const li = row(fx.eventWithTasks);
+    expect(li).toHaveTextContent('1 compito collegato');
   });
 
   it('opens the event\'s sheet by its code', async () => {

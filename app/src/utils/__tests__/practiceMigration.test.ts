@@ -468,7 +468,7 @@ describe('sanitizePractices', () => {
     expect(r.practices[0].acts.map((a) => [a.id, a.articles.length])).toEqual([['a', 1], ['a-2', 1]]);
   });
 
-  it('keeps a window only when it points at something the practice holds, at most two', () => {
+  it('keeps a window only when it points at something the practice holds, at most the row holds', () => {
     const law = article(L24, '1');
     const key = practiceArticleKey(law);
     const base = {
@@ -490,7 +490,7 @@ describe('sanitizePractices', () => {
         art, dec, search,
       ],
     }]);
-    expect(r.practices[0].beside).toEqual([dec, search]);
-    expect(r.dropped).toHaveLength(6);
+    expect(r.practices[0].beside).toEqual([art, dec, search]);
+    expect(r.dropped).toHaveLength(5);
   });
 });

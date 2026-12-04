@@ -66,7 +66,7 @@ export function ForumMyEnvironmentsView({
     return (
       <div className="text-center py-12">
         <FolderUp size={48} className="mx-auto text-slate-300 dark:text-slate-600 mb-4" />
-        <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-2">
+        <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-50 mb-2">
           Nessun dossier pubblicato
         </h3>
         <p className="text-slate-600 dark:text-slate-400 mb-4">

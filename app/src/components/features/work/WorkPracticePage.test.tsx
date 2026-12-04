@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { WorkPracticePage } from './WorkPracticePage';
-import { notificationStore, undoNotification } from '../../ui/notifications/notifications';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { WorkPracticePage, WorkPracticeSection, WorkPracticeStatus } from './WorkPracticePage';
+import { useDossierWork } from './useDossierWork';
+import type { WorkSection } from './workLabels';
 import { closeWorkEvent, resetWork, workStore } from './workStore';
 import { fakeWorkApi } from './__fixtures__/fakeWorkApi';
 import * as fx from './__fixtures__';
@@ -20,6 +21,8 @@ afterEach(() => {
 });
 
 const routes = {
+  'GET /work/practices': { data: { practices: fx.practiceList } },
+  'GET /work/practices/P-001': { data: fx.practiceActive },
   'GET /work/views/practice/P-001': { data: fx.practiceCard },
   'GET /work/diary': { data: { entries: fx.diary } },
   'GET /work/lists/persons': { data: { items: fx.lists.persons } },
@@ -28,41 +31,72 @@ const routes = {
 const reads = () => api.work().filter((r) => r === 'GET /work/views/practice/P-001').length;
 const body = (method: string, url: string) => JSON.parse(api.sent.find((c) => c.method === method.toLowerCase() && c.url === url)?.data as string);
 
-function renderCard(scheda = '') {
+// What the dossier's page does with the practice: finds it by its dossier, then draws the status and one section.
+function Sections({ section }: { section: WorkSection }) {
+  const { card } = useDossierWork(fx.practiceActive.dossierId);
+  return card ? <><WorkPracticeStatus card={card} /><WorkPracticeSection card={card} section={section} /></> : null;
+}
+function renderCard(section: WorkSection = 'quadro') {
+  render(<MemoryRouter><Sections section={section} /></MemoryRouter>);
+}
+
+function Where() {
+  const { pathname, search } = useLocation();
+  return <p>{`${pathname}${search}`}</p>;
+}
+function renderAddress(address: string) {
   render(
-    <MemoryRouter initialEntries={[`/work/registro/P-001${scheda}`]}>
+    <MemoryRouter initialEntries={[address]}>
       <Routes>
-        <Route path="/work/registro" element={<p>il registro</p>} />
         <Route path="/work/registro/:code" element={<WorkPracticePage />} />
+        <Route path="*" element={<Where />} />
       </Routes>
     </MemoryRouter>,
   );
 }
 
 describe('WorkPracticePage', () => {
-  it('shows the header, the proceeding with its events, the next event and the diary', async () => {
+  it('leads the old address to the dossier\'s page, on Work\'s «Quadro», replacing the entry', async () => {
+    api = fakeWorkApi(routes);
+    renderAddress('/work/registro/P-001');
+    expect(await screen.findByText('/pratiche?dossier=dos-0001&vista=quadro')).toBeInTheDocument();
+  });
+
+  it('keeps the section the old address named: «scheda=attivita» is now «Compiti»', async () => {
+    api = fakeWorkApi(routes);
+    renderAddress('/work/registro/P-001?scheda=procedimenti');
+    expect(await screen.findByText('/pratiche?dossier=dos-0001&vista=procedimenti')).toBeInTheDocument();
+    api.restore();
+    api = fakeWorkApi(routes);
+    renderAddress('/work/registro/P-001?scheda=attivita');
+    expect(await screen.findByText('/pratiche?dossier=dos-0001&vista=compiti')).toBeInTheDocument();
+  });
+
+  it('shows the status, the proceeding with its events, the next event and the diary', async () => {
     api = fakeWorkApi(routes);
     renderCard();
     await screen.findByRole('button', { name: 'Modifica i dati della pratica' });
     // The alarm is about another event: it must not read as the next event's state.
     expect(screen.getByText('Un evento è scaduto da 5 giorni')).toBeInTheDocument();
-    const heading = screen.getByRole('heading', { level: 2 });
-    expect(heading).toHaveTextContent('P-001');
-    expect(heading).toHaveTextContent('Società Alfa Esempio S.r.l.');
-    await waitFor(() => expect(heading).toHaveFocus());
-    // The client is a personal field: the mark is there.
-    expect(within(heading).getByText('dato personale')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /18\/03\/2027 · Prima udienza/ })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('tab', { name: 'Procedimenti' }));
+  });
+
+  it('shows the proceeding with its events', async () => {
+    api = fakeWorkApi(routes);
+    renderCard('procedimenti');
     const proceeding = await screen.findByRole('region', { name: /P-001-A/ });
     expect(within(proceeding).getAllByRole('listitem').map((li) => li.getAttribute('data-event'))).toEqual(['E-0006', 'E-0001', 'E-0002', 'E-0003']);
-    await userEvent.click(screen.getByRole('tab', { name: 'Diario' }));
+  });
+
+  it('shows the diary', async () => {
+    api = fakeWorkApi(routes);
+    renderCard('diario');
     expect(await screen.findByText('Telefonata con il cliente: conferma la strategia.')).toBeInTheDocument();
   });
 
   it('says a practice is not found on a 404 and offers the way back', async () => {
-    api = fakeWorkApi({ ...routes, 'GET /work/views/practice/P-001': { status: 404, data: { detail: 'Pratica non trovata.' } } });
-    renderCard();
+    api = fakeWorkApi({ ...routes, 'GET /work/practices/P-001': { status: 404, data: { detail: 'Pratica non trovata.' } } });
+    renderAddress('/work/registro/P-001');
     expect(await screen.findByRole('heading', { name: 'Pratica non trovata' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Registro' })).toHaveAttribute('href', '/work/registro');
   });
@@ -92,25 +126,19 @@ describe('WorkPracticePage', () => {
     expect(screen.getByRole('button', { name: 'Salva' })).toBeInTheDocument();
   });
 
-  it('moves the practice to the trash and goes back to the register', async () => {
-    api = fakeWorkApi({ ...routes, 'DELETE /work/practices/P-001': { data: { code: 'P-001', version: 4 } } });
+  it('keeps the events already past out of «Prossimi eventi»', async () => {
+    api = fakeWorkApi(routes);
     renderCard();
-    await userEvent.click(await screen.findByRole('button', { name: 'Sposta nel cestino' }));
-    expect(await screen.findByText('il registro')).toBeInTheDocument();
-    const del = api.sent.find((c) => c.method === 'delete');
-    expect(del?.params).toEqual({ version: 3 });
-    // «Annulla» restores it with the version the server gave back, and the toast says no title.
-    const toast = notificationStore.getState().entries.find((entry) => entry.undoable);
-    expect(toast?.message).toBe('Pratica spostata nel cestino');
-    api.restore();
-    api = fakeWorkApi({ ...routes, 'POST /work/practices/P-001/restore': { data: { ...fx.practiceActive, version: 5 } } });
-    await undoNotification(toast!.id);
-    expect(body('POST', '/work/practices/P-001/restore')).toEqual({ version: 4 });
+    const look = await screen.findByRole('region', { name: 'Da guardare subito' });
+    expect(within(look).getAllByRole('listitem').map((li) => li.getAttribute('data-event'))).toEqual(['E-0006']);
+    const next = screen.getByRole('region', { name: 'Prossimi eventi' });
+    expect(within(next).queryByText(/Pagamento del contributo unificato/)).toBeNull();
+    expect(within(next).getAllByRole('listitem').length).toBeGreaterThan(0);
   });
 
   it('edits a proceeding with its own version', async () => {
     api = fakeWorkApi({ ...routes, 'PATCH /work/proceedings/P-001-A': { data: { ...fx.proceedingCivil, version: 3 } } });
-    renderCard('?scheda=procedimenti');
+    renderCard('procedimenti');
     await userEvent.click(await screen.findByRole('button', { name: 'Modifica i dati di P-001-A' }));
     const docket = screen.getByLabelText(/R\.G\./);
     await userEvent.clear(docket);
@@ -121,7 +149,7 @@ describe('WorkPracticePage', () => {
 
   it('adds a proceeding', async () => {
     api = fakeWorkApi({ ...routes, 'POST /work/proceedings': { status: 201, data: fx.proceedingCivil } });
-    renderCard('?scheda=procedimenti');
+    renderCard('procedimenti');
     await userEvent.click(await screen.findByRole('button', { name: 'Nuovo procedimento' }));
     const form = screen.getByRole('form', { name: 'Nuovo procedimento' });
     await userEvent.type(within(form).getByLabelText('Tipo'), 'Mediazione');
@@ -136,7 +164,7 @@ describe('WorkPracticePage', () => {
       'GET /work/views/practice/P-001': { data: { ...fx.practiceCard, events: [pec] } },
       'GET /work/rules/MEM183-1/preview': { data: fx.rulePreview },
     });
-    renderCard('?scheda=procedimenti');
+    renderCard('procedimenti');
     await userEvent.click(await screen.findByRole('button', { name: 'Nuovo evento in P-001-A' }));
     const form = screen.getByRole('form', { name: 'Nuovo evento in P-001-A' });
     await userEvent.click(within(form).getByLabelText('Calcolata da un altro evento'));
@@ -152,7 +180,7 @@ describe('WorkPracticePage', () => {
       'GET /work/rules/MEM183-2/preview': { data: { ok: true, day: '2027-04-27', marks: [{ code: 'saturday-moved', text: 'La data si è spostata per un sabato: verificare la regola' }, { code: 'rule-unvalidated', text: 'Regola non convalidata' }] } },
       'POST /work/events': { status: 201, data: fx.eventUnvalidatedRule },
     });
-    renderCard('?scheda=procedimenti');
+    renderCard('procedimenti');
     await userEvent.click(await screen.findByRole('button', { name: 'Nuovo evento in P-001-A' }));
     const form = screen.getByRole('form', { name: 'Nuovo evento in P-001-A' });
     await userEvent.type(within(form).getByLabelText('Titolo'), 'Memoria di replica');
@@ -172,7 +200,7 @@ describe('WorkPracticePage', () => {
 
   it('adds an event with a date written by hand', async () => {
     api = fakeWorkApi({ ...routes, 'POST /work/events': { status: 201, data: fx.eventHearing } });
-    renderCard('?scheda=procedimenti');
+    renderCard('procedimenti');
     await userEvent.click(await screen.findByRole('button', { name: 'Nuovo evento in P-001-A' }));
     const form = screen.getByRole('form', { name: 'Nuovo evento in P-001-A' });
     await userEvent.type(within(form).getByLabelText('Titolo'), 'Udienza di prova');
@@ -183,7 +211,7 @@ describe('WorkPracticePage', () => {
 
   it('adds a note to the diary', async () => {
     api = fakeWorkApi({ ...routes, 'POST /work/diary': { status: 201, data: fx.diary[0] } });
-    renderCard('?scheda=diario');
+    renderCard('diario');
     await userEvent.type(await screen.findByLabelText('Testo della voce'), 'Sentito il cliente.');
     await userEvent.click(screen.getByRole('button', { name: 'Aggiungi al diario' }));
     await waitFor(() => expect(body('POST', '/work/diary')).toEqual({ practice: 'P-001', text: 'Sentito il cliente.', kind: 'note' }));

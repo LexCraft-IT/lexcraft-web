@@ -110,12 +110,16 @@ export function ReadingWindow({ practiceId, besideRef, onCrossReference, clearTo
       ) : (
         <header
           data-reading-window-header
+          // The window's handle: the arrows go to the next window, Alt and the arrows move it, a drag places it (`WindowStrip`).
+          tabIndex={0}
+          role="group"
+          aria-label={`${title}: frecce per passare alla finestra accanto, Alt e frecce per spostarla`}
           className={cn(
-            'flex min-h-[44px] flex-shrink-0 items-center gap-2 border-b border-slate-100 px-3 py-1 dark:border-slate-700',
+            'flex min-h-[44px] flex-shrink-0 cursor-grab items-center gap-2 border-b border-slate-100 px-3 py-1 focus-visible:outline focus-visible:outline-[1.5px] focus-visible:-outline-offset-2 focus-visible:outline-(--focus-line) dark:border-slate-700',
             clearTopRight && 'md:pr-12',
           )}
         >
-          <h3 title={title} data-page-title="" className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900 dark:text-white">
+          <h3 title={title} data-page-title="" className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900 dark:text-slate-50">
             {title}
           </h3>
           <IconButton
@@ -172,7 +176,7 @@ export function ReadingWindowBody({ practiceId, besideRef, subject, onCrossRefer
   }
   if (subject.kind === 'article') {
     const { article } = subject;
-    if (textState) return <RowTextStatus state={textState} onRetry={() => retryRowText(practiceId, actId, article)} />;
+    if (textState) return <RowTextStatus state={textState} reason={article.error} onRetry={() => retryRowText(practiceId, actId, article)} />;
     return (
       <ArticleTabContent
         data={subject.article}

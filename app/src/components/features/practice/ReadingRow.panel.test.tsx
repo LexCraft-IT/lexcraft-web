@@ -136,8 +136,8 @@ describe('«Apri accanto»: one panel for the windows beside (ramo banco)', () =
     expect(within(panel()).getByTestId('caselaw')).toHaveAttribute('data-article', '5');
   });
 
-  it('too narrow for two windows and the panel: no panel, the windows share the row', () => {
-    window.innerWidth = 1000;
+  it('too narrow for even one window and the panel: no panel, the windows share the row', () => {
+    window.innerWidth = 800;
     setup();
     render(row());
     expect(screen.queryByTestId('reading-row-panel')).toBeNull();

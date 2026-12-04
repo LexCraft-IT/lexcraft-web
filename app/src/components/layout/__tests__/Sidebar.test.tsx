@@ -75,7 +75,7 @@ describe('Sidebar — a page loaded with its route is fetched ahead (P1)', () =>
     const dossier = screen.getAllByRole('link', { name: 'Pratiche' })[0];
     fireEvent.pointerEnter(dossier, { pointerType: 'mouse' });
     expect(prepared.paths).toEqual(['/pratiche']);
-    fireEvent.pointerDown(screen.getByRole('link', { name: /^Attività/ }));
+    fireEvent.pointerDown(screen.getByRole('link', { name: /^Agenda/ }));
     expect(prepared.paths).toEqual(['/pratiche', '/work/scadenziario']);
     fireEvent.focus(screen.getByRole('link', { name: 'Ricerca' }));
     expect(prepared.paths).toEqual(['/pratiche', '/work/scadenziario', '/']);

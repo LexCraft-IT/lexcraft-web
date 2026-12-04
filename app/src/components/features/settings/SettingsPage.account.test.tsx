@@ -8,6 +8,7 @@ vi.mock('../../../features/merlt/privacy/MerltDataSection', () => ({ MerltDataSe
 vi.mock('../../../services/accountService', () => ({ accountService: {} }));
 
 import { SettingsPage } from './SettingsPage';
+import { workStore } from '../work/workStore';
 import { appStore } from '../../../store/useAppStore';
 
 const view = () => (
@@ -17,6 +18,8 @@ const view = () => (
 );
 
 beforeEach(() => {
+  // Work is not under test here: the gate is answered (the web's), so the page asks nothing of the network.
+  workStore.setState({ gate: { state: 'absent' } });
   // The version box asks /version when the page opens; it is not under test.
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
 });

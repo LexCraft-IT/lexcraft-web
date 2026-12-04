@@ -71,7 +71,10 @@ function PopoverBody({ norma, sentenza, onClose, onAdded, onDuplicate, headingId
     })));
     const sectionKind = useDossierKind();
     const [query, setQuery] = useState('');
-    const [creating, setCreating] = useState(false);
+    // With no pratica at all the name field is already there: the way to the first one is not a button to find.
+    const [creating, setCreating] = useState(dossiers.length === 0);
+    // The field takes the focus only when asked for (the button); open from the start, the focus stays on the space.
+    const [focusField, setFocusField] = useState(false);
     const [newTitle, setNewTitle] = useState('');
     const [busy, setBusy] = useState(false);
 
@@ -124,7 +127,7 @@ function PopoverBody({ norma, sentenza, onClose, onAdded, onDuplicate, headingId
             <header className="px-4 py-3 flex items-center justify-between border-b border-slate-200 dark:border-slate-800 shrink-0">
                 <div className="flex items-center gap-2 min-w-0">
                     <Folder size={16} className="text-primary-500 shrink-0" />
-                    <h3 id={headingId} className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                    <h3 id={headingId} className="text-sm font-semibold text-slate-900 dark:text-slate-50 truncate">
                         Aggiungi alla pratica
                     </h3>
                 </div>
@@ -148,7 +151,7 @@ function PopoverBody({ norma, sentenza, onClose, onAdded, onDuplicate, headingId
             <div className="max-h-72 overflow-y-auto px-2 py-2 space-y-1 min-h-[80px]">
                 {visible.length === 0 ? (
                     <p className="text-sm text-slate-500 dark:text-slate-400 italic text-center py-6">
-                        {dossiers.length === 0 ? 'Nessuna pratica presente.' : 'Nessuna pratica corrisponde alla ricerca.'}
+                        {dossiers.length === 0 ? 'Non hai ancora pratiche: dai un nome alla prima, la creo e ci aggiungo questo testo.' : 'Nessuna pratica corrisponde alla ricerca.'}
                     </p>
                 ) : (
                     visible.map((d) => {
@@ -193,15 +196,15 @@ function PopoverBody({ norma, sentenza, onClose, onAdded, onDuplicate, headingId
             <div className="px-3 py-2.5 border-t border-slate-200 dark:border-slate-800 shrink-0">
                 {!creating ? (
                     // A place for a new one: the secondary look, its border dashed.
-                    <Button type="button" variant="secondary" onClick={() => setCreating(true)} className="w-full border-dashed" icon={<FolderPlus size={16} aria-hidden />}>
-                        Nuova pratica…
+                    <Button type="button" variant="secondary" onClick={() => { setFocusField(true); setCreating(true); }} className="w-full border-dashed" icon={<FolderPlus size={16} aria-hidden />}>
+                        Crea nuova pratica…
                     </Button>
                 ) : (
                     <form aria-label="Crea una pratica" onSubmit={handleCreate} className="flex gap-2">
                         <div className="min-w-0 flex-1">
                             <Input
                                 type="text"
-                                autoFocus
+                                autoFocus={focusField}
                                 value={newTitle}
                                 onChange={(e) => setNewTitle(e.target.value)}
                                 // Esc here leaves the name, not the space around it.

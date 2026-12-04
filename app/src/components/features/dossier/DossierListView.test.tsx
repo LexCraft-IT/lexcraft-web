@@ -460,7 +460,7 @@ describe('DossierListView — cards and the empty list (S7c)', () => {
     }], practices: [], activePracticeId: null, searchTrigger: null, searchQueue: [] });
     render(<MemoryRouter><DossierListView onSelect={() => {}} showToast={() => {}} /></MemoryRouter>);
     const card = screen.getByRole('button', { name: 'Apri la pratica Pratica Rossi' });
-    expect(within(card).getByRole('heading', { level: 2, name: 'Pratica Rossi' })).toHaveClass('font-sans');
+    expect(within(card).getByRole('heading', { level: 2, name: 'Pratica Rossi' })).toHaveClass('font-serif');
     const line = within(card).getByText('1 nota').closest('p')!;
     // Said as it is seen: the spaces round «·» are in the text.
     expect(line).toHaveTextContent(/^1 fonte · 1 articolo · 1 nota$/);
@@ -512,7 +512,7 @@ describe('DossierListView — cards and the empty list (S7c)', () => {
   });
 
   // LC21: the line art is gone (no drawing over an empty list); the words and the two ways to begin stay.
-  it('composes the empty list: the empty folder’s engraving, what a dossier is for and two ways to begin', () => {
+  it('composes the empty list: the empty folder’s engraving, what a dossier is for and the way to begin', () => {
     appStore.setState({ dossiers: [], practices: [], activePracticeId: null, searchTrigger: null, searchQueue: [] });
     sectionStore.setState({ section: 'opus', dossierKind: 'lavoro' });
     render(<MemoryRouter><DossierListView onSelect={() => {}} showToast={() => {}} /></MemoryRouter>);
@@ -525,6 +525,5 @@ describe('DossierListView — cards and the empty list (S7c)', () => {
     expect(empty.innerHTML).not.toContain('--vlx-section-');
     for (const svg of empty.querySelectorAll('svg')) expect(svg.closest('button')).not.toBeNull();
     expect(within(empty).getByRole('button', { name: 'Crea la tua prima pratica' })).toHaveClass('min-h-11', 'bg-toga-600');
-    expect(within(empty).getByRole('button', { name: 'Pronti da LexCraft' })).toHaveClass('min-h-11');
   });
 });

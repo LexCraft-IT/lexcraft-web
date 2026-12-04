@@ -11,6 +11,7 @@ const scrollParent = vi.hoisted(() => vi.fn());
 vi.mock('../../../utils/scrollParent', () => ({ scrollParentOf: scrollParent }));
 
 import { SettingsPage } from './SettingsPage';
+import { workStore } from '../work/workStore';
 import { appStore } from '../../../store/useAppStore';
 import type { SettingsSection } from '../../../types';
 
@@ -34,6 +35,8 @@ function open(section: SettingsSection | null = null) {
 const field = (region: HTMLElement, colour: string) => within(region).getByRole('textbox', { name: colour });
 
 beforeEach(() => {
+  // Work is not under test here: the gate is answered (the web's), so the page asks nothing of the network.
+  workStore.setState({ gate: { state: 'absent' } });
   // The version box asks /version when the page opens; it is not under test.
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
 });

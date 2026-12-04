@@ -13,6 +13,9 @@ export const ASSISTANT_PAGE = 'Assistente';
 export const GRAPH_PAGE = 'Grafo';
 
 const PAGES: ReadonlyArray<readonly [RegExp, string]> = [
+  // Work's Agenda is one page with four views (Scadenziario, Settimana, Mese, Lista d'ingresso) and the bin: the bar's path
+  // and the phone's title name the page, «Agenda», as the sidebar and the title do (the views are its tabs).
+  [/^\/work\/(mese|scadenziario|prossimi|ingresso|cestino)(\/|$)/, 'Agenda'],
   // Work's planner and Learn's (LC130), the same views.
   [/^\/(work|learn\/attivita)\/scadenziario(\/|$)/, 'Scadenziario'],
   [/^\/(work|learn\/attivita)\/prossimi(\/|$)/, 'Prossimi giorni'],
@@ -21,12 +24,7 @@ const PAGES: ReadonlyArray<readonly [RegExp, string]> = [
   // Work's gestionale (desktop app only).
   [/^\/work\/quadro(\/|$)/, 'Quadro'],
   [/^\/work\/registro(\/|$)/, 'Registro'],
-  [/^\/work\/agenda(\/|$)/, 'Agenda'],
   [/^\/work\/depositi(\/|$)/, 'Atti'],
-  [/^\/work\/allarmi(\/|$)/, 'Allarmi'],
-  [/^\/work\/persona(\/|$)/, 'Persona'],
-  [/^\/work\/area(\/|$)/, 'Area'],
-  [/^\/work\/impostazioni(\/|$)/, 'Regole e liste'],
   [/^\/work\/pseudonimizzatore(\/|$)/, 'Pseudonimizzatore'],
   [/^\/work\/grafo-pratiche(\/|$)/, 'Grafo delle pratiche'],
   [/^\/learn\/ripasso(\/|$)/, 'Oggi'],

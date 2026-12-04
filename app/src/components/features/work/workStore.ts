@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { workService } from '../../../services/workService';
-import type { WorkFieldClass, WorkStatus } from '../../../types/work';
+import type { WorkFieldClass, WorkPractice, WorkStatus } from '../../../types/work';
 
 /**
  * Work in three levels, as the gate and the views share it. The gate is whether `GET /api/work/status` answered 200
@@ -19,9 +19,11 @@ interface WorkState {
   classes: readonly WorkFieldClass[] | null;
   /** Goes up after every write: every view mounted reads again (as the planner's `version`). */
   version: number;
+  /** The events (codes) the Avvisi band shows in its short list: the Agenda's own lists leave them out, one row per event on the page. */
+  avvisiShown: readonly string[];
 }
 
-export const workStore = create<WorkState>()(() => ({ gate: { state: 'unknown' }, eventCode: null, classes: null, version: 0 }));
+export const workStore = create<WorkState>()(() => ({ gate: { state: 'unknown' }, eventCode: null, classes: null, version: 0, avvisiShown: [] }));
 
 /** A write landed (or was refused as stale): the views mounted read again. */
 export const workChanged = () => workStore.setState((s) => ({ version: s.version + 1 }));
@@ -73,12 +75,27 @@ export function readWorkClasses(): Promise<void> {
   return readingClasses;
 }
 
+/** One read of the practices per version of Work's data, shared by every row asking for a name (`usePracticeNames`); forgotten at sign-out. */
+let practicesRead: { version: number; promise: Promise<WorkPractice[]> } | null = null;
+export function readPracticesShared(): Promise<WorkPractice[]> {
+  const { version } = workStore.getState();
+  if (practicesRead?.version === version) return practicesRead.promise;
+  const promise = workService.listPractices();
+  practicesRead = { version, promise };
+  // A failed read is not kept: the next ask reads again.
+  promise.catch(() => {
+    if (practicesRead?.promise === promise) practicesRead = null;
+  });
+  return promise;
+}
+
 /** The session ended: nothing of Work stays. */
 export function resetWork(): void {
   epoch += 1;
   reading = null;
   readingClasses = null;
-  workStore.setState({ gate: { state: 'unknown' }, eventCode: null, classes: null });
+  practicesRead = null;
+  workStore.setState({ gate: { state: 'unknown' }, eventCode: null, classes: null, avvisiShown: [] });
 }
 
 /** Whether the server classes a field of a model as `personal` (spec §11.1): false while the classes are not read. */

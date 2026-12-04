@@ -1,9 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { scrollParentOf } from '../practice/practiceView';
+import { useEffect, useState } from 'react';
 import { Search, RefreshCw, Download, Trophy, X as XIcon } from 'lucide-react';
 import { CARD_GRID, SharedEnvironmentCard } from './SharedEnvironmentCard';
 import { EmptyState } from '../../ui/EmptyState';
-import { StudyPacksBand } from './StudyPacksBand';
 import { FORUM_CATEGORIES } from '../../../utils/forumCategories';
 import { sharedEnvironmentService } from '../../../services/sharedEnvironmentService';
 import { TOUCH_TARGET_RESPONSIVE } from '../../../constants/interactions';
@@ -13,15 +11,14 @@ import { IconButton } from '../../ui/IconButton';
 import { Input } from '../../ui/Input';
 import { Select } from '../../ui/Select';
 import { SegmentedTabs } from '../../ui/SegmentedTabs';
-import type { SharedEnvironment, EnvironmentCategory, StudyImportReport } from '../../../types';
+import type { SharedEnvironment, EnvironmentCategory } from '../../../types';
 import { Illustration } from '../../ui/Illustration';
+import { cn } from '../../../lib/utils';
 
 export type SortOption = 'newest' | 'popular' | 'mostDownloaded';
 
 /** The community's dossiers (S7a): the cards' grid. */
 const GRID = CARD_GRID;
-/** On a phone VisuaLex's packs come after this many of the community's dossiers. */
-const PHONE_CARDS_BEFORE_PACKS = 2;
 
 /** The order as a choice in a row (LC114, as «Ordina» in Pratiche): three short words, which hold at 320 px. */
 const SORT_CHOICES: { id: SortOption; label: string }[] = [
@@ -53,8 +50,6 @@ interface ForumExploreViewProps {
   onImport: (env: SharedEnvironment) => void;
   onReport: (id: string) => void;
   onSuggest: (env: SharedEnvironment) => void;
-  onPacksAdded: (report: StudyImportReport) => void;
-  onPacksError: (message: string) => void;
   onResetFilters: () => void;
 }
 
@@ -76,20 +71,15 @@ export function ForumExploreView({
   onImport,
   onReport,
   onSuggest,
-  onPacksAdded,
-  onPacksError,
   onResetFilters,
 }: ForumExploreViewProps) {
   const selectedCategory = CATEGORY_OPTIONS.find(o => o.value === category)!;
   const hasFilter = Boolean(searchQuery) || category !== 'all';
-  // The community's dossiers first, the Forum's reason (S7a); VisuaLex's packs after them — on a computer after the
-  // grid, on a phone after its first two cards, so the first screen shows what the community published.
   const desktop = useIsDesktop();
-  // The packs load after the band: the strip is there to be brought up only once they are shown.
-  const [packsShown, setPacksShown] = useState(false);
-  const showPacks = useCallback(() => setPacksShown(true), []);
-  const packs = <StudyPacksBand category={category} onAdded={onPacksAdded} onError={onPacksError} onShown={showPacks} />;
-  const cards = (list: SharedEnvironment[], offset = 0) => (
+  // A new read (the order, the category, a page) keeps the cards it replaces on screen, a little dimmed, until the new
+  // ones come: no flash of skeletons. The skeleton stands only where there is nothing to keep (the first read).
+  const keeping = loading && environments.length > 0;
+  const cards = (list: SharedEnvironment[]) => (
     <div className={GRID}>
       {list.map((env, idx) => (
         <SharedEnvironmentCard
@@ -100,7 +90,7 @@ export function ForumExploreView({
           onReport={onReport}
           onSuggest={onSuggest}
           isLiking={likingIds.has(env.id)}
-          isFirst={offset + idx === 0}
+          isFirst={idx === 0}
         />
       ))}
     </div>
@@ -124,8 +114,7 @@ export function ForumExploreView({
       }
     />
   ) : (
-    // LC24: one quiet line, not a screen: the page's title row has «Pubblica un dossier» already, and «Pronti da
-    // LexCraft» follows at once.
+    // LC24: one quiet line, not a screen: the page's title row has «Pubblica un dossier» already.
     <div className="flex items-center gap-4 border-y border-slate-200 py-4 dark:border-slate-800">
       {/* LC35: the empty portico, an engraving. */}
       <Illustration name="forum-vuoto" className="h-16 w-16" />
@@ -134,28 +123,6 @@ export function ForumExploreView({
       </p>
     </div>
   );
-  // «Pronti da VisuaLex» from elsewhere (the empty dossier list, `/forum#pronti`): once the dossiers are read and the
-  // strip has its place, the content scroller alone brings it to the top (never `scrollIntoView`, gotcha 34), and the
-  // strip takes the focus, so the keyboard is there too.
-  // The address's fragment, read from the window: the router writes it there, and this view needs no router of its own.
-  const broughtToPacks = useRef(false);
-  useEffect(() => {
-    if (window.location.hash !== '#pronti' || loading || broughtToPacks.current) return;
-    const strip = document.getElementById('pronti');
-    const scroller = strip && scrollParentOf(strip);
-    if (!strip || !scroller) return;
-    broughtToPacks.current = true;
-    const heading = strip.closest('section') ?? strip;
-    // Under the phone's bar, which the scroller's `scroll-padding-top` measures, and 16 px of air.
-    const padding = parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0;
-    const top = heading.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - padding - 16;
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    scroller.scrollTo({ top: Math.max(0, top), behavior: reduce ? 'auto' : 'smooth' });
-    strip.focus({ preventScroll: true });
-    // Once: the fragment leaves the address (the router's state kept), so going back to Explore from another tab, or
-    // reloading, neither scrolls to the strip again nor takes the focus.
-    window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}`);
-  }, [loading, packsShown]);
   const skeleton = (count: number) => (
     <div aria-hidden className={GRID}>
       {[...Array(count)].map((_, i) => (
@@ -223,8 +190,9 @@ export function ForumExploreView({
         </div>
       </div>
 
-      {/* Results count; while the read travels its line is kept, empty, so the cards do not move down when it comes (P1). */}
-      {loading ? (
+      {/* Results count; on the first read its line is kept, empty, so the cards do not move down when it comes (P1). While
+          a new read replaces cards already shown, the count of those stays. */}
+      {loading && !keeping ? (
         <p aria-hidden className="h-5" />
       ) : (
         <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -232,23 +200,16 @@ export function ForumExploreView({
         </p>
       )}
 
-      {/* The community's dossiers: on a phone their first two, VisuaLex's packs, then the rest — in fixed places, so the
-          strip is never mounted again (an addition on its way keeps its state) while a new read travels. */}
       <h2 id="forum-community-dossiers" className="sr-only">
         Dalla comunità
       </h2>
-      {loading
-        ? skeleton(desktop ? 6 : PHONE_CARDS_BEFORE_PACKS)
-        : environments.length === 0
-          ? emptyState
-          : cards(desktop ? environments : environments.slice(0, PHONE_CARDS_BEFORE_PACKS))}
-      {!desktop && packs}
-      {!desktop && (loading || environments.length > PHONE_CARDS_BEFORE_PACKS) && (
-        <>
-          <h2 className="sr-only">Altri dossier della comunità</h2>
-          {loading ? skeleton(4) : cards(environments.slice(PHONE_CARDS_BEFORE_PACKS), PHONE_CARDS_BEFORE_PACKS)}
-        </>
-      )}
+      <div
+        aria-busy={loading}
+        // The cards on screen wait, dimmed and still, while the new ones come; opacity only, no move.
+        className={cn('transition-opacity duration-(--dur-pop) motion-reduce:transition-none', keeping && 'pointer-events-none opacity-60')}
+      >
+        {loading && !keeping ? skeleton(desktop ? 6 : 3) : environments.length === 0 ? emptyState : cards(environments)}
+      </div>
 
       {/* Pagination */}
       {pagination.pages > 1 && (
@@ -265,8 +226,6 @@ export function ForumExploreView({
         </div>
       )}
 
-      {/* On a computer VisuaLex's packs after the community's dossiers and their pages; then the most added. */}
-      {desktop && packs}
       <TopEnvironmentsWidget onImport={onImport} />
     </>
   );

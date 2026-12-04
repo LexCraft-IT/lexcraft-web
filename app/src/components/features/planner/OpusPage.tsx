@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { Link, useLocation, useOutlet } from 'react-router-dom';
 import { scrollParentOf } from '../practice/practiceView';
-import { CalendarDays, CalendarCheck, Inbox, Trash2 } from 'lucide-react';
+import { CalendarDays, CalendarCheck, CalendarRange, Inbox, Trash2 } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { pageName } from '../../../features/sections/pageNames';
 import { PageFrame } from '../../layout/PageFrame';
@@ -10,18 +10,29 @@ import { SegmentedTabLinks } from '../../ui/SegmentedTabs';
 import { buttonClassName } from '../../ui/buttonStyles';
 import { plannerStore } from './plannerStore';
 import { setFootBarRoom } from '../../ui/notifications/footBar';
+import { AvvisiBand } from '../work/AvvisiBand';
+import { useWorkStatus } from '../work/useWorkStatus';
+import { WorkEventSheet } from '../work/WorkEventSheet';
 import { TASK_BASE, TaskSectionContext, type TaskSection } from './taskSection';
 
-/** The planner's three views, tabs of the page since Work's bar lists only its five entries (D-315, LC8): the short
- *  word on a phone, where they are the bar at the foot, the full name from `md`, one name each (LC83). */
+/** The planner's views, tabs of the page since Work's bar lists only its five entries (D-315, LC8): the short
+ *  word on a phone, where they are the bar at the foot, the full name from `md`, one name each (LC83). Where Work is
+ *  (the desktop app) «Prossimi giorni» is «Settimana», which holds the week's events with the tasks, and «Mese»
+ *  is added: the Agenda, one page for tasks and events. Online it is the planner as it was: the tasks alone. */
 const VIEWS = [
   { path: 'scadenziario', label: 'Scadenziario', short: 'Scadenziario', icon: CalendarCheck },
   { path: 'prossimi', label: 'Prossimi giorni', short: 'Prossimi', icon: CalendarDays },
   { path: 'ingresso', label: "Lista d'ingresso", short: 'Ingresso', icon: Inbox },
 ];
+const WORK_VIEWS = [
+  VIEWS[0],
+  { path: 'prossimi', label: 'Settimana', short: 'Settimana', icon: CalendarDays },
+  { path: 'mese', label: 'Mese', short: 'Mese', icon: CalendarRange },
+  VIEWS[2],
+];
 
 /** The views in the tabs' order, the trash after them (its way back is the tabs): the order of their slide (LC98). */
-const VIEW_ORDER = [...VIEWS.map((view) => view.path), 'cestino'];
+const orderOf = (views: typeof VIEWS) => [...views.map((view) => view.path), 'cestino'];
 
 /** `Button variant="secondary"`'s look (LC110). Below `lg` `IconButton`'s square with the icon, the words for a screen
  *  reader (LC38): at 768 px the title, the tabs and both options in words do not fit one row (LC83). From `lg` the
@@ -43,12 +54,16 @@ export function OpusPage() {
   // The Forum too, at `/forum/attivita` (Luca 27-11), with the «forum» ones.
   const under = (base: string) => pathname === base || pathname.startsWith(`${base}/`);
   const section: TaskSection = under(TASK_BASE.learn) ? 'learn' : under(TASK_BASE.forum) ? 'forum' : 'work';
+  // Work's Agenda (desktop app): the gate says whether the events are there; unknown or absent, it is the planner.
+  const gate = useWorkStatus(section === 'work');
+  const workOn = section === 'work' && gate.state === 'present';
+  const views = workOn ? WORK_VIEWS : VIEWS;
   const base = TASK_BASE[section];
   // The view's segment under the section's base: «scadenziario», «cestino», a tool that is coming.
   const viewPath = pathname.slice(base.length + 1).split('/')[0] ?? '';
   // The trash's link belongs to the three views; the tabs to them and to the trash, as its way back (#448). Neither on
   // the tools that are coming.
-  const inView = VIEWS.some((view) => view.path === viewPath);
+  const inView = views.some((view) => view.path === viewPath);
   const inTrash = viewPath === 'cestino';
   const inboxCount = plannerStore((s) => s.inboxCount);
   const tabs = useRef<HTMLDivElement>(null);
@@ -84,7 +99,7 @@ export function OpusPage() {
   return (
     <PageFrame
       // «Attività» over the three views (LC130); the trash and the tools that are coming keep their own name (L-37).
-      title={inView ? 'Attività' : pageName(pathname) ?? 'Attività'}
+      title={inView ? (section === 'work' ? 'Agenda' : 'Attività') : pageName(pathname) ?? 'Attività'}
       kicker={section === 'learn' ? 'gymnasium' : section === 'forum' ? 'forum' : 'opus'}
       section={section === 'learn' ? 'gymnasium' : section === 'forum' ? 'forum' : 'opus'}
       className="h-full"
@@ -110,7 +125,7 @@ export function OpusPage() {
             className="w-full md:w-fit"
             // 13 px from md, as the section tabs; 12 under the icons of the bar at the foot (the consultant, LC111).
             tabClassName="whitespace-nowrap md:px-4 md:text-[13px]"
-            links={VIEWS.map((view) => ({
+            links={views.map((view) => ({
               to: `${base}/${view.path}`,
               icon: <view.icon size={20} strokeWidth={1.75} />,
               label: (
@@ -141,11 +156,14 @@ export function OpusPage() {
     >
       {/* At least a screen tall: a view that mounts empty while it loads never shortens the page under the reader. It
           slides in from the side of its tab (LC98). */}
-      <ViewSlide view={viewPath} order={VIEW_ORDER}>
+      {/* The avvisi hold the top of the Agenda's views, not the trash's; they do not slide with the view. */}
+      {workOn && inView && <div className="pb-4"><AvvisiBand /></div>}
+      <ViewSlide view={viewPath} order={orderOf(views)}>
         <div className={cn('min-h-[calc(100dvh-8rem)]', (inView || inTrash) && 'max-md:pb-24')}>
           <TaskSectionContext.Provider value={section}>{outlet}</TaskSectionContext.Provider>
         </div>
       </ViewSlide>
+      {workOn && <WorkEventSheet />}
     </PageFrame>
   );
 }

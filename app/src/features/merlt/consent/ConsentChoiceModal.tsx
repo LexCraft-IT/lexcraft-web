@@ -155,7 +155,7 @@ export function ConsentChoiceModal({
                   className="mt-1 h-4 w-4 shrink-0 accent-primary-600 "
                 />
                 <span>
-                  <span className="block font-semibold text-slate-900 dark:text-white">{meta.title}</span>
+                  <span className="block font-semibold text-slate-900 dark:text-slate-50">{meta.title}</span>
                   <span className="block text-slate-600 dark:text-slate-300">{meta.summary}</span>
                 </span>
               </label>

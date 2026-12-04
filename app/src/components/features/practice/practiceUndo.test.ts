@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { appStore } from '../../../store/useAppStore';
 import { registerUndoToastListener, type UndoToast } from '../../../hooks/useUndoableAction';
 import { notificationStore, resetNotifications } from '../../ui/notifications/notifications';
-import { articleRowKey, practiceArticleKey } from '../../../utils/practice';
+import { articleRowKey, MAX_BESIDE, practiceArticleKey } from '../../../utils/practice';
 import { L24, L241, article } from '../../../utils/__fixtures__/savedWorkspaces';
 import { closeAllPracticesWithUndo, closePracticeWithUndo, removePracticeActWithUndo } from './practiceUndo';
 
@@ -80,17 +80,18 @@ describe('practiceUndo (K1a)', () => {
     expect(s().practices[0].acts[0].articles.map((a) => a.norma_data.numero_articolo)).toEqual(['5', '6']);
   });
 
-  it('its windows come back only while the row has room for two', async () => {
+  it('its windows come back only while the row has room for them', async () => {
     const p = s().createPractice('Pratica');
     const first = s().addArticlesToPractice(p, L24, [article(L24, '5'), article(L24, '6')]).actId;
     const win = (n: string) => ({ id: `w${n}`, kind: 'article' as const, actId: first, articleKey: practiceArticleKey(article(L24, n)) });
     appStore.setState((st) => ({ practices: st.practices.map((x) => ({ ...x, beside: [win('5'), win('6')] })) }));
     removePracticeActWithUndo(p, first);
-    const other = { id: 'd1', kind: 'decision' as const, decisionId: 'cass-1' };
-    appStore.setState((st) => ({ practices: st.practices.map((x) => ({ ...x, beside: [other as never] })) }));
+    const others = Array.from({ length: MAX_BESIDE - 1 }, (_, i) => ({ id: `d${i}`, kind: 'decision' as const, decisionId: `cass-${i}` }));
+    appStore.setState((st) => ({ practices: st.practices.map((x) => ({ ...x, beside: others as never })) }));
     await settle();
     await shown!.onUndo();
-    expect(s().practices[0].beside).toHaveLength(2);
+    // Room for one more: of the two windows the act had, one comes back.
+    expect(s().practices[0].beside).toHaveLength(MAX_BESIDE);
   });
 
   it('an act whose practice was closed meanwhile cannot come back: «Annulla» says so, never «Ripristinato»', async () => {

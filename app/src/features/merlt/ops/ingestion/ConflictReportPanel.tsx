@@ -84,7 +84,7 @@ export function ConflictReportPanel({ report }: ConflictReportPanelProps) {
 function StatBox({ label, value }: { label: string; value: number }) {
   return (
     <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/50">
-      <p className="text-lg font-semibold text-slate-900 dark:text-white">{value}</p>
+      <p className="text-lg font-semibold text-slate-900 dark:text-slate-50">{value}</p>
       <p className="text-xs text-slate-500 dark:text-slate-400">{label}</p>
     </div>
   );

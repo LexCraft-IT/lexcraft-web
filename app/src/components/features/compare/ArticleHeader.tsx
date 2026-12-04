@@ -28,7 +28,7 @@ export function ArticleHeader({ article, side, onRemove, className }: ArticleHea
         </div>
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <span className="font-semibold text-sm text-slate-900 dark:text-white truncate">
+            <span className="font-semibold text-sm text-slate-900 dark:text-slate-50 truncate">
               Art. {articleNumber}
             </span>
             {allegato && (

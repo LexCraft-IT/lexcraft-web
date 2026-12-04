@@ -23,7 +23,7 @@ export function ProvisionalReviewSection({
 }: ProvisionalReviewSectionProps) {
   return (
     <section data-testid="provisional-review">
-      <h2 className="mb-1 flex items-center gap-2 font-semibold text-slate-900 dark:text-white">
+      <h2 className="mb-1 flex items-center gap-2 font-semibold text-slate-900 dark:text-slate-50">
         <ShieldQuestion size={18} className="text-amber-500" />
         Nodi provvisori in revisione
         <span className="text-sm font-normal text-slate-400">({items.length})</span>
@@ -69,7 +69,7 @@ function ProvisionalReviewCard({
       <div className="p-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-slate-900 dark:text-white">{label}</p>
+            <p className="truncate text-sm font-medium text-slate-900 dark:text-slate-50">{label}</p>
             {item.source_url && (
               <p className="mt-0.5 truncate text-xs text-slate-400" title={item.source_url}>
                 {item.source_url}

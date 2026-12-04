@@ -93,7 +93,6 @@ const PILLS: Record<string, number> = {
   'components/features/bulletin/ForumSuggestionsView.tsx': 4,
   'components/features/bulletin/ForumTabs.tsx': 1,
   'components/features/bulletin/SharedEnvironmentCard.tsx': 6,
-  'components/features/bulletin/StudyPacksBand.tsx': 1,
   'components/features/bulletin/SuggestContentPanel.tsx': 5,
   'components/features/bulletin/SuggestionItemCard.tsx': 3,
   'components/features/compare/compareParts.tsx': 1,
@@ -101,6 +100,8 @@ const PILLS: Record<string, number> = {
   'components/features/documents/DocumentRow.tsx': 2,
   'components/features/dossier/DossierDetailView.tsx': 1,
   'components/features/dossier/DossierListView.tsx': 1,
+  // the green dot of «Nella pratica»: a circle
+  'components/features/dossier/HeldInMark.tsx': 1,
   'components/features/planner/QuickAddField.tsx': 1,
   'components/features/planner/TaskCheckbox.tsx': 2,
   'components/features/planner/WeekStrip.tsx': 1,

@@ -8,6 +8,7 @@ vi.mock('../../../features/merlt/privacy/MerltDataSection', () => ({ MerltDataSe
 vi.mock('../../../services/accountService', () => ({ accountService: {} }));
 
 import { SettingsPage } from './SettingsPage';
+import { workStore } from '../work/workStore';
 import { useOpenSettings, useSettingsRequests } from './settingsRoute';
 import type { SettingsSection } from '../../../types';
 import { resetNotifications } from '../../ui/notifications/notifications';
@@ -42,6 +43,8 @@ const where = () => screen.getByTestId('where');
 const enter = () => fireEvent.click(screen.getByRole('button', { name: 'Apri le impostazioni' }));
 
 beforeEach(() => {
+  // Work is not under test here: the gate is answered (the web's), so the page asks nothing of the network.
+  workStore.setState({ gate: { state: 'absent' } });
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
 });
 // The aliases deleted below leave their «Annulla» (10 s) and «Ripristinato» counting down in the notifications' store: one
