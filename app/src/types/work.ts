@@ -8,7 +8,7 @@
  * may put a value into a toast, a log or an error (`workService.ts` logs a status only).
  */
 
-import type { Task, TaskInput } from './tasks';
+import type { RecurrenceFrom, RecurrenceRule, Task, TaskInput } from './tasks';
 
 // --- The closed lists the server validates against (`validation.ts`) -----------------------------------------
 
@@ -325,8 +325,8 @@ export interface WorkMonthView {
   first: string;
   last: string;
   area: WorkArea | null;
-  /** 42 days from `first`, each with its events. */
-  days: Array<{ date: string; events: WorkEvent[] }>;
+  /** 42 days from `first`, each with its events and the open tasks planned (or due) that day. */
+  days: Array<{ date: string; events: WorkEvent[]; tasks: Task[] }>;
 }
 
 export interface WorkActsView {
@@ -605,6 +605,11 @@ export type CreateImpegnoInput =
       priority?: Task['priority'];
       labels?: string[];
       description?: string | null;
+      /** A name of the firm's list (`persons`). */
+      responsible?: string | null;
+      /** Only a check repeats: a hearing is the court's, a term runs once (the core refuses them with the reason). */
+      recurrence?: RecurrenceRule | null;
+      recurrenceFrom?: RecurrenceFrom;
       /** For an event: its date (`date`, `time`) or the rule (`origin`, `rule`), and what the event adds. */
       event?: Omit<CreateEventInput, 'proceeding' | 'title' | 'type'>;
     };
@@ -614,6 +619,9 @@ export interface WorkImpegnoTask {
   id: string;
   priority: Task['priority'];
   labels: string[];
+  /** Only a check repeats (`Task.recurrence`); null for a hearing and a term. */
+  recurrence?: RecurrenceRule | null;
+  recurrenceFrom?: RecurrenceFrom;
 }
 
 /** What `POST /work/impegni` answers: the task, and for a hearing, a term or a check its event. */
@@ -621,3 +629,6 @@ export interface ImpegnoAnswer {
   task: Task;
   event: WorkEvent | null;
 }
+
+/** What an impegno's edit may carry (`PATCH /work/impegni/:id`): its task's fields, and the event's with their version. */
+export type ImpegnoPatch = TaskInput & { event?: UpdateEventInput };

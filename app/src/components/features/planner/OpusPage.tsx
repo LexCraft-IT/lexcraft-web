@@ -166,12 +166,12 @@ export function OpusPage() {
           slides in from the side of its tab (LC98). */}
       {/* The avvisi hold the top of the Agenda's views, not the trash's; they do not slide with the view. */}
       {/* The one entry for an impegno (a task, a hearing, a term, a check), at the top of every view of the Agenda, the month
-          too: it replaces the field and the buttons each view had. A task with no date would be in no view (the inbox is not
-          in the tabs), so the entry proposes today's date, as the views' own fields did. */}
+          too: it replaces the field and the buttons each view had. A task with no date stays without one: Oggi lists
+          it under «Senza data» (the inbox is not in the tabs), and the entry does not give it today's. */}
       {workOn && inView && (
         <div className="pb-4">
           <TaskSectionContext.Provider value="work">
-            <QuickAddField key={workToday} view={ENTRY_VIEW[viewPath] ?? null} today={workToday} defaults={{ plannedDate: workToday }} />
+            <QuickAddField key={workToday} view={ENTRY_VIEW[viewPath] ?? null} today={workToday} defaults={{}} />
           </TaskSectionContext.Provider>
         </div>
       )}

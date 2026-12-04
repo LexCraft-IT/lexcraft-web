@@ -48,6 +48,8 @@ export interface Task {
   /** Desktop app: the event this task is linked to (`Task.workEventId`), and whether the task IS that event (a hearing, a term or a check as an impegno) rather than one the event generated. */
   workEventId?: string | null;
   isEventTask?: boolean;
+  /** Desktop app: the person responsible, a name of the firm's list (`Task.responsible`); absent online. */
+  responsible?: string | null;
 }
 
 export type TaskView = 'today' | 'upcoming' | 'inbox' | 'dossier' | 'trash';
@@ -75,6 +77,8 @@ export interface TaskInput {
   recurrence?: RecurrenceRule | null;
   recurrenceFrom?: RecurrenceFrom;
   origin?: TaskOrigin;
+  /** Desktop app only (saved through the impegno, `/work/impegni`): a name of the firm's list. */
+  responsible?: string | null;
 }
 
 export interface TickAnswer {

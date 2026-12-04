@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import type { Task } from '../../../types/tasks';
 
 const service = vi.hoisted(() => ({ list: vi.fn(), create: vi.fn(), update: vi.fn(), complete: vi.fn(), reopen: vi.fn(), trash: vi.fn(), restore: vi.fn() }));
-vi.mock('../../../services/taskService', () => ({ taskService: service }));
+vi.mock('../../../services/taskService', async (importOriginal) => ({ ...(await importOriginal<typeof import('../../../services/taskService')>()), taskService: service }));
 const study = vi.hoisted(() => ({ session: vi.fn() }));
 vi.mock('../../../services/studiaService', () => ({ studiaService: study }));
 
@@ -37,6 +37,7 @@ const routes: FakeWorkRoutes = {
   'GET /work/events': { data: { events: week.events } },
   'GET /work/practices': { data: { practices: fx.practiceList } },
   'GET /work/lists/persons': { data: { items: fx.lists.persons } },
+  'GET /work/impegni': { data: { tasks: [] } },
   'GET /work/views/area/judicial': { data: { today: TODAY, area: 'judicial', events: [eventToday] } },
 };
 
@@ -113,6 +114,17 @@ describe('Scadenziario, with Work', () => {
     expect(events).toHaveTextContent('Udienza di oggi');
     expect(await screen.findByText('Compito libero')).toBeInTheDocument();
     expect(screen.queryByText('Compito collegato')).toBeNull();
+  });
+
+  it('lists the tasks with no date under «Senza data»: a task entered with no date stays so', async () => {
+    const wire = { id: 't-undated', title: 'Da fare un giorno', description: null, priority: 4, labels: [], position: 0, parent_id: null, dossier_id: null, dossier_item_id: null, planned_date: null, planned_time: null, due_date: null, due_time: null, recurrence: null, recurrence_from: 'pianificata', origin: 'lavoro', completed_at: null, deleted_at: null, created_at: '2027-03-01T10:00:00Z', updated_at: '2027-03-01T10:00:00Z', work_event_id: null, is_event_task: false, responsible: null };
+    api = fakeWorkApi({ ...routes, 'GET /work/impegni': { data: { tasks: [wire] } } });
+    workStore.setState({ gate: { state: 'present', status: fx.status }, classes: fx.classes });
+    service.list.mockResolvedValue(answer([]));
+    renderView(<TodayView />, '/work/scadenziario');
+    const group = await screen.findByRole('region', { name: /Senza data/ });
+    expect(group).toHaveTextContent('Da fare un giorno');
+    expect(screen.queryByText('Nessun compito per oggi')).toBeNull();
   });
 
   it('does not say «Nessun compito per oggi» when an event is today', async () => {

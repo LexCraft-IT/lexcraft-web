@@ -11,6 +11,7 @@ import type { TaskView } from '../../../types/tasks';
 import { sectionForPath } from '../../../features/sections/sections';
 import { sectionStore } from '../../../features/sections/useSection';
 import { TASK_BASE, type TaskSection } from './taskSection';
+import { workStore } from '../work/workStore';
 
 const PAGE_VIEWS: Readonly<Record<string, TaskView>> = { scadenziario: 'today', prossimi: 'upcoming', ingresso: 'inbox' };
 
@@ -101,7 +102,9 @@ export function PlannerHost({ enabled }: { enabled: boolean }) {
   const today = serverToday ?? todayInRome();
   const shown = pageView(pathname, openDossierId, section);
   // On «Oggi» and «Prossimi giorni» a new task is for today, as their own field proposes.
-  const forToday = shown?.view === 'today' || shown?.view === 'upcoming';
+  // Where Work is, a task with no date stays without one (it is listed under «Oggi»'s «Senza data»).
+  const workHere = workStore((state) => state.gate.state === 'present') && section === 'work';
+  const forToday = !workHere && (shown?.view === 'today' || shown?.view === 'upcoming');
 
   return (
     <>

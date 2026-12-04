@@ -7,6 +7,8 @@ import { MenuButton } from '../../ui/MenuButton';
 import { cn } from '../../../lib/utils';
 import { useAppStore } from '../../../store/useAppStore';
 import { taskService } from '../../../services/taskService';
+import { workService } from '../../../services/workService';
+import { workStore } from '../work/workStore';
 import type { Task, TaskInput } from '../../../types/tasks';
 import { FOCUS_RING } from '../studia/progress/tokens';
 import { Button } from '../../ui/Button';
@@ -211,7 +213,8 @@ function SheetBody({ task, today, headingId, listed, familyFailed, familyOptimis
     const input = q.pending;
     q.pending = null;
     q.sending = true;
-    taskService.update(task.id, input).then(
+    // Where Work is, the edit goes through the impegno (one door, one transaction; it also takes the responsible).
+    (workStore.getState().gate.state === 'present' ? workService.updateImpegno(task.id, input).then((answer) => answer.task) : taskService.update(task.id, input)).then(
       (updated) => {
         q.sending = false;
         q.saved = updated;

@@ -107,7 +107,7 @@ export function WorkPracticeSection({ card, section }: { card: WorkPracticeCard;
         <>
           {/* The one entry for an impegno of this practice: a task, a hearing, a term or a check; the practice is this one. */}
           <TaskSectionContext.Provider value="work">
-            <QuickAddField view={null} today={today} defaults={{ dossierId: practice.dossierId, plannedDate: today }} dossierLocked practice={practice.code} />
+            <QuickAddField view={null} today={today} defaults={{ dossierId: practice.dossierId }} dossierLocked practice={practice.code} />
           </TaskSectionContext.Provider>
           <section aria-labelledby="work-practice-fields" className={cn(TILE, 'grid gap-2 p-3 md:p-4')}>
             <h3 id="work-practice-fields" className="sr-only">Dati della pratica</h3>

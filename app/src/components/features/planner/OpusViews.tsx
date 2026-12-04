@@ -24,6 +24,8 @@ import type { TaskDraft } from './taskDraft';
 import { TaskList } from './TaskList';
 import { scrollParentOf } from '../practice/practiceView';
 import { TaskSheetScope } from './TaskSheetScope';
+import { useUndatedTasks } from './useUndatedTasks';
+import type { Optimistic } from './taskActions';
 import { TaskGroup } from './TaskGroup';
 import { WeekStrip } from './WeekStrip';
 import { TaskListSkeleton, TaskViewEmpty, TaskViewError, TruncatedNote } from './TaskViewStates';
@@ -203,13 +205,20 @@ export function TodayView() {
       <WorkEventList label="Udienze e termini di oggi" events={onToday} today={agenda.today} />
     </TaskGroup>
   );
+  // A task entered with no date stays so: it is listed here, at the foot, as «Senza data».
+  const undated = useUndatedTasks(agenda.enabled);
+  const undatedGroup = (day: string, optimistic: Optimistic) => undated.tasks.length > 0 && (
+    <TaskGroup key="undated" foldKey="today:undated" heading="Senza data" count={undated.tasks.length}>
+      <TaskList label="Senza data" tasks={undated.tasks} today={day} optimistic={undated.wrap(optimistic)} subtasksOpen />
+    </TaskGroup>
+  );
   return (
     <ViewFrame
       view="today"
       heading="Scadenziario"
       defaults={(day) => ({ plannedDate: day })}
       select={agenda.enabled ? (tasks) => withoutLinked(tasks, agenda.linkedTaskIds) : undefined}
-      more={onToday.length > 0}
+      more={onToday.length > 0 || undated.tasks.length > 0}
       before={(_day, tasks) => tasks.length > 0 && <GroupingToggle />}
       empty={<TodayEmpty />}
     >
@@ -225,7 +234,7 @@ export function TodayView() {
             >
               <TaskList label={group.title} tasks={group.tasks} today={day} optimistic={optimistic} showDossier={false} subtasksOpen />
             </TaskGroup>
-          ))];
+          )), undatedGroup(day, optimistic)];
         }
         const { missedDeadline, late, today: rest } = splitToday(tasks, day);
         return (
@@ -246,6 +255,7 @@ export function TodayView() {
                 <TaskList label={dayHeading(day, day)} tasks={rest} today={day} optimistic={optimistic} subtasksOpen dayShown={day} />
               </TaskGroup>
             )}
+            {undatedGroup(day, optimistic)}
           </>
         );
       }}

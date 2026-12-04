@@ -25,6 +25,7 @@ const routes: FakeWorkRoutes = {
   'GET /work/proceedings': { data: { proceedings: [fx.proceedingCivil] } },
   'GET /work/events': { data: { events: fx.eventList } },
   'GET /work/rules': { data: { rules: fx.rules } },
+  'GET /work/lists/persons': { data: { items: fx.lists.persons } },
   'POST /work/impegni': { status: 201, data: { task: impegnoTask, event: { ...fx.eventHearing, code: 'E-0099', title: 'Udienza di prova' } } },
 };
 const open = (startKind: 'task' | 'event' = 'task') => {
@@ -83,5 +84,37 @@ describe('the one window for a new item', () => {
     await waitFor(() => expect(api.work()).toContain('POST /work/impegni'));
     const sent = api.sent.find((c) => c.method === 'post' && c.url === '/work/impegni');
     expect(JSON.parse(sent?.data as string)).toMatchObject({ kind: 'task', title: 'Chiamare il cliente' });
+  });
+
+  it('leaves a task with no date without one, and sends the responsible chosen from the firm\'s list', async () => {
+    workStore.setState({ gate: { state: 'present', status: fx.status } });
+    const user = userEvent.setup();
+    api = fakeWorkApi({ ...routes, 'POST /work/impegni': { status: 201, data: { task: { ...impegnoTask, is_event_task: false, work_event_id: null }, event: null } } });
+    render(<MemoryRouter><TaskDialog defaults={{}} section="work" onClose={vi.fn()} /></MemoryRouter>);
+    const title = screen.getByRole('combobox', { name: 'Nuovo impegno' });
+    await user.type(title, 'Preparare la memoria');
+    await user.click(await screen.findByRole('combobox', { name: 'Responsabile' }));
+    await user.click(await screen.findByRole('option', { name: fx.lists.persons[0].value }));
+    await user.type(title, '{Enter}');
+    await waitFor(() => expect(api.work()).toContain('POST /work/impegni'));
+    const sent = JSON.parse(api.sent.find((c) => c.method === 'post' && c.url === '/work/impegni')?.data as string);
+    expect(sent).toMatchObject({ kind: 'task', title: 'Preparare la memoria', responsible: fx.lists.persons[0].value });
+    expect(sent.plannedDate ?? null).toBeNull();
+  });
+
+  it('offers the repetition for a check only: a hearing and a term do not repeat, and a line saying «ogni settimana» is not applied to them', async () => {
+    workStore.setState({ gate: { state: 'present', status: fx.status } });
+    const user = userEvent.setup();
+    open();
+    const dialog = screen.getByRole('dialog', { name: 'Nuovo impegno' });
+    await user.click(within(dialog).getByRole('radio', { name: 'Udienza' }));
+    expect(within(dialog).queryByRole('combobox', { name: 'Si ripete' })).toBeNull();
+    await user.type(within(dialog).getByRole('combobox', { name: 'Nuovo impegno' }), 'udienza Rossi ogni settimana');
+    expect(await within(dialog).findByText(/Un’udienza non si ripete/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('radio', { name: 'Termine' }));
+    expect(within(dialog).queryByRole('combobox', { name: 'Si ripete' })).toBeNull();
+    await user.click(within(dialog).getByRole('radio', { name: 'Verifica' }));
+    expect(within(dialog).getByRole('combobox', { name: 'Si ripete' })).toBeInTheDocument();
+    expect(within(dialog).queryByText(/non si ripete: la fissa/)).toBeNull();
   });
 });

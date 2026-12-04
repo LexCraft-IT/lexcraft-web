@@ -1,7 +1,7 @@
 import { apiClient } from './api';
 import { taskFromApi } from './taskService';
 import type {
-  CreateDiaryInput, CreateEventInput, CreateImpegnoInput, ImpegnoAnswer, CreateEventTasksInput, CreatePracticeInput, CreateProceedingInput, CreateRuleInput,
+  CreateDiaryInput, CreateEventInput, CreateImpegnoInput, ImpegnoPatch, ImpegnoAnswer, CreateEventTasksInput, CreatePracticeInput, CreateProceedingInput, CreateRuleInput,
   EventDoneInput, EventHeldAnswer, EventHeldInput, EventPaymentInput, EventPostponeAnswer, EventPostponeInput, EventQuery,
   EventRecheckInput, EventTasksAnswer, HolidayInput, ListItemInput, PracticeQuery, ProceedingQuery, RulePreview,
   RulePreviewQuery, RuleValidateAnswer, TaskProposalsAnswer, TaskTemplateInput, UpdateEventInput, UpdatePracticeInput,
@@ -120,8 +120,14 @@ export const workService = {
     const data = await call(apiClient.get<{ task: Wire; event: WorkEvent | null }>(`${base}/impegni/${encodeURIComponent(id)}`));
     return { task: taskFromApi(data.task), event: data.event };
   },
-  /** What the task of an impegno keeps of its own (priority, labels, description); the event's fields go through `updateEvent`. */
-  async updateImpegno(id: string, patch: { priority?: number; labels?: string[]; description?: string | null }): Promise<ImpegnoAnswer> {
+  /** The open tasks with no date (Oggi's «Senza data»). */
+  async undatedImpegni(): Promise<ImpegnoAnswer['task'][]> {
+    type Wire = Parameters<typeof taskFromApi>[0];
+    const data = await call(apiClient.get<{ tasks: Wire[] }>(`${base}/impegni`, { params: { undated: 'true' } }));
+    return data.tasks.map(taskFromApi);
+  },
+  /** One edit, one transaction: the task's fields (priority, labels, responsible, repetition…) and, for a hearing, a term or a check, the event's (`event`, with its version). */
+  async updateImpegno(id: string, patch: ImpegnoPatch): Promise<ImpegnoAnswer> {
     type Wire = Parameters<typeof taskFromApi>[0];
     const data = await call(apiClient.patch<{ task: Wire; event: WorkEvent | null }>(`${base}/impegni/${encodeURIComponent(id)}`, patch));
     return { task: taskFromApi(data.task), event: data.event };
@@ -152,7 +158,11 @@ export const workService = {
 
   // Views: `today` is the server's, a request names one only to look at another day
   weekView: (today?: string) => call(apiClient.get<WorkWeekView>(`${base}/views/week`, { params: { today } })),
-  monthView: (query: { month?: string; area?: WorkArea; today?: string } = {}) => call(apiClient.get<WorkMonthView>(`${base}/views/month`, { params: query })),
+  async monthView(query: { month?: string; area?: WorkArea; today?: string } = {}): Promise<WorkMonthView> {
+    type Wire = Parameters<typeof taskFromApi>[0];
+    const data = await call(apiClient.get<Omit<WorkMonthView, 'days'> & { days: Array<{ date: string; events: WorkEvent[]; tasks?: Wire[] }> }>(`${base}/views/month`, { params: query }));
+    return { ...data, days: data.days.map((day) => ({ ...day, tasks: (day.tasks ?? []).map(taskFromApi) })) };
+  },
   actsView: (today?: string) => call(apiClient.get<WorkActsView>(`${base}/views/acts`, { params: { today } })),
   alarmsView: (today?: string) => call(apiClient.get<WorkAlarmsView>(`${base}/views/alarms`, { params: { today } })),
   practiceCard: (practice: string, today?: string) => call(apiClient.get<WorkPracticeCard>(`${base}/views/practice/${code(practice)}`, { params: { today } })),

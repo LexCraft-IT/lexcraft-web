@@ -14,6 +14,8 @@ import { Input } from '../../ui/Input';
 import { Select } from '../../ui/Select';
 import { FIELD_HELP } from '../../ui/controlStyles';
 import { DEADLINE_TONE, FIELD_TRIGGER, PRIORITY_FLAG } from './plannerStyles';
+import { ImpegnoResponsible } from '../work/ImpegnoResponsible';
+import { workStore } from '../work/workStore';
 
 /** A change from the sheet: what to show at once, and what to send; false when it is refused before sending. */
 export type SheetSave = (shown: Partial<Task>, input: TaskInput) => boolean;
@@ -163,6 +165,9 @@ export function TaskSheetFields({ task, today, onSave, onCompleteForever }: Prop
     if (labels.length !== task.labels.length) onSave({ labels }, { labels });
   };
 
+  // Where Work is (the desktop app) a task has its responsible too: a name of the firm's list, saved through the impegno.
+  const withWork = workStore((state) => state.gate.state === 'present');
+
   return (
     <div className="grid min-w-0 grid-cols-1 gap-5 py-2">
       <FieldRow label="Pratica" labelId={`${id}-dossier`}>
@@ -235,6 +240,10 @@ export function TaskSheetFields({ task, today, onSave, onCompleteForever }: Prop
           {PRIORITY_LABEL[task.priority]}
         </MenuButton>
       </FieldRow>
+
+      {withWork && (
+        <ImpegnoResponsible value={task.responsible ?? ''} onChange={(name) => onSave({ responsible: name || null }, { responsible: name || null })} />
+      )}
 
       <FieldRow label="Etichette" labelFor={`${id}-labels`}>
         {task.labels.length > 0 && (

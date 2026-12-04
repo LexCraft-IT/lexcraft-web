@@ -5,7 +5,7 @@ import { Expand } from '../../ui/Expand';
 import { cn } from '../../../lib/utils';
 import { useAppStore } from '../../../store/useAppStore';
 import { taskService } from '../../../services/taskService';
-import type { TaskPriority, TaskView } from '../../../types/tasks';
+import { RECURRENCE_RULES, type RecurrenceFrom, type RecurrenceRule, type TaskPriority, type TaskView } from '../../../types/tasks';
 import { workService } from '../../../services/workService';
 import { SegmentedTabs } from '../../ui/SegmentedTabs';
 import { Input } from '../../ui/Input';
@@ -14,13 +14,14 @@ import { FOCUS_RING } from '../studia/progress/tokens';
 import { Button } from '../../ui/Button';
 import { CARD_RADIUS, CONTROL_BORDER, CONTROL_RADIUS, FIELD_HELP, FIELD_SURFACE } from '../../ui/controlStyles';
 import { belongsTo, draftProblem, emptyDraft, inputFromDraft, MAX_TITLE, parseLabels, type TaskDraft } from './taskDraft';
-import { PRIORITY_LABEL, RECURRENCE_LABEL, shortDay } from './taskDates';
+import { PRIORITY_LABEL, RECURRENCE_FROM_LABEL, RECURRENCE_LABEL, shortDay } from './taskDates';
 import { draftWithLine, guessKind, readQuickAddLine, suggestDossiers, type DossierName, type FoundPart, type ImpegnoKind } from './quickAddLine';
 import { failureMessage, plannerStore } from './plannerStore';
 import { TaskFields } from './TaskFields';
 import { newTaskOrigin, useTaskSection } from './taskSection';
 import { workChanged, workStore } from '../work/workStore';
 import { ImpegnoEventFields } from '../work/ImpegnoEventFields';
+import { ImpegnoResponsible } from '../work/ImpegnoResponsible';
 import { emptyEventDate, useImpegnoPlace, type EventDateDraft } from '../work/impegnoPlace';
 import { useWorkWrite } from '../work/WorkRegisterRead';
 import { PRIORITY_LABEL as PRIORITY_WORDS } from './taskDates';
@@ -111,6 +112,10 @@ export function QuickAddField({ view, today, defaults, dossierLocked = false, pr
   const [proceedingPicked, setProceedingPicked] = useState('');
   const [when, setWhen] = useState<EventDateDraft>(emptyEventDate);
   const [priorityPicked, setPriorityPicked] = useState<TaskPriority | null>(null);
+  // The responsible, a name of the firm's list, for every kind; and a check's repetition (the only kind that repeats).
+  const [responsible, setResponsible] = useState('');
+  const [repeatPicked, setRepeatPicked] = useState<RecurrenceRule | '' | null>(null);
+  const [repeatFrom, setRepeatFrom] = useState<RecurrenceFrom | null>(null);
   const [missing, setMissing] = useState<ReadonlySet<'practice' | 'proceeding' | 'date'>>(() => new Set());
   const formRef = useRef<HTMLFormElement>(null);
   const write = useWorkWrite();
@@ -138,6 +143,11 @@ export function QuickAddField({ view, today, defaults, dossierLocked = false, pr
   const place = useImpegnoPlace({ enabled: withWork && isEvent, practicePicked: lockedPractice ?? practicePicked, dossierId: task.dossierId, proceedingPicked });
   const linePriority = line.parts.some((part) => part.kind === 'priority');
   const eventPriority: TaskPriority = priorityPicked ?? (linePriority ? task.priority : kind === 'hearing' ? 1 : 4);
+  // A check repeats; a hearing is the court's and a term runs once, so a repetition read in the line is not applied to them.
+  const lineRepeat = task.recurrence ?? '';
+  const repeat: RecurrenceRule | '' = kind === 'check' ? (repeatPicked ?? lineRepeat) : '';
+  const repeatSource: RecurrenceFrom = repeatFrom ?? task.recurrenceFrom;
+  const repeatIgnored = (kind === 'hearing' || kind === 'deadline') && lineRepeat !== '';
   const lineDate = line.parts.find((part) => part.kind === 'date' || part.kind === 'due');
   const eventWhen: EventDateDraft = {
     ...when,
@@ -221,6 +231,8 @@ export function QuickAddField({ view, today, defaults, dossierLocked = false, pr
         proceeding: place.chosen!.code,
         priority: eventPriority,
         ...(labels.length > 0 ? { labels } : {}),
+        ...(responsible ? { responsible } : {}),
+        ...(repeat ? { recurrence: repeat, recurrenceFrom: repeatSource } : {}),
         event: byRule ? { origin: eventWhen.origin, rule: eventWhen.rule } : { date: eventWhen.date, ...(eventWhen.time ? { time: eventWhen.time } : {}) },
       }),
       'Non riesco ad aggiungere l’impegno. Riprova.',
@@ -229,6 +241,8 @@ export function QuickAddField({ view, today, defaults, dossierLocked = false, pr
     // A notice that names no title (a title may be a client's).
     setWhen(emptyEventDate);
     setPriorityPicked(null);
+    setRepeatPicked(null);
+    setRepeatFrom(null);
     setTitle('', 0);
     titleRef.current?.focus();
     plannerStore.getState().changed();
@@ -262,8 +276,9 @@ export function QuickAddField({ view, today, defaults, dossierLocked = false, pr
     try {
       const input = inputFromDraft(task, { withDossier: true, origin: newTaskOrigin(dossierKind, section ?? 'work') });
       // Where Work is, a task goes in by the same door as a hearing or a term (the MCP will use one model).
-      const created = withWork ? (await workService.createImpegno({ kind: 'task', ...input })).task : await taskService.create(input);
+      const created = withWork ? (await workService.createImpegno({ kind: 'task', ...input, ...(responsible ? { responsible } : {}) })).task : await taskService.create(input);
       setTitle('', 0);
+      setResponsible('');
       // Back in the field, for the next task: the disabled button had dropped the focus on the body (LC111).
       titleRef.current?.focus();
       plannerStore.getState().changed();
@@ -429,10 +444,33 @@ export function QuickAddField({ view, today, defaults, dossierLocked = false, pr
                   {([1, 2, 3, 4] as const).map((level) => <option key={level} value={level}>{PRIORITY_WORDS[level]}</option>)}
                 </Select>
                 <Input label="Etichette" value={task.labels} onChange={(e) => setDraft((current) => ({ ...current, labels: e.target.value }))} helperText="Separate da una virgola." autoComplete="off" />
+                <ImpegnoResponsible value={responsible} onChange={setResponsible} />
+                {/* Only a check repeats: a hearing is fixed by the court, a term runs once from the act that starts it. */}
+                {kind === 'check' && (
+                  <div className="grid gap-4 sm:grid-cols-2 sm:col-span-2">
+                    <Select label="Si ripete" value={repeat} onChange={(e) => setRepeatPicked(e.target.value as RecurrenceRule | '')} helperText="Chiusa la verifica, ne nasce un’altra alla data successiva.">
+                      <option value="">Non si ripete</option>
+                      {Object.values(RECURRENCE_RULES).map((rule) => <option key={rule} value={rule}>{RECURRENCE_LABEL[rule]}</option>)}
+                    </Select>
+                    {repeat && (
+                      <Select label="Conta" value={repeatSource} onChange={(e) => setRepeatFrom(e.target.value as RecurrenceFrom)}>
+                        {(['pianificata', 'completamento'] as const).map((from) => <option key={from} value={from}>{RECURRENCE_FROM_LABEL[from]}</option>)}
+                      </Select>
+                    )}
+                  </div>
+                )}
               </div>
+              {repeatIgnored && (
+                <p role="status" className={cn(FIELD_HELP)}>
+                  {kind === 'hearing' ? 'Un’udienza non si ripete: la fissa il giudice.' : 'Un termine non si ripete: si calcola una volta dall’atto che lo fa decorrere. Per un controllo periodico scegli «Verifica».'}
+                </p>
+              )}
             </div>
           ) : (
-            <TaskFields draft={draft} onChange={setDraft} dossierLocked={dossierLocked} full={withWork} />
+            <>
+              <TaskFields draft={draft} onChange={setDraft} dossierLocked={dossierLocked} full={withWork} />
+              {withWork && <div className="mt-4 grid gap-4 sm:grid-cols-2"><ImpegnoResponsible value={responsible} onChange={setResponsible} /></div>}
+            </>
           )}
         </div>
       </Expand>
