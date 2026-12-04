@@ -94,7 +94,7 @@
     background: var(--color-slate-100);
   }
   html.dark[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] .practice-act-index {
-    background: var(--color-slate-900);
+    background: color-mix(in oklab, var(--color-slate-900) 80%, black);
   }
   html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] .practice-act-index button:not([role="menuitem"]):not([role="menuitemradio"]):not([role="menuitemcheckbox"]) {
     min-height: 0;
@@ -267,9 +267,10 @@
 }
 @media (min-width: 1024px) {
   html.dark[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] .practice-act-index button[aria-current="true"] {
+    /* the light's treatment with the dark tokens (4-12): a lifted surface on a sunk track, a hair ring and a soft shadow */
     background: var(--color-slate-700);
     color: var(--color-slate-50);
-    box-shadow: none;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 1px 2px rgb(0 0 0 / 0.4);
   }
 }
 
@@ -986,17 +987,11 @@ html[data-variante="b"] [data-article-stepper] [aria-expanded="true"] [data-inde
     margin-top: 0;
     border-top: 0;
   }
-  /* the title is the rubrica (Luca 28-11): the number is the stepper's; an article with no rubrica keeps its «Articolo N» as
-     the title (hidden, not removed: it still counts in the offsets) */
-  html[data-variante="b"] [data-layout="overview"] section.practice-act .vlx-art:has(.vlx-rubrica) .vlx-heading {
+  /* the title is the rubrica (Luca 28-11): the number is the stepper's, so «Articolo N» is never drawn over the text, with a
+     rubrica or without (the Costituzione has none: its «Art. 1» used to stand twice, 4-12). Hidden, not removed: it still
+     counts in the offsets. */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act .vlx-art .vlx-heading {
     display: none;
-  }
-  html[data-variante="b"] [data-layout="overview"] section.practice-act .vlx-art:not(:has(.vlx-rubrica)) .vlx-heading {
-    margin-bottom: 0.9em;
-    font-size: 1.32em;
-    font-weight: 500;
-    letter-spacing: -0.01em;
-    color: var(--color-slate-900);
   }
 }
 

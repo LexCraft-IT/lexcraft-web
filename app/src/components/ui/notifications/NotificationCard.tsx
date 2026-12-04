@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { motion, useAnimate, useDragControls, type AnimationPlaybackControls, type PanInfo } from 'framer-motion';
+import { Link, useInRouterContext } from 'react-router-dom';
 import { AlertCircle, CheckCircle2, Info, X, XCircle } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { REPEAT_CLOSE, REPEAT_OPEN, ease } from '../../../lib/motion';
@@ -238,7 +239,7 @@ export function NotificationCard({ entry, still, standalone = false, shortcut, o
             <Icon size={18} />
           </span>
           <p className={cn('min-w-0 flex-1 py-2 text-sm font-medium leading-snug [overflow-wrap:anywhere]', both && 'basis-[min(13rem,100%)]')}>
-            {entry.message}
+            <MessageWords message={entry.message} link={entry.link} />
           </p>
           <div className={cn('flex items-center gap-2', both && 'ml-auto')}>
             {entry.undoable && (
@@ -305,5 +306,20 @@ export function NotificationCard({ entry, still, standalone = false, shortcut, o
         )}
       </IslandSurface>
     </motion.div>
+  );
+}
+
+/** The message, its `link` words (when they stand in it) as a link to the app's own address; a plain `<a>` outside a router. */
+function MessageWords({ message, link }: { message: string; link?: { text: string; to: string } }) {
+  const inRouter = useInRouterContext();
+  const at = link ? message.indexOf(link.text) : -1;
+  if (!link || at < 0) return <>{message}</>;
+  const cls = 'underline decoration-slate-400 underline-offset-2 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2';
+  return (
+    <>
+      {message.slice(0, at)}
+      {inRouter ? <Link to={link.to} className={cls}>{link.text}</Link> : <a href={link.to} className={cls}>{link.text}</a>}
+      {message.slice(at + link.text.length)}
+    </>
   );
 }

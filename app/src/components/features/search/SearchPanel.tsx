@@ -671,7 +671,8 @@ export function SearchPanel() {
             initial={{ opacity: 0, y: -20, x: '-50%' }}
             animate={{ opacity: 1, y: 0, x: '-50%' }}
             exit={{ opacity: 0, y: -20, x: '-50%' }}
-            className={cn('fixed top-24 left-1/2 w-full max-w-md px-4', Z_INDEX.searchPanel)}
+            // Centred on the page, not on the window: the sidebar's width (`--sidebar-width`, Layout) is left out of the middle.
+            className={cn('fixed top-24 left-[calc(var(--sidebar-width,0px)+(100vw-var(--sidebar-width,0px))/2)] w-full max-w-md px-4', Z_INDEX.searchPanel)}
             role="status"
             aria-live="polite"
             aria-atomic="true"
@@ -775,7 +776,8 @@ export function SearchPanel() {
             initial={{ opacity: 0, y: -20, x: '-50%' }}
             animate={{ opacity: 1, y: 0, x: '-50%' }}
             exit={{ opacity: 0, y: -20, x: '-50%' }}
-            className={cn('fixed top-24 left-1/2 w-full max-w-md px-4', Z_INDEX.searchPanel)}
+            // Centred on the page, not on the window: the sidebar's width (`--sidebar-width`, Layout) is left out of the middle.
+            className={cn('fixed top-24 left-[calc(var(--sidebar-width,0px)+(100vw-var(--sidebar-width,0px))/2)] w-full max-w-md px-4', Z_INDEX.searchPanel)}
           >
             <div className="bg-card dark:bg-slate-900 border border-primary-200 dark:border-primary-900/30 p-4 rounded-lg shadow-sm flex items-start gap-4">
               <div className="flex-shrink-0 w-10 h-10 rounded-md bg-primary-50 dark:bg-primary-900/20 flex items-center justify-center text-primary-500">
