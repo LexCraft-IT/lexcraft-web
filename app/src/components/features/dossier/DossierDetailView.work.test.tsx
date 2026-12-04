@@ -36,9 +36,15 @@ function renderView(dossier: Dossier) {
   );
 }
 const tabs = () => screen.getAllByRole('tab').map((tab) => tab.textContent?.replace(/\d+$/, '').trim());
-const openMenu = () => userEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
+const trashButton = () => screen.getByRole('button', { name: 'Sposta nel cestino' });
+// The store's delete: what the button does without a practice (the dossier goes to the trash, as before).
+const deleteDossier = vi.fn(async () => ({ trashId: 't1' }));
 
-beforeEach(() => resetWork());
+beforeEach(() => {
+  resetWork();
+  deleteDossier.mockClear();
+  appStore.setState({ deleteDossier } as never);
+});
 afterEach(() => {
   api?.restore();
   window.history.replaceState({}, '', '/');
@@ -54,9 +60,11 @@ describe('DossierDetailView and Work: three states', () => {
     expect(tabs()).toEqual(['Fonti', 'Atti', 'Compiti', 'Cronologia']);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Alfa Meccanica$/);
     expect(screen.queryByText('P-001')).toBeNull();
-    await openMenu();
-    expect(screen.getByRole('menuitem', { name: 'Elimina la pratica' })).toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: 'Sposta nel cestino' })).toBeNull();
+    // Four icon buttons, no «⋯»; with no practice the trash deletes the dossier, as before.
+    expect(screen.queryByRole('button', { name: 'Altre azioni' })).toBeNull();
+    for (const name of ['Modifica', 'Confronta versioni', 'Preferiti']) expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    await userEvent.click(trashButton());
+    await waitFor(() => expect(deleteDossier).toHaveBeenCalledWith(fx.practiceActive.dossierId));
   });
 
   it('Work absent: «?vista=quadro» does not open a tab that is not there', async () => {
@@ -75,11 +83,12 @@ describe('DossierDetailView and Work: three states', () => {
     expect(tabs()).toEqual(['Fonti', 'Atti', 'Compiti', 'Cronologia']);
     expect(screen.queryByText('P-001')).toBeNull();
     expect(api.work().some((r) => r.includes('/views/practice'))).toBe(false);
-    await openMenu();
-    expect(screen.getByRole('menuitem', { name: 'Elimina la pratica' })).toBeInTheDocument();
+    await userEvent.click(trashButton());
+    await waitFor(() => expect(deleteDossier).toHaveBeenCalledWith('dos-0099'));
+    expect(api.sent.some((c) => c.method === 'delete')).toBe(false);
   });
 
-  it('Work present, dossier with a practice: code and state under the title, Work\'s tabs, the practice\'s trash in the menu and no dossier delete', async () => {
+  it('Work present, dossier with a practice: code and state under the title, Work\'s tabs, the practice\'s trash on its icon button and no dossier delete', async () => {
     workStore.setState({ gate: { state: 'present', status: fx.status } });
     api = fakeWorkApi({ ...routes, 'DELETE /work/practices/P-001': { data: { code: 'P-001', version: 4 } } });
     renderView(lavoro(fx.practiceActive.dossierId));
@@ -96,10 +105,9 @@ describe('DossierDetailView and Work: three states', () => {
     expect(await screen.findByRole('button', { name: 'Modifica i dati della pratica' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('tab', { name: 'Procedimenti' }));
     expect(await screen.findByRole('region', { name: /P-001-A/ })).toBeInTheDocument();
-    await openMenu();
-    expect(screen.queryByRole('menuitem', { name: 'Elimina la pratica' })).toBeNull();
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Sposta nel cestino' }));
+    await userEvent.click(trashButton());
     await waitFor(() => expect(api.sent.find((c) => c.method === 'delete')?.params).toEqual({ version: 3 }));
+    expect(deleteDossier).not.toHaveBeenCalled();
   });
 
   it('opens on the section the address asks for', async () => {

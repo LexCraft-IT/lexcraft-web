@@ -158,13 +158,16 @@ describe('DossierDetailView — the page by act', () => {
     renderView();
     // LC60: the pratica is read in its «Lettura», never opened again in the Ricerca.
     expect(screen.queryByRole('button', { name: 'Apri tutto in Ricerca' })).toBeNull();
-    for (const name of ['Aggiungi', 'Esporta', 'Altre azioni']) {
+    for (const name of ['Aggiungi', 'Esporta']) {
       expect(screen.getByRole('button', { name })).toHaveAttribute('aria-haspopup', 'menu');
+    }
+    // Few commands, no «⋯»: four icon buttons, each with its name (the `title` of the house's tooltip comes on hover).
+    expect(screen.queryByRole('button', { name: 'Altre azioni' })).toBeNull();
+    for (const name of ['Modifica', 'Confronta versioni', 'Preferiti', 'Sposta nel cestino']) {
+      expect(screen.getByRole('button', { name })).not.toHaveAttribute('aria-haspopup');
     }
     // LC86: the selection comes back on the one «Fonti» with PR 2.
     expect(screen.queryByText('Seleziona tutti')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
-    expect(screen.queryByRole('menuitem', { name: 'Seleziona elementi' })).toBeNull();
   });
 
   it('lists what each menu does', () => {
@@ -177,7 +180,6 @@ describe('DossierDetailView — the page by act', () => {
     };
     expect(items('Aggiungi')).toEqual(['Articoli da una norma', 'Nota', 'Cerca un articolo']);
     expect(items('Esporta')).toEqual(['PDF', 'Copia link di condivisione', 'JSON', 'Salva snapshot']);
-    expect(items('Altre azioni')).toEqual(['Modifica', 'Confronta versioni', 'Aggiungi ai preferiti', 'Elimina la pratica']);
   });
 
   it('removes a note in one call, and the page trash is read again after the move and after «Annulla»', async () => {
@@ -386,11 +388,11 @@ describe('DossierDetailView — in the frame, in the planner\'s shape (S7c)', ()
     renderView();
     const open = screen.getByRole('button', { name: 'Aggiungi' });
     const row = open.closest('.flex-wrap') as HTMLElement;
-    for (const name of ['Aggiungi', 'Esporta', 'Altre azioni']) expect(row).toContainElement(screen.getByRole('button', { name }));
+    for (const name of ['Aggiungi', 'Esporta', 'Modifica', 'Confronta versioni', 'Preferiti', 'Sposta nel cestino']) expect(row).toContainElement(screen.getByRole('button', { name }));
     // Under the title, not beside it: a long name would be squeezed.
     expect(screen.getByRole('heading', { level: 1 }).closest('header')).not.toContainElement(open);
     expect(open).toHaveClass('min-h-11', 'min-w-11', 'rounded-full');
-    expect(screen.getByRole('button', { name: 'Altre azioni' })).toHaveClass('min-h-11', 'min-w-11');
+    for (const name of ['Modifica', 'Confronta versioni', 'Preferiti', 'Sposta nel cestino']) expect(screen.getByRole('button', { name })).toHaveClass('min-h-11', 'min-w-11');
     for (const button of within(row).getAllByRole('button')) expect(button).toHaveClass('min-h-11');
   });
 
@@ -408,7 +410,7 @@ describe('DossierDetailView — in the frame, in the planner\'s shape (S7c)', ()
     expect(row).toHaveClass('flex-wrap');
     const buttons = ['Aggiungi', 'Esporta', 'Pubblica nel Forum'].map((name) => screen.getByRole('button', { name }));
     for (const button of buttons) expect(button).toHaveClass('whitespace-nowrap');
-    expect(row.lastElementChild).toContainElement(screen.getByRole('button', { name: 'Altre azioni' }));
+    expect(row.lastElementChild).toContainElement(screen.getByRole('button', { name: 'Sposta nel cestino' }));
   });
 
   it('keeps the Forum\'s label on one line once the dossier is published (D3b)', () => {
@@ -525,11 +527,12 @@ describe('DossierDetailView — one «Fonti» for the sources and the reading (L
     expect(command).toHaveFocus();
   });
 
-  it('opens «Modifica» under the header, in the page, and Esc gives the focus back to its menu (LC107)', () => {
+  it('opens «Modifica» under the header, in the page, and Esc gives the focus back to its button (LC107)', () => {
     renderView();
-    const more = screen.getByRole('button', { name: 'Altre azioni' });
+    const more = screen.getByRole('button', { name: 'Modifica' });
+    // A click gives the button the focus, as a browser does (`fireEvent` alone does not).
+    more.focus();
     fireEvent.click(more);
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Modifica' }));
     const region = screen.getByRole('region', { name: 'Modifica pratica' });
     expect(region).toHaveFocus();
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -542,6 +545,23 @@ describe('DossierDetailView — one «Fonti» for the sources and the reading (L
     expect(more).toHaveFocus();
   });
 
+  it('plays the tabs\' entrance when the view changes, the way the choice moved, and not on the first drawing', () => {
+    renderView();
+    const panel = (name: string) => screen.getByRole('tab', { name }).ownerDocument.querySelector('[role="tabpanel"]')!.children;
+    expect(document.querySelector('.animate-in')).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: /^Compiti/ }));
+    // «Compiti» is to the right of «Fonti»: the content comes in from the left, in the shared timing.
+    const shown = document.querySelector('.animate-in') as HTMLElement;
+    expect(shown).not.toBeNull();
+    expect(shown).toHaveClass('fade-in', 'slide-in-from-left-3');
+    expect(shown).not.toHaveAttribute('hidden');
+    expect(shown.style.animationDuration).not.toBe('');
+    expect(panel('Compiti').length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('tab', { name: /^Fonti/ }));
+    expect(document.querySelector('.animate-in')).toHaveClass('slide-in-from-right-3');
+    expect(document.querySelectorAll('.animate-in')).toHaveLength(1);
+  });
+
   it('an empty dossier says so, with its two ways to fill it', () => {
     renderView({ ...dossier, items: [] });
     expect(screen.getByText('Pratica vuota')).toBeInTheDocument();
@@ -551,7 +571,6 @@ describe('DossierDetailView — one «Fonti» for the sources and the reading (L
 
   it('opens nothing in the Ricerca (LC60)', () => {
     renderView();
-    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
     expect(screen.queryByRole('menuitem', { name: 'Apri anche in Ricerca' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Apri tutto in Ricerca' })).toBeNull();
   });
