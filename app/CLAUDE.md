@@ -135,7 +135,8 @@ and past release notes. `src/lexcraft.guard.test.ts` refuses «VisuaLex» on a l
   texts is not there yet —, the clock counting down from seven hours, `role="timer"`, said aloud at an hour, a quarter,
   five minutes and one; copy, cut, paste and drop refused on the whole screen); the hand-in, by the trainee or by the
   clock, with what to do next (the correction is the trainee's own AI's, through the connector). The essay is kept in
-  this browser only (`simulationDraft.ts`, `visualex.studia.simulazione.<trace>`), saved 800 ms after the last key and
+  this browser only (`simulationDraft.ts`, `visualex.studia.simulazione`, `only-copy` in `sessionEnd.ts`: parked at a
+  session's end, given back to the same person), saved 800 ms after the last key and
   as the page goes; the clock is read from the stored start, so it runs while the page is closed, and a simulation whose
   time ran out meanwhile opens handed in. `?secondi=N` (10 to 25200) shortens the time, the draft's own aid. The trace
   and the conditions are `simulazioneDemo.ts`'s: the real page reads the core's `GET /lingo/simulazioni/tracce/:id`.

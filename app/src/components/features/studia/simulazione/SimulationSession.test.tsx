@@ -19,7 +19,7 @@ const essay = () => screen.getByLabelText('Il tuo elaborato') as HTMLTextAreaEle
 
 describe('SimulationSession (draft, fake data)', () => {
   beforeEach(() => {
-    clearDraft(DEMO_TRACE.id);
+    clearDraft();
     vi.useFakeTimers();
     vi.setSystemTime(T0);
   });

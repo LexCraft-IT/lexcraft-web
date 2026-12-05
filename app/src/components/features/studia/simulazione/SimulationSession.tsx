@@ -39,7 +39,7 @@ function readDraft(traceId: string): SimulationDraft | null {
   const end = draft.startedAt + draft.durationSeconds * 1000;
   if (Date.now() < end) return draft;
   const delivered: SimulationDraft = { ...draft, deliveredAt: end, deliveredBy: 'tempo' };
-  saveDraft(traceId, delivered);
+  saveDraft(delivered);
   return delivered;
 }
 
@@ -80,13 +80,13 @@ export function SimulationSession({ trace = DEMO_TRACE }: { trace?: SimulationTr
   const store = useCallback(
     (next: SimulationDraft) => {
       const saved = { ...next, savedAt: Date.now() };
-      const ok = saveDraft(trace.id, saved);
+      const ok = saveDraft(saved);
       setSaveFailed(!ok);
       latest.current = ok ? saved : next;
       if (ok) storedText.current = saved.text;
       setDraft(latest.current);
     },
-    [trace.id],
+    [],
   );
 
   const deliver = useCallback(
@@ -131,7 +131,7 @@ export function SimulationSession({ trace = DEMO_TRACE }: { trace?: SimulationTr
     const flush = () => {
       const current = latest.current;
       if (!current || current.deliveredAt !== null || storedText.current === current.text) return;
-      if (saveDraft(trace.id, { ...current, savedAt: Date.now() })) storedText.current = current.text;
+      if (saveDraft({ ...current, savedAt: Date.now() })) storedText.current = current.text;
     };
     window.addEventListener('pagehide', flush);
     document.addEventListener('visibilitychange', flush);
@@ -141,7 +141,7 @@ export function SimulationSession({ trace = DEMO_TRACE }: { trace?: SimulationTr
       window.removeEventListener('pagehide', flush);
       document.removeEventListener('visibilitychange', flush);
     };
-  }, [writing, trace.id]);
+  }, [writing]);
 
   // Each moment starts at its top: the essay's field while writing, the heading otherwise.
   useEffect(() => {
@@ -165,7 +165,7 @@ export function SimulationSession({ trace = DEMO_TRACE }: { trace?: SimulationTr
   }, [leave, confirm]);
 
   const start = () => {
-    const begun: SimulationDraft = { startedAt: Date.now(), durationSeconds: durationFrom(search), text: '', savedAt: null, deliveredAt: null, deliveredBy: null };
+    const begun: SimulationDraft = { traceId: trace.id, startedAt: Date.now(), durationSeconds: durationFrom(search), text: '', savedAt: null, deliveredAt: null, deliveredBy: null };
     setNow(begun.startedAt);
     store(begun);
   };
@@ -199,7 +199,7 @@ export function SimulationSession({ trace = DEMO_TRACE }: { trace?: SimulationTr
     URL.revokeObjectURL(url);
   };
   const startOver = () => {
-    clearDraft(trace.id);
+    clearDraft();
     latest.current = null;
     storedText.current = '';
     setDraft(null);
