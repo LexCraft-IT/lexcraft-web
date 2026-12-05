@@ -1,12 +1,10 @@
-import { useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { cn } from '../../../lib/utils';
 import { TILE } from '../studia/progress/tokens';
 import { workService } from '../../../services/workService';
 import type { WorkEvent, WorkProceeding } from '../../../types/work';
 import { WorkCode } from './WorkCode';
-import { WorkEventNew } from './WorkEventNew';
 import { WorkEventRow } from './WorkEventRow';
 import { PROCEEDING_FIELDS } from './WorkRegisterFields';
 import { MUTED, WriteError } from './WorkRegisterParts';
@@ -14,19 +12,16 @@ import { WorkRegisterRecord } from './WorkRegisterRecord';
 import { useWorkWrite } from './WorkRegisterRead';
 import { offerUndo } from './WorkRegisterTrash';
 import { PROCEEDING_STATUS_LABEL } from './workLabels';
-import { openWorkEvent } from './workStore';
 
 /**
  * One proceeding of a practice's card: its code and status, its fields edited where they stand, its events (each opens
  * its sheet) and «Nuovo evento». «Sposta nel cestino» leaves «Annulla» for ten seconds.
  */
-export function WorkProceedingBlock({ proceeding, events, practiceEvents, today }: {
+export function WorkProceedingBlock({ proceeding, events, today }: {
   proceeding: WorkProceeding;
   events: WorkEvent[];
-  practiceEvents: WorkEvent[];
   today: string;
 }) {
-  const [adding, setAdding] = useState(false);
   const save = useWorkWrite();
   const trash = useWorkWrite();
   const headingId = `work-proceeding-${proceeding.code}`;
@@ -72,23 +67,6 @@ export function WorkProceedingBlock({ proceeding, events, practiceEvents, today 
           <p className={`text-sm ${MUTED}`}>Nessun evento.</p>
         )}
       </div>
-      {adding ? (
-        <WorkEventNew
-          proceeding={proceeding}
-          practiceEvents={practiceEvents}
-          onClose={() => setAdding(false)}
-          onCreated={(event) => {
-            setAdding(false);
-            openWorkEvent(event.code);
-          }}
-        />
-      ) : (
-        <div>
-          <Button size="lg" variant="secondary" icon={<Plus size={16} aria-hidden />} onClick={() => setAdding(true)} aria-label={`Nuovo evento in ${proceeding.code}`}>
-            Nuovo evento
-          </Button>
-        </div>
-      )}
     </section>
   );
 }

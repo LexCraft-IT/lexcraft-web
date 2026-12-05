@@ -118,7 +118,7 @@ describe('Work\'s page', () => {
 
 // Work's Agenda: where Work is (the desktop app) the week holds the events and the month comes; online it is the tasks alone.
 describe('Work\'s Agenda with Work (the desktop app)', () => {
-  it('shows Scadenziario, Settimana, Mese and Lista d\'ingresso, and the «Avvisi» band over them', async () => {
+  it('shows Oggi, Settimana and Mese (no Lista d\'ingresso), and the «Avvisi» band over them', async () => {
     const api = fakeWorkApi({
       'GET /work/alerts': { data: fx.alerts },
       'GET /work/alerts/missed': { data: { today: fx.TODAY, alerts: [] } },
@@ -128,7 +128,7 @@ describe('Work\'s Agenda with Work (the desktop app)', () => {
     workStore.setState({ gate: { state: 'present', status: fx.status }, classes: fx.classes });
     renderAt('/work/prossimi');
     const views = screen.getByRole('navigation', { name: 'Viste di Work' });
-    expect([...views.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['/work/scadenziario', '/work/prossimi', '/work/mese', '/work/ingresso']);
+    expect([...views.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['/work/scadenziario', '/work/prossimi', '/work/mese']);
     expect(views).toHaveTextContent('Settimana');
     expect(views).toHaveTextContent('Mese');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Agenda$/);

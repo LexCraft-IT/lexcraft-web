@@ -33,6 +33,16 @@ describe('the Agenda’s month', () => {
     expect(screen.getByRole('list', { name: /Eventi del giovedì 18 marzo/ })).toHaveTextContent('Prima udienza');
   });
 
+  it('lists the open tasks of a day with its events, and counts them in the grid', async () => {
+    const user = userEvent.setup();
+    const wire = { id: 'task-12', title: 'Preparare la memoria', description: null, priority: 2, labels: [], position: 0, parent_id: null, dossier_id: null, dossier_item_id: null, planned_date: '2027-03-12', planned_time: null, due_date: null, due_time: null, recurrence: null, recurrence_from: 'pianificata', origin: 'lavoro', completed_at: null, deleted_at: null, created_at: '2027-01-01T00:00:00Z', updated_at: '2027-01-01T00:00:00Z', work_event_id: null, is_event_task: false, responsible: null };
+    const month = { ...fx.monthView, days: fx.monthView.days.map((day) => (day.date === '2027-03-12' ? { ...day, tasks: [wire] } : day)) };
+    renderAt('/work/mese', { 'GET /work/views/month': { data: month } });
+    const days = await screen.findByRole('list', { name: /Giorni di marzo 2027/i });
+    await user.click(within(days).getByRole('button', { name: /venerdì 12 marzo: 1 verifica, 1 compito/ }));
+    expect(await screen.findByRole('list', { name: /Compiti del venerdì 12 marzo/ })).toHaveTextContent('Preparare la memoria');
+  });
+
   it('asks for the next month by its name', async () => {
     const user = userEvent.setup();
     renderAt('/work/mese');

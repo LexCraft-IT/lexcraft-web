@@ -4,6 +4,9 @@ import type { Task } from '../../../types/tasks';
 import { failureMessage, plannerStore } from './plannerStore';
 import { shortDay } from './taskDates';
 import { focusWhenRowReturns } from './moveBetweenRows';
+import { workService } from '../../../services/workService';
+import { offerUndo } from '../work/WorkRegisterTrash';
+import { workChanged } from '../work/workStore';
 
 /** How a view hides a row while its write travels, and shows it again when the write is refused. */
 export interface Optimistic {
@@ -143,4 +146,37 @@ export async function restoreTask(task: Task, optimistic: Optimistic): Promise<v
   optimistic.landed(task.id);
   changed();
   notify('Compito ripristinato');
+}
+
+/**
+ * The task that IS a hearing, a term or a check goes to the trash with its event, in the event's own transaction (the task
+ * routes refuse it), and «Annulla» brings both back.
+ */
+export async function trashImpegnoWithUndo(task: Task, optimistic: Optimistic): Promise<void> {
+  optimistic.hide(task.id);
+  let trashed;
+  try {
+    const answer = await workService.readImpegno(task.id);
+    if (!answer.event) throw new Error('no event');
+    trashed = await workService.trashEvent(answer.event.code, answer.event.version);
+  } catch (error) {
+    refused(task, optimistic, error, 'Non riesco a spostare l’evento nel cestino. Riprova.');
+    workChanged();
+    return;
+  }
+  optimistic.landed(task.id);
+  changed();
+  workChanged();
+  offerUndo(
+    trashed,
+    async (t) => {
+      try {
+        await workService.restoreEvent(t.code, t.version);
+      } finally {
+        changed();
+        workChanged();
+      }
+    },
+    'Evento spostato nel cestino',
+  );
 }

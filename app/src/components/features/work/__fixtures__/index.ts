@@ -8,6 +8,7 @@ import type {
   WorkAlertsAnswer, WorkAreaView, WorkDiaryEntry, WorkEvent, WorkFieldClass, WorkHoliday, WorkListItem, WorkMonthView,
   WorkPersonView, WorkPractice, WorkPracticeCard, WorkProceeding, WorkRule, WorkStatus, WorkTaskTemplate, WorkWeekView,
 } from '../../../../types/work';
+import type { Task } from '../../../../types/tasks';
 
 export const TODAY = '2027-03-10';
 
@@ -143,7 +144,7 @@ export const weekView: WorkWeekView = { today: TODAY, hearingDays: 14, otherDays
 
 const monthDays = Array.from({ length: 42 }, (_, i) => {
   const date = new Date(Date.UTC(2027, 2, 1 + i)).toISOString().slice(0, 10);
-  return { date, events: [] as WorkEvent[] };
+  return { date, events: [] as WorkEvent[], tasks: [] as Task[] };
 });
 for (const event of [eventHearing, eventCheck, eventOverdue, eventHearingNoOutcome]) {
   monthDays.find((day) => day.date === event.effectiveDate)?.events.push(event);

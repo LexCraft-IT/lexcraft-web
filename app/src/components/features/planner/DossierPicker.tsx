@@ -7,7 +7,7 @@ import { Button } from '../../ui/Button';
 import { Input } from '../../ui/Input';
 import { FIELD_TRIGGER } from './plannerStyles';
 
-const INBOX = "Lista d'ingresso";
+const INBOX = 'Senza pratica';
 
 interface Props {
   /** '' for none: the inbox. */
@@ -19,7 +19,7 @@ interface Props {
 
 /**
  * The sheet's dossier, Opus's «project»: a button that opens a field to search the dossiers by title and the list
- * under it (a combobox: the arrows move, Enter chooses, Esc closes and gives the focus back). «Lista d'ingresso» is
+ * under it (a combobox: the arrows move, Enter chooses, Esc closes and gives the focus back). «Senza pratica» is
  * the first choice, for a task of no dossier.
  */
 export function DossierPicker({ value, onChange, labelId }: Props) {

@@ -4,11 +4,12 @@ import { ArrowLeft, Plus } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { Button } from '../../ui/Button';
 import { workService } from '../../../services/workService';
-import type { WorkEvent, WorkPracticeCard } from '../../../types/work';
+import type { WorkPracticeCard } from '../../../types/work';
 import { formatDateForDisplay } from '../../../utils/dateUtils';
 import { countdown } from '../planner/taskDates';
+import { QuickAddField } from '../planner/QuickAddField';
+import { TaskSectionContext } from '../planner/taskSection';
 import { WorkPracticeDiary } from './WorkPracticeDiary';
-import { WorkEventRow } from './WorkEventRow';
 import { WorkEventSheet } from './WorkEventSheet';
 import { WorkProceedingBlock } from './WorkProceedingBlock';
 import { WorkProceedingNew } from './WorkProceedingNew';
@@ -91,11 +92,6 @@ export function WorkPracticeSection({ card, section }: { card: WorkPracticeCard;
   const [addingProceeding, setAddingProceeding] = useState(false);
   const save = useWorkWrite();
   const { practice, proceedings, events, today } = card;
-  const byDate = (a: WorkEvent, b: WorkEvent) => (a.effectiveDate ?? '9999').localeCompare(b.effectiveDate ?? '9999');
-  // As the Agenda's «Da guardare subito»: a date already past or missing is not «next».
-  const open = events.filter((event) => event.open).sort(byDate);
-  const toLook = open.filter((event) => event.effectiveDate === null || event.effectiveDate < today);
-  const upcoming = open.filter((event) => event.effectiveDate !== null && event.effectiveDate >= today).slice(0, 5);
   const onSave = async (patch: Record<string, unknown>) =>
     (await save.run(() => workService.updatePractice(practice.code, { ...patch, version: practice.version }), 'Non riesco a salvare la pratica. Riprova.')) !== undefined;
 
@@ -103,6 +99,10 @@ export function WorkPracticeSection({ card, section }: { card: WorkPracticeCard;
     <div className="grid gap-5">
       {section === 'quadro' && (
         <>
+          {/* The one entry for an impegno of this practice: a task, a hearing, a term or a check; the practice is this one. */}
+          <TaskSectionContext.Provider value="work">
+            <QuickAddField view={null} today={today} defaults={{ dossierId: practice.dossierId }} dossierLocked practice={practice.code} />
+          </TaskSectionContext.Provider>
           <section aria-labelledby="work-practice-fields" className={cn(TILE, 'grid gap-2 p-3 md:p-4')}>
             <h3 id="work-practice-fields" className="sr-only">Dati della pratica</h3>
             <WorkRegisterRecord
@@ -117,20 +117,7 @@ export function WorkPracticeSection({ card, section }: { card: WorkPracticeCard;
               idPrefix="practice"
             />
           </section>
-          {toLook.length > 0 && (
-            <section aria-labelledby="work-practice-look" className="grid gap-1">
-              <h3 id="work-practice-look" className="text-base font-semibold text-ink-900 dark:text-ink-50">Da guardare subito</h3>
-              <ul>{toLook.map((event) => <WorkEventRow key={event.code} event={event} today={today} showPractice={false} />)}</ul>
-            </section>
-          )}
-          <section aria-labelledby="work-practice-next" className="grid gap-1">
-            <h3 id="work-practice-next" className="text-base font-semibold text-ink-900 dark:text-ink-50">Prossimi eventi</h3>
-            {upcoming.length > 0 ? (
-              <ul>{upcoming.map((event) => <WorkEventRow key={event.code} event={event} today={today} showPractice={false} />)}</ul>
-            ) : (
-              <p className={cn('text-sm', MUTED)}>Nessun evento in arrivo.</p>
-            )}
-          </section>
+          {/* No list of events here: a hearing, a term or a check is its own task, so the practice's one list of impegni is the tasks' (`DossierTasksPanel`). */}
         </>
       )}
       {section === 'procedimenti' && (
@@ -142,7 +129,6 @@ export function WorkPracticeSection({ card, section }: { card: WorkPracticeCard;
               key={proceeding.code}
               proceeding={proceeding}
               events={events.filter((event) => event.proceeding === proceeding.code)}
-              practiceEvents={events}
               today={today}
             />
           ))}

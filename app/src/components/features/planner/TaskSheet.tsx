@@ -7,6 +7,10 @@ import { MenuButton } from '../../ui/MenuButton';
 import { cn } from '../../../lib/utils';
 import { useAppStore } from '../../../store/useAppStore';
 import { taskService } from '../../../services/taskService';
+import { workService } from '../../../services/workService';
+import { workChanged, workStore } from '../work/workStore';
+import { ImpegnoEventSection } from '../work/ImpegnoEventSection';
+import { useWorkRead } from '../work/WorkRegisterRead';
 import type { Task, TaskInput } from '../../../types/tasks';
 import { FOCUS_RING } from '../studia/progress/tokens';
 import { Button } from '../../ui/Button';
@@ -128,7 +132,7 @@ export function TaskSheet(props: TaskSheetProps) {
             ) : (
               <span className="inline-flex min-w-0 items-center gap-1.5 px-1">
                 <Inbox size={15} aria-hidden className="shrink-0" />
-                <span className="truncate">Lista d&apos;ingresso</span>
+                <span className="truncate">Senza pratica</span>
               </span>
             )}
             {parent && (
@@ -152,8 +156,8 @@ export function TaskSheet(props: TaskSheetProps) {
             label="Altre azioni sul compito"
             triggerClassName={MENU_TRIGGER}
             items={[
-              ...(task.recurrence ? [{ label: 'Completa per sempre', icon: CheckCheck, onSelect: () => onCompleteForever(task, parent) }] : []),
-              { label: 'Sposta nel cestino', icon: Trash2, danger: true, separatorBefore: Boolean(task.recurrence), onSelect: () => onTrash(task, parent) },
+              ...(task.recurrence && !task.isEventTask ? [{ label: 'Completa per sempre', icon: CheckCheck, onSelect: () => onCompleteForever(task, parent) }] : []),
+              { label: 'Sposta nel cestino', icon: Trash2, danger: true, separatorBefore: Boolean(task.recurrence) && !task.isEventTask, onSelect: () => onTrash(task, parent) },
             ]}
           >
             <MoreHorizontal size={18} aria-hidden />
@@ -180,7 +184,7 @@ interface BodyProps extends TaskSheetProps {
 }
 
 /** One task's body, drawn again for each task the arrows open (its edits are its own). */
-function SheetBody({ task, today, headingId, listed, familyFailed, familyOptimistic, parent, addRequest, addFieldRef, stepped, onSlid, onOpenTask, onDone, onCompleteForever, onSaved }: BodyProps) {
+function SheetBody({ task, today, headingId, listed, familyFailed, familyOptimistic, parent, addRequest, addFieldRef, stepped, onSlid, onOpenTask, onDone, onCompleteForever, onSaved, onClose }: BodyProps) {
   // What the sheet shows: what was changed here while the writes travel, then the server's answer, until a newer copy
   // of the task comes from the view.
   const [local, setLocal] = useState<Task | null>(null);
@@ -204,6 +208,11 @@ function SheetBody({ task, today, headingId, listed, familyFailed, familyOptimis
   // server never ends on an older value than the sheet shows.
   const queue = useRef<{ sending: boolean; pending: TaskInput | null; saved: Task }>({ sending: false, pending: null, saved: task });
   const subtasks = listed.filter((t) => t.parentId === task.id);
+  // The task that IS a hearing, a term or a check: its event is read here, for its section and for the fields it owns.
+  const eventTask = task.isEventTask === true;
+  const impegno = useWorkRead(() => (eventTask ? workService.readImpegno(task.id) : Promise.resolve(null)), eventTask ? task.id : 'plain');
+  const event = impegno.data?.event ?? null;
+  const eventRef = useRef<HTMLDivElement>(null);
 
   const flush = () => {
     const q = queue.current;
@@ -211,11 +220,14 @@ function SheetBody({ task, today, headingId, listed, familyFailed, familyOptimis
     const input = q.pending;
     q.pending = null;
     q.sending = true;
-    taskService.update(task.id, input).then(
+    // Where Work is, the edit goes through the impegno (one door, one transaction; it also takes the responsible).
+    (workStore.getState().gate.state === 'present' ? workService.updateImpegno(task.id, input).then((answer) => answer.task) : taskService.update(task.id, input)).then(
       (updated) => {
         q.sending = false;
         q.saved = updated;
         onSaved(updated);
+        // A hearing, a term or a check: its event changed with it (title, responsible), and the section reads again.
+        if (updated.isEventTask) workChanged();
         // The server brings the subtasks into the new dossier, not into its origin: they follow here, or a task moved
         // between Work and Learn would leave them in the other list (LC130).
         const origin = input.origin;
@@ -272,7 +284,8 @@ function SheetBody({ task, today, headingId, listed, familyFailed, familyOptimis
             <TaskCheckbox
               label={`Segna come fatto: ${shown.title}${shown.priority < 4 ? `, priorità ${PRIORITY_LABEL[shown.priority].toLowerCase()}` : ''}`}
               priority={shown.priority}
-              onTick={() => onDone(shown, parent)}
+              // The tick of a hearing, a term or a check is its event's own action (held, done…): it moves there.
+              onTick={() => (eventTask ? eventRef.current?.focus() : onDone(shown, parent))}
             />
             <div className="min-w-0 flex-1 pr-2">
               <h2 id={headingId} className="sr-only">{shown.title}</h2>
@@ -283,10 +296,19 @@ function SheetBody({ task, today, headingId, listed, familyFailed, familyOptimis
         </div>
 
         <aside aria-label="Campi del compito" className="min-w-0 border-y border-slate-200 bg-slate-50 px-4 py-1 md:col-start-2 md:row-span-2 md:row-start-1 md:border-y-0 md:border-l md:px-5 md:py-3 dark:border-slate-800 dark:bg-slate-950/40">
-          <TaskSheetFields task={shown} today={today} onSave={save} onCompleteForever={() => onCompleteForever(shown, parent)} />
+          <TaskSheetFields task={eventTask ? { ...shown, responsible: event?.responsible ?? null } : shown} event={eventTask ? event : undefined} today={today} onSave={save} onCompleteForever={() => onCompleteForever(shown, parent)} />
         </aside>
 
         <div className="min-w-0 px-4 pb-10 pt-4 md:pl-[3.75rem] md:pr-6">
+          {eventTask && (
+            <div ref={eventRef} tabIndex={-1} className="mb-4 focus-visible:outline-none">
+              {event ? (
+                <ImpegnoEventSection event={event} today={today} onPractice={onClose} />
+              ) : (
+                <p className="text-sm text-slate-600 dark:text-slate-400">{impegno.failed ? 'Non riesco a leggere l’evento.' : 'Leggo l’evento…'}</p>
+              )}
+            </div>
+          )}
           {task.parentId === null && (
             <Subtasks
               parent={shown}

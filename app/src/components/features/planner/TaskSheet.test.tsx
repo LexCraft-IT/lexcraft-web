@@ -80,7 +80,7 @@ describe('the task sheet', () => {
     expect(within(sheet).queryByText(/Promemoria|Assegnatario|Posizione|Commenta/)).toBeNull();
     // The tick says the priority in words, not only in colour.
     expect(within(sheet).getByRole('checkbox', { name: 'Segna come fatto: Compito a, priorità alta' })).toBeInTheDocument();
-    expect(within(within(sheet).getByRole('navigation', { name: 'Dove si trova il compito' })).getByText("Lista d'ingresso")).toBeInTheDocument();
+    expect(within(within(sheet).getByRole('navigation', { name: 'Dove si trova il compito' })).getByText("Senza pratica")).toBeInTheDocument();
     expect(within(sheet).getByText('Udienza')).toBeInTheDocument();
   });
 
@@ -129,7 +129,7 @@ describe('the task sheet', () => {
     const a = task('a');
     service.update.mockImplementation(saved(a));
     const sheet = await openSheet([a], 'Compito a');
-    fireEvent.click(within(sheet).getByRole('button', { name: "Pratica Lista d'ingresso" }));
+    fireEvent.click(within(sheet).getByRole('button', { name: "Pratica Senza pratica" }));
     const search = within(sheet).getByRole('combobox', { name: 'Cerca una pratica' });
     fireEvent.change(search, { target: { value: 'esame' } });
     expect(within(within(sheet).getByRole('listbox', { name: 'Pratiche' })).getAllByRole('option').map((o) => o.textContent)).toEqual(['Esame di diritto civile']);
@@ -314,7 +314,7 @@ describe('the task sheet', () => {
     const sheet = await openSheet([a], 'Compito a');
     // What the inbox lists once the task has gone to a dossier.
     service.list.mockResolvedValue(answer([]));
-    fireEvent.click(within(sheet).getByRole('button', { name: "Pratica Lista d'ingresso" }));
+    fireEvent.click(within(sheet).getByRole('button', { name: "Pratica Senza pratica" }));
     fireEvent.keyDown(within(sheet).getByRole('combobox', { name: 'Cerca una pratica' }), { key: 'ArrowDown' });
     fireEvent.keyDown(within(sheet).getByRole('combobox', { name: 'Cerca una pratica' }), { key: 'Enter' });
     await waitFor(() => expect(service.update).toHaveBeenCalledWith('a', { dossierId: 'd2', origin: 'studio' }));

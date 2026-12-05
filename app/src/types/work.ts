@@ -8,7 +8,7 @@
  * may put a value into a toast, a log or an error (`workService.ts` logs a status only).
  */
 
-import type { Task } from './tasks';
+import type { RecurrenceFrom, RecurrenceRule, Task, TaskInput } from './tasks';
 
 // --- The closed lists the server validates against (`validation.ts`) -----------------------------------------
 
@@ -170,6 +170,8 @@ export interface WorkEvent {
   open: boolean;
   alarm: WorkAlarm | null;
   openTasks: WorkLinkedTask[];
+  /** The task that IS this event (made as an impegno), when it has one: not among `openTasks`, which are the tasks the event generated. */
+  impegno?: WorkImpegnoTask | null;
   /** A task planned after the date it is now due. */
   taskWarnings: WorkLinkedTask[];
   doneDate: string | null;
@@ -323,8 +325,8 @@ export interface WorkMonthView {
   first: string;
   last: string;
   area: WorkArea | null;
-  /** 42 days from `first`, each with its events. */
-  days: Array<{ date: string; events: WorkEvent[] }>;
+  /** 42 days from `first`, each with its events and the open tasks planned (or due) that day. */
+  days: Array<{ date: string; events: WorkEvent[]; tasks: Task[] }>;
 }
 
 export interface WorkActsView {
@@ -588,3 +590,45 @@ export interface EventTasksAnswer {
   event: string;
   tasks: Array<Task & { workEvent: string; subtasks: Task[] }>;
 }
+
+/** The impegno (docs/superpowers/specs/2026-12-04-agenda-impegni-design.md in lexcraft-core): a task, a hearing, a deadline (a term) or a check, entered one way. */
+export type ImpegnoKind = 'task' | EventType;
+
+export type CreateImpegnoInput =
+  // A plain task: the fields of `/api/tasks`, through the same door as the rest.
+  | ({ kind: 'task'; title: string } & Omit<TaskInput, 'title'>)
+  | {
+      kind: EventType;
+      title: string;
+      practice?: string;
+      proceeding?: string;
+      priority?: Task['priority'];
+      labels?: string[];
+      description?: string | null;
+      /** A name of the firm's list (`persons`). */
+      responsible?: string | null;
+      /** Only a check repeats: a hearing is the court's, a term runs once (the core refuses them with the reason). */
+      recurrence?: RecurrenceRule | null;
+      recurrenceFrom?: RecurrenceFrom;
+      /** For an event: its date (`date`, `time`) or the rule (`origin`, `rule`), and what the event adds. */
+      event?: Omit<CreateEventInput, 'proceeding' | 'title' | 'type'>;
+    };
+
+/** What the impegno keeps on its task: the task that IS a hearing, a term or a check, as the event answers it. */
+export interface WorkImpegnoTask {
+  id: string;
+  priority: Task['priority'];
+  labels: string[];
+  /** Only a check repeats (`Task.recurrence`); null for a hearing and a term. */
+  recurrence?: RecurrenceRule | null;
+  recurrenceFrom?: RecurrenceFrom;
+}
+
+/** What `POST /work/impegni` answers: the task, and for a hearing, a term or a check its event. */
+export interface ImpegnoAnswer {
+  task: Task;
+  event: WorkEvent | null;
+}
+
+/** What an impegno's edit may carry (`PATCH /work/impegni/:id`): its task's fields, and the event's with their version. */
+export type ImpegnoPatch = TaskInput & { event?: UpdateEventInput };

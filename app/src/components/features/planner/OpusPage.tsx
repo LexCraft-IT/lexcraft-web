@@ -13,23 +13,29 @@ import { setFootBarRoom } from '../../ui/notifications/footBar';
 import { AvvisiBand } from '../work/AvvisiBand';
 import { useWorkStatus } from '../work/useWorkStatus';
 import { WorkEventSheet } from '../work/WorkEventSheet';
+import { QuickAddField } from './QuickAddField';
+import { workStore } from '../work/workStore';
+import { todayInRome } from '../../../utils/dateUtils';
+import type { TaskView } from '../../../types/tasks';
 import { TASK_BASE, TaskSectionContext, type TaskSection } from './taskSection';
 
 /** The planner's views, tabs of the page since Work's bar lists only its five entries (D-315, LC8): the short
  *  word on a phone, where they are the bar at the foot, the full name from `md`, one name each (LC83). Where Work is
  *  (the desktop app) «Prossimi giorni» is «Settimana», which holds the week's events with the tasks, and «Mese»
- *  is added: the Agenda, one page for tasks and events. Online it is the planner as it was: the tasks alone. */
+ *  is added: the Agenda, one page for tasks and events, three views (Oggi, Settimana, Mese: the «Lista d'ingresso» is not in it, a task with no date is Oggi's own). Online it is the planner as it was: the tasks alone. */
 const VIEWS = [
   { path: 'scadenziario', label: 'Scadenziario', short: 'Scadenziario', icon: CalendarCheck },
   { path: 'prossimi', label: 'Prossimi giorni', short: 'Prossimi', icon: CalendarDays },
   { path: 'ingresso', label: "Lista d'ingresso", short: 'Ingresso', icon: Inbox },
 ];
 const WORK_VIEWS = [
-  VIEWS[0],
+  { ...VIEWS[0], label: 'Oggi', short: 'Oggi' },
   { path: 'prossimi', label: 'Settimana', short: 'Settimana', icon: CalendarDays },
   { path: 'mese', label: 'Mese', short: 'Mese', icon: CalendarRange },
-  VIEWS[2],
 ];
+
+/** The planner view a path of the Agenda is, for the entry's «not in this view» notice; the month has no list under it. */
+const ENTRY_VIEW: Record<string, TaskView> = { scadenziario: 'today', prossimi: 'upcoming' };
 
 /** The views in the tabs' order, the trash after them (its way back is the tabs): the order of their slide (LC98). */
 const orderOf = (views: typeof VIEWS) => [...views.map((view) => view.path), 'cestino'];
@@ -57,6 +63,8 @@ export function OpusPage() {
   // Work's Agenda (desktop app): the gate says whether the events are there; unknown or absent, it is the planner.
   const gate = useWorkStatus(section === 'work');
   const workOn = section === 'work' && gate.state === 'present';
+  const serverToday = workStore((s) => (s.gate.state === 'present' ? s.gate.status.today : null));
+  const workToday = serverToday ?? todayInRome();
   const views = workOn ? WORK_VIEWS : VIEWS;
   const base = TASK_BASE[section];
   // The view's segment under the section's base: «scadenziario», «cestino», a tool that is coming.
@@ -157,6 +165,16 @@ export function OpusPage() {
       {/* At least a screen tall: a view that mounts empty while it loads never shortens the page under the reader. It
           slides in from the side of its tab (LC98). */}
       {/* The avvisi hold the top of the Agenda's views, not the trash's; they do not slide with the view. */}
+      {/* The one entry for an impegno (a task, a hearing, a term, a check), at the top of every view of the Agenda, the month
+          too: it replaces the field and the buttons each view had. A task with no date stays without one: Oggi lists
+          it under «Senza data» (the inbox is not in the tabs), and the entry does not give it today's. */}
+      {workOn && inView && (
+        <div className="pb-4">
+          <TaskSectionContext.Provider value="work">
+            <QuickAddField key={workToday} view={ENTRY_VIEW[viewPath] ?? null} today={workToday} defaults={{}} />
+          </TaskSectionContext.Provider>
+        </div>
+      )}
       {workOn && inView && <div className="pb-4"><AvvisiBand /></div>}
       <ViewSlide view={viewPath} order={orderOf(views)}>
         <div className={cn('min-h-[calc(100dvh-8rem)]', (inView || inTrash) && 'max-md:pb-24')}>

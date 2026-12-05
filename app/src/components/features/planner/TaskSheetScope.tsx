@@ -1,7 +1,7 @@
 import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Task } from '../../../types/tasks';
 import { cn } from '../../../lib/utils';
-import { completeForeverWithUndo, completeWithUndo, trashWithUndo, type Optimistic } from './taskActions';
+import { completeForeverWithUndo, completeWithUndo, trashImpegnoWithUndo, trashWithUndo, type Optimistic } from './taskActions';
 import { focusWhenRowLeaves, moveBetweenRows } from './moveBetweenRows';
 import { TaskSheet } from './TaskSheet';
 
@@ -62,6 +62,7 @@ export function TaskSheetScope({ tasks, today, optimistic, className, children }
   const api = useMemo<SheetApi>(
     () => ({
       open: (task, focus) => {
+        // The task that IS a hearing, a term or a check opens here too: one window for every impegno (its event is a section of it).
         const ids = rows();
         setOpen(reach(task, ids, ids.indexOf(task.id), focus));
       },
@@ -131,7 +132,7 @@ export function TaskSheetScope({ tasks, today, optimistic, className, children }
           onStep={step}
           onOpenTask={(task) => setOpen({ ...open, task, focus: undefined })}
           onDone={(task, parent) => leave(task, parent, (t) => void completeWithUndo(t, today, optimistic))}
-          onTrash={(task, parent) => leave(task, parent, (t) => void trashWithUndo(t, optimistic))}
+          onTrash={(task, parent) => leave(task, parent, (t) => void (t.isEventTask ? trashImpegnoWithUndo(t, optimistic) : trashWithUndo(t, optimistic)))}
           onCompleteForever={(task, parent) => leave(task, parent, (t) => void completeForeverWithUndo(t, optimistic))}
           onSaved={(saved) => setOpen((o) => (o && o.task.id === saved.id ? { ...o, task: saved } : o))}
           onClose={close}
