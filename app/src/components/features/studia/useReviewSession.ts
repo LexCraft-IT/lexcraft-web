@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { isOnlineSection } from '../../../services/api';
 import { studiaService } from '../../../services/studiaService';
 import type { Materia, OggiDelVoto, SchedaDiRipasso, Voto } from '../../../types/studia';
 import { recordXpSeen } from './progress/seenProgress';
@@ -66,7 +67,8 @@ export type GoalMet = OggiDelVoto & { missione: boolean };
 export function useReviewSession(materia?: Materia, { istituto, corso, paused = false, onEscape }: ReviewSessionOptions = {}) {
   const [queue, setQueueState] = useState<Entry[]>([]);
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
+  // `'online'`: the desktop app, where Learn is online-only (G-677); nothing to retry.
+  const [loadError, setLoadError] = useState<boolean | 'online'>(false);
   const [revealed, setRevealedState] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -118,10 +120,10 @@ export function useReviewSession(materia?: Materia, { istituto, corso, paused = 
       setSkipped(false);
       setStep((n) => n + 1);
       shownAt.current = Date.now();
-    } catch {
+    } catch (error) {
       if (request !== latest.current) return;
       setQueue([]);
-      setLoadError(true);
+      setLoadError(isOnlineSection(error) ? 'online' : true);
     } finally {
       if (request === latest.current) setLoading(false);
     }

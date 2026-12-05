@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { COMMUNITY_PAGE } from '../../../features/sections/pageNames';
 import { PageFrame } from '../../layout/PageFrame';
@@ -12,6 +12,8 @@ import { FOCUS_RING } from '../../../constants/interactions';
 import { cn } from '../../../lib/utils';
 import { ViewSlide } from '../../layout/ViewSlide';
 import { Button } from '../../ui/Button';
+import { OnlineSectionNote } from '../../ui/OnlineSectionNote';
+import { ONLINE_SECTION_NOTES, isOnlineSection } from '../../../services/api';
 
 /** The Community's two views: the list, then a discussion opened from it. */
 const COMMUNITY_VIEWS = ['list', 'thread'] as const;
@@ -44,8 +46,12 @@ export function ForumCommunityPage() {
   const [pages, setPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  // The desktop app (local mode): the feed lives online only. Said once, quietly, and asked for no more.
+  const [onlineOnly, setOnlineOnly] = useState(false);
+  const feedOnlineOnly = useRef(false);
 
   const load = useCallback(async (next: number) => {
+    if (feedOnlineOnly.current) return;
     setLoading(true);
     setFailed(false);
     try {
@@ -53,8 +59,11 @@ export function ForumCommunityPage() {
       setItems(prev => (next === 1 ? answer.data : [...prev, ...answer.data.filter(item => !prev.some(p => p.id === item.id))]));
       setPage(answer.pagination.page);
       setPages(answer.pagination.pages);
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      if (isOnlineSection(error)) {
+        feedOnlineOnly.current = true;
+        setOnlineOnly(true);
+      } else setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -90,6 +99,15 @@ export function ForumCommunityPage() {
     // A community chosen while a discussion is open goes back to the list, narrowed.
     if (threadId) navigate(COMMUNITY_PATH);
   };
+
+  // No feed to filter or list: the note alone. A discussion opened by its address still reads (the app reads them).
+  if (onlineOnly && !threadId) {
+    return (
+      <PageFrame title={COMMUNITY_PAGE} kicker="forum" line="Le discussioni della comunità su norme e sentenze">
+        <OnlineSectionNote text={ONLINE_SECTION_NOTES.community} />
+      </PageFrame>
+    );
+  }
 
   return (
     <PageFrame title={COMMUNITY_PAGE} kicker="forum" line="Le discussioni della comunità su norme e sentenze">

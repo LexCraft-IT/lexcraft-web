@@ -11,6 +11,7 @@ import type { Ink } from '../../../utils/highlighterRules';
 import { registerInkTarget, type NoteKind } from '../../../utils/inkTargets';
 import { useInkOnRelease } from '../../../hooks/useInkOnRelease';
 import { useHighlighterInk } from '../../../hooks/useHighlighterInk';
+import { useInDesktopApp } from '../../../hooks/useInDesktopApp';
 import { Button } from '../../ui/Button';
 import { BlockSpace } from './BlockSpace';
 import { focusOn, useOneSpaceAtATime } from './textSpaces';
@@ -94,11 +95,14 @@ export function SelectionPopup({
   onCopy,
   onSearch,
   onReportCitation,
-  onDiscuss,
+  onDiscuss: onDiscussProp,
   onCreateCard,
   copyOnly = false,
   inPage = false,
 }: SelectionPopupProps) {
+  // In the desktop app the community is read-only (G-677): no «Discuti», and a gloss from the note tool stays a
+  // personal note.
+  const onDiscuss = useInDesktopApp() ? undefined : onDiscussProp;
   const [popup, setPopup] = useState<PopupState>({ visible: false, x: 0, y: 0, text: '', startOffset: -1, ink: { text: '', startOffset: -1 }, displayText: '', block: null, under: false, words: { top: 0, right: 0, bottom: 0, left: 0 }, below: 0, ordinal: -1 });
   // The highlighter's ink, chosen in the reading bar (H1, A4): a colour, or «Nessun colore», which takes highlights away.
   const ink = useHighlighterInk();

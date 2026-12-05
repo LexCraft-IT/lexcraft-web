@@ -1117,3 +1117,31 @@ describe('the motions of «Oggi» (S2, G8)', () => {
     }
   });
 });
+
+// G-677: in the desktop app Learn lives online only; «Oggi» says so once, in place of the day, the road and the settings.
+describe('ReviewHome - the desktop app\'s online section', () => {
+  const ONLINE_SECTION = { status: 503, message: 'Sezione online: in questa versione dell\'app non è disponibile senza il server.', data: { code: 'online_section' } };
+  const NOTE = 'Learn si usa sul web di LexCraft.';
+
+  it('says so quietly, once: no error, no «Riprova», none of the reads\' own failures', async () => {
+    progress.mockRejectedValue(ONLINE_SECTION);
+    percorso.mockRejectedValue(ONLINE_SECTION);
+    preferences.mockRejectedValue(ONLINE_SECTION);
+    renderHome();
+    expect(await screen.findByText(NOTE)).toBeInTheDocument();
+    expect(screen.getAllByRole('status')).toHaveLength(1);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Riprova' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Non riesco a leggere/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Sezione online/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(progress).toHaveBeenCalledTimes(1);
+  });
+
+  it('a failure that is not an online section (a 500) still says «Non riesco a leggere i tuoi progressi»', async () => {
+    progress.mockRejectedValue({ status: 500, message: 'boom', data: { detail: 'boom' } });
+    renderHome();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Non riesco a leggere i tuoi progressi.');
+    expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
+  });
+});

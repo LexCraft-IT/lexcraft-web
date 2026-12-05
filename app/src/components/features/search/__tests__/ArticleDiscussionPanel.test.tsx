@@ -29,6 +29,10 @@ vi.mock('../../../../services/localOnline', async (importOriginal) => ({
   requestOnlineSignIn: (...args: unknown[]) => requestOnlineSignIn(...args),
 }));
 
+// Whether the page runs in the desktop app (G-677): the web unless a test says so.
+const desktopApp = vi.hoisted(() => ({ inApp: false }));
+vi.mock('../../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => desktopApp.inApp }));
+
 describe('ArticleDiscussionPanel', () => {
   const dummyAnchor = { normaKey: 'k1', articleId: '1453', articleLabel: '1453' };
 
@@ -85,6 +89,7 @@ describe('ArticleDiscussionPanel', () => {
     vi.clearAllMocks();
     getOnlineState.mockResolvedValue(null);
     requestOnlineSignIn.mockResolvedValue(undefined);
+    desktopApp.inApp = false;
     authState.isAdmin = false;
     vi.mocked(articleDiscussionService.list).mockResolvedValue({
       data: [dummyThread],
@@ -213,6 +218,37 @@ describe('ArticleDiscussionPanel', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /nuova glossa/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/Nessuna glossa ancora\./)).not.toBeInTheDocument();
+  });
+
+  it('in the desktop app, where the glosse are read, offers no way to write: no new glossa, reply, vote or report (G-677)', async () => {
+    desktopApp.inApp = true;
+    vi.mocked(articleDiscussionService.list).mockResolvedValue({
+      data: [{ ...dummyThread, comments: [{ id: 'c1', parentId: null, body: 'Una risposta', user: { id: 'u3', username: 'luigi' }, createdAt: '2026-09-28T11:00:00Z', voteCount: 2, userVoted: false, isOwner: false } as ArticleDiscussionThread['comments'][number]] }],
+      pagination: { page: 1, limit: 20, total: 1, pages: 1 },
+    });
+    render(<MemoryRouter><ArticleDiscussionPanel anchor={dummyAnchor} isOpen={true} onClose={vi.fn()} /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: /Titolo discussione/ }));
+    expect(await screen.findByText('Una risposta')).toBeInTheDocument();
+    // Read: the text and the counts stay.
+    expect(screen.getByText('Testo della discussione generale')).toBeInTheDocument();
+    expect(screen.getAllByText('voti')).toHaveLength(2);
+    // Nothing writes.
+    expect(screen.queryByRole('button', { name: /nuova glossa/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Rispondi' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Vota/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Segnala/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    // The discussion itself still opens in the Community, to read.
+    expect(screen.getByRole('link', { name: /Apri nella Community/ })).toBeInTheDocument();
+  });
+
+  it('on the web the same glosse keep «Nuova glossa», «Rispondi», the vote and «Segnala» (G-677)', async () => {
+    render(<MemoryRouter><ArticleDiscussionPanel anchor={dummyAnchor} isOpen={true} onClose={vi.fn()} /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: /Titolo discussione/ }));
+    expect(await screen.findByRole('button', { name: 'Rispondi' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /nuova glossa/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Vota glossa/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Segnala la glossa' })).toBeInTheDocument();
   });
 
   it('on the web online (no /local/online) the note has no link to sign in again (G-659)', async () => {

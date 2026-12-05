@@ -126,6 +126,26 @@ describe('LessonSession', () => {
     expect(screen.getByRole('link', { name: 'Torna a Oggi' })).toBeInTheDocument();
   });
 
+  it('in the desktop app (an online section) says so quietly, not the server\'s words, with the way back and no «Riprova» (G-677)', async () => {
+    create.mockRejectedValue({ status: 503, message: 'Sezione online: …', data: { code: 'online_section', detail: 'Sezione online: in questa versione dell\'app non è disponibile senza il server.' } });
+    renderLesson();
+    expect(await screen.findByText('Learn si usa sul web di LexCraft.')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Learn si usa sul web di LexCraft.');
+    expect(screen.queryByText(/Sezione online/)).toBeNull();
+    expect(screen.queryByText('Non riesco a preparare la lezione.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Riprova' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Torna a Oggi' })).toBeInTheDocument();
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it('a failure that is not an online section (a 500) still says «Non riesco a preparare la lezione», with «Riprova»', async () => {
+    create.mockRejectedValue({ status: 500, message: 'boom', data: { detail: undefined } });
+    renderLesson();
+    expect(await screen.findByText('Non riesco a preparare la lezione.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Riprova' })).toBeInTheDocument();
+    expect(screen.queryByText('Learn si usa sul web di LexCraft.')).toBeNull();
+  });
+
   it('offers «Riprova» when an answer cannot be sent, and sends it again', async () => {
     create.mockResolvedValue(LESSON);
     answer.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(graded(0, true, 0));

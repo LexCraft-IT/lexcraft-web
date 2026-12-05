@@ -24,6 +24,10 @@ const service = vi.hoisted(() => ({
 }));
 vi.mock('../../../services/articleDiscussionService', () => ({ articleDiscussionService: service }));
 
+// Whether the page runs in the desktop app (G-677): the web unless a test says so.
+const desktop = vi.hoisted(() => ({ inApp: false }));
+vi.mock('../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => desktop.inApp }));
+
 import { ForumCommunityPage } from './ForumCommunityPage';
 import { SECTION_PHRASES, sectionKicker } from '../../../features/sections/sections';
 
@@ -138,7 +142,11 @@ function renderAt(path = '/forum/community') {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  desktop.inApp = false;
 });
+
+/** What the desktop app's local server answers for an online section (`services/api.ts`: `isOnlineSection`). */
+const ONLINE_SECTION = { status: 503, message: 'Sezione online: in questa versione dell\'app non è disponibile senza il server.', data: { code: 'online_section' } };
 
 describe('ForumCommunityPage: the feed', () => {
   it('is titled by its name, the Forum\'s phrase small over it (L-37)', async () => {
@@ -223,6 +231,29 @@ describe('ForumCommunityPage: the feed', () => {
     fireEvent.click(within(alert).getByRole('button', { name: 'Riprova' }));
     expect(await screen.findByRole('link', { name: /Risoluzione e inadempimento/ })).toBeInTheDocument();
     expect(service.feed).toHaveBeenCalledTimes(2);
+  });
+
+  it('in the desktop app (an online section) says so quietly in place of the feed: no error, no filters, no new read (G-677)', async () => {
+    service.feed.mockRejectedValue(ONLINE_SECTION);
+    renderAt();
+    expect(await screen.findByText('La Community si legge sul web di LexCraft.')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('La Community si legge sul web di LexCraft.');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByText(/Impossibile caricare/)).toBeNull();
+    expect(screen.queryByText(/Sezione online/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Riprova' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Materia' })).toBeNull();
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(service.feed).toHaveBeenCalledTimes(1);
+  });
+
+  it('a feed that fails otherwise (a 500) still says so, with «Riprova»', async () => {
+    service.feed.mockRejectedValue({ status: 500, message: 'Richiesta non riuscita (errore 500). Riprova tra poco.', data: { detail: 'boom' } });
+    renderAt();
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Impossibile caricare le discussioni.');
+    expect(within(alert).getByRole('button', { name: 'Riprova' })).toBeInTheDocument();
+    expect(screen.queryByText('La Community si legge sul web di LexCraft.')).toBeNull();
   });
 
   it('draws the communities twice, a row below lg and a list in the aside «Comunità», as toggles', async () => {
@@ -565,6 +596,77 @@ describe('ForumCommunityPage: the open discussion', () => {
     await waitFor(() => expect(service.deleteComment).toHaveBeenCalledWith('r1'));
     await waitFor(() => expect(screen.queryByText('La mia risposta')).toBeNull());
     expect(screen.getByRole('heading', { name: 'Risoluzione e inadempimento di scarsa importanza' })).toHaveFocus();
+  });
+
+  it('in the desktop app a discussion the server answers as an online section says so quietly, with the way back (G-677)', async () => {
+    service.feed.mockResolvedValue(page([]));
+    service.get.mockRejectedValue(ONLINE_SECTION);
+    renderAt('/forum/community/t1');
+    expect(await screen.findByText('La Community si legge sul web di LexCraft.')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByText(/Impossibile caricare la discussione/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Riprova' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Torna alle discussioni' })).toHaveAttribute('href', '/forum/community');
+    expect(service.get).toHaveBeenCalledTimes(1);
+  });
+
+  it('a discussion that fails otherwise (a 500) still says so, with «Riprova»', async () => {
+    service.feed.mockResolvedValue(page([]));
+    service.get.mockRejectedValue({ status: 500, message: 'boom' });
+    renderAt('/forum/community/t1');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Impossibile caricare la discussione.');
+    expect(within(alert).getByRole('button', { name: 'Riprova' })).toBeInTheDocument();
+  });
+
+  it('in the desktop app reads a discussion and offers no way to write: no reply, vote, report, accept, edit or delete (G-677)', async () => {
+    desktop.inApp = true;
+    service.feed.mockResolvedValue(page([]));
+    service.get.mockResolvedValue(thread({
+      isOwner: true,
+      replies: [
+        reply({ id: 'r1', voteCount: 3, comments: [reply({ id: 'c1', parentId: 'r1', body: 'Un commento', isOwner: true }), reply({ id: 'c2', parentId: 'r1', body: 'Altro commento' })] }),
+        reply({ id: 'r2', isOwner: true, body: 'Mia' }),
+      ],
+    }));
+    renderAt('/forum/community/t1');
+    await screen.findByText('Serve un inadempimento grave.');
+    expect(screen.getByText('Un commento')).toBeInTheDocument();
+    // Read: the counts stay, as text.
+    expect(screen.getByText('Il testo intero della discussione.')).toBeInTheDocument();
+    // Nothing writes.
+    expect(screen.queryByRole('button', { name: /^Vota/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Segnala/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Commenta/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Accetta/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Modifica/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Elimina/ })).toBeNull();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Invia risposta' })).toBeNull();
+    // And it says so, quietly.
+    expect(screen.getByRole('status')).toHaveTextContent('Rispondere, votare e segnalare si fa sul web di LexCraft.');
+  });
+
+  it('on the web the same discussion keeps every write control (G-677)', async () => {
+    service.feed.mockResolvedValue(page([]));
+    service.get.mockResolvedValue(thread({
+      isOwner: true,
+      replies: [
+        reply({ id: 'r1', comments: [reply({ id: 'c1', parentId: 'r1', body: 'Un commento', isOwner: true }), reply({ id: 'c2', parentId: 'r1', body: 'Altro commento' })] }),
+        reply({ id: 'r2', isOwner: true, body: 'Mia' }),
+      ],
+    }));
+    renderAt('/forum/community/t1');
+    await screen.findByText('Serve un inadempimento grave.');
+    expect(screen.getByRole('button', { name: 'Vota la risposta di luigi, 1 voto' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Commenta la risposta di luigi' })).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Segnala il commento di luigi' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Accetta la risposta di luigi' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Modifica la discussione' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Elimina la discussione' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Modifica la tua risposta' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Invia risposta' })).toBeInTheDocument();
+    expect(screen.queryByText('Rispondere, votare e segnalare si fa sul web di LexCraft.')).toBeNull();
   });
 
   it('says when the discussion is not there any more', async () => {
