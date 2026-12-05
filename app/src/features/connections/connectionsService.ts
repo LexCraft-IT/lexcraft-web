@@ -14,8 +14,8 @@ export interface AuthorizationRequestView {
      * publishes the document. Null for a registered one; absent from a server that does not know such applications.
      */
     idHost?: string | null;
-    /** Every address the application may be sent back to is on this computer. */
-    loopbackOnly?: boolean;
+    /** This request goes back to this computer, where the access passes to whatever program answers. */
+    loopbackRedirect?: boolean;
   };
   scopes: { scope: string; label: string }[];
   /** The permission to delete, offered apart and unticked (MCP second round). */

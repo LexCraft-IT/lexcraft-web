@@ -171,7 +171,7 @@ export function ConnectPage() {
                   <span>
                     Applicazione non verificata: il nome è quello dichiarato nel documento pubblicato da{' '}
                     <span className="font-mono break-all">{state.request.client.idHost}</span>.
-                    {state.request.client.loopbackOnly && ' Dopo il consenso l’accesso passa a un programma su questo computer, che LexCraft non può riconoscere.'}{' '}
+                    {state.request.client.loopbackRedirect && ' Dopo il consenso l’accesso passa a un programma su questo computer, che LexCraft non può riconoscere.'}{' '}
                     Autorizza solo se hai appena avviato tu il collegamento.
                   </span>
                 ) : (

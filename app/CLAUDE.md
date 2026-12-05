@@ -271,7 +271,7 @@ and past release notes. `src/lexcraft.guard.test.ts` refuses «VisuaLex» on a l
   in the same card), `/crediti` (public, below), `/connect` (the consent page an MCP client's
   authorization request lands on: signed in, the user approves or refuses; for an application known by the
   address of its metadata document, CIMD, the page names the host that publishes the document, `client.idHost`,
-  and says so in the «non verificata» notice, adding when `client.loopbackOnly` that the access goes to a program
+  and says so in the «non verificata» notice, adding when `client.loopbackRedirect` (the request goes back to this computer) that the access goes to a program
   on this computer; «App collegate» names that host too) and
   `/admin/*` (admins only).
 - **The credits** (C1, 19 Oct 2026): `data/credits.ts` is the one source of truth for a source's

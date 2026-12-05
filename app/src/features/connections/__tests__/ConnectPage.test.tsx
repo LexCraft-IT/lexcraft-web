@@ -61,7 +61,7 @@ describe('ConnectPage', () => {
   // A client known by the address of its metadata document (CIMD, MCP 2026-07-28): the page names the host that
   // publishes the document, the one thing about it that the application did not simply say of itself.
   describe('an application known by the address of its document', () => {
-    const PUBLISHED = { ...REQUEST, client: { ...REQUEST.client, idHost: 'client.example', loopbackOnly: false, redirectHost: 'claude.ai' } };
+    const PUBLISHED = { ...REQUEST, client: { ...REQUEST.client, idHost: 'client.example', loopbackRedirect: false, redirectHost: 'claude.ai' } };
 
     it('names the host that publishes it, and says the name is that document’s word', async () => {
       getRequest.mockResolvedValue(PUBLISHED);
@@ -75,14 +75,14 @@ describe('ConnectPage', () => {
       expect(warning).toHaveTextContent(/autorizza solo se hai appena avviato tu il collegamento/i);
     });
 
-    it('adds that the access goes to a program on this computer when every redirect is local', async () => {
-      getRequest.mockResolvedValue({ ...PUBLISHED, client: { ...PUBLISHED.client, loopbackOnly: true, redirectHost: '127.0.0.1' } });
+    it('adds that the access goes to a program on this computer when the request goes back there', async () => {
+      getRequest.mockResolvedValue({ ...PUBLISHED, client: { ...PUBLISHED.client, loopbackRedirect: true, redirectHost: '127.0.0.1' } });
       renderAt('/connect?request=req-1');
       expect(await screen.findByText(/non verificata/i)).toHaveTextContent(/l’accesso passa a un programma su questo computer, che LexCraft non può riconoscere/i);
     });
 
     it('a registered application reads as before, with no host', async () => {
-      getRequest.mockResolvedValue({ ...REQUEST, client: { ...REQUEST.client, idHost: null, loopbackOnly: true } });
+      getRequest.mockResolvedValue({ ...REQUEST, client: { ...REQUEST.client, idHost: null, loopbackRedirect: true } });
       renderAt('/connect?request=req-1');
       expect(await screen.findByText(/registrata automaticamente, non verificata/i)).toBeInTheDocument();
       expect(screen.queryByText(/si presenta con il documento/i)).toBeNull();
