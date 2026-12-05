@@ -79,6 +79,7 @@ export const ONLINE_SECTION_NOTES = {
   communityWrite: 'Rispondere, votare e segnalare si fa sul web di LexCraft.',
   learn: 'Learn si usa sul web di LexCraft.',
   connectApp: 'Collegare un’app AI si fa sul web di LexCraft.',
+  merlt: 'I dati di MERL-T si gestiscono sul web di LexCraft.',
 } as const;
 
 /** The plain words a reader gets when the server could not be reached. */
