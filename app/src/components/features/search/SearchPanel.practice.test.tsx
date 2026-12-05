@@ -535,7 +535,9 @@ describe('SearchPanel — an interrupted stream (D-323)', () => {
     // the warning closes on the click, so it cannot ask a second time
     expect(notices().filter((n) => n.message.startsWith('Caricamento interrotto') && !n.closing)).toEqual([]);
     await waitFor(() => expect(env.requests).toHaveLength(2));
-    expect(env.requests[1]).toEqual({ ...asked, article: '2,3' });
+    // The second request names the missing articles of the same norm, version and annex; the practice and its label
+    // stay in the browser (the articles land in `target`, below).
+    expect(env.requests[1]).toEqual({ ...params('2,3'), version_date: '2020-01-01', annex: '2' });
     await waitFor(() => expect(s().practices.find((p) => p.id === target)?.acts[0]?.articles).toHaveLength(3));
   });
 
@@ -560,5 +562,41 @@ describe('SearchPanel — a refused search says why', () => {
     panel();
     act(() => { s().triggerSearch({ ...dlgsParams('1-5'), annex: '' }); });
     expect(await screen.findByText(why)).toBeInTheDocument();
+  });
+});
+
+describe('SearchPanel — a search sends the norm and nothing of the desk (G-621, G-678)', () => {
+  // What `DeskDrop` queues for a file dropped on the desk: the label is the file's name, often a client's.
+  const FILE_NAME = 'atto-di-citazione-cliente';
+  const NORM_FIELDS = ['act_number', 'act_type', 'article', 'date', 'version'];
+
+  it('a file dropped on the desk: its name, its practice and the filters stay in the browser', async () => {
+    const practiceId = s().createPractice(FILE_NAME, { custom: true, activate: true });
+    env.stream = (request) => [ccArticle(String(request.article))];
+    panel();
+    act(() => {
+      s().triggerMultiSearch(['2043', '1218'].map((article) => ({
+        ...params(article), tabLabel: FILE_NAME, targetPracticeId: practiceId,
+        filters: { source: 'all' as const, onlyHistorical: false },
+      })));
+    });
+    await waitFor(() => expect(env.requests).toHaveLength(2));
+    for (const request of env.requests) {
+      expect(Object.keys(request).sort()).toEqual(NORM_FIELDS);
+      expect(JSON.stringify(request)).not.toContain(FILE_NAME);
+      expect(JSON.stringify(request)).not.toContain(practiceId);
+    }
+    // The label and the practice still do their work here.
+    await waitFor(() => expect(s().practices.find((p) => p.id === practiceId)?.acts[0]?.articles).toHaveLength(2));
+    expect(s().practices.find((p) => p.id === practiceId)?.label).toBe(FILE_NAME);
+  });
+
+  it('a search started from a place on the desk does not name the place', async () => {
+    const p = s().createPractice('P');
+    env.lines = [ccArticle('2043')];
+    panel();
+    act(() => { s().triggerSearch({ ...params('2043'), besideId: p }); });
+    await waitFor(() => expect(env.requests).toHaveLength(1));
+    expect(Object.keys(env.requests[0]).sort()).toEqual(NORM_FIELDS);
   });
 });
