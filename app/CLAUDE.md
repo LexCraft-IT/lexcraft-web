@@ -2879,10 +2879,12 @@ Duplicating any of these is a defect, not a shortcut.
   `NormaVisitata` without one — a probe, not a request for article 1.
 - `services/legalFetch.ts` — `legalFetch(path, init)`: `fetch` for the Python routes
   (`/fetch_*`, `/stream_article_text`, `/export_pdf`, `/parse_query`, `/health/detailed`…).
-  It sends the login token (refreshing it first when expired, once more on a 401, through
-  `api.ts`'s single in-flight refresh) because the production ingress refuses those calls
-  without one, and it returns fetch's own `Response`, so the NDJSON stream and the PDF
-  work as before. `/version` and `/health` are the two that stay open.
+  The session is the cookie the browser sends by itself (A.1): it adds the web's header on a
+  request that changes something, because the production ingress refuses those calls
+  without it, ends the session on a 401, and returns fetch's own `Response`, so the NDJSON
+  stream and the PDF work as before. `/version` and `/health` are the two that stay open.
+- `utils/searchRequest.ts` — `searchRequestBody(params)`: the body of `/stream_article_text`,
+  the norm's fields only (gotcha 15).
 - `utils/decisionCitationParser.ts` — `parseDecisionCitation(input, { aliasTriggers })`: a decision as
   typed in the palette; it reads only an input that starts with a court and needs number and year,
   or a case of the Union («C-634/21», «causa T-612/17»: the letter names the court), or an
@@ -3666,7 +3668,10 @@ meant to stay split; add new features as new files, not inside the shells:
     The destination practice is created synchronously before `navigate('/')`
     (`searchesIntoOnePractice`, which passes its id on every search). Without
     `targetPracticeId` the results land in whichever practice is active when each
-    arrives.
+    arrives. Neither leaves the browser, nor does `besideId` or `filters`: the request's
+    body is `searchRequestBody(params)` (`utils/searchRequest.ts`), the norm's fields by
+    name. A label is a dossier's, a practice's or a dropped file's name, often a client's
+    (G-621, G-678); `SearchPanel.practice.test.tsx` checks the body.
 16. **Capture the selection rect eagerly** — before `hidePopup()` /
     `removeAllRanges()`, because the selection is gone immediately after. The rect
     travels through `onAddNote(text, startOffset, rect)`.
