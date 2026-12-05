@@ -3668,7 +3668,7 @@ meant to stay split; add new features as new files, not inside the shells:
     The destination practice is created synchronously before `navigate('/')`
     (`searchesIntoOnePractice`, which passes its id on every search). Without
     `targetPracticeId` the results land in whichever practice is active when each
-    arrives. Neither leaves the browser, nor does `besideId` or `filters`: the request's
+    arrives. Neither travels with the search, nor does `besideId` or `filters`: the request's
     body is `searchRequestBody(params)` (`utils/searchRequest.ts`), the norm's fields by
     name. A label is a dossier's, a practice's or a dropped file's name, often a client's
     (G-621, G-678); `SearchPanel.practice.test.tsx` checks the body.
