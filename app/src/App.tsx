@@ -85,6 +85,9 @@ const ExamSession = lazy(() =>
 const ProgressPage = lazy(() =>
   import('./components/features/studia/progress/ProgressPage').then(m => ({ default: m.ProgressPage })),
 );
+const SimulationSession = lazy(() =>
+  import('./components/features/studia/simulazione/SimulationSession').then(m => ({ default: m.SimulationSession })),
+);
 // Small and eager: what the lesson's frame shows while the session's code loads.
 import { LessonLoading } from './components/features/studia/LessonFrame';
 // Learn's frame is in the first chunk (LC133): its title is there with the page's first frame, and only the view
@@ -301,6 +304,8 @@ function App() {
               <Route path="percorsi/:id/moduli/:moduloId" element={<Suspense fallback={<LessonLoading />}><ModuleSession /></Suspense>} />
               {/* The course's final exam (LC9), in the same frame. */}
               <Route path="percorsi/:id/esami/:esameId" element={<Suspense fallback={<LessonLoading />}><ExamSession /></Suspense>} />
+              {/* DRAFT: the simulation of the written test, on fake data, in the lesson's frame. No entry leads to it yet. */}
+              <Route path="simulazione/prova" element={<Suspense fallback={<LessonLoading />}><SimulationSession /></Suspense>} />
               <Route path="progressi" element={<ProgressPage />} />
               <Route path="schede" element={<MyCardsView />} />
               <Route path="schede/:id" element={<MyCardsView />} />

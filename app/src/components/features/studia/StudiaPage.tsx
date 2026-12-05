@@ -29,7 +29,7 @@ const withAction = (pathname: string) => /^\/learn\/schede(\/|$)/.test(pathname)
 
 /** The review session is the lesson, a screen of its own (Gymnasium spec §5.4), and so are a course's module (courses spec §6.5) and the short lesson (LC63). */
 const isLesson = (pathname: string) =>
-  /^\/learn\/ripasso\/sessione(\/|$)/.test(pathname) || /^\/learn\/percorsi\/[^/]+\/(moduli|esami)\/[^/]+\/?$/.test(pathname) || /^\/learn\/lezione\/?$/.test(pathname);
+  /^\/learn\/ripasso\/sessione(\/|$)/.test(pathname) || /^\/learn\/percorsi\/[^/]+\/(moduli|esami)\/[^/]+\/?$/.test(pathname) || /^\/learn\/lezione\/?$/.test(pathname) || /^\/learn\/simulazione\/[^/]+\/?$/.test(pathname);
 
 /** The views in the sidebar's order, by their address's first word: the order of their slide (LC98). */
 const VIEW_ORDER = ['ripasso', 'percorsi', 'progressi', 'schede', 'valida'];

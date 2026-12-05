@@ -129,6 +129,16 @@ and past release notes. `src/lexcraft.guard.test.ts` refuses «VisuaLex» on a l
   Under it «Simulazione d’esame» (`TodayExam`, LC9): one line per course whose `prossimo` in `GET /lingo/corsi` is
   `{ tipo: 'esame' }` (every counting module done, an exam not handed in; `GET /oggi` does not carry the exam), with
   «Inizia la prova» to the exam's session; nothing while the switch is off or none is open.
+  **The simulation of the written test** — a DRAFT on fake data, no entry leads to it — is `/learn/simulazione/prova`:
+  `studia/simulazione/SimulationSession`, in `LessonFrame` as the review. Three moments: the conditions and «Inizia la
+  simulazione»; the writing (the trace beside the essay, «Traccia» and «Codici» as tabs — the reader of the admitted
+  texts is not there yet —, the clock counting down from seven hours, `role="timer"`, said aloud at an hour, a quarter,
+  five minutes and one; copy, cut, paste and drop refused on the whole screen); the hand-in, by the trainee or by the
+  clock, with what to do next (the correction is the trainee's own AI's, through the connector). The essay is kept in
+  this browser only (`simulationDraft.ts`, `visualex.studia.simulazione.<trace>`), saved 800 ms after the last key and
+  as the page goes; the clock is read from the stored start, so it runs while the page is closed, and a simulation whose
+  time ran out meanwhile opens handed in. `?secondi=N` (10 to 25200) shortens the time, the draft's own aid. The trace
+  and the conditions are `simulazioneDemo.ts`'s: the real page reads the core's `GET /lingo/simulazioni/tracce/:id`.
   **The final exam** (LC9) is `/learn/percorsi/:id/esami/:esameId` — `ExamSession`, in `LessonFrame` as a module's
   session (`isLesson`), behind the same gate. Its rules first (70% overall and 60% on every competence, one attempt, no
   time limit, choices lost if one leaves); «Inizia la prova» posts `inizia {}` (S2: the same attempt when started before,
