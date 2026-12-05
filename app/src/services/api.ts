@@ -67,6 +67,20 @@ export function isOnlineSection(error: unknown): boolean {
 /** What the desktop app says, quietly, where an online section would be. */
 export const ONLINE_SECTION_NOTE = 'Le glosse della comunità si leggono sul web di LexCraft.';
 
+/**
+ * What the desktop app says, quietly, in place of each of the other online-only sections (G-677): one sentence per
+ * section, no link (the local server never tells the page the online address, contract §7.3, and an outside link would
+ * open inside the app's window). The glosse's own sentence is `ONLINE_SECTION_NOTE`.
+ */
+export const ONLINE_SECTION_NOTES = {
+  forum: 'I dossier pubblici si leggono sul web di LexCraft.',
+  community: 'La Community si legge sul web di LexCraft.',
+  /** Under a discussion the app reads: replying, voting and reporting are online-only. */
+  communityWrite: 'Rispondere, votare e segnalare si fa sul web di LexCraft.',
+  learn: 'Learn si usa sul web di LexCraft.',
+  connectApp: 'Collegare un’app AI si fa sul web di LexCraft.',
+} as const;
+
 /** The plain words a reader gets when the server could not be reached. */
 export const CONNECTION_FAILED_MESSAGE = 'Connessione al server non riuscita. La sessione resta aperta: riprova tra poco.';
 

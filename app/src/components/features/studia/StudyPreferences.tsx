@@ -3,7 +3,9 @@ import { ChevronDown } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { Expand } from '../../ui/Expand';
 import { Input } from '../../ui/Input';
+import { OnlineSectionNote } from '../../ui/OnlineSectionNote';
 import { Switch } from '../../ui/Switch';
+import { ONLINE_SECTION_NOTES, isOnlineSection } from '../../../services/api';
 import { studiaService } from '../../../services/studiaService';
 import type { Materia, PreferenzeStudio } from '../../../types/studia';
 import { MATERIA_LABEL } from './studiaLabels';
@@ -137,13 +139,19 @@ export function StudyPreferences({ onChanged, open: alwaysOpen = false, communit
   // A switch is held only while a switch's own save travels: its next state is computed from what is on screen.
   const [switching, setSwitching] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  // The desktop app: Learn lives online only, and the settings say so quietly instead of failing.
+  const [onlineOnly, setOnlineOnly] = useState(false);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
 
   useEffect(() => {
     let live = true;
     studiaService.preferences().then(
       (loaded) => live && setPreferences(loaded),
-      () => live && setProblem('Non riesco a leggere le impostazioni. Riprova più tardi.'),
+      (error: unknown) => {
+        if (!live) return;
+        if (isOnlineSection(error)) setOnlineOnly(true);
+        else setProblem('Non riesco a leggere le impostazioni. Riprova più tardi.');
+      },
     );
     return () => {
       live = false;
@@ -195,6 +203,7 @@ export function StudyPreferences({ onChanged, open: alwaysOpen = false, communit
       </h2>
       )}
       <div id={panelId} hidden={!open} className="space-y-5 pt-2">
+        {onlineOnly && <OnlineSectionNote text={ONLINE_SECTION_NOTES.learn} />}
         {problem && (
           <p role="alert" className="text-sm text-red-600 dark:text-red-400">
             {problem}
