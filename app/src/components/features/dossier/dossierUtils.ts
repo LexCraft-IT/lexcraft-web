@@ -525,6 +525,7 @@ export function dossierFromApi(d: DossierApi): Dossier {
       ? { sharedEnvironmentId: d.published.shared_environment_id, version: d.published.version, isActive: d.published.is_active, updatedAt: d.published.updated_at }
       : null,
     forumBlocked: d.forum_blocked === true,
+    externalSourceCount: typeof d.external_source_count === 'number' ? d.external_source_count : undefined,
   };
 }
 

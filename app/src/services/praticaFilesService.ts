@@ -16,6 +16,8 @@ export interface PraticaFile {
   versione: number;
   versioneDi: string | null;
   autore: 'utente' | 'claude';
+  /** An act of the firm or an outside source the user brought; a server that does not say is read as `atto`. */
+  ruolo?: 'atto' | 'fonte';
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
@@ -62,9 +64,11 @@ export const praticaFilesService = {
     return (await apiClient.get(path(dossierId, '/files'))).data;
   },
   /** A new file, or with `versionOf` a new version of that file (the server files it under the original). */
-  async upload(dossierId: string, file: File, versionOf?: string): Promise<PraticaFile> {
+  async upload(dossierId: string, file: File, versionOf?: string, ruolo: 'atto' | 'fonte' = 'atto'): Promise<PraticaFile> {
     const form = new FormData();
     form.append('file', file);
+    // The role is sent only for a source: an act is what the server makes of a bare file, and a version keeps its original's.
+    if (ruolo === 'fonte' && !versionOf) form.append('ruolo', ruolo);
     const url = versionOf ? filePath(dossierId, versionOf, '/versions') : path(dossierId, '/files');
     return (await (await send(url, { method: 'POST', body: form })).json()).file;
   },

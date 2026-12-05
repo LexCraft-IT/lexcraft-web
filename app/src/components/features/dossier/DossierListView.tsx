@@ -477,7 +477,7 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
                 {/* What it holds, in one line, and the date, at the card's foot. */}
                 <div className="mt-auto pt-3">
                   <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-slate-600 dark:text-slate-400">
-                    {countsParts(dossier.items).map((part, index) => (
+                    {countsParts(dossier.items, dossier.externalSourceCount).map((part, index) => (
                       // «·» and its spaces are in the text, for a screen reader and a copy; the line's gap draws them.
                       <Fragment key={part}>
                         {index > 0 && ' · '}

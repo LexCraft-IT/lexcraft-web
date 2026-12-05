@@ -317,6 +317,8 @@ export interface Dossier {
     published?: DossierPublication | null;
     /** The admin withdrew its copy from the Forum: it cannot be published again until the admin allows it. */
     forumBlocked?: boolean;
+    /** The files the user uploaded as external sources (role `fonte`, originals, not trashed); absent from an older server. */
+    externalSourceCount?: number;
     sourceSuggestionId?: string | null;
     originalAuthor?: OriginalAuthor | null;
 }

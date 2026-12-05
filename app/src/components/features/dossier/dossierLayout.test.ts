@@ -236,3 +236,10 @@ describe('countsLine', () => {
     expect(countsLine([])).toBe('0 fonti · 0 articoli');
   });
 });
+
+describe('countsLine with sources the user uploaded', () => {
+  it('counts them with the acts, and leaves the articles alone', () => {
+    expect(countsLine([], 1)).toBe('1 fonte · 0 articoli');
+    expect(countsLine([])).toBe('0 fonti · 0 articoli');
+  });
+});
