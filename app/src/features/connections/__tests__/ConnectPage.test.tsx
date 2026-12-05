@@ -58,6 +58,38 @@ describe('ConnectPage', () => {
     expect(screen.getByText(REQUEST.scopes[1].label)).toBeInTheDocument();
   });
 
+  // A client known by the address of its metadata document (CIMD, MCP 2026-07-28): the page names the host that
+  // publishes the document, the one thing about it that the application did not simply say of itself.
+  describe('an application known by the address of its document', () => {
+    const PUBLISHED = { ...REQUEST, client: { ...REQUEST.client, idHost: 'client.example', loopbackOnly: false, redirectHost: 'claude.ai' } };
+
+    it('names the host that publishes it, and says the name is that document’s word', async () => {
+      getRequest.mockResolvedValue(PUBLISHED);
+      renderAt('/connect?request=req-1');
+      expect(await screen.findByText('Claude Code')).toBeInTheDocument();
+      expect(screen.getByText(/si presenta con il documento pubblicato da/i)).toHaveTextContent('client.example');
+      const warning = screen.getByText(/non verificata/i);
+      expect(warning).toHaveTextContent(/il nome è quello dichiarato nel documento pubblicato da client\.example/i);
+      expect(warning).not.toHaveTextContent(/registrata automaticamente/i);
+      expect(warning).not.toHaveTextContent(/su questo computer/i);
+      expect(warning).toHaveTextContent(/autorizza solo se hai appena avviato tu il collegamento/i);
+    });
+
+    it('adds that the access goes to a program on this computer when every redirect is local', async () => {
+      getRequest.mockResolvedValue({ ...PUBLISHED, client: { ...PUBLISHED.client, loopbackOnly: true, redirectHost: '127.0.0.1' } });
+      renderAt('/connect?request=req-1');
+      expect(await screen.findByText(/non verificata/i)).toHaveTextContent(/l’accesso passa a un programma su questo computer, che LexCraft non può riconoscere/i);
+    });
+
+    it('a registered application reads as before, with no host', async () => {
+      getRequest.mockResolvedValue({ ...REQUEST, client: { ...REQUEST.client, idHost: null, loopbackOnly: true } });
+      renderAt('/connect?request=req-1');
+      expect(await screen.findByText(/registrata automaticamente, non verificata/i)).toBeInTheDocument();
+      expect(screen.queryByText(/si presenta con il documento/i)).toBeNull();
+      expect(screen.queryByText(/su questo computer, che LexCraft/i)).toBeNull();
+    });
+  });
+
   it('warns, before the decision, that the app reads the dossiers and should not get personal data of clients', async () => {
     getRequest.mockResolvedValue(REQUEST);
     renderAt('/connect?request=req-1');
