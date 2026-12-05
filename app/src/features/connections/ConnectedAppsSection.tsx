@@ -121,6 +121,12 @@ export function ConnectedAppsSection() {
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-slate-800 dark:text-slate-100 break-words">{appName(app)}</p>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{app.kind === 'desktop' ? 'App LexCraft sul computer' : 'App AI collegata (MCP)'}</p>
+                  {/* An application known by the address of its document (CIMD): who publishes it. */}
+                  {app.idHost && (
+                    <p className="text-xs text-slate-500 break-all">
+                      Documento pubblicato da <span className="font-mono">{app.idHost}</span>
+                    </p>
+                  )}
                   <p className="text-xs text-slate-500">Collegata il {formatDate(app.createdAt)}</p>
                   <p className="text-xs text-slate-500">
                     {app.lastUsedAt ? `Ultimo uso: ${formatDate(app.lastUsedAt)}` : 'Mai usata'}

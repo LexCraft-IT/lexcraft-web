@@ -151,6 +151,13 @@ export function ConnectPage() {
               <p className="text-base font-semibold text-slate-900 dark:text-slate-50 break-words">
                 {state.request.client.name ?? 'Applicazione senza nome'}
               </p>
+              {/* An application known by the address of its document (CIMD): the host that publishes it is the one
+                  thing about it that it did not simply say of itself. */}
+              {state.request.client.idHost && (
+                <p className="text-sm text-slate-600 dark:text-slate-300">
+                  Si presenta con il documento pubblicato da <span className="font-mono break-all">{state.request.client.idHost}</span>.
+                </p>
+              )}
               <p className="text-sm text-slate-600 dark:text-slate-300">
                 chiede di accedere al tuo account. Dopo la tua decisione tornerai a{' '}
                 <span className="font-mono">{state.request.client.redirectHost}</span>.
@@ -160,10 +167,19 @@ export function ConnectPage() {
             {state.request.client.registeredAutomatically && (
               <p className={cn('flex items-start gap-2 bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950/30 dark:text-amber-300', CARD_RADIUS)}>
                 <ShieldAlert size={16} className="mt-0.5 shrink-0" aria-hidden />
-                <span>
-                  Applicazione registrata automaticamente, non verificata: il nome lo ha scelto l’applicazione stessa.
-                  Autorizza solo se hai appena avviato tu il collegamento.
-                </span>
+                {state.request.client.idHost ? (
+                  <span>
+                    Applicazione non verificata: il nome è quello dichiarato nel documento pubblicato da{' '}
+                    <span className="font-mono break-all">{state.request.client.idHost}</span>.
+                    {state.request.client.loopbackRedirect && ' Dopo il consenso l’accesso passa a un programma su questo computer, che LexCraft non può riconoscere.'}{' '}
+                    Autorizza solo se hai appena avviato tu il collegamento.
+                  </span>
+                ) : (
+                  <span>
+                    Applicazione registrata automaticamente, non verificata: il nome lo ha scelto l’applicazione stessa.
+                    Autorizza solo se hai appena avviato tu il collegamento.
+                  </span>
+                )}
               </p>
             )}
 
