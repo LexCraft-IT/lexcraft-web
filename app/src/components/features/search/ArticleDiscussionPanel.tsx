@@ -10,7 +10,7 @@ import { ONLINE_SECTION_NOTE, isOnlineSection } from '../../../services/api';
 import { GlosseReconnect } from '../../../features/onlineAccess/GlosseReconnect';
 import { cn } from '../../../lib/utils';
 import { useAuth } from '../../../hooks/useAuth';
-import { useInDesktopApp } from '../../../hooks/useInDesktopApp';
+import { useDesktopAppAnswer, useInDesktopApp } from '../../../hooks/useInDesktopApp';
 import { ReplyForm, ReportButton, VoteButton } from './discussionControls';
 import { AlignedGlosses, type GlossAlignment } from './AlignedGlosses';
 import { voteFailure } from './voteFailure';
@@ -201,8 +201,11 @@ export function ArticleDiscussionPanel({
     onRetryPassageLoad?.();
   }, [load, onRetryPassageLoad]);
 
-  // Fetch only while the panel is shown; the margin at once, for the button's count, and once.
-  const fetching = isMargin || isOpen;
+  // Fetch only while the panel is shown; the margin at once, for the button's count, and once. Not in the desktop app,
+  // where the margin waits to be opened too (G-679, D4): a list at every article shown would tell the online server, with
+  // the account, each article read; nor before the page knows where it runs.
+  const inAppAnswer = useDesktopAppAnswer();
+  const fetching = isOpen || (isMargin && inAppAnswer === false);
   useEffect(() => { if (fetching) void load(); }, [fetching, load]);
   const [total, setTotal] = useState<number | null>(null);
   const reportCount = useRef(onCountChange);

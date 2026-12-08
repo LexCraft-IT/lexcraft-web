@@ -42,6 +42,25 @@ export function useInDesktopApp(): boolean {
   return inApp;
 }
 
+/**
+ * The same question, with «not known yet» said: `undefined` until the answer comes, then whether the page runs in the
+ * desktop app. For what must not happen in the app before the answer is known (a request that tells the online server
+ * which article is open, G-679 D4).
+ */
+export function useDesktopAppAnswer(): boolean | undefined {
+  const [inApp, setInApp] = useState<boolean | undefined>(known);
+  useEffect(() => {
+    let live = true;
+    void ask().then((value) => {
+      if (live) setInApp(value);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  return inApp;
+}
+
 /** Tests only: forget what the page was asked. */
 export function _resetInDesktopAppForTests(): void {
   answer = null;
