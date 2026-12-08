@@ -4,6 +4,7 @@ import { Modal } from '../../ui/Modal';
 import { workService } from '../../../services/workService';
 import type { CreatePracticeInput } from '../../../types/work';
 import { plannerStore } from '../planner/plannerStore';
+import { appStore } from '../../../store/useAppStore';
 import { FormButtons, WriteError, WorkInput } from './WorkRegisterParts';
 import { useWorkWrite } from './WorkRegisterRead';
 import { WORK_PATH } from './workLabels';
@@ -46,6 +47,9 @@ export function WorkRegisterNew({ onClose }: { onClose: () => void }) {
       return made;
     }, 'Non riesco a creare la pratica. Riprova.');
     if (!practice) return;
+    // The practice made its dossier on the server: the page that opens reads the dossiers from the store, which does not
+    // have it yet («Questa pratica non c'è» until a reload). A failed refresh still opens the page, as before.
+    await appStore.getState().refreshDossiers().catch(() => undefined);
     plannerStore.getState().notify(
       partiesFailed ? `Pratica ${practice.code} creata, ma senza cliente o controparte: non sono riuscito a salvarli.` : `Pratica ${practice.code} creata`,
     );
