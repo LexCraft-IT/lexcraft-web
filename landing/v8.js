@@ -1110,12 +1110,17 @@ function selezioni() {
   addEventListener('resize', ridisegna); document.fonts?.ready.then(ridisegna);
 }
 
-// TODO(download): URL del .dmg firmato, da Guglielmo. Finché resta il segnaposto i pulsanti portano alla sezione #download.
-const DOWNLOAD_URL = 'SEGNAPOSTO-URL-DEL-DMG';
+// The desktop app's current release: the one place to change at each release of lexcraft-app (the page names the files by
+// their version, because GitHub's «latest» address needs a name that does not change). Without JavaScript the buttons keep
+// the address of the latest release's page, which is always right.
+const RILASCIO = {
+  versione: '0.2.0',
+  mac: 'https://github.com/LexCraft-IT/lexcraft-app/releases/download/v0.2.0/LexCraft_0.2.0_aarch64.dmg',
+  windows: 'https://github.com/LexCraft-IT/lexcraft-app/releases/download/v0.2.0/LexCraft_0.2.0_x64-setup.exe',
+};
 function download() {
-  if (DOWNLOAD_URL.startsWith('SEGNAPOSTO')) return;
-  document.querySelectorAll('[data-download]').forEach(a => { a.href = DOWNLOAD_URL; a.setAttribute('download', ''); });
-  document.querySelectorAll('[data-download-label]').forEach(e => { e.textContent = 'Scarica per Mac'; });
+  document.querySelectorAll('[data-download]').forEach(a => { const url = RILASCIO[a.dataset.download]; if (url) a.href = url; });
+  document.querySelectorAll('[data-download-versione]').forEach(e => { e.textContent = `Versione ${RILASCIO.versione}`; });
 }
 tema(); barra(); schermate(); selezioni(); rivela(); download();
 if (location.hash || !document.querySelector('.apertura')) assestata();

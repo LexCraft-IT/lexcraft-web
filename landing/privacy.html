@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Informativa privacy · LexCraft</title>
+<!-- DRAFT: the text waits for the owners' approval (G-711). Until then the page is not indexed and says so at the top;
+     the parts in [square brackets] are facts the owners give. Every sentence describes what the code does today:
+     change a sentence only with the code, or the code only with the sentence. -->
+<meta name="robots" content="noindex">
+<meta name="description" content="Cosa tratta LexCraft, perché, per quanto e chi altro riceve dati: l'app da scrivania e il web.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<script>(function(){var t=null;try{t=localStorage.getItem('lx-tema')}catch(e){}if(t!=='chiaro'&&t!=='scuro')t=matchMedia('(prefers-color-scheme: dark)').matches?'scuro':'chiaro';document.documentElement.dataset.theme=t==='scuro'?'dark':'light'})();</script>
+<style>
+@font-face { font-family: "EB Garamond"; font-style: normal; font-weight: 400 800; font-display: swap; src: url(fonts/eb-garamond-latin.woff2) format("woff2"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; src: url(fonts/inter-latin-wght-normal.woff2) format("woff2"); }
+:root { --carta: #f1eee8; --foglio: #faf8f4; --inchiostro: #2b2a28; --grigio: #6b665e; --filo: #d9d3c7; --evid: #efe2c4; color-scheme: light; }
+[data-theme="dark"] { --carta: #1f1e1c; --foglio: #282725; --inchiostro: #ece8e1; --grigio: #a8a196; --filo: #3a3835; --evid: #4a4130; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--carta); color: var(--inchiostro); font: 18px/1.6 "EB Garamond", Georgia, serif; }
+main { max-width: 760px; margin: 0 auto; padding: 48px 20px 96px; }
+a { color: inherit; text-underline-offset: 3px; }
+.torna { font: 500 15px/1 Inter, system-ui, sans-serif; display: inline-block; margin-bottom: 32px; }
+.bozza { font: 15px/1.5 Inter, system-ui, sans-serif; background: var(--evid); border-radius: 12px; padding: 14px 18px; margin: 0 0 32px; }
+h1 { font-size: 44px; line-height: 1.1; margin: 0 0 8px; font-weight: 500; }
+h2 { font-size: 30px; line-height: 1.2; margin: 56px 0 12px; font-weight: 500; }
+h3 { font-size: 22px; margin: 32px 0 8px; font-weight: 600; }
+.sotto { color: var(--grigio); margin: 0 0 32px; }
+.breve { background: var(--foglio); border: 1px solid var(--filo); border-radius: 16px; padding: 8px 28px 20px; }
+.breve h2 { margin-top: 24px; }
+.breve h3 { font-size: 19px; margin: 20px 0 4px; }
+ul, ol { padding-left: 1.2em; }
+li { margin: 4px 0; }
+.tab { overflow-x: auto; margin: 12px 0 20px; }
+table { border-collapse: collapse; width: 100%; font: 15px/1.45 Inter, system-ui, sans-serif; }
+th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--filo); }
+th { font-weight: 600; }
+code { font-size: .85em; }
+.dc { background: var(--evid); border-radius: 4px; padding: 0 4px; }
+</style>
+</head>
+<body>
+<main>
+<a class="torna" href="index.html">← LexCraft</a>
+<p class="bozza"><strong>Bozza.</strong> Questa informativa aspetta l’approvazione dei titolari. Le parti tra parentesi quadre sono da completare.</p>
+
+<h1>Informativa privacy</h1>
+<p class="sotto">L’app da scrivania e il web di LexCraft · versione del <span class="dc">[data di pubblicazione]</span></p>
+
+<section class="breve" aria-labelledby="breve-h">
+<h2 id="breve-h">In breve</h2>
+<h3>Chi siamo</h3>
+<p>LexCraft è un progetto di <span class="dc">[titolari]</span>. Per qualsiasi richiesta scrivi a <span class="dc">[indirizzo di contatto]</span>.</p>
+<h3>Due modi di usare LexCraft</h3>
+<ul>
+<li><strong>L’app da scrivania</strong>, per Mac e Windows, contiene Work: le tue pratiche, il registro, l’agenda. <strong>Work resta sul tuo computer</strong>, in un file cifrato. A noi non arriva.</li>
+<li><strong>Il web</strong> contiene Work, Learn e Forum. Lì ciò che salvi sta sul nostro server.</li>
+</ul>
+<h3>Cosa arriva a noi</h3>
+<ul>
+<li>Il tuo account: email, nome utente, password in forma non leggibile.</li>
+<li>Dall’app, solo le ricerche di norme e sentenze, la lettura delle glosse della comunità e il collegamento del tuo account, con il nome del computer.</li>
+<li>Dal web, ciò che salvi: ricerche, dossier, note, schede, messaggi nel Forum.</li>
+<li>Solo se lo scegli tu, i dati per MERL-T, il nostro progetto di ricerca sull’IA giuridica.</li>
+</ul>
+<h3>Cosa non facciamo</h3>
+<ul>
+<li>Non vendiamo dati e non facciamo pubblicità.</li>
+<li>Nessuna statistica, nessun tracciamento, nessun cookie di profilazione, nel web e nell’app.</li>
+<li>Il server non tiene un registro delle pagine che apri né delle parole che cerchi.</li>
+</ul>
+<h3>Chi altro vede qualcosa</h3>
+<p>GitHub, da cui scarichi l’app e i suoi aggiornamenti. Tailscale, la rete che porta le richieste al nostro server: vede il tuo indirizzo IP, non il contenuto. Gli altri utenti, per ciò che pubblichi nel Forum. Se attivi MERL-T, OpenRouter e il modello di IA che risponde.</p>
+<h3>Quanto teniamo i dati</h3>
+<p>In genere finché tieni l’account. I dettagli sono sotto: alcune durate oggi sono lunghe, e lo diciamo.</p>
+<h3>I tuoi diritti</h3>
+<p>Puoi vedere, scaricare, correggere e cancellare i tuoi dati, e reclamare al Garante per la protezione dei dati personali.</p>
+</section>
+
+<h2 id="titolari">1. Chi tratta i dati</h2>
+<ul>
+<li><strong>Titolari.</strong> <span class="dc">[titolari e recapito]</span>.</li>
+<li><strong>Contatto.</strong> <span class="dc">[indirizzo di contatto]</span>.</li>
+<li><strong>Responsabile della protezione dei dati.</strong> <span class="dc">[nominato o no]</span>.</li>
+<li><strong>Quando nasce l’associazione</strong> che gestirà LexCraft, diventerà titolare. Te lo diremo prima.</li>
+</ul>
+
+<h2 id="app">2. L’app da scrivania</h2>
+<h3>Cosa resta sul tuo computer</h3>
+<p>Tutto Work: pratiche, registro, agenda, scadenze, compensi, la cronologia delle ricerche fatte dall’app. Sta in un file cifrato; la chiave è nel portachiavi del sistema (Portachiavi su Mac, Gestione credenziali su Windows). Noi non lo riceviamo e non abbiamo modo di leggerlo: il server online non ha alcuna funzione che accetti i dati di Work.</p>
+<h3>Cosa esce dal computer, e verso chi</h3>
+<div class="tab"><table>
+<thead><tr><th>Quando</th><th>Cosa parte</th><th>Verso</th><th>Perché</th></tr></thead>
+<tbody>
+<tr><td>Colleghi l’app al tuo account (facoltativo; menu Impostazioni → Accedi a LexCraft online)</td><td>Il tuo accesso, nel browser; il nome del computer e la versione del sistema, per l’elenco dei dispositivi collegati</td><td>Il nostro server</td><td>Farti usare le fonti online con il tuo account</td></tr>
+<tr><td>Mentre l’app è aperta e collegata</td><td>Il rinnovo della chiave di accesso, circa ogni 9 minuti; un controllo che il servizio risponda, ogni 5 minuti</td><td>Il nostro server</td><td>Tenerti collegato</td></tr>
+<tr><td>Cerchi o apri una norma o una sentenza</td><td>La richiesta: atto, numero, articolo, data, o le parole della ricerca di sentenze</td><td>Il nostro server, che la gira alla fonte pubblica (Normattiva, EUR-Lex, le corti) dal suo indirizzo, non dal tuo</td><td>Leggere il testo</td></tr>
+<tr><td>Apri un articolo</td><td>La richiesta delle glosse della comunità su quell’articolo; nella pagina della comunità, le ultime discussioni, uguali per tutti</td><td>Il nostro server</td><td>Mostrarti le glosse</td></tr>
+<tr><td>All’avvio e poi ogni 6 ore</td><td>La domanda «c’è una versione nuova?»</td><td>GitHub</td><td>Gli aggiornamenti</td></tr>
+<tr><td>Solo all’installazione su Windows, se manca un componente del sistema (WebView2)</td><td>Lo scaricamento del componente</td><td>Microsoft</td><td>Far funzionare l’app</td></tr>
+</tbody></table></div>
+<p>L’app non manda cookie, statistiche, segnalazioni di errore né altri identificativi. Insieme alla richiesta partono la chiave di accesso e tre intestazioni tecniche (tipo di contenuto, formato accettato, lingua del sistema).</p>
+<h3>Cosa ne fa il server</h3>
+<p>Sa chi fa la richiesta, perché la chiave è tua, e la esegue. Non la scrive in un registro: il servizio che legge le fonti annota solo il tipo di operazione, l’esito e dei conteggi. Le copie dei testi letti, che servono a rispondere più in fretta, non sono legate a chi li ha chiesti.</p>
+<h3>Il collegamento</h3>
+<p>Puoi usare l’app anche senza collegarla: Work funziona, la ricerca delle norme online no. Puoi scollegare un dispositivo dalle Impostazioni del web, alla sezione delle app collegate.</p>
+<h3>Il registro sul computer</h3>
+<p>L’app tiene sul tuo computer un registro tecnico delle sue operazioni (percorso, esito, tempi), mai le parole cercate né il contenuto. È tuo: non ci arriva.</p>
+
+<h2 id="web">3. Il web</h2>
+<div class="tab"><table>
+<thead><tr><th>Cosa</th><th>Dati</th><th>Perché</th><th>Base giuridica</th><th>Quanto lo teniamo</th></tr></thead>
+<tbody>
+<tr><td>Account</td><td>email, nome utente, password in forma non leggibile, data e numero degli accessi, ruolo</td><td>Farti entrare e proteggere l’account. Le nuove registrazioni le approva un amministratore</td><td>Contratto, cioè le condizioni d’uso (art. 6, par. 1, lett. b, GDPR)</td><td>Finché tieni l’account</td></tr>
+<tr><td>Sessione</td><td>un cookie tecnico; sul server l’impronta del segreto, la data dell’ultimo uso e una descrizione come «Firefox su macOS». Nessun indirizzo IP</td><td>Tenerti dentro</td><td>Contratto</td><td>7 giorni senza uso, 30 al massimo</td></tr>
+<tr><td>Dispositivi e app collegati</td><td>il nome del dispositivo (per l’app da scrivania: nome del computer e versione del sistema) o dell’app di IA; data e ora di ogni rinnovo della chiave; ultimo uso</td><td>Collegare l’app da scrivania o la tua IA</td><td>Contratto</td><td>Finché tieni l’account, anche dopo che scolleghi il dispositivo</td></tr>
+<tr><td>Cronologia delle ricerche</td><td>norme e sentenze che apri nel web</td><td>Fartele ritrovare</td><td>Contratto</td><td>Finché tieni l’account. La cancelli quando vuoi, voce per voce o tutta, dalla Cronologia</td></tr>
+<tr><td>Il tuo lavoro</td><td>dossier, note, evidenziazioni, segnalibri, norme seguite; nel web anche le pratiche di Work, gli atti e i file</td><td>Darti il servizio</td><td>Contratto</td><td>Finché tieni l’account; il cestino 30 giorni. I file degli atti sono cifrati sul server</td></tr>
+<tr><td>Learn</td><td>schede, ripassi, punti, corsi, progressi</td><td>Lo studio</td><td>Contratto</td><td>Finché tieni l’account; le schede che altri hanno adottato restano senza il tuo nome</td></tr>
+<tr><td>Forum e glosse</td><td>ciò che pubblichi, con il tuo nome utente; voti; segnalazioni</td><td>La comunità</td><td>Contratto; licenza CC BY-SA 4.0 che accetti pubblicando</td><td>Restano anche se cancelli l’account, senza il tuo nome</td></tr>
+<tr><td>Feedback</td><td>il messaggio che ci mandi da «Dicci cosa ti serve»</td><td>Migliorare LexCraft</td><td>Legittimo interesse (art. 6, par. 1, lett. f)</td><td>Finché tieni l’account</td></tr>
+<tr><td>Sicurezza</td><td>indirizzo IP, identificativo e un’impronta dell’email, in contatori per limitare gli abusi</td><td>Proteggere il servizio</td><td>Legittimo interesse</td><td>Da 60 secondi a 24 ore</td></tr>
+<tr><td>Registri tecnici</td><td>errori (tipo e percorso, mai il contenuto); per le app di IA collegate, una riga per operazione con identificativo, app, strumento ed esito</td><td>Far funzionare e riparare il servizio</td><td>Legittimo interesse</td><td>A rotazione, per dimensione</td></tr>
+<tr><td>Copie di sicurezza</td><td>tutto quanto sopra</td><td>Ripristinare il servizio dopo un guasto</td><td>Legittimo interesse</td><td>Le ultime <span class="dc">[7]</span></td></tr>
+</tbody></table></div>
+<p><strong>Dati dei tuoi clienti.</strong> Nel web non inserire dati dei tuoi clienti: per quelli c’è l’app da scrivania, dove restano sul tuo computer.</p>
+<p><strong>Correzione delle tracce in Learn.</strong> Se fai correggere una traccia d’esame dalla tua IA, la tua IA legge la traccia da LexCraft; il tuo elaborato e la correzione restano tra te e la tua IA. Noi non li riceviamo.</p>
+<p>Non trattiamo apposta dati sulla salute, su reati o altri dati particolari.</p>
+
+<h2 id="cookie">4. Cookie e memoria del browser</h2>
+<ul>
+<li><strong>Un solo cookie</strong>, tecnico: <code>__Host-vx_session</code>. Ti tiene dentro dopo l’accesso. Gli script della pagina non possono leggerlo, viaggia solo su connessioni cifrate, dura al massimo 30 giorni.</li>
+<li><strong>La memoria del browser</strong> conserva ciò che serve a far funzionare l’app: le preferenze, le pratiche aperte, l’ultima lettura per pratica, i progressi di studio, le ultime 30 domande all’assistente.</li>
+<li><strong>Quando esci</strong>, la sessione si chiude. Le pratiche aperte e le domande all’assistente restano in questo browser, legate al tuo account e nascoste a chi entra dopo, così le ritrovi al rientro. Su un computer non tuo, cancella i dati del sito dal browser dopo l’uso.</li>
+<li><strong>Nessun banner.</strong> Cookie e memoria sono tecnici, strettamente necessari al servizio che chiedi: non serve il consenso (art. 122 d.lgs. 196/2003).</li>
+<li><strong>Questo sito</strong> ricorda solo se preferisci il tema chiaro o scuro, nella memoria del browser.</li>
+</ul>
+
+<h2 id="merlt">5. MERL-T, solo se lo scegli</h2>
+<p><span class="dc">[Questa sezione resta solo se MERL-T è attivo al momento della pubblicazione.]</span></p>
+<p>MERL-T studia come i giuristi leggono le norme e come un’IA può aiutarli. Lo attivi tu, nelle Impostazioni, alla sezione «Dati MERL-T». Base giuridica: il tuo consenso (art. 6, par. 1, lett. a), che puoi ritirare quando vuoi.</p>
+<div class="tab"><table>
+<thead><tr><th>Cosa</th><th>Quanto lo teniamo</th></tr></thead>
+<tbody>
+<tr><td>Le domande all’assistente, le risposte, il ragionamento degli esperti, i tuoi giudizi</td><td>24 mesi</td></tr>
+<tr><td>Gli eventi di lettura, evidenziazione e citazione</td><td>12 mesi</td></tr>
+<tr><td>Il tuo profilo, i documenti che carichi, le proposte e i voti per il grafo</td><td>Finché tieni l’account o finché chiedi di cancellarli</td></tr>
+</tbody></table></div>
+<ul>
+<li><strong>Fornitori.</strong> Le domande, i testi di legge e i brani dei documenti caricati vanno a OpenRouter, Inc. (Stati Uniti), che li gira al modello che risponde. Ogni chiamata chiede che non vengano raccolti né conservati. Non parte il tuo identificativo. <span class="dc">[ruolo di OpenRouter e base del trasferimento]</span></li>
+<li><strong>Ritiro del consenso.</strong> MERL-T smette subito di raccogliere. I dati già raccolti restano finché non chiedi di cancellarli: puoi farlo nella stessa sezione, senza cancellare l’account. Quello che è stato fatto prima resta lecito (art. 7, par. 3).</li>
+</ul>
+
+<h2 id="ia">6. Le IA che colleghi tu</h2>
+<p>Puoi collegare a LexCraft un tuo assistente di IA, per esempio Claude o ChatGPT. Ciò che gli fai leggere (norme, sentenze, dossier, schede, tracce) arriva al suo fornitore, che lo tratta secondo le condizioni che hai accettato con lui. Noi registriamo quale app hai collegato, i permessi che le hai dato e una riga per ogni operazione (strumento ed esito, mai il contenuto). Puoi revocare il collegamento quando vuoi.</p>
+
+<h2 id="terzi">7. Chi altro riceve dati, e dove</h2>
+<div class="tab"><table>
+<thead><tr><th>Chi</th><th>Cosa riceve</th><th>Dove</th></tr></thead>
+<tbody>
+<tr><td>Tailscale Inc.</td><td>Il tuo indirizzo IP e gli orari delle connessioni al nostro server; non il contenuto, che è cifrato</td><td><span class="dc">[paese e base del trasferimento]</span></td></tr>
+<tr><td>GitHub, Inc.</td><td>Il tuo indirizzo IP quando scarichi l’app e a ogni controllo degli aggiornamenti</td><td><span class="dc">[paese e base del trasferimento]</span></td></tr>
+<tr><td>Vercel Inc.</td><td>Chi visita questo sito: indirizzo IP e richieste</td><td><span class="dc">[paese e base del trasferimento]</span></td></tr>
+<tr><td>Microsoft</td><td>Solo su Windows, se manca WebView2: lo scaricamento del componente</td><td><span class="dc">[paese]</span></td></tr>
+<tr><td>OpenRouter e i fornitori dei modelli</td><td>Solo con MERL-T: vedi il punto 5</td><td>Stati Uniti</td></tr>
+<tr><td>Normattiva, EUR-Lex, le corti</td><td>Le richieste dei testi, dal nostro server: non vedono te</td><td>Unione europea</td></tr>
+</tbody></table></div>
+<p>Il server sta su un computer gestito dai titolari, <span class="dc">[dove]</span>.</p>
+<p>Non usiamo reti pubblicitarie, statistiche, servizi di tracciamento degli errori, caratteri tipografici scaricati da terzi né servizi di invio di email.</p>
+
+<h2 id="diritti">8. I tuoi diritti</h2>
+<p>Puoi chiederci in ogni momento di:</p>
+<ul>
+<li><strong>vedere i tuoi dati e averne una copia</strong> (artt. 15 e 20 GDPR): nelle Impostazioni del web c’è «Esporta». La copia contiene quasi tutto; per ciò che manca (feedback, sessioni, dispositivi collegati, norme seguite, cestino, elenco dei file) scrivici e te lo mandiamo;</li>
+<li><strong>correggerli</strong> (art. 16);</li>
+<li><strong>cancellarli</strong> (art. 17): c’è «Elimina account». Restano solo i contenuti pubblicati, senza il tuo nome, e le copie di sicurezza finché escono dalla rotazione;</li>
+<li><strong>limitarne l’uso</strong> (art. 18) e <strong>opporti</strong> ai trattamenti basati sul legittimo interesse (art. 21);</li>
+<li><strong>ritirare il consenso</strong> a MERL-T (art. 7, par. 3).</li>
+</ul>
+<p>Rispondiamo entro un mese. Non prendiamo decisioni su di te in modo solo automatico (art. 22). Se pensi che sbagliamo, puoi reclamare al Garante per la protezione dei dati personali (art. 77; <a href="https://www.garanteprivacy.it">garanteprivacy.it</a>).</p>
+<p>I dati dell’app da scrivania sono sul tuo computer: li gestisci tu, e li cancelli disinstallando l’app e togliendo la sua cartella.</p>
+
+<h2 id="ai">9. L’intelligenza artificiale</h2>
+<p>Quando parli con l’assistente di MERL-T, l’app te lo dice. Le risposte di un’IA sono uno strumento di studio, non un parere legale, e possono sbagliare: controlla sempre le fonti.</p>
+
+<h2 id="modifiche">10. Modifiche</h2>
+<p>Se cambiamo questa informativa te lo diciamo nell’app prima che le modifiche valgano.</p>
+</main>
+</body>
+</html>
