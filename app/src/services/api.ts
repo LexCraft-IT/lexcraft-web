@@ -5,7 +5,7 @@ import axios from 'axios';
 import type { AxiosInstance, AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { forgetSession } from './authService';
 import { stashReturnTo } from '../utils/returnTo';
-import { forgetUserData } from './sessionEnd';
+import { browserOwner, forgetUserData } from './sessionEnd';
 
 // API base URL - uses relative path to leverage Vite proxy in development
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
@@ -44,9 +44,11 @@ const NOT_A_SESSION_END = ['/auth/login', '/auth/register', '/auth/me'];
  * back here.
  */
 export function handleUnauthenticated(): void {
+  // Whose page this is, read before the mark goes: only they are brought back to it (G-678 §6 #15).
+  const owner = browserOwner();
   forgetUserData();
   forgetSession();
-  stashReturnTo(`${window.location.pathname}${window.location.search}${window.location.hash}`);
+  stashReturnTo(`${window.location.pathname}${window.location.search}${window.location.hash}`, owner);
   window.location.href = '/login';
 }
 

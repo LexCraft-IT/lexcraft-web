@@ -8,6 +8,27 @@
  */
 const KEY = 'vlx:return-to';
 const BASE = 'http://return.invalid';
+/** An address kept longer than this is not used (G-678 §6 #15): it names what someone was reading. */
+export const RETURN_TO_LIFETIME_MS = 60 * 60 * 1000;
+
+interface Kept {
+  path: string;
+  /** Whose session ended: only the same person is brought back there. */
+  owner: string | null;
+  at: number;
+}
+
+function readKept(raw: string | null): Kept | null {
+  if (!raw) return null;
+  try {
+    const value = JSON.parse(raw) as Partial<Kept> | null;
+    if (!value || typeof value.path !== 'string' || typeof value.at !== 'number') return null;
+    return { path: value.path, owner: typeof value.owner === 'string' ? value.owner : null, at: value.at };
+  } catch {
+    // an address kept before the owner and the time (a plain string): not used
+    return null;
+  }
+}
 
 /** The value as a URL of the app, or null when the browser would read it as leaving the app. */
 function appUrl(value: unknown): URL | null {
@@ -56,12 +77,13 @@ export function isLoginPage(pathname: string): boolean {
   return authPageTab(pathname) !== null;
 }
 
-export function stashReturnTo(path: string): void {
+/** `owner`: the person whose session ended, so that another one signing in here is not sent to their page. */
+export function stashReturnTo(path: string, owner: string | null = null): void {
   const safe = safeReturnPath(path);
   if (!safe) return;
   if (isLoginPage(new URL(safe, BASE).pathname)) return;
   try {
-    sessionStorage.setItem(KEY, safe);
+    sessionStorage.setItem(KEY, JSON.stringify({ path: safe, owner, at: Date.now() } satisfies Kept));
   } catch (error) {
     console.warn('sessionStorage refused the return address; the login will land on /', error);
   }
@@ -69,12 +91,26 @@ export function stashReturnTo(path: string): void {
 
 export function takeReturnTo(): string | null {
   try {
-    const value = sessionStorage.getItem(KEY);
+    const kept = readKept(sessionStorage.getItem(KEY));
     sessionStorage.removeItem(KEY);
-    return safeReturnPath(value);
+    if (!kept || Date.now() - kept.at > RETURN_TO_LIFETIME_MS) return null;
+    return safeReturnPath(kept.path);
   } catch (error) {
     console.warn('sessionStorage unreadable; the login will land on /', error);
     return null;
+  }
+}
+
+/**
+ * Called once the person signing in is known: an address kept for someone else (or for nobody known) goes, so the
+ * new person never lands on what the previous one was reading.
+ */
+export function keepReturnToOnlyFor(userId: string): void {
+  try {
+    const kept = readKept(sessionStorage.getItem(KEY));
+    if (!kept || kept.owner !== userId) sessionStorage.removeItem(KEY);
+  } catch (error) {
+    console.warn('sessionStorage unreadable; a stale return address may remain', error);
   }
 }
 
