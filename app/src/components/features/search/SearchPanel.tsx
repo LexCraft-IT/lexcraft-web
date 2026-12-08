@@ -17,6 +17,7 @@ import { responseErrorMessage } from '../../../utils/responseError';
 import { buildNormaKey } from '../../../utils/normaKeys';
 import { ReadingBackControl } from './ReadingBackControl';
 import { matchesSearchFilters } from '../../../utils/searchFilters';
+import { searchRequestBody } from '../../../utils/searchRequest';
 import { isTypedSearch } from '../../../hooks/useSearchActions';
 import { Scrivania } from './Scrivania';
 import { BookMark } from '../../ui/BookMark';
@@ -321,7 +322,8 @@ export function SearchPanel() {
       const response = await legalFetch('/stream_article_text', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(params),
+        // The norm only: the label (a dossier's or a dropped file's name), the practice and the window stay here.
+        body: JSON.stringify(searchRequestBody(params)),
         signal: controller.signal,
       });
 
