@@ -51,8 +51,10 @@ export function useDesktopAppAnswer(): boolean | undefined {
   const [inApp, setInApp] = useState<boolean | undefined>(known);
   useEffect(() => {
     let live = true;
+    // `ask` answers `false` when the question itself failed (the web's way for the other hook): here that stays «not
+    // known», so a page in the app whose local server did not answer asks nothing that tells which article is open.
     void ask().then((value) => {
-      if (live) setInApp(value);
+      if (live && known !== undefined) setInApp(value);
     });
     return () => {
       live = false;
