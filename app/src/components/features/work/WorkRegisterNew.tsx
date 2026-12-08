@@ -7,11 +7,14 @@ import { plannerStore } from '../planner/plannerStore';
 import { FormButtons, WriteError, WorkInput } from './WorkRegisterParts';
 import { useWorkWrite } from './WorkRegisterRead';
 import { WORK_PATH } from './workLabels';
+import { addPartyByName } from './workParties';
+import { workChanged } from './workStore';
 
 /**
  * «Nuova pratica»: the three things a lawyer knows first. The code is the server's (the next one, P-004…): it is said
  * once the practice exists, and the card opens. A code may be written to take a given one; a dossier is made for the
- * practice, named as written or after its code.
+ * practice, named as written or after its code. The client and the counterparty are subjects of the address book: each
+ * is found by its name there, or made, and put in the practice as a party (its «Soggetti»).
  */
 export function WorkRegisterNew({ onClose }: { onClose: () => void }) {
   const [client, setClient] = useState('');
@@ -24,14 +27,26 @@ export function WorkRegisterNew({ onClose }: { onClose: () => void }) {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const input: CreatePracticeInput = {
-      ...(client.trim() ? { client: client.trim() } : {}),
-      ...(counterparty.trim() ? { counterparty: counterparty.trim() } : {}),
       ...(name.trim() ? { name: name.trim() } : {}),
       ...(code.trim() ? { code: code.trim() } : {}),
     };
     const practice = await run(() => workService.createPractice(input), 'Non riesco a creare la pratica. Riprova.');
     if (!practice) return;
-    plannerStore.getState().notify(`Pratica ${practice.code} creata`);
+    // The practice exists: a party that fails to land is said, and added again from the «Soggetti» tab.
+    let partiesFailed = false;
+    for (const [written, role] of [[client, 'client'], [counterparty, 'counterparty']] as const) {
+      if (!written.trim()) continue;
+      try {
+        await addPartyByName(practice.code, written, role);
+      } catch (failure) {
+        partiesFailed = true;
+        console.warn('[work] a party could not be added', (failure as { status?: number } | null)?.status ?? 'no answer');
+      }
+    }
+    workChanged();
+    plannerStore.getState().notify(
+      partiesFailed ? `Pratica ${practice.code} creata. Cliente o controparte non salvati: aggiungili dalla pratica.` : `Pratica ${practice.code} creata`,
+    );
     onClose();
     navigate(WORK_PATH.practiceInDossier(practice.dossierId));
   };

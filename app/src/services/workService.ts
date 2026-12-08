@@ -8,7 +8,8 @@ import type {
   UpdateProceedingInput, UpdateRuleInput, WorkActsView, WorkAlarmsView, WorkAlertsAnswer, WorkArea, WorkAreaView,
   WorkDiaryEntry, WorkEvent, WorkFieldClass, WorkHoliday, WorkListItem, WorkListName, WorkMonthView, WorkPersonView,
   WorkPractice, WorkPracticeCard, WorkProceeding, WorkRegister, WorkRule, WorkStatus, WorkTaskTemplate, WorkTrashed,
-  WorkWeekView,
+  WorkWeekView, WorkOrganisation, WorkMember, MemberInput, WorkGroup, SubjectList, SubjectQuery, SubjectCard, SubjectInput,
+  DuplicatePair, MergeResult, PartyList, PartyInput, WorkParty, PartyRole, PartySide, MemberState,
 } from '../types/work';
 
 /**
@@ -137,7 +138,7 @@ export const workService = {
   actsView: (today?: string) => call(apiClient.get<WorkActsView>(`${base}/views/acts`, { params: { today } })),
   alarmsView: (today?: string) => call(apiClient.get<WorkAlarmsView>(`${base}/views/alarms`, { params: { today } })),
   practiceCard: (practice: string, today?: string) => call(apiClient.get<WorkPracticeCard>(`${base}/views/practice/${code(practice)}`, { params: { today } })),
-  personView: (person: string, today?: string) => call(apiClient.get<WorkPersonView>(`${base}/views/person/${code(person)}`, { params: { today } })),
+  personView: (memberId: string, today?: string) => call(apiClient.get<WorkPersonView>(`${base}/views/person/${code(memberId)}`, { params: { today } })),
   areaView: (area: WorkArea, today?: string) => call(apiClient.get<WorkAreaView>(`${base}/views/area/${code(area)}`, { params: { today } })),
 
   // Rules
@@ -149,7 +150,8 @@ export const workService = {
   updateRule: (rule: string, input: UpdateRuleInput) => call(apiClient.patch<WorkRule>(`${base}/rules/${code(rule)}`, input)),
   trashRule: (rule: string, version: number) => call(apiClient.delete<WorkTrashed>(`${base}/rules/${code(rule)}`, { params: { version } })),
   restoreRule: (rule: string, version: number) => call(apiClient.post<WorkRule>(`${base}/rules/${code(rule)}/restore`, { version })),
-  validateRule: (rule: string, input: { version: number; validatedBy: string }) => call(apiClient.post<RuleValidateAnswer>(`${base}/rules/${code(rule)}/validate`, input)),
+  /** Without `validatedByMemberId`, the session's member validates it. */
+  validateRule: (rule: string, input: { version: number; validatedByMemberId?: string }) => call(apiClient.post<RuleValidateAnswer>(`${base}/rules/${code(rule)}/validate`, input)),
   previewRule: (rule: string, query: RulePreviewQuery) => call(apiClient.get<RulePreview>(`${base}/rules/${code(rule)}/preview`, { params: { ...query, pec: flag(query.pec) } })),
 
   // Holidays, lists, diary
@@ -169,4 +171,38 @@ export const workService = {
     return (await call(apiClient.get<{ entries: WorkDiaryEntry[] }>(`${base}/diary`, { params: { practice } }))).entries;
   },
   createDiaryEntry: (input: CreateDiaryInput) => call(apiClient.post<WorkDiaryEntry>(`${base}/diary`, input)),
+
+  // The firm: organisation, members, groups
+  org: () => call(apiClient.get<WorkOrganisation>(`${base}/org`)),
+  renameOrg: (name: string, version: number) => call(apiClient.patch<WorkOrganisation>(`${base}/org`, { name, version })),
+  async members(state?: MemberState): Promise<WorkMember[]> {
+    return (await call(apiClient.get<{ members: WorkMember[] }>(`${base}/members`, { params: { state } }))).members;
+  },
+  createMember: (input: MemberInput) => call(apiClient.post<WorkMember>(`${base}/members`, input)),
+  updateMember: (id: string, input: Partial<MemberInput> & { version: number }) => call(apiClient.patch<WorkMember>(`${base}/members/${code(id)}`, input)),
+  trashMember: (id: string, version: number) => call(apiClient.delete<unknown>(`${base}/members/${code(id)}`, { params: { version } })),
+  /** «Quale di questi nomi sei tu?»: the member takes the session's account. */
+  claimMember: (id: string, version: number) => call(apiClient.post<WorkMember>(`${base}/members/${code(id)}/claim`, { version })),
+  async groups(): Promise<WorkGroup[]> {
+    return (await call(apiClient.get<{ groups: WorkGroup[] }>(`${base}/groups`))).groups;
+  },
+
+  // The address book and the parties
+  subjects: (query: SubjectQuery = {}) => call(apiClient.get<SubjectList>(`${base}/subjects`, { params: { ...query, trashed: flag(query.trashed) } })),
+  async subjectDuplicates(): Promise<DuplicatePair[]> {
+    return (await call(apiClient.get<{ pairs: DuplicatePair[] }>(`${base}/subjects/duplicates`))).pairs;
+  },
+  subject: (id: string) => call(apiClient.get<SubjectCard>(`${base}/subjects/${code(id)}`)),
+  createSubject: (input: SubjectInput) => call(apiClient.post<SubjectCard>(`${base}/subjects`, input)),
+  updateSubject: (id: string, input: Partial<SubjectInput> & { version: number }) => call(apiClient.patch<SubjectCard>(`${base}/subjects/${code(id)}`, input)),
+  trashSubject: (id: string, version: number) => call(apiClient.delete<unknown>(`${base}/subjects/${code(id)}`, { params: { version } })),
+  restoreSubject: (id: string, version: number) => call(apiClient.post<SubjectCard>(`${base}/subjects/${code(id)}/restore`, { version })),
+  /** Merges `id` into `into`: `id` goes to the trash, its parties move. */
+  mergeSubject: (id: string, input: { into: string; version: number; intoVersion: number }) => call(apiClient.post<MergeResult>(`${base}/subjects/${code(id)}/merge`, input)),
+  parties: (practice: string) => call(apiClient.get<PartyList>(`${base}/practices/${code(practice)}/parties`)),
+  createParty: (practice: string, input: PartyInput) => call(apiClient.post<WorkParty>(`${base}/practices/${code(practice)}/parties`, input)),
+  updateParty: (id: string, input: { role?: PartyRole; side?: PartySide; label?: string | null; proceeding?: string | null; version: number }) =>
+    call(apiClient.patch<WorkParty>(`${base}/parties/${code(id)}`, input)),
+  trashParty: (id: string, version: number) => call(apiClient.delete<unknown>(`${base}/parties/${code(id)}`, { params: { version } })),
+  orderParties: (practice: string, ids: string[]) => call(apiClient.put<PartyList>(`${base}/practices/${code(practice)}/parties/order`, { ids })),
 };

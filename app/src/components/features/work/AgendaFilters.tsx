@@ -3,35 +3,37 @@ import { cn } from '../../../lib/utils';
 import { Button } from '../../ui/Button';
 import { buttonClassName } from '../../ui/buttonStyles';
 import { MenuButton } from '../../ui/MenuButton';
-import { workService } from '../../../services/workService';
 import { WORK_AREAS } from '../../../types/work';
-import { useWorkLoad } from './WorkAgendaRead';
 import type { AgendaFilter } from './useWorkAgenda';
+import { memberLabel, useWorkMembers } from './useWorkMembers';
 import { AREA_LABEL } from './workLabels';
 
 const TRIGGER = cn(buttonClassName('secondary'), 'gap-2');
 
 /**
  * «Per persona» and «Per area» of the Agenda (the week's and the month's events): a choice in a menu, kept in the address,
- * and «Tutti» to clear it. They filter the events only: a task has neither a person nor an area.
+ * and «Tutti» to clear it. They filter the events only: a task has neither a person nor an area. A person is a member of
+ * the firm: the events he answers for (his own, or his practice's when the event names nobody).
  */
 export function AgendaFilters({ filter, onChange }: { filter: AgendaFilter; onChange: (next: Partial<AgendaFilter>) => void }) {
-  const persons = useWorkLoad(() => workService.list('persons'), 'persons');
+  const people = useWorkMembers();
+  const chosen = people.members.find((member) => member.id === filter.person);
+  const chosenName = chosen ? memberLabel(chosen) : null;
   const active = filter.person !== '' || filter.area !== '';
   return (
     <div role="group" aria-label="Filtra gli eventi" className="flex flex-wrap items-center gap-2">
       <MenuButton
-        label={filter.person ? `Per persona: ${filter.person}` : 'Per persona'}
+        label={chosenName ? `Per persona: ${chosenName}` : 'Per persona'}
         align="left"
         triggerClassName={TRIGGER}
         menuClassName="max-h-72 w-64 overflow-y-auto"
-        heading={persons.failed ? 'Non riesco a leggere le persone.' : persons.data?.length === 0 ? 'Nessuna persona in elenco.' : undefined}
+        heading={people.failed ? 'Non riesco a leggere le persone dello studio.' : !people.loading && people.members.length === 0 ? 'Nessuna persona nello studio.' : undefined}
         items={[
           { label: 'Tutte le persone', checked: filter.person === '', onSelect: () => onChange({ person: '' }) },
-          ...(persons.data ?? []).map((item) => ({ label: item.value, checked: filter.person === item.value, onSelect: () => onChange({ person: item.value }) })),
+          ...people.members.map((member) => ({ label: memberLabel(member) ?? member.name, checked: filter.person === member.id, onSelect: () => onChange({ person: member.id }) })),
         ]}
       >
-        <Users size={16} aria-hidden /> {filter.person || 'Per persona'}
+        <Users size={16} aria-hidden /> {chosenName || 'Per persona'}
       </MenuButton>
       <MenuButton
         label={filter.area ? `Per area: ${AREA_LABEL[filter.area]}` : 'Per area'}

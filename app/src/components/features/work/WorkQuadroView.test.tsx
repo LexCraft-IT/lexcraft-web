@@ -38,7 +38,7 @@ describe('WorkQuadroView', () => {
     expect(screen.getByRole('list', { name: 'Prossimi 7 giorni' })).toHaveTextContent('Controllo della riserva del giudice');
     expect(screen.getByRole('heading', { name: /Prossimi 7 giorni/ })).toBeInTheDocument();
     const load = await screen.findByRole('list', { name: 'Eventi aperti per persona' });
-    expect(within(load).getByText('Anna Rossi')).toHaveAttribute('href', '/work/prossimi?persona=Anna%20Rossi');
+    expect(within(load).getByText('Anna Rossi')).toHaveAttribute('href', `/work/prossimi?persona=${fx.memberAnna.id}`);
     // Said once: no second box for the same deadlines or the alarms, and no figure cards.
     for (const name of [/Termini della settimana/, /Prossimi termini/, /Udienze della settimana/, /^Allarmi/]) expect(screen.queryByRole('heading', { name })).toBeNull();
     // The blocks that need backend that does not exist (hours, amounts, contacts, documents) are not drawn.

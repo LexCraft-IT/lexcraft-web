@@ -35,7 +35,6 @@ export const AREA_LABEL: Record<WorkArea, string> = {
 };
 
 export const LIST_LABEL: Record<WorkListName, string> = {
-  persons: 'Persone',
   courts: 'Uffici giudiziari',
   proceeding_types: 'Tipi di procedimento',
   rites: 'Riti',
@@ -58,7 +57,8 @@ export const WORK_PATH = {
   practice: (code: string) => `/work/registro/${encodeURIComponent(code)}`,
   /** The practice's page is its dossier's: `vista` is the tab (a section of Work, or «compiti»), «Quadro» by default. */
   practiceInDossier: (dossierId: string, vista = 'quadro') => `/pratiche?dossier=${encodeURIComponent(dossierId)}&vista=${vista}`,
-  person: (name: string) => `/work/prossimi?persona=${encodeURIComponent(name)}`,
+  /** The Agenda filtered on a member of the firm, by id. */
+  person: (memberId: string) => `/work/prossimi?persona=${encodeURIComponent(memberId)}`,
   area: (area: WorkArea) => `/work/prossimi?area=${area}`,
 } as const;
 

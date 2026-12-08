@@ -22,7 +22,7 @@ afterEach(() => {
 const routes = {
   'GET /work/practices': { data: { practices: fx.practiceList } },
   'GET /work/events': { data: { events: fx.eventList } },
-  'GET /work/lists/persons': { data: { items: fx.lists.persons } },
+  'GET /work/members': { data: { members: fx.members } },
 };
 
 function renderView() {
@@ -100,8 +100,14 @@ describe('WorkRegisterView', () => {
     });
   });
 
-  it('creates a practice, says its code and opens its card', async () => {
-    api = fakeWorkApi({ ...routes, 'POST /work/practices': { status: 201, data: { ...fx.practiceActive, code: 'P-003', version: 1 } } });
+  it('creates a practice, says its code and opens its card; the client becomes a subject and a party', async () => {
+    api = fakeWorkApi({
+      ...routes,
+      'POST /work/practices': { status: 201, data: { ...fx.practiceActive, code: 'P-003', version: 1 } },
+      'GET /work/subjects': { data: { items: [], nextCursor: null } },
+      'POST /work/subjects': { status: 201, data: { ...fx.subjectCard, id: 'sub-new' } },
+      'POST /work/practices/P-003/parties': { status: 201, data: fx.partyClient },
+    });
     renderView();
     await screen.findByText('Società Alfa Esempio S.r.l.');
     await userEvent.click(screen.getByRole('button', { name: 'Nuova pratica' }));
@@ -111,7 +117,12 @@ describe('WorkRegisterView', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Crea la pratica' }));
     expect(await screen.findByText('scheda della pratica')).toBeInTheDocument();
     const post = api.sent.find((c) => c.method === 'post' && c.url === '/work/practices');
-    expect(JSON.parse(post?.data as string)).toEqual({ client: 'Delta Esempio' });
+    // The practice carries no name of a person: the client is a subject of the address book, put in as a party.
+    expect(JSON.parse(post?.data as string)).toEqual({});
+    const subject = api.sent.find((c) => c.method === 'post' && c.url === '/work/subjects');
+    expect(JSON.parse(subject?.data as string)).toEqual({ kind: 'person', name: 'Delta Esempio' });
+    const party = api.sent.find((c) => c.method === 'post' && c.url === '/work/practices/P-003/parties');
+    expect(JSON.parse(party?.data as string)).toEqual({ subjectId: 'sub-new', role: 'client' });
   });
 
   it('works by keyboard: Enter opens the dialog, Enter in a field creates the practice', async () => {
@@ -147,14 +158,14 @@ describe('WorkRegisterView', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
   });
 
-  it('offers the persons of the list in its «Persona» menu, the first being «Ogni persona»', async () => {
+  it('offers the firm’s members in its «Persona» menu, the first being «Ogni persona»', async () => {
     api = fakeWorkApi(routes);
     renderView();
     await screen.findByText('Società Alfa Esempio S.r.l.');
     await userEvent.click(screen.getByRole('combobox', { name: 'Persona' }));
     const options = screen.getAllByRole('option').map((option) => option.textContent);
     expect(options[0]).toBe('Ogni persona');
-    expect(options).toContain(fx.lists.persons[0].value);
+    expect(options).toContain(fx.members[0].name);
   });
 
   it('shows the practices as cards, and as a table on «Elenco»; «Avvisi» keeps the ones that ring', async () => {

@@ -22,7 +22,7 @@ export function WorkSettingsSection() {
   const navigate = useNavigate();
   const view = workSettingsViewOf(location.hash);
   const listParam = new URLSearchParams(location.search).get('elenco') as WorkListName | null;
-  const list: WorkListName = listParam && WORK_LISTS.includes(listParam) ? listParam : 'persons';
+  const list: WorkListName = listParam && WORK_LISTS.includes(listParam) ? listParam : 'courts';
 
   // In place (`replace`, the page's state kept): «Indietro» still goes back to where Impostazioni was opened from.
   const go = (next: WorkSettingsView, elenco?: WorkListName) => {
@@ -38,7 +38,7 @@ export function WorkSettingsSection() {
       <SegmentedTabs
         tabs={TABS}
         value={view}
-        onChange={(next) => go(next, next === 'liste' && list !== 'persons' ? list : undefined)}
+        onChange={(next) => go(next, next === 'liste' && list !== 'courts' ? list : undefined)}
         label="Regole e liste di Work"
         panelId={PANEL_ID}
         size="sm"

@@ -24,7 +24,7 @@ const routes = {
   'GET /work/practices': { data: { practices: fx.practiceList } },
   'GET /work/views/practice/P-001': { data: fx.practiceCard },
   'GET /work/diary': { data: { entries: fx.diary } },
-  'GET /work/lists/persons': { data: { items: fx.lists.persons } },
+  'GET /work/members': { data: { members: fx.members } },
 };
 
 function renderView(dossier: Dossier) {

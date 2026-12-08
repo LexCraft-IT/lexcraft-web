@@ -55,7 +55,7 @@ describe('a 409', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     api = fakeWorkApi({ 'PATCH /work/practices/P-001': { status: 409, data: { detail: 'x', error: 'version_conflict' } } });
-    await workService.updatePractice('P-001', { version: 1, client: 'Nome inventato' }).catch(() => {});
+    await workService.updatePractice('P-001', { version: 1, notes: 'Nome inventato' }).catch(() => {});
     expect(warn).not.toHaveBeenCalled();
     expect(error).not.toHaveBeenCalled();
   });
@@ -66,12 +66,14 @@ describe('the routes', () => {
     api = fakeWorkApi({
       'GET /work/practices': { data: { practices: fx.practiceList } },
       'GET /work/holidays': { data: { holidays: fx.holidays } },
-      'GET /work/lists/persons': { data: { items: fx.lists.persons } },
+      'GET /work/lists/courts': { data: { items: fx.lists.courts } },
+      'GET /work/members': { data: { members: fx.members } },
       'GET /work/classes': { data: { classes: fx.classes } },
     });
     await expect(workService.listPractices({ trashed: false })).resolves.toEqual(fx.practiceList);
     await expect(workService.holidays()).resolves.toEqual(fx.holidays);
-    await expect(workService.list('persons')).resolves.toEqual(fx.lists.persons);
+    await expect(workService.list('courts')).resolves.toEqual(fx.lists.courts);
+    await expect(workService.members()).resolves.toEqual(fx.members);
     await expect(workService.classes()).resolves.toEqual(fx.classes);
     expect(api.sent[0].params).toEqual({ trashed: 'false' });
   });

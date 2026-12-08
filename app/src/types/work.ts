@@ -22,7 +22,7 @@ export type EventChannel = 'telematic' | 'pec';
 export type RuleDirection = 'forward' | 'backward';
 export type RuleUnit = 'days' | 'months' | 'years';
 export type HolidayPolicy = 'extend' | 'anticipate';
-export type WorkListName = 'persons' | 'courts' | 'proceeding_types' | 'rites' | 'client_roles' | 'hearing_modes';
+export type WorkListName = 'courts' | 'proceeding_types' | 'rites' | 'client_roles' | 'hearing_modes';
 export type WorkArea = 'judicial' | 'out_of_court' | 'enforcement' | 'insolvency';
 /** `rule_validation` is written by the server when a rule is validated; the page writes `note` and `outcome`. */
 export type DiaryKind = 'note' | 'outcome' | 'rule_validation';
@@ -40,7 +40,7 @@ export type TermMarkCode = 'suspension-not-stated' | 'pec-after-21' | 'saturday-
 export type AlarmCode = 'overdue' | 'hearing_without_outcome' | 'held_without_outcome' | 'no_date';
 
 export const WORK_AREAS: readonly WorkArea[] = ['judicial', 'out_of_court', 'enforcement', 'insolvency'];
-export const WORK_LISTS: readonly WorkListName[] = ['persons', 'courts', 'proceeding_types', 'rites', 'client_roles', 'hearing_modes'];
+export const WORK_LISTS: readonly WorkListName[] = ['courts', 'proceeding_types', 'rites', 'client_roles', 'hearing_modes'];
 
 // --- Rows ----------------------------------------------------------------------------------------------------
 
@@ -67,15 +67,204 @@ export interface WorkStatus {
   today: string;
 }
 
+// --- The firm's members (core spec 2026-12-03 §3; core `work/contract.ts`) ----------------------------------------
+
+export type MemberRole = 'owner' | 'associate' | 'collaborator' | 'trainee' | 'staff';
+export type MemberState = 'active' | 'invited' | 'left';
+export type Visibility = 'firm' | 'group' | 'own';
+/** «Tutto lo studio / I miei». */
+export type WorkScope = 'firm' | 'mine';
+
+/** A member as other rows carry it. */
+export interface MemberRef {
+  id: string;
+  name: string;
+  shortName: string | null;
+  state: MemberState;
+}
+
+/** `GET /org`. `self` is the id of the member that holds the session's account. */
+export interface WorkOrganisation {
+  id: string;
+  name: string;
+  version: number;
+  self: string;
+  /** The self member was made up by the members step and is still to be claimed. */
+  selfUnclaimed: boolean;
+}
+
+export interface WorkMember {
+  id: string;
+  name: string;
+  shortName: string | null;
+  email: string | null;
+  role: MemberRole;
+  state: MemberState;
+  /** In cents; null: no rate. */
+  hourlyRateCents: number | null;
+  position: number;
+  isSelf: boolean;
+  groups: string[];
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+}
+
+export interface MemberInput {
+  name: string;
+  shortName?: string | null;
+  email?: string | null;
+  role: MemberRole;
+  state?: MemberState;
+  hourlyRateCents?: number | null;
+}
+
+export interface WorkGroup {
+  id: string;
+  name: string;
+  members: string[];
+  version: number;
+}
+
+/** A member's name as a list shows it: the short name when there is one. */
+export const memberName = (member: Pick<MemberRef, 'name' | 'shortName'> | null | undefined): string | null =>
+  member ? member.shortName?.trim() || member.name : null;
+
+// --- The address book and the parties (core spec 2026-12-03 §2) -------------------------------------------------
+// Every field of a subject is personal: nothing that reads one may put it into a toast, a log or an error.
+
+export type SubjectKind = 'person' | 'organisation';
+export type PartyRole = 'client' | 'counterparty' | 'counterparty_lawyer' | 'co_counsel' | 'domiciliary' | 'judge' | 'expert' | 'third_party' | 'other';
+export type PartySide = 'ours' | 'theirs' | 'neutral';
+
+export interface WorkSubject {
+  id: string;
+  kind: SubjectKind;
+  name: string;
+  /** The names of the subjects merged into this one. */
+  aliases: string[];
+  taxCode: string | null;
+  vatNumber: string | null;
+  address: string | null;
+  phone: string | null;
+  email: string | null;
+  pec: string | null;
+  notes: string | null;
+  mergedIntoId: string | null;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+}
+
+/** A subject's place in a practice: the codes, never the names. */
+export interface SubjectRole {
+  practice: string;
+  proceeding: string | null;
+  role: PartyRole;
+  side: PartySide;
+}
+
+export interface SubjectRow {
+  id: string;
+  kind: SubjectKind;
+  name: string;
+  taxCode: string | null;
+  roles: SubjectRole[];
+  version: number;
+}
+export interface SubjectList {
+  items: SubjectRow[];
+  nextCursor: string | null;
+}
+export interface SubjectQuery {
+  q?: string;
+  kind?: SubjectKind;
+  role?: PartyRole;
+  practice?: string;
+  cursor?: string;
+  trashed?: boolean;
+}
+
+/** «Da controllare, compare anche dall'altra parte»: a warning, never a refusal. */
+export interface PartyConflict {
+  practice: string;
+  role: PartyRole;
+  side: PartySide;
+  against: { practice: string; role: PartyRole; side: PartySide };
+  by: 'same_subject' | 'same_tax_code';
+}
+
+export interface SubjectCard extends WorkSubject {
+  roles: SubjectRole[];
+  conflicts: PartyConflict[];
+}
+
+export interface SubjectInput {
+  kind: SubjectKind;
+  name: string;
+  taxCode?: string | null;
+  vatNumber?: string | null;
+  address?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  pec?: string | null;
+  notes?: string | null;
+}
+
+export interface DuplicatePair {
+  a: SubjectRow;
+  b: SubjectRow;
+  by: 'same_name' | 'same_tax_code';
+}
+export interface MergeResult {
+  into: WorkSubject;
+  movedParties: number;
+  trashedParties: number;
+  leftAside: Partial<SubjectInput>;
+}
+
+export interface WorkParty {
+  id: string;
+  practice: string;
+  /** Null: of the whole practice. */
+  proceeding: string | null;
+  subject: { id: string; kind: SubjectKind; name: string };
+  role: PartyRole;
+  side: PartySide;
+  label: string | null;
+  position: number;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+}
+export interface PartyList {
+  items: WorkParty[];
+  conflicts: PartyConflict[];
+}
+export interface PartyInput {
+  subjectId: string;
+  proceeding?: string | null;
+  role: PartyRole;
+  /** The role's default when absent. */
+  side?: PartySide;
+  label?: string | null;
+}
+
 export interface WorkPractice {
   code: string;
   dossierId: string;
-  client: string | null;
-  counterparty: string | null;
-  counterpartyLawyer: string | null;
-  counterpartyLawyerPec: string | null;
-  responsible: string | null;
-  collaborator: string | null;
+  responsible: MemberRef | null;
+  collaborator: MemberRef | null;
+  /** Stored and served, not enforced. */
+  visibility: Visibility;
+  group: { id: string; name: string } | null;
+  /** The names of the first client and the first counterparty among its parties, for the lists. */
+  parties: { client: string | null; counterparty: string | null };
+  /** What was agreed for this matter, an hour, in cents. */
+  hourlyRateCents?: number | null;
   status: PracticeStatus;
   outcome: string | null;
   quoteStatus: QuoteStatus | null;
@@ -99,7 +288,6 @@ export interface WorkProceeding {
   clientRole: string | null;
   court: string | null;
   section: string | null;
-  judge: string | null;
   docketNumber: string | null;
   decisionNumber: string | null;
   valueCents: number | null;
@@ -162,7 +350,10 @@ export interface WorkEvent {
   marks: WorkMark[];
   mode: EventMode | null;
   peremptory: boolean;
-  responsible: string | null;
+  /** Its own responsible. */
+  responsible: MemberRef | null;
+  /** Its own responsible, or else the practice's: who answers for it. */
+  answeringMember?: MemberRef | null;
   noticeDays: number | null;
   toVerify: boolean;
   notes: string | null;
@@ -170,6 +361,8 @@ export interface WorkEvent {
   open: boolean;
   alarm: WorkAlarm | null;
   openTasks: WorkLinkedTask[];
+  /** The task that IS this event (the impegno's): its id, to keep it off the task lists. */
+  impegno?: { id: string; priority: number; labels: string[]; recurrence: string | null; recurrenceFrom: string } | null;
   /** A task planned after the date it is now due. */
   taskWarnings: WorkLinkedTask[];
   doneDate: string | null;
@@ -201,7 +394,9 @@ export interface WorkRule {
   followsPostponement: boolean;
   validated: boolean;
   validatedAt: string | null;
-  validatedBy: string | null;
+  validatedBy: MemberRef | null;
+  /** The catalogue's own mark, which is not a member. */
+  validatedByText?: string | null;
   notes: string | null;
   origin: string | null;
   version: number;
@@ -233,7 +428,10 @@ export interface WorkDiaryEntry {
   /** The practice's code. */
   practice: string;
   date: string;
-  author: string | null;
+  /** A member, for what the app writes. */
+  author: MemberRef | null;
+  /** A written name, from the workbook or an import. */
+  authorText?: string | null;
   text: string;
   kind: DiaryKind;
   version: number;
@@ -241,7 +439,7 @@ export interface WorkDiaryEntry {
 }
 
 /** An entry as the practice card carries it (no code, no version). */
-export type WorkCardDiaryEntry = Pick<WorkDiaryEntry, 'id' | 'date' | 'author' | 'text' | 'kind'>;
+export type WorkCardDiaryEntry = Pick<WorkDiaryEntry, 'id' | 'date' | 'author' | 'authorText' | 'text' | 'kind'>;
 
 export interface WorkTaskTemplate {
   id: string;
@@ -260,7 +458,7 @@ export interface WorkTaskProposal {
   daysBefore: number;
   plannedDate: string | null;
   dueDate: string | null;
-  assignee: string | null;
+  assignee: MemberRef | null;
   subtasks: string[];
 }
 
@@ -292,7 +490,7 @@ export interface WorkAlert {
     proceeding: string;
     time: string | null;
     peremptory: boolean;
-    responsible: string | null;
+    responsible: MemberRef | null;
     marks: WorkMark[];
   };
   registers: Array<{ id: string; name: string }>;
@@ -339,7 +537,7 @@ export interface WorkAlarmsView {
 
 export interface WorkPersonView {
   today: string;
-  person: string;
+  member: MemberRef;
   events: WorkEvent[];
 }
 
@@ -363,12 +561,11 @@ export interface WorkPracticeCard {
 // --- Requests --------------------------------------------------------------------------------------------------
 
 export interface PracticeFields {
-  client: string | null;
-  counterparty: string | null;
-  counterpartyLawyer: string | null;
-  counterpartyLawyerPec: string | null;
-  responsible: string | null;
-  collaborator: string | null;
+  responsibleMemberId: string | null;
+  collaboratorMemberId: string | null;
+  visibility: Visibility;
+  groupId: string | null;
+  hourlyRateCents: number | null;
   status: PracticeStatus;
   outcome: string | null;
   quoteStatus: QuoteStatus | null;
@@ -382,7 +579,8 @@ export type CreatePracticeInput = Partial<PracticeFields> & { code?: string; dos
 export type UpdatePracticeInput = Partial<PracticeFields> & { version: number };
 export interface PracticeQuery {
   status?: PracticeStatus;
-  person?: string;
+  member?: string;
+  scope?: WorkScope;
   area?: WorkArea;
   text?: string;
   trashed?: boolean;
@@ -396,7 +594,6 @@ export interface ProceedingFields {
   clientRole: string | null;
   court: string | null;
   section: string | null;
-  judge: string | null;
   docketNumber: string | null;
   decisionNumber: string | null;
   valueCents: number | null;
@@ -422,7 +619,7 @@ export interface EventFields {
   time: string | null;
   mode: EventMode | null;
   peremptory: boolean;
-  responsible: string | null;
+  responsibleMemberId: string | null;
   noticeDays: number | null;
   toVerify: boolean;
   notes: string | null;
@@ -579,7 +776,8 @@ export interface CreateDiaryInput {
   practice: string;
   text: string;
   date?: string;
-  author?: string;
+  /** The session's member when absent. */
+  authorMemberId?: string;
   kind?: 'note' | 'outcome';
 }
 

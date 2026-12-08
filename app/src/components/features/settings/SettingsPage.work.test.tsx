@@ -71,18 +71,18 @@ describe('Impostazioni — the «Work» part', () => {
     api = fakeWorkApi({
       'GET /work/status': { data: fx.status },
       'GET /work/rules': { data: { rules: fx.rules } },
-      'GET /work/lists/persons': { data: { items: fx.lists.persons } },
-      'PUT /work/lists/persons': { data: { items: fx.lists.persons } },
+      'GET /work/lists/courts': { data: { items: fx.lists.courts } },
+      'PUT /work/lists/courts': { data: { items: fx.lists.courts } },
     });
     draw();
     const index = screen.getByRole('navigation', INDEX);
     await userEvent.click(await within(index).findByRole('link', { name: 'Liste dello studio' }));
     expect(screen.getByTestId('where')).toHaveTextContent('/impostazioni#work-liste');
-    await screen.findByDisplayValue('Anna Rossi');
+    await screen.findByDisplayValue('Tribunale di Esempiopoli');
     expect(document.getElementById('work-liste')).not.toBeNull();
     await userEvent.type(screen.getByLabelText('Voce 1'), 'x');
     await userEvent.click(screen.getByRole('button', { name: 'Salva l’elenco' }));
-    await waitFor(() => expect(api.work()).toContain('PUT /work/lists/persons'));
+    await waitFor(() => expect(api.work()).toContain('PUT /work/lists/courts'));
   });
 
   it('present: an address to a part opens it once the gate has answered', async () => {

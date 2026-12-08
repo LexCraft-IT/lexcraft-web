@@ -7,7 +7,6 @@ import { WireConfirm } from '../../ui/wireConfirm/WireConfirm';
 import { workService } from '../../../services/workService';
 import { WORK_LISTS, type ListItemInput, type WorkArea, type WorkListItem, type WorkListName } from '../../../types/work';
 import { AREA_LABEL, LIST_LABEL } from './workLabels';
-import { PersonalMark } from './PersonalMark';
 import { listProblem } from './WorkSettingsChecks';
 import { patchAt, useDraft, useLoad, useWrite } from './WorkSettingsHooks';
 import { Live, SubHeading } from './WorkSettingsKit';
@@ -95,7 +94,6 @@ export function WorkListsPanel({ list, onList }: { list: WorkListName; onList: (
           {WORK_LISTS.map((l) => <option key={l} value={l}>{LIST_LABEL[l]}</option>)}
         </Select>
       </div>
-      {list === 'persons' && <p className="text-sm text-slate-600 dark:text-slate-400">Nomi di persone <PersonalMark model="WorkListItem" field="value" /></p>}
       <WorkListEditor key={list} list={list} onDirty={setUnsaved} />
       <WireConfirm
         open={ask !== null}

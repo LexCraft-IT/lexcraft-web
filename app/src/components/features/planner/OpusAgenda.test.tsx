@@ -30,13 +30,13 @@ const answer = (tasks: Task[]) => ({ today: TODAY, tasks, truncated: false });
 const eventToday = { ...fx.eventHearing, code: 'E-0030', title: 'Udienza di oggi', effectiveDate: TODAY, date: TODAY, daysLeft: 0 };
 // The core made «Compito collegato» from this event: the task list leaves it out, the event counts it.
 const eventLinked = { ...fx.eventWithTasks, code: 'E-0031', title: 'Deposito con compito', effectiveDate: '2027-03-12', date: '2027-03-12', openTasks: [{ id: 't-linked', title: 'Compito collegato', plannedDate: TODAY, dueDate: null }] };
-const week = { ...fx.weekView, events: [fx.eventOverdue, eventToday, eventLinked, { ...fx.eventHearing, responsible: 'Carlo Neri', code: 'E-0032', title: 'Udienza di Carlo', effectiveDate: '2027-03-11', date: '2027-03-11' }] };
+const week = { ...fx.weekView, events: [fx.eventOverdue, eventToday, eventLinked, { ...fx.eventHearing, responsible: fx.carlo, answeringMember: fx.carlo, code: 'E-0032', title: 'Udienza di Carlo', effectiveDate: '2027-03-11', date: '2027-03-11' }] };
 
 const routes: FakeWorkRoutes = {
   'GET /work/views/week': { data: week },
   'GET /work/events': { data: { events: week.events } },
   'GET /work/practices': { data: { practices: fx.practiceList } },
-  'GET /work/lists/persons': { data: { items: fx.lists.persons } },
+  'GET /work/members': { data: { members: fx.members } },
   'GET /work/views/area/judicial': { data: { today: TODAY, area: 'judicial', events: [eventToday] } },
 };
 
@@ -76,6 +76,17 @@ describe('Settimana, with Work', () => {
     expect(screen.getByText('1 compito collegato')).toBeInTheDocument();
   });
 
+  it('leaves out the task that IS an event (an impegno): the event is the row', async () => {
+    const own = { ...eventToday, impegno: { id: 't-own', priority: 1, labels: [], recurrence: null, recurrenceFrom: 'pianificata' } };
+    api.restore();
+    api = fakeWorkApi({ ...routes, 'GET /work/views/week': { data: { ...week, events: [own] } }, 'GET /work/events': { data: { events: [own] } } });
+    service.list.mockResolvedValue(answer([task('t-free', { title: 'Compito libero' }), task('t-own', { title: 'Compito della udienza' })]));
+    renderView(<UpcomingView />);
+    expect(await screen.findByText('Udienza di oggi')).toBeInTheDocument();
+    expect(await screen.findByText('Compito libero')).toBeInTheDocument();
+    expect(screen.queryByText('Compito della udienza')).toBeNull();
+  });
+
   it('counts events and tasks in the strip', async () => {
     renderView(<UpcomingView />);
     const strip = await screen.findByRole('list', { name: /Giorni da/ });
@@ -83,7 +94,7 @@ describe('Settimana, with Work', () => {
   });
 
   it('filters the events by person from the address and leaves the tasks out, saying so', async () => {
-    renderView(<UpcomingView />, '/work/prossimi?persona=Carlo%20Neri');
+    renderView(<UpcomingView />, `/work/prossimi?persona=${fx.memberCarlo.id}`);
     expect(await screen.findByText('Udienza di Carlo')).toBeInTheDocument();
     expect(screen.queryByText('Udienza di oggi')).toBeNull();
     expect(screen.queryByText('Compito libero')).toBeNull();

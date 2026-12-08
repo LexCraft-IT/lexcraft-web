@@ -1108,8 +1108,15 @@ checks the files; «termine calcolato» comes with wave 2 and its warning), and 
   from it (`Task.workEventId`, which `/api/tasks` does not send: the web learns it from `event.openTasks`) as «N compiti
   collegati», and the task lists leave them out (`withoutLinked`): a deadline and its task are one thing, not two. «Scadenziario»
   lists today's open events above its tasks; «Settimana» puts each day's events above its tasks, «Da guardare subito» (overdue or
-  undated events) first. «Per persona» and «Per area» (`AgendaFilters`, in the address: `?persona=`, `?area=`) filter the
-  events; with one on, the tasks are not listed (they have neither). The old addresses lead here: `/work/agenda` → `/work/prossimi`,
+  undated events) first. «Per persona» and «Per area» (`AgendaFilters`, in the address: `?persona=` a member's id, `?area=`) filter the
+  events; with one on, the tasks are not listed (they have neither). A person is a member of the firm (`useWorkMembers`, `GET
+  /work/members`): the events he answers for, his own or his practice's (`answering`, the core's rule). No name of a person is
+  written as text anywhere in Work (core #830, #836): a practice's, an event's and an impegno's responsible are members chosen
+  from the list (`RecordField` kind `member`), a rule is validated by a member (the session's by default), and the client, the
+  counterparty, its lawyer and the judge are parties, subjects of the address book (`workParties.ts`); a practice answers only
+  `parties: { client, counterparty }`, the names for the lists. The firm's lists have no «Persone» any more. The task that IS
+  an event (an impegno, `is_event_task` on `/api/tasks`, local only) never reaches a task list (`taskService.list` drops it):
+  the event is the row, and the planner's routes refuse to close or move it. The old addresses lead here: `/work/agenda` → `/work/prossimi`,
   `/work/allarmi` → `/work/scadenziario?avvisi=tutti`, `/work/persona/:p` and `/work/area/:a` → `/work/prossimi` with the filter.
   **«Avvisi»** (`AvvisiBand`, it was «Allarmi») is a band over the three views: short — at most three rows, only what is
   overdue, hearings without outcome and filings without receipt, the most urgent first — with «Mostra tutti», which opens

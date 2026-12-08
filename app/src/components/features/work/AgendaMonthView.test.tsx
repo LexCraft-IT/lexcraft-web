@@ -16,7 +16,7 @@ afterEach(() => {
 
 const routes: FakeWorkRoutes = {
   'GET /work/views/month': { data: fx.monthView },
-  'GET /work/lists/persons': { data: { items: fx.lists.persons } },
+  'GET /work/members': { data: { members: fx.members } },
   'GET /work/practices': { data: { practices: fx.practiceList } },
 };
 function renderAt(path: string, extra: FakeWorkRoutes = {}) {
@@ -41,7 +41,7 @@ describe('the Agenda’s month', () => {
   });
 
   it('asks the server for an area and keeps a person’s events itself, both from the address', async () => {
-    renderAt('/work/mese?area=judicial&persona=Anna%20Rossi');
+    renderAt(`/work/mese?area=judicial&persona=${fx.memberAnna.id}`);
     await screen.findByRole('list', { name: /Giorni di marzo 2027/i });
     expect(api.sent.some((c) => c.url === '/work/views/month' && c.params?.area === 'judicial')).toBe(true);
     // Only Anna Rossi's events: the fixtures' hearing is hers.

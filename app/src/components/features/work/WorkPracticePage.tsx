@@ -105,6 +105,14 @@ export function WorkPracticeSection({ card, section }: { card: WorkPracticeCard;
         <>
           <section aria-labelledby="work-practice-fields" className={cn(TILE, 'grid gap-2 p-3 md:p-4')}>
             <h3 id="work-practice-fields" className="sr-only">Dati della pratica</h3>
+            {(practice.parties.client || practice.parties.counterparty) && (
+              // The parties are subjects of the address book now (core #836): named here, edited with the practice's parties.
+              <p className="text-sm text-ink-900 dark:text-ink-50">
+                {practice.parties.client ?? 'Cliente non indicato'}
+                {practice.parties.counterparty && <span className={MUTED}> contro </span>}
+                {practice.parties.counterparty}
+              </p>
+            )}
             <WorkRegisterRecord
               model="WorkPractice"
               fields={PRACTICE_FIELDS}
