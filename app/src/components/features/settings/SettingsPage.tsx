@@ -16,6 +16,8 @@ import { CARD_RADIUS, CONTROL_BORDER } from '../../ui/controlStyles';
 import { PageFrame } from '../../layout/PageFrame';
 import { accountService } from '../../../services/accountService';
 import { ConnectedAppsSection } from '../../../features/connections/ConnectedAppsSection';
+import { LocalAiAppsSection } from '../../../features/localAiApps/LocalAiAppsSection';
+import { useInDesktopApp } from '../../../hooks/useInDesktopApp';
 import { MerltDataSection } from '../../../features/merlt/privacy/MerltDataSection';
 import { isMerltEnabled } from '../../../features/merlt/featureFlag';
 import { useConsentIfProvided } from '../../../features/merlt/consent/useConsent';
@@ -86,6 +88,8 @@ export function SettingsPage() {
     const merltShown = isMerltEnabled() && consent !== null;
     // Work's part is there only where Work is (the desktop app): the gate answered 200. The web has no part and no entry.
     const workShown = useWorkStatus().state === 'present';
+    // «App AI collegate» is the desktop app's: the web never has it (the local server answers there and 404s online).
+    const inDesktopApp = useInDesktopApp();
     const [versionInfo, setVersionInfo] = useState<VersionInfo | null>(null);
     const [versionLoading, setVersionLoading] = useState(false);
     const [versionError, setVersionError] = useState(false);
@@ -337,6 +341,7 @@ export function SettingsPage() {
         { group: 'Work', shown: workShown, parts: WORK_SETTINGS_PARTS.map(({ id, name }) => ({ id, name })) },
         { group: 'Account', parts: [
             { id: 'app-collegate', name: 'Applicazioni collegate' },
+            { id: 'app-ai-locali', name: 'App AI collegate', shown: inDesktopApp },
             { id: 'dati', name: 'Dati e privacy' },
             { id: 'merlt', name: 'Dati MERL-T', shown: merltShown },
             { id: 'sviluppo', name: 'Sviluppo', shown: canUseDevMode },
@@ -471,6 +476,8 @@ export function SettingsPage() {
                 )}
 
                 <Part id="app-collegate"><ConnectedAppsSection /></Part>
+
+                {inDesktopApp && <Part id="app-ai-locali"><LocalAiAppsSection /></Part>}
 
                 <Part id="dati">
                 <div>
