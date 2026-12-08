@@ -49,8 +49,10 @@ export const connectionsService = {
     const response = await apiClient.get(`/oauth/requests/${encodeURIComponent(requestId)}`);
     return response.data;
   },
-  async decide(requestId: string, approve: boolean, allowDelete = false): Promise<{ redirectTo: string }> {
-    const response = await apiClient.post(`/oauth/requests/${encodeURIComponent(requestId)}/decision`, { approve, allowDelete });
+  /** `deviceName`: the name the lawyer gave the desktop app's computer (G-679, D5); sent only when there is one. */
+  async decide(requestId: string, approve: boolean, allowDelete = false, deviceName?: string): Promise<{ redirectTo: string }> {
+    const body = deviceName ? { approve, allowDelete, deviceName } : { approve, allowDelete };
+    const response = await apiClient.post(`/oauth/requests/${encodeURIComponent(requestId)}/decision`, body);
     return response.data;
   },
   async listConnectedApps(): Promise<ConnectedApp[]> {
