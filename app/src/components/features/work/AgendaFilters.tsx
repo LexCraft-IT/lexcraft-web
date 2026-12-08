@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Users, X } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { Button } from '../../ui/Button';
@@ -19,6 +20,11 @@ export function AgendaFilters({ filter, onChange }: { filter: AgendaFilter; onCh
   const people = useWorkMembers();
   const chosen = people.members.find((member) => member.id === filter.person);
   const chosenName = chosen ? memberLabel(chosen) : null;
+  // An address that names no member (an old link with a name, a member gone) is dropped: never an empty Agenda unexplained.
+  const stale = filter.person !== '' && !people.loading && !people.failed && !chosen;
+  useEffect(() => {
+    if (stale) onChange({ person: '' });
+  }, [stale, onChange]);
   const active = filter.person !== '' || filter.area !== '';
   return (
     <div role="group" aria-label="Filtra gli eventi" className="flex flex-wrap items-center gap-2">

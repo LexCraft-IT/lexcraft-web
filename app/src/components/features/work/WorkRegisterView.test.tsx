@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -7,6 +7,7 @@ import { WorkRegisterView } from './WorkRegisterView';
 import { closeWorkEvent, resetWork, workStore } from './workStore';
 import { fakeWorkApi } from './__fixtures__/fakeWorkApi';
 import * as fx from './__fixtures__';
+import { plannerStore } from '../planner/plannerStore';
 
 let api: ReturnType<typeof fakeWorkApi>;
 
@@ -123,6 +124,32 @@ describe('WorkRegisterView', () => {
     expect(JSON.parse(subject?.data as string)).toEqual({ kind: 'person', name: 'Delta Esempio' });
     const party = api.sent.find((c) => c.method === 'post' && c.url === '/work/practices/P-003/parties');
     expect(JSON.parse(party?.data as string)).toEqual({ subjectId: 'sub-new', role: 'client' });
+  });
+
+  it('takes the subject already in the address book, read as the search reads it, and says when a party could not be saved', async () => {
+    api = fakeWorkApi({
+      ...routes,
+      'POST /work/practices': { status: 201, data: { ...fx.practiceActive, code: 'P-003', version: 1 } },
+      // «Societa» without its accent and two spaces: the same name as «Società Alfa Esempio S.r.l.».
+      'GET /work/subjects': { data: fx.subjectList },
+      'POST /work/practices/P-003/parties': { status: 500, data: { detail: 'x' } },
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    renderView();
+    await screen.findByText('Società Alfa Esempio S.r.l.');
+    await userEvent.click(screen.getByRole('button', { name: 'Nuova pratica' }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.type(within(dialog).getByLabelText('Cliente'), 'Societa  Alfa Esempio S.r.l.');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Crea la pratica' }));
+    await waitFor(() => expect(api.sent.some((c) => c.method === 'post' && c.url === '/work/practices/P-003/parties')).toBe(true));
+    expect(api.sent.some((c) => c.method === 'post' && c.url === '/work/subjects')).toBe(false);
+    const party = api.sent.find((c) => c.method === 'post' && c.url === '/work/practices/P-003/parties');
+    expect(JSON.parse(party?.data as string)).toEqual({ subjectId: fx.subjectCard.id, role: 'client' });
+    await screen.findByText('scheda della pratica');
+    expect(plannerStore.getState().notice?.message).toMatch(/creata, ma senza cliente o controparte/);
+    // The failure is logged by its status only: never a name.
+    expect(warn.mock.calls.flat().join(' ')).not.toContain('Alfa');
+    warn.mockRestore();
   });
 
   it('works by keyboard: Enter opens the dialog, Enter in a field creates the practice', async () => {

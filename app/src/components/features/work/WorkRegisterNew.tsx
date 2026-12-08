@@ -8,7 +8,6 @@ import { FormButtons, WriteError, WorkInput } from './WorkRegisterParts';
 import { useWorkWrite } from './WorkRegisterRead';
 import { WORK_PATH } from './workLabels';
 import { addPartyByName } from './workParties';
-import { workChanged } from './workStore';
 
 /**
  * «Nuova pratica»: the three things a lawyer knows first. The code is the server's (the next one, P-004…): it is said
@@ -30,22 +29,25 @@ export function WorkRegisterNew({ onClose }: { onClose: () => void }) {
       ...(name.trim() ? { name: name.trim() } : {}),
       ...(code.trim() ? { code: code.trim() } : {}),
     };
-    const practice = await run(() => workService.createPractice(input), 'Non riesco a creare la pratica. Riprova.');
-    if (!practice) return;
-    // The practice exists: a party that fails to land is said, and added again from the «Soggetti» tab.
+    // One write for the practice and its parties: the form stays busy until both are done, so a second click sends nothing.
     let partiesFailed = false;
-    for (const [written, role] of [[client, 'client'], [counterparty, 'counterparty']] as const) {
-      if (!written.trim()) continue;
-      try {
-        await addPartyByName(practice.code, written, role);
-      } catch (failure) {
-        partiesFailed = true;
-        console.warn('[work] a party could not be added', (failure as { status?: number } | null)?.status ?? 'no answer');
+    const practice = await run(async () => {
+      const made = await workService.createPractice(input);
+      // The practice exists: a party that fails to land is said, never undone.
+      for (const [written, role] of [[client, 'client'], [counterparty, 'counterparty']] as const) {
+        if (!written.trim()) continue;
+        try {
+          await addPartyByName(made.code, written, role);
+        } catch (failure) {
+          partiesFailed = true;
+          console.warn('[work] a party could not be added', (failure as { status?: number } | null)?.status ?? 'no answer');
+        }
       }
-    }
-    workChanged();
+      return made;
+    }, 'Non riesco a creare la pratica. Riprova.');
+    if (!practice) return;
     plannerStore.getState().notify(
-      partiesFailed ? `Pratica ${practice.code} creata. Cliente o controparte non salvati: aggiungili dalla pratica.` : `Pratica ${practice.code} creata`,
+      partiesFailed ? `Pratica ${practice.code} creata, ma senza cliente o controparte: non sono riuscito a salvarli.` : `Pratica ${practice.code} creata`,
     );
     onClose();
     navigate(WORK_PATH.practiceInDossier(practice.dossierId));

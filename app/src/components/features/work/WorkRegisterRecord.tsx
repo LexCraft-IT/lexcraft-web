@@ -41,6 +41,15 @@ type Draft = Record<string, string | boolean>;
 
 const euro = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' });
 
+/**
+ * The members a member field offers: those in the firm, and the one the row names even before the list is read (or if he
+ * left), so the field never shows «Nessuno» for a row that names someone.
+ */
+function memberOptions(members: ReturnType<typeof useWorkMembers>['members'], current: MemberRef | null | undefined): Array<Pick<MemberRef, 'id' | 'name' | 'shortName' | 'state'>> {
+  const offered: Array<Pick<MemberRef, 'id' | 'name' | 'shortName' | 'state'>> = choosableMembers(members, current?.id);
+  return current && !offered.some((member) => member.id === current.id) ? [current, ...offered] : offered;
+}
+
 /** What a field holds as the row answers it: a member field reads the id of the member the row names. */
 function valueOf(field: RecordField, values: Record<string, unknown>): unknown {
   if (field.kind === 'member') return (values[field.memberOf ?? ''] as MemberRef | null | undefined)?.id ?? null;
@@ -109,7 +118,8 @@ function Suggestions({ id, list }: { id: string; list: WorkListName }) {
 
 function RecordForm({ model, fields, values, version, onSave, busy, error, onCancel, idPrefix, editLabel }: Props & { onCancel: () => void }) {
   const [draft, setDraft] = useState<Draft>(() => Object.fromEntries(fields.map((field) => [field.key, toDraft(field, valueOf(field, values))])));
-  const { members } = useWorkMembers();
+  const people = useWorkMembers();
+  const members = people.members;
   const form = useRef<HTMLFormElement>(null);
   const touched = useRef(new Set<string>());
   // The version the typed values were started from: when the row's moves on (a stale 409, a change elsewhere) the form stays,
@@ -161,9 +171,17 @@ function RecordForm({ model, fields, values, version, onSave, busy, error, onCan
               {label}
               {field.kind === 'member' ? (
                 <>
-                <Select size="lg" id={id} value={String(value)} onChange={(e) => set(field.key, e.target.value)}>
+                <Select
+                  size="lg"
+                  id={id}
+                  value={String(value)}
+                  // Unreadable members: the row's own member stays shown, and nothing can be chosen.
+                  disabled={people.failed}
+                  helperText={people.failed ? 'Non riesco a leggere le persone dello studio.' : undefined}
+                  onChange={(e) => set(field.key, e.target.value)}
+                >
                   <option value="">Nessuno</option>
-                  {choosableMembers(members, valueOf(field, values) as string | null).map((member) => (
+                  {memberOptions(members, values[field.memberOf ?? ''] as MemberRef | null | undefined).map((member) => (
                     <option key={member.id} value={member.id}>{memberLabel(member)}</option>
                   ))}
                 </Select>

@@ -48,6 +48,13 @@ describe('the Agenda’s month', () => {
     expect(screen.getByRole('button', { name: /Per persona: Anna Rossi/ })).toBeInTheDocument();
   });
 
+  it('drops a person the address names who is not a member (an old link with a name)', async () => {
+    renderAt('/work/mese?persona=Anna%20Rossi');
+    await screen.findByRole('list', { name: /Giorni di marzo 2027/i });
+    expect(await screen.findByRole('button', { name: 'Per persona' })).toBeInTheDocument();
+    expect(screen.queryByText(/i compiti non hanno persona né area/)).toBeNull();
+  });
+
   it('says so when the read fails, and reads again on «Riprova»', async () => {
     const user = userEvent.setup();
     renderAt('/work/mese', { 'GET /work/views/month': { status: 500, data: { detail: 'x' } } });
