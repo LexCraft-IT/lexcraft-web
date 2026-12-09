@@ -8,6 +8,8 @@ vi.mock('../../../features/connections/ConnectedAppsSection', () => ({ Connected
 vi.mock('../../../features/merlt/privacy/MerltDataSection', () => ({ MerltDataSection: () => null }));
 vi.mock('../../../services/accountService', () => ({ accountService: {} }));
 // Whether the page is the desktop app: `true` in the app, `undefined` when the local server did not say, `false` on the web.
+// The real section is a lazy chunk and slow to load cold: a stand-in with a marker is all the test needs.
+vi.mock('../work/workViews', () => ({ WorkSettingsSection: () => <p>Sezione Work (segnaposto)</p> }));
 const app = vi.hoisted(() => ({ answer: true as boolean | undefined }));
 vi.mock('../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => false, useDesktopAppAnswer: () => app.answer, _resetInDesktopAppForTests: () => {} }));
 
@@ -36,13 +38,13 @@ afterEach(() => {
 describe('Impostazioni when Work does not answer', () => {
   it('in the desktop app: the Work part says it, with «Riprova» that reads the status again', async () => {
     const healthy = { on: false };
-    api = fakeWorkApi({ 'GET /work/status': () => (healthy.on ? { data: fx.status } : { status: 503, data: {} }), 'GET /work/rules': { data: { rules: fx.rules } } });
+    api = fakeWorkApi({ 'GET /work/status': () => (healthy.on ? { data: fx.status } : { status: 503, data: {} }) });
     draw();
     expect(await screen.findByText('Non riesco a leggere lo stato di Work.')).toBeInTheDocument();
     healthy.on = true;
     await userEvent.click(screen.getByRole('button', { name: 'Riprova' }));
     await waitFor(() => expect(screen.queryByText('Non riesco a leggere lo stato di Work.')).toBeNull());
-    expect(await screen.findByText('Memoria ex art. 183, sesto comma, n. 1: trenta giorni dall’udienza.', {}, { timeout: 20000 })).toBeInTheDocument();
+    expect(await screen.findByText('Sezione Work (segnaposto)')).toBeInTheDocument();
   });
 
   it('on the web (a 5xx or no network is not the app): no Work part, no error', async () => {
