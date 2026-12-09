@@ -200,6 +200,7 @@ function Detail({ doc }: { doc: WorkFeeDocumentDetail }) {
       <ConfirmDialog
         open={trashFrom !== null}
         variant="danger"
+        focusCancel
         title={`Cestinare ${documentName(doc)}?`}
         message="Le sue voci tornano da fatturare. Dal cestino della pratica puoi ripristinare la bozza."
         confirmLabel="Cestina"
