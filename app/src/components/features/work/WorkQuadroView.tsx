@@ -164,30 +164,28 @@ export function WorkQuadroView() {
               )}
             </Card>
 
-            {(
-              <Panel data-quadro="carico" className="order-4" title="Carico per persona" to={WORK_PATH.agenda} aside={open.data ? `${open.data.length} eventi aperti` : undefined}>
-                {open.failed && <WorkReadError onRetry={open.reload} />}
-                {open.loading && !open.failed && <WorkLoading />}
-                {open.data && load.length === 0 && <p className={cn('text-sm', META)}>Nessun evento aperto.</p>}
-                {load.length > 0 && (
-                  <ul aria-label="Eventi aperti per persona">
-                    {load.map(([person, personName, n]) => (
-                      <li key={person} className="grid min-h-11 grid-cols-[minmax(0,10rem)_minmax(0,1fr)_2rem] items-center gap-3">
-                        {person ? (
-                          <Link to={WORK_PATH.person(person)} className="truncate text-sm text-ink-900 hover:underline dark:text-ink-50">{personName}</Link>
-                        ) : (
-                          <span className={cn('truncate text-sm', META)}>Senza responsabile</span>
-                        )}
-                        <span aria-hidden className="h-2 rounded-md bg-secondary">
-                          <span className="block h-2 rounded-md bg-ink-500 dark:bg-ink-400" style={{ width: `${Math.round((n / top) * 100)}%` }} />
-                        </span>
-                        <span className="text-right text-sm font-medium tabular-nums text-ink-900 dark:text-ink-50">{n}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </Panel>
-            )}
+            <Panel data-quadro="carico" className="order-4" title="Carico per persona" to={WORK_PATH.agenda} aside={open.data ? `${open.data.length} eventi aperti` : undefined}>
+              {open.failed && <WorkReadError onRetry={open.reload} />}
+              {open.loading && !open.failed && <WorkLoading />}
+              {open.data && load.length === 0 && <p className={cn('text-sm', META)}>Nessun evento aperto.</p>}
+              {load.length > 0 && (
+                <ul aria-label="Eventi aperti per persona">
+                  {load.map(([person, personName, n]) => (
+                    <li key={person} className="grid min-h-11 grid-cols-[minmax(0,10rem)_minmax(0,1fr)_2rem] items-center gap-3">
+                      {person ? (
+                        <Link to={WORK_PATH.person(person)} className="truncate text-sm text-ink-900 hover:underline dark:text-ink-50">{personName}</Link>
+                      ) : (
+                        <span className={cn('truncate text-sm', META)}>Senza responsabile</span>
+                      )}
+                      <span aria-hidden className="h-2 rounded-md bg-secondary">
+                        <span className="block h-2 rounded-md bg-ink-500 dark:bg-ink-400" style={{ width: `${Math.round((n / top) * 100)}%` }} />
+                      </span>
+                      <span className="text-right text-sm font-medium tabular-nums text-ink-900 dark:text-ink-50">{n}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Panel>
           </div>
 
           <div className="contents min-w-0 lg:grid lg:gap-4">

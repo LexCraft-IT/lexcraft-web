@@ -113,14 +113,14 @@ function PracticeCard({ practice, name, next, open, alarm, today, read }: { prac
   );
 }
 
+/** The one line for «no result», whether a filter or a quick choice emptied the list. */
+const NO_MATCH = 'Nessuna pratica corrisponde ai filtri.';
+
 /**
  * The register: one practice per card or table row (its real name, client, state, next event) with its filters (state, person, area, text) in
  * one row, behind «Filtri» on a phone, and «Nuova pratica» (a secondary button, like the planner's «Cestino»; the personal-data mark is on the practice card and the sheets, not in these rows). The next event is read from the open events once, so the
  * list is one read and one more, not one per practice.
  */
-/** The one line for «no result», whether a filter or a quick choice emptied the list. */
-const NO_MATCH = 'Nessuna pratica corrisponde ai filtri.';
-
 export function WorkRegisterView() {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
