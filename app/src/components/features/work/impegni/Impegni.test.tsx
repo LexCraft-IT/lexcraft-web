@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { useState } from 'react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { WorkConflictError, workService } from '../../../../services/workService';
@@ -11,6 +12,8 @@ import { impegniRange, impegniRoutes, impegniUndated } from '../__fixtures__/imp
 import { ImpegnoEventSection } from '../ImpegnoEventSection';
 import { impegnoFailure } from './impegniUi';
 import { ImpegnoResponsible } from './ImpegnoResponsible';
+import { ImpegnoEventForm } from './ImpegnoEventForm';
+import type { ReactNode } from 'react';
 
 let api: ReturnType<typeof fakeWorkApi> | null = null;
 beforeEach(() => plannerStore.setState({ version: 0, notice: null }));
@@ -83,5 +86,31 @@ describe('what a refusal says', () => {
     expect(impegnoFailure(new WorkConflictError('La scheda è stata modificata altrove.', true, 'version_conflict'), 'x')).toMatch(/modificato altrove: l’ho ricaricato/);
     expect(impegnoFailure({ status: 400, message: 'Un’udienza non si ripete.' }, 'x')).toBe('Un’udienza non si ripete.');
     expect(impegnoFailure({ status: 500, message: 'boom' }, 'Non riesco a salvare.')).toBe('Non riesco a salvare.');
+  });
+});
+
+describe('«Nuovo impegno»: the date read from the title', () => {
+  const Form = ({ children }: { children?: ReactNode }) => {
+    const [title, setTitle] = useState('udienza 18/12 alle 10:30');
+    return <>{children}<ImpegnoEventForm kind="hearing" title={title} onTitleChange={setTitle} today="2026-11-17" onClose={() => undefined} onCreated={() => undefined} /></>;
+  };
+
+  it('fills «Giorno» and «Ora» from the title, and what the user writes by hand wins', async () => {
+    api = fakeWorkApi(routes);
+    const user = userEvent.setup();
+    render(<MemoryRouter><Form /></MemoryRouter>);
+    expect(screen.getByLabelText(/Giorno/)).toHaveValue('2026-12-18');
+    expect(screen.getByLabelText('Ora')).toHaveValue('10:30');
+    fireEvent.change(screen.getByLabelText(/Giorno/), { target: { value: '2027-01-05' } });
+    expect(screen.getByLabelText(/Giorno/)).toHaveValue('2027-01-05');
+    await user.type(screen.getByLabelText('Titolo'), ' bis');
+    expect(screen.getByLabelText(/Giorno/)).toHaveValue('2027-01-05');
+  });
+
+  it('says it when a list the form needs cannot be read, with «Riprova»', async () => {
+    api = fakeWorkApi({ ...routes, 'GET /work/practices': { status: 500, data: {} } });
+    render(<MemoryRouter><Form /></MemoryRouter>);
+    expect((await screen.findByText(/Non riesco a leggere le pratiche/)).closest('[role="alert"]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Riprova' })).toBeInTheDocument();
   });
 });

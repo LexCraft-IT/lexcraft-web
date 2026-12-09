@@ -12,7 +12,7 @@ import { parseLabels } from '../../planner/taskDraft';
 import { PRIORITY_LABEL, RECURRENCE_LABEL } from '../../planner/taskDates';
 import { usePracticeNames } from '../usePracticeNames';
 import { useWorkRead, useWorkWrite } from '../WorkRegisterRead';
-import { MUTED, WriteError, WorkInput } from '../WorkRegisterParts';
+import { MUTED, ReadError, WriteError, WorkInput } from '../WorkRegisterParts';
 import { readQuickAddLine } from '../../planner/quickAddLine';
 import { ImpegnoFormButtons } from './ImpegnoFormButtons';
 import { ImpegnoLineHint } from './ImpegnoLineHint';
@@ -59,6 +59,9 @@ export function ImpegnoEventForm({ kind, title, onTitleChange, today, titleRef, 
   const [how, setHow] = useState<'hand' | 'rule'>('hand');
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
+  // What the user wrote in the field wins; until then the field shows the date and time read from the title.
+  const [dateTouched, setDateTouched] = useState(false);
+  const [timeTouched, setTimeTouched] = useState(false);
   const [origin, setOrigin] = useState('');
   const [rule, setRule] = useState('');
   const [peremptory, setPeremptory] = useState(false);
@@ -74,6 +77,9 @@ export function ImpegnoEventForm({ kind, title, onTitleChange, today, titleRef, 
   const practiceNames = useMemo(() => (practices.data ?? []).map((p) => ({ id: p.code, title: names.name(p.code) })), [practices.data, names]);
   const line = useMemo(() => readQuickAddLine(title, today, { dossiers: practiceNames }), [title, today, practiceNames]);
   const fromLine = (kindOfPart: 'date' | 'priority') => line.parts.find((part) => part.kind === kindOfPart);
+  const readDate = fromLine('date');
+  const day = dateTouched ? date : readDate?.kind === 'date' ? readDate.value.date : '';
+  const at = timeTouched ? time : readDate?.kind === 'date' ? readDate.value.time ?? '' : '';
   const readPractice = line.parts.find((part) => part.kind === 'dossier');
   const practice = practiceChosen || (readPractice?.kind === 'dossier' ? readPractice.id : '');
   const proceedings = useWorkRead(() => (practice ? workService.listProceedings({ practice }) : Promise.resolve([] as WorkProceeding[])), `impegno-proceedings:${practice}`);
@@ -111,9 +117,6 @@ export function ImpegnoEventForm({ kind, title, onTitleChange, today, titleRef, 
   const [problem, setProblem] = useState<string | null>(null);
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const readDate = fromLine('date');
-    const day = date || (readDate?.kind === 'date' ? readDate.value.date : '');
-    const at = time || (readDate?.kind === 'date' ? readDate.value.time ?? '' : '');
     const readPriority = fromLine('priority');
     const chosenPriority: '' | TaskPriority = priority !== '' ? priority : readPriority?.kind === 'priority' ? readPriority.priority : '';
     const allLabels = [...parseLabels(labels), ...line.parts.flatMap((part) => (part.kind === 'label' ? [part.label] : []))];
@@ -121,6 +124,7 @@ export function ImpegnoEventForm({ kind, title, onTitleChange, today, titleRef, 
       : !chosen ? 'Scegli la pratica e il procedimento.'
       : how === 'hand' && !day ? 'Scrivi il giorno.'
       : how === 'rule' && (!origin || !rule) ? 'Scegli l’evento di partenza e la regola.'
+      : how === 'rule' && ready && answer?.ok === false ? answer.refused
       : recurrence && !day && how === 'hand' ? 'Una verifica che si ripete ha bisogno di una data.'
       : null;
     setProblem(missing);
@@ -151,6 +155,8 @@ export function ImpegnoEventForm({ kind, title, onTitleChange, today, titleRef, 
         <Listbox label="Pratica" value={practice} onChange={(next) => { setPractice(next); setProceeding(''); setOrigin(''); }} options={practiceOptions} />
         <Listbox label="Procedimento" value={chosen?.code ?? ''} onChange={setProceeding} options={procOptions} disabled={!practice || list.length === 0} />
       </div>
+      {practices.failed && <ReadError what="le pratiche" onRetry={practices.retry} />}
+      {practice && proceedings.failed && <ReadError what="i procedimenti" onRetry={proceedings.retry} />}
       {practices.data !== null && practices.data.length === 0 && <p className={`text-sm ${MUTED}`}>Nessuna pratica{area ? ' di questa area' : ''}: l’impegno sta in un procedimento di una pratica.</p>}
       {practice && proceedings.data !== null && list.length === 0 && <p className={`text-sm ${MUTED}`}>Questa pratica non ha ancora procedimenti: aggiungine uno dalla sua pagina.</p>}
 
@@ -167,10 +173,12 @@ export function ImpegnoEventForm({ kind, title, onTitleChange, today, titleRef, 
             <input type="radio" name="impegno-how" checked={how === 'rule'} onChange={() => setHow('rule')} /> Calcolata da un altro evento
           </label>
         </div>
+        {how === 'rule' && practice && events.failed && <ReadError what="gli eventi della pratica" onRetry={events.retry} />}
+        {how === 'rule' && rules.failed && <ReadError what="le regole" onRetry={rules.retry} />}
         {how === 'hand' ? (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
-            <WorkInput type="date" label="Giorno" required value={date} onChange={(e) => setDate(e.target.value)} />
-            <WorkInput type="time" label="Ora" value={time} onChange={(e) => setTime(e.target.value)} />
+            <WorkInput type="date" label="Giorno" required value={day} onChange={(e) => { setDate(e.target.value); setDateTouched(true); }} />
+            <WorkInput type="time" label="Ora" value={at} onChange={(e) => { setTime(e.target.value); setTimeTouched(true); }} />
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
