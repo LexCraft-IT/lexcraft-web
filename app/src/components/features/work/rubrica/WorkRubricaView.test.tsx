@@ -114,6 +114,31 @@ describe('Rubrica', () => {
     await waitFor(() => expect(body('POST', '/work/subjects')).toEqual({ kind: 'organisation', name: 'Delta Esempio S.r.l.' }));
   });
 
+  it('refuses a mistyped tax code, VAT number or email before sending (W11)', async () => {
+    api = fakeWorkApi(rubricaRoutes);
+    renderView();
+    await userEvent.click(screen.getByRole('button', { name: 'Nuovo soggetto' }));
+    const form = within(await screen.findByRole('dialog'));
+    await userEvent.type(form.getByLabelText('Nome'), 'Delta Esempio');
+    await userEvent.type(form.getByLabelText('Codice fiscale'), 'RSSMRA80A01');
+    await userEvent.type(form.getByLabelText('Partita IVA'), '123');
+    await userEvent.type(form.getByLabelText('Email'), 'senza-chiocciola');
+    await userEvent.type(form.getByLabelText('PEC'), 'a@b');
+    await userEvent.click(form.getByRole('button', { name: 'Aggiungi alla rubrica' }));
+    expect(await form.findByText('Un codice fiscale ha 16 lettere e cifre, oppure 11 cifre.')).toBeInTheDocument();
+    expect(form.getByText('Una partita IVA ha 11 cifre.')).toBeInTheDocument();
+    expect(form.getAllByText('L’indirizzo non sembra completo.')).toHaveLength(2);
+    expect(api.sent.some((c) => c.method === 'post')).toBe(false);
+    await userEvent.clear(form.getByLabelText('Codice fiscale'));
+    await userEvent.type(form.getByLabelText('Codice fiscale'), 'rssmra80a01h501u');
+    await userEvent.clear(form.getByLabelText('Partita IVA'));
+    await userEvent.type(form.getByLabelText('Partita IVA'), '01234567890');
+    await userEvent.clear(form.getByLabelText('Email'));
+    await userEvent.clear(form.getByLabelText('PEC'));
+    await userEvent.click(form.getByRole('button', { name: 'Aggiungi alla rubrica' }));
+    await waitFor(() => expect(body('POST', '/work/subjects')).toMatchObject({ name: 'Delta Esempio', taxCode: 'rssmra80a01h501u', vatNumber: '01234567890' }));
+  });
+
   it('changes only what changed, with the version', async () => {
     api = fakeWorkApi({ ...rubricaRoutes, [`PATCH /work/subjects/${subjectCard.id}`]: { data: { ...subjectCard, phone: '0612345678', version: 2 } } });
     renderView();

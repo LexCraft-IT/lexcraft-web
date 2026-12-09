@@ -6,6 +6,7 @@ import type { SubjectCard, SubjectInput, SubjectKind } from '../../../../types/w
 import { FormButtons, WorkInput, WriteError } from '../WorkRegisterParts';
 import { useWorkWrite } from '../WorkRegisterRead';
 import { KIND_LABEL, SUBJECT_FIELDS, type SubjectFieldKey } from './rubricaLabels';
+import { subjectFieldErrors } from './subjectChecks';
 
 /**
  * A subject's form, to make one or to change one. A blank field is «nothing» (null) on a change; on a new subject it is
@@ -18,6 +19,8 @@ export function SubjectForm({ subject, onDone, onCancel }: { subject?: SubjectCa
     Object.fromEntries(SUBJECT_FIELDS.map(({ key }) => [key, subject?.[key] ?? ''])) as Record<SubjectFieldKey, string>,
   );
   const [missing, setMissing] = useState(false);
+  const [checked, setChecked] = useState(false);
+  const fieldErrors = subjectFieldErrors(values);
   const { busy, error, run } = useWorkWrite();
   const first = useRef<HTMLInputElement>(null);
   const set = (key: SubjectFieldKey, value: string) => setValues((v) => ({ ...v, [key]: value }));
@@ -30,6 +33,11 @@ export function SubjectForm({ subject, onDone, onCancel }: { subject?: SubjectCa
       return;
     }
     setMissing(false);
+    setChecked(true);
+    if (Object.keys(fieldErrors).length > 0) {
+      document.getElementById(`subject-field-${Object.keys(fieldErrors)[0]}`)?.focus();
+      return;
+    }
     const card = await run(async () => {
       if (subject) {
         const patch: Partial<SubjectInput> = {};
@@ -55,7 +63,7 @@ export function SubjectForm({ subject, onDone, onCancel }: { subject?: SubjectCa
       </Select>
       <WorkInput ref={first} label="Nome" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" required error={missing ? 'Scrivi il nome.' : undefined} />
       {SUBJECT_FIELDS.filter((f) => f.key !== 'notes').map(({ key, label }) => (
-        <WorkInput key={key} label={label} value={values[key]} onChange={(e) => set(key, e.target.value)} autoComplete="off" />
+        <WorkInput key={key} id={`subject-field-${key}`} label={label} error={checked ? fieldErrors[key] : undefined} value={values[key]} onChange={(e) => set(key, e.target.value)} autoComplete="off" />
       ))}
       <Textarea label="Note" rows={3} value={values.notes} onChange={(e) => set('notes', e.target.value)} />
       <WriteError message={error} />
