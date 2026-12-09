@@ -33,6 +33,16 @@ describe('Studio e persone', () => {
     expect(JSON.parse(api!.sent.find((c) => c.url === '/work/org' && c.method === 'patch')!.data)).toEqual({ name: 'Studio Nuovo', version: organisation.version });
   });
 
+  it('says why «Salva il nome» is off until the name changes (V23)', async () => {
+    show();
+    const save = await screen.findByRole('button', { name: 'Salva il nome' });
+    expect(save).toBeDisabled();
+    expect(screen.getByText('Cambia il nome per poterlo salvare.')).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Nome'), ' bis');
+    expect(save).toBeEnabled();
+    expect(screen.queryByText('Cambia il nome per poterlo salvare.')).not.toBeInTheDocument();
+  });
+
   it('adds a person and refuses an empty name without a request', async () => {
     show();
     await userEvent.click(await screen.findByRole('button', { name: 'Nuova persona' }));
