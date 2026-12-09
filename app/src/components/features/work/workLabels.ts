@@ -50,6 +50,13 @@ export const WORK_PATH = {
   agenda: '/work/prossimi',
   month: '/work/mese',
   acts: '/work/depositi',
+  /** The address book of the subjects. */
+  rubrica: '/work/rubrica',
+  /** The hours by day. */
+  hours: '/work/ore',
+  /** What is ready to bill, and what was issued and collected. */
+  toBill: '/work/da-fatturare',
+  fees: '/work/compensi',
   /** «Avvisi» are the band at the top of the Agenda; this opens the whole list under it. */
   alarms: '/work/scadenziario?avvisi=tutti',
   /** Rules and lists are Impostazioni's «Work» part (it was a tab of Work: `/work/impostazioni` redirects here). */
@@ -67,5 +74,9 @@ export const WORK_SECTIONS = [
   { id: 'quadro', label: 'Quadro' },
   { id: 'procedimenti', label: 'Procedimenti' },
   { id: 'diario', label: 'Diario' },
+  // The spaces of the areas built after the contract moved (each is a folder of `work/`, mounted by `WorkPracticeSection`).
+  { id: 'parti', label: 'Parti' },
+  { id: 'tempo', label: 'Tempo e spese' },
+  { id: 'addebiti', label: 'Addebiti e incassi' },
 ] as const;
 export type WorkSection = (typeof WORK_SECTIONS)[number]['id'];

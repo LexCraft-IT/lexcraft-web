@@ -61,7 +61,7 @@ describe('Impostazioni — the «Work» part', () => {
     const index = screen.getByRole('navigation', INDEX);
     await within(index).findByText('Work');
     const group = within(index).getByRole('list', { name: 'Work' });
-    expect(within(group).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['#work-regole', '#work-festivita', '#work-liste', '#work-modelli']);
+    expect(within(group).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['#work-regole', '#work-festivita', '#work-liste', '#work-modelli', '#work-studio', '#work-excel']);
     // The panel's chunk is lazy: a cold import can outlast the default wait.
     expect(await screen.findByText('Memoria ex art. 183, sesto comma, n. 1: trenta giorni dall’udienza.', {}, { timeout: 20000 })).toBeInTheDocument();
     expect(document.getElementById('work-regole')).not.toBeNull();
