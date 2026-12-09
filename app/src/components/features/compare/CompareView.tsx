@@ -23,7 +23,7 @@ import { legalFetch } from '../../../services/legalFetch';
 import { ConnectOnlinePanel } from '../../../features/onlineAccess/ConnectOnlinePanel';
 import { isOnlineSignInResponse } from '../../../services/localOnline';
 import { shortNorm } from '../../../utils/sources';
-import { spring } from '../../../lib/motion';
+import { dur, ease, spring } from '../../../lib/motion';
 
 // A past text must not be listed, compared or diffed under the label of the text in force.
 function versionSuffixOf(article: ArticleData): string {
@@ -553,6 +553,7 @@ export function CompareView() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
+        transition={{ duration: dur.pop, ease: ease.out }}
         // Covers the workspace: Cmd/Ctrl+F is left to the browser (`isWorkspaceCovered`).
         data-find-overlay=""
         className={cn(
