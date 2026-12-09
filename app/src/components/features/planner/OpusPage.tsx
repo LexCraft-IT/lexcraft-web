@@ -160,7 +160,7 @@ export function OpusPage() {
           <Button
             onClick={() => plannerStore.getState().openQuickAdd(null)}
             icon={<Plus size={15} aria-hidden />}
-            className="max-lg:min-w-11 max-lg:px-0 md:max-lg:min-w-9"
+            className="min-h-11 max-lg:min-w-11 max-lg:px-0"
           >
             <span className="max-lg:sr-only">Nuovo impegno</span>
           </Button>
