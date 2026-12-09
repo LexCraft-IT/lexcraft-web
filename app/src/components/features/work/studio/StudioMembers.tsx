@@ -121,6 +121,7 @@ export function StudioMembers({ org, members }: { org: WorkOrganisation; members
       <ConfirmDialog
         open={asking !== null}
         variant="danger"
+        focusCancel
         title="Togliere questa persona?"
         message={asking ? `${asking.member.name} esce dall’elenco. Se compare in pratiche o impegni, non si toglie: allora la segni come uscita.` : ''}
         confirmLabel="Togli"
@@ -131,6 +132,7 @@ export function StudioMembers({ org, members }: { org: WorkOrganisation; members
       <ConfirmDialog
         open={claiming !== null}
         title="Sei questa persona?"
+        focusCancel
         message={claiming ? `Il tuo accesso passa a «${claiming.member.name}». Il nome provvisorio «${self?.name ?? ''}» esce dall’elenco e le sue voci diventano di ${claiming.member.name}.` : ''}
         confirmLabel="Sì, sono io"
         origin={claiming?.origin ?? null}
