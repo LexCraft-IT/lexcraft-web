@@ -155,6 +155,88 @@ describe('Scadenziario, with Work', () => {
   });
 });
 
+describe('a read of Work that fails is never an empty agenda', () => {
+  /** Routes that answer 500 until `healthy.on` is set, then as `routes` do. */
+  function flaky(paths: string[]) {
+    const healthy = { on: false };
+    const out: FakeWorkRoutes = { ...routes };
+    for (const path of paths) {
+      const real = routes[path];
+      out[path] = (config) => (healthy.on ? (typeof real === 'function' ? real(config) : real) : { status: 500, data: {} });
+    }
+    return { healthy, out };
+  }
+  beforeEach(() => {
+    workStore.setState({ gate: { state: 'present', status: fx.status }, classes: fx.classes });
+    service.list.mockResolvedValue(answer([]));
+  });
+
+  it('Oggi: says it cannot read, never «Nessun compito per oggi», and «Riprova» brings the events back', async () => {
+    const user = userEvent.setup();
+    const { healthy, out } = flaky(['GET /work/views/week', 'GET /work/events', 'GET /work/impegni']);
+    api = fakeWorkApi(out);
+    renderView(<TodayView />, '/work/scadenziario');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Non riesco a leggere');
+    expect(screen.queryByText('Nessun compito per oggi')).toBeNull();
+    healthy.on = true;
+    await user.click(screen.getByRole('button', { name: 'Riprova' }));
+    expect(await screen.findByRole('region', { name: /Udienze e termini di oggi/ })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('Oggi: the undated read failing alone is an error too, not an empty day', async () => {
+    const { out } = flaky(['GET /work/impegni']);
+    api = fakeWorkApi({ ...out, 'GET /work/views/week': { data: { ...week, events: [] } }, 'GET /work/events': { data: { events: [] } } });
+    renderView(<TodayView />, '/work/scadenziario');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Non riesco a leggere');
+    expect(screen.queryByText('Nessun compito per oggi')).toBeNull();
+  });
+
+  it('Oggi: no «empty» sentence while the first read is on its way', async () => {
+    let release: () => void = () => undefined;
+    const hold = new Promise<void>((resolve) => { release = resolve; });
+    api = fakeWorkApi(routes, hold);
+    renderView(<TodayView />, '/work/scadenziario');
+    await screen.findByRole('heading', { level: 2, name: 'Oggi' });
+    expect(screen.queryByText('Nessun compito per oggi')).toBeNull();
+    release();
+    expect(await screen.findByRole('region', { name: /Udienze e termini di oggi/ })).toBeInTheDocument();
+  });
+
+  it('Oggi by pratica: the same', async () => {
+    plannerStore.setState({ grouping: 'dossier' });
+    const { out } = flaky(['GET /work/views/week']);
+    api = fakeWorkApi(out);
+    renderView(<TodayView />, '/work/scadenziario');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Non riesco a leggere');
+    expect(screen.queryByText('Nessun compito per oggi')).toBeNull();
+    plannerStore.setState({ grouping: 'date' });
+  });
+
+  it('Oggi: the tasks that were read stay visible beside the error', async () => {
+    service.list.mockResolvedValue(answer([task('t-free', { title: 'Compito libero' })]));
+    const { out } = flaky(['GET /work/views/week']);
+    api = fakeWorkApi(out);
+    renderView(<TodayView />, '/work/scadenziario');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Non riesco a leggere');
+    expect(screen.getByText('Compito libero')).toBeInTheDocument();
+  });
+
+  it('Settimana: says it cannot read, never «Niente in agenda», and «Riprova» reads again', async () => {
+    const user = userEvent.setup();
+    const { healthy, out } = flaky(['GET /work/views/week']);
+    api = fakeWorkApi(out);
+    renderView(<UpcomingView />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Non riesco a leggere');
+    expect(screen.queryByText(/Niente in agenda/)).toBeNull();
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    healthy.on = true;
+    await user.click(screen.getByRole('button', { name: 'Riprova' }));
+    expect(await screen.findByText('Udienza di oggi')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
 describe('the Agenda online (no Work)', () => {
   it('is the tasks alone, «Prossimi giorni», and asks Work for nothing', async () => {
     api = fakeWorkApi({});

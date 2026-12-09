@@ -86,6 +86,57 @@ describe('WorkRegisterView', () => {
     expect(await screen.findByText('Società Alfa Esempio S.r.l.')).toBeInTheDocument();
   });
 
+  describe('when the events could not be read', () => {
+    const failing = { ...routes, 'GET /work/events': { status: 500, data: {} } };
+
+    it('says so with «Riprova», never «Nessun evento in arrivo» / «Nessun evento aperto», and reads again', async () => {
+      api = fakeWorkApi(failing);
+      renderView();
+      expect(await screen.findByText('Non riesco a leggere gli eventi.')).toBeInTheDocument();
+      expect(screen.queryByText('Nessun evento in arrivo')).toBeNull();
+      expect(screen.queryByText('Nessun evento aperto')).toBeNull();
+      expect(screen.getAllByText('Eventi non letti').length).toBeGreaterThan(0);
+      api.restore();
+      api = fakeWorkApi(routes);
+      await userEvent.click(screen.getByRole('button', { name: 'Riprova' }));
+      await waitFor(() => expect(screen.queryByText('Non riesco a leggere gli eventi.')).toBeNull());
+      expect(screen.queryByText('Eventi non letti')).toBeNull();
+      await waitFor(() => expect(screen.getByText('Società Alfa Esempio S.r.l.').closest('li')).toHaveTextContent('12/03/2027'));
+    });
+
+    it('says the same in the table of the «Elenco»', async () => {
+      api = fakeWorkApi(failing);
+      renderView();
+      await screen.findByText('Non riesco a leggere gli eventi.');
+      await userEvent.click(screen.getByRole('radio', { name: 'Elenco' }));
+      const table = await screen.findByRole('table', { name: 'Pratiche del registro' });
+      expect(table).not.toHaveTextContent('Nessun evento in arrivo');
+      expect(table).toHaveTextContent('Eventi non letti');
+    });
+
+    it('does not answer the quick filters with zero practices as if it were true', async () => {
+      api = fakeWorkApi(failing);
+      renderView();
+      await screen.findByText('Non riesco a leggere gli eventi.');
+      await userEvent.click(screen.getByRole('radio', { name: 'Avvisi' }));
+      expect(screen.queryByText('Nessuna pratica corrisponde a questa scelta.')).toBeNull();
+      expect(screen.queryByText('0 pratiche')).toBeNull();
+      expect(screen.getByText(/gli eventi non sono stati letti/i)).toBeInTheDocument();
+    });
+  });
+
+  it('says nothing of «Nessun evento in arrivo» while the events are on their way', async () => {
+    let release: () => void = () => undefined;
+    const hold = new Promise<void>((resolve) => { release = resolve; });
+    api = fakeWorkApi(routes, hold);
+    renderView();
+    await screen.findByRole('heading', { level: 2, name: 'Registro' });
+    expect(screen.queryByText('Nessun evento in arrivo')).toBeNull();
+    expect(screen.queryByText('Nessun evento aperto')).toBeNull();
+    release();
+    expect(await screen.findByText('Società Alfa Esempio S.r.l.')).toBeInTheDocument();
+  });
+
   it('sends the filters it is given', async () => {
     api = fakeWorkApi(routes);
     renderView();
