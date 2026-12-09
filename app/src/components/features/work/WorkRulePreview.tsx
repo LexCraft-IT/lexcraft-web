@@ -38,7 +38,7 @@ export function WorkRulePreview({ rule, onClose }: { rule: WorkRule; onClose: ()
   }
 
   return (
-    <Modal isOpen onClose={onClose} initialFocusRef={firstRef} title={`Prova la regola ${rule.code}`} description="Mostra la data che la regola darebbe; non salva nulla." size="md">
+    <Modal isOpen onClose={onClose} initialFocusRef={firstRef} title={`Prova la regola «${rule.description}»`} description={`${rule.code} · Mostra la data che la regola darebbe; non salva nulla.`} size="md">
       <form onSubmit={submit} className="grid gap-3" noValidate>
         <Input ref={firstRef} label="Giorno di origine" type="date" value={origin} onChange={(e) => setOrigin(e.target.value)} />
         <Select size="lg" label="Sospensione feriale" value={suspension} onChange={(e) => setSuspension(e.target.value as Suspension)}>
