@@ -17,6 +17,10 @@ export const entryExpense: WorkEntry = {
   ...entryBase, id: '9e1f2a3b-0000-4000-8000-000000000002', kind: 'expense', minutes: null, amountCents: 4500, appliedRateCents: null, valueCents: 4500,
   description: 'Contributo unificato', billing: 'billed', feeDocument: { id: 'a01f2a3b-0000-4000-8000-000000000001', number: 'P-001/1', kind: 'proforma', state: 'issued' },
 };
+/** A time with no rate anywhere: it counts its minutes and nothing in euros (`valueCents` null). */
+export const entryUnrated: WorkEntry = {
+  ...entryBase, id: '9e1f2a3b-0000-4000-8000-000000000003', minutes: 45, appliedRateCents: null, valueCents: null, description: 'Telefonata con il cliente',
+};
 export const entriesPage: WorkEntriesPage = { entries: [entryTime, entryExpense], nextCursor: null };
 
 export const hours: WorkHours = {
