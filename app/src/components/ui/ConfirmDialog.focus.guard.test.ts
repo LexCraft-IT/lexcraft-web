@@ -7,6 +7,8 @@ import { join, relative } from 'node:path';
 // is classified here. Each entry: the file, then a piece of the title that tells its dialog apart.
 const CANCEL_FIRST: [string, string][] = [
   ['components/features/dossier/TrashEntryRow.tsx', 'Eliminare definitivamente?'],
+  ['components/features/work/studio/StudioMembers.tsx', 'Togliere questa persona?'],
+  ['components/features/work/studio/StudioMembers.tsx', 'Sei questa persona?'], // the claim merges the provisional name away
   ['components/features/admin/CoursesSwitchAdmin.tsx', 'Spegnere i percorsi?'],
   ['components/features/bulletin/ArchivedEnvironmentsSection.tsx', "Eliminare l'ambiente"],
   ['components/features/bulletin/EditSuggestionDialog.tsx', 'Revocare questo item?'],
