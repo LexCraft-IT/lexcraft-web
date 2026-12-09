@@ -108,9 +108,11 @@ export function OpusPage() {
       kicker={section === 'learn' ? 'gymnasium' : section === 'forum' ? 'forum' : 'opus'}
       section={section === 'learn' ? 'gymnasium' : section === 'forum' ? 'forum' : 'opus'}
       className="h-full"
+      // On a phone the header is a stacking context of its own (`sticky-veil` isolates): without a z-index of its own the
+      // bar at the foot, fixed inside it, is painted under the view's content, which comes later. z-30: under the windows.
       // On a phone the options are icons beside the title (LC33, after Todoist: the title, then the list).
       actionBeside
-      headerClassName={(inView || inTrash) ? 'sticky-veil md:flex-wrap md:gap-y-3 md:sticky md:top-[var(--phone-bar-offset,0px)] md:z-10 md:py-1.5' : undefined}
+      headerClassName={(inView || inTrash) ? 'sticky-veil max-md:relative max-md:z-30 md:flex-wrap md:gap-y-3 md:sticky md:top-[var(--phone-bar-offset,0px)] md:z-10 md:py-1.5' : undefined}
       beside={(inView || inTrash) && (
         // `SegmentedTabLinks` (LC110): each view has its address. On a phone the views are a bar at the screen's foot,
         // where the thumb is (LC33, after Todoist's «In arrivo · Oggi · Prossime»); from md a row of their own under the

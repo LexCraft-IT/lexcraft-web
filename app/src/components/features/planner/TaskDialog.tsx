@@ -142,7 +142,7 @@ export function TaskDialog({ defaults, section, onClose, onCreated, startKind = 
           }}
         />
       ) : (
-      <form id={formId} onSubmit={save} noValidate className="grid gap-5">
+      <form id={formId} onSubmit={save} noValidate className="grid grid-cols-1 gap-5 [&>*]:min-w-0">
         {error && (
           <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200">
             {error}

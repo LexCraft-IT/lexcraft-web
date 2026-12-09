@@ -144,9 +144,9 @@ export function ImpegnoEventForm({ kind, title, onTitleChange, today, titleRef, 
   };
 
   return (
-    <form onSubmit={submit} noValidate aria-label={`Nuovo impegno: ${kind === 'hearing' ? 'udienza' : kind === 'deadline' ? 'termine' : 'verifica'}`} className="grid gap-4">
+    <form onSubmit={submit} noValidate aria-label={`Nuovo impegno: ${kind === 'hearing' ? 'udienza' : kind === 'deadline' ? 'termine' : 'verifica'}`} className="grid grid-cols-1 gap-4 [&>*]:min-w-0">
       <p className={cn('text-sm', MUTED)}>{KIND_HINT[kind]}</p>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
         <Listbox label="Area" value={area} onChange={(next) => { setArea(next as WorkArea | ''); setPractice(''); setProceeding(''); }} options={areaOptions} />
         <Listbox label="Pratica" value={practice} onChange={(next) => { setPractice(next); setProceeding(''); setOrigin(''); }} options={practiceOptions} />
         <Listbox label="Procedimento" value={chosen?.code ?? ''} onChange={setProceeding} options={procOptions} disabled={!practice || list.length === 0} />
@@ -157,7 +157,7 @@ export function ImpegnoEventForm({ kind, title, onTitleChange, today, titleRef, 
       <Input ref={titleRef} label="Titolo" required value={title} onChange={(e) => onTitleChange(e.target.value)} autoComplete="off" />
       <ImpegnoLineHint line={line} kind={kind} guessed={guessKind(line.title)} today={today} practice={readPractice?.kind === 'dossier' ? names.name(readPractice.id) : undefined} />
 
-      <fieldset className="grid gap-2">
+      <fieldset className="grid min-w-0 grid-cols-1 gap-2 [&>*]:min-w-0">
         <legend className={FIELD_LABEL}>Data</legend>
         <div className="flex flex-wrap gap-x-4">
           <label className="flex min-h-11 items-center gap-2 text-sm">
@@ -168,12 +168,12 @@ export function ImpegnoEventForm({ kind, title, onTitleChange, today, titleRef, 
           </label>
         </div>
         {how === 'hand' ? (
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
             <WorkInput type="date" label="Giorno" required value={date} onChange={(e) => setDate(e.target.value)} />
             <WorkInput type="time" label="Ora" value={time} onChange={(e) => setTime(e.target.value)} />
           </div>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
             <Select size="lg" label="Evento di partenza" required value={origin} onChange={(e) => setOrigin(e.target.value)} helperText={practice && origins.length === 0 ? 'Serve un evento della pratica con la data scritta a mano.' : undefined}>
               <option value="">—</option>
               {origins.map((o) => <option key={o.code} value={o.code}>{o.title}</option>)}
@@ -199,7 +199,7 @@ export function ImpegnoEventForm({ kind, title, onTitleChange, today, titleRef, 
         </div>
       </fieldset>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
         <ImpegnoResponsible value={responsible} onChange={setResponsible} />
         <Select size="lg" label="Priorità" value={String(priority)} onChange={(e) => setPriority(e.target.value === '' ? '' : (Number(e.target.value) as TaskPriority))} helperText="Se non scegli, vale quella che lo studio dà a questo tipo di impegno.">
           <option value="">Come da regola dello studio</option>
