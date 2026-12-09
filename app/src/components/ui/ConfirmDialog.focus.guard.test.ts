@@ -18,6 +18,9 @@ const CANCEL_FIRST: [string, string][] = [
   ['components/features/studia/corsi/CoursePage.tsx', 'Il programma finisce con'],
   ['components/features/studia/corsi/CoursePage.tsx', 'Ritirare il modulo'],
   ['components/features/search/discussionControls.tsx', 'Segnalare ai moderatori?'],
+  ['components/features/work/rubrica/SubjectDialog.tsx', 'Eliminare il soggetto?'], // to the trash, but refused while it is in use
+  ['components/features/work/rubrica/RubricaDuplicates.tsx', 'Unire i due soggetti?'], // a merge is not undone from the page
+  ['components/features/work/parti/WorkPartiSection.tsx', 'Togliere la parte dalla pratica?'], // a party taken off has no way back: it is added again
   ['components/features/atti/PraticaFilesPanel.tsx', 'Eliminare il file?'],
   ['components/features/practice/CorpusPracticesDialog.tsx', 'Non salvare le raccolte?'], // LC60: what is not saved is lost
   ['components/features/atti/PraticaFilesPanel.tsx', 'Prima di caricare il primo file'], // the notice is read before the first upload

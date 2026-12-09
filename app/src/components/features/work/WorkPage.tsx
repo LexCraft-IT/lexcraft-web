@@ -16,6 +16,9 @@ const TABS = [
   { to: WORK_PATH.acts, label: 'Atti' },
 ];
 
+/** The pages with a title of their own and no Quadro/Registro/Atti among them: the tabs are not drawn there. */
+const NO_TABS: string[] = [WORK_PATH.rubrica, WORK_PATH.hours, WORK_PATH.toBill, WORK_PATH.fees];
+
 /** The views in the tabs' order (the segment after `/work/`): a view further along slides in from the right (`ViewSlide`). */
 const VIEW_ORDER = TABS.map((tab) => tab.to.split('/')[2] ?? '');
 
@@ -32,6 +35,7 @@ export function WorkPage() {
   const gate = useWorkStatus();
   if (gate.state === 'unknown') return null;
   if (gate.state === 'absent') return <Navigate to="/work/scadenziario" replace />;
+  const showTabs = !NO_TABS.includes(pathname.replace(/\/$/, ''));
   return (
     <PageFrame
       title={pageName(pathname) ?? 'Work'}
@@ -39,7 +43,7 @@ export function WorkPage() {
       section="opus"
       className="h-full"
       headerClassName="sticky-veil md:flex-wrap md:gap-y-3 md:sticky md:top-[var(--phone-bar-offset,0px)] md:z-10 md:py-1.5"
-      beside={(
+      beside={showTabs && (
         <div ref={tabs} className={cn('md:order-last md:basis-full')}>
           <SegmentedTabLinks
             label="Viste di Work"
