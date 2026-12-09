@@ -183,7 +183,7 @@ export function WorkRegisterView() {
         </div>
       </div>
       <div id="work-register-filters" role="search" aria-label="Filtri del registro" className={cn('grid-cols-1 gap-2 sm:grid-cols-2 md:grid md:grid-cols-4', filtersOpen ? 'grid' : 'hidden')}>
-        <WorkInput type="search" aria-label="Cerca" placeholder="Cerca nel registro" value={typed} onChange={(e) => setTyped(e.target.value)} />
+        <WorkInput type="search" label="Cerca nel registro" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} />
         <Listbox size="lg" className="md:[&_button]:text-sm" aria-label="Stato" value={status} onChange={setStatus} options={statusOptions} />
         <Listbox size="lg" className="md:[&_button]:text-sm" aria-label="Persona" value={person} onChange={setPerson} options={personOptions} />
         <Listbox size="lg" className="md:[&_button]:text-sm" aria-label="Area" value={area} onChange={setArea} options={areaOptions} />

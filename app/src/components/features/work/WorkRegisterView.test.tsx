@@ -145,7 +145,7 @@ describe('WorkRegisterView', () => {
     await userEvent.click(screen.getByRole('option', { name: 'Chiusa' }));
     await userEvent.click(screen.getByRole('combobox', { name: 'Area' }));
     await userEvent.click(screen.getByRole('option', { name: 'Giudiziale' }));
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Cerca' }), 'Alfa');
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Cerca nel registro' }), 'Alfa');
     await waitFor(() => {
       const last = api.sent.filter((c) => c.url === '/work/practices').at(-1);
       expect(last?.params).toMatchObject({ status: 'closed', area: 'judicial', text: 'Alfa' });
