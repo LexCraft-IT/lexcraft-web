@@ -5,7 +5,7 @@
  */
 import type {
   EventHeldAnswer, EventPostponeAnswer, RulePreview, TaskProposalsAnswer, WorkActsView, WorkAlarmsView, WorkAlert,
-  WorkAlertsAnswer, WorkAreaView, WorkDiaryEntry, WorkEvent, WorkFieldClass, WorkHoliday, WorkListItem, WorkMonthView,
+  WorkAlertsAnswer, WorkAreaView, WorkDiaryEntry, WorkEvent, WorkFieldClass, WorkHoliday, WorkListItem, WorkMonthView, WorkRangeTask,
   WorkPersonView, WorkPractice, WorkPracticeCard, WorkProceeding, WorkRule, WorkStatus, WorkTaskTemplate, WorkWeekView,
   MemberRef, WorkMember, WorkOrganisation, SubjectCard, WorkParty, PartyList, SubjectList,
 } from '../../../../types/work';
@@ -157,12 +157,12 @@ export const weekView: WorkWeekView = { today: TODAY, hearingDays: 14, otherDays
 
 const monthDays = Array.from({ length: 42 }, (_, i) => {
   const date = new Date(Date.UTC(2027, 2, 1 + i)).toISOString().slice(0, 10);
-  return { date, events: [] as WorkEvent[] };
+  return { date, events: [] as WorkEvent[], tasks: [] as WorkRangeTask[] };
 });
 for (const event of [eventHearing, eventCheck, eventOverdue, eventHearingNoOutcome]) {
   monthDays.find((day) => day.date === event.effectiveDate)?.events.push(event);
 }
-export const monthView: WorkMonthView = { today: TODAY, first: '2027-03-01', last: '2027-04-11', area: null, days: monthDays };
+export const monthView: WorkMonthView = { today: TODAY, scope: 'firm', first: '2027-03-01', last: '2027-04-11', area: null, days: monthDays };
 
 export const actsView: WorkActsView = { today: TODAY, events: [eventOverdue, eventComputed, eventUnvalidatedRule, eventNoDate] };
 export const alarmsView: WorkAlarmsView = { today: TODAY, events: [eventHearingNoOutcome, eventOverdue, eventNoDate] };
