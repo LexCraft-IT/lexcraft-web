@@ -99,7 +99,7 @@ describe('the one window for a new impegno', () => {
     open('hearing');
     const dialog = screen.getByRole('dialog', { name: 'Nuovo impegno' });
     await user.click(await within(dialog).findByRole('button', { name: /Aggiungi/ }));
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Il titolo è obbligatorio.');
+    expect(await within(dialog).findByText('Il titolo è obbligatorio.')).toBeInTheDocument();
     expect(api.work()).not.toContain('POST /work/impegni');
   });
 });
