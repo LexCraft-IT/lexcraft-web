@@ -1,4 +1,5 @@
 import type { FeeDocumentKind, FeeDocumentMissing, FeeDocumentState } from '../../../../types/work';
+import { todayInRome } from '../../../../utils/dateUtils';
 import { workStore } from '../workStore';
 
 const euro = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', useGrouping: true });
@@ -53,12 +54,11 @@ export const MISSING_LABEL: Record<FeeDocumentMissing, string> = {
   invoiceNumber: 'il numero e la data della parcella',
 };
 
-/** Today as the server says it (Rome's), else the browser's. */
+/** Today as the server says it (Rome's), else Rome's from the clock. */
 export function todayIso(): string {
   const gate = workStore.getState().gate;
   if (gate.state === 'present') return gate.status.today;
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  return todayInRome();
 }
 
 /** «2027-03» → «marzo 2027». */
