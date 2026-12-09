@@ -9,8 +9,8 @@ import { centsToEuros, eurosToCents, ROLE_LABEL, ROLES, STATE_LABEL, STATES } fr
 import { useStudioWrite } from './useStudioWrite';
 
 /**
- * A new member (`member` null) or the edit of one. It keeps the version it was opened on: a write refused as stale closes
- * it (`onClose`) so the fresh row is read and nothing is overwritten. The person who holds the account has no role or
+ * A new member (`member` null) or the edit of one. It keeps the version it was opened on: a write refused as stale keeps
+ * it open with the refusal shown, so what was typed is not lost and the fresh row is read. The person who holds the account has no role or
  * state to change (409 `self_member`).
  */
 export function StudioMemberForm({ member, onClose }: { member: WorkMember | null; onClose: () => void }) {
@@ -42,7 +42,8 @@ export function StudioMemberForm({ member, onClose }: { member: WorkMember | nul
       () => (member ? workService.updateMember(member.id, { ...fields, version: member.version }) : workService.createMember(fields)),
       'La persona non è stata salvata.',
     );
-    if (result.ok || result.stale) onClose();
+    // A stale write keeps the form open: what was typed stays, the refusal is read below and the row is read again.
+    if (result.ok) onClose();
   }
 
   const id = member?.id ?? 'new';
