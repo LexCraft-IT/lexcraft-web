@@ -87,6 +87,8 @@ export function WorkAddebitiSection({ practice }: { practice: string }) {
         <div>
           <Button size="lg" variant="quiet" aria-expanded={showTrash} onClick={() => setShowTrash(!showTrash)}>{showTrash ? 'Nascondi il cestino' : 'Mostra il cestino'}</Button>
         </div>
+        {showTrash && trashed.failed && !trashed.data && <ReadError what="il cestino" onRetry={trashed.retry} />}
+        {showTrash && !trashed.data && !trashed.failed && <ReadSkeleton rows={1} />}
         {showTrash && trashed.data && (
           <ul aria-label="Documenti nel cestino">
             {trashed.data.documents.length === 0 && <li className={cn('py-2 text-sm', MUTED)}>Il cestino è vuoto.</li>}

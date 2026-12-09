@@ -147,3 +147,23 @@ describe('«Mostra altri» (W08)', () => {
     expect(api.sent.filter((c) => c.params?.cursor === 'c2')).toHaveLength(2);
   });
 });
+
+describe('the trash of documents (W31)', () => {
+  it('says it is reading, says when it cannot, and reads again on «Riprova»', async () => {
+    let attempts = 0;
+    api = fakeWorkApi({
+      ...addebitiRoutes,
+      'GET /work/fee-documents': (c) => {
+        if (c.params?.trashed !== 'true') return { data: feeDocumentsPage };
+        attempts += 1;
+        return attempts === 1 ? { status: 500, data: {} } : { data: { documents: [], nextCursor: null } };
+      },
+    });
+    render(<MemoryRouter><WorkAddebitiSection practice="P-001" /></MemoryRouter>);
+    await userEvent.click(await screen.findByRole('button', { name: 'Mostra il cestino' }));
+    expect(await screen.findByText('Non riesco a leggere il cestino.')).toBeInTheDocument();
+    const retry = screen.getAllByRole('button', { name: 'Riprova' }).at(-1)!;
+    await userEvent.click(retry);
+    expect(await screen.findByText('Il cestino è vuoto.')).toBeInTheDocument();
+  });
+});
