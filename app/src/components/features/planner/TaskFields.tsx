@@ -19,6 +19,8 @@ interface Props {
   /** Labels and repetition are the dialog's; the quick add keeps to dates, priority and dossier. */
   full?: boolean;
   titleRef?: React.Ref<HTMLInputElement>;
+  /** What the dossier field says for no dossier; by default the inbox's name, where Work is there is no inbox. */
+  noneLabel?: string;
 }
 
 /**
@@ -26,7 +28,7 @@ interface Props {
  * proposes or computes one. A repetition and a deadline exclude each other (the deadline does not move), so each
  * switches the other off and says why.
  */
-export function TaskFields({ draft, onChange, withText = false, dossierLocked = false, full = false, titleRef }: Props) {
+export function TaskFields({ draft, onChange, withText = false, dossierLocked = false, full = false, titleRef, noneLabel }: Props) {
   const id = useId();
   const dossiers = useAppStore((s) => s.dossiers);
   const set = <K extends keyof TaskDraft>(key: K, value: TaskDraft[K]) => onChange({ ...draft, [key]: value });
@@ -136,7 +138,7 @@ export function TaskFields({ draft, onChange, withText = false, dossierLocked = 
             <Input label="Pratica" value={lockedTitle} readOnly disabled />
           ) : (
             <Select label="Pratica" value={draft.dossierId} disabled={dossierLocked} onChange={(e) => set('dossierId', e.target.value)}>
-              <option value="">Nessuno: lista d'ingresso</option>
+              <option value="">{noneLabel ?? "Nessuno: lista d'ingresso"}</option>
               {groups.map((group) =>
                 group.label ? (
                   <optgroup key={group.label} label={group.label}>

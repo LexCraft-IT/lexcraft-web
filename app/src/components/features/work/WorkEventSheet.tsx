@@ -11,6 +11,7 @@ import { PracticeLink } from './PracticeLink';
 import { WorkCode } from './WorkCode';
 import { WorkEventActions } from './WorkEventActions';
 import { WorkEventTasks } from './WorkEventTasks';
+import { ImpegnoEventSection } from './ImpegnoEventSection';
 import { EVENT_FIELDS } from './WorkRegisterFields';
 import { MUTED, SECTION, ReadError, ReadSkeleton } from './WorkRegisterParts';
 import { WorkRegisterRecord } from './WorkRegisterRecord';
@@ -118,6 +119,8 @@ function SheetBody({ code, today }: { code: string; today: string }) {
           </div>
         )
       )}
+
+      <ImpegnoEventSection key={`${ev.code}:${ev.version}`} event={ev} />
 
       {ev.openTasks.length > 0 && (
         <section aria-label="Compiti collegati" className="grid gap-1">

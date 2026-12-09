@@ -6,6 +6,7 @@ import { AgendaMonthView } from './AgendaMonthView';
 import { closeWorkEvent, resetWork } from './workStore';
 import { fakeWorkApi, type FakeWorkRoutes } from './__fixtures__/fakeWorkApi';
 import * as fx from './__fixtures__';
+import { impegniRange } from './__fixtures__/impegni';
 
 let api: ReturnType<typeof fakeWorkApi>;
 afterEach(() => {
@@ -24,7 +25,22 @@ function renderAt(path: string, extra: FakeWorkRoutes = {}) {
   render(<MemoryRouter initialEntries={[path]}><AgendaMonthView /></MemoryRouter>);
 }
 
+// The same month with an open task on the 12th: the server carries the tasks in each day.
+const withTask = { ...fx.monthView, days: fx.monthView.days.map((day) => (day.date === '2027-03-12' ? { ...day, tasks: [impegniRange.tasks[0]] } : day)) };
+
 describe('the Agenda’s month', () => {
+  it('lists the open tasks of the days under the calendar, and none with a filter', async () => {
+    renderAt('/work/mese', { 'GET /work/views/month': { data: withTask } });
+    const tasks = await screen.findByRole('region', { name: 'Compiti del mese' });
+    expect(tasks).toHaveTextContent('Preparare la bozza della memoria');
+  });
+
+  it('shows no task list with a person chosen', async () => {
+    renderAt(`/work/mese?persona=${fx.memberAnna.id}`, { 'GET /work/views/month': { data: withTask } });
+    await screen.findByRole('list', { name: /Giorni di marzo 2027/i });
+    expect(screen.queryByRole('region', { name: 'Compiti del mese' })).toBeNull();
+  });
+
   it('opens the events of a day chosen', async () => {
     const user = userEvent.setup();
     renderAt('/work/mese');
