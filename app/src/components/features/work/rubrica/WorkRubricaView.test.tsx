@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { workService } from '../../../../services/workService';
@@ -119,22 +119,20 @@ describe('Rubrica', () => {
     renderView();
     await userEvent.click(screen.getByRole('button', { name: 'Nuovo soggetto' }));
     const form = within(await screen.findByRole('dialog'));
-    await userEvent.type(form.getByLabelText('Nome'), 'Delta Esempio');
-    await userEvent.type(form.getByLabelText('Codice fiscale'), 'RSSMRA80A01');
-    await userEvent.type(form.getByLabelText('Partita IVA'), '123');
-    await userEvent.type(form.getByLabelText('Email'), 'senza-chiocciola');
-    await userEvent.type(form.getByLabelText('PEC'), 'a@b');
+    fireEvent.change(form.getByLabelText('Nome'), { target: { value: 'Delta Esempio' } });
+    fireEvent.change(form.getByLabelText('Codice fiscale'), { target: { value: 'RSSMRA80A01' } });
+    fireEvent.change(form.getByLabelText('Partita IVA'), { target: { value: '123' } });
+    fireEvent.change(form.getByLabelText('Email'), { target: { value: 'senza-chiocciola' } });
+    fireEvent.change(form.getByLabelText('PEC'), { target: { value: 'a@b' } });
     await userEvent.click(form.getByRole('button', { name: 'Aggiungi alla rubrica' }));
     expect(await form.findByText('Un codice fiscale ha 16 lettere e cifre, oppure 11 cifre.')).toBeInTheDocument();
     expect(form.getByText('Una partita IVA ha 11 cifre.')).toBeInTheDocument();
     expect(form.getAllByText('L’indirizzo non sembra completo.')).toHaveLength(2);
     expect(api.sent.some((c) => c.method === 'post')).toBe(false);
-    await userEvent.clear(form.getByLabelText('Codice fiscale'));
-    await userEvent.type(form.getByLabelText('Codice fiscale'), 'rssmra80a01h501u');
-    await userEvent.clear(form.getByLabelText('Partita IVA'));
-    await userEvent.type(form.getByLabelText('Partita IVA'), '01234567890');
-    await userEvent.clear(form.getByLabelText('Email'));
-    await userEvent.clear(form.getByLabelText('PEC'));
+    fireEvent.change(form.getByLabelText('Codice fiscale'), { target: { value: 'rssmra80a01h501u' } });
+    fireEvent.change(form.getByLabelText('Partita IVA'), { target: { value: '01234567890' } });
+    fireEvent.change(form.getByLabelText('Email'), { target: { value: '' } });
+    fireEvent.change(form.getByLabelText('PEC'), { target: { value: '' } });
     await userEvent.click(form.getByRole('button', { name: 'Aggiungi alla rubrica' }));
     await waitFor(() => expect(body('POST', '/work/subjects')).toMatchObject({ name: 'Delta Esempio', taxCode: 'rssmra80a01h501u', vatNumber: '01234567890' }));
   });
@@ -155,11 +153,32 @@ describe('Rubrica', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'Doppioni' }));
     expect(await screen.findByText('Stesso nome')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: new RegExp(`^Tieni «${duplicatePair.a.name}»`) }));
-    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Unisci' }));
+    const unisci = await within(await screen.findByRole('alertdialog')).findByRole('button', { name: 'Unisci' });
+    await waitFor(() => expect(unisci).toBeEnabled());
+    await userEvent.click(unisci);
     expect(await screen.findByText(/Uniti in/)).toBeInTheDocument();
     expect(body('POST', `/work/subjects/${subjectBeta.id}/merge`)).toEqual({ into: subjectCard.id, version: 1, intoVersion: 1 });
     expect(screen.getByText(/Partita IVA: 09876543210/)).toBeInTheDocument();
     expect(screen.getByText(/Parti spostate: 1/)).toBeInTheDocument();
+  });
+
+  it('shows what tells two duplicates apart, and what is lost, before merging (W06)', async () => {
+    api = fakeWorkApi({
+      ...rubricaRoutes,
+      [`GET /work/subjects/${subjectBeta.id}`]: { data: { ...subjectBeta, vatNumber: '09876543210', phone: '0611111111', address: null } },
+    });
+    renderView();
+    await userEvent.click(screen.getByRole('radio', { name: 'Doppioni' }));
+    await screen.findByText('Stesso nome');
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(`^Tieni «${duplicatePair.a.name}»`) }));
+    const dialog = within(await screen.findByRole('alertdialog'));
+    const vat = (await dialog.findByText('09876543210')).closest('tr')!;
+    expect(within(vat).getByText('01234567890')).toBeInTheDocument();
+    expect(within(vat).getByText('andrà perso')).toBeInTheDocument();
+    expect(within(dialog.getByText('0611111111').closest('tr')!).getByText('passa a quello che tieni')).toBeInTheDocument();
+    expect(api.sent.some((c) => c.method === 'post')).toBe(false);
+    await userEvent.click(dialog.getByRole('button', { name: 'Annulla' }));
+    expect(api.sent.some((c) => c.method === 'post')).toBe(false);
   });
 
   it('lists the trash: a row restores the subject with the version the list gave, no card is opened', async () => {
