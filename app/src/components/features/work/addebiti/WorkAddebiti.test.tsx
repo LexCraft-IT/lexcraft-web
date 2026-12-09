@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { registerUndoToastListener, type UndoToast } from '../../../../hooks/useUndoableAction';
 import { WorkConflictError, workService } from '../../../../services/workService';
 import { fakeWorkApi } from '../__fixtures__/fakeWorkApi';
-import { addebitiRoutes, collectionPart, feeDraft, feeIssued } from '../__fixtures__/addebiti';
+import { addebitiRoutes, collectionPart, collectionsPage, feeDocumentsPage, feeDraft, feeIssued } from '../__fixtures__/addebiti';
 import { WorkAddebitiSection, WorkCompensiView, WorkDaFatturareView } from './index';
 import { eurosText, hoursText, money, parseEuros, todayIso } from './addebitiFormat';
 
@@ -126,5 +126,24 @@ describe('Addebiti e incassi, Da fatturare, Compensi', () => {
     const restore = api.sent.find((c) => c.method === 'post' && c.url === `/work/collections/${col.id}/restore`);
     expect(JSON.parse(restore!.data as string)).toEqual({ version: 2 });
     stop();
+  });
+});
+
+describe('«Mostra altri» (W08)', () => {
+  it('reads the next page of documents and of collections and adds it to the list', async () => {
+    const olderDoc = { ...feeIssued, id: 'a01f2a3b-0000-4000-8000-000000000009', number: 'P-001/0' };
+    const olderCollection = { ...collectionPart, id: 'b01f2a3b-0000-4000-8000-000000000009', date: '2027-01-05', note: 'Il più vecchio' };
+    api = fakeWorkApi({
+      ...addebitiRoutes,
+      'GET /work/fee-documents': (c) => ({ data: c.params?.cursor ? { documents: [olderDoc], nextCursor: null } : { ...feeDocumentsPage, nextCursor: 'c2' } }),
+      'GET /work/collections': (c) => ({ data: c.params?.cursor ? { collections: [olderCollection], totalCents: 50000, nextCursor: null } : { ...collectionsPage, nextCursor: 'c2' } }),
+    });
+    render(<MemoryRouter><WorkAddebitiSection practice="P-001" /></MemoryRouter>);
+    await userEvent.click(await screen.findByRole('button', { name: 'Mostra altri documenti' }));
+    expect(await screen.findByRole('button', { name: /P-001\/0/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Mostra altri documenti' })).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Mostra altri incassi' }));
+    expect(await screen.findByText('Il più vecchio')).toBeInTheDocument();
+    expect(api.sent.filter((c) => c.params?.cursor === 'c2')).toHaveLength(2);
   });
 });
