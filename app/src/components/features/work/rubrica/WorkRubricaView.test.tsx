@@ -108,7 +108,7 @@ describe('Rubrica', () => {
     const form = within(await screen.findByRole('dialog'));
     await userEvent.click(form.getByRole('button', { name: 'Aggiungi alla rubrica' }));
     expect(await form.findByText('Scrivi il nome.')).toBeInTheDocument();
-    await userEvent.type(form.getByLabelText('Nome'), 'Delta Esempio S.r.l.');
+    fireEvent.change(form.getByLabelText('Nome'), { target: { value: 'Delta Esempio S.r.l.' } });
     await userEvent.selectOptions(form.getByLabelText('Tipo'), 'organisation');
     await userEvent.click(form.getByRole('button', { name: 'Aggiungi alla rubrica' }));
     await waitFor(() => expect(body('POST', '/work/subjects')).toEqual({ kind: 'organisation', name: 'Delta Esempio S.r.l.' }));
