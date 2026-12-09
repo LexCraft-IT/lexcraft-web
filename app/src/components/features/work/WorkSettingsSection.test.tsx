@@ -18,6 +18,9 @@ const body = (method: string, url: string) => {
   const call = api.sent.filter((c) => (c.method ?? '').toUpperCase() === method && c.url === url).at(-1);
   return call ? JSON.parse(String(call.data)) : undefined;
 };
+// The dialog moves the focus to its first field 50 ms after it opens (`useDialogFocus`): a key typed before that lands
+// in the field it leaves, and is lost. Wait for the focus before typing.
+const focused = (label: string) => waitFor(() => expect(screen.getByLabelText(label)).toHaveFocus());
 const stale = { status: 409, data: { error: 'version_conflict', detail: 'Modificata altrove.' } };
 
 describe('rules', () => {
@@ -49,6 +52,7 @@ describe('rules', () => {
   it('refuses a bad code at the field and creates a good one', async () => {
     draw({ ...routes, 'POST /work/rules': { status: 201, data: fx.ruleUnvalidated } });
     await userEvent.click(await screen.findByRole('button', { name: 'Nuova regola' }));
+    await focused('Codice');
     await waitFor(() => expect(screen.getByLabelText('Codice')).toHaveFocus());
     await userEvent.type(screen.getByLabelText('Descrizione'), 'Termine di prova');
     await userEvent.type(screen.getByLabelText('Codice'), 'x');
@@ -65,6 +69,7 @@ describe('rules', () => {
   it('refuses a backward rule in months, as the server does', async () => {
     draw(routes);
     await userEvent.click(await screen.findByRole('button', { name: 'Nuova regola' }));
+    await focused('Codice');
     await userEvent.selectOptions(screen.getByLabelText('Direzione'), 'backward');
     await userEvent.selectOptions(screen.getByLabelText('Unità'), 'months');
     await userEvent.type(screen.getByLabelText('Descrizione'), 'x');
@@ -76,6 +81,7 @@ describe('rules', () => {
   it('edits with the version read and sends only what changed', async () => {
     draw({ ...routes, 'PATCH /work/rules/MEM183-2': { data: fx.ruleUnvalidated } });
     await userEvent.click(await screen.findByRole('button', { name: 'Modifica la regola MEM183-2' }));
+    await focused('Descrizione');
     await userEvent.clear(screen.getByLabelText('Quantità'));
     await userEvent.type(screen.getByLabelText('Quantità'), '25');
     // Under load the typing and the save are slow: wait for the typed value, then for the save as long as CI needs (the
