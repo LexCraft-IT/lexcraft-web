@@ -49,6 +49,17 @@ describe('rules', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Errore del server.');
   });
 
+  it('says «Lettura in corso» while the rules are read, and a failed read has «Riprova»', async () => {
+    draw({ 'GET /work/rules': { status: 500, data: { detail: 'Errore del server.' } } });
+    expect(screen.getByText('Lettura in corso')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Non riesco a leggere le regole. Errore del server.');
+    api.restore();
+    api = fakeWorkApi(routes);
+    await userEvent.click(screen.getByRole('button', { name: 'Riprova' }));
+    expect(await screen.findByText('Memoria ex art. 183, sesto comma, n. 1: trenta giorni dall’udienza.')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')?.textContent ?? '').toBe('');
+  });
+
   it('refuses a bad code at the field and creates a good one', async () => {
     draw({ ...routes, 'POST /work/rules': { status: 201, data: fx.ruleUnvalidated } });
     await userEvent.click(await screen.findByRole('button', { name: 'Nuova regola' }));

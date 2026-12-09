@@ -9,12 +9,12 @@ import { WORK_LISTS, type ListItemInput, type WorkArea, type WorkListItem, type 
 import { AREA_LABEL, LIST_LABEL } from './workLabels';
 import { listProblem } from './WorkSettingsChecks';
 import { patchAt, useDraft, useLoad, useWrite } from './WorkSettingsHooks';
-import { Live, SubHeading } from './WorkSettingsKit';
+import { Live, LoadState, SubHeading } from './WorkSettingsKit';
 
 const AREAS = Object.keys(AREA_LABEL) as WorkArea[];
 
 function WorkListEditor({ list, onDirty }: { list: WorkListName; onDirty: (dirty: boolean) => void }) {
-  const { data, error } = useLoad(() => workService.list(list));
+  const { data, error, reload } = useLoad(() => workService.list(list));
   const { draft, setDraft, dirty, reseed } = useDraft<WorkListItem>(data);
   const { note, busy, run, clear } = useWrite(reseed);
   const [problem, setProblem] = useState<string | null>(null);
@@ -72,7 +72,8 @@ function WorkListEditor({ list, onDirty }: { list: WorkListName; onDirty: (dirty
         <Button size="lg" disabled={!dirty} loading={busy} onClick={save}>Salva l’elenco</Button>
         {dirty && <span className="text-sm text-slate-600 dark:text-slate-400">Modifiche non salvate.</span>}
       </div>
-      <Live note={note} error={problem ?? error} />
+      <LoadState data={data} error={error} reload={reload} what="l’elenco" />
+      <Live note={note} error={problem} />
     </div>
   );
 }
