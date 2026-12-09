@@ -1,23 +1,90 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
-import { workService } from '../../../../services/workService';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { fakeWorkApi } from '../__fixtures__/fakeWorkApi';
-import { studioRoutes } from '../__fixtures__/studio';
+import { organisation } from '../__fixtures__';
+import { organisationUnclaimed, studioRefusals, studioRoutes, studioWriteRoutes } from '../__fixtures__/studio';
 import { WorkStudioPanel } from './WorkStudioPanel';
 
 let api: ReturnType<typeof fakeWorkApi> | null = null;
 afterEach(() => api?.restore());
+const show = (routes = studioWriteRoutes) => {
+  api = fakeWorkApi(routes);
+  render(<WorkStudioPanel />);
+};
 
 describe('Studio e persone', () => {
-  it('says «in arrivo»', () => {
-    render(<WorkStudioPanel />);
-    expect(screen.getByRole('heading', { name: 'Studio e persone' })).toBeInTheDocument();
-    expect(screen.getByText(/In arrivo/)).toBeInTheDocument();
+  it('shows the firm, its people and its groups', async () => {
+    show();
+    expect(await screen.findByDisplayValue('Studio Esempio')).toBeInTheDocument();
+    expect(screen.getAllByText('Carlo Neri').length).toBeGreaterThan(0);
+    expect(screen.getByText('Sei tu')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('Contenzioso')).toBeInTheDocument();
+    expect(screen.queryByText('Quale di queste persone sei tu?')).not.toBeInTheDocument();
   });
 
-  it('the client reads the members and the groups', async () => {
-    api = fakeWorkApi(studioRoutes);
-    expect((await workService.members()).length).toBe(3);
-    expect((await workService.groups())[0].name).toBe('Contenzioso');
+  it('renames the firm with its version', async () => {
+    show();
+    const field = await screen.findByLabelText('Nome');
+    await userEvent.clear(field);
+    await userEvent.type(field, 'Studio Nuovo');
+    await userEvent.click(screen.getByRole('button', { name: 'Salva il nome' }));
+    await waitFor(() => expect(api!.sent.find((c) => c.method === 'patch' && c.url === '/work/org')).toBeTruthy());
+    expect(JSON.parse(api!.sent.find((c) => c.url === '/work/org' && c.method === 'patch')!.data)).toEqual({ name: 'Studio Nuovo', version: organisation.version });
+  });
+
+  it('adds a person and refuses an empty name without a request', async () => {
+    show();
+    await userEvent.click(await screen.findByRole('button', { name: 'Nuova persona' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Aggiungi' }));
+    expect(screen.getByText('Scrivi il nome.')).toBeInTheDocument();
+    expect(api!.work().filter((r) => r.startsWith('POST'))).toEqual([]);
+    await userEvent.type(screen.getByLabelText('Nome e cognome'), 'Nuova Persona');
+    await userEvent.type(screen.getByLabelText(/Tariffa oraria/), '120,50');
+    await userEvent.click(screen.getByRole('button', { name: 'Aggiungi' }));
+    await waitFor(() => expect(api!.work()).toContain('POST /work/members'));
+    const body = JSON.parse(api!.sent.find((c) => c.method === 'post')!.data);
+    expect(body).toMatchObject({ name: 'Nuova Persona', role: 'collaborator', hourlyRateCents: 12050 });
+  });
+
+  it('explains a member in use and offers to mark them as left', async () => {
+    show({ ...studioWriteRoutes, 'DELETE /work/members/0b6c4f1e-0000-4000-8000-000000000003': studioRefusals.memberInUse });
+    await userEvent.click(await screen.findByRole('button', { name: 'Togli Luca Bianchi' }));
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Togli' }));
+    expect(await screen.findByText(/Segnala che ha lasciato lo studio/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Segna Luca Bianchi come uscita' }));
+    await waitFor(() => expect(api!.work()).toContain('PATCH /work/members/0b6c4f1e-0000-4000-8000-000000000003'));
+    expect(JSON.parse(api!.sent.find((c) => c.method === 'patch')!.data)).toEqual({ state: 'left', version: 1 });
+  });
+
+  it('gives no «Togli» to the person who holds the account', async () => {
+    show();
+    await screen.findByText('Sei tu');
+    expect(screen.queryByRole('button', { name: 'Togli Anna Rossi' })).not.toBeInTheDocument();
+  });
+
+  it('asks which person you are while the self member is unclaimed', async () => {
+    show({ ...studioWriteRoutes, 'GET /work/org': { data: organisationUnclaimed } });
+    await userEvent.click(await screen.findByRole('button', { name: 'Sono Carlo Neri' }));
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Sì, sono io' }));
+    await waitFor(() => expect(api!.work()).toContain('POST /work/members/0b6c4f1e-0000-4000-8000-000000000002/claim'));
+  });
+
+  it('saves the groups as a whole and explains a group in use', async () => {
+    show({ ...studioWriteRoutes, 'PUT /work/groups': studioRefusals.groupInUse });
+    await userEvent.click(await screen.findByRole('button', { name: 'Togli il gruppo Contenzioso' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Salva i gruppi' }));
+    expect(await screen.findByText(/cambiarne la visibilità prima di eliminarlo/)).toBeInTheDocument();
+    expect(JSON.parse(api!.sent.find((c) => c.method === 'put')!.data)).toEqual({ groups: [] });
+  });
+
+  it('says plainly that the members are not ready (409 members_pending)', async () => {
+    show({ ...studioRoutes, 'GET /work/org': studioRefusals.membersPending, 'GET /work/members': studioRefusals.membersPending, 'GET /work/groups': studioRefusals.membersPending });
+    expect(await screen.findByText(/non sono ancora pronti/)).toBeInTheDocument();
+  });
+
+  it('offers «Riprova» when the read fails', async () => {
+    show({});
+    expect(await screen.findByRole('button', { name: 'Riprova' })).toBeInTheDocument();
   });
 });
