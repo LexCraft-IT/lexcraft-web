@@ -93,6 +93,33 @@ describe('the one window for a new impegno', () => {
     void user;
   });
 
+  it('reads the title: its first word picks the kind, a day and p1 fill the fields, a kind chosen by hand wins', async () => {
+    workStore.setState({ gate: { state: 'present', status: fx.status } });
+    const user = userEvent.setup();
+    open();
+    const dialog = screen.getByRole('dialog', { name: 'Nuovo impegno' });
+    await user.type(within(dialog).getByLabelText(/Titolo/), 'termine memoria p1');
+    expect(within(dialog).getByRole('radio', { name: 'Termine' })).toBeChecked();
+    expect(await within(dialog).findByText(/Letto dal titolo: termine · priorità urgente/)).toBeInTheDocument();
+    // The title kept in the other kind's form, and a segment chosen by hand wins over the first word.
+    await user.click(within(dialog).getByRole('radio', { name: 'Compito' }));
+    expect(within(dialog).getByRole('radio', { name: 'Compito' })).toBeChecked();
+    expect(within(dialog).getByLabelText(/Titolo/)).toHaveValue('termine memoria p1');
+  });
+
+  it('has the same buttons in the same order for every kind, and no inbox in the practice field', async () => {
+    workStore.setState({ gate: { state: 'present', status: fx.status } });
+    const user = userEvent.setup();
+    open();
+    const dialog = screen.getByRole('dialog', { name: 'Nuovo impegno' });
+    const order = () => within(dialog).getAllByRole('button').map((b) => b.textContent).filter((t) => t === 'Annulla' || t === 'Aggiungi');
+    expect(order()).toEqual(['Annulla', 'Aggiungi']);
+    expect(within(dialog).getByRole('option', { name: 'Nessuna pratica' })).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('radio', { name: 'Udienza' }));
+    expect(order()).toEqual(['Annulla', 'Aggiungi']);
+    expect(within(dialog).getByRole('combobox', { name: 'Area' })).toBeInTheDocument();
+  });
+
   it('says what is missing before sending', async () => {
     workStore.setState({ gate: { state: 'present', status: fx.status } });
     const user = userEvent.setup();

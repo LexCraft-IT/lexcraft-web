@@ -23,6 +23,7 @@ import { useWorkRead, useWorkWrite } from './WorkRegisterRead';
 import { PRACTICE_STATUS_LABEL, WORK_PATH, type WorkSection } from './workLabels';
 import { BADGE, BADGE_TONE, COUNT_PILL, DEADLINE_TONE } from './workStyles';
 import { openWorkEvent } from './workStore';
+import { TaskDialog } from '../planner/TaskDialog';
 
 /**
  * A practice has one page, its dossier's (`/pratiche?dossier=<id>`): this address, `/work/registro/:code`, only leads there,
@@ -92,6 +93,7 @@ export function WorkPracticeStatus({ card }: { card: WorkPracticeCard }) {
 /** One of Work's sections of the practice: its fields, its proceedings with their events, its diary. */
 export function WorkPracticeSection({ card, section }: { card: WorkPracticeCard; section: WorkSection }) {
   const [addingProceeding, setAddingProceeding] = useState(false);
+  const [addingImpegno, setAddingImpegno] = useState(false);
   const save = useWorkWrite();
   const { practice, proceedings, events, today } = card;
   const byDate = (a: WorkEvent, b: WorkEvent) => (a.effectiveDate ?? '9999').localeCompare(b.effectiveDate ?? '9999');
@@ -106,6 +108,13 @@ export function WorkPracticeSection({ card, section }: { card: WorkPracticeCard;
     <div className="grid gap-5">
       {section === 'quadro' && (
         <>
+          {/* The same window as the Agenda's «Nuovo impegno», with this practice already chosen. */}
+          <div>
+            <Button size="lg" icon={<Plus size={16} aria-hidden />} onClick={() => setAddingImpegno(true)}>Nuovo impegno</Button>
+          </div>
+          {addingImpegno && (
+            <TaskDialog section="work" defaults={{ dossierId: practice.dossierId }} practice={practice.code} onClose={() => setAddingImpegno(false)} />
+          )}
           <section aria-labelledby="work-practice-fields" className={cn(TILE, 'grid gap-2 p-3 md:p-4')}>
             <h3 id="work-practice-fields" className="sr-only">Dati della pratica</h3>
             {(practice.parties.client || practice.parties.counterparty) && (

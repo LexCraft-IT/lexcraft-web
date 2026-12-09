@@ -12,7 +12,11 @@ import { parseLabels } from '../../planner/taskDraft';
 import { PRIORITY_LABEL, RECURRENCE_LABEL } from '../../planner/taskDates';
 import { usePracticeNames } from '../usePracticeNames';
 import { useWorkRead, useWorkWrite } from '../WorkRegisterRead';
-import { FormButtons, MUTED, WriteError, WorkInput } from '../WorkRegisterParts';
+import { MUTED, WriteError, WorkInput } from '../WorkRegisterParts';
+import { readQuickAddLine } from '../../planner/quickAddLine';
+import { ImpegnoFormButtons } from './ImpegnoFormButtons';
+import { ImpegnoLineHint } from './ImpegnoLineHint';
+import { guessKind } from './impegnoLine';
 import { AREA_LABEL } from '../workLabels';
 import { BADGE, BADGE_TONE } from '../workStyles';
 import { ImpegnoResponsible } from './ImpegnoResponsible';
@@ -36,16 +40,22 @@ const KIND_HINT: Record<ImpegnoEventKind, string> = {
  * gives is read from the server and shown before saving), who answers for it, the priority and the labels. Only a check
  * offers «Si ripete». The code of a practice or of a proceeding is never said.
  */
-export function ImpegnoEventForm({ kind, initialTitle = '', onClose, onCreated }: {
+export function ImpegnoEventForm({ kind, title, onTitleChange, today, titleRef, defaultPractice = '', onClose, onCreated }: {
   kind: ImpegnoEventKind;
-  initialTitle?: string;
+  /** The title as typed, with its signs (`udienza 12 marzo p1 #Rossi`): read here, kept by the window across the kinds. */
+  title: string;
+  onTitleChange: (title: string) => void;
+  today: string;
+  /** The window's own ref to the title field: the first word may change the kind and so this form, and the typing goes on. */
+  titleRef?: React.Ref<HTMLInputElement>;
+  /** A practice already chosen (the window opened from its page). */
+  defaultPractice?: string;
   onClose: () => void;
   onCreated: (impegno: WorkImpegno) => void;
 }) {
   const [area, setArea] = useState<WorkArea | ''>('');
-  const [practice, setPractice] = useState('');
+  const [practiceChosen, setPractice] = useState(defaultPractice);
   const [proceeding, setProceeding] = useState('');
-  const [title, setTitle] = useState(initialTitle);
   const [how, setHow] = useState<'hand' | 'rule'>('hand');
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
@@ -60,6 +70,12 @@ export function ImpegnoEventForm({ kind, initialTitle = '', onClose, onCreated }
   const { busy, error, run } = useWorkWrite();
 
   const practices = useWorkRead(() => workService.listPractices({ ...(area ? { area } : {}) }), `impegno-practices:${area}`);
+  // `#Rossi` in the title names a practice, by the name it has on screen; a practice chosen in the list wins.
+  const practiceNames = useMemo(() => (practices.data ?? []).map((p) => ({ id: p.code, title: names.name(p.code) })), [practices.data, names]);
+  const line = useMemo(() => readQuickAddLine(title, today, { dossiers: practiceNames }), [title, today, practiceNames]);
+  const fromLine = (kindOfPart: 'date' | 'priority') => line.parts.find((part) => part.kind === kindOfPart);
+  const readPractice = line.parts.find((part) => part.kind === 'dossier');
+  const practice = practiceChosen || (readPractice?.kind === 'dossier' ? readPractice.id : '');
   const proceedings = useWorkRead(() => (practice ? workService.listProceedings({ practice }) : Promise.resolve([] as WorkProceeding[])), `impegno-proceedings:${practice}`);
   const events = useWorkRead(() => (practice ? workService.listEvents({ practice }) : Promise.resolve([] as WorkEvent[])), `impegno-events:${practice}`);
   const rules = useWorkRead(() => workService.listRules(), 'impegno-rules');
@@ -90,31 +106,37 @@ export function ImpegnoEventForm({ kind, initialTitle = '', onClose, onCreated }
     [practices.data, names],
   );
   const procOptions: ListboxOption[] = [{ value: '', label: 'Scegli il procedimento' }, ...list.map((p, index) => ({ value: p.code, label: proceedingName(p, index) }))];
-  const areaOptions: ListboxOption[] = [{ value: '', label: 'Ogni attività' }, ...(Object.entries(AREA_LABEL) as Array<[WorkArea, string]>).map(([value, label]) => ({ value, label }))];
+  const areaOptions: ListboxOption[] = [{ value: '', label: 'Ogni area' }, ...(Object.entries(AREA_LABEL) as Array<[WorkArea, string]>).map(([value, label]) => ({ value, label }))];
 
   const [problem, setProblem] = useState<string | null>(null);
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const missing = !title.trim() ? 'Il titolo è obbligatorio.'
+    const readDate = fromLine('date');
+    const day = date || (readDate?.kind === 'date' ? readDate.value.date : '');
+    const at = time || (readDate?.kind === 'date' ? readDate.value.time ?? '' : '');
+    const readPriority = fromLine('priority');
+    const chosenPriority: '' | TaskPriority = priority !== '' ? priority : readPriority?.kind === 'priority' ? readPriority.priority : '';
+    const allLabels = [...parseLabels(labels), ...line.parts.flatMap((part) => (part.kind === 'label' ? [part.label] : []))];
+    const missing = !line.title.trim() ? 'Il titolo è obbligatorio.'
       : !chosen ? 'Scegli la pratica e il procedimento.'
-      : how === 'hand' && !date ? 'Scrivi il giorno.'
+      : how === 'hand' && !day ? 'Scrivi il giorno.'
       : how === 'rule' && (!origin || !rule) ? 'Scegli l’evento di partenza e la regola.'
-      : recurrence && !date && how === 'hand' ? 'Una verifica che si ripete ha bisogno di una data.'
+      : recurrence && !day && how === 'hand' ? 'Una verifica che si ripete ha bisogno di una data.'
       : null;
     setProblem(missing);
     if (missing || !chosen) return;
     const eventPart: NonNullable<Extract<CreateImpegnoInput, { kind: ImpegnoEventKind }>['event']> = how === 'hand'
-      ? { date, ...(time ? { time } : {}) }
+      ? { date: day, ...(at ? { time: at } : {}) }
       : { origin, rule };
     if (kind === 'deadline' && peremptory) eventPart.peremptory = true;
     const input: CreateImpegnoInput = {
       kind,
-      title: title.trim(),
+      title: line.title.trim(),
       proceeding: chosen.code,
       event: eventPart,
       responsibleMemberId: responsible,
-      ...(priority !== '' ? { priority } : {}),
-      ...(parseLabels(labels).length > 0 ? { labels: parseLabels(labels) } : {}),
+      ...(chosenPriority !== '' ? { priority: chosenPriority } : {}),
+      ...(allLabels.length > 0 ? { labels: allLabels } : {}),
       ...(kind === 'check' && recurrence ? { recurrence } : {}),
     };
     const created = await run(() => workService.createImpegno(input), 'Non riesco a creare l’impegno. Riprova.');
@@ -125,14 +147,15 @@ export function ImpegnoEventForm({ kind, initialTitle = '', onClose, onCreated }
     <form onSubmit={submit} noValidate aria-label={`Nuovo impegno: ${kind === 'hearing' ? 'udienza' : kind === 'deadline' ? 'termine' : 'verifica'}`} className="grid gap-4">
       <p className={cn('text-sm', MUTED)}>{KIND_HINT[kind]}</p>
       <div className="grid gap-3 sm:grid-cols-3">
-        <Listbox label="Attività" value={area} onChange={(next) => { setArea(next as WorkArea | ''); setPractice(''); setProceeding(''); }} options={areaOptions} />
+        <Listbox label="Area" value={area} onChange={(next) => { setArea(next as WorkArea | ''); setPractice(''); setProceeding(''); }} options={areaOptions} />
         <Listbox label="Pratica" value={practice} onChange={(next) => { setPractice(next); setProceeding(''); setOrigin(''); }} options={practiceOptions} />
         <Listbox label="Procedimento" value={chosen?.code ?? ''} onChange={setProceeding} options={procOptions} disabled={!practice || list.length === 0} />
       </div>
-      {practices.data !== null && practices.data.length === 0 && <p className={`text-sm ${MUTED}`}>Nessuna pratica{area ? ' di questa attività' : ''}: l’impegno sta in un procedimento di una pratica.</p>}
+      {practices.data !== null && practices.data.length === 0 && <p className={`text-sm ${MUTED}`}>Nessuna pratica{area ? ' di questa area' : ''}: l’impegno sta in un procedimento di una pratica.</p>}
       {practice && proceedings.data !== null && list.length === 0 && <p className={`text-sm ${MUTED}`}>Questa pratica non ha ancora procedimenti: aggiungine uno dalla sua pagina.</p>}
 
-      <Input label="Titolo" required value={title} onChange={(e) => setTitle(e.target.value)} autoComplete="off" />
+      <Input ref={titleRef} label="Titolo" required value={title} onChange={(e) => onTitleChange(e.target.value)} autoComplete="off" />
+      <ImpegnoLineHint line={line} kind={kind} guessed={guessKind(line.title)} today={today} practice={readPractice?.kind === 'dossier' ? names.name(readPractice.id) : undefined} />
 
       <fieldset className="grid gap-2">
         <legend className={FIELD_LABEL}>Data</legend>
@@ -198,7 +221,7 @@ export function ImpegnoEventForm({ kind, initialTitle = '', onClose, onCreated }
 
       {problem && <p role="alert" className="text-sm font-medium text-red-600 dark:text-red-400">{problem}</p>}
       <WriteError message={error} />
-      <FormButtons busy={busy} saveLabel="Aggiungi" onCancel={onClose} />
+      <ImpegnoFormButtons busy={busy} onCancel={onClose} />
     </form>
   );
 }

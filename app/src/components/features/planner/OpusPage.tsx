@@ -14,6 +14,7 @@ import { setFootBarRoom } from '../../ui/notifications/footBar';
 import { AvvisiBand } from '../work/AvvisiBand';
 import { useWorkStatus } from '../work/useWorkStatus';
 import { WorkEventSheet } from '../work/WorkEventSheet';
+import { ImpegnoAssigneesProvider } from '../work/impegni/ImpegnoAssignees';
 import { TASK_BASE, TaskSectionContext, type TaskSection } from './taskSection';
 
 /** The planner's views, tabs of the page since Work's bar lists only its five entries (D-315, LC8): the short
@@ -174,7 +175,9 @@ export function OpusPage() {
       {workOn && inView && <div className="pb-4"><AvvisiBand /></div>}
       <ViewSlide view={viewPath} order={orderOf(views)}>
         <div className={cn('min-h-[calc(100dvh-8rem)]', (inView || inTrash) && 'max-md:pb-24')}>
-          <TaskSectionContext.Provider value={section}>{outlet}</TaskSectionContext.Provider>
+          <ImpegnoAssigneesProvider enabled={workOn}>
+            <TaskSectionContext.Provider value={section}>{outlet}</TaskSectionContext.Provider>
+          </ImpegnoAssigneesProvider>
         </div>
       </ViewSlide>
       {workOn && <WorkEventSheet />}

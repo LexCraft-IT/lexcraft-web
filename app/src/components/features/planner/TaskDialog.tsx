@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Modal } from '../../ui/Modal';
 import { useAppStore } from '../../../store/useAppStore';
 import { taskService } from '../../../services/taskService';
@@ -11,6 +11,11 @@ import { IMPEGNO_KIND_LABEL, IMPEGNO_KINDS } from '../work/impegni/impegniUi';
 import { workService } from '../../../services/workService';
 import { taskFromApi } from '../../../services/taskService';
 import type { ImpegnoKind } from '../../../types/work';
+import { ImpegnoFormButtons } from '../work/impegni/ImpegnoFormButtons';
+import { ImpegnoLineHint } from '../work/impegni/ImpegnoLineHint';
+import { guessKind } from '../work/impegni/impegnoLine';
+import { todayInRome } from '../../../utils/dateUtils';
+import { draftWithLine, readQuickAddLine } from './quickAddLine';
 import { workChanged, workStore } from '../work/workStore';
 import { draftProblem, emptyDraft, inputFromDraft, type TaskDraft } from './taskDraft';
 import { failureMessage, plannerStore } from './plannerStore';
@@ -25,6 +30,8 @@ interface Props {
   onCreated?: (task: Task) => void;
   /** Where Work is: the window opens on a task, or on an event (a hearing, the first of the three). */
   startKind?: 'task' | 'event' | ImpegnoKind;
+  /** The window opened from a practice's page: its Work code, chosen for a hearing, a term or a check. */
+  practice?: string;
 }
 
 /**
@@ -32,7 +39,7 @@ interface Props {
  * waits for the server; a refusal keeps what was typed and says why, in the server's words. An existing task opens
  * in its sheet (`TaskSheet`), which saves each field as it changes.
  */
-export function TaskDialog({ defaults, section, onClose, onCreated, startKind = 'task' }: Props) {
+export function TaskDialog({ defaults, section, onClose, onCreated, startKind = 'task', practice }: Props) {
   const [draft, setDraft] = useState<TaskDraft>(() => emptyDraft(defaults));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -42,14 +49,31 @@ export function TaskDialog({ defaults, section, onClose, onCreated, startKind = 
   // Work's page, with Work there (the desktop app): the one window for a new item is for a task or for a hearing or term
   // (Luca 4 Dec 2026: «un solo modo di creare»). Elsewhere it is the task window as it was.
   const withWork = workStore((s) => s.gate.state === 'present') && section === 'work';
-  const [what, setWhat] = useState<ImpegnoKind>(withWork ? (startKind === 'event' ? 'hearing' : startKind) : 'task');
+  const [chosenKind, setChosenKind] = useState<ImpegnoKind>(withWork ? (startKind === 'event' ? 'hearing' : startKind) : 'task');
+  // A kind chosen by hand wins over the one the title's first word says (a help, never an obligation).
+  const [picked, setPicked] = useState(startKind !== 'task');
   const [responsible, setResponsible] = useState<string | null>(null);
+  const gate = workStore((s) => s.gate);
+  const today = gate.state === 'present' ? gate.status.today : todayInRome();
+  const line = useMemo(() => readQuickAddLine(draft.title, today, { dossiers }), [draft.title, today, dossiers]);
+  const guessed = withWork ? guessKind(line.title) : null;
+  const what: ImpegnoKind = withWork && !picked && guessed ? guessed : chosenKind;
   const eventKind = withWork && what !== 'task';
+  // The title's first word can change the kind, and so the form under it: the field is another one, and the typing goes on.
+  const typing = useRef(false);
+  useLayoutEffect(() => {
+    const field = titleRef.current;
+    if (!typing.current || !field || document.activeElement === field) return;
+    field.focus();
+    field.setSelectionRange(field.value.length, field.value.length);
+  }, [what]);
 
   const save = async (event?: FormEvent) => {
     event?.preventDefault();
     if (busy) return;
-    const problem = draftProblem(draft);
+    // Where Work is, what the title says (day, priority, practice, labels) fills the fields it names.
+    const read = withWork ? draftWithLine(draft, line) : draft;
+    const problem = draftProblem(read);
     if (problem) {
       setError(problem);
       return;
@@ -57,8 +81,8 @@ export function TaskDialog({ defaults, section, onClose, onCreated, startKind = 
     setBusy(true);
     setError(null);
     try {
-      const kind = dossiers.find((d) => d.id === draft.dossierId)?.kind;
-      const fields = inputFromDraft(draft, { withDossier: true, origin: newTaskOrigin(kind, section) });
+      const kind = dossiers.find((d) => d.id === read.dossierId)?.kind;
+      const fields = inputFromDraft(read, { withDossier: true, origin: newTaskOrigin(kind, section) });
       // Where Work is the task goes in by the impegno's door too, with whoever answers for it.
       const created = withWork
         ? taskFromApi((await workService.createImpegno({ kind: 'task', ...fields, responsibleMemberId: responsible })).task)
@@ -82,7 +106,7 @@ export function TaskDialog({ defaults, section, onClose, onCreated, startKind = 
       title={withWork ? 'Nuovo impegno' : 'Nuovo compito'}
       size="lg"
       initialFocusRef={eventKind ? undefined : titleRef}
-      footer={eventKind ? undefined : (
+      footer={withWork ? undefined : (
         <div className="flex w-full justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onClose}>Annulla</Button>
           <Button type="submit" form={formId} disabled={busy}>
@@ -98,14 +122,18 @@ export function TaskDialog({ defaults, section, onClose, onCreated, startKind = 
           className="mb-4 w-fit"
           tabs={IMPEGNO_KINDS.map((id) => ({ id, label: IMPEGNO_KIND_LABEL[id] }))}
           value={what}
-          onChange={setWhat}
+          onChange={(next) => { setChosenKind(next); setPicked(true); }}
         />
       )}
       {eventKind ? (
         <ImpegnoEventForm
           key={what}
           kind={what as Exclude<ImpegnoKind, 'task'>}
-          initialTitle={draft.title}
+          title={draft.title}
+          onTitleChange={(title) => { typing.current = true; setDraft((current) => ({ ...current, title })); }}
+          titleRef={titleRef}
+          today={today}
+          defaultPractice={practice}
           onClose={onClose}
           onCreated={() => {
             plannerStore.getState().changed();
@@ -120,8 +148,14 @@ export function TaskDialog({ defaults, section, onClose, onCreated, startKind = 
             {error}
           </p>
         )}
-        <TaskFields draft={draft} onChange={setDraft} withText full titleRef={titleRef} />
-        {withWork && <ImpegnoResponsible value={responsible} onChange={setResponsible} />}
+        <TaskFields draft={draft} onChange={(next) => { typing.current = true; setDraft(next); }} withText full titleRef={titleRef} noneLabel={withWork ? 'Nessuna pratica' : undefined} />
+        {withWork && (
+          <>
+            <ImpegnoResponsible value={responsible} onChange={setResponsible} />
+            <ImpegnoLineHint line={line} kind={what} guessed={guessed} today={today} />
+            <ImpegnoFormButtons busy={busy} onCancel={onClose} />
+          </>
+        )}
       </form>
       )}
     </Modal>
