@@ -194,6 +194,60 @@ describe('WorkEventSheet: the actions', () => {
     await waitFor(() => expect(body('POST', '/work/events/E-0006/payment')).toEqual({ version: 1, date: fx.TODAY, amount: 31500, full: true }));
   });
 
+  it('reads a payment written «1.250» as 1.250,00 euro, and refuses what is not an amount', async () => {
+    const dialog = await openEvent(fx.eventOverdue, { 'POST /work/events/E-0006/payment': { data: fx.eventOverdue } });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Pagamento' }));
+    const amount = within(dialog).getByLabelText(/Importo/);
+    await userEvent.type(amount, 'abc');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Registra il pagamento' }));
+    expect(within(dialog).getByText(/maggiore di zero/)).toBeInTheDocument();
+    await userEvent.clear(amount);
+    await userEvent.type(amount, '0');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Registra il pagamento' }));
+    expect(api.work().some((r) => r.startsWith('POST /work/events/E-0006/payment'))).toBe(false);
+    await userEvent.clear(amount);
+    await userEvent.type(amount, '1.250');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Registra il pagamento' }));
+    await waitFor(() => expect(body('POST', '/work/events/E-0006/payment')).toEqual({ version: 1, date: fx.TODAY, amount: 125000, full: false }));
+  });
+
+  it('asks before Esc, the backdrop, ✕ or the practice link drop unsaved text; closes as before without any', async () => {
+    const dialog = await openEvent(fx.eventHearing, { 'PATCH /work/events/E-0001': { data: { ...fx.eventHearing, version: 2 } } });
+    // Nothing written: Esc closes at once.
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Modifica i dati dell’evento' }));
+    await userEvent.type(within(dialog).getByLabelText(/Titolo/), ' bis');
+    await userEvent.keyboard('{Escape}');
+    const ask = await screen.findByRole('alertdialog', { name: 'Chiudere la scheda?' });
+    await waitFor(() => expect(within(ask).getByRole('button', { name: 'Resta qui' })).toHaveFocus());
+    // Esc inside the question closes only the question.
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('alertdialog', { name: 'Chiudere la scheda?' })).toBeNull());
+    expect(workStore.getState().eventCode).toBe('E-0001');
+    expect(within(screen.getByRole('dialog')).getByLabelText(/Titolo/)).toHaveValue('Prima udienza bis');
+    // The link to the practice asks too, and staying keeps the sheet.
+    await userEvent.click(await screen.findByRole('link', { name: /Società Alfa Esempio/ }));
+    await userEvent.click(within(await screen.findByRole('alertdialog', { name: 'Chiudere la scheda?' })).getByRole('button', { name: 'Resta qui' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(workStore.getState().eventCode).toBe('E-0001');
+    // ✕ asks too; confirming closes.
+    await userEvent.click(screen.getByRole('button', { name: /Chiudi/i }));
+    await userEvent.click(within(await screen.findByRole('alertdialog', { name: 'Chiudere la scheda?' })).getByRole('button', { name: 'Chiudi senza salvare' }));
+    await waitFor(() => expect(workStore.getState().eventCode).toBeNull());
+  });
+
+  it('does not ask once the unsaved text was saved, and asks for an outcome typed in «Tenuta»', async () => {
+    const dialog = await openEvent(fx.eventHearing, { 'PATCH /work/events/E-0001': { data: { ...fx.eventHearing, version: 2 } } });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Tenuta' }));
+    await userEvent.type(within(dialog).getByLabelText(/Esito/), 'Rinvio per precisazioni');
+    await userEvent.keyboard('{Escape}');
+    expect(await screen.findByRole('alertdialog', { name: 'Chiudere la scheda?' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Resta qui' }));
+    // «Annulla» inside the form stays as it is: it drops the form, and the sheet closes without a question.
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Annulla' }));
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(workStore.getState().eventCode).toBeNull());
+  });
+
   it('says a stale version in the server\'s words and reads the event again', async () => {
     const dialog = await openEvent(fx.eventComputed, { 'POST /work/events/E-0002/done': { status: 409, data: { error: 'version_conflict', detail: 'L’evento è stato modificato altrove: ricaricarlo.' } } });
     const reads = () => api.work().filter((r) => r === 'GET /work/events/E-0002').length;

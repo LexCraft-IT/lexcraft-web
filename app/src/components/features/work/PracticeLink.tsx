@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { cn } from '../../../lib/utils';
 import { usePracticeNames } from './usePracticeNames';
@@ -8,7 +9,7 @@ import { WORK_PATH } from './workLabels';
  * The code (`P-001`) is the page's own small label, never here. While the names are not read, or for a practice with no
  * dossier, the name is a plain «Pratica» and no link is drawn.
  */
-export function PracticeLink({ code, className, onClick }: { code: string; className?: string; onClick?: () => void }) {
+export function PracticeLink({ code, className, onClick }: { code: string; className?: string; onClick?: (event: MouseEvent<HTMLAnchorElement>) => void }) {
   const { identity } = usePracticeNames();
   const { name, dossierId } = identity(code);
   // The name is its own `truncate` span: a button-styled link is `inline-flex`, whose bare text does not take an ellipsis,
