@@ -65,8 +65,7 @@ export function StudioMembers({ org, members }: { org: WorkOrganisation; members
                 {m.hourlyRateCents !== null ? ` · ${rateLabel(m.hourlyRateCents)}` : ''}
               </p>
             </div>
-            {inUse === m.id && write.error && m.state !== 'left' && <p role="alert" className="text-sm text-red-700 sm:col-span-2 dark:text-red-300">{write.error}</p>}
-            <div className="flex flex-wrap gap-2 sm:col-span-2">
+            <div className="flex flex-wrap gap-2">
               <Button variant="secondary" size="lg" icon={<Pencil size={16} aria-hidden />} aria-label={`Modifica ${m.name}`} onClick={() => { setEditing(m.id); setNote(null); write.clear(); }}>Modifica</Button>
               {!m.isSelf && (
                 <Button variant="quiet" size="lg" icon={<Trash2 size={16} aria-hidden />} aria-label={`Togli ${m.name}`} onClick={(e) => { setAsking({ member: m, origin: e.currentTarget }); setNote(null); write.clear(); }}>Togli</Button>
@@ -75,6 +74,7 @@ export function StudioMembers({ org, members }: { org: WorkOrganisation; members
                 <Button variant="secondary" size="lg" aria-label={`Segna ${m.name} come uscita`} onClick={() => void leave(m)}>Segna come uscita</Button>
               )}
             </div>
+            {inUse === m.id && write.error && m.state !== 'left' && <p role="alert" className="text-sm font-medium text-red-700 sm:col-span-2 dark:text-red-300">{write.error}</p>}
           </>
         )}
       </li>
