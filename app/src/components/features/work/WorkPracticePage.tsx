@@ -7,7 +7,6 @@ import { workService } from '../../../services/workService';
 import type { WorkEvent, WorkPracticeCard } from '../../../types/work';
 import { formatDateForDisplay } from '../../../utils/dateUtils';
 import { countdown } from '../planner/taskDates';
-import { WorkPracticeDiary } from './WorkPracticeDiary';
 import { WorkEventRow } from './WorkEventRow';
 import { WorkEventSheet } from './WorkEventSheet';
 import { WorkProceedingBlock } from './WorkProceedingBlock';
@@ -23,11 +22,11 @@ import { openWorkEvent } from './workStore';
 
 /**
  * A practice has one page, its dossier's (`/pratiche?dossier=<id>`): this address, `/work/registro/:code`, only leads there,
- * to the section the old `?scheda=` named. The pieces below, the status row and the three sections of Work, are what
+ * to the section the old `?scheda=` named. The pieces below, the status row and the two sections of Work, are what
  * `DossierDetailView` draws beside its own tabs (it loads this file only where Work is, as the gate says).
  */
-// The old card's «Attività» listed the open tasks an event generated: they are tasks of the practice's dossier, so «Compiti» has them.
-const OLD_SCHEDA: Record<string, string> = { attivita: 'compiti', procedimenti: 'procedimenti', diario: 'diario' };
+// The old card's «Attività» listed the open tasks an event generated: they are tasks of the practice's dossier, so the «Quadro» has them.
+const OLD_SCHEDA: Record<string, string> = { attivita: 'quadro', procedimenti: 'quadro', diario: 'atti' };
 
 export function WorkPracticePage() {
   const { code = '' } = useParams();
@@ -86,7 +85,7 @@ export function WorkPracticeStatus({ card }: { card: WorkPracticeCard }) {
   );
 }
 
-/** One of Work's sections of the practice: its fields, its proceedings with their events, its diary. */
+/** One of Work's sections of the practice's «Quadro»: its fields and next events, its proceedings with their events. */
 export function WorkPracticeSection({ card, section }: { card: WorkPracticeCard; section: WorkSection }) {
   const [addingProceeding, setAddingProceeding] = useState(false);
   const save = useWorkWrite();
@@ -155,7 +154,6 @@ export function WorkPracticeSection({ card, section }: { card: WorkPracticeCard;
           )}
         </section>
       )}
-      {section === 'diario' && <WorkPracticeDiary practice={practice.code} />}
     </div>
   );
 }

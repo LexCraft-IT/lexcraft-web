@@ -57,7 +57,7 @@ describe('DossierDetailView and Work: three states', () => {
     renderView(lavoro(fx.practiceActive.dossierId));
     await waitFor(() => expect(workStore.getState().gate.state).toBe('absent'));
     expect(api.work()).toEqual(['GET /work/status']);
-    expect(tabs()).toEqual(['Fonti', 'Atti', 'Compiti', 'Cronologia']);
+    expect(tabs()).toEqual(['Fonti', 'Atti', 'Quadro']);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Alfa Meccanica$/);
     expect(screen.queryByText('P-001')).toBeNull();
     // Four icon buttons, no «⋯»; with no practice the trash deletes the dossier, as before.
@@ -67,12 +67,13 @@ describe('DossierDetailView and Work: three states', () => {
     await waitFor(() => expect(deleteDossier).toHaveBeenCalledWith(fx.practiceActive.dossierId));
   });
 
-  it('Work absent: «?vista=quadro» does not open a tab that is not there', async () => {
+  it('Work absent: «?vista=quadro» opens the Quadro, with the tasks alone', async () => {
     window.history.replaceState({}, '', '/pratiche?vista=quadro');
     api = fakeWorkApi({});
     renderView(lavoro(fx.practiceActive.dossierId));
     await waitFor(() => expect(workStore.getState().gate.state).toBe('absent'));
-    expect(screen.getByRole('tab', { name: /Fonti/ })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: /^Quadro/ })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByRole('button', { name: 'Modifica i dati della pratica' })).toBeNull();
   });
 
   it('opened with «?vista=quadro» it never shows «Fonti» first, and its tabs use the interface font', async () => {
@@ -80,10 +81,11 @@ describe('DossierDetailView and Work: three states', () => {
     workStore.setState({ gate: { state: 'present', status: fx.status } });
     api = fakeWorkApi(routes);
     renderView(lavoro(fx.practiceActive.dossierId));
-    // While the card loads the selected tab is not «Fonti» (no flash, no Fonti→Quadro slide).
+    // Three tabs from the first drawing, «Quadro» chosen (no flash, no Fonti→Quadro slide).
     expect(screen.queryByRole('tab', { name: /^Fonti/, selected: true })).toBeNull();
-    await waitFor(() => expect(screen.getByRole('tab', { name: /^Quadro/ })).toHaveAttribute('aria-selected', 'true'));
+    expect(screen.getByRole('tab', { name: /^Quadro/ })).toHaveAttribute('aria-selected', 'true');
     for (const tab of screen.getAllByRole('tab')) expect(tab.className).toContain('font-sans');
+    expect(await screen.findByRole('button', { name: 'Modifica i dati della pratica' })).toBeInTheDocument();
   });
 
   it('Work present, dossier with no practice: the page is as it is without Work', async () => {
@@ -91,7 +93,7 @@ describe('DossierDetailView and Work: three states', () => {
     api = fakeWorkApi(routes);
     renderView(lavoro('dos-0099'));
     await waitFor(() => expect(api.work()).toContain('GET /work/practices'));
-    expect(tabs()).toEqual(['Fonti', 'Atti', 'Compiti', 'Cronologia']);
+    expect(tabs()).toEqual(['Fonti', 'Atti', 'Quadro']);
     expect(screen.queryByText('P-001')).toBeNull();
     expect(api.work().some((r) => r.includes('/views/practice'))).toBe(false);
     await userEvent.click(trashButton());
@@ -110,23 +112,30 @@ describe('DossierDetailView and Work: three states', () => {
     expect(title.querySelector('[data-bar-leaf]')).toHaveAttribute('data-bar-leaf', 'P-001 Alfa Meccanica');
     expect(await screen.findByText('Un evento è scaduto da 5 giorni')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /18\/03\/2027 · Prima udienza/ })).toBeInTheDocument();
-    // «Attività» is not a tab: its tasks are «Compiti»'s.
-    expect(tabs()).toEqual(['Fonti', 'Atti', 'Compiti', 'Cronologia', 'Quadro', 'Procedimenti', 'Diario']);
+    // Three tabs, with or without Work: the proceedings are the Quadro's, the diary the Atti's.
+    expect(tabs()).toEqual(['Fonti', 'Atti', 'Quadro']);
     await userEvent.click(screen.getByRole('tab', { name: 'Quadro' }));
     expect(await screen.findByRole('button', { name: 'Modifica i dati della pratica' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('tab', { name: 'Procedimenti' }));
+    expect(await screen.findByRole('heading', { name: 'Procedimenti collegati' })).toBeInTheDocument();
     expect(await screen.findByRole('region', { name: /P-001-A/ })).toBeInTheDocument();
     await userEvent.click(trashButton());
     await waitFor(() => expect(api.sent.find((c) => c.method === 'delete')?.params).toEqual({ version: 3 }));
     expect(deleteDossier).not.toHaveBeenCalled();
   });
 
-  it('opens on the section the address asks for', async () => {
-    window.history.replaceState({}, '', '/pratiche?vista=diario');
+  it.each([
+    ['quadro', 'Quadro'],
+    ['compiti', 'Quadro'],
+    ['procedimenti', 'Quadro'],
+    ['atti', 'Atti'],
+    ['cronologia', 'Atti'],
+    ['diario', 'Atti'],
+    ['lettura', 'Fonti'],
+  ])('opens «?vista=%s» on «%s» (the seven old tabs are three)', async (vista, tab) => {
+    window.history.replaceState({}, '', `/pratiche?vista=${vista}`);
     workStore.setState({ gate: { state: 'present', status: fx.status } });
     api = fakeWorkApi(routes);
     renderView(lavoro(fx.practiceActive.dossierId));
-    expect(await screen.findByText('Telefonata con il cliente: conferma la strategia.')).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Diario' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: new RegExp(`^${tab}`) })).toHaveAttribute('aria-selected', 'true');
   });
 });

@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import { FileDown } from 'lucide-react';
 import { Button } from '../../ui/Button';
+import type { DossierItem } from '../../../types';
+import type { ChronologyEntry } from '../dossier/chronology';
 import { BLOCK_HEADING } from '../studia/progress/tokens';
 import { saveBlob } from '../../../utils/saveBlob';
 import { attiError, attiService, type AttoSummary } from '../../../services/attiService';
 import { IstruzioniPerClaude } from './IstruzioniPerClaude';
 import { PraticaFilesPanel } from './PraticaFilesPanel';
+import { DossierTimeline } from './DossierTimeline';
 import { attoDocx } from './attoDocx';
 import { fileNameOf } from './attiText';
 
@@ -13,15 +16,27 @@ const HEADING = BLOCK_HEADING;
 
 /**
  * The dossier's «Atti» tab (LC53, spec §12–§14): the case's instructions for Claude, its files with their versions,
- * and the upload, one under the other. The acts written with the editor that LC53 removed stay readable here, as Word
+ * the upload, and the timeline (the diary and the dated facts, by date), one under the other. The acts written with the editor that LC53 removed stay readable here, as Word
  * files, while they exist.
  */
-export function DossierAttiPanel({ dossierId, onCount }: { dossierId: string; onCount?: (count: number) => void }) {
+interface Props {
+  dossierId: string;
+  onCount?: (count: number) => void;
+  onSourcesCount?: (count: number) => void;
+  items: DossierItem[];
+  /** The Work practice's code, where there is one (its diary joins the timeline). */
+  practiceCode: string | null;
+  showFacts: boolean;
+  onOpenFact: (entry: ChronologyEntry) => void;
+}
+
+export function DossierAttiPanel({ dossierId, onCount, onSourcesCount, items, practiceCode, showFacts, onOpenFact }: Props) {
   return (
     <div className="flex flex-col gap-6">
       <OldDrafts dossierId={dossierId} />
       <IstruzioniPerClaude dossierId={dossierId} headingClass={HEADING} />
-      <PraticaFilesPanel dossierId={dossierId} headingClass={HEADING} onCount={onCount} />
+      <PraticaFilesPanel dossierId={dossierId} headingClass={HEADING} onCount={onCount} onOtherCount={onSourcesCount} />
+      <DossierTimeline items={items} practiceCode={practiceCode} showFacts={showFacts} onOpenFact={onOpenFact} headingClass={HEADING} />
     </div>
   );
 }

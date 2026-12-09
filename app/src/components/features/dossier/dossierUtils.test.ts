@@ -634,6 +634,10 @@ describe('dossierFromApi — the kind and the copy in the Forum', () => {
     });
     expect(d).toMatchObject({ kind: 'studio', forumBlocked: true, published: { sharedEnvironmentId: 'e', version: 3, isActive: false, updatedAt: '2026-10-14T10:00:00Z' } });
   });
+  it('reads the count of external sources, and none from an older server', () => {
+    expect(dossierFromApi({ ...api, external_source_count: 2 }).externalSourceCount).toBe(2);
+    expect(dossierFromApi(api).externalSourceCount).toBeUndefined();
+  });
   it('reads an answer without them as a dossier di lavoro never published (an older server)', () => {
     expect(dossierFromApi(api)).toMatchObject({ kind: 'lavoro', published: null, forumBlocked: false });
   });
