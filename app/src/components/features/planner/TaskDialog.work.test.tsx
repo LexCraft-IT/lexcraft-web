@@ -3,13 +3,14 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 
-vi.mock('../../../services/taskService', () => ({ taskService: { create: vi.fn(), list: vi.fn(), update: vi.fn() } }));
+vi.mock('../../../services/taskService', async (importOriginal) => ({ ...(await importOriginal<typeof import('../../../services/taskService')>()), taskService: { create: vi.fn(), list: vi.fn(), update: vi.fn() } }));
 
 import { TaskDialog } from './TaskDialog';
 import { plannerStore } from './plannerStore';
 import { resetWork, workStore } from '../work/workStore';
 import { fakeWorkApi, type FakeWorkRoutes } from '../work/__fixtures__/fakeWorkApi';
 import * as fx from '../work/__fixtures__';
+import { impegnoHearing } from '../work/__fixtures__/impegni';
 
 let api: ReturnType<typeof fakeWorkApi>;
 beforeEach(() => plannerStore.setState({ notice: null }));
@@ -23,51 +24,82 @@ const routes: FakeWorkRoutes = {
   'GET /work/proceedings': { data: { proceedings: [fx.proceedingCivil] } },
   'GET /work/events': { data: { events: fx.eventList } },
   'GET /work/rules': { data: { rules: fx.rules } },
-  'POST /work/events': { status: 201, data: { ...fx.eventHearing, code: 'E-0099', title: 'Udienza di prova' } },
+  'POST /work/impegni': { status: 201, data: impegnoHearing },
+  'GET /work/members': { data: { members: fx.members } },
 };
-const open = (startKind: 'task' | 'event' = 'task') => {
+const open = (startKind: 'task' | 'hearing' = 'task') => {
   api = fakeWorkApi(routes);
   render(<MemoryRouter><TaskDialog defaults={{}} section="work" startKind={startKind} onClose={vi.fn()} /></MemoryRouter>);
 };
 
-describe('the one window for a new item', () => {
+describe('the one window for a new impegno', () => {
   it('is the task window where Work is not: no choice of kind', () => {
     open();
     expect(screen.getByRole('dialog', { name: 'Nuovo compito' })).toBeInTheDocument();
-    expect(screen.queryByRole('radio', { name: 'Udienza o termine' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'Udienza' })).toBeNull();
   });
 
-  it('with Work offers a task or a hearing or term, and makes the event where it belongs', async () => {
+  it('with Work offers a task, a hearing, a term and a check', () => {
+    workStore.setState({ gate: { state: 'present', status: fx.status } });
+    open();
+    const dialog = screen.getByRole('dialog', { name: 'Nuovo impegno' });
+    expect(within(dialog).getByRole('radio', { name: 'Compito' })).toBeChecked();
+    for (const name of ['Udienza', 'Termine', 'Verifica']) expect(within(dialog).getByRole('radio', { name })).not.toBeChecked();
+  });
+
+  it('makes a hearing through the one door, with its proceeding, its date and who answers', async () => {
     workStore.setState({ gate: { state: 'present', status: fx.status } });
     const user = userEvent.setup();
     open();
     const dialog = screen.getByRole('dialog', { name: 'Nuovo impegno' });
-    // The task is the first choice, with its fields.
-    expect(within(dialog).getByRole('radio', { name: 'Compito' })).toBeChecked();
-    await user.click(within(dialog).getByRole('radio', { name: 'Udienza o termine' }));
-    // Where it goes: the practice by its name, never its code; the only proceeding is chosen.
+    await user.click(within(dialog).getByRole('radio', { name: 'Udienza' }));
     await user.click(within(dialog).getByRole('combobox', { name: 'Pratica' }));
     await user.click(await screen.findByRole('option', { name: /Società Alfa Esempio/ }));
-    const form = await within(dialog).findByRole('form', { name: /Nuovo evento/ });
+    const form = await within(dialog).findByRole('form', { name: /Nuovo impegno: udienza/ });
     expect(dialog).not.toHaveTextContent('P-001');
+    // A hearing does not repeat: no such field.
+    expect(within(form).queryByLabelText('Si ripete')).toBeNull();
     await user.type(within(form).getByLabelText(/Titolo/), 'Udienza di prova');
     await user.type(within(form).getByLabelText(/Giorno/), '2027-04-02');
-    await user.click(within(form).getByRole('button', { name: /Salva/ }));
-    await waitFor(() => expect(api.work()).toContain('POST /work/events'));
-    const sent = api.sent.find((c) => c.method === 'post' && c.url === '/work/events');
-    expect(JSON.parse(sent?.data as string)).toMatchObject({ proceeding: 'P-001-A', title: 'Udienza di prova', date: '2027-04-02' });
-    await waitFor(() => expect(plannerStore.getState().notice?.message).toBe('Evento aggiunto'));
+    await user.selectOptions(within(form).getByLabelText('Responsabile'), await within(form).findByRole('option', { name: /Anna/ }));
+    await user.click(within(form).getByRole('button', { name: /Aggiungi/ }));
+    await waitFor(() => expect(api.work()).toContain('POST /work/impegni'));
+    const sent = api.sent.find((c) => c.method === 'post' && c.url === '/work/impegni');
+    expect(JSON.parse(sent?.data as string)).toMatchObject({ kind: 'hearing', proceeding: 'P-001-A', title: 'Udienza di prova', event: { date: '2027-04-02' }, responsibleMemberId: fx.memberAnna.id });
+    await waitFor(() => expect(plannerStore.getState().notice?.message).toBe('Udienza aggiunta'));
   });
 
-  it('can open on the event, with the title already typed in the quick add', async () => {
+  it('offers «Si ripete» to a check alone', async () => {
+    workStore.setState({ gate: { state: 'present', status: fx.status } });
+    const user = userEvent.setup();
+    api = fakeWorkApi(routes);
+    render(<MemoryRouter><TaskDialog defaults={{}} section="work" startKind="check" onClose={vi.fn()} /></MemoryRouter>);
+    const dialog = screen.getByRole('dialog', { name: 'Nuovo impegno' });
+    expect(within(dialog).getByRole('radio', { name: 'Verifica' })).toBeChecked();
+    expect(await within(dialog).findByLabelText('Si ripete')).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('radio', { name: 'Termine' }));
+    expect(within(dialog).queryByLabelText('Si ripete')).toBeNull();
+    expect(within(dialog).getByLabelText('Termine perentorio')).toBeInTheDocument();
+  });
+
+  it('can open on a hearing, with the title already typed in', async () => {
     workStore.setState({ gate: { state: 'present', status: fx.status } });
     const user = userEvent.setup();
     api = fakeWorkApi(routes);
     render(<MemoryRouter><TaskDialog defaults={{ title: 'Memoria difensiva' }} section="work" startKind="event" onClose={vi.fn()} /></MemoryRouter>);
     const dialog = screen.getByRole('dialog', { name: 'Nuovo impegno' });
-    expect(within(dialog).getByRole('radio', { name: 'Udienza o termine' })).toBeChecked();
-    await user.click(within(dialog).getByRole('combobox', { name: 'Pratica' }));
-    await user.click(await screen.findByRole('option', { name: /Società Alfa Esempio/ }));
+    expect(within(dialog).getByRole('radio', { name: 'Udienza' })).toBeChecked();
     expect(await within(dialog).findByLabelText(/Titolo/)).toHaveValue('Memoria difensiva');
+    void user;
+  });
+
+  it('says what is missing before sending', async () => {
+    workStore.setState({ gate: { state: 'present', status: fx.status } });
+    const user = userEvent.setup();
+    open('hearing');
+    const dialog = screen.getByRole('dialog', { name: 'Nuovo impegno' });
+    await user.click(await within(dialog).findByRole('button', { name: /Aggiungi/ }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Il titolo è obbligatorio.');
+    expect(api.work()).not.toContain('POST /work/impegni');
   });
 });

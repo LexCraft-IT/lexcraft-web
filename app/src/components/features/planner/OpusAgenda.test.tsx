@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import type { Task } from '../../../types/tasks';
 
 const service = vi.hoisted(() => ({ list: vi.fn(), create: vi.fn(), update: vi.fn(), complete: vi.fn(), reopen: vi.fn(), trash: vi.fn(), restore: vi.fn() }));
-vi.mock('../../../services/taskService', () => ({ taskService: service }));
+vi.mock('../../../services/taskService', async (importOriginal) => ({ ...(await importOriginal<typeof import('../../../services/taskService')>()), taskService: service }));
 const study = vi.hoisted(() => ({ session: vi.fn() }));
 vi.mock('../../../services/studiaService', () => ({ studiaService: study }));
 
@@ -17,6 +17,7 @@ import { resetNotifications } from '../../ui/notifications/notifications';
 import { resetWork, workStore } from '../work/workStore';
 import { fakeWorkApi, type FakeWorkRoutes } from '../work/__fixtures__/fakeWorkApi';
 import * as fx from '../work/__fixtures__';
+import { impegniRoutes } from '../work/__fixtures__/impegni';
 
 const TODAY = fx.TODAY;
 const task = (id: string, fields: Partial<Task> = {}): Task => ({
@@ -33,6 +34,7 @@ const eventLinked = { ...fx.eventWithTasks, code: 'E-0031', title: 'Deposito con
 const week = { ...fx.weekView, events: [fx.eventOverdue, eventToday, eventLinked, { ...fx.eventHearing, responsible: fx.carlo, answeringMember: fx.carlo, code: 'E-0032', title: 'Udienza di Carlo', effectiveDate: '2027-03-11', date: '2027-03-11' }] };
 
 const routes: FakeWorkRoutes = {
+  ...impegniRoutes,
   'GET /work/views/week': { data: week },
   'GET /work/events': { data: { events: week.events } },
   'GET /work/practices': { data: { practices: fx.practiceList } },
@@ -116,6 +118,23 @@ describe('Settimana, with Work', () => {
 });
 
 describe('Scadenziario, with Work', () => {
+  it('lists the tasks with no date under «Senza data», at the foot, and not as today\'s', async () => {
+    api = fakeWorkApi(routes);
+    workStore.setState({ gate: { state: 'present', status: fx.status }, classes: fx.classes });
+    renderView(<TodayView />, '/work/scadenziario');
+    const group = await screen.findByRole('region', { name: /Senza data/ });
+    expect(group).toHaveTextContent('Riordinare il fascicolo');
+    expect(api.work()).toContain('GET /work/impegni');
+  });
+
+  it('has no quick-add field: «Nuovo impegno» is the one way in', async () => {
+    api = fakeWorkApi(routes);
+    workStore.setState({ gate: { state: 'present', status: fx.status }, classes: fx.classes });
+    renderView(<TodayView />, '/work/scadenziario');
+    await screen.findByText('Compito libero');
+    expect(screen.queryByRole('textbox', { name: /Aggiungi un compito|Nuovo compito/i })).toBeNull();
+  });
+
   it('lists today’s hearings and terms above the tasks, without the tasks the events made', async () => {
     api = fakeWorkApi(routes);
     workStore.setState({ gate: { state: 'present', status: fx.status }, classes: fx.classes });

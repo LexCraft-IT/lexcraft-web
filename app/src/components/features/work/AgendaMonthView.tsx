@@ -6,17 +6,20 @@ import { useWorkLoad } from './WorkAgendaRead';
 import { AgendaFilters } from './AgendaFilters';
 import { useAgendaFilter, answering } from './useWorkAgenda';
 import { WorkHeading } from './WorkHeading';
+import { plannerStore } from '../planner/plannerStore';
+import { ImpegnoMonthTasks } from './impegni/ImpegnoMonthTasks';
 
 /**
  * `/work/mese`, the Agenda's month: the calendar of the events (`GET /views/month`, the area asked of the server, the
- * person kept here), a day chosen shows its events under the grid. Only for where Work is (`WorkRoute`). The tasks have
- * no month view on the server (`/api/tasks` has today, upcoming, inbox, dossier and trash): they are in «Scadenziario»
- * and «Settimana».
+ * person kept here), a day chosen shows its events under the grid. Only for where Work is (`WorkRoute`). The open tasks
+ * the server carries in each day are listed under the calendar (`ImpegnoMonthTasks`).
  */
 export function AgendaMonthView() {
   const filter = useAgendaFilter();
   const [month, setMonth] = useState<string | undefined>(undefined);
-  const current = useWorkLoad(() => workService.monthView({ month, area: filter.area || undefined }), `month:${month ?? ''}:${filter.area}`);
+  // A task ticked or edited in the planner's sheet is read again too (its write bumps the planner's version).
+  const plannerVersion = plannerStore((s) => s.version);
+  const current = useWorkLoad(() => workService.monthView({ month, area: filter.area || undefined }), `month:${month ?? ''}:${filter.area}:${plannerVersion}`);
   // One object per read and person: the month shown below compares it by identity.
   const read = useMemo(
     () => (current.data && filter.person
@@ -38,6 +41,8 @@ export function AgendaMonthView() {
       {current.failed && <WorkReadError onRetry={current.reload} />}
       {current.loading && !view && <WorkLoading />}
       {view && <WorkAgendaMonth view={view} onMonth={setMonth} direction={shown.direction} />}
+      {/* With a filter only the events are shown, as in the week: the tasks have no area, and the person's are not told apart. */}
+      {view && !filter.person && !filter.area && <ImpegnoMonthTasks view={view} />}
     </div>
   );
 }

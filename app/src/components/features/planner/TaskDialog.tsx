@@ -5,8 +5,13 @@ import { taskService } from '../../../services/taskService';
 import type { Task } from '../../../types/tasks';
 import { Button } from '../../ui/Button';
 import { SegmentedTabs } from '../../ui/SegmentedTabs';
-import { AgendaEventPane } from '../work/AgendaEventPane';
-import { workStore } from '../work/workStore';
+import { ImpegnoEventForm } from '../work/impegni/ImpegnoEventForm';
+import { ImpegnoResponsible } from '../work/impegni/ImpegnoResponsible';
+import { IMPEGNO_KIND_LABEL, IMPEGNO_KINDS } from '../work/impegni/impegniUi';
+import { workService } from '../../../services/workService';
+import { taskFromApi } from '../../../services/taskService';
+import type { ImpegnoKind } from '../../../types/work';
+import { workChanged, workStore } from '../work/workStore';
 import { draftProblem, emptyDraft, inputFromDraft, type TaskDraft } from './taskDraft';
 import { failureMessage, plannerStore } from './plannerStore';
 import { TaskFields } from './TaskFields';
@@ -18,8 +23,8 @@ interface Props {
   section: TaskSection;
   onClose: () => void;
   onCreated?: (task: Task) => void;
-  /** Where Work is: the window opens on a task or on an event (a hearing, a term). */
-  startKind?: 'task' | 'event';
+  /** Where Work is: the window opens on a task, or on an event (a hearing, the first of the three). */
+  startKind?: 'task' | 'event' | ImpegnoKind;
 }
 
 /**
@@ -37,8 +42,9 @@ export function TaskDialog({ defaults, section, onClose, onCreated, startKind = 
   // Work's page, with Work there (the desktop app): the one window for a new item is for a task or for a hearing or term
   // (Luca 4 Dec 2026: «un solo modo di creare»). Elsewhere it is the task window as it was.
   const withWork = workStore((s) => s.gate.state === 'present') && section === 'work';
-  const [what, setWhat] = useState<'task' | 'event'>(withWork ? startKind : 'task');
-  const eventKind = withWork && what === 'event';
+  const [what, setWhat] = useState<ImpegnoKind>(withWork ? (startKind === 'event' ? 'hearing' : startKind) : 'task');
+  const [responsible, setResponsible] = useState<string | null>(null);
+  const eventKind = withWork && what !== 'task';
 
   const save = async (event?: FormEvent) => {
     event?.preventDefault();
@@ -52,8 +58,13 @@ export function TaskDialog({ defaults, section, onClose, onCreated, startKind = 
     setError(null);
     try {
       const kind = dossiers.find((d) => d.id === draft.dossierId)?.kind;
-      const created = await taskService.create(inputFromDraft(draft, { withDossier: true, origin: newTaskOrigin(kind, section) }));
+      const fields = inputFromDraft(draft, { withDossier: true, origin: newTaskOrigin(kind, section) });
+      // Where Work is the task goes in by the impegno's door too, with whoever answers for it.
+      const created = withWork
+        ? taskFromApi((await workService.createImpegno({ kind: 'task', ...fields, responsibleMemberId: responsible })).task)
+        : await taskService.create(fields);
       plannerStore.getState().changed();
+      if (withWork) workChanged();
       // The host says where it went when it knows the page's view; else the plain notice.
       if (onCreated) onCreated(created);
       else plannerStore.getState().notify('Compito aggiunto');
@@ -85,17 +96,20 @@ export function TaskDialog({ defaults, section, onClose, onCreated, startKind = 
           size="sm"
           label="Che cos’è"
           className="mb-4 w-fit"
-          tabs={[{ id: 'task', label: 'Compito' }, { id: 'event', label: 'Udienza o termine' }]}
+          tabs={IMPEGNO_KINDS.map((id) => ({ id, label: IMPEGNO_KIND_LABEL[id] }))}
           value={what}
           onChange={setWhat}
         />
       )}
       {eventKind ? (
-        <AgendaEventPane
-          title={draft.title}
+        <ImpegnoEventForm
+          key={what}
+          kind={what as Exclude<ImpegnoKind, 'task'>}
+          initialTitle={draft.title}
           onClose={onClose}
           onCreated={() => {
-            plannerStore.getState().notify('Evento aggiunto');
+            plannerStore.getState().changed();
+            plannerStore.getState().notify(`${IMPEGNO_KIND_LABEL[what]} aggiunt${what === 'hearing' ? 'a' : 'o'}`);
             onClose();
           }}
         />
@@ -107,6 +121,7 @@ export function TaskDialog({ defaults, section, onClose, onCreated, startKind = 
           </p>
         )}
         <TaskFields draft={draft} onChange={setDraft} withText full titleRef={titleRef} />
+        {withWork && <ImpegnoResponsible value={responsible} onChange={setResponsible} />}
       </form>
       )}
     </Modal>

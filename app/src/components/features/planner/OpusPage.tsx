@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
-import { Link, useLocation, useOutlet } from 'react-router-dom';
+import { Link, Navigate, useLocation, useOutlet } from 'react-router-dom';
 import { scrollParentOf } from '../practice/practiceView';
-import { CalendarDays, CalendarCheck, CalendarRange, Inbox, Trash2 } from 'lucide-react';
+import { CalendarDays, CalendarCheck, CalendarRange, Inbox, Plus, Trash2 } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { pageName } from '../../../features/sections/pageNames';
 import { PageFrame } from '../../layout/PageFrame';
@@ -24,11 +24,12 @@ const VIEWS = [
   { path: 'prossimi', label: 'Prossimi giorni', short: 'Prossimi', icon: CalendarDays },
   { path: 'ingresso', label: "Lista d'ingresso", short: 'Ingresso', icon: Inbox },
 ];
+// Three views: «Oggi», «Settimana», «Mese». The «Lista d'ingresso» is not a tab (Luca, 4 Dec 2026: a duplication): a task
+// with no date is Oggi's «Senza data» group.
 const WORK_VIEWS = [
-  VIEWS[0],
+  { ...VIEWS[0], label: 'Oggi', short: 'Oggi' },
   { path: 'prossimi', label: 'Settimana', short: 'Settimana', icon: CalendarDays },
   { path: 'mese', label: 'Mese', short: 'Mese', icon: CalendarRange },
-  VIEWS[2],
 ];
 
 /** The views in the tabs' order, the trash after them (its way back is the tabs): the order of their slide (LC98). */
@@ -96,6 +97,8 @@ export function OpusPage() {
     const stuckAt = mark.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
     if (scroller.scrollTop > stuckAt) scroller.scrollTop = stuckAt;
   };
+  // The inbox is not a tab where Work is: its tasks are Oggi's «Senza data».
+  if (workOn && viewPath === 'ingresso') return <Navigate to={`${base}/scadenziario`} replace />;
   return (
     <PageFrame
       // «Attività» over the three views (LC130); the trash and the tools that are coming keep their own name (L-37).
@@ -148,6 +151,17 @@ export function OpusPage() {
         </div>
       )}
       action={inView && (<>
+        {/* The one way in for a task, a hearing, a term or a check: the same window as the key «c». */}
+        {workOn && (
+          <button
+            type="button"
+            onClick={() => plannerStore.getState().openQuickAdd(null)}
+            className={cn(buttonClassName('primary'), 'max-lg:min-w-11 max-lg:px-0 md:max-lg:min-w-9')}
+          >
+            <Plus size={15} aria-hidden />
+            <span className="max-lg:sr-only">Nuovo impegno</span>
+          </button>
+        )}
         <Link to={`${base}/cestino`} aria-label="Cestino dei compiti" className={HEADER_BUTTON}>
           <Trash2 size={15} aria-hidden />
           <span aria-hidden className="max-lg:hidden">Cestino</span>

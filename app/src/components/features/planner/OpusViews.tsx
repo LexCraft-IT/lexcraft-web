@@ -18,6 +18,8 @@ import { WorkEventList, WorkReadError } from '../work/WorkAgendaLoad';
 import { workStore } from '../work/workStore';
 import { useAgendaFilter, useWorkAgenda, withoutLinked } from '../work/useWorkAgenda';
 import { QuickAddField } from './QuickAddField';
+import { useUndatedImpegni } from '../work/impegni/useUndatedImpegni';
+import type { Optimistic } from './taskActions';
 import { restoreTask } from './taskActions';
 import { blockHeading, dayHeading, groupUpcoming, splitToday, UPCOMING_DAYS } from './taskDates';
 import type { TaskDraft } from './taskDraft';
@@ -75,7 +77,10 @@ function QuickAddEntrance({ children }: { children: ReactNode }) {
  */
 function ViewFrame({ view, heading, line, defaults, before, children, empty, select, more = false }: FrameProps) {
   // Work's or Learn's own tasks (LC130), as the page around the view says.
-  const state = useTaskView(view, undefined, useTaskSection());
+  const section = useTaskSection();
+  const state = useTaskView(view, undefined, section);
+  // Where Work is, the one way in is «Nuovo impegno» at the top of the Agenda (`OpusPage`): no field here.
+  const workEntry = workStore((s) => s.gate.state === 'present') && section === 'work';
   const today = state.answer?.today ?? todayInRome();
   const read = state.answer?.tasks ?? [];
   const tasks = select ? select(read) : read;
@@ -93,7 +98,7 @@ function ViewFrame({ view, heading, line, defaults, before, children, empty, sel
       <h2 id={`opus-${view}`} tabIndex={-1} data-focus-fallback className="sr-only">{heading}</h2>
       {line && <p className="text-sm text-slate-600 dark:text-slate-400">{line}</p>}
       {/* Keyed on the day: a page left open overnight proposes the new day, not the one it was opened on. */}
-      {defaults && <QuickAddEntrance><QuickAddField key={today} view={view} today={today} defaults={defaults(today)} /></QuickAddEntrance>}
+      {defaults && !workEntry && <QuickAddEntrance><QuickAddField key={today} view={view} today={today} defaults={defaults(today)} /></QuickAddEntrance>}
       {before?.(today, tasks)}
       <div aria-busy={state.status === 'loading'} className={cn('space-y-6', state.status === 'loading' && state.answer && 'opacity-60 transition-opacity')}>
         {state.status === 'error' && <TaskViewError onRetry={state.reload} />}
@@ -200,13 +205,20 @@ export function TodayView() {
       <WorkEventList label="Udienze e termini di oggi" events={onToday} today={agenda.today} />
     </TaskGroup>
   );
+  // A task entered with no date stays so: it is listed at the foot of Oggi, as «Senza data».
+  const undated = useUndatedImpegni(agenda.enabled);
+  const undatedGroup = (day: string, optimistic: Optimistic) => undated.tasks.length > 0 && (
+    <TaskGroup key="undated" foldKey="today:undated" heading="Senza data" count={undated.tasks.length}>
+      <TaskList label="Senza data" tasks={undated.tasks} today={day} optimistic={undated.wrap(optimistic)} subtasksOpen />
+    </TaskGroup>
+  );
   return (
     <ViewFrame
       view="today"
-      heading="Scadenziario"
+      heading={agenda.enabled ? 'Oggi' : 'Scadenziario'}
       defaults={(day) => ({ plannedDate: day })}
       select={agenda.enabled ? (tasks) => withoutLinked(tasks, agenda.linkedTaskIds) : undefined}
-      more={onToday.length > 0}
+      more={onToday.length > 0 || undated.tasks.length > 0}
       before={(_day, tasks) => tasks.length > 0 && <GroupingToggle />}
       empty={<TodayEmpty />}
     >
@@ -222,7 +234,7 @@ export function TodayView() {
             >
               <TaskList label={group.title} tasks={group.tasks} today={day} optimistic={optimistic} showDossier={false} subtasksOpen />
             </TaskGroup>
-          ))];
+          )), undatedGroup(day, optimistic)];
         }
         const { missedDeadline, late, today: rest } = splitToday(tasks, day);
         return (
@@ -243,6 +255,7 @@ export function TodayView() {
                 <TaskList label={dayHeading(day, day)} tasks={rest} today={day} optimistic={optimistic} subtasksOpen dayShown={day} />
               </TaskGroup>
             )}
+            {undatedGroup(day, optimistic)}
           </>
         );
       }}
