@@ -125,7 +125,6 @@ export function WorkQuadroView() {
     return [...byPerson.entries()].map(([id, { name, n }]) => [id, name, n] as const).sort((a, b) => b[2] - a[2] || a[1].localeCompare(b[1]));
   }, [open.data]);
   const top = load.reduce((max, [, , n]) => Math.max(max, n), 1);
-  const showLoad = open.failed || load.length > 0 || (open.loading && !open.data);
 
   return (
     <div className="grid gap-4">
@@ -165,10 +164,11 @@ export function WorkQuadroView() {
               )}
             </Card>
 
-            {showLoad && (
+            {(
               <Panel data-quadro="carico" className="order-4" title="Carico per persona" to={WORK_PATH.agenda} aside={open.data ? `${open.data.length} eventi aperti` : undefined}>
                 {open.failed && <WorkReadError onRetry={open.reload} />}
                 {open.loading && !open.failed && <WorkLoading />}
+                {open.data && load.length === 0 && <p className={cn('text-sm', META)}>Nessun evento aperto.</p>}
                 {load.length > 0 && (
                   <ul aria-label="Eventi aperti per persona">
                     {load.map(([person, personName, n]) => (
@@ -191,7 +191,9 @@ export function WorkQuadroView() {
           </div>
 
           <div className="contents min-w-0 lg:grid lg:gap-4">
-            {view.late.length > 0 && (
+            {view.late.length === 0 ? (
+              <p data-quadro="ritardo" className={cn('order-2 px-1 text-sm', META)}>Nessun evento in ritardo.</p>
+            ) : (
               <Panel
                 data-quadro="ritardo"
                 className="order-2"

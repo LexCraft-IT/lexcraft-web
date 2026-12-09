@@ -65,7 +65,7 @@ describe('WorkQuadroView', () => {
     expect(screen.queryByText(/P-001/)).toBeNull();
   });
 
-  it('draws no box for what is empty: no late list, no load, a line for the empty week', async () => {
+  it('says in words what is empty: no late, no open events, an empty week', async () => {
     api = fakeWorkApi({
       ...withNames,
       'GET /work/views/week': { data: { ...fx.weekView, events: [] } },
@@ -75,7 +75,8 @@ describe('WorkQuadroView', () => {
     expect(await screen.findByText('Niente in scadenza né in udienza oggi.')).toBeInTheDocument();
     expect(screen.getByText('Nessun termine né udienza nei prossimi 7 giorni.')).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'In ritardo' })).toBeNull();
-    await waitFor(() => expect(screen.queryByRole('heading', { name: /Carico per persona/ })).toBeNull());
+    expect(screen.getByText('Nessun evento in ritardo.')).toBeInTheDocument();
+    expect(await screen.findByText('Nessun evento aperto.')).toBeInTheDocument();
   });
 
   it('says so, with «Riprova», when the week cannot be read', async () => {
