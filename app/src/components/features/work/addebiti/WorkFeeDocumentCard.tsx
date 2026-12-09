@@ -75,9 +75,21 @@ function EditForm({ doc, onClose }: { doc: WorkFeeDocumentDetail; onClose: () =>
   const [day, setDay] = useState(doc.invoicedOn ?? '');
   const [notes, setNotes] = useState(doc.notes ?? '');
   const [invalid, setInvalid] = useState<string | null>(null);
+  const [pair, setPair] = useState<string | null>(null);
+  /** An amount the lawyer wrote is about to be dropped for «segue le voci»: said once, confirmed by saving again. */
+  const [dropping, setDropping] = useState(false);
   const { busy, error, run } = useAddebitiWrite();
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    setPair(null);
+    if (doc.kind === 'invoice' && (number.trim() !== '') !== (day !== '')) {
+      setPair('Il numero e la data della parcella vanno insieme: scrivili tutti e due, oppure lasciali vuoti.');
+      return;
+    }
+    if (draft && follow && amount.trim() !== '' && !dropping) {
+      setDropping(true);
+      return;
+    }
     let cents: number | null = null;
     if (draft && !follow) {
       cents = parseEuros(amount);
@@ -103,9 +115,10 @@ function EditForm({ doc, onClose }: { doc: WorkFeeDocumentDetail; onClose: () =>
           <fieldset className="grid gap-2">
             <legend className="text-sm font-medium">Importo</legend>
             <label className="flex min-h-11 items-center gap-2 text-sm">
-              <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} /> L’importo segue le voci ({money(doc.entriesCents)})
+              <input type="checkbox" checked={follow} onChange={(e) => { setFollow(e.target.checked); setDropping(false); }} /> L’importo segue le voci ({money(doc.entriesCents)})
             </label>
-            {!follow && <WorkInput label="Importo in euro" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} error={invalid ?? undefined} helperText="Un importo a corpo o scontato, scritto da te." />}
+            {dropping && <p role="alert" className="text-sm font-medium text-amber-800 dark:text-amber-300">L’importo che hai scritto ({amount.trim()} €) viene scartato: il documento seguirà le voci ({money(doc.entriesCents)}). Per confermare, salva ancora.</p>}
+            {!follow && <WorkInput label="Importo in euro" inputMode="decimal" value={amount} onChange={(e) => { setAmount(e.target.value); setDropping(false); }} error={invalid ?? undefined} helperText="Un importo a corpo o scontato, scritto da te." />}
           </fieldset>
         </>
       )}
@@ -116,8 +129,8 @@ function EditForm({ doc, onClose }: { doc: WorkFeeDocumentDetail; onClose: () =>
         </div>
       )}
       <WorkInput label="Note" maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} />
-      <WriteError message={error} />
-      <FormButtons busy={busy} onCancel={onClose} />
+      <WriteError message={pair ?? error} />
+      <FormButtons busy={busy} saveLabel={dropping ? 'Scarta l’importo e salva' : 'Salva'} onCancel={onClose} />
     </form>
   );
 }

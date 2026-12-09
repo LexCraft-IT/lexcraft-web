@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { registerUndoToastListener, type UndoToast } from '../../../../hooks/useUndoableAction';
 import { WorkConflictError, workService } from '../../../../services/workService';
 import { fakeWorkApi } from '../__fixtures__/fakeWorkApi';
-import { addebitiRoutes, collectionPart, collectionsPage, feeDocumentsPage, feeDraft, feeIssued, feeIssuedDetail } from '../__fixtures__/addebiti';
+import { addebitiRoutes, collectionPart, collectionsPage, feeDocumentsPage, feeDraft, feeDraftDetail, feeIssued, feeIssuedDetail } from '../__fixtures__/addebiti';
 import { WorkAddebitiSection, WorkCompensiView, WorkDaFatturareView } from './index';
 import { eurosText, hoursText, money, parseEuros, todayIso } from './addebitiFormat';
 
@@ -185,5 +185,32 @@ describe('a collection over the outstanding amount (W10)', () => {
     expect(api.sent.some((c) => c.method === 'post' && c.url === '/work/collections')).toBe(false);
     await userEvent.click(within(form).getByRole('button', { name: 'Registra comunque' }));
     await waitFor(() => expect(api?.sent.some((c) => c.method === 'post' && c.url === '/work/collections')).toBe(true));
+  });
+});
+
+describe('editing a document (W21)', () => {
+  const patches = () => (api?.sent ?? []).filter((c) => c.method === 'patch');
+  it('keeps the invoice number and its day together', async () => {
+    api = fakeWorkApi({ ...addebitiRoutes, [`GET /work/fee-documents/${feeDraft.id}`]: { data: { ...feeDraftDetail, kind: 'invoice', invoiceNumber: 'F-12', invoicedOn: null } } });
+    render(<MemoryRouter><WorkAddebitiSection practice="P-001" /></MemoryRouter>);
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifica' }));
+    const form = await screen.findByRole('form', { name: /Modifica/ });
+    await userEvent.click(within(form).getByRole('button', { name: 'Salva' }));
+    expect(await within(form).findByText(/vanno insieme/)).toBeInTheDocument();
+    expect(patches()).toHaveLength(0);
+  });
+
+  it('says it will drop an amount written by the lawyer before «segue le voci» does', async () => {
+    api = fakeWorkApi({ ...addebitiRoutes, [`GET /work/fee-documents/${feeDraft.id}`]: { data: { ...feeDraftDetail, amountSet: true, amountCents: 150000 } } });
+    render(<MemoryRouter><WorkAddebitiSection practice="P-001" /></MemoryRouter>);
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifica' }));
+    const form = await screen.findByRole('form', { name: /Modifica/ });
+    await userEvent.click(within(form).getByRole('checkbox', { name: /segue le voci/ }));
+    await userEvent.click(within(form).getByRole('button', { name: 'Salva' }));
+    expect(await within(form).findByText(/viene scartato/)).toBeInTheDocument();
+    expect(patches()).toHaveLength(0);
+    await userEvent.click(within(form).getByRole('button', { name: 'Scarta l’importo e salva' }));
+    await waitFor(() => expect(patches()).toHaveLength(1));
+    expect(JSON.parse(patches()[0].data as string)).toMatchObject({ amountCents: null });
   });
 });
