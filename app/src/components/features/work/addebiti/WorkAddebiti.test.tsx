@@ -214,3 +214,15 @@ describe('editing a document (W21)', () => {
     expect(JSON.parse(patches()[0].data as string)).toMatchObject({ amountCents: null });
   });
 });
+
+describe('voci and amount that differ (W38)', () => {
+  it('is a warning to read, not a muted aside', async () => {
+    api = fakeWorkApi(addebitiRoutes);
+    render(<MemoryRouter><WorkAddebitiSection practice="P-001" /></MemoryRouter>);
+    await userEvent.click(await screen.findByRole('button', { name: /P-001\/1/ }));
+    const note = await screen.findByRole('note');
+    expect(note).toHaveTextContent(/Attenzione: le voci valgono 45,00/);
+    expect(note).toHaveTextContent(/1\.000,00/);
+    expect(note.className).not.toContain('text-xs');
+  });
+});

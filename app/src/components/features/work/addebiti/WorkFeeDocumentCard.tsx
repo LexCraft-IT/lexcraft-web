@@ -190,7 +190,7 @@ function Detail({ doc }: { doc: WorkFeeDocumentDetail }) {
         <p className={cn(BADGE, BADGE_TONE.warn, 'text-sm')}>Per emetterlo manca: {doc.missing.map((m) => MISSING_LABEL[m]).join(', ')}.</p>
       )}
       {!draft && doc.amountSet === true && doc.entriesCents !== doc.amountCents && (
-        <p className={cn('text-xs', MUTED)}>Le voci valgono {money(doc.entriesCents)}; l’importo del documento è {money(doc.amountCents)}.</p>
+        <p role="note" className={cn(BADGE, BADGE_TONE.warn, 'text-sm')}>Attenzione: le voci valgono {money(doc.entriesCents)}, ma l’importo del documento è {money(doc.amountCents)}.</p>
       )}
 
       <section aria-label={`Voci di ${documentName(doc)}`}>
