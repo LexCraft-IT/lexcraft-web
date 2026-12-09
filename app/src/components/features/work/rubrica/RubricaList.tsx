@@ -4,7 +4,8 @@ import { workService } from '../../../../services/workService';
 import type { SubjectQuery, SubjectRow } from '../../../../types/work';
 import { PracticeLink } from '../PracticeLink';
 import { MUTED, ReadError, ReadSkeleton, WriteError } from '../WorkRegisterParts';
-import { useWorkRead, workFailure } from '../WorkRegisterRead';
+import { plannerStore } from '../../planner/plannerStore';
+import { useWorkRead, useWorkWrite, workFailure } from '../WorkRegisterRead';
 import { KIND_LABEL, PARTY_ROLE_LABEL } from './rubricaLabels';
 
 const SHOWN_ROLES = 3;
@@ -14,6 +15,13 @@ const SHOWN_ROLES = 3;
  * every write; what was added with «Mostra altri» is dropped then, so a row never stays that the server no longer has.
  */
 export function RubricaList({ query, onOpen, empty }: { query: SubjectQuery; onOpen: (id: string) => void; empty: string }) {
+  const trashed = query.trashed === true;
+  const { busy, error: restoreError, run } = useWorkWrite();
+  // A subject in the trash has no card (the core reads live ones only): its row restores it, with the version the list gave.
+  const restore = async (row: SubjectRow) => {
+    const done = await run(() => workService.restoreSubject(row.id, row.version), 'Non riesco a ripristinare il soggetto. Riprova.');
+    if (done) plannerStore.getState().notify('Soggetto ripristinato');
+  };
   const key = JSON.stringify(query);
   const first = useWorkRead(() => workService.subjects(query), `subjects:${key}`);
   const [more, setMore] = useState<{ base: unknown; items: SubjectRow[]; cursor: string | null }>({ base: null, items: [], cursor: null });
@@ -52,10 +60,20 @@ export function RubricaList({ query, onOpen, empty }: { query: SubjectQuery; onO
       <ul className="divide-y divide-slate-200 dark:divide-slate-800">
         {items.map((row) => (
           <li key={row.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1">
-            <Button variant="quiet" size="lg" onClick={() => onOpen(row.id)} className="h-auto min-h-11 min-w-0 flex-1 basis-56 flex-col items-start justify-center gap-0 px-2 py-1.5 text-left">
-              <span className="text-sm font-medium text-ink-900 dark:text-ink-50">{row.name}</span>
-              <span className={`text-xs font-normal ${MUTED}`}>{KIND_LABEL[row.kind]}{row.taxCode ? ` · ${row.taxCode}` : ''}</span>
-            </Button>
+            {trashed ? (
+              <>
+                <div className="min-h-11 min-w-0 flex-1 basis-56 px-2 py-1.5">
+                  <p className="text-sm font-medium text-ink-900 dark:text-ink-50">{row.name}</p>
+                  <p className={`text-xs ${MUTED}`}>{KIND_LABEL[row.kind]}{row.taxCode ? ` · ${row.taxCode}` : ''}</p>
+                </div>
+                <Button size="lg" variant="secondary" disabled={busy} onClick={() => restore(row)}>Ripristina<span className="sr-only"> {row.name}</span></Button>
+              </>
+            ) : (
+              <Button variant="quiet" size="lg" onClick={() => onOpen(row.id)} className="h-auto min-h-11 min-w-0 flex-1 basis-56 flex-col items-start justify-center gap-0 px-2 py-1.5 text-left">
+                <span className="text-sm font-medium text-ink-900 dark:text-ink-50">{row.name}</span>
+                <span className={`text-xs font-normal ${MUTED}`}>{KIND_LABEL[row.kind]}{row.taxCode ? ` · ${row.taxCode}` : ''}</span>
+              </Button>
+            )}
             {row.roles.length > 0 && (
               <ul className={`flex min-w-0 flex-wrap gap-x-3 text-xs ${MUTED}`} aria-label="Ruoli nelle pratiche">
                 {row.roles.slice(0, SHOWN_ROLES).map((r) => (
@@ -69,7 +87,7 @@ export function RubricaList({ query, onOpen, empty }: { query: SubjectQuery; onO
           </li>
         ))}
       </ul>
-      <WriteError message={moreError} />
+      <WriteError message={moreError ?? restoreError} />
       {cursor && <div><Button size="lg" variant="secondary" loading={loadingMore} onClick={showMore}>Mostra altri</Button></div>}
     </div>
   );

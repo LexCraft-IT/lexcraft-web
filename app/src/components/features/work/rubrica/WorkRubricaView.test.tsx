@@ -101,7 +101,7 @@ describe('Rubrica', () => {
     renderView();
     await userEvent.click(screen.getByRole('radio', { name: 'Doppioni' }));
     expect(await screen.findByText('Stesso nome')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: `Tieni «${duplicatePair.a.name}»` }));
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(`^Tieni «${duplicatePair.a.name}»`) }));
     await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Unisci' }));
     expect(await screen.findByText(/Uniti in/)).toBeInTheDocument();
     expect(body('POST', `/work/subjects/${subjectBeta.id}/merge`)).toEqual({ into: subjectCard.id, version: 1, intoVersion: 1 });
@@ -109,17 +109,35 @@ describe('Rubrica', () => {
     expect(screen.getByText(/Parti spostate: 1/)).toBeInTheDocument();
   });
 
-  it('lists the trash, and a trashed subject can be restored', async () => {
+  it('lists the trash: a row restores the subject with the version the list gave, no card is opened', async () => {
     api = fakeWorkApi({
       ...rubricaRoutes,
-      'GET /work/subjects': (config) => ({ data: config.params?.trashed === 'true' ? { items: [subjectList.items[1]], nextCursor: null } : subjectList }),
-      [`GET /work/subjects/${subjectBeta.id}`]: { data: { ...subjectBeta, deletedAt: '2027-03-02T10:00:00.000Z' } },
+      'GET /work/subjects': (config) => ({ data: config.params?.trashed === 'true' ? { items: [{ ...subjectList.items[1], version: 4 }], nextCursor: null } : subjectList }),
+      // The core reads live subjects only: a trashed one has no card.
+      [`GET /work/subjects/${subjectBeta.id}`]: { status: 404, data: { detail: 'Soggetto non trovato.' } },
       [`POST /work/subjects/${subjectBeta.id}/restore`]: { data: subjectBeta },
     });
     renderView();
     await userEvent.click(screen.getByRole('radio', { name: 'Cestino' }));
-    await userEvent.click(await screen.findByRole('button', { name: /Beta Fittizia/ }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Ripristina' }));
-    await waitFor(() => expect(body('POST', `/work/subjects/${subjectBeta.id}/restore`)).toEqual({ version: 1 }));
+    await userEvent.click(await screen.findByRole('button', { name: /Ripristina/ }));
+    await waitFor(() => expect(body('POST', `/work/subjects/${subjectBeta.id}/restore`)).toEqual({ version: 4 }));
+    expect(api.sent.some((c) => c.url === `/work/subjects/${subjectBeta.id}` && c.method === 'get')).toBe(false);
+  });
+
+  it('tells two duplicates with the same name apart, else says first and second', async () => {
+    const twin = (id: string, taxCode: string | null) => ({ ...subjectList.items[0], id, name: 'Mario Rossi', taxCode, roles: [] });
+    const pairs = (a: ReturnType<typeof twin>, b: ReturnType<typeof twin>) => ({ data: { pairs: [{ a, b, by: 'same_name' }] } });
+    api = fakeWorkApi({ ...rubricaRoutes, 'GET /work/subjects/duplicates': pairs(twin('a', 'RSSMRA80A01H501U'), twin('b', null)) });
+    const first = renderView();
+    await userEvent.click(screen.getByRole('radio', { name: 'Doppioni' }));
+    expect(await screen.findByRole('button', { name: 'Tieni «Mario Rossi» (codice fiscale RSSMRA80A01H501U)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tieni «Mario Rossi»' })).toBeInTheDocument();
+    first.unmount();
+    api.restore();
+    api = fakeWorkApi({ ...rubricaRoutes, 'GET /work/subjects/duplicates': pairs(twin('a', null), twin('b', null)) });
+    renderView();
+    await userEvent.click(screen.getByRole('radio', { name: 'Doppioni' }));
+    expect(await screen.findByRole('button', { name: 'Tieni il primo' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tieni il secondo' })).toBeInTheDocument();
   });
 });

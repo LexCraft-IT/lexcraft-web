@@ -46,11 +46,6 @@ export function SubjectDialog({ id, onClose }: { id: string; onClose: () => void
       onClose();
     }
   };
-  const restore = async (subject: SubjectCard) => {
-    const done = await run(() => workService.restoreSubject(subject.id, subject.version), 'Non riesco a ripristinare il soggetto. Riprova.');
-    if (done) plannerStore.getState().notify('Soggetto ripristinato');
-  };
-
   const gone = status === 404;
   return (
     <Modal isOpen onClose={onClose} title={card?.name ?? 'Soggetto'} size="md">
@@ -61,7 +56,6 @@ export function SubjectDialog({ id, onClose }: { id: string; onClose: () => void
         {card && editing && <SubjectForm subject={card} onCancel={() => setEditing(false)} onDone={() => setEditing(false)} />}
         {card && !editing && (
           <>
-            {card.deletedAt && <p className="text-sm font-medium">Nel cestino{card.mergedIntoId ? ': è stato unito a un altro soggetto.' : '.'}</p>}
             <ConflictList conflicts={card.conflicts} />
             <dl className="grid gap-2 text-sm sm:grid-cols-[10rem_1fr]">
               <dt className={MUTED}>Tipo</dt>
@@ -96,14 +90,8 @@ export function SubjectDialog({ id, onClose }: { id: string; onClose: () => void
             </section>
             <WriteError message={error} />
             <div className="flex flex-wrap gap-2">
-              {card.deletedAt ? (
-                <Button size="lg" onClick={() => restore(card)} loading={busy}>Ripristina</Button>
-              ) : (
-                <>
-                  <Button size="lg" variant="secondary" onClick={() => setEditing(true)}>Modifica</Button>
-                  <Button size="lg" variant="secondary" disabled={busy} onClick={(e) => setAsking(e.currentTarget)}>Elimina</Button>
-                </>
-              )}
+              <Button size="lg" variant="secondary" onClick={() => setEditing(true)}>Modifica</Button>
+              <Button size="lg" variant="secondary" disabled={busy} onClick={(e) => setAsking(e.currentTarget)}>Elimina</Button>
               <Button size="lg" variant="quiet" className={ROW_LINK} onClick={onClose}>Chiudi</Button>
             </div>
             <ConfirmDialog

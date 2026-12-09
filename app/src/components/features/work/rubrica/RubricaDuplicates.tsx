@@ -18,6 +18,17 @@ function leftAsideLines(result: MergeResult): string[] {
     .map(([key, value]) => `${labels.get(key) ?? (key === 'name' ? 'Nome' : 'Tipo')}: ${String(value)}`);
 }
 
+/** What tells a row from its twin among what the list gives: the tax code, else the practices it is in. */
+const detailOf = (row: SubjectRow): string =>
+  row.taxCode ? `codice fiscale ${row.taxCode}` : row.roles.length > 0 ? `in ${new Set(row.roles.map((r) => r.practice)).size} ${new Set(row.roles.map((r) => r.practice)).size === 1 ? 'pratica' : 'pratiche'}` : '';
+
+/** «Tieni «Nome» (dettaglio)»; when nothing tells the two apart, «Tieni il primo» or «Tieni il secondo». */
+function keepLabel(row: SubjectRow, twin: SubjectRow, ordinal: 'primo' | 'secondo'): string {
+  const detail = detailOf(row);
+  if (row.name === twin.name && detail === detailOf(twin)) return `Tieni il ${ordinal}`;
+  return `Tieni «${row.name}»${detail ? ` (${detail})` : ''}`;
+}
+
 /**
  * The pairs the core proposes (the same name, the same tax code). A proposal is never applied by itself: the lawyer says
  * which of the two stays, and what is left aside is shown after.
@@ -65,12 +76,12 @@ export function RubricaDuplicates() {
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">{DUPLICATE_BY[pair.by]}</p>
               <ul className="grid gap-1 text-sm">
                 {[pair.a, pair.b].map((row) => (
-                  <li key={row.id}><span className="font-medium">{row.name}</span> <span className={MUTED}>· {KIND_LABEL[row.kind]}{row.taxCode ? ` · ${row.taxCode}` : ''}</span></li>
+                  <li key={row.id}><span className="font-medium">{row.name}</span> <span className={MUTED}>· {KIND_LABEL[row.kind]}{detailOf(row) ? ` · ${detailOf(row)}` : ''}</span></li>
                 ))}
               </ul>
               <div className="flex flex-wrap gap-2">
-                <Button size="lg" variant="secondary" disabled={busy} onClick={(e) => setAsk({ keep: pair.a, drop: pair.b, origin: e.currentTarget })}>Tieni «{pair.a.name}»</Button>
-                <Button size="lg" variant="secondary" disabled={busy} onClick={(e) => setAsk({ keep: pair.b, drop: pair.a, origin: e.currentTarget })}>Tieni «{pair.b.name}»</Button>
+                <Button size="lg" variant="secondary" disabled={busy} onClick={(e) => setAsk({ keep: pair.a, drop: pair.b, origin: e.currentTarget })}>{keepLabel(pair.a, pair.b, 'primo')}</Button>
+                <Button size="lg" variant="secondary" disabled={busy} onClick={(e) => setAsk({ keep: pair.b, drop: pair.a, origin: e.currentTarget })}>{keepLabel(pair.b, pair.a, 'secondo')}</Button>
               </div>
             </li>
           ))}
