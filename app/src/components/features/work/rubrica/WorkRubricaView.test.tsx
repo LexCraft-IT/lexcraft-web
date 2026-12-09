@@ -1,22 +1,125 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { workService } from '../../../../services/workService';
 import { fakeWorkApi } from '../__fixtures__/fakeWorkApi';
-import { rubricaRoutes } from '../__fixtures__/rubrica';
+import { duplicatePair, rubricaRoutes, subjectPage2, subjectWithConflict } from '../__fixtures__/rubrica';
+import { subjectBeta, subjectCard, subjectList } from '../__fixtures__';
+import { resetWork } from '../workStore';
 import { WorkRubricaView } from './WorkRubricaView';
 
 let api: ReturnType<typeof fakeWorkApi> | null = null;
+beforeEach(() => resetWork());
 afterEach(() => api?.restore());
+const renderView = () => render(<MemoryRouter><WorkRubricaView /></MemoryRouter>);
+const body = (method: string, url: string) => JSON.parse(api!.sent.find((c) => c.method === method.toLowerCase() && c.url === url)?.data as string);
 
 describe('Rubrica', () => {
-  it('says «in arrivo»', () => {
-    render(<WorkRubricaView />);
-    expect(screen.getByRole('heading', { name: 'Rubrica' })).toBeInTheDocument();
-    expect(screen.getByText(/In arrivo/)).toBeInTheDocument();
-  });
-
   it('the client reads the duplicates', async () => {
     api = fakeWorkApi(rubricaRoutes);
     expect((await workService.subjectDuplicates())[0].by).toBe('same_name');
+  });
+
+  it('lists the subjects with their roles', async () => {
+    api = fakeWorkApi(rubricaRoutes);
+    renderView();
+    expect(screen.getByRole('heading', { name: 'Rubrica' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Società Alfa Esempio S\.r\.l\./ })).toBeInTheDocument();
+    expect(screen.getByText('2 soggetti')).toBeInTheDocument();
+    expect(screen.getAllByText(/Cliente in|Controparte in/).length).toBe(2);
+  });
+
+  it('searches by name after a pause, and filters by role', async () => {
+    api = fakeWorkApi({ ...rubricaRoutes, 'GET /work/subjects': (config) => ({ data: config.params?.q === 'beta' ? { items: [subjectList.items[1]], nextCursor: null } : subjectList }) });
+    renderView();
+    await screen.findByText('2 soggetti');
+    await userEvent.type(screen.getByLabelText('Cerca per nome'), 'beta');
+    expect(await screen.findByText('1 soggetto')).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText('Ruolo'), 'client');
+    await waitFor(() => expect(api!.sent.some((c) => c.url === '/work/subjects' && c.params?.role === 'client' && c.params?.q === 'beta')).toBe(true));
+  });
+
+  it('asks the next page with the cursor', async () => {
+    api = fakeWorkApi({
+      ...rubricaRoutes,
+      'GET /work/subjects': (config) => ({ data: config.params?.cursor ? subjectPage2 : { ...subjectList, nextCursor: subjectBeta.id } }),
+    });
+    renderView();
+    await userEvent.click(await screen.findByRole('button', { name: 'Mostra altri' }));
+    expect(await screen.findByRole('button', { name: /Carla Verdi Esempio/ })).toBeInTheDocument();
+    expect(api.sent.find((c) => c.params?.cursor)?.params.cursor).toBe(subjectBeta.id);
+    expect(screen.queryByRole('button', { name: 'Mostra altri' })).not.toBeInTheDocument();
+  });
+
+  it('opens a card with its roles and the conflict warning', async () => {
+    api = fakeWorkApi({ ...rubricaRoutes, [`GET /work/subjects/${subjectCard.id}`]: { data: subjectWithConflict } });
+    renderView();
+    await userEvent.click(await screen.findByRole('button', { name: /Società Alfa Esempio/ }));
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText(/Da controllare: compare anche dall'altra parte/)).toBeInTheDocument();
+    expect(within(dialog).getByText('01234567890')).toBeInTheDocument();
+    expect(within(dialog).getByText(/Cliente \(dalla nostra parte\)/)).toBeInTheDocument();
+  });
+
+  it('says in the server\'s words that a subject in use is not trashed', async () => {
+    const detail = 'Il soggetto compare in una o più pratiche: toglierlo dalle pratiche prima di eliminarlo.';
+    api = fakeWorkApi({ ...rubricaRoutes, [`DELETE /work/subjects/${subjectCard.id}`]: { status: 409, data: { detail, error: 'subject_in_use' } } });
+    renderView();
+    await userEvent.click(await screen.findByRole('button', { name: /Società Alfa Esempio/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Elimina' }));
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Elimina' }));
+    expect(await screen.findByText(detail)).toBeInTheDocument();
+    expect(api.sent.find((c) => c.method === 'delete')?.params).toEqual({ version: 1 });
+  });
+
+  it('makes a subject and opens its card', async () => {
+    api = fakeWorkApi(rubricaRoutes);
+    renderView();
+    await userEvent.click(screen.getByRole('button', { name: 'Nuovo soggetto' }));
+    const form = within(await screen.findByRole('dialog'));
+    await userEvent.click(form.getByRole('button', { name: 'Aggiungi alla rubrica' }));
+    expect(await form.findByText('Scrivi il nome.')).toBeInTheDocument();
+    await userEvent.type(form.getByLabelText('Nome'), 'Delta Esempio S.r.l.');
+    await userEvent.selectOptions(form.getByLabelText('Tipo'), 'organisation');
+    await userEvent.click(form.getByRole('button', { name: 'Aggiungi alla rubrica' }));
+    await waitFor(() => expect(body('POST', '/work/subjects')).toEqual({ kind: 'organisation', name: 'Delta Esempio S.r.l.' }));
+  });
+
+  it('changes only what changed, with the version', async () => {
+    api = fakeWorkApi({ ...rubricaRoutes, [`PATCH /work/subjects/${subjectCard.id}`]: { data: { ...subjectCard, phone: '0612345678', version: 2 } } });
+    renderView();
+    await userEvent.click(await screen.findByRole('button', { name: /Società Alfa Esempio/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifica' }));
+    await userEvent.type(screen.getByLabelText('Telefono'), '0612345678');
+    await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
+    await waitFor(() => expect(body('PATCH', `/work/subjects/${subjectCard.id}`)).toEqual({ phone: '0612345678', version: 1 }));
+  });
+
+  it('merges a duplicate: the one kept, both versions, and what was left aside', async () => {
+    api = fakeWorkApi(rubricaRoutes);
+    renderView();
+    await userEvent.click(screen.getByRole('radio', { name: 'Doppioni' }));
+    expect(await screen.findByText('Stesso nome')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: `Tieni «${duplicatePair.a.name}»` }));
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Unisci' }));
+    expect(await screen.findByText(/Uniti in/)).toBeInTheDocument();
+    expect(body('POST', `/work/subjects/${subjectBeta.id}/merge`)).toEqual({ into: subjectCard.id, version: 1, intoVersion: 1 });
+    expect(screen.getByText(/Partita IVA: 09876543210/)).toBeInTheDocument();
+    expect(screen.getByText(/Parti spostate: 1/)).toBeInTheDocument();
+  });
+
+  it('lists the trash, and a trashed subject can be restored', async () => {
+    api = fakeWorkApi({
+      ...rubricaRoutes,
+      'GET /work/subjects': (config) => ({ data: config.params?.trashed === 'true' ? { items: [subjectList.items[1]], nextCursor: null } : subjectList }),
+      [`GET /work/subjects/${subjectBeta.id}`]: { data: { ...subjectBeta, deletedAt: '2027-03-02T10:00:00.000Z' } },
+      [`POST /work/subjects/${subjectBeta.id}/restore`]: { data: subjectBeta },
+    });
+    renderView();
+    await userEvent.click(screen.getByRole('radio', { name: 'Cestino' }));
+    await userEvent.click(await screen.findByRole('button', { name: /Beta Fittizia/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Ripristina' }));
+    await waitFor(() => expect(body('POST', `/work/subjects/${subjectBeta.id}/restore`)).toEqual({ version: 1 }));
   });
 });
