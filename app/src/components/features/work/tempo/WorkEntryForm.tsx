@@ -1,0 +1,103 @@
+import { useState, type FormEvent } from 'react';
+import { Select } from '../../../ui/Select';
+import { workService } from '../../../../services/workService';
+import type { EntryInput, EntryKind, UpdateEntryInput, WorkEntry, WorkProceeding } from '../../../../types/work';
+import { todayInRome } from '../../../../utils/dateUtils';
+import { cn } from '../../../../lib/utils';
+import { choosableMembers, memberLabel, useWorkMembers } from '../useWorkMembers';
+import { FormButtons, MUTED, PANEL, WorkInput, WriteError } from '../WorkRegisterParts';
+import { useWorkWrite } from '../WorkRegisterRead';
+import { centsToField, eurosToCents } from './tempoFormat';
+
+/**
+ * «Registra un tempo» / «Aggiungi una spesa» on a practice, and the change of an entry. A time has hours and minutes
+ * (sent as minutes), a rate of its own that may stay empty (the practice's or the member's applies); an expense has an
+ * amount in euros (sent in cents). `kind` never changes after creation. A refusal is shown in the server's words.
+ */
+export function WorkEntryForm({ practice, kind, entry, proceedings, today, onClose, onSaved }: {
+  practice: string;
+  kind: EntryKind;
+  entry?: WorkEntry;
+  proceedings: WorkProceeding[];
+  today?: string;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const { members, self } = useWorkMembers();
+  const { busy, error, run } = useWorkWrite();
+  const [date, setDate] = useState(entry?.date ?? today ?? todayInRome());
+  const [hours, setHours] = useState(entry?.minutes ? String(Math.floor(entry.minutes / 60)) : '');
+  const [mins, setMins] = useState(entry?.minutes ? String(entry.minutes % 60) : '');
+  const [amount, setAmount] = useState(centsToField(entry?.amountCents));
+  const [rate, setRate] = useState(centsToField(entry?.rateCents));
+  const [memberId, setMemberId] = useState<string>(entry?.member?.id ?? '');
+  const [proceeding, setProceeding] = useState(entry?.proceeding?.code ?? '');
+  const [description, setDescription] = useState(entry?.description ?? '');
+  const [billable, setBillable] = useState(entry?.billable ?? true);
+  const [problem, setProblem] = useState<string | null>(null);
+  const isTime = kind === 'time';
+  const who = memberId || self?.id || '';
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setProblem(null);
+    const text = description.trim();
+    if (!text) return setProblem('Scrivi che cosa è stato fatto.');
+    const base = { date, description: text, billable, proceeding: proceeding || null, memberId: who || null };
+    let fields: Partial<Pick<EntryInput, 'minutes' | 'amountCents' | 'rateCents'>>;
+    if (isTime) {
+      const total = (Number(hours || 0) * 60) + Number(mins || 0);
+      if (!Number.isInteger(total) || total < 1) return setProblem('La durata è di almeno un minuto.');
+      if (total > 1440) return setProblem('Una voce non supera le 24 ore: registra più voci.');
+      const own = rate.trim() ? eurosToCents(rate) : null;
+      if (rate.trim() && own === null) return setProblem('La tariffa oraria è un importo in euro, per esempio 150 o 150,50.');
+      fields = { minutes: total, rateCents: own };
+    } else {
+      const cents = eurosToCents(amount);
+      if (cents === null || cents < 1) return setProblem('L’importo è in euro e maggiore di zero, per esempio 45 o 45,50.');
+      fields = { amountCents: cents };
+    }
+    const saved = await run(
+      () => (entry
+        ? workService.updateEntry(entry.id, { ...base, ...fields, version: entry.version } satisfies UpdateEntryInput)
+        : workService.createEntry({ kind, practice, ...base, ...fields })),
+      'Non riesco a salvare la voce. Riprova.',
+    );
+    if (saved) onSaved();
+  };
+
+  const title = entry ? (isTime ? 'Modifica il tempo' : 'Modifica la spesa') : (isTime ? 'Registra un tempo' : 'Aggiungi una spesa');
+  return (
+    <form onSubmit={submit} aria-label={title} className={cn('grid gap-3', PANEL)}>
+      <h4 className="text-base font-semibold text-ink-900 dark:text-ink-50">{title}</h4>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <WorkInput type="date" label="Giorno" required value={date} onChange={(e) => setDate(e.target.value)} />
+        <Select size="lg" label={isTime ? 'Chi ha lavorato' : 'Chi ha pagato'} value={who} onChange={(e) => setMemberId(e.target.value)}>
+          {choosableMembers(members, entry?.member?.id).map((m) => <option key={m.id} value={m.id}>{memberLabel(m)}</option>)}
+        </Select>
+      </div>
+      {isTime ? (
+        <div className="grid gap-3 sm:grid-cols-3">
+          <WorkInput type="number" inputMode="numeric" min={0} max={24} label="Ore" value={hours} onChange={(e) => setHours(e.target.value)} />
+          <WorkInput type="number" inputMode="numeric" min={0} max={59} label="Minuti" value={mins} onChange={(e) => setMins(e.target.value)} />
+          <WorkInput inputMode="decimal" label="Tariffa oraria (€)" value={rate} onChange={(e) => setRate(e.target.value)} helperText="Lasciala vuota: vale quella della pratica o della persona." />
+        </div>
+      ) : (
+        <WorkInput inputMode="decimal" label="Importo (€)" required value={amount} onChange={(e) => setAmount(e.target.value)} />
+      )}
+      <WorkInput label="Descrizione" required maxLength={500} value={description} onChange={(e) => setDescription(e.target.value)} />
+      {proceedings.length > 0 && (
+        <Select size="lg" label="Procedimento (facoltativo)" value={proceeding} onChange={(e) => setProceeding(e.target.value)}>
+          <option value="">Nessuno</option>
+          {proceedings.map((p) => <option key={p.code} value={p.code}>{p.code}</option>)}
+        </Select>
+      )}
+      <label className="flex min-h-11 items-center gap-2 text-sm">
+        <input type="checkbox" checked={billable} onChange={(e) => setBillable(e.target.checked)} /> Da addebitare al cliente
+      </label>
+      {!billable && <p className={cn('text-sm', MUTED)}>Una voce non addebitabile resta nel registro ma non finisce in nessun documento.</p>}
+      <WriteError message={problem ?? error} />
+      <FormButtons busy={busy} onCancel={onClose} />
+    </form>
+  );
+}
