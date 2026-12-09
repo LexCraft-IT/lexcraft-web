@@ -8,6 +8,7 @@ import { PageFrame } from '../../layout/PageFrame';
 import { ViewSlide } from '../../layout/ViewSlide';
 import { SegmentedTabLinks } from '../../ui/SegmentedTabs';
 import { buttonClassName } from '../../ui/buttonStyles';
+import { Button } from '../../ui/Button';
 import { plannerStore } from './plannerStore';
 import { setFootBarRoom } from '../../ui/notifications/footBar';
 import { AvvisiBand } from '../work/AvvisiBand';
@@ -153,14 +154,13 @@ export function OpusPage() {
       action={inView && (<>
         {/* The one way in for a task, a hearing, a term or a check: the same window as the key «c». */}
         {workOn && (
-          <button
-            type="button"
+          <Button
             onClick={() => plannerStore.getState().openQuickAdd(null)}
-            className={cn(buttonClassName('primary'), 'max-lg:min-w-11 max-lg:px-0 md:max-lg:min-w-9')}
+            icon={<Plus size={15} aria-hidden />}
+            className="max-lg:min-w-11 max-lg:px-0 md:max-lg:min-w-9"
           >
-            <Plus size={15} aria-hidden />
             <span className="max-lg:sr-only">Nuovo impegno</span>
-          </button>
+          </Button>
         )}
         <Link to={`${base}/cestino`} aria-label="Cestino dei compiti" className={HEADER_BUTTON}>
           <Trash2 size={15} aria-hidden />
