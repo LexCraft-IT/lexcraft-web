@@ -43,16 +43,16 @@ export function WorkOreView() {
 
   return (
     <section aria-labelledby="work-view-heading" className="grid gap-4">
-      <WorkHeading title="Ore" />
+      <WorkHeading title="Ore" same />
       <div className="flex flex-wrap items-end gap-3">
         <Button size="lg" variant="secondary" aria-label="Periodo precedente" icon={<ChevronLeft size={16} aria-hidden />} disabled={!valid} onClick={() => shift(-1)}>Prima</Button>
-        <WorkInput type="date" label="Dal" value={from} onChange={(e) => setFrom(e.target.value)} />
-        <WorkInput type="date" label="Al" value={to} onChange={(e) => setTo(e.target.value)} />
+        <div className="w-full sm:w-44"><WorkInput type="date" label="Dal" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
+        <div className="w-full sm:w-44"><WorkInput type="date" label="Al" value={to} onChange={(e) => setTo(e.target.value)} /></div>
         <Button size="lg" variant="secondary" aria-label="Periodo successivo" disabled={!valid} onClick={() => shift(1)}>Dopo<ChevronRight size={16} aria-hidden /></Button>
-        <Select size="lg" label="Di chi" value={scope} onChange={(e) => setScope(e.target.value as WorkScope)}>
+        <div className="w-full sm:w-48"><Select size="lg" label="Di chi" value={scope} onChange={(e) => setScope(e.target.value as WorkScope)}>
           <option value="firm">Tutto lo studio</option>
           <option value="mine">Solo le mie</option>
-        </Select>
+        </Select></div>
       </div>
       {problem && <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-300">{problem}</p>}
       {valid && read.loading && <ReadSkeleton rows={7} />}

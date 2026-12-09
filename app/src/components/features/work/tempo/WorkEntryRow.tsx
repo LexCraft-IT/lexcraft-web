@@ -23,7 +23,8 @@ export function WorkEntryRow({ entry, trashed, busy, onEdit, onTrash, onRestore 
   const worth = entry.valueCents === null ? 'Senza tariffa' : euro(entry.valueCents);
   const doc = entry.feeDocument;
   return (
-    <li className="grid gap-1 border-b border-slate-200 px-1 py-2 dark:border-slate-800">
+    <li className="flex flex-col gap-1 border-b border-slate-200 px-1 py-2 md:flex-row md:items-center md:justify-between md:gap-4 dark:border-slate-800">
+      <div className="grid min-w-0 gap-1">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="text-sm font-medium text-ink-900 dark:text-ink-50">{entry.description}</span>
         <span className={cn('text-sm tabular-nums', MUTED)}>{formatDateForDisplay(entry.date)}</span>
@@ -41,7 +42,8 @@ export function WorkEntryRow({ entry, trashed, busy, onEdit, onTrash, onRestore 
       {entry.billing === 'billed' && !trashed && (
         <p className={cn('text-xs', MUTED)}>È su un documento emesso: per cambiarla riapri prima il documento.</p>
       )}
-      <div className="flex flex-wrap gap-2">
+      </div>
+      <div className="flex shrink-0 flex-wrap gap-2">
         {trashed ? (
           <Button size="lg" variant="secondary" icon={<RotateCcw size={16} aria-hidden />} disabled={busy} onClick={onRestore}>Ripristina</Button>
         ) : (

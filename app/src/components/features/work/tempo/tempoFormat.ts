@@ -2,7 +2,7 @@ import type { EntryBilling, WorkEntry } from '../../../../types/work';
 
 /** An amount in cents, as euros on screen («1.234,50 €»): the contract is whole cents, the screen is euros. */
 export function euro(cents: number): string {
-  return new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(cents / 100);
+  return new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', useGrouping: true }).format(cents / 100);
 }
 
 /** Whole minutes as «1 h 30 min», «45 min», «2 h». */
