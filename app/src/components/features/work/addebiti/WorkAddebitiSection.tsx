@@ -54,7 +54,7 @@ export function WorkAddebitiSection({ practice }: { practice: string }) {
       )}
 
       <div className="flex flex-wrap gap-2">
-        <Button size="lg" loading={make.busy} onClick={() => prepare('proforma')}>{draft ? 'Aggiungi le voci al proforma in bozza' : 'Prepara il proforma dalle voci'}</Button>
+        <Button size="lg" loading={make.busy} onClick={() => prepare('proforma')}>{draft ? 'Prendi le voci nel proforma in bozza' : 'Prepara il proforma dalle voci'}</Button>
         <Button size="lg" variant="secondary" disabled={make.busy} onClick={() => prepare('invoice')}>Prepara la parcella dalle voci</Button>
         <Button size="lg" variant="secondary" onClick={() => setAdvance(!advance)} aria-expanded={advance}>Registra un acconto</Button>
       </div>

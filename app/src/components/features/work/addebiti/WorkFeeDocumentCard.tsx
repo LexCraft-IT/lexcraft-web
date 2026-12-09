@@ -162,7 +162,7 @@ function Detail({ doc }: { doc: WorkFeeDocumentDetail }) {
   return (
     <div className="grid gap-3 pt-2">
       <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-        <div><dt className={MUTED}>Destinatario</dt><dd>{doc.recipient?.name ?? 'non indicato'}</dd></div>
+        {doc.recipient && <div><dt className={MUTED}>Destinatario</dt><dd>{doc.recipient.name}</dd></div>}
         <div><dt className={MUTED}>Causale</dt><dd className="break-words">{doc.reason ?? 'non indicata'}</dd></div>
         {doc.issuedOn && <div><dt className={MUTED}>Emesso il</dt><dd>{formatDateForDisplay(doc.issuedOn)}</dd></div>}
         {doc.kind === 'invoice' && <div><dt className={MUTED}>Numero e data della parcella</dt><dd>{doc.invoiceNumber ? `${doc.invoiceNumber}${doc.invoicedOn ? ` del ${formatDateForDisplay(doc.invoicedOn)}` : ''}` : 'non indicati'}</dd></div>}

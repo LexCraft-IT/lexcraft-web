@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -7,7 +7,7 @@ import { WorkConflictError, workService } from '../../../../services/workService
 import { fakeWorkApi } from '../__fixtures__/fakeWorkApi';
 import { addebitiRoutes, collectionPart, feeDraft, feeIssued } from '../__fixtures__/addebiti';
 import { WorkAddebitiSection, WorkCompensiView, WorkDaFatturareView } from './index';
-import { eurosText, hoursText, money, parseEuros } from './addebitiFormat';
+import { eurosText, hoursText, money, parseEuros, todayIso } from './addebitiFormat';
 
 let api: ReturnType<typeof fakeWorkApi> | null = null;
 afterEach(() => api?.restore());
@@ -31,6 +31,18 @@ describe('the amounts', () => {
   });
 });
 
+describe('today', () => {
+  it('is Rome\'s day even where the gate has not answered (W22)', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2027-03-10T23:30:00Z')); // 00:30 on the 11th in Rome
+    try {
+      expect(todayIso()).toBe('2027-03-11');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe('Addebiti e incassi, Da fatturare, Compensi', () => {
   it('the client: issuing a draft with something missing says what, and a reopen refused says why', async () => {
     api = fakeWorkApi(addebitiRoutes);
@@ -45,7 +57,7 @@ describe('Addebiti e incassi, Da fatturare, Compensi', () => {
     render(<MemoryRouter><WorkAddebitiSection practice="P-001" /></MemoryRouter>);
     expect(await screen.findByRole('group', { name: 'Conti della pratica' })).toHaveTextContent('Da incassare');
     expect(await screen.findByText(/Per emetterlo manca: a chi si chiede/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Aggiungi le voci al proforma in bozza' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Prendi le voci nel proforma in bozza' })).toBeInTheDocument();
     expect(await screen.findByRole('list', { name: 'Incassi della pratica' })).toHaveTextContent('su proforma P-001/1');
   });
 
