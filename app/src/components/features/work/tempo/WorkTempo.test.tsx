@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { workService } from '../../../../services/workService';
 import { fakeWorkApi, type FakeWorkRoutes } from '../__fixtures__/fakeWorkApi';
@@ -131,5 +131,40 @@ describe('Ore', () => {
   it('the client: an entry on an issued document is refused by name', async () => {
     api = fakeWorkApi(routes());
     await expect(workService.updateEntry(entryExpense.id, { description: 'x', version: 1 })).rejects.toMatchObject({ code: 'entry_billed', stale: false });
+  });
+});
+
+describe('the duration of a time (W09)', () => {
+  it('is written out before «Salva» and only whole numbers are taken', async () => {
+    api = fakeWorkApi(routes());
+    const user = userEvent.setup();
+    render(<WorkTempoSection practice="P-001" />);
+    await screen.findByRole('list', { name: 'Voci della pratica' });
+    await user.click(screen.getByRole('button', { name: 'Registra un tempo' }));
+    await user.type(screen.getByLabelText('Ore'), '1');
+    await user.type(screen.getByLabelText('Minuti'), '50');
+    expect(screen.getByText('Durata che verrà salvata: 1 h 50 min.')).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/Descrizione/), 'Studio');
+    await user.clear(screen.getByLabelText('Ore'));
+    await user.type(screen.getByLabelText('Ore'), '1.5'); // an ambiguous half hour: refused, not turned into 90 minutes
+    fireEvent.submit(screen.getByRole('form', { name: 'Registra un tempo' })); // past the browser's own check
+    expect(await screen.findByText(/numeri interi/)).toBeInTheDocument();
+    expect(api.sent.some((c) => c.method === 'post')).toBe(false);
+    await user.clear(screen.getByLabelText('Ore'));
+    await user.clear(screen.getByLabelText('Minuti'));
+    await user.type(screen.getByLabelText('Minuti'), '90');
+    fireEvent.submit(screen.getByRole('form', { name: 'Registra un tempo' }));
+    expect(await screen.findByText(/al massimo 59/)).toBeInTheDocument();
+    expect(api.sent.some((c) => c.method === 'post')).toBe(false);
+  });
+});
+
+describe('a failed «Mostra altre voci» (W37)', () => {
+  it('turns the button into «Riprova a caricare altre voci»', async () => {
+    api = fakeWorkApi(routes({ 'GET /work/entries': (c) => (c.params?.cursor ? { status: 500, data: {} } : { data: { entries: [entryTime], nextCursor: 'c1' } }) }));
+    const user = userEvent.setup();
+    render(<WorkTempoSection practice="P-001" />);
+    await user.click(await screen.findByRole('button', { name: 'Mostra altre voci' }));
+    expect(await screen.findByRole('button', { name: 'Riprova a caricare altre voci' })).toBeInTheDocument();
   });
 });

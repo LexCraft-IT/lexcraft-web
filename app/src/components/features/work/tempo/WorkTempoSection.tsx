@@ -129,7 +129,7 @@ export function WorkTempoSection({ practice }: { practice: string }) {
               ))}
             </ul>
           )}
-          {next && <div><Button size="lg" variant="secondary" loading={loadingMore} onClick={() => void loadMore()}>Mostra altre voci</Button></div>}
+          {next && <div><Button size="lg" variant="secondary" loading={loadingMore} onClick={() => void loadMore()}>{moreFailed ? 'Riprova a caricare altre voci' : 'Mostra altre voci'}</Button></div>}
           {moreFailed && <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-300">Non riesco a leggere le altre voci. Riprova.</p>}
         </>
       )}
