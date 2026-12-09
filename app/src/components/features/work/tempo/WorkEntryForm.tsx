@@ -7,7 +7,7 @@ import { cn } from '../../../../lib/utils';
 import { choosableMembers, memberLabel, useWorkMembers } from '../useWorkMembers';
 import { FormButtons, MUTED, PANEL, WorkInput, WriteError } from '../WorkRegisterParts';
 import { useWorkWrite } from '../WorkRegisterRead';
-import { centsToField, eurosToCents } from './tempoFormat';
+import { centsToField, duration, eurosToCents } from './tempoFormat';
 
 /**
  * «Registra un tempo» / «Aggiungi una spesa» on a practice, and the change of an entry. A time has hours and minutes
@@ -37,6 +37,9 @@ export function WorkEntryForm({ practice, kind, entry, proceedings, today, onClo
   const [problem, setProblem] = useState<string | null>(null);
   const isTime = kind === 'time';
   const who = memberId || self?.id || '';
+  const whole = /^\d*$/;
+  /** The duration as it will be saved, written out: «1 h 50 min». Nothing while the two fields are not whole numbers. */
+  const written = whole.test(hours) && whole.test(mins) ? Number(hours || 0) * 60 + Number(mins || 0) : 0;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -46,6 +49,8 @@ export function WorkEntryForm({ practice, kind, entry, proceedings, today, onClo
     const base = { date, description: text, billable, proceeding: proceeding || null, memberId: who || null };
     let fields: Partial<Pick<EntryInput, 'minutes' | 'amountCents' | 'rateCents'>>;
     if (isTime) {
+      if (!whole.test(hours) || !whole.test(mins)) return setProblem('Ore e minuti sono numeri interi: per 1 ora e 50 scrivi 1 e 50.');
+      if (Number(mins || 0) > 59) return setProblem('I minuti sono al massimo 59: il resto va nelle ore.');
       const total = (Number(hours || 0) * 60) + Number(mins || 0);
       if (!Number.isInteger(total) || total < 1) return setProblem('La durata è di almeno un minuto.');
       if (total > 1440) return setProblem('Una voce non supera le 24 ore: registra più voci.');
@@ -77,11 +82,16 @@ export function WorkEntryForm({ practice, kind, entry, proceedings, today, onClo
         </Select>
       </div>
       {isTime ? (
+        <>
         <div className="grid gap-3 sm:grid-cols-3">
-          <WorkInput type="number" inputMode="numeric" min={0} max={24} label="Ore" value={hours} onChange={(e) => setHours(e.target.value)} />
-          <WorkInput type="number" inputMode="numeric" min={0} max={59} label="Minuti" value={mins} onChange={(e) => setMins(e.target.value)} />
+          <WorkInput type="number" inputMode="numeric" min={0} max={24} step={1} label="Ore" value={hours} onChange={(e) => setHours(e.target.value)} />
+          <WorkInput type="number" inputMode="numeric" min={0} max={59} step={1} label="Minuti" value={mins} onChange={(e) => setMins(e.target.value)} />
           <WorkInput inputMode="decimal" label="Tariffa oraria (€)" value={rate} onChange={(e) => setRate(e.target.value)} helperText="Lasciala vuota: vale quella della pratica o della persona." />
         </div>
+        <p aria-live="polite" className={cn('text-sm', written > 0 ? 'font-medium' : MUTED)}>
+          {written > 0 ? `Durata che verrà salvata: ${duration(written)}.` : 'Scrivi ore e minuti interi: la durata comparirà qui prima di salvare.'}
+        </p>
+        </>
       ) : (
         <WorkInput inputMode="decimal" label="Importo (€)" required value={amount} onChange={(e) => setAmount(e.target.value)} />
       )}
