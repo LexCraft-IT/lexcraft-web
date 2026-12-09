@@ -5,7 +5,9 @@ import { pageName } from '../../../features/sections/pageNames';
 import { PageFrame } from '../../layout/PageFrame';
 import { ViewSlide } from '../../layout/ViewSlide';
 import { SegmentedTabLinks } from '../../ui/SegmentedTabs';
-import { useWorkStatus } from './useWorkStatus';
+import { useWorkStatus, useWorkStatusFailed } from './useWorkStatus';
+import { ReadError } from './WorkRegisterParts';
+import { retryWorkStatus } from './workStore';
 import { WorkEventSheet } from './WorkEventSheet';
 import { WORK_PATH } from './workLabels';
 
@@ -33,7 +35,9 @@ export function WorkPage() {
   const outlet = useOutlet();
   // The gate: nothing drawn while it is not known (no flash); absent (the web), the planner is where these addresses lead.
   const gate = useWorkStatus();
-  if (gate.state === 'unknown') return null;
+  const failed = useWorkStatusFailed();
+  // Not known: nothing while it is being read, the error (with «Riprova») once the read failed. Never a blank page for good.
+  if (gate.state === 'unknown') return failed ? <div className="p-6"><ReadError what="lo stato di Work" onRetry={() => void retryWorkStatus()} /></div> : null;
   if (gate.state === 'absent') return <Navigate to="/work/scadenziario" replace />;
   const showTabs = !NO_TABS.includes(pathname.replace(/\/$/, ''));
   return (
