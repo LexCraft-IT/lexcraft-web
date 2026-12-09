@@ -23,6 +23,21 @@ const body = (method: string, url: string) => {
 const focused = (label: string) => waitFor(() => expect(screen.getByLabelText(label)).toHaveFocus());
 const stale = { status: 409, data: { error: 'version_conflict', detail: 'Modificata altrove.' } };
 
+describe('the strip of parts', () => {
+  it('brings the tab in use into view on a narrow strip (the strip scrolls, the tab is not left off screen)', async () => {
+    draw({ 'GET /work/rules': { data: { rules: fx.rules } } }, '/impostazioni#work-excel');
+    const tablist = screen.getByRole('tablist');
+    const tab = screen.getByRole('tab', { selected: true });
+    // jsdom lays nothing out: give the strip a width and the tab a place, then change the part.
+    Object.defineProperty(tablist, 'clientWidth', { value: 300, configurable: true });
+    Object.defineProperty(tab, 'offsetLeft', { value: 900, configurable: true });
+    Object.defineProperty(tab, 'offsetWidth', { value: 100, configurable: true });
+    await userEvent.click(screen.getByRole('tab', { name: 'Regole dei termini' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Excel' }));
+    await waitFor(() => expect(tablist.scrollLeft).toBe(800));
+  });
+});
+
 describe('rules', () => {
   const routes = { 'GET /work/rules': { data: { rules: fx.rules } } };
 
