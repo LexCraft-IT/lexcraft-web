@@ -176,6 +176,10 @@ describe('Rubrica', () => {
     expect(within(vat).getByText('01234567890')).toBeInTheDocument();
     expect(within(vat).getByText('andrà perso')).toBeInTheDocument();
     expect(within(dialog.getByText('0611111111').closest('tr')!).getByText('passa a quello che tieni')).toBeInTheDocument();
+    // Under `sm` the same cells stack (CSS only): labelled by `data-label`, no second copy of any value for a screen reader.
+    expect(dialog.getByRole('table').className).toContain('max-sm:block');
+    expect(within(vat).getAllByRole('cell').map((c) => c.getAttribute('data-label'))).toEqual(['Tieni', 'Cestino', 'Esito']);
+    expect(dialog.getAllByText('09876543210')).toHaveLength(1);
     expect(api.sent.some((c) => c.method === 'post')).toBe(false);
     await userEvent.click(dialog.getByRole('button', { name: 'Annulla' }));
     expect(api.sent.some((c) => c.method === 'post')).toBe(false);

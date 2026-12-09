@@ -37,8 +37,8 @@ function MergeCompare({ keep, drop }: { keep: SubjectCard; drop: SubjectCard }) 
         <p className={MUTED}>Nessuno dei due ha codici, contatti o indirizzo.</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[28rem] border-collapse text-left">
-            <thead>
+          <table className="w-full border-collapse text-left max-sm:block sm:min-w-[28rem]">
+            <thead className="max-sm:sr-only">
               <tr className="text-xs text-slate-600 dark:text-slate-400">
                 <th scope="col" className="py-1 pr-2 font-semibold">Campo</th>
                 <th scope="col" className="py-1 pr-2 font-semibold">Tieni: {keep.name}</th>
@@ -46,15 +46,15 @@ function MergeCompare({ keep, drop }: { keep: SubjectCard; drop: SubjectCard }) 
                 <th scope="col" className="py-1 font-semibold">Esito</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="max-sm:block">
               {rows.map(({ key, label }) => {
                 const outcome = outcomeOf(keep[key], drop[key]);
                 return (
-                  <tr key={key} className="border-t border-slate-200 align-top dark:border-slate-800">
-                    <th scope="row" className="py-1 pr-2 font-medium">{label}</th>
-                    <td className="break-words py-1 pr-2">{keep[key] || '—'}</td>
-                    <td className="break-words py-1 pr-2">{drop[key] || '—'}</td>
-                    <td className={`py-1 ${outcome === 'lost' ? 'font-semibold text-amber-800 dark:text-amber-300' : ''}`}>{outcome ? OUTCOME_TEXT[outcome] : '—'}</td>
+                  <tr key={key} className="border-t border-slate-200 align-top max-sm:block max-sm:py-2 dark:border-slate-800">
+                    <th scope="row" className="py-1 pr-2 font-medium max-sm:block">{label}</th>
+                    <td data-label="Tieni" className="break-words py-1 pr-2 max-sm:block max-sm:py-0.5 max-sm:before:block max-sm:before:text-xs max-sm:before:text-slate-600 max-sm:before:content-[attr(data-label)] dark:max-sm:before:text-slate-400">{keep[key] || '—'}</td>
+                    <td data-label="Cestino" className="break-words py-1 pr-2 max-sm:block max-sm:py-0.5 max-sm:before:block max-sm:before:text-xs max-sm:before:text-slate-600 max-sm:before:content-[attr(data-label)] dark:max-sm:before:text-slate-400">{drop[key] || '—'}</td>
+                    <td data-label="Esito" className={`py-1 max-sm:block max-sm:py-0.5 max-sm:before:block max-sm:before:text-xs max-sm:before:text-slate-600 max-sm:before:content-[attr(data-label)] dark:max-sm:before:text-slate-400 ${outcome === 'lost' ? 'font-semibold text-amber-800 dark:text-amber-300' : ''}`}>{outcome ? OUTCOME_TEXT[outcome] : '—'}</td>
                   </tr>
                 );
               })}
