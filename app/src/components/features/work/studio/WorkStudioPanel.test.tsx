@@ -57,6 +57,27 @@ describe('Studio e persone', () => {
     expect(JSON.parse(api!.sent.find((c) => c.method === 'patch')!.data)).toEqual({ state: 'left', version: 1 });
   });
 
+  it('shows the refusal next to «Segna come uscita», not only at the bottom (W23)', async () => {
+    show({ ...studioWriteRoutes, 'DELETE /work/members/0b6c4f1e-0000-4000-8000-000000000003': studioRefusals.memberInUse });
+    await userEvent.click(await screen.findByRole('button', { name: 'Togli Luca Bianchi' }));
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Togli' }));
+    const exit = await screen.findByRole('button', { name: 'Segna Luca Bianchi come uscita' });
+    const row = exit.closest('li')!;
+    expect(within(row).getByText(/Segnala che ha lasciato lo studio/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Segnala che ha lasciato lo studio/)).toHaveLength(1);
+  });
+
+  it('keeps the form and what was typed when the person changed meanwhile (W07)', async () => {
+    show({ ...studioWriteRoutes, 'PATCH /work/members/0b6c4f1e-0000-4000-8000-000000000003': studioRefusals.stale });
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifica Luca Bianchi' }));
+    const field = screen.getByLabelText('Nome e cognome');
+    await userEvent.clear(field);
+    await userEvent.type(field, 'Luca Bianchi Rossetti');
+    await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
+    expect(await screen.findByText(/Ho riletto i dati/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Nome e cognome')).toHaveValue('Luca Bianchi Rossetti');
+  });
+
   it('gives no «Togli» to the person who holds the account', async () => {
     show();
     await screen.findByText('Sei tu');
