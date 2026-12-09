@@ -4,7 +4,7 @@ import { WorkAgendaMonth } from './WorkAgendaMonth';
 import { WorkLoading, WorkReadError } from './WorkAgendaLoad';
 import { useWorkLoad } from './WorkAgendaRead';
 import { AgendaFilters } from './AgendaFilters';
-import { useAgendaFilter } from './useWorkAgenda';
+import { useAgendaFilter, answering } from './useWorkAgenda';
 import { WorkHeading } from './WorkHeading';
 
 /**
@@ -20,7 +20,7 @@ export function AgendaMonthView() {
   // One object per read and person: the month shown below compares it by identity.
   const read = useMemo(
     () => (current.data && filter.person
-      ? { ...current.data, days: current.data.days.map((day) => ({ ...day, events: day.events.filter((event) => event.responsible === filter.person) })) }
+      ? { ...current.data, days: current.data.days.map((day) => ({ ...day, events: day.events.filter((event) => answering(event)?.id === filter.person) })) }
       : current.data),
     [current.data, filter.person],
   );

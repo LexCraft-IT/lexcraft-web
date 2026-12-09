@@ -6,7 +6,7 @@ import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { workService } from '../../../services/workService';
 import { addDaysToIsoDate, formatDateForDisplay } from '../../../utils/dateUtils';
-import type { WorkEvent } from '../../../types/work';
+import { memberName, type WorkEvent } from '../../../types/work';
 import { countdown } from '../planner/taskDates';
 import { WorkLoading, WorkReadError } from './WorkAgendaLoad';
 import { useWorkLoad } from './WorkAgendaRead';
@@ -15,6 +15,7 @@ import { usePracticeNames } from './usePracticeNames';
 import { EVENT_TYPE_LABEL, WORK_PATH } from './workLabels';
 import { COUNT_PILL, DEADLINE_TONE, META } from './workStyles';
 import { openWorkEvent } from './workStore';
+import { answering } from './useWorkAgenda';
 
 const WEEK = 7;
 /** Rows a list of the Quadro draws before it leaves the rest to the agenda. */
@@ -114,11 +115,16 @@ export function WorkQuadroView() {
     return { onToday, timed, allDay, late, coming, alarms: events.filter((event) => event.alarm).length };
   }, [week.data]);
   const load = useMemo(() => {
-    const byPerson = new Map<string, number>();
-    for (const event of open.data ?? []) byPerson.set(event.responsible ?? '', (byPerson.get(event.responsible ?? '') ?? 0) + 1);
-    return [...byPerson.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    // By the member who answers for each open event (its own, or its practice's); '' is nobody.
+    const byPerson = new Map<string, { name: string; n: number }>();
+    for (const event of open.data ?? []) {
+      const who = answering(event);
+      const key = who?.id ?? '';
+      byPerson.set(key, { name: memberName(who) ?? '', n: (byPerson.get(key)?.n ?? 0) + 1 });
+    }
+    return [...byPerson.entries()].map(([id, { name, n }]) => [id, name, n] as const).sort((a, b) => b[2] - a[2] || a[1].localeCompare(b[1]));
   }, [open.data]);
-  const top = load.reduce((max, [, n]) => Math.max(max, n), 1);
+  const top = load.reduce((max, [, , n]) => Math.max(max, n), 1);
   const showLoad = open.failed || load.length > 0 || (open.loading && !open.data);
 
   return (
@@ -165,10 +171,10 @@ export function WorkQuadroView() {
                 {open.loading && !open.failed && <WorkLoading />}
                 {load.length > 0 && (
                   <ul aria-label="Eventi aperti per persona">
-                    {load.map(([person, n]) => (
+                    {load.map(([person, personName, n]) => (
                       <li key={person} className="grid min-h-11 grid-cols-[minmax(0,10rem)_minmax(0,1fr)_2rem] items-center gap-3">
                         {person ? (
-                          <Link to={WORK_PATH.person(person)} className="truncate text-sm text-ink-900 hover:underline dark:text-ink-50">{person}</Link>
+                          <Link to={WORK_PATH.person(person)} className="truncate text-sm text-ink-900 hover:underline dark:text-ink-50">{personName}</Link>
                         ) : (
                           <span className={cn('truncate text-sm', META)}>Senza responsabile</span>
                         )}

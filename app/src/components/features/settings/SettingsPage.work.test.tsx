@@ -61,7 +61,7 @@ describe('Impostazioni — the «Work» part', () => {
     const index = screen.getByRole('navigation', INDEX);
     await within(index).findByText('Work');
     const group = within(index).getByRole('list', { name: 'Work' });
-    expect(within(group).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['#work-regole', '#work-festivita', '#work-liste', '#work-modelli']);
+    expect(within(group).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['#work-regole', '#work-festivita', '#work-liste', '#work-modelli', '#work-studio', '#work-excel']);
     // The panel's chunk is lazy: a cold import can outlast the default wait.
     expect(await screen.findByText('Memoria ex art. 183, sesto comma, n. 1: trenta giorni dall’udienza.', {}, { timeout: 20000 })).toBeInTheDocument();
     expect(document.getElementById('work-regole')).not.toBeNull();
@@ -71,18 +71,18 @@ describe('Impostazioni — the «Work» part', () => {
     api = fakeWorkApi({
       'GET /work/status': { data: fx.status },
       'GET /work/rules': { data: { rules: fx.rules } },
-      'GET /work/lists/persons': { data: { items: fx.lists.persons } },
-      'PUT /work/lists/persons': { data: { items: fx.lists.persons } },
+      'GET /work/lists/courts': { data: { items: fx.lists.courts } },
+      'PUT /work/lists/courts': { data: { items: fx.lists.courts } },
     });
     draw();
     const index = screen.getByRole('navigation', INDEX);
     await userEvent.click(await within(index).findByRole('link', { name: 'Liste dello studio' }));
     expect(screen.getByTestId('where')).toHaveTextContent('/impostazioni#work-liste');
-    await screen.findByDisplayValue('Anna Rossi');
+    await screen.findByDisplayValue('Tribunale di Esempiopoli');
     expect(document.getElementById('work-liste')).not.toBeNull();
     await userEvent.type(screen.getByLabelText('Voce 1'), 'x');
     await userEvent.click(screen.getByRole('button', { name: 'Salva l’elenco' }));
-    await waitFor(() => expect(api.work()).toContain('PUT /work/lists/persons'));
+    await waitFor(() => expect(api.work()).toContain('PUT /work/lists/courts'));
   });
 
   it('present: an address to a part opens it once the gate has answered', async () => {

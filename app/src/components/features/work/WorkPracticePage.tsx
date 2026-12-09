@@ -8,6 +8,9 @@ import type { WorkEvent, WorkPracticeCard } from '../../../types/work';
 import { formatDateForDisplay } from '../../../utils/dateUtils';
 import { countdown } from '../planner/taskDates';
 import { WorkPracticeDiary } from './WorkPracticeDiary';
+import { WorkAddebitiSection } from './addebiti';
+import { WorkPartiSection } from './parti';
+import { WorkTempoSection } from './tempo';
 import { WorkEventRow } from './WorkEventRow';
 import { WorkEventSheet } from './WorkEventSheet';
 import { WorkProceedingBlock } from './WorkProceedingBlock';
@@ -105,6 +108,14 @@ export function WorkPracticeSection({ card, section }: { card: WorkPracticeCard;
         <>
           <section aria-labelledby="work-practice-fields" className={cn(TILE, 'grid gap-2 p-3 md:p-4')}>
             <h3 id="work-practice-fields" className="sr-only">Dati della pratica</h3>
+            {(practice.parties.client || practice.parties.counterparty) && (
+              // The parties are subjects of the address book now (core #836): named here, edited with the practice's parties.
+              <p className="text-sm text-ink-900 dark:text-ink-50">
+                {practice.parties.client ?? 'Cliente non indicato'}
+                {practice.parties.counterparty && <span className={MUTED}> contro </span>}
+                {practice.parties.counterparty}
+              </p>
+            )}
             <WorkRegisterRecord
               model="WorkPractice"
               fields={PRACTICE_FIELDS}
@@ -156,6 +167,9 @@ export function WorkPracticeSection({ card, section }: { card: WorkPracticeCard;
         </section>
       )}
       {section === 'diario' && <WorkPracticeDiary practice={practice.code} />}
+      {section === 'parti' && <WorkPartiSection practice={practice.code} />}
+      {section === 'tempo' && <WorkTempoSection practice={practice.code} />}
+      {section === 'addebiti' && <WorkAddebitiSection practice={practice.code} />}
     </div>
   );
 }

@@ -26,7 +26,7 @@ const common = {
   'GET /work/rules': { data: { rules: fx.rules } },
   'GET /work/rules/MEM183-1': { data: fx.ruleValidated },
   'GET /work/rules/MEM183-2': { data: fx.ruleUnvalidated },
-  'GET /work/lists/persons': { data: { items: fx.lists.persons } },
+  'GET /work/members': { data: { members: fx.members } },
   'GET /work/events/E-0002/task-proposals': { data: fx.taskProposals },
 };
 const body = (method: string, url: string) => JSON.parse(api.sent.find((c) => c.method === method.toLowerCase() && c.url === url)?.data as string);

@@ -7,8 +7,9 @@ import { Textarea } from '../../ui/Textarea';
 import { FIELD_LABEL } from '../../ui/controlStyles';
 import { workService } from '../../../services/workService';
 import { formatDateForDisplay } from '../../../utils/dateUtils';
-import type { WorkListName } from '../../../types/work';
+import type { MemberRef, WorkListName } from '../../../types/work';
 import { PersonalMark } from './PersonalMark';
+import { choosableMembers, memberLabel, useWorkMembers } from './useWorkMembers';
 import { FormButtons, MUTED, WriteError, WorkInput } from './WorkRegisterParts';
 
 /**
@@ -20,7 +21,10 @@ import { FormButtons, MUTED, WriteError, WorkInput } from './WorkRegisterParts';
 export interface RecordField {
   key: string;
   label: string;
-  kind: 'text' | 'area' | 'select' | 'cents' | 'bool' | 'date' | 'time' | 'number';
+  /** `member`: a choice among the firm's members; the key is the id written (`responsibleMemberId`), `memberOf` the member read. */
+  kind: 'text' | 'area' | 'select' | 'cents' | 'bool' | 'date' | 'time' | 'number' | 'member';
+  /** For a `member` field: the key of the `MemberRef` the row answers (`responsible`). */
+  memberOf?: string;
   /** A select's choices, value to words. */
   options?: Record<string, string>;
   /** False: no empty choice (a status). */
@@ -37,7 +41,24 @@ type Draft = Record<string, string | boolean>;
 
 const euro = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' });
 
-function shown(field: RecordField, value: unknown): string | null {
+/**
+ * The members a member field offers: those in the firm, and the one the row names even before the list is read (or if he
+ * left), so the field never shows «Nessuno» for a row that names someone.
+ */
+function memberOptions(members: ReturnType<typeof useWorkMembers>['members'], current: MemberRef | null | undefined): Array<Pick<MemberRef, 'id' | 'name' | 'shortName' | 'state'>> {
+  const offered: Array<Pick<MemberRef, 'id' | 'name' | 'shortName' | 'state'>> = choosableMembers(members, current?.id);
+  return current && !offered.some((member) => member.id === current.id) ? [current, ...offered] : offered;
+}
+
+/** What a field holds as the row answers it: a member field reads the id of the member the row names. */
+function valueOf(field: RecordField, values: Record<string, unknown>): unknown {
+  if (field.kind === 'member') return (values[field.memberOf ?? ''] as MemberRef | null | undefined)?.id ?? null;
+  return values[field.key];
+}
+
+function shown(field: RecordField, values: Record<string, unknown>): string | null {
+  if (field.kind === 'member') return memberLabel(values[field.memberOf ?? ''] as MemberRef | null | undefined);
+  const value = values[field.key];
   if (value === null || value === undefined || value === '') return null;
   switch (field.kind) {
     case 'bool':
@@ -73,7 +94,7 @@ function changes(fields: RecordField[], values: Record<string, unknown>, draft: 
   const patch: Record<string, unknown> = {};
   for (const field of fields.filter((f) => touched.has(f.key))) {
     const next = fromDraft(field, draft[field.key] ?? '');
-    const before = field.kind === 'bool' ? values[field.key] === true : (values[field.key] ?? null);
+    const before = field.kind === 'bool' ? values[field.key] === true : (valueOf(field, values) ?? null);
     if (next !== before) patch[field.key] = next;
   }
   return patch;
@@ -96,7 +117,9 @@ function Suggestions({ id, list }: { id: string; list: WorkListName }) {
 }
 
 function RecordForm({ model, fields, values, version, onSave, busy, error, onCancel, idPrefix, editLabel }: Props & { onCancel: () => void }) {
-  const [draft, setDraft] = useState<Draft>(() => Object.fromEntries(fields.map((field) => [field.key, toDraft(field, values[field.key])])));
+  const [draft, setDraft] = useState<Draft>(() => Object.fromEntries(fields.map((field) => [field.key, toDraft(field, valueOf(field, values))])));
+  const people = useWorkMembers();
+  const members = people.members;
   const form = useRef<HTMLFormElement>(null);
   const touched = useRef(new Set<string>());
   // The version the typed values were started from: when the row's moves on (a stale 409, a change elsewhere) the form stays,
@@ -146,7 +169,25 @@ function RecordForm({ model, fields, values, version, onSave, busy, error, onCan
           return (
             <div key={field.key} className={field.kind === 'area' ? 'sm:col-span-2' : undefined}>
               {label}
-              {field.kind === 'select' ? (
+              {field.kind === 'member' ? (
+                <>
+                <Select
+                  size="lg"
+                  id={id}
+                  value={String(value)}
+                  // Unreadable members: the row's own member stays shown, and nothing can be chosen.
+                  disabled={people.failed}
+                  helperText={people.failed ? 'Non riesco a leggere le persone dello studio.' : undefined}
+                  onChange={(e) => set(field.key, e.target.value)}
+                >
+                  <option value="">Nessuno</option>
+                  {memberOptions(members, values[field.memberOf ?? ''] as MemberRef | null | undefined).map((member) => (
+                    <option key={member.id} value={member.id}>{memberLabel(member)}</option>
+                  ))}
+                </Select>
+                {field.help && <p className={cn('mt-1 text-xs', MUTED)}>{field.help}</p>}
+                </>
+              ) : field.kind === 'select' ? (
                 <Select size="lg" id={id} value={String(value)} onChange={(e) => set(field.key, e.target.value)}>
                   {field.nullable !== false && <option value="">—</option>}
                   {Object.entries(field.options ?? {}).map(([key, words]) => <option key={key} value={key}>{words}</option>)}
@@ -182,7 +223,7 @@ function RecordForm({ model, fields, values, version, onSave, busy, error, onCan
 
 /** The filled fields, as a `dl`. */
 function RecordList({ model, fields, values }: { model: string; fields: RecordField[]; values: Record<string, unknown> }) {
-  const rows = fields.filter((field) => (field.show?.(values) ?? true) && shown(field, values[field.key]) !== null);
+  const rows = fields.filter((field) => (field.show?.(values) ?? true) && shown(field, values) !== null);
   if (rows.length === 0) return null;
   return (
     <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[minmax(8rem,12rem)_1fr]">
@@ -191,7 +232,7 @@ function RecordList({ model, fields, values }: { model: string; fields: RecordFi
           <dt className={cn('text-xs font-semibold', MUTED)}>
             {field.label} <PersonalMark model={model} field={field.key} />
           </dt>
-          <dd className="min-w-0 whitespace-pre-wrap break-words text-ink-900 dark:text-ink-50">{shown(field, values[field.key])}</dd>
+          <dd className="min-w-0 whitespace-pre-wrap break-words text-ink-900 dark:text-ink-50">{shown(field, values)}</dd>
         </div>
       ))}
     </dl>

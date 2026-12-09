@@ -4,7 +4,7 @@ import { cn } from '../../../lib/utils';
 import { Button } from '../../ui/Button';
 import { formatDateForDisplay } from '../../../utils/dateUtils';
 import { CARD_RADIUS, CONTROL_BORDER } from '../../ui/controlStyles';
-import type { WorkEvent, WorkPractice } from '../../../types/work';
+import { memberName, type WorkEvent, type WorkPractice } from '../../../types/work';
 import { countdown } from '../planner/taskDates';
 import { MUTED } from './WorkRegisterParts';
 import { PRACTICE_STATUS_LABEL, WORK_PATH } from './workLabels';
@@ -69,10 +69,10 @@ export function WorkRegisterTable({ rows, today }: { rows: RegisterRowData[]; to
                     <span className="line-clamp-2">{name}</span>
                   </Link>
                 </th>
-                <td className={cn(TD, 'max-w-[12rem]')}>{practice.client ?? <span className={MUTED}>Senza cliente</span>}</td>
-                <td className={cn(TD, 'max-w-[12rem]')}>{practice.counterparty ?? <span className={MUTED}>–</span>}</td>
+                <td className={cn(TD, 'max-w-[12rem]')}>{practice.parties.client ?? <span className={MUTED}>Senza cliente</span>}</td>
+                <td className={cn(TD, 'max-w-[12rem]')}>{practice.parties.counterparty ?? <span className={MUTED}>–</span>}</td>
                 <td className={cn(TD, 'whitespace-nowrap')}>{PRACTICE_STATUS_LABEL[practice.status]}</td>
-                <td className={cn(TD, 'max-w-[10rem]')}>{practice.responsible ?? <span className={MUTED}>–</span>}</td>
+                <td className={cn(TD, 'max-w-[10rem]')}>{memberName(practice.responsible) ?? <span className={MUTED}>–</span>}</td>
                 <td className={cn(TD, 'min-w-[14rem]')}>
                   {next?.effectiveDate ? (
                     <>

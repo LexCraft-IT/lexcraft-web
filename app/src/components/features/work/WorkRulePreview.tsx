@@ -8,6 +8,7 @@ import { workService } from '../../../services/workService';
 import type { RulePreview, WorkRule } from '../../../types/work';
 import { failureText, type WriteNote } from './WorkSettingsHooks';
 import { Live } from './WorkSettingsKit';
+import { choosableMembers, memberLabel, useWorkMembers } from './useWorkMembers';
 
 type Suspension = 'not_stated' | 'yes' | 'no';
 
@@ -68,21 +69,22 @@ export function WorkRulePreview({ rule, onClose }: { rule: WorkRule; onClose: ()
   );
 }
 
-/** «Convalida»: says plainly what the lawyer attests, and asks who. The computed terms rely on it. */
+/** «Convalida»: says plainly what the lawyer attests, and asks which member of the firm (the session's own by default). The computed terms rely on it. */
 export function WorkRuleValidate({ rule, onClose, onValidate, busy, note }: {
   note: WriteNote | null;
   rule: WorkRule;
   onClose: () => void;
+  /** `by`: a member's id; '' is the session's own member. */
   onValidate: (rule: WorkRule, by: string) => Promise<boolean>;
   busy: boolean;
 }) {
-  const firstRef = useRef<HTMLInputElement>(null);
-  const [by, setBy] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const firstRef = useRef<HTMLSelectElement>(null);
+  const { members, self } = useWorkMembers();
+  const [chosen, setChosen] = useState<string | null>(null);
+  const by = chosen ?? self?.id ?? '';
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!by.trim()) return setError('Indica chi ha verificato la regola.');
-    if (await onValidate(rule, by.trim())) onClose();
+    if (await onValidate(rule, by === self?.id ? '' : by)) onClose();
   }
   return (
     <Modal isOpen onClose={onClose} initialFocusRef={firstRef} title={`Convalida la regola ${rule.code}`} size="md">
@@ -91,7 +93,10 @@ export function WorkRuleValidate({ rule, onClose, onValidate, busy, note }: {
           Confermi di aver verificato questa regola sulla norma? I termini calcolati si fidano della regola: se è sbagliata, lo sono anche le date.
           Resterà registrato chi l’ha convalidata, e sulle pratiche con termini calcolati con questa regola si aggiunge una nota nel diario.
         </p>
-        <Input ref={firstRef} label="Chi ha verificato la regola" value={by} onChange={(e) => setBy(e.target.value)} error={error ?? undefined} autoComplete="off" />
+        <Select ref={firstRef} size="lg" label="Chi ha verificato la regola" value={by} onChange={(e) => setChosen(e.target.value)}>
+          {!self && <option value="">Io</option>}
+          {choosableMembers(members, null).map((member) => <option key={member.id} value={member.id}>{memberLabel(member)}{member.isSelf ? ' (io)' : ''}</option>)}
+        </Select>
         <Live note={note?.kind === 'error' ? note : null} />
         <div className="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="secondary" size="lg" onClick={onClose}>Annulla</Button>

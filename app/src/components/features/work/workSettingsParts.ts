@@ -9,6 +9,8 @@ export const WORK_SETTINGS_PARTS = [
   { id: 'work-festivita', view: 'festivita', name: 'Festività e sospensione' },
   { id: 'work-liste', view: 'liste', name: 'Liste dello studio' },
   { id: 'work-modelli', view: 'modelli', name: 'Modelli di compito' },
+  { id: 'work-studio', view: 'studio', name: 'Studio e persone' },
+  { id: 'work-excel', view: 'excel', name: 'Excel' },
 ] as const satisfies ReadonlyArray<{ id: SettingsSection; view: string; name: string }>;
 
 export type WorkSettingsView = (typeof WORK_SETTINGS_PARTS)[number]['view'];

@@ -46,6 +46,10 @@ const WorkRegisterView = lazy(() => workViews().then(m => ({ default: m.WorkRegi
 const WorkPracticePage = lazy(() => workViews().then(m => ({ default: m.WorkPracticePage })));
 const AgendaMonthView = lazy(() => workViews().then(m => ({ default: m.AgendaMonthView })));
 const WorkActsView = lazy(() => workViews().then(m => ({ default: m.WorkActsView })));
+const WorkRubricaView = lazy(() => workViews().then(m => ({ default: m.WorkRubricaView })));
+const WorkOreView = lazy(() => workViews().then(m => ({ default: m.WorkOreView })));
+const WorkDaFatturareView = lazy(() => workViews().then(m => ({ default: m.WorkDaFatturareView })));
+const WorkCompensiView = lazy(() => workViews().then(m => ({ default: m.WorkCompensiView })));
 const PersonRedirect = lazy(() => workViews().then(m => ({ default: m.PersonRedirect })));
 const AreaRedirect = lazy(() => workViews().then(m => ({ default: m.AreaRedirect })));
 const WorkSettingsRedirect = lazy(() => workViews().then(m => ({ default: m.WorkSettingsRedirect })));
@@ -199,6 +203,11 @@ function App() {
             <Route path="work/registro/:code" element={<WorkRoute><WorkPracticePage /></WorkRoute>} />
             {/* «Atti» (the telematic filings) is at /work/depositi: /work/atti stays LC53's redirect below. */}
             <Route path="work/depositi" element={<WorkRoute><WorkActsView /></WorkRoute>} />
+            {/* The address book, the hours, what is to bill and the fees: each an area's folder of `features/work/` (phase 0 of the Work UI plan). */}
+            <Route path="work/rubrica" element={<WorkRoute><WorkRubricaView /></WorkRoute>} />
+            <Route path="work/ore" element={<WorkRoute><WorkOreView /></WorkRoute>} />
+            <Route path="work/da-fatturare" element={<WorkRoute><WorkDaFatturareView /></WorkRoute>} />
+            <Route path="work/compensi" element={<WorkRoute><WorkCompensiView /></WorkRoute>} />
           </Route>
           {/* The Agenda took the old Agenda, the Allarmi («Avvisi», a band of the Agenda) and the person's and area's pages (its filters). */}
           <Route path="work/agenda" element={<Navigate to="/work/prossimi" replace />} />
