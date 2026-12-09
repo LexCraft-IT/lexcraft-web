@@ -52,7 +52,9 @@ describe('the Agenda’s month', () => {
     renderAt('/work/mese?persona=Anna%20Rossi');
     await screen.findByRole('list', { name: /Giorni di marzo 2027/i });
     expect(await screen.findByRole('button', { name: 'Per persona' })).toBeInTheDocument();
-    expect(screen.queryByText(/i compiti non hanno persona né area/)).toBeNull();
+    // «Per persona» is drawn before the members are read, so the filter goes only once they have answered: wait for it
+    // (a fixed check right after the button raced the read on a slow machine, in CI).
+    await waitFor(() => expect(screen.queryByText(/i compiti non hanno persona né area/)).toBeNull());
   });
 
   it('says so when the read fails, and reads again on «Riprova»', async () => {
