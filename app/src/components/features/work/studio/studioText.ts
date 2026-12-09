@@ -1,6 +1,7 @@
 import { WorkConflictError } from '../../../../services/workService';
 import type { MemberRole, MemberState } from '../../../../types/work';
 import { workFailure } from '../WorkRegisterRead';
+import { parseEuros } from '../addebiti/addebitiFormat';
 
 export const ROLE_LABEL: Record<MemberRole, string> = {
   owner: 'Titolare', associate: 'Associato', collaborator: 'Collaboratore', trainee: 'Praticante', staff: 'Segreteria',
@@ -28,12 +29,10 @@ export function studioFailure(error: unknown, fallback: string): string {
   return base;
 }
 
-/** «120» or «120,50» (euros) → cents; null when empty; undefined when it is not an amount. */
+/** «120», «120,50» or «1.250,50» (euros) → cents, read as the rest of Work reads them; null when empty; undefined when it is not an amount. */
 export function eurosToCents(text: string): number | null | undefined {
-  const t = text.trim().replace(/\s/g, '').replace(',', '.');
-  if (t === '') return null;
-  if (!/^\d+(\.\d{1,2})?$/.test(t)) return undefined;
-  return Math.round(Number(t) * 100);
+  if (text.trim() === '') return null;
+  return parseEuros(text) ?? undefined;
 }
 export const centsToEuros = (cents: number | null): string => (cents === null ? '' : (cents / 100).toFixed(2).replace('.', ','));
 export const rateLabel = (cents: number): string => `${(cents / 100).toFixed(2).replace('.', ',')} € all’ora`;
