@@ -103,6 +103,7 @@ export function WorkPartiSection({ practice }: { practice: string }) {
         open={asking !== null}
         origin={asking?.origin ?? null}
         variant="danger"
+        focusCancel
         title="Togliere la parte dalla pratica?"
         message="Il soggetto resta in rubrica. Per rimetterlo nella pratica lo aggiungi di nuovo."
         confirmLabel="Togli"

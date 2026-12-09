@@ -27,6 +27,7 @@ export const subjectPage2 = {
 };
 
 export const rubricaRoutes: FakeWorkRoutes = {
+  'GET /work/proceedings': { data: { proceedings: [] } },
   'GET /work/practices': { data: { practices: practiceList } },
   'GET /work/subjects': { data: subjectList },
   'GET /work/subjects/duplicates': { data: { pairs: [duplicatePair] } },

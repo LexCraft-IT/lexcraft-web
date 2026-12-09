@@ -41,10 +41,10 @@ export function WorkRubricaView() {
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <WorkHeading title="Rubrica" />
+        <WorkHeading title="Rubrica" same />
         <Button size="lg" icon={<Plus size={16} aria-hidden />} onClick={() => setAdding(true)}>Nuovo soggetto</Button>
       </div>
-      <SegmentedTabs tabs={TABS} value={tab} onChange={setTab} label="Parti della rubrica" />
+      <SegmentedTabs size="sm" tabs={TABS} value={tab} onChange={setTab} label="Parti della rubrica" className="w-full overflow-x-auto md:w-fit" tabClassName="whitespace-nowrap md:px-4" />
       {tab !== 'doppioni' && (
         <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
           <WorkInput type="search" label="Cerca per nome" icon={<Search size={16} aria-hidden />} value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />

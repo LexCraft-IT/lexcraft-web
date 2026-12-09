@@ -79,6 +79,7 @@ export function RubricaDuplicates() {
       <ConfirmDialog
         open={ask !== null}
         origin={ask?.origin ?? null}
+        focusCancel
         title="Unire i due soggetti?"
         message={ask ? `«${ask.drop.name}» va nel cestino e le sue parti passano a «${ask.keep.name}». Non si disfa da qui.` : ''}
         confirmLabel="Unisci"

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { fakeWorkApi } from '../__fixtures__/fakeWorkApi';
 import { partiesWithConflict, rubricaRoutes } from '../__fixtures__/rubrica';
+import * as fx from '../__fixtures__';
 import { partyClient, partyCounterparty, subjectCard, subjectList } from '../__fixtures__';
 import { resetWork } from '../workStore';
 import { WorkPartiSection } from './WorkPartiSection';
@@ -92,7 +93,7 @@ describe('Parti', () => {
     await userEvent.click(await screen.findByRole('button', { name: /Modifica Beta Fittizia/ }));
     await userEvent.selectOptions(screen.getByLabelText('Ruolo'), 'third_party');
     await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
-    await waitFor(() => expect(body('PATCH', `/work/parties/${partyCounterparty.id}`)).toEqual({ role: 'third_party', side: 'theirs', label: null, version: 1 }));
+    await waitFor(() => expect(body('PATCH', `/work/parties/${partyCounterparty.id}`)).toEqual({ role: 'third_party', side: 'theirs', label: null, proceeding: null, version: 1 }));
   });
 
   it('takes a party off the practice after asking', async () => {
@@ -101,6 +102,19 @@ describe('Parti', () => {
     await userEvent.click(await screen.findByRole('button', { name: /Togli Società Alfa/ }));
     await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Togli' }));
     await waitFor(() => expect(api!.sent.find((c) => c.method === 'delete')?.params).toEqual({ version: 1 }));
+  });
+
+  it('puts a party in a proceeding of the practice when one is chosen', async () => {
+    const proceeding = { ...fx.proceedingCivil, code: 'P-001-A', type: 'Cognizione', court: 'Tribunale di Esempiopoli', docketNumber: null };
+    api = fakeWorkApi({ ...rubricaRoutes, 'GET /work/proceedings': { data: { proceedings: [proceeding] } }, 'GET /work/practices/P-001/parties': { data: { items: [], conflicts: [] } } });
+    renderSection();
+    await userEvent.click(await screen.findByRole('button', { name: 'Aggiungi una parte' }));
+    await userEvent.type(screen.getByLabelText('Nome del soggetto'), 'alfa');
+    await userEvent.click(within(await screen.findByRole('list', { name: 'Soggetti già in rubrica' })).getAllByRole('button')[0]);
+    await userEvent.selectOptions(await screen.findByLabelText('Procedimento (facoltativo)'), 'P-001-A');
+    await userEvent.click(screen.getByRole('button', { name: 'Aggiungi' }));
+    await waitFor(() => expect(body('POST', PARTIES)).toMatchObject({ role: 'client', proceeding: 'P-001-A' }));
+    expect(api.sent.find((c) => c.url === '/work/proceedings')?.params.practice).toBe('P-001');
   });
 
   it('keeps the fixture honest', () => {

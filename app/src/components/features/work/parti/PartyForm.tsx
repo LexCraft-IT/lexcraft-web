@@ -2,13 +2,31 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button } from '../../../ui/Button';
 import { Select } from '../../../ui/Select';
 import { workService } from '../../../../services/workService';
-import type { PartyRole, PartySide, SubjectRow, WorkParty } from '../../../../types/work';
+import type { PartyRole, PartySide, SubjectRow, WorkParty, WorkProceeding } from '../../../../types/work';
 import { FormButtons, MUTED, PANEL, WorkInput, WriteError } from '../WorkRegisterParts';
-import { useWorkWrite } from '../WorkRegisterRead';
+import { useWorkRead, useWorkWrite } from '../WorkRegisterRead';
 import { kindOfName } from '../workParties';
 import { KIND_LABEL, PARTY_ROLE_LABEL, ROLE_ORDER, SIDE_LABEL } from '../rubrica/rubricaLabels';
 
 const SIDES: PartySide[] = ['ours', 'theirs', 'neutral'];
+
+/** What a proceeding is called where there is no code to say it: its type, court and docket number. */
+function proceedingName(proceeding: WorkProceeding, index: number): string {
+  const parts = [proceeding.type, proceeding.court, proceeding.docketNumber].filter((part): part is string => Boolean(part?.trim()));
+  return parts.length > 0 ? parts.join(' · ') : `Procedimento ${index + 1}`;
+}
+
+/** «Procedimento (facoltativo)»: the practice's proceedings; none chosen is the whole practice. Drawn only when the practice has some. */
+function ProceedingSelect({ practice, value, onChange }: { practice: string; value: string; onChange: (code: string) => void }) {
+  const { data } = useWorkRead(() => workService.listProceedings({ practice }), `proceedings:${practice}`);
+  if (!data || data.length === 0) return null;
+  return (
+    <Select label="Procedimento (facoltativo)" value={value} onChange={(e) => onChange(e.target.value)} className="md:min-h-11">
+      <option value="">Tutta la pratica</option>
+      {data.map((p, i) => <option key={p.code} value={p.code}>{proceedingName(p, i)}</option>)}
+    </Select>
+  );
+}
 
 /** Role, side and label: the fields a party can have, shared by «Aggiungi» and «Modifica». The side «come da ruolo» leaves the choice to the core. */
 function RoleFields({ role, side, label, onRole, onSide, onLabel }: { role: PartyRole; side: PartySide | ''; label: string; onRole: (r: PartyRole) => void; onSide: (s: PartySide | '') => void; onLabel: (l: string) => void }) {
@@ -34,6 +52,7 @@ export function PartyAdd({ practice, onClose }: { practice: string; onClose: () 
   const [role, setRole] = useState<PartyRole>('client');
   const [side, setSide] = useState<PartySide | ''>('');
   const [label, setLabel] = useState('');
+  const [proceeding, setProceeding] = useState('');
   const [needSubject, setNeedSubject] = useState(false);
   const { busy, error, run } = useWorkWrite();
   const name = useRef<HTMLInputElement>(null);
@@ -64,7 +83,7 @@ export function PartyAdd({ practice, onClose }: { practice: string; onClose: () 
     setNeedSubject(false);
     const party = await run(async () => {
       const subjectId = chosen?.id ?? (await workService.createSubject({ kind: kindOfName(written), name: written })).id;
-      return workService.createParty(practice, { subjectId, role, ...(side ? { side } : {}), ...(label.trim() ? { label: label.trim() } : {}) });
+      return workService.createParty(practice, { subjectId, role, ...(proceeding ? { proceeding } : {}), ...(side ? { side } : {}), ...(label.trim() ? { label: label.trim() } : {}) });
     }, 'Non riesco ad aggiungere la parte. Riprova.');
     if (party) onClose();
   };
@@ -95,6 +114,7 @@ export function PartyAdd({ practice, onClose }: { practice: string; onClose: () 
         </div>
       )}
       <RoleFields role={role} side={side} label={label} onRole={setRole} onSide={setSide} onLabel={setLabel} />
+      <ProceedingSelect practice={practice} value={proceeding} onChange={setProceeding} />
       <WriteError message={error} />
       <FormButtons busy={busy} onCancel={onClose} saveLabel="Aggiungi" />
     </form>
@@ -106,11 +126,12 @@ export function PartyEdit({ party, onClose }: { party: WorkParty; onClose: () =>
   const [role, setRole] = useState<PartyRole>(party.role);
   const [side, setSide] = useState<PartySide | ''>(party.side);
   const [label, setLabel] = useState(party.label ?? '');
+  const [proceeding, setProceeding] = useState(party.proceeding ?? '');
   const { busy, error, run } = useWorkWrite();
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const done = await run(
-      () => workService.updateParty(party.id, { role, ...(side ? { side } : {}), label: label.trim() || null, version: party.version }),
+      () => workService.updateParty(party.id, { role, ...(side ? { side } : {}), label: label.trim() || null, proceeding: proceeding || null, version: party.version }),
       'Non riesco a salvare la parte. Riprova.',
     );
     if (done) onClose();
@@ -118,6 +139,7 @@ export function PartyEdit({ party, onClose }: { party: WorkParty; onClose: () =>
   return (
     <form onSubmit={submit} className="grid gap-3 py-2" aria-label={`Modifica la parte ${party.subject.name}`}>
       <RoleFields role={role} side={side} label={label} onRole={setRole} onSide={setSide} onLabel={setLabel} />
+      <ProceedingSelect practice={party.practice} value={proceeding} onChange={setProceeding} />
       <WriteError message={error} />
       <FormButtons busy={busy} onCancel={onClose} />
     </form>

@@ -110,6 +110,7 @@ export function SubjectDialog({ id, onClose }: { id: string; onClose: () => void
               open={asking !== null}
               origin={asking}
               variant="danger"
+              focusCancel
               title="Eliminare il soggetto?"
               message="Va nel cestino della rubrica e puoi ripristinarlo. Se compare in una pratica o in un documento, non si elimina: prima va tolto da lì."
               confirmLabel="Elimina"
