@@ -79,7 +79,7 @@ describe('WorkEventSheet: the event', () => {
     render(<MemoryRouter><WorkEventSheet /></MemoryRouter>);
     act(() => openWorkEvent('E-0099'));
     expect((await screen.findByText('Questo evento non c’è più.')).closest('[role="status"]')).not.toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Torna al Registro' }));
+    await userEvent.click(within(screen.getByText('Questo evento non c’è più.').parentElement!).getByRole('button', { name: 'Chiudi' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
@@ -293,6 +293,15 @@ describe('WorkEventSheet: the actions', () => {
       await waitFor(() => expect(api.work()).toContain('GET /work/lists/proceeding_types'));
       await userEvent.click(within(dialog).getByRole('button', { name: 'Segna «Tenuta»' }));
       await waitFor(() => expect(body('POST', '/work/events/E-0001/held')).toEqual({ version: 1 }));
+    });
+
+    it('asks for the day of the next hearing when «Fissa la prossima udienza» is ticked', async () => {
+      const dialog = await openEvent(fx.eventHearing, { ...typed({ ...fx.proceedingCivil, type: 'Mediazione' }), 'POST /work/events/E-0001/held': { data: fx.eventHeldAnswer } });
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Tenuta' }));
+      await userEvent.click(within(dialog).getByLabelText('Fissa la prossima udienza'));
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Segna «Tenuta»' }));
+      expect(await within(dialog).findByText('Scrivi il giorno della prossima udienza.')).toBeInTheDocument();
+      expect(api.work().some((r) => r.startsWith('POST /work/events/E-0001/held'))).toBe(false);
     });
 
     it('does not postpone while the events that follow the hearing cannot be read, and says so with «Riprova»', async () => {

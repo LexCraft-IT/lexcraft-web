@@ -56,6 +56,7 @@ function HeldForm({ event, act, finish }: { event: WorkEvent; act: Write; finish
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
+  const [dateProblem, setDateProblem] = useState<string | null>(null);
   useReportDirty(outcome.trim() !== '' || next || date !== '' || time !== '');
   // The server asks for the outcome of a judicial hearing, and of one whose type has no area in the firm's list; only a type
   // placed in another area is spared it. Where that cannot be read the form does not ask: the server still does.
@@ -72,6 +73,11 @@ function HeldForm({ event, act, finish }: { event: WorkEvent; act: Write; finish
       return;
     }
     setProblem(null);
+    if (next && !date) {
+      setDateProblem('Scrivi il giorno della prossima udienza.');
+      return;
+    }
+    setDateProblem(null);
     const input = { version: event.version, ...(outcome.trim() ? { outcome: outcome.trim() } : {}), ...(next ? { nextHearing: { date, ...(time ? { time } : {}) } } : {}) };
     const answer = await act.run(() => workService.markHeld(event.code, input), 'Non riesco a registrare l’udienza. Riprova.');
     if (answer) finish({ text: 'Udienza segnata «Tenuta».', next: answer.nextHearing ? { code: answer.nextHearing.code, label: 'Apri la prossima udienza' } : undefined });
@@ -84,7 +90,7 @@ function HeldForm({ event, act, finish }: { event: WorkEvent; act: Write; finish
       </label>
       {next && (
         <Row>
-          <WorkInput type="date" label="Giorno della prossima udienza" required value={date} onChange={(e) => setDate(e.target.value)} />
+          <WorkInput type="date" label="Giorno della prossima udienza" required value={date} onChange={(e) => { setDate(e.target.value); setDateProblem(null); }} error={dateProblem ?? undefined} />
           <WorkInput type="time" label="Ora" value={time} onChange={(e) => setTime(e.target.value)} />
         </Row>
       )}

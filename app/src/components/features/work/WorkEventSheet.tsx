@@ -63,11 +63,11 @@ function DateOrigin({ event }: { event: WorkEvent }) {
 /** The practice's link in the header: a plain click on it leaves the sheet, so it asks first when text is unsaved. */
 type Leave = (event: MouseEvent<HTMLAnchorElement>) => void;
 
-function SheetBody({ code, today, leave, onTitle }: { code: string; today: string; leave: Leave; onTitle: (title: string | null) => void }) {
+function SheetBody({ code, today, leave, onTitle }: { code: string; today: string; leave: Leave; onTitle: (named: { code: string; title: string } | null) => void }) {
   const event = useWorkRead(() => workService.getEvent(code), code);
   // The window is titled with the event's name once it is read (its code is the subtitle).
   const name = event.data?.title ?? null;
-  useEffect(() => onTitle(name), [name, onTitle]);
+  useEffect(() => onTitle(name === null ? null : { code, title: name }), [name, code, onTitle]);
   // The event whose proposed tasks are on screen: this one, asked for, or the hearing an action has just created.
   const [tasksFor, setTasksFor] = useState<string | null>(null);
   const save = useWorkWrite();
@@ -77,7 +77,7 @@ function SheetBody({ code, today, leave, onTitle }: { code: string; today: strin
       return (
         <div className="grid justify-items-start gap-3">
           <p role="status" className="text-sm">Questo evento non c’è più.</p>
-          <Button size="lg" variant="secondary" onClick={closeWorkEvent}>Torna al Registro</Button>
+          <Button size="lg" variant="secondary" onClick={closeWorkEvent}>Chiudi</Button>
         </div>
       );
     }
@@ -182,7 +182,9 @@ export function WorkEventSheet() {
     if (code) void readWorkStatus();
   }, [code]);
   // The forms of the sheet that hold unsaved text (`useReportDirty`); a ref, as nothing is drawn from it.
-  const [named, setNamed] = useState<string | null>(null);
+  // The name belongs to the code it was read for: another event's name is never shown for this one.
+  const [named, setNamed] = useState<{ code: string; title: string } | null>(null);
+  const nameOf = named?.code === code ? named.title : null;
   const dirty = useRef(new Set<string>());
   const report = useCallback((id: string, isDirty: boolean) => {
     if (isDirty) dirty.current.add(id);
@@ -202,7 +204,7 @@ export function WorkEventSheet() {
   };
   return (
     <DirtyContext.Provider value={report}>
-      <Modal isOpen={code !== null} onClose={close} title={code ? (named ?? `Evento ${code}`) : undefined} description={code && named ? `Evento ${code}` : undefined} size="lg" phoneFullScreen>
+      <Modal isOpen={code !== null} onClose={close} title={code ? (nameOf ?? `Evento ${code}`) : undefined} description={code && nameOf ? `Evento ${code}` : undefined} size="lg" phoneFullScreen>
         {code && <SheetBody key={code} code={code} today={today} leave={leave} onTitle={setNamed} />}
       </Modal>
       <ConfirmDialog
