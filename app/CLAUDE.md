@@ -1122,8 +1122,18 @@ checks the files; «termine calcolato» comes with wave 2 and its warning), and 
   overdue, hearings without outcome and filings without receipt, the most urgent first — with «Mostra tutti», which opens
   the whole list under it (`Expand`; `?avvisi=tutti`). «Rimanda» is on each row; the alerts never shown come marked «Nuovo»
   and are marked seen. **Practice names** (`usePracticeNames`, `PracticeLink`): wherever Work's views wrote `P-001` they write the
-  dossier's title, linked to the practice's page; the code is the practice page's own small label. The month has events only: the
-  server has no tasks-by-range view.
+  dossier's title, linked to the practice's page; the code is the practice page's own small label. The month view draws events only, though
+  the core's `GET /views/month` carries each day's open plain tasks too (`WorkMonthView.days[].tasks`, the wire's snake_case).
+  **The client is whole** (phase 0 of the Work UI plan, 9 Dec 2026): `workService` and `types/work.ts` hold every route of the
+  core's develop — impegni (`createImpegno`, `impegni`, `undatedImpegni`, `updateImpegno`, `completeImpegno`; the task of an
+  impegno is the core's snake_case `WorkTaskWire`, never mapped, and `PATCH` and `DELETE` carry no `version`), the tasks'
+  assignee, entries, fee documents, collections, a practice's accounts, the hours, to-bill and fees views, and the Excel
+  export. A 409 is a `WorkConflictError` with the core's `code` and, on an issue refused, `missing`. **One folder per area**
+  under `features/work/`, each empty until its session builds it, mounted once: `impegni/` (no mount: the planner is the
+  page), `studio/` (Impostazioni → Work → «Studio e persone»), `rubrica/` (`/work/rubrica`), `parti/` (the practice's
+  «Parti»), `tempo/` (the practice's «Tempo e spese», `/work/ore`), `addebiti/` (the practice's «Addebiti e incassi»,
+  `/work/da-fatturare`, `/work/compensi`), `excel/` (Impostazioni → Work → «Excel»). An area's session works in its folder
+  and in `__fixtures__/<area>.ts` (data and `…Routes` for `fakeWorkApi`) and touches no shared file.
 
 ## Frontend State
 
