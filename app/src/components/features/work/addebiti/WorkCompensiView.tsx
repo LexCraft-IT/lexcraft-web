@@ -18,12 +18,14 @@ export function WorkCompensiView() {
   const data = view.data;
   return (
     <section aria-labelledby="work-view-heading" className="grid gap-3">
-      <WorkHeading title="Compensi" />
+      <WorkHeading title="Compensi" same />
       <div className="flex flex-wrap gap-3">
         <WorkScopeSelect value={scope} onChange={setScope} />
-        <Select size="lg" label="Quanti mesi" value={months} onChange={(e) => setMonths(Number(e.target.value))} className="sm:max-w-xs">
-          {[3, 4, 6, 12].map((n) => <option key={n} value={n}>Ultimi {n} mesi</option>)}
-        </Select>
+        <div className="w-full sm:max-w-xs">
+          <Select size="lg" label="Quanti mesi" value={months} onChange={(e) => setMonths(Number(e.target.value))}>
+            {[3, 4, 6, 12].map((n) => <option key={n} value={n}>Ultimi {n} mesi</option>)}
+          </Select>
+        </div>
       </div>
       {view.failed && <ReadError what="i compensi" onRetry={view.retry} />}
       {!data && !view.failed && <ReadSkeleton />}

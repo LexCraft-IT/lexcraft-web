@@ -1,7 +1,7 @@
 import type { FeeDocumentKind, FeeDocumentMissing, FeeDocumentState } from '../../../../types/work';
 import { workStore } from '../workStore';
 
-const euro = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' });
+const euro = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', useGrouping: true });
 /** Cents on the contract, euros on the screen. */
 export const money = (cents: number) => euro.format(cents / 100);
 
@@ -11,8 +11,19 @@ export const money = (cents: number) => euro.format(cents / 100);
  */
 export function parseEuros(text: string): number | null {
   const clean = text.trim().replace(/\s/g, '').replace(/^€/, '');
-  if (!/^\d{1,3}(\.\d{3})*(,\d{1,2})?$|^\d+(,\d{1,2})?$|^\d+\.\d{1,2}$/.test(clean)) return null;
-  const normal = /,/.test(clean) ? clean.replace(/\./g, '').replace(',', '.') : clean;
+  const grouped = /^\d{1,3}(\.\d{3})+$/; // «1.250», «1.250.000»: the dot is the thousands'
+  let normal: string;
+  if (clean.includes(',')) {
+    const [whole, fraction, ...rest] = clean.split(',');
+    if (rest.length > 0 || !/^\d{1,2}$/.test(fraction) || !(/^\d+$/.test(whole) || grouped.test(whole))) return null;
+    normal = `${whole.replace(/\./g, '')}.${fraction}`;
+  } else if (grouped.test(clean)) {
+    normal = clean.replace(/\./g, '');
+  } else if (/^\d+(\.\d{1,2})?$/.test(clean)) {
+    normal = clean; // «12.50»: a dot with one or two digits after it is the decimal point
+  } else {
+    return null;
+  }
   return Math.round(Number(normal) * 100);
 }
 /** Cents as the input shows them: «1250,00». */

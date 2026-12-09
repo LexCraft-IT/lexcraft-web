@@ -14,13 +14,18 @@ afterEach(() => api?.restore());
 describe('the amounts', () => {
   it('reads euros as cents, refusing what it would have to round', () => {
     expect(parseEuros('150')).toBe(15000);
+    expect(parseEuros('1.250')).toBe(125000);
+    expect(parseEuros('1.250.000')).toBe(125000000);
     expect(parseEuros('1.250,50')).toBe(125050);
+    expect(parseEuros('12.50')).toBe(1250);
+    expect(parseEuros('1.25.0')).toBeNull();
     expect(parseEuros('12,5')).toBe(1250);
     expect(parseEuros('0,005')).toBeNull();
     expect(parseEuros('')).toBeNull();
     expect(parseEuros('abc')).toBeNull();
     expect(eurosText(125000)).toBe('1250,00');
     expect(money(22500).replace(/\s/g, ' ')).toBe('225,00 €');
+    expect(money(112500).replace(/\s/g, ' ')).toBe('1.125,00 €');
     expect(hoursText(90)).toBe('1 h 30');
   });
 });

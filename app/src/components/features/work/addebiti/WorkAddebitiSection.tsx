@@ -47,7 +47,7 @@ export function WorkAddebitiSection({ practice }: { practice: string }) {
         <>
           <WorkAccountsSummary accounts={data.accounts} label="Conti della pratica" />
           <p className={cn('text-xs', MUTED)}>
-            {data.rateCents !== null ? `Tariffa della pratica: ${money(data.rateCents)} l’ora.` : data.responsibleRateCents !== null ? `La pratica non ha una tariffa: vale quella del responsabile, ${money(data.responsibleRateCents)} l’ora.` : 'Nessuna tariffa scritta sulla pratica.'}
+            {data.rateCents !== null ? `Tariffa della pratica: ${money(data.rateCents)} l’ora.` : data.responsibleRateCents !== null ? `La pratica non ha una tariffa. Quella del responsabile (${money(data.responsibleRateCents)} l’ora) vale solo per le ore del responsabile.` : 'Nessuna tariffa scritta sulla pratica.'}
             {data.quote.amountCents !== null && ` Preventivo: ${money(data.quote.amountCents)}.`}
           </p>
         </>
