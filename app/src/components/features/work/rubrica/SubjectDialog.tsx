@@ -12,6 +12,9 @@ import { ROW_LINK } from '../workStyles';
 import { CONFLICT_BY, KIND_LABEL, SUBJECT_FIELDS, roleText } from './rubricaLabels';
 import { SubjectForm } from './SubjectForm';
 
+/** What the card counts as «contacts»: with none of these filled, it says so instead of staying silent. */
+const CONTACT_KEYS = ['taxCode', 'vatNumber', 'address', 'phone', 'email', 'pec'] as const;
+
 /** The conflict warning of a card: a warning to look at, never a refusal (spec §2.4). */
 export function ConflictList({ conflicts }: { conflicts: SubjectCard['conflicts'] }) {
   if (conflicts.length === 0) return null;
@@ -21,7 +24,7 @@ export function ConflictList({ conflicts }: { conflicts: SubjectCard['conflicts'
       <ul className="grid gap-1">
         {conflicts.map((c) => (
           <li key={`${c.practice}-${c.role}-${c.against.practice}-${c.against.role}-${c.by}`}>
-            Qui come «{roleText(c).toLowerCase()}», nella pratica <PracticeLink code={c.against.practice} className="font-medium" /> come «{roleText(c.against).toLowerCase()}»
+            Qui come «{roleText(c).toLowerCase()}», nella pratica <PracticeLink code={c.against.practice} className="font-medium underline" /> come «{roleText(c.against).toLowerCase()}»
             {c.by === 'same_tax_code' ? `: ${CONFLICT_BY[c.by]}.` : '.'}
           </li>
         ))}
@@ -66,6 +69,12 @@ export function SubjectDialog({ id, onClose }: { id: string; onClose: () => void
                   <dd>{card.aliases.join(', ')}</dd>
                 </>
               )}
+              {CONTACT_KEYS.every((k) => !card[k]) && (
+                <>
+                  <dt className={MUTED}>Contatti</dt>
+                  <dd className={MUTED}>Nessun contatto indicato.</dd>
+                </>
+              )}
               {SUBJECT_FIELDS.map(({ key, label }) => (card[key] ? (
                 <div key={key} className="contents">
                   <dt className={MUTED}>{label}</dt>
@@ -81,7 +90,7 @@ export function SubjectDialog({ id, onClose }: { id: string; onClose: () => void
                 <ul className="grid gap-1 text-sm">
                   {card.roles.map((r) => (
                     <li key={`${r.practice}-${r.proceeding ?? ''}-${r.role}`} className="flex flex-wrap items-baseline gap-x-2">
-                      <PracticeLink code={r.practice} className="font-medium" />
+                      <PracticeLink code={r.practice} className="font-medium underline" />
                       <span className={MUTED}>{roleText(r)}{r.proceeding ? ` · procedimento ${r.proceeding}` : ''}</span>
                     </li>
                   ))}

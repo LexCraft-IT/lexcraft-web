@@ -52,6 +52,34 @@ describe('Rubrica', () => {
     expect(screen.queryByRole('button', { name: 'Mostra altri' })).not.toBeInTheDocument();
   });
 
+  it('says «Riprova» on the button after a page failed (W37)', async () => {
+    api = fakeWorkApi({
+      ...rubricaRoutes,
+      'GET /work/subjects': (config) => (config.params?.cursor ? { status: 500, data: {} } : { data: { ...subjectList, nextCursor: subjectBeta.id } }),
+    });
+    renderView();
+    await userEvent.click(await screen.findByRole('button', { name: 'Mostra altri' }));
+    expect(await screen.findByRole('button', { name: 'Riprova' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Mostra altri' })).not.toBeInTheDocument();
+  });
+
+  it('says so when a card has no contact (V06)', async () => {
+    api = fakeWorkApi({ ...rubricaRoutes, [`GET /work/subjects/${subjectCard.id}`]: { data: { ...subjectCard, vatNumber: null, address: null, pec: null } } });
+    renderView();
+    await userEvent.click(await screen.findByRole('button', { name: /Società Alfa Esempio/ }));
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText('Nessun contatto indicato.')).toBeInTheDocument();
+  });
+
+  it('shows the contacts a card has and does not say «nessun contatto» (V06)', async () => {
+    api = fakeWorkApi(rubricaRoutes);
+    renderView();
+    await userEvent.click(await screen.findByRole('button', { name: /Società Alfa Esempio/ }));
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText('alfa@pec.esempio.invalid')).toBeInTheDocument();
+    expect(within(dialog).queryByText('Nessun contatto indicato.')).not.toBeInTheDocument();
+  });
+
   it('opens a card with its roles and the conflict warning', async () => {
     api = fakeWorkApi({ ...rubricaRoutes, [`GET /work/subjects/${subjectCard.id}`]: { data: subjectWithConflict } });
     renderView();
