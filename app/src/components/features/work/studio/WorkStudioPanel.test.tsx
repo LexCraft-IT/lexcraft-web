@@ -83,6 +83,22 @@ describe('Studio e persone', () => {
     expect(await screen.findByText(/non sono ancora pronti/)).toBeInTheDocument();
   });
 
+  it('does not call another 409 «not ready»: it offers «Riprova»', async () => {
+    show({ ...studioRoutes, 'GET /work/org': studioRefusals.stale });
+    expect(await screen.findByRole('button', { name: 'Riprova' })).toBeInTheDocument();
+    expect(screen.queryByText(/non sono ancora pronti/)).not.toBeInTheDocument();
+  });
+
+  it('reads euros as the rest of Work does («1.250,50»)', async () => {
+    show();
+    await userEvent.click(await screen.findByRole('button', { name: 'Nuova persona' }));
+    await userEvent.type(screen.getByLabelText('Nome e cognome'), 'Nuova Persona');
+    await userEvent.type(screen.getByLabelText(/Tariffa oraria/), '1.250,50');
+    await userEvent.click(screen.getByRole('button', { name: 'Aggiungi' }));
+    await waitFor(() => expect(api!.work()).toContain('POST /work/members'));
+    expect(JSON.parse(api!.sent.find((c) => c.method === 'post')!.data)).toMatchObject({ hourlyRateCents: 125050 });
+  });
+
   it('offers «Riprova» when the read fails', async () => {
     show({});
     expect(await screen.findByRole('button', { name: 'Riprova' })).toBeInTheDocument();
