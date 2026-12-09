@@ -51,6 +51,9 @@ export const fees: WorkFees = {
 };
 
 export const addebitiRoutes: FakeWorkRoutes = {
+  // The names of the practices (`PracticeLink`): none here, so a row says «Pratica».
+  'GET /work/practices': { data: { practices: [] } },
+  'GET /work/subjects': { data: { items: [], nextCursor: null } },
   'GET /work/fee-documents': { data: feeDocumentsPage },
   'POST /work/fee-documents': { status: 201, data: feeDraftDetail },
   [`GET /work/fee-documents/${feeDraft.id}`]: { data: feeDraftDetail },

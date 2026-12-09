@@ -1,33 +1,89 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { WorkConflictError, workService } from '../../../../services/workService';
 import { fakeWorkApi } from '../__fixtures__/fakeWorkApi';
 import { addebitiRoutes, feeDraft, feeIssued } from '../__fixtures__/addebiti';
 import { WorkAddebitiSection, WorkCompensiView, WorkDaFatturareView } from './index';
+import { eurosText, hoursText, money, parseEuros } from './addebitiFormat';
 
 let api: ReturnType<typeof fakeWorkApi> | null = null;
 afterEach(() => api?.restore());
 
-describe('Addebiti e incassi, Da fatturare, Compensi', () => {
-  it.each([
-    ['Addebiti e incassi', <WorkAddebitiSection key="a" practice="P-001" />],
-    ['Da fatturare', <WorkDaFatturareView key="d" />],
-    ['Compensi', <WorkCompensiView key="c" />],
-  ])('%s says «in arrivo»', (name, element) => {
-    render(element);
-    expect(screen.getByRole('heading', { name })).toBeInTheDocument();
-    expect(screen.getByText(/In arrivo/)).toBeInTheDocument();
+describe('the amounts', () => {
+  it('reads euros as cents, refusing what it would have to round', () => {
+    expect(parseEuros('150')).toBe(15000);
+    expect(parseEuros('1.250')).toBe(125000);
+    expect(parseEuros('1.250.000')).toBe(125000000);
+    expect(parseEuros('1.250,50')).toBe(125050);
+    expect(parseEuros('12.50')).toBe(1250);
+    expect(parseEuros('1.25.0')).toBeNull();
+    expect(parseEuros('12,5')).toBe(1250);
+    expect(parseEuros('0,005')).toBeNull();
+    expect(parseEuros('')).toBeNull();
+    expect(parseEuros('abc')).toBeNull();
+    expect(eurosText(125000)).toBe('1250,00');
+    expect(money(22500).replace(/\s/g, ' ')).toBe('225,00 €');
+    expect(money(112500).replace(/\s/g, ' ')).toBe('1.125,00 €');
+    expect(hoursText(90)).toBe('1 h 30');
   });
+});
 
+describe('Addebiti e incassi, Da fatturare, Compensi', () => {
   it('the client: issuing a draft with something missing says what, and a reopen refused says why', async () => {
     api = fakeWorkApi(addebitiRoutes);
     const issue = workService.issueFeeDocument(feeDraft.id, { version: 1, issuedOn: '2027-03-10' });
     await expect(issue).rejects.toBeInstanceOf(WorkConflictError);
     await expect(issue).rejects.toMatchObject({ code: 'fee_document_incomplete', missing: ['recipient', 'reason'] });
     await expect(workService.reopenFeeDocument(feeIssued.id, 1)).rejects.toMatchObject({ code: 'fee_document_collected' });
-    expect((await workService.practiceAccounts('P-001')).accounts.outstandingCents).toBe(60000);
-    expect((await workService.toBillView()).totalCents).toBe(22500);
-    expect((await workService.feesView({ months: 4 })).months).toHaveLength(4);
-    expect((await workService.collections()).totalCents).toBe(40000);
+  });
+
+  it('the practice: accounts, the draft open with what it lacks, the issued one with its collection', async () => {
+    api = fakeWorkApi(addebitiRoutes);
+    render(<MemoryRouter><WorkAddebitiSection practice="P-001" /></MemoryRouter>);
+    expect(await screen.findByRole('group', { name: 'Conti della pratica' })).toHaveTextContent('Da incassare');
+    expect(await screen.findByText(/Per emetterlo manca: a chi si chiede/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Aggiungi le voci al proforma in bozza' })).toBeInTheDocument();
+    expect(await screen.findByRole('list', { name: 'Incassi della pratica' })).toHaveTextContent('su proforma P-001/1');
+  });
+
+  it('issuing a draft with something missing lists it by name and writes nothing', async () => {
+    api = fakeWorkApi(addebitiRoutes);
+    render(<MemoryRouter><WorkAddebitiSection practice="P-001" /></MemoryRouter>);
+    await userEvent.click(await screen.findByRole('button', { name: 'Emetti' }));
+    const form = await screen.findByRole('form', { name: /Emetti/ });
+    await userEvent.click(within(form).getByRole('button', { name: 'Emetti' }));
+    const alert = await screen.findByText(/Per emettere manca ancora/);
+    expect(alert.parentElement).toHaveTextContent('la causale');
+    expect(alert.parentElement).toHaveTextContent('a chi si chiede');
+    expect(api.work().filter((r) => r.startsWith('POST')).length).toBe(1);
+  });
+
+  it('«Registra un acconto» sends cents, on the practice', async () => {
+    api = fakeWorkApi(addebitiRoutes);
+    render(<MemoryRouter><WorkAddebitiSection practice="P-001" /></MemoryRouter>);
+    await userEvent.click(await screen.findByRole('button', { name: 'Registra un acconto' }));
+    await userEvent.type(screen.getByLabelText('Importo in euro'), '250,50');
+    await userEvent.click(screen.getByRole('button', { name: 'Registra' }));
+    await waitFor(() => expect(api?.sent.some((c) => c.method === 'post' && c.url === '/work/collections')).toBe(true));
+    const sent = api?.sent.find((c) => c.method === 'post' && c.url === '/work/collections');
+    expect(JSON.parse(sent?.data as string)).toMatchObject({ practice: 'P-001', amountCents: 25050 });
+  });
+
+  it('Da fatturare lists the practices with the total', async () => {
+    api = fakeWorkApi(addebitiRoutes);
+    render(<MemoryRouter><WorkDaFatturareView /></MemoryRouter>);
+    expect(await screen.findByRole('heading', { name: 'Da fatturare' })).toBeInTheDocument();
+    expect(await screen.findByText(/Totale da fatturare/)).toHaveTextContent('225,00');
+    expect(screen.getByRole('list', { name: 'Pratiche con voci da fatturare' })).toHaveTextContent('1 h 30');
+  });
+
+  it('Compensi gives the totals and a row a month', async () => {
+    api = fakeWorkApi(addebitiRoutes);
+    render(<MemoryRouter><WorkCompensiView /></MemoryRouter>);
+    expect(await screen.findByRole('table', { name: /mese per mese/ })).toBeInTheDocument();
+    expect(screen.getAllByRole('row')).toHaveLength(5);
+    expect(screen.getByRole('group', { name: 'Totali dei compensi' })).toHaveTextContent('Incassato');
   });
 });
