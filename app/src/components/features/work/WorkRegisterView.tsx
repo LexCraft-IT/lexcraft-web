@@ -118,6 +118,9 @@ function PracticeCard({ practice, name, next, open, alarm, today, read }: { prac
  * one row, behind «Filtri» on a phone, and «Nuova pratica» (a secondary button, like the planner's «Cestino»; the personal-data mark is on the practice card and the sheets, not in these rows). The next event is read from the open events once, so the
  * list is one read and one more, not one per practice.
  */
+/** The one line for «no result», whether a filter or a quick choice emptied the list. */
+const NO_MATCH = 'Nessuna pratica corrisponde ai filtri.';
+
 export function WorkRegisterView() {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
@@ -214,7 +217,7 @@ export function WorkRegisterView() {
       {practices.loading && !practices.failed && <ReadSkeleton />}
       {practices.data && practices.data.length === 0 && (
         <div className="rounded-2xl border border-dashed border-slate-300 px-4 py-8 text-center dark:border-slate-700">
-          <p className="text-base text-slate-900 dark:text-slate-50">{filtered ? 'Nessuna pratica corrisponde ai filtri' : 'Nessuna pratica'}</p>
+          <p className="text-base text-slate-900 dark:text-slate-50">{filtered ? NO_MATCH : 'Nessuna pratica'}</p>
           {!filtered && <p className={cn('mt-1 text-sm', MUTED)}>Una pratica è l’incarico di un cliente: raccoglie i suoi procedimenti e, in ciascuno, udienze, termini e scadenze.</p>}
         </div>
       )}
@@ -250,7 +253,7 @@ export function WorkRegisterView() {
         </ul>
       )}
       {practices.data && practices.data.length > 0 && shown.length === 0 && !quickBlocked && (
-        <p className={cn('text-sm', MUTED)}>Nessuna pratica corrisponde a questa scelta.</p>
+        <p className={cn('text-sm', MUTED)}>{NO_MATCH}</p>
       )}
       {creating && <WorkRegisterNew onClose={() => setCreating(false)} />}
     </section>

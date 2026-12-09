@@ -119,7 +119,7 @@ describe('WorkRegisterView', () => {
       renderView();
       await screen.findByText('Non riesco a leggere gli eventi.');
       await userEvent.click(screen.getByRole('radio', { name: 'Avvisi' }));
-      expect(screen.queryByText('Nessuna pratica corrisponde a questa scelta.')).toBeNull();
+      expect(screen.queryByText('Nessuna pratica corrisponde ai filtri.')).toBeNull();
       expect(screen.queryByText('0 pratiche')).toBeNull();
       expect(screen.getByText(/gli eventi non sono stati letti/i)).toBeInTheDocument();
     });
@@ -268,6 +268,14 @@ describe('WorkRegisterView', () => {
     expect(table).not.toHaveTextContent('P-001');
     await userEvent.click(screen.getByRole('radio', { name: 'Avvisi' }));
     await waitFor(() => expect(screen.queryByText('Gamma Immaginaria S.r.l.')).toBeNull());
+  });
+
+  it('says «no result» in one sentence, for a search and for a quick choice', async () => {
+    api = fakeWorkApi({ ...routes, 'GET /work/practices': { data: { practices: [] } } });
+    renderView();
+    await userEvent.type(await screen.findByRole('searchbox', { name: 'Cerca nel registro' }), 'zzzzzz');
+    expect(await screen.findByText('Nessuna pratica corrisponde ai filtri.')).toBeInTheDocument();
+    expect(screen.queryByText(/a questa scelta/)).toBeNull();
   });
 
   it('opens the practice\'s page from a click anywhere on its table row, and the event\'s sheet from the next event', async () => {
