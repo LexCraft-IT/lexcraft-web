@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { registerUndoToastListener, type UndoToast } from '../../../../hooks/useUndoableAction';
 import { WorkConflictError, workService } from '../../../../services/workService';
 import { fakeWorkApi } from '../__fixtures__/fakeWorkApi';
-import { addebitiRoutes, collectionPart, collectionsPage, feeDocumentsPage, feeDraft, feeIssued } from '../__fixtures__/addebiti';
+import { addebitiRoutes, collectionPart, collectionsPage, feeDocumentsPage, feeDraft, feeIssued, feeIssuedDetail } from '../__fixtures__/addebiti';
 import { WorkAddebitiSection, WorkCompensiView, WorkDaFatturareView } from './index';
 import { eurosText, hoursText, money, parseEuros, todayIso } from './addebitiFormat';
 
@@ -165,5 +165,25 @@ describe('the trash of documents (W31)', () => {
     const retry = screen.getAllByRole('button', { name: 'Riprova' }).at(-1)!;
     await userEvent.click(retry);
     expect(await screen.findByText('Il cestino è vuoto.')).toBeInTheDocument();
+  });
+});
+
+describe('a collection over the outstanding amount (W10)', () => {
+  it('warns with the excess, asks to confirm, then writes it; the card shows the excess', async () => {
+    const over = { ...feeIssuedDetail, collectedCents: 120000, outstandingCents: 0 };
+    api = fakeWorkApi({ ...addebitiRoutes, [`GET /work/fee-documents/${feeIssued.id}`]: { data: over } });
+    render(<MemoryRouter><WorkAddebitiSection practice="P-001" /></MemoryRouter>);
+    await userEvent.click(await screen.findByRole('button', { name: /P-001\/1/ }));
+    expect(await screen.findByText('Incassato in più')).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Registra l’incasso' }));
+    const form = await screen.findByRole('form', { name: 'Registra l’incasso' });
+    const amount = within(form).getByLabelText('Importo in euro');
+    await userEvent.clear(amount);
+    await userEvent.type(amount, '700,00'); // the outstanding is 0 on this fixture: 700 is all excess
+    await userEvent.click(within(form).getByRole('button', { name: 'Registra' }));
+    expect(await within(form).findByText(/supera il residuo di 700,00/)).toBeInTheDocument();
+    expect(api.sent.some((c) => c.method === 'post' && c.url === '/work/collections')).toBe(false);
+    await userEvent.click(within(form).getByRole('button', { name: 'Registra comunque' }));
+    await waitFor(() => expect(api?.sent.some((c) => c.method === 'post' && c.url === '/work/collections')).toBe(true));
   });
 });

@@ -170,6 +170,7 @@ function Detail({ doc }: { doc: WorkFeeDocumentDetail }) {
         {doc.invoice && <div><dt className={MUTED}>Seguito dalla parcella</dt><dd>{doc.invoice.number} ({STATE_LABEL[doc.invoice.state]})</dd></div>}
         {!draft && <div><dt className={MUTED}>Incassato</dt><dd>{money(doc.collectedCents)}{doc.collectedOn ? `, l’ultimo il ${formatDateForDisplay(doc.collectedOn)}` : ''}</dd></div>}
         {!draft && doc.state !== 'invoiced' && <div><dt className={MUTED}>Da incassare</dt><dd>{money(doc.outstandingCents)}</dd></div>}
+        {!draft && doc.collectedCents > doc.amountCents && <div><dt className={MUTED}>Incassato in più</dt><dd className="font-medium text-amber-800 dark:text-amber-300">{money(doc.collectedCents - doc.amountCents)}</dd></div>}
         {doc.notes && <div className="sm:col-span-2"><dt className={MUTED}>Note</dt><dd className="break-words">{doc.notes}</dd></div>}
       </dl>
       {draft && doc.missing.length > 0 && (
