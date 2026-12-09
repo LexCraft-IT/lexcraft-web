@@ -2,9 +2,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
+import { registerUndoToastListener, type UndoToast } from '../../../../hooks/useUndoableAction';
 import { WorkConflictError, workService } from '../../../../services/workService';
 import { fakeWorkApi } from '../__fixtures__/fakeWorkApi';
-import { addebitiRoutes, feeDraft, feeIssued } from '../__fixtures__/addebiti';
+import { addebitiRoutes, collectionPart, feeDraft, feeIssued } from '../__fixtures__/addebiti';
 import { WorkAddebitiSection, WorkCompensiView, WorkDaFatturareView } from './index';
 import { eurosText, hoursText, money, parseEuros } from './addebitiFormat';
 
@@ -85,5 +86,33 @@ describe('Addebiti e incassi, Da fatturare, Compensi', () => {
     expect(await screen.findByRole('table', { name: /mese per mese/ })).toBeInTheDocument();
     expect(screen.getAllByRole('row')).toHaveLength(5);
     expect(screen.getByRole('group', { name: 'Totali dei compensi' })).toHaveTextContent('Incassato');
+  });
+
+  it('«Togli» an incasso asks first, says amount and day, and offers an undo that works with the row gone', async () => {
+    const col = collectionPart;
+    api = fakeWorkApi({
+      ...addebitiRoutes,
+      [`DELETE /work/collections/${col.id}`]: { data: { ...col, version: 2 } },
+      [`POST /work/collections/${col.id}/restore`]: { data: col },
+    });
+    let toast: UndoToast | null = null;
+    const stop = registerUndoToastListener((t) => { toast = t; });
+    const view = render(<MemoryRouter><WorkAddebitiSection practice="P-001" /></MemoryRouter>);
+    await userEvent.click(await screen.findByRole('button', { name: /P-001\/1/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Togli/ }));
+    const ask = await screen.findByRole('alertdialog');
+    expect(ask).toHaveTextContent(/400,00/);
+    expect(ask).toHaveTextContent('01/03/2027');
+    expect(api.work().some((r) => r.startsWith('DELETE'))).toBe(false);
+    await waitFor(() => expect(within(ask).getByRole('button', { name: 'Annulla' })).toHaveFocus());
+    await userEvent.click(within(ask).getByRole('button', { name: 'Togli' }));
+    await waitFor(() => expect(api?.sent.some((c) => c.method === 'delete')).toBe(true));
+    await waitFor(() => expect(toast).not.toBeNull());
+    expect(toast!.message).toBe('Incasso tolto');
+    view.unmount(); // the row is gone from the page: the undo must not depend on it
+    await toast!.onUndo();
+    const restore = api.sent.find((c) => c.method === 'post' && c.url === `/work/collections/${col.id}/restore`);
+    expect(JSON.parse(restore!.data as string)).toEqual({ version: 2 });
+    stop();
   });
 });
