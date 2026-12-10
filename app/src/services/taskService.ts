@@ -29,6 +29,9 @@ interface TaskWire {
   deleted_at: string | null;
   created_at: string;
   updated_at: string;
+  /** Local mode only. */
+  work_event_id?: string | null;
+  is_event_task?: boolean;
 }
 
 export function taskFromApi(wire: TaskWire): Task {
@@ -53,6 +56,7 @@ export function taskFromApi(wire: TaskWire): Task {
     deletedAt: wire.deleted_at,
     createdAt: wire.created_at,
     updatedAt: wire.updated_at,
+    ...(wire.work_event_id !== undefined ? { workEventId: wire.work_event_id, isEventTask: wire.is_event_task === true } : {}),
   };
 }
 
@@ -62,7 +66,9 @@ export const taskService = {
   async list(view: TaskView, dossierId?: string): Promise<TaskViewAnswer> {
     const response = await apiClient.get('/tasks', { params: dossierId ? { view, dossierId } : { view } });
     const data = response.data as { today: string; tasks: TaskWire[]; truncated: boolean };
-    return { today: data.today, tasks: data.tasks.map(taskFromApi), truncated: data.truncated };
+    // The task that IS a Work event (desktop app) is the event's: the event is what a page shows, and the planner's own
+    // routes refuse to close, move or trash it (409). It never reaches a task list.
+    return { today: data.today, tasks: data.tasks.map(taskFromApi).filter((task) => task.isEventTask !== true), truncated: data.truncated };
   },
 
   async create(input: TaskInput & { title: string }): Promise<Task> {

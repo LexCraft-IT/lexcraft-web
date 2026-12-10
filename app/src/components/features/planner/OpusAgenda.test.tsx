@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import type { Task } from '../../../types/tasks';
 
 const service = vi.hoisted(() => ({ list: vi.fn(), create: vi.fn(), update: vi.fn(), complete: vi.fn(), reopen: vi.fn(), trash: vi.fn(), restore: vi.fn() }));
-vi.mock('../../../services/taskService', () => ({ taskService: service }));
+vi.mock('../../../services/taskService', async (importOriginal) => ({ ...(await importOriginal<typeof import('../../../services/taskService')>()), taskService: service }));
 const study = vi.hoisted(() => ({ session: vi.fn() }));
 vi.mock('../../../services/studiaService', () => ({ studiaService: study }));
 
@@ -17,6 +17,7 @@ import { resetNotifications } from '../../ui/notifications/notifications';
 import { resetWork, workStore } from '../work/workStore';
 import { fakeWorkApi, type FakeWorkRoutes } from '../work/__fixtures__/fakeWorkApi';
 import * as fx from '../work/__fixtures__';
+import { impegniRoutes } from '../work/__fixtures__/impegni';
 
 const TODAY = fx.TODAY;
 const task = (id: string, fields: Partial<Task> = {}): Task => ({
@@ -30,13 +31,14 @@ const answer = (tasks: Task[]) => ({ today: TODAY, tasks, truncated: false });
 const eventToday = { ...fx.eventHearing, code: 'E-0030', title: 'Udienza di oggi', effectiveDate: TODAY, date: TODAY, daysLeft: 0 };
 // The core made «Compito collegato» from this event: the task list leaves it out, the event counts it.
 const eventLinked = { ...fx.eventWithTasks, code: 'E-0031', title: 'Deposito con compito', effectiveDate: '2027-03-12', date: '2027-03-12', openTasks: [{ id: 't-linked', title: 'Compito collegato', plannedDate: TODAY, dueDate: null }] };
-const week = { ...fx.weekView, events: [fx.eventOverdue, eventToday, eventLinked, { ...fx.eventHearing, responsible: 'Carlo Neri', code: 'E-0032', title: 'Udienza di Carlo', effectiveDate: '2027-03-11', date: '2027-03-11' }] };
+const week = { ...fx.weekView, events: [fx.eventOverdue, eventToday, eventLinked, { ...fx.eventHearing, responsible: fx.carlo, answeringMember: fx.carlo, code: 'E-0032', title: 'Udienza di Carlo', effectiveDate: '2027-03-11', date: '2027-03-11' }] };
 
 const routes: FakeWorkRoutes = {
+  ...impegniRoutes,
   'GET /work/views/week': { data: week },
   'GET /work/events': { data: { events: week.events } },
   'GET /work/practices': { data: { practices: fx.practiceList } },
-  'GET /work/lists/persons': { data: { items: fx.lists.persons } },
+  'GET /work/members': { data: { members: fx.members } },
   'GET /work/views/area/judicial': { data: { today: TODAY, area: 'judicial', events: [eventToday] } },
 };
 
@@ -76,6 +78,17 @@ describe('Settimana, with Work', () => {
     expect(screen.getByText('1 compito collegato')).toBeInTheDocument();
   });
 
+  it('leaves out the task that IS an event (an impegno): the event is the row', async () => {
+    const own = { ...eventToday, impegno: { id: 't-own', priority: 1, labels: [], recurrence: null, recurrenceFrom: 'pianificata' } };
+    api.restore();
+    api = fakeWorkApi({ ...routes, 'GET /work/views/week': { data: { ...week, events: [own] } }, 'GET /work/events': { data: { events: [own] } } });
+    service.list.mockResolvedValue(answer([task('t-free', { title: 'Compito libero' }), task('t-own', { title: 'Compito della udienza' })]));
+    renderView(<UpcomingView />);
+    expect(await screen.findByText('Udienza di oggi')).toBeInTheDocument();
+    expect(await screen.findByText('Compito libero')).toBeInTheDocument();
+    expect(screen.queryByText('Compito della udienza')).toBeNull();
+  });
+
   it('counts events and tasks in the strip', async () => {
     renderView(<UpcomingView />);
     const strip = await screen.findByRole('list', { name: /Giorni da/ });
@@ -83,7 +96,7 @@ describe('Settimana, with Work', () => {
   });
 
   it('filters the events by person from the address and leaves the tasks out, saying so', async () => {
-    renderView(<UpcomingView />, '/work/prossimi?persona=Carlo%20Neri');
+    renderView(<UpcomingView />, `/work/prossimi?persona=${fx.memberCarlo.id}`);
     expect(await screen.findByText('Udienza di Carlo')).toBeInTheDocument();
     expect(screen.queryByText('Udienza di oggi')).toBeNull();
     expect(screen.queryByText('Compito libero')).toBeNull();
@@ -105,6 +118,23 @@ describe('Settimana, with Work', () => {
 });
 
 describe('Scadenziario, with Work', () => {
+  it('lists the tasks with no date under «Senza data», at the foot, and not as today\'s', async () => {
+    api = fakeWorkApi(routes);
+    workStore.setState({ gate: { state: 'present', status: fx.status }, classes: fx.classes });
+    renderView(<TodayView />, '/work/scadenziario');
+    const group = await screen.findByRole('region', { name: /Senza data/ });
+    expect(group).toHaveTextContent('Riordinare il fascicolo');
+    expect(api.work()).toContain('GET /work/impegni');
+  });
+
+  it('has no quick-add field: «Nuovo impegno» is the one way in', async () => {
+    api = fakeWorkApi(routes);
+    workStore.setState({ gate: { state: 'present', status: fx.status }, classes: fx.classes });
+    renderView(<TodayView />, '/work/scadenziario');
+    await screen.findByText('Compito libero');
+    expect(screen.queryByRole('textbox', { name: /Aggiungi un compito|Nuovo compito/i })).toBeNull();
+  });
+
   it('lists today’s hearings and terms above the tasks, without the tasks the events made', async () => {
     api = fakeWorkApi(routes);
     workStore.setState({ gate: { state: 'present', status: fx.status }, classes: fx.classes });
@@ -122,6 +152,88 @@ describe('Scadenziario, with Work', () => {
     renderView(<TodayView />, '/work/scadenziario');
     expect(await screen.findByRole('region', { name: /Udienze e termini di oggi/ })).toBeInTheDocument();
     expect(screen.queryByText('Nessun compito per oggi')).toBeNull();
+  });
+});
+
+describe('a read of Work that fails is never an empty agenda', () => {
+  /** Routes that answer 500 until `healthy.on` is set, then as `routes` do. */
+  function flaky(paths: string[]) {
+    const healthy = { on: false };
+    const out: FakeWorkRoutes = { ...routes };
+    for (const path of paths) {
+      const real = routes[path];
+      out[path] = (config) => (healthy.on ? (typeof real === 'function' ? real(config) : real) : { status: 500, data: {} });
+    }
+    return { healthy, out };
+  }
+  beforeEach(() => {
+    workStore.setState({ gate: { state: 'present', status: fx.status }, classes: fx.classes });
+    service.list.mockResolvedValue(answer([]));
+  });
+
+  it('Oggi: says it cannot read, never «Nessun compito per oggi», and «Riprova» brings the events back', async () => {
+    const user = userEvent.setup();
+    const { healthy, out } = flaky(['GET /work/views/week', 'GET /work/events', 'GET /work/impegni']);
+    api = fakeWorkApi(out);
+    renderView(<TodayView />, '/work/scadenziario');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Non riesco a leggere');
+    expect(screen.queryByText('Nessun compito per oggi')).toBeNull();
+    healthy.on = true;
+    await user.click(screen.getByRole('button', { name: 'Riprova' }));
+    expect(await screen.findByRole('region', { name: /Udienze e termini di oggi/ })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('Oggi: the undated read failing alone is an error too, not an empty day', async () => {
+    const { out } = flaky(['GET /work/impegni']);
+    api = fakeWorkApi({ ...out, 'GET /work/views/week': { data: { ...week, events: [] } }, 'GET /work/events': { data: { events: [] } } });
+    renderView(<TodayView />, '/work/scadenziario');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Non riesco a leggere');
+    expect(screen.queryByText('Nessun compito per oggi')).toBeNull();
+  });
+
+  it('Oggi: no «empty» sentence while the first read is on its way', async () => {
+    let release: () => void = () => undefined;
+    const hold = new Promise<void>((resolve) => { release = resolve; });
+    api = fakeWorkApi(routes, hold);
+    renderView(<TodayView />, '/work/scadenziario');
+    await screen.findByRole('heading', { level: 2, name: 'Oggi' });
+    expect(screen.queryByText('Nessun compito per oggi')).toBeNull();
+    release();
+    expect(await screen.findByRole('region', { name: /Udienze e termini di oggi/ })).toBeInTheDocument();
+  });
+
+  it('Oggi by pratica: the same', async () => {
+    plannerStore.setState({ grouping: 'dossier' });
+    const { out } = flaky(['GET /work/views/week']);
+    api = fakeWorkApi(out);
+    renderView(<TodayView />, '/work/scadenziario');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Non riesco a leggere');
+    expect(screen.queryByText('Nessun compito per oggi')).toBeNull();
+    plannerStore.setState({ grouping: 'date' });
+  });
+
+  it('Oggi: the tasks that were read stay visible beside the error', async () => {
+    service.list.mockResolvedValue(answer([task('t-free', { title: 'Compito libero' })]));
+    const { out } = flaky(['GET /work/views/week']);
+    api = fakeWorkApi(out);
+    renderView(<TodayView />, '/work/scadenziario');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Non riesco a leggere');
+    expect(screen.getByText('Compito libero')).toBeInTheDocument();
+  });
+
+  it('Settimana: says it cannot read, never «Niente in agenda», and «Riprova» reads again', async () => {
+    const user = userEvent.setup();
+    const { healthy, out } = flaky(['GET /work/views/week']);
+    api = fakeWorkApi(out);
+    renderView(<UpcomingView />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Non riesco a leggere');
+    expect(screen.queryByText(/Niente in agenda/)).toBeNull();
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    healthy.on = true;
+    await user.click(screen.getByRole('button', { name: 'Riprova' }));
+    expect(await screen.findByText('Udienza di oggi')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });
 

@@ -38,7 +38,7 @@ describe('WorkQuadroView', () => {
     expect(screen.getByRole('list', { name: 'Prossimi 7 giorni' })).toHaveTextContent('Controllo della riserva del giudice');
     expect(screen.getByRole('heading', { name: /Prossimi 7 giorni/ })).toBeInTheDocument();
     const load = await screen.findByRole('list', { name: 'Eventi aperti per persona' });
-    expect(within(load).getByText('Anna Rossi')).toHaveAttribute('href', '/work/prossimi?persona=Anna%20Rossi');
+    expect(within(load).getByText('Anna Rossi')).toHaveAttribute('href', `/work/prossimi?persona=${fx.memberAnna.id}`);
     // Said once: no second box for the same deadlines or the alarms, and no figure cards.
     for (const name of [/Termini della settimana/, /Prossimi termini/, /Udienze della settimana/, /^Allarmi/]) expect(screen.queryByRole('heading', { name })).toBeNull();
     // The blocks that need backend that does not exist (hours, amounts, contacts, documents) are not drawn.
@@ -65,7 +65,7 @@ describe('WorkQuadroView', () => {
     expect(screen.queryByText(/P-001/)).toBeNull();
   });
 
-  it('draws no box for what is empty: no late list, no load, a line for the empty week', async () => {
+  it('says in words what is empty: no late, no open events, an empty week', async () => {
     api = fakeWorkApi({
       ...withNames,
       'GET /work/views/week': { data: { ...fx.weekView, events: [] } },
@@ -75,7 +75,8 @@ describe('WorkQuadroView', () => {
     expect(await screen.findByText('Niente in scadenza né in udienza oggi.')).toBeInTheDocument();
     expect(screen.getByText('Nessun termine né udienza nei prossimi 7 giorni.')).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'In ritardo' })).toBeNull();
-    await waitFor(() => expect(screen.queryByRole('heading', { name: /Carico per persona/ })).toBeNull());
+    expect(screen.getByText('Nessun evento in ritardo.')).toBeInTheDocument();
+    expect(await screen.findByText('Nessun evento aperto.')).toBeInTheDocument();
   });
 
   it('says so, with «Riprova», when the week cannot be read', async () => {

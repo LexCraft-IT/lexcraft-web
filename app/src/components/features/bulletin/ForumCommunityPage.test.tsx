@@ -26,7 +26,7 @@ vi.mock('../../../services/articleDiscussionService', () => ({ articleDiscussion
 
 // Whether the page runs in the desktop app (G-677): the web unless a test says so.
 const desktop = vi.hoisted(() => ({ inApp: false }));
-vi.mock('../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => desktop.inApp }));
+vi.mock('../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => desktop.inApp, useDesktopAppAnswer: () => desktop.inApp }));
 
 import { ForumCommunityPage } from './ForumCommunityPage';
 import { SECTION_PHRASES, sectionKicker } from '../../../features/sections/sections';

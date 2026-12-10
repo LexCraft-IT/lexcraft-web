@@ -6,6 +6,9 @@ import { useAppStore } from '../../../store/useAppStore';
 import { RECURRENCE_RULES, type RecurrenceFrom, type RecurrenceRule, type Task, type TaskInput, type TaskPriority } from '../../../types/tasks';
 import { tagLabel } from '../../../utils/tagLabel';
 import { DossierPicker } from './DossierPicker';
+import { ImpegnoTaskResponsible } from '../work/impegni/ImpegnoTaskResponsible';
+import { workStore } from '../work/workStore';
+import { useTaskSection } from './taskSection';
 import { countdown, PRIORITY_LABEL, RECURRENCE_FROM_LABEL, RECURRENCE_LABEL } from './taskDates';
 import { parseLabels } from './taskDraft';
 import { Button } from '../../ui/Button';
@@ -134,6 +137,10 @@ function DayAndTime({ day, time, dayLabel, timeLabel, disabled, describedBy, onD
  * is shown, not chosen. A repetition and a deadline switch each other off and say why, as in the quick add.
  */
 export function TaskSheetFields({ task, today, onSave, onCompleteForever }: Props) {
+  // Where Work is (the desktop app, Work's page): the task also says who answers for it.
+  const workThere = workStore((st) => st.gate.state === 'present');
+  const inWorkPage = useTaskSection() === 'work';
+  const withWork = workThere && inWorkPage;
   const id = useId();
   const dossiers = useAppStore((s) => s.dossiers);
   const [newLabel, setNewLabel] = useState('');
@@ -175,6 +182,8 @@ export function TaskSheetFields({ task, today, onSave, onCompleteForever }: Prop
           <DossierPicker value={task.dossierId ?? ''} onChange={moveTo} labelId={`${id}-dossier`} />
         )}
       </FieldRow>
+
+      {withWork && !task.parentId && <ImpegnoTaskResponsible taskId={task.id} />}
 
       <FieldRow label="Data pianificata" labelFor={`${id}-planned`}>
         <DayAndTime

@@ -5,8 +5,9 @@
  */
 import type {
   EventHeldAnswer, EventPostponeAnswer, RulePreview, TaskProposalsAnswer, WorkActsView, WorkAlarmsView, WorkAlert,
-  WorkAlertsAnswer, WorkAreaView, WorkDiaryEntry, WorkEvent, WorkFieldClass, WorkHoliday, WorkListItem, WorkMonthView,
+  WorkAlertsAnswer, WorkAreaView, WorkDiaryEntry, WorkEvent, WorkFieldClass, WorkHoliday, WorkListItem, WorkMonthView, WorkRangeTask,
   WorkPersonView, WorkPractice, WorkPracticeCard, WorkProceeding, WorkRule, WorkStatus, WorkTaskTemplate, WorkWeekView,
+  MemberRef, WorkMember, WorkOrganisation, SubjectCard, WorkParty, PartyList, SubjectList,
 } from '../../../../types/work';
 
 export const TODAY = '2027-03-10';
@@ -24,15 +25,28 @@ export const status: WorkStatus = {
 
 const stamps = { createdAt: '2027-01-12T09:00:00.000Z', updatedAt: '2027-02-01T09:00:00.000Z', deletedAt: null } as const;
 
+// The firm's members (fictional names). Anna Rossi holds the session's account.
+const memberRow = (id: string, name: string, role: WorkMember['role'], position: number, isSelf = false): WorkMember => ({
+  id, name, shortName: null, email: null, role, state: 'active', hourlyRateCents: null, position, isSelf, groups: [], version: 1, ...stamps,
+});
+export const memberAnna = memberRow('0b6c4f1e-0000-4000-8000-000000000001', 'Anna Rossi', 'owner', 0, true);
+export const memberCarlo = memberRow('0b6c4f1e-0000-4000-8000-000000000002', 'Carlo Neri', 'associate', 1);
+export const memberLuca = memberRow('0b6c4f1e-0000-4000-8000-000000000003', 'Luca Bianchi', 'collaborator', 2);
+export const members: WorkMember[] = [memberAnna, memberCarlo, memberLuca];
+export const refOf = (member: WorkMember): MemberRef => ({ id: member.id, name: member.name, shortName: member.shortName, state: member.state });
+export const anna = refOf(memberAnna);
+export const carlo = refOf(memberCarlo);
+export const luca = refOf(memberLuca);
+export const organisation: WorkOrganisation = { id: 'org-0001', name: 'Studio Esempio', version: 1, self: memberAnna.id, selfUnclaimed: false };
+
 export const practiceActive: WorkPractice = {
-  code: 'P-001', dossierId: 'dos-0001', client: 'Società Alfa Esempio S.r.l.', counterparty: 'Beta Fittizia S.p.A.',
-  counterpartyLawyer: 'Avv. Maria Verdi', counterpartyLawyerPec: 'maria.verdi@pec.esempio.invalid', responsible: 'Anna Rossi',
-  collaborator: 'Luca Bianchi', status: 'active', outcome: null, quoteStatus: 'accepted', quoteAmountCents: 450000,
+  code: 'P-001', dossierId: 'dos-0001', parties: { client: 'Società Alfa Esempio S.r.l.', counterparty: 'Beta Fittizia S.p.A.' },
+  responsible: anna, collaborator: luca, visibility: 'firm', group: null, hourlyRateCents: null, status: 'active', outcome: null, quoteStatus: 'accepted', quoteAmountCents: 450000,
   notes: 'Pratica di esempio.', insolvencyProcedure: false, version: 3, ...stamps,
 };
 export const practiceClosed: WorkPractice = {
-  ...practiceActive, code: 'P-002', dossierId: 'dos-0002', client: 'Gamma Immaginaria S.r.l.', counterparty: null,
-  counterpartyLawyer: null, counterpartyLawyerPec: null, responsible: 'Carlo Neri', collaborator: null, status: 'closed',
+  ...practiceActive, code: 'P-002', dossierId: 'dos-0002', parties: { client: 'Gamma Immaginaria S.r.l.', counterparty: null },
+  responsible: carlo, collaborator: null, status: 'closed',
   outcome: 'Transazione.', quoteStatus: 'not_needed', quoteAmountCents: null, notes: null, version: 5,
 };
 export const practiceList: WorkPractice[] = [practiceActive, practiceClosed];
@@ -40,13 +54,13 @@ export const practiceList: WorkPractice[] = [practiceActive, practiceClosed];
 export const proceedingCivil: WorkProceeding = {
   code: 'P-001-A', practice: 'P-001', type: 'Cognizione ordinaria', rite: 'Ordinario', degree: 'Primo grado',
   subject: 'Contratto di fornitura di esempio.', clientRole: 'Attore', court: 'Tribunale di Esempiopoli', section: 'Sezione II',
-  judge: 'Dott. Paolo Gialli', docketNumber: '1234/2027', decisionNumber: null, valueCents: 12000000, valueIndeterminable: false,
+  docketNumber: '1234/2027', decisionNumber: null, valueCents: 12000000, valueIndeterminable: false,
   costsAwardedCents: null, costsCollectedCents: null, status: 'open', outcome: null, notes: null, summerSuspension: 'yes',
   version: 2, ...stamps,
 };
 export const proceedingClosed: WorkProceeding = {
   ...proceedingCivil, code: 'P-002-A', practice: 'P-002', type: 'Decreto ingiuntivo', rite: null, degree: null,
-  court: 'Tribunale di Esempiopoli', section: null, judge: null, docketNumber: '88/2026', decisionNumber: '410/2026',
+  court: 'Tribunale di Esempiopoli', section: null, docketNumber: '88/2026', decisionNumber: '410/2026',
   valueCents: 3500000, costsAwardedCents: 250000, costsCollectedCents: 100000, status: 'closed', outcome: 'Pagato.', version: 4,
 };
 export const proceedingList: WorkProceeding[] = [proceedingCivil, proceedingClosed];
@@ -54,7 +68,7 @@ export const proceedingList: WorkProceeding[] = [proceedingCivil, proceedingClos
 const eventBase: WorkEvent = {
   code: 'E-0001', proceeding: 'P-001-A', practice: 'P-001', type: 'hearing', title: 'Prima udienza', date: '2027-03-18',
   time: '09:30', origin: null, rule: null, manualOverride: null, computedDate: null, effectiveDate: '2027-03-18', daysLeft: 8,
-  ruleValidated: null, marks: [], mode: 'in_person', peremptory: false, responsible: 'Anna Rossi', noticeDays: null, toVerify: false,
+  ruleValidated: null, marks: [], mode: 'in_person', peremptory: false, responsible: anna, answeringMember: anna, noticeDays: null, toVerify: false,
   notes: null, status: 'to_do', open: true, alarm: null, openTasks: [], taskWarnings: [], doneDate: null, recheckOn: null,
   hearingOutcome: null, channel: null, receiptsComplete: false, receiptsArchived: false, receiptsArchivedOn: null,
   receivedAtTime: null, expectedAmountCents: null, paidAmountCents: null, version: 1, ...stamps,
@@ -89,7 +103,7 @@ export const eventOverride: WorkEvent = {
 /** A check (monitoraggio) with its recheck date. */
 export const eventCheck: WorkEvent = {
   ...eventBase, code: 'E-0005', type: 'check', title: 'Controllo della riserva del giudice', date: '2027-03-12', time: null, effectiveDate: '2027-03-12',
-  daysLeft: 2, mode: null, recheckOn: '2027-03-12', responsible: null,
+  daysLeft: 2, mode: null, recheckOn: '2027-03-12', responsible: null, answeringMember: anna,
 };
 
 /** A deadline overdue: raises the «Scaduto» alarm. */
@@ -143,38 +157,38 @@ export const weekView: WorkWeekView = { today: TODAY, hearingDays: 14, otherDays
 
 const monthDays = Array.from({ length: 42 }, (_, i) => {
   const date = new Date(Date.UTC(2027, 2, 1 + i)).toISOString().slice(0, 10);
-  return { date, events: [] as WorkEvent[] };
+  return { date, events: [] as WorkEvent[], tasks: [] as WorkRangeTask[] };
 });
 for (const event of [eventHearing, eventCheck, eventOverdue, eventHearingNoOutcome]) {
   monthDays.find((day) => day.date === event.effectiveDate)?.events.push(event);
 }
-export const monthView: WorkMonthView = { today: TODAY, first: '2027-03-01', last: '2027-04-11', area: null, days: monthDays };
+export const monthView: WorkMonthView = { today: TODAY, scope: 'firm', first: '2027-03-01', last: '2027-04-11', area: null, days: monthDays };
 
 export const actsView: WorkActsView = { today: TODAY, events: [eventOverdue, eventComputed, eventUnvalidatedRule, eventNoDate] };
 export const alarmsView: WorkAlarmsView = { today: TODAY, events: [eventHearingNoOutcome, eventOverdue, eventNoDate] };
-export const personView: WorkPersonView = { today: TODAY, person: 'Anna Rossi', events: [eventHearing, eventComputed] };
+export const personView: WorkPersonView = { today: TODAY, member: anna, events: [eventHearing, eventComputed] };
 export const areaView: WorkAreaView = { today: TODAY, area: 'judicial', events: [eventHearing, eventComputed, eventOverdue] };
 
 export const diary: WorkDiaryEntry[] = [
-  { id: 'dia-0002', practice: 'P-001', date: '2027-03-08', author: 'Anna Rossi', text: 'Telefonata con il cliente: conferma la strategia.', kind: 'note', version: 1, createdAt: '2027-03-08T10:00:00.000Z' },
-  { id: 'dia-0001', practice: 'P-001', date: '2027-02-10', author: 'Anna Rossi', text: 'Rinvio per la discussione.', kind: 'outcome', version: 1, createdAt: '2027-02-10T12:00:00.000Z' },
+  { id: 'dia-0002', practice: 'P-001', date: '2027-03-08', author: anna, authorText: null, text: 'Telefonata con il cliente: conferma la strategia.', kind: 'note', version: 1, createdAt: '2027-03-08T10:00:00.000Z' },
+  { id: 'dia-0001', practice: 'P-001', date: '2027-02-10', author: null, authorText: 'Anna Rossi', text: 'Rinvio per la discussione.', kind: 'outcome', version: 1, createdAt: '2027-02-10T12:00:00.000Z' },
 ];
 
 export const practiceCard: WorkPracticeCard = {
   today: TODAY, practice: practiceActive, proceedings: [proceedingCivil], events: [eventOverdue, eventHearing, eventComputed, eventUnvalidatedRule],
   nextEvent: { code: 'E-0001', title: 'Prima udienza', effectiveDate: '2027-03-18', daysLeft: 8 },
   alarm: { code: 'overdue', text: 'Scaduto', daysPast: 5 },
-  diary: diary.map(({ id, date, author, text, kind }) => ({ id, date, author, text, kind })),
+  diary: diary.map(({ id, date, author, authorText, text, kind }) => ({ id, date, author, authorText, text, kind })),
 };
 
 export const ruleValidated: WorkRule = {
   code: 'MEM183-1', description: 'Memoria ex art. 183, sesto comma, n. 1: trenta giorni dall’udienza.', reference: 'Esempio normativo', direction: 'forward', quantity: 30,
   unit: 'days', summerSuspension: true, holidayPolicy: 'extend', saturdayIsHoliday: true, followsPostponement: true, validated: true,
-  validatedAt: '2027-02-02T09:00:00.000Z', validatedBy: 'Anna Rossi', notes: null, origin: 'catalogue', version: 2, updatedAt: '2027-02-02T09:00:00.000Z', deletedAt: null,
+  validatedAt: '2027-02-02T09:00:00.000Z', validatedBy: anna, validatedByText: null, notes: null, origin: 'catalogue', version: 2, updatedAt: '2027-02-02T09:00:00.000Z', deletedAt: null,
 };
 export const ruleUnvalidated: WorkRule = {
   ...ruleValidated, code: 'MEM183-2', description: 'Memoria di replica: venti giorni dalla prima memoria.', quantity: 20, validated: false, validatedAt: null,
-  validatedBy: null, followsPostponement: false, version: 1,
+  validatedBy: null, validatedByText: null, followsPostponement: false, version: 1,
 };
 export const rules: WorkRule[] = [ruleValidated, ruleUnvalidated];
 
@@ -190,8 +204,7 @@ export const holidays: WorkHoliday[] = [
 
 const item = (list: WorkListItem['list'], id: string, value: string, position: number, extra: WorkListItem['extra'] = null): WorkListItem => ({ id, list, value, position, extra, version: 1 });
 export const lists: Record<WorkListItem['list'], WorkListItem[]> = {
-  persons: [item('persons', 'lst-p1', 'Anna Rossi', 0), item('persons', 'lst-p2', 'Carlo Neri', 1), item('persons', 'lst-p3', 'Luca Bianchi', 2)],
-  courts: [item('courts', 'lst-c1', 'Tribunale di Esempiopoli', 0), item('courts', 'lst-c2', 'Corte d’appello di Esempiopoli', 1)],
+  courts: [item('courts', 'lst-c1', 'Tribunale di Esempiopoli', 0), item('courts', 'lst-c2', 'Corte d’appello di Esempiopoli', 1), item('courts', 'lst-c3', 'Giudice di pace di Esempiopoli', 2)],
   proceeding_types: [
     item('proceeding_types', 'lst-t1', 'Cognizione ordinaria', 0, { area: 'judicial' }),
     item('proceeding_types', 'lst-t2', 'Decreto ingiuntivo', 1, { area: 'judicial' }),
@@ -205,8 +218,8 @@ export const lists: Record<WorkListItem['list'], WorkListItem[]> = {
 export const taskProposals: TaskProposalsAnswer = {
   event: 'E-0002', effectiveDate: '2027-04-17',
   proposals: [
-    { template: 'tpl-0001', title: 'Preparare la memoria', daysBefore: 7, plannedDate: '2027-04-10', dueDate: '2027-04-17', assignee: 'Anna Rossi', subtasks: ['Raccogliere i documenti', 'Rileggere con il cliente'] },
-    { template: 'tpl-0002', title: 'Verificare il deposito', daysBefore: 0, plannedDate: '2027-04-17', dueDate: '2027-04-17', assignee: 'Anna Rossi', subtasks: [] },
+    { template: 'tpl-0001', title: 'Preparare la memoria', daysBefore: 7, plannedDate: '2027-04-10', dueDate: '2027-04-17', assignee: anna, subtasks: ['Raccogliere i documenti', 'Rileggere con il cliente'] },
+    { template: 'tpl-0002', title: 'Verificare il deposito', daysBefore: 0, plannedDate: '2027-04-17', dueDate: '2027-04-17', assignee: anna, subtasks: [] },
   ],
 };
 export const taskTemplates: WorkTaskTemplate[] = [
@@ -216,7 +229,7 @@ export const taskTemplates: WorkTaskTemplate[] = [
 
 const alertBase: WorkAlert = {
   id: 'E-0006.2027-03-05.to_do.overdue', kind: 'overdue', text: 'Scaduto', state: 'to_do', effectiveDate: '2027-03-05', daysLeft: -5,
-  event: { code: 'E-0006', title: 'Pagamento del contributo unificato', type: 'deadline', practice: 'P-001', proceeding: 'P-001-A', time: null, peremptory: false, responsible: 'Anna Rossi', marks: [] },
+  event: { code: 'E-0006', title: 'Pagamento del contributo unificato', type: 'deadline', practice: 'P-001', proceeding: 'P-001-A', time: null, peremptory: false, responsible: anna, marks: [] },
   registers: [{ id: 'reg-0001', name: 'Registro principale' }], snoozedUntil: null, shown: true, snooze: { latest: '2027-03-10T22:59:59.999Z' },
 };
 /** An alert ringing, already shown. */
@@ -242,8 +255,7 @@ export const alerts: WorkAlertsAnswer = { today: TODAY, alerts: [alertRinging, a
 export const alertsMissed: WorkAlertsAnswer = { today: TODAY, alerts: [alertMissed] };
 
 export const classes: WorkFieldClass[] = [
-  { model: 'WorkPractice', field: 'client', class: 'personal', mirror: 'never' },
-  { model: 'WorkPractice', field: 'counterparty', class: 'personal', mirror: 'never' },
+  { model: 'WorkPractice', field: 'responsibleMemberId', class: 'personal', mirror: 'never' },
   { model: 'WorkPractice', field: 'notes', class: 'pseudonymisable', mirror: 'pseudonymise' },
   { model: 'WorkPractice', field: 'status', class: 'non-personal', mirror: 'yes' },
   { model: 'WorkProceeding', field: 'docketNumber', class: 'personal', mirror: 'never' },
@@ -253,3 +265,27 @@ export const classes: WorkFieldClass[] = [
   { model: 'WorkEvent', field: 'date', class: 'personal', mirror: 'confirm' },
   { model: 'WorkEvent', field: 'peremptory', class: 'non-personal', mirror: 'yes' },
 ];
+
+// The address book and the parties (fictional names and codes).
+export const subjectCard: SubjectCard = {
+  id: '5a1b2c3d-0000-4000-8000-000000000001', kind: 'organisation', name: 'Società Alfa Esempio S.r.l.', aliases: [], taxCode: null,
+  vatNumber: '01234567890', address: 'Via di Esempio 1, Esempiopoli', phone: null, email: null, pec: 'alfa@pec.esempio.invalid', notes: null,
+  mergedIntoId: null, version: 1, ...stamps, roles: [{ practice: 'P-001', proceeding: null, role: 'client', side: 'ours' }], conflicts: [],
+};
+export const subjectBeta: SubjectCard = {
+  ...subjectCard, id: '5a1b2c3d-0000-4000-8000-000000000002', name: 'Beta Fittizia S.p.A.', vatNumber: null, pec: null, address: null,
+  roles: [{ practice: 'P-001', proceeding: null, role: 'counterparty', side: 'theirs' }],
+};
+export const subjectList: SubjectList = {
+  items: [subjectCard, subjectBeta].map(({ id, kind, name, taxCode, roles, version }) => ({ id, kind, name, taxCode, roles, version })),
+  nextCursor: null,
+};
+export const partyClient: WorkParty = {
+  id: '6b1c2d3e-0000-4000-8000-000000000001', practice: 'P-001', proceeding: null, subject: { id: subjectCard.id, kind: 'organisation', name: subjectCard.name },
+  role: 'client', side: 'ours', label: null, position: 0, version: 1, ...stamps,
+};
+export const partyCounterparty: WorkParty = {
+  ...partyClient, id: '6b1c2d3e-0000-4000-8000-000000000002', subject: { id: subjectBeta.id, kind: 'organisation', name: subjectBeta.name },
+  role: 'counterparty', side: 'theirs', position: 1,
+};
+export const parties: PartyList = { items: [partyClient, partyCounterparty], conflicts: [] };

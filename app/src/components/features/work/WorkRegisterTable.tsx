@@ -4,7 +4,7 @@ import { cn } from '../../../lib/utils';
 import { Button } from '../../ui/Button';
 import { formatDateForDisplay } from '../../../utils/dateUtils';
 import { CARD_RADIUS, CONTROL_BORDER } from '../../ui/controlStyles';
-import type { WorkEvent, WorkPractice } from '../../../types/work';
+import { memberName, type WorkEvent, type WorkPractice } from '../../../types/work';
 import { countdown } from '../planner/taskDates';
 import { MUTED } from './WorkRegisterParts';
 import { PRACTICE_STATUS_LABEL, WORK_PATH } from './workLabels';
@@ -37,7 +37,7 @@ function rowClick(go: () => void) {
  * The name is the row's link (the keyboard's way in); a click anywhere else on the row goes there too. The next event
  * opens its sheet. On a phone the view draws rows instead (`WorkRegisterView`).
  */
-export function WorkRegisterTable({ rows, today }: { rows: RegisterRowData[]; today: string }) {
+export function WorkRegisterTable({ rows, today, read = 'ok' }: { rows: RegisterRowData[]; today: string; read?: 'ok' | 'loading' | 'unread' }) {
   const navigate = useNavigate();
   return (
     <div className={cn('overflow-x-auto bg-card shadow-sm', CARD_RADIUS, CONTROL_BORDER)}>
@@ -69,10 +69,10 @@ export function WorkRegisterTable({ rows, today }: { rows: RegisterRowData[]; to
                     <span className="line-clamp-2">{name}</span>
                   </Link>
                 </th>
-                <td className={cn(TD, 'max-w-[12rem]')}>{practice.client ?? <span className={MUTED}>Senza cliente</span>}</td>
-                <td className={cn(TD, 'max-w-[12rem]')}>{practice.counterparty ?? <span className={MUTED}>–</span>}</td>
+                <td className={cn(TD, 'max-w-[12rem]')}>{practice.parties.client ?? <span className={MUTED}>Senza cliente</span>}</td>
+                <td className={cn(TD, 'max-w-[12rem]')}>{practice.parties.counterparty ?? <span className={MUTED}>–</span>}</td>
                 <td className={cn(TD, 'whitespace-nowrap')}>{PRACTICE_STATUS_LABEL[practice.status]}</td>
-                <td className={cn(TD, 'max-w-[10rem]')}>{practice.responsible ?? <span className={MUTED}>–</span>}</td>
+                <td className={cn(TD, 'max-w-[10rem]')}>{memberName(practice.responsible) ?? <span className={MUTED}>–</span>}</td>
                 <td className={cn(TD, 'min-w-[14rem]')}>
                   {next?.effectiveDate ? (
                     <>
@@ -90,12 +90,14 @@ export function WorkRegisterTable({ rows, today }: { rows: RegisterRowData[]; to
                         </span>
                       </Button>
                     </>
-                  ) : (
+                  ) : read === 'ok' ? (
                     <span className={cn('text-xs', MUTED)}>Nessun evento in arrivo</span>
-                  )}
+                  ) : read === 'unread' ? (
+                    <span className={cn('text-xs', MUTED)}>Eventi non letti</span>
+                  ) : null}
                 </td>
                 <td className={cn(TD, 'whitespace-nowrap text-right')}>
-                  <span className="tabular-nums">{open}</span>
+                  <span className="tabular-nums">{read === 'ok' ? open : '–'}</span>
                   {alarm && practice.status !== 'closed' && <span className={cn(BADGE, BADGE_TONE.alarm, 'ml-2')}>Avviso</span>}
                 </td>
               </tr>

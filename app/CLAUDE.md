@@ -1108,15 +1108,32 @@ checks the files; «termine calcolato» comes with wave 2 and its warning), and 
   from it (`Task.workEventId`, which `/api/tasks` does not send: the web learns it from `event.openTasks`) as «N compiti
   collegati», and the task lists leave them out (`withoutLinked`): a deadline and its task are one thing, not two. «Scadenziario»
   lists today's open events above its tasks; «Settimana» puts each day's events above its tasks, «Da guardare subito» (overdue or
-  undated events) first. «Per persona» and «Per area» (`AgendaFilters`, in the address: `?persona=`, `?area=`) filter the
-  events; with one on, the tasks are not listed (they have neither). The old addresses lead here: `/work/agenda` → `/work/prossimi`,
+  undated events) first. «Per persona» and «Per area» (`AgendaFilters`, in the address: `?persona=` a member's id, `?area=`) filter the
+  events; with one on, the tasks are not listed (they have neither). A person is a member of the firm (`useWorkMembers`, `GET
+  /work/members`): the events he answers for, his own or his practice's (`answering`, the core's rule). No name of a person is
+  written as text anywhere in Work (core #830, #836): a practice's, an event's and an impegno's responsible are members chosen
+  from the list (`RecordField` kind `member`), a rule is validated by a member (the session's by default), and the client, the
+  counterparty, its lawyer and the judge are parties, subjects of the address book (`workParties.ts`); a practice answers only
+  `parties: { client, counterparty }`, the names for the lists. The firm's lists have no «Persone» any more. The task that IS
+  an event (an impegno, `is_event_task` on `/api/tasks`, local only) never reaches a task list (`taskService.list` drops it):
+  the event is the row, and the planner's routes refuse to close or move it. The old addresses lead here: `/work/agenda` → `/work/prossimi`,
   `/work/allarmi` → `/work/scadenziario?avvisi=tutti`, `/work/persona/:p` and `/work/area/:a` → `/work/prossimi` with the filter.
   **«Avvisi»** (`AvvisiBand`, it was «Allarmi») is a band over the three views: short — at most three rows, only what is
   overdue, hearings without outcome and filings without receipt, the most urgent first — with «Mostra tutti», which opens
   the whole list under it (`Expand`; `?avvisi=tutti`). «Rimanda» is on each row; the alerts never shown come marked «Nuovo»
   and are marked seen. **Practice names** (`usePracticeNames`, `PracticeLink`): wherever Work's views wrote `P-001` they write the
-  dossier's title, linked to the practice's page; the code is the practice page's own small label. The month has events only: the
-  server has no tasks-by-range view.
+  dossier's title, linked to the practice's page; the code is the practice page's own small label. The month view draws events only, though
+  the core's `GET /views/month` carries each day's open plain tasks too (`WorkMonthView.days[].tasks`, the wire's snake_case).
+  **The client is whole** (phase 0 of the Work UI plan, 9 Dec 2026): `workService` and `types/work.ts` hold every route of the
+  core's develop — impegni (`createImpegno`, `impegni`, `undatedImpegni`, `updateImpegno`, `completeImpegno`; the task of an
+  impegno is the core's snake_case `WorkTaskWire`, never mapped, and `PATCH` and `DELETE` carry no `version`), the tasks'
+  assignee, entries, fee documents, collections, a practice's accounts, the hours, to-bill and fees views, and the Excel
+  export. A 409 is a `WorkConflictError` with the core's `code` and, on an issue refused, `missing`. **One folder per area**
+  under `features/work/`, each empty until its session builds it, mounted once: `impegni/` (no mount: the planner is the
+  page), `studio/` (Impostazioni → Work → «Studio e persone»), `rubrica/` (`/work/rubrica`), `parti/` (the practice's
+  «Parti»), `tempo/` (the practice's «Tempo e spese», `/work/ore`), `addebiti/` (the practice's «Addebiti e incassi»,
+  `/work/da-fatturare`, `/work/compensi`), `excel/` (Impostazioni → Work → «Excel»). An area's session works in its folder
+  and in `__fixtures__/<area>.ts` (data and `…Routes` for `fakeWorkApi`) and touches no shared file.
 
 ## Frontend State
 

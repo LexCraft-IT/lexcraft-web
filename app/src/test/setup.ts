@@ -21,7 +21,7 @@ vi.mock('../hooks/useTour', () => ({
 // Whether the page runs inside the desktop app is asked of the local server (`/local/online`): no test goes out to a
 // network for it. Under test the page is the web, as on the web online; a test of the app's way takes the hook in its
 // own file (`vi.mock('../hooks/useInDesktopApp', …)`), which wins, and the hook's own test takes the real one back.
-vi.mock('../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => false, _resetInDesktopAppForTests: () => {} }))
+vi.mock('../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => false, useDesktopAppAnswer: () => false, _resetInDesktopAppForTests: () => {} }))
 
 // jsdom has no idle time: what waits for it (`whenIdle`, ⌘K's band drawn ahead, LC133) would run on its fallback timer in
 // the middle of a test and take its time from it (a cold boot's pratica went past its 5 s, LC135). It never comes under

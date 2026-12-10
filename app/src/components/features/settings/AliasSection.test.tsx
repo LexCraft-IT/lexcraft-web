@@ -138,5 +138,15 @@ describe('AliasSection — what the system already recognises', () => {
     // Degrades to what it did before this existed — but not silently.
     await waitFor(() => expect(errors.length).toBeGreaterThan(0));
     expect(screen.getByText(/7×/)).toBeInTheDocument();
+    // No search typed: the empty lists never say «corrisponde» (a line with nothing to match, orphaned above the next part).
+    expect(screen.queryByText('Nessun nome corrisponde.')).not.toBeInTheDocument();
+    expect(screen.getByText('Nessun nome riconosciuto disponibile.')).toBeInTheDocument();
+  });
+
+  it('says «corrisponde» only for a search that found nothing', async () => {
+    render(<AliasSection />);
+    await waitFor(() => expect(screen.getByText('statuto dei lavoratori')).toBeInTheDocument());
+    fireEvent.change(screen.getByPlaceholderText(/Cerca fra gli alias/i), { target: { value: 'zzzzqq' } });
+    expect(screen.getByText('Nessun nome corrisponde.')).toBeInTheDocument();
   });
 });

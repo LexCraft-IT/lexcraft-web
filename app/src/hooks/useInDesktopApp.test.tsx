@@ -6,10 +6,14 @@ vi.mock('../services/localOnline', () => ({ getOnlineState: (...args: unknown[])
 // The setup stands in for the hook in every other test; this file tests the real one.
 vi.mock('./useInDesktopApp', async (importOriginal) => importOriginal());
 
-import { _resetInDesktopAppForTests, useInDesktopApp } from './useInDesktopApp';
+import { _resetInDesktopAppForTests, useDesktopAppAnswer, useInDesktopApp } from './useInDesktopApp';
 
 function Probe() {
   return <span data-testid="app">{String(useInDesktopApp())}</span>;
+}
+
+function AnswerProbe() {
+  return <span data-testid="answer">{String(useDesktopAppAnswer())}</span>;
 }
 
 beforeEach(() => {
@@ -51,5 +55,28 @@ describe('useInDesktopApp', () => {
     render(<Probe />);
     await waitFor(() => expect(screen.getByTestId('app')).toHaveTextContent('true'));
     expect(getOnlineState).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('useDesktopAppAnswer (G-679, D4)', () => {
+  it('is undefined until known, then the answer', async () => {
+    getOnlineState.mockResolvedValue({ available: true, signedIn: false, glosse: false });
+    render(<AnswerProbe />);
+    expect(screen.getByTestId('answer')).toHaveTextContent('undefined');
+    await waitFor(() => expect(screen.getByTestId('answer')).toHaveTextContent('true'));
+  });
+
+  it('is false on the web online', async () => {
+    getOnlineState.mockResolvedValue(null);
+    render(<AnswerProbe />);
+    await waitFor(() => expect(screen.getByTestId('answer')).toHaveTextContent('false'));
+  });
+
+  it('stays undefined when the question fails: nothing that names the article may go out', async () => {
+    getOnlineState.mockRejectedValue(new Error('down'));
+    render(<AnswerProbe />);
+    await waitFor(() => expect(getOnlineState).toHaveBeenCalledTimes(1));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.getByTestId('answer')).toHaveTextContent('undefined');
   });
 });

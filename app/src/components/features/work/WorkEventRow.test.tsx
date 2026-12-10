@@ -100,14 +100,14 @@ describe('WorkEventRow', () => {
 
 describe('PersonalMark', () => {
   it('knows a personal field by the classes the server gave', () => {
-    expect(isPersonalField(fx.classes, 'WorkPractice', 'client')).toBe(true);
+    expect(isPersonalField(fx.classes, 'WorkPractice', 'responsibleMemberId')).toBe(true);
     expect(isPersonalField(fx.classes, 'WorkPractice', 'status')).toBe(false);
-    expect(isPersonalField(null, 'WorkPractice', 'client')).toBe(false);
+    expect(isPersonalField(null, 'WorkPractice', 'responsibleMemberId')).toBe(false);
   });
 
   it('draws only for a personal field once the classes are in the store', () => {
     workStore.setState({ classes: fx.classes });
-    render(<><PersonalMark model="WorkPractice" field="client" /><PersonalMark model="WorkPractice" field="status" /></>);
+    render(<><PersonalMark model="WorkPractice" field="responsibleMemberId" /><PersonalMark model="WorkPractice" field="status" /></>);
     expect(screen.getAllByText('dato personale')).toHaveLength(1);
   });
 });

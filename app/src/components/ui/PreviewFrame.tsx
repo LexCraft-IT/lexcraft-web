@@ -11,6 +11,7 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { dur, ease } from '../../lib/motion';
 import { Z_INDEX } from '../../constants/zIndex';
 
 interface PreviewFrameProps {
@@ -51,7 +52,7 @@ export function PreviewFrame({ visible, position, title, badge, onClose, onMouse
           initial={{ opacity: 0, scale: 0.95, y: -4 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: -4 }}
-          transition={{ duration: 0.15, ease: 'easeOut' }}
+          transition={{ duration: dur.pop, ease: ease.out }}
           className={cn('fixed w-[400px] max-w-[calc(100vw-24px)]', Z_INDEX.citationPreview)}
           style={{ top: position.top, left: position.left }}
           onMouseEnter={onMouseEnter}

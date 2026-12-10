@@ -24,7 +24,7 @@ const routes = {
   'GET /work/practices': { data: { practices: fx.practiceList } },
   'GET /work/views/practice/P-001': { data: fx.practiceCard },
   'GET /work/diary': { data: { entries: fx.diary } },
-  'GET /work/lists/persons': { data: { items: fx.lists.persons } },
+  'GET /work/members': { data: { members: fx.members } },
 };
 
 function renderView(dossier: Dossier) {
@@ -111,7 +111,7 @@ describe('DossierDetailView and Work: three states', () => {
     expect(await screen.findByText('Un evento è scaduto da 5 giorni')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /18\/03\/2027 · Prima udienza/ })).toBeInTheDocument();
     // «Attività» is not a tab: its tasks are «Compiti»'s.
-    expect(tabs()).toEqual(['Fonti', 'Atti', 'Compiti', 'Cronologia', 'Quadro', 'Procedimenti', 'Diario']);
+    expect(tabs()).toEqual(['Fonti', 'Atti', 'Compiti', 'Cronologia', 'Quadro', 'Procedimenti', 'Diario', 'Parti', 'Tempo e spese', 'Addebiti e incassi']);
     await userEvent.click(screen.getByRole('tab', { name: 'Quadro' }));
     expect(await screen.findByRole('button', { name: 'Modifica i dati della pratica' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('tab', { name: 'Procedimenti' }));

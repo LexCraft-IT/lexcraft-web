@@ -4,14 +4,17 @@ import { Modal } from '../../ui/Modal';
 import { workService } from '../../../services/workService';
 import type { CreatePracticeInput } from '../../../types/work';
 import { plannerStore } from '../planner/plannerStore';
+import { appStore } from '../../../store/useAppStore';
 import { FormButtons, WriteError, WorkInput } from './WorkRegisterParts';
 import { useWorkWrite } from './WorkRegisterRead';
 import { WORK_PATH } from './workLabels';
+import { addPartyByName } from './workParties';
 
 /**
  * «Nuova pratica»: the three things a lawyer knows first. The code is the server's (the next one, P-004…): it is said
  * once the practice exists, and the card opens. A code may be written to take a given one; a dossier is made for the
- * practice, named as written or after its code.
+ * practice, named as written or after its code. The client and the counterparty are subjects of the address book: each
+ * is found by its name there, or made, and put in the practice as a party (its «Soggetti»).
  */
 export function WorkRegisterNew({ onClose }: { onClose: () => void }) {
   const [client, setClient] = useState('');
@@ -24,14 +27,32 @@ export function WorkRegisterNew({ onClose }: { onClose: () => void }) {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const input: CreatePracticeInput = {
-      ...(client.trim() ? { client: client.trim() } : {}),
-      ...(counterparty.trim() ? { counterparty: counterparty.trim() } : {}),
       ...(name.trim() ? { name: name.trim() } : {}),
       ...(code.trim() ? { code: code.trim() } : {}),
     };
-    const practice = await run(() => workService.createPractice(input), 'Non riesco a creare la pratica. Riprova.');
+    // One write for the practice and its parties: the form stays busy until both are done, so a second click sends nothing.
+    let partiesFailed = false;
+    const practice = await run(async () => {
+      const made = await workService.createPractice(input);
+      // The practice exists: a party that fails to land is said, never undone.
+      for (const [written, role] of [[client, 'client'], [counterparty, 'counterparty']] as const) {
+        if (!written.trim()) continue;
+        try {
+          await addPartyByName(made.code, written, role);
+        } catch (failure) {
+          partiesFailed = true;
+          console.warn('[work] a party could not be added', (failure as { status?: number } | null)?.status ?? 'no answer');
+        }
+      }
+      return made;
+    }, 'Non riesco a creare la pratica. Riprova.');
     if (!practice) return;
-    plannerStore.getState().notify(`Pratica ${practice.code} creata`);
+    // The practice made its dossier on the server: the page that opens reads the dossiers from the store, which does not
+    // have it yet («Questa pratica non c'è» until a reload). A failed refresh still opens the page, as before.
+    await appStore.getState().refreshDossiers().catch(() => undefined);
+    plannerStore.getState().notify(
+      partiesFailed ? `Pratica ${practice.code} creata, ma senza cliente o controparte: non sono riuscito a salvarli.` : `Pratica ${practice.code} creata`,
+    );
     onClose();
     navigate(WORK_PATH.practiceInDossier(practice.dossierId));
   };

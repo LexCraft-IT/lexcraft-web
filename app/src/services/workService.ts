@@ -8,7 +8,14 @@ import type {
   UpdateProceedingInput, UpdateRuleInput, WorkActsView, WorkAlarmsView, WorkAlertsAnswer, WorkArea, WorkAreaView,
   WorkDiaryEntry, WorkEvent, WorkFieldClass, WorkHoliday, WorkListItem, WorkListName, WorkMonthView, WorkPersonView,
   WorkPractice, WorkPracticeCard, WorkProceeding, WorkRegister, WorkRule, WorkStatus, WorkTaskTemplate, WorkTrashed,
-  WorkWeekView,
+  WorkWeekView, WorkOrganisation, WorkMember, MemberInput, WorkGroup, SubjectList, SubjectQuery, SubjectCard, SubjectInput,
+  DuplicatePair, MergeResult, PartyList, PartyInput, WorkParty, PartyRole, PartySide, MemberState,
+  CollectionInput, CollectionQuery, CompleteImpegnoAnswer, CompleteImpegnoInput, CreateImpegnoInput, EntryInput, EntryQuery,
+  FeeDocumentInput, FeeDocumentMissing, FeeDocumentQuery, TrashImpegnoAnswer, UpdateCollectionInput, UpdateEntryInput,
+  UpdateFeeDocumentInput, UpdateImpegnoInput, WorkCollection, WorkCollectionsPage, WorkEntriesPage, WorkEntry,
+  WorkErrorName, WorkExcelExportAnswer, WorkExcelExportInput, WorkExcelStatus, WorkFeeDocumentDetail, WorkFeeDocumentsPage,
+  WorkFees, WorkHours, WorkImpegno, WorkImpegniRange, WorkPracticeAccounts, WorkTaskAssignee, WorkTaskAssignees,
+  WorkToBill, WorkUndatedImpegni, WorkScope,
 } from '../types/work';
 
 /**
@@ -27,18 +34,26 @@ export class WorkConflictError extends Error {
   readonly status = 409;
   /** The write read an older version of the row: reload the sheet and try again. */
   readonly stale: boolean;
-  constructor(message: string, stale: boolean) {
+  /** The core's stable name for the refusal (`entry_billed`, `fee_document_incomplete`…), when it sent one. */
+  readonly code: WorkErrorName | null;
+  /** On `fee_document_incomplete` (issuing a draft): what keeps it from being issued. Nothing was written. */
+  readonly missing: FeeDocumentMissing[];
+  constructor(message: string, stale: boolean, code: WorkErrorName | null = null, missing: FeeDocumentMissing[] = []) {
     super(message);
     this.name = 'WorkConflictError';
     this.stale = stale;
+    this.code = code;
+    this.missing = missing;
   }
 }
 
 /** A 409 as `api.ts` rejects it becomes a `WorkConflictError`; any other failure passes as it is. */
 function mapFailure(error: unknown): never {
-  const failure = error as { status?: number; message?: unknown; data?: { error?: unknown } } | null;
+  const failure = error as { status?: number; message?: unknown; data?: { error?: unknown; missing?: unknown } } | null;
   if (failure?.status === 409) {
-    throw new WorkConflictError(typeof failure.message === 'string' ? failure.message : 'La scheda è stata modificata altrove.', failure.data?.error === 'version_conflict');
+    const code = typeof failure.data?.error === 'string' ? (failure.data.error as WorkErrorName) : null;
+    const missing = Array.isArray(failure.data?.missing) ? (failure.data.missing as FeeDocumentMissing[]) : [];
+    throw new WorkConflictError(typeof failure.message === 'string' ? failure.message : 'La scheda è stata modificata altrove.', code === 'version_conflict', code, missing);
   }
   throw error;
 }
@@ -137,8 +152,14 @@ export const workService = {
   actsView: (today?: string) => call(apiClient.get<WorkActsView>(`${base}/views/acts`, { params: { today } })),
   alarmsView: (today?: string) => call(apiClient.get<WorkAlarmsView>(`${base}/views/alarms`, { params: { today } })),
   practiceCard: (practice: string, today?: string) => call(apiClient.get<WorkPracticeCard>(`${base}/views/practice/${code(practice)}`, { params: { today } })),
-  personView: (person: string, today?: string) => call(apiClient.get<WorkPersonView>(`${base}/views/person/${code(person)}`, { params: { today } })),
+  personView: (memberId: string, today?: string) => call(apiClient.get<WorkPersonView>(`${base}/views/person/${code(memberId)}`, { params: { today } })),
   areaView: (area: WorkArea, today?: string) => call(apiClient.get<WorkAreaView>(`${base}/views/area/${code(area)}`, { params: { today } })),
+  /** `from` and `to` are days, at most 62 apart; `scope: 'mine'` is the session's member's own time. */
+  hoursView: (query: { from: string; to: string; scope?: WorkScope }) => call(apiClient.get<WorkHours>(`${base}/views/hours`, { params: query })),
+  /** One row per practice with something to bill; `member` narrows it to the entries of one member. */
+  toBillView: (query: { scope?: WorkScope; member?: string } = {}) => call(apiClient.get<WorkToBill>(`${base}/views/to-bill`, { params: query })),
+  /** The totals and the last `months` calendar months (1 to 12, the core's default 4). */
+  feesView: (query: { scope?: WorkScope; months?: number } = {}) => call(apiClient.get<WorkFees>(`${base}/views/fees`, { params: query })),
 
   // Rules
   async listRules(trashed = false): Promise<WorkRule[]> {
@@ -149,7 +170,8 @@ export const workService = {
   updateRule: (rule: string, input: UpdateRuleInput) => call(apiClient.patch<WorkRule>(`${base}/rules/${code(rule)}`, input)),
   trashRule: (rule: string, version: number) => call(apiClient.delete<WorkTrashed>(`${base}/rules/${code(rule)}`, { params: { version } })),
   restoreRule: (rule: string, version: number) => call(apiClient.post<WorkRule>(`${base}/rules/${code(rule)}/restore`, { version })),
-  validateRule: (rule: string, input: { version: number; validatedBy: string }) => call(apiClient.post<RuleValidateAnswer>(`${base}/rules/${code(rule)}/validate`, input)),
+  /** Without `validatedByMemberId`, the session's member validates it. */
+  validateRule: (rule: string, input: { version: number; validatedByMemberId?: string }) => call(apiClient.post<RuleValidateAnswer>(`${base}/rules/${code(rule)}/validate`, input)),
   previewRule: (rule: string, query: RulePreviewQuery) => call(apiClient.get<RulePreview>(`${base}/rules/${code(rule)}/preview`, { params: { ...query, pec: flag(query.pec) } })),
 
   // Holidays, lists, diary
@@ -169,4 +191,92 @@ export const workService = {
     return (await call(apiClient.get<{ entries: WorkDiaryEntry[] }>(`${base}/diary`, { params: { practice } }))).entries;
   },
   createDiaryEntry: (input: CreateDiaryInput) => call(apiClient.post<WorkDiaryEntry>(`${base}/diary`, input)),
+
+  // The firm: organisation, members, groups
+  org: () => call(apiClient.get<WorkOrganisation>(`${base}/org`)),
+  renameOrg: (name: string, version: number) => call(apiClient.patch<WorkOrganisation>(`${base}/org`, { name, version })),
+  async members(state?: MemberState): Promise<WorkMember[]> {
+    return (await call(apiClient.get<{ members: WorkMember[] }>(`${base}/members`, { params: { state } }))).members;
+  },
+  createMember: (input: MemberInput) => call(apiClient.post<WorkMember>(`${base}/members`, input)),
+  updateMember: (id: string, input: Partial<MemberInput> & { version: number }) => call(apiClient.patch<WorkMember>(`${base}/members/${code(id)}`, input)),
+  trashMember: (id: string, version: number) => call(apiClient.delete<unknown>(`${base}/members/${code(id)}`, { params: { version } })),
+  /** «Quale di questi nomi sei tu?»: the member takes the session's account. */
+  claimMember: (id: string, version: number) => call(apiClient.post<WorkMember>(`${base}/members/${code(id)}/claim`, { version })),
+  async groups(): Promise<WorkGroup[]> {
+    return (await call(apiClient.get<{ groups: WorkGroup[] }>(`${base}/groups`))).groups;
+  },
+
+  // The address book and the parties
+  subjects: (query: SubjectQuery = {}) => call(apiClient.get<SubjectList>(`${base}/subjects`, { params: { ...query, trashed: flag(query.trashed) } })),
+  async subjectDuplicates(): Promise<DuplicatePair[]> {
+    return (await call(apiClient.get<{ pairs: DuplicatePair[] }>(`${base}/subjects/duplicates`))).pairs;
+  },
+  subject: (id: string) => call(apiClient.get<SubjectCard>(`${base}/subjects/${code(id)}`)),
+  createSubject: (input: SubjectInput) => call(apiClient.post<SubjectCard>(`${base}/subjects`, input)),
+  updateSubject: (id: string, input: Partial<SubjectInput> & { version: number }) => call(apiClient.patch<SubjectCard>(`${base}/subjects/${code(id)}`, input)),
+  trashSubject: (id: string, version: number) => call(apiClient.delete<unknown>(`${base}/subjects/${code(id)}`, { params: { version } })),
+  restoreSubject: (id: string, version: number) => call(apiClient.post<SubjectCard>(`${base}/subjects/${code(id)}/restore`, { version })),
+  /** Merges `id` into `into`: `id` goes to the trash, its parties move. */
+  mergeSubject: (id: string, input: { into: string; version: number; intoVersion: number }) => call(apiClient.post<MergeResult>(`${base}/subjects/${code(id)}/merge`, input)),
+  parties: (practice: string) => call(apiClient.get<PartyList>(`${base}/practices/${code(practice)}/parties`)),
+  createParty: (practice: string, input: PartyInput) => call(apiClient.post<WorkParty>(`${base}/practices/${code(practice)}/parties`, input)),
+  updateParty: (id: string, input: { role?: PartyRole; side?: PartySide; label?: string | null; proceeding?: string | null; version: number }) =>
+    call(apiClient.patch<WorkParty>(`${base}/parties/${code(id)}`, input)),
+  trashParty: (id: string, version: number) => call(apiClient.delete<unknown>(`${base}/parties/${code(id)}`, { params: { version } })),
+  orderParties: (practice: string, ids: string[]) => call(apiClient.put<PartyList>(`${base}/practices/${code(practice)}/parties/order`, { ids })),
+
+  // Impegni: a task, a hearing, a term or a check, one way in. `task` is the core's snake_case wire task, never mapped here.
+  createImpegno: (input: CreateImpegnoInput) => call(apiClient.post<WorkImpegno>(`${base}/impegni`, input)),
+  /** The open plain tasks and the events (open or closed) of an interval of at most a year. */
+  impegni: (range: { from: string; to: string }) => call(apiClient.get<WorkImpegniRange>(`${base}/impegni`, { params: range })),
+  /** Oggi's «Senza data»: the open plain tasks with no date at all. */
+  undatedImpegni: () => call(apiClient.get<WorkUndatedImpegni>(`${base}/impegni`, { params: { undated: 'true' } })),
+  getImpegno: (taskId: string) => call(apiClient.get<WorkImpegno>(`${base}/impegni/${code(taskId)}`)),
+  /** No `version`: the core reads the event's own. A 409 here is a refusal (the event's date, its dossier), never `stale`. */
+  updateImpegno: (taskId: string, input: UpdateImpegnoInput) => call(apiClient.patch<WorkImpegno>(`${base}/impegni/${code(taskId)}`, input)),
+  completeImpegno: (taskId: string, input: CompleteImpegnoInput = {}) => call(apiClient.post<CompleteImpegnoAnswer>(`${base}/impegni/${code(taskId)}/complete`, input)),
+  trashImpegno: (taskId: string) => call(apiClient.delete<TrashImpegnoAnswer>(`${base}/impegni/${code(taskId)}`)),
+
+  // Who a plain task is given to (the planner's tasks; an impegno that is an event names its responsible in the event)
+  taskAssignees: (scope: WorkScope = 'firm') => call(apiClient.get<WorkTaskAssignees>(`${base}/tasks/assignees`, { params: { scope } })),
+  /** `memberId: null` gives it to nobody. 409 on a task that IS an event. */
+  assignTask: (taskId: string, memberId: string | null) => call(apiClient.post<WorkTaskAssignee>(`${base}/tasks/${code(taskId)}/assignee`, { memberId })),
+
+  // Time and expenses: «voci»
+  entries: (query: EntryQuery = {}) => call(apiClient.get<WorkEntriesPage>(`${base}/entries`, { params: { ...query, trashed: flag(query.trashed) } })),
+  createEntry: (input: EntryInput) => call(apiClient.post<WorkEntry>(`${base}/entries`, input)),
+  /** 409 `entry_billed` while the entry is on an issued document. */
+  updateEntry: (id: string, input: UpdateEntryInput) => call(apiClient.patch<WorkEntry>(`${base}/entries/${code(id)}`, input)),
+  trashEntry: (id: string, version: number) => call(apiClient.delete<WorkEntry>(`${base}/entries/${code(id)}`, { params: { version } })),
+  restoreEntry: (id: string, version: number) => call(apiClient.post<WorkEntry>(`${base}/entries/${code(id)}/restore`, { version })),
+
+  // Fee documents: proforma and invoice
+  feeDocuments: (query: FeeDocumentQuery = {}) => call(apiClient.get<WorkFeeDocumentsPage>(`${base}/fee-documents`, { params: { ...query, trashed: flag(query.trashed) } })),
+  /** 409 `proforma_invoiced` (a second invoice from a proforma) or `fee_document_draft` (from a proforma not issued). */
+  createFeeDocument: (input: FeeDocumentInput) => call(apiClient.post<WorkFeeDocumentDetail>(`${base}/fee-documents`, input)),
+  feeDocument: (id: string) => call(apiClient.get<WorkFeeDocumentDetail>(`${base}/fee-documents/${code(id)}`)),
+  /** 409 `fee_document_issued` on a field an issued document does not take. */
+  updateFeeDocument: (id: string, input: UpdateFeeDocumentInput) => call(apiClient.patch<WorkFeeDocumentDetail>(`${base}/fee-documents/${code(id)}`, input)),
+  /** «Prendi le voci»: the draft takes every entry of its practice that is to bill. */
+  takeEntries: (id: string, version: number) => call(apiClient.post<WorkFeeDocumentDetail>(`${base}/fee-documents/${code(id)}/take`, { version })),
+  /** With something missing nothing is written and a `WorkConflictError` (`code: 'fee_document_incomplete'`) says what, in `missing`. */
+  issueFeeDocument: (id: string, input: { version: number; issuedOn: string }) => call(apiClient.post<WorkFeeDocumentDetail>(`${base}/fee-documents/${code(id)}/issue`, input)),
+  /** 409 `fee_document_collected` (a collection is on it) or `proforma_invoiced` (an invoice follows it). */
+  reopenFeeDocument: (id: string, version: number) => call(apiClient.post<WorkFeeDocumentDetail>(`${base}/fee-documents/${code(id)}/reopen`, { version })),
+  trashFeeDocument: (id: string, version: number) => call(apiClient.delete<unknown>(`${base}/fee-documents/${code(id)}`, { params: { version } })),
+  restoreFeeDocument: (id: string, version: number) => call(apiClient.post<WorkFeeDocumentDetail>(`${base}/fee-documents/${code(id)}/restore`, { version })),
+
+  // Collections («incassi») and a practice's accounts
+  collections: (query: CollectionQuery = {}) => call(apiClient.get<WorkCollectionsPage>(`${base}/collections`, { params: { ...query, trashed: flag(query.trashed) } })),
+  /** On a document (`feeDocumentId`) or, for an advance, on a practice (`practice`): one of the two. 409 `fee_document_draft` on a draft. */
+  createCollection: (input: CollectionInput) => call(apiClient.post<WorkCollection>(`${base}/collections`, input)),
+  updateCollection: (id: string, input: UpdateCollectionInput) => call(apiClient.patch<WorkCollection>(`${base}/collections/${code(id)}`, input)),
+  trashCollection: (id: string, version: number) => call(apiClient.delete<WorkCollection>(`${base}/collections/${code(id)}`, { params: { version } })),
+  restoreCollection: (id: string, version: number) => call(apiClient.post<WorkCollection>(`${base}/collections/${code(id)}/restore`, { version })),
+  practiceAccounts: (practice: string) => call(apiClient.get<WorkPracticeAccounts>(`${base}/practices/${code(practice)}/accounts`)),
+
+  // Excel: the export only in this version. The file is chosen in the system's dialog, never named by the page.
+  excelStatus: () => call(apiClient.get<WorkExcelStatus>(`${base}/excel`)),
+  exportExcel: (input: WorkExcelExportInput = {}) => call(apiClient.post<WorkExcelExportAnswer>(`${base}/excel/export`, input)),
 };

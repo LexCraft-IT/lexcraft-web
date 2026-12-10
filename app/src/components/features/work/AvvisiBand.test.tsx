@@ -84,6 +84,17 @@ describe('the Agenda’s «Avvisi»', () => {
     expect(await screen.findByRole('button', { name: 'Mostra meno' })).toBeInTheDocument();
   });
 
+  it('asks again, and marks again, at the next visit when the mark did not land', async () => {
+    const missed: FakeWorkRoutes = { 'GET /work/alerts/missed': { data: fx.alertsMissed }, 'POST /work/alerts/missed/seen': { status: 500, data: {} } };
+    api = fakeWorkApi({ ...routes, ...missed });
+    const first = render(<MemoryRouter initialEntries={['/work/scadenziario']}><AvvisiBand /></MemoryRouter>);
+    await waitFor(() => expect(api.work()).toContain('POST /work/alerts/missed/seen'));
+    first.unmount();
+    // The server still lists them as missed: the next visit marks them again.
+    render(<MemoryRouter initialEntries={['/work/scadenziario']}><AvvisiBand /></MemoryRouter>);
+    await waitFor(() => expect(api.work().filter((r) => r === 'POST /work/alerts/missed/seen')).toHaveLength(2));
+  });
+
   it('marks the alerts never shown «Nuovo» and marks them seen', async () => {
     renderBand({ 'GET /work/alerts/missed': { data: fx.alertsMissed } });
     await screen.findByRole('list', { name: 'Avvisi da guardare subito' });
@@ -150,5 +161,36 @@ describe('the Agenda’s «Avvisi»', () => {
     await waitFor(() => expect(api.work()).toContain('GET /work/alerts'));
     await waitFor(() => expect(api.work()).toContain('GET /work/views/alarms'));
     expect(screen.queryByRole('region', { name: /Avvisi/ })).toBeNull();
+  });
+
+  it('a failed read keeps the band, with the error and «Riprova», never a calm «Niente di scaduto»; «Riprova» reads again', async () => {
+    const user = userEvent.setup();
+    let healthy = false;
+    renderBand({ 'GET /work/alerts': () => (healthy ? { data: fx.alerts } : { status: 500, data: {} }) });
+    const band = await screen.findByRole('region', { name: /Avvisi/ });
+    expect(within(band).getByRole('alert')).toHaveTextContent('Non riesco a leggere');
+    expect(band).not.toHaveTextContent('Niente di scaduto');
+    healthy = true;
+    await user.click(within(band).getByRole('button', { name: 'Riprova' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    expect(await screen.findByRole('list', { name: 'Avvisi da guardare subito' })).toBeInTheDocument();
+  });
+
+  it('the alarms failing alone is said too, the alerts still shown', async () => {
+    renderBand({ 'GET /work/views/alarms': { status: 500, data: {} } });
+    const band = await screen.findByRole('region', { name: /Avvisi/ });
+    expect(within(band).getByRole('alert')).toHaveTextContent('Non riesco a leggere');
+    expect(within(band).getByRole('list', { name: 'Avvisi da guardare subito' })).toBeInTheDocument();
+  });
+
+  it('draws nothing while the first read is on its way', async () => {
+    let release: () => void = () => undefined;
+    const hold = new Promise<void>((resolve) => { release = resolve; });
+    api = fakeWorkApi(routes, hold);
+    render(<MemoryRouter initialEntries={['/work/scadenziario']}><AvvisiBand /></MemoryRouter>);
+    expect(screen.queryByRole('region', { name: /Avvisi/ })).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    release();
+    expect(await screen.findByRole('region', { name: /Avvisi/ })).toBeInTheDocument();
   });
 });

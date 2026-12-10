@@ -1,0 +1,1 @@
+export { WorkPartiSection } from './WorkPartiSection';
