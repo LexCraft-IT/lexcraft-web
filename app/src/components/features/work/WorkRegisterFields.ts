@@ -14,6 +14,7 @@ export const PRACTICE_FIELDS: RecordField[] = [
   { key: 'status', label: 'Stato', kind: 'select', options: PRACTICE_STATUS_LABEL, nullable: false },
   { key: 'quoteStatus', label: 'Preventivo', kind: 'select', options: QUOTE_STATUS_LABEL },
   { key: 'quoteAmountCents', label: 'Importo del preventivo (€)', kind: 'cents' },
+  { key: 'hourlyRateCents', label: 'Tariffa oraria (€)', kind: 'cents', help: 'Vale per le voci di tempo senza una tariffa propria, prima di quella della persona.' },
   { key: 'outcome', label: 'Esito', kind: 'area' },
   { key: 'notes', label: 'Note', kind: 'area' },
   { key: 'insolvencyProcedure', label: 'Procedura concorsuale', kind: 'bool' },
