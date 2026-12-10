@@ -3377,6 +3377,11 @@ meant to stay split; add new features as new files, not inside the shells:
   «Fai ricorso» there, once per hiding (`POST /forum/appeals`), then reads how the appeal stands. «Ricorsi» is the page's
   fourth tab, an administrator's alone (`AppealsQueue`): the appeal, the contribution, the moderator's logged reason, and
   «Accogli» or «Respingi» (`DecisionForm`, shared with the reports' decisions).
+- `features/bulletin/CommunityNotifications` — the Community's notifications, over the list of discussions (a base Luca is
+  to refine; `GET /forum/notifications`, `POST …/read`): the unread ones, each a link that marks it read, «Segna come
+  lette», and «Tutte le notifiche» for the read ones (a hidden discussion is in no list: its author finds it there). They
+  never say who acted. `community` counts them on «Community» and in the section's `total`; «Dossier pubblici» counts
+  the rest, which its page clears.
 - `features/bulletin/` — the Forum. Its area «Dossier pubblici»: «I dossier di studio pubblicati dalla comunità» (spec
   `docs/superpowers/specs/2026-10-13-environments-into-forum-design.md`; it absorbed «Ambienti»). Folder and
   component names stay `bulletin` and `SharedEnvironment*` because they match the backend model; the route is

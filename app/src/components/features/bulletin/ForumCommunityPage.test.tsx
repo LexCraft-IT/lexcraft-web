@@ -4,8 +4,8 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { CommunityFeedItem, CommunityThread, CommunityReply } from '../../../types/community';
 
 // The Forum's count belongs to «Dossier pubblici»: only that page clears it and starts the Forum's tour.
-const forum = vi.hoisted(() => ({ markRead: vi.fn(), tryStartTour: vi.fn() }));
-vi.mock('../../../services/notificationService', () => ({ notificationService: { markRead: forum.markRead } }));
+const forum = vi.hoisted(() => ({ markRead: vi.fn(), tryStartTour: vi.fn(), getCommunityNotifications: vi.fn(), markCommunityRead: vi.fn() }));
+vi.mock('../../../services/notificationService', () => ({ notificationService: forum }));
 vi.mock('../../../hooks/useTour', () => ({ useTour: () => ({ tryStartTour: forum.tryStartTour }) }));
 
 const service = vi.hoisted(() => ({
@@ -145,6 +145,7 @@ function renderAt(path = '/forum/community') {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  forum.getCommunityNotifications.mockResolvedValue({ data: [], unread: 0, pagination: { page: 1, limit: 20, total: 0, pages: 0 } });
   desktop.inApp = false;
 });
 
