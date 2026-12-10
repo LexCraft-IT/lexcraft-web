@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ isAdmin: false, canUseDevMode: false, devMode: false, setDevMode: vi.fn(), isAuthenticated: true }) }));
 vi.mock('../../../features/connections/ConnectedAppsSection', () => ({ ConnectedAppsSection: () => null }));
+vi.mock('./SessionsSection', () => ({ SessionsSection: () => <p>Sessioni (segnaposto)</p> }));
 vi.mock('../../../features/merlt/privacy/MerltDataSection', () => ({ MerltDataSection: () => null }));
 vi.mock('../../../services/accountService', () => ({ accountService: {} }));
 // Whether the page is the desktop app: `true` in the app, `undefined` when the local server did not say, `false` on the web.
@@ -62,5 +63,20 @@ describe('Impostazioni when Work does not answer', () => {
     draw();
     await waitFor(() => expect(api.work()).toEqual(['GET /work/status']));
     expect(screen.queryByText('Non riesco a leggere lo stato di Work.')).toBeNull();
+  });
+});
+
+describe('Impostazioni, «Dispositivi e sessioni»', () => {
+  it('is on the web and not in the desktop app, whose local profile has no sign-in', async () => {
+    api = fakeWorkApi({ 'GET /work/status': () => ({ data: fx.status }) });
+    draw();
+    expect(await screen.findByRole('link', { name: 'Applicazioni collegate' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Dispositivi e sessioni' })).toBeNull();
+    expect(screen.queryByText('Sessioni (segnaposto)')).toBeNull();
+    cleanup();
+    app.answer = false;
+    draw();
+    expect(await screen.findByRole('link', { name: 'Dispositivi e sessioni' })).toHaveAttribute('href', '#sessioni');
+    expect(screen.getByText('Sessioni (segnaposto)')).toBeInTheDocument();
   });
 });

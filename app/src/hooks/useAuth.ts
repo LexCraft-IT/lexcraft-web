@@ -204,6 +204,25 @@ export function useAuth() {
   }, []);
 
   /**
+   * «Esci da tutti i dispositivi». The server first: if it fails this throws, and the reader stays signed in with all
+   * their work. Then this browser is left as a sign-out leaves it.
+   */
+  const logoutAll = useCallback(async () => {
+    // As in `logout`: the last gesture on a highlight is sent while the session is still open.
+    settleShortcutUndo();
+    await removalsSettled();
+    await authService.logoutAll();
+    forgetUserData();
+    authService.leaveAfterLogoutAll();
+    setState({
+      user: null,
+      loading: false,
+      error: null,
+      isAuthenticated: false,
+    });
+  }, []);
+
+  /**
    * Change password
    */
   const changePassword = useCallback(
@@ -262,6 +281,7 @@ export function useAuth() {
     register,
     login,
     logout,
+    logoutAll,
     changePassword,
     clearError,
   };
