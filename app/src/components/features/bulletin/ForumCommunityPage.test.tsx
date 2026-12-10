@@ -348,6 +348,13 @@ describe('ForumCommunityPage: the open discussion', () => {
     expect(within(article).getByRole('button', { name: 'Apri art. 1453 c.c.' })).toHaveClass('underline', 'min-h-11');
   });
 
+  it('says to the author that the discussion is hidden, and why', async () => {
+    service.feed.mockResolvedValue(page([]));
+    service.get.mockResolvedValue(thread({ isOwner: true, hidden: { category: 'dati_personali' } }));
+    renderAt('/forum/community/t1');
+    expect(await screen.findByText('Contributo nascosto dalla moderazione (dati personali). Lo vedi solo tu, con i moderatori.')).toBeInTheDocument();
+  });
+
   it('goes back to the list, narrowed, when a community is chosen with a discussion open', async () => {
     service.feed.mockResolvedValue(page([]));
     service.get.mockResolvedValue(thread());

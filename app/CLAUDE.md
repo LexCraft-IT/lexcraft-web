@@ -3128,7 +3128,8 @@ Duplicating any of these is a defect, not a shortcut.
   snapshot the server stored (null, not a guess, when the snapshot has no
   identity).
 - `hooks/useForumNotifications.ts` — the one 30s poller behind the sidebar's
-  counts (the Forum's `total`; `normaChanges` on the avatar and the menu's Cronologia).
+  counts (the Forum's `total`; `normaChanges` on the avatar and the menu's Cronologia; `pendingReports`, which the
+  server sends to the Community's moderators alone: it draws and counts «Moderazione», and is in no total).
 - `hooks/useServiceHealth.ts` + `ui/ServiceHealthMenuEntry` (the user menu's status; one call, in `Layout`) — probes
   `/api/health/detailed` (Node, a `SELECT 1`) and `/health/detailed` (Python, which reaches
   Normattiva and EUR-Lex for real). Once on mount, then every
@@ -3356,6 +3357,15 @@ meant to stay split; add new features as new files, not inside the shells:
   `AddToDossierPopover.tsx`, one file per space (LC125: the note, «Importa da norma», the PDF and «Pubblica nel Forum»
   open under the header as `Expand`s, as «Modifica»; only the confirmations stay windows), shared helpers in
   `dossierUtils.ts`, `dossierLayout.ts`, `dossierPdf.ts`, `pdfExcerpts.ts`, `dossierPdfMarks.ts`, `DossierPdfDialog.tsx`, `useActDetails.ts`.
+- `features/bulletin/`, «Moderazione» (`/forum/moderazione`, `ForumModerationPage`, a base Luca is to refine): the
+  reports on discussions, replies and comments (`forumModerationService`, `/api/moderation/*`), one entry per
+  contribution (`ReportedItem`) with every reason, the reporters never named, and the text as it was when reported where
+  it changed. Who may moderate is the server's answer alone: the sidebar's entry follows `pendingReports`, and the page
+  says it is the moderators' on a 403. Each decision (`ModerationDecision`, in a `ForumSpace` under the entry) says first
+  what the author and the others will see, and asks a reason for the server's log: «Nascondi» (under a category), «Archivia»,
+  «Mostra di nuovo», and «Svuota» for an administrator on a contribution whose author's account is gone. After a decision
+  the list is read again, the focus on its title, and `FORUM_REPORTS_CHANGED_EVENT` moves the count. `HiddenNotice` tells
+  the author and the moderators, in the discussion, that a contribution is hidden and under which category.
 - `features/bulletin/` — the Forum. Its area «Dossier pubblici»: «I dossier di studio pubblicati dalla comunità» (spec
   `docs/superpowers/specs/2026-10-13-environments-into-forum-design.md`; it absorbed «Ambienti»). Folder and
   component names stay `bulletin` and `SharedEnvironment*` because they match the backend model; the route is

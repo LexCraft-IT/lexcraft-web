@@ -4,6 +4,8 @@ export interface ForumUnreadCount {
   pendingSuggestions: number;
   newLikes: number;
   normaChanges: number;
+  /** The reported contributions waiting for a decision: sent to the Community's moderators alone, never in `total`. */
+  pendingReports?: number;
   total: number;
 }
 

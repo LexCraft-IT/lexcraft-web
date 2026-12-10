@@ -8,6 +8,7 @@ export const PAGE_CODE = {
   history: () => import('./components/features/history/HistoryView'),
   forum: () => import('./components/features/bulletin/BulletinBoardPage'),
   community: () => import('./components/features/bulletin/ForumCommunityPage'),
+  moderation: () => import('./components/features/bulletin/ForumModerationPage'),
   documents: () => import('./components/features/documents/DocumentReviewPage'),
   rassegne: () => import('./components/features/rassegne/RassegneSearchPage'),
   credits: () => import('./pages/CreditsPage'),
@@ -25,6 +26,7 @@ export function pageCodeFor(pathname: string): (() => Promise<unknown>) | null {
   if (under(pathname, '/pratiche')) return PAGE_CODE.dossier;
   if (under(pathname, '/history')) return PAGE_CODE.history;
   if (under(pathname, '/forum/community')) return PAGE_CODE.community;
+  if (under(pathname, '/forum/moderazione')) return PAGE_CODE.moderation;
   if (under(pathname, '/forum')) return PAGE_CODE.forum;
   if (under(pathname, '/documents')) return PAGE_CODE.documents;
   if (under(pathname, '/rassegne')) return PAGE_CODE.rassegne;

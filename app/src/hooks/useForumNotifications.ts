@@ -11,6 +11,9 @@ const POLL_INTERVAL_MS = 30_000;
  */
 export const NORMA_NOTIFICATIONS_CHANGED_EVENT = 'visualex:norma-notifications-changed';
 
+/** Dispatched on `window` after a moderator's decision, so the count beside «Moderazione» drops at once. */
+export const FORUM_REPORTS_CHANGED_EVENT = 'visualex:forum-reports-changed';
+
 const EMPTY: ForumUnreadCount = { pendingSuggestions: 0, newLikes: 0, normaChanges: 0, total: 0 };
 
 /**
@@ -26,6 +29,8 @@ const EMPTY: ForumUnreadCount = { pendingSuggestions: 0, newLikes: 0, normaChang
  *   and badges Cronologia, where they are listed and marked read. It is
  *   deliberately kept out of `total`: folded into the Forum badge it once
  *   made a count nothing on that page could clear.
+ * `pendingReports` comes for the Community's moderators alone (undefined for everyone else): it draws and counts
+ * «Moderazione», and is in no total.
  */
 export function useForumNotifications(enabled: boolean = true) {
   const [internalCount, setInternalCount] = useState<ForumUnreadCount>(EMPTY);
@@ -49,6 +54,7 @@ export function useForumNotifications(enabled: boolean = true) {
         newLikes: forum.newLikes,
         total: forum.pendingSuggestions + forum.newLikes,
         normaChanges,
+        pendingReports: forum.pendingReports,
       };
     });
   }, []);
@@ -77,12 +83,14 @@ export function useForumNotifications(enabled: boolean = true) {
     };
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener(NORMA_NOTIFICATIONS_CHANGED_EVENT, tick);
+    window.addEventListener(FORUM_REPORTS_CHANGED_EVENT, tick);
 
     return () => {
       cancelled = true;
       if (intervalRef.current) clearInterval(intervalRef.current);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener(NORMA_NOTIFICATIONS_CHANGED_EVENT, tick);
+      window.removeEventListener(FORUM_REPORTS_CHANGED_EVENT, tick);
     };
   }, [enabled, fetchCount]);
 

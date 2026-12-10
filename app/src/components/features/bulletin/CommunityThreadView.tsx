@@ -6,6 +6,7 @@ import type { CommunityItem, CommunityReply, CommunityThread } from '../../../ty
 import { MATERIA_LABEL } from '../studia/studiaLabels';
 import { ReplyForm, ReportButton, VoteButton } from '../search/discussionControls';
 import { voteFailure } from '../search/voteFailure';
+import { HiddenNotice } from './HiddenNotice';
 import { CommunityTarget } from './CommunityTarget';
 import { FOCUS_RING } from '../../../constants/interactions';
 import { Button } from '../../ui/Button';
@@ -285,6 +286,7 @@ export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
       <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
         <CommunityTarget {...thread} />
       </div>
+      {thread.hidden && <HiddenNotice category={thread.hidden.category} own={thread.isOwner} className="mt-3" />}
       {editing === thread.id ? (
         <EditItem
           label="Modifica la discussione"
@@ -321,7 +323,7 @@ export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
                   <AuthorName name={reply.user.username || 'utente senza nome'} when={day(reply.createdAt)} />
                   {reply.accepted && <AcceptedMark />}
                 </div>
-                {reply.hidden && <p className="mt-1 text-xs text-amber-800 dark:text-amber-300">Nascosta dalla moderazione.</p>}
+                {reply.hidden && <HiddenNotice category={reply.hidden.category} own={reply.isOwner} className="mt-1" />}
                 {editing === reply.id ? (
                   <EditItem
                     label="Modifica la tua risposta"
@@ -363,6 +365,7 @@ export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
                     {reply.comments.map(comment => (
                       <li key={comment.id}>
                         <span className="text-[13px]"><AuthorName name={comment.user.username || 'utente senza nome'} when={day(comment.createdAt)} /></span>
+                        {comment.hidden && <HiddenNotice category={comment.hidden.category} own={comment.isOwner} className="mt-1" />}
                         {editing === comment.id ? (
                           <EditItem
                             label="Modifica il tuo commento"

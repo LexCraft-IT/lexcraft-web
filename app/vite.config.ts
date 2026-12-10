@@ -11,6 +11,7 @@ export const ROUTE_PAGES: ReadonlyArray<readonly [string, readonly string[]]> = 
   ['/pratiche', ['src/components/features/dossier/DossierPage.tsx']],
   ['/history', ['src/components/features/history/HistoryView.tsx']],
   ['/forum/community', ['src/components/features/bulletin/ForumCommunityPage.tsx']],
+  ['/forum/moderazione', ['src/components/features/bulletin/ForumModerationPage.tsx']],
   ['/forum', ['src/components/features/bulletin/BulletinBoardPage.tsx']],
   ['/documents', ['src/components/features/documents/DocumentReviewPage.tsx']],
   ['/rassegne', ['src/components/features/rassegne/RassegneSearchPage.tsx']],
