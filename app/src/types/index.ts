@@ -30,6 +30,8 @@ export interface NormaVisitata {
 
 export interface ArticleData {
     article_text?: string;
+    /** The text's fingerprint, when the core has citation spans to give for it (`utils/citationSpans.ts`). */
+    article_text_sha256?: string;
     url?: string;
     norma_data: NormaVisitata;
     error?: string;

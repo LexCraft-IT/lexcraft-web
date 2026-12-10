@@ -125,13 +125,26 @@ export function useCitationLinks(containerRef: RefObject<HTMLElement | null>, op
       }, 100);
     };
 
+    // A citation the keyboard reaches (the update notes', `utils/citationSpans.ts`): Enter opens it, the focus shows its preview.
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Enter' || !(event.target as HTMLElement).matches('.citation-hover')) return;
+      event.preventDefault();
+      handleClick(event);
+    };
+
     container.addEventListener('click', handleClick);
+    container.addEventListener('keydown', handleKeyDown);
+    container.addEventListener('focusin', handleMouseEnter);
+    container.addEventListener('focusout', handleMouseLeave);
     container.addEventListener('mouseenter', handleMouseEnter, true);
     container.addEventListener('mouseleave', handleMouseLeave, true);
     attached.current = {
       element: container,
       detach: () => {
         container.removeEventListener('click', handleClick);
+        container.removeEventListener('keydown', handleKeyDown);
+        container.removeEventListener('focusin', handleMouseEnter);
+        container.removeEventListener('focusout', handleMouseLeave);
         container.removeEventListener('mouseenter', handleMouseEnter, true);
         container.removeEventListener('mouseleave', handleMouseLeave, true);
         clearTimeout(decisionHide);

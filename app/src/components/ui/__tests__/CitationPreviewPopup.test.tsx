@@ -18,4 +18,14 @@ describe('CitationPreviewPopup — a pure tooltip', () => {
     expect(within(tip).queryAllByRole('button')).toEqual([]);
     expect(tip.querySelector('.overflow-y-auto')).toBeNull();
   });
+
+  it('says when the act is the one being read and not one the text names', () => {
+    const popup = (c: ParsedCitationData) => (
+      <CitationPreviewPopup isVisible isLoading={false} error={null} citation={c} article={article} position={{ top: 0, left: 0 }} onClose={vi.fn()} />
+    );
+    const { rerender } = render(popup({ ...citation, fromContext: true }));
+    expect(screen.getByText(/Il testo non nomina l’atto/)).toBeInTheDocument();
+    rerender(popup(citation));
+    expect(screen.queryByText(/Il testo non nomina l’atto/)).toBeNull();
+  });
 });

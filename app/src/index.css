@@ -1452,6 +1452,18 @@
   background-color: hsl(var(--primary) / 0.08);
 }
 
+.citation-hover:focus-visible {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: 1px;
+}
+
+/* Found by citex in an update note, with nothing to open: marked, and left to the reader (its `title` says why). */
+.citation-open {
+  text-decoration: underline dotted;
+  text-decoration-color: hsl(var(--muted-foreground) / 0.6);
+  text-underline-offset: 3px;
+}
+
 .dark .citation-hover:hover,
 .dark .decision-cite:hover {
   background-color: hsl(var(--primary) / 0.15);
