@@ -98,6 +98,9 @@ const TracePage = lazy(() =>
 const ProgressPage = lazy(() =>
   import('./components/features/studia/progress/ProgressPage').then(m => ({ default: m.ProgressPage })),
 );
+const SimulationPage = lazy(() =>
+  import('./components/features/studia/simulazione/SimulationPage').then(m => ({ default: m.SimulationPage })),
+);
 // Small and eager: what the lesson's frame shows while the session's code loads.
 import { LessonLoading } from './components/features/studia/LessonFrame';
 // Learn's frame is in the first chunk (LC133): its title is there with the page's first frame, and only the view
@@ -328,6 +331,8 @@ function App() {
               {/* The exam traces (spec 2026-12-03-learn-exam-traces-design): only while the switch `lingo_traces` is on. */}
               <Route path="tracce" element={<TracesView />} />
               <Route path="tracce/:id" element={<TracePage />} />
+              {/* The simulation of the written test on a trace, in the lesson's frame. */}
+              <Route path="tracce/:id/simulazione" element={<Suspense fallback={<LessonLoading />}><SimulationPage /></Suspense>} />
               <Route path="progressi" element={<ProgressPage />} />
               <Route path="schede" element={<MyCardsView />} />
               <Route path="schede/:id" element={<MyCardsView />} />

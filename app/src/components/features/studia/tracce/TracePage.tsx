@@ -7,6 +7,7 @@ import { BackLink } from '../../../ui/BackLink';
 import { buttonClassName } from '../../../ui/buttonStyles';
 import { ReadFailure } from '../corsi/ReadFailure';
 import { useCourseRead } from '../corsi/useCourseRead';
+import { SimulationEntry } from '../simulazione/SimulationEntry';
 import { BLOCK_HEADING, MUTED_TEXT, TILE } from '../progress/tokens';
 import { MATERIA_LABEL } from '../studiaLabels';
 import { CorrectionHelp } from './CorrectionHelp';
@@ -96,6 +97,8 @@ function Trace({ id }: { id: string }) {
         </dl>
         <p className={cn('text-sm', MUTED_TEXT)}>{condizioni.fonte}</p>
       </section>
+
+      <SimulationEntry trace={trace} />
 
       <CorrectionHelp trace={trace} />
     </div>

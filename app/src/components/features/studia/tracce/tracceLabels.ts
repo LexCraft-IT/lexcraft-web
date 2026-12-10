@@ -5,6 +5,9 @@ import { MATERIA_LABEL } from '../studiaLabels';
 export const TRACES_PATH = '/learn/tracce';
 export const tracePath = (id: string) => `${TRACES_PATH}/${encodeURIComponent(id)}`;
 
+/** The simulation of the written test on a trace. */
+export const simulationPath = (id: string) => `${tracePath(id)}/simulazione`;
+
 /** The scope a connected application needs to read a trace and the guide to its correction. */
 export const TRACES_SCOPE = 'lingo:traces:read';
 
