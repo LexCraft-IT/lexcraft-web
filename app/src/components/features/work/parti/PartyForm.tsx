@@ -5,7 +5,8 @@ import { workService } from '../../../../services/workService';
 import type { PartyRole, PartySide, SubjectRow, WorkParty, WorkProceeding } from '../../../../types/work';
 import { FormButtons, MUTED, PANEL, WorkInput, WriteError } from '../WorkRegisterParts';
 import { useWorkRead, useWorkWrite } from '../WorkRegisterRead';
-import { kindOfName } from '../workParties';
+import { changedFields } from '../changedFields';
+import { DEFAULT_SIDE, kindOfName } from '../workParties';
 import { KIND_LABEL, PARTY_ROLE_LABEL, ROLE_ORDER, SIDE_LABEL } from '../rubrica/rubricaLabels';
 
 const SIDES: PartySide[] = ['ours', 'theirs', 'neutral'];
@@ -121,17 +122,29 @@ export function PartyAdd({ practice, onClose }: { practice: string; onClose: () 
   );
 }
 
-/** «Modifica» of a party: role, side and label. Its subject does not change: another subject is another party. */
+/**
+ * «Modifica» of a party: role, side and label. Its subject does not change: another subject is another party. The side
+ * follows the role when it was the old role's own («Come da ruolo»): a judge made the counterparty is on the other side,
+ * or the warning of conflict would never see it. It is written out, since the core keeps the side a change leaves out.
+ */
 export function PartyEdit({ party, onClose }: { party: WorkParty; onClose: () => void }) {
+  // As the form opened on it: what is sent is what differs from this, with the version read last (`party`).
+  const [opened] = useState(party);
   const [role, setRole] = useState<PartyRole>(party.role);
-  const [side, setSide] = useState<PartySide | ''>(party.side);
+  const [side, setSide] = useState<PartySide | ''>(party.side === DEFAULT_SIDE[party.role] ? '' : party.side);
   const [label, setLabel] = useState(party.label ?? '');
   const [proceeding, setProceeding] = useState(party.proceeding ?? '');
   const { busy, error, run } = useWorkWrite();
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const done = await run(
-      () => workService.updateParty(party.id, { role, ...(side ? { side } : {}), label: label.trim() || null, proceeding: proceeding || null, version: party.version }),
+      () => workService.updateParty(party.id, {
+        ...changedFields(
+          { role: opened.role, side: opened.side, label: opened.label, proceeding: opened.proceeding },
+          { role, side: side || DEFAULT_SIDE[role], label: label.trim() || null, proceeding: proceeding || null },
+        ),
+        version: party.version,
+      }),
       'Non riesco a salvare la parte. Riprova.',
     );
     if (done) onClose();

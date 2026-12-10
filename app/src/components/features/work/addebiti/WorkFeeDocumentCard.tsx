@@ -4,6 +4,7 @@ import { workService } from '../../../../services/workService';
 import { formatDateForDisplay } from '../../../../utils/dateUtils';
 import type { SubjectRef, WorkCollection, WorkEntry, WorkFeeDocument, WorkFeeDocumentDetail } from '../../../../types/work';
 import { cn } from '../../../../lib/utils';
+import { changedFields } from '../changedFields';
 import { Button } from '../../../ui/Button';
 import { ConfirmDialog } from '../../../ui/ConfirmDialog';
 import { FormButtons, MUTED, PANEL, ReadError, ReadSkeleton, WorkInput, WriteError } from '../WorkRegisterParts';
@@ -67,6 +68,8 @@ function CollectionLine({ collection, onEdit }: { collection: WorkCollection; on
 /** The fields a document takes: all of them on a draft, the notes (and an invoice's number and day) once issued. */
 function EditForm({ doc, onClose }: { doc: WorkFeeDocumentDetail; onClose: () => void }) {
   const draft = doc.status === 'draft';
+  // As the form opened on it: what is sent is what differs from this, with the version read last (`doc`).
+  const [opened] = useState(doc);
   const [recipient, setRecipient] = useState<SubjectRef | null>(doc.recipient);
   const [reason, setReason] = useState(doc.reason ?? '');
   const [follow, setFollow] = useState(!doc.amountSet);
@@ -100,9 +103,15 @@ function EditForm({ doc, onClose }: { doc: WorkFeeDocumentDetail; onClose: () =>
     }
     setInvalid(null);
     const invoiceFields = doc.kind === 'invoice' ? { invoiceNumber: number.trim() || null, invoicedOn: day || null } : {};
-    const input = draft
-      ? { version: doc.version, recipientSubjectId: recipient?.id ?? null, reason: reason.trim() || null, amountCents: cents, notes: notes.trim() || null, ...invoiceFields }
-      : { version: doc.version, notes: notes.trim() || null, ...invoiceFields };
+    const invoiceBefore = doc.kind === 'invoice' ? { invoiceNumber: opened.invoiceNumber, invoicedOn: opened.invoicedOn } : {};
+    const changed = draft
+      ? changedFields(
+        { recipientSubjectId: opened.recipient?.id ?? null, reason: opened.reason, amountCents: opened.amountSet ? opened.amountCents : null, notes: opened.notes, ...invoiceBefore },
+        { recipientSubjectId: recipient?.id ?? null, reason: reason.trim() || null, amountCents: cents, notes: notes.trim() || null, ...invoiceFields },
+      )
+      : changedFields({ notes: opened.notes, ...invoiceBefore }, { notes: notes.trim() || null, ...invoiceFields });
+    // The number and the day of an invoice go together: one changed takes the other with it.
+    const input = { ...changed, ...('invoiceNumber' in changed || 'invoicedOn' in changed ? invoiceFields : {}), version: doc.version };
     const written = await run(() => workService.updateFeeDocument(doc.id, input), 'Non riesco a salvare il documento. Riprova.');
     if (written) onClose();
   };
@@ -207,7 +216,7 @@ function Detail({ doc }: { doc: WorkFeeDocumentDetail }) {
         {doc.collections.length === 0
           ? <p className={cn('text-sm', MUTED)}>{draft ? 'Si registrano dopo l’emissione.' : 'Nessun incasso.'}</p>
           : <ul>{doc.collections.map((c) => <CollectionLine key={c.id} collection={c} onEdit={() => { setEditing(c); setMode(null); }} />)}</ul>}
-        {editing && <div className={cn('mt-2', PANEL)}><WorkCollectionForm collection={editing} onClose={() => setEditing(null)} /></div>}
+        {editing && <div className={cn('mt-2', PANEL)}><WorkCollectionForm key={editing.id} collection={doc.collections.find((c) => c.id === editing.id) ?? editing} onClose={() => setEditing(null)} /></div>}
       </section>
 
       {mode === 'edit' && <EditForm doc={doc} onClose={() => setMode(null)} />}

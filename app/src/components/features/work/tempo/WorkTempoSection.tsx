@@ -90,7 +90,8 @@ export function WorkTempoSection({ practice }: { practice: string }) {
           key={editing.entry?.id ?? editing.kind}
           practice={practice}
           kind={editing.kind}
-          entry={editing.entry}
+          // The row read last, for its version: after a conflict the list is read again and «Salva» can succeed.
+          entry={editing.entry && (entries.find((e) => e.id === editing.entry?.id) ?? editing.entry)}
           proceedings={proceedings.data ?? []}
           onClose={() => setEditing(null)}
           onSaved={saved}
