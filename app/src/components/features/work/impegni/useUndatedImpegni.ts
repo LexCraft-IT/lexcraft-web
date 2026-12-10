@@ -16,7 +16,7 @@ import { workStore } from '../workStore';
 export function useUndatedImpegni(enabled: boolean) {
   const plannerVersion = plannerStore((s) => s.version);
   const workVersion = workStore((s) => s.version);
-  const [state, setState] = useState<{ tasks: Task[]; responsible: Map<string, MemberRef | null>; failed: boolean }>({ tasks: [], responsible: new Map(), failed: false });
+  const [state, setState] = useState<{ tasks: Task[]; responsible: Map<string, MemberRef | null>; failed: boolean; loaded: boolean }>({ tasks: [], responsible: new Map(), failed: false, loaded: false });
   const { hidden, wrap, reset } = useHiddenRows();
   const [tick, setTick] = useState(0);
   useEffect(() => {
@@ -25,7 +25,7 @@ export function useUndatedImpegni(enabled: boolean) {
     workService.undatedImpegni().then(
       (answer) => {
         if (!live) return;
-        setState({ tasks: answer.tasks.map(taskFromApi), responsible: new Map(answer.tasks.map((task) => [task.id, task.responsible])), failed: false });
+        setState({ tasks: answer.tasks.map(taskFromApi), responsible: new Map(answer.tasks.map((task) => [task.id, task.responsible])), failed: false, loaded: true });
         reset();
       },
       (error: { status?: number } | null) => {
@@ -38,5 +38,5 @@ export function useUndatedImpegni(enabled: boolean) {
     };
   }, [enabled, plannerVersion, workVersion, tick, reset]);
   const retry = useCallback(() => setTick((n) => n + 1), []);
-  return { tasks: enabled ? state.tasks.filter((task) => !hidden.has(task.id)) : [], responsible: state.responsible, failed: enabled && state.failed, retry, wrap };
+  return { tasks: enabled ? state.tasks.filter((task) => !hidden.has(task.id)) : [], responsible: state.responsible, failed: enabled && state.failed, loading: enabled && !state.loaded && !state.failed, retry, wrap };
 }

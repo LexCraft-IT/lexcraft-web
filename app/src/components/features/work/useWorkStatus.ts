@@ -1,6 +1,11 @@
 import { useEffect } from 'react';
 import { readWorkStatus, workStore, type WorkGate } from './workStore';
 
+/** The status could not be read and the gate is still `unknown`: the page says so with «Riprova» (`retryWorkStatus`). */
+export function useWorkStatusFailed(): boolean {
+  return workStore((s) => s.statusFailed && s.gate.state === 'unknown');
+}
+
 /**
  * The gate of Work in three levels: `unknown`, `absent` or `present(status)`. Reads `/api/work/status` once, when the page
  * first needs it (`enabled`), and again whenever the tab comes back into view, as the planner's count does. Several
