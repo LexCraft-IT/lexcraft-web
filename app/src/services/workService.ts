@@ -48,7 +48,7 @@ export class WorkConflictError extends Error {
 }
 
 /** A 409 as `api.ts` rejects it becomes a `WorkConflictError`; any other failure passes as it is. */
-function mapFailure(error: unknown): never {
+export function mapFailure(error: unknown): never {
   const failure = error as { status?: number; message?: unknown; data?: { error?: unknown; missing?: unknown } } | null;
   if (failure?.status === 409) {
     const code = typeof failure.data?.error === 'string' ? (failure.data.error as WorkErrorName) : null;
