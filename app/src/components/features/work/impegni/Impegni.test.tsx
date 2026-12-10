@@ -10,9 +10,10 @@ import { fakeWorkApi, type FakeWorkRoutes } from '../__fixtures__/fakeWorkApi';
 import * as fx from '../__fixtures__';
 import { impegniRange, impegniRoutes, impegniUndated } from '../__fixtures__/impegni';
 import { ImpegnoEventSection } from '../ImpegnoEventSection';
-import { impegnoFailure } from './impegniUi';
+import { STALE_TEXT, workFailure } from '../WorkRegisterRead';
 import { ImpegnoResponsible } from './ImpegnoResponsible';
 import { ImpegnoEventForm } from './ImpegnoEventForm';
+import { ImpegnoTaskResponsible } from './ImpegnoTaskResponsible';
 import type { ReactNode } from 'react';
 
 let api: ReturnType<typeof fakeWorkApi> | null = null;
@@ -54,6 +55,21 @@ describe('«Responsabile»', () => {
   });
 });
 
+describe('the responsible of a plain task', () => {
+  it('reads the impegno again after a stale write, as the refusal says', async () => {
+    const { id } = impegniRange.tasks[0];
+    const path = `/work/impegni/${id}`;
+    api = fakeWorkApi({ ...routes, [`PATCH ${path}`]: { status: 409, data: { error: 'version_conflict', detail: 'La scheda è stata modificata altrove.' } } });
+    const reads = () => api!.work().filter((r) => r === `GET ${path}`).length;
+    render(<ImpegnoTaskResponsible taskId={id} />);
+    const select = await screen.findByLabelText('Responsabile');
+    expect(reads()).toBe(1);
+    await userEvent.selectOptions(select, 'Nessuno in particolare');
+    expect(await screen.findByRole('alert')).toHaveTextContent(STALE_TEXT);
+    await waitFor(() => expect(reads()).toBe(2));
+  });
+});
+
 describe('the sheet of a hearing, as an impegno', () => {
   it('saves the priority through the impegno, never the date', async () => {
     api = fakeWorkApi(routes);
@@ -82,10 +98,10 @@ describe('the sheet of a hearing, as an impegno', () => {
 
 describe('what a refusal says', () => {
   it('shows the server\'s sentence, and for a stale write says it was read again', () => {
-    expect(impegnoFailure(new WorkConflictError('La data è dell’evento.', false), 'x')).toBe('La data è dell’evento.');
-    expect(impegnoFailure(new WorkConflictError('La scheda è stata modificata altrove.', true, 'version_conflict'), 'x')).toMatch(/modificato altrove: l’ho ricaricato/);
-    expect(impegnoFailure({ status: 400, message: 'Un’udienza non si ripete.' }, 'x')).toBe('Un’udienza non si ripete.');
-    expect(impegnoFailure({ status: 500, message: 'boom' }, 'Non riesco a salvare.')).toBe('Non riesco a salvare.');
+    expect(workFailure(new WorkConflictError('La data è dell’evento.', false), 'x')).toBe('La data è dell’evento.');
+    expect(workFailure(new WorkConflictError('La scheda è stata modificata altrove.', true, 'version_conflict'), 'x')).toBe(STALE_TEXT);
+    expect(workFailure({ status: 400, message: 'Un’udienza non si ripete.' }, 'x')).toBe('Un’udienza non si ripete.');
+    expect(workFailure({ status: 500, message: 'boom' }, 'Non riesco a salvare.')).toBe('Non riesco a salvare.');
   });
 });
 

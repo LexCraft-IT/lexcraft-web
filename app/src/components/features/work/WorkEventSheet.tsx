@@ -170,7 +170,7 @@ function SheetBody({ code, today, leave, onTitle }: { code: string; today: strin
 /**
  * The sheet of an event, opened by its code from any view (`openWorkEvent`) and mounted once, in Work's page. It reads
  * the event itself (never a copy from the list), so a write made elsewhere is what it shows; every write names the
- * version read and a 409 is said in the server's words before the sheet reads again. It draws nothing while no event
+ * version read and a 409 is said (`workFailure`) before the sheet reads again. It draws nothing while no event
  * is open.
  */
 export function WorkEventSheet() {

@@ -10,16 +10,16 @@ import { parseLabels } from '../planner/taskDraft';
 import { PRIORITY_LABEL } from '../planner/taskDates';
 import { plannerStore } from '../planner/plannerStore';
 import { ImpegnoResponsible } from './impegni/ImpegnoResponsible';
-import { impegnoFailure } from './impegni/impegniUi';
 import { MUTED, SECTION } from './WorkRegisterParts';
 import { workChanged } from './workStore';
+import { workFailure } from './WorkRegisterRead';
 import { useReportDirty } from './WorkDirtyGuard';
 
 /**
  * The impegno side of a hearing, a term or a check: who answers for it, its priority and its labels, saved through
  * `PATCH /work/impegni/:taskId` (the event's own fields are the register's, below). The date is never sent from here: it is the
- * event's, and the core refuses it from the impegno (409), so the sheet says where to change it. A refusal is shown in the
- * server's words; a stale one says the sheet was read again.
+ * event's, and the core refuses it from the impegno (409), so the sheet says where to change it. A refusal is
+ * said by `workFailure`, and the sheet reads again.
  */
 export function ImpegnoEventSection({ event }: { event: WorkEvent }) {
   const impegno = event.impegno;
@@ -36,7 +36,7 @@ export function ImpegnoEventSection({ event }: { event: WorkEvent }) {
       workChanged();
       plannerStore.getState().changed();
     } catch (failure) {
-      setError(impegnoFailure(failure, 'Non riesco a salvare l’impegno. Riprova.'));
+      setError(workFailure(failure, 'Non riesco a salvare l’impegno. Riprova.'));
       workChanged();
     } finally {
       setBusy(false);

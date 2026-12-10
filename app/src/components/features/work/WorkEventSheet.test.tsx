@@ -3,6 +3,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { WorkEventSheet } from './WorkEventSheet';
+import { STALE_TEXT } from './WorkRegisterRead';
 import { closeWorkEvent, openWorkEvent, resetWork, workStore } from './workStore';
 import { fakeWorkApi } from './__fixtures__/fakeWorkApi';
 import * as fx from './__fixtures__';
@@ -251,12 +252,12 @@ describe('WorkEventSheet: the actions', () => {
     await waitFor(() => expect(workStore.getState().eventCode).toBeNull());
   });
 
-  it('says a stale version in the server\'s words and reads the event again', async () => {
+  it('says a stale version and reads the event again', async () => {
     const dialog = await openEvent(fx.eventComputed, { 'POST /work/events/E-0002/done': { status: 409, data: { error: 'version_conflict', detail: 'L’evento è stato modificato altrove: ricaricarlo.' } } });
     const reads = () => api.work().filter((r) => r === 'GET /work/events/E-0002').length;
     await userEvent.click(within(dialog).getByRole('button', { name: 'Fatto' }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Segna «Fatto»' }));
-    expect(await within(dialog).findByText('L’evento è stato modificato altrove: ricaricarlo.')).toHaveAttribute('role', 'alert');
+    expect(await within(dialog).findByText(STALE_TEXT)).toHaveAttribute('role', 'alert');
     await waitFor(() => expect(reads()).toBeGreaterThan(1));
   });
 

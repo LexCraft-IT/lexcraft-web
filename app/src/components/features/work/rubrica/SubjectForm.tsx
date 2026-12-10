@@ -10,7 +10,7 @@ import { subjectFieldErrors } from './subjectChecks';
 
 /**
  * A subject's form, to make one or to change one. A blank field is «nothing» (null) on a change; on a new subject it is
- * left out. A change names the `version` it read: a stale one comes back as the server's words and the card reads again.
+ * left out. A change names the `version` it read: a stale one says so and the card reads again.
  */
 export function SubjectForm({ subject, onDone, onCancel }: { subject?: SubjectCard; onDone: (card: SubjectCard) => void; onCancel: () => void }) {
   const [kind, setKind] = useState<SubjectKind>(subject?.kind ?? 'person');

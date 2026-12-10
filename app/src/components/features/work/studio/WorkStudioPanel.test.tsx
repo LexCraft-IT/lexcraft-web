@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { fakeWorkApi } from '../__fixtures__/fakeWorkApi';
 import { members, memberLuca, organisation } from '../__fixtures__';
 import { organisationUnclaimed, studioRefusals, studioRoutes, studioWriteRoutes } from '../__fixtures__/studio';
+import { STALE_TEXT } from '../WorkRegisterRead';
 import { WorkStudioPanel } from './WorkStudioPanel';
 
 let api: ReturnType<typeof fakeWorkApi> | null = null;
@@ -61,7 +62,7 @@ describe('Studio e persone', () => {
     show({ ...studioWriteRoutes, 'DELETE /work/members/0b6c4f1e-0000-4000-8000-000000000003': studioRefusals.memberInUse });
     await userEvent.click(await screen.findByRole('button', { name: 'Togli Luca Bianchi' }));
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Togli' }));
-    expect(await screen.findByText(/Segnala che ha lasciato lo studio/)).toBeInTheDocument();
+    expect(await screen.findByText(/indicarlo come uscito/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Segna Luca Bianchi come uscita' }));
     await waitFor(() => expect(api!.work()).toContain('PATCH /work/members/0b6c4f1e-0000-4000-8000-000000000003'));
     expect(JSON.parse(api!.sent.find((c) => c.method === 'patch')!.data)).toEqual({ state: 'left', version: 1 });
@@ -73,8 +74,8 @@ describe('Studio e persone', () => {
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Togli' }));
     const exit = await screen.findByRole('button', { name: 'Segna Luca Bianchi come uscita' });
     const row = exit.closest('li')!;
-    expect(within(row).getByText(/Segnala che ha lasciato lo studio/)).toBeInTheDocument();
-    expect(screen.getAllByText(/Segnala che ha lasciato lo studio/)).toHaveLength(1);
+    expect(within(row).getByText(/indicarlo come uscito/)).toBeInTheDocument();
+    expect(screen.getAllByText(/indicarlo come uscito/)).toHaveLength(1);
   });
 
   it('keeps the form and what was typed when the person changed meanwhile (W07)', async () => {
@@ -84,7 +85,7 @@ describe('Studio e persone', () => {
     await userEvent.clear(field);
     await userEvent.type(field, 'Luca Bianchi Rossetti');
     await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
-    expect(await screen.findByText(/Ho riletto i dati/)).toBeInTheDocument();
+    expect(await screen.findByText(STALE_TEXT)).toBeInTheDocument();
     expect(screen.getByLabelText('Nome e cognome')).toHaveValue('Luca Bianchi Rossetti');
   });
 
@@ -104,7 +105,7 @@ describe('Studio e persone', () => {
     await userEvent.clear(field);
     await userEvent.type(field, 'Luca Bianchi Rossetti');
     await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
-    expect(await screen.findByText(/Ho riletto i dati/)).toBeInTheDocument();
+    expect(await screen.findByText(STALE_TEXT)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
     await waitFor(() => expect(api!.sent.filter((c) => c.method === 'patch')).toHaveLength(2));
     expect(JSON.parse(api!.sent.filter((c) => c.method === 'patch')[1].data)).toEqual({ name: 'Luca Bianchi Rossetti', version: 3 });
@@ -126,7 +127,7 @@ describe('Studio e persone', () => {
     await userEvent.clear(field);
     await userEvent.type(field, 'Luca Bianchi Rossetti');
     await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
-    await screen.findByText(/Ho riletto i dati/);
+    await screen.findByText(STALE_TEXT);
     await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
     expect(await screen.findByText(/il nome è diventato «L\. Bianchi»/)).toBeInTheDocument();
     expect(api!.sent.filter((c) => c.method === 'patch')).toHaveLength(1);

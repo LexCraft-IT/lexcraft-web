@@ -17,8 +17,8 @@ import { useReportDirty } from './WorkDirtyGuard';
 /**
  * A row's fields read and edited where they stand: `dl` of the filled ones, «Modifica» turns it into one short form
  * (the order of `fields` is what a lawyer fills first), «Salva» sends only what changed with the version read. The
- * caller's `onSave` does the write (`useWorkWrite`) and says whether it landed; a refusal stays in `error`, in the
- * server's words, and the form keeps what was typed with the fresh row shown over it, never overwriting silently.
+ * caller's `onSave` does the write (`useWorkWrite`) and says whether it landed; a refusal stays in `error`
+ * (`workFailure`), and the form keeps what was typed with the fresh row shown over it, never overwriting silently.
  */
 export interface RecordField {
   key: string;
