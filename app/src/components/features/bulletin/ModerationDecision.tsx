@@ -12,7 +12,7 @@ function consequences(action: ModerationAction, kind: ContributionKind, hidden: 
   const thread = kind === 'thread';
   if (action === 'hide') {
     return [
-      ...(anonymous ? [] : [['Chi l’ha scritto', 'lo vede ancora, con la scritta che è nascosto e la categoria scelta qui. Non vede il motivo scritto sotto.'] as [string, string]]),
+      ...(anonymous ? [] : [['Chi l’ha scritto', 'riceve una notifica e lo vede ancora, con la scritta che è nascosto e la categoria scelta qui. Non vede il motivo scritto sotto.'] as [string, string]]),
       ['Gli altri', thread
         ? 'non trovano più la discussione, con tutte le risposte.'
         : 'non leggono più il testo né il nome di chi l’ha scritto. Se sotto ci sono commenti, resta il posto con «Rimossa dalla moderazione».'],

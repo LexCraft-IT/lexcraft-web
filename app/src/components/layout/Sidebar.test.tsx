@@ -3,12 +3,12 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter, useLocation } from 'react-router-dom';
 
 const account = vi.hoisted(() => ({ isAdmin: false, devMode: false, isValidator: false }));
-const notices = vi.hoisted(() => ({ normaChanges: 0, pendingReports: undefined as number | undefined }));
+const notices = vi.hoisted(() => ({ normaChanges: 0, pendingReports: undefined as number | undefined, community: undefined as number | undefined }));
 vi.mock('../../hooks/useAuth', () => ({
   useAuth: () => ({ user: { id: 'u1', username: 'tester' }, isAdmin: account.isAdmin, devMode: account.devMode, isValidator: account.isValidator, logout: vi.fn() }),
 }));
 vi.mock('../../hooks/useForumNotifications', () => ({
-  useForumNotifications: () => ({ count: { total: 3, normaChanges: notices.normaChanges, pendingReports: notices.pendingReports }, markRead: vi.fn(), refetch: vi.fn() }),
+  useForumNotifications: () => ({ count: { total: 3, normaChanges: notices.normaChanges, pendingReports: notices.pendingReports, community: notices.community }, markRead: vi.fn(), refetch: vi.fn() }),
 }));
 
 import { Sidebar, SIDEBAR_SMALL_TEXT, SIDEBAR_TOGGLE_TEXT } from './Sidebar';
@@ -421,6 +421,14 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
     expect(screen.queryByRole('link', { name: /^Forum/ })).toBeNull();
     expect(screen.getByRole('link', { name: /^Dossier pubblici/ })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: 'Community' })).not.toHaveAttribute('aria-current');
+  });
+
+  it('Forum: the Community\'s notifications are counted on «Community», not on «Dossier pubblici»', () => {
+    notices.community = 2;
+    renderSidebar('/forum');
+    expect(screen.getByRole('link', { name: 'Dossier pubblici, 1 notifiche' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Community, 2 notifiche' })).toBeInTheDocument();
+    notices.community = undefined;
   });
 
   it('Forum: «Moderazione» for whoever the server counts the reports for, with none waiting too', () => {

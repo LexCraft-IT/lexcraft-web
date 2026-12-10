@@ -70,7 +70,7 @@ describe('ForumModerationPage', () => {
     draw();
     fireEvent.click(await screen.findByRole('button', { name: /^Nascondi:/ }));
     const space = screen.getByRole('region', { name: 'Nascondere il contributo?' });
-    expect(space).toHaveTextContent('Chi l’ha scritto lo vede ancora');
+    expect(space).toHaveTextContent('Chi l’ha scritto riceve una notifica e lo vede ancora');
     expect(space).toHaveTextContent('Gli altri non leggono più il testo');
     expect(within(space).getByLabelText('Categoria')).toHaveValue('offensivo');
     fireEvent.click(within(space).getByRole('button', { name: 'Nascondi' }));

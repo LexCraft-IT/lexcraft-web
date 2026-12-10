@@ -159,8 +159,8 @@ function AppealRow({ appeal, onDecided }: { appeal: Appeal; onDecided: (said: st
           {(value) => (
             <DecisionForm
               consequences={value === 'uphold'
-                ? [['Chi l’ha scritto', 'rivede il contributo senza la scritta che è nascosto.'], ['Gli altri', 'lo leggono di nuovo, al suo posto.']]
-                : [['Chi l’ha scritto', 'legge che il ricorso è stato respinto. Non può farne un altro contro questa decisione.'], ['Gli altri', 'continuano a non vedere il contributo.']]}
+                ? [['Chi l’ha scritto', 'riceve una notifica e rivede il contributo senza la scritta che è nascosto.'], ['Gli altri', 'lo leggono di nuovo, al suo posto.']]
+                : [['Chi l’ha scritto', 'riceve una notifica e legge che il ricorso è stato respinto. Non può farne un altro contro questa decisione.'], ['Gli altri', 'continuano a non vedere il contributo.']]}
               confirmLabel={value === 'uphold' ? 'Accogli' : 'Respingi'}
               danger={value === 'reject'}
               reasonHelp="Scrivilo pensando che lo legga chi ha fatto ricorso: lo trova nell’esportazione dei suoi dati."

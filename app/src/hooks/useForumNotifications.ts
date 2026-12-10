@@ -11,6 +11,9 @@ const POLL_INTERVAL_MS = 30_000;
  */
 export const NORMA_NOTIFICATIONS_CHANGED_EVENT = 'visualex:norma-notifications-changed';
 
+/** Dispatched on `window` when the Community's notifications are read (`CommunityNotifications`), so its count drops at once. */
+export const COMMUNITY_NOTIFICATIONS_CHANGED_EVENT = 'visualex:community-notifications-changed';
+
 /** Dispatched on `window` after a moderator's decision, so the count beside «Moderazione» drops at once. */
 export const FORUM_REPORTS_CHANGED_EVENT = 'visualex:forum-reports-changed';
 
@@ -21,8 +24,9 @@ const EMPTY: ForumUnreadCount = { pendingSuggestions: 0, newLikes: 0, normaChang
  * (Page Visibility API) so background tabs don't burn requests.
  *
  * Two independent counters ride the same poll:
- * - `total` is the Forum's own (pending suggestions + new likes) and badges
- *   the Forum entry. `markRead()` resets the likes cursor server-side when
+ * - `total` is the Forum's own (pending suggestions + new likes + `community`, the Community's unread
+ *   notifications, cleared where they are listed): the section's dot. «Dossier pubblici» counts it without
+ *   `community`, which «Community» counts. `markRead()` resets the likes cursor server-side when
  *   the user lands on /forum; pending suggestions are NOT cleared by it —
  *   those clear naturally as the owner reviews them.
  * - `normaChanges` counts the unread "a saved norm changed" notifications
@@ -52,7 +56,8 @@ export function useForumNotifications(enabled: boolean = true) {
       return {
         pendingSuggestions: forum.pendingSuggestions,
         newLikes: forum.newLikes,
-        total: forum.pendingSuggestions + forum.newLikes,
+        community: forum.community,
+        total: forum.pendingSuggestions + forum.newLikes + (forum.community ?? 0),
         normaChanges,
         pendingReports: forum.pendingReports,
       };
@@ -63,7 +68,7 @@ export function useForumNotifications(enabled: boolean = true) {
     try {
       await notificationService.markRead();
       // Optimistic local zero of likes; suggestions stay.
-      setInternalCount(prev => ({ ...prev, newLikes: 0, total: prev.pendingSuggestions }));
+      setInternalCount(prev => ({ ...prev, newLikes: 0, total: prev.pendingSuggestions + (prev.community ?? 0) }));
     } catch {
       // Non-fatal; next poll will reconcile.
     }
@@ -84,6 +89,7 @@ export function useForumNotifications(enabled: boolean = true) {
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener(NORMA_NOTIFICATIONS_CHANGED_EVENT, tick);
     window.addEventListener(FORUM_REPORTS_CHANGED_EVENT, tick);
+    window.addEventListener(COMMUNITY_NOTIFICATIONS_CHANGED_EVENT, tick);
 
     return () => {
       cancelled = true;
@@ -91,6 +97,7 @@ export function useForumNotifications(enabled: boolean = true) {
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener(NORMA_NOTIFICATIONS_CHANGED_EVENT, tick);
       window.removeEventListener(FORUM_REPORTS_CHANGED_EVENT, tick);
+      window.removeEventListener(COMMUNITY_NOTIFICATIONS_CHANGED_EVENT, tick);
     };
   }, [enabled, fetchCount]);
 
