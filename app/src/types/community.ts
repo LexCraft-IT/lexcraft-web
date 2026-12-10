@@ -10,6 +10,8 @@ import type { Materia } from './studia';
 export interface CommunityAuthor {
   id: string | null;
   username: string;
+  /** As declared by the person, with a profile (`forum_identity`). */
+  qualification?: string | null;
 }
 
 /** A contribution hidden by moderation, as its author and the moderators read it; `appeal`: the author's, for this hiding. */

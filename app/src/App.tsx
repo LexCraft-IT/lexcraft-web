@@ -28,6 +28,8 @@ const BulletinBoardPage = lazy(() => PAGE_CODE.forum().then(m => ({ default: m.B
 const HistoryView = lazy(() => PAGE_CODE.history().then(m => ({ default: m.HistoryView })));
 const ForumCommunityPage = lazy(() => PAGE_CODE.community().then(m => ({ default: m.ForumCommunityPage })));
 const ForumModerationPage = lazy(() => PAGE_CODE.moderation().then(m => ({ default: m.ForumModerationPage })));
+const ForumProfilePage = lazy(() => PAGE_CODE.forumProfile().then(m => ({ default: m.ForumProfilePage })));
+const ForumPublicProfilePage = lazy(() => PAGE_CODE.forumPublicProfile().then(m => ({ default: m.ForumPublicProfilePage })));
 const DocumentReviewPage = lazy(() => PAGE_CODE.documents().then(m => ({ default: m.DocumentReviewPage })));
 const RassegneSearchPage = lazy(() => PAGE_CODE.rassegne().then(m => ({ default: m.RassegneSearchPage })));
 const CreditsPage = lazy(() => PAGE_CODE.credits().then(m => ({ default: m.CreditsPage })));
@@ -228,6 +230,9 @@ function App() {
           <Route path="forum/community/:threadId" element={<ForumCommunityPage />} />
           {/* The Community's moderation: the page asks the server, which answers its moderators alone. */}
           <Route path="forum/moderazione" element={<ForumModerationPage />} />
+          {/* The Forum's profile, behind the server's switch `forum_identity`: off, both go back to the Community. */}
+          <Route path="forum/profilo" element={<ForumProfilePage />} />
+          <Route path="forum/profili/:profileId" element={<ForumPublicProfilePage />} />
           <Route path="documents" element={<DocumentReviewPage />} />
           <Route path="rassegne" element={<RassegneSearchPage />} />
           {/* How to connect an AI application through MCP, and the connected ones (user menu). */}

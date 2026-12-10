@@ -31,6 +31,9 @@ vi.mock('../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => deskto
 const moderation = vi.hoisted(() => ({ appeal: vi.fn() }));
 vi.mock('../../../services/forumModerationService', () => ({ forumModerationService: moderation }));
 
+const profiles = vi.hoisted(() => ({ own: vi.fn() }));
+vi.mock('../../../services/forumProfileService', () => ({ forumProfileService: profiles }));
+
 import { ForumCommunityPage } from './ForumCommunityPage';
 import { SECTION_PHRASES, sectionKicker } from '../../../features/sections/sections';
 
@@ -147,6 +150,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   forum.getCommunityNotifications.mockResolvedValue({ data: [], unread: 0, pagination: { page: 1, limit: 20, total: 0, pages: 0 } });
   desktop.inApp = false;
+  // The switch `forum_identity` is off, as in production.
+  profiles.own.mockResolvedValue({ profile: null, required: false, canWrite: true, canSign: true, score: 0, contributions: { glosse: 0, risposte: 0 }, roles: [], nameWithdrawn: null });
 });
 
 /** What the desktop app's local server answers for an online section (`services/api.ts`: `isOnlineSection`). */
@@ -727,5 +732,34 @@ describe('ForumCommunityPage: the open discussion', () => {
     service.get.mockRejectedValue({ status: 404, message: 'Glossa non trovata' });
     renderAt('/forum/community/sparita');
     expect(await screen.findByText('Questa discussione non c’è più.')).toBeInTheDocument();
+  });
+});
+
+describe('ForumCommunityPage: the profiles (`forum_identity`)', () => {
+  const author = { id: 'p1', username: 'Maria Bianchi', qualification: 'avvocato' };
+
+  it('off, says nothing of them: no link to one\'s own, no qualification, no name that is a link', async () => {
+    service.feed.mockResolvedValue(page([]));
+    service.get.mockResolvedValue(thread({ user: author }));
+    renderAt('/forum/community/t1');
+    expect(await screen.findByText('Maria Bianchi')).toBeInTheDocument();
+    await waitFor(() => expect(profiles.own).toHaveBeenCalled());
+    expect(screen.queryByRole('link', { name: 'Il tuo profilo' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Maria Bianchi' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Avvocato/)).not.toBeInTheDocument();
+  });
+
+  it('on, names lead to the person\'s page with the declared qualification, and who has no profile is told what to do', async () => {
+    profiles.own.mockResolvedValue({ profile: null, required: true, canWrite: false, canSign: false, score: 0, contributions: { glosse: 0, risposte: 0 }, roles: [], nameWithdrawn: null });
+    service.feed.mockResolvedValue(page([]));
+    service.get.mockResolvedValue(thread({ user: author }));
+    service.comment.mockRejectedValue({ status: 403, message: 'Per scrivere nel Forum completa il profilo: nome o pseudonimo e qualifica', data: { error: 'profile_required' } });
+    renderAt('/forum/community/t1');
+    expect(await screen.findByRole('link', { name: 'Maria Bianchi' })).toHaveAttribute('href', '/forum/profili/p1');
+    expect(screen.getByText('· Avvocato o avvocata')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Completa il profilo' })).toHaveAttribute('href', '/forum/profilo');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Scrivi una risposta…' }), { target: { value: 'Una risposta' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Invia risposta' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Per scrivere nel Forum completa il profilo');
   });
 });

@@ -30,6 +30,8 @@ describe('the pages loaded with their route (P1)', () => {
     expect(pageCodeFor('/forum')).toBe(PAGE_CODE.forum);
     expect(pageCodeFor('/forum/community')).toBe(PAGE_CODE.community);
     expect(pageCodeFor('/forum/moderazione')).toBe(PAGE_CODE.moderation);
+    expect(pageCodeFor('/forum/profilo')).toBe(PAGE_CODE.forumProfile);
+    expect(pageCodeFor('/forum/profili/p1')).toBe(PAGE_CODE.forumPublicProfile);
     expect(pageCodeFor('/documents')).toBe(PAGE_CODE.documents);
     expect(pageCodeFor('/rassegne')).toBe(PAGE_CODE.rassegne);
     expect(pageCodeFor('/crediti')).toBe(PAGE_CODE.credits);
@@ -53,6 +55,7 @@ describe('the pages loaded with their route (P1)', () => {
     const pages = new Set([
       'components/features/dossier/DossierPage', 'components/features/history/HistoryView',
       'components/features/bulletin/BulletinBoardPage', 'components/features/bulletin/ForumCommunityPage', 'components/features/bulletin/ForumModerationPage',
+      'components/features/bulletin/ForumProfilePage', 'components/features/bulletin/ForumPublicProfilePage',
       'components/features/documents/DocumentReviewPage', 'components/features/rassegne/RassegneSearchPage', 'pages/CreditsPage', 'features/connections/ConnectAiAppPage',
       'components/features/planner/OpusPage', 'components/features/planner/OpusViews',
       'components/features/studia/ReviewHome',
