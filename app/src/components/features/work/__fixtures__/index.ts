@@ -184,7 +184,7 @@ export const practiceCard: WorkPracticeCard = {
 export const ruleValidated: WorkRule = {
   code: 'MEM183-1', description: 'Memoria ex art. 183, sesto comma, n. 1: trenta giorni dall’udienza.', reference: 'Esempio normativo', direction: 'forward', quantity: 30,
   unit: 'days', summerSuspension: true, holidayPolicy: 'extend', saturdayIsHoliday: true, followsPostponement: true, validated: true,
-  validatedAt: '2027-02-02T09:00:00.000Z', validatedBy: anna, validatedByText: null, notes: null, origin: 'catalogue', version: 2, updatedAt: '2027-02-02T09:00:00.000Z', deletedAt: null,
+  validatedAt: '2027-02-02T09:00:00.000Z', validatedBy: anna, validatedByText: null, notes: null, origin: 'lexcraft', version: 2, updatedAt: '2027-02-02T09:00:00.000Z', deletedAt: null,
 };
 export const ruleUnvalidated: WorkRule = {
   ...ruleValidated, code: 'MEM183-2', description: 'Memoria di replica: venti giorni dalla prima memoria.', quantity: 20, validated: false, validatedAt: null,

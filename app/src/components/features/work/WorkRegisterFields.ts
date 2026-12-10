@@ -49,6 +49,9 @@ export const EVENT_FIELDS: RecordField[] = [
   { key: 'mode', label: 'Modalità', kind: 'select', options: EVENT_MODE_LABEL, show: (v) => v.type === 'hearing' },
   { key: 'channel', label: 'Canale di notifica', kind: 'select', options: EVENT_CHANNEL_LABEL, show: (v) => v.type === 'deadline' },
   { key: 'receivedAtTime', label: 'Ora di ricezione', kind: 'time', show: (v) => v.channel === 'pec' },
+  // What the two alerts of a telematic filing («Manca accettazione», «Ricevute da archiviare») ask for: only these settle them.
+  { key: 'receiptsComplete', label: 'Ricevute complete', kind: 'bool', show: (v) => v.type === 'deadline' && v.channel === 'telematic' },
+  { key: 'receiptsArchived', label: 'Ricevute archiviate', kind: 'bool', show: (v) => v.type === 'deadline' && v.channel === 'telematic' },
   { key: 'responsibleMemberId', memberOf: 'responsible', label: 'Responsabile', kind: 'member', help: 'Se vuoto, risponde il responsabile della pratica.' },
   { key: 'peremptory', label: 'Termine perentorio', kind: 'bool' },
   { key: 'toVerify', label: 'Da verificare', kind: 'bool' },

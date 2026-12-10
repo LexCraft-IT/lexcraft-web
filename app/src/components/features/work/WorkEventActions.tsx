@@ -34,8 +34,10 @@ function Row({ children }: { children: ReactNode }) {
 }
 
 function DoneForm({ event, status, today, act, finish }: { event: WorkEvent; status: EventDoneInput['status']; today: string; act: Write; finish: (r: Result) => void }) {
-  const [date, setDate] = useState(today);
-  useReportDirty(status !== 'not_due' && date !== today);
+  // Accepted after it was filed: the day of the filing stays, unless the lawyer writes another.
+  const proposed = (event.status === 'filed' ? event.doneDate : null) ?? today;
+  const [date, setDate] = useState(proposed);
+  useReportDirty(status !== 'not_due' && date !== proposed);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const input: EventDoneInput = { version: event.version, status, ...(status === 'not_due' ? {} : { date }) };
@@ -227,7 +229,8 @@ function PaymentForm({ event, today, act, finish }: { event: WorkEvent; today: s
  * «Non dovuto» (with the date), «Tenuta» (outcome, next hearing), «Rinvia» (new date and the events that follow it),
  * «Ricontrolla», «Pagamento». They name the version read; a refusal (a 409 included) is shown in the server's words
  * and the sheet reads again. What an action did is said in a live region; `onDone` tells the sheet an action landed and
- * the code of the hearing it created, whose tasks the lawyer may now confirm (a closed event generates none). A closed event offers «Riapri» only.
+ * the code of the hearing it created, whose tasks the lawyer may now confirm (a closed event generates none). A closed event offers
+ * «Riapri» only, and a filed one «Accettato» too: the acceptance comes after the filing, and the term is not opened again for it.
  */
 export function WorkEventActions({ event, today, act, onDone }: { event: WorkEvent; today: string; act: Write; onDone: (nextEvent?: string) => void }) {
   const [open, setOpen] = useState<Open>(null);
@@ -258,7 +261,10 @@ export function WorkEventActions({ event, today, act, onDone }: { event: WorkEve
           ))}
         </div>
       ) : (
-        <div>
+        <div className="flex flex-wrap gap-2">
+          {event.type === 'deadline' && event.status === 'filed' && (
+            <Button size="lg" variant={open === 'accepted' ? 'primary' : 'secondary'} aria-expanded={open === 'accepted'} onClick={() => toggle('accepted')}>Accettato</Button>
+          )}
           <Button size="lg" variant="secondary" loading={act.busy} onClick={reopen}>Riapri</Button>
         </div>
       )}

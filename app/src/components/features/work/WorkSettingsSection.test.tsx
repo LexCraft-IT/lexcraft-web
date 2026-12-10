@@ -126,6 +126,43 @@ describe('rules', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
+  it('saves at the second try after a conflict, with what was typed alone and the version read last', async () => {
+    let elsewhere = false;
+    const now = () => ({ ...fx.ruleUnvalidated, ...(elsewhere ? { notes: 'scritta altrove', version: 2 } : {}) });
+    draw({
+      'GET /work/rules': () => ({ data: { rules: [now()] } }),
+      'PATCH /work/rules/MEM183-2': () => {
+        if (elsewhere) return { data: now() };
+        elsewhere = true;
+        return stale;
+      },
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifica la regola MEM183-2' }));
+    await focused('Descrizione');
+    await userEvent.selectOptions(screen.getByLabelText('Direzione'), 'backward');
+    await userEvent.click(screen.getByRole('button', { name: 'Salva la regola' }));
+    expect(await screen.findAllByText(/Modificata altrove\. Ho riletto/)).not.toHaveLength(0);
+    await waitFor(() => expect(api.work().filter((call) => call === 'GET /work/rules')).toHaveLength(2));
+    await userEvent.click(screen.getByRole('button', { name: 'Salva la regola' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(body('PATCH', '/work/rules/MEM183-2')).toEqual({ direction: 'backward', version: 2 });
+  });
+
+  it('never validates a rule that changed after it was read: back to the list, with the reason', async () => {
+    draw({ ...routes, 'GET /work/members': { data: { members: fx.members } }, 'POST /work/rules/MEM183-2/validate': stale });
+    await userEvent.click(await screen.findByRole('button', { name: 'Convalida la regola MEM183-2' }));
+    await userEvent.click(screen.getByRole('button', { name: /Ho verificato/ }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByText(/Modificata altrove\. Ho riletto/)).toBeInTheDocument();
+  });
+
+  it('says where a rule comes from: an imported one is not the catalogue\'s', async () => {
+    draw({ 'GET /work/rules': { data: { rules: ['lexcraft', 'example', 'imported', 'firm'].map((origin) => ({ ...fx.ruleUnvalidated, code: `R-${origin}`, origin })) } } });
+    for (const [origin, label] of [['lexcraft', 'Catalogo'], ['example', 'Esempio di studio'], ['imported', 'Importata'], ['firm', 'Dello studio']]) {
+      expect(within((await screen.findByText(`R-${origin}`)).closest('li')!).getByText(label)).toBeInTheDocument();
+    }
+  });
+
   it('tries a rule: the date and the notes the server returns, nothing saved', async () => {
     draw({ ...routes, 'GET /work/rules/MEM183-2/preview': { data: fx.rulePreview } });
     await userEvent.click(await screen.findByRole('button', { name: 'Prova la regola MEM183-2' }));
@@ -186,6 +223,23 @@ describe('holidays', () => {
     await waitFor(() => expect(body('PUT', '/work/holidays').items).toHaveLength(3));
     expect(body('PUT', '/work/holidays').items[0]).toMatchObject({ id: 'hol-0001', version: 1 });
     expect(body('PUT', '/work/holidays').items[2]).toEqual({ date: '2027-12-24', label: 'Vigilia (esempio)', court: '' });
+  });
+
+  it('keeps a day added elsewhere since the page was read, and leaves out one removed elsewhere', async () => {
+    const other = { id: 'hol-9999', date: '2027-10-10', label: 'Aggiunto altrove', court: '', version: 1 };
+    let elsewhere = false;
+    draw({
+      'GET /work/holidays': () => ({ data: { holidays: elsewhere ? [structuredClone(fx.holidays[0]), other] : structuredClone(fx.holidays) } }),
+      'PUT /work/holidays': { data: { holidays: fx.holidays } },
+    }, at);
+    await screen.findByDisplayValue('Festa del patrono (esempio)');
+    await userEvent.click(screen.getByRole('button', { name: 'Aggiungi un giorno' }));
+    await userEvent.type(screen.getAllByLabelText('Data')[2], '2027-12-24');
+    await userEvent.type(screen.getAllByLabelText('Etichetta')[2], 'Vigilia (esempio)');
+    elsewhere = true;
+    await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
+    await waitFor(() => expect(body('PUT', '/work/holidays')?.items.map((item: { label: string }) => item.label)).toEqual([fx.holidays[0].label, 'Vigilia (esempio)', 'Aggiunto altrove']));
+    expect(body('PUT', '/work/holidays').items[2]).toMatchObject({ id: 'hol-9999', version: 1 });
   });
 
   it('removes a day and, on a stale version, reads again', async () => {

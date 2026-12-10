@@ -22,7 +22,7 @@ const parseLines = (text: string) => text.split('\n').map((l) => l.trim()).filte
 export function WorkTemplatesPanel() {
   const { data, error, reload } = useLoad(() => workService.taskTemplates());
   const rules = useLoad(() => workService.listRules());
-  const { draft, setDraft, dirty, reseed } = useDraft<WorkTaskTemplate>(data);
+  const { draft, setDraft, dirty, reseed, withUnseen } = useDraft<WorkTaskTemplate>(data);
   const { note, busy, run, clear } = useWrite(reseed);
   const [problem, setProblem] = useState<string | null>(null);
   // A template for a rule needs the rule: with the rules not read (or none) its code is '' and the server would refuse it.
@@ -32,11 +32,11 @@ export function WorkTemplatesPanel() {
     const bad = templateProblem(draft);
     setProblem(bad);
     if (bad) return;
-    const templates: TaskTemplateInput[] = draft.map((r) => ({
+    const templates = (rows: WorkTaskTemplate[]): TaskTemplateInput[] => rows.map((r) => ({
       ...(r.id ? { id: r.id, version: r.version } : {}),
       eventType: r.eventType, ruleCode: r.ruleCode, title: r.title.trim(), daysBefore: r.daysBefore, subtasks: r.subtasks,
     }));
-    void run(() => workService.putTaskTemplates(templates), 'Modelli salvati.');
+    void run(async () => workService.putTaskTemplates(templates(withUnseen(await workService.taskTemplates()))), 'Modelli salvati.');
   }
 
   return (

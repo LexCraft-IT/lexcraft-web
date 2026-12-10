@@ -273,6 +273,24 @@ describe('WorkEventSheet: the actions', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Riapri' }));
     await waitFor(() => expect(body('PATCH', '/work/events/E-0009')).toEqual({ version: 1, status: 'to_do' }));
   });
+
+  it('accepts a filed term without opening it again, keeping the day of the filing', async () => {
+    const dialog = await openEvent(fx.eventFiled, { 'POST /work/events/E-0009/done': { data: { ...fx.eventFiled, status: 'accepted', version: 2 } } });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Accettato' }));
+    expect(within(dialog).getByLabelText('Data')).toHaveValue('2027-03-01');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Segna «Accettato»' }));
+    await waitFor(() => expect(body('POST', '/work/events/E-0009/done')).toEqual({ version: 1, status: 'accepted', date: '2027-03-01' }));
+  });
+
+  it('settles the receipts of a telematic filing, which nothing else does', async () => {
+    const dialog = await openEvent(fx.eventFiled, { 'PATCH /work/events/E-0009': { data: { ...fx.eventFiled, receiptsArchived: true, version: 2 } } });
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Modifica/ }));
+    expect(within(dialog).getByLabelText('Ricevute complete')).toBeChecked();
+    await userEvent.click(within(dialog).getByLabelText('Ricevute archiviate'));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Salva' }));
+    await waitFor(() => expect(body('PATCH', '/work/events/E-0009')).toEqual({ receiptsArchived: true, version: 1 }));
+  });
+
   describe('what the server would refuse', () => {
     const typed = (proceeding: typeof fx.proceedingCivil) => ({
       'GET /work/proceedings/P-001-A': { data: proceeding },
