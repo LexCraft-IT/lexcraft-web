@@ -63,6 +63,7 @@ describe('the import of a workbook', () => {
     expect(await screen.findByText(/0 righe create, 1 modificata, 1 saltata\. In più, 1 nuova verifica creata da una ricorrente\./)).toBeInTheDocument();
     expect(workStore.getState().version).toBe(before + 1);
     expect(screen.queryByRole('heading', { name: /Anteprima/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Scegli il file da importare' })).toHaveFocus();
     // No path and no file leave the page, and a slow choice in the dialog is not cut.
     const sent = api!.sent.filter((c) => c.url?.startsWith('/work/excel/import'));
     expect(sent.map((c) => [JSON.parse(c.data as string), c.timeout])).toEqual([[{}, 0], [{}, 0]]);
@@ -74,7 +75,7 @@ describe('the import of a workbook', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Eventi: manca la colonna Codice.');
     expect(screen.getByRole('button', { name: 'Importa' })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Annulla' }));
-    expect(await screen.findByRole('button', { name: 'Scegli il file da importare' })).toBeEnabled();
+    expect(await screen.findByRole('button', { name: 'Scegli il file da importare' })).toHaveFocus();
   });
 
   it('says in the server\'s words a dialog closed without a choice, and a preview that is no longer good', async () => {
