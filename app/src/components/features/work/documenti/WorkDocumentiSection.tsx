@@ -1,5 +1,5 @@
 import { useRef, useState, type DragEvent } from 'react';
-import { Upload } from 'lucide-react';
+import { FileText, Upload } from 'lucide-react';
 import { Button } from '../../../ui/Button';
 import { ConfirmDialog } from '../../../ui/ConfirmDialog';
 import { Select } from '../../../ui/Select';
@@ -10,6 +10,7 @@ import type { WorkDocument } from '../../../../types/workDocuments';
 import { saveBlob } from '../../../../utils/saveBlob';
 import { weight } from '../../atti/attiText';
 import { useMorePages } from '../addebiti/useMorePages';
+import { NewFromTemplate } from '../modelli';
 import { MUTED, ReadError, ReadSkeleton, WriteError } from '../WorkRegisterParts';
 import { useWorkRead, useWorkWrite, workFailure } from '../WorkRegisterRead';
 import { offerUndo } from '../WorkRegisterTrash';
@@ -37,6 +38,7 @@ export function WorkDocumentiSection({ practice }: { practice: string }) {
   const [done, setDone] = useState('');
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [removing, setRemoving] = useState<{ document: WorkDocument; origin: HTMLElement } | null>(null);
+  const [making, setMaking] = useState(false);
   const write = useWorkWrite();
 
   const query = { practice, trashed, ...(folder !== null && !trashed ? { folder } : {}) };
@@ -70,7 +72,7 @@ export function WorkDocumentiSection({ practice }: { practice: string }) {
     setSending(null);
     setNotSent(failures);
     const sent = files.length - failures.length;
-    if (sent > 0) setDone(`${howMany(sent)} in «${folderText(folder ?? '')}».`);
+    if (sent > 0) setDone(`Caricato: ${howMany(sent)} in «${folderText(folder ?? '')}».`);
     workChanged();
   };
   const onDrop = (event: DragEvent) => {
@@ -126,6 +128,7 @@ export function WorkDocumentiSection({ practice }: { practice: string }) {
           className={cn('flex flex-wrap items-center gap-3 rounded-lg border-2 border-dashed px-4 py-3', dragging ? 'border-primary-500 bg-primary-50 dark:bg-primary-950' : 'border-slate-300 dark:border-slate-700')}
         >
           <Button size="lg" loading={sending !== null} icon={<Upload size={16} aria-hidden />} onClick={() => picker.current?.click()}>Carica documenti</Button>
+          <Button size="lg" variant="secondary" aria-expanded={making} icon={<FileText size={16} aria-hidden />} onClick={() => { setDone(''); setMaking((v) => !v); }}>Nuovo da modello</Button>
           <p className={cn('text-sm', MUTED)}><span className="max-md:hidden">oppure trascinali qui. </span>Fino a 100 MB l’uno. Restano su questo computer, cifrati.</p>
           <input
             ref={picker}
@@ -142,7 +145,18 @@ export function WorkDocumentiSection({ practice }: { practice: string }) {
           />
         </div>
       )}
-      <p role="status" className={cn('text-sm empty:hidden', MUTED)}>{sending ? `Carico ${sending.at} di ${sending.of}…` : done && `Caricato: ${done}`}</p>
+      {making && !trashed && !proceedings.loading && (
+        <NewFromTemplate
+          practice={practice}
+          proceedings={proceedings.data ?? []}
+          onClose={() => setMaking(false)}
+          onMade={(document, missing) => {
+            setMaking(false);
+            setDone(`Creato «${document.name}» in «${folderText(document.folder)}»${missing > 0 ? `, con ${missing === 1 ? 'un dato mancante' : `${missing} dati mancanti`} in giallo` : ''}.`);
+          }}
+        />
+      )}
+      <p role="status" className={cn('text-sm empty:hidden', MUTED)}>{sending ? `Carico ${sending.at} di ${sending.of}…` : done}</p>
       {notSent.length > 0 && (
         <div role="alert" className="text-sm font-medium text-red-700 dark:text-red-300">
           <p>{notSent.length === 1 ? 'Un file non è stato caricato:' : `${notSent.length} file non sono stati caricati:`}</p>
@@ -178,7 +192,7 @@ export function WorkDocumentiSection({ practice }: { practice: string }) {
       )}
       <WriteError message={write.error ?? downloadError} />
       <div>
-        <Button size="lg" variant="quiet" aria-pressed={trashed} onClick={() => setTrashed((v) => !v)}>{trashed ? 'Torna ai documenti' : 'Mostra il cestino'}</Button>
+        <Button size="lg" variant="quiet" aria-pressed={trashed} onClick={() => { setDone(''); setTrashed((v) => !v); }}>{trashed ? 'Torna ai documenti' : 'Mostra il cestino'}</Button>
       </div>
       <ConfirmDialog
         open={removing !== null}

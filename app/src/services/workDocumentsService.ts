@@ -19,7 +19,8 @@ const path = (id: string, rest = '') => `${base}/${encodeURIComponent(id)}${rest
 
 const call = <T>(request: Promise<{ data: T }>): Promise<T> => request.then((answer) => answer.data, mapFailure);
 
-async function send(url: string, init?: RequestInit): Promise<Response> {
+/** A file's request of Work, through `fetch`: refused as `workService` refuses. */
+export async function sendWorkFile(url: string, init?: RequestInit): Promise<Response> {
   let response: Response;
   try {
     response = await legalFetch(`${API_BASE_URL}${url}`, { credentials: 'include', ...init });
@@ -37,7 +38,7 @@ async function upload(url: string, file: File, fields: Record<string, string>): 
   // The fields before the file: the server reads the parts in their order.
   for (const [key, value] of Object.entries(fields)) form.append(key, value);
   form.append('file', file);
-  return (await send(url, { method: 'POST', body: form })).json();
+  return (await sendWorkFile(url, { method: 'POST', body: form })).json();
 }
 
 export const workDocumentsService = {
@@ -55,9 +56,9 @@ export const workDocumentsService = {
   /** From the trash only. Every version's file goes with it: nothing brings it back. */
   removeForGood: (id: string, version: number) => call(apiClient.delete<unknown>(path(id, '/permanent'), { params: { version } })),
   /** A version's file (the current one without `number`), always as plain bytes: the server never says what they are. */
-  content: async (id: string, number?: number) => (await send(path(id, `/content${number === undefined ? '' : `?number=${number}`}`))).blob(),
+  content: async (id: string, number?: number) => (await sendWorkFile(path(id, `/content${number === undefined ? '' : `?number=${number}`}`))).blob(),
   /** The current version's bytes, for what the page draws itself. */
-  bytes: async (id: string) => new Uint8Array(await (await send(path(id, '/content'))).arrayBuffer()),
+  bytes: async (id: string) => new Uint8Array(await (await sendWorkFile(path(id, '/content'))).arrayBuffer()),
   /** A Word file's text as HTML the core built from its own short list of tags. */
   wordPreview: (id: string) => call(apiClient.get<{ html: string }>(path(id, '/preview'))),
 };

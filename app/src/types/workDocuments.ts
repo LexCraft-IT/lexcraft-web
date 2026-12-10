@@ -15,6 +15,8 @@ export interface WorkDocumentVersion {
   addedBy: { id: string; name: string } | null;
   note: string | null;
   createdAt: string;
+  /** The template it was made from; null (or not there, on an older core) for a file brought in. */
+  template?: { id: string; name: string; number: number } | null;
 }
 
 export interface WorkDocument {
