@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
@@ -29,6 +29,12 @@ function draw(at = '/impostazioni') {
     </MemoryRouter>,
   );
 }
+
+// The Work panel is a lazy chunk: the first import transforms it and its tree, which under load outlasts any wait the
+// tests could fairly give. Warm it once, here, so the tests wait for the page and not for the compiler.
+beforeAll(async () => {
+  await import('../work/workViews');
+}, 60000);
 
 const INDEX = { name: 'Parti delle impostazioni' };
 

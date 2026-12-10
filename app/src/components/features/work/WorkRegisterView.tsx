@@ -113,6 +113,9 @@ function PracticeCard({ practice, name, next, open, alarm, today, read }: { prac
   );
 }
 
+/** The one line for «no result», whether a filter or a quick choice emptied the list. */
+const NO_MATCH = 'Nessuna pratica corrisponde ai filtri.';
+
 /**
  * The register: one practice per card or table row (its real name, client, state, next event) with its filters (state, person, area, text) in
  * one row, behind «Filtri» on a phone, and «Nuova pratica» (a secondary button, like the planner's «Cestino»; the personal-data mark is on the practice card and the sheets, not in these rows). The next event is read from the open events once, so the
@@ -182,8 +185,8 @@ export function WorkRegisterView() {
           <Button variant="secondary" icon={<Plus size={16} aria-hidden />} onClick={() => setCreating(true)}>Nuova pratica</Button>
         </div>
       </div>
-      <div id="work-register-filters" role="search" aria-label="Filtri del registro" className={cn('grid-cols-1 gap-2 sm:grid-cols-2 md:grid md:grid-cols-4', filtersOpen ? 'grid' : 'hidden')}>
-        <WorkInput type="search" aria-label="Cerca" placeholder="Cerca nel registro" value={typed} onChange={(e) => setTyped(e.target.value)} />
+      <div id="work-register-filters" role="search" aria-label="Filtri del registro" className={cn('grid-cols-1 items-end gap-2 sm:grid-cols-2 md:grid md:grid-cols-4', filtersOpen ? 'grid' : 'hidden')}>
+        <WorkInput type="search" label="Cerca nel registro" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} />
         <Listbox size="lg" className="md:[&_button]:text-sm" aria-label="Stato" value={status} onChange={setStatus} options={statusOptions} />
         <Listbox size="lg" className="md:[&_button]:text-sm" aria-label="Persona" value={person} onChange={setPerson} options={personOptions} />
         <Listbox size="lg" className="md:[&_button]:text-sm" aria-label="Area" value={area} onChange={setArea} options={areaOptions} />
@@ -214,7 +217,7 @@ export function WorkRegisterView() {
       {practices.loading && !practices.failed && <ReadSkeleton />}
       {practices.data && practices.data.length === 0 && (
         <div className="rounded-2xl border border-dashed border-slate-300 px-4 py-8 text-center dark:border-slate-700">
-          <p className="text-base text-slate-900 dark:text-slate-50">{filtered ? 'Nessuna pratica corrisponde ai filtri' : 'Nessuna pratica'}</p>
+          <p className="text-base text-slate-900 dark:text-slate-50">{filtered ? NO_MATCH : 'Nessuna pratica'}</p>
           {!filtered && <p className={cn('mt-1 text-sm', MUTED)}>Una pratica è l’incarico di un cliente: raccoglie i suoi procedimenti e, in ciascuno, udienze, termini e scadenze.</p>}
         </div>
       )}
@@ -250,7 +253,7 @@ export function WorkRegisterView() {
         </ul>
       )}
       {practices.data && practices.data.length > 0 && shown.length === 0 && !quickBlocked && (
-        <p className={cn('text-sm', MUTED)}>Nessuna pratica corrisponde a questa scelta.</p>
+        <p className={cn('text-sm', MUTED)}>{NO_MATCH}</p>
       )}
       {creating && <WorkRegisterNew onClose={() => setCreating(false)} />}
     </section>
