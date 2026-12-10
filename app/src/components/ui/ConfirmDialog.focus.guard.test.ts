@@ -19,7 +19,6 @@ const CANCEL_FIRST: [string, string][] = [
   ['components/features/work/WorkEventSheet.tsx', 'Chiudere la scheda?'], // the text typed is lost
   ['components/features/studia/corsi/CoursePage.tsx', 'Il programma finisce con'],
   ['components/features/studia/corsi/CoursePage.tsx', 'Ritirare il modulo'],
-  ['components/features/search/discussionControls.tsx', 'Segnalare ai moderatori?'],
   ['components/features/work/rubrica/SubjectDialog.tsx', 'Eliminare il soggetto?'], // to the trash, but refused while it is in use
   ['components/features/work/parti/WorkPartiSection.tsx', 'Togliere la parte dalla pratica?'], // a party taken off has no way back: it is added again
   ['components/features/atti/PraticaFilesPanel.tsx', 'Eliminare il file?'],
