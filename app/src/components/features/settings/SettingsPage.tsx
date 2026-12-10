@@ -30,6 +30,7 @@ import { KeyboardShortcutsSection } from './KeyboardShortcutsSection';
 import { AliasSection } from './AliasSection';
 import { QuickNormsSection } from './QuickNormsSection';
 import { ReportProblemSection } from './ReportProblemSection';
+import { SessionsSection } from './SessionsSection';
 import { useWorkStatus, useWorkStatusFailed } from '../work/useWorkStatus';
 import { ReadError } from '../work/WorkRegisterParts';
 import { retryWorkStatus } from '../work/workStore';
@@ -345,6 +346,8 @@ export function SettingsPage() {
         ] },
         { group: 'Work', shown: workShown, parts: WORK_SETTINGS_PARTS.map(({ id, name }) => ({ id, name })) },
         { group: 'Account', parts: [
+            // The desktop app's local profile has no sign-in (G-514): no sessions to list or end.
+            { id: 'sessioni', name: 'Dispositivi e sessioni', shown: !inDesktopApp },
             { id: 'app-collegate', name: 'Applicazioni collegate' },
             { id: 'app-ai-locali', name: 'App AI collegate', shown: inDesktopApp },
             { id: 'dati', name: 'Dati e privacy' },
@@ -486,6 +489,8 @@ export function SettingsPage() {
                         <ReadError what="lo stato di Work" onRetry={() => void retryWorkStatus()} />
                     </Part>
                 )}
+
+                {!inDesktopApp && <Part id="sessioni"><SessionsSection /></Part>}
 
                 <Part id="app-collegate"><ConnectedAppsSection /></Part>
 

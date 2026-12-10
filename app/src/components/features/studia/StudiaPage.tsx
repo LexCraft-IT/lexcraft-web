@@ -32,7 +32,7 @@ const isLesson = (pathname: string) =>
   /^\/learn\/ripasso\/sessione(\/|$)/.test(pathname) || /^\/learn\/percorsi\/[^/]+\/(moduli|esami)\/[^/]+\/?$/.test(pathname) || /^\/learn\/lezione\/?$/.test(pathname);
 
 /** The views in the sidebar's order, by their address's first word: the order of their slide (LC98). */
-const VIEW_ORDER = ['ripasso', 'percorsi', 'progressi', 'schede', 'valida'];
+const VIEW_ORDER = ['ripasso', 'percorsi', 'tracce', 'progressi', 'schede', 'valida'];
 
 /** The streak and the goal over «Da validare» (Gymnasium spec §5.1): the reward stays in sight. */
 function AreaStrip() {

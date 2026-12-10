@@ -95,6 +95,14 @@ and past release notes. `src/lexcraft.guard.test.ts` refuses «VisuaLex» on a l
   read only once the outlet's `validator` is `true` — while the account loads it waits, for someone the account
   says is not a validator it shows «Questa sezione è riservata…» with no request, which the server would refuse with
   403, and when `/auth/me` failed (`validator` null, never taken for «not a validator») it reads and the server decides);
+  «Tracce d'esame» is `/learn/tracce` and a trace `/learn/tracce/:id` (the core's spec
+  `docs/superpowers/specs/2026-12-03-learn-exam-traces-design.md`, part 1a; `components/features/studia/tracce/`,
+  `services/tracceService.ts`, `types/tracce.ts`), behind the server's switch `lingo_traces` (`tracesSwitch`, set by the
+  same features read as the courses'; both gates are `studia/SwitchGate`). The list is read whole, page after page, and
+  filtered in the browser, the filters in the address; the search reads title, subject, kind and year, since the list
+  carries no text. The trace's page draws the text as it is, the origin and the conditions the server says, and
+  `CorrectionHelp`: the sentence (with the trace's id) for one's own AI application. The key and the guide never reach
+  the web, and no essay is sent.
   «Percorsi» is `/learn/percorsi` and a course `/learn/percorsi/:id` (courses spec
   `docs/superpowers/specs/2026-10-23-gymnasium-courses-design.md` §6, the web's pull request (a); the views under
   `components/features/studia/corsi/`, the routes in `services/corsiService.ts`, the shapes in `types/corsi.ts`): behind
@@ -1132,7 +1140,10 @@ checks the files; «termine calcolato» comes with wave 2 and its warning), and 
   under `features/work/`, each empty until its session builds it, mounted once: `impegni/` (no mount: the planner is the
   page), `studio/` (Impostazioni → Work → «Studio e persone»), `rubrica/` (`/work/rubrica`), `parti/` (the practice's
   «Parti»), `tempo/` (the practice's «Tempo e spese», `/work/ore`), `addebiti/` (the practice's «Addebiti e incassi»,
-  `/work/da-fatturare`, `/work/compensi`), `excel/` (Impostazioni → Work → «Excel»). An area's session works in its folder
+  `/work/da-fatturare`, `/work/compensi`), `excel/` (Impostazioni → Work → «Excel»), `documenti/` (the practice's
+  «Documenti»: its own client and types, `workDocumentsService.ts` and `types/workDocuments.ts`; the files travel through
+  `legalFetch`; a Word file's preview is the core's HTML in a frame with an empty `sandbox` and a policy that fetches
+  nothing, an image is drawn only from bytes whose signature says it is one). An area's session works in its folder
   and in `__fixtures__/<area>.ts` (data and `…Routes` for `fakeWorkApi`) and touches no shared file.
 
 ## Frontend State
@@ -3482,7 +3493,7 @@ meant to stay split; add new features as new files, not inside the shells:
   `TreeViewPanel.tsx` (the article index window).
 - `features/settings/` — **Impostazioni as a page** (LC84, L-73; it was `ui/SettingsModal`): `SettingsPage`, the
   route `/impostazioni`, with its parts as anchors (`#aspetto`, `#colori`, `#norme-rapide`, `#alias`, `#scorciatoie`,
-  `#aiuto`, `#sviluppo`, `#amministrazione`, `#dati`, `#merlt`, `#app-collegate`, `#informazioni`, and Work's four, `#work-regole`,
+  `#aiuto`, `#sviluppo`, `#amministrazione`, `#dati`, `#merlt`, `#sessioni` (`SessionsSection`: the account's open web sessions, never in the desktop app), `#app-collegate`, `#informazioni`, and Work's four, `#work-regole`,
   `#work-festivita`, `#work-liste`, `#work-modelli`): an index at the left
   from `lg`, a list at the top below it; the index changes the anchor with `replace`, and the part comes in view by the
   page's scroller alone (gotcha 34), followed for two seconds while the page grows (the aliases' catalog arrives late).

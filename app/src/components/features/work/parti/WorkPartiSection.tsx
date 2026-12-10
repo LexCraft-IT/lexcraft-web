@@ -10,14 +10,9 @@ import { useWorkRead, useWorkWrite } from '../WorkRegisterRead';
 import { CONFLICT_BY, PARTY_ROLE_LABEL, SIDE_LABEL, roleText } from '../rubrica/rubricaLabels';
 import { PartyAdd, PartyEdit } from './PartyForm';
 
-/**
- * The names a conflict concerns, when the practice's parties say it without doubt: the one party with that role and
- * side. The core's conflict carries no subject, so with two parties of the same role and side no name is guessed.
- */
-function conflictName(conflict: PartyConflict, parties: WorkParty[]): string | null {
-  const same = parties.filter((p) => p.role === conflict.role && p.side === conflict.side);
-  return same.length === 1 ? same[0].subject.name : null;
-}
+/** Who a conflict is about, by the subject the core names. */
+const conflictName = (conflict: PartyConflict, parties: WorkParty[]): string | null =>
+  parties.find((p) => p.subject.id === conflict.subjectId)?.subject.name ?? null;
 
 /**
  * The practice's «Parti»: who is in it, with role, side and order, and the warning of conflict (a warning, never a
@@ -57,7 +52,7 @@ export function WorkPartiSection({ practice }: { practice: string }) {
               const name = conflictName(c, items);
               const same = c.against.practice === practice;
               return (
-                <li key={`${c.role}-${c.side}-${c.against.practice}-${c.against.role}-${c.by}`}>
+                <li key={`${c.subjectId}-${c.role}-${c.side}-${c.against.practice}-${c.against.role}-${c.by}`}>
                   {name ? <span className="font-medium">{name}</span> : 'Una parte'}, qui «{roleText(c).toLowerCase()}», {same ? 'compare anche in questa pratica' : <>compare nella pratica <PracticeLink code={c.against.practice} className="font-medium" /></>} come «{roleText(c.against).toLowerCase()}»
                   {c.by === 'same_tax_code' ? ` (${CONFLICT_BY[c.by]})` : ''}.
                 </li>

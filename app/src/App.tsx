@@ -86,6 +86,12 @@ const ModuleSession = lazy(() =>
 const ExamSession = lazy(() =>
   import('./components/features/studia/corsi/ExamSession').then(m => ({ default: m.ExamSession })),
 );
+const TracesView = lazy(() =>
+  import('./components/features/studia/tracce/TracesView').then(m => ({ default: m.TracesView })),
+);
+const TracePage = lazy(() =>
+  import('./components/features/studia/tracce/TracePage').then(m => ({ default: m.TracePage })),
+);
 const ProgressPage = lazy(() =>
   import('./components/features/studia/progress/ProgressPage').then(m => ({ default: m.ProgressPage })),
 );
@@ -310,6 +316,9 @@ function App() {
               <Route path="percorsi/:id/moduli/:moduloId" element={<Suspense fallback={<LessonLoading />}><ModuleSession /></Suspense>} />
               {/* The course's final exam (LC9), in the same frame. */}
               <Route path="percorsi/:id/esami/:esameId" element={<Suspense fallback={<LessonLoading />}><ExamSession /></Suspense>} />
+              {/* The exam traces (spec 2026-12-03-learn-exam-traces-design): only while the switch `lingo_traces` is on. */}
+              <Route path="tracce" element={<TracesView />} />
+              <Route path="tracce/:id" element={<TracePage />} />
               <Route path="progressi" element={<ProgressPage />} />
               <Route path="schede" element={<MyCardsView />} />
               <Route path="schede/:id" element={<MyCardsView />} />

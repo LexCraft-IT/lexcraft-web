@@ -1,0 +1,127 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+
+vi.mock('../../../../services/tracceService', () => ({ tracceService: { list: vi.fn(), get: vi.fn() } }));
+vi.mock('../../../../features/connections/connectionsService', () => ({ connectionsService: { listConnectedApps: vi.fn() } }));
+vi.mock('../../../../store/assistantProposals', () => ({ loadAssistantFeatures: vi.fn(async () => {}) }));
+
+import { connectionsService, type ConnectedApp } from '../../../../features/connections/connectionsService';
+import { tracceService } from '../../../../services/tracceService';
+import { listedTrace, trace } from './__fixtures__/tracce';
+import { attoLabel, correctionSentence, filterTraces, provaLine, TRACES_SCOPE } from './tracceLabels';
+import { TracePage } from './TracePage';
+import { tracesSwitchStore } from './tracesSwitch';
+import { TracesView } from './TracesView';
+
+const opinion = listedTrace({
+  id: 't2', titolo: 'Sessione 2009 — civile — parere 1', materia: 'DIRITTO_CIVILE', tipoProva: 'PARERE_MOTIVATO', sottoTipoAtto: 'parere_motivato',
+  origine: { etichetta: 'Ministero della giustizia, sessione 2009', sessione: 2009, daAttualizzare: true },
+});
+const app = (over: Partial<ConnectedApp> = {}): ConnectedApp => ({
+  id: 'g1', clientName: 'Claude', kind: 'mcp', redirectHost: 'localhost', scopes: [TRACES_SCOPE], canDelete: false, createdAt: '', lastUsedAt: null, ...over,
+});
+
+function Where() {
+  const { pathname, search } = useLocation();
+  return <p data-testid="where">{pathname + search}</p>;
+}
+const renderAt = (address: string) =>
+  render(
+    <MemoryRouter initialEntries={[address]}>
+      <Where />
+      <Routes>
+        <Route path="/learn/tracce" element={<TracesView />} />
+        <Route path="/learn/tracce/:id" element={<TracePage />} />
+        <Route path="*" element={null} />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+beforeEach(() => {
+  tracesSwitchStore.setState({ state: 'on' });
+  vi.mocked(tracceService.list).mockResolvedValue([opinion, listedTrace()]);
+  vi.mocked(tracceService.get).mockResolvedValue(trace());
+  vi.mocked(connectionsService.listConnectedApps).mockResolvedValue([app()]);
+});
+afterEach(() => {
+  vi.clearAllMocks();
+  tracesSwitchStore.setState({ state: 'unknown' });
+});
+
+describe('the words and the filters of the traces', () => {
+  it('names an act, known or not, and an opinion', () => {
+    expect(provaLine(listedTrace())).toBe('Atto giudiziario: appello penale');
+    expect(provaLine(opinion)).toBe('Parere motivato');
+    expect(attoLabel('ricorso_tar')).toBe('Ricorso al TAR');
+  });
+  it('finds every word typed, in any order, without accents', () => {
+    const none = { q: '', materia: '', prova: '', anno: '' };
+    const eviction = listedTrace({ id: 't3', sottoTipoAtto: 'intimazione_sfratto_morosita' });
+    expect(filterTraces([opinion, eviction], { ...none, q: 'morosita 2008' })).toEqual([eviction]);
+    expect(filterTraces([opinion, eviction], { ...none, anno: '2009', prova: 'PARERE_MOTIVATO' })).toEqual([opinion]);
+  });
+});
+
+describe('«Tracce d’esame»', () => {
+  it('lists the traces and keeps the filters in the address', async () => {
+    renderAt('/learn/tracce');
+    expect(await screen.findByText('2 tracce')).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Materia' }), 'DIRITTO_CIVILE');
+    expect(screen.getByText('1 traccia')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /civile — parere 1/ })).toHaveAttribute('href', '/learn/tracce/t2');
+    expect(screen.getByTestId('where')).toHaveTextContent('/learn/tracce?materia=DIRITTO_CIVILE');
+  });
+  it('says what the search reads when nothing answers, and takes the filters away', async () => {
+    renderAt('/learn/tracce?q=usucapione');
+    expect(await screen.findByText(/non il testo delle tracce/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Togli i filtri' }));
+    expect(screen.getByText('2 tracce')).toBeInTheDocument();
+  });
+  it('says a failed read, with «Riprova»', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.mocked(tracceService.list).mockRejectedValueOnce({ status: 500 });
+    renderAt('/learn/tracce');
+    await userEvent.click(await screen.findByRole('button', { name: 'Riprova' }));
+    expect(await screen.findByText('2 tracce')).toBeInTheDocument();
+  });
+  it('goes back to Oggi when the server answers 404: the switch is off', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.mocked(tracceService.list).mockRejectedValueOnce({ status: 404 });
+    renderAt('/learn/tracce');
+    await vi.waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/learn/ripasso'));
+  });
+});
+
+describe('a trace', () => {
+  it('draws the text character for character, the origin and the conditions', async () => {
+    renderAt('/learn/tracce/t1');
+    expect((await screen.findByTestId('traccia-testo')).textContent).toBe(trace().testoTraccia);
+    expect(screen.getByText('Fonte: Ministero della giustizia, sessione 2008')).toBeInTheDocument();
+    expect(screen.getByText('7 ore')).toBeInTheDocument();
+    expect(screen.getByRole('note')).toHaveTextContent('diritto vigente');
+  });
+  it('gives the sentence for the connected application', async () => {
+    renderAt('/learn/tracce/t1');
+    expect(await screen.findByText(correctionSentence(trace()))).toBeInTheDocument();
+    expect(await screen.findByText(/è collegata e può leggere le tracce/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Collega un’app AI' })).toBeNull();
+  });
+  it('a desktop app is no AI application, and one without the scope is told so', async () => {
+    vi.mocked(connectionsService.listConnectedApps).mockResolvedValueOnce([app({ kind: 'desktop' })]);
+    const { unmount } = renderAt('/learn/tracce/t1');
+    expect(await screen.findByText('Non hai ancora collegato un’app AI a LexCraft.')).toBeInTheDocument();
+    unmount();
+    vi.mocked(connectionsService.listConnectedApps).mockResolvedValueOnce([app({ scopes: ['dossier:read'] })]);
+    renderAt('/learn/tracce/t1');
+    expect(await screen.findByText(/non ha ancora il permesso/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Collega un’app AI' })).toHaveAttribute('href', '/collega-app');
+  });
+  it('says a trace that is not there', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.mocked(tracceService.get).mockRejectedValueOnce({ status: 404 });
+    renderAt('/learn/tracce/nope');
+    expect(await screen.findByRole('link', { name: 'Torna alle tracce' })).toBeInTheDocument();
+  });
+});
