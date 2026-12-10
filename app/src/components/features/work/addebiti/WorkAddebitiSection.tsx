@@ -7,6 +7,7 @@ import { MUTED, PANEL, ReadError, ReadSkeleton, WriteError } from '../WorkRegist
 import { useWorkRead } from '../WorkRegisterRead';
 import { money } from './addebitiFormat';
 import { useAddebitiWrite } from './useAddebitiWrite';
+import { useMorePages } from './useMorePages';
 import { WorkAccountsSummary } from './WorkAccountsSummary';
 import { WorkCollectionForm } from './WorkCollectionForm';
 import { WorkFeeDocumentCard } from './WorkFeeDocumentCard';
@@ -24,6 +25,16 @@ export function WorkAddebitiSection({ practice }: { practice: string }) {
   const [showTrash, setShowTrash] = useState(false);
   const trashed = useWorkRead(() => (showTrash ? workService.feeDocuments({ practice, trashed: true }) : Promise.resolve(null)), showTrash ? `fees-trash-${practice}` : 'fees-trash-off');
   const make = useAddebitiWrite();
+  const moreDocuments = useMorePages(
+    documents.data,
+    (page) => ({ rows: page.documents, next: page.nextCursor }),
+    async (cursor) => { const page = await workService.feeDocuments({ practice, cursor }); return { rows: page.documents, next: page.nextCursor }; },
+  );
+  const moreCollections = useMorePages(
+    collections.data,
+    (page) => ({ rows: page.collections, next: page.nextCursor }),
+    async (cursor) => { const page = await workService.collections({ practice, cursor }); return { rows: page.collections, next: page.nextCursor }; },
+  );
   const data = accounts.data;
   const draft = data?.drafts[0] ?? null;
 
@@ -54,7 +65,7 @@ export function WorkAddebitiSection({ practice }: { practice: string }) {
       )}
 
       <div className="flex flex-wrap gap-2">
-        <Button size="lg" loading={make.busy} onClick={() => prepare('proforma')}>{draft ? 'Aggiungi le voci al proforma in bozza' : 'Prepara il proforma dalle voci'}</Button>
+        <Button size="lg" loading={make.busy} onClick={() => prepare('proforma')}>{draft ? 'Prendi le voci nel proforma in bozza' : 'Prepara il proforma dalle voci'}</Button>
         <Button size="lg" variant="secondary" disabled={make.busy} onClick={() => prepare('invoice')}>Prepara la parcella dalle voci</Button>
         <Button size="lg" variant="secondary" onClick={() => setAdvance(!advance)} aria-expanded={advance}>Registra un acconto</Button>
       </div>
@@ -68,13 +79,16 @@ export function WorkAddebitiSection({ practice }: { practice: string }) {
         {documents.data && documents.data.documents.length === 0 && <p className={cn('py-2 text-sm', MUTED)}>Nessun documento. «Prepara il proforma» raccoglie le voci da fatturare.</p>}
         {documents.data && documents.data.documents.length > 0 && (
           <ul aria-label="Documenti della pratica">
-            {documents.data.documents.map((doc) => <WorkFeeDocumentCard key={doc.id} doc={doc} defaultOpen={doc.state === 'draft'} />)}
+            {moreDocuments.rows.map((doc) => <WorkFeeDocumentCard key={doc.id} doc={doc} defaultOpen={doc.state === 'draft'} />)}
           </ul>
         )}
-        {documents.data?.nextCursor && <p className={cn('py-2 text-xs', MUTED)}>Ci sono altri documenti più vecchi di questi.</p>}
+        {moreDocuments.next && <div className="py-2"><Button size="lg" variant="secondary" loading={moreDocuments.loading} onClick={() => void moreDocuments.loadMore()}>{moreDocuments.failed ? 'Riprova a caricare altri documenti' : 'Mostra altri documenti'}</Button></div>}
+        {moreDocuments.failed && <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-300">Non riesco a leggere gli altri documenti. Riprova.</p>}
         <div>
           <Button size="lg" variant="quiet" aria-expanded={showTrash} onClick={() => setShowTrash(!showTrash)}>{showTrash ? 'Nascondi il cestino' : 'Mostra il cestino'}</Button>
         </div>
+        {showTrash && trashed.failed && !trashed.data && <ReadError what="il cestino" onRetry={trashed.retry} />}
+        {showTrash && !trashed.data && !trashed.failed && <ReadSkeleton rows={1} />}
         {showTrash && trashed.data && (
           <ul aria-label="Documenti nel cestino">
             {trashed.data.documents.length === 0 && <li className={cn('py-2 text-sm', MUTED)}>Il cestino è vuoto.</li>}
@@ -100,7 +114,7 @@ export function WorkAddebitiSection({ practice }: { practice: string }) {
         {collections.data && collections.data.collections.length === 0 && <p className={cn('py-2 text-sm', MUTED)}>Nessun incasso registrato.</p>}
         {collections.data && collections.data.collections.length > 0 && (
           <ul aria-label="Incassi della pratica">
-            {collections.data.collections.map((c) => (
+            {moreCollections.rows.map((c) => (
               <li key={c.id} className="flex flex-wrap items-baseline gap-x-3 border-t border-slate-200 py-1.5 text-sm first:border-t-0 dark:border-slate-800">
                 <span className={MUTED}>{formatDateForDisplay(c.date)}</span>
                 <span className="font-medium tabular-nums">{money(c.amountCents)}</span>
@@ -110,7 +124,8 @@ export function WorkAddebitiSection({ practice }: { practice: string }) {
             ))}
           </ul>
         )}
-        {collections.data?.nextCursor && <p className={cn('py-2 text-xs', MUTED)}>Ci sono altri incassi più vecchi di questi.</p>}
+        {moreCollections.next && <div className="py-2"><Button size="lg" variant="secondary" loading={moreCollections.loading} onClick={() => void moreCollections.loadMore()}>{moreCollections.failed ? 'Riprova a caricare altri incassi' : 'Mostra altri incassi'}</Button></div>}
+        {moreCollections.failed && <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-300">Non riesco a leggere gli altri incassi. Riprova.</p>}
       </section>
     </section>
   );

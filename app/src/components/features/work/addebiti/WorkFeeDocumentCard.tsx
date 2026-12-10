@@ -75,9 +75,21 @@ function EditForm({ doc, onClose }: { doc: WorkFeeDocumentDetail; onClose: () =>
   const [day, setDay] = useState(doc.invoicedOn ?? '');
   const [notes, setNotes] = useState(doc.notes ?? '');
   const [invalid, setInvalid] = useState<string | null>(null);
+  const [pair, setPair] = useState<string | null>(null);
+  /** An amount the lawyer wrote is about to be dropped for «segue le voci»: said once, confirmed by saving again. */
+  const [dropping, setDropping] = useState(false);
   const { busy, error, run } = useAddebitiWrite();
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    setPair(null);
+    if (doc.kind === 'invoice' && (number.trim() !== '') !== (day !== '')) {
+      setPair('Il numero e la data della parcella vanno insieme: scrivili tutti e due, oppure lasciali vuoti.');
+      return;
+    }
+    if (draft && follow && amount.trim() !== '' && !dropping) {
+      setDropping(true);
+      return;
+    }
     let cents: number | null = null;
     if (draft && !follow) {
       cents = parseEuros(amount);
@@ -103,9 +115,10 @@ function EditForm({ doc, onClose }: { doc: WorkFeeDocumentDetail; onClose: () =>
           <fieldset className="grid gap-2">
             <legend className="text-sm font-medium">Importo</legend>
             <label className="flex min-h-11 items-center gap-2 text-sm">
-              <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} /> L’importo segue le voci ({money(doc.entriesCents)})
+              <input type="checkbox" checked={follow} onChange={(e) => { setFollow(e.target.checked); setDropping(false); }} /> L’importo segue le voci ({money(doc.entriesCents)})
             </label>
-            {!follow && <WorkInput label="Importo in euro" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} error={invalid ?? undefined} helperText="Un importo a corpo o scontato, scritto da te." />}
+            {dropping && <p role="alert" className="text-sm font-medium text-amber-800 dark:text-amber-300">L’importo che hai scritto ({amount.trim()} €) viene scartato: il documento seguirà le voci ({money(doc.entriesCents)}). Per confermare, salva ancora.</p>}
+            {!follow && <WorkInput label="Importo in euro" inputMode="decimal" value={amount} onChange={(e) => { setAmount(e.target.value); setDropping(false); }} error={invalid ?? undefined} helperText="Un importo a corpo o scontato, scritto da te." />}
           </fieldset>
         </>
       )}
@@ -116,8 +129,8 @@ function EditForm({ doc, onClose }: { doc: WorkFeeDocumentDetail; onClose: () =>
         </div>
       )}
       <WorkInput label="Note" maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} />
-      <WriteError message={error} />
-      <FormButtons busy={busy} onCancel={onClose} />
+      <WriteError message={pair ?? error} />
+      <FormButtons busy={busy} saveLabel={dropping ? 'Scarta l’importo e salva' : 'Salva'} onCancel={onClose} />
     </form>
   );
 }
@@ -162,7 +175,7 @@ function Detail({ doc }: { doc: WorkFeeDocumentDetail }) {
   return (
     <div className="grid gap-3 pt-2">
       <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-        <div><dt className={MUTED}>Destinatario</dt><dd>{doc.recipient?.name ?? 'non indicato'}</dd></div>
+        {doc.recipient && <div><dt className={MUTED}>Destinatario</dt><dd>{doc.recipient.name}</dd></div>}
         <div><dt className={MUTED}>Causale</dt><dd className="break-words">{doc.reason ?? 'non indicata'}</dd></div>
         {doc.issuedOn && <div><dt className={MUTED}>Emesso il</dt><dd>{formatDateForDisplay(doc.issuedOn)}</dd></div>}
         {doc.kind === 'invoice' && <div><dt className={MUTED}>Numero e data della parcella</dt><dd>{doc.invoiceNumber ? `${doc.invoiceNumber}${doc.invoicedOn ? ` del ${formatDateForDisplay(doc.invoicedOn)}` : ''}` : 'non indicati'}</dd></div>}
@@ -170,13 +183,14 @@ function Detail({ doc }: { doc: WorkFeeDocumentDetail }) {
         {doc.invoice && <div><dt className={MUTED}>Seguito dalla parcella</dt><dd>{doc.invoice.number} ({STATE_LABEL[doc.invoice.state]})</dd></div>}
         {!draft && <div><dt className={MUTED}>Incassato</dt><dd>{money(doc.collectedCents)}{doc.collectedOn ? `, l’ultimo il ${formatDateForDisplay(doc.collectedOn)}` : ''}</dd></div>}
         {!draft && doc.state !== 'invoiced' && <div><dt className={MUTED}>Da incassare</dt><dd>{money(doc.outstandingCents)}</dd></div>}
+        {!draft && doc.collectedCents > doc.amountCents && <div><dt className={MUTED}>Incassato in più</dt><dd className="font-medium text-amber-800 dark:text-amber-300">{money(doc.collectedCents - doc.amountCents)}</dd></div>}
         {doc.notes && <div className="sm:col-span-2"><dt className={MUTED}>Note</dt><dd className="break-words">{doc.notes}</dd></div>}
       </dl>
       {draft && doc.missing.length > 0 && (
         <p className={cn(BADGE, BADGE_TONE.warn, 'text-sm')}>Per emetterlo manca: {doc.missing.map((m) => MISSING_LABEL[m]).join(', ')}.</p>
       )}
       {!draft && doc.amountSet === true && doc.entriesCents !== doc.amountCents && (
-        <p className={cn('text-xs', MUTED)}>Le voci valgono {money(doc.entriesCents)}; l’importo del documento è {money(doc.amountCents)}.</p>
+        <p role="note" className={cn(BADGE, BADGE_TONE.warn, 'text-sm')}>Attenzione: le voci valgono {money(doc.entriesCents)}, ma l’importo del documento è {money(doc.amountCents)}.</p>
       )}
 
       <section aria-label={`Voci di ${documentName(doc)}`}>

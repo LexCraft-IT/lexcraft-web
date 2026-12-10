@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { workService } from '../../../../services/workService';
 import type { WorkCollection } from '../../../../types/work';
 import { FormButtons, WriteError, WorkInput } from '../WorkRegisterParts';
-import { eurosText, parseEuros, todayIso } from './addebitiFormat';
+import { eurosText, money, parseEuros, todayIso } from './addebitiFormat';
 import { useAddebitiWrite } from './useAddebitiWrite';
 
 /**
@@ -21,6 +21,8 @@ export function WorkCollectionForm({ feeDocumentId, practice, collection, sugges
   const [amount, setAmount] = useState(collection ? eurosText(collection.amountCents) : suggestedCents ? eurosText(suggestedCents) : '');
   const [note, setNote] = useState(collection?.note ?? '');
   const [invalid, setInvalid] = useState<string | null>(null);
+  /** Over the outstanding amount: the server takes it, so the lawyer is told and writes it a second time to confirm. */
+  const [over, setOver] = useState<number | null>(null);
   const { busy, error, run } = useAddebitiWrite();
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -30,6 +32,10 @@ export function WorkCollectionForm({ feeDocumentId, practice, collection, sugges
       return;
     }
     setInvalid(null);
+    if (suggestedCents !== undefined && !collection && cents > suggestedCents && over === null) {
+      setOver(cents - suggestedCents);
+      return;
+    }
     const written = await run(
       () => collection
         ? workService.updateCollection(collection.id, { version: collection.version, date, amountCents: cents, note: note.trim() || null })
@@ -42,11 +48,16 @@ export function WorkCollectionForm({ feeDocumentId, practice, collection, sugges
     <form onSubmit={submit} className="grid gap-3" aria-label={collection ? 'Correggi l’incasso' : feeDocumentId ? 'Registra l’incasso' : 'Registra un acconto'}>
       <div className="grid gap-3 sm:grid-cols-2">
         <WorkInput type="date" label="Giorno" required value={date} onChange={(e) => setDate(e.target.value)} />
-        <WorkInput label="Importo in euro" required inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} error={invalid ?? undefined} />
+        <WorkInput label="Importo in euro" required inputMode="decimal" value={amount} onChange={(e) => { setAmount(e.target.value); setOver(null); }} error={invalid ?? undefined} />
       </div>
       <WorkInput label="Nota" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
+      {over !== null && (
+        <p role="alert" className="border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100">
+          L’importo supera il residuo di {money(over)}. Si può registrare lo stesso: l’eccedenza resta scritta sul documento. Se è giusto, conferma.
+        </p>
+      )}
       <WriteError message={error} />
-      <FormButtons busy={busy} saveLabel={collection ? 'Salva' : 'Registra'} onCancel={onClose} />
+      <FormButtons busy={busy} saveLabel={over !== null ? 'Registra comunque' : collection ? 'Salva' : 'Registra'} onCancel={onClose} />
     </form>
   );
 }

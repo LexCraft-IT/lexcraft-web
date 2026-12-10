@@ -31,7 +31,7 @@ export function WorkDaFatturareView() {
               <li key={row.practice.code} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-t border-slate-200 py-2 first:border-t-0 dark:border-slate-800">
                 <span className="min-w-0 flex-1 basis-48">
                   <PracticeLink code={row.practice.code} className="inline-flex min-h-11 items-center font-medium" />
-                  <span className={cn('block text-xs', MUTED)}>{row.members.length > 0 ? row.members.map((m) => memberName(m) ?? 'senza nome').join(', ') : 'nessun membro indicato'}</span>
+                  <span className={cn('block text-xs', MUTED)}>{row.members.length > 0 ? row.members.map((m) => memberName(m) ?? 'senza nome').join(', ') : 'Nessun membro indicato'}</span>
                   {row.drafts.length > 0 && <span className={cn('block text-xs', MUTED)}>Bozza già aperta: {row.drafts.map((d) => d.number).join(', ')}</span>}
                 </span>
                 <span className="text-sm tabular-nums">{hoursText(row.minutes)} · {money(row.timeCents)}</span>

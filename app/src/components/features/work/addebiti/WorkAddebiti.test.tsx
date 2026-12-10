@@ -1,13 +1,13 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { registerUndoToastListener, type UndoToast } from '../../../../hooks/useUndoableAction';
 import { WorkConflictError, workService } from '../../../../services/workService';
 import { fakeWorkApi } from '../__fixtures__/fakeWorkApi';
-import { addebitiRoutes, collectionPart, feeDraft, feeIssued } from '../__fixtures__/addebiti';
+import { addebitiRoutes, collectionPart, collectionsPage, feeDocumentsPage, feeDraft, feeDraftDetail, feeIssued, feeIssuedDetail } from '../__fixtures__/addebiti';
 import { WorkAddebitiSection, WorkCompensiView, WorkDaFatturareView } from './index';
-import { eurosText, hoursText, money, parseEuros } from './addebitiFormat';
+import { eurosText, hoursText, money, parseEuros, todayIso } from './addebitiFormat';
 
 let api: ReturnType<typeof fakeWorkApi> | null = null;
 afterEach(() => api?.restore());
@@ -31,6 +31,18 @@ describe('the amounts', () => {
   });
 });
 
+describe('today', () => {
+  it('is Rome\'s day even where the gate has not answered (W22)', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2027-03-10T23:30:00Z')); // 00:30 on the 11th in Rome
+    try {
+      expect(todayIso()).toBe('2027-03-11');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe('Addebiti e incassi, Da fatturare, Compensi', () => {
   it('the client: issuing a draft with something missing says what, and a reopen refused says why', async () => {
     api = fakeWorkApi(addebitiRoutes);
@@ -45,7 +57,7 @@ describe('Addebiti e incassi, Da fatturare, Compensi', () => {
     render(<MemoryRouter><WorkAddebitiSection practice="P-001" /></MemoryRouter>);
     expect(await screen.findByRole('group', { name: 'Conti della pratica' })).toHaveTextContent('Da incassare');
     expect(await screen.findByText(/Per emetterlo manca: a chi si chiede/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Aggiungi le voci al proforma in bozza' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Prendi le voci nel proforma in bozza' })).toBeInTheDocument();
     expect(await screen.findByRole('list', { name: 'Incassi della pratica' })).toHaveTextContent('su proforma P-001/1');
   });
 
@@ -114,5 +126,103 @@ describe('Addebiti e incassi, Da fatturare, Compensi', () => {
     const restore = api.sent.find((c) => c.method === 'post' && c.url === `/work/collections/${col.id}/restore`);
     expect(JSON.parse(restore!.data as string)).toEqual({ version: 2 });
     stop();
+  });
+});
+
+describe('«Mostra altri» (W08)', () => {
+  it('reads the next page of documents and of collections and adds it to the list', async () => {
+    const olderDoc = { ...feeIssued, id: 'a01f2a3b-0000-4000-8000-000000000009', number: 'P-001/0' };
+    const olderCollection = { ...collectionPart, id: 'b01f2a3b-0000-4000-8000-000000000009', date: '2027-01-05', note: 'Il più vecchio' };
+    api = fakeWorkApi({
+      ...addebitiRoutes,
+      'GET /work/fee-documents': (c) => ({ data: c.params?.cursor ? { documents: [olderDoc], nextCursor: null } : { ...feeDocumentsPage, nextCursor: 'c2' } }),
+      'GET /work/collections': (c) => ({ data: c.params?.cursor ? { collections: [olderCollection], totalCents: 50000, nextCursor: null } : { ...collectionsPage, nextCursor: 'c2' } }),
+    });
+    render(<MemoryRouter><WorkAddebitiSection practice="P-001" /></MemoryRouter>);
+    await userEvent.click(await screen.findByRole('button', { name: 'Mostra altri documenti' }));
+    expect(await screen.findByRole('button', { name: /P-001\/0/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Mostra altri documenti' })).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Mostra altri incassi' }));
+    expect(await screen.findByText('Il più vecchio')).toBeInTheDocument();
+    expect(api.sent.filter((c) => c.params?.cursor === 'c2')).toHaveLength(2);
+  });
+});
+
+describe('the trash of documents (W31)', () => {
+  it('says it is reading, says when it cannot, and reads again on «Riprova»', async () => {
+    let attempts = 0;
+    api = fakeWorkApi({
+      ...addebitiRoutes,
+      'GET /work/fee-documents': (c) => {
+        if (c.params?.trashed !== 'true') return { data: feeDocumentsPage };
+        attempts += 1;
+        return attempts === 1 ? { status: 500, data: {} } : { data: { documents: [], nextCursor: null } };
+      },
+    });
+    render(<MemoryRouter><WorkAddebitiSection practice="P-001" /></MemoryRouter>);
+    await userEvent.click(await screen.findByRole('button', { name: 'Mostra il cestino' }));
+    expect(await screen.findByText('Non riesco a leggere il cestino.')).toBeInTheDocument();
+    const retry = screen.getAllByRole('button', { name: 'Riprova' }).at(-1)!;
+    await userEvent.click(retry);
+    expect(await screen.findByText('Il cestino è vuoto.')).toBeInTheDocument();
+  });
+});
+
+describe('a collection over the outstanding amount (W10)', () => {
+  it('warns with the excess, asks to confirm, then writes it; the card shows the excess', async () => {
+    const over = { ...feeIssuedDetail, collectedCents: 120000, outstandingCents: 0 };
+    api = fakeWorkApi({ ...addebitiRoutes, [`GET /work/fee-documents/${feeIssued.id}`]: { data: over } });
+    render(<MemoryRouter><WorkAddebitiSection practice="P-001" /></MemoryRouter>);
+    await userEvent.click(await screen.findByRole('button', { name: /P-001\/1/ }));
+    expect(await screen.findByText('Incassato in più')).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Registra l’incasso' }));
+    const form = await screen.findByRole('form', { name: 'Registra l’incasso' });
+    const amount = within(form).getByLabelText('Importo in euro');
+    await userEvent.clear(amount);
+    await userEvent.type(amount, '700,00'); // the outstanding is 0 on this fixture: 700 is all excess
+    await userEvent.click(within(form).getByRole('button', { name: 'Registra' }));
+    expect(await within(form).findByText(/supera il residuo di 700,00/)).toBeInTheDocument();
+    expect(api.sent.some((c) => c.method === 'post' && c.url === '/work/collections')).toBe(false);
+    await userEvent.click(within(form).getByRole('button', { name: 'Registra comunque' }));
+    await waitFor(() => expect(api?.sent.some((c) => c.method === 'post' && c.url === '/work/collections')).toBe(true));
+  });
+});
+
+describe('editing a document (W21)', () => {
+  const patches = () => (api?.sent ?? []).filter((c) => c.method === 'patch');
+  it('keeps the invoice number and its day together', async () => {
+    api = fakeWorkApi({ ...addebitiRoutes, [`GET /work/fee-documents/${feeDraft.id}`]: { data: { ...feeDraftDetail, kind: 'invoice', invoiceNumber: 'F-12', invoicedOn: null } } });
+    render(<MemoryRouter><WorkAddebitiSection practice="P-001" /></MemoryRouter>);
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifica' }));
+    const form = await screen.findByRole('form', { name: /Modifica/ });
+    await userEvent.click(within(form).getByRole('button', { name: 'Salva' }));
+    expect(await within(form).findByText(/vanno insieme/)).toBeInTheDocument();
+    expect(patches()).toHaveLength(0);
+  });
+
+  it('says it will drop an amount written by the lawyer before «segue le voci» does', async () => {
+    api = fakeWorkApi({ ...addebitiRoutes, [`GET /work/fee-documents/${feeDraft.id}`]: { data: { ...feeDraftDetail, amountSet: true, amountCents: 150000 } } });
+    render(<MemoryRouter><WorkAddebitiSection practice="P-001" /></MemoryRouter>);
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifica' }));
+    const form = await screen.findByRole('form', { name: /Modifica/ });
+    await userEvent.click(within(form).getByRole('checkbox', { name: /segue le voci/ }));
+    await userEvent.click(within(form).getByRole('button', { name: 'Salva' }));
+    expect(await within(form).findByText(/viene scartato/)).toBeInTheDocument();
+    expect(patches()).toHaveLength(0);
+    await userEvent.click(within(form).getByRole('button', { name: 'Scarta l’importo e salva' }));
+    await waitFor(() => expect(patches()).toHaveLength(1));
+    expect(JSON.parse(patches()[0].data as string)).toMatchObject({ amountCents: null });
+  });
+});
+
+describe('voci and amount that differ (W38)', () => {
+  it('is a warning to read, not a muted aside', async () => {
+    api = fakeWorkApi(addebitiRoutes);
+    render(<MemoryRouter><WorkAddebitiSection practice="P-001" /></MemoryRouter>);
+    await userEvent.click(await screen.findByRole('button', { name: /P-001\/1/ }));
+    const note = await screen.findByRole('note');
+    expect(note).toHaveTextContent(/Attenzione: le voci valgono 45,00/);
+    expect(note).toHaveTextContent(/1\.000,00/);
+    expect(note.className).not.toContain('text-xs');
   });
 });
