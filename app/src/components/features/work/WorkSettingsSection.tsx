@@ -7,6 +7,7 @@ import { WorkListsPanel } from './WorkListsPanel';
 import { WorkRulesPanel } from './WorkRulesPanel';
 import { WorkTemplatesPanel } from './WorkTemplatesPanel';
 import { WorkExcelPanel } from './excel';
+import { DocumentTemplatesPanel } from './modelli';
 import { WorkStudioPanel } from './studio';
 import { WORK_SETTINGS_PARTS, workSettingsViewOf, type WorkSettingsView } from './workSettingsParts';
 
@@ -57,6 +58,7 @@ export function WorkSettingsSection() {
         {view === 'festivita' && <WorkHolidaysPanel />}
         {view === 'liste' && <WorkListsPanel list={list} onList={(next) => go('liste', next)} />}
         {view === 'modelli' && <WorkTemplatesPanel />}
+        {view === 'documenti' && <DocumentTemplatesPanel />}
         {view === 'studio' && <WorkStudioPanel />}
         {view === 'excel' && <WorkExcelPanel />}
       </SegmentedTabPanel>

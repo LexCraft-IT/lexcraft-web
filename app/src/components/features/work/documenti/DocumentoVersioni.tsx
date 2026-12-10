@@ -47,7 +47,7 @@ export function DocumentoVersioni({ document, onDownload }: { document: WorkDocu
                   Versione {version.number}{version.number === data.currentVersion && ' (attuale)'} · {version.fileName}
                 </p>
                 <p className={cn('text-xs', MUTED)}>
-                  {weight(version.size)} · {changedOn(version.createdAt)}{version.addedBy ? ` · ${version.addedBy.name}` : ''}
+                  {weight(version.size)} · {changedOn(version.createdAt)}{version.addedBy ? ` · ${version.addedBy.name}` : ''}{version.template ? ` · dal modello «${version.template.name}»` : ''}
                 </p>
                 {version.note && <p className="break-words text-sm">{version.note}</p>}
               </div>

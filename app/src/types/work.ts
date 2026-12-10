@@ -102,6 +102,14 @@ export interface WorkMember {
   state: MemberState;
   /** In cents; null: no rate. */
   hourlyRateCents: number | null;
+  /** What a lawyer signs with: written before the name («Avv.»), then the card a document's template reads. */
+  title: string | null;
+  taxCode: string | null;
+  vatNumber: string | null;
+  bar: string | null;
+  address: string | null;
+  phone: string | null;
+  pec: string | null;
   position: number;
   isSelf: boolean;
   groups: string[];
@@ -118,6 +126,13 @@ export interface MemberInput {
   role: MemberRole;
   state?: MemberState;
   hourlyRateCents?: number | null;
+  title?: string | null;
+  taxCode?: string | null;
+  vatNumber?: string | null;
+  bar?: string | null;
+  address?: string | null;
+  phone?: string | null;
+  pec?: string | null;
 }
 
 export interface WorkGroup {

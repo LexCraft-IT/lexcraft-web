@@ -8,11 +8,26 @@ import { Live } from '../WorkSettingsKit';
 import { centsToEuros, eurosToCents, ROLE_LABEL, ROLES, STATE_LABEL, STATES } from './studioText';
 import { useStudioWrite } from './useStudioWrite';
 
+/** What a lawyer signs with, read by the document templates: each a box, empty for none. */
+const SIGNING = [
+  { key: 'title', label: 'Titolo', clash: 'il titolo', max: 40, help: 'Scritto prima del nome nei documenti, per esempio «Avv.».' },
+  { key: 'bar', label: 'Foro', clash: 'il foro', max: 100 },
+  { key: 'taxCode', label: 'Codice fiscale', clash: 'il codice fiscale', max: 20 },
+  { key: 'vatNumber', label: 'Partita IVA', clash: 'la partita IVA', max: 20 },
+  { key: 'pec', label: 'PEC', clash: 'la PEC', max: 320 },
+  { key: 'phone', label: 'Telefono', clash: 'il telefono', max: 100 },
+  { key: 'address', label: 'Indirizzo dello studio', clash: 'l’indirizzo', max: 300 },
+] as const;
+type SigningKey = (typeof SIGNING)[number]['key'];
+const signingOf = (m: WorkMember | null) => Object.fromEntries(SIGNING.map(({ key }) => [key, m?.[key] ?? null])) as Record<SigningKey, string | null>;
+
 const memberFields = (m: WorkMember): MemberInput => ({
   name: m.name, shortName: m.shortName, email: m.email, role: m.role, state: m.state, hourlyRateCents: m.hourlyRateCents,
+  ...signingOf(m),
 });
 const FIELD_LABEL: Record<keyof MemberInput, string> = {
   name: 'il nome', shortName: 'il nome breve', email: 'l’email', role: 'il ruolo', state: 'lo stato', hourlyRateCents: 'la tariffa oraria',
+  ...(Object.fromEntries(SIGNING.map(({ key, clash }) => [key, clash])) as Record<SigningKey, string>),
 };
 const shownValue = (value: unknown): string => (value === null || value === undefined || value === '' ? 'vuoto' : typeof value === 'number' ? centsToEuros(value) : (ROLE_LABEL as Record<string, string>)[String(value)] ?? (STATE_LABEL as Record<string, string>)[String(value)] ?? String(value));
 
@@ -29,6 +44,7 @@ export function StudioMemberForm({ member, onClose }: { member: WorkMember | nul
   const [role, setRole] = useState(member?.role ?? 'collaborator');
   const [state, setState] = useState(member?.state ?? 'active');
   const [rate, setRate] = useState(centsToEuros(member?.hourlyRateCents ?? null));
+  const [signing, setSigning] = useState(() => signingOf(member));
   const [shown, setShown] = useState(false);
   const [clash, setClash] = useState<string | null>(null);
   // What the form opened with: an edit sends only what was changed from this, never the fields it did not touch.
@@ -49,6 +65,7 @@ export function StudioMemberForm({ member, onClose }: { member: WorkMember | nul
     if (errors.name || errors.email || errors.rate) return;
     const fields: MemberInput = {
       name: name.trim(), shortName: shortName.trim() || null, email: email.trim() || null, role, state, hourlyRateCents: cents ?? null,
+      ...(Object.fromEntries(SIGNING.map(({ key }) => [key, signing[key]?.trim() || null])) as Record<SigningKey, string | null>),
     };
     let patch: Partial<MemberInput> = {};
     if (member && opened.current) {
@@ -66,7 +83,7 @@ export function StudioMemberForm({ member, onClose }: { member: WorkMember | nul
     }
     setClash(null);
     const result = await write.run(
-      () => (member ? workService.updateMember(member.id, { ...patch, version: member.version }) : workService.createMember(fields)),
+      () => (member ? workService.updateMember(member.id, { ...patch, version: member.version }) : workService.createMember(Object.fromEntries(Object.entries(fields).filter(([key, value]) => value !== null || !SIGNING.some((field) => field.key === key))) as unknown as MemberInput)),
       'La persona non è stata salvata.',
     );
     // A stale write keeps the form open: what was typed stays, the refusal is read below and the row is read again.
@@ -89,6 +106,12 @@ export function StudioMemberForm({ member, onClose }: { member: WorkMember | nul
           {STATES.map((s) => <option key={s} value={s}>{STATE_LABEL[s]}</option>)}
         </Select>
       </div>
+      <fieldset className="grid gap-3 sm:grid-cols-2">
+        <legend className="pb-2 text-sm text-slate-600 dark:text-slate-400">Dati per firmare: i modelli di documento li scrivono negli atti. Restano su questo computer.</legend>
+        {SIGNING.map((field) => (
+          <Input key={field.key} label={field.label} maxLength={field.max} helperText={'help' in field ? field.help : undefined} value={signing[field.key] ?? ''} onChange={(e) => setSigning((now) => ({ ...now, [field.key]: e.target.value }))} />
+        ))}
+      </fieldset>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" size="lg" loading={write.busy}>{member ? 'Salva' : 'Aggiungi'}</Button>
         <Button type="button" variant="secondary" size="lg" onClick={onClose}>Annulla</Button>
