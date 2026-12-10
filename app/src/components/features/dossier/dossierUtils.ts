@@ -9,6 +9,7 @@ import type { DecisionArchive, DecisionAttributes, DecisionCourt, DecisionIdenti
 import { decisionKey, FIRST_YEAR, formatDecisionCitation, identityOf } from '../../../utils/decisionLinks';
 import { EU_CASE, EU_MAX_NUMERO, EU_SECTION, isEuCourt } from '../../../utils/euCourts';
 import { ADMIN_MAX_NUMERO, ADMIN_SECTION, PROVVEDIMENTO, isAdminCourt, isSeat, kindFamily } from '../../../utils/adminCourts';
+import { partOf } from '../../../utils/articleParts';
 import { rebuildNormEntry } from '../../../utils/sources';
 
 // Legacy 4-value status union kept for data + type compat with older dossier
@@ -45,6 +46,8 @@ export interface NormaGroup {
   data_versione: string;
   // The stored annex of the group's articles ('' when absent): what a search for the group must ask.
   allegato: string;
+  /** One part of a split article: a search names a part of one article only, so a part is a group of its own. */
+  parte?: string;
 }
 
 export function computeNormaGroups(items: DossierItem[]): NormaGroup[] {
@@ -52,7 +55,8 @@ export function computeNormaGroups(items: DossierItem[]): NormaGroup[] {
   items
     .filter((i) => i.type === 'norma')
     .forEach((item) => {
-      const key = `${item.data.tipo_atto}|${item.data.numero_atto || ''}|${item.data.data || ''}|${versionKey(item.data)}|${item.data.allegato || ''}`;
+      const parte = partOf(item.data.parte);
+      const key = `${item.data.tipo_atto}|${item.data.numero_atto || ''}|${item.data.data || ''}|${versionKey(item.data)}|${item.data.allegato || ''}${parte ? `|${item.data.numero_articolo}~c${parte}` : ''}`;
       const existing = groups.get(key);
       if (existing) {
         existing.articles.push(item.data.numero_articolo);
@@ -66,6 +70,7 @@ export function computeNormaGroups(items: DossierItem[]): NormaGroup[] {
           versione: item.data.versione || '',
           data_versione: item.data.data_versione || '',
           allegato: item.data.allegato || '',
+          ...(parte ? { parte } : {}),
         });
       }
     });
@@ -96,6 +101,7 @@ function searchParamsForPage(group: NormaGroup, articles: string[]): SearchParam
     version: (group.versione as SearchParams['version']) || 'vigente',
     version_date: group.data_versione || '',
     ...(group.allegato ? { annex: group.allegato } : {}),
+    ...(group.parte ? { parte: group.parte } : {}),
   };
 }
 
@@ -143,6 +149,7 @@ export function searchParamsFromNorma(norma: NormaVisitata): SearchParams {
     version: (norma.versione as SearchParams['version']) || 'vigente',
     version_date: norma.data_versione || '',
     ...(norma.allegato ? { annex: norma.allegato } : {}),
+    ...(partOf(norma.parte) ? { parte: partOf(norma.parte) } : {}),
   };
 }
 
@@ -162,6 +169,7 @@ export function normaForDossier(norma: Norma, article: ArticleData): NormaVisita
     ...(article.norma_data.allegato ? { allegato: article.norma_data.allegato } : {}),
     ...(versione ? { versione } : {}),
     ...(data_versione ? { data_versione } : {}),
+    ...(partOf(article.norma_data.parte) ? { parte: partOf(article.norma_data.parte) } : {}),
   };
 }
 

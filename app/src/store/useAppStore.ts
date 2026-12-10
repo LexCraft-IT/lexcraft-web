@@ -52,6 +52,7 @@ import { shiftAiReviewCount } from '../utils/aiReview';
 import { afterSaving, forgetRemovals, holdGesture, isRemovalPending, removeAtOnce, removeWithUndo, savingDone, savingStarted } from './deferredRemovals';
 import { isTextShown } from './textsOnScreen';
 import type { Ink } from '../utils/highlighterRules';
+import { buildItemKey } from '../utils/normaKeys';
 import type { NoteKind } from '../utils/inkTargets';
 import type { HighlightCreate, HighlightUpdate } from '../types/api';
 
@@ -725,17 +726,6 @@ const DEFAULT_SETTINGS: AppSettings = {
         lineHeight: 1.8,
         theme: 'light',
     },
-};
-
-// Helper to generate consistent keys for bookmarks
-const generateKey = (n: NormaVisitata) => {
-    const sanitize = (str: string) => str.replace(/\s+/g, '-').replace(/[^\w-]/g, '').toLowerCase();
-    const parts = [n.tipo_atto];
-    if (n.numero_atto?.trim()) parts.push(n.numero_atto);
-    if (n.data?.trim()) parts.push(n.data);
-    if (n.allegato?.trim()) parts.push(`all${n.allegato}`); // Include attachment info
-    if (n.numero_articolo?.trim()) parts.push(n.numero_articolo);
-    return parts.map(part => sanitize(part || '')).join('--');
 };
 
 /** The key `persist` saves the workspace under. */
@@ -1777,7 +1767,7 @@ const appStore = createStore<AppState>()(
             },
 
             addBookmark: (norma, tags = []) => {
-                const key = generateKey(norma);
+                const key = buildItemKey(norma);
                 const tempId = uuidv4();
 
                 // Optimistic update

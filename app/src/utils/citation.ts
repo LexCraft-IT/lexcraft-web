@@ -25,7 +25,7 @@ export interface NormCitation {
 }
 
 type CitedNorma = Pick<NormaVisitata, 'tipo_atto' | 'numero_articolo'>
-  & Partial<Pick<NormaVisitata, 'tipo_atto_reale' | 'numero_atto' | 'data' | 'allegato'>>;
+  & Partial<Pick<NormaVisitata, 'tipo_atto_reale' | 'numero_atto' | 'data' | 'allegato' | 'parte'>>;
 
 export interface CitationContext {
   norma: CitedNorma;

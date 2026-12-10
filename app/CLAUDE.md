@@ -1360,6 +1360,20 @@ render this way; Study Mode hides the heading and rubric blocks
 (`vlx-hide-header`) instead of cutting them, so its offsets are
 document-relative like everywhere else. No surface renders flat (`structure: null`) since the
 Brocardi sections went (D-078); the mode stays under its tests.
+**An article in parts** (G-387 (a), spec `2026-10-29-normattiva-article-parts-design.md` in the core): Normattiva splits
+a very long article («art. 1 (commi 701-800)», l. 296/2006), and each part is an entry of its own, the article plus
+`NormaVisitata.parte`. The first part has no `parte`: its keys, its request and its text are the article's, so nothing
+saved before moves (root rule 23). `utils/articleParts.ts` is the one place that reads a part (`partOf`: any other shape
+is no part) and writes its id (`1~c701-800`) and its label; `buildItemKey` adds `c701-800`, as the server's copy
+does. Whatever copies a norm field by field must copy `parte` too, or a part is saved or asked for as the first.
+`articlePartsAnchors.test.ts` checks on real texts that a mark lands on its own part only.
+**Moving between them**: with the switch `article_parts` on (`store/articlePartsSwitch.ts`, read with the assistant's in
+`loadAssistantFeatures`) the index lists every part in its place (`buildActTree(…, parts)`; a comma typed in the filter
+finds its part) and the arrows walk them (`withParts`); off, the article is listed once, as before. `ArticlePartNotice`
+stands over the text of any article served in parts, switch on or off («Testo parziale: commi 1-100 di 1364…»), never in
+it; its menu «Vai ai commi» is there with the switch on and a host that can open another part (a practice's reading,
+not a dossier entry's reader).
+
 **The selection** (LC4, `index.css`): one translucent stone for every paper, `rgb(138 132 120 / 0.3)`, the text's
 colour left alone, so a highlight under it keeps its hue. One rule, no `.dark` or Study Mode variant: Study Mode's papers
 hold islands of the app's theme (the note cards, the «Nuova nota» field), so no ancestor can say which paper a selection
