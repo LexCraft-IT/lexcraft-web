@@ -78,5 +78,6 @@ export const WORK_SECTIONS = [
   { id: 'parti', label: 'Parti' },
   { id: 'tempo', label: 'Tempo e spese' },
   { id: 'addebiti', label: 'Addebiti e incassi' },
+  { id: 'documenti', label: 'Documenti' },
 ] as const;
 export type WorkSection = (typeof WORK_SECTIONS)[number]['id'];

@@ -189,6 +189,8 @@ export interface SubjectQuery {
 
 /** «Da controllare, compare anche dall'altra parte»: a warning, never a refusal. */
 export interface PartyConflict {
+  /** Who stands in `practice`: two parties of one role are told apart by it. */
+  subjectId: string;
   practice: string;
   role: PartyRole;
   side: PartySide;
