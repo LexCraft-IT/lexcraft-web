@@ -46,6 +46,7 @@ import { removeFromDossierAndTable } from '../practice/inDossier';
 import { DossierTasksPanel } from '../planner/DossierTasksPanel';
 import { DeadlineCard } from '../../../features/deadlines/DeadlineCard';
 import { SegmentedTabs } from '../../ui/SegmentedTabs';
+import { useChosenTabInView } from '../../ui/useChosenTabInView';
 import { scrollParentOf } from '../practice/practiceView';
 import { DossierChronology } from './DossierChronology';
 import type { ChronologyEntry } from './chronology';
@@ -130,6 +131,8 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
   // and then a change; once the read says there is no practice, «Fonti».
   const workSection = WORK_SECTIONS.find((section) => section.id === asked)?.id;
   const view: DossierView = workSection && !work.card && !work.pending ? 'fonti' : asked;
+  // Work's tabs come once its card is read: the chosen one is looked for again then.
+  const tabStrip = useChosenTabInView<HTMLDivElement>(`${view}|${work.card ? 'work' : ''}`);
   // The panel's entrance at each change of tab: the one `SegmentedTabs` plays (`panelEntrance`), the way the choice moved.
   // The panels stay mounted and hidden, so the animation starts as the shown one stops being `hidden`; none on the first drawing.
   const tabOrder: ReadonlyArray<DossierView> = ['fonti', 'atti', 'compiti', 'cronologia', ...WORK_SECTIONS.map((section) => section.id)];
@@ -611,7 +614,7 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
         <div ref={viewTop} aria-hidden />
         {/* In «Fonti» the act's own head sticks at the top while reading (#529, Papiniano): the tabs scroll away there,
             or the two sticky heads overlap and the tabs vanish under it. */}
-        <div className={cn('-mx-2 mb-6 px-2 py-2', view !== 'fonti' && 'sticky-veil sticky top-0 z-10')}>
+        <div ref={tabStrip} className={cn('-mx-2 mb-6 px-2 py-2', view !== 'fonti' && 'sticky-veil sticky top-0 z-10')}>
         <SegmentedTabs
           tabs={[
             { id: 'fonti', label: 'Fonti', extra: <span className="relative text-xs tabular-nums text-slate-500 dark:text-slate-400">{dossier.items.length}</span> },
@@ -626,7 +629,8 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
           onChange={chooseView}
           label="Viste della pratica"
           panelId={VIEW_PANEL}
-          className="w-fit max-w-full"
+          // With Work's tabs the row is wider than a phone: the row scrolls, not the page.
+          className="w-fit max-w-full overflow-x-auto"
           // The tabs whole on a 390 px phone (LC54): less padding below `sm`.
           tabClassName="gap-1.5 px-2.5 font-sans sm:gap-2 sm:px-4"
           // LC113 (the consultant on #640 and #660): segments of 44 px on a phone (the track 48) and 32 in a track of 36 from md, 4 px corners, as Learn's period (#657).
