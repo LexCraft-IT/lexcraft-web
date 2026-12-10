@@ -18,6 +18,8 @@ export interface CommunityAuthor {
 export interface HiddenState {
   category: string | null;
   appeal?: 'pending' | 'rejected' | null;
+  /** Why it was rejected, to its author alone. */
+  appealReason?: string | null;
 }
 
 export type CommunityTarget = { kind: 'article' } | { kind: 'decision'; key: string };

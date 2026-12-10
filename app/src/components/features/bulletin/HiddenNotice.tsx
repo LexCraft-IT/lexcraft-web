@@ -76,6 +76,9 @@ export function HiddenNotice({ hidden, own, kind, itemId, readOnly = false, onAp
             : 'I responsabili del Forum hanno respinto il tuo ricorso: il contributo resta nascosto.'}
         </p>
       )}
+      {own && hidden.appeal === 'rejected' && hidden.appealReason && (
+        <p className="mt-1 max-w-measure whitespace-pre-wrap">Motivo: {hidden.appealReason}</p>
+      )}
       {own && !hidden.appeal && !readOnly && (
         <Button ref={trigger} type="button" size="sm" variant="link" onClick={() => (open ? close() : setOpen(true))} disabled={busy} aria-expanded={open}>Fai ricorso</Button>
       )}

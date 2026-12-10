@@ -52,7 +52,10 @@ export function ReportedItem({ reported, status, isAdmin, onDecided }: Props) {
   const [error, setError] = useState<string | null>(null);
   const open = (next: ModerationAction) => { setError(null); setAction(next); };
 
-  const anonymous = item !== null && item.author === null && item.authorName === null;
+  // Nobody named: to an administrator the account is gone; a subject's moderator reads public names alone, so it may as
+  // well be someone without a profile.
+  const nameless = item !== null && item.author === null && item.authorName === null;
+  const anonymous = nameless && isAdmin;
   const author = item && (item.authorName ?? item.author);
   // The text as it was reported, where today's is another: edited since, emptied, or gone. A discussion's copy holds its
   // title, then a blank line, then its text.
@@ -92,7 +95,7 @@ export function ReportedItem({ reported, status, isAdmin, onDecided }: Props) {
           <span className="font-semibold text-slate-800 dark:text-slate-200">{what}</span>
           {materia && <span>{MATERIA_LABEL[materia]}</span>}
           {source && <span>su {source}</span>}
-          {item && <span>{author ? `di ${author}` : 'di un utente cancellato'}</span>}
+          {item && <span>{author ? `di ${author}` : anonymous ? 'di un utente cancellato' : 'autore senza un profilo nel Forum'}</span>}
           {item?.isHidden && <Pill strong>Nascosto{item.hiddenReason ? `: ${reasonLabel(item.hiddenReason)?.toLowerCase()}` : ''}</Pill>}
         </div>
         {item?.title && <h3 className="mt-1 font-serif text-[19px] leading-snug text-slate-900 dark:text-slate-50">{item.title}</h3>}
@@ -131,7 +134,7 @@ export function ReportedItem({ reported, status, isAdmin, onDecided }: Props) {
           {item?.isHidden && !item.emptied && (
             <Button type="button" variant="secondary" onClick={() => open('show')} aria-expanded={action === 'show'} aria-label={`Mostra di nuovo: ${name}`}>Mostra di nuovo</Button>
           )}
-          {isAdmin && anonymous && !item.emptied && (
+          {anonymous && !item.emptied && (
             <Button type="button" variant="quiet" onClick={() => open('empty')} aria-expanded={action === 'empty'} aria-label={`Svuota: ${name}`}>Svuota</Button>
           )}
           {item && <Link to={`${COMMUNITY_PATH}/${encodeURIComponent(threadId)}`} className={buttonClassName('link')}>Apri la discussione</Link>}
@@ -144,6 +147,7 @@ export function ReportedItem({ reported, status, isAdmin, onDecided }: Props) {
               kind={kind}
               hidden={item?.isHidden ?? false}
               anonymous={anonymous}
+              nameless={nameless}
               proposed={mostGiven(reported)}
               busy={busy}
               error={error}

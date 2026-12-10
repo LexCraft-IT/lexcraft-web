@@ -163,7 +163,7 @@ function AppealRow({ appeal, onDecided }: { appeal: Appeal; onDecided: (said: st
                 : [['Chi l’ha scritto', 'riceve una notifica e legge che il ricorso è stato respinto. Non può farne un altro contro questa decisione.'], ['Gli altri', 'continuano a non vedere il contributo.']]}
               confirmLabel={value === 'uphold' ? 'Accogli' : 'Respingi'}
               danger={value === 'reject'}
-              reasonHelp="Scrivilo pensando che lo legga chi ha fatto ricorso: lo trova nell’esportazione dei suoi dati."
+              reasonHelp="Lo legge chi ha fatto ricorso."
               busy={busy}
               error={error}
               onConfirm={(reason) => void decide(reason)}

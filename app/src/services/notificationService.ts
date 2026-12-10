@@ -31,6 +31,8 @@ export interface CommunityNotification {
   thread: { title: string; normaKey: string; articleId: string; articleLabel: string | null; decisionLabel: string | null };
   /** A hiding's category. */
   category: string | null;
+  /** How an appeal was decided and why; from a server that says it. */
+  appeal?: { status: 'upheld' | 'rejected'; reason: string | null } | null;
 }
 
 export interface CommunityNotificationsResponse {

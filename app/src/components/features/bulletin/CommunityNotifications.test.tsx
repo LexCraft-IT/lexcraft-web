@@ -41,6 +41,15 @@ describe('CommunityNotifications', () => {
     window.removeEventListener(COMMUNITY_NOTIFICATIONS_CHANGED_EVENT, told);
   });
 
+  it('says how an appeal was decided, and why', async () => {
+    service.getCommunityNotifications.mockResolvedValue(answer([
+      row({ kind: 'appeal', appeal: { status: 'upheld', reason: 'Era una citazione' } }), row({ id: 'n2', kind: 'appeal', appeal: { status: 'rejected', reason: 'Il tono resta offensivo' } }),
+    ]));
+    draw();
+    expect(await screen.findByRole('link', { name: /ricorso è stato accolto.*Motivo: Era una citazione/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /ricorso è stato respinto.*Motivo: Il tono resta offensivo/ })).toBeInTheDocument();
+  });
+
   it('marks them all read, and keeps the read ones behind «Tutte le notifiche»', async () => {
     service.getCommunityNotifications.mockResolvedValueOnce(answer([row()])).mockResolvedValueOnce(answer([]));
     draw();

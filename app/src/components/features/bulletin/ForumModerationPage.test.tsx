@@ -126,6 +126,16 @@ describe('ForumModerationPage', () => {
     await waitFor(() => expect(service.empty).toHaveBeenCalledWith('comment', 'c1', 'Richiesta della persona'));
   });
 
+  it('does not say to a subject’s moderator that a nameless author’s account is gone', async () => {
+    const one = reported();
+    service.reports.mockResolvedValue(answer([{ ...one, item: { ...one.item!, author: null } }]));
+    draw();
+    expect(await screen.findByText('autore senza un profilo nel Forum')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Svuota/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Nascondi/ }));
+    expect(screen.getByRole('region', { name: 'Nascondere il contributo?' })).toHaveTextContent('se ha ancora un account, riceve una notifica');
+  });
+
   it('shows a hidden contribution again from the upheld reports', async () => {
     draw();
     await screen.findByRole('article');
