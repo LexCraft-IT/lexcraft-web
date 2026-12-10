@@ -33,6 +33,21 @@ describe('Studio e persone', () => {
     expect(JSON.parse(api!.sent.find((c) => c.url === '/work/org' && c.method === 'patch')!.data)).toEqual({ name: 'Studio Nuovo', version: organisation.version });
   });
 
+  it('says «Nome salvato.» after the firm is read again on its new version', async () => {
+    let org = organisation;
+    show({
+      ...studioWriteRoutes,
+      'GET /work/org': () => ({ data: org }),
+      'PATCH /work/org': () => { org = { ...organisation, name: 'Studio Nuovo', version: organisation.version + 1 }; return { data: org }; },
+    });
+    const field = await screen.findByLabelText('Nome');
+    await userEvent.clear(field);
+    await userEvent.type(field, 'Studio Nuovo');
+    await userEvent.click(screen.getByRole('button', { name: 'Salva il nome' }));
+    await screen.findByText('Cambia il nome per poterlo salvare.'); // the form on the new version
+    expect(screen.getByText('Nome salvato.')).toBeInTheDocument();
+  });
+
   it('says why «Salva il nome» is off until the name changes (V23)', async () => {
     show();
     const save = await screen.findByRole('button', { name: 'Salva il nome' });
