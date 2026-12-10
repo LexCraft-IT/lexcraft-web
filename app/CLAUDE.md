@@ -3383,7 +3383,8 @@ meant to stay split; add new features as new files, not inside the shells:
   switch `forum_identity`, which `GET /forum/profile` says as `required` (`useOwnForumProfile`, read by each page that needs
   it, kept in no store): off, or unknown, both addresses go back to the Community, and its names, links and lines are as
   without profiles (`ForumIdentityContext`). The form says before saving when the real name will show on what is already
-  published. A write refused for want of a profile says the server's words (`utils/forumWriteFailure.ts`).
+  published. «Segnalazioni sui profili» (`/forum/moderazione/profili`, `ProfileReportsQueue`) is an administrator's, while
+  the switch is on: withdraw a name, with the reason the person reads, file, give it back. A write refused for want of a profile says the server's words (`utils/forumWriteFailure.ts`).
 - `features/bulletin/CommunityNotifications` — the Community's notifications, over the list of discussions (a base Luca is
   to refine; `GET /forum/notifications`, `POST …/read`): the unread ones, each a link that marks it read, «Segna come
   lette», and «Tutte le notifiche» for the read ones (a hidden discussion is in no list: its author finds it there). They

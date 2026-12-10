@@ -1,5 +1,5 @@
 import { apiClient } from './api';
-import type { AppealQueueResponse, AppealStatus, ContributionKind, ReportQueueResponse, ReportQueueStatus, ReportReason } from '../types/moderation';
+import type { AppealQueueResponse, AppealStatus, ContributionKind, ProfileReportsResponse, ProfileReportStatus, ReportQueueResponse, ReportQueueStatus, ReportReason } from '../types/moderation';
 
 const item = (kind: ContributionKind, itemId: string) => `${kind}/${encodeURIComponent(itemId)}`;
 
@@ -37,5 +37,17 @@ export const forumModerationService = {
   },
   async decideAppeal(id: string, decision: { action: 'uphold' | 'reject'; reason: string }): Promise<void> {
     await apiClient.post(`/moderation/appeals/${encodeURIComponent(id)}/decide`, decision);
+  },
+  /** The owners' queue of reports «non è chi dice di essere»: an administrator's alone. */
+  async profileReports(params: { status: ProfileReportStatus; page?: number }): Promise<ProfileReportsResponse> {
+    const response = await apiClient.get('/moderation/profile-reports', { params });
+    return response.data;
+  },
+  /** `confirm` withdraws the name, with the reason the person reads; `dismiss` leaves it. */
+  async resolveProfileReports(profileId: string, decision: { action: 'confirm' | 'dismiss'; reason: string }): Promise<void> {
+    await apiClient.post(`/moderation/profile-reports/${encodeURIComponent(profileId)}/resolve`, decision);
+  },
+  async restoreProfileName(profileId: string, reason: string): Promise<void> {
+    await apiClient.post(`/moderation/profile-reports/${encodeURIComponent(profileId)}/restore`, { reason });
   },
 };

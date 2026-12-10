@@ -84,3 +84,23 @@ export interface AppealQueueResponse {
   data: Appeal[];
   pagination: { page: number; limit: number; total: number; pages: number };
 }
+
+export type ProfileReportStatus = 'pending' | 'confirmed' | 'dismissed';
+
+/** The reports «non è chi dice di essere» on one profile, grouped; the owners' alone. Who reported is never named. */
+export interface ReportedProfile {
+  profileId: string;
+  /** The account was deleted, or the profile moved to a pseudonym and took a new id. */
+  deleted: boolean;
+  profile: { name: string; identity: 'real_name' | 'pseudonym'; qualification: string; withdrawn: boolean } | null;
+  /** To check who it is: the account behind the profile. */
+  account: { username: string; email: string } | null;
+  count: number;
+  firstReportedAt: string;
+  reports: Array<{ details: string | null; status: ProfileReportStatus; createdAt: string; resolvedAt: string | null; resolutionNote: string | null }>;
+}
+
+export interface ProfileReportsResponse {
+  data: ReportedProfile[];
+  pagination: { page: number; limit: number; total: number; pages: number };
+}
