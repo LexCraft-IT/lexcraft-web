@@ -13,7 +13,7 @@ import { COMMUNITY_PATH } from './CommunityThreadView';
 import { reasonLabel } from './reportReasons';
 
 /** What happened, as the author reads it: never who did it. */
-function sentence({ kind, commentId, category }: CommunityNotification): string {
+function sentence({ kind, commentId, category, appeal }: CommunityNotification): string {
   const mine = commentId ? 'Un tuo contributo' : 'La tua discussione';
   if (kind === 'reply') return 'Nuova risposta alla tua discussione';
   if (kind === 'comment') return 'Nuovo commento alla tua risposta';
@@ -23,6 +23,7 @@ function sentence({ kind, commentId, category }: CommunityNotification): string 
     return `${mine} è ${commentId ? 'stato nascosto' : 'stata nascosta'} dalla moderazione${label ? ` (${label.toLowerCase()})` : ''}`;
   }
   if (kind === 'validated') return `${mine} è ${commentId ? 'stato validato' : 'stata validata'}`;
+  if (appeal) return appeal.status === 'upheld' ? 'Il tuo ricorso è stato accolto' : 'Il tuo ricorso è stato respinto';
   return 'Il tuo ricorso è stato deciso';
 }
 
@@ -119,6 +120,7 @@ export function CommunityNotifications() {
                 <span className={cn('block text-sm text-slate-900 dark:text-slate-50', !row.readAt && 'font-semibold')}>
                   {!row.readAt && <span className="sr-only">Da leggere: </span>}{sentence(row)}
                 </span>
+                {row.appeal?.reason && <span className="block max-w-measure whitespace-pre-wrap text-sm text-slate-700 dark:text-slate-300">Motivo: {row.appeal.reason}</span>}
                 <span className="block text-[13px] text-slate-600 dark:text-slate-400">{about(row)} · {formatDistanceToNow(new Date(row.createdAt), { addSuffix: true, locale: it })}</span>
               </Link>
             </li>

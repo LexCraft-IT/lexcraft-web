@@ -387,10 +387,11 @@ describe('ForumCommunityPage: the open discussion', () => {
   it('offers no appeal to a moderator reading another\'s hidden reply, nor after one was rejected', async () => {
     service.feed.mockResolvedValue(page([]));
     service.get.mockResolvedValue(thread({ replies: [
-      reply({ id: 'r1', hidden: { category: 'spam', appeal: 'pending' } }), reply({ id: 'r2', isOwner: true, hidden: { category: 'spam', appeal: 'rejected' } }),
+      reply({ id: 'r1', hidden: { category: 'spam', appeal: 'pending' } }), reply({ id: 'r2', isOwner: true, hidden: { category: 'spam', appeal: 'rejected', appealReason: 'È un annuncio' } }),
     ] }));
     renderAt('/forum/community/t1');
     expect(await screen.findByText(/hanno respinto il tuo ricorso/)).toBeInTheDocument();
+    expect(screen.getByText('Motivo: È un annuncio')).toBeInTheDocument();
     expect(screen.queryByText(/Hai fatto ricorso/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Fai ricorso' })).not.toBeInTheDocument();
   });

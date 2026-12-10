@@ -3415,7 +3415,8 @@ meant to stay split; add new features as new files, not inside the shells:
   «Mostra di nuovo», and «Svuota» for an administrator on a contribution whose author's account is gone. After a decision
   the list is read again, the focus on its title, and `FORUM_REPORTS_CHANGED_EVENT` moves the count. `HiddenNotice` tells
   the author and the moderators, in the discussion, that a contribution is hidden and under which category; its author has
-  «Fai ricorso» there, once per hiding (`POST /forum/appeals`), then reads how the appeal stands. «Ricorsi» is the page's
+  «Fai ricorso» there, once per hiding (`POST /forum/appeals`), then reads how the appeal stands and, rejected, why
+  (the notification of the decision says it too, `appeal.reason`). «Ricorsi» is the page's
   fourth tab, an administrator's alone (`AppealsQueue`): the appeal, the contribution, the moderator's logged reason, and
   «Accogli» or «Respingi» (`DecisionForm`, shared with the reports' decisions).
 - `features/bulletin/`, the Forum's profile (a base Luca is to refine): `/forum/profilo` (`ForumProfilePage`, one's own:
