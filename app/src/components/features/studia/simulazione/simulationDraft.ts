@@ -67,7 +67,8 @@ export function loadDraft(traceId: string): SimulationDraft | null {
 /** Deletes the essay on a trace from this browser. False when the browser refuses: it is still there. */
 export function clearDraft(traceId: string): boolean {
   try {
-    const { [traceId]: _gone, ...rest } = readAll();
+    const rest = readAll();
+    delete rest[traceId];
     if (Object.keys(rest).length === 0) localStorage.removeItem(STORAGE_KEY);
     else localStorage.setItem(STORAGE_KEY, JSON.stringify(rest));
     return true;

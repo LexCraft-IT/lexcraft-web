@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { clockWords, countWords, durationFrom, formatClock, remainingSeconds, thresholdPassed } from './simulationClock';
 
 describe('the simulation clock', () => {
-  it('gives the test's hours, and a shorter time only when the address asks for a valid one', () => {
+  it('gives the hours of the test, and a shorter time only when the address asks for a valid one', () => {
     expect(durationFrom(7, '')).toBe(25200);
     expect(durationFrom(7, '?secondi=60')).toBe(60);
     expect(durationFrom(7, '?secondi=5')).toBe(25200);
