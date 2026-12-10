@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from '../../../ui/Button';
 import { Input } from '../../../ui/Input';
 import { Select } from '../../../ui/Select';
@@ -8,9 +8,18 @@ import { Live } from '../WorkSettingsKit';
 import { centsToEuros, eurosToCents, ROLE_LABEL, ROLES, STATE_LABEL, STATES } from './studioText';
 import { useStudioWrite } from './useStudioWrite';
 
+const memberFields = (m: WorkMember): MemberInput => ({
+  name: m.name, shortName: m.shortName, email: m.email, role: m.role, state: m.state, hourlyRateCents: m.hourlyRateCents,
+});
+const FIELD_LABEL: Record<keyof MemberInput, string> = {
+  name: 'il nome', shortName: 'il nome breve', email: 'l’email', role: 'il ruolo', state: 'lo stato', hourlyRateCents: 'la tariffa oraria',
+};
+const shownValue = (value: unknown): string => (value === null || value === undefined || value === '' ? 'vuoto' : typeof value === 'number' ? centsToEuros(value) : (ROLE_LABEL as Record<string, string>)[String(value)] ?? (STATE_LABEL as Record<string, string>)[String(value)] ?? String(value));
+
 /**
- * A new member (`member` null) or the edit of one. It keeps the version it was opened on: a write refused as stale closes
- * it (`onClose`) so the fresh row is read and nothing is overwritten. The person who holds the account has no role or
+ * A new member (`member` null) or the edit of one. It keeps the version it was opened on: a write refused as stale keeps
+ * it open with the refusal shown, so what was typed is not lost. An edit sends only the fields the person changed, so
+ * what someone else changed meanwhile is not overwritten; if it is the same field, the new value is shown first. The person who holds the account has no role or
  * state to change (409 `self_member`).
  */
 export function StudioMemberForm({ member, onClose }: { member: WorkMember | null; onClose: () => void }) {
@@ -21,6 +30,9 @@ export function StudioMemberForm({ member, onClose }: { member: WorkMember | nul
   const [state, setState] = useState(member?.state ?? 'active');
   const [rate, setRate] = useState(centsToEuros(member?.hourlyRateCents ?? null));
   const [shown, setShown] = useState(false);
+  const [clash, setClash] = useState<string | null>(null);
+  // What the form opened with: an edit sends only what was changed from this, never the fields it did not touch.
+  const opened = useRef<MemberInput | null>(member ? memberFields(member) : null);
   const write = useStudioWrite();
   const locked = Boolean(member?.isSelf);
 
@@ -38,11 +50,27 @@ export function StudioMemberForm({ member, onClose }: { member: WorkMember | nul
     const fields: MemberInput = {
       name: name.trim(), shortName: shortName.trim() || null, email: email.trim() || null, role, state, hourlyRateCents: cents ?? null,
     };
+    let patch: Partial<MemberInput> = {};
+    if (member && opened.current) {
+      const base = opened.current;
+      const now = memberFields(member);
+      const mine = (Object.keys(fields) as (keyof MemberInput)[]).filter((k) => fields[k] !== base[k]);
+      // Someone else changed a field I also changed: say what is there now before overwriting it, once.
+      const clashing = mine.filter((k) => now[k] !== base[k] && now[k] !== fields[k]);
+      if (clashing.length > 0) {
+        setClash(`Nel frattempo ${clashing.map((k) => `${FIELD_LABEL[k]} è diventato «${shownValue(now[k])}»`).join('; ')}. Se salvi di nuovo, vale quello che hai scritto tu.`);
+        opened.current = { ...base, ...Object.fromEntries(clashing.map((k) => [k, now[k]])) };
+        return;
+      }
+      patch = Object.fromEntries(mine.map((k) => [k, fields[k]]));
+    }
+    setClash(null);
     const result = await write.run(
-      () => (member ? workService.updateMember(member.id, { ...fields, version: member.version }) : workService.createMember(fields)),
+      () => (member ? workService.updateMember(member.id, { ...patch, version: member.version }) : workService.createMember(fields)),
       'La persona non è stata salvata.',
     );
-    if (result.ok || result.stale) onClose();
+    // A stale write keeps the form open: what was typed stays, the refusal is read below and the row is read again.
+    if (result.ok) onClose();
   }
 
   const id = member?.id ?? 'new';
@@ -65,7 +93,7 @@ export function StudioMemberForm({ member, onClose }: { member: WorkMember | nul
         <Button type="submit" size="lg" loading={write.busy}>{member ? 'Salva' : 'Aggiungi'}</Button>
         <Button type="button" variant="secondary" size="lg" onClick={onClose}>Annulla</Button>
       </div>
-      <Live error={write.error} />
+      <Live error={clash ?? write.error} />
     </form>
   );
 }

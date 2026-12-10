@@ -1,4 +1,5 @@
-import { workService } from '../../../../services/workService';
+import { useState } from 'react';
+import { WorkConflictError, workService } from '../../../../services/workService';
 import { Button } from '../../../ui/Button';
 import { useWorkRead } from '../WorkRegisterRead';
 import { SubHeading } from '../WorkSettingsKit';
@@ -12,12 +13,21 @@ import { StudioOrg } from './StudioOrg';
  * refuses anything to anybody (G-667).
  */
 export function WorkStudioPanel() {
-  const org = useWorkRead(() => workService.org(), 'studio-org');
-  const members = useWorkRead(() => workService.members(), 'studio-members');
-  const groups = useWorkRead(() => workService.groups(), 'studio-groups');
+  // Only the core's `members_pending` means «not prepared yet»; any other refusal is an ordinary failure with «Riprova».
+  const [notReady, setNotReady] = useState<Record<string, boolean>>({});
+  const watch = <T,>(name: string, read: () => Promise<T>) => () => read().then(
+    (data) => { setNotReady((n) => (n[name] ? { ...n, [name]: false } : n)); return data; },
+    (error: unknown) => {
+      if (error instanceof WorkConflictError && error.code === 'members_pending') setNotReady((n) => ({ ...n, [name]: true }));
+      throw error;
+    },
+  );
+  const org = useWorkRead(watch('org', () => workService.org()), 'studio-org');
+  const members = useWorkRead(watch('members', () => workService.members()), 'studio-members');
+  const groups = useWorkRead(watch('groups', () => workService.groups()), 'studio-groups');
+  const pending = Object.values(notReady).some(Boolean);
 
   const failed = org.failed || members.failed || groups.failed;
-  const pending = org.status === 409;
 
   return (
     <div className="grid gap-6">

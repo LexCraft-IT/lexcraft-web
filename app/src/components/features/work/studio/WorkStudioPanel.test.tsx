@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { fakeWorkApi } from '../__fixtures__/fakeWorkApi';
-import { organisation } from '../__fixtures__';
+import { members, memberLuca, organisation } from '../__fixtures__';
 import { organisationUnclaimed, studioRefusals, studioRoutes, studioWriteRoutes } from '../__fixtures__/studio';
 import { WorkStudioPanel } from './WorkStudioPanel';
 
@@ -33,6 +33,16 @@ describe('Studio e persone', () => {
     expect(JSON.parse(api!.sent.find((c) => c.url === '/work/org' && c.method === 'patch')!.data)).toEqual({ name: 'Studio Nuovo', version: organisation.version });
   });
 
+  it('says why «Salva il nome» is off until the name changes (V23)', async () => {
+    show();
+    const save = await screen.findByRole('button', { name: 'Salva il nome' });
+    expect(save).toBeDisabled();
+    expect(screen.getByText('Cambia il nome per poterlo salvare.')).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Nome'), ' bis');
+    expect(save).toBeEnabled();
+    expect(screen.queryByText('Cambia il nome per poterlo salvare.')).not.toBeInTheDocument();
+  });
+
   it('adds a person and refuses an empty name without a request', async () => {
     show();
     await userEvent.click(await screen.findByRole('button', { name: 'Nuova persona' }));
@@ -55,6 +65,74 @@ describe('Studio e persone', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Segna Luca Bianchi come uscita' }));
     await waitFor(() => expect(api!.work()).toContain('PATCH /work/members/0b6c4f1e-0000-4000-8000-000000000003'));
     expect(JSON.parse(api!.sent.find((c) => c.method === 'patch')!.data)).toEqual({ state: 'left', version: 1 });
+  });
+
+  it('shows the refusal next to «Segna come uscita», not only at the bottom (W23)', async () => {
+    show({ ...studioWriteRoutes, 'DELETE /work/members/0b6c4f1e-0000-4000-8000-000000000003': studioRefusals.memberInUse });
+    await userEvent.click(await screen.findByRole('button', { name: 'Togli Luca Bianchi' }));
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Togli' }));
+    const exit = await screen.findByRole('button', { name: 'Segna Luca Bianchi come uscita' });
+    const row = exit.closest('li')!;
+    expect(within(row).getByText(/Segnala che ha lasciato lo studio/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Segnala che ha lasciato lo studio/)).toHaveLength(1);
+  });
+
+  it('keeps the form and what was typed when the person changed meanwhile (W07)', async () => {
+    show({ ...studioWriteRoutes, 'PATCH /work/members/0b6c4f1e-0000-4000-8000-000000000003': studioRefusals.stale });
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifica Luca Bianchi' }));
+    const field = screen.getByLabelText('Nome e cognome');
+    await userEvent.clear(field);
+    await userEvent.type(field, 'Luca Bianchi Rossetti');
+    await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
+    expect(await screen.findByText(/Ho riletto i dati/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Nome e cognome')).toHaveValue('Luca Bianchi Rossetti');
+  });
+
+  it('sends only my changes on the second save, so the other person\'s email stays (W07)', async () => {
+    const lucaId = '0b6c4f1e-0000-4000-8000-000000000003';
+    let refused = false;
+    show({
+      ...studioWriteRoutes,
+      'GET /work/members': () => ({ data: { members: refused ? members.map((m) => (m.id === lucaId ? { ...m, email: 'nuova@esempio.invalid', version: 3 } : m)) : members } }),
+      [`PATCH /work/members/${lucaId}`]: () => {
+        if (!refused) { refused = true; return studioRefusals.stale; }
+        return { data: { ...memberLuca, version: 4 } };
+      },
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifica Luca Bianchi' }));
+    const field = screen.getByLabelText('Nome e cognome');
+    await userEvent.clear(field);
+    await userEvent.type(field, 'Luca Bianchi Rossetti');
+    await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
+    expect(await screen.findByText(/Ho riletto i dati/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
+    await waitFor(() => expect(api!.sent.filter((c) => c.method === 'patch')).toHaveLength(2));
+    expect(JSON.parse(api!.sent.filter((c) => c.method === 'patch')[1].data)).toEqual({ name: 'Luca Bianchi Rossetti', version: 3 });
+  });
+
+  it('shows the new value before overwriting a field someone else changed too (W07)', async () => {
+    const lucaId = '0b6c4f1e-0000-4000-8000-000000000003';
+    let refused = false;
+    show({
+      ...studioWriteRoutes,
+      'GET /work/members': () => ({ data: { members: refused ? members.map((m) => (m.id === lucaId ? { ...m, name: 'L. Bianchi', version: 3 } : m)) : members } }),
+      [`PATCH /work/members/${lucaId}`]: () => {
+        if (!refused) { refused = true; return studioRefusals.stale; }
+        return { data: { ...memberLuca, version: 4 } };
+      },
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifica Luca Bianchi' }));
+    const field = screen.getByLabelText('Nome e cognome');
+    await userEvent.clear(field);
+    await userEvent.type(field, 'Luca Bianchi Rossetti');
+    await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
+    await screen.findByText(/Ho riletto i dati/);
+    await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
+    expect(await screen.findByText(/il nome è diventato «L\. Bianchi»/)).toBeInTheDocument();
+    expect(api!.sent.filter((c) => c.method === 'patch')).toHaveLength(1);
+    await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
+    await waitFor(() => expect(api!.sent.filter((c) => c.method === 'patch')).toHaveLength(2));
+    expect(JSON.parse(api!.sent.filter((c) => c.method === 'patch')[1].data)).toEqual({ name: 'Luca Bianchi Rossetti', version: 3 });
   });
 
   it('gives no «Togli» to the person who holds the account', async () => {
@@ -81,6 +159,22 @@ describe('Studio e persone', () => {
   it('says plainly that the members are not ready (409 members_pending)', async () => {
     show({ ...studioRoutes, 'GET /work/org': studioRefusals.membersPending, 'GET /work/members': studioRefusals.membersPending, 'GET /work/groups': studioRefusals.membersPending });
     expect(await screen.findByText(/non sono ancora pronti/)).toBeInTheDocument();
+  });
+
+  it('does not call another 409 «not ready»: it offers «Riprova»', async () => {
+    show({ ...studioRoutes, 'GET /work/org': studioRefusals.stale });
+    expect(await screen.findByRole('button', { name: 'Riprova' })).toBeInTheDocument();
+    expect(screen.queryByText(/non sono ancora pronti/)).not.toBeInTheDocument();
+  });
+
+  it('reads euros as the rest of Work does («1.250,50»)', async () => {
+    show();
+    await userEvent.click(await screen.findByRole('button', { name: 'Nuova persona' }));
+    await userEvent.type(screen.getByLabelText('Nome e cognome'), 'Nuova Persona');
+    await userEvent.type(screen.getByLabelText(/Tariffa oraria/), '1.250,50');
+    await userEvent.click(screen.getByRole('button', { name: 'Aggiungi' }));
+    await waitFor(() => expect(api!.work()).toContain('POST /work/members'));
+    expect(JSON.parse(api!.sent.find((c) => c.method === 'post')!.data)).toMatchObject({ hourlyRateCents: 125050 });
   });
 
   it('offers «Riprova» when the read fails', async () => {

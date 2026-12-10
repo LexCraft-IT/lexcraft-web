@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { workService } from '../../../../services/workService';
@@ -52,6 +52,34 @@ describe('Rubrica', () => {
     expect(screen.queryByRole('button', { name: 'Mostra altri' })).not.toBeInTheDocument();
   });
 
+  it('says «Riprova» on the button after a page failed (W37)', async () => {
+    api = fakeWorkApi({
+      ...rubricaRoutes,
+      'GET /work/subjects': (config) => (config.params?.cursor ? { status: 500, data: {} } : { data: { ...subjectList, nextCursor: subjectBeta.id } }),
+    });
+    renderView();
+    await userEvent.click(await screen.findByRole('button', { name: 'Mostra altri' }));
+    expect(await screen.findByRole('button', { name: 'Riprova' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Mostra altri' })).not.toBeInTheDocument();
+  });
+
+  it('says so when a card has no contact (V06)', async () => {
+    api = fakeWorkApi({ ...rubricaRoutes, [`GET /work/subjects/${subjectCard.id}`]: { data: { ...subjectCard, vatNumber: null, address: null, pec: null } } });
+    renderView();
+    await userEvent.click(await screen.findByRole('button', { name: /Società Alfa Esempio/ }));
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText('Nessun contatto indicato.')).toBeInTheDocument();
+  });
+
+  it('shows the contacts a card has and does not say «nessun contatto» (V06)', async () => {
+    api = fakeWorkApi(rubricaRoutes);
+    renderView();
+    await userEvent.click(await screen.findByRole('button', { name: /Società Alfa Esempio/ }));
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText('alfa@pec.esempio.invalid')).toBeInTheDocument();
+    expect(within(dialog).queryByText('Nessun contatto indicato.')).not.toBeInTheDocument();
+  });
+
   it('opens a card with its roles and the conflict warning', async () => {
     api = fakeWorkApi({ ...rubricaRoutes, [`GET /work/subjects/${subjectCard.id}`]: { data: subjectWithConflict } });
     renderView();
@@ -80,10 +108,33 @@ describe('Rubrica', () => {
     const form = within(await screen.findByRole('dialog'));
     await userEvent.click(form.getByRole('button', { name: 'Aggiungi alla rubrica' }));
     expect(await form.findByText('Scrivi il nome.')).toBeInTheDocument();
-    await userEvent.type(form.getByLabelText('Nome'), 'Delta Esempio S.r.l.');
+    fireEvent.change(form.getByLabelText('Nome'), { target: { value: 'Delta Esempio S.r.l.' } });
     await userEvent.selectOptions(form.getByLabelText('Tipo'), 'organisation');
     await userEvent.click(form.getByRole('button', { name: 'Aggiungi alla rubrica' }));
     await waitFor(() => expect(body('POST', '/work/subjects')).toEqual({ kind: 'organisation', name: 'Delta Esempio S.r.l.' }));
+  });
+
+  it('refuses a mistyped tax code, VAT number or email before sending (W11)', async () => {
+    api = fakeWorkApi(rubricaRoutes);
+    renderView();
+    await userEvent.click(screen.getByRole('button', { name: 'Nuovo soggetto' }));
+    const form = within(await screen.findByRole('dialog'));
+    fireEvent.change(form.getByLabelText('Nome'), { target: { value: 'Delta Esempio' } });
+    fireEvent.change(form.getByLabelText('Codice fiscale'), { target: { value: 'RSSMRA80A01' } });
+    fireEvent.change(form.getByLabelText('Partita IVA'), { target: { value: '123' } });
+    fireEvent.change(form.getByLabelText('Email'), { target: { value: 'senza-chiocciola' } });
+    fireEvent.change(form.getByLabelText('PEC'), { target: { value: 'a@b' } });
+    await userEvent.click(form.getByRole('button', { name: 'Aggiungi alla rubrica' }));
+    expect(await form.findByText('Un codice fiscale ha 16 lettere e cifre, oppure 11 cifre.')).toBeInTheDocument();
+    expect(form.getByText('Una partita IVA ha 11 cifre.')).toBeInTheDocument();
+    expect(form.getAllByText('L’indirizzo non sembra completo.')).toHaveLength(2);
+    expect(api.sent.some((c) => c.method === 'post')).toBe(false);
+    fireEvent.change(form.getByLabelText('Codice fiscale'), { target: { value: 'rssmra80a01h501u' } });
+    fireEvent.change(form.getByLabelText('Partita IVA'), { target: { value: '01234567890' } });
+    fireEvent.change(form.getByLabelText('Email'), { target: { value: '' } });
+    fireEvent.change(form.getByLabelText('PEC'), { target: { value: '' } });
+    await userEvent.click(form.getByRole('button', { name: 'Aggiungi alla rubrica' }));
+    await waitFor(() => expect(body('POST', '/work/subjects')).toMatchObject({ name: 'Delta Esempio', taxCode: 'rssmra80a01h501u', vatNumber: '01234567890' }));
   });
 
   it('changes only what changed, with the version', async () => {
@@ -102,11 +153,36 @@ describe('Rubrica', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'Doppioni' }));
     expect(await screen.findByText('Stesso nome')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: new RegExp(`^Tieni «${duplicatePair.a.name}»`) }));
-    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Unisci' }));
+    const unisci = await within(await screen.findByRole('alertdialog')).findByRole('button', { name: 'Unisci' });
+    await waitFor(() => expect(unisci).toBeEnabled());
+    await userEvent.click(unisci);
     expect(await screen.findByText(/Uniti in/)).toBeInTheDocument();
     expect(body('POST', `/work/subjects/${subjectBeta.id}/merge`)).toEqual({ into: subjectCard.id, version: 1, intoVersion: 1 });
     expect(screen.getByText(/Partita IVA: 09876543210/)).toBeInTheDocument();
     expect(screen.getByText(/Parti spostate: 1/)).toBeInTheDocument();
+  });
+
+  it('shows what tells two duplicates apart, and what is lost, before merging (W06)', async () => {
+    api = fakeWorkApi({
+      ...rubricaRoutes,
+      [`GET /work/subjects/${subjectBeta.id}`]: { data: { ...subjectBeta, vatNumber: '09876543210', phone: '0611111111', address: null } },
+    });
+    renderView();
+    await userEvent.click(screen.getByRole('radio', { name: 'Doppioni' }));
+    await screen.findByText('Stesso nome');
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(`^Tieni «${duplicatePair.a.name}»`) }));
+    const dialog = within(await screen.findByRole('alertdialog'));
+    const vat = (await dialog.findByText('09876543210')).closest('tr')!;
+    expect(within(vat).getByText('01234567890')).toBeInTheDocument();
+    expect(within(vat).getByText('andrà perso')).toBeInTheDocument();
+    expect(within(dialog.getByText('0611111111').closest('tr')!).getByText('passa a quello che tieni')).toBeInTheDocument();
+    // Under `sm` the same cells stack (CSS only): labelled by `data-label`, no second copy of any value for a screen reader.
+    expect(dialog.getByRole('table').className).toContain('max-sm:block');
+    expect(within(vat).getAllByRole('cell').map((c) => c.getAttribute('data-label'))).toEqual(['Tieni', 'Cestino', 'Esito']);
+    expect(dialog.getAllByText('09876543210')).toHaveLength(1);
+    expect(api.sent.some((c) => c.method === 'post')).toBe(false);
+    await userEvent.click(dialog.getByRole('button', { name: 'Annulla' }));
+    expect(api.sent.some((c) => c.method === 'post')).toBe(false);
   });
 
   it('lists the trash: a row restores the subject with the version the list gave, no card is opened', async () => {

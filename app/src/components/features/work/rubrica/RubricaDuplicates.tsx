@@ -1,13 +1,13 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from '../../../ui/Button';
-import { ConfirmDialog } from '../../../ui/ConfirmDialog';
+import { Modal } from '../../../ui/Modal';
 import { workService } from '../../../../services/workService';
-import type { DuplicatePair, MergeResult, SubjectRow } from '../../../../types/work';
+import type { DuplicatePair, MergeResult, SubjectCard, SubjectRow } from '../../../../types/work';
 import { MUTED, PANEL, ReadError, ReadSkeleton, WriteError } from '../WorkRegisterParts';
 import { useWorkRead, useWorkWrite } from '../WorkRegisterRead';
 import { DUPLICATE_BY, KIND_LABEL, SUBJECT_FIELDS, type SubjectFieldKey } from './rubricaLabels';
 
-interface Merge { keep: SubjectRow; drop: SubjectRow; origin: HTMLElement }
+interface Merge { keep: SubjectRow; drop: SubjectRow; origin: HTMLElement; cards: [SubjectCard, SubjectCard] | null; failed: boolean }
 interface Done { keep: string; result: MergeResult }
 
 /** What a merge left aside, as «label: value»: the values `into` already had and kept. */
@@ -16,6 +16,54 @@ function leftAsideLines(result: MergeResult): string[] {
   return (Object.entries(result.leftAside) as [SubjectFieldKey | 'kind' | 'name', unknown][])
     .filter(([, value]) => typeof value === 'string' && value.trim() !== '')
     .map(([key, value]) => `${labels.get(key) ?? (key === 'name' ? 'Nome' : 'Tipo')}: ${String(value)}`);
+}
+
+type Outcome = 'same' | 'moves' | 'lost';
+/** What the merge does with a field: the dropped value is lost when the kept subject already has another one. */
+function outcomeOf(keep: string | null, drop: string | null): Outcome | null {
+  if (!drop || drop.trim() === '') return null;
+  if (!keep || keep.trim() === '') return 'moves';
+  return keep.trim() === drop.trim() ? 'same' : 'lost';
+}
+const OUTCOME_TEXT: Record<Outcome, string> = { same: 'uguale', moves: 'passa a quello che tieni', lost: 'andrà perso' };
+
+/** Before a merge: both subjects field by field, and which values are lost. No choice per field: the one kept wins. */
+function MergeCompare({ keep, drop }: { keep: SubjectCard; drop: SubjectCard }) {
+  const rows = SUBJECT_FIELDS.filter(({ key }) => keep[key] || drop[key]);
+  return (
+    <div className="grid gap-2 text-sm">
+      <p>«{drop.name}» va nel cestino e le sue parti passano a «{keep.name}». Non si disfa da qui. Ecco cosa hanno i due:</p>
+      {rows.length === 0 ? (
+        <p className={MUTED}>Nessuno dei due ha codici, contatti o indirizzo.</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-left max-sm:block sm:min-w-[28rem]">
+            <thead className="max-sm:sr-only">
+              <tr className="text-xs text-slate-600 dark:text-slate-400">
+                <th scope="col" className="py-1 pr-2 font-semibold">Campo</th>
+                <th scope="col" className="py-1 pr-2 font-semibold">Tieni: {keep.name}</th>
+                <th scope="col" className="py-1 pr-2 font-semibold">Cestino: {drop.name}</th>
+                <th scope="col" className="py-1 font-semibold">Esito</th>
+              </tr>
+            </thead>
+            <tbody className="max-sm:block">
+              {rows.map(({ key, label }) => {
+                const outcome = outcomeOf(keep[key], drop[key]);
+                return (
+                  <tr key={key} className="border-t border-slate-200 align-top max-sm:block max-sm:py-2 dark:border-slate-800">
+                    <th scope="row" className="py-1 pr-2 font-medium max-sm:block">{label}</th>
+                    <td data-label="Tieni" className="break-words py-1 pr-2 max-sm:block max-sm:py-0.5 max-sm:before:block max-sm:before:text-xs max-sm:before:text-slate-600 max-sm:before:content-[attr(data-label)] dark:max-sm:before:text-slate-400">{keep[key] || '—'}</td>
+                    <td data-label="Cestino" className="break-words py-1 pr-2 max-sm:block max-sm:py-0.5 max-sm:before:block max-sm:before:text-xs max-sm:before:text-slate-600 max-sm:before:content-[attr(data-label)] dark:max-sm:before:text-slate-400">{drop[key] || '—'}</td>
+                    <td data-label="Esito" className={`py-1 max-sm:block max-sm:py-0.5 max-sm:before:block max-sm:before:text-xs max-sm:before:text-slate-600 max-sm:before:content-[attr(data-label)] dark:max-sm:before:text-slate-400 ${outcome === 'lost' ? 'font-semibold text-amber-800 dark:text-amber-300' : ''}`}>{outcome ? OUTCOME_TEXT[outcome] : '—'}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
 }
 
 /** What tells a row from its twin among what the list gives: the tax code, else the practices it is in. */
@@ -39,8 +87,18 @@ export function RubricaDuplicates() {
   const [done, setDone] = useState<Done | null>(null);
   const { busy, error, run } = useWorkWrite();
 
+  const cancel = useRef<HTMLButtonElement>(null);
+  /** Opens the confirmation with both cards read: what tells the two apart is seen before the merge, not after. */
+  const open = (keep: SubjectRow, drop: SubjectRow, origin: HTMLElement) => {
+    const asked: Merge = { keep, drop, origin, cards: null, failed: false };
+    setAsk(asked);
+    Promise.all([workService.subject(keep.id), workService.subject(drop.id)]).then(
+      (cards) => setAsk((now) => (now === asked ? { ...asked, cards } : now)),
+      () => setAsk((now) => (now === asked ? { ...asked, failed: true } : now)),
+    );
+  };
   const merge = async () => {
-    if (!ask) return;
+    if (!ask || !ask.cards) return;
     const { keep, drop } = ask;
     setAsk(null);
     const result = await run(() => workService.mergeSubject(drop.id, { into: keep.id, version: drop.version, intoVersion: keep.version }), 'Non riesco a unire i due soggetti. Riprova.');
@@ -80,23 +138,33 @@ export function RubricaDuplicates() {
                 ))}
               </ul>
               <div className="flex flex-wrap gap-2">
-                <Button size="lg" variant="secondary" disabled={busy} onClick={(e) => setAsk({ keep: pair.a, drop: pair.b, origin: e.currentTarget })}>{keepLabel(pair.a, pair.b, 'primo')}</Button>
-                <Button size="lg" variant="secondary" disabled={busy} onClick={(e) => setAsk({ keep: pair.b, drop: pair.a, origin: e.currentTarget })}>{keepLabel(pair.b, pair.a, 'secondo')}</Button>
+                <Button size="lg" variant="secondary" disabled={busy} onClick={(e) => open(pair.a, pair.b, e.currentTarget)}>{keepLabel(pair.a, pair.b, 'primo')}</Button>
+                <Button size="lg" variant="secondary" disabled={busy} onClick={(e) => open(pair.b, pair.a, e.currentTarget)}>{keepLabel(pair.b, pair.a, 'secondo')}</Button>
               </div>
             </li>
           ))}
         </ul>
       )}
-      <ConfirmDialog
-        open={ask !== null}
-        origin={ask?.origin ?? null}
-        focusCancel
+      <Modal
+        isOpen={ask !== null}
+        onClose={() => setAsk(null)}
+        role="alertdialog"
+        variant="danger"
+        size="lg"
         title="Unire i due soggetti?"
-        message={ask ? `«${ask.drop.name}» va nel cestino e le sue parti passano a «${ask.keep.name}». Non si disfa da qui.` : ''}
-        confirmLabel="Unisci"
-        onConfirm={merge}
-        onCancel={() => setAsk(null)}
-      />
+        initialFocusRef={cancel}
+        growFrom={ask?.origin ?? null}
+        footer={(
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button ref={cancel} size="lg" variant="secondary" onClick={() => setAsk(null)}>Annulla</Button>
+            <Button size="lg" variant="danger" disabled={!ask?.cards} onClick={merge}>Unisci</Button>
+          </div>
+        )}
+      >
+        {ask?.cards ? <MergeCompare keep={ask.cards[0]} drop={ask.cards[1]} /> : ask?.failed ? (
+          <p role="alert" className="text-sm">Non riesco a leggere i dati dei due soggetti, quindi non posso mostrarti cosa andrebbe perso. Chiudi e riprova.</p>
+        ) : <ReadSkeleton rows={3} />}
+      </Modal>
     </div>
   );
 }

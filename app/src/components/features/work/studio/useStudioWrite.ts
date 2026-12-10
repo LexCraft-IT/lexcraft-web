@@ -5,7 +5,7 @@ import { studioFailure } from './studioText';
 
 /**
  * One write of the studio. `error` is a sentence (the server's words and what to do); `stale` is true when the row was
- * changed elsewhere: the views read again and a form open on the old version must close, never overwrite.
+ * changed elsewhere: the views read again; a form open on the old version stays open (what was typed is kept) and sends only its own changes.
  */
 export function useStudioWrite() {
   const [busy, setBusy] = useState(false);

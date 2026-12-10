@@ -88,7 +88,7 @@ export function RubricaList({ query, onOpen, empty }: { query: SubjectQuery; onO
         ))}
       </ul>
       <WriteError message={moreError ?? restoreError} />
-      {cursor && <div><Button size="lg" variant="secondary" loading={loadingMore} onClick={showMore}>Mostra altri</Button></div>}
+      {cursor && <div><Button size="lg" variant="secondary" loading={loadingMore} onClick={showMore}>{moreError ? 'Riprova' : 'Mostra altri'}</Button></div>}
     </div>
   );
 }

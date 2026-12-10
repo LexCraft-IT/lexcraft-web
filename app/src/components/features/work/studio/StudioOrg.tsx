@@ -32,7 +32,8 @@ function OrgForm({ org }: { org: WorkOrganisation }) {
       <SubHeading id="studio-org-h" hint="Il nome che compare nei documenti e nelle viste dello studio.">Nome dello studio</SubHeading>
       <form onSubmit={save} className="grid items-end gap-2 sm:grid-cols-[minmax(0,24rem)_auto]">
         <Input label="Nome" value={name} maxLength={300} error={changed ? (problem ?? undefined) : undefined} onChange={(e) => { setName(e.target.value); setSaved(false); }} />
-        <Button type="submit" size="lg" disabled={!changed || Boolean(problem)} loading={write.busy}>Salva il nome</Button>
+        <Button type="submit" size="lg" disabled={!changed || Boolean(problem)} loading={write.busy} aria-describedby={!changed ? 'studio-org-why' : undefined}>Salva il nome</Button>
+        {!changed && <p id="studio-org-why" className="text-sm text-slate-600 sm:col-span-2 dark:text-slate-400">Cambia il nome per poterlo salvare.</p>}
       </form>
       <Live error={write.error} note={saved ? { kind: 'ok', text: 'Nome salvato.' } : null} />
     </section>

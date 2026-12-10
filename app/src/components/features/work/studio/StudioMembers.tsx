@@ -74,6 +74,7 @@ export function StudioMembers({ org, members }: { org: WorkOrganisation; members
                 <Button variant="secondary" size="lg" aria-label={`Segna ${m.name} come uscita`} onClick={() => void leave(m)}>Segna come uscita</Button>
               )}
             </div>
+            {inUse === m.id && write.error && m.state !== 'left' && <p role="alert" className="text-sm font-medium text-red-700 sm:col-span-2 dark:text-red-300">{write.error}</p>}
           </>
         )}
       </li>
@@ -116,7 +117,7 @@ export function StudioMembers({ org, members }: { org: WorkOrganisation; members
         </div>
       )}
 
-      <Live error={write.error} note={note ? { kind: 'ok', text: note } : null} />
+      <Live error={inUse && members.some((m) => m.id === inUse && m.state !== 'left') ? null : write.error} note={note ? { kind: 'ok', text: note } : null} />
 
       <ConfirmDialog
         open={asking !== null}
