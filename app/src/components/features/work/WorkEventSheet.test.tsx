@@ -26,7 +26,7 @@ const common = {
   'GET /work/rules': { data: { rules: fx.rules } },
   'GET /work/rules/MEM183-1': { data: fx.ruleValidated },
   'GET /work/rules/MEM183-2': { data: fx.ruleUnvalidated },
-  'GET /work/lists/persons': { data: { items: fx.lists.persons } },
+  'GET /work/members': { data: { members: fx.members } },
   'GET /work/events/E-0002/task-proposals': { data: fx.taskProposals },
 };
 const body = (method: string, url: string) => JSON.parse(api.sent.find((c) => c.method === method.toLowerCase() && c.url === url)?.data as string);
@@ -37,13 +37,14 @@ async function openEvent(event: WorkEvent, extra: Record<string, unknown> = {}) 
   act(() => openWorkEvent(event.code));
   const dialog = await screen.findByRole('dialog');
   await within(dialog).findByRole('heading', { name: event.title });
+  expect(dialog).toHaveAccessibleName(event.title);
   return dialog;
 }
 
 describe('WorkEventSheet: the event', () => {
   it('shows a hearing written by hand: its date, its actions, a link to its practice', async () => {
     const dialog = await openEvent(fx.eventHearing);
-    expect(dialog).toHaveTextContent('Evento E-0001');
+    expect(dialog).toHaveTextContent('E-0001');
     expect(dialog).toHaveTextContent('18/03/2027 ore 09:30');
     expect(dialog).toHaveTextContent('Data scritta a mano.');
     expect(await within(dialog).findByRole('link', { name: /Società Alfa Esempio/ })).toHaveAttribute('href', '/pratiche?dossier=dos-0001&vista=quadro');
@@ -77,7 +78,9 @@ describe('WorkEventSheet: the event', () => {
     api = fakeWorkApi({ ...common, 'GET /work/events/E-0099': { status: 404, data: { detail: 'Evento non trovato.' } } } as never);
     render(<MemoryRouter><WorkEventSheet /></MemoryRouter>);
     act(() => openWorkEvent('E-0099'));
-    expect(await screen.findByText('Questo evento non c’è più.')).toBeInTheDocument();
+    expect((await screen.findByText('Questo evento non c’è più.')).closest('[role="status"]')).not.toBeNull();
+    await userEvent.click(within(screen.getByText('Questo evento non c’è più.').parentElement!).getByRole('button', { name: 'Chiudi' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
   it('moves the event to the trash and closes', async () => {
@@ -194,6 +197,60 @@ describe('WorkEventSheet: the actions', () => {
     await waitFor(() => expect(body('POST', '/work/events/E-0006/payment')).toEqual({ version: 1, date: fx.TODAY, amount: 31500, full: true }));
   });
 
+  it('reads a payment written «1.250» as 1.250,00 euro, and refuses what is not an amount', async () => {
+    const dialog = await openEvent(fx.eventOverdue, { 'POST /work/events/E-0006/payment': { data: fx.eventOverdue } });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Pagamento' }));
+    const amount = within(dialog).getByLabelText(/Importo/);
+    await userEvent.type(amount, 'abc');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Registra il pagamento' }));
+    expect(within(dialog).getByText(/maggiore di zero/)).toBeInTheDocument();
+    await userEvent.clear(amount);
+    await userEvent.type(amount, '0');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Registra il pagamento' }));
+    expect(api.work().some((r) => r.startsWith('POST /work/events/E-0006/payment'))).toBe(false);
+    await userEvent.clear(amount);
+    await userEvent.type(amount, '1.250');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Registra il pagamento' }));
+    await waitFor(() => expect(body('POST', '/work/events/E-0006/payment')).toEqual({ version: 1, date: fx.TODAY, amount: 125000, full: false }));
+  });
+
+  it('asks before Esc, the backdrop, ✕ or the practice link drop unsaved text; closes as before without any', async () => {
+    const dialog = await openEvent(fx.eventHearing, { 'PATCH /work/events/E-0001': { data: { ...fx.eventHearing, version: 2 } } });
+    // Nothing written: Esc closes at once.
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Modifica i dati dell’evento' }));
+    await userEvent.type(within(dialog).getByLabelText(/Titolo/), ' bis');
+    await userEvent.keyboard('{Escape}');
+    const ask = await screen.findByRole('alertdialog', { name: 'Chiudere la scheda?' });
+    await waitFor(() => expect(within(ask).getByRole('button', { name: 'Resta qui' })).toHaveFocus());
+    // Esc inside the question closes only the question.
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('alertdialog', { name: 'Chiudere la scheda?' })).toBeNull());
+    expect(workStore.getState().eventCode).toBe('E-0001');
+    expect(within(screen.getByRole('dialog')).getByLabelText(/Titolo/)).toHaveValue('Prima udienza bis');
+    // The link to the practice asks too, and staying keeps the sheet.
+    await userEvent.click(await screen.findByRole('link', { name: /Società Alfa Esempio/ }));
+    await userEvent.click(within(await screen.findByRole('alertdialog', { name: 'Chiudere la scheda?' })).getByRole('button', { name: 'Resta qui' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(workStore.getState().eventCode).toBe('E-0001');
+    // ✕ asks too; confirming closes.
+    await userEvent.click(screen.getByRole('button', { name: /Chiudi/i }));
+    await userEvent.click(within(await screen.findByRole('alertdialog', { name: 'Chiudere la scheda?' })).getByRole('button', { name: 'Chiudi senza salvare' }));
+    await waitFor(() => expect(workStore.getState().eventCode).toBeNull());
+  });
+
+  it('does not ask once the unsaved text was saved, and asks for an outcome typed in «Tenuta»', async () => {
+    const dialog = await openEvent(fx.eventHearing, { 'PATCH /work/events/E-0001': { data: { ...fx.eventHearing, version: 2 } } });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Tenuta' }));
+    await userEvent.type(within(dialog).getByLabelText(/Esito/), 'Rinvio per precisazioni');
+    await userEvent.keyboard('{Escape}');
+    expect(await screen.findByRole('alertdialog', { name: 'Chiudere la scheda?' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Resta qui' }));
+    // «Annulla» inside the form stays as it is: it drops the form, and the sheet closes without a question.
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Annulla' }));
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(workStore.getState().eventCode).toBeNull());
+  });
+
   it('says a stale version in the server\'s words and reads the event again', async () => {
     const dialog = await openEvent(fx.eventComputed, { 'POST /work/events/E-0002/done': { status: 409, data: { error: 'version_conflict', detail: 'L’evento è stato modificato altrove: ricaricarlo.' } } });
     const reads = () => api.work().filter((r) => r === 'GET /work/events/E-0002').length;
@@ -215,5 +272,46 @@ describe('WorkEventSheet: the actions', () => {
     expect(within(dialog).queryByRole('group', { name: 'Azioni sull’evento' })).toBeNull();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Riapri' }));
     await waitFor(() => expect(body('PATCH', '/work/events/E-0009')).toEqual({ version: 1, status: 'to_do' }));
+  });
+  describe('what the server would refuse', () => {
+    const typed = (proceeding: typeof fx.proceedingCivil) => ({
+      'GET /work/proceedings/P-001-A': { data: proceeding },
+      'GET /work/lists/proceeding_types': { data: { items: fx.lists.proceeding_types } },
+    });
+
+    it('asks for the outcome of a judicial hearing before sending «Tenuta»', async () => {
+      const dialog = await openEvent(fx.eventHearing, { ...typed(fx.proceedingCivil), 'POST /work/events/E-0001/held': { data: fx.eventHeldAnswer } });
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Tenuta' }));
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Segna «Tenuta»' }));
+      expect(await within(dialog).findByText('Per un’udienza giudiziale serve l’esito.')).toBeInTheDocument();
+      expect(api.work().some((r) => r.startsWith('POST /work/events/E-0001/held'))).toBe(false);
+    });
+
+    it('does not ask for it where the type is in another area: the server does not', async () => {
+      const dialog = await openEvent(fx.eventHearing, { ...typed({ ...fx.proceedingCivil, type: 'Mediazione' }), 'POST /work/events/E-0001/held': { data: fx.eventHeldAnswer } });
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Tenuta' }));
+      await waitFor(() => expect(api.work()).toContain('GET /work/lists/proceeding_types'));
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Segna «Tenuta»' }));
+      await waitFor(() => expect(body('POST', '/work/events/E-0001/held')).toEqual({ version: 1 }));
+    });
+
+    it('asks for the day of the next hearing when «Fissa la prossima udienza» is ticked', async () => {
+      const dialog = await openEvent(fx.eventHearing, { ...typed({ ...fx.proceedingCivil, type: 'Mediazione' }), 'POST /work/events/E-0001/held': { data: fx.eventHeldAnswer } });
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Tenuta' }));
+      await userEvent.click(within(dialog).getByLabelText('Fissa la prossima udienza'));
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Segna «Tenuta»' }));
+      expect(await within(dialog).findByText('Scrivi il giorno della prossima udienza.')).toBeInTheDocument();
+      expect(api.work().some((r) => r.startsWith('POST /work/events/E-0001/held'))).toBe(false);
+    });
+
+    it('does not postpone while the events that follow the hearing cannot be read, and says so with «Riprova»', async () => {
+      const dialog = await openEvent(fx.eventHearing, { 'GET /work/events': { status: 500, data: {} }, 'POST /work/events/E-0001/postpone': { data: fx.eventPostponeAnswer } });
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Rinvia' }));
+      expect(await within(dialog).findByText(/Non riesco a leggere i termini collegati a questa udienza/)).toBeInTheDocument();
+      await userEvent.type(within(dialog).getByLabelText('Nuova data'), '2027-04-22');
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Rinvia l’udienza' }));
+      expect(await within(dialog).findByText(/riprova a leggerli prima di rinviare/)).toBeInTheDocument();
+      expect(api.work().some((r) => r.startsWith('POST /work/events/E-0001/postpone'))).toBe(false);
+    });
   });
 });

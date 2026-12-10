@@ -4,8 +4,11 @@ import { useOutletContext } from 'react-router-dom';
 import { cn } from '../../../lib/utils';
 import { Z_INDEX } from '../../../constants/zIndex';
 import { useIsDesktop } from '../../../hooks/useIsDesktop';
+import { useInDesktopApp } from '../../../hooks/useInDesktopApp';
+import { ONLINE_SECTION_NOTES } from '../../../services/api';
 import type { Materia, Scheda } from '../../../types/studia';
 import { Button } from '../../ui/Button';
+import { OnlineSectionNote } from '../../ui/OnlineSectionNote';
 import { Select } from '../../ui/Select';
 import { Toast } from '../../ui/Toast';
 import { ArticleReadOnly } from './ArticleReadOnly';
@@ -120,11 +123,15 @@ export function ValidationQueueView() {
   // What the account says (undefined while it loads, null when it could not be read: then the server
   // decides); outside the area's outlet the server decides too.
   const outlet = useOutletContext<StudiaOutletContext | undefined>();
-  const validator = outlet ? outlet.validator : true;
+  const accountValidator = outlet ? outlet.validator : true;
+  // The desktop app (local mode): Learn lives online only, and the local account is never a validator there, which
+  // would read as «riservata ai validatori». The app says what it is, and asks nothing.
+  const inApp = useInDesktopApp();
+  const validator = inApp ? false : accountValidator;
   const { status, card, voting, vote, retry } = useValidationQueue(materia, validator);
   // A refusal reads «no longer» unless the account says the person never was a validator, or could
   // not say (as before the account was asked, when a failed read counted as «not a validator»).
-  const neverValidator = validator === false || validator === null;
+  const neverValidator = accountValidator === false || accountValidator === null;
   const [toast, setToast] = useState<ToastState>(null);
   // The collapsed section belongs to a card: the next one starts closed.
   const [openFor, setOpenFor] = useState<string | null>(null);
@@ -159,6 +166,8 @@ export function ValidationQueueView() {
     if (xp) recordXpSeen(xp);
     if (message) setToast(gain ? { ...message, message: `${message.message} · ${gainWords(gain)}` } : message);
   };
+
+  if (inApp || status === 'online') return <OnlineSectionNote text={ONLINE_SECTION_NOTES.learn} />;
 
   return (
     <section className="flex min-h-0 flex-col gap-4">

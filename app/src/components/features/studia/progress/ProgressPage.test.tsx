@@ -245,6 +245,25 @@ describe('ProgressPage (Gymnasium spec §5.3)', () => {
     expect(screen.queryByText('Non riesco a leggere i tuoi progressi.')).toBeNull();
   });
 
+  it('in the desktop app (an online section) says so quietly in place of the blocks: no error, no «Riprova» (G-677)', async () => {
+    progress.mockRejectedValue({ status: 503, message: 'Sezione online: …', data: { code: 'online_section' } });
+    renderPage();
+    expect(await screen.findByText('Learn si usa sul web di LexCraft.')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Learn si usa sul web di LexCraft.');
+    expect(screen.queryByText('Non riesco a leggere i tuoi progressi.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Riprova' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Riepilogo' })).toBeNull();
+    expect(screen.queryByText(/Sezione online/)).toBeNull();
+  });
+
+  it('a failure that is not an online section (a 500) still says «Non riesco a leggere i tuoi progressi»', async () => {
+    progress.mockRejectedValue({ status: 500, message: 'boom', data: { detail: 'boom' } });
+    renderPage();
+    expect(await screen.findByText('Non riesco a leggere i tuoi progressi.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Riprova' })).toBeInTheDocument();
+    expect(screen.queryByText('Learn si usa sul web di LexCraft.')).toBeNull();
+  });
+
   it('keeps the last answer on screen, dimmed, while a new one comes, and keeps it when that one fails', async () => {
     // The subject «Oggi» left chosen: the day's read answers, the subject's fails.
     localStorage.setItem(STORAGE_KEY, 'DIRITTO_PENALE');

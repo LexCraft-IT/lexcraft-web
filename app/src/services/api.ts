@@ -5,7 +5,7 @@ import axios from 'axios';
 import type { AxiosInstance, AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { forgetSession } from './authService';
 import { stashReturnTo } from '../utils/returnTo';
-import { forgetUserData } from './sessionEnd';
+import { browserOwner, forgetUserData } from './sessionEnd';
 
 // API base URL - uses relative path to leverage Vite proxy in development
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
@@ -44,9 +44,11 @@ const NOT_A_SESSION_END = ['/auth/login', '/auth/register', '/auth/me'];
  * back here.
  */
 export function handleUnauthenticated(): void {
+  // Whose page this is, read before the mark goes: only they are brought back to it (G-678 §6 #15).
+  const owner = browserOwner();
   forgetUserData();
   forgetSession();
-  stashReturnTo(`${window.location.pathname}${window.location.search}${window.location.hash}`);
+  stashReturnTo(`${window.location.pathname}${window.location.search}${window.location.hash}`, owner);
   window.location.href = '/login';
 }
 
@@ -66,6 +68,21 @@ export function isOnlineSection(error: unknown): boolean {
 
 /** What the desktop app says, quietly, where an online section would be. */
 export const ONLINE_SECTION_NOTE = 'Le glosse della comunità si leggono sul web di LexCraft.';
+
+/**
+ * What the desktop app says, quietly, in place of each of the other online-only sections (G-677): one sentence per
+ * section, no link (the local server never tells the page the online address, contract §7.3, and an outside link would
+ * open inside the app's window). The glosse's own sentence is `ONLINE_SECTION_NOTE`.
+ */
+export const ONLINE_SECTION_NOTES = {
+  forum: 'I dossier pubblici si leggono sul web di LexCraft.',
+  community: 'La Community si legge sul web di LexCraft.',
+  /** Under a discussion the app reads: replying, voting and reporting are online-only. */
+  communityWrite: 'Rispondere, votare e segnalare si fa sul web di LexCraft.',
+  learn: 'Learn si usa sul web di LexCraft.',
+  connectApp: 'Collegare un’app AI si fa sul web di LexCraft.',
+  merlt: 'I dati di MERL-T si gestiscono sul web di LexCraft.',
+} as const;
 
 /** The plain words a reader gets when the server could not be reached. */
 export const CONNECTION_FAILED_MESSAGE = 'Connessione al server non riuscita. La sessione resta aperta: riprova tra poco.';

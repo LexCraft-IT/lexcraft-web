@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { cn } from '../../../lib/utils';
+import { ONLINE_SECTION_NOTES } from '../../../services/api';
+import { OnlineSectionNote } from '../../ui/OnlineSectionNote';
 import { DayBlock } from './missions/DayBlock';
 import { MissionList } from './missions/MissionList';
 import { TodayMissions } from './missions/TodayMissions';
@@ -106,6 +108,10 @@ export function ReviewHome() {
     day.reload();
     percorso.reload();
   };
+
+  // The desktop app (local mode): Learn lives online only. One note for the page, in place of the day, the road and the
+  // settings, whose reads fail the same way and are not asked again.
+  if (day.onlineSection) return <OnlineSectionNote text={ONLINE_SECTION_NOTES.learn} />;
 
   return (
     // LC23, after Duolingo's home (Luca, 15 November): the road in the middle — the day's one action on top, then «Il tuo

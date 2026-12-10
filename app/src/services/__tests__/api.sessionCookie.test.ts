@@ -56,7 +56,8 @@ describe('a 401', () => {
     await expect(apiClient.get('/dossiers')).rejects.toMatchObject({ status: 401 });
     expect(reset).toHaveBeenCalledTimes(1);
     expect(window.location.href).toBe('/login');
-    expect(sessionStorage.getItem('vlx:return-to')).toBe('/pratiche');
+    // The address is kept with whose session ended and when (G-678 §6 #15).
+    expect(JSON.parse(sessionStorage.getItem('vlx:return-to')!)).toMatchObject({ path: '/pratiche' });
   });
 
   it.each(['/auth/me', '/auth/login', '/auth/register'])('on %s does not: it answers the question or the form', async (url) => {

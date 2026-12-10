@@ -1,10 +1,13 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { SegmentedTabPanel, SegmentedTabs } from '../../ui/SegmentedTabs';
+import { useChosenTabInView } from '../../ui/useChosenTabInView';
 import { WORK_LISTS, type WorkListName } from '../../../types/work';
 import { WorkHolidaysPanel } from './WorkHolidaysPanel';
 import { WorkListsPanel } from './WorkListsPanel';
 import { WorkRulesPanel } from './WorkRulesPanel';
 import { WorkTemplatesPanel } from './WorkTemplatesPanel';
+import { WorkExcelPanel } from './excel';
+import { WorkStudioPanel } from './studio';
 import { WORK_SETTINGS_PARTS, workSettingsViewOf, type WorkSettingsView } from './workSettingsParts';
 
 const PANEL_ID = 'work-settings-panel';
@@ -21,8 +24,10 @@ export function WorkSettingsSection() {
   const location = useLocation();
   const navigate = useNavigate();
   const view = workSettingsViewOf(location.hash);
+  // On a phone the strip scrolls sideways: the tab in use comes into view.
+  const strip = useChosenTabInView<HTMLDivElement>(view);
   const listParam = new URLSearchParams(location.search).get('elenco') as WorkListName | null;
-  const list: WorkListName = listParam && WORK_LISTS.includes(listParam) ? listParam : 'persons';
+  const list: WorkListName = listParam && WORK_LISTS.includes(listParam) ? listParam : 'courts';
 
   // In place (`replace`, the page's state kept): «Indietro» still goes back to where Impostazioni was opened from.
   const go = (next: WorkSettingsView, elenco?: WorkListName) => {
@@ -35,21 +40,25 @@ export function WorkSettingsSection() {
 
   return (
     <div className="grid gap-4">
+      <div ref={strip} className="min-w-0">
       <SegmentedTabs
         tabs={TABS}
         value={view}
-        onChange={(next) => go(next, next === 'liste' && list !== 'persons' ? list : undefined)}
+        onChange={(next) => go(next, next === 'liste' && list !== 'courts' ? list : undefined)}
         label="Regole e liste di Work"
         panelId={PANEL_ID}
         size="sm"
         className="w-full overflow-x-auto md:w-fit"
         tabClassName="whitespace-nowrap"
       />
+      </div>
       <SegmentedTabPanel panelId={PANEL_ID} order={ORDER} value={view}>
         {view === 'regole' && <WorkRulesPanel />}
         {view === 'festivita' && <WorkHolidaysPanel />}
         {view === 'liste' && <WorkListsPanel list={list} onList={(next) => go('liste', next)} />}
         {view === 'modelli' && <WorkTemplatesPanel />}
+        {view === 'studio' && <WorkStudioPanel />}
+        {view === 'excel' && <WorkExcelPanel />}
       </SegmentedTabPanel>
     </div>
   );

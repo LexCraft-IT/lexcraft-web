@@ -1,7 +1,7 @@
-import { Button } from '../../ui/Button';
 import { Skeleton } from '../../ui/Skeleton';
 import type { WorkEvent } from '../../../types/work';
 import { WorkEventRow } from './WorkEventRow';
+import { ReadError } from './WorkRegisterParts';
 
 /** The first read on its way: rows held at their size, said once to a screen reader. */
 export function WorkLoading() {
@@ -13,14 +13,9 @@ export function WorkLoading() {
   );
 }
 
-/** A read that failed, with «Riprova». */
+/** A read that failed, with «Riprova»: the one look and the one announcement of every read error in Work. */
 export function WorkReadError({ onRetry }: { onRetry: () => void }) {
-  return (
-    <div role="alert" className="flex flex-wrap items-center gap-3 border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200">
-      <p>Non riesco a leggere i dati.</p>
-      <Button variant="secondary" onClick={onRetry}>Riprova</Button>
-    </div>
-  );
+  return <ReadError what="i dati" onRetry={onRetry} />;
 }
 
 /** A named list of event rows. */

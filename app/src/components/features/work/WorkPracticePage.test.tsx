@@ -25,7 +25,7 @@ const routes = {
   'GET /work/practices/P-001': { data: fx.practiceActive },
   'GET /work/views/practice/P-001': { data: fx.practiceCard },
   'GET /work/diary': { data: { entries: fx.diary } },
-  'GET /work/lists/persons': { data: { items: fx.lists.persons } },
+  'GET /work/members': { data: { members: fx.members } },
   'GET /work/rules': { data: { rules: fx.rules } },
 };
 const reads = () => api.work().filter((r) => r === 'GET /work/views/practice/P-001').length;
@@ -105,21 +105,31 @@ describe('WorkPracticePage', () => {
     api = fakeWorkApi({ ...routes, 'PATCH /work/practices/P-001': { data: { ...fx.practiceActive, version: 4 } } });
     renderCard();
     await userEvent.click(await screen.findByRole('button', { name: 'Modifica i dati della pratica' }));
-    const client = screen.getByLabelText(/Cliente/);
-    expect(client).toHaveFocus();
-    await userEvent.clear(client);
-    await userEvent.type(client, 'Epsilon Esempio');
+    // Who is responsible is a member of the firm, chosen, never typed.
+    const responsible = screen.getByLabelText(/Responsabile/);
+    expect(responsible).toHaveFocus();
+    await within(responsible).findByRole('option', { name: 'Carlo Neri' });
+    await userEvent.selectOptions(responsible, fx.memberCarlo.id);
     await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
-    await waitFor(() => expect(body('PATCH', '/work/practices/P-001')).toEqual({ client: 'Epsilon Esempio', version: 3 }));
+    await waitFor(() => expect(body('PATCH', '/work/practices/P-001')).toEqual({ responsibleMemberId: fx.memberCarlo.id, version: 3 }));
     // A write reads the card again.
     await waitFor(() => expect(reads()).toBeGreaterThan(1));
+  });
+
+  it('writes the practice’s hourly rate in euros, sent in cents', async () => {
+    api = fakeWorkApi({ ...routes, 'PATCH /work/practices/P-001': { data: { ...fx.practiceActive, version: 4 } } });
+    renderCard();
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifica i dati della pratica' }));
+    await userEvent.type(screen.getByLabelText(/Tariffa oraria/), '150,50');
+    await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
+    await waitFor(() => expect(body('PATCH', '/work/practices/P-001')).toEqual({ hourlyRateCents: 15050, version: 3 }));
   });
 
   it('says a stale version in the server\'s words, reads again and keeps the form open', async () => {
     api = fakeWorkApi({ ...routes, 'PATCH /work/practices/P-001': { status: 409, data: { error: 'version_conflict', detail: 'La scheda è stata modificata da un’altra sessione: ricaricarla.' } } });
     renderCard();
     await userEvent.click(await screen.findByRole('button', { name: 'Modifica i dati della pratica' }));
-    await userEvent.type(screen.getByLabelText(/Controparte/), ' bis');
+    await userEvent.type(screen.getByLabelText(/^Note/), ' bis');
     await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
     expect(await screen.findByText(/modificata da un’altra sessione/)).toHaveAttribute('role', 'alert');
     await waitFor(() => expect(reads()).toBeGreaterThan(1));

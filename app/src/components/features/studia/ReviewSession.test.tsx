@@ -584,6 +584,18 @@ describe('the review session', () => {
     });
   });
 
+  it('in the desktop app, where Learn is online-only, says so quietly: no alert, no retry (G-677)', async () => {
+    session.mockRejectedValueOnce({ status: 503, data: { code: 'online_section' } });
+    render(
+      <MemoryRouter initialEntries={['/learn/ripasso/sessione']}>
+        <Routes><Route path="/learn/ripasso/sessione" element={<ReviewSession />} /></Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole('status')).toHaveTextContent('Learn si usa sul web di LexCraft.');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Riprova' })).toBeNull();
+  });
+
   it('offers a retry when the session cannot be read', async () => {
     session.mockRejectedValueOnce(new Error('down'));
     render(

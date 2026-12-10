@@ -28,6 +28,8 @@ import { useProgress } from './progress/useProgress';
 import { useGradeNote } from './useGradeNote';
 import { useReviewSession, type ReviewSummary } from './useReviewSession';
 import { CoursesGate } from './corsi/CoursesGate';
+import { OnlineSectionNote } from '../../ui/OnlineSectionNote';
+import { ONLINE_SECTION_NOTES } from '../../../services/api';
 import { useCoursesSwitch } from './corsi/coursesSwitch';
 
 const HOME_PATH = '/learn/ripasso';
@@ -302,7 +304,15 @@ function ReviewSessionBody() {
   );
 
   let middle;
-  if (loadError) {
+  if (loadError === 'online') {
+    middle = (
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className={cn(COLUMN, 'px-4 py-8')}>
+          <OnlineSectionNote text={ONLINE_SECTION_NOTES.learn} />
+        </div>
+      </div>
+    );
+  } else if (loadError) {
     middle = (
       <>
         <div className="min-h-0 flex-1 overflow-y-auto">

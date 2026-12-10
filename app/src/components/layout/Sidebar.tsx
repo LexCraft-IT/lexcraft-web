@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { MenuSurface } from '../ui/MenuSurface';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence, LayoutGroup, useReducedMotion } from 'framer-motion';
-import { Plug, Search, BellRing, Folder, FolderOpen, CalendarCheck, MessagesSquare, Clock, Moon, Sun, Settings, LogOut, Shield, Keyboard, Scale, Network, ScrollText, Bug, Repeat, ChartColumn, Layers, ClipboardCheck, PanelLeftClose, PanelLeftOpen, Route, LayoutDashboard, type LucideIcon } from 'lucide-react';
+import { Plug, Search, BellRing, Folder, FolderOpen, CalendarCheck, MessagesSquare, Clock, Moon, Sun, Settings, LogOut, Shield, Keyboard, Scale, Network, ScrollText, Bug, Repeat, ChartColumn, Layers, ClipboardCheck, PanelLeftClose, PanelLeftOpen, PenLine, Route, LayoutDashboard, BookUser, Hourglass, Receipt, Banknote, type LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { isMerltEnabled } from '../../features/merlt/featureFlag';
 import { isMerltGraphEnabled } from '../../features/merlt/graph/featureFlag';
@@ -29,6 +29,7 @@ import { corpusPractices } from '../../utils/practice';
 import { todayCountLabel } from '../features/planner/taskDates';
 import { useWorkStatus } from '../features/work/useWorkStatus';
 import { useCoursesSwitch } from '../features/studia/corsi/coursesSwitch';
+import { useTracesSwitch } from '../features/studia/tracce/tracesSwitch';
 
 interface SidebarProps {
   theme: string;
@@ -352,6 +353,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
   const navigate = useNavigate();
   const { user, isAdmin, isValidator, logout } = useAuth();
   const coursesOn = useCoursesSwitch() === 'on';
+  const tracesOn = useTracesSwitch() === 'on';
   const { section, active } = useSection();
   const { count: forumNotifications } = useForumNotifications(!!user);
   // Overdue plus today's tasks (`PlannerHost` reads them): beside «Attività», Work's and Learn's each (LC130).
@@ -583,6 +585,8 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
                   <NavItem to="/learn/ripasso" icon={Repeat} label="Oggi" onClick={closeMobile} layout={layout} />
                   {/* Second, behind the switch `lingo_courses` (courses spec §6.1). */}
                   {coursesOn && <NavItem to="/learn/percorsi" icon={Route} label="Percorsi" onClick={closeMobile} layout={layout} />}
+                  {/* Behind the switch `lingo_traces`. */}
+                  {tracesOn && <NavItem to="/learn/tracce" icon={PenLine} label="Tracce d’esame" shortLabel="Tracce" onClick={closeMobile} layout={layout} />}
                   <NavItem to="/learn/progressi" icon={ChartColumn} label="Progressi" onClick={closeMobile} layout={layout} />
                 </NavGroup>
                 {layout === 'rail' && <div aria-hidden className="mx-auto h-px w-6 bg-slate-200 dark:bg-slate-700" />}
@@ -600,6 +604,15 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
                 {searchEntry('Ricerca', ['/rassegne', '/documents'])}
                 <NavItem to="/work/scadenziario" activeOn={['/work/prossimi', '/work/mese', '/work/ingresso', '/work/cestino']} icon={CalendarCheck} label="Agenda" onClick={closeMobile} badgeCount={todayCount} badgeLabel={todayCountLabel(todayCount)} layout={layout} />
                 <NavItem to="/pratiche" icon={Folder} label="Pratiche" onClick={closeMobile} id="tour-nav-dossier" layout={layout} />
+                {/* The gestionale's other places (phase 0 of the Work UI plan): where the core answers `/api/work/status` only. */}
+                {gestionale && (
+                  <>
+                    <NavItem to="/work/rubrica" icon={BookUser} label="Rubrica" onClick={closeMobile} layout={layout} />
+                    <NavItem to="/work/ore" icon={Hourglass} label="Ore" onClick={closeMobile} layout={layout} />
+                    <NavItem to="/work/da-fatturare" icon={Receipt} label="Da fatturare" onClick={closeMobile} layout={layout} />
+                    <NavItem to="/work/compensi" icon={Banknote} label="Compensi" onClick={closeMobile} layout={layout} />
+                  </>
+                )}
                 {/* Luca 28-11: no Pseudonimizzatore and no Grafo delle pratiche on the web — they are the desktop app's (D-324);
                     no «Analizza documento» — it is on the Scrivania, `/documents` stays as «Rivedi il documento»'s page. */}
               </>

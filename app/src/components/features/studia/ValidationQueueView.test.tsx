@@ -7,6 +7,9 @@ vi.mock('../../../services/studiaService', () => ({
   studiaService: { queue: vi.fn(), vote: vi.fn() },
 }));
 vi.mock('../../../utils/articleFetchCache', () => ({ fetchArticleForNorma: vi.fn() }));
+// Whether the page runs in the desktop app (G-677): the web unless a test says so.
+const desktopApp = vi.hoisted(() => ({ inApp: false }));
+vi.mock('../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => desktopApp.inApp }));
 
 import { studiaService } from '../../../services/studiaService';
 import { fetchArticleForNorma } from '../../../utils/articleFetchCache';
@@ -53,6 +56,7 @@ function installMemoryStorage() {
 const rejection = (status: number) => Object.assign(new Error(`status ${status}`), { status });
 
 beforeEach(() => {
+  desktopApp.inApp = false;
   setDesktop(true);
   installMemoryStorage();
   queue.mockReset();
@@ -534,5 +538,59 @@ describe('«Da validare», the subject filter', () => {
     await screen.findByText('Domanda c1?');
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Materia' }), 'Diritto penale');
     await waitFor(() => expect(queue).toHaveBeenLastCalledWith({ materia: 'DIRITTO_PENALE', limit: 10 }));
+  });
+});
+
+// G-677: in the desktop app Learn lives online only, and «Da validare» says so instead of «riservata ai validatori».
+describe('«Da validare», the desktop app\'s online section', () => {
+  const NOTE = 'Learn si usa sul web di LexCraft.';
+  const ONLINE_SECTION = { status: 503, message: 'Sezione online: …', data: { code: 'online_section' } };
+  const inArea = (validator: boolean | null) => (
+    <MemoryRouter initialEntries={['/learn/valida']}>
+      <Routes>
+        <Route path="/learn" element={<Outlet context={{ validator }} />}>
+          <Route path="valida" element={<ValidationQueueView />} />
+        </Route>
+      </Routes>
+    </MemoryRouter>
+  );
+
+  it('says so quietly when the queue answers as an online section: not «riservata», no error, no «Riprova», read once', async () => {
+    const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    queue.mockRejectedValue(ONLINE_SECTION);
+    render(inArea(true));
+    expect(await screen.findByText(NOTE)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(NOTE);
+    expect(screen.queryByText(/riservata ai validatori/)).toBeNull();
+    expect(screen.queryByText('Non sei più tra i validatori')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Riprova' })).toBeNull();
+    expect(queue).toHaveBeenCalledTimes(1);
+    expect(warned).not.toHaveBeenCalled();
+    warned.mockRestore();
+  });
+
+  it('in the app, where the local account is no validator, says the same and asks the server nothing', async () => {
+    desktopApp.inApp = true;
+    render(inArea(false));
+    expect(await screen.findByText(NOTE)).toBeInTheDocument();
+    expect(screen.queryByText(/riservata ai validatori/)).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Materia' })).toBeNull();
+    expect(queue).not.toHaveBeenCalled();
+  });
+
+  it('on the web a non-validator still reads «riservata ai validatori»', async () => {
+    render(inArea(false));
+    expect(await screen.findByText('Questa sezione è riservata ai validatori di Learn')).toBeInTheDocument();
+    expect(screen.queryByText(NOTE)).toBeNull();
+  });
+
+  it('a failure that is not an online section (a 500) still says «Non riesco a leggere le schede da validare»', async () => {
+    const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    queue.mockRejectedValue(rejection(500));
+    render(inArea(true));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Non riesco a leggere le schede da validare.');
+    expect(screen.queryByText(NOTE)).toBeNull();
+    warned.mockRestore();
   });
 });

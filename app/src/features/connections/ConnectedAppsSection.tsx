@@ -2,11 +2,15 @@ import { useEffect, useState, useRef } from 'react';
 import { Unplug } from 'lucide-react';
 import { WireConfirm } from '../../components/ui/wireConfirm/WireConfirm';
 import { getErrorMessage } from '../../utils/errors';
+import { ONLINE_SECTION_NOTES, isOnlineSection } from '../../services/api';
+import { OnlineSectionNote } from '../../components/ui/OnlineSectionNote';
 import { connectionsService, type ConnectedApp } from './connectionsService';
 
 type ListState =
   | { status: 'loading' }
   | { status: 'ready'; apps: ConnectedApp[] }
+  // The desktop app (local mode): connections live online only, and the section says so quietly.
+  | { status: 'online' }
   | { status: 'error'; message: string };
 
 const formatDate = (iso: string) =>
@@ -40,7 +44,9 @@ export function ConnectedAppsSection() {
       .listConnectedApps()
       .then((apps) => !cancelled && setState({ status: 'ready', apps }))
       .catch((error: unknown) => {
-        if (!cancelled) setState({ status: 'error', message: getErrorMessage(error) ?? 'Impossibile caricare le applicazioni collegate.' });
+        if (cancelled) return;
+        if (isOnlineSection(error)) setState({ status: 'online' });
+        else setState({ status: 'error', message: getErrorMessage(error) ?? 'Impossibile caricare le applicazioni collegate.' });
       });
     return () => {
       cancelled = true;
@@ -110,6 +116,7 @@ export function ConnectedAppsSection() {
       <h3 className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-300">Applicazioni collegate</h3>
       <div ref={listRef} tabIndex={-1} className="space-y-3 rounded-xl border border-slate-200 p-3 focus:outline-none dark:border-slate-700">
         {state.status === 'loading' && <p className="text-xs text-slate-500">Caricamento…</p>}
+        {state.status === 'online' && <OnlineSectionNote text={ONLINE_SECTION_NOTES.connectApp} className="text-xs" />}
         {state.status === 'error' && <p className="text-xs text-red-600">{state.message}</p>}
         {state.status === 'ready' && state.apps.length === 0 && (
           <p className="text-xs text-slate-500">Nessuna applicazione collegata al tuo account.</p>

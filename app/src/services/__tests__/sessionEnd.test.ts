@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { memoryStorage } from '../../test/memoryStorage';
-import { BROWSER_STORAGE, OWNER_KEY, UNKNOWN_OWNER, claimBrowserFor, forgetUserData, onSessionEnd, parkedKey } from '../sessionEnd';
+import { BROWSER_STORAGE, OWNER_KEY, PARKED_LIFETIME_MS, UNKNOWN_OWNER, claimBrowserFor, forgetUserData, onSessionEnd, parkedKey } from '../sessionEnd';
 
 function fill(): void {
   for (const e of BROWSER_STORAGE) {
@@ -99,6 +99,62 @@ describe('forgetUserData', () => {
 });
 
 describe('claimBrowserFor', () => {
+  it('a full storage never hands one person\'s work to the next: room is made, and else the work goes (G-678 §6 #15)', () => {
+    localStorage.setItem(OWNER_KEY, 'alice');
+    localStorage.setItem('visualex-storage', practices(['a1']));
+    localStorage.setItem('merlt-qa-thread-v1', 'alice’s questions');
+    // The storage takes no new key: parking fails whatever room is made.
+    const setItem = localStorage.setItem.bind(localStorage);
+    vi.spyOn(localStorage, 'setItem').mockImplementation((key: string, value: string) => {
+      if (key.startsWith('visualex.parked.')) throw new DOMException('full', 'QuotaExceededError');
+      setItem(key, value);
+    });
+    const off = onSessionEnd(() => setItem('visualex-storage', practices([])));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    claimBrowserFor('bob', { signIn: true });
+    off();
+    expect(savedPractices()).toEqual([]);
+    expect(localStorage.getItem('merlt-qa-thread-v1')).toBeNull();
+    expect(localStorage.getItem(OWNER_KEY)).toBe('bob');
+  });
+
+  it('a sign-out that cannot park leaves the work where it is, and the mark: the next person\'s sign-in comes back to it', () => {
+    localStorage.setItem(OWNER_KEY, 'alice');
+    localStorage.setItem('merlt-qa-thread-v1', 'alice’s questions');
+    const setItem = localStorage.setItem.bind(localStorage);
+    vi.spyOn(localStorage, 'setItem').mockImplementation((key: string, value: string) => {
+      if (key.startsWith('visualex.parked.')) throw new DOMException('full', 'QuotaExceededError');
+      setItem(key, value);
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    forgetUserData();
+    expect(localStorage.getItem('merlt-qa-thread-v1')).toBe('alice’s questions');
+    expect(localStorage.getItem(OWNER_KEY)).toBe('alice');
+  });
+
+  it('parked work waits thirty days for its person, then goes; work parked before the date is dated, not deleted', () => {
+    const now = Date.now();
+    localStorage.setItem(parkedKey('old'), JSON.stringify({ store: { practices: [{ id: 'o1' }] }, at: now - PARKED_LIFETIME_MS - 1000 }));
+    localStorage.setItem(parkedKey('recent'), JSON.stringify({ store: { practices: [{ id: 'r1' }] }, at: now - 1000 }));
+    localStorage.setItem(parkedKey('undated'), JSON.stringify({ store: { practices: [{ id: 'u1' }] } }));
+    claimBrowserFor('bob', { signIn: true });
+    expect(localStorage.getItem(parkedKey('old'))).toBeNull();
+    expect(localStorage.getItem(parkedKey('recent'))).not.toBeNull();
+    expect(JSON.parse(localStorage.getItem(parkedKey('undated'))!).at).toBeGreaterThanOrEqual(now);
+    // Its person, back too late, gets nothing back.
+    localStorage.setItem(parkedKey('late'), JSON.stringify({ store: { practices: [{ id: 'l1' }] }, at: now - PARKED_LIFETIME_MS - 1000 }));
+    localStorage.removeItem(OWNER_KEY);
+    claimBrowserFor('late', { signIn: true });
+    expect(savedPractices()).toEqual([]);
+  });
+
+  it('parking dates the work', () => {
+    localStorage.setItem(OWNER_KEY, 'alice');
+    localStorage.setItem('visualex-storage', practices(['a1']));
+    forgetUserData();
+    expect(JSON.parse(localStorage.getItem(parkedKey('alice'))!).at).toBeGreaterThan(Date.now() - 5000);
+  });
+
   it('a different person signing in sees nothing of the previous one, whose work is parked, not deleted', () => {
     localStorage.setItem(OWNER_KEY, 'alice');
     localStorage.setItem('visualex-storage', practices(['a1']));

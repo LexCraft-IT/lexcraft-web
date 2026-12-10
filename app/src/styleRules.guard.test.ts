@@ -42,7 +42,6 @@ const EXCEPTIONS: Record<string, Counts & { why: string }> = {
   'components/features/practice/PracticeDossierPicker.tsx': { bare: 2, why: WINDOW },
   'components/features/search/BlockAnnotationsSheet.tsx': { bare: 3, why: WINDOW },
   'components/ui/Modal.tsx': { duration: 1, why: COMMON_WINDOW },
-  'components/ui/PreviewFrame.tsx': { duration: 1, why: COMMON_WINDOW },
 
   'components/features/practice/RowDossierPanels.tsx': { bare: 1, why: TEXTAREA },
   'components/features/planner/TaskSheet.tsx': { bare: 1, why: OPUS_FIELD },
@@ -58,8 +57,6 @@ const EXCEPTIONS: Record<string, Counts & { why: string }> = {
 
   'components/features/atti/IstruzioniPerClaude.tsx': { bare: 1, why: NO_AREA },
   'components/features/workspace/ArticleNavigation.tsx': { bare: 4, why: NO_AREA },
-  'components/features/workspace/StudyMode/StudyMode.tsx': { duration: 1, why: NO_AREA },
-  'components/features/workspace/StudyMode/StudyModeContent.tsx': { duration: 2, why: NO_AREA },
   'components/features/workspace/StudyMode/StudyModeHeader.tsx': { bare: 11, why: NO_AREA },
   'components/features/workspace/StudyMode/StudyModeSettings.tsx': { bare: 10, why: NO_AREA },
   'components/features/workspace/StudyMode/StudyModeSummary.tsx': { bare: 4, why: NO_AREA },

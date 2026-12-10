@@ -46,6 +46,10 @@ const WorkRegisterView = lazy(() => workViews().then(m => ({ default: m.WorkRegi
 const WorkPracticePage = lazy(() => workViews().then(m => ({ default: m.WorkPracticePage })));
 const AgendaMonthView = lazy(() => workViews().then(m => ({ default: m.AgendaMonthView })));
 const WorkActsView = lazy(() => workViews().then(m => ({ default: m.WorkActsView })));
+const WorkRubricaView = lazy(() => workViews().then(m => ({ default: m.WorkRubricaView })));
+const WorkOreView = lazy(() => workViews().then(m => ({ default: m.WorkOreView })));
+const WorkDaFatturareView = lazy(() => workViews().then(m => ({ default: m.WorkDaFatturareView })));
+const WorkCompensiView = lazy(() => workViews().then(m => ({ default: m.WorkCompensiView })));
 const PersonRedirect = lazy(() => workViews().then(m => ({ default: m.PersonRedirect })));
 const AreaRedirect = lazy(() => workViews().then(m => ({ default: m.AreaRedirect })));
 const WorkSettingsRedirect = lazy(() => workViews().then(m => ({ default: m.WorkSettingsRedirect })));
@@ -82,11 +86,17 @@ const ModuleSession = lazy(() =>
 const ExamSession = lazy(() =>
   import('./components/features/studia/corsi/ExamSession').then(m => ({ default: m.ExamSession })),
 );
+const TracesView = lazy(() =>
+  import('./components/features/studia/tracce/TracesView').then(m => ({ default: m.TracesView })),
+);
+const TracePage = lazy(() =>
+  import('./components/features/studia/tracce/TracePage').then(m => ({ default: m.TracePage })),
+);
 const ProgressPage = lazy(() =>
   import('./components/features/studia/progress/ProgressPage').then(m => ({ default: m.ProgressPage })),
 );
-const SimulationSession = lazy(() =>
-  import('./components/features/studia/simulazione/SimulationSession').then(m => ({ default: m.SimulationSession })),
+const SimulationPage = lazy(() =>
+  import('./components/features/studia/simulazione/SimulationPage').then(m => ({ default: m.SimulationPage })),
 );
 // Small and eager: what the lesson's frame shows while the session's code loads.
 import { LessonLoading } from './components/features/studia/LessonFrame';
@@ -202,6 +212,11 @@ function App() {
             <Route path="work/registro/:code" element={<WorkRoute><WorkPracticePage /></WorkRoute>} />
             {/* «Atti» (the telematic filings) is at /work/depositi: /work/atti stays LC53's redirect below. */}
             <Route path="work/depositi" element={<WorkRoute><WorkActsView /></WorkRoute>} />
+            {/* The address book, the hours, what is to bill and the fees: each an area's folder of `features/work/` (phase 0 of the Work UI plan). */}
+            <Route path="work/rubrica" element={<WorkRoute><WorkRubricaView /></WorkRoute>} />
+            <Route path="work/ore" element={<WorkRoute><WorkOreView /></WorkRoute>} />
+            <Route path="work/da-fatturare" element={<WorkRoute><WorkDaFatturareView /></WorkRoute>} />
+            <Route path="work/compensi" element={<WorkRoute><WorkCompensiView /></WorkRoute>} />
           </Route>
           {/* The Agenda took the old Agenda, the Allarmi («Avvisi», a band of the Agenda) and the person's and area's pages (its filters). */}
           <Route path="work/agenda" element={<Navigate to="/work/prossimi" replace />} />
@@ -304,8 +319,11 @@ function App() {
               <Route path="percorsi/:id/moduli/:moduloId" element={<Suspense fallback={<LessonLoading />}><ModuleSession /></Suspense>} />
               {/* The course's final exam (LC9), in the same frame. */}
               <Route path="percorsi/:id/esami/:esameId" element={<Suspense fallback={<LessonLoading />}><ExamSession /></Suspense>} />
-              {/* DRAFT: the simulation of the written test, on fake data, in the lesson's frame. No entry leads to it yet. */}
-              <Route path="simulazione/prova" element={<Suspense fallback={<LessonLoading />}><SimulationSession /></Suspense>} />
+              {/* The exam traces (spec 2026-12-03-learn-exam-traces-design): only while the switch `lingo_traces` is on. */}
+              <Route path="tracce" element={<TracesView />} />
+              <Route path="tracce/:id" element={<TracePage />} />
+              {/* The simulation of the written test on a trace, in the lesson's frame. */}
+              <Route path="tracce/:id/simulazione" element={<Suspense fallback={<LessonLoading />}><SimulationPage /></Suspense>} />
               <Route path="progressi" element={<ProgressPage />} />
               <Route path="schede" element={<MyCardsView />} />
               <Route path="schede/:id" element={<MyCardsView />} />

@@ -3,18 +3,18 @@ import {
   EVENT_CHANNEL_LABEL, EVENT_MODE_LABEL, PRACTICE_STATUS_LABEL, PROCEEDING_STATUS_LABEL, QUOTE_STATUS_LABEL,
 } from './workLabels';
 
-/** The fields of the three levels, in the order a lawyer fills them first. Keys are the server's (`types/work.ts`). */
+/**
+ * The fields of the three levels, in the order a lawyer fills them first. Keys are the server's (`types/work.ts`). The
+ * client, the counterparty, its lawyer and the judge are parties now (the practice's «Soggetti»), never text here.
+ */
 
 export const PRACTICE_FIELDS: RecordField[] = [
-  { key: 'client', label: 'Cliente', kind: 'text' },
-  { key: 'counterparty', label: 'Controparte', kind: 'text' },
-  { key: 'responsible', label: 'Responsabile', kind: 'text', list: 'persons' },
-  { key: 'collaborator', label: 'Collaboratore', kind: 'text', list: 'persons' },
+  { key: 'responsibleMemberId', memberOf: 'responsible', label: 'Responsabile', kind: 'member' },
+  { key: 'collaboratorMemberId', memberOf: 'collaborator', label: 'Collaboratore', kind: 'member' },
   { key: 'status', label: 'Stato', kind: 'select', options: PRACTICE_STATUS_LABEL, nullable: false },
-  { key: 'counterpartyLawyer', label: 'Avvocato di controparte', kind: 'text' },
-  { key: 'counterpartyLawyerPec', label: 'PEC dell’avvocato di controparte', kind: 'text' },
   { key: 'quoteStatus', label: 'Preventivo', kind: 'select', options: QUOTE_STATUS_LABEL },
   { key: 'quoteAmountCents', label: 'Importo del preventivo (€)', kind: 'cents' },
+  { key: 'hourlyRateCents', label: 'Tariffa oraria (€)', kind: 'cents', help: 'Vale per le voci di tempo senza una tariffa propria, prima di quella della persona.' },
   { key: 'outcome', label: 'Esito', kind: 'area' },
   { key: 'notes', label: 'Note', kind: 'area' },
   { key: 'insolvencyProcedure', label: 'Procedura concorsuale', kind: 'bool' },
@@ -28,7 +28,6 @@ export const PROCEEDING_FIELDS: RecordField[] = [
   { key: 'rite', label: 'Rito', kind: 'text', list: 'rites' },
   { key: 'degree', label: 'Grado', kind: 'text' },
   { key: 'section', label: 'Sezione', kind: 'text' },
-  { key: 'judge', label: 'Giudice', kind: 'text' },
   { key: 'subject', label: 'Oggetto', kind: 'area' },
   { key: 'valueCents', label: 'Valore (€)', kind: 'cents' },
   { key: 'valueIndeterminable', label: 'Valore indeterminabile', kind: 'bool' },
@@ -50,7 +49,7 @@ export const EVENT_FIELDS: RecordField[] = [
   { key: 'mode', label: 'Modalità', kind: 'select', options: EVENT_MODE_LABEL, show: (v) => v.type === 'hearing' },
   { key: 'channel', label: 'Canale di notifica', kind: 'select', options: EVENT_CHANNEL_LABEL, show: (v) => v.type === 'deadline' },
   { key: 'receivedAtTime', label: 'Ora di ricezione', kind: 'time', show: (v) => v.channel === 'pec' },
-  { key: 'responsible', label: 'Responsabile', kind: 'text', list: 'persons' },
+  { key: 'responsibleMemberId', memberOf: 'responsible', label: 'Responsabile', kind: 'member', help: 'Se vuoto, risponde il responsabile della pratica.' },
   { key: 'peremptory', label: 'Termine perentorio', kind: 'bool' },
   { key: 'toVerify', label: 'Da verificare', kind: 'bool' },
   { key: 'noticeDays', label: 'Preavviso (giorni)', kind: 'number' },

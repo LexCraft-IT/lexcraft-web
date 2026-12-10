@@ -10,6 +10,7 @@ import { ONLINE_SECTION_NOTE, isOnlineSection } from '../../../services/api';
 import { GlosseReconnect } from '../../../features/onlineAccess/GlosseReconnect';
 import { cn } from '../../../lib/utils';
 import { useAuth } from '../../../hooks/useAuth';
+import { useDesktopAppAnswer, useInDesktopApp } from '../../../hooks/useInDesktopApp';
 import { ReplyForm, ReportButton, VoteButton } from './discussionControls';
 import { AlignedGlosses, type GlossAlignment } from './AlignedGlosses';
 import { voteFailure } from './voteFailure';
@@ -137,6 +138,8 @@ export function ArticleDiscussionPanel({
   const [error, setError] = useState<string | null>(null);
   // The desktop app (local mode): the glosse live online only, and the panel says so quietly instead of failing.
   const [onlineOnly, setOnlineOnly] = useState(false);
+  // In the desktop app the glosse are read where the sign-in reaches them, never written: the writes are online-only (G-677).
+  const readOnly = useInDesktopApp();
   const [notice, setNotice] = useState<string | null>(null);
   const [sort, setSort] = useState<'recent' | 'active' | 'popular'>('recent');
   const [composerOpen, setComposerOpen] = useState(false);
@@ -198,8 +201,11 @@ export function ArticleDiscussionPanel({
     onRetryPassageLoad?.();
   }, [load, onRetryPassageLoad]);
 
-  // Fetch only while the panel is shown; the margin at once, for the button's count, and once.
-  const fetching = isMargin || isOpen;
+  // Fetch only while the panel is shown; the margin at once, for the button's count, and once. Not in the desktop app,
+  // where the margin waits to be opened too (G-679, D4): a list at every article shown would tell the online server, with
+  // the account, each article read; nor before the page knows where it runs.
+  const inAppAnswer = useDesktopAppAnswer();
+  const fetching = isOpen || (isMargin && inAppAnswer === false);
   useEffect(() => { if (fetching) void load(); }, [fetching, load]);
   const [total, setTotal] = useState<number | null>(null);
   const reportCount = useRef(onCountChange);
@@ -536,7 +542,7 @@ export function ArticleDiscussionPanel({
             const quoteWithheld = withholdDetachedPassage && isPassage && !isLocated && !isPrivileged && !thread.passageReleased;
             // Unknown = not located and not detached (loading, failed, not in the list, no text).
             const isUnknown = isPassage && !isLocated && !isDetached;
-            const canRelease = withholdDetachedPassage && isPassage && !isLocated && isAdmin;
+            const canRelease = withholdDetachedPassage && isPassage && !isLocated && isAdmin && !readOnly;
             const shownQuote = passage && !quoteWithheld ? truncateQuote(passage.quote) : null;
 
             const headingText =
@@ -580,7 +586,7 @@ export function ArticleDiscussionPanel({
                     </span>
                     {isExpanded ? <ChevronUp size={16} className="mt-1 shrink-0 text-slate-400" /> : <ChevronDown size={16} className="mt-1 shrink-0 text-slate-400" />}
                   </button>
-                  <VoteButton voted={thread.userVoted} count={thread.voteCount} label="Vota glossa" own={thread.isOwner} onVote={() => void voteThread(thread)} />
+                  <VoteButton voted={thread.userVoted} count={thread.voteCount} label="Vota glossa" own={thread.isOwner || readOnly} onVote={() => void voteThread(thread)} />
                 </div>
 
                 {(isDetached || (withholdDetachedPassage && isUnknown)) && (
@@ -646,16 +652,18 @@ export function ArticleDiscussionPanel({
                         <div key={comment.id} className="rounded-lg bg-slate-50 dark:bg-slate-800/60 p-3">
                           <div className="flex justify-between gap-2">
                             <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">{comment.user.username}</span>
-                            <VoteButton voted={comment.userVoted} count={comment.voteCount} label={`Vota la risposta di ${comment.user.username}`} own={comment.isOwner} onVote={() => void voteComment(thread.id, comment.id)} />
+                            <VoteButton voted={comment.userVoted} count={comment.voteCount} label={`Vota la risposta di ${comment.user.username}`} own={comment.isOwner || readOnly} onVote={() => void voteComment(thread.id, comment.id)} />
                           </div>
                           <p className="mt-1 whitespace-pre-wrap text-sm text-slate-700 dark:text-slate-300">{comment.body}</p>
                         </div>
                       ))}
                     </div>
                     <div className={cn('mt-3 flex items-center gap-4 md:gap-2', isMargin && 'flex-wrap gap-y-2')}>
-                      <Button type="button" variant="link" onClick={() => setReplyingTo(replyingTo === thread.id ? null : thread.id)}>
-                        Rispondi
-                      </Button>
+                      {!readOnly && (
+                        <Button type="button" variant="link" onClick={() => setReplyingTo(replyingTo === thread.id ? null : thread.id)}>
+                          Rispondi
+                        </Button>
+                      )}
                       {/* The same discussion in the Forum's Community, where it is read and answered at length. */}
                       {inRouter && (
                         <Link to={`/forum/community/${encodeURIComponent(thread.id)}`} className={cn(buttonClassName('link'), 'gap-1')}>
@@ -664,14 +672,14 @@ export function ArticleDiscussionPanel({
                         </Link>
                       )}
                       {/* Never on one's own gloss (LC114): the server knows the author (`isOwner`). */}
-                      {!thread.isOwner && <ReportButton label="Segnala la glossa" inline={isMargin} onReport={() => void reportThread(thread.id)} />}
+                      {!readOnly && !thread.isOwner && <ReportButton label="Segnala la glossa" inline={isMargin} onReport={() => void reportThread(thread.id)} />}
                       {isLocated && onGoToPassage && (
                         <Button type="button" variant="link" onClick={() => onGoToPassage(thread.id)} icon={<LocateFixed size={12} aria-hidden />} className="ml-auto gap-1">
                           Vai al passo
                         </Button>
                       )}
                     </div>
-                    {replyingTo === thread.id && (
+                    {!readOnly && replyingTo === thread.id && (
                       <ReplyForm onSend={replyBody => addReply(thread.id, replyBody)} />
                     )}
                   </div>
@@ -737,20 +745,22 @@ export function ArticleDiscussionPanel({
         <p data-gloss-row="" className="text-xs text-slate-500 dark:text-slate-400">
           Le glosse sono pubbliche nel Forum: per un appunto privato usa una nota.
         </p>
-        <div data-gloss-row="" hidden={onlineOnly}>
-          {composerOpen ? composer : (
-            // Closed until asked for: one line (Luca, 17-11: less in the way).
-            // bare-button: the composer's closed line, drawn as the field it opens into.
-            <button
-              ref={writeLineRef}
-              type="button"
-              onClick={() => setComposerOpen(true)}
-              className="flex min-h-11 w-full items-center gap-2 rounded-md border border-slate-200 px-3 text-left text-sm text-slate-500 hover:border-slate-300 hover:text-slate-800 focus-visible:outline-none md:min-h-9 dark:border-slate-700 dark:text-slate-400 dark:hover:border-slate-600 dark:hover:text-slate-200"
-            >
-              <PenLine size={14} aria-hidden /> Scrivi una glossa…
-            </button>
-          )}
-        </div>
+        {!readOnly && (
+          <div data-gloss-row="" hidden={onlineOnly}>
+            {composerOpen ? composer : (
+              // Closed until asked for: one line (Luca, 17-11: less in the way).
+              // bare-button: the composer's closed line, drawn as the field it opens into.
+              <button
+                ref={writeLineRef}
+                type="button"
+                onClick={() => setComposerOpen(true)}
+                className="flex min-h-11 w-full items-center gap-2 rounded-md border border-slate-200 px-3 text-left text-sm text-slate-500 hover:border-slate-300 hover:text-slate-800 focus-visible:outline-none md:min-h-9 dark:border-slate-700 dark:text-slate-400 dark:hover:border-slate-600 dark:hover:text-slate-200"
+              >
+                <PenLine size={14} aria-hidden /> Scrivi una glossa…
+              </button>
+            )}
+          </div>
+        )}
         {statuses}
         {isLoading ? (
           <p data-gloss-row="" className="text-sm text-slate-400">Caricamento glosse…</p>
@@ -809,7 +819,7 @@ export function ArticleDiscussionPanel({
               <option value="popular">Più votate</option>
             </Select>
           </div>
-          {!onlineOnly && (
+          {!onlineOnly && !readOnly && (
             <Button type="button" onClick={() => setComposerOpen(value => !value)} icon={<Plus size={14} aria-hidden />}>
               Nuova glossa
             </Button>
@@ -817,10 +827,10 @@ export function ArticleDiscussionPanel({
         </div>
       </div>
 
-      {composerOpen && composer}
+      {composerOpen && !readOnly && composer}
 
       {statuses}
-      {isLoading ? <p className="text-sm text-slate-400">Caricamento glosse…</p> : threads.length === 0 && (onlineOnly || passageLoadError || passageThreadsLoading) ? null : threads.length === 0 ? <p className="rounded-lg border border-dashed border-slate-200 dark:border-slate-700 p-6 text-center text-sm text-slate-500">Nessuna glossa ancora. Puoi essere il primo a porre una domanda.</p> : (
+      {isLoading ? <p className="text-sm text-slate-400">Caricamento glosse…</p> : threads.length === 0 && (onlineOnly || passageLoadError || passageThreadsLoading) ? null : threads.length === 0 ? <p className="rounded-lg border border-dashed border-slate-200 dark:border-slate-700 p-6 text-center text-sm text-slate-500">{readOnly ? 'Nessuna glossa ancora.' : 'Nessuna glossa ancora. Puoi essere il primo a porre una domanda.'}</p> : (
         <div className="space-y-3">
           {threads.map(renderThread)}
         </div>

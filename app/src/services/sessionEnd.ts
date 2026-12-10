@@ -40,11 +40,11 @@ export const BROWSER_STORAGE: readonly StorageEntry[] = [
   // auth
   { area: 'local', key: OWNER_KEY, kind: 'auth', what: 'the id of the person whose data this browser holds' },
   { area: 'local', key: 'lexcraft.logout-pending', kind: 'auth', what: 'a sign-out the server did not confirm, sent again at the next load (A.1)' },
-  { area: 'session', key: 'vlx:return-to', kind: 'auth', what: 'the page to go back to after signing in again' },
+  { area: 'session', key: 'vlx:return-to', kind: 'auth', what: 'the page to go back to after signing in again: for the same person only, within the hour (utils/returnTo.ts)' },
   // the store
   { area: 'local', key: 'visualex-storage', kind: 'store', what: 'settings, panel positions, and the Ricerca practices of before LC60 until the riquadro is answered (only copy: parked, see PARKED_STORE_FIELDS)' },
   // only copy
-  { area: 'local', key: 'visualex.parked.*', kind: 'auth', what: 'the only-copy work of a person, parked when their session ended' },
+  { area: 'local', key: 'visualex.parked.*', kind: 'auth', what: 'the only-copy work of a person, parked when their session ended; deleted thirty days later (PARKED_LIFETIME_MS)' },
   // user
   { area: 'local', key: 'visualex-storage.v0-backup', kind: 'only-copy', what: 'the copy of the old saved tabs, before the practices' },
   { area: 'local', key: 'merlt-qa-thread-v1', kind: 'only-copy', what: 'the assistant thread with its full answers (the server keeps a history, not this thread)' },
@@ -55,7 +55,7 @@ export const BROWSER_STORAGE: readonly StorageEntry[] = [
   { area: 'local', key: 'visualex.studia.valida.materia', kind: 'user', what: 'Gymnasium: the subject chosen for validation' },
   { area: 'local', key: 'visualex.studia.percorsi.passo', kind: 'user', what: 'Gymnasium: the step reached in each module' },
   { area: 'session', key: 'visualex.studia.percorsi.lavoro', kind: 'user', what: 'Gymnasium: the work on a module in this tab' },
-  { area: 'local', key: 'visualex.studia.simulazione', kind: 'only-copy', what: 'Learn: the essay of the written-test simulation, its start and its hand-in (never sent to the server)' },
+  { area: 'local', key: 'visualex.studia.simulazione', kind: 'only-copy', what: 'Learn: the essays of the written-test simulations, one per exam trace, with the trace, the start and the hand-in (never sent to the server)' },
   { area: 'session', key: 'visualex.opus.todoist-import', kind: 'user', what: 'Todoist CSV import, per practice and file (size and date, no name): the ids of the rows already created and of their tasks, no task text; replaced by the import\'s day when it ends well' },
   { area: 'local', key: 'visualex-dossier-last-read', kind: 'user', what: 'the last article read in each pratica, and how far into it (LC86)' },
   { area: 'local', key: 'visualex.atti.avviso-visto', kind: 'user', what: 'the notice before the first upload of a case file, seen (shown again after a sign-out)' },
@@ -113,9 +113,51 @@ export function parkedKey(owner: string): string {
   return `${PARKED_PREFIX}${owner}`;
 }
 
+/**
+ * How long parked work waits for its person (G-678 §6 #15): it is in clear in this browser, under their id, so it
+ * does not wait for ever. Thirty days after it was last parked it is deleted, given back to nobody.
+ */
+export const PARKED_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
+
 interface Parked {
   store?: Record<string, unknown>;
   keys?: Record<string, string>;
+  /** When it was last parked (ms). Parked work of before the date is stamped when first seen. */
+  at?: number;
+}
+
+/** The person this browser is marked as, or null. */
+export function browserOwner(): string | null {
+  try {
+    return storageOf('local')?.getItem(OWNER_KEY) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Deletes parked work past `PARKED_LIFETIME_MS`, and dates what was parked before the date existed. */
+function sweepParked(now = Date.now()): void {
+  const local = storageOf('local');
+  if (!local) return;
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < local.length; i += 1) {
+      const key = local.key(i);
+      if (key?.startsWith(PARKED_PREFIX)) keys.push(key);
+    }
+    for (const key of keys) {
+      const parked = readJson(local.getItem(key)) as Parked | null;
+      if (!parked) {
+        local.removeItem(key);
+      } else if (typeof parked.at !== 'number') {
+        local.setItem(key, JSON.stringify({ ...parked, at: now }));
+      } else if (now - parked.at > PARKED_LIFETIME_MS) {
+        local.removeItem(key);
+      }
+    }
+  } catch (error) {
+    console.error('[session] the parked work could not be swept', error);
+  }
 }
 
 function readJson(raw: string | null | undefined): Record<string, unknown> | null {
@@ -142,7 +184,7 @@ function parkOnlyCopy(): void {
   try {
     const owner = local.getItem(OWNER_KEY) ?? UNKNOWN_OWNER;
     const previous = (readJson(local.getItem(parkedKey(owner))) ?? {}) as Parked;
-    const parked: Parked = { store: { ...(previous.store ?? {}) }, keys: { ...(previous.keys ?? {}) } };
+    const parked: Parked = { store: { ...(previous.store ?? {}) }, keys: { ...(previous.keys ?? {}) }, at: Date.now() };
     const saved = readJson(local.getItem(STORE_KEY));
     const state = (saved?.state ?? null) as Record<string, unknown> | null;
     let any = false;
@@ -183,6 +225,14 @@ function restoreParked(userId: string): void {
   if (!local) return;
   const parked = readJson(local.getItem(parkedKey(userId))) as Parked | null;
   if (!parked) return;
+  if (typeof parked.at === 'number' && Date.now() - parked.at > PARKED_LIFETIME_MS) {
+    try {
+      local.removeItem(parkedKey(userId));
+    } catch {
+      // storage refused
+    }
+    return;
+  }
   try {
     if (parked.store && hasWork(parked.store.practices)) {
       const saved = readJson(local.getItem(STORE_KEY)) ?? { state: {}, version: 1 };
@@ -228,10 +278,15 @@ function removeKinds(kinds: StorageKind[]): void {
 /**
  * Ends what this browser shows of the person: their only-copy work is parked under their id (never deleted), then
  * the in-memory state goes through the registered resets, and every `user` and `only-copy` key of both storages. The tokens are the caller's (`auth`): a different person signing in keeps the new ones.
+ *
+ * `handover`: another person is signing in on this browser. If the work cannot be parked (the storage is full), the
+ * copies of server data go first to make room and parking is tried again; if it still fails, the work is removed
+ * rather than shown to the next person (G-678 §6 #15). Without `handover` (a sign-out), work that cannot be parked
+ * stays where it is, and the browser stays marked as its person's, so the next person's sign-in comes back here.
  * Never throws.
  */
-export function forgetUserData(): void {
-  // The only copy of the person's work is set aside first; if that fails, nothing of it is touched.
+export function forgetUserData({ handover = false }: { handover?: boolean } = {}): void {
+  // The only copy of the person's work is set aside first; if that fails, nothing of it is touched (but see handover).
   let parked = true;
   try {
     parkOnlyCopy();
@@ -241,7 +296,13 @@ export function forgetUserData(): void {
   if (!parked) {
     // Clear the caches in memory and the copies of server data only; the store and the only-copy keys stay.
     removeKinds(['user']);
-    return;
+    if (!handover) return;
+    try {
+      parkOnlyCopy();
+      parked = true;
+    } catch {
+      console.error('[session] the work could not be set aside even with room made: removed, never handed to another account');
+    }
   }
   for (const cleanup of [...cleanups]) {
     try {
@@ -273,7 +334,8 @@ export function claimBrowserFor(userId: string, { signIn }: { signIn: boolean })
   // An unmarked browser is adopted (a browser from before the mark, whose work would otherwise be hidden from its
   // own person; after a sign-out nothing is left to adopt). At a sign-in the copies of server data and the traces of
   // use go in any case, as before the mark (G-316): they are never anyone's only copy.
-  if (owner !== null && owner !== userId) forgetUserData();
+  sweepParked();
+  if (owner !== null && owner !== userId) forgetUserData({ handover: true });
   else if (signIn) removeKinds(['user']);
   try {
     storageOf('local')?.setItem(OWNER_KEY, userId);

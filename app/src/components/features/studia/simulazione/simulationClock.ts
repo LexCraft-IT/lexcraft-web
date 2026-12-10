@@ -1,10 +1,14 @@
-/** Seven hours from the dictation of the theme (D.M. 3 settembre 2026, art. 2, comma 4). */
-export const EXAM_SECONDS = 7 * 60 * 60;
+/** The test's time (`hours`, the server's), or in development `?secondi=`, to see the hand-in at the end of the time. */
+export function durationFrom(hours: number, search: string): number {
+  const full = hours * 60 * 60;
+  const asked = import.meta.env.DEV ? Number(new URLSearchParams(search).get('secondi')) : 0;
+  return Number.isInteger(asked) && asked >= 10 && asked <= full ? asked : full;
+}
 
-/** The draft's own aid: `?secondi=` shortens the time, so the hand-in at the end of the time can be seen. */
-export function durationFrom(search: string): number {
-  const asked = Number(new URLSearchParams(search).get('secondi'));
-  return Number.isInteger(asked) && asked >= 10 && asked <= EXAM_SECONDS ? asked : EXAM_SECONDS;
+/** «il 10 dicembre alle 16:40». */
+export function momentOf(ms: number): string {
+  const at = new Date(ms);
+  return `il ${at.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })} alle ${at.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}`;
 }
 
 /** The whole seconds left, never under zero. */
