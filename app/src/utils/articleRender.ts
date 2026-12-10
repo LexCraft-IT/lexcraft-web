@@ -67,9 +67,17 @@ export interface RenderArticleInput {
    * (inserted). Elements around existing words, never text of their own.
    */
   changes?: ReadonlyArray<TextRange & { kind: 'del' | 'ins' }>;
+  /** The citations of the update notes, already read (`citationMarks`): elements around existing words, innermost. */
+  citations?: readonly CitationMark[];
 }
 
-export type MarkKind = 'marker' | DecorationKind | 'key' | 'key-head' | 'note' | 'highlight' | 'thread' | 'change';
+/** A citation as a range of `raw`, with the tags that draw it. */
+export interface CitationMark extends TextRange {
+  open: string;
+  close: string;
+}
+
+export type MarkKind = 'marker' | DecorationKind | 'key' | 'key-head' | 'note' | 'highlight' | 'thread' | 'change' | 'citation';
 
 /**
  * Nesting order, outermost first. The printed enumerator is outermost and so
@@ -96,6 +104,8 @@ const RANK: Record<MarkKind, number> = {
   'mod-paren': 8,
   'rubric-paren': 8,
   hidden: 9,
+  // Innermost, as `wrapCitationsInHtml` wraps each piece of text on its own.
+  citation: 10,
 };
 
 export interface Mark {
@@ -205,6 +215,7 @@ export function renderArticleHtml(input: RenderArticleInput): string {
   const structure = input.structure;
   const changes = input.changes ?? [];
   for (const c of changes) pushRaw(c.start, c.end, 'change', `<span class="vlx-${c.kind}">`, '</span>');
+  for (const c of input.citations ?? []) pushRaw(c.start, c.end, 'citation', c.open, c.close);
   if (!structure) return renderSpan(raw, 0, raw.length, marks, true);
   if (!coversText(structure, raw.length)) {
     // A structure parsed from another text (a stale memo, a caller bug) would

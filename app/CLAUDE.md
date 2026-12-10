@@ -3017,6 +3017,15 @@ Duplicating any of these is a defect, not a shortcut.
   starts with when no version is cited: the text in force's, never on a past text)
   and `withCitation(text, citation, inForce)`, which puts the citation first — the
   version's, else `inForce` (`unversionedCitation`); the wording is the golden file's.
+- **The update notes' citations come from citex, when the core has read them** (G-626, G-627). An article served with
+  `article_text_sha256` has spans to ask for: `useCitationSpans` posts the fingerprint (never the text, G-623) to
+  `/extract_citations_spans`, again while `pending`, and gives null at any other status or failure, with nothing on
+  screen. `utils/citationSpans.ts` (`citationMarks`) turns a `ready` answer into marks the renderer draws
+  (`renderArticleHtml`'s `citations`), and `wrapCitationsBeforeNotes` keeps the parser above the notes. In the notes: a
+  norm with an article is a `.citation-hover` link, reached by the keyboard; what has nothing to open (a whole act, an act
+  not named there) is a `.citation-open` mark whose `title` says why; an explicit citation citex missed keeps the
+  parser's link, a bare article never does. A span whose text is not the slice is dropped and counted. The shape is
+  `conventions/contract/citations.json`, drawn by `citationSpans.contract.test.ts`.
 - `utils/euCitation.ts` — the one reading of an EU pair ("2024/2847" is year
   then number, "679/2016" the reverse, "2006/2004" number first), shared by
   the palette parser and the in-text matcher and mirrored by

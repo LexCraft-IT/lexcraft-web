@@ -60,6 +60,12 @@ export function CitationPreviewPopup({
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
     >
+      {citation?.fromContext && (
+        <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
+          Il testo non nomina l’atto: è quello che stai leggendo.
+        </p>
+      )}
+
       {isLoading && (
         <div className="flex items-center justify-center gap-2 py-8 text-slate-500 dark:text-slate-400">
           <Loader2 size={18} className="animate-spin" />

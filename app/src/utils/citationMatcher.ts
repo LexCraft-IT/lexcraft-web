@@ -41,6 +41,8 @@ export interface ParsedCitationData {
   annex?: string;
   /** «art. 167 e ss.»: the list closed with «e seguenti» on this article («Analizza documento»'s label). */
   following?: boolean;
+  /** The act is the one being read, given by the core's rule and not written beside the article (`utils/citationSpans.ts`). */
+  fromContext?: boolean;
 }
 
 // Mappa abbreviazioni → tipo atto normalizzato
@@ -238,7 +240,7 @@ function normalizeActType(input: string): string {
 /**
  * Genera una chiave di cache univoca per la citazione
  */
-function generateCacheKey(parsed: ParsedCitationData): string {
+export function generateCacheKey(parsed: ParsedCitationData): string {
   const parts = [
     parsed.act_type.toLowerCase().replace(/\s+/g, '-'),
     parsed.article,
@@ -682,6 +684,15 @@ export function deserializeCitation(data: string): ParsedCitationData | null {
 /** A detected citation, as its link names it: the short label of the source convention. */
 export function formatCitationLabel(parsed: ParsedCitationData): string {
   return labelFromParams(parsed);
+}
+
+/** Where `renderArticleHtml` opens the update notes. The text is escaped, so no text spells it. */
+const NOTES_OPEN = '<div class="vlx-updates">';
+
+/** `wrapCitationsInHtml` up to the update notes, whose citations the renderer has already drawn (`citationMarks`). */
+export function wrapCitationsBeforeNotes(html: string, defaultNorma?: NormaContext): string {
+  const at = html.indexOf(NOTES_OPEN);
+  return at < 0 ? html : wrapCitationsInHtml(html.slice(0, at), defaultNorma) + html.slice(at);
 }
 
 /**
