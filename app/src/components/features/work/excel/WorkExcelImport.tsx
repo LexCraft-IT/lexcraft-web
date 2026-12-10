@@ -102,9 +102,13 @@ export function WorkExcelImport() {
   const [done, setDone] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  // The preview takes the place of the button pressed: the focus goes to its title.
+  const chooser = useRef<HTMLButtonElement>(null);
+  const shown = useRef(false);
+  // The preview takes the place of the button pressed: the focus goes to its title, and back to the button when it closes.
   useEffect(() => {
     if (preview) heading.current?.focus();
+    else if (shown.current) chooser.current?.focus();
+    shown.current = preview !== null;
   }, [preview]);
 
   async function choose() {
@@ -151,7 +155,7 @@ export function WorkExcelImport() {
 
       {!preview && (
         <div>
-          <Button variant="secondary" size="lg" icon={<FileUp size={16} aria-hidden />} loading={busy === 'preview'} disabled={busy !== null} onClick={() => void choose()}>
+          <Button ref={chooser} variant="secondary" size="lg" icon={<FileUp size={16} aria-hidden />} loading={busy === 'preview'} disabled={busy !== null} onClick={() => void choose()}>
             Scegli il file da importare
           </Button>
         </div>

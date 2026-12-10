@@ -4,7 +4,7 @@ vi.mock('../api', () => ({ get: vi.fn(), post: vi.fn(), put: vi.fn() }));
 
 import { memoryStorage } from '../../test/memoryStorage';
 import { post } from '../api';
-import { LOGOUT_PENDING_KEY, isAuthenticated, logout } from '../authService';
+import { LOGOUT_PENDING_KEY, isAuthenticated, leaveAfterLogoutAll, logout, logoutAll } from '../authService';
 
 const realLocation = window.location;
 
@@ -36,5 +36,26 @@ describe('logout', () => {
     await logout();
     expect(window.location.href).toBe('/login');
     expect(localStorage.getItem(LOGOUT_PENDING_KEY)).toBe('1');
+  });
+});
+
+describe('logoutAll', () => {
+  it('asks the server, and only then is the page left for the login with no address kept', async () => {
+    sessionStorage.setItem('vlx:return-to', '/sentenze/cassazione/99999/2024');
+    vi.mocked(post).mockResolvedValueOnce(undefined);
+    await logoutAll();
+    expect(post).toHaveBeenLastCalledWith('/auth/logout-all');
+    expect(window.location.href).not.toBe('/login');
+    leaveAfterLogoutAll();
+    expect(sessionStorage.getItem('vlx:return-to')).toBeNull();
+    expect(isAuthenticated()).toBe(false);
+    expect(window.location.href).toBe('/login');
+  });
+
+  it('throws when the server does not answer: the other devices are still signed in', async () => {
+    vi.mocked(post).mockRejectedValueOnce(new Error('offline'));
+    await expect(logoutAll()).rejects.toThrow('offline');
+    expect(window.location.href).not.toBe('/login');
+    expect(localStorage.getItem(LOGOUT_PENDING_KEY)).toBeNull();
   });
 });
