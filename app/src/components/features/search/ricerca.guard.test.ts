@@ -20,8 +20,8 @@ const read = (name: string) => readFileSync(join(FEATURES, name), 'utf8');
  */
 const UNSTYLED = ['practice/CorpusPracticesDialog.tsx', 'practice/PracticeDossierPicker.tsx', 'search/NoteComposerSheet.tsx'];
 const WINDOWS = [...UNSTYLED, 'search/ArticleDiscussionPanel.tsx', 'search/FindWindow.tsx', 'search/MoveProposalBar.tsx', 'search/UpdateNotePopover.tsx'];
-/** The confirmations that stay (L-74), grown from their button. */
-const CONFIRMATIONS = ['search/discussionControls.tsx'];
+/** The confirmations that stay (L-74), grown from their button: none, «Segnala» asks in the page. */
+const CONFIRMATIONS: string[] = [];
 /**
  * Over the page by choice, each with why: ⌘K's island grows from its pill (L-75); the glosses' margin is a portal into a
  * slot of the page, in its flow; a block's space (`BlockSpace`, LC142) is a portal into the text itself, after its block,
