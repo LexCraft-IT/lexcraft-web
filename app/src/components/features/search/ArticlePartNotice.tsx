@@ -3,6 +3,7 @@ import { Layers } from 'lucide-react';
 import type { ArticleData } from '../../../types';
 import { articleNumberId, listedParts, partOf } from '../../../utils/articleParts';
 import { useArticlePartsSwitch } from '../../../store/articlePartsSwitch';
+import { useIsDesktop } from '../../../hooks/useIsDesktop';
 import { Select } from '../../ui/Select';
 
 export interface ArticlePartNoticeProps {
@@ -17,6 +18,7 @@ export interface ArticlePartNoticeProps {
  */
 export function ArticlePartNotice({ article, onOpenPart }: ArticlePartNoticeProps) {
   const selectId = useId();
+  const isDesktop = useIsDesktop();
   const switchOn = useArticlePartsSwitch();
   const { norma_data: norma } = article;
   const parts = listedParts(article.parti);
@@ -43,9 +45,8 @@ export function ArticlePartNotice({ article, onOpenPart }: ArticlePartNoticeProp
           <label htmlFor={selectId} className="shrink-0">Vai ai commi</label>
           <Select
             id={selectId}
-            size="sm"
+            size={isDesktop ? 'sm' : 'lg'}
             value={current}
-            className="max-md:min-h-11"
             onChange={(e) => {
               const index = parts.findIndex((p) => p.range === e.target.value);
               if (index < 0 || e.target.value === current) return;
