@@ -173,7 +173,7 @@ describe('ArticleTabContent in a dossier\'s «Lettura» (LC55)', () => {
 });
 
 describe('ArticleTabContent, the update notes\' citations (G-626, G-627)', () => {
-  const TEXT = "Art. 1284.\n\nGli interessi.\n\n-----\nAGGIORNAMENTO (1)\n\n La L. 29 maggio 1982, n. 304, ha disposto (con l'art. 5) la modifica dell'art. 99.";
+  const TEXT = "Art. 1284.\n\nGli interessi.\n\n-----\nAGGIORNAMENTO (1)\n\n La L. 29 maggio 1982, n. 304, ha disposto che «si applica l'art. 5» e la modifica dell'art. 99.";
   const linked = (container: HTMLElement) => [...container.querySelectorAll('.vlx-updates .citation-hover')].map((a) => a.textContent);
 
   it('draws the parser\'s links at once and citex\'s in their place when they come', async () => {
