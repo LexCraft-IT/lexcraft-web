@@ -13,7 +13,7 @@ import type {
   CollectionInput, CollectionQuery, CompleteImpegnoAnswer, CompleteImpegnoInput, CreateImpegnoInput, EntryInput, EntryQuery,
   FeeDocumentInput, FeeDocumentMissing, FeeDocumentQuery, TrashImpegnoAnswer, UpdateCollectionInput, UpdateEntryInput,
   UpdateFeeDocumentInput, UpdateImpegnoInput, WorkCollection, WorkCollectionsPage, WorkEntriesPage, WorkEntry,
-  WorkErrorName, WorkExcelExportAnswer, WorkExcelExportInput, WorkExcelStatus, WorkFeeDocumentDetail, WorkFeeDocumentsPage,
+  WorkErrorName, WorkExcelExportAnswer, WorkExcelExportInput, WorkExcelImportAnswer, WorkExcelPreview, WorkExcelStatus, WorkFeeDocumentDetail, WorkFeeDocumentsPage,
   WorkFees, WorkHours, WorkImpegno, WorkImpegniRange, WorkPracticeAccounts, WorkTaskAssignee, WorkTaskAssignees,
   WorkToBill, WorkUndatedImpegni, WorkScope,
 } from '../types/work';
@@ -276,7 +276,12 @@ export const workService = {
   restoreCollection: (id: string, version: number) => call(apiClient.post<WorkCollection>(`${base}/collections/${code(id)}/restore`, { version })),
   practiceAccounts: (practice: string) => call(apiClient.get<WorkPracticeAccounts>(`${base}/practices/${code(practice)}/accounts`)),
 
-  // Excel: the export only in this version. The file is chosen in the system's dialog, never named by the page.
+  // Excel. The file is chosen in the system's dialog, never named by the page: the answer waits for the person (the server
+  // ends the wait by itself), so these requests have no timeout of their own (the client's 30 s would cut a slow choice).
   excelStatus: () => call(apiClient.get<WorkExcelStatus>(`${base}/excel`)),
-  exportExcel: (input: WorkExcelExportInput = {}) => call(apiClient.post<WorkExcelExportAnswer>(`${base}/excel/export`, input)),
+  exportExcel: (input: WorkExcelExportInput = {}) => call(apiClient.post<WorkExcelExportAnswer>(`${base}/excel/export`, input, { timeout: 0 })),
+  /** Writes nothing. A dialog closed without a choice is a 409 («Importazione annullata.»), as is a file that is refused. */
+  previewExcelImport: () => call(apiClient.post<WorkExcelPreview>(`${base}/excel/import/preview`, {}, { timeout: 0 })),
+  /** 404: the preview expired or was used; 409: the data changed since. Nothing is written in either case. */
+  applyExcelImport: (previewId: string) => call(apiClient.post<WorkExcelImportAnswer>(`${base}/excel/import/${code(previewId)}/apply`, {}, { timeout: 0 })),
 };
