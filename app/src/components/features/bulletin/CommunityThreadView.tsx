@@ -236,7 +236,9 @@ export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
   );
 
   const report = async (run: () => Promise<void>) => {
-    if (await act(run, 'Impossibile inviare la segnalazione. Riprova.', false)) setNotice('Segnalazione inviata ai moderatori.');
+    const sent = await act(run, (failure) => getErrorMessage(failure) || 'Impossibile inviare la segnalazione. Riprova.', false);
+    if (sent) setNotice('Segnalazione inviata ai moderatori.');
+    return sent;
   };
 
   const accept = (commentId: string | null) => act(
@@ -296,11 +298,11 @@ export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
           onSave={(edit) => saved(() => articleDiscussionService.editThread(thread.id, edit))}
         />
       ) : !thread.deleted && <p className="mt-4 max-w-measure whitespace-pre-wrap text-[15px] leading-relaxed text-slate-800 dark:text-slate-200">{thread.body}</p>}
-      <div className="mt-4 flex items-center gap-4 border-b border-slate-200 pb-4 md:gap-3 dark:border-slate-800">
+      <div className="mt-4 flex flex-wrap items-center gap-4 border-b border-slate-200 pb-4 md:gap-3 dark:border-slate-800">
         {/* One's own discussion: its count only, no «Segnala» (G-476); «Modifica» and «Elimina» instead (LC114). */}
         <VoteButton voted={thread.userVoted} count={thread.voteCount} label="Vota la discussione" own={thread.isOwner || readOnly} onVote={() => void vote()} />
         {!readOnly && !thread.isOwner && !thread.deleted && (
-          <ReportButton label="Segnala la discussione" onReport={() => void report(() => articleDiscussionService.report(thread.id, 'segnalazione'))} />
+          <ReportButton label="Segnala la discussione" onReport={(reason, details) => report(() => articleDiscussionService.report(thread.id, reason, details))} />
         )}
         {!readOnly && thread.isOwner && !thread.deleted && editing !== thread.id && (
           <OwnCommands id={thread.id} what="la discussione" onEdit={() => setEditing(thread.id)} onDelete={(from) => ask({ kind: 'thread', id: thread.id, what: 'la discussione', from })} />
@@ -342,7 +344,7 @@ export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
                       </Button>
                     )}
                     {!readOnly && !reply.isOwner && (
-                      <ReportButton label={`Segnala la risposta di ${reply.user.username}`} onReport={() => void report(() => articleDiscussionService.reportComment(reply.id, 'segnalazione'))} />
+                      <ReportButton label={`Segnala la risposta di ${reply.user.username}`} onReport={(reason, details) => report(() => articleDiscussionService.reportComment(reply.id, reason, details))} />
                     )}
                     {!readOnly && reply.isOwner && (
                       <OwnCommands id={reply.id} what="la tua risposta" onEdit={() => setEditing(reply.id)} onDelete={(from) => ask({ kind: 'comment', id: reply.id, what: 'la tua risposta', from })} />
@@ -378,7 +380,7 @@ export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
                           <div className="mt-1 flex flex-wrap items-center gap-4 md:gap-3">
                             {comment.isOwner
                               ? <OwnCommands id={comment.id} what="il tuo commento" onEdit={() => setEditing(comment.id)} onDelete={(from) => ask({ kind: 'comment', id: comment.id, what: 'il tuo commento', from })} />
-                              : <ReportButton label={`Segnala il commento di ${comment.user.username}`} onReport={() => void report(() => articleDiscussionService.reportComment(comment.id, 'segnalazione'))} />}
+                              : <ReportButton label={`Segnala il commento di ${comment.user.username}`} onReport={(reason, details) => report(() => articleDiscussionService.reportComment(comment.id, reason, details))} />}
                           </div>
                         )}
                       </li>
