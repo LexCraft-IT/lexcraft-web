@@ -155,7 +155,7 @@ export function EndStep({ modulo, giudizio, onGiudizio, nota, onNota, headingRef
           </p>
         )}
         {done && <p className={TEXT}>Le schede di questo modulo entrano nel ripasso dal giorno dopo. Le competenze si acquisiscono con le risposte date in giorni diversi.</p>}
-        {flagged > 0 && <p className={TEXT}>Hai segnalato {flagged === 1 ? 'una domanda' : `${flagged} domande`}: il tuo assistente le può leggere.</p>}
+        {flagged > 0 && <p className={TEXT}>{flagged === 1 ? 'Hai segnalato una domanda: il tuo assistente la può leggere.' : `Hai segnalato ${flagged} domande: il tuo assistente le può leggere.`}</p>}
       </div>
       {!done && score.completo && (
         <section aria-labelledby={`${id}-giudizio`} className={cn(TILE, 'grid grid-cols-1 gap-4 p-4 md:p-5')}>
