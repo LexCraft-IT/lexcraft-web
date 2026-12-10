@@ -51,6 +51,17 @@ describe('ForumModerationPage', () => {
     expect(within(row).queryByRole('button', { name: /Svuota/ })).not.toBeInTheDocument();
   });
 
+  it('does not repeat a discussion\'s text that has not changed since the report', async () => {
+    const base = reported();
+    service.reports.mockResolvedValue(answer([{
+      ...base, kind: 'thread', itemId: 't1', item: { ...base.item!, title: 'Titolo', body: 'Corpo' },
+      reports: [{ ...base.reports[0], reportedText: 'Titolo\n\nCorpo' }],
+    }]));
+    draw();
+    expect(await screen.findByText('Corpo')).toBeInTheDocument();
+    expect(screen.queryByText('Il testo quando è stato segnalato')).not.toBeInTheDocument();
+  });
+
   it('hides after saying who will see what, under the category most reports give, and tells the badge', async () => {
     const told = vi.fn();
     window.addEventListener(FORUM_REPORTS_CHANGED_EVENT, told);
