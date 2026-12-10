@@ -58,6 +58,22 @@ export const logout = async (): Promise<void> => {
   window.location.href = '/login';
 };
 
+/**
+ * «Esci da tutti i dispositivi»: the server ends every web session of the account, this one included, and clears the
+ * cookie. Unlike `logout`, a failure is thrown and nothing changes here: the other devices would still be signed in, and
+ * the reader must know. `leaveAfterLogoutAll` follows, once what this browser holds of the person has been set aside.
+ */
+export const logoutAll = async (): Promise<void> => {
+  await post('/auth/logout-all');
+};
+
+/** The way out after `logoutAll`: no session in memory, no page to come back to, the sign-in page. */
+export const leaveAfterLogoutAll = (): void => {
+  forgetSession();
+  forgetReturnTo();
+  window.location.href = '/login';
+};
+
 /** A sign-out the server did not confirm, to send again before `/auth/me` (`logout`). */
 export const LOGOUT_PENDING_KEY = 'lexcraft.logout-pending';
 
