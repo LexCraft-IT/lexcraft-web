@@ -27,7 +27,7 @@ const stamps = { createdAt: '2027-01-12T09:00:00.000Z', updatedAt: '2027-02-01T0
 
 // The firm's members (fictional names). Anna Rossi holds the session's account.
 const memberRow = (id: string, name: string, role: WorkMember['role'], position: number, isSelf = false): WorkMember => ({
-  id, name, shortName: null, email: null, role, state: 'active', hourlyRateCents: null, position, isSelf, groups: [], version: 1, ...stamps,
+  id, name, shortName: null, email: null, role, state: 'active', hourlyRateCents: null, title: null, taxCode: null, vatNumber: null, bar: null, address: null, phone: null, pec: null, position, isSelf, groups: [], version: 1, ...stamps,
 });
 export const memberAnna = memberRow('0b6c4f1e-0000-4000-8000-000000000001', 'Anna Rossi', 'owner', 0, true);
 export const memberCarlo = memberRow('0b6c4f1e-0000-4000-8000-000000000002', 'Carlo Neri', 'associate', 1);
@@ -184,7 +184,7 @@ export const practiceCard: WorkPracticeCard = {
 export const ruleValidated: WorkRule = {
   code: 'MEM183-1', description: 'Memoria ex art. 183, sesto comma, n. 1: trenta giorni dall’udienza.', reference: 'Esempio normativo', direction: 'forward', quantity: 30,
   unit: 'days', summerSuspension: true, holidayPolicy: 'extend', saturdayIsHoliday: true, followsPostponement: true, validated: true,
-  validatedAt: '2027-02-02T09:00:00.000Z', validatedBy: anna, validatedByText: null, notes: null, origin: 'catalogue', version: 2, updatedAt: '2027-02-02T09:00:00.000Z', deletedAt: null,
+  validatedAt: '2027-02-02T09:00:00.000Z', validatedBy: anna, validatedByText: null, notes: null, origin: 'lexcraft', version: 2, updatedAt: '2027-02-02T09:00:00.000Z', deletedAt: null,
 };
 export const ruleUnvalidated: WorkRule = {
   ...ruleValidated, code: 'MEM183-2', description: 'Memoria di replica: venti giorni dalla prima memoria.', quantity: 20, validated: false, validatedAt: null,

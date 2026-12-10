@@ -19,6 +19,7 @@ describe('OnlineSectionNote', () => {
     expect(ONLINE_SECTION_NOTES).toEqual({
       forum: 'I dossier pubblici si leggono sul web di LexCraft.',
       community: 'La Community si legge sul web di LexCraft.',
+      moderation: 'La moderazione del Forum si fa sul web di LexCraft.',
       communityWrite: 'Rispondere, votare e segnalare si fa sul web di LexCraft.',
       learn: 'Learn si usa sul web di LexCraft.',
       connectApp: 'Collegare un’app AI si fa sul web di LexCraft.',

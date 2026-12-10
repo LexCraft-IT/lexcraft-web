@@ -17,6 +17,7 @@ import { formatNormCitation, unversionedCitation, withCitation } from '../../../
 import { todayInRome } from '../../../utils/dateUtils';
 import { copyNormLink, EUROPEAN_LINK_NOTE, linkPinDay, normLink, normLinkActionLabel, normLinkToast } from '../../../utils/normattivaLink';
 import { describeVersion, historicalItemLabel, isEuropeanAct, requestIsHistorical } from '../../../utils/versionDisplay';
+import { ArticlePartNotice } from '../search/ArticlePartNotice';
 import { VersionBanner } from '../search/VersionBanner';
 import { HighlighterButton } from '../search/HighlighterButton';
 import { NoteToolButton } from '../search/NoteToolButton';
@@ -305,6 +306,7 @@ export function DossierItemReader({ norma, onOpenOnDashboard, showToast, onArtic
       {historical && !display?.banner && (
         <p className="mb-2 text-xs font-medium text-amber-700 dark:text-amber-300">{historicalItemLabel(norma)}</p>
       )}
+      {article && (display?.textVisible ?? true) && <ArticlePartNotice article={article} />}
       {(display?.textVisible ?? true) && (
         <AnnotationMargin
           ref={marginRef}

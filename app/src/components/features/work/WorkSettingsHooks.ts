@@ -82,20 +82,34 @@ export function useWrite(reseed?: () => void) {
  * again only if nothing was edited; edited rows stay, and the save's version check catches a real conflict. `reseed` asks
  * for the next server answer to replace the rows anyway (after this screen's own save or stale answer: its rows carry
  * versions that are no longer the server's).
+ *
+ * The server replaces the whole list, and a row left out goes to the trash: `withUnseen(fresh)` is what to send, the rows
+ * on screen and those of the list as it is now that this copy never had (an assistant or another window added them),
+ * without the untouched ones that are gone meanwhile.
  */
-export function useDraft<T>(server: T[] | null) {
+export function useDraft<T extends { id: string }>(server: T[] | null) {
   const [draft, setDraft] = useState<T[]>([]);
+  const [copied, setCopied] = useState<T[]>([]);
   const [seen, setSeen] = useState<T[] | null>(null);
   const [force, setForce] = useState(false);
   if (server !== seen) {
     const edited = seen !== null && JSON.stringify(seen) !== JSON.stringify(draft);
     setSeen(server);
     setForce(false);
-    if (force || !edited) setDraft(server ?? []);
+    if (force || !edited) {
+      setDraft(server ?? []);
+      setCopied(server ?? []);
+    }
   }
   const dirty = server !== null && JSON.stringify(server) !== JSON.stringify(draft);
   const reseed = useCallback(() => setForce(true), []);
-  return { draft, setDraft, dirty, reseed };
+  const withUnseen = (fresh: T[]): T[] => {
+    const had = new Map(copied.map((row) => [row.id, JSON.stringify(row)]));
+    const live = new Set(fresh.map((row) => row.id));
+    const rows = draft.filter((row) => !row.id || live.has(row.id) || had.get(row.id) !== JSON.stringify(row));
+    return [...rows, ...fresh.filter((row) => !had.has(row.id))];
+  };
+  return { draft, setDraft, dirty, reseed, withUnseen };
 }
 
 /** Replaces row `i` with a patch. */

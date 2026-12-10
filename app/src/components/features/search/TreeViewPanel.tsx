@@ -8,6 +8,8 @@ import { normalizeArticleId } from '../../../utils/treeUtils';
 import type { RubrichePart } from '../../../hooks/useAnnexNavigation';
 import { abrogatiFor, rubricheFor } from '../../../utils/actRubriche';
 import { articleLabel, buildActTree, headingLabel, type ActTreeItem, type ActTreeNode } from '../../../utils/actTree';
+import { articleNumberId, rangeHoldsComma, splitArticleNumberId, treeParts, withParts } from '../../../utils/articleParts';
+import { useArticlePartsSwitch } from '../../../store/articlePartsSwitch';
 import { Expand } from '../../ui/Expand';
 import { IconButton } from '../../ui/IconButton';
 import { Input } from '../../ui/Input';
@@ -151,14 +153,25 @@ export function TreeViewPanel({
   const showAnnexes = !!annexes && annexes.length > 1;
   const annexInfo = annexes?.find((a) => a.number === effectiveAnnex);
 
+  // The parts of a split article, each a row while the switch is on (G-387 (a)).
+  const showParts = useArticlePartsSwitch();
+  const parts = useMemo(
+    () => (showParts ? treeParts(treeData, effectiveAnnex) : new Map<string, string[]>()),
+    [showParts, treeData, effectiveAnnex],
+  );
+  /** The commas a row holds: a part's own, or the first part's for a split article's plain number. */
+  const rangeOf = (numero: string) => splitArticleNumberId(numero).parte ?? parts.get(numero)?.[0];
+  const rowLabel = (numero: string) =>
+    articleLabel(articleNumberId({ numero_articolo: splitArticleNumberId(numero).article, parte: rangeOf(numero) }));
+
   const tree = useMemo<ActTreeNode[]>(() => {
-    const built = buildActTree(treeData ?? [], effectiveAnnex, annexes?.map((a) => a.label));
+    const built = buildActTree(treeData ?? [], effectiveAnnex, annexes?.map((a) => a.label), showParts);
     // No headings in this part: the part's own list, when the metadata has it, is the fuller one.
     if (countHeadings(built) === 0 && annexInfo?.article_numbers?.length) {
-      return annexInfo.article_numbers.map((numero) => ({ type: 'article' as const, numero }));
+      return withParts(annexInfo.article_numbers, parts).map((numero) => ({ type: 'article' as const, numero }));
     }
     return built;
-  }, [treeData, effectiveAnnex, annexes, annexInfo]);
+  }, [treeData, effectiveAnnex, annexes, annexInfo, showParts, parts]);
 
   const loadedSet = useMemo(() => new Set(loadedArticles.map(normalizeArticleId)), [loadedArticles]);
   // «Art. 1» of Allegato 1 («all1:1») is never «Art. 1» of the dispositivo («1»).
@@ -187,9 +200,12 @@ export function TreeViewPanel({
     if (!isFiltering) return tree;
     return filterTree(tree, (numero) =>
       foldIndexLabel(numero).startsWith(query)
+      || rangeHoldsComma(rangeOf(numero) ?? '', query)
       || foldIndexLabel(rubricheNormalized[normalizeArticleId(numero)] ?? '').includes(query)
       || (abrogatiNormalized.has(normalizeArticleId(numero)) && 'abrogato'.includes(query)));
-  }, [tree, isFiltering, query, rubricheNormalized, abrogatiNormalized]);
+    // rangeOf reads `parts`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tree, isFiltering, query, rubricheNormalized, abrogatiNormalized, parts]);
 
   const collapsedByDefault = countHeadings(tree) > COLLAPSE_THRESHOLD;
   // Where the reader already is stays open: the headings over the articles on the table and the open one.
@@ -336,7 +352,7 @@ export function TreeViewPanel({
       >
         {/* The number never shrinks: «Art. 2409-octiesdecies» widens its row instead of spilling out of it. */}
         <span className={cn('shrink-0 whitespace-nowrap tabular-nums text-slate-900 dark:text-slate-100', loaded ? 'font-bold' : 'font-medium')}>
-          {articleLabel(numero)}
+          {rowLabel(numero)}
         </span>
         {/* The spaces make the name «Art. 2043 Risarcimento per fatto illecito»; the dot is for the eye. */}
         {tail && (

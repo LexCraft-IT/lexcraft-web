@@ -1,4 +1,5 @@
 import type { NormaVisitata } from '../types';
+import { articleNumberId, partOf } from './articleParts';
 
 const sanitize = (str: string) => str.replace(/\s+/g, '-').replace(/[^\w-]/g, '').toLowerCase();
 
@@ -29,12 +30,15 @@ export function buildNormaKey(norma: ActIdentity | null | undefined): string {
 /**
  * Store-level norm+article key. MUST stay byte-identical to the memo that
  * lived in ArticleTabContent — annotations/highlights are keyed on it, so a
- * drift would orphan every existing annotation.
+ * drift would orphan every existing annotation. A part of a split article adds one segment (`c701-800`), so its marks
+ * never land on another part; the first part has none, and keeps the article's key.
  */
 export function buildItemKey(norma: NormaVisitata): string {
   const parts = actKeyParts(norma);
   if (norma.allegato?.trim()) parts.push(`all${norma.allegato}`);
   if (norma.numero_articolo?.trim()) parts.push(norma.numero_articolo);
+  const part = partOf(norma.parte);
+  if (part) parts.push(`c${part}`);
   return parts.map(part => sanitize(part || '')).join('--');
 }
 
@@ -42,10 +46,11 @@ export function buildItemKey(norma: NormaVisitata): string {
  * Per-article unique identifier used throughout the app to distinguish
  * articles living in the main body from those in annexes.
  * Format: `all{allegato}:{numero}` when the article belongs to an annex,
- * plain `{numero}` otherwise.
+ * plain `{numero}` otherwise; a part of a split article is `{numero}~c{range}` («1~c701-800»).
  */
 export function uniqueArticleIdFromNorma(
-  norma: Pick<NormaVisitata, 'allegato' | 'numero_articolo'>,
+  norma: Pick<NormaVisitata, 'allegato' | 'numero_articolo' | 'parte'>,
 ): string {
-  return norma.allegato ? `all${norma.allegato}:${norma.numero_articolo}` : norma.numero_articolo;
+  const article = articleNumberId(norma);
+  return norma.allegato ? `all${norma.allegato}:${article}` : article;
 }

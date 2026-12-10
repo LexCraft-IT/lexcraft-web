@@ -23,6 +23,8 @@ export interface NormaVisitata {
     versione?: string;
     data_versione?: string;
     allegato?: string;
+    /** One part of an article Normattiva splits, by its comma range («701-800»); absent for the first (`utils/articleParts`). */
+    parte?: string;
     urn?: string; // The specific URN for this article/version
 }
 
@@ -34,6 +36,8 @@ export interface ArticleData {
     norma_data: NormaVisitata;
     error?: string;
     queue_position?: number;
+    /** The parts Normattiva divides the article into, `[]` for a whole one, null when its index could not be read (G-387). */
+    parti?: Array<{ progressivo: number; commi_dal: string; commi_al: string; url: string }> | null;
     /** What the source's own page says about the text it served; absent when it cannot be read. */
     validity?: ArticleValidity;
     /**
@@ -98,6 +102,8 @@ export interface SearchParams {
     version: 'vigente' | 'originale';
     version_date?: string;
     filters?: SearchFilters;
+    /** One part of a split article («701-800»), with a single article only. */
+    parte?: string;
     annex?: string; // Optional annex number/letter (e.g., "1", "2", "A", "B")
     tabLabel?: string; // Optional custom label for the practice a search creates
     // Optional pre-existing practice id to land in (used by dossier "apri tutto" so
@@ -143,7 +149,7 @@ export interface ArticleTreeResponse {
 /** A part of the Impostazioni page, its anchor (`/impostazioni#colori`): the reader's gear opens «Significato dei colori». */
 export type SettingsSection = 'aspetto' | 'colori' | 'norme-rapide' | 'alias' | 'scorciatoie' | 'aiuto' | 'sviluppo'
     | 'amministrazione' | 'dati' | 'merlt' | 'app-collegate' | 'app-ai-locali' | 'sessioni' | 'segnala' | 'informazioni'
-    | 'work-regole' | 'work-festivita' | 'work-liste' | 'work-modelli' | 'work-studio' | 'work-excel';
+    | 'work-regole' | 'work-festivita' | 'work-liste' | 'work-modelli' | 'work-modelli-documento' | 'work-studio' | 'work-excel';
 
 export interface AppSettings {
     /** `system` follows the device's light or dark (LC115). */

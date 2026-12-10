@@ -8,6 +8,9 @@ import type { ArticleDiscussionThread, ThreadPassage } from '../../../types';
 import { articleDiscussionService, type DiscussionAnchor } from '../../../services/articleDiscussionService';
 import { ONLINE_SECTION_NOTE, isOnlineSection } from '../../../services/api';
 import { GlosseReconnect } from '../../../features/onlineAccess/GlosseReconnect';
+import type { ReportReason } from '../../../types/moderation';
+import { getErrorMessage } from '../../../utils/errors';
+import { forumWriteFailure } from '../../../utils/forumWriteFailure';
 import { cn } from '../../../lib/utils';
 import { useAuth } from '../../../hooks/useAuth';
 import { useDesktopAppAnswer, useInDesktopApp } from '../../../hooks/useInDesktopApp';
@@ -343,8 +346,8 @@ export function ArticleDiscussionPanel({
         onFocusThread?.(newThread.id);
       }
       if (isMargin) published.current = newThread.id;
-    } catch {
-      setError('Impossibile pubblicare la glossa.');
+    } catch (failure) {
+      setError(forumWriteFailure(failure, 'Impossibile pubblicare la glossa.'));
     }
   };
 
@@ -363,18 +366,20 @@ export function ArticleDiscussionPanel({
       setThreads(prev => prev.map(thread => thread.id === threadId ? { ...thread, comments: [...thread.comments, comment], updatedAt: comment.createdAt } : thread));
       setReplyingTo(null);
       return true;
-    } catch {
-      setError('Impossibile pubblicare la risposta.');
+    } catch (failure) {
+      setError(forumWriteFailure(failure, 'Impossibile pubblicare la risposta.'));
       return false;
     }
   };
 
-  const reportThread = async (threadId: string) => {
+  const reportThread = async (threadId: string, reason: ReportReason, details?: string) => {
     try {
-      await articleDiscussionService.report(threadId, 'segnalazione');
+      await articleDiscussionService.report(threadId, reason, details);
       setNotice('Segnalazione inviata ai moderatori.');
-    } catch {
-      setError('Impossibile inviare la segnalazione. Riprova.');
+      return true;
+    } catch (failure) {
+      setError(getErrorMessage(failure) || 'Impossibile inviare la segnalazione. Riprova.');
+      return false;
     }
   };
 
@@ -658,7 +663,7 @@ export function ArticleDiscussionPanel({
                         </div>
                       ))}
                     </div>
-                    <div className={cn('mt-3 flex items-center gap-4 md:gap-2', isMargin && 'flex-wrap gap-y-2')}>
+                    <div className={"mt-3 flex flex-wrap items-center gap-4 gap-y-2 md:gap-2"}>
                       {!readOnly && (
                         <Button type="button" variant="link" onClick={() => setReplyingTo(replyingTo === thread.id ? null : thread.id)}>
                           Rispondi
@@ -672,7 +677,7 @@ export function ArticleDiscussionPanel({
                         </Link>
                       )}
                       {/* Never on one's own gloss (LC114): the server knows the author (`isOwner`). */}
-                      {!readOnly && !thread.isOwner && <ReportButton label="Segnala la glossa" inline={isMargin} onReport={() => void reportThread(thread.id)} />}
+                      {!readOnly && !thread.isOwner && <ReportButton label="Segnala la glossa" onReport={(reason, details) => reportThread(thread.id, reason, details)} />}
                       {isLocated && onGoToPassage && (
                         <Button type="button" variant="link" onClick={() => onGoToPassage(thread.id)} icon={<LocateFixed size={12} aria-hidden />} className="ml-auto gap-1">
                           Vai al passo

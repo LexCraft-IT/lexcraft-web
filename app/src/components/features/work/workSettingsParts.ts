@@ -9,6 +9,7 @@ export const WORK_SETTINGS_PARTS = [
   { id: 'work-festivita', view: 'festivita', name: 'Festività e sospensione' },
   { id: 'work-liste', view: 'liste', name: 'Liste dello studio' },
   { id: 'work-modelli', view: 'modelli', name: 'Modelli di compito' },
+  { id: 'work-modelli-documento', view: 'documenti', name: 'Modelli di documento' },
   { id: 'work-studio', view: 'studio', name: 'Studio e persone' },
   { id: 'work-excel', view: 'excel', name: 'Excel' },
 ] as const satisfies ReadonlyArray<{ id: SettingsSection; view: string; name: string }>;

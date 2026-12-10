@@ -8,6 +8,11 @@ export const DOSSIER_PAGE = 'Pratiche';
 /** The Forum's two pages (S7a reads them for their titles). */
 export const PUBLIC_DOSSIERS_PAGE = 'Dossier pubblici';
 export const COMMUNITY_PAGE = 'Community';
+/** The Community's moderation, for its moderators alone. */
+export const MODERATION_PAGE = 'Moderazione';
+/** The Forum's profile: one's own, and a person's public page. */
+export const OWN_PROFILE_PAGE = 'Il tuo profilo';
+export const PUBLIC_PROFILE_PAGE = 'Profilo';
 /** Academia's two pages (S7b). */
 export const ASSISTANT_PAGE = 'Assistente';
 export const GRAPH_PAGE = 'Grafo';
@@ -40,6 +45,9 @@ const PAGES: ReadonlyArray<readonly [RegExp, string]> = [
   [/^\/learn\/valida(\/|$)/, 'Da validare'],
   [/^\/pratiche(\/|$)/, DOSSIER_PAGE],
   [/^\/forum\/community(\/|$)/, COMMUNITY_PAGE],
+  [/^\/forum\/moderazione(\/|$)/, MODERATION_PAGE],
+  [/^\/forum\/profilo(\/|$)/, OWN_PROFILE_PAGE],
+  [/^\/forum\/profili(\/|$)/, PUBLIC_PROFILE_PAGE],
   [/^\/forum\/?$/, PUBLIC_DOSSIERS_PAGE],
   [/^\/history(\/|$)/, 'Cronologia'],
   [/^\/documents(\/|$)/, 'Analizza documento'],

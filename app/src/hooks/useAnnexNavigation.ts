@@ -2,6 +2,8 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useAppStore } from '../store/useAppStore';
 import { extractArticleIdsFromTree, normalizeArticleId, type TreeNode } from '../utils/treeUtils';
 import { getUniqueArticleId } from '../utils/articleIds';
+import { articleIdLabel, splitArticleNumberId, treeParts, withParts } from '../utils/articleParts';
+import { useArticlePartsSwitch } from '../store/articlePartsSwitch';
 import { mainAnnex } from '../utils/actTree';
 import type { Norma, ArticleData, TreeMetadata } from '../types';
 import { legalFetch } from '../services/legalFetch';
@@ -128,7 +130,10 @@ export function useAnnexNavigation({
   );
 
   // Compute all article IDs from structure, filtered by current annex
+  const showParts = useArticlePartsSwitch();
   const allArticleIds = useMemo(() => {
+    // A split article is followed by its other parts while the switch is on (G-387 (a)).
+    const expand = (ids: string[]) => (showParts ? withParts(ids, treeParts(treeData, currentAnnex)) : ids);
     if (treeMetadata?.annexes) {
       // Find the annex info matching current context
       const annexInfo = currentAnnex
@@ -136,12 +141,12 @@ export function useAnnexNavigation({
         : treeMetadata.annexes.find(a => a.number === null); // Main text
 
       if (annexInfo?.article_numbers) {
-        return annexInfo.article_numbers;
+        return expand(annexInfo.article_numbers);
       }
     }
     // Fallback to full tree extraction
-    return treeData ? extractArticleIdsFromTree(treeData) : undefined;
-  }, [treeMetadata, treeData, currentAnnex]);
+    return treeData ? expand(extractArticleIdsFromTree(treeData)) : undefined;
+  }, [treeMetadata, treeData, currentAnnex, showParts]);
 
   // Fetch tree structure with metadata
   const fetchTree = useCallback(async () => {
@@ -312,8 +317,8 @@ export function useAnnexNavigation({
         notify({
           type: 'error',
           message: missing
-            ? `L'articolo ${articleNumber} non c'è in questo atto.`
-            : `L'articolo ${articleNumber} non si è caricato. Riprova.`,
+            ? `L'articolo ${articleIdLabel(articleNumber)} non c'è in questo atto.`
+            : `L'articolo ${articleIdLabel(articleNumber)} non si è caricato. Riprova.`,
           duration: 6000,
         });
       };
@@ -326,7 +331,7 @@ export function useAnnexNavigation({
             act_type: norma.tipo_atto,
             act_number: norma.numero_atto || '',
             date: norma.data || '',
-            article: articleNumber,
+            ...splitArticleNumberId(articleNumber),
             annex: annexForApi,
             version: 'vigente',
             version_date: '',
@@ -356,7 +361,7 @@ export function useAnnexNavigation({
         act_type: norma.tipo_atto,
         act_number: norma.numero_atto || '',
         date: norma.data || '',
-        article: articleNumber,
+        ...splitArticleNumberId(articleNumber),
         version: 'vigente',
         version_date: '',
         annex: annexForApi

@@ -1140,7 +1140,11 @@ checks the files; «termine calcolato» comes with wave 2 and its warning), and 
   under `features/work/`, each empty until its session builds it, mounted once: `impegni/` (no mount: the planner is the
   page), `studio/` (Impostazioni → Work → «Studio e persone»), `rubrica/` (`/work/rubrica`), `parti/` (the practice's
   «Parti»), `tempo/` (the practice's «Tempo e spese», `/work/ore`), `addebiti/` (the practice's «Addebiti e incassi»,
-  `/work/da-fatturare`, `/work/compensi`), `excel/` (Impostazioni → Work → «Excel»), `documenti/` (the practice's
+  `/work/da-fatturare`, `/work/compensi`), `excel/` (Impostazioni → Work → «Excel»), `modelli/` (Impostazioni → Work → «Modelli di
+  documento» with the letterhead, and «Nuovo da modello» in the practice's «Documenti»: `workTemplatesService.ts`,
+  `types/workTemplates.ts`; the editor is Tiptap, loaded only when it opens, with the core's own nodes and no other
+  (`editor/extensions.ts`), and `editor/templateJson.ts` turns its document into the core's tree: a new node goes in both
+  and in the core's `body.ts`), `documenti/` (the practice's
   «Documenti»: its own client and types, `workDocumentsService.ts` and `types/workDocuments.ts`; the files travel through
   `legalFetch`; a Word file's preview is the core's HTML in a frame with an empty `sandbox` and a policy that fetches
   nothing, an image is drawn only from bytes whose signature says it is one). An area's session works in its folder
@@ -1360,6 +1364,20 @@ render this way; Study Mode hides the heading and rubric blocks
 (`vlx-hide-header`) instead of cutting them, so its offsets are
 document-relative like everywhere else. No surface renders flat (`structure: null`) since the
 Brocardi sections went (D-078); the mode stays under its tests.
+**An article in parts** (G-387 (a), spec `2026-10-29-normattiva-article-parts-design.md` in the core): Normattiva splits
+a very long article («art. 1 (commi 701-800)», l. 296/2006), and each part is an entry of its own, the article plus
+`NormaVisitata.parte`. The first part has no `parte`: its keys, its request and its text are the article's, so nothing
+saved before moves (root rule 23). `utils/articleParts.ts` is the one place that reads a part (`partOf`: any other shape
+is no part) and writes its id (`1~c701-800`) and its label; `buildItemKey` adds `c701-800`, as the server's copy
+does. Whatever copies a norm field by field must copy `parte` too, or a part is saved or asked for as the first.
+`articlePartsAnchors.test.ts` checks on real texts that a mark lands on its own part only.
+**Moving between them**: with the switch `article_parts` on (`store/articlePartsSwitch.ts`, read with the assistant's in
+`loadAssistantFeatures`) the index lists every part in its place (`buildActTree(…, parts)`; a comma typed in the filter
+finds its part) and the arrows walk them (`withParts`); off, the article is listed once, as before. `ArticlePartNotice`
+stands over the text of any article served in parts, switch on or off («Testo parziale: commi 1-100 di 1364…»), never in
+it; its menu «Vai ai commi» is there with the switch on and a host that can open another part (a practice's reading,
+not a dossier entry's reader).
+
 **The selection** (LC4, `index.css`): one translucent stone for every paper, `rgb(138 132 120 / 0.3)`, the text's
 colour left alone, so a highlight under it keeps its hue. One rule, no `.dark` or Study Mode variant: Study Mode's papers
 hold islands of the app's theme (the note cards, the «Nuova nota» field), so no ancestor can say which paper a selection
@@ -1571,8 +1589,8 @@ where a state or a note written on it goes quietly. Once moved, the card
 offers «Vedi l'evidenziazione dell'IA» (`HighlightProposal.originalText`, the server's `assistantRange`).
 `rangeFromPlainOffsets` (`utils/selectionOffset.ts`) is `plainOffsetAt`'s inverse. A shape per state, never colour alone. The dossier's rows carry the traffic light (`AiReviewSignal`,
 `utils/aiReview.ts`): a red flag if one item is to review, else a yellow dashed ring if one waits, else a green
-tick, nothing if the application wrote nothing — last in the row's toggle, in a box as tall as the star and the bin
-(`ROW_SIGN`), its sign on their line, and so is the closed article row's notes' count beside it; its words
+tick, nothing if the application wrote nothing — in the row's toggle beside the notes' count, articles and decisions
+alike (`PracticeRowShell`, `RowDossier.aiReview`); its words
 («2 da validare · 1 da rivedere») are its `title` and in the row's name, its counts the server's `assistant_notes` on
 the item (`serverFieldsFromApi`).
 
@@ -3148,7 +3166,8 @@ Duplicating any of these is a defect, not a shortcut.
   snapshot the server stored (null, not a guess, when the snapshot has no
   identity).
 - `hooks/useForumNotifications.ts` — the one 30s poller behind the sidebar's
-  counts (the Forum's `total`; `normaChanges` on the avatar and the menu's Cronologia).
+  counts (the Forum's `total`; `normaChanges` on the avatar and the menu's Cronologia; `pendingReports`, which the
+  server sends to the Community's moderators alone: it draws and counts «Moderazione», and is in no total).
 - `hooks/useServiceHealth.ts` + `ui/ServiceHealthMenuEntry` (the user menu's status; one call, in `Layout`) — probes
   `/api/health/detailed` (Node, a `SELECT 1`) and `/health/detailed` (Python, which reaches
   Normattiva and EUR-Lex for real). Once on mount, then every
@@ -3376,6 +3395,31 @@ meant to stay split; add new features as new files, not inside the shells:
   `AddToDossierPopover.tsx`, one file per space (LC125: the note, «Importa da norma», the PDF and «Pubblica nel Forum»
   open under the header as `Expand`s, as «Modifica»; only the confirmations stay windows), shared helpers in
   `dossierUtils.ts`, `dossierLayout.ts`, `dossierPdf.ts`, `pdfExcerpts.ts`, `dossierPdfMarks.ts`, `DossierPdfDialog.tsx`, `useActDetails.ts`.
+- `features/bulletin/`, «Moderazione» (`/forum/moderazione`, `ForumModerationPage`, a base Luca is to refine): the
+  reports on discussions, replies and comments (`forumModerationService`, `/api/moderation/*`), one entry per
+  contribution (`ReportedItem`) with every reason, the reporters never named, and the text as it was when reported where
+  it changed. Who may moderate is the server's answer alone: the sidebar's entry follows `pendingReports`, and the page
+  says it is the moderators' on a 403. Each decision (`ModerationDecision`, in a `ForumSpace` under the entry) says first
+  what the author and the others will see, and asks a reason for the server's log: «Nascondi» (under a category), «Archivia»,
+  «Mostra di nuovo», and «Svuota» for an administrator on a contribution whose author's account is gone. After a decision
+  the list is read again, the focus on its title, and `FORUM_REPORTS_CHANGED_EVENT` moves the count. `HiddenNotice` tells
+  the author and the moderators, in the discussion, that a contribution is hidden and under which category; its author has
+  «Fai ricorso» there, once per hiding (`POST /forum/appeals`), then reads how the appeal stands. «Ricorsi» is the page's
+  fourth tab, an administrator's alone (`AppealsQueue`): the appeal, the contribution, the moderator's logged reason, and
+  «Accogli» or «Respingi» (`DecisionForm`, shared with the reports' decisions).
+- `features/bulletin/`, the Forum's profile (a base Luca is to refine): `/forum/profilo` (`ForumProfilePage`, one's own:
+  the real name or a pseudonym, never both, the declared qualification, the subjects) and `/forum/profili/:profileId`
+  (`ForumPublicProfilePage`: the public page, its validated contributions, «Non è chi dice di essere»). Behind the server's
+  switch `forum_identity`, which `GET /forum/profile` says as `required` (`useOwnForumProfile`, read by each page that needs
+  it, kept in no store): off, or unknown, both addresses go back to the Community, and its names, links and lines are as
+  without profiles (`ForumIdentityContext`). The form says before saving when the real name will show on what is already
+  published. «Segnalazioni sui profili» (`/forum/moderazione/profili`, `ProfileReportsQueue`) is an administrator's, while
+  the switch is on: withdraw a name, with the reason the person reads, file, give it back. A write refused for want of a profile says the server's words (`utils/forumWriteFailure.ts`).
+- `features/bulletin/CommunityNotifications` — the Community's notifications, over the list of discussions (a base Luca is
+  to refine; `GET /forum/notifications`, `POST …/read`): the unread ones, each a link that marks it read, «Segna come
+  lette», and «Tutte le notifiche» for the read ones (a hidden discussion is in no list: its author finds it there). They
+  never say who acted. `community` counts them on «Community» and in the section's `total`; «Dossier pubblici» counts
+  the rest, which its page clears.
 - `features/bulletin/` — the Forum. Its area «Dossier pubblici»: «I dossier di studio pubblicati dalla comunità» (spec
   `docs/superpowers/specs/2026-10-13-environments-into-forum-design.md`; it absorbed «Ambienti»). Folder and
   component names stay `bulletin` and `SharedEnvironment*` because they match the backend model; the route is
@@ -3393,7 +3437,8 @@ meant to stay split; add new features as new files, not inside the shells:
   «Risposta accettata», each reply's comments one level under it; voting, replying, commenting and «Segnala» use the
   controls the panel under an article draws (`search/discussionControls.tsx`: `VoteButton`, `ReplyForm`,
   `ReportButton`: 44 px to touch below `md`, the panel's size from it; the vote named «Vota la risposta di …, N voti»;
-  «Segnala» asks first in `ui/ConfirmDialog`, with «Annulla»); the panel's «Nuova glossa» asks the subject, optional
+  «Segnala» asks first in the page under its row, the reason from the server's closed list (`bulletin/reportReasons.ts`)
+  and a few words if wanted; a report refused keeps the question and its words); the panel's «Nuova glossa» asks the subject, optional
   («Materia (facoltativa)», sent as `materia` only when chosen), which the feed filters by, and counts replies as the
   Forum does (not the comments under them); the discussion's author alone sees «Accetta» on another's reply (`accept`, «Ritira l’accettazione» on
   the accepted one), and the discussion is read again after each change, its feed row following it. The author of a

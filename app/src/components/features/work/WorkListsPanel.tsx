@@ -15,7 +15,7 @@ const AREAS = Object.keys(AREA_LABEL) as WorkArea[];
 
 function WorkListEditor({ list, onDirty }: { list: WorkListName; onDirty: (dirty: boolean) => void }) {
   const { data, error, reload } = useLoad(() => workService.list(list));
-  const { draft, setDraft, dirty, reseed } = useDraft<WorkListItem>(data);
+  const { draft, setDraft, dirty, reseed, withUnseen } = useDraft<WorkListItem>(data);
   const { note, busy, run, clear } = useWrite(reseed);
   const [problem, setProblem] = useState<string | null>(null);
   // Tells the panel whether rows are unsaved, so it asks before another list drops them.
@@ -34,12 +34,12 @@ function WorkListEditor({ list, onDirty }: { list: WorkListName; onDirty: (dirty
     const bad = listProblem(draft);
     setProblem(bad);
     if (bad) return;
-    const items: ListItemInput[] = draft.map((r) => ({
+    const items = (rows: WorkListItem[]): ListItemInput[] => rows.map((r) => ({
       ...(r.id ? { id: r.id, version: r.version } : {}),
       value: r.value.trim(),
       ...(withArea && r.extra?.area ? { extra: { area: r.extra.area } } : {}),
     }));
-    void run(() => workService.putList(list, items), 'Elenco salvato.');
+    void run(async () => workService.putList(list, items(withUnseen(await workService.list(list)))), 'Elenco salvato.');
   }
 
   return (

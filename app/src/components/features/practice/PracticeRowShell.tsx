@@ -5,8 +5,10 @@ import { ChevronDown, FolderPlus, MoreHorizontal, PanelRightOpen, Star, StickyNo
 import { useAddToDossier, useHeldInLabel, type DossierTarget } from '../dossier/addFromResult';
 import { HeldInMark } from '../dossier/HeldInMark';
 import { cn } from '../../../lib/utils';
+import { aiReviewSummary } from '../../../utils/aiReview';
 import { MenuButton } from '../../ui/MenuButton';
 import { Expand } from '../../ui/Expand';
+import { AiReviewSignal } from '../../ui/AiReviewSignal';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
 import { buttonClassName } from '../../ui/buttonStyles';
@@ -79,6 +81,9 @@ export function PracticeRowShell({
   const starred = dossier?.important === true;
   const corpus = dossier ? undefined : corpusItem;
   const notes = dossier?.inDossier ? dossier.notes : 0;
+  // What the applications wrote here and the user has still to validate: without it, the only way to know is to open every row.
+  const aiReview = dossier?.inDossier ? dossier.aiReview : null;
+  const aiWords = aiReview ? aiReviewSummary(aiReview) : '';
   const notesWords = notes === 1 ? '1 nota' : `${notes} note`;
   // Opening, the focus stays where it is: on the heading clicked, on the act's arrows or chips that revealed the row.
   const focusWhereItIs = useMemo<RefObject<HTMLElement | null>>(() => ({
@@ -94,7 +99,8 @@ export function PracticeRowShell({
     : starred
       ? `${shownName}, importante`
       : heldIn ? `${shownName}, ${heldIn.charAt(0).toLowerCase()}${heldIn.slice(1)}` : shownName)
-    + (notes > 0 ? `, ${notesWords}` : '');
+    + (notes > 0 ? `, ${notesWords}` : '')
+    + (aiWords ? `, dall'IA ${aiWords}` : '');
   const regionId = `practice-row-${rowKey}`;
   // «Seleziona» on in «Fonti» (LC88): a row of the dossier carries a checkbox, and the Space on its heading ticks it.
   const tools = useFontiTools();
@@ -170,6 +176,7 @@ export function PracticeRowShell({
               {notes}
             </span>
           )}
+          {aiReview && <AiReviewSignal counts={aiReview} />}
           {starred && (
             <span aria-hidden title="Importante" className="flex-shrink-0 text-amber-600 dark:text-amber-400">
               <Star size={14} aria-hidden className="fill-amber-400" />

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '../../../ui/Button';
 import { Input } from '../../../ui/Input';
+import { workService } from '../../../../services/workService';
 import type { WorkGroup, WorkMember } from '../../../../types/work';
 import { useDraft } from '../WorkSettingsHooks';
 import { Live, SubHeading } from '../WorkSettingsKit';
@@ -13,7 +14,7 @@ import { useStudioWrite } from './useStudioWrite';
  * practice is visible only to it (409 `group_in_use`). The members of a group are chosen from those still in the firm.
  */
 export function StudioGroups({ groups, members }: { groups: WorkGroup[]; members: WorkMember[] }) {
-  const { draft, setDraft, dirty, reseed } = useDraft<WorkGroup>(groups);
+  const { draft, setDraft, dirty, reseed, withUnseen } = useDraft<WorkGroup>(groups);
   const write = useStudioWrite();
   const [saved, setSaved] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -32,7 +33,7 @@ export function StudioGroups({ groups, members }: { groups: WorkGroup[]; members
     setProblem(bad);
     if (bad) return;
     setSaved(false);
-    void write.run(() => putGroups(draft.map((g) => ({ ...(g.id ? { id: g.id, version: g.version } : {}), name: g.name.trim(), members: g.members }))), 'I gruppi non sono stati salvati.').then((r) => {
+    void write.run(async () => putGroups(withUnseen(await workService.groups()).map((g) => ({ ...(g.id ? { id: g.id, version: g.version } : {}), name: g.name.trim(), members: g.members }))), 'I gruppi non sono stati salvati.').then((r) => {
       // Its rows carry versions that are no longer the server's: the next read replaces them.
       if (r.ok || r.stale) reseed();
       setSaved(r.ok);

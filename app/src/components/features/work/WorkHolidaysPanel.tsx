@@ -14,7 +14,7 @@ import { Live, LoadState, SubHeading } from './WorkSettingsKit';
  */
 export function WorkHolidaysPanel() {
   const { data, error, reload } = useLoad(() => workService.holidays());
-  const { draft, setDraft, dirty, reseed } = useDraft<WorkHoliday>(data);
+  const { draft, setDraft, dirty, reseed, withUnseen } = useDraft<WorkHoliday>(data);
   const { note, busy, run, clear } = useWrite(reseed);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -26,8 +26,8 @@ export function WorkHolidaysPanel() {
     const bad = holidayProblem(draft);
     setProblem(bad);
     if (bad) return;
-    const items: HolidayInput[] = draft.map((r) => (r.id ? { id: r.id, version: r.version, date: r.date, label: r.label.trim(), court: r.court.trim() } : { date: r.date, label: r.label.trim(), court: r.court.trim() }));
-    void run(() => workService.putHolidays(items), 'Giorni festivi salvati. I termini calcolati toccati sono stati ricalcolati.');
+    const items = (rows: WorkHoliday[]): HolidayInput[] => rows.map((r) => (r.id ? { id: r.id, version: r.version, date: r.date, label: r.label.trim(), court: r.court.trim() } : { date: r.date, label: r.label.trim(), court: r.court.trim() }));
+    void run(async () => workService.putHolidays(items(withUnseen(await workService.holidays()))), 'Giorni festivi salvati. I termini calcolati toccati sono stati ricalcolati.');
   }
 
   return (

@@ -13,6 +13,7 @@ import { dur, ease } from '../../../../lib/motion';
 import type { ArticleData, NormaVisitata, SearchParams } from '../../../../types';
 import { useTour } from '../../../../hooks/useTour';
 import { actHeading, shortNorm } from '../../../../utils/sources';
+import { articleNumberId, partOf } from '../../../../utils/articleParts';
 import { buildItemKey, uniqueArticleIdFromNorma } from '../../../../utils/normaKeys';
 
 export interface StudyModeProps {
@@ -55,6 +56,7 @@ function normaToSearchParams(norma: NormaVisitata): SearchParams {
     date: norma.data || '',
     article: norma.numero_articolo?.toString() || '',
     version: (norma.versione === 'originale' ? 'originale' : 'vigente') as 'vigente' | 'originale',
+    ...(partOf(norma.parte) ? { parte: partOf(norma.parte) } : {}),
   };
 }
 
@@ -156,8 +158,8 @@ export function StudyMode({
 
   // Navigation helpers
   const currentIndex = useMemo(() =>
-    articles.findIndex(a => a.norma_data.numero_articolo === article.norma_data.numero_articolo),
-    [articles, article.norma_data.numero_articolo]
+    articles.findIndex(a => articleNumberId(a.norma_data) === articleNumberId(article.norma_data)),
+    [articles, article.norma_data]
   );
 
   const handleNavigate = useCallback((direction: 'prev' | 'next') => {
@@ -165,9 +167,9 @@ export function StudyMode({
     if (!onNavigate || articles.length <= 1) return;
 
     if (direction === 'prev' && currentIndex > 0) {
-      onNavigate(articles[currentIndex - 1].norma_data.numero_articolo);
+      onNavigate(articleNumberId(articles[currentIndex - 1].norma_data));
     } else if (direction === 'next' && currentIndex < articles.length - 1) {
-      onNavigate(articles[currentIndex + 1].norma_data.numero_articolo);
+      onNavigate(articleNumberId(articles[currentIndex + 1].norma_data));
     }
   }, [currentIndex, articles, onNavigate]);
 

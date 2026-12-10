@@ -22,6 +22,7 @@ import { DossierNoteList } from '../dossier/DossierNoteList';
 import { removeItemsWithUndo } from '../dossier/removeItemsWithUndo';
 import { useEntryProposals } from '../../../hooks/useEntryProposals';
 import { useGlossPassage } from '../../../hooks/useGlossPassage';
+import { articleNumberLabel, partOf } from '../../../utils/articleParts';
 import { isGloss } from '../../../utils/aiReview';
 import { GLOSS_WORDS } from '../../../constants/glossWords';
 import { MoveProposalBar } from './MoveProposalBar';
@@ -84,6 +85,7 @@ import { useGlossMargin } from './useGlossMargin';
 import { useRegisterFindRoot } from '../../../hooks/useRegisterFindRoot';
 import { plainText } from '../../../utils/threadPassages';
 import { PassageThreadsStatus } from './PassageThreadsStatus';
+import { ArticlePartNotice } from './ArticlePartNotice';
 import { VersionBanner } from './VersionBanner';
 import { TextAtDateDialog } from './TextAtDateDialog';
 import { formatNormCitation, unversionedCitation, withCitation } from '../../../utils/citation';
@@ -319,9 +321,9 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     const discussionAnchor = useMemo(() => ({
         normaKey: itemKey,
         articleId: uniqueArticleId,
-        articleLabel: norma_data.numero_articolo,
+        articleLabel: articleNumberLabel(norma_data),
         version: norma_data.versione || norma_data.data_versione,
-    }), [itemKey, uniqueArticleId, norma_data.numero_articolo, norma_data.versione, norma_data.data_versione]);
+    }), [itemKey, uniqueArticleId, norma_data]);
 
     const plainArticle = useMemo(() => plainText(article_text || ''), [article_text]);
     const discussion = useDiscussionWiring({
@@ -545,7 +547,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     };
 
     const articleSlug = () =>
-        slugify(`${norma_data.tipo_atto}-art-${norma_data.numero_articolo}`) || 'articolo';
+        slugify(`${norma_data.tipo_atto}-art-${articleNumberLabel(norma_data)}`) || 'articolo';
 
     const handleExportNotesTxt = () => {
         if (allPanelAnnotations.length === 0) {
@@ -575,6 +577,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 annex: norma_data.allegato,
                 version: (norma_data.versione as 'vigente' | 'originale') || 'vigente',
                 version_date: norma_data.data_versione || '',
+                ...(partOf(norma_data.parte) ? { parte: partOf(norma_data.parte) } : {}),
             };
             const shareUrl = buildSearchDeepLink(params, uniqueArticleId);
             await navigator.clipboard.writeText(shareUrl);
@@ -1192,6 +1195,13 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                         variant={display.textVisible ? 'banner' : 'state'}
                     />
                 </div>
+            )}
+
+            {display.textVisible && (
+                <ArticlePartNotice
+                    article={data}
+                    onOpenPart={onCrossReferenceNavigate ? (id) => onCrossReferenceNavigate(id, norma_data) : undefined}
+                />
             )}
 
             {display.textVisible && (
