@@ -38,7 +38,9 @@ import { DecisionPreviewPopup } from '../../ui/DecisionPreviewPopup';
 import { useDecisionLinks } from '../../../hooks/useDecisionLinks';
 import { useCitationPreview } from '../../../hooks/useCitationPreview';
 import { useCitationLinks } from '../../../hooks/useCitationLinks';
-import { wrapCitationsInHtml, type ParsedCitationData } from '../../../utils/citationMatcher';
+import { useCitationSpans } from '../../../hooks/useCitationSpans';
+import { citationMarks } from '../../../utils/citationSpans';
+import { wrapCitationsBeforeNotes, wrapCitationsInHtml, type ParsedCitationData } from '../../../utils/citationMatcher';
 import { wrapDecisionCitationsInHtml } from '../../../utils/decisionCitationMatcher';
 import { openCompareWithArticle, getCompareState } from '../../../hooks/useCompare';
 import { useAnnotationActions } from '../../../hooks/useAnnotationActions';
@@ -724,6 +726,17 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     const shownHighlights = readOnly ? NO_HIGHLIGHTS : withProposals;
     const shownAnnotations = readOnly ? NO_ANNOTATIONS : itemAnnotations;
     const shownThreads = readOnly ? NO_THREADS : locatedThreads;
+    // The update notes' citations as citex read them (G-626, G-627): the parser's links stand until they come, and
+    // whenever they do not.
+    const citationSpans = useCitationSpans(data.article_text_sha256, norma_data);
+    const noteCitations = useMemo(
+        () => citationMarks(article_text || '', structure.updates?.start ?? null, citationSpans, norma_data),
+        [article_text, structure, citationSpans, norma_data],
+    );
+    const droppedSpans = noteCitations?.dropped ?? 0;
+    useEffect(() => {
+        if (droppedSpans > 0) console.warn('[citations] spans whose text is not at their offsets, dropped:', droppedSpans);
+    }, [droppedSpans]);
     const markedHtml = useArticleMarkers({
         rawText: article_text || '',
         highlights: shownHighlights,
@@ -733,6 +746,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         threads: shownThreads,
         focusedThreadId: readOnly ? null : focusedThreadId,
         glosses: glossAnchors,
+        citations: noteCitations?.marks,
     });
     // What each block's sign counts, for the popover it opens (the renderer
     // derives the signs from the same inputs, through the same module).
@@ -761,8 +775,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     // The norms the text cites are linked first; the decisions (Normattiva's update notes cite the
     // Corte costituzionale) take what the norm links leave.
     const processedContent = useMemo(
-        () => wrapDecisionCitationsInHtml(wrapCitationsInHtml(markedHtml, norma_data)),
-        [markedHtml, norma_data],
+        () => wrapDecisionCitationsInHtml((noteCitations ? wrapCitationsBeforeNotes : wrapCitationsInHtml)(markedHtml, norma_data)),
+        [markedHtml, norma_data, noteCitations],
     );
 
     // "(119)" references open their AGGIORNAMENTO note; the notes at the bottom
