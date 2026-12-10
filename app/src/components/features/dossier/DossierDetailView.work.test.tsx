@@ -111,7 +111,7 @@ describe('DossierDetailView and Work: three states', () => {
     expect(await screen.findByText('Un evento è scaduto da 5 giorni')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /18\/03\/2027 · Prima udienza/ })).toBeInTheDocument();
     // «Attività» is not a tab: its tasks are «Compiti»'s.
-    expect(tabs()).toEqual(['Fonti', 'Atti', 'Compiti', 'Cronologia', 'Quadro', 'Procedimenti', 'Diario', 'Parti', 'Tempo e spese', 'Addebiti e incassi']);
+    expect(tabs()).toEqual(['Fonti', 'Atti', 'Compiti', 'Cronologia', 'Quadro', 'Procedimenti', 'Diario', 'Parti', 'Tempo e spese', 'Addebiti e incassi', 'Documenti']);
     await userEvent.click(screen.getByRole('tab', { name: 'Quadro' }));
     expect(await screen.findByRole('button', { name: 'Modifica i dati della pratica' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('tab', { name: 'Procedimenti' }));

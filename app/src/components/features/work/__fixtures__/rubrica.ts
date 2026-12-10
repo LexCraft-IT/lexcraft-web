@@ -11,7 +11,7 @@ export const duplicatePair: DuplicatePair = { a: rowA, b: rowB, by: 'same_name' 
 
 /** What the core says when a subject stands on both sides: the client of P-001 is a counterparty in P-002. */
 export const conflict: PartyConflict = {
-  practice: 'P-001', role: 'client', side: 'ours', against: { practice: 'P-002', role: 'counterparty', side: 'theirs' }, by: 'same_subject',
+  subjectId: subjectCard.id, practice: 'P-001', role: 'client', side: 'ours', against: { practice: 'P-002', role: 'counterparty', side: 'theirs' }, by: 'same_subject',
 };
 export const subjectWithConflict: SubjectCard = { ...subjectCard, conflicts: [conflict] };
 export const partiesWithConflict: PartyList = { items: [partyClient, partyCounterparty], conflicts: [conflict] };
