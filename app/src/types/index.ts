@@ -34,6 +34,8 @@ export interface ArticleData {
     norma_data: NormaVisitata;
     error?: string;
     queue_position?: number;
+    /** The parts Normattiva divides the article into, `[]` for a whole one, null when its index could not be read (G-387). */
+    parti?: Array<{ progressivo: number; commi_dal: string; commi_al: string; url: string }> | null;
     /** What the source's own page says about the text it served; absent when it cannot be read. */
     validity?: ArticleValidity;
     /**

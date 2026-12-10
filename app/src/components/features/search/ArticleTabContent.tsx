@@ -83,6 +83,7 @@ import { useGlossMargin } from './useGlossMargin';
 import { useRegisterFindRoot } from '../../../hooks/useRegisterFindRoot';
 import { plainText } from '../../../utils/threadPassages';
 import { PassageThreadsStatus } from './PassageThreadsStatus';
+import { ArticlePartNotice } from './ArticlePartNotice';
 import { VersionBanner } from './VersionBanner';
 import { TextAtDateDialog } from './TextAtDateDialog';
 import { formatNormCitation, unversionedCitation, withCitation } from '../../../utils/citation';
@@ -1180,6 +1181,13 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                         variant={display.textVisible ? 'banner' : 'state'}
                     />
                 </div>
+            )}
+
+            {display.textVisible && (
+                <ArticlePartNotice
+                    article={data}
+                    onOpenPart={onCrossReferenceNavigate ? (id) => onCrossReferenceNavigate(id, norma_data) : undefined}
+                />
             )}
 
             {display.textVisible && (

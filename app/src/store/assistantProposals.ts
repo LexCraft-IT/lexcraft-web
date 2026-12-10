@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { assistantService } from '../services/assistantService';
+import { setArticlePartsSwitch } from './articlePartsSwitch';
 import { appStore } from './useAppStore';
 import { closeNotification, notify, UNDO_MS } from '../components/ui/notifications/notifications';
 import type { AiReviewState, DossierItem, Proposal } from '../types';
@@ -115,9 +116,10 @@ export function loadAssistantFeatures(): Promise<void> {
   let request: Promise<void> | null = null;
   request = (async () => {
     try {
-      const { assistantPassages, lingoCourses } = await assistantService.features();
+      const { assistantPassages, lingoCourses, articleParts } = await assistantService.features();
       if (asked !== generation) return;
       setCoursesSwitch(lingoCourses);
+      setArticlePartsSwitch(articleParts);
       if (assistantPassages) {
         assistantProposalsStore.setState({ enabled: true });
         // On again after an off cleared the lights: the dossiers' answers carry them again.

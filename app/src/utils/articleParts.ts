@@ -37,3 +37,46 @@ export function partRank(parte: unknown): number {
   const part = partOf(parte);
   return part ? parseInt(part, 10) : 0;
 }
+
+/** An article id without its annex, as a reader sees it: «1~c701-800» reads «1 (commi 701-800)». */
+export function articleIdLabel(id: string): string {
+  const { article, parte } = splitArticleNumberId(id);
+  return articleNumberLabel({ numero_articolo: article, parte });
+}
+
+/** The parts an answer lists beside its text (`parti`), in order; `[]` for a whole article or a list of any other shape. */
+export function listedParts(parti: unknown): Array<{ range: string; to: string }> {
+  if (!Array.isArray(parti)) return [];
+  return parti.flatMap((part: { commi_dal?: unknown; commi_al?: unknown } | null) => {
+    const range = partOf(`${part?.commi_dal}-${part?.commi_al}`);
+    return range ? [{ range, to: String(part?.commi_al) }] : [];
+  });
+}
+
+/** The range of commas `range` names holds the comma typed («773», also «773-bis»). */
+export function rangeHoldsComma(range: string, typed: string): boolean {
+  const comma = /^(\d{1,5})(?:[ -]?[a-z]{2,12})?$/i.exec(typed.trim());
+  const bounds = /^(\d{1,5})[a-z-]*?-(\d{1,5})/.exec(range);
+  return !!comma && !!bounds && Number(comma[1]) >= Number(bounds[1]) && Number(comma[1]) <= Number(bounds[2]);
+}
+
+interface TreeItem { numero?: unknown; allegato?: unknown; parte?: unknown; commi?: unknown }
+
+/** The split articles of one part of the act («null»: the main text), by article number: every range, the first included. */
+export function treeParts(tree: readonly unknown[] | null | undefined, annex: string | null): Map<string, string[]> {
+  const found = new Map<string, string[]>();
+  for (const raw of tree ?? []) {
+    if (!raw || typeof raw !== 'object') continue;
+    const item = raw as TreeItem;
+    const range = partOf(item.commi);
+    if (!range || item.numero === undefined || String(item.allegato ?? '') !== (annex ?? '')) continue;
+    const numero = String(item.numero);
+    found.set(numero, [...(found.get(numero) ?? []), range]);
+  }
+  return found;
+}
+
+/** `ids` with each split article followed by its other parts, in the order the arrows walk. */
+export function withParts(ids: readonly string[], parts: ReadonlyMap<string, string[]>): string[] {
+  return ids.flatMap((id) => [id, ...(parts.get(id) ?? []).slice(1).map((parte) => articleNumberId({ numero_articolo: id, parte }))]);
+}

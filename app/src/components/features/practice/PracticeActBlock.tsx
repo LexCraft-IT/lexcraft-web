@@ -34,6 +34,7 @@ import { articleChips } from './chipLabels';
 import { useAnnexNavigation } from '../../../hooks/useAnnexNavigation';
 import { useIsDesktop } from '../../../hooks/useIsDesktop';
 import { useTour } from '../../../hooks/useTour';
+import { articleNumberId } from '../../../utils/articleParts';
 import { formatNormaMeta } from '../../../utils/normaMeta';
 import { actHeading } from '../../../utils/sources';
 import { READ_ONLY_REASON, describeVersion } from '../../../utils/versionDisplay';
@@ -299,7 +300,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
       index={framed && act.norma.urn ? { open: structureOpen, id: structureId, onToggle: toggleStructure } : undefined}
       allArticleIds={allArticleIds}
       loadedArticleIds={filterLoadedIdsForAnnex(loadedArticleIds, currentAnnex)}
-      activeArticleId={current?.norma_data.numero_articolo || null}
+      activeArticleId={current ? articleNumberId(current.norma_data) || null : null}
       loadingArticleId={loadingArticle}
       onNavigate={(number) => {
         revealPracticeArticle(practiceId, act.id, currentAnnex ? `all${currentAnnex}:${number}` : number);

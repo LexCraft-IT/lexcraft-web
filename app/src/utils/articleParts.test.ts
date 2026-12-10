@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { articleNumberId, articleNumberLabel, partOf, splitArticleNumberId } from './articleParts';
+import {
+  articleIdLabel, articleNumberId, articleNumberLabel, partOf, rangeHoldsComma, splitArticleNumberId, treeParts, withParts,
+} from './articleParts';
+import { articleLabel as rowLabel, buildActTree } from './actTree';
+import { crossReferenceParams } from '../components/features/practice/hostGestures';
 import { buildItemKey, uniqueArticleIdFromNorma } from './normaKeys';
 import { findArticleByNormalizedId } from './articleIds';
 import { normalizeArticleId } from './treeUtils';
@@ -79,5 +83,44 @@ describe('a part in a practice', () => {
     const kept = rebuildNormEntry(eighth);
     expect(kept.ok && kept.entry.parte).toBe('701-800');
     expect(rebuildNormEntry({ ...first, parte: 'tutti' }).ok).toBe(false);
+  });
+});
+
+describe('the index of an act with a split article', () => {
+  // As `/fetch_tree` answers for l. 296/2006, and an annex with an article 1 of its own.
+  const tree = [
+    'TITOLO I',
+    { numero: '1', allegato: null, parte: null, commi: '1-100' },
+    { numero: '1', allegato: null, parte: '101-200', commi: '101-200' },
+    { numero: '1', allegato: null, parte: '201-250', commi: '201-250' },
+    { numero: '2', allegato: null },
+    { numero: '1', allegato: 'A' },
+  ];
+  const numbers = (parts: boolean, annex: string | null = null) => JSON.stringify(buildActTree(tree, annex, [], parts)).match(/"numero":"[^"]+"/g);
+
+  it('lists the article once, or each part in its place', () => {
+    expect(numbers(false)).toEqual(['"numero":"1"', '"numero":"2"']);
+    expect(numbers(true)).toEqual(['"numero":"1"', '"numero":"1~c101-200"', '"numero":"1~c201-250"', '"numero":"2"']);
+    expect(numbers(true, 'A')).toEqual(['"numero":"1"']);
+    expect(rowLabel('1~c101-200')).toBe('Art. 1 (commi 101-200)');
+    expect(rowLabel('Indice allegati')).toBe('Indice allegati');
+  });
+
+  it('the arrows walk the parts after their article', () => {
+    expect(withParts(['1', '2'], treeParts(tree, null))).toEqual(['1', '1~c101-200', '1~c201-250', '2']);
+    expect(withParts(['1'], treeParts(tree, 'A'))).toEqual(['1']);
+    expect(articleIdLabel('1~c101-200')).toBe('1 (commi 101-200)');
+  });
+
+  it('a comma typed finds its part', () => {
+    expect(rangeHoldsComma('701-800', '773')).toBe(true);
+    expect(rangeHoldsComma('701-800', '773-bis')).toBe(true);
+    expect(rangeHoldsComma('701-800', '801')).toBe(false);
+    expect(rangeHoldsComma('', '773')).toBe(false);
+  });
+
+  it('a part is asked for with its article', () => {
+    expect(crossReferenceParams('1~c101-200', first)).toMatchObject({ article: '1', parte: '101-200' });
+    expect('parte' in crossReferenceParams('1', eighth)).toBe(false);
   });
 });
