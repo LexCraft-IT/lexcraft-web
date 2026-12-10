@@ -34,7 +34,7 @@ function draw(text: string, answer: SpansAnswer | null, read: ReadNorm) {
   return {
     text: page.content.textContent ?? '',
     dropped: read_?.dropped,
-    links: links.map((a) => ({ text: a.textContent, ...JSON.parse(a.dataset.citation!) as Record<string, unknown> })),
+    links: links.map((a): Record<string, unknown> => ({ text: a.textContent, ...JSON.parse(a.dataset.citation!) })),
     open: [...page.content.querySelectorAll<HTMLElement>('.citation-open')].map((a) => ({ text: a.textContent, title: a.title })),
   };
 }
