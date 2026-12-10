@@ -10,6 +10,7 @@ import { ONLINE_SECTION_NOTE, isOnlineSection } from '../../../services/api';
 import { GlosseReconnect } from '../../../features/onlineAccess/GlosseReconnect';
 import type { ReportReason } from '../../../types/moderation';
 import { getErrorMessage } from '../../../utils/errors';
+import { forumWriteFailure } from '../../../utils/forumWriteFailure';
 import { cn } from '../../../lib/utils';
 import { useAuth } from '../../../hooks/useAuth';
 import { useDesktopAppAnswer, useInDesktopApp } from '../../../hooks/useInDesktopApp';
@@ -345,8 +346,8 @@ export function ArticleDiscussionPanel({
         onFocusThread?.(newThread.id);
       }
       if (isMargin) published.current = newThread.id;
-    } catch {
-      setError('Impossibile pubblicare la glossa.');
+    } catch (failure) {
+      setError(forumWriteFailure(failure, 'Impossibile pubblicare la glossa.'));
     }
   };
 
@@ -365,8 +366,8 @@ export function ArticleDiscussionPanel({
       setThreads(prev => prev.map(thread => thread.id === threadId ? { ...thread, comments: [...thread.comments, comment], updatedAt: comment.createdAt } : thread));
       setReplyingTo(null);
       return true;
-    } catch {
-      setError('Impossibile pubblicare la risposta.');
+    } catch (failure) {
+      setError(forumWriteFailure(failure, 'Impossibile pubblicare la risposta.'));
       return false;
     }
   };
