@@ -1,0 +1,62 @@
+/**
+ * The Community's moderation as the server sends it (`apps/server/src/controllers/forumModerationController.ts`): the
+ * reports grouped by the contribution they are about. Who reported is never named.
+ */
+import type { Materia } from './studia';
+
+/** Why a contribution is reported, and the category it is hidden under: the server's closed list. */
+export type ReportReason = 'offensivo' | 'dati_personali' | 'spam' | 'fuori_tema' | 'diritti' | 'altro';
+
+/** A discussion, or a reply or a comment under it. */
+export type ContributionKind = 'thread' | 'comment';
+
+export type ReportQueueStatus = 'pending' | 'resolved' | 'dismissed';
+
+export interface ReportEntry {
+  reason: ReportReason;
+  details: string | null;
+  status: ReportQueueStatus;
+  createdAt: string;
+  /** The text as it was when it was reported. */
+  reportedText: string | null;
+  resolvedAt: string | null;
+  resolutionNote: string | null;
+}
+
+export interface ReportedContribution {
+  kind: ContributionKind;
+  itemId: string;
+  threadId: string;
+  materia: Materia | null;
+  count: number;
+  reasons: ReportReason[];
+  firstReportedAt: string;
+  reports: ReportEntry[];
+  /** Its author deleted it for good: only the reports' copies of the text remain. */
+  deleted: boolean;
+  item: {
+    title: string | null;
+    body: string;
+    /** The account's username: for the owners and the whole Community's moderators, null for a subject's. */
+    author: string | null;
+    /** The name of the Forum's profile, when there is one. */
+    authorName: string | null;
+    authorId: string | null;
+    isHidden: boolean;
+    hiddenReason: ReportReason | null;
+    emptied: boolean;
+    editedAt: string | null;
+  } | null;
+  anchor: {
+    normaKey: string;
+    articleId: string;
+    articleLabel: string | null;
+    decisionLabel: string | null;
+    passage: string | null;
+  } | null;
+}
+
+export interface ReportQueueResponse {
+  data: ReportedContribution[];
+  pagination: { page: number; limit: number; total: number; pages: number };
+}

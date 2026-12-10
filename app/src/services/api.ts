@@ -77,6 +77,7 @@ export const ONLINE_SECTION_NOTE = 'Le glosse della comunità si leggono sul web
 export const ONLINE_SECTION_NOTES = {
   forum: 'I dossier pubblici si leggono sul web di LexCraft.',
   community: 'La Community si legge sul web di LexCraft.',
+  moderation: 'La moderazione del Forum si fa sul web di LexCraft.',
   /** Under a discussion the app reads: replying, voting and reporting are online-only. */
   communityWrite: 'Rispondere, votare e segnalare si fa sul web di LexCraft.',
   learn: 'Learn si usa sul web di LexCraft.',

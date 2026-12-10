@@ -163,6 +163,7 @@ const SECTION_PAGES = [
   'components/features/dossier/TrashPage.tsx',
   'components/features/bulletin/BulletinBoardPage.tsx',
   'components/features/bulletin/ForumCommunityPage.tsx',
+  'components/features/bulletin/ForumModerationPage.tsx',
   'components/features/studia/StudiaPage.tsx',
   'components/features/planner/OpusPage.tsx',
   'components/features/documents/DocumentReviewPage.tsx',
@@ -218,6 +219,7 @@ describe('the pages\' names (L-37)', () => {
   it.each([
     ['components/features/bulletin/BulletinBoardPage.tsx', 'PUBLIC_DOSSIERS_PAGE'],
     ['components/features/bulletin/ForumCommunityPage.tsx', 'COMMUNITY_PAGE'],
+    ['components/features/bulletin/ForumModerationPage.tsx', 'MODERATION_PAGE'],
     ['components/features/dossier/DossierListView.tsx', 'DOSSIER_PAGE'],
     ['pages/MerltHubPage.tsx', 'ASSISTANT_PAGE'],
     ['features/merlt/graph/page/GraphExplorerPage.tsx', 'GRAPH_PAGE'],
