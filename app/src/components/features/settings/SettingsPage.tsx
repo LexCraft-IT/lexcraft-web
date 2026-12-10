@@ -16,6 +16,7 @@ import { CARD_RADIUS, CONTROL_BORDER } from '../../ui/controlStyles';
 import { PageFrame } from '../../layout/PageFrame';
 import { accountService } from '../../../services/accountService';
 import { ConnectedAppsSection } from '../../../features/connections/ConnectedAppsSection';
+import { LocalAiAppsSection } from '../../../features/localAiApps/LocalAiAppsSection';
 import { MerltDataSection } from '../../../features/merlt/privacy/MerltDataSection';
 import { isMerltEnabled } from '../../../features/merlt/featureFlag';
 import { useConsentIfProvided } from '../../../features/merlt/consent/useConsent';
@@ -348,6 +349,7 @@ export function SettingsPage() {
             // The desktop app's local profile has no sign-in (G-514): no sessions to list or end.
             { id: 'sessioni', name: 'Dispositivi e sessioni', shown: !inDesktopApp },
             { id: 'app-collegate', name: 'Applicazioni collegate' },
+            { id: 'app-ai-locali', name: 'App AI collegate', shown: inDesktopApp },
             { id: 'dati', name: 'Dati e privacy' },
             { id: 'merlt', name: 'Dati MERL-T', shown: merltShown },
             { id: 'sviluppo', name: 'Sviluppo', shown: canUseDevMode },
@@ -491,6 +493,9 @@ export function SettingsPage() {
                 {!inDesktopApp && <Part id="sessioni"><SessionsSection /></Part>}
 
                 <Part id="app-collegate"><ConnectedAppsSection /></Part>
+
+                {/* The desktop app's only: the web never has it (the local server answers there, 404 online). */}
+                {inDesktopApp && <Part id="app-ai-locali"><LocalAiAppsSection /></Part>}
 
                 <Part id="dati">
                 <div>
