@@ -9,6 +9,7 @@ import { formatDateForDisplay } from '../../../utils/dateUtils';
 import { countdown } from '../planner/taskDates';
 import { WorkPracticeDiary } from './WorkPracticeDiary';
 import { WorkAddebitiSection } from './addebiti';
+import { WorkDocumentiSection } from './documenti';
 import { WorkPartiSection } from './parti';
 import { WorkTempoSection } from './tempo';
 import { WorkEventRow } from './WorkEventRow';
@@ -179,6 +180,7 @@ export function WorkPracticeSection({ card, section }: { card: WorkPracticeCard;
       {section === 'parti' && <WorkPartiSection practice={practice.code} />}
       {section === 'tempo' && <WorkTempoSection practice={practice.code} />}
       {section === 'addebiti' && <WorkAddebitiSection practice={practice.code} />}
+      {section === 'documenti' && <WorkDocumentiSection practice={practice.code} />}
     </div>
   );
 }
