@@ -9,6 +9,8 @@ vi.mock('../services/authService', () => ({
   isSessionKnown: () => true,
   forgetSession: vi.fn(),
   logout: vi.fn(),
+  logoutAll: vi.fn(),
+  leaveAfterLogoutAll: vi.fn(),
   login: vi.fn(),
   register: vi.fn(),
   getCurrentUser: vi.fn(),
@@ -142,6 +144,40 @@ describe('useAuth — logout', () => {
     await act(async () => { await result.current.login('b@example.test', 'pw'); });
     expect(localStorage.getItem('merlt-qa-thread-v1')).toBe('[]');
     localStorage.removeItem('merlt-qa-thread-v1');
+    localStorage.removeItem('visualex.user-data-owner');
+  });
+});
+
+describe('useAuth — logoutAll («Esci da tutti i dispositivi»)', () => {
+  const mark = () => {
+    localStorage.setItem('visualex.user-data-owner', 'u1');
+    localStorage.setItem('visualex.studia.visto', JSON.stringify({ xp: 900, livello: 7 }));
+  };
+
+  it('leaves this browser as a sign-out does, once the server has ended every session', async () => {
+    mark();
+    vi.mocked(authService.logoutAll).mockImplementationOnce(async () => {
+      // Not before the server has answered.
+      expect(localStorage.getItem('visualex.studia.visto')).not.toBeNull();
+    });
+    const { result } = renderHook(() => useAuth());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await act(async () => { await result.current.logoutAll(); });
+    expect(localStorage.getItem('visualex.studia.visto')).toBeNull();
+    expect(localStorage.getItem('visualex.user-data-owner')).toBeNull();
+    expect(authService.leaveAfterLogoutAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('touches nothing and throws when the server refuses or does not answer', async () => {
+    vi.mocked(authService.leaveAfterLogoutAll).mockClear();
+    mark();
+    vi.mocked(authService.logoutAll).mockRejectedValueOnce({ status: 500 });
+    const { result } = renderHook(() => useAuth());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await act(async () => { await expect(result.current.logoutAll()).rejects.toEqual({ status: 500 }); });
+    expect(localStorage.getItem('visualex.studia.visto')).not.toBeNull();
+    expect(authService.leaveAfterLogoutAll).not.toHaveBeenCalled();
+    localStorage.removeItem('visualex.studia.visto');
     localStorage.removeItem('visualex.user-data-owner');
   });
 });
