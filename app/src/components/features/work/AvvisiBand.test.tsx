@@ -84,6 +84,17 @@ describe('the Agenda’s «Avvisi»', () => {
     expect(await screen.findByRole('button', { name: 'Mostra meno' })).toBeInTheDocument();
   });
 
+  it('asks again, and marks again, at the next visit when the mark did not land', async () => {
+    const missed: FakeWorkRoutes = { 'GET /work/alerts/missed': { data: fx.alertsMissed }, 'POST /work/alerts/missed/seen': { status: 500, data: {} } };
+    api = fakeWorkApi({ ...routes, ...missed });
+    const first = render(<MemoryRouter initialEntries={['/work/scadenziario']}><AvvisiBand /></MemoryRouter>);
+    await waitFor(() => expect(api.work()).toContain('POST /work/alerts/missed/seen'));
+    first.unmount();
+    // The server still lists them as missed: the next visit marks them again.
+    render(<MemoryRouter initialEntries={['/work/scadenziario']}><AvvisiBand /></MemoryRouter>);
+    await waitFor(() => expect(api.work().filter((r) => r === 'POST /work/alerts/missed/seen')).toHaveLength(2));
+  });
+
   it('marks the alerts never shown «Nuovo» and marks them seen', async () => {
     renderBand({ 'GET /work/alerts/missed': { data: fx.alertsMissed } });
     await screen.findByRole('list', { name: 'Avvisi da guardare subito' });

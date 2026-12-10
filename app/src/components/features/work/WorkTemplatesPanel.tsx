@@ -9,7 +9,7 @@ import type { EventType, TaskTemplateInput, WorkTaskTemplate } from '../../../ty
 import { EVENT_TYPE_LABEL } from './workLabels';
 import { templateProblem } from './WorkSettingsChecks';
 import { patchAt, useDraft, useLoad, useWrite } from './WorkSettingsHooks';
-import { Live, SubHeading } from './WorkSettingsKit';
+import { Live, LoadState, SubHeading } from './WorkSettingsKit';
 
 const EVENT_TYPES = Object.keys(EVENT_TYPE_LABEL) as EventType[];
 const lines = (rows: string[]) => rows.join('\n');
@@ -20,7 +20,7 @@ const parseLines = (text: string) => text.split('\n').map((l) => l.trim()).filte
  * subtasks. The lawyer confirms each proposal on the event; nothing is created by itself.
  */
 export function WorkTemplatesPanel() {
-  const { data, error } = useLoad(() => workService.taskTemplates());
+  const { data, error, reload } = useLoad(() => workService.taskTemplates());
   const rules = useLoad(() => workService.listRules());
   const { draft, setDraft, dirty, reseed } = useDraft<WorkTaskTemplate>(data);
   const { note, busy, run, clear } = useWrite(reseed);
@@ -83,7 +83,8 @@ export function WorkTemplatesPanel() {
         {noRule && <span className="text-sm text-slate-600 dark:text-slate-400">Scegli la regola di ogni modello.</span>}
         {dirty && !noRule && <span className="text-sm text-slate-600 dark:text-slate-400">Modifiche non salvate.</span>}
       </div>
-      <Live note={note} error={problem ?? error} />
+      <LoadState data={data} error={error} reload={reload} what="i modelli" />
+      <Live note={note} error={problem} />
     </section>
   );
 }

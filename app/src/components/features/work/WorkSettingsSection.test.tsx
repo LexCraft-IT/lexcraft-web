@@ -18,7 +18,25 @@ const body = (method: string, url: string) => {
   const call = api.sent.filter((c) => (c.method ?? '').toUpperCase() === method && c.url === url).at(-1);
   return call ? JSON.parse(String(call.data)) : undefined;
 };
+// The dialog moves the focus to its first field 50 ms after it opens (`useDialogFocus`): a key typed before that lands
+// in the field it leaves, and is lost. Wait for the focus before typing.
+const focused = (label: string) => waitFor(() => expect(screen.getByLabelText(label)).toHaveFocus());
 const stale = { status: 409, data: { error: 'version_conflict', detail: 'Modificata altrove.' } };
+
+describe('the strip of parts', () => {
+  it('brings the tab in use into view on a narrow strip (the strip scrolls, the tab is not left off screen)', async () => {
+    draw({ 'GET /work/rules': { data: { rules: fx.rules } } }, '/impostazioni#work-excel');
+    const tablist = screen.getByRole('tablist');
+    const tab = screen.getByRole('tab', { selected: true });
+    // jsdom lays nothing out: give the strip a width and the tab a place, then change the part.
+    Object.defineProperty(tablist, 'clientWidth', { value: 300, configurable: true });
+    Object.defineProperty(tab, 'offsetLeft', { value: 900, configurable: true });
+    Object.defineProperty(tab, 'offsetWidth', { value: 100, configurable: true });
+    await userEvent.click(screen.getByRole('tab', { name: 'Regole dei termini' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Excel' }));
+    await waitFor(() => expect(tablist.scrollLeft).toBe(800));
+  });
+});
 
 describe('rules', () => {
   const routes = { 'GET /work/rules': { data: { rules: fx.rules } } };
@@ -46,9 +64,21 @@ describe('rules', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Errore del server.');
   });
 
+  it('says «Lettura in corso» while the rules are read, and a failed read has «Riprova»', async () => {
+    draw({ 'GET /work/rules': { status: 500, data: { detail: 'Errore del server.' } } });
+    expect(screen.getByText('Lettura in corso')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Non riesco a leggere le regole. Errore del server.');
+    api.restore();
+    api = fakeWorkApi(routes);
+    await userEvent.click(screen.getByRole('button', { name: 'Riprova' }));
+    expect(await screen.findByText('Memoria ex art. 183, sesto comma, n. 1: trenta giorni dall’udienza.')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')?.textContent ?? '').toBe('');
+  });
+
   it('refuses a bad code at the field and creates a good one', async () => {
     draw({ ...routes, 'POST /work/rules': { status: 201, data: fx.ruleUnvalidated } });
     await userEvent.click(await screen.findByRole('button', { name: 'Nuova regola' }));
+    await focused('Codice');
     await waitFor(() => expect(screen.getByLabelText('Codice')).toHaveFocus());
     await userEvent.type(screen.getByLabelText('Descrizione'), 'Termine di prova');
     await userEvent.type(screen.getByLabelText('Codice'), 'x');
@@ -65,6 +95,7 @@ describe('rules', () => {
   it('refuses a backward rule in months, as the server does', async () => {
     draw(routes);
     await userEvent.click(await screen.findByRole('button', { name: 'Nuova regola' }));
+    await focused('Codice');
     await userEvent.selectOptions(screen.getByLabelText('Direzione'), 'backward');
     await userEvent.selectOptions(screen.getByLabelText('Unità'), 'months');
     await userEvent.type(screen.getByLabelText('Descrizione'), 'x');
@@ -76,6 +107,7 @@ describe('rules', () => {
   it('edits with the version read and sends only what changed', async () => {
     draw({ ...routes, 'PATCH /work/rules/MEM183-2': { data: fx.ruleUnvalidated } });
     await userEvent.click(await screen.findByRole('button', { name: 'Modifica la regola MEM183-2' }));
+    await focused('Descrizione');
     await userEvent.clear(screen.getByLabelText('Quantità'));
     await userEvent.type(screen.getByLabelText('Quantità'), '25');
     // Under load the typing and the save are slow: wait for the typed value, then for the save as long as CI needs (the

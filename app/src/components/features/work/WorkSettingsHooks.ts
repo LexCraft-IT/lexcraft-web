@@ -2,10 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { WorkConflictError } from '../../../services/workService';
 import { workChanged, workStore } from './workStore';
 
+/** What `failureText` says when the failure carries no words of its own. */
+export const NO_WORDS = 'Operazione non riuscita.';
+
 /** The server's Italian `detail` of a failure (never a value we sent), or a fixed line. */
 export function failureText(error: unknown): string {
   const message = (error as { message?: unknown } | null)?.message;
-  return typeof message === 'string' && message ? message : 'Operazione non riuscita.';
+  return typeof message === 'string' && message ? message : NO_WORDS;
 }
 
 /** Reads once, after every write anywhere in Work (`workStore.version`) and on `reload`; a failure is a line, never a toast. */
