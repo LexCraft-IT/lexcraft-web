@@ -10,12 +10,13 @@ import { FormButtons, MUTED, SECTION, ReadSkeleton, WriteError, WorkInput } from
 import { useWorkRead, useWorkWrite } from './WorkRegisterRead';
 import { EVENT_STATUS_LABEL } from './workLabels';
 import { openWorkEvent } from './workStore';
+import { parseEuros } from './addebiti/addebitiFormat';
+import { useReportDirty } from './WorkDirtyGuard';
 
 type Write = ReturnType<typeof useWorkWrite>;
 type Open = 'filed' | 'accepted' | 'done' | 'not_due' | 'held' | 'postpone' | 'recheck' | 'payment' | null;
 type Result = { text: string; next?: { code: string; label: string } };
 
-const toCents = (euros: string) => Math.round(Number(euros) * 100);
 const euro = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' });
 
 /** What closes an event of each kind, as buttons; the others (reopen aside) are the kind's own actions. */
@@ -34,6 +35,7 @@ function Row({ children }: { children: ReactNode }) {
 
 function DoneForm({ event, status, today, act, finish }: { event: WorkEvent; status: EventDoneInput['status']; today: string; act: Write; finish: (r: Result) => void }) {
   const [date, setDate] = useState(today);
+  useReportDirty(status !== 'not_due' && date !== today);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const input: EventDoneInput = { version: event.version, status, ...(status === 'not_due' ? {} : { date }) };
@@ -53,6 +55,7 @@ function HeldForm({ event, act, finish }: { event: WorkEvent; act: Write; finish
   const [next, setNext] = useState(false);
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
+  useReportDirty(outcome.trim() !== '' || next || date !== '' || time !== '');
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const input = { version: event.version, ...(outcome.trim() ? { outcome: outcome.trim() } : {}), ...(next ? { nextHearing: { date, ...(time ? { time } : {}) } } : {}) };
@@ -84,6 +87,7 @@ function PostponeForm({ event, act, finish }: { event: WorkEvent; act: Write; fi
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
   const [chosen, setChosen] = useState<Record<string, boolean>>({});
+  useReportDirty(date !== '' || time !== '' || Object.keys(chosen).length > 0);
   const around = useWorkRead(async () => ({ events: await workService.listEvents({ practice: event.practice }), rules: await workService.listRules() }), event.code);
   // The events computed from this hearing that are not in a closing state, in any proceeding of the practice (an origin may
   // sit in another one), and what the server would move by default. Not `e.open`: that is also false in a closed practice,
@@ -127,6 +131,7 @@ function PostponeForm({ event, act, finish }: { event: WorkEvent; act: Write; fi
 function RecheckForm({ event, act, finish }: { event: WorkEvent; act: Write; finish: (r: Result) => void }) {
   const [close, setClose] = useState(false);
   const [date, setDate] = useState(event.recheckOn ?? '');
+  useReportDirty(close || date !== (event.recheckOn ?? ''));
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const input = close ? { version: event.version, close: true as const } : { version: event.version, recheckOn: date };
@@ -152,9 +157,17 @@ function PaymentForm({ event, today, act, finish }: { event: WorkEvent; today: s
   const [date, setDate] = useState(today);
   const [amount, setAmount] = useState('');
   const [full, setFull] = useState(false);
+  const [invalid, setInvalid] = useState<string | null>(null);
+  useReportDirty(amount.trim() !== '' || full || date !== today);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const input = { version: event.version, date, amount: toCents(amount), full };
+    const cents = parseEuros(amount);
+    if (cents === null || cents <= 0) {
+      setInvalid('Scrivi un importo in euro maggiore di zero, per esempio 1.250,00.');
+      return;
+    }
+    setInvalid(null);
+    const input = { version: event.version, date, amount: cents, full };
     if (await act.run(() => workService.recordPayment(event.code, input), 'Non riesco a registrare il pagamento. Riprova.')) {
       finish({ text: full ? 'Pagamento registrato: la scadenza è chiusa.' : 'Pagamento parziale registrato.' });
     }
@@ -169,7 +182,7 @@ function PaymentForm({ event, today, act, finish }: { event: WorkEvent; today: s
       )}
       <Row>
         <WorkInput type="date" label="Data del pagamento" required value={date} onChange={(e) => setDate(e.target.value)} />
-        <WorkInput type="number" inputMode="decimal" step="0.01" min="0.01" label="Importo (€)" required value={amount} onChange={(e) => setAmount(e.target.value)} />
+        <WorkInput inputMode="decimal" label="Importo (€)" required value={amount} onChange={(e) => { setAmount(e.target.value); setInvalid(null); }} error={invalid ?? undefined} />
       </Row>
       <label className="flex min-h-11 items-center gap-2 text-sm">
         <input type="checkbox" className="size-5" checked={full} onChange={(e) => setFull(e.target.checked)} /> Salda per intero: chiude la scadenza

@@ -13,6 +13,7 @@ import { ImpegnoResponsible } from './impegni/ImpegnoResponsible';
 import { impegnoFailure } from './impegni/impegniUi';
 import { MUTED, SECTION } from './WorkRegisterParts';
 import { workChanged } from './workStore';
+import { useReportDirty } from './WorkDirtyGuard';
 
 /**
  * The impegno side of a hearing, a term or a check: who answers for it, its priority and its labels, saved through
@@ -25,6 +26,7 @@ export function ImpegnoEventSection({ event }: { event: WorkEvent }) {
   const [labels, setLabels] = useState(() => impegno?.labels.join(', ') ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useReportDirty(!!impegno && parseLabels(labels).join('\u0000') !== impegno.labels.join('\u0000'));
   if (!impegno) return null;
   const save = async (patch: { responsibleMemberId?: string | null; priority?: TaskPriority; labels?: string[] }) => {
     setBusy(true);

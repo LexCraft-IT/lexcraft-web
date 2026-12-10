@@ -11,6 +11,8 @@ import type { MemberRef, WorkListName } from '../../../types/work';
 import { PersonalMark } from './PersonalMark';
 import { choosableMembers, memberLabel, useWorkMembers } from './useWorkMembers';
 import { FormButtons, MUTED, WriteError, WorkInput } from './WorkRegisterParts';
+import { eurosText, parseEuros } from './addebiti/addebitiFormat';
+import { useReportDirty } from './WorkDirtyGuard';
 
 /**
  * A row's fields read and edited where they stand: `dl` of the filled ones, «Modifica» turns it into one short form
@@ -77,14 +79,15 @@ function shown(field: RecordField, values: Record<string, unknown>): string | nu
 function toDraft(field: RecordField, value: unknown): string | boolean {
   if (field.kind === 'bool') return value === true;
   if (value === null || value === undefined) return '';
-  return field.kind === 'cents' ? ((value as number) / 100).toFixed(2) : String(value);
+  return field.kind === 'cents' ? eurosText(value as number) : String(value);
 }
 
 function fromDraft(field: RecordField, draft: string | boolean): unknown {
   if (field.kind === 'bool') return draft;
   const text = String(draft).trim();
   if (text === '') return null;
-  if (field.kind === 'cents') return Math.round(Number(text) * 100);
+  // Not an amount: undefined, which the form refuses before it sends (never NaN, never a guessed number).
+  if (field.kind === 'cents') return parseEuros(text) ?? undefined;
   if (field.kind === 'number') return Number(text);
   return text;
 }
@@ -117,7 +120,8 @@ function Suggestions({ id, list }: { id: string; list: WorkListName }) {
 }
 
 function RecordForm({ model, fields, values, version, onSave, busy, error, onCancel, idPrefix, editLabel }: Props & { onCancel: () => void }) {
-  const [draft, setDraft] = useState<Draft>(() => Object.fromEntries(fields.map((field) => [field.key, toDraft(field, valueOf(field, values))])));
+  const [initial] = useState<Draft>(() => Object.fromEntries(fields.map((field) => [field.key, toDraft(field, valueOf(field, values))])));
+  const [draft, setDraft] = useState<Draft>(initial);
   const people = useWorkMembers();
   const members = people.members;
   const form = useRef<HTMLFormElement>(null);
@@ -128,15 +132,26 @@ function RecordForm({ model, fields, values, version, onSave, busy, error, onCan
   useEffect(() => {
     form.current?.querySelector<HTMLElement>('input:not([type=checkbox]), select, textarea')?.focus();
   }, []);
+  const [problems, setProblems] = useState<Record<string, string>>({});
   const set = (key: string, value: string | boolean) => {
     touched.current.add(key);
+    setProblems((p) => Object.fromEntries(Object.entries(p).filter(([k]) => k !== key)));
     setDraft((d) => ({ ...d, [key]: value }));
   };
   // What a field's `show` reads is what is typed, so a choice that hides another field hides it at once.
   const current = { ...values, ...Object.fromEntries(fields.map((field) => [field.key, fromDraft(field, draft[field.key] ?? '')])) };
   const visible = fields.filter((field) => field.show?.(current) ?? true);
+  // Something typed that differs from the row: the sheet asks before it is thrown away.
+  useReportDirty(fields.some((field) => draft[field.key] !== initial[field.key]));
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    const bad = Object.fromEntries(
+      visible
+        .filter((f) => f.kind === 'cents' && touched.current.has(f.key) && String(draft[f.key] ?? '').trim() !== '' && fromDraft(f, draft[f.key] ?? '') === undefined)
+        .map((f) => [f.key, 'Scrivi l’importo in euro, per esempio 1.250,00.']),
+    );
+    setProblems(bad);
+    if (Object.keys(bad).length > 0) return;
     const patch = changes(visible, values, draft, touched.current);
     if (Object.keys(patch).length === 0) return onCancel();
     if (await onSave(patch)) onCancel();
@@ -198,9 +213,9 @@ function RecordForm({ model, fields, values, version, onSave, busy, error, onCan
                 <>
                   <WorkInput
                     id={id}
-                    type={field.kind === 'text' ? 'text' : field.kind === 'cents' || field.kind === 'number' ? 'number' : field.kind}
-                    step={field.kind === 'cents' ? '0.01' : undefined}
-                    min={field.kind === 'cents' || field.kind === 'number' ? 0 : undefined}
+                    type={field.kind === 'text' || field.kind === 'cents' ? 'text' : field.kind}
+                    min={field.kind === 'number' ? 0 : undefined}
+                    error={problems[field.key]}
                     inputMode={field.kind === 'cents' ? 'decimal' : undefined}
                     list={field.list ? `${id}-list` : undefined}
                     required={field.required}
