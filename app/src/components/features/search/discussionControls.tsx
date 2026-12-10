@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Send, ThumbsUp } from 'lucide-react';
 import { cn } from '../../../lib/utils';
-import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
+import { Select } from '../../ui/Select';
+import { Textarea } from '../../ui/Textarea';
+import type { ReportReason } from '../../../types/moderation';
+import { REPORT_REASONS, REPORT_REASON_LABEL } from '../bulletin/reportReasons';
 
 /**
  * The discussions' own controls, drawn by the panel under an article (`ArticleDiscussionPanel`) and by the Forum's
@@ -71,50 +74,68 @@ export function ReplyForm({ onSend, placeholder = 'Scrivi una risposta…', send
   );
 }
 
-/** «Segnala», which asks first: one touch meant for the control beside it must not reach the moderators. */
-export function ReportButton({ onReport, label, inline = false }: { onReport: () => void; label?: string; inline?: boolean }) {
+/**
+ * «Segnala», which asks first, in the page under its row (L-73): why, from the server's closed list, and a few words if
+ * wanted. One touch meant for the control beside it must not reach the moderators. `onReport` resolves false when the
+ * report was not sent: the question stays, with what was written. The parent row wraps, so it takes a line of its own.
+ */
+export function ReportButton({ onReport, label }: { onReport: (reason: ReportReason, details?: string) => Promise<boolean>; label?: string }) {
   const [asking, setAsking] = useState(false);
+  const [reason, setReason] = useState<ReportReason | ''>('');
+  const [details, setDetails] = useState('');
+  const [missing, setMissing] = useState(false);
+  const [sending, setSending] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
-  // «Segnala»: the question grows from it (LC85).
-  const [askFrom, setAskFrom] = useState<HTMLElement | null>(null);
-  // Answered in the margin, the focus goes back to «Segnala», not to the page.
-  const answer = (report: boolean) => {
+  const question = useRef<HTMLFormElement>(null);
+  // The question itself, never its fields: an Enter pressed at once must not report (#449), nor a phone's keyboard rise.
+  useEffect(() => { if (asking) question.current?.focus(); }, [asking]);
+  const close = () => {
     setAsking(false);
-    if (report) onReport();
+    setReason('');
+    setDetails('');
+    setMissing(false);
     requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
   };
-  const question = 'La segnalazione arriva ai moderatori, che decidono se nascondere il contenuto.';
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (sending) return;
+    if (!reason) {
+      setMissing(true);
+      return;
+    }
+    setSending(true);
+    const sent = await onReport(reason, details.trim() || undefined);
+    setSending(false);
+    if (sent) close();
+  };
   return (
     <>
-      <Button ref={trigger} type="button" variant="quiet" onClick={(event) => { setAskFrom(event.currentTarget); setAsking(true); }} aria-label={label} aria-expanded={inline ? asking : undefined} icon={<AlertTriangle size={12} aria-hidden />} className="gap-1 px-2 text-slate-500 hover:bg-transparent hover:text-red-600 dark:text-slate-400 dark:hover:bg-transparent dark:hover:text-red-400">
+      <Button ref={trigger} type="button" variant="quiet" onClick={() => (asking ? close() : setAsking(true))} disabled={sending} aria-label={label} aria-expanded={asking} icon={<AlertTriangle size={12} aria-hidden />} className="gap-1 px-2 text-slate-500 hover:bg-transparent hover:text-red-600 dark:text-slate-400 dark:hover:bg-transparent dark:hover:text-red-400">
         Segnala
       </Button>
-      {/* `inline` (the article's margin, L-73): the question under the row, in the page, not a dialog over it. The
-          parent row wraps, so it takes a line of its own. */}
-      {inline && asking && (
-        <div role="group" aria-label="Segnalare ai moderatori?" className="basis-full rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs text-red-800 dark:border-red-900/40 dark:bg-red-950/20 dark:text-red-300">
-          <p>{question}</p>
-          <div className="mt-2 flex justify-end gap-2">
-            {/* 44 px to touch at every width: the question is in the margin, on a phone too. */}
-            <Button type="button" variant="quiet" size="lg" onClick={() => answer(false)} className="min-w-11 px-2">Annulla</Button>
-            <Button type="button" variant="danger" size="lg" onClick={() => answer(true)} className="min-w-11 px-2.5 font-semibold">Segnala</Button>
+      {asking && (
+        <form
+          ref={question}
+          tabIndex={-1}
+          aria-label="Segnalare ai moderatori?"
+          noValidate
+          onSubmit={(event) => void submit(event)}
+          onKeyDown={(event) => { if (event.key === 'Escape' && !sending) { event.stopPropagation(); close(); } }}
+          className="grid max-w-measure basis-full gap-3 rounded-lg border border-slate-200 p-3 text-sm text-slate-700 focus:outline-none dark:border-slate-700 dark:text-slate-300"
+        >
+          <p>La segnalazione arriva ai moderatori, che decidono se nascondere il contenuto. Chi l’ha scritto non sa chi ha segnalato.</p>
+          <Select label="Motivo" value={reason} onChange={(event) => { setReason(event.target.value as ReportReason); setMissing(false); }} disabled={sending} error={missing ? 'Scegli il motivo.' : undefined}>
+            <option value="" disabled>Scegli il motivo</option>
+            {REPORT_REASONS.map((key) => <option key={key} value={key}>{REPORT_REASON_LABEL[key]}</option>)}
+          </Select>
+          <Textarea label="Dettagli (facoltativi)" value={details} onChange={(event) => setDetails(event.target.value)} rows={2} maxLength={1000} disabled={sending} />
+          <div className="flex justify-end gap-2">
+            {/* 44 px to touch at every width: the question is in the article's margin too. */}
+            <Button type="button" variant="quiet" size="lg" onClick={close} disabled={sending} className="min-w-11 px-2">Annulla</Button>
+            <Button type="submit" variant="danger" size="lg" loading={sending} className="min-w-11 px-2.5 font-semibold">Segnala</Button>
           </div>
-        </div>
+        </form>
       )}
-      <ConfirmDialog
-        open={asking && !inline}
-        origin={askFrom}
-        variant="danger"
-        title="Segnalare ai moderatori?"
-        message={question}
-        confirmLabel="Segnala"
-        focusCancel
-        onCancel={() => setAsking(false)}
-        onConfirm={() => {
-          setAsking(false);
-          onReport();
-        }}
-      />
     </>
   );
 }

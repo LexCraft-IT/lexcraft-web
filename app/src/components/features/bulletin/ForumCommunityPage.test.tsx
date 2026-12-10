@@ -458,14 +458,25 @@ describe('ForumCommunityPage: the open discussion', () => {
 
     // A report asks first: «Annulla» sends nothing.
     fireEvent.click(screen.getByRole('button', { name: 'Segnala la discussione' }));
-    // The focus starts on «Annulla»: an Enter pressed at once must not report (#449, note 9).
-    const cancel = within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Annulla' });
-    await waitFor(() => expect(cancel).toHaveFocus());
-    fireEvent.click(cancel);
+    const question = () => screen.getByRole('form', { name: 'Segnalare ai moderatori?' });
+    // The focus on the question, on no button: an Enter pressed at once must not report (#449, note 9).
+    expect(question()).toHaveFocus();
+    fireEvent.click(within(question()).getByRole('button', { name: 'Annulla' }));
     expect(service.report).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Segnala la discussione' }));
-    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Segnala' }));
-    await waitFor(() => expect(service.report).toHaveBeenCalledWith('t1', 'segnalazione'));
+    // No reason, no report.
+    fireEvent.click(within(question()).getByRole('button', { name: 'Segnala' }));
+    expect(question()).toHaveTextContent('Scegli il motivo.');
+    expect(service.report).not.toHaveBeenCalled();
+    fireEvent.change(within(question()).getByLabelText('Motivo'), { target: { value: 'dati_personali' } });
+    fireEvent.change(within(question()).getByLabelText('Dettagli (facoltativi)'), { target: { value: ' Nomina una persona ' } });
+    // Refused: the question stays with what was written, and the server's words.
+    service.report.mockRejectedValueOnce({ status: 429, message: 'Hai raggiunto il limite di oggi' });
+    fireEvent.click(within(question()).getByRole('button', { name: 'Segnala' }));
+    expect(await screen.findByText('Hai raggiunto il limite di oggi')).toBeInTheDocument();
+    expect(within(question()).getByLabelText('Dettagli (facoltativi)')).toHaveValue(' Nomina una persona ');
+    fireEvent.click(within(question()).getByRole('button', { name: 'Segnala' }));
+    await waitFor(() => expect(service.report).toHaveBeenLastCalledWith('t1', 'dati_personali', 'Nomina una persona'));
     expect(await screen.findByText('Segnalazione inviata ai moderatori.')).toBeInTheDocument();
   });
 
