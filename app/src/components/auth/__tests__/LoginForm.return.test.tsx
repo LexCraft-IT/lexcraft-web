@@ -15,6 +15,9 @@ function renderLogin(state?: unknown) {
   fireEvent.click(screen.getByRole('button', { name: /^accedi$/i }));
 }
 
+/** An address as the session's end keeps it (utils/returnTo.ts), written raw: what `stashReturnTo` would refuse too. */
+const stash = (path: string) => sessionStorage.setItem('vlx:return-to', JSON.stringify({ path, owner: 'me', at: Date.now() }));
+
 beforeEach(() => { login.mockReset().mockResolvedValue(undefined); sessionStorage.clear(); });
 
 describe('LoginForm: where the reader lands', () => {
@@ -24,20 +27,20 @@ describe('LoginForm: where the reader lands', () => {
   });
 
   it('back on the address stashed when the session ended, and the stash is spent', async () => {
-    sessionStorage.setItem('vlx:return-to', '/?norma=abc');
+    stash('/?norma=abc');
     renderLogin();
     await waitFor(() => expect(screen.getByTestId('landed').textContent).toBe('/?norma=abc'), { timeout: 2000 });
     expect(sessionStorage.getItem('vlx:return-to')).toBeNull();
   });
 
   it('never back on the sign-up tab, which would leave the entrance on screen', async () => {
-    sessionStorage.setItem('vlx:return-to', '/register');
+    stash('/register');
     renderLogin();
     await waitFor(() => expect(screen.getByTestId('landed').textContent).toBe('/'), { timeout: 2000 });
   });
 
   it('never on a foreign address', async () => {
-    sessionStorage.setItem('vlx:return-to', '//evil.example/x');
+    stash('//evil.example/x');
     renderLogin();
     await waitFor(() => expect(screen.getByTestId('landed').textContent).toBe('/'), { timeout: 2000 });
   });
