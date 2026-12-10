@@ -15,7 +15,7 @@ const CANCEL_FIRST: [string, string][] = [
   ['components/features/bulletin/EditSuggestionDialog.tsx', 'Revocare ${pendingCount}'],
   ['components/features/studia/CardDetail.tsx', 'Ritirare la proposta?'],
   ['components/features/work/addebiti/WorkFeeDocumentCard.tsx', 'Cestinare ${documentName(doc)}?'],
-  ['components/features/work/addebiti/WorkFeeDocumentCard.tsx', 'Togliere questo incasso?'], // undone from the toast, but not asked of the toast
+  ['components/features/work/addebiti/WorkCollectionLine.tsx', 'Togliere questo incasso?'], // undone from the toast, but not asked of the toast
   ['components/features/work/WorkEventSheet.tsx', 'Chiudere la scheda?'], // the text typed is lost
   ['components/features/studia/corsi/CoursePage.tsx', 'Il programma finisce con'],
   ['components/features/studia/corsi/CoursePage.tsx', 'Ritirare il modulo'],

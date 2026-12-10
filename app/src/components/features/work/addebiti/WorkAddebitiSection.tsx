@@ -10,6 +10,7 @@ import { useAddebitiWrite } from './useAddebitiWrite';
 import { useMorePages } from './useMorePages';
 import { WorkAccountsSummary } from './WorkAccountsSummary';
 import { WorkCollectionForm } from './WorkCollectionForm';
+import { CollectionLine } from './WorkCollectionLine';
 import { WorkFeeDocumentCard } from './WorkFeeDocumentCard';
 
 /**
@@ -23,6 +24,8 @@ export function WorkAddebitiSection({ practice }: { practice: string }) {
   const collections = useWorkRead(() => workService.collections({ practice }), `collections-${practice}`);
   const [advance, setAdvance] = useState(false);
   const [showTrash, setShowTrash] = useState(false);
+  /** The advance being corrected, by its id: the form reads the row of the list, so its version is the last read. */
+  const [editing, setEditing] = useState<string | null>(null);
   const trashed = useWorkRead(() => (showTrash ? workService.feeDocuments({ practice, trashed: true }) : Promise.resolve(null)), showTrash ? `fees-trash-${practice}` : 'fees-trash-off');
   const make = useAddebitiWrite();
   const moreDocuments = useMorePages(
@@ -35,13 +38,16 @@ export function WorkAddebitiSection({ practice }: { practice: string }) {
     (page) => ({ rows: page.collections, next: page.nextCursor }),
     async (cursor) => { const page = await workService.collections({ practice, cursor }); return { rows: page.collections, next: page.nextCursor }; },
   );
+  const edited = moreCollections.rows.find((c) => c.id === editing) ?? null;
   const data = accounts.data;
-  const draft = data?.drafts[0] ?? null;
+  // Each kind adds to its own draft: entries asked for a proforma never go into an invoice left in draft.
+  const draftOf = (kind: 'proforma' | 'invoice') => data?.drafts.find((d) => d.kind === kind) ?? null;
 
   const prepare = (kind: 'proforma' | 'invoice') =>
     make.run(async () => {
       // With a draft that takes entries, the page adds to it; with none it makes one with every entry to bill.
-      if (kind === 'proforma' && draft) {
+      const draft = draftOf(kind);
+      if (draft) {
         const live = await workService.feeDocument(draft.id);
         return workService.takeEntries(live.id, live.version);
       }
@@ -65,8 +71,8 @@ export function WorkAddebitiSection({ practice }: { practice: string }) {
       )}
 
       <div className="flex flex-wrap gap-2">
-        <Button size="lg" loading={make.busy} onClick={() => prepare('proforma')}>{draft ? 'Prendi le voci nel proforma in bozza' : 'Prepara il proforma dalle voci'}</Button>
-        <Button size="lg" variant="secondary" disabled={make.busy} onClick={() => prepare('invoice')}>Prepara la parcella dalle voci</Button>
+        <Button size="lg" loading={make.busy} onClick={() => prepare('proforma')}>{draftOf('proforma') ? 'Prendi le voci nel proforma in bozza' : 'Prepara il proforma dalle voci'}</Button>
+        <Button size="lg" variant="secondary" disabled={make.busy} onClick={() => prepare('invoice')}>{draftOf('invoice') ? 'Prendi le voci nella parcella in bozza' : 'Prepara la parcella dalle voci'}</Button>
         <Button size="lg" variant="secondary" onClick={() => setAdvance(!advance)} aria-expanded={advance}>Registra un acconto</Button>
       </div>
       <WriteError message={make.error} />
@@ -114,16 +120,20 @@ export function WorkAddebitiSection({ practice }: { practice: string }) {
         {collections.data && collections.data.collections.length === 0 && <p className={cn('py-2 text-sm', MUTED)}>Nessun incasso registrato.</p>}
         {collections.data && collections.data.collections.length > 0 && (
           <ul aria-label="Incassi della pratica">
-            {moreCollections.rows.map((c) => (
+            {moreCollections.rows.map((c) => (c.feeDocument ? (
               <li key={c.id} className="flex flex-wrap items-baseline gap-x-3 border-t border-slate-200 py-1.5 text-sm first:border-t-0 dark:border-slate-800">
                 <span className={MUTED}>{formatDateForDisplay(c.date)}</span>
                 <span className="font-medium tabular-nums">{money(c.amountCents)}</span>
-                <span className={MUTED}>{c.feeDocument ? `su ${c.feeDocument.kind === 'proforma' ? 'proforma' : 'parcella'} ${c.feeDocument.number}` : 'acconto, senza documento'}</span>
+                <span className={MUTED}>su {c.feeDocument.kind === 'proforma' ? 'proforma' : 'parcella'} {c.feeDocument.number}</span>
                 {c.note && <span className="min-w-0 break-words">{c.note}</span>}
               </li>
-            ))}
+            ) : (
+              // An advance has no document's card to be corrected on: here.
+              <CollectionLine key={c.id} collection={c} onEdit={() => setEditing(c.id)} />
+            )))}
           </ul>
         )}
+        {edited && <div className={cn('mt-2', PANEL)}><WorkCollectionForm key={edited.id} collection={edited} onClose={() => setEditing(null)} /></div>}
         {moreCollections.next && <div className="py-2"><Button size="lg" variant="secondary" loading={moreCollections.loading} onClick={() => void moreCollections.loadMore()}>{moreCollections.failed ? 'Riprova a caricare altri incassi' : 'Mostra altri incassi'}</Button></div>}
         {moreCollections.failed && <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-300">Non riesco a leggere gli altri incassi. Riprova.</p>}
       </section>
