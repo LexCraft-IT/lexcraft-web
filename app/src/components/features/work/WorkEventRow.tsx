@@ -1,8 +1,12 @@
+import { Flag, User } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { Button } from '../../ui/Button';
 import { formatDateForDisplay } from '../../../utils/dateUtils';
 import type { WorkEvent } from '../../../types/work';
-import { countdown } from '../planner/taskDates';
+import { countdown, PRIORITY_LABEL } from '../planner/taskDates';
+import { PRIORITY_FLAG, PRIORITY_TEXT } from '../planner/plannerStyles';
+import { memberLabel } from './useWorkMembers';
+import { answering } from './useWorkAgenda';
 import { PracticeLink } from './PracticeLink';
 import { WorkCode } from './WorkCode';
 import { EVENT_STATUS_LABEL, EVENT_TYPE_LABEL } from './workLabels';
@@ -24,7 +28,10 @@ export function WorkEventRow({ event, today, showPractice = true }: { event: Wor
   // «Scaduto» says what the count already says.
   const alarm = event.alarm?.code === 'overdue' ? null : event.alarm;
   const tasks = event.open ? event.openTasks.length : 0;
-  const signs = event.peremptory || computed || event.ruleValidated === false || marks.length > 0 || alarm || tasks > 0;
+  // The impegno's priority (a hearing is born urgent) and who answers for it, as a task's row says them.
+  const priority = event.impegno && event.impegno.priority < 4 ? (event.impegno.priority as 1 | 2 | 3) : null;
+  const responsible = memberLabel(answering(event));
+  const signs = priority !== null || responsible !== null || event.peremptory || computed || event.ruleValidated === false || marks.length > 0 || alarm || tasks > 0;
   return (
     // Fixed columns from `sm` (Luca 4-12): the title and its signs, the date with its count (right-aligned, one width),
     // the practice with room for two lines; the same on every row, whatever the signs or the name.
@@ -47,6 +54,19 @@ export function WorkEventRow({ event, today, showPractice = true }: { event: Wor
         </Button>
         {signs && (
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 px-2 pb-1">
+            {priority !== null && (
+              <span className={cn('inline-flex items-center gap-1 text-xs font-semibold', PRIORITY_TEXT[priority])}>
+                <Flag size={12} aria-hidden className={cn('shrink-0', PRIORITY_FLAG[priority])} />
+                {priority === 1 ? 'Urgente' : `Priorità ${PRIORITY_LABEL[priority].toLowerCase()}`}
+              </span>
+            )}
+            {responsible && (
+              <span className={cn(META, 'inline-flex items-center gap-1')}>
+                <User size={12} aria-hidden />
+                <span className="sr-only">Responsabile: </span>
+                {responsible}
+              </span>
+            )}
             {event.peremptory && <span className={cn(BADGE, BADGE_TONE.warn)}>Perentorio</span>}
             {computed && <span className={cn(BADGE, BADGE_TONE.info)}>Calcolata dalla regola {event.rule}</span>}
             {event.ruleValidated === false && <span className={cn(BADGE, BADGE_TONE.warn)}>Regola non convalidata</span>}

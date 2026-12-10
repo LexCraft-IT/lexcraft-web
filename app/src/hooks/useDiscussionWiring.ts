@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type RefObject } from 'react';
 import { useArticlePassageThreads } from './useArticlePassageThreads';
+import { useDesktopAppAnswer } from './useInDesktopApp';
 import { buildPassage, textFingerprint } from '../utils/threadPassages';
 import { revealAnnotation } from '../utils/revealAnnotation';
 import type { LocatedThread } from '../utils/articleAnnotations';
@@ -33,9 +34,19 @@ export function useDiscussionWiring({ anchor, text, plain, enabled, contentRef, 
   const [draft, setDraft] = useState<{ passage: ThreadPassage } | null>(null);
   const [textHash, setTextHash] = useState<string | null>(null);
 
+  // In the desktop app the glosse are asked for only once the lawyer opens the panel (G-679, D4): asking at every article
+  // shown would tell the online server, with the account, each article read. Once opened for a subject, its signs stay.
+  // Nothing is asked before the page knows whether it runs in the app. On the web, as before: at every article shown.
+  const inApp = useDesktopAppAnswer();
+  const subject = JSON.stringify([anchor.normaKey, anchor.articleId]);
+  const [openedFor, setOpenedFor] = useState<string | null>(null);
+  // Derived during render (React's pattern for state that follows a prop), not in an effect.
+  if (open && openedFor !== subject) setOpenedFor(subject);
+  const passagesWanted = inApp === false || (inApp === true && openedFor === subject);
+
   const {
     threads, isLoading: loading, error, reload, locations,
-  } = useArticlePassageThreads(anchor, { enabled, plainText: plain });
+  } = useArticlePassageThreads(anchor, { enabled: enabled && passagesWanted, plainText: plain });
 
   const locatedThreads = useMemo<LocatedThread[]>(
     () => threads.flatMap((t) => {

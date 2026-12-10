@@ -12,7 +12,7 @@ const service = vi.hoisted(() => ({
   trash: vi.fn(),
   restore: vi.fn(),
 }));
-vi.mock('../../../services/taskService', () => ({ taskService: service }));
+vi.mock('../../../services/taskService', async (importOriginal) => ({ ...(await importOriginal<typeof import('../../../services/taskService')>()), taskService: service }));
 const study = vi.hoisted(() => ({ session: vi.fn() }));
 vi.mock('../../../services/studiaService', () => ({ studiaService: study }));
 

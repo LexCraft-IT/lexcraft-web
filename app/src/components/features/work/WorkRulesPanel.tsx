@@ -3,20 +3,23 @@ import { CircleCheck, CircleDashed, Pencil, Play, Plus, ShieldCheck } from 'luci
 import { Button } from '../../ui/Button';
 import { formatDateForDisplay } from '../../../utils/dateUtils';
 import { workService } from '../../../services/workService';
-import type { CreateRuleInput, WorkRule } from '../../../types/work';
+import { memberName, type CreateRuleInput, type WorkRule } from '../../../types/work';
 import { WorkCode } from './WorkCode';
 import { WorkRuleForm } from './WorkRuleForm';
 import { DIRECTION_LABEL, POLICY_LABEL, ruleCount } from './WorkRuleLogic';
 import { WorkRulePreview, WorkRuleValidate } from './WorkRulePreview';
 import { useLoad, useWrite } from './WorkSettingsHooks';
-import { Live, SubHeading } from './WorkSettingsKit';
+import { Live, LoadState, SubHeading } from './WorkSettingsKit';
 import { BADGE, BADGE_TONE } from './workStyles';
+
+/** Who validated a rule: a member, or the catalogue's own mark. */
+const validator = (rule: WorkRule): string | null => memberName(rule.validatedBy) ?? rule.validatedByText ?? null;
 
 type Dialog = { kind: 'new' } | { kind: 'edit' | 'preview' | 'validate'; rule: WorkRule };
 
 /** «Regole dei termini»: the catalogue and the firm's rules. A validated rule may be edited (the server unvalidates it). */
 export function WorkRulesPanel() {
-  const { data, error } = useLoad(() => workService.listRules());
+  const { data, error, reload } = useLoad(() => workService.listRules());
   const { note, busy, run } = useWrite();
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -35,7 +38,8 @@ export function WorkRulesPanel() {
       <div>
         <Button size="lg" icon={<Plus size={16} aria-hidden />} onClick={(e) => open({ kind: 'new' }, e)}>Nuova regola</Button>
       </div>
-      <Live note={note} error={error} />
+      <LoadState data={data} error={error} reload={reload} what="le regole" />
+      <Live note={note} error={null} />
       {data && data.length === 0 && <p className="text-sm text-slate-600 dark:text-slate-400">Nessuna regola. Creane una con «Nuova regola».</p>}
       <ul className="grid gap-0">
         {data?.map((rule) => (
@@ -46,7 +50,7 @@ export function WorkRulesPanel() {
               {rule.validated ? (
                 <span className={`${BADGE} ${BADGE_TONE.info}`}>
                   <CircleCheck size={12} aria-hidden />
-                  Convalidata{rule.validatedBy ? ` da ${rule.validatedBy}` : ''}{rule.validatedAt ? ` il ${formatDateForDisplay(rule.validatedAt.slice(0, 10))}` : ''}
+                  Convalidata{validator(rule) ? ` da ${validator(rule)}` : ''}{rule.validatedAt ? ` il ${formatDateForDisplay(rule.validatedAt.slice(0, 10))}` : ''}
                 </span>
               ) : (
                 <span className={`${BADGE} ${BADGE_TONE.warn}`}>
@@ -83,7 +87,7 @@ export function WorkRulesPanel() {
       {dialog?.kind === 'preview' && <WorkRulePreview rule={dialog.rule} onClose={close} />}
       {dialog?.kind === 'validate' && (
         <WorkRuleValidate rule={dialog.rule} busy={busy} note={note} onClose={close}
-          onValidate={(rule, by) => run(() => workService.validateRule(rule.code, { version: rule.version, validatedBy: by }), 'Regola convalidata.')} />
+          onValidate={(rule, by) => run(() => workService.validateRule(rule.code, { version: rule.version, ...(by ? { validatedByMemberId: by } : {}) }), 'Regola convalidata.')} />
       )}
     </section>
   );
