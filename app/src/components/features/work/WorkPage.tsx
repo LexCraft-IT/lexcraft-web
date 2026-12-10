@@ -5,7 +5,9 @@ import { pageName } from '../../../features/sections/pageNames';
 import { PageFrame } from '../../layout/PageFrame';
 import { ViewSlide } from '../../layout/ViewSlide';
 import { SegmentedTabLinks } from '../../ui/SegmentedTabs';
-import { useWorkStatus } from './useWorkStatus';
+import { useWorkStatus, useWorkStatusFailed } from './useWorkStatus';
+import { ReadError } from './WorkRegisterParts';
+import { retryWorkStatus } from './workStore';
 import { WorkEventSheet } from './WorkEventSheet';
 import { WORK_PATH } from './workLabels';
 
@@ -15,6 +17,9 @@ const TABS = [
   { to: WORK_PATH.register, label: 'Registro' },
   { to: WORK_PATH.acts, label: 'Atti' },
 ];
+
+/** The pages with a title of their own and no Quadro/Registro/Atti among them: the tabs are not drawn there. */
+const NO_TABS: string[] = [WORK_PATH.rubrica, WORK_PATH.hours, WORK_PATH.toBill, WORK_PATH.fees];
 
 /** The views in the tabs' order (the segment after `/work/`): a view further along slides in from the right (`ViewSlide`). */
 const VIEW_ORDER = TABS.map((tab) => tab.to.split('/')[2] ?? '');
@@ -30,8 +35,11 @@ export function WorkPage() {
   const outlet = useOutlet();
   // The gate: nothing drawn while it is not known (no flash); absent (the web), the planner is where these addresses lead.
   const gate = useWorkStatus();
-  if (gate.state === 'unknown') return null;
+  const failed = useWorkStatusFailed();
+  // Not known: nothing while it is being read, the error (with «Riprova») once the read failed. Never a blank page for good.
+  if (gate.state === 'unknown') return failed ? <div className="p-6"><ReadError what="lo stato di Work" onRetry={() => void retryWorkStatus()} /></div> : null;
   if (gate.state === 'absent') return <Navigate to="/work/scadenziario" replace />;
+  const showTabs = !NO_TABS.includes(pathname.replace(/\/$/, ''));
   return (
     <PageFrame
       title={pageName(pathname) ?? 'Work'}
@@ -39,13 +47,13 @@ export function WorkPage() {
       section="opus"
       className="h-full"
       headerClassName="sticky-veil md:flex-wrap md:gap-y-3 md:sticky md:top-[var(--phone-bar-offset,0px)] md:z-10 md:py-1.5"
-      beside={(
+      beside={showTabs && (
         <div ref={tabs} className={cn('md:order-last md:basis-full')}>
           <SegmentedTabLinks
             label="Viste di Work"
             size="sm"
             className="w-full overflow-x-auto md:w-fit"
-            tabClassName="whitespace-nowrap md:px-4 md:text-[13px]"
+            tabClassName="whitespace-nowrap md:px-4"
             links={TABS.map((tab) => ({ to: tab.to, label: tab.label }))}
           />
         </div>

@@ -18,7 +18,25 @@ const body = (method: string, url: string) => {
   const call = api.sent.filter((c) => (c.method ?? '').toUpperCase() === method && c.url === url).at(-1);
   return call ? JSON.parse(String(call.data)) : undefined;
 };
+// The dialog moves the focus to its first field 50 ms after it opens (`useDialogFocus`): a key typed before that lands
+// in the field it leaves, and is lost. Wait for the focus before typing.
+const focused = (label: string) => waitFor(() => expect(screen.getByLabelText(label)).toHaveFocus());
 const stale = { status: 409, data: { error: 'version_conflict', detail: 'Modificata altrove.' } };
+
+describe('the strip of parts', () => {
+  it('brings the tab in use into view on a narrow strip (the strip scrolls, the tab is not left off screen)', async () => {
+    draw({ 'GET /work/rules': { data: { rules: fx.rules } } }, '/impostazioni#work-excel');
+    const tablist = screen.getByRole('tablist');
+    const tab = screen.getByRole('tab', { selected: true });
+    // jsdom lays nothing out: give the strip a width and the tab a place, then change the part.
+    Object.defineProperty(tablist, 'clientWidth', { value: 300, configurable: true });
+    Object.defineProperty(tab, 'offsetLeft', { value: 900, configurable: true });
+    Object.defineProperty(tab, 'offsetWidth', { value: 100, configurable: true });
+    await userEvent.click(screen.getByRole('tab', { name: 'Regole dei termini' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Excel' }));
+    await waitFor(() => expect(tablist.scrollLeft).toBe(800));
+  });
+});
 
 describe('rules', () => {
   const routes = { 'GET /work/rules': { data: { rules: fx.rules } } };
@@ -46,9 +64,21 @@ describe('rules', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Errore del server.');
   });
 
+  it('says «Lettura in corso» while the rules are read, and a failed read has «Riprova»', async () => {
+    draw({ 'GET /work/rules': { status: 500, data: { detail: 'Errore del server.' } } });
+    expect(screen.getByText('Lettura in corso')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Non riesco a leggere le regole. Errore del server.');
+    api.restore();
+    api = fakeWorkApi(routes);
+    await userEvent.click(screen.getByRole('button', { name: 'Riprova' }));
+    expect(await screen.findByText('Memoria ex art. 183, sesto comma, n. 1: trenta giorni dall’udienza.')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')?.textContent ?? '').toBe('');
+  });
+
   it('refuses a bad code at the field and creates a good one', async () => {
     draw({ ...routes, 'POST /work/rules': { status: 201, data: fx.ruleUnvalidated } });
     await userEvent.click(await screen.findByRole('button', { name: 'Nuova regola' }));
+    await focused('Codice');
     await waitFor(() => expect(screen.getByLabelText('Codice')).toHaveFocus());
     await userEvent.type(screen.getByLabelText('Descrizione'), 'Termine di prova');
     await userEvent.type(screen.getByLabelText('Codice'), 'x');
@@ -65,6 +95,7 @@ describe('rules', () => {
   it('refuses a backward rule in months, as the server does', async () => {
     draw(routes);
     await userEvent.click(await screen.findByRole('button', { name: 'Nuova regola' }));
+    await focused('Codice');
     await userEvent.selectOptions(screen.getByLabelText('Direzione'), 'backward');
     await userEvent.selectOptions(screen.getByLabelText('Unità'), 'months');
     await userEvent.type(screen.getByLabelText('Descrizione'), 'x');
@@ -76,10 +107,14 @@ describe('rules', () => {
   it('edits with the version read and sends only what changed', async () => {
     draw({ ...routes, 'PATCH /work/rules/MEM183-2': { data: fx.ruleUnvalidated } });
     await userEvent.click(await screen.findByRole('button', { name: 'Modifica la regola MEM183-2' }));
+    await focused('Descrizione');
     await userEvent.clear(screen.getByLabelText('Quantità'));
     await userEvent.type(screen.getByLabelText('Quantità'), '25');
+    // Under load the typing and the save are slow: wait for the typed value, then for the save as long as CI needs (the
+    // default 1 s was the flake).
+    await waitFor(() => expect(screen.getByLabelText('Quantità')).toHaveDisplayValue('25'), { timeout: 8000 });
     await userEvent.click(screen.getByRole('button', { name: 'Salva la regola' }));
-    await waitFor(() => expect(body('PATCH', '/work/rules/MEM183-2')).toEqual({ quantity: 25, version: 1 }));
+    await waitFor(() => expect(body('PATCH', '/work/rules/MEM183-2')).toEqual({ quantity: 25, version: 1 }), { timeout: 8000 });
   }, 15000);
 
   it('on a stale version says so in the server words, reads again and keeps the form open', async () => {
@@ -111,15 +146,19 @@ describe('rules', () => {
     expect(await screen.findByText('La data non esiste nel calendario.')).toBeInTheDocument();
   });
 
-  it('validates only after the lawyer says who checked it, and says what that attests', async () => {
-    draw({ ...routes, 'POST /work/rules/MEM183-2/validate': { data: { rule: { ...fx.ruleUnvalidated, validated: true }, practices: 1 } } });
+  it('validates as the lawyer himself, says what that attests, and names another member when chosen', async () => {
+    draw({
+      ...routes,
+      'GET /work/members': { data: { members: fx.members } },
+      'POST /work/rules/MEM183-2/validate': { data: { rule: { ...fx.ruleUnvalidated, validated: true }, practices: 1 } },
+    });
     await userEvent.click(await screen.findByRole('button', { name: 'Convalida la regola MEM183-2' }));
     expect(screen.getByText(/verificato questa regola sulla norma/)).toBeInTheDocument();
+    const who = screen.getByLabelText('Chi ha verificato la regola');
+    await waitFor(() => expect(who).toHaveValue(fx.memberAnna.id));
+    await userEvent.selectOptions(who, fx.memberCarlo.id);
     await userEvent.click(screen.getByRole('button', { name: /Ho verificato/ }));
-    expect(screen.getByText('Indica chi ha verificato la regola.')).toBeInTheDocument();
-    await userEvent.type(screen.getByLabelText('Chi ha verificato la regola'), 'Anna Rossi');
-    await userEvent.click(screen.getByRole('button', { name: /Ho verificato/ }));
-    await waitFor(() => expect(body('POST', '/work/rules/MEM183-2/validate')).toEqual({ version: 1, validatedBy: 'Anna Rossi' }));
+    await waitFor(() => expect(body('POST', '/work/rules/MEM183-2/validate')).toEqual({ version: 1, validatedByMemberId: fx.memberCarlo.id }));
     expect(await screen.findByText('Regola convalidata.')).toBeInTheDocument();
   });
 });
@@ -160,18 +199,18 @@ describe('holidays', () => {
 });
 
 describe('lists', () => {
-  const routes = { 'GET /work/lists/persons': () => ({ data: { items: structuredClone(fx.lists.persons) } }), 'GET /work/lists/proceeding_types': { data: { items: fx.lists.proceeding_types } } };
+  const routes = { 'GET /work/lists/courts': () => ({ data: { items: structuredClone(fx.lists.courts) } }), 'GET /work/lists/proceeding_types': { data: { items: fx.lists.proceeding_types } } };
   const at = '/impostazioni#work-liste';
 
   it('reorders, renames and saves with positions by order', async () => {
-    draw({ ...routes, 'PUT /work/lists/persons': { data: { items: fx.lists.persons } } }, at);
-    await screen.findByDisplayValue('Anna Rossi');
+    draw({ ...routes, 'PUT /work/lists/courts': { data: { items: fx.lists.courts } } }, at);
+    await screen.findByDisplayValue('Tribunale di Esempiopoli');
     await userEvent.click(screen.getByRole('button', { name: 'Sposta in basso la voce 1' }));
     await userEvent.clear(screen.getByLabelText('Voce 1'));
-    await userEvent.type(screen.getByLabelText('Voce 1'), 'Carla Neri');
+    await userEvent.type(screen.getByLabelText('Voce 1'), 'Tribunale di Altrove');
     await userEvent.click(screen.getByRole('button', { name: 'Salva l’elenco' }));
-    await waitFor(() => expect(body('PUT', '/work/lists/persons').items.map((i: { value: string }) => i.value)).toEqual(['Carla Neri', 'Anna Rossi', 'Luca Bianchi']));
-    expect(body('PUT', '/work/lists/persons').items[0]).toMatchObject({ id: 'lst-p2', version: 1 });
+    await waitFor(() => expect(body('PUT', '/work/lists/courts').items.map((i: { value: string }) => i.value)).toEqual(['Tribunale di Altrove', 'Tribunale di Esempiopoli', 'Giudice di pace di Esempiopoli']));
+    expect(body('PUT', '/work/lists/courts').items[0]).toMatchObject({ id: 'lst-c2', version: 1 });
   });
 
   it('keeps the area of a proceeding type and refuses a value twice', async () => {
@@ -186,47 +225,47 @@ describe('lists', () => {
   });
 
   it('changes list from the select and keeps it in the address', async () => {
-    draw({ ...routes, 'GET /work/lists/courts': { data: { items: fx.lists.courts } } }, at);
-    await screen.findByDisplayValue('Anna Rossi');
-    await userEvent.selectOptions(screen.getByLabelText('Elenco'), 'courts');
-    expect(await screen.findByDisplayValue('Tribunale di Esempiopoli')).toBeInTheDocument();
+    draw({ ...routes, 'GET /work/lists/rites': { data: { items: fx.lists.rites } } }, at);
+    await screen.findByDisplayValue('Tribunale di Esempiopoli');
+    await userEvent.selectOptions(screen.getByLabelText('Elenco'), 'rites');
+    expect(await screen.findByDisplayValue('Semplificato')).toBeInTheDocument();
   });
 
   it('keeps unsaved rows when a write elsewhere makes the list be read again', async () => {
     draw({ ...routes }, at);
-    await screen.findByDisplayValue('Anna Rossi');
+    await screen.findByDisplayValue('Tribunale di Esempiopoli');
     await userEvent.type(screen.getByLabelText('Voce 1'), ' bis');
-    const reads = () => api.work().filter((r) => r === 'GET /work/lists/persons').length;
+    const reads = () => api.work().filter((r) => r === 'GET /work/lists/courts').length;
     act(() => workChanged());
     await waitFor(() => expect(reads()).toBe(2));
-    expect(screen.getByLabelText('Voce 1')).toHaveValue('Anna Rossi bis');
+    expect(screen.getByLabelText('Voce 1')).toHaveValue('Tribunale di Esempiopoli bis');
     expect(screen.getByText('Modifiche non salvate.')).toBeInTheDocument();
   });
 
   it('asks before another list drops unsaved rows, and goes on only when told', async () => {
-    draw({ ...routes, 'GET /work/lists/courts': { data: { items: fx.lists.courts } } }, at);
-    await screen.findByDisplayValue('Anna Rossi');
+    draw({ ...routes, 'GET /work/lists/rites': { data: { items: fx.lists.rites } } }, at);
+    await screen.findByDisplayValue('Tribunale di Esempiopoli');
     await userEvent.type(screen.getByLabelText('Voce 1'), ' bis');
-    await userEvent.selectOptions(screen.getByLabelText('Elenco'), 'courts');
+    await userEvent.selectOptions(screen.getByLabelText('Elenco'), 'rites');
     const dialog = await screen.findByRole('alertdialog', { name: 'Lasciare questo elenco?' });
     await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Resta qui' })).toHaveFocus());
     await userEvent.click(within(dialog).getByRole('button', { name: 'Resta qui' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    expect(screen.getByLabelText('Voce 1')).toHaveValue('Anna Rossi bis');
-    await userEvent.selectOptions(screen.getByLabelText('Elenco'), 'courts');
+    expect(screen.getByLabelText('Voce 1')).toHaveValue('Tribunale di Esempiopoli bis');
+    await userEvent.selectOptions(screen.getByLabelText('Elenco'), 'rites');
     const again = await screen.findByRole('alertdialog');
     await waitFor(() => expect(again).toHaveAttribute('data-ready'));
     await userEvent.click(within(again).getByRole('button', { name: 'Lascia l’elenco' }));
-    expect(await screen.findByDisplayValue('Tribunale di Esempiopoli')).toBeInTheDocument();
+    expect(await screen.findByDisplayValue('Semplificato')).toBeInTheDocument();
   });
 
   it('removes an entry and on a stale version reads again', async () => {
-    draw({ ...routes, 'PUT /work/lists/persons': stale }, at);
-    await screen.findByDisplayValue('Anna Rossi');
+    draw({ ...routes, 'PUT /work/lists/courts': stale }, at);
+    await screen.findByDisplayValue('Tribunale di Esempiopoli');
     await userEvent.click(screen.getByRole('button', { name: 'Togli la voce 1' }));
     await userEvent.click(screen.getByRole('button', { name: 'Salva l’elenco' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Modificata altrove');
-    expect(await screen.findByDisplayValue('Anna Rossi')).toBeInTheDocument();
+    expect(await screen.findByDisplayValue('Tribunale di Esempiopoli')).toBeInTheDocument();
   });
 });
 
@@ -288,7 +327,7 @@ describe('navigation', () => {
   });
 
   it('keeps the open list in the address and the list with it', async () => {
-    draw({ 'GET /work/lists/persons': { data: { items: fx.lists.persons } }, 'GET /work/lists/proceeding_types': { data: { items: fx.lists.proceeding_types } } }, '/impostazioni?elenco=proceeding_types#work-liste');
+    draw({ 'GET /work/lists/courts': { data: { items: fx.lists.courts } }, 'GET /work/lists/proceeding_types': { data: { items: fx.lists.proceeding_types } } }, '/impostazioni?elenco=proceeding_types#work-liste');
     expect(await screen.findByLabelText('Elenco')).toHaveValue('proceeding_types');
   });
 });

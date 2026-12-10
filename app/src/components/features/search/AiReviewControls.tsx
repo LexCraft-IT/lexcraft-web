@@ -84,7 +84,7 @@ export function AiReviewControls({
                         aria-expanded={showOriginal}
                         aria-controls={showOriginal ? originalId : undefined}
                         onClick={() => setShowOriginal((v) => !v)}
-                        className="text-xs"
+                       
                     >
                         {showOriginal ? "Nascondi la versione dell'IA" : "Vedi la versione dell'IA"}
                     </Button>

@@ -125,6 +125,19 @@ describe('ConsentContext', () => {
     expect(screen.getByTestId('canTrack').textContent).toBe('false');
   });
 
+  it('in the desktop app (an online section) collects nothing and says nothing: no log, no error shown (G-677)', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    fetchConsent.mockRejectedValue({ status: 503, message: 'Sezione online: …', data: { code: 'online_section' } });
+    renderWithProvider();
+    await waitFor(() => expect(screen.getByTestId('status').textContent).toBe('error'));
+    expect(screen.getByTestId('canTrack').textContent).toBe('false');
+    expect(logged).not.toHaveBeenCalled();
+    expect(warned).not.toHaveBeenCalled();
+    logged.mockRestore();
+    warned.mockRestore();
+  });
+
   it('asks for an answer when the current notice was not answered', async () => {
     fetchConsent.mockResolvedValue(fresh);
     renderWithProvider();

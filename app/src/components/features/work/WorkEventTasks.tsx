@@ -5,6 +5,7 @@ import { formatDateForDisplay } from '../../../utils/dateUtils';
 import { plannerStore } from '../planner/plannerStore';
 import { WorkCode } from './WorkCode';
 import { MUTED, SECTION, ReadError, ReadSkeleton, WriteError } from './WorkRegisterParts';
+import { memberName } from '../../../types/work';
 import { useWorkRead, useWorkWrite } from './WorkRegisterRead';
 
 /**
@@ -52,7 +53,7 @@ export function WorkEventTasks({ code, onClose }: { code: string; onClose: () =>
                     <span className={`text-xs ${MUTED}`}>
                       {p.plannedDate ? `Da fare il ${formatDateForDisplay(p.plannedDate)}` : 'Senza giorno pianificato'}
                       {p.dueDate ? `, scadenza ${formatDateForDisplay(p.dueDate)}` : ''}
-                      {p.assignee ? ` · ${p.assignee}` : ''}
+                      {p.assignee ? ` · ${memberName(p.assignee)}` : ''}
                     </span>
                     {p.subtasks.length > 0 && <span className={`text-xs ${MUTED}`}>Sottocompiti: {p.subtasks.join('; ')}</span>}
                   </span>

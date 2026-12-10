@@ -34,6 +34,7 @@ import { dossierService } from '../services/dossierService';
 import { annotationService } from '../services/annotationService';
 import { highlightService } from '../services/highlightService';
 import { environmentService, type EnvironmentApi } from '../services/environmentService';
+import { isOnlineSection } from '../services/api';
 import { quickNormService, type QuickNormApi } from '../services/quickNormService';
 import { customAliasService, type CustomAliasApi } from '../services/customAliasService';
 import { isAuthenticated } from '../services/authService';
@@ -1536,7 +1537,8 @@ const appStore = createStore<AppState>()(
                             return [];
                         }),
                         environmentService.getAll().catch((err) => {
-                            console.error('fetchUserData: environments failed:', err);
+                            // The desktop app's online section (the old environments): empty, with nothing to log.
+                            if (!isOnlineSection(err)) console.error('fetchUserData: environments failed:', err);
                             return [];
                         }),
                         quickNormService.getAll().catch((err) => {

@@ -106,18 +106,19 @@ describe('Work\'s page', () => {
     expect(screen.getByRole('link', { name: 'Cestino dei compiti' })).toHaveClass(...CONTROL_HEIGHT.md.split(' '), 'rounded-full');
   });
 
-  // LC111 (the consultant): the views' words at 13 px from md, as the section tabs; 12 under the icons on a phone.
-  it('writes the views at 13 px on a computer and at 12 under the icons of the bar at the foot', () => {
+  // The views' words at 12 px, the dense bars' step of the scale of the buttons' text (it was 13 px from md, LC111): as the section tabs.
+  it('writes the views at 12 px, on a computer and under the icons of the bar at the foot', () => {
     renderAt('/work/scadenziario');
     for (const link of screen.getByRole('navigation', { name: 'Viste di Work' }).querySelectorAll('a')) {
-      expect(link).toHaveClass('md:text-[13px]', 'max-md:text-xs');
+      expect(link).toHaveClass('text-xs');
+      expect(link.className).not.toMatch(/text-\[13px\]/);
     }
   });
 });
 
 // Work's Agenda: where Work is (the desktop app) the week holds the events and the month comes; online it is the tasks alone.
 describe('Work\'s Agenda with Work (the desktop app)', () => {
-  it('shows Scadenziario, Settimana, Mese and Lista d\'ingresso, and the «Avvisi» band over them', async () => {
+  it('shows Oggi, Settimana and Mese (no Lista d\'ingresso), «Nuovo impegno» and the «Avvisi» band over them', async () => {
     const api = fakeWorkApi({
       'GET /work/alerts': { data: fx.alerts },
       'GET /work/alerts/missed': { data: { today: fx.TODAY, alerts: [] } },
@@ -127,7 +128,10 @@ describe('Work\'s Agenda with Work (the desktop app)', () => {
     workStore.setState({ gate: { state: 'present', status: fx.status }, classes: fx.classes });
     renderAt('/work/prossimi');
     const views = screen.getByRole('navigation', { name: 'Viste di Work' });
-    expect([...views.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['/work/scadenziario', '/work/prossimi', '/work/mese', '/work/ingresso']);
+    expect([...views.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['/work/scadenziario', '/work/prossimi', '/work/mese']);
+    expect(views).toHaveTextContent('Oggi');
+    expect(views).not.toHaveTextContent(/ingresso/i);
+    expect(screen.getByRole('button', { name: 'Nuovo impegno' })).toBeInTheDocument();
     expect(views).toHaveTextContent('Settimana');
     expect(views).toHaveTextContent('Mese');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Agenda$/);

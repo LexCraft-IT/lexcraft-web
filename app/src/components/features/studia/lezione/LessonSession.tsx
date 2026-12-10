@@ -2,11 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { buttonClassName } from '../../../ui/buttonStyles';
 import { Select } from '../../../ui/Select';
 import { IconButton } from '../../../ui/IconButton';
+import { OnlineSectionNote } from '../../../ui/OnlineSectionNote';
 import { Button } from '../../../ui/Button';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { ConfirmDialog } from '../../../ui/ConfirmDialog';
 import { cn } from '../../../../lib/utils';
+import { ONLINE_SECTION_NOTES, isOnlineSection } from '../../../../services/api';
 import { studiaService } from '../../../../services/studiaService';
 import type { EsercizioLezione, EsitoEsercizio, Lezione, Materia, RispostaEsercizio } from '../../../../types/studia';
 import { MATERIA_LABEL } from '../studiaLabels';
@@ -142,7 +144,7 @@ function Match({ exercise, graded, busy, onAnswer }: {
         );
       })}
       {!graded && (
-        <Button type="submit" size="lg" disabled={picks.some((p) => p === null)} aria-disabled={busy} className="w-full sm:w-auto sm:justify-self-end">
+        <Button type="submit" size="lg" cta disabled={picks.some((p) => p === null)} aria-disabled={busy} className="w-full sm:w-auto sm:justify-self-end">
           Verifica
         </Button>
       )}
@@ -208,7 +210,7 @@ function EndScreen({ fine, onAgain }: { fine: NonNullable<EsitoEsercizio['fine']
       )}
       <p className={cn('text-sm', MUTED_TEXT)}>Sei al livello {fine.xp.livello.livello}.</p>
       <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-        <Button type="button" size="lg" onClick={onAgain}>
+        <Button type="button" size="lg" cta onClick={onAgain}>
           Un’altra lezione
         </Button>
         <Link to={HOME} className={buttonClassName('secondary', 'lg')}>
@@ -219,7 +221,7 @@ function EndScreen({ fine, onAgain }: { fine: NonNullable<EsitoEsercizio['fine']
   );
 }
 
-type Load = { status: 'loading' } | { status: 'error'; detail: string | null } | { status: 'ready'; lesson: Lezione };
+type Load = { status: 'loading' } | { status: 'error'; detail: string | null } | { status: 'online' } | { status: 'ready'; lesson: Lezione };
 
 /**
  * The short lesson (LC63), a screen of its own in `LessonFrame`: the server builds 5–8 exercises from the subject's
@@ -260,7 +262,7 @@ export function LessonSession() {
     let live = true;
     studiaService.createLesson(materia).then(
       (lesson) => live && setLoad({ status: 'ready', lesson }),
-      (error: unknown) => live && setLoad({ status: 'error', detail: refusal(error) }),
+      (error: unknown) => live && setLoad(isOnlineSection(error) ? { status: 'online' } : { status: 'error', detail: refusal(error) }),
     );
     return () => {
       live = false;
@@ -334,6 +336,9 @@ export function LessonSession() {
     body = <Notice text="Materia non riconosciuta." />;
   } else if (load.status === 'loading') {
     body = <p className={MUTED_TEXT}>Preparo la lezione…</p>;
+  } else if (load.status === 'online') {
+    // The desktop app (local mode): Learn lives online only. Said quietly, with the way back, never the server's own words.
+    body = <Notice text={ONLINE_SECTION_NOTES.learn} quiet />;
   } else if (load.status === 'error') {
     body = <Notice text={load.detail ?? 'Non riesco a preparare la lezione.'} onRetry={load.detail ? undefined : reload} />;
   } else if (showEnd && fine) {
@@ -355,7 +360,7 @@ export function LessonSession() {
             <p id="lezione-correzione" role="status" className={cn('text-base font-semibold', graded.giusta ? SUCCESS_TEXT : 'text-red-700 dark:text-red-400')}>
               {graded.giusta ? 'Giusto!' : `Non è così. La risposta giusta: ${sentence(solutionWords(exercise, graded.soluzione))}`}
             </p>
-            <Button ref={continueRef} type="button" size="lg" onClick={next} aria-describedby="lezione-correzione" className="w-full sm:w-auto sm:justify-self-end">
+            <Button ref={continueRef} type="button" size="lg" cta onClick={next} aria-describedby="lezione-correzione" className="w-full sm:w-auto sm:justify-self-end">
               Continua
             </Button>
           </div>
@@ -400,13 +405,13 @@ export function LessonSession() {
   );
 }
 
-function Notice({ text, onRetry }: { text: string; onRetry?: () => void }) {
+function Notice({ text, onRetry, quiet = false }: { text: string; onRetry?: () => void; quiet?: boolean }) {
   return (
     <div className="grid grid-cols-1 justify-items-start gap-3">
-      <p className="max-w-prose text-base">{text}</p>
+      {quiet ? <OnlineSectionNote text={text} /> : <p className="max-w-prose text-base">{text}</p>}
       <div className="flex flex-wrap gap-2">
         {onRetry && (
-          <Button type="button" size="lg" onClick={onRetry}>
+          <Button type="button" size="lg" cta onClick={onRetry}>
             Riprova
           </Button>
         )}

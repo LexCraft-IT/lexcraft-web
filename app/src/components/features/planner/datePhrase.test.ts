@@ -33,6 +33,7 @@ const CASES: [string, DatePhrase, string?][] = [
   ['20/11', day('2026-11-20')],
   ['20/11/2026', day('2026-11-20')],
   ['20/11/27', day('2027-11-20')],
+  ['20/11/2099', day('2099-11-20')],
   ['3/1', day('2027-01-03')],
   // Times
   ['alle 10', day(TODAY, '10:00')],
@@ -103,6 +104,8 @@ const NOT_DATES = [
   '231/2001',
   '3/2024',
   '20/13',
+  // A two-digit year far off is a slip, not 2099.
+  '20/11/99',
   'domani domani',
   'udienza',
   '',

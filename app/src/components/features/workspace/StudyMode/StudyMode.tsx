@@ -9,6 +9,7 @@ import { StudyModeToolsPanel } from './StudyModeToolsPanel';
 import { StudyModeSettings } from './StudyModeSettings';
 import { AdvancedExportModal } from '../../../ui/AdvancedExportModal';
 import { cn } from '../../../../lib/utils';
+import { dur, ease } from '../../../../lib/motion';
 import type { ArticleData, NormaVisitata, SearchParams } from '../../../../types';
 import { useTour } from '../../../../hooks/useTour';
 import { actHeading, shortNorm } from '../../../../utils/sources';
@@ -376,6 +377,7 @@ export function StudyMode({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
+        transition={{ duration: dur.pop, ease: ease.out }}
         className="fixed inset-0 z-[120] bg-black/50 backdrop-blur-sm"
         onClick={onClose}
       />
@@ -386,7 +388,7 @@ export function StudyMode({
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.95 }}
-        transition={{ duration: 0.2 }}
+        transition={{ duration: dur.pop, ease: ease.out }}
         // Covers the workspace: Cmd/Ctrl+F is left to the browser (`isWorkspaceCovered`). Not the notifications, drawn
         // over it: Ctrl+Z runs their «Annulla» here too (`isUndoCovered`), a highlight removed in it among them.
         data-find-overlay=""

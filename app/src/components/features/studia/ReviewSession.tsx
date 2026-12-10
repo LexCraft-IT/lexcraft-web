@@ -28,6 +28,8 @@ import { useProgress } from './progress/useProgress';
 import { useGradeNote } from './useGradeNote';
 import { useReviewSession, type ReviewSummary } from './useReviewSession';
 import { CoursesGate } from './corsi/CoursesGate';
+import { OnlineSectionNote } from '../../ui/OnlineSectionNote';
+import { ONLINE_SECTION_NOTES } from '../../../services/api';
 import { useCoursesSwitch } from './corsi/coursesSwitch';
 
 const HOME_PATH = '/learn/ripasso';
@@ -183,7 +185,7 @@ function EndScreen({ summary, day, more, onHome, onContinue }: EndScreenProps) {
           </p>
           <SessionEndProgress data={day} />
           <div className="grid w-full justify-items-center gap-1 md:w-auto">
-            <Button type="button" size="lg" onClick={more ? onContinue : onHome} className="w-full md:w-auto md:min-w-64">
+            <Button type="button" size="lg" cta onClick={more ? onContinue : onHome} className="w-full md:w-auto md:min-w-64">
               {more ? 'Continua' : 'Torna a Oggi'}
             </Button>
             {more && (
@@ -302,7 +304,15 @@ function ReviewSessionBody() {
   );
 
   let middle;
-  if (loadError) {
+  if (loadError === 'online') {
+    middle = (
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className={cn(COLUMN, 'px-4 py-8')}>
+          <OnlineSectionNote text={ONLINE_SECTION_NOTES.learn} />
+        </div>
+      </div>
+    );
+  } else if (loadError) {
     middle = (
       <>
         <div className="min-h-0 flex-1 overflow-y-auto">
@@ -313,7 +323,7 @@ function ReviewSessionBody() {
           </div>
         </div>
         <LessonBar>
-          <Button type="button" size="lg" onClick={() => void reload()} className="w-full">
+          <Button type="button" size="lg" cta onClick={() => void reload()} className="w-full">
             Riprova
           </Button>
         </LessonBar>
@@ -387,7 +397,7 @@ function ReviewSessionBody() {
       </p>
       <header className="relative shrink-0 px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
         <div className={cn(COLUMN, 'relative flex items-center gap-3')}>
-          <Button ref={setStopButton} type="button" variant="quiet" size="lg" onClick={leave} aria-label={showCard ? 'Interrompi' : 'Chiudi'} icon={<X size={20} aria-hidden />} className="min-w-11 shrink-0 px-2 text-sm">
+          <Button ref={setStopButton} type="button" variant="quiet" size="lg" onClick={leave} aria-label={showCard ? 'Interrompi' : 'Chiudi'} icon={<X size={20} aria-hidden />} className="min-w-11 shrink-0 px-2">
             <span aria-hidden className="hidden md:inline">
               {showCard ? 'Interrompi' : 'Chiudi'}
             </span>

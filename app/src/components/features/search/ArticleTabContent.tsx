@@ -1079,7 +1079,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 before the text) and beside the text on screen (`scrivania.css`). */}
             {panelPossible && panelClosed && !isBeside && (
                 <div data-panel-reopen="" className="flex justify-end">
-                    <Button type="button" variant="quiet" onClick={() => setPanelClosed(false)} icon={<PanelRightOpen aria-hidden size={16} />} className="gap-1.5 text-sm">
+                    <Button type="button" variant="quiet" onClick={() => setPanelClosed(false)} icon={<PanelRightOpen aria-hidden size={16} />} className="gap-1.5">
                         Giurisprudenza e note
                     </Button>
                 </div>
@@ -1110,7 +1110,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                                 {display.chip ? <VersionStatusChip chip={display.chip} onClick={() => openSpace('date')} /> : <p>La fonte non indica la vigenza di questo testo.</p>}
                                 {namedAnnex(norma_data) && <p>Allegato {namedAnnex(norma_data)}</p>}
                                 {space !== 'date' && (
-                                    <Button type="button" variant="quiet" onClick={() => openSpace('date')} icon={<Clock size={14} aria-hidden />} className="gap-1.5 px-2 text-sm">
+                                    <Button type="button" variant="quiet" onClick={() => openSpace('date')} icon={<Clock size={14} aria-hidden />} className="gap-1.5 px-2">
                                         Testo alla data…
                                     </Button>
                                 )}

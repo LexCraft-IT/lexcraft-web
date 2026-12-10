@@ -122,7 +122,7 @@ export function PracticeArticleRow({
           <p className="mb-2 flex flex-wrap items-center gap-2 text-sm">
             <NotInDossier />
             {dossier.add && (
-              <Button type="button" variant="quiet" onClick={dossier.add} className="px-2 text-sm">
+              <Button type="button" variant="quiet" onClick={dossier.add} className="px-2">
                 Aggiungi alla pratica
               </Button>
             )}
@@ -138,7 +138,7 @@ export function PracticeArticleRow({
               aria-pressed={dossier.important}
               onClick={dossier.toggleImportant}
               icon={<Star size={14} aria-hidden className={dossier.important ? 'fill-amber-400 text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'} />}
-              className="gap-1.5 px-2 text-sm hover:bg-amber-50 dark:hover:bg-amber-900/20"
+              className="gap-1.5 px-2 hover:bg-amber-50 dark:hover:bg-amber-900/20"
             >
               Importante
             </Button>

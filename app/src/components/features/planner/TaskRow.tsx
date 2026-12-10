@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarDays, CheckCheck, ChevronRight, Flag, Folder, Hourglass, ListTree, MoreHorizontal, Pencil, Plus, Repeat, Tag, Trash2 } from 'lucide-react';
+import { CalendarDays, CheckCheck, ChevronRight, Flag, Folder, Hourglass, ListTree, MoreHorizontal, Pencil, Plus, Repeat, Tag, Trash2, User } from 'lucide-react';
 import { MenuButton } from '../../ui/MenuButton';
 import { cn } from '../../../lib/utils';
 import { useAppStore } from '../../../store/useAppStore';
@@ -9,6 +9,7 @@ import { FOCUS_RING } from '../studia/progress/tokens';
 import { tagLabel } from '../../../utils/tagLabel';
 import { LinkedText } from './LinkedText';
 import { TaskCheckbox } from './TaskCheckbox';
+import { useTaskResponsible } from '../work/impegni/assigneesContext';
 import { countdown, dayTone, PRIORITY_LABEL, RECURRENCE_LABEL, rowDay, shortDay } from './taskDates';
 import { DAY_TONE, DEADLINE_TONE, MENU_TRIGGER, META, PRIORITY_FLAG, PRIORITY_TEXT } from './plannerStyles';
 
@@ -69,12 +70,14 @@ function useHideWhenCut(signs: React.RefObject<HTMLDivElement | null>) {
  * (`TaskList`).
  */
 export function TaskRow({ task, today, showDossier, dayShown, subtasks, onTick, onOpen, onTrash, onCompleteForever, children }: Props) {
+  // Where Work is, who answers for the task (the Agenda's page provides it).
+  const responsible = useTaskResponsible(task.id);
   const dossierTitle = useAppStore((s) => (task.dossierId ? s.dossiers.find((d) => d.id === task.dossierId)?.title : undefined));
   const due = task.dueDate ? countdown(task.dueDate, today) : null;
   const plannedShown = task.plannedDate !== null && !(task.plannedDate === dayShown && !task.plannedTime);
   const signs = useRef<HTMLDivElement>(null);
   useHideWhenCut(signs);
-  const hasSigns = Boolean(plannedShown || due || (subtasks && subtasks.count > 0) || task.recurrence || task.priority < 4 || task.labels.length > 0 || (showDossier && task.dossierId));
+  const hasSigns = Boolean(plannedShown || due || (subtasks && subtasks.count > 0) || task.recurrence || task.priority < 4 || responsible !== null || task.labels.length > 0 || (showDossier && task.dossierId));
 
   return (
     <li data-task-row data-task-id={task.id} className="relative min-w-0">
@@ -165,6 +168,13 @@ export function TaskRow({ task, today, showDossier, dayShown, subtasks, onTick, 
                 <span className={cn('inline-flex items-center gap-1 text-xs font-semibold', PRIORITY_TEXT[task.priority])}>
                   <Flag size={12} aria-hidden className={cn('shrink-0', PRIORITY_FLAG[task.priority])} />
                   {task.priority === 1 ? 'Urgente' : `Priorità ${PRIORITY_LABEL[task.priority].toLowerCase()}`}
+                </span>
+              )}
+              {responsible && (
+                <span className={META}>
+                  <User size={12} aria-hidden />
+                  <span className="sr-only">Responsabile: </span>
+                  {responsible}
                 </span>
               )}
               {task.labels.map((label) => (

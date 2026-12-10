@@ -31,7 +31,7 @@ import { GRADE_NOTE_MS } from './useGradeNote';
 import { buttonClassName } from '../../ui/buttonStyles';
 
 // The lesson's one primary action (LC112): the common `Button`, large.
-const LESSON_PRIMARY = buttonClassName('primary', 'lg');
+const LESSON_PRIMARY = buttonClassName('primary', 'lg', true);
 import { ReviewSession } from './ReviewSession';
 import { coursesSwitchStore } from './corsi/coursesSwitch';
 import { xpFields } from './__fixtures__/xp';
@@ -582,6 +582,18 @@ describe('the review session', () => {
       renderSession([]);
       expect(await screen.findByText('Nessuna scheda da ripassare per ora.')).toBeInTheDocument();
     });
+  });
+
+  it('in the desktop app, where Learn is online-only, says so quietly: no alert, no retry (G-677)', async () => {
+    session.mockRejectedValueOnce({ status: 503, data: { code: 'online_section' } });
+    render(
+      <MemoryRouter initialEntries={['/learn/ripasso/sessione']}>
+        <Routes><Route path="/learn/ripasso/sessione" element={<ReviewSession />} /></Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole('status')).toHaveTextContent('Learn si usa sul web di LexCraft.');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Riprova' })).toBeNull();
   });
 
   it('offers a retry when the session cannot be read', async () => {

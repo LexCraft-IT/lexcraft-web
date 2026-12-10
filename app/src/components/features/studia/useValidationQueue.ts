@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { isOnlineSection } from '../../../services/api';
 import { studiaService } from '../../../services/studiaService';
 import { invalidateArticleCards } from '../../../utils/articleCardsCache';
 import type { Giudizio, Materia, Scheda, XpEsito } from '../../../types/studia';
@@ -8,7 +9,8 @@ const PAGE = 10;
 /** The queue is read again once this few cards are left in hand. */
 const RUNNING_LOW = 2;
 
-export type QueueStatus = 'loading' | 'ready' | 'empty' | 'forbidden' | 'error';
+/** `online`: Learn lives online only (the desktop app, G-677): not a refusal, not an error, and not read again. */
+export type QueueStatus = 'loading' | 'ready' | 'empty' | 'forbidden' | 'online' | 'error';
 
 /** What became of a vote: the view says it in words. */
 export type VoteOutcome = 'voted' | 'gone' | 'already' | 'forbidden' | 'failed';
@@ -25,7 +27,7 @@ interface QueueState {
   cards: Scheda[];
   /** The last read brought nothing we did not already hold: the server has no more to give. */
   dry: boolean;
-  failure: 'forbidden' | 'error' | null;
+  failure: 'forbidden' | 'online' | 'error' | null;
 }
 
 const FRESH: QueueState = { key: null, cards: [], dry: false, failure: null };
@@ -71,9 +73,10 @@ export function useValidationQueue(materia: Materia | undefined, validator: bool
       } catch (error) {
         if (gen !== generation.current) return;
         // Whether it shows (first reading, a retry) or not (a refill with cards in hand), it is said.
-        if (statusOf(error) !== 403) console.warn('[useValidationQueue] reading the queue failed', error);
+        if (statusOf(error) !== 403 && !isOnlineSection(error)) console.warn('[useValidationQueue] reading the queue failed', error);
         setState((before) => {
           if (statusOf(error) === 403) return { key, cards: [], dry: true, failure: 'forbidden' };
+          if (isOnlineSection(error)) return { key, cards: [], dry: true, failure: 'online' };
           // A failed background reading leaves the cards in hand to be judged.
           return before.key === key && before.cards.length > 0 ? before : { key, cards: [], dry: false, failure: 'error' };
         });

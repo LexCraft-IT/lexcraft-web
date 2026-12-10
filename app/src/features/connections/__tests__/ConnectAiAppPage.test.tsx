@@ -129,6 +129,23 @@ describe('ConnectAiAppPage', () => {
     expect(screen.queryByRole('region', { name: /come collegare la tua app/i })).toBeNull();
   });
 
+  it('in the desktop app (an online section) says so once, quietly, in place of the LexCraft part; mcp-legal-it stays (G-677)', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const ONLINE_SECTION = { status: 503, message: 'Sezione online: in questa versione dell\'app non è disponibile senza il server.', data: { code: 'online_section' } };
+    getConnectionInfo.mockRejectedValue(ONLINE_SECTION);
+    listConnectedApps.mockRejectedValue(ONLINE_SECTION);
+    render(<ConnectAiAppPage />);
+    expect(await screen.findByText('Collegare un’app AI si fa sul web di LexCraft.')).toBeInTheDocument();
+    expect(screen.getAllByText('Collegare un’app AI si fa sul web di LexCraft.')).toHaveLength(1);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByText(/Sezione online/)).toBeNull();
+    expect(screen.queryByRole('region', { name: /l’indirizzo di lexcraft/i })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Applicazioni collegate' })).toBeNull();
+    // What runs on the computer itself is still there.
+    expect(screen.getByRole('region', { name: 'mcp-legal-it' })).toBeInTheDocument();
+    expect(logged).not.toHaveBeenCalled();
+  });
+
   it('tells the reader to copy by hand when the browser refuses the clipboard', async () => {
     writeText.mockRejectedValue(new Error('denied'));
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);

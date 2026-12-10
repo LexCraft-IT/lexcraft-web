@@ -17,6 +17,7 @@ import { responseErrorMessage } from '../../../utils/responseError';
 import { buildNormaKey } from '../../../utils/normaKeys';
 import { ReadingBackControl } from './ReadingBackControl';
 import { matchesSearchFilters } from '../../../utils/searchFilters';
+import { searchRequestBody } from '../../../utils/searchRequest';
 import { isTypedSearch } from '../../../hooks/useSearchActions';
 import { Scrivania } from './Scrivania';
 import { BookMark } from '../../ui/BookMark';
@@ -321,7 +322,8 @@ export function SearchPanel() {
       const response = await legalFetch('/stream_article_text', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(params),
+        // The norm only: the label (a dossier's or a dropped file's name), the practice and the window stay here.
+        body: JSON.stringify(searchRequestBody(params)),
         signal: controller.signal,
       });
 
@@ -671,6 +673,7 @@ export function SearchPanel() {
             initial={{ opacity: 0, y: -20, x: '-50%' }}
             animate={{ opacity: 1, y: 0, x: '-50%' }}
             exit={{ opacity: 0, y: -20, x: '-50%' }}
+            transition={{ duration: dur.pop, ease: ease.out }}
             // Centred on the page, not on the window: the sidebar's width (`--sidebar-width`, Layout) is left out of the middle.
             className={cn('fixed top-24 left-[calc(var(--sidebar-width,0px)+(100vw-var(--sidebar-width,0px))/2)] w-full max-w-md px-4', Z_INDEX.searchPanel)}
             role="status"
@@ -715,6 +718,7 @@ export function SearchPanel() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
+            transition={{ duration: dur.pop, ease: ease.out }}
             className={cn('fixed bottom-24 right-4 w-full max-w-md px-4 md:bottom-40', Z_INDEX.toast)}
             role="alert"
             aria-live="polite"
@@ -740,6 +744,7 @@ export function SearchPanel() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
+            transition={{ duration: dur.pop, ease: ease.out }}
             className={cn('fixed bottom-24 right-4 w-full max-w-md px-4 md:bottom-40', Z_INDEX.toast)}
           >
             <ConnectOnlinePanel key={signInNeeded.attempt} onConnected={() => void handleSearch(signInNeeded.params)} />
@@ -750,6 +755,7 @@ export function SearchPanel() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
+            transition={{ duration: dur.pop, ease: ease.out }}
             className={cn('fixed bottom-24 right-4 w-full max-w-md px-4 md:bottom-40', Z_INDEX.toast)}
             role="alert"
             aria-live="assertive"
@@ -776,6 +782,7 @@ export function SearchPanel() {
             initial={{ opacity: 0, y: -20, x: '-50%' }}
             animate={{ opacity: 1, y: 0, x: '-50%' }}
             exit={{ opacity: 0, y: -20, x: '-50%' }}
+            transition={{ duration: dur.pop, ease: ease.out }}
             // Centred on the page, not on the window: the sidebar's width (`--sidebar-width`, Layout) is left out of the middle.
             className={cn('fixed top-24 left-[calc(var(--sidebar-width,0px)+(100vw-var(--sidebar-width,0px))/2)] w-full max-w-md px-4', Z_INDEX.searchPanel)}
           >

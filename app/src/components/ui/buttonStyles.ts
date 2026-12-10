@@ -54,17 +54,25 @@ const variantStyles: Record<ButtonVariant, string> = {
 // before a font size.
 // The small one pads 4 px, not 6: its 20 px line, the padding and the 1 px border come to 30, inside its 32 px; with 6 px
 // they came to 34 and pushed past it (LC117, Papiniano on #670; seen on #660).
+//
+// One scale for the words of a button, whatever its height: 12 px (`sm`, the dense bars), 14 px (`md` and `lg`, everywhere),
+// 16 px only on the main action of a screen (`cta`, below). `lg` is a height, the 44 px that stays 44 on a desktop for the
+// forms and rows of Work: it used to bring 16 px with it, and a «Chiudi» in a dialog read bigger than the «Salva» beside it.
+// A button never takes its size from a `text-*` in its `className` (the guard in `styleRules.guard.test.ts` refuses it).
 const sizeStyles: Record<ButtonSize, string> = {
   sm: cn(CONTROL_HEIGHT.sm, 'px-3 py-1 text-xs/5'),
   md: cn(CONTROL_HEIGHT.md, 'px-4 text-sm/5'),
-  lg: cn(CONTROL_HEIGHT.lg, 'px-5 text-base/5'),
+  lg: cn(CONTROL_HEIGHT.lg, 'px-5 text-sm/5'),
 };
+
+/** The third step of the scale: the one main action of a screen (`Button cta`), at 16 px. Never a row, a toolbar or a form's pair. */
+const CTA_TEXT = 'text-base/5';
 
 /**
  * `Button`'s look, for an element that must look like one without being a `<button>`: a link whose one job is a
  * page's action («Torna alla ricerca» on «Pagina non trovata», Q1).
  */
-export function buttonClassName(variant: ButtonVariant | ButtonAlias = 'primary', size: ButtonSize = 'md'): string {
+export function buttonClassName(variant: ButtonVariant | ButtonAlias = 'primary', size: ButtonSize = 'md', cta = false): string {
   return cn(
     'inline-flex items-center justify-center gap-2 py-1.5 text-center font-medium',
     PILL_RADIUS,
@@ -77,6 +85,8 @@ export function buttonClassName(variant: ButtonVariant | ButtonAlias = 'primary'
     DISABLED,
     ACTIVE,
     sizeStyles[size],
+    // After the size, so it takes the words back up to 16 px.
+    cta && CTA_TEXT,
     // After the size: `link` takes back the side padding.
     variantStyles[VARIANT_ALIASES[variant]],
   );

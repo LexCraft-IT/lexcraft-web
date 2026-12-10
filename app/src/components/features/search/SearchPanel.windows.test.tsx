@@ -125,8 +125,9 @@ describe('SearchPanel with the windows beside (spec §4.5)', () => {
     await waitFor(() => expect(s().practices[0].beside.map((b) => b.id)).toEqual([
       decisionWindowId(decisionId), articleWindowId(practice.acts[0].id, articleKey),
     ]));
-    // The search carried the window as its asker; the row did not open in the table.
-    expect(env.requests[0]).toMatchObject({ besideId: decisionWindowId(decisionId) });
+    // The window was the search's asker (the article is beside it, above) and the server was not told of it; the
+    // row did not open in the table.
+    expect(env.requests[0]).not.toHaveProperty('besideId');
     expect(Object.values(s().practiceRows).some(Boolean)).toBe(false);
     expect(s().pendingReveal).toBeNull();
     await waitFor(() => expect(screen.getAllByTestId('reader').map((r) => r.getAttribute('data-variant'))).toEqual(['beside']));
@@ -184,8 +185,8 @@ describe('SearchPanel with the windows beside (spec §4.5)', () => {
     panel();
     fireEvent.click(await screen.findByRole('button', { name: "Cita l'art. 2043 c.c." }));
     await waitFor(() => expect(env.requests.some((r) => r.annex === '2')).toBe(true));
-    // The annex search carries the window that asked.
-    expect(env.requests.find((r) => r.annex === '2')).toMatchObject({ besideId: decisionWindowId(decisionId) });
+    // The annex search keeps the window that asked (its article opens beside it, below) without naming it to the server.
+    expect(env.requests.find((r) => r.annex === '2')).not.toHaveProperty('besideId');
     await waitFor(() => {
       const practice = s().practices[0];
       const articles = practice.acts.flatMap((a) => a.articles.map((x) => `${x.norma_data.allegato ?? ''}:${x.norma_data.numero_articolo}`));

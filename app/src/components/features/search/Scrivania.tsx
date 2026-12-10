@@ -89,7 +89,7 @@ export function Scrivania() {
 
           {/* On a phone the field is right above: no second way to it. */}
           <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3 max-md:hidden">
-            <Button type="button" size="lg" onClick={() => focusSearchFieldOrPalette()} className="text-sm font-semibold">
+            <Button type="button" size="lg" onClick={() => focusSearchFieldOrPalette()} className="font-semibold">
               Inizia una ricerca
             </Button>
             {/* A keyboard's shortcut: not on a touch screen. */}
@@ -148,7 +148,7 @@ export function Scrivania() {
             <section id="tour-quick-norms" aria-labelledby="scrivania-frequenti">
               <div className="mb-3 flex items-baseline justify-between gap-4">
                 <h2 id="scrivania-frequenti" className="font-serif text-2xl font-medium text-slate-900 max-md:text-xl dark:text-slate-50">Ricerche frequenti</h2>
-                <Button type="button" variant="quiet" onClick={() => openSettings('norme-rapide')} icon={<Plus aria-hidden="true" size={14} />} className="gap-1.5 px-2 text-sm">
+                <Button type="button" variant="quiet" onClick={() => openSettings('norme-rapide')} icon={<Plus aria-hidden="true" size={14} />} className="gap-1.5 px-2">
                   Gestisci
                 </Button>
               </div>

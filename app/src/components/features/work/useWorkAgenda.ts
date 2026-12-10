@@ -6,8 +6,9 @@ import { useTaskSection } from '../planner/taskSection';
 import { useWorkRead } from './WorkRegisterRead';
 import { workStore } from './workStore';
 
-/** The Agenda's two filters, in the address (`?persona=`, `?area=`), so a link or a reload keeps them. */
+/** The Agenda's two filters, in the address (`?persona=` a member's id, `?area=`), so a link or a reload keeps them. */
 export interface AgendaFilter {
+  /** A member's id. */
   person: string;
   area: WorkArea | '';
 }
@@ -49,7 +50,7 @@ export function useWorkAgenda(filter: AgendaFilter) {
     `agenda-area:${enabled}:${filter.area}`,
   );
   const areaCodes = useMemo(() => (inArea.data ? new Set(inArea.data.events.map((event) => event.code)) : null), [inArea.data]);
-  const keep = (event: WorkEvent) => (!filter.person || event.responsible === filter.person) && (!filter.area || (areaCodes?.has(event.code) ?? false));
+  const keep = (event: WorkEvent) => (!filter.person || answering(event)?.id === filter.person) && (!filter.area || (areaCodes?.has(event.code) ?? false));
   const events = useMemo(
     () => (week.data?.events ?? []).filter(keep),
     // `keep` reads the filter and the area's codes, both listed.
@@ -60,6 +61,8 @@ export function useWorkAgenda(filter: AgendaFilter) {
     const ids = new Set<string>();
     for (const event of open.data ?? []) if (event.open) for (const task of event.openTasks) ids.add(task.id);
     for (const event of week.data?.events ?? []) for (const task of event.openTasks) ids.add(task.id);
+    // The task that IS an event (the impegno's) is the event itself on the page.
+    for (const event of [...(open.data ?? []), ...(week.data?.events ?? [])]) if (event.impegno) ids.add(event.impegno.id);
     return ids;
   }, [open.data, week.data]);
   const filtering = filter.person !== '' || filter.area !== '';
@@ -80,8 +83,13 @@ export function useWorkAgenda(filter: AgendaFilter) {
   };
 }
 
-/** The tasks an Agenda view lists: those the core made from an event (and their subtasks) are the event's, not listed twice. */
-export function withoutLinked<T extends { id: string; parentId: string | null }>(tasks: T[], linked: ReadonlySet<string>): T[] {
-  if (linked.size === 0) return tasks;
-  return tasks.filter((task) => !linked.has(task.id) && !(task.parentId !== null && linked.has(task.parentId)));
+/** Who answers for an event: its own responsible, or else the practice's. */
+export const answering = (event: Pick<WorkEvent, 'responsible' | 'answeringMember'>) => event.answeringMember ?? event.responsible;
+
+/**
+ * The tasks an Agenda view lists: those the core made from an event (and their subtasks) are the event's, not listed twice,
+ * and so is the task that IS an event (a hearing, a term, a check entered as an impegno).
+ */
+export function withoutLinked<T extends { id: string; parentId: string | null; isEventTask?: boolean }>(tasks: T[], linked: ReadonlySet<string>): T[] {
+  return tasks.filter((task) => task.isEventTask !== true && !linked.has(task.id) && !(task.parentId !== null && linked.has(task.parentId)));
 }

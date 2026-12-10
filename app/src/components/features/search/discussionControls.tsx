@@ -96,8 +96,8 @@ export function ReportButton({ onReport, label, inline = false }: { onReport: ()
           <p>{question}</p>
           <div className="mt-2 flex justify-end gap-2">
             {/* 44 px to touch at every width: the question is in the margin, on a phone too. */}
-            <Button type="button" variant="quiet" size="lg" onClick={() => answer(false)} className="min-w-11 px-2 text-xs">Annulla</Button>
-            <Button type="button" variant="danger" size="lg" onClick={() => answer(true)} className="min-w-11 px-2.5 text-xs font-semibold">Segnala</Button>
+            <Button type="button" variant="quiet" size="lg" onClick={() => answer(false)} className="min-w-11 px-2">Annulla</Button>
+            <Button type="button" variant="danger" size="lg" onClick={() => answer(true)} className="min-w-11 px-2.5 font-semibold">Segnala</Button>
           </div>
         </div>
       )}

@@ -18,6 +18,8 @@ import { WorkEventList, WorkReadError } from '../work/WorkAgendaLoad';
 import { workStore } from '../work/workStore';
 import { useAgendaFilter, useWorkAgenda, withoutLinked } from '../work/useWorkAgenda';
 import { QuickAddField } from './QuickAddField';
+import { useUndatedImpegni } from '../work/impegni/useUndatedImpegni';
+import type { Optimistic } from './taskActions';
 import { restoreTask } from './taskActions';
 import { blockHeading, dayHeading, groupUpcoming, splitToday, UPCOMING_DAYS } from './taskDates';
 import type { TaskDraft } from './taskDraft';
@@ -47,6 +49,12 @@ interface FrameProps {
   select?: (tasks: Task[]) => Task[];
   /** Work's Agenda: the view has events to draw, so «empty» (about tasks) does not apply. */
   more?: boolean;
+  /**
+   * Work's Agenda: the state of the reads of Work behind the view (events, undated impegni). A read that failed shows its
+   * error with «Riprova» and never the «empty» sentence — an agenda that could not be read is not an empty one — and the
+   * first read on its way says nothing of emptiness either.
+   */
+  workRead?: { failed: boolean; loading: boolean; retry: () => void };
 }
 
 /**
@@ -73,9 +81,12 @@ function QuickAddEntrance({ children }: { children: ReactNode }) {
  * so with «Riprova» and keeps what was on screen; «today» is the server's day. One way to add, the field, in the flow
  * at every width (LC83, L-73): no button floats over the list, no sheet rises over it.
  */
-function ViewFrame({ view, heading, line, defaults, before, children, empty, select, more = false }: FrameProps) {
+function ViewFrame({ view, heading, line, defaults, before, children, empty, select, more = false, workRead }: FrameProps) {
   // Work's or Learn's own tasks (LC130), as the page around the view says.
-  const state = useTaskView(view, undefined, useTaskSection());
+  const section = useTaskSection();
+  const state = useTaskView(view, undefined, section);
+  // Where Work is, the one way in is «Nuovo impegno» at the top of the Agenda (`OpusPage`): no field here.
+  const workEntry = workStore((s) => s.gate.state === 'present') && section === 'work';
   const today = state.answer?.today ?? todayInRome();
   const read = state.answer?.tasks ?? [];
   const tasks = select ? select(read) : read;
@@ -86,6 +97,8 @@ function ViewFrame({ view, heading, line, defaults, before, children, empty, sel
     plannerStore.getState().setInboxCount(count);
     return () => plannerStore.getState().setInboxCount(null);
   }, [view, count]);
+  // Nothing to draw yet and a read of Work not settled (on its way, or failed): no sentence of emptiness, no empty groups.
+  const unsettled = tasks.length === 0 && !more && workRead !== undefined && (workRead.failed || workRead.loading);
   return (
     <section aria-labelledby={`opus-${view}`} className="min-w-0 space-y-5 pb-8">
       {/* Where the focus goes when the last row leaves (`focusAwayFrom`). Said to a screen reader only: the tab names
@@ -93,16 +106,17 @@ function ViewFrame({ view, heading, line, defaults, before, children, empty, sel
       <h2 id={`opus-${view}`} tabIndex={-1} data-focus-fallback className="sr-only">{heading}</h2>
       {line && <p className="text-sm text-slate-600 dark:text-slate-400">{line}</p>}
       {/* Keyed on the day: a page left open overnight proposes the new day, not the one it was opened on. */}
-      {defaults && <QuickAddEntrance><QuickAddField key={today} view={view} today={today} defaults={defaults(today)} /></QuickAddEntrance>}
+      {defaults && !workEntry && <QuickAddEntrance><QuickAddField key={today} view={view} today={today} defaults={defaults(today)} /></QuickAddEntrance>}
       {before?.(today, tasks)}
       <div aria-busy={state.status === 'loading'} className={cn('space-y-6', state.status === 'loading' && state.answer && 'opacity-60 transition-opacity')}>
         {state.status === 'error' && <TaskViewError onRetry={state.reload} />}
+        {workRead?.failed && <WorkReadError onRetry={workRead.retry} />}
         {/* The rows come in once the first read answers (LC98); a read again keeps them, dimmed. */}
         <Arrive loading={state.answer === null && state.status === 'loading'} placeholder={<TaskListSkeleton />}>
           {state.answer !== null && (
             // Mounted on an empty view too: a sheet open on the last task stays open when the task leaves the view.
             <TaskSheetScope tasks={tasks} today={today} optimistic={state.optimistic} className="space-y-8">
-              {tasks.length === 0 && !more && empty ? empty : children(tasks, today, state.optimistic)}
+              {unsettled ? (workRead?.failed ? null : <TaskListSkeleton />) : tasks.length === 0 && !more && empty ? empty : children(tasks, today, state.optimistic)}
             </TaskSheetScope>
           )}
         </Arrive>
@@ -200,13 +214,21 @@ export function TodayView() {
       <WorkEventList label="Udienze e termini di oggi" events={onToday} today={agenda.today} />
     </TaskGroup>
   );
+  // A task entered with no date stays so: it is listed at the foot of Oggi, as «Senza data».
+  const undated = useUndatedImpegni(agenda.enabled);
+  const undatedGroup = (day: string, optimistic: Optimistic) => undated.tasks.length > 0 && (
+    <TaskGroup key="undated" foldKey="today:undated" heading="Senza data" count={undated.tasks.length}>
+      <TaskList label="Senza data" tasks={undated.tasks} today={day} optimistic={undated.wrap(optimistic)} subtasksOpen />
+    </TaskGroup>
+  );
   return (
     <ViewFrame
       view="today"
-      heading="Scadenziario"
+      heading={agenda.enabled ? 'Oggi' : 'Scadenziario'}
       defaults={(day) => ({ plannedDate: day })}
       select={agenda.enabled ? (tasks) => withoutLinked(tasks, agenda.linkedTaskIds) : undefined}
-      more={onToday.length > 0}
+      more={onToday.length > 0 || undated.tasks.length > 0}
+      workRead={{ failed: agenda.failed || undated.failed, loading: agenda.loading || undated.loading, retry: () => { agenda.reload(); undated.retry(); } }}
       before={(_day, tasks) => tasks.length > 0 && <GroupingToggle />}
       empty={<TodayEmpty />}
     >
@@ -222,7 +244,7 @@ export function TodayView() {
             >
               <TaskList label={group.title} tasks={group.tasks} today={day} optimistic={optimistic} showDossier={false} subtasksOpen />
             </TaskGroup>
-          ))];
+          )), undatedGroup(day, optimistic)];
         }
         const { missedDeadline, late, today: rest } = splitToday(tasks, day);
         return (
@@ -243,6 +265,7 @@ export function TodayView() {
                 <TaskList label={dayHeading(day, day)} tasks={rest} today={day} optimistic={optimistic} subtasksOpen dayShown={day} />
               </TaskGroup>
             )}
+            {undatedGroup(day, optimistic)}
           </>
         );
       }}
@@ -292,6 +315,7 @@ export function UpcomingView() {
       // With a filter only the events are listed: a task has neither person nor area.
       select={agenda.enabled ? (tasks) => (agenda.filtering ? [] : withoutLinked(tasks, agenda.linkedTaskIds)) : undefined}
       more={events.length > 0}
+      workRead={agenda.enabled ? { failed: agenda.failed, loading: agenda.loading, retry: agenda.reload } : undefined}
       // Nothing in the seven days: one line, not seven groups at 0 (LC91).
       empty={<p className="text-slate-700 dark:text-slate-300">{agenda.enabled ? 'Niente in agenda nei prossimi giorni' : 'Nessun compito nei prossimi giorni'}</p>}
       before={(today, tasks) => (
@@ -315,7 +339,6 @@ export function UpcomingView() {
         const later = events.filter((event) => event.effectiveDate !== null && event.effectiveDate > days[days.length - 1]);
         return (
           <>
-            {agenda.failed && <WorkReadError onRetry={agenda.reload} />}
             {urgent.length > 0 && (
               <TaskGroup foldKey="upcoming:urgent" heading="Da guardare subito" count={urgent.length}>
                 <WorkEventList label="Date passate o mancanti" events={urgent} today={today} />

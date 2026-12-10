@@ -22,7 +22,7 @@ export type EventChannel = 'telematic' | 'pec';
 export type RuleDirection = 'forward' | 'backward';
 export type RuleUnit = 'days' | 'months' | 'years';
 export type HolidayPolicy = 'extend' | 'anticipate';
-export type WorkListName = 'persons' | 'courts' | 'proceeding_types' | 'rites' | 'client_roles' | 'hearing_modes';
+export type WorkListName = 'courts' | 'proceeding_types' | 'rites' | 'client_roles' | 'hearing_modes';
 export type WorkArea = 'judicial' | 'out_of_court' | 'enforcement' | 'insolvency';
 /** `rule_validation` is written by the server when a rule is validated; the page writes `note` and `outcome`. */
 export type DiaryKind = 'note' | 'outcome' | 'rule_validation';
@@ -40,7 +40,7 @@ export type TermMarkCode = 'suspension-not-stated' | 'pec-after-21' | 'saturday-
 export type AlarmCode = 'overdue' | 'hearing_without_outcome' | 'held_without_outcome' | 'no_date';
 
 export const WORK_AREAS: readonly WorkArea[] = ['judicial', 'out_of_court', 'enforcement', 'insolvency'];
-export const WORK_LISTS: readonly WorkListName[] = ['persons', 'courts', 'proceeding_types', 'rites', 'client_roles', 'hearing_modes'];
+export const WORK_LISTS: readonly WorkListName[] = ['courts', 'proceeding_types', 'rites', 'client_roles', 'hearing_modes'];
 
 // --- Rows ----------------------------------------------------------------------------------------------------
 
@@ -67,15 +67,204 @@ export interface WorkStatus {
   today: string;
 }
 
+// --- The firm's members (core spec 2026-12-03 §3; core `work/contract.ts`) ----------------------------------------
+
+export type MemberRole = 'owner' | 'associate' | 'collaborator' | 'trainee' | 'staff';
+export type MemberState = 'active' | 'invited' | 'left';
+export type Visibility = 'firm' | 'group' | 'own';
+/** «Tutto lo studio / I miei». */
+export type WorkScope = 'firm' | 'mine';
+
+/** A member as other rows carry it. */
+export interface MemberRef {
+  id: string;
+  name: string;
+  shortName: string | null;
+  state: MemberState;
+}
+
+/** `GET /org`. `self` is the id of the member that holds the session's account. */
+export interface WorkOrganisation {
+  id: string;
+  name: string;
+  version: number;
+  self: string;
+  /** The self member was made up by the members step and is still to be claimed. */
+  selfUnclaimed: boolean;
+}
+
+export interface WorkMember {
+  id: string;
+  name: string;
+  shortName: string | null;
+  email: string | null;
+  role: MemberRole;
+  state: MemberState;
+  /** In cents; null: no rate. */
+  hourlyRateCents: number | null;
+  position: number;
+  isSelf: boolean;
+  groups: string[];
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+}
+
+export interface MemberInput {
+  name: string;
+  shortName?: string | null;
+  email?: string | null;
+  role: MemberRole;
+  state?: MemberState;
+  hourlyRateCents?: number | null;
+}
+
+export interface WorkGroup {
+  id: string;
+  name: string;
+  members: string[];
+  version: number;
+}
+
+/** A member's name as a list shows it: the short name when there is one. */
+export const memberName = (member: Pick<MemberRef, 'name' | 'shortName'> | null | undefined): string | null =>
+  member ? member.shortName?.trim() || member.name : null;
+
+// --- The address book and the parties (core spec 2026-12-03 §2) -------------------------------------------------
+// Every field of a subject is personal: nothing that reads one may put it into a toast, a log or an error.
+
+export type SubjectKind = 'person' | 'organisation';
+export type PartyRole = 'client' | 'counterparty' | 'counterparty_lawyer' | 'co_counsel' | 'domiciliary' | 'judge' | 'expert' | 'third_party' | 'other';
+export type PartySide = 'ours' | 'theirs' | 'neutral';
+
+export interface WorkSubject {
+  id: string;
+  kind: SubjectKind;
+  name: string;
+  /** The names of the subjects merged into this one. */
+  aliases: string[];
+  taxCode: string | null;
+  vatNumber: string | null;
+  address: string | null;
+  phone: string | null;
+  email: string | null;
+  pec: string | null;
+  notes: string | null;
+  mergedIntoId: string | null;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+}
+
+/** A subject's place in a practice: the codes, never the names. */
+export interface SubjectRole {
+  practice: string;
+  proceeding: string | null;
+  role: PartyRole;
+  side: PartySide;
+}
+
+export interface SubjectRow {
+  id: string;
+  kind: SubjectKind;
+  name: string;
+  taxCode: string | null;
+  roles: SubjectRole[];
+  version: number;
+}
+export interface SubjectList {
+  items: SubjectRow[];
+  nextCursor: string | null;
+}
+export interface SubjectQuery {
+  q?: string;
+  kind?: SubjectKind;
+  role?: PartyRole;
+  practice?: string;
+  cursor?: string;
+  trashed?: boolean;
+}
+
+/** «Da controllare, compare anche dall'altra parte»: a warning, never a refusal. */
+export interface PartyConflict {
+  practice: string;
+  role: PartyRole;
+  side: PartySide;
+  against: { practice: string; role: PartyRole; side: PartySide };
+  by: 'same_subject' | 'same_tax_code';
+}
+
+export interface SubjectCard extends WorkSubject {
+  roles: SubjectRole[];
+  conflicts: PartyConflict[];
+}
+
+export interface SubjectInput {
+  kind: SubjectKind;
+  name: string;
+  taxCode?: string | null;
+  vatNumber?: string | null;
+  address?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  pec?: string | null;
+  notes?: string | null;
+}
+
+export interface DuplicatePair {
+  a: SubjectRow;
+  b: SubjectRow;
+  by: 'same_name' | 'same_tax_code';
+}
+export interface MergeResult {
+  into: WorkSubject;
+  movedParties: number;
+  trashedParties: number;
+  leftAside: Partial<SubjectInput>;
+}
+
+export interface WorkParty {
+  id: string;
+  practice: string;
+  /** Null: of the whole practice. */
+  proceeding: string | null;
+  subject: { id: string; kind: SubjectKind; name: string };
+  role: PartyRole;
+  side: PartySide;
+  label: string | null;
+  position: number;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+}
+export interface PartyList {
+  items: WorkParty[];
+  conflicts: PartyConflict[];
+}
+export interface PartyInput {
+  subjectId: string;
+  proceeding?: string | null;
+  role: PartyRole;
+  /** The role's default when absent. */
+  side?: PartySide;
+  label?: string | null;
+}
+
 export interface WorkPractice {
   code: string;
   dossierId: string;
-  client: string | null;
-  counterparty: string | null;
-  counterpartyLawyer: string | null;
-  counterpartyLawyerPec: string | null;
-  responsible: string | null;
-  collaborator: string | null;
+  responsible: MemberRef | null;
+  collaborator: MemberRef | null;
+  /** Stored and served, not enforced. */
+  visibility: Visibility;
+  group: { id: string; name: string } | null;
+  /** The names of the first client and the first counterparty among its parties, for the lists. */
+  parties: { client: string | null; counterparty: string | null };
+  /** What was agreed for this matter, an hour, in cents. */
+  hourlyRateCents?: number | null;
   status: PracticeStatus;
   outcome: string | null;
   quoteStatus: QuoteStatus | null;
@@ -99,7 +288,6 @@ export interface WorkProceeding {
   clientRole: string | null;
   court: string | null;
   section: string | null;
-  judge: string | null;
   docketNumber: string | null;
   decisionNumber: string | null;
   valueCents: number | null;
@@ -162,7 +350,10 @@ export interface WorkEvent {
   marks: WorkMark[];
   mode: EventMode | null;
   peremptory: boolean;
-  responsible: string | null;
+  /** Its own responsible. */
+  responsible: MemberRef | null;
+  /** Its own responsible, or else the practice's: who answers for it. */
+  answeringMember?: MemberRef | null;
   noticeDays: number | null;
   toVerify: boolean;
   notes: string | null;
@@ -170,6 +361,8 @@ export interface WorkEvent {
   open: boolean;
   alarm: WorkAlarm | null;
   openTasks: WorkLinkedTask[];
+  /** The task that IS this event (the impegno's): its id, to keep it off the task lists. */
+  impegno?: { id: string; priority: number; labels: string[]; recurrence: string | null; recurrenceFrom: string } | null;
   /** A task planned after the date it is now due. */
   taskWarnings: WorkLinkedTask[];
   doneDate: string | null;
@@ -201,7 +394,9 @@ export interface WorkRule {
   followsPostponement: boolean;
   validated: boolean;
   validatedAt: string | null;
-  validatedBy: string | null;
+  validatedBy: MemberRef | null;
+  /** The catalogue's own mark, which is not a member. */
+  validatedByText?: string | null;
   notes: string | null;
   origin: string | null;
   version: number;
@@ -233,7 +428,10 @@ export interface WorkDiaryEntry {
   /** The practice's code. */
   practice: string;
   date: string;
-  author: string | null;
+  /** A member, for what the app writes. */
+  author: MemberRef | null;
+  /** A written name, from the workbook or an import. */
+  authorText?: string | null;
   text: string;
   kind: DiaryKind;
   version: number;
@@ -241,7 +439,7 @@ export interface WorkDiaryEntry {
 }
 
 /** An entry as the practice card carries it (no code, no version). */
-export type WorkCardDiaryEntry = Pick<WorkDiaryEntry, 'id' | 'date' | 'author' | 'text' | 'kind'>;
+export type WorkCardDiaryEntry = Pick<WorkDiaryEntry, 'id' | 'date' | 'author' | 'authorText' | 'text' | 'kind'>;
 
 export interface WorkTaskTemplate {
   id: string;
@@ -260,7 +458,7 @@ export interface WorkTaskProposal {
   daysBefore: number;
   plannedDate: string | null;
   dueDate: string | null;
-  assignee: string | null;
+  assignee: MemberRef | null;
   subtasks: string[];
 }
 
@@ -292,7 +490,7 @@ export interface WorkAlert {
     proceeding: string;
     time: string | null;
     peremptory: boolean;
-    responsible: string | null;
+    responsible: MemberRef | null;
     marks: WorkMark[];
   };
   registers: Array<{ id: string; name: string }>;
@@ -320,11 +518,15 @@ export interface WorkWeekView {
 
 export interface WorkMonthView {
   today: string;
+  scope: WorkScope;
   first: string;
   last: string;
   area: WorkArea | null;
-  /** 42 days from `first`, each with its events. */
-  days: Array<{ date: string; events: WorkEvent[] }>;
+  /**
+   * 42 days from `first`, each with its events and, since the core's agenda spec, the open plain tasks of the day (planned
+   * there, else due there; none when an area is asked, a task has none). The tasks are the snake_case wire tasks.
+   */
+  days: Array<{ date: string; events: WorkEvent[]; tasks: WorkRangeTask[] }>;
 }
 
 export interface WorkActsView {
@@ -339,7 +541,7 @@ export interface WorkAlarmsView {
 
 export interface WorkPersonView {
   today: string;
-  person: string;
+  member: MemberRef;
   events: WorkEvent[];
 }
 
@@ -363,12 +565,11 @@ export interface WorkPracticeCard {
 // --- Requests --------------------------------------------------------------------------------------------------
 
 export interface PracticeFields {
-  client: string | null;
-  counterparty: string | null;
-  counterpartyLawyer: string | null;
-  counterpartyLawyerPec: string | null;
-  responsible: string | null;
-  collaborator: string | null;
+  responsibleMemberId: string | null;
+  collaboratorMemberId: string | null;
+  visibility: Visibility;
+  groupId: string | null;
+  hourlyRateCents: number | null;
   status: PracticeStatus;
   outcome: string | null;
   quoteStatus: QuoteStatus | null;
@@ -382,7 +583,8 @@ export type CreatePracticeInput = Partial<PracticeFields> & { code?: string; dos
 export type UpdatePracticeInput = Partial<PracticeFields> & { version: number };
 export interface PracticeQuery {
   status?: PracticeStatus;
-  person?: string;
+  member?: string;
+  scope?: WorkScope;
   area?: WorkArea;
   text?: string;
   trashed?: boolean;
@@ -396,7 +598,6 @@ export interface ProceedingFields {
   clientRole: string | null;
   court: string | null;
   section: string | null;
-  judge: string | null;
   docketNumber: string | null;
   decisionNumber: string | null;
   valueCents: number | null;
@@ -422,7 +623,7 @@ export interface EventFields {
   time: string | null;
   mode: EventMode | null;
   peremptory: boolean;
-  responsible: string | null;
+  responsibleMemberId: string | null;
   noticeDays: number | null;
   toVerify: boolean;
   notes: string | null;
@@ -579,7 +780,8 @@ export interface CreateDiaryInput {
   practice: string;
   text: string;
   date?: string;
-  author?: string;
+  /** The session's member when absent. */
+  authorMemberId?: string;
   kind?: 'note' | 'outcome';
 }
 
@@ -588,3 +790,464 @@ export interface EventTasksAnswer {
   event: string;
   tasks: Array<Task & { workEvent: string; subtasks: Task[] }>;
 }
+
+// --- Impegni (core spec 2026-12-04, `work/service/impegni.ts`) ------------------------------------------------------
+
+/**
+ * A task as the core's `serializeTask` writes it, **snake_case**, unlike the rest of Work's contract (camelCase):
+ * `GET /impegni`, `POST /impegni` and the answers that carry a task keep this shape, and no conversion is made here.
+ * `taskFromApi` (`services/taskService.ts`) is the planner's own mapping, for whoever wants a `Task`. The two last
+ * fields exist only on the local server, which is the only one that answers `/work`.
+ */
+export interface WorkTaskWire {
+  id: string;
+  title: string;
+  description: string | null;
+  priority: number;
+  labels: string[];
+  position: number;
+  parent_id: string | null;
+  dossier_id: string | null;
+  dossier_item_id: string | null;
+  planned_date: string | null;
+  planned_time: string | null;
+  due_date: string | null;
+  due_time: string | null;
+  recurrence: string | null;
+  recurrence_from: string;
+  origin: string;
+  completed_at: string | null;
+  deleted_at: string | null;
+  created_at: string;
+  updated_at: string;
+  /** The event the task is linked to (the one it IS, or the one that generated it). */
+  work_event_id: string | null;
+  /** True for the task that IS a hearing, a term or a check. */
+  is_event_task: boolean;
+}
+
+/** An impegno as every route answers it. `responsible` is a member: for an event the event's, for a plain task its assignee. */
+export interface WorkImpegno {
+  task: WorkTaskWire;
+  /** The hearing, term or check the task IS; null for a plain task. */
+  event: WorkEvent | null;
+  responsible: MemberRef | null;
+}
+
+export type ImpegnoKind = 'task' | 'hearing' | 'deadline' | 'check';
+export type ImpegnoEventKind = Exclude<ImpegnoKind, 'task'>;
+
+/** What a plain task writes, `POST /api/tasks`' own fields (camelCase on the way in, snake_case on the way out). */
+export interface ImpegnoTaskFields {
+  description?: string | null;
+  priority?: 1 | 2 | 3 | 4;
+  labels?: string[];
+  dossierId?: string | null;
+  dossierItemId?: string | null;
+  parentId?: string | null;
+  plannedDate?: string | null;
+  plannedTime?: string | null;
+  dueDate?: string | null;
+  dueTime?: string | null;
+  recurrence?: string | null;
+  recurrenceFrom?: 'pianificata' | 'completamento';
+  origin?: 'lavoro' | 'studio' | 'forum';
+}
+
+/**
+ * `POST /impegni`. A plain task (`kind: 'task'`) or a hearing, term or check, which names its proceeding (or a practice
+ * that has only one) and what the event adds in `event` (`createEventSchema`'s fields: `date`, `time`, `origin`, `rule`,
+ * `mode`, `peremptory`, `noticeDays`…, never `proceeding`, `title` or `type`). Who answers for it is
+ * `responsibleMemberId`, a member's id or null; no name is written. Only a check repeats (400 on a hearing or a term).
+ */
+export type CreateImpegnoInput =
+  | ({ kind: 'task'; title: string; responsibleMemberId?: string | null } & ImpegnoTaskFields)
+  | {
+      kind: ImpegnoEventKind;
+      title: string;
+      practice?: string;
+      proceeding?: string;
+      event?: Partial<EventFields> & Record<string, unknown>;
+      description?: string | null;
+      priority?: 1 | 2 | 3 | 4;
+      labels?: string[];
+      responsibleMemberId?: string | null;
+      recurrence?: string | null;
+      recurrenceFrom?: 'pianificata' | 'completamento';
+    };
+
+/**
+ * `PATCH /impegni/:taskId`: **no `version`** (the event's own `version` is read by the core). On a hearing, a term or a
+ * check the dates of the task are the event's: sending `plannedDate`, `plannedTime`, `dueDate` or `dueTime` is a 409, and
+ * so is a dossier change; the date moves through `event`. On a plain task `event` is a 400.
+ */
+export interface UpdateImpegnoInput extends ImpegnoTaskFields {
+  title?: string;
+  responsibleMemberId?: string | null;
+  event?: Partial<EventFields> & Record<string, unknown>;
+}
+
+/** `POST /impegni/:taskId/complete`, the body optional: the day ticked of a repeating task, `forever`, or an event's outcome. */
+export interface CompleteImpegnoInput {
+  plannedDate?: string | null;
+  forever?: boolean;
+  event?: Record<string, unknown>;
+}
+
+/**
+ * What completing answers. An event impegno: `{ task, event, responsible }` with `event` as the outcome left it. A plain
+ * task: the planner's own answer (`recurred`: a repeating task moves its planned date instead of closing) beside
+ * `event: null` and `responsible`.
+ */
+export interface CompleteImpegnoAnswer {
+  task: WorkTaskWire;
+  event: WorkEvent | null;
+  responsible: MemberRef | null;
+  recurred?: { previousPlannedDate: string; plannedDate: string } | null;
+}
+
+/** `DELETE /impegni/:taskId`: an event impegno goes to the trash with its event (`event` is its code); a plain task alone. */
+export interface TrashImpegnoAnswer {
+  id: string;
+  deletedAt: string;
+  event: string | null;
+}
+
+/** A plain task of an interval: the wire task with its day (planned, else due), its practice's code and its assignee. */
+export interface WorkRangeTask extends WorkTaskWire {
+  day: string | null;
+  practice: string | null;
+  responsible: MemberRef | null;
+}
+
+/** `GET /impegni?from=&to=` (an interval of at most a year): the open plain tasks and the events (open or closed) in it. */
+export interface WorkImpegniRange {
+  from: string;
+  to: string;
+  tasks: WorkRangeTask[];
+  events: WorkEvent[];
+}
+
+/** `GET /impegni?undated=true`: Oggi's «Senza data», the open plain tasks with no date at all. */
+export interface WorkUndatedImpegni {
+  tasks: Array<WorkTaskWire & { responsible: MemberRef | null }>;
+}
+
+/** `GET /tasks/assignees?scope=`: whose the planner's tasks are. */
+export interface WorkTaskAssignees {
+  scope: WorkScope;
+  assignees: Array<{ task: string; assignee: MemberRef }>;
+}
+
+/** `POST /tasks/:taskId/assignee`; 409 on a task that IS an event (its responsible is the event's). */
+export interface WorkTaskAssignee {
+  task: string;
+  assignee: MemberRef | null;
+  assigneeUserId: string | null;
+}
+
+// --- Time, expenses and fee documents (core spec 2026-12-07) --------------------------------------------------------
+// Every amount is whole cents, every duration whole minutes, every day `YYYY-MM-DD`.
+
+export type EntryKind = 'time' | 'expense';
+export type EntryBilling = 'not_billable' | 'to_bill' | 'drafted' | 'billed';
+export type FeeDocumentKind = 'proforma' | 'invoice';
+/** Read, never stored: where a document stands from what was collected. */
+export type FeeDocumentState = 'draft' | 'issued' | 'part_collected' | 'collected' | 'invoiced';
+export type FeeDocumentMissing = 'recipient' | 'reason' | 'amount' | 'invoiceNumber';
+
+/** A practice, a proceeding or an event, as a row names it: the code, never a name. */
+export interface CodeRef {
+  code: string;
+}
+
+/** A fee document, as a row names it. */
+export interface FeeDocumentRef {
+  id: string;
+  number: string;
+  kind: FeeDocumentKind;
+  state: FeeDocumentState;
+}
+
+/** A piece of work or a cost on a practice: «voce». */
+export interface WorkEntry {
+  id: string;
+  version: number;
+  kind: EntryKind;
+  practice: CodeRef;
+  proceeding: CodeRef | null;
+  event: CodeRef | null;
+  date: string;
+  /** Time only. */
+  minutes: number | null;
+  /** Expense only. */
+  amountCents: number | null;
+  /** Time only: its own rate; null when it follows its practice's or its member's. */
+  rateCents: number | null;
+  /** Time only: the rate the value was computed with; null when there is none. */
+  appliedRateCents: number | null;
+  /** Time by its applied rate, an expense by its amount; null for time with no rate. */
+  valueCents: number | null;
+  member: MemberRef | null;
+  description: string;
+  billable: boolean;
+  billing: EntryBilling;
+  feeDocument: FeeDocumentRef | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** `POST /entries`; `PATCH /entries/:id` takes any of these but `kind` and `practice`, with the `version` read. */
+export interface EntryInput {
+  kind: EntryKind;
+  practice: string;
+  proceeding?: string | null;
+  event?: string | null;
+  date: string;
+  /** 1 to 1440. */
+  minutes?: number;
+  amountCents?: number;
+  rateCents?: number | null;
+  /** Omitted on creation: the session's member. */
+  memberId?: string | null;
+  description: string;
+  billable?: boolean;
+}
+export type UpdateEntryInput = Partial<Omit<EntryInput, 'kind' | 'practice'>> & { version: number };
+
+export interface EntryQuery {
+  practice?: string;
+  member?: string;
+  kind?: EntryKind;
+  billing?: EntryBilling;
+  from?: string;
+  to?: string;
+  scope?: WorkScope;
+  /** The last row's id of the page before. */
+  cursor?: string;
+  trashed?: boolean;
+}
+
+/** `GET /entries`: 100 a page, the newest day first. */
+export interface WorkEntriesPage {
+  entries: WorkEntry[];
+  nextCursor: string | null;
+}
+
+/** A subject of the address book, as a document names its recipient. */
+export interface SubjectRef {
+  id: string;
+  name: string;
+}
+
+/** A request for money: a proforma or an invoice, with one amount. */
+export interface WorkFeeDocument {
+  id: string;
+  version: number;
+  kind: FeeDocumentKind;
+  status: 'draft' | 'issued';
+  state: FeeDocumentState;
+  /** The firm's label (the practice's code and a counter): not a fiscal number. */
+  number: string;
+  practice: CodeRef;
+  /** On an invoice: the proforma it follows. */
+  proforma: FeeDocumentRef | null;
+  /** On a proforma: the live invoice that follows it, a draft included. */
+  invoice: FeeDocumentRef | null;
+  /** Typed by the lawyer, as his invoicing program gave it. */
+  invoiceNumber: string | null;
+  invoicedOn: string | null;
+  recipient: SubjectRef | null;
+  reason: string | null;
+  amountCents: number;
+  /** True when the lawyer wrote the amount; false when it follows the entries. Always true once issued. */
+  amountSet: boolean;
+  entriesCents: number;
+  entriesMinutes: number;
+  entriesCount: number;
+  issuedOn: string | null;
+  collectedCents: number;
+  collectedOn: string | null;
+  outstandingCents: number;
+  /** What keeps a draft from being issued; empty once issued. */
+  missing: FeeDocumentMissing[];
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** `GET /fee-documents/:id`, and what every write of a document answers. */
+export interface WorkFeeDocumentDetail extends WorkFeeDocument {
+  entries: WorkEntry[];
+  collections: WorkCollection[];
+}
+
+/**
+ * `POST /fee-documents`: `practice` and `kind` are required; `proformaId` (an invoice's, the issued proforma it follows)
+ * and `take` (true: every entry of the practice that is to bill) are on creation only, and never with `entryIds`.
+ * `PATCH` takes the rest and the `version` read.
+ */
+export interface FeeDocumentInput {
+  practice: string;
+  kind: FeeDocumentKind;
+  proformaId?: string;
+  take?: boolean;
+  entryIds?: string[];
+  recipientSubjectId?: string | null;
+  reason?: string | null;
+  /** Null gives the amount back to the entries, a draft's only. */
+  amountCents?: number | null;
+  invoiceNumber?: string | null;
+  invoicedOn?: string | null;
+  notes?: string | null;
+}
+export type UpdateFeeDocumentInput = Partial<Omit<FeeDocumentInput, 'practice' | 'kind' | 'proformaId' | 'take'>> & { version: number };
+
+export interface FeeDocumentQuery {
+  practice?: string;
+  kind?: FeeDocumentKind;
+  state?: FeeDocumentState;
+  scope?: WorkScope;
+  cursor?: string;
+  trashed?: boolean;
+}
+
+/** `GET /fee-documents`: 50 a page, the drafts first, then the newest. */
+export interface WorkFeeDocumentsPage {
+  documents: WorkFeeDocument[];
+  nextCursor: string | null;
+}
+
+/** Money that came in: on a document, or an advance on the practice. */
+export interface WorkCollection {
+  id: string;
+  version: number;
+  practice: CodeRef;
+  feeDocument: FeeDocumentRef | null;
+  date: string;
+  amountCents: number;
+  note: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** `POST /collections`: a document's id, or for an advance a practice's code; one of the two. */
+export interface CollectionInput {
+  feeDocumentId?: string | null;
+  practice?: string;
+  date: string;
+  /** More than zero. */
+  amountCents: number;
+  note?: string | null;
+}
+export type UpdateCollectionInput = Partial<Omit<CollectionInput, 'practice'>> & { version: number };
+
+export interface CollectionQuery {
+  practice?: string;
+  from?: string;
+  to?: string;
+  scope?: WorkScope;
+  cursor?: string;
+  trashed?: boolean;
+}
+
+/** `GET /collections`: 100 a page, the newest day first; `totalCents` is the sum of everything the filter finds. */
+export interface WorkCollectionsPage {
+  collections: WorkCollection[];
+  totalCents: number;
+  nextCursor: string | null;
+}
+
+/** The totals of one practice, or of all the practices of a scope. A proforma and its invoice count once. */
+export interface WorkAccounts {
+  minutes: number;
+  timeCents: number;
+  expensesCents: number;
+  toBillMinutes: number;
+  toBillCents: number;
+  /** Of `toBillMinutes`, the ones with no rate that applies: worth nothing yet. */
+  unratedMinutes: number;
+  issuedCents: number;
+  collectedCents: number;
+  outstandingCents: number;
+}
+
+/** `GET /practices/:code/accounts`. */
+export interface WorkPracticeAccounts {
+  practice: CodeRef;
+  accounts: WorkAccounts;
+  quote: { status: string | null; amountCents: number | null };
+  /** The practice's own hourly rate; null when it has none. */
+  rateCents: number | null;
+  /** The hourly rate of the practice's responsible, which applies to his time when the practice has none. */
+  responsibleRateCents: number | null;
+  /** The drafts that take entries («Prepara il proforma»): with one, the page adds to it. */
+  drafts: FeeDocumentRef[];
+}
+
+/** `GET /views/to-bill`: one row per practice with something to bill. */
+export interface WorkToBill {
+  practices: Array<{
+    practice: CodeRef;
+    minutes: number;
+    timeCents: number;
+    expensesCents: number;
+    totalCents: number;
+    unratedMinutes: number;
+    /** Who the entries to bill are of: who worked, and who paid an expense. */
+    members: MemberRef[];
+    drafts: FeeDocumentRef[];
+  }>;
+  totalCents: number;
+}
+
+/** `GET /views/fees`: the totals and, by calendar month (`YYYY-MM`, the current one last), what was issued and collected. */
+export interface WorkFees {
+  accounts: WorkAccounts;
+  months: Array<{ month: string; issuedCents: number; collectedCents: number }>;
+}
+
+/** `GET /views/hours`: one row per day of the range (at most 62 days), the empty days included. */
+export interface WorkHours {
+  from: string;
+  to: string;
+  days: Array<{ date: string; minutes: number }>;
+  totalMinutes: number;
+}
+
+// --- Excel (core spec 2026-12-03 §5.8, §5.10) -------------------------------------------------------------------------
+
+/** `GET /excel`: in this version always `{ linked: false, export: true }`; the import comes with the core's #801. */
+export interface WorkExcelStatus {
+  linked: boolean;
+  export: boolean;
+}
+
+/** `POST /excel/export`: the body holds `includeLog` and nothing else; the file is chosen in the system's dialog. */
+export interface WorkExcelExportInput {
+  includeLog?: boolean;
+}
+
+/** The file written, by its name only. A dialog closed without a choice is a refusal (`Esportazione annullata.`). */
+export interface WorkExcelExportAnswer {
+  written: true;
+  name: string;
+}
+
+/** The names the core gives a 409 (`WorkError.error`); `detail` is always the Italian sentence to show. */
+export type WorkErrorName =
+  | 'version_conflict'
+  | 'subject_in_use'
+  | 'party_exists'
+  | 'entry_billed'
+  | 'fee_document_draft'
+  | 'fee_document_issued'
+  | 'fee_document_incomplete'
+  | 'fee_document_collected'
+  | 'proforma_invoiced'
+  | 'self_member'
+  | 'member_in_use'
+  | 'group_in_use'
+  | 'members_pending'
+  | 'work_upgrading'
+  | 'work_upgrade_failed';
