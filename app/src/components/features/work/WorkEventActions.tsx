@@ -6,7 +6,7 @@ import { FIELD_LABEL } from '../../ui/controlStyles';
 import { workService } from '../../../services/workService';
 import { formatDateForDisplay } from '../../../utils/dateUtils';
 import type { EventDoneInput, WorkEvent } from '../../../types/work';
-import { FormButtons, MUTED, SECTION, ReadSkeleton, WriteError, WorkInput } from './WorkRegisterParts';
+import { FormButtons, MUTED, SECTION, ReadError, ReadSkeleton, WriteError, WorkInput } from './WorkRegisterParts';
 import { useWorkRead, useWorkWrite } from './WorkRegisterRead';
 import { EVENT_STATUS_LABEL } from './workLabels';
 import { openWorkEvent } from './workStore';
@@ -55,22 +55,42 @@ function HeldForm({ event, act, finish }: { event: WorkEvent; act: Write; finish
   const [next, setNext] = useState(false);
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
+  const [problem, setProblem] = useState<string | null>(null);
+  const [dateProblem, setDateProblem] = useState<string | null>(null);
   useReportDirty(outcome.trim() !== '' || next || date !== '' || time !== '');
+  // The server asks for the outcome of a judicial hearing, and of one whose type has no area in the firm's list; only a type
+  // placed in another area is spared it. Where that cannot be read the form does not ask: the server still does.
+  const where = useWorkRead(async () => {
+    const proceeding = await workService.getProceeding(event.proceeding);
+    return { type: proceeding.type, items: await workService.list('proceeding_types') };
+  }, `held:${event.proceeding}`);
+  const area = where.data?.type ? where.data.items.find((item) => item.value === where.data?.type)?.extra?.area : undefined;
+  const outcomeRequired = !where.failed && (where.data === null || area === undefined || area === 'judicial');
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (outcomeRequired && !outcome.trim()) {
+      setProblem('Per un’udienza giudiziale serve l’esito.');
+      return;
+    }
+    setProblem(null);
+    if (next && !date) {
+      setDateProblem('Scrivi il giorno della prossima udienza.');
+      return;
+    }
+    setDateProblem(null);
     const input = { version: event.version, ...(outcome.trim() ? { outcome: outcome.trim() } : {}), ...(next ? { nextHearing: { date, ...(time ? { time } : {}) } } : {}) };
     const answer = await act.run(() => workService.markHeld(event.code, input), 'Non riesco a registrare l’udienza. Riprova.');
     if (answer) finish({ text: 'Udienza segnata «Tenuta».', next: answer.nextHearing ? { code: answer.nextHearing.code, label: 'Apri la prossima udienza' } : undefined });
   };
   return (
-    <form onSubmit={submit} className="grid gap-3" aria-label="Udienza tenuta">
-      <Textarea label="Esito" rows={3} helperText="Per un’udienza giudiziale l’esito è obbligatorio." value={outcome} onChange={(e) => setOutcome(e.target.value)} />
+    <form onSubmit={submit} noValidate className="grid gap-3" aria-label="Udienza tenuta">
+      <Textarea label="Esito" rows={3} required={outcomeRequired} helperText="Per un’udienza giudiziale l’esito è obbligatorio." value={outcome} onChange={(e) => { setOutcome(e.target.value); setProblem(null); }} error={problem ?? undefined} />
       <label className="flex min-h-11 items-center gap-2 text-sm">
         <input type="checkbox" className="size-5" checked={next} onChange={(e) => setNext(e.target.checked)} /> Fissa la prossima udienza
       </label>
       {next && (
         <Row>
-          <WorkInput type="date" label="Giorno della prossima udienza" required value={date} onChange={(e) => setDate(e.target.value)} />
+          <WorkInput type="date" label="Giorno della prossima udienza" required value={date} onChange={(e) => { setDate(e.target.value); setDateProblem(null); }} error={dateProblem ?? undefined} />
           <WorkInput type="time" label="Ora" value={time} onChange={(e) => setTime(e.target.value)} />
         </Row>
       )}
@@ -94,8 +114,15 @@ function PostponeForm({ event, act, finish }: { event: WorkEvent; act: Write; fi
   // where the server still lists them.
   const dependents = (around.data?.events ?? []).filter((e) => e.origin === event.code && !CLOSING_STATES.includes(e.status));
   const follows = (e: WorkEvent) => chosen[e.code] ?? around.data?.rules.find((r) => r.code === e.rule)?.followsPostponement ?? false;
+  const [problem, setProblem] = useState<string | null>(null);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    // Without the events computed from this hearing the postponement would leave their terms on the old hearing, unsaid.
+    if (around.data === null) {
+      setProblem(around.failed ? 'Non riesco a leggere i termini collegati: riprova a leggerli prima di rinviare.' : 'Sto leggendo i termini collegati: riprova tra un attimo.');
+      return;
+    }
+    setProblem(null);
     const input = { version: event.version, date, ...(time ? { time } : {}), ...(dependents.length > 0 ? { follow: dependents.filter(follows).map((d) => d.code) } : {}) };
     const answer = await act.run(() => workService.postponeHearing(event.code, input), 'Non riesco a rinviare l’udienza. Riprova.');
     if (!answer) return;
@@ -110,6 +137,8 @@ function PostponeForm({ event, act, finish }: { event: WorkEvent; act: Write; fi
         <WorkInput type="time" label="Ora" value={time} onChange={(e) => setTime(e.target.value)} />
       </Row>
       {around.loading && <ReadSkeleton rows={1} />}
+      {around.failed && <ReadError what="i termini collegati a questa udienza" onRetry={around.retry} />}
+      {problem && <p role="alert" className="text-sm font-medium text-red-600 dark:text-red-400">{problem}</p>}
       {dependents.length > 0 && (
         <fieldset className="grid gap-1">
           <legend className={FIELD_LABEL}>Eventi calcolati da questa udienza</legend>

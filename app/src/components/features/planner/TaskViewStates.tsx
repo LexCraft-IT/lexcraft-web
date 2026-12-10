@@ -1,5 +1,4 @@
 import { cn } from '../../../lib/utils';
-import { Card } from '../../ui/Card';
 import { CARD_RADIUS } from '../../ui/controlStyles';
 import { Button } from '../../ui/Button';
 import { Illustration, type IllustrationName } from '../../ui/Illustration';
@@ -27,10 +26,10 @@ export function TaskListSkeleton({ rows = 3 }: { rows?: number }) {
 /** A read that failed, with «Riprova»: what was on screen stays above it. */
 export function TaskViewError({ onRetry }: { onRetry: () => void }) {
   return (
-    <Card className="flex flex-wrap items-center gap-3 px-4 py-3">
-      <p className="text-sm text-slate-700 dark:text-slate-300">Non riesco a leggere i compiti.</p>
+    <div role="alert" className={cn('flex flex-wrap items-center gap-3 border border-red-300 bg-red-50 px-4 py-3 dark:border-red-800 dark:bg-red-950/40', CARD_RADIUS)}>
+      <p className="text-sm text-red-900 dark:text-red-200">Non riesco a leggere i compiti.</p>
       <Button variant="secondary" onClick={onRetry}>Riprova</Button>
-    </Card>
+    </div>
   );
 }
 

@@ -4,7 +4,7 @@ import { Button } from '../../../ui/Button';
 export function ImpegnoFormButtons({ busy, onCancel }: { busy: boolean; onCancel: () => void }) {
   return (
     <div className="flex w-full justify-end gap-2">
-      <Button type="button" variant="secondary" onClick={onCancel}>Annulla</Button>
+      <Button type="button" variant="secondary" disabled={busy} onClick={onCancel}>Annulla</Button>
       <Button type="submit" disabled={busy}>{busy ? 'Salvo…' : 'Aggiungi'}</Button>
     </div>
   );
