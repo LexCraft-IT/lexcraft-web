@@ -815,11 +815,13 @@ describe('ArticleDiscussionPanel', () => {
       vi.mocked(articleDiscussionService.report).mockResolvedValue(undefined);
       await openThread(dummyThread);
       fireEvent.click(screen.getByRole('button', { name: 'Segnala la glossa' }));
-      fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Annulla' }));
+      const question = () => screen.getByRole('form', { name: 'Segnalare ai moderatori?' });
+      fireEvent.click(within(question()).getByRole('button', { name: 'Annulla' }));
       expect(articleDiscussionService.report).not.toHaveBeenCalled();
       fireEvent.click(screen.getByRole('button', { name: 'Segnala la glossa' }));
-      fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Segnala' }));
-      await waitFor(() => expect(articleDiscussionService.report).toHaveBeenCalledWith('thread-1', 'segnalazione'));
+      fireEvent.change(within(question()).getByLabelText('Motivo'), { target: { value: 'spam' } });
+      fireEvent.click(within(question()).getByRole('button', { name: 'Segnala' }));
+      await waitFor(() => expect(articleDiscussionService.report).toHaveBeenCalledWith('thread-1', 'spam', undefined));
     });
 
     // LC114: one's own gloss has neither «Segnala» nor a vote, only its count.

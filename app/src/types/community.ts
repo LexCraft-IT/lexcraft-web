@@ -10,6 +10,14 @@ import type { Materia } from './studia';
 export interface CommunityAuthor {
   id: string | null;
   username: string;
+  /** As declared by the person, with a profile (`forum_identity`). */
+  qualification?: string | null;
+}
+
+/** A contribution hidden by moderation, as its author and the moderators read it; `appeal`: the author's, for this hiding. */
+export interface HiddenState {
+  category: string | null;
+  appeal?: 'pending' | 'rejected' | null;
 }
 
 export type CommunityTarget = { kind: 'article' } | { kind: 'decision'; key: string };
@@ -55,7 +63,7 @@ export interface CommunityItem {
   editedAt: string | null;
   deleted: boolean;
   removed: boolean;
-  hidden: { category: string | null } | null;
+  hidden: HiddenState | null;
   voteCount: number;
   userVoted: boolean;
   isOwner: boolean;
@@ -89,7 +97,7 @@ export interface CommunityThread {
   editedAt: string | null;
   deleted: boolean;
   locked: boolean;
-  hidden: { category: string | null } | null;
+  hidden: HiddenState | null;
   acceptedCommentId: string | null;
   voteCount: number;
   userVoted: boolean;

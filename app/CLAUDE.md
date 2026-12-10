@@ -3162,7 +3162,8 @@ Duplicating any of these is a defect, not a shortcut.
   snapshot the server stored (null, not a guess, when the snapshot has no
   identity).
 - `hooks/useForumNotifications.ts` — the one 30s poller behind the sidebar's
-  counts (the Forum's `total`; `normaChanges` on the avatar and the menu's Cronologia).
+  counts (the Forum's `total`; `normaChanges` on the avatar and the menu's Cronologia; `pendingReports`, which the
+  server sends to the Community's moderators alone: it draws and counts «Moderazione», and is in no total).
 - `hooks/useServiceHealth.ts` + `ui/ServiceHealthMenuEntry` (the user menu's status; one call, in `Layout`) — probes
   `/api/health/detailed` (Node, a `SELECT 1`) and `/health/detailed` (Python, which reaches
   Normattiva and EUR-Lex for real). Once on mount, then every
@@ -3390,6 +3391,31 @@ meant to stay split; add new features as new files, not inside the shells:
   `AddToDossierPopover.tsx`, one file per space (LC125: the note, «Importa da norma», the PDF and «Pubblica nel Forum»
   open under the header as `Expand`s, as «Modifica»; only the confirmations stay windows), shared helpers in
   `dossierUtils.ts`, `dossierLayout.ts`, `dossierPdf.ts`, `pdfExcerpts.ts`, `dossierPdfMarks.ts`, `DossierPdfDialog.tsx`, `useActDetails.ts`.
+- `features/bulletin/`, «Moderazione» (`/forum/moderazione`, `ForumModerationPage`, a base Luca is to refine): the
+  reports on discussions, replies and comments (`forumModerationService`, `/api/moderation/*`), one entry per
+  contribution (`ReportedItem`) with every reason, the reporters never named, and the text as it was when reported where
+  it changed. Who may moderate is the server's answer alone: the sidebar's entry follows `pendingReports`, and the page
+  says it is the moderators' on a 403. Each decision (`ModerationDecision`, in a `ForumSpace` under the entry) says first
+  what the author and the others will see, and asks a reason for the server's log: «Nascondi» (under a category), «Archivia»,
+  «Mostra di nuovo», and «Svuota» for an administrator on a contribution whose author's account is gone. After a decision
+  the list is read again, the focus on its title, and `FORUM_REPORTS_CHANGED_EVENT` moves the count. `HiddenNotice` tells
+  the author and the moderators, in the discussion, that a contribution is hidden and under which category; its author has
+  «Fai ricorso» there, once per hiding (`POST /forum/appeals`), then reads how the appeal stands. «Ricorsi» is the page's
+  fourth tab, an administrator's alone (`AppealsQueue`): the appeal, the contribution, the moderator's logged reason, and
+  «Accogli» or «Respingi» (`DecisionForm`, shared with the reports' decisions).
+- `features/bulletin/`, the Forum's profile (a base Luca is to refine): `/forum/profilo` (`ForumProfilePage`, one's own:
+  the real name or a pseudonym, never both, the declared qualification, the subjects) and `/forum/profili/:profileId`
+  (`ForumPublicProfilePage`: the public page, its validated contributions, «Non è chi dice di essere»). Behind the server's
+  switch `forum_identity`, which `GET /forum/profile` says as `required` (`useOwnForumProfile`, read by each page that needs
+  it, kept in no store): off, or unknown, both addresses go back to the Community, and its names, links and lines are as
+  without profiles (`ForumIdentityContext`). The form says before saving when the real name will show on what is already
+  published. «Segnalazioni sui profili» (`/forum/moderazione/profili`, `ProfileReportsQueue`) is an administrator's, while
+  the switch is on: withdraw a name, with the reason the person reads, file, give it back. A write refused for want of a profile says the server's words (`utils/forumWriteFailure.ts`).
+- `features/bulletin/CommunityNotifications` — the Community's notifications, over the list of discussions (a base Luca is
+  to refine; `GET /forum/notifications`, `POST …/read`): the unread ones, each a link that marks it read, «Segna come
+  lette», and «Tutte le notifiche» for the read ones (a hidden discussion is in no list: its author finds it there). They
+  never say who acted. `community` counts them on «Community» and in the section's `total`; «Dossier pubblici» counts
+  the rest, which its page clears.
 - `features/bulletin/` — the Forum. Its area «Dossier pubblici»: «I dossier di studio pubblicati dalla comunità» (spec
   `docs/superpowers/specs/2026-10-13-environments-into-forum-design.md`; it absorbed «Ambienti»). Folder and
   component names stay `bulletin` and `SharedEnvironment*` because they match the backend model; the route is
@@ -3407,7 +3433,8 @@ meant to stay split; add new features as new files, not inside the shells:
   «Risposta accettata», each reply's comments one level under it; voting, replying, commenting and «Segnala» use the
   controls the panel under an article draws (`search/discussionControls.tsx`: `VoteButton`, `ReplyForm`,
   `ReportButton`: 44 px to touch below `md`, the panel's size from it; the vote named «Vota la risposta di …, N voti»;
-  «Segnala» asks first in `ui/ConfirmDialog`, with «Annulla»); the panel's «Nuova glossa» asks the subject, optional
+  «Segnala» asks first in the page under its row, the reason from the server's closed list (`bulletin/reportReasons.ts`)
+  and a few words if wanted; a report refused keeps the question and its words); the panel's «Nuova glossa» asks the subject, optional
   («Materia (facoltativa)», sent as `materia` only when chosen), which the feed filters by, and counts replies as the
   Forum does (not the comments under them); the discussion's author alone sees «Accetta» on another's reply (`accept`, «Ritira l’accettazione» on
   the accepted one), and the discussion is read again after each change, its feed row following it. The author of a

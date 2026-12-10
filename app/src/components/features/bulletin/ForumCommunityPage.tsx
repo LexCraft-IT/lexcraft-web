@@ -7,6 +7,11 @@ import type { CommunityFeedItem, CommunityThread } from '../../../types/communit
 import type { Materia } from '../../../types/studia';
 import { MATERIA_LABEL, anchorLabel } from '../studia/studiaLabels';
 import { AcceptedMark, AuthorName, COMMUNITY_PATH, CommunityThreadView } from './CommunityThreadView';
+import { useOwnForumProfile } from '../../../hooks/useOwnForumProfile';
+import { buttonClassName } from '../../ui/buttonStyles';
+import { ForumIdentityContext } from './forumIdentity';
+import { OWN_PROFILE_PATH } from './forumProfileLabels';
+import { CommunityNotifications } from './CommunityNotifications';
 import { subjectHue } from '../studia/progress/tokens';
 import { FOCUS_RING } from '../../../constants/interactions';
 import { cn } from '../../../lib/utils';
@@ -40,6 +45,8 @@ function rowTitle(item: CommunityFeedItem) {
  */
 export function ForumCommunityPage() {
   const { threadId } = useParams<{ threadId: string }>();
+  // Whether the profiles are on (`forum_identity`) and what one may do: off, or unknown, the page is as without them.
+  const { own, on } = useOwnForumProfile();
   const [materia, setMateria] = useState<Materia | ''>('');
   const [items, setItems] = useState<CommunityFeedItem[]>([]);
   const [page, setPage] = useState(1);
@@ -110,7 +117,19 @@ export function ForumCommunityPage() {
   }
 
   return (
-    <PageFrame title={COMMUNITY_PAGE} kicker="forum" line="Le discussioni della comunità su norme e sentenze">
+    <ForumIdentityContext.Provider value={on}>
+    <PageFrame
+      title={COMMUNITY_PAGE}
+      kicker="forum"
+      line="Le discussioni della comunità su norme e sentenze"
+      action={on ? <Link to={OWN_PROFILE_PATH} className={buttonClassName('secondary')}>Il tuo profilo</Link> : undefined}
+    >
+      {on && own && !own.canWrite && (
+        <p className="text-sm text-slate-700 dark:text-slate-300">
+          {own.nameWithdrawn ? 'Il nome del tuo profilo è stato ritirato: per ora non puoi scrivere. ' : 'Per rispondere e commentare serve un profilo: il nome vero o uno pseudonimo, e la qualifica. '}
+          <Link to={OWN_PROFILE_PATH} className={buttonClassName('link')}>{own.nameWithdrawn ? 'Leggi perché' : 'Completa il profilo'}</Link>
+        </p>
+      )}
       {/* LC24, after Reddit's (Luca, 15 November): the list of discussions in the middle, each with its «utile» on the
           left, and the communities by subject beside it from lg; a discussion opens on a page of its own (the path
           says «Community › …»). On a phone the communities are a row of words over the list. */}
@@ -125,6 +144,8 @@ export function ForumCommunityPage() {
               <CommunityThreadView key={threadId} threadId={threadId} onChanged={onChanged} onDeleted={onDeleted} />
             </section>
           ) : (
+            <>
+            <CommunityNotifications />
             <section aria-labelledby="community-feed-heading">
               <h2 id="community-feed-heading" className="sr-only">Discussioni</h2>
               {firstLoad && <p role="status" className="text-sm text-slate-600 dark:text-slate-400">Caricamento delle discussioni…</p>}
@@ -151,6 +172,7 @@ export function ForumCommunityPage() {
                 </Button>
               )}
             </section>
+            </>
           )}
           </ViewSlide>
         </div>
@@ -164,6 +186,7 @@ export function ForumCommunityPage() {
         </aside>
       </div>
     </PageFrame>
+    </ForumIdentityContext.Provider>
   );
 }
 
@@ -222,7 +245,7 @@ function FeedRow({ item }: { item: CommunityFeedItem }) {
                 {MATERIA_LABEL[item.materia]}
               </span>
             )}
-            {item.user.username && <AuthorName name={item.user.username} />}
+            {item.user.username && <AuthorName name={item.user.username} author={item.user} plain />}
             <span>su {sourceLabel(item)}</span>
           </span>
           <span className="mt-1 block font-serif text-[19px] leading-snug text-slate-900 dark:text-slate-50">{rowTitle(item)}</span>
