@@ -147,6 +147,25 @@ describe('Rubrica', () => {
     await waitFor(() => expect(body('PATCH', `/work/subjects/${subjectCard.id}`)).toEqual({ phone: '0612345678', version: 1 }));
   });
 
+  it('saves a phone over an old incomplete email and PEC, and refuses a changed one that is incomplete', async () => {
+    const path = `/work/subjects/${subjectCard.id}`;
+    const old = { ...subjectCard, email: 'senza-chiocciola', pec: 'a@b' };
+    api = fakeWorkApi({ ...rubricaRoutes, [`GET ${path}`]: { data: old }, [`PATCH ${path}`]: { data: { ...old, version: 2 } } });
+    renderView();
+    await userEvent.click(await screen.findByRole('button', { name: /Società Alfa Esempio/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifica' }));
+    await userEvent.type(screen.getByLabelText('Telefono'), '0612345678');
+    for (const [label, value] of [['Email', 'senza-chiocciola'], ['PEC', 'a@b']]) {
+      fireEvent.change(screen.getByLabelText(label), { target: { value: `${value}x` } });
+      await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
+      expect(screen.getByText('L’indirizzo non sembra completo.')).toBeInTheDocument();
+      expect(api.sent.some((c) => c.method === 'patch')).toBe(false);
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    }
+    await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
+    await waitFor(() => expect(body('PATCH', path)).toEqual({ phone: '0612345678', version: 1 }));
+  });
+
   it('merges a duplicate: the one kept, both versions, and what was left aside', async () => {
     api = fakeWorkApi(rubricaRoutes);
     renderView();

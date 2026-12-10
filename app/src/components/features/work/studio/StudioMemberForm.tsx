@@ -4,6 +4,7 @@ import { Input } from '../../../ui/Input';
 import { Select } from '../../../ui/Select';
 import { workService } from '../../../../services/workService';
 import type { MemberInput, WorkMember } from '../../../../types/work';
+import { addressError } from '../rubrica/subjectChecks';
 import { Live } from '../WorkSettingsKit';
 import { centsToEuros, eurosToCents, ROLE_LABEL, ROLES, STATE_LABEL, STATES } from './studioText';
 import { useStudioWrite } from './useStudioWrite';
@@ -25,7 +26,8 @@ const shownValue = (value: unknown): string => (value === null || value === unde
 export function StudioMemberForm({ member, onClose }: { member: WorkMember | null; onClose: () => void }) {
   const [name, setName] = useState(member?.name ?? '');
   const [shortName, setShortName] = useState(member?.shortName ?? '');
-  const [email, setEmail] = useState(member?.email ?? '');
+  const [openedEmail] = useState(member?.email ?? '');
+  const [email, setEmail] = useState(openedEmail);
   const [role, setRole] = useState(member?.role ?? 'collaborator');
   const [state, setState] = useState(member?.state ?? 'active');
   const [rate, setRate] = useState(centsToEuros(member?.hourlyRateCents ?? null));
@@ -39,7 +41,7 @@ export function StudioMemberForm({ member, onClose }: { member: WorkMember | nul
   const cents = eurosToCents(rate);
   const errors = {
     name: name.trim() === '' ? 'Scrivi il nome.' : undefined,
-    email: email.trim() !== '' && !/^\S+@\S+\.\S+$/.test(email.trim()) ? 'L’indirizzo non sembra completo.' : undefined,
+    email: addressError(email, openedEmail),
     rate: cents === undefined ? 'Scrivi una cifra in euro, per esempio 120 o 120,50.' : undefined,
   };
 
@@ -75,7 +77,7 @@ export function StudioMemberForm({ member, onClose }: { member: WorkMember | nul
 
   const id = member?.id ?? 'new';
   return (
-    <form onSubmit={submit} aria-label={member ? `Modifica ${member.name}` : 'Nuova persona'} className="grid gap-3 rounded-lg border border-slate-300 p-3 dark:border-slate-700">
+    <form onSubmit={submit} noValidate aria-label={member ? `Modifica ${member.name}` : 'Nuova persona'} className="grid gap-3 rounded-lg border border-slate-300 p-3 dark:border-slate-700">
       <h4 className="text-sm font-semibold text-ink-900 dark:text-ink-50">{member ? 'Modifica la persona' : 'Nuova persona'}</h4>
       <div className="grid gap-3 sm:grid-cols-2">
         <Input label="Nome e cognome" value={name} maxLength={300} autoFocus error={shown ? errors.name : undefined} onChange={(e) => setName(e.target.value)} />

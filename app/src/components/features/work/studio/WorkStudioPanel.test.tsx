@@ -136,6 +136,33 @@ describe('Studio e persone', () => {
     expect(JSON.parse(api!.sent.filter((c) => c.method === 'patch')[1].data)).toEqual({ name: 'Luca Bianchi Rossetti', version: 3 });
   });
 
+  it('saves a name over an old incomplete email, and refuses a changed one that is incomplete', async () => {
+    const path = `/work/members/${memberLuca.id}`;
+    const old = { ...memberLuca, email: 'senza-chiocciola' };
+    show({ ...studioWriteRoutes, 'GET /work/members': { data: { members: members.map((m) => (m.id === old.id ? old : m)) } } });
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifica Luca Bianchi' }));
+    await userEvent.type(screen.getByLabelText('Nome e cognome'), ' Rossetti');
+    const email = screen.getByLabelText(/^Email/);
+    await userEvent.type(email, 'x');
+    await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
+    expect(screen.getByText('L’indirizzo non sembra completo.')).toBeInTheDocument();
+    expect(api!.sent.some((c) => c.method === 'patch')).toBe(false);
+    await userEvent.type(email, '{Backspace}');
+    await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
+    await waitFor(() => expect(api!.work()).toContain(`PATCH ${path}`));
+    expect(JSON.parse(api!.sent.find((c) => c.method === 'patch')!.data)).toEqual({ name: 'Luca Bianchi Rossetti', version: memberLuca.version });
+  });
+
+  it('refuses a new person with an incomplete email', async () => {
+    show();
+    await userEvent.click(await screen.findByRole('button', { name: 'Nuova persona' }));
+    await userEvent.type(screen.getByLabelText('Nome e cognome'), 'Nuova Persona');
+    await userEvent.type(screen.getByLabelText(/^Email/), 'senza-chiocciola');
+    await userEvent.click(screen.getByRole('button', { name: 'Aggiungi' }));
+    expect(screen.getByText('L’indirizzo non sembra completo.')).toBeInTheDocument();
+    expect(api!.sent.some((c) => c.method === 'post')).toBe(false);
+  });
+
   it('gives no «Togli» to the person who holds the account', async () => {
     show();
     await screen.findByText('Sei tu');

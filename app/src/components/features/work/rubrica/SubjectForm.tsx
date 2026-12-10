@@ -15,12 +15,13 @@ import { subjectFieldErrors } from './subjectChecks';
 export function SubjectForm({ subject, onDone, onCancel }: { subject?: SubjectCard; onDone: (card: SubjectCard) => void; onCancel: () => void }) {
   const [kind, setKind] = useState<SubjectKind>(subject?.kind ?? 'person');
   const [name, setName] = useState(subject?.name ?? '');
-  const [values, setValues] = useState<Record<SubjectFieldKey, string>>(() =>
+  const [opened] = useState<Record<SubjectFieldKey, string>>(() =>
     Object.fromEntries(SUBJECT_FIELDS.map(({ key }) => [key, subject?.[key] ?? ''])) as Record<SubjectFieldKey, string>,
   );
+  const [values, setValues] = useState(opened);
   const [missing, setMissing] = useState(false);
   const [checked, setChecked] = useState(false);
-  const fieldErrors = subjectFieldErrors(values);
+  const fieldErrors = subjectFieldErrors(values, opened);
   const { busy, error, run } = useWorkWrite();
   const first = useRef<HTMLInputElement>(null);
   const set = (key: SubjectFieldKey, value: string) => setValues((v) => ({ ...v, [key]: value }));
