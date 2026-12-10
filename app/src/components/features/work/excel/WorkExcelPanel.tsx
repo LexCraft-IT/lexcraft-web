@@ -3,7 +3,7 @@ import { FileSpreadsheet } from 'lucide-react';
 import { Button } from '../../../ui/Button';
 import { workService } from '../../../../services/workService';
 import { failureText, useLoad } from '../WorkSettingsHooks';
-import { Live, SubHeading } from '../WorkSettingsKit';
+import { Live, LoadState, SubHeading } from '../WorkSettingsKit';
 
 /**
  * Impostazioni → Work → «Excel»: the export of the register to a new workbook. The file is chosen in the system's own
@@ -11,7 +11,7 @@ import { Live, SubHeading } from '../WorkSettingsKit';
  * this is the desktop app's only (the page is drawn where Work is). Mounted by `WorkSettingsSection`.
  */
 export function WorkExcelPanel() {
-  const { data, error: statusError } = useLoad(() => workService.excelStatus());
+  const { data, error: statusError, reload } = useLoad(() => workService.excelStatus());
   const [includeLog, setIncludeLog] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(null);
@@ -40,6 +40,8 @@ export function WorkExcelPanel() {
         Excel
       </SubHeading>
 
+      <LoadState data={data} error={statusError} reload={reload} what="lo stato di Excel" />
+
       {data && !available && <p className="text-sm text-slate-600 dark:text-slate-400">L’esportazione in Excel non è disponibile su questo computer.</p>}
 
       {available && (
@@ -56,7 +58,7 @@ export function WorkExcelPanel() {
         </>
       )}
 
-      <Live note={done ? { kind: 'ok', text: done } : null} error={failure ?? statusError} />
+      <Live note={done ? { kind: 'ok', text: done } : null} error={failure} />
     </section>
   );
 }
