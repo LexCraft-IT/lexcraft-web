@@ -8,6 +8,7 @@ import { choosableMembers, memberLabel, useWorkMembers } from '../useWorkMembers
 import { FormButtons, MUTED, PANEL, WorkInput, WriteError } from '../WorkRegisterParts';
 import { useWorkWrite } from '../WorkRegisterRead';
 import { centsToField, duration, eurosToCents } from './tempoFormat';
+import { changedFields } from '../changedFields';
 
 /**
  * «Registra un tempo» / «Aggiungi una spesa» on a practice, and the change of an entry. A time has hours and minutes
@@ -25,6 +26,8 @@ export function WorkEntryForm({ practice, kind, entry, proceedings, today, onClo
 }) {
   const { members, self } = useWorkMembers();
   const { busy, error, run } = useWorkWrite();
+  // The entry as the form opened on it: a change sends what differs from this, with the version read last (`entry`).
+  const [opened] = useState(entry);
   const [date, setDate] = useState(entry?.date ?? today ?? todayInRome());
   const [hours, setHours] = useState(entry?.minutes ? String(Math.floor(entry.minutes / 60)) : '');
   const [mins, setMins] = useState(entry?.minutes ? String(entry.minutes % 60) : '');
@@ -62,9 +65,17 @@ export function WorkEntryForm({ practice, kind, entry, proceedings, today, onClo
       if (cents === null || cents < 1) return setProblem('L’importo è in euro e maggiore di zero, per esempio 45 o 45,50.');
       fields = { amountCents: cents };
     }
+    const before: typeof base & typeof fields | null = opened
+      ? {
+        date: opened.date, description: opened.description, billable: opened.billable, proceeding: opened.proceeding?.code ?? null,
+        // An entry that names nobody shows the session's member: not a change until one is chosen.
+        memberId: opened.member?.id ?? (memberId ? null : base.memberId),
+        ...(isTime ? { minutes: opened.minutes ?? undefined, rateCents: opened.rateCents } : { amountCents: opened.amountCents ?? undefined }),
+      }
+      : null;
     const saved = await run(
-      () => (entry
-        ? workService.updateEntry(entry.id, { ...base, ...fields, version: entry.version } satisfies UpdateEntryInput)
+      () => (entry && before
+        ? workService.updateEntry(entry.id, { ...changedFields(before, { ...base, ...fields }), version: entry.version } satisfies UpdateEntryInput)
         : workService.createEntry({ kind, practice, ...base, ...fields })),
       'Non riesco a salvare la voce. Riprova.',
     );

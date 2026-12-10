@@ -1,5 +1,5 @@
 import { workService } from '../../../services/workService';
-import type { PartyRole, SubjectKind } from '../../../types/work';
+import type { PartyRole, PartySide, SubjectKind } from '../../../types/work';
 
 /** The roles a party may have, in Italian, in the order a form offers them. */
 export const PARTY_ROLE_LABEL: Record<PartyRole, string> = {
@@ -12,6 +12,12 @@ export const PARTY_ROLE_LABEL: Record<PartyRole, string> = {
   expert: 'Consulente',
   third_party: 'Terzo',
   other: 'Altro',
+};
+
+/** The side a role stands on unless the lawyer says otherwise: a copy of the core's `DEFAULT_SIDE` (`work/validation.ts`). */
+export const DEFAULT_SIDE: Record<PartyRole, PartySide> = {
+  client: 'ours', counterparty: 'theirs', counterparty_lawyer: 'theirs', co_counsel: 'ours', domiciliary: 'ours',
+  judge: 'neutral', expert: 'neutral', third_party: 'neutral', other: 'neutral',
 };
 
 /** The titles the address book's search sets aside (core `work/names.ts`, `TITLE`). */

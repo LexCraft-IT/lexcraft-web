@@ -87,13 +87,13 @@ describe('Parti', () => {
     await waitFor(() => expect(body('PUT', `${PARTIES}/order`)).toEqual({ ids: [partyCounterparty.id, partyClient.id] }));
   });
 
-  it('changes the role with the version', async () => {
+  it('changes the role with the version, and the side that was the old role’s own follows the new one', async () => {
     api = fakeWorkApi({ ...rubricaRoutes, [`PATCH /work/parties/${partyCounterparty.id}`]: { data: partyCounterparty } });
     renderSection();
     await userEvent.click(await screen.findByRole('button', { name: /Modifica Beta Fittizia/ }));
     await userEvent.selectOptions(screen.getByLabelText('Ruolo'), 'third_party');
     await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
-    await waitFor(() => expect(body('PATCH', `/work/parties/${partyCounterparty.id}`)).toEqual({ role: 'third_party', side: 'theirs', label: null, proceeding: null, version: 1 }));
+    await waitFor(() => expect(body('PATCH', `/work/parties/${partyCounterparty.id}`)).toEqual({ role: 'third_party', side: 'neutral', version: 1 }));
   });
 
   it('takes a party off the practice after asking', async () => {

@@ -4,6 +4,7 @@ import type { WorkCollection } from '../../../../types/work';
 import { FormButtons, WriteError, WorkInput } from '../WorkRegisterParts';
 import { eurosText, money, parseEuros, todayIso } from './addebitiFormat';
 import { useAddebitiWrite } from './useAddebitiWrite';
+import { changedFields } from '../changedFields';
 
 /**
  * Registers money that came in: on a document (`feeDocumentId`) or, with `practice`, an advance on the practice. With
@@ -24,6 +25,8 @@ export function WorkCollectionForm({ feeDocumentId, practice, collection, sugges
   /** Over the outstanding amount: the server takes it, so the lawyer is told and writes it a second time to confirm. */
   const [over, setOver] = useState<number | null>(null);
   const { busy, error, run } = useAddebitiWrite();
+  // As the form opened on it: a correction sends what differs from this, with the version read last (`collection`).
+  const [opened] = useState(collection);
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const cents = parseEuros(amount);
@@ -37,8 +40,11 @@ export function WorkCollectionForm({ feeDocumentId, practice, collection, sugges
       return;
     }
     const written = await run(
-      () => collection
-        ? workService.updateCollection(collection.id, { version: collection.version, date, amountCents: cents, note: note.trim() || null })
+      () => collection && opened
+        ? workService.updateCollection(collection.id, {
+          ...changedFields({ date: opened.date, amountCents: opened.amountCents, note: opened.note }, { date, amountCents: cents, note: note.trim() || null }),
+          version: collection.version,
+        })
         : workService.createCollection({ ...(feeDocumentId ? { feeDocumentId } : { practice }), date, amountCents: cents, note: note.trim() || null }),
       'Non riesco a registrare l’incasso. Riprova.',
     );

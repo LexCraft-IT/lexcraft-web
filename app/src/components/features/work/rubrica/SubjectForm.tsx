@@ -18,6 +18,8 @@ export function SubjectForm({ subject, onDone, onCancel }: { subject?: SubjectCa
   const [values, setValues] = useState<Record<SubjectFieldKey, string>>(() =>
     Object.fromEntries(SUBJECT_FIELDS.map(({ key }) => [key, subject?.[key] ?? ''])) as Record<SubjectFieldKey, string>,
   );
+  // The card as the form opened on it: a change is what differs from this, not from a card read again after a conflict.
+  const [opened] = useState(subject);
   const [missing, setMissing] = useState(false);
   const [checked, setChecked] = useState(false);
   const fieldErrors = subjectFieldErrors(values);
@@ -39,13 +41,13 @@ export function SubjectForm({ subject, onDone, onCancel }: { subject?: SubjectCa
       return;
     }
     const card = await run(async () => {
-      if (subject) {
+      if (subject && opened) {
         const patch: Partial<SubjectInput> = {};
-        if (kind !== subject.kind) patch.kind = kind;
-        if (name.trim() !== subject.name) patch.name = name.trim();
+        if (kind !== opened.kind) patch.kind = kind;
+        if (name.trim() !== opened.name) patch.name = name.trim();
         for (const { key } of SUBJECT_FIELDS) {
           const next = values[key].trim() || null;
-          if (next !== (subject[key] ?? null)) patch[key] = next;
+          if (next !== (opened[key] ?? null)) patch[key] = next;
         }
         return workService.updateSubject(subject.id, { ...patch, version: subject.version });
       }
