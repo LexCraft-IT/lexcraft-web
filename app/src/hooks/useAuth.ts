@@ -10,6 +10,7 @@ import { loadAssistantFeatures } from '../store/assistantProposals';
 import { getErrorMessage } from '../utils/errors';
 import { settleShortcutUndo } from '../components/ui/notifications/notifications';
 import { claimBrowserFor, forgetUserData } from '../services/sessionEnd';
+import { keepReturnToOnlyFor } from '../utils/returnTo';
 import { removalsSettled } from '../store/deferredRemovals';
 import { isRefusalStatus } from '../services/api';
 // Registers the reset of the in-memory user state with `forgetUserData`, before any request can end a session.
@@ -119,6 +120,7 @@ export function useAuth() {
       const currentUser = await authService.getCurrentUser();
       // What this browser holds of anyone else (a practice, a question to the assistant, Gymnasium's marks) goes.
       claimBrowserFor(currentUser.id, { signIn: true });
+      keepReturnToOnlyFor(currentUser.id);
 
       setState({
         user: currentUser,
@@ -151,6 +153,8 @@ export function useAuth() {
       const user = await authService.getCurrentUser();
       // What this browser holds of anyone else (a practice, a question to the assistant, Gymnasium's marks) goes.
       claimBrowserFor(user.id, { signIn: true });
+      // Back to the page only for the person whose session ended there (G-678 §6 #15).
+      keepReturnToOnlyFor(user.id);
 
       setState({
         user,
