@@ -59,10 +59,9 @@ describe('the citations contract, drawn', () => {
     }
   });
 
-  it("the amending act's own article no longer opens the act being read", () => {
+  it("the amending act's own article never opens the act being read, and citex marks it", () => {
     const e = example('note-cp-241-92');
-    // Today's parser gives it to the penal code: the mistake this takes away.
-    expect(draw(e.text, null, e.context).links[0]).toMatchObject({ text: 'art. 5, comma 2', act_type: 'codice penale', article: '5' });
+    expect(draw(e.text, null, e.context).links.map((l) => l.text)).not.toContain('art. 5, comma 2');
     const drawn = draw(e.text, e.answer, e.context);
     expect(drawn.links.map((l) => l.text)).toEqual(['241', '276', '280', '283', '284', '285', '286', '289', '295']);
     expect(drawn.open).toContainEqual({ text: 'art. 5, comma 2', title: "Riferimento trovato: l'atto non è indicato qui" });
