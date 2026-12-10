@@ -1,5 +1,5 @@
 import { apiClient } from './api';
-import type { ContributionKind, ReportQueueResponse, ReportQueueStatus, ReportReason } from '../types/moderation';
+import type { AppealQueueResponse, AppealStatus, ContributionKind, ReportQueueResponse, ReportQueueStatus, ReportReason } from '../types/moderation';
 
 const item = (kind: ContributionKind, itemId: string) => `${kind}/${encodeURIComponent(itemId)}`;
 
@@ -25,5 +25,17 @@ export const forumModerationService = {
   /** An administrator erases the text of a contribution whose author's account is gone, on that person's request. */
   async empty(kind: ContributionKind, itemId: string, reason: string): Promise<void> {
     await apiClient.post(`/moderation/${item(kind, itemId)}/empty`, { reason });
+  },
+  /** The author appeals to the owners against the hiding of their own contribution. */
+  async appeal(kind: ContributionKind, itemId: string, text: string): Promise<void> {
+    await apiClient.post('/forum/appeals', { kind, itemId, text });
+  },
+  /** The owners' queue of appeals: an administrator's alone, a moderator gets a 403. */
+  async appeals(params: { status: AppealStatus; page?: number }): Promise<AppealQueueResponse> {
+    const response = await apiClient.get('/moderation/appeals', { params });
+    return response.data;
+  },
+  async decideAppeal(id: string, decision: { action: 'uphold' | 'reject'; reason: string }): Promise<void> {
+    await apiClient.post(`/moderation/appeals/${encodeURIComponent(id)}/decide`, decision);
   },
 };

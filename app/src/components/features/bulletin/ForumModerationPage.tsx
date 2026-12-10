@@ -5,15 +5,20 @@ import { useAuth } from '../../../hooks/useAuth';
 import { ONLINE_SECTION_NOTES, isOnlineSection } from '../../../services/api';
 import { forumModerationService } from '../../../services/forumModerationService';
 import type { ReportQueueStatus, ReportedContribution } from '../../../types/moderation';
+import { cn } from '../../../lib/utils';
 import { PageFrame } from '../../layout/PageFrame';
 import { Button } from '../../ui/Button';
 import { OnlineSectionNote } from '../../ui/OnlineSectionNote';
 import { SegmentedTabPanel, SegmentedTabs } from '../../ui/SegmentedTabs';
+import { AppealsQueue } from './AppealsQueue';
 import { ReportedItem } from './ReportedItem';
 
 const PANEL_ID = 'moderation-reports';
-const ORDER: ReadonlyArray<ReportQueueStatus> = ['pending', 'resolved', 'dismissed'];
-const TAB: Record<ReportQueueStatus, string> = { pending: 'Da decidere', resolved: 'Accolte', dismissed: 'Archiviate' };
+/** The reports by their state, then the appeals (the owners' alone). */
+type View = ReportQueueStatus | 'appeals';
+const REPORTS: ReadonlyArray<View> = ['pending', 'resolved', 'dismissed'];
+const ALL: ReadonlyArray<View> = [...REPORTS, 'appeals'];
+const TAB: Record<View, string> = { pending: 'Da decidere', resolved: 'Accolte', dismissed: 'Archiviate', appeals: 'Ricorsi' };
 const EMPTY: Record<ReportQueueStatus, string> = {
   pending: 'Nessuna segnalazione da decidere.',
   resolved: 'Nessuna segnalazione accolta.',
@@ -32,7 +37,10 @@ type Trouble = 'failed' | 'forbidden' | 'online';
  */
 export function ForumModerationPage() {
   const { isAdmin } = useAuth();
-  const [status, setStatus] = useState<ReportQueueStatus>('pending');
+  const [view, setView] = useState<View>('pending');
+  const status: ReportQueueStatus = view === 'appeals' ? 'pending' : view;
+  // The appeals waiting, counted on their tab: read once with the page, then by the queue itself.
+  const [appeals, setAppeals] = useState(0);
   const [items, setItems] = useState<ReportedContribution[]>([]);
   const [page, setPage] = useState({ page: 1, pages: 1, total: 0 });
   const [loading, setLoading] = useState(true);
@@ -65,11 +73,20 @@ export function ForumModerationPage() {
     return () => { reads.current += 1; };
   }, [load]);
 
-  const choose = (next: ReportQueueStatus) => {
-    if (next === status) return;
-    setStatus(next);
+  useEffect(() => {
+    if (!isAdmin) return undefined;
+    let live = true;
+    // A count that did not come is no count: the tab is there all the same, and says what went wrong when opened.
+    forumModerationService.appeals({ status: 'pending' }).then((answer) => { if (live) setAppeals(answer.pagination.total); }, () => {});
+    return () => { live = false; };
+  }, [isAdmin]);
+
+  const choose = (next: View) => {
+    if (next === view) return;
+    setView(next);
     setItems([]);
     setSaid(null);
+    if (next === 'appeals') return;
     void load(next, 1);
   };
 
@@ -91,19 +108,30 @@ export function ForumModerationPage() {
     );
   }
 
+  const order = isAdmin ? ALL : REPORTS;
   return (
     <PageFrame title={MODERATION_PAGE} kicker="forum" line="Le segnalazioni su discussioni, risposte e commenti">
       <SegmentedTabs
-        label="Segnalazioni"
+        label="Moderazione"
         panelId={PANEL_ID}
-        value={status}
+        value={view}
         onChange={choose}
         size="sm"
         className="w-full sm:w-fit"
-        tabClassName="flex-1 whitespace-nowrap px-2 sm:flex-none sm:px-4"
-        tabs={ORDER.map((id) => ({ id, label: TAB[id] }))}
+        // Four tabs in 288 px, a 320 px phone's row: little air at their sides there, and the count off the word.
+        tabClassName={cn('flex-1 whitespace-nowrap sm:flex-none sm:px-4', isAdmin ? 'px-1' : 'px-2')}
+        tabs={order.map((id) => ({
+          id,
+          label: TAB[id],
+          extra: id === 'appeals' && appeals > 0 ? (
+            <span className="absolute -right-1 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary-600 px-1 text-xs text-white">
+              {appeals}<span className="sr-only"> in attesa</span>
+            </span>
+          ) : undefined,
+        }))}
       />
-      <SegmentedTabPanel panelId={PANEL_ID} order={ORDER} value={status}>
+      <SegmentedTabPanel panelId={PANEL_ID} order={order} value={view}>
+        {view === 'appeals' ? <AppealsQueue onCount={setAppeals} /> : (
         <section aria-labelledby="moderation-heading" aria-busy={loading}>
           <h2 id="moderation-heading" ref={heading} tabIndex={-1} className="text-base font-semibold text-slate-900 focus:outline-none dark:text-slate-50">
             {TAB[status]}
@@ -134,6 +162,7 @@ export function ForumModerationPage() {
             </Button>
           )}
         </section>
+        )}
       </SegmentedTabPanel>
     </PageFrame>
   );

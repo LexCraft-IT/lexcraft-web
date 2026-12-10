@@ -60,3 +60,27 @@ export interface ReportQueueResponse {
   data: ReportedContribution[];
   pagination: { page: number; limit: number; total: number; pages: number };
 }
+
+export type AppealStatus = 'pending' | 'upheld' | 'rejected';
+
+/** An author's appeal to the owners against a hiding, once per hiding. */
+export interface Appeal {
+  id: string;
+  kind: ContributionKind;
+  itemId: string;
+  threadId: string;
+  status: AppealStatus;
+  text: string;
+  createdAt: string;
+  decidedAt: string | null;
+  decisionNote: string | null;
+  materia: Materia | null;
+  item: { title: string | null; body: string; category: ReportReason | null; hidden: boolean; emptied: boolean } | null;
+  /** What the moderator wrote in the log when hiding it. */
+  hidingReason: string | null;
+}
+
+export interface AppealQueueResponse {
+  data: Appeal[];
+  pagination: { page: number; limit: number; total: number; pages: number };
+}

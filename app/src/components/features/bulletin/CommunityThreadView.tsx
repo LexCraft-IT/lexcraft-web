@@ -288,7 +288,7 @@ export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
       <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
         <CommunityTarget {...thread} />
       </div>
-      {thread.hidden && <HiddenNotice category={thread.hidden.category} own={thread.isOwner} className="mt-3" />}
+      {thread.hidden && <HiddenNotice hidden={thread.hidden} own={thread.isOwner} kind="thread" itemId={thread.id} readOnly={readOnly} onAppealed={load} className="mt-3" />}
       {editing === thread.id ? (
         <EditItem
           label="Modifica la discussione"
@@ -325,7 +325,7 @@ export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
                   <AuthorName name={reply.user.username || 'utente senza nome'} when={day(reply.createdAt)} />
                   {reply.accepted && <AcceptedMark />}
                 </div>
-                {reply.hidden && <HiddenNotice category={reply.hidden.category} own={reply.isOwner} className="mt-1" />}
+                {reply.hidden && <HiddenNotice hidden={reply.hidden} own={reply.isOwner} kind="comment" itemId={reply.id} readOnly={readOnly} onAppealed={load} className="mt-1" />}
                 {editing === reply.id ? (
                   <EditItem
                     label="Modifica la tua risposta"
@@ -367,7 +367,7 @@ export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
                     {reply.comments.map(comment => (
                       <li key={comment.id}>
                         <span className="text-[13px]"><AuthorName name={comment.user.username || 'utente senza nome'} when={day(comment.createdAt)} /></span>
-                        {comment.hidden && <HiddenNotice category={comment.hidden.category} own={comment.isOwner} className="mt-1" />}
+                        {comment.hidden && <HiddenNotice hidden={comment.hidden} own={comment.isOwner} kind="comment" itemId={comment.id} readOnly={readOnly} onAppealed={load} className="mt-1" />}
                         {editing === comment.id ? (
                           <EditItem
                             label="Modifica il tuo commento"

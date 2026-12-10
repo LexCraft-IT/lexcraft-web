@@ -3373,7 +3373,10 @@ meant to stay split; add new features as new files, not inside the shells:
   what the author and the others will see, and asks a reason for the server's log: «Nascondi» (under a category), «Archivia»,
   «Mostra di nuovo», and «Svuota» for an administrator on a contribution whose author's account is gone. After a decision
   the list is read again, the focus on its title, and `FORUM_REPORTS_CHANGED_EVENT` moves the count. `HiddenNotice` tells
-  the author and the moderators, in the discussion, that a contribution is hidden and under which category.
+  the author and the moderators, in the discussion, that a contribution is hidden and under which category; its author has
+  «Fai ricorso» there, once per hiding (`POST /forum/appeals`), then reads how the appeal stands. «Ricorsi» is the page's
+  fourth tab, an administrator's alone (`AppealsQueue`): the appeal, the contribution, the moderator's logged reason, and
+  «Accogli» or «Respingi» (`DecisionForm`, shared with the reports' decisions).
 - `features/bulletin/` — the Forum. Its area «Dossier pubblici»: «I dossier di studio pubblicati dalla comunità» (spec
   `docs/superpowers/specs/2026-10-13-environments-into-forum-design.md`; it absorbed «Ambienti»). Folder and
   component names stay `bulletin` and `SharedEnvironment*` because they match the backend model; the route is

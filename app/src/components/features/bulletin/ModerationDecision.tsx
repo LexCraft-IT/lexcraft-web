@@ -1,14 +1,9 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import type { ContributionKind, ReportReason } from '../../../types/moderation';
-import { Button } from '../../ui/Button';
 import { Select } from '../../ui/Select';
-import { Textarea } from '../../ui/Textarea';
+import { DecisionForm } from './DecisionForm';
 import type { ModerationAction } from './moderationActions';
 import { REPORT_REASONS, REPORT_REASON_LABEL } from './reportReasons';
-
-/** The server's own limits on a decision's reason. */
-const REASON_MIN = 3;
-const REASON_MAX = 1000;
 
 const CONFIRM: Record<ModerationAction, string> = { hide: 'Nascondi', dismiss: 'Archivia', show: 'Mostra di nuovo', empty: 'Svuota' };
 
@@ -59,48 +54,22 @@ interface Props {
 /** A moderator's decision, in the page under the contribution: who will see what, the category, the reason for the log. */
 export function ModerationDecision({ action, kind, hidden, anonymous, proposed, busy, error, onConfirm, onCancel }: Props) {
   const [category, setCategory] = useState<ReportReason>(proposed);
-  const [reason, setReason] = useState('');
-  const [short, setShort] = useState(false);
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    if (busy) return;
-    if (reason.trim().length < REASON_MIN) {
-      setShort(true);
-      return;
-    }
-    onConfirm({ reason: reason.trim(), category });
-  };
   return (
-    <form onSubmit={submit} noValidate className="grid max-w-measure gap-4">
-      <dl className="grid gap-2 text-sm text-slate-700 dark:text-slate-300">
-        {consequences(action, kind, hidden, anonymous).map(([who, what]) => (
-          <div key={who}>
-            <dt className="inline font-semibold text-slate-900 dark:text-slate-50">{who}</dt>{' '}
-            <dd className="inline">{what}</dd>
-          </div>
-        ))}
-      </dl>
+    <DecisionForm
+      consequences={consequences(action, kind, hidden, anonymous)}
+      confirmLabel={CONFIRM[action]}
+      danger={action === 'hide' || action === 'empty'}
+      reasonHelp="Resta nel registro della moderazione: lo leggono solo i moderatori e gli amministratori."
+      busy={busy}
+      error={error}
+      onConfirm={(reason) => onConfirm({ reason, category })}
+      onCancel={onCancel}
+    >
       {action === 'hide' && (
         <Select label="Categoria" value={category} onChange={(event) => setCategory(event.target.value as ReportReason)} disabled={busy}>
           {REPORT_REASONS.map((key) => <option key={key} value={key}>{REPORT_REASON_LABEL[key]}</option>)}
         </Select>
       )}
-      <Textarea
-        label="Motivo della decisione"
-        value={reason}
-        onChange={(event) => { setReason(event.target.value); setShort(false); }}
-        rows={3}
-        maxLength={REASON_MAX}
-        required
-        disabled={busy}
-        error={short ? `Scrivi il motivo: almeno ${REASON_MIN} caratteri.` : undefined}
-        helperText="Resta nel registro della moderazione: lo leggono solo i moderatori e gli amministratori."
-      />
-      {error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}
-      <div className="flex justify-end gap-3">
-        <Button type="button" variant="quiet" onClick={onCancel} disabled={busy}>Annulla</Button>
-        <Button type="submit" variant={action === 'hide' || action === 'empty' ? 'danger' : 'primary'} loading={busy}>{CONFIRM[action]}</Button>
-      </div>
-    </form>
+    </DecisionForm>
   );
 }

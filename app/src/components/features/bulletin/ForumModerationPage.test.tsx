@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import type { ReportQueueResponse, ReportedContribution } from '../../../types/moderation';
+import type { Appeal, ReportQueueResponse, ReportedContribution } from '../../../types/moderation';
 
-const service = vi.hoisted(() => ({ reports: vi.fn(), resolve: vi.fn(), show: vi.fn(), empty: vi.fn() }));
+const service = vi.hoisted(() => ({ reports: vi.fn(), resolve: vi.fn(), show: vi.fn(), empty: vi.fn(), appeals: vi.fn(), decideAppeal: vi.fn() }));
 vi.mock('../../../services/forumModerationService', () => ({ forumModerationService: service }));
 const auth = vi.hoisted(() => ({ isAdmin: false }));
 vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => auth }));
@@ -35,6 +35,8 @@ beforeEach(() => {
   service.resolve.mockResolvedValue(undefined);
   service.show.mockResolvedValue(undefined);
   service.empty.mockResolvedValue(undefined);
+  service.appeals.mockResolvedValue({ data: [], pagination: { page: 1, limit: 20, total: 0, pages: 0 } });
+  service.decideAppeal.mockResolvedValue(undefined);
 });
 
 describe('ForumModerationPage', () => {
@@ -146,5 +148,41 @@ describe('ForumModerationPage', () => {
     draw();
     fireEvent.click(await screen.findByRole('button', { name: 'Riprova' }));
     expect(await screen.findByRole('article')).toBeInTheDocument();
+  });
+});
+
+describe('ForumModerationPage: the appeals', () => {
+  const appeal: Appeal = {
+    id: 'a1', kind: 'comment', itemId: 'c1', threadId: 't1', status: 'pending', text: 'Era una critica, non un insulto', createdAt: '2026-12-03T10:00:00.000Z',
+    decidedAt: null, decisionNote: null, materia: 'DIRITTO_CIVILE', hidingReason: 'Toni accesi',
+    item: { title: null, body: 'Testo nascosto', category: 'offensivo', hidden: true, emptied: false },
+  };
+  const queue = (data: Appeal[]) => ({ data, pagination: { page: 1, limit: 20, total: data.length, pages: 1 } });
+
+  it('are the administrators\' alone: a moderator has no tab and asks nothing', async () => {
+    draw();
+    await screen.findByRole('article');
+    expect(screen.queryByRole('tab', { name: /Ricorsi/ })).not.toBeInTheDocument();
+    expect(service.appeals).not.toHaveBeenCalled();
+  });
+
+  it('counts those waiting on the tab, shows the appeal beside the contribution and why it was hidden, and decides', async () => {
+    auth.isAdmin = true;
+    service.appeals.mockResolvedValue(queue([appeal]));
+    draw();
+    fireEvent.click(await screen.findByRole('tab', { name: /^Ricorsi ?1 in attesa$/ }));
+    const row = await screen.findByRole('article', { name: /^Ricorso del/ });
+    expect(row).toHaveTextContent('Era una critica, non un insulto');
+    expect(row).toHaveTextContent('Testo nascosto');
+    expect(row).toHaveTextContent('Nascosto come «offensivo o violento». Motivo del moderatore: Toni accesi');
+    fireEvent.click(within(row).getByRole('button', { name: 'Accogli' }));
+    const space = within(row).getByRole('region', { name: 'Accogliere il ricorso?' });
+    fireEvent.change(within(space).getByLabelText('Motivo della decisione'), { target: { value: 'È una critica lecita' } });
+    service.appeals.mockResolvedValue(queue([]));
+    fireEvent.click(within(space).getByRole('button', { name: 'Accogli' }));
+    expect(await screen.findByText('Nessun ricorso da decidere.')).toBeInTheDocument();
+    expect(service.decideAppeal).toHaveBeenCalledWith('a1', { action: 'uphold', reason: 'È una critica lecita' });
+    expect(screen.getByRole('status')).toHaveTextContent('Ricorso accolto.');
+    expect(screen.getByRole('tab', { name: 'Ricorsi' })).toBeInTheDocument();
   });
 });

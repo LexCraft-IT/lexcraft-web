@@ -28,6 +28,9 @@ vi.mock('../../../services/articleDiscussionService', () => ({ articleDiscussion
 const desktop = vi.hoisted(() => ({ inApp: false }));
 vi.mock('../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => desktop.inApp, useDesktopAppAnswer: () => desktop.inApp }));
 
+const moderation = vi.hoisted(() => ({ appeal: vi.fn() }));
+vi.mock('../../../services/forumModerationService', () => ({ forumModerationService: moderation }));
+
 import { ForumCommunityPage } from './ForumCommunityPage';
 import { SECTION_PHRASES, sectionKicker } from '../../../features/sections/sections';
 
@@ -353,6 +356,37 @@ describe('ForumCommunityPage: the open discussion', () => {
     service.get.mockResolvedValue(thread({ isOwner: true, hidden: { category: 'dati_personali' } }));
     renderAt('/forum/community/t1');
     expect(await screen.findByText('Contributo nascosto dalla moderazione (dati personali). Lo vedi solo tu, con i moderatori.')).toBeInTheDocument();
+  });
+
+  it('lets the author appeal once against a hiding, keeping the words of one refused', async () => {
+    service.feed.mockResolvedValue(page([]));
+    service.get.mockResolvedValue(thread({ replies: [reply({ id: 'r1', isOwner: true, hidden: { category: 'spam', appeal: null } })] }));
+    renderAt('/forum/community/t1');
+    fireEvent.click(await screen.findByRole('button', { name: 'Fai ricorso' }));
+    const form = screen.getByRole('form', { name: 'Ricorso ai responsabili del Forum' });
+    fireEvent.click(within(form).getByRole('button', { name: 'Invia il ricorso' }));
+    expect(moderation.appeal).not.toHaveBeenCalled();
+    fireEvent.change(within(form).getByLabelText('Perché va mostrato di nuovo'), { target: { value: 'Non è pubblicità' } });
+    moderation.appeal.mockRejectedValueOnce({ status: 429, message: 'Hai raggiunto il limite di oggi' });
+    fireEvent.click(within(form).getByRole('button', { name: 'Invia il ricorso' }));
+    expect(await within(form).findByText('Hai raggiunto il limite di oggi')).toBeInTheDocument();
+    moderation.appeal.mockResolvedValueOnce(undefined);
+    service.get.mockResolvedValue(thread({ replies: [reply({ id: 'r1', isOwner: true, hidden: { category: 'spam', appeal: 'pending' } })] }));
+    fireEvent.click(within(form).getByRole('button', { name: 'Invia il ricorso' }));
+    expect(await screen.findByText('Hai fatto ricorso: decidono i responsabili del Forum.')).toBeInTheDocument();
+    expect(moderation.appeal).toHaveBeenLastCalledWith('comment', 'r1', 'Non è pubblicità');
+    expect(screen.queryByRole('button', { name: 'Fai ricorso' })).not.toBeInTheDocument();
+  });
+
+  it('offers no appeal to a moderator reading another\'s hidden reply, nor after one was rejected', async () => {
+    service.feed.mockResolvedValue(page([]));
+    service.get.mockResolvedValue(thread({ replies: [
+      reply({ id: 'r1', hidden: { category: 'spam', appeal: 'pending' } }), reply({ id: 'r2', isOwner: true, hidden: { category: 'spam', appeal: 'rejected' } }),
+    ] }));
+    renderAt('/forum/community/t1');
+    expect(await screen.findByText(/hanno respinto il tuo ricorso/)).toBeInTheDocument();
+    expect(screen.queryByText(/Hai fatto ricorso/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Fai ricorso' })).not.toBeInTheDocument();
   });
 
   it('goes back to the list, narrowed, when a community is chosen with a discussion open', async () => {
