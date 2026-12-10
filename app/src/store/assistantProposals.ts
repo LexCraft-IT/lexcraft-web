@@ -9,6 +9,7 @@ import type { DossierItemApi } from '../services/dossierService';
 import { isGloss, shiftAiReviewCount } from '../utils/aiReview';
 import { GLOSS_WORDS } from '../constants/glossWords';
 import { coursesSwitchStore, resetCoursesSwitch, setCoursesSwitch } from '../components/features/studia/corsi/coursesSwitch';
+import { resetTracesSwitch, setTracesSwitch } from '../components/features/studia/tracce/tracesSwitch';
 
 /**
  * What applications proposed on dossier entries (D7b, the server's contract): a store of its own, keyed by entry id,
@@ -102,13 +103,15 @@ export function resetAssistantProposals() {
   writeSeq.clear();
   assistantProposalsStore.setState({ enabled: false, byItem: {}, busy: {}, moving: null });
   resetCoursesSwitch();
+  resetTracesSwitch();
 }
 
 let featuresInFlight: Promise<void> | null = null;
 
 /**
  * Read as the app starts, as the dossier page mounts and as «Percorsi» mounts; no polling. Calls made while one is in
- * flight share it. The same answer says whether Gymnasium's courses are on (`coursesSwitch`).
+ * flight share it. The same answer says whether Gymnasium's courses (`coursesSwitch`) and its exam traces
+ * (`tracesSwitch`) are on.
  */
 export function loadAssistantFeatures(): Promise<void> {
   if (featuresInFlight) return featuresInFlight;
@@ -116,9 +119,10 @@ export function loadAssistantFeatures(): Promise<void> {
   let request: Promise<void> | null = null;
   request = (async () => {
     try {
-      const { assistantPassages, lingoCourses, articleParts } = await assistantService.features();
+      const { assistantPassages, lingoCourses, lingoTraces, articleParts } = await assistantService.features();
       if (asked !== generation) return;
       setCoursesSwitch(lingoCourses);
+      setTracesSwitch(lingoTraces);
       setArticlePartsSwitch(articleParts);
       if (assistantPassages) {
         assistantProposalsStore.setState({ enabled: true });

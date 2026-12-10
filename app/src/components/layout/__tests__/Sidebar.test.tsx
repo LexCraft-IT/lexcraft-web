@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 // ---- mocks (hoisted) ----
@@ -37,6 +37,7 @@ vi.mock('../../../pageCode', async (importOriginal) => ({
 
 import { Sidebar } from '../Sidebar';
 import { coursesSwitchStore } from '../../features/studia/corsi/coursesSwitch';
+import { tracesSwitchStore } from '../../features/studia/tracce/tracesSwitch';
 
 function renderSidebar(path = '/labs') {
   return render(
@@ -157,5 +158,13 @@ describe('Sidebar — Gymnasium\'s «Percorsi»', () => {
     renderSidebar('/learn/ripasso');
     expect(studia()).toEqual(['/learn/attivita/scadenziario', '/pratiche', '/learn/ripasso', '/learn/percorsi', '/learn/progressi', '/learn/schede']);
     expect(screen.getByRole('link', { name: 'Percorsi' })).toBeInTheDocument();
+  });
+
+  it('draws the exam traces only while their own switch is on', () => {
+    tracesSwitchStore.setState({ state: 'on' });
+    renderSidebar('/learn/ripasso');
+    expect(studia()).toEqual(['/learn/attivita/scadenziario', '/pratiche', '/learn/ripasso', '/learn/tracce', '/learn/progressi', '/learn/schede']);
+    act(() => tracesSwitchStore.setState({ state: 'unknown' }));
+    expect(studia()).not.toContain('/learn/tracce');
   });
 });
