@@ -1,6 +1,8 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { SETTINGS_PATH } from '../settings/settingsRoute';
-import { useWorkStatus } from './useWorkStatus';
+import { useWorkStatus, useWorkStatusFailed } from './useWorkStatus';
+import { ReadError } from './WorkRegisterParts';
+import { retryWorkStatus } from './workStore';
 import { WORK_SETTINGS_PARTS } from './workSettingsParts';
 
 /**
@@ -10,7 +12,8 @@ import { WORK_SETTINGS_PARTS } from './workSettingsParts';
 export function WorkSettingsRedirect() {
   const gate = useWorkStatus();
   const { search, state } = useLocation();
-  if (gate.state === 'unknown') return null;
+  const failed = useWorkStatusFailed();
+  if (gate.state === 'unknown') return failed ? <ReadError what="lo stato di Work" onRetry={() => void retryWorkStatus()} /> : null;
   if (gate.state === 'absent') return <Navigate to={SETTINGS_PATH} replace state={state} />;
   const params = new URLSearchParams(search);
   const part = WORK_SETTINGS_PARTS.find((p) => p.view === params.get('vista')) ?? WORK_SETTINGS_PARTS[0];

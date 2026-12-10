@@ -7,15 +7,14 @@ import { WireConfirm } from '../../ui/wireConfirm/WireConfirm';
 import { workService } from '../../../services/workService';
 import { WORK_LISTS, type ListItemInput, type WorkArea, type WorkListItem, type WorkListName } from '../../../types/work';
 import { AREA_LABEL, LIST_LABEL } from './workLabels';
-import { PersonalMark } from './PersonalMark';
 import { listProblem } from './WorkSettingsChecks';
 import { patchAt, useDraft, useLoad, useWrite } from './WorkSettingsHooks';
-import { Live, SubHeading } from './WorkSettingsKit';
+import { Live, LoadState, SubHeading } from './WorkSettingsKit';
 
 const AREAS = Object.keys(AREA_LABEL) as WorkArea[];
 
 function WorkListEditor({ list, onDirty }: { list: WorkListName; onDirty: (dirty: boolean) => void }) {
-  const { data, error } = useLoad(() => workService.list(list));
+  const { data, error, reload } = useLoad(() => workService.list(list));
   const { draft, setDraft, dirty, reseed } = useDraft<WorkListItem>(data);
   const { note, busy, run, clear } = useWrite(reseed);
   const [problem, setProblem] = useState<string | null>(null);
@@ -73,7 +72,8 @@ function WorkListEditor({ list, onDirty }: { list: WorkListName; onDirty: (dirty
         <Button size="lg" disabled={!dirty} loading={busy} onClick={save}>Salva l’elenco</Button>
         {dirty && <span className="text-sm text-slate-600 dark:text-slate-400">Modifiche non salvate.</span>}
       </div>
-      <Live note={note} error={problem ?? error} />
+      <LoadState data={data} error={error} reload={reload} what="l’elenco" />
+      <Live note={note} error={problem} />
     </div>
   );
 }
@@ -95,7 +95,6 @@ export function WorkListsPanel({ list, onList }: { list: WorkListName; onList: (
           {WORK_LISTS.map((l) => <option key={l} value={l}>{LIST_LABEL[l]}</option>)}
         </Select>
       </div>
-      {list === 'persons' && <p className="text-sm text-slate-600 dark:text-slate-400">Nomi di persone <PersonalMark model="WorkListItem" field="value" /></p>}
       <WorkListEditor key={list} list={list} onDirty={setUnsaved} />
       <WireConfirm
         open={ask !== null}

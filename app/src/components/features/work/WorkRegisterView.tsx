@@ -9,7 +9,8 @@ import { CARD_RADIUS, CONTROL_BORDER } from '../../ui/controlStyles';
 import { workService } from '../../../services/workService';
 import { addDaysToIsoDate, formatDateForDisplay } from '../../../utils/dateUtils';
 import { countdown } from '../planner/taskDates';
-import type { PracticeQuery, PracticeStatus, WorkArea, WorkEvent, WorkPractice } from '../../../types/work';
+import { memberName, type PracticeQuery, type PracticeStatus, type WorkArea, type WorkEvent, type WorkPractice } from '../../../types/work';
+import { memberLabel, useWorkMembers } from './useWorkMembers';
 import { useMediaQuery } from '../../../hooks/useIsDesktop';
 import { usePracticeNames } from './usePracticeNames';
 import { WorkRegisterTable } from './WorkRegisterTable';
@@ -19,6 +20,9 @@ import { useWorkRead } from './WorkRegisterRead';
 import { AREA_LABEL, PRACTICE_STATUS_LABEL, WORK_PATH } from './workLabels';
 import { BADGE, BADGE_TONE, COUNT_PILL, DEADLINE_TONE, EVENT_ROW, ROW_LINK } from './workStyles';
 import { openWorkEvent, workStore } from './workStore';
+
+/** The open events as the register has them: read, on their way, or not readable (never drawn as «none»). */
+type EventsRead = 'ok' | 'loading' | 'unread';
 
 /** Per practice: its next open event (the earliest not past) and whether one of its open events rings an alarm. */
 function nextByPractice(events: WorkEvent[]) {
@@ -37,8 +41,10 @@ function nextByPractice(events: WorkEvent[]) {
 }
 
 /** The practice as a row, on a phone's «Elenco»: its name, state and alarm; client and counterparty; next event with its count. */
-function PracticeRow({ practice, name, next, alarm, today }: { practice: WorkPractice; name: string; next?: WorkEvent; alarm: boolean; today: string }) {
+function PracticeRow({ practice, name, next, alarm, today, read }: { practice: WorkPractice; name: string; next?: WorkEvent; alarm: boolean; today: string; read: EventsRead }) {
   const count = next?.effectiveDate ? countdown(next.effectiveDate, today) : null;
+  const { client, counterparty } = practice.parties;
+  const responsible = memberName(practice.responsible);
   return (
     <li className={EVENT_ROW} data-practice={practice.code}>
       <Link to={WORK_PATH.practiceInDossier(practice.dossierId)} className={cn(ROW_LINK, 'h-auto min-w-0 flex-1 basis-60 flex-col items-start justify-center gap-0 px-1 text-left')}>
@@ -47,11 +53,11 @@ function PracticeRow({ practice, name, next, alarm, today }: { practice: WorkPra
           <span className={cn('text-xs', MUTED)}>{PRACTICE_STATUS_LABEL[practice.status]}</span>
           {alarm && practice.status !== 'closed' && <span className={cn(BADGE, BADGE_TONE.alarm)}>Avviso</span>}
         </span>
-        {(practice.client || practice.counterparty || practice.responsible) && (
+        {(client || counterparty || responsible) && (
           <span className={cn('text-xs font-normal', MUTED)}>
-            {practice.client && practice.client !== name && <>{practice.client}{practice.counterparty ? ' ' : ''}</>}
-            {practice.counterparty && <>contro {practice.counterparty}</>}
-            {practice.responsible && <>{practice.counterparty || (practice.client && practice.client !== name) ? ' · ' : ''}{practice.responsible}</>}
+            {client && client !== name && <>{client}{counterparty ? ' ' : ''}</>}
+            {counterparty && <>contro {counterparty}</>}
+            {responsible && <>{counterparty || (client && client !== name) ? ' · ' : ''}{responsible}</>}
           </span>
         )}
       </Link>
@@ -64,17 +70,21 @@ function PracticeRow({ practice, name, next, alarm, today }: { practice: WorkPra
             </Button>
             {count && <span className={cn(COUNT_PILL, DEADLINE_TONE[count.tone])}>{count.text}</span>}
           </>
-        ) : (
+        ) : read === 'ok' ? (
           <span className={cn('text-xs', MUTED)}>Nessun evento in arrivo</span>
-        )}
+        ) : read === 'unread' ? (
+          <span className={cn('text-xs', MUTED)}>Eventi non letti</span>
+        ) : null}
       </span>
     </li>
   );
 }
 
 /** The practice as a card (v4.1's grid): name; state, alarm; client; counterparty; open events; next date with its count. */
-function PracticeCard({ practice, name, next, open, alarm, today }: { practice: WorkPractice; name: string; next?: WorkEvent; open: number; alarm: boolean; today: string }) {
+function PracticeCard({ practice, name, next, open, alarm, today, read }: { practice: WorkPractice; name: string; next?: WorkEvent; open: number; alarm: boolean; today: string; read: EventsRead }) {
   const count = next?.effectiveDate ? countdown(next.effectiveDate, today) : null;
+  const { client, counterparty } = practice.parties;
+  const responsible = memberName(practice.responsible);
   return (
     <li data-practice={practice.code} className="min-w-0">
       <Link
@@ -86,22 +96,25 @@ function PracticeCard({ practice, name, next, open, alarm, today }: { practice: 
           {alarm && practice.status !== 'closed' && <span className={cn(BADGE, BADGE_TONE.alarm)}>Avviso</span>}
         </span>
         <span className="text-lg font-semibold text-ink-900 dark:text-ink-50">{name}</span>
-        {practice.client && practice.client !== name && <span className={cn('text-sm', MUTED)}>{practice.client}</span>}
-        {practice.counterparty && <span className={cn('text-sm', MUTED)}>contro {practice.counterparty}</span>}
+        {client && client !== name && <span className={cn('text-sm', MUTED)}>{client}</span>}
+        {counterparty && <span className={cn('text-sm', MUTED)}>contro {counterparty}</span>}
         <span className={cn('text-sm', MUTED)}>
-          {open === 0 ? 'Nessun evento aperto' : `${open} ${open === 1 ? 'aperto' : 'aperti'}`}
+          {read === 'unread' ? 'Eventi non letti' : read === 'loading' ? '' : open === 0 ? 'Nessun evento aperto' : `${open} ${open === 1 ? 'aperto' : 'aperti'}`}
           {next?.type === 'hearing' && next.effectiveDate ? ` · prossima udienza ${formatDateForDisplay(next.effectiveDate)}` : ''}
         </span>
         <span className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3 dark:border-slate-800">
           <span className="sr-only">Prossimo evento: </span>
-          <span className={cn('text-sm', MUTED)}>{next?.effectiveDate ? formatDateForDisplay(next.effectiveDate) : 'Nessun evento in arrivo'}</span>
+          <span className={cn('text-sm', MUTED)}>{next?.effectiveDate ? formatDateForDisplay(next.effectiveDate) : read === 'ok' ? 'Nessun evento in arrivo' : read === 'unread' ? 'Eventi non letti' : ''}</span>
           {count && <span className={cn(COUNT_PILL, DEADLINE_TONE[count.tone])}>{count.text}</span>}
-          {practice.responsible && <span className={cn('text-xs', MUTED)}>{practice.responsible}</span>}
+          {responsible && <span className={cn('text-xs', MUTED)}>{responsible}</span>}
         </span>
       </Link>
     </li>
   );
 }
+
+/** The one line for «no result», whether a filter or a quick choice emptied the list. */
+const NO_MATCH = 'Nessuna pratica corrisponde ai filtri.';
 
 /**
  * The register: one practice per card or table row (its real name, client, state, next event) with its filters (state, person, area, text) in
@@ -126,12 +139,16 @@ export function WorkRegisterView() {
     return () => clearTimeout(timer);
   }, [typed]);
 
-  const query: PracticeQuery = { ...(status && { status }), ...(person && { person }), ...(area && { area }), ...(text && { text }) };
+  const query: PracticeQuery = { ...(status && { status }), ...(person && { member: person }), ...(area && { area }), ...(text && { text }) };
   const filtered = Object.keys(query).length > 0;
   const practices = useWorkRead(() => workService.listPractices(query), JSON.stringify(query));
   const events = useWorkRead(() => workService.listEvents(), 'events');
-  const persons = useWorkRead(() => workService.list('persons'), 'persons');
+  const { members } = useWorkMembers();
   const { next, alarms, opened } = useMemo(() => nextByPractice(events.data ?? []), [events.data]);
+  // Stale events still on screen are kept (with the error); with none, «none» is never said of what was not read.
+  const read: EventsRead = events.data ? 'ok' : events.failed ? 'unread' : 'loading';
+  // The quick filters live on the events: without them they would answer zero as if it were true.
+  const quickBlocked = quick !== 'all' && read !== 'ok';
   const { name } = usePracticeNames();
   const phone = useMediaQuery('(max-width: 767px)');
   const statusOptions = useMemo<ListboxOption<PracticeStatus | ''>[]>(
@@ -143,12 +160,12 @@ export function WorkRegisterView() {
     [],
   );
   const personOptions = useMemo<ListboxOption[]>(
-    () => [{ value: '', label: 'Ogni persona' }, ...(persons.data ?? []).map((item) => ({ value: item.value, label: item.value }))],
-    [persons.data],
+    () => [{ value: '', label: 'Ogni persona' }, ...members.map((member) => ({ value: member.id, label: memberLabel(member) ?? member.name }))],
+    [members],
   );
   const today = gate.state === 'present' ? gate.status.today : '';
   // «Termine entro 7 giorni»: the next open event falls from today to the seventh day; «Avvisi»: an open event rings.
-  const shown = (practices.data ?? []).filter((practice) => {
+  const shown = (quickBlocked ? [] : practices.data ?? []).filter((practice) => {
     if (quick === 'alarms') return alarms.has(practice.code);
     if (quick === 'week') {
       const date = next.get(practice.code)?.effectiveDate;
@@ -168,8 +185,8 @@ export function WorkRegisterView() {
           <Button variant="secondary" icon={<Plus size={16} aria-hidden />} onClick={() => setCreating(true)}>Nuova pratica</Button>
         </div>
       </div>
-      <div id="work-register-filters" role="search" aria-label="Filtri del registro" className={cn('grid-cols-1 gap-2 sm:grid-cols-2 md:grid md:grid-cols-4', filtersOpen ? 'grid' : 'hidden')}>
-        <WorkInput type="search" aria-label="Cerca" placeholder="Cerca nel registro" value={typed} onChange={(e) => setTyped(e.target.value)} />
+      <div id="work-register-filters" role="search" aria-label="Filtri del registro" className={cn('grid-cols-1 items-end gap-2 sm:grid-cols-2 md:grid md:grid-cols-4', filtersOpen ? 'grid' : 'hidden')}>
+        <WorkInput type="search" label="Cerca nel registro" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} />
         <Listbox size="lg" className="md:[&_button]:text-sm" aria-label="Stato" value={status} onChange={setStatus} options={statusOptions} />
         <Listbox size="lg" className="md:[&_button]:text-sm" aria-label="Persona" value={person} onChange={setPerson} options={personOptions} />
         <Listbox size="lg" className="md:[&_button]:text-sm" aria-label="Area" value={area} onChange={setArea} options={areaOptions} />
@@ -192,20 +209,26 @@ export function WorkRegisterView() {
           onChange={setLayout}
         />
         <p role="status" className={cn('text-sm', MUTED)}>
-          {practices.data ? `${shown.length} ${shown.length === 1 ? 'pratica' : 'pratiche'}` : ''}
+          {practices.data && !quickBlocked ? `${shown.length} ${shown.length === 1 ? 'pratica' : 'pratiche'}` : ''}
         </p>
       </div>
       {practices.failed && <ReadError what="le pratiche" onRetry={practices.retry} />}
+      {events.failed && <ReadError what="gli eventi" onRetry={events.retry} />}
       {practices.loading && !practices.failed && <ReadSkeleton />}
       {practices.data && practices.data.length === 0 && (
         <div className="rounded-2xl border border-dashed border-slate-300 px-4 py-8 text-center dark:border-slate-700">
-          <p className="text-base text-slate-900 dark:text-slate-50">{filtered ? 'Nessuna pratica corrisponde ai filtri' : 'Nessuna pratica'}</p>
+          <p className="text-base text-slate-900 dark:text-slate-50">{filtered ? NO_MATCH : 'Nessuna pratica'}</p>
           {!filtered && <p className={cn('mt-1 text-sm', MUTED)}>Una pratica è l’incarico di un cliente: raccoglie i suoi procedimenti e, in ciascuno, udienze, termini e scadenze.</p>}
         </div>
+      )}
+      {quickBlocked && read === 'loading' && <ReadSkeleton />}
+      {quickBlocked && read === 'unread' && (
+        <p className={cn('text-sm', MUTED)}>Gli eventi non sono stati letti: questa scelta non si può applicare.</p>
       )}
       {shown.length > 0 && layout === 'list' && !phone && (
         <WorkRegisterTable
           today={today}
+          read={read}
           rows={shown.map((practice) => ({
             practice,
             name: name(practice.code),
@@ -218,19 +241,19 @@ export function WorkRegisterView() {
       {shown.length > 0 && layout === 'list' && phone && (
         <ul>
           {shown.map((practice) => (
-            <PracticeRow key={practice.code} practice={practice} name={name(practice.code)} next={next.get(practice.code)} alarm={alarms.has(practice.code)} today={today} />
+            <PracticeRow key={practice.code} practice={practice} name={name(practice.code)} next={next.get(practice.code)} alarm={alarms.has(practice.code)} today={today} read={read} />
           ))}
         </ul>
       )}
       {shown.length > 0 && layout === 'grid' && (
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {shown.map((practice) => (
-            <PracticeCard key={practice.code} practice={practice} name={name(practice.code)} next={next.get(practice.code)} open={opened.get(practice.code) ?? 0} alarm={alarms.has(practice.code)} today={today} />
+            <PracticeCard key={practice.code} practice={practice} name={name(practice.code)} next={next.get(practice.code)} open={opened.get(practice.code) ?? 0} alarm={alarms.has(practice.code)} today={today} read={read} />
           ))}
         </ul>
       )}
-      {practices.data && practices.data.length > 0 && shown.length === 0 && (
-        <p className={cn('text-sm', MUTED)}>Nessuna pratica corrisponde a questa scelta.</p>
+      {practices.data && practices.data.length > 0 && shown.length === 0 && !quickBlocked && (
+        <p className={cn('text-sm', MUTED)}>{NO_MATCH}</p>
       )}
       {creating && <WorkRegisterNew onClose={() => setCreating(false)} />}
     </section>

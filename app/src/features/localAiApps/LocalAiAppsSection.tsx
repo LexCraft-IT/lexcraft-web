@@ -32,7 +32,7 @@ const formatDate = (iso: string) =>
 type Load = { status: 'loading' } | { status: 'ready'; data: McpConnections } | { status: 'error' };
 
 /**
- * «App AI collegate» in Impostazioni, in the desktop app only (the page draws it where `useInDesktopApp` says so).
+ * «App AI collegate» in Impostazioni, in the desktop app only (the page draws it where `useDesktopAppAnswer` says so).
  * The lawyer picks his AI application and what it may do; the app's own dialog then asks him, so this page only polls
  * the list (every 2 s, for up to 2 minutes, or until the client is no longer waiting) to show the result.
  */

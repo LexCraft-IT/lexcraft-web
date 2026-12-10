@@ -30,8 +30,8 @@ vi.mock('../../../../services/localOnline', async (importOriginal) => ({
 }));
 
 // Whether the page runs in the desktop app (G-677): the web unless a test says so.
-const desktopApp = vi.hoisted(() => ({ inApp: false }));
-vi.mock('../../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => desktopApp.inApp }));
+const desktopApp = vi.hoisted(() => ({ inApp: false, answer: false as boolean | undefined }));
+vi.mock('../../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => desktopApp.inApp, useDesktopAppAnswer: () => desktopApp.answer }));
 
 describe('ArticleDiscussionPanel', () => {
   const dummyAnchor = { normaKey: 'k1', articleId: '1453', articleLabel: '1453' };
@@ -90,6 +90,7 @@ describe('ArticleDiscussionPanel', () => {
     getOnlineState.mockResolvedValue(null);
     requestOnlineSignIn.mockResolvedValue(undefined);
     desktopApp.inApp = false;
+    desktopApp.answer = false;
     authState.isAdmin = false;
     vi.mocked(articleDiscussionService.list).mockResolvedValue({
       data: [dummyThread],
@@ -240,6 +241,28 @@ describe('ArticleDiscussionPanel', () => {
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     // The discussion itself still opens in the Community, to read.
     expect(screen.getByRole('link', { name: /Apri nella Community/ })).toBeInTheDocument();
+  });
+
+  it('in the desktop app the margin asks for the glosse only once it is opened (G-679, D4); on the web at once', async () => {
+    vi.mocked(articleDiscussionService.list).mockResolvedValue({ data: [], pagination: { page: 1, limit: 20, total: 0, pages: 0 } });
+    // Not known yet where the page runs: nothing is asked.
+    desktopApp.answer = undefined;
+    const { rerender, unmount } = render(<ArticleDiscussionPanel layout="margin" anchor={dummyAnchor} isOpen={false} onClose={vi.fn()} />);
+    await act(async () => {});
+    expect(articleDiscussionService.list).not.toHaveBeenCalled();
+    // In the app: still nothing while the margin is closed, then the list once it opens.
+    desktopApp.answer = true;
+    rerender(<ArticleDiscussionPanel layout="margin" anchor={dummyAnchor} isOpen={false} onClose={vi.fn()} />);
+    await act(async () => {});
+    expect(articleDiscussionService.list).not.toHaveBeenCalled();
+    rerender(<ArticleDiscussionPanel layout="margin" anchor={dummyAnchor} isOpen={true} onClose={vi.fn()} />);
+    await waitFor(() => expect(articleDiscussionService.list).toHaveBeenCalledTimes(1));
+    unmount();
+    // On the web: at once, for the button's count, as before.
+    vi.mocked(articleDiscussionService.list).mockClear();
+    desktopApp.answer = false;
+    render(<ArticleDiscussionPanel layout="margin" anchor={dummyAnchor} isOpen={false} onClose={vi.fn()} />);
+    await waitFor(() => expect(articleDiscussionService.list).toHaveBeenCalledTimes(1));
   });
 
   it('on the web the same glosse keep «Nuova glossa», «Rispondi», the vote and «Segnala» (G-677)', async () => {

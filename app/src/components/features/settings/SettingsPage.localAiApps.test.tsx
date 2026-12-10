@@ -9,7 +9,7 @@ vi.mock('../../../services/accountService', () => ({ accountService: {} }));
 
 // Whether the page runs inside the desktop app (the hook's own test covers how that is told).
 let inApp = false;
-vi.mock('../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => inApp, _resetInDesktopAppForTests: () => {} }));
+vi.mock('../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => inApp, useDesktopAppAnswer: () => inApp, _resetInDesktopAppForTests: () => {} }));
 vi.mock('../../../services/localMcp', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../../services/localMcp')>()),
   listMcpConnections: () => Promise.resolve({ available: true, connections: [], pending: [] }),

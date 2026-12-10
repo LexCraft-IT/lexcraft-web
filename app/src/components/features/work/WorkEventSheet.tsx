@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { ListChecks, Trash2 } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { Button } from '../../ui/Button';
+import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { Modal } from '../../ui/Modal';
 import { workService } from '../../../services/workService';
 import { formatDateForDisplay } from '../../../utils/dateUtils';
@@ -11,6 +12,8 @@ import { PracticeLink } from './PracticeLink';
 import { WorkCode } from './WorkCode';
 import { WorkEventActions } from './WorkEventActions';
 import { WorkEventTasks } from './WorkEventTasks';
+import { ImpegnoEventSection } from './ImpegnoEventSection';
+import { DirtyContext } from './WorkDirtyGuard';
 import { EVENT_FIELDS } from './WorkRegisterFields';
 import { MUTED, SECTION, ReadError, ReadSkeleton } from './WorkRegisterParts';
 import { WorkRegisterRecord } from './WorkRegisterRecord';
@@ -57,14 +60,27 @@ function DateOrigin({ event }: { event: WorkEvent }) {
   );
 }
 
-function SheetBody({ code, today }: { code: string; today: string }) {
+/** The practice's link in the header: a plain click on it leaves the sheet, so it asks first when text is unsaved. */
+type Leave = (event: MouseEvent<HTMLAnchorElement>) => void;
+
+function SheetBody({ code, today, leave, onTitle }: { code: string; today: string; leave: Leave; onTitle: (named: { code: string; title: string } | null) => void }) {
   const event = useWorkRead(() => workService.getEvent(code), code);
+  // The window is titled with the event's name once it is read (its code is the subtitle).
+  const name = event.data?.title ?? null;
+  useEffect(() => onTitle(name === null ? null : { code, title: name }), [name, code, onTitle]);
   // The event whose proposed tasks are on screen: this one, asked for, or the hearing an action has just created.
   const [tasksFor, setTasksFor] = useState<string | null>(null);
   const save = useWorkWrite();
   const act = useWorkWrite();
   if (!event.data) {
-    if (event.status === 404) return <p className="text-sm">Questo evento non c’è più.</p>;
+    if (event.status === 404) {
+      return (
+        <div className="grid justify-items-start gap-3">
+          <p role="status" className="text-sm">Questo evento non c’è più.</p>
+          <Button size="lg" variant="secondary" onClick={closeWorkEvent}>Chiudi</Button>
+        </div>
+      );
+    }
     return event.failed ? <ReadError what="l’evento" onRetry={event.retry} /> : <ReadSkeleton />;
   }
   const ev = event.data;
@@ -81,12 +97,11 @@ function SheetBody({ code, today }: { code: string; today: string }) {
     <div className="grid gap-4">
       {event.failed && <ReadError what="l’evento" onRetry={event.retry} />}
       <header className="grid gap-2">
-        <h3 className="text-lg font-medium text-ink-900 dark:text-ink-50">{ev.title}</h3>
         <p className={cn('flex flex-wrap items-center gap-x-2 gap-y-1 text-sm', MUTED)}>
           <WorkCode code={ev.code} />
           <span>{EVENT_TYPE_LABEL[ev.type]}</span>
           <span>{EVENT_STATUS_LABEL[ev.status]}</span>
-          <PracticeLink code={ev.practice} onClick={closeWorkEvent} className="inline-flex min-h-11 items-center underline" />
+          <PracticeLink code={ev.practice} onClick={leave} className="inline-flex min-h-11 items-center underline" />
         </p>
         <p className="flex flex-wrap items-center gap-2 text-base">
           <span>
@@ -118,6 +133,8 @@ function SheetBody({ code, today }: { code: string; today: string }) {
           </div>
         )
       )}
+
+      <ImpegnoEventSection key={`${ev.code}:${ev.version}`} event={ev} />
 
       {ev.openTasks.length > 0 && (
         <section aria-label="Compiti collegati" className="grid gap-1">
@@ -164,9 +181,51 @@ export function WorkEventSheet() {
   useEffect(() => {
     if (code) void readWorkStatus();
   }, [code]);
+  // The forms of the sheet that hold unsaved text (`useReportDirty`); a ref, as nothing is drawn from it.
+  // The name belongs to the code it was read for: another event's name is never shown for this one.
+  const [named, setNamed] = useState<{ code: string; title: string } | null>(null);
+  const nameOf = named?.code === code ? named.title : null;
+  const dirty = useRef(new Set<string>());
+  const report = useCallback((id: string, isDirty: boolean) => {
+    if (isDirty) dirty.current.add(id);
+    else dirty.current.delete(id);
+  }, []);
+  // Every way out (Esc, the backdrop, ✕, the practice's link) comes here: with unsaved text it asks, else it closes as before.
+  const [ask, setAsk] = useState<{ link: HTMLElement | null } | null>(null);
+  const close = () => {
+    if (dirty.current.size === 0) closeWorkEvent();
+    else setAsk({ link: null });
+  };
+  const leave: Leave = (event) => {
+    if (dirty.current.size === 0) return closeWorkEvent();
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    setAsk({ link: event.currentTarget });
+  };
   return (
-    <Modal isOpen={code !== null} onClose={closeWorkEvent} title={code ? `Evento ${code}` : undefined} size="lg" phoneFullScreen>
-      {code && <SheetBody key={code} code={code} today={today} />}
-    </Modal>
+    <DirtyContext.Provider value={report}>
+      <Modal isOpen={code !== null} onClose={close} title={code ? (nameOf ?? `Evento ${code}`) : undefined} description={code && nameOf ? `Evento ${code}` : undefined} size="lg" phoneFullScreen>
+        {code && <SheetBody key={code} code={code} today={today} leave={leave} onTitle={setNamed} />}
+      </Modal>
+      <ConfirmDialog
+        open={ask !== null}
+        variant="danger"
+        focusCancel
+        title="Chiudere la scheda?"
+        message="Hai scritto qualcosa che non è stato salvato: chiudendo, il testo va perso."
+        confirmLabel="Chiudi senza salvare"
+        cancelLabel="Resta qui"
+        origin={ask?.link ?? null}
+        onCancel={() => setAsk(null)}
+        onConfirm={() => {
+          const link = ask?.link;
+          setAsk(null);
+          dirty.current.clear();
+          // The practice's link asked: pressed again, now clean, it closes the sheet and goes where it points.
+          if (link) link.click();
+          else closeWorkEvent();
+        }}
+      />
+    </DirtyContext.Provider>
   );
 }

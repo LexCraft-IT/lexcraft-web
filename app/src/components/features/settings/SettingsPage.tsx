@@ -17,7 +17,6 @@ import { PageFrame } from '../../layout/PageFrame';
 import { accountService } from '../../../services/accountService';
 import { ConnectedAppsSection } from '../../../features/connections/ConnectedAppsSection';
 import { LocalAiAppsSection } from '../../../features/localAiApps/LocalAiAppsSection';
-import { useInDesktopApp } from '../../../hooks/useInDesktopApp';
 import { MerltDataSection } from '../../../features/merlt/privacy/MerltDataSection';
 import { isMerltEnabled } from '../../../features/merlt/featureFlag';
 import { useConsentIfProvided } from '../../../features/merlt/consent/useConsent';
@@ -31,7 +30,10 @@ import { KeyboardShortcutsSection } from './KeyboardShortcutsSection';
 import { AliasSection } from './AliasSection';
 import { QuickNormsSection } from './QuickNormsSection';
 import { ReportProblemSection } from './ReportProblemSection';
-import { useWorkStatus } from '../work/useWorkStatus';
+import { useWorkStatus, useWorkStatusFailed } from '../work/useWorkStatus';
+import { ReadError } from '../work/WorkRegisterParts';
+import { retryWorkStatus } from '../work/workStore';
+import { useDesktopAppAnswer } from '../../../hooks/useInDesktopApp';
 import { WORK_SETTINGS_PARTS, workSettingsViewOf } from '../work/workSettingsParts';
 import type { SettingsState } from './settingsRoute';
 
@@ -88,8 +90,11 @@ export function SettingsPage() {
     const merltShown = isMerltEnabled() && consent !== null;
     // Work's part is there only where Work is (the desktop app): the gate answered 200. The web has no part and no entry.
     const workShown = useWorkStatus().state === 'present';
-    // «App AI collegate» is the desktop app's: the web never has it (the local server answers there and 404s online).
-    const inDesktopApp = useInDesktopApp();
+    // Work did not answer: said only where Work is known to be (the desktop app answers `/local/online`). On the web a 5xx or no
+    // network on `/work/status` must not make a part appear that is not there; where it cannot be told, the page is as it was.
+    const workUnread = useWorkStatusFailed();
+    const inDesktopApp = useDesktopAppAnswer() === true;
+    const workDown = workUnread && inDesktopApp;
     const [versionInfo, setVersionInfo] = useState<VersionInfo | null>(null);
     const [versionLoading, setVersionLoading] = useState(false);
     const [versionError, setVersionError] = useState(false);
@@ -475,8 +480,16 @@ export function SettingsPage() {
                     </Part>
                 )}
 
+                {workDown && (
+                    <Part id={WORK_SETTINGS_PARTS.find((part) => part.view === workSettingsViewOf(location.hash))!.id}>
+                        <h3 className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-300">Work</h3>
+                        <ReadError what="lo stato di Work" onRetry={() => void retryWorkStatus()} />
+                    </Part>
+                )}
+
                 <Part id="app-collegate"><ConnectedAppsSection /></Part>
 
+                {/* The desktop app's only: the web never has it (the local server answers there, 404 online). */}
                 {inDesktopApp && <Part id="app-ai-locali"><LocalAiAppsSection /></Part>}
 
                 <Part id="dati">
