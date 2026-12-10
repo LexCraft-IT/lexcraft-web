@@ -18,11 +18,15 @@ const proposal = (dossierId: string, itemId: string, proposalId: string) =>
 export const assistantService = {
   /**
    * Whether the server has the features on: answers in every case. `lingoCourses` is Gymnasium's «Percorsi» (spec
-   * 2026-10-23 §10.10), read here so that the app asks once.
+   * 2026-10-23 §10.10) and `lingoTraces` its exam traces, read here so that the app asks once.
    */
-  async features(): Promise<{ assistantPassages: boolean; lingoCourses: boolean }> {
-    const response = await apiClient.get<{ assistantPassages?: boolean; lingoCourses?: boolean }>('/features');
-    return { assistantPassages: response.data?.assistantPassages === true, lingoCourses: response.data?.lingoCourses === true };
+  async features(): Promise<{ assistantPassages: boolean; lingoCourses: boolean; lingoTraces: boolean }> {
+    const response = await apiClient.get<{ assistantPassages?: boolean; lingoCourses?: boolean; lingoTraces?: boolean }>('/features');
+    return {
+      assistantPassages: response.data?.assistantPassages === true,
+      lingoCourses: response.data?.lingoCourses === true,
+      lingoTraces: response.data?.lingoTraces === true,
+    };
   },
 
   async listProposals(dossierId: string, itemId: string): Promise<Proposal[]> {
