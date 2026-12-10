@@ -604,3 +604,48 @@ describe('regional laws (G-577)', () => {
     expect(extractCitations(text).map((m) => m.text)).toEqual(['art. 5 l. 241/1990']);
   });
 });
+
+describe("the formula of Normattiva's update notes", () => {
+  const CP = { tipo_atto: 'codice penale', numero_atto: '1398', data: '1930-10-19' };
+  const bare = (text: string) => extractCitations(text, CP).filter((m) => m.parsed.act_type === 'codice penale').map((m) => m.parsed.article);
+  const HEAD = 'La L. 29 maggio 1982, n. 304, ha disposto ';
+
+  it('gives its article to nobody: it is the amending act\'s, not the act being read\'s', () => {
+    for (const formula of ["(con l'art. 5, comma 2)", '(con l’articolo 5)', "(con l'art. 5, comma 1, lettera c))", "( con l'art. 5 comma 1)",
+      '(con gli artt. 5 e 6)', "(con l'art. 5, comma 1, lettere a) e b), e con l'art. 6)"]) {
+      expect(bare(`${HEAD}${formula} che la pena è aumentata.`)).toEqual([]);
+    }
+  });
+
+  it('leaves the articles outside the formula as they were', () => {
+    expect(bare(`${HEAD}(con l'art. 5, comma 1, lettera c)) che i delitti previsti dagli articoli 241 e 276 e dall'art. 280 sono puniti.`))
+      .toEqual(['241', '276', '280']);
+    expect(bare("La pena (con esclusione dell'art. 5) è aumentata.")).toEqual(['5']);
+  });
+
+  it('still links an article that names its act, inside it too', () => {
+    expect(extractCitations(`${HEAD}(con l'art. 5 del d.lgs. 196/2003) la modifica.`, CP)).toMatchObject([
+      { parsed: { act_type: 'decreto legislativo', act_number: '196', article: '5' } }]);
+  });
+
+  it('a bracket that never closes keeps silent for a while, not to the end', () => {
+    expect(bare(`${HEAD}(con l'art. 5 che l'art. 6 è modificato.${' e così via'.repeat(40)} Resta l'art. 7.`)).toEqual(['7']);
+  });
+
+  it('reads many formulas in linear time', () => {
+    const began = performance.now();
+    extractCitations("(con l'art. 1, lettera a) ".repeat(4000), CP);
+    expect(performance.now() - began).toBeLessThan(3000);
+  });
+});
+
+describe('a bare article followed by the act it belongs to', () => {
+  const CPP = { tipo_atto: 'codice di procedura penale', numero_atto: '447', data: '1988-09-22' };
+  it('never goes to the act being read', () => {
+    for (const text of ["dell'art. 83, comma 9 del D.L. 17 marzo 2020, n. 18", "dell'art. 83 del d. l. 17 marzo 2020, n. 18",
+      "dall'articolo 1, comma 1, lettera r), della legge 16 luglio 1997, n. 254", "dell'art. 1, comma 6, lettera b) della L. 9 gennaio 2019, n. 3"]) {
+      expect(extractCitations(text, CPP)).toEqual([]);
+    }
+    expect(extractCitations("l'art. 83, comma 9, lettera b) del presente codice", CPP)).toHaveLength(1);
+  });
+});

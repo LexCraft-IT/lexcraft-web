@@ -172,6 +172,37 @@ const CODE_AFTER_SOURCE =
   '\\s*(?:,\\s*)?(?:c\\.?\\s*c|c\\.?\\s*p|c\\.?\\s*g\\.?\\s*c|' +
   'cost(?:ituzion|it(?:\\.|(?![a-zà-ÿ]))|\\.|(?![a-zà-ÿ]))|prel|cod(?:ic|\\.|(?![a-zà-ÿ])))';
 
+// «ha disposto (con l'art. 5, comma 2) che …»: the formula of Normattiva's update notes. The article is the amending
+// act's, named before it, never the act being read's. Its own words run to a bracket that is not an enumerator's
+// («lettera c)»), at most this far: a bracket that never closes keeps silent on what follows, up to there.
+const NOTE_FORMULA = /\(\s{0,3}con\s{1,3}(?:l['’]\s{0,3}|gli\s{1,3})art/gi;
+const NOTE_FORMULA_MAX = 300;
+const ENUMERATOR_BRACKET = /(?:\blett(?:era|ere|\.)?\s*|[,;e]\s+)[a-z]{1,2}(?:-[a-z]+)?$|(?:\bn(?:umer[oi]|\.)|\bpunt[oi])\s*\d+$/i;
+
+/** The spans of those formulas in `text`. */
+function noteFormulas(text: string): Array<[number, number]> {
+  const spans: Array<[number, number]> = [];
+  for (const m of text.matchAll(NOTE_FORMULA)) {
+    const start = m.index ?? 0;
+    if (spans.length && start < spans[spans.length - 1][1]) continue;
+    const limit = Math.min(text.length, start + NOTE_FORMULA_MAX);
+    let depth = 0;
+    let end = limit;
+    for (let i = start; i < limit; i++) {
+      if (text[i] === '(') depth += 1;
+      else if (text[i] === ')' && !ENUMERATOR_BRACKET.test(text.slice(Math.max(start, i - 30), i))) {
+        depth -= 1;
+        if (depth === 0) {
+          end = i + 1;
+          break;
+        }
+      }
+    }
+    spans.push([start, end]);
+  }
+  return spans;
+}
+
 /**
  * Normalizza il tipo atto
  */
@@ -291,10 +322,11 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
   // Residui che il PATTERN 4/5 lascia davanti a "del": la ")" di "lett. b)",
   // virgole, clausole di comma, lettera o numero.
   const tailResidue =
-    '(?:\\s*[,)]|\\s*(?:comm[ai]|co\\.)\\s*\\d+(?:\\s*(?:,|\\be\\b)\\s*\\d+)*|\\s*(?:lett\\.?|lettera|numero|n\\.)\\s*[a-z0-9]+\\)?)*';
+    // «…, lettera» is taken with the article, and leaves its letter: « r), della legge …».
+    '(?:^\\s*[a-z]{1,2}(?:-[a-z]+)?\\))?(?:\\s*[,)]|\\s*(?:comm[ai]|co\\.)\\s*\\d+(?:\\s*(?:,|\\be\\b)\\s*\\d+)*|\\s*(?:lett\\.?|lettera|numero|n\\.)\\s*[a-z0-9]+\\)?)*';
   const namesAnotherAct = (tail: string) => new RegExp(
     `^${tailResidue}\\s*(?:delle|dello|della|degli|dei|del|dell['’])\\s*` +
-    "(?:legge|l\\.|decreto|d\\.?\\s*lgs|dlgs|d\\.?\\s*p\\.?\\s*r|dpr|regolamento|reg\\.|direttiva|dir\\.|r\\.?\\s*d\\.|rd\\b|dl\\b|codice|costituzione|trattato|tue\\b|tfue\\b|cdfue\\b)",
+    "(?:legge|l\\.|decreto|d\\.?\\s*lgs|dlgs|d\\.\\s*l\\.|d\\.?\\s*p\\.?\\s*r|dpr|regolamento|reg\\.|direttiva|dir\\.|r\\.?\\s*d\\.|rd\\b|dl\\b|codice|costituzione|trattato|tue\\b|tfue\\b|cdfue\\b)",
     'i'
   ).test(tail);
 
@@ -506,6 +538,10 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
       confidence: 0.9,
     });
   }
+
+  // The bare articles go to the act being read: not those of an update note's formula. The patterns above, which read an
+  // act beside the article, are already done.
+  if (defaultNorma?.tipo_atto) for (const [start, end] of noteFormulas(cleanText)) markUsed(start, end);
 
   // ============================================
   // PATTERN 4: Articoli multipli senza suffisso (usa norma corrente)
