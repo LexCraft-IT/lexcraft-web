@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { WorkConflictError } from '../../../services/workService';
+import { workFailure } from './WorkRegisterRead';
 import { workChanged, workStore } from './workStore';
 
 /** What `failureText` says when the failure carries no words of its own. */
@@ -45,7 +46,7 @@ export interface WriteNote {
 }
 
 /**
- * Runs a write: the answer is a line in a live region. A stale version says so in the server's words and reads again,
+ * Runs a write: the answer is a line in a live region. A refusal is said by `workFailure`; a stale version reads again,
  * so the fresh rows are on screen; nothing is overwritten silently.
  */
 export function useWrite(reseed?: () => void) {
@@ -65,8 +66,8 @@ export function useWrite(reseed?: () => void) {
         if (e instanceof WorkConflictError && e.stale) {
           workChanged();
           reseed?.();
-          setNote({ kind: 'error', text: `${e.message} Ho riletto i dati: controlla e riprova.` });
-        } else setNote({ kind: 'error', text: failureText(e) });
+        }
+        setNote({ kind: 'error', text: workFailure(e, failureText(e)) });
         return false;
       } finally {
         setBusy(false);

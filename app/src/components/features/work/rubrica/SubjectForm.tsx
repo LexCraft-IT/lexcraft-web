@@ -10,17 +10,18 @@ import { subjectFieldErrors } from './subjectChecks';
 
 /**
  * A subject's form, to make one or to change one. A blank field is «nothing» (null) on a change; on a new subject it is
- * left out. A change names the `version` it read: a stale one comes back as the server's words and the card reads again.
+ * left out. A change names the `version` it read: a stale one says so and the card reads again.
  */
 export function SubjectForm({ subject, onDone, onCancel }: { subject?: SubjectCard; onDone: (card: SubjectCard) => void; onCancel: () => void }) {
   const [kind, setKind] = useState<SubjectKind>(subject?.kind ?? 'person');
   const [name, setName] = useState(subject?.name ?? '');
-  const [values, setValues] = useState<Record<SubjectFieldKey, string>>(() =>
+  const [opened] = useState<Record<SubjectFieldKey, string>>(() =>
     Object.fromEntries(SUBJECT_FIELDS.map(({ key }) => [key, subject?.[key] ?? ''])) as Record<SubjectFieldKey, string>,
   );
+  const [values, setValues] = useState(opened);
   const [missing, setMissing] = useState(false);
   const [checked, setChecked] = useState(false);
-  const fieldErrors = subjectFieldErrors(values);
+  const fieldErrors = subjectFieldErrors(values, opened);
   const { busy, error, run } = useWorkWrite();
   const first = useRef<HTMLInputElement>(null);
   const set = (key: SubjectFieldKey, value: string) => setValues((v) => ({ ...v, [key]: value }));

@@ -1,10 +1,10 @@
 import { useCallback, useRef, useState } from 'react';
 import { WorkConflictError } from '../../../../services/workService';
 import { workChanged } from '../workStore';
-import { studioFailure } from './studioText';
+import { workFailure } from '../WorkRegisterRead';
 
 /**
- * One write of the studio. `error` is a sentence (the server's words and what to do); `stale` is true when the row was
+ * One write of the studio. `error` is a sentence (`workFailure`); `stale` is true when the row was
  * changed elsewhere: the views read again; a form open on the old version stays open (what was typed is kept) and sends only its own changes.
  */
 export function useStudioWrite() {
@@ -24,7 +24,7 @@ export function useStudioWrite() {
       return { ok: true, value };
     } catch (failure) {
       const conflict = failure instanceof WorkConflictError ? failure : null;
-      setError(studioFailure(failure, fallback));
+      setError(workFailure(failure, fallback));
       setStale(Boolean(conflict?.stale));
       const status = (failure as { status?: number } | null)?.status;
       if (status !== undefined && status >= 400 && status < 500) workChanged();

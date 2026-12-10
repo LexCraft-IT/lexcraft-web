@@ -34,16 +34,19 @@ export function useWorkRead<T>(read: () => Promise<T>, key: string) {
   return { data: mine ? state.data : null, failed: mine && state.failed, status: mine ? state.status : undefined, loading: !mine || (state.data === null && !state.failed), retry };
 }
 
-/** The server's own Italian words for a refusal (never repeats what was sent), else ours. */
+/** A write that named an old version, said the same way everywhere: whoever shows it has the view read again. */
+export const STALE_TEXT = 'Nel frattempo questi dati sono cambiati altrove: li ho riletti, controlla e riprova.';
+
+/** A stale version is ours to say; any other refusal is the server's own Italian words (never repeats what was sent), else ours. */
 export function workFailure(error: unknown, fallback: string): string {
-  if (error instanceof WorkConflictError) return error.message;
+  if (error instanceof WorkConflictError) return error.stale ? STALE_TEXT : error.message;
   const failure = error as { status?: number; message?: unknown } | null;
   if (failure?.status && failure.status >= 400 && failure.status < 500 && typeof failure.message === 'string' && failure.message.trim()) return failure.message;
   return fallback;
 }
 
 /**
- * Runs one write: `busy` while it travels, `error` in the server's words when it is refused. A write that landed, or a
+ * Runs one write: `busy` while it travels, `error` as `workFailure` says it when it is refused. A write that landed, or a
  * refusal of a 4xx kind (a stale version, a gone row), makes the views read again, so the fresh row is shown, never
  * overwritten silently. Resolves to the answer, or undefined when refused.
  */

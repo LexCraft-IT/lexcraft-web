@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
 import { workService } from '../../../../services/workService';
 import { plannerStore } from '../../planner/plannerStore';
+import { workFailure } from '../WorkRegisterRead';
 import { workChanged, workStore } from '../workStore';
 import { ImpegnoResponsible } from './ImpegnoResponsible';
-import { impegnoFailure } from './impegniUi';
 
 /**
  * «Responsabile» in the sheet of a plain task, where Work is: read from the impegno (`GET /work/impegni/:id`), written with
  * `PATCH /work/impegni/:id { responsibleMemberId }` when a member is chosen. A task that turns out to be a hearing, a term or a
- * check has its responsible in the event's own sheet, so nothing is drawn for it. A refusal says why, in the server's words.
+ * check has its responsible in the event's own sheet, so nothing is drawn for it. A refusal says why (`workFailure`)
+ * and reads again.
  */
 export function ImpegnoTaskResponsible({ taskId }: { taskId: string }) {
   const version = workStore((s) => s.version);
@@ -35,7 +36,8 @@ export function ImpegnoTaskResponsible({ taskId }: { taskId: string }) {
       workChanged();
       plannerStore.getState().changed();
     } catch (failure) {
-      setError(impegnoFailure(failure, 'Non riesco a cambiare il responsabile. Riprova.'));
+      setError(workFailure(failure, 'Non riesco a cambiare il responsabile. Riprova.'));
+      workChanged();
     } finally {
       setBusy(false);
     }

@@ -3,6 +3,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { WorkSettingsSection } from './WorkSettingsSection';
+import { STALE_TEXT } from './WorkRegisterRead';
 import { workChanged } from './workStore';
 import { fakeWorkApi } from './__fixtures__/fakeWorkApi';
 import * as fx from './__fixtures__';
@@ -117,11 +118,11 @@ describe('rules', () => {
     await waitFor(() => expect(body('PATCH', '/work/rules/MEM183-2')).toEqual({ quantity: 25, version: 1 }), { timeout: 8000 });
   }, 15000);
 
-  it('on a stale version says so in the server words, reads again and keeps the form open', async () => {
+  it('on a stale version says so, reads again and keeps the form open', async () => {
     draw({ ...routes, 'PATCH /work/rules/MEM183-2': stale });
     await userEvent.click(await screen.findByRole('button', { name: 'Modifica la regola MEM183-2' }));
     await userEvent.click(screen.getByRole('button', { name: 'Salva la regola' }));
-    expect(await screen.findAllByText(/Modificata altrove\. Ho riletto/)).not.toHaveLength(0);
+    expect(await screen.findAllByText(STALE_TEXT)).not.toHaveLength(0);
     expect(api.work().filter((r) => r === 'GET /work/rules')).toHaveLength(2);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
@@ -193,7 +194,7 @@ describe('holidays', () => {
     await screen.findByDisplayValue('Festa del patrono (esempio)');
     await userEvent.click(screen.getByRole('button', { name: 'Togli il giorno 1' }));
     await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Modificata altrove. Ho riletto');
+    expect(await screen.findByRole('alert')).toHaveTextContent(STALE_TEXT);
     expect(await screen.findByDisplayValue('Festa del patrono (esempio)')).toBeInTheDocument();
   });
 });
@@ -264,7 +265,7 @@ describe('lists', () => {
     await screen.findByDisplayValue('Tribunale di Esempiopoli');
     await userEvent.click(screen.getByRole('button', { name: 'Togli la voce 1' }));
     await userEvent.click(screen.getByRole('button', { name: 'Salva l’elenco' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Modificata altrove');
+    expect(await screen.findByRole('alert')).toHaveTextContent(STALE_TEXT);
     expect(await screen.findByDisplayValue('Tribunale di Esempiopoli')).toBeInTheDocument();
   });
 });
@@ -312,7 +313,7 @@ describe('task templates', () => {
     await screen.findByDisplayValue('Preparare la memoria');
     await userEvent.click(screen.getByRole('button', { name: 'Togli il modello 1' }));
     await userEvent.click(screen.getByRole('button', { name: 'Salva i modelli' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Modificata altrove');
+    expect(await screen.findByRole('alert')).toHaveTextContent(STALE_TEXT);
   });
 });
 

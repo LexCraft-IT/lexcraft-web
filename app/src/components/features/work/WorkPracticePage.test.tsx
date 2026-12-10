@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { WorkPracticePage, WorkPracticeSection, WorkPracticeStatus } from './WorkPracticePage';
 import { useDossierWork } from './useDossierWork';
+import { STALE_TEXT } from './WorkRegisterRead';
 import type { WorkSection } from './workLabels';
 import { closeWorkEvent, resetWork, workStore } from './workStore';
 import { fakeWorkApi } from './__fixtures__/fakeWorkApi';
@@ -116,13 +117,13 @@ describe('WorkPracticePage', () => {
     await waitFor(() => expect(reads()).toBeGreaterThan(1));
   });
 
-  it('says a stale version in the server\'s words, reads again and keeps the form open', async () => {
+  it('says a stale version, reads again and keeps the form open', async () => {
     api = fakeWorkApi({ ...routes, 'PATCH /work/practices/P-001': { status: 409, data: { error: 'version_conflict', detail: 'La scheda è stata modificata da un’altra sessione: ricaricarla.' } } });
     renderCard();
     await userEvent.click(await screen.findByRole('button', { name: 'Modifica i dati della pratica' }));
     await userEvent.type(screen.getByLabelText(/^Note/), ' bis');
     await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
-    expect(await screen.findByText(/modificata da un’altra sessione/)).toHaveAttribute('role', 'alert');
+    expect(await screen.findByText(STALE_TEXT)).toHaveAttribute('role', 'alert');
     await waitFor(() => expect(reads()).toBeGreaterThan(1));
     expect(screen.getByRole('button', { name: 'Salva' })).toBeInTheDocument();
   });
