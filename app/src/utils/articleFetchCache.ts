@@ -1,4 +1,5 @@
 import type { ArticleData, NormaVisitata } from '../types';
+import { partOf } from './articleParts';
 import { buildItemKey } from './normaKeys';
 import { versionKey } from './versionDisplay';
 import { legalFetch } from '../services/legalFetch';
@@ -44,6 +45,7 @@ export function fetchArticleForNorma(norma: NormaVisitata): Promise<ArticleData>
           version: norma.versione || 'vigente',
           version_date: norma.data_versione || '',
           ...(norma.allegato ? { annex: norma.allegato } : {}),
+          ...(partOf(norma.parte) ? { parte: partOf(norma.parte) } : {}),
         }),
       });
       if (!response.ok) {

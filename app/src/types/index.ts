@@ -23,6 +23,8 @@ export interface NormaVisitata {
     versione?: string;
     data_versione?: string;
     allegato?: string;
+    /** One part of an article Normattiva splits, by its comma range («701-800»); absent for the first (`utils/articleParts`). */
+    parte?: string;
     urn?: string; // The specific URN for this article/version
 }
 
@@ -96,6 +98,8 @@ export interface SearchParams {
     version: 'vigente' | 'originale';
     version_date?: string;
     filters?: SearchFilters;
+    /** One part of a split article («701-800»), with a single article only. */
+    parte?: string;
     annex?: string; // Optional annex number/letter (e.g., "1", "2", "A", "B")
     tabLabel?: string; // Optional custom label for the practice a search creates
     // Optional pre-existing practice id to land in (used by dossier "apri tutto" so

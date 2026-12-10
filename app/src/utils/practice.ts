@@ -371,7 +371,7 @@ export function isValidView(view: unknown): boolean {
 }
 
 // The fields of a `norma_data` the keys and the sort read with string methods, when present.
-const NORMA_TEXT_FIELDS = ['data', 'numero_atto', 'tipo_atto_reale', 'allegato', 'versione', 'data_versione', 'urn'] as const;
+const NORMA_TEXT_FIELDS = ['data', 'numero_atto', 'tipo_atto_reale', 'allegato', 'versione', 'data_versione', 'urn', 'parte'] as const;
 
 /** An article that can be keyed, sorted and drawn: a `norma_data` with its act type and article
  *  number, its other fields text when present, and its text, when it has one, as text. */

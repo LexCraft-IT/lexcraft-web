@@ -1,4 +1,5 @@
 import type { DossierItem, NormaVisitata } from '../../../types';
+import { articleNumberLabel, partRank } from '../../../utils/articleParts';
 import { normalizeArticleId } from '../../../utils/treeUtils';
 import { requestIsHistorical, versionKey } from '../../../utils/versionDisplay';
 import { assertNever, computeNormaGroups, type NormaGroup } from './dossierUtils';
@@ -108,6 +109,8 @@ export function compareArticles(a: NormaVisitata, b: NormaVisitata): number {
   if (na !== nb) return na - nb;
   if (oa !== ob) return oa - ob;
   if (ra !== rb) return ra.localeCompare(rb, 'it', { numeric: true });
+  const parts = partRank(a.parte) - partRank(b.parte);
+  if (parts !== 0) return parts;
   // The text in force first, then past texts by the day asked for.
   const pastA = requestIsHistorical(a);
   const pastB = requestIsHistorical(b);
@@ -120,7 +123,7 @@ export function compareArticles(a: NormaVisitata, b: NormaVisitata): number {
 
 /** "art. 3", or "All. A, art. 1" for an article of an annex. */
 export function articleLabel(norma: NormaVisitata): string {
-  const article = `art. ${norma.numero_articolo}`;
+  const article = `art. ${articleNumberLabel(norma)}`;
   const annex = shownAnnex(norma);
   return annex ? `All. ${annex}, ${article}` : article;
 }
@@ -129,7 +132,8 @@ export function articleLabel(norma: NormaVisitata): string {
 export function foldedArticleList(block: ActBlock): string {
   const labels = block.articles.map((i) => {
     const annex = shownAnnex(i.data);
-    return annex ? `All. ${annex} art. ${i.data.numero_articolo}` : i.data.numero_articolo;
+    const number = articleNumberLabel(i.data);
+    return annex ? `All. ${annex} art. ${number}` : number;
   });
   const unique = labels.filter((label, index) => labels.indexOf(label) === index);
   return `${unique.length === 1 ? 'art.' : 'artt.'} ${unique.join(', ')}`;
