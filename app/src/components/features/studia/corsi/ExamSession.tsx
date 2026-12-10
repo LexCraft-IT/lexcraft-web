@@ -15,6 +15,8 @@ import { CoursesGate } from './CoursesGate';
 import { coursePath, fromDay, onDay } from './corsiLabels';
 import { useCoursesSwitch } from './coursesSwitch';
 import { RecallQuestion } from './RecallStep';
+import { RubricTicks } from './RubricTicks';
+import { toggled } from './moduleSteps';
 
 /** The exam's column, as the module's. */
 const COLUMN = 'mx-auto w-full max-w-3xl';
@@ -377,7 +379,7 @@ function OpinionReview({ id, esameId, opinion, parere, spuntate }: { id: string;
   const rubric = opinion.rubrica ?? [];
   const toggle = (i: number) => {
     setState('idle');
-    setTicks((t) => (t.includes(i) ? t.filter((x) => x !== i) : [...t, i].sort((a, b) => a - b)));
+    setTicks((t) => toggled(t, i));
   };
   const save = async () => {
     setState('busy');
@@ -413,18 +415,7 @@ function OpinionReview({ id, esameId, opinion, parere, spuntate }: { id: string;
       {rubric.length > 0 && (
         <fieldset className={cn(TILE, 'grid min-w-0 grid-cols-1 gap-2 p-4')}>
           <legend className="px-1 text-sm font-semibold text-slate-800 dark:text-slate-100">Che cosa c’era nel tuo parere</legend>
-          {rubric.map((criterio, i) => (
-            <label key={i} className="grid min-h-[44px] cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-center gap-3 text-base text-slate-900 dark:text-slate-100">
-              {/* bare-input: a checkbox, which has no common component; the row is its label. */}
-              <input
-                type="checkbox"
-                checked={ticks.includes(i)}
-                onChange={() => toggle(i)}
-                className={cn('h-5 w-5 accent-primary-800 dark:accent-primary-300', FOCUS_RING)}
-              />
-              <span className="break-words">{criterio}</span>
-            </label>
-          ))}
+          <RubricTicks rubric={rubric} ticks={ticks} onToggle={toggle} />
           <div className="flex flex-wrap items-center gap-3 pt-1">
             <Button type="button" size="lg" cta onClick={() => void save()} disabled={state === 'busy'} aria-busy={state === 'busy' || undefined}>
               Salva l’autovalutazione

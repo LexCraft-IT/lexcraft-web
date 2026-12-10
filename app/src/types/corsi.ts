@@ -151,8 +151,8 @@ export interface CorsoCestinato {
 }
 
 // ─── A module's session (`/learn/percorsi/:id/moduli/:moduloId`, the web's pull request b) ─────────────────────────
-// S2's `GET /lingo/corsi/:id/moduli/:moduloId`, `POST …/apri` and `POST …/risposte` (#375, «What S2 exposes»). The
-// quiz, the open question and the end are read here as the module carries them; pull request (c) draws them.
+// S2's `GET /lingo/corsi/:id/moduli/:moduloId`, `POST …/apri`, `POST …/risposte`, `GET` and `POST …/aperta`, `POST …/fine`
+// and `POST /lingo/corsi/:id/domande/:domandaId/segnala` (#375, «What S2 exposes»).
 
 /** An option's key, as the server stores it. */
 export type Chiave = 'a' | 'b' | 'c' | 'd' | 'e' | 'f';
@@ -248,11 +248,36 @@ export interface ModuloLezione {
   /** The 0–3 pre-questions, never answered to the server (§5, step 1). */
   domandePrima: string[];
   blocchi: BloccoLezione[];
-  /** Pull request (c) draws these four. */
   quiz: DomandaModulo[];
   quizStato: { totale: number; risposte: number; giuste: number; percentuale: number };
   domandaAperta: DomandaModulo | null;
-  rispostaModello: { domandaId: string; rispostaModello: string; rubrica: string[]; spuntate: number[] } | null;
+  /** The open question's model answer, once the server lets it be read (`RispostaAperta`). */
+  rispostaModello: RispostaAperta | null;
+}
+
+/**
+ * The open question's model answer, rubric and ticks (`GET …/aperta`): 409 until the quiz is whole and, under 70%, until
+ * the question's own options were answered.
+ */
+export interface RispostaAperta {
+  domandaId: string;
+  rispostaModello: string;
+  rubrica: string[];
+  spuntate: number[];
+}
+
+/** `POST …/fine { giudizio?, nota? }`: the module's end; a second call answers the stored one with `xp: null`. */
+export interface FineModulo {
+  moduloId: string;
+  fattoGiorno: string;
+  quiz: { giuste: number; totale: number; percentuale: number | null };
+  /** «Completa un modulo»: the quiz at 70% or more. */
+  missione: boolean;
+  giudizio: number | null;
+  nota: string | null;
+  /** The items the user flagged, by id. */
+  segnalate: string[];
+  xp: XpEsito | null;
 }
 
 /**

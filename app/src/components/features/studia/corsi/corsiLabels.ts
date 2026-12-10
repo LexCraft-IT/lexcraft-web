@@ -88,6 +88,8 @@ export function nextStepLabel(course: CorsoInLista): string {
   if (next?.tipo === 'modulo') return `Prossimo: modulo ${next.ordine}, ${next.titolo}`;
   if (next?.tipo === 'esame') return 'Prossimo: l’esame finale';
   if (course.moduli.contati === 0) return 'Nessun modulo ancora: il tuo assistente li sta preparando';
+  // Modules done, no exam open: its exam is handed in. Passed, the competences still need their days; failed, a new exam.
+  if (course.stato === 'in-corso') return 'Esame consegnato: apri il percorso per i prossimi passi';
   return 'In attesa del tuo assistente';
 }
 
