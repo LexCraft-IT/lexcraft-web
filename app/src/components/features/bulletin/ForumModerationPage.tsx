@@ -1,18 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { MODERATION_PAGE } from '../../../features/sections/pageNames';
 import { FORUM_REPORTS_CHANGED_EVENT } from '../../../hooks/useForumNotifications';
 import { useAuth } from '../../../hooks/useAuth';
+import { useOwnForumProfile } from '../../../hooks/useOwnForumProfile';
 import { ONLINE_SECTION_NOTES, isOnlineSection } from '../../../services/api';
 import { forumModerationService } from '../../../services/forumModerationService';
 import type { ReportQueueStatus, ReportedContribution } from '../../../types/moderation';
 import { cn } from '../../../lib/utils';
 import { PageFrame } from '../../layout/PageFrame';
 import { Button } from '../../ui/Button';
+import { buttonClassName } from '../../ui/buttonStyles';
 import { OnlineSectionNote } from '../../ui/OnlineSectionNote';
 import { SegmentedTabPanel, SegmentedTabs } from '../../ui/SegmentedTabs';
 import { AppealsQueue } from './AppealsQueue';
+import { ProfileGate } from './ProfileGate';
+import { ProfileReportsQueue } from './ProfileReportsQueue';
 import { ReportedItem } from './ReportedItem';
 
+const MODERATION_PATH = '/forum/moderazione';
 const PANEL_ID = 'moderation-reports';
 /** The reports by their state, then the appeals (the owners' alone). */
 type View = ReportQueueStatus | 'appeals';
@@ -35,8 +41,29 @@ type Trouble = 'failed' | 'forbidden' | 'online';
  * contribution, and the moderator's decision on each. Who may moderate is the server's answer alone: anyone else who
  * opens the address reads that the page is the moderators'.
  */
-export function ForumModerationPage() {
+export function ForumModerationPage({ area = 'contributions' }: { area?: 'contributions' | 'profiles' }) {
+  return area === 'profiles' ? <ProfilesArea /> : <ContributionsArea />;
+}
+
+/** «Segnalazioni sui profili» (`/forum/moderazione/profili`), while the profiles are on. */
+function ProfilesArea() {
+  const state = useOwnForumProfile();
+  return (
+    <PageFrame
+      title={MODERATION_PAGE}
+      kicker="forum"
+      line="Le segnalazioni sui profili"
+      action={<Link to={MODERATION_PATH} className={buttonClassName('secondary')}>Discussioni e commenti</Link>}
+    >
+      <ProfileGate state={state}><ProfileReportsQueue /></ProfileGate>
+    </PageFrame>
+  );
+}
+
+function ContributionsArea() {
   const { isAdmin } = useAuth();
+  // The reports on profiles are an administrator's, while the profiles are on.
+  const { on: profilesOn } = useOwnForumProfile();
   const [view, setView] = useState<View>('pending');
   const status: ReportQueueStatus = view === 'appeals' ? 'pending' : view;
   // The appeals waiting, counted on their tab: read once with the page, then by the queue itself.
@@ -110,7 +137,12 @@ export function ForumModerationPage() {
 
   const order = isAdmin ? ALL : REPORTS;
   return (
-    <PageFrame title={MODERATION_PAGE} kicker="forum" line="Le segnalazioni su discussioni, risposte e commenti">
+    <PageFrame
+      title={MODERATION_PAGE}
+      kicker="forum"
+      line="Le segnalazioni su discussioni, risposte e commenti"
+      action={isAdmin && profilesOn ? <Link to={`${MODERATION_PATH}/profili`} className={buttonClassName('secondary')}>Segnalazioni sui profili</Link> : undefined}
+    >
       <SegmentedTabs
         label="Moderazione"
         panelId={PANEL_ID}

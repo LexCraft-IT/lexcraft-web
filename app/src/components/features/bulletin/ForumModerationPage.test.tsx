@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import type { Appeal, ReportQueueResponse, ReportedContribution } from '../../../types/moderation';
+import type { Appeal, ReportedProfile, ReportQueueResponse, ReportedContribution } from '../../../types/moderation';
 
-const service = vi.hoisted(() => ({ reports: vi.fn(), resolve: vi.fn(), show: vi.fn(), empty: vi.fn(), appeals: vi.fn(), decideAppeal: vi.fn() }));
+const service = vi.hoisted(() => ({ reports: vi.fn(), resolve: vi.fn(), show: vi.fn(), empty: vi.fn(), appeals: vi.fn(), decideAppeal: vi.fn(), profileReports: vi.fn(), resolveProfileReports: vi.fn(), restoreProfileName: vi.fn() }));
 vi.mock('../../../services/forumModerationService', () => ({ forumModerationService: service }));
+const profiles = vi.hoisted(() => ({ own: vi.fn() }));
+vi.mock('../../../services/forumProfileService', () => ({ forumProfileService: profiles }));
 const auth = vi.hoisted(() => ({ isAdmin: false }));
 vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => auth }));
 
@@ -31,6 +33,7 @@ const draw = () => render(<MemoryRouter><ForumModerationPage /></MemoryRouter>);
 beforeEach(() => {
   vi.clearAllMocks();
   auth.isAdmin = false;
+  profiles.own.mockResolvedValue({ required: false });
   service.reports.mockResolvedValue(answer([reported()]));
   service.resolve.mockResolvedValue(undefined);
   service.show.mockResolvedValue(undefined);
@@ -184,5 +187,67 @@ describe('ForumModerationPage: the appeals', () => {
     expect(service.decideAppeal).toHaveBeenCalledWith('a1', { action: 'uphold', reason: 'È una critica lecita' });
     expect(screen.getByRole('status')).toHaveTextContent('Ricorso accolto.');
     expect(screen.getByRole('tab', { name: 'Ricorsi' })).toBeInTheDocument();
+  });
+});
+
+describe('ForumModerationPage: the reports on profiles (`forum_identity`)', () => {
+  const row: ReportedProfile = {
+    profileId: 'p1', deleted: false, profile: { name: 'Maria Bianchi', identity: 'real_name', qualification: 'avvocato', withdrawn: false },
+    account: { username: 'prova1', email: 'prova1@example.org' }, count: 1, firstReportedAt: '2026-12-01T10:00:00.000Z',
+    reports: [{ details: 'Non è lei', status: 'pending', createdAt: '2026-12-01T10:00:00.000Z', resolvedAt: null, resolutionNote: null }],
+  };
+  const queue = (data: ReportedProfile[]) => ({ data, pagination: { page: 1, limit: 20, total: data.length, pages: 1 } });
+  const drawProfiles = () => render(<MemoryRouter><ForumModerationPage area="profiles" /></MemoryRouter>);
+
+  it('are reached by an administrator alone, and only while the profiles are on', async () => {
+    auth.isAdmin = true;
+    const off = draw();
+    await screen.findByRole('article');
+    expect(screen.queryByRole('link', { name: 'Segnalazioni sui profili' })).not.toBeInTheDocument();
+    off.unmount();
+    profiles.own.mockResolvedValue({ required: true });
+    const on = draw();
+    expect(await screen.findByRole('link', { name: 'Segnalazioni sui profili' })).toHaveAttribute('href', '/forum/moderazione/profili');
+    on.unmount();
+    auth.isAdmin = false;
+    draw();
+    await screen.findByRole('article');
+    expect(screen.queryByRole('link', { name: 'Segnalazioni sui profili' })).not.toBeInTheDocument();
+  });
+
+  it('withdraw a name with a reason the person reads, then give it back', async () => {
+    profiles.own.mockResolvedValue({ required: true });
+    service.profileReports.mockResolvedValue(queue([row]));
+    service.resolveProfileReports.mockResolvedValue(undefined);
+    service.restoreProfileName.mockResolvedValue(undefined);
+    drawProfiles();
+    fireEvent.click(await screen.findByRole('button', { name: 'Ritira il nome' }));
+    const space = screen.getByRole('region', { name: 'Ritirare il nome?' });
+    expect(space).toHaveTextContent('Chi ha il profilo legge questo motivo: non nominare chi ha segnalato.');
+    fireEvent.change(within(space).getByLabelText('Motivo della decisione'), { target: { value: 'Non risulta iscritta' } });
+    const withdrawn = { ...row, profile: { ...row.profile!, withdrawn: true } };
+    service.profileReports.mockResolvedValue(queue([]));
+    fireEvent.click(within(space).getByRole('button', { name: 'Ritira il nome' }));
+    expect(await screen.findByText('Nessun profilo da decidere.')).toBeInTheDocument();
+    expect(service.resolveProfileReports).toHaveBeenCalledWith('p1', { action: 'confirm', reason: 'Non risulta iscritta' });
+    service.profileReports.mockResolvedValue(queue([withdrawn]));
+    fireEvent.change(screen.getByLabelText('Stato delle segnalazioni'), { target: { value: 'confirmed' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Restituisci il nome' }));
+    const back = screen.getByRole('region', { name: 'Restituire il nome?' });
+    fireEvent.change(within(back).getByLabelText('Motivo della decisione'), { target: { value: 'Ha dato prova' } });
+    fireEvent.click(within(back).getByRole('button', { name: 'Restituisci il nome' }));
+    await waitFor(() => expect(service.restoreProfileName).toHaveBeenCalledWith('p1', 'Ha dato prova'));
+  });
+
+  it('offer only the filing for a profile that is gone, and say whose page it is on a 403', async () => {
+    profiles.own.mockResolvedValue({ required: true });
+    service.profileReports.mockResolvedValue(queue([{ ...row, deleted: true, profile: null, account: null }]));
+    const first = drawProfiles();
+    expect(await screen.findByRole('button', { name: 'Archivia' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ritira il nome' })).not.toBeInTheDocument();
+    first.unmount();
+    service.profileReports.mockRejectedValue({ status: 403 });
+    drawProfiles();
+    expect(await screen.findByText('Questa pagina è riservata agli amministratori.')).toBeInTheDocument();
   });
 });
