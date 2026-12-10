@@ -1,5 +1,17 @@
 import { apiClient } from './api';
-import type { AvanzamentoModulo, Chiave, CorsoCestinato, CorsoDiOggi, CorsoInLista, CorsoPagina, EsitoRisposta, ModuloLezione, ProvaEsame } from '../types/corsi';
+import type {
+  AvanzamentoModulo,
+  Chiave,
+  CorsoCestinato,
+  CorsoDiOggi,
+  CorsoInLista,
+  CorsoPagina,
+  EsitoRisposta,
+  FineModulo,
+  ModuloLezione,
+  ProvaEsame,
+  RispostaAperta,
+} from '../types/corsi';
 import type { TestoCorrente, TestoDaAccettare } from '../types/studia';
 
 /**
@@ -105,6 +117,29 @@ export const corsiService = {
   async answer(id: string, moduloId: string, domandaId: string, scelta: Chiave): Promise<EsitoRisposta> {
     const response = await apiClient.post(`${courseModule(id, moduloId)}/risposte`, { domandaId, scelta });
     return response.data;
+  },
+
+  /** The open question's model answer and rubric, once the quiz (and, under 70%, its own options) is answered; 409 before. */
+  async openAnswer(id: string, moduloId: string): Promise<RispostaAperta> {
+    const response = await apiClient.get(`${courseModule(id, moduloId)}/aperta`);
+    return response.data;
+  },
+
+  /** The open question's rubric ticks, until the module's end: stored, never scored. */
+  async tickOpenAnswer(id: string, moduloId: string, spuntate: number[]): Promise<{ domandaId: string; spuntate: number[] }> {
+    const response = await apiClient.post(`${courseModule(id, moduloId)}/aperta`, { spuntate });
+    return response.data;
+  },
+
+  /** Ends the module (409 until the whole quiz is answered); the judgement of the drafts and its note are the user's choice. */
+  async endModule(id: string, moduloId: string, body: { giudizio?: number; nota?: string }): Promise<FineModulo> {
+    const response = await apiClient.post(`${courseModule(id, moduloId)}/fine`, body);
+    return response.data;
+  },
+
+  /** «Segnala un errore» on an answered item: the assistant reads it; no score changes (§5.1). */
+  async flag(id: string, domandaId: string): Promise<void> {
+    await apiClient.post(`${course(id)}/domande/${encodeURIComponent(domandaId)}/segnala`, {});
   },
 
   /**

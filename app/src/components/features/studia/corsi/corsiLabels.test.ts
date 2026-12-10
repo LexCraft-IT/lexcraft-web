@@ -33,7 +33,9 @@ describe('«Percorsi»\'s words', () => {
     expect(nextStepLabel(listed({ prossimo: { tipo: 'esame', id: 'e' } }))).toBe('Prossimo: l’esame finale');
     expect(nextStepLabel(listed({ stato: 'superato', prossimo: null }))).toBe('Percorso superato');
     expect(nextStepLabel(listed({ prossimo: null, moduli: { contati: 0, previsti: 5 } }))).toMatch(/^Nessun modulo ancora/);
-    expect(nextStepLabel(listed({ prossimo: null }))).toBe('In attesa del tuo assistente');
+    expect(nextStepLabel(listed({ stato: 'in-preparazione', prossimo: null }))).toBe('In attesa del tuo assistente');
+    // All its modules done and no exam open: the exam is handed in, and the assistant may have nothing to do.
+    expect(nextStepLabel(listed({ prossimo: null }))).toBe('Esame consegnato: apri il percorso per i prossimi passi');
     expect(competencesLine({ acquisite: 3, totale: 8 })).toBe('3 di 8 competenze');
   });
 

@@ -1,29 +1,33 @@
-import type { EsitoRisposta, ModuloLezione } from '../../../../types/corsi';
+import type { DomandaModulo, EsitoRisposta, ModuloLezione } from '../../../../types/corsi';
 import type { Span } from './lessonFormat';
 import { isHighlightColor } from '../../../../utils/highlightColors';
 import type { FaseRichiamo } from './RecallStep';
 
 /**
- * The steps of a module's session (courses spec §5, §6.5): «Passo 4 di 11 · Richiamo», never a bar of every step. This
- * pull request (b) draws the start, the reading and the recall of each block, then a waiting screen; the quiz, the open
- * question and the end are (c), which replaces that screen with its steps.
+ * The steps of a module's session (courses spec §5, §6.5): «Passo 4 di 11 · Richiamo», never a bar of every step. The start,
+ * the reading and the recall of each block, the quiz, the open question, the end.
  */
 export type Passo =
   /** What the module is for, its pre-questions (§5, step 1), and «Inizia il modulo». */
   | { tipo: 'inizio' }
   | { tipo: 'lettura'; blocco: number }
   | { tipo: 'richiamo'; blocco: number }
-  /** After the last recall, until pull request (c) brings the quiz (§5, step 5): counted as no step. */
-  | { tipo: 'attesa' };
+  | { tipo: 'quiz' }
+  | { tipo: 'aperta' }
+  /** The summary, the judgement of the drafts and the module's end (§5, step 7): counted as no step. */
+  | { tipo: 'fine' };
 
-export function moduleSteps(modulo: Pick<ModuloLezione, 'blocchi'>): Passo[] {
+/** A withdrawn module is read, not answered: its quiz and open question are no steps. */
+export function moduleSteps(modulo: Pick<ModuloLezione, 'blocchi' | 'quiz' | 'domandaAperta' | 'ritirato'>): Passo[] {
   return [
     { tipo: 'inizio' },
     ...modulo.blocchi.flatMap((_, blocco): Passo[] => [
       { tipo: 'lettura', blocco },
       { tipo: 'richiamo', blocco },
     ]),
-    { tipo: 'attesa' },
+    ...(modulo.quiz.length > 0 && !modulo.ritirato ? [{ tipo: 'quiz' } as const] : []),
+    ...(modulo.domandaAperta && !modulo.ritirato ? [{ tipo: 'aperta' } as const] : []),
+    { tipo: 'fine' },
   ];
 }
 
@@ -31,14 +35,16 @@ export const STEP_NAME: Record<Passo['tipo'], string> = {
   inizio: 'Prima di leggere',
   lettura: 'Lettura',
   richiamo: 'Richiamo',
-  attesa: 'Fine della lettura',
+  quiz: 'Quiz',
+  aperta: 'Domanda aperta',
+  fine: 'Fine del modulo',
 };
 
-/** «Passo 4 di 9 · Richiamo»: the waiting screen is no step, and says only «Fine della lettura». */
+/** «Passo 4 di 9 · Richiamo»: the end is no step, and says only «Fine del modulo». */
 export function stepLine(index: number, steps: readonly Passo[]): string {
   const step = steps[index];
-  if (step.tipo === 'attesa') return STEP_NAME.attesa;
-  return `Passo ${index + 1} di ${steps.filter((s) => s.tipo !== 'attesa').length} · ${STEP_NAME[step.tipo]}`;
+  if (step.tipo === 'fine') return STEP_NAME.fine;
+  return `Passo ${index + 1} di ${steps.filter((s) => s.tipo !== 'fine').length} · ${STEP_NAME[step.tipo]}`;
 }
 
 /** A comfort pause is suggested every 25 minutes or so (§5, step 2): a suggestion, never a timer that closes anything. */
@@ -157,26 +163,47 @@ export function saveWork(moduloId: string, work: Record<string, BlockWork>): voi
 export const forgetWork = (moduloId: string) => saveWork(moduloId, {});
 
 /**
- * The module with one recall question graded as the server answered (`POST …/risposte`): its outcome and every option's
+ * The module with one item graded as the server answered (`POST …/risposte`): its outcome and every option's
  * explanation. An answer opens the module on the server (§10.4), so a module «da iniziare» is «in corso» from it.
  */
 export function withOutcome(modulo: ModuloLezione, domandaId: string, esito: EsitoRisposta): ModuloLezione {
   const explained = new Map(esito.opzioni.map((o) => [o.chiave, o.spiegazione]));
+  const merged = mapItem(modulo, domandaId, (domanda) => ({
+    ...domanda,
+    opzioni: domanda.opzioni.map((o) => ({ ...o, spiegazione: explained.get(o.chiave) ?? o.spiegazione })),
+    // A first answer is never flagged yet; the answer does not carry the day it was graded.
+    risposta: { scelta: esito.scelta, corretto: esito.corretto, corretta: esito.corretta, segnalata: domanda.risposta?.segnalata ?? false },
+  }));
+  return { ...merged, stato: modulo.stato === 'da-iniziare' ? 'in-corso' : modulo.stato };
+}
+
+/** The module with one answered item flagged («Segnala un errore», §5.1). */
+export const withFlag = (modulo: ModuloLezione, domandaId: string): ModuloLezione =>
+  mapItem(modulo, domandaId, (domanda) => (domanda.risposta ? { ...domanda, risposta: { ...domanda.risposta, segnalata: true } } : domanda));
+
+function mapItem(modulo: ModuloLezione, domandaId: string, change: (domanda: DomandaModulo) => DomandaModulo): ModuloLezione {
+  const on = (domanda: DomandaModulo) => (domanda.id === domandaId ? change(domanda) : domanda);
   return {
     ...modulo,
-    stato: modulo.stato === 'da-iniziare' ? 'in-corso' : modulo.stato,
-    blocchi: modulo.blocchi.map((blocco) => ({
-      ...blocco,
-      richiamo: blocco.richiamo.map((domanda) =>
-        domanda.id !== domandaId
-          ? domanda
-          : {
-              ...domanda,
-              opzioni: domanda.opzioni.map((o) => ({ ...o, spiegazione: explained.get(o.chiave) ?? o.spiegazione })),
-              // A first answer is never flagged yet; the answer does not carry the day it was graded.
-              risposta: { scelta: esito.scelta, corretto: esito.corretto, corretta: esito.corretta, segnalata: domanda.risposta?.segnalata ?? false },
-            },
-      ),
-    })),
+    blocchi: modulo.blocchi.map((blocco) => ({ ...blocco, richiamo: blocco.richiamo.map(on) })),
+    quiz: modulo.quiz.map(on),
+    domandaAperta: modulo.domandaAperta && on(modulo.domandaAperta),
   };
 }
+
+/** The share of the quiz from which the open question is written from memory, with no options (the server's rule). */
+export const OPEN_QUESTION_PERCENT = 70;
+
+/** The quiz as answered so far: the outcomes are the server's, counted here as they come (the share rounds down, as there). */
+export function quizScore(quiz: readonly DomandaModulo[]): { totale: number; risposte: number; giuste: number; percentuale: number; completo: boolean } {
+  const risposte = quiz.filter((d) => d.risposta).length;
+  const giuste = quiz.filter((d) => d.risposta?.corretto).length;
+  return { totale: quiz.length, risposte, giuste, percentuale: quiz.length ? Math.floor((giuste * 100) / quiz.length) : 0, completo: risposte === quiz.length };
+}
+
+/** How many of the module's items the user flagged. */
+export const flaggedCount = (modulo: ModuloLezione): number =>
+  [...modulo.blocchi.flatMap((b) => b.richiamo), ...modulo.quiz, ...(modulo.domandaAperta ? [modulo.domandaAperta] : [])].filter((d) => d.risposta?.segnalata).length;
+
+/** A rubric's ticks with one criterion ticked or unticked, in order. */
+export const toggled = (ticks: readonly number[], i: number): number[] => (ticks.includes(i) ? ticks.filter((x) => x !== i) : [...ticks, i].sort((a, b) => a - b));

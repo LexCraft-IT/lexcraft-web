@@ -1,17 +1,20 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { EMPTY_WORK, forgetModuleSessions, forgetWork, moduleSteps, readStepReached, readWork, saveStepReached, saveWork, stepLine, stopMessage, withOutcome } from './moduleSteps';
-import { lesson } from './__fixtures__/corsi';
+import { lesson, wholeLesson } from './__fixtures__/corsi';
 
 afterEach(() => forgetModuleSessions());
 
 describe('a module\'s steps (§5, §6.5)', () => {
-  it('are the start, each block\'s reading and recall, and the quiz', () => {
-    const steps = moduleSteps(lesson());
-    expect(steps.map((s) => s.tipo)).toEqual(['inizio', 'lettura', 'richiamo', 'lettura', 'richiamo', 'attesa']);
-    expect(stepLine(2, steps)).toBe('Passo 3 di 5 · Richiamo');
-    expect(stepLine(0, steps)).toBe('Passo 1 di 5 · Prima di leggere');
-    // The waiting screen until the quiz (pull request c) is no step, and names no quiz.
-    expect(stepLine(5, steps)).toBe('Fine della lettura');
+  it('are the start, each block\'s reading and recall, the quiz, the open question and the end', () => {
+    const steps = moduleSteps(wholeLesson());
+    expect(steps.map((s) => s.tipo)).toEqual(['inizio', 'lettura', 'richiamo', 'lettura', 'richiamo', 'quiz', 'aperta', 'fine']);
+    expect(stepLine(2, steps)).toBe('Passo 3 di 7 · Richiamo');
+    expect(stepLine(0, steps)).toBe('Passo 1 di 7 · Prima di leggere');
+    expect(stepLine(5, steps)).toBe('Passo 6 di 7 · Quiz');
+    // The end is no step.
+    expect(stepLine(7, steps)).toBe('Fine del modulo');
+    // A withdrawn module is only read.
+    expect(moduleSteps(wholeLesson({ ritirato: true })).map((s) => s.tipo)).toEqual(['inizio', 'lettura', 'richiamo', 'lettura', 'richiamo', 'fine']);
   });
 
   it('keeps the step reached on this device, within the module\'s steps, until a sign-in or sign-out forgets it', () => {
