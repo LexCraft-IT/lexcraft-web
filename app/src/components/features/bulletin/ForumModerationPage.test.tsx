@@ -170,7 +170,7 @@ describe('ForumModerationPage: the appeals', () => {
     auth.isAdmin = true;
     service.appeals.mockResolvedValue(queue([appeal]));
     draw();
-    fireEvent.click(await screen.findByRole('tab', { name: 'Ricorsi 1' }));
+    fireEvent.click(await screen.findByRole('tab', { name: /^Ricorsi ?1 in attesa$/ }));
     const row = await screen.findByRole('article', { name: /^Ricorso del/ });
     expect(row).toHaveTextContent('Era una critica, non un insulto');
     expect(row).toHaveTextContent('Testo nascosto');

@@ -5,6 +5,7 @@ import { useAuth } from '../../../hooks/useAuth';
 import { ONLINE_SECTION_NOTES, isOnlineSection } from '../../../services/api';
 import { forumModerationService } from '../../../services/forumModerationService';
 import type { ReportQueueStatus, ReportedContribution } from '../../../types/moderation';
+import { cn } from '../../../lib/utils';
 import { PageFrame } from '../../layout/PageFrame';
 import { Button } from '../../ui/Button';
 import { OnlineSectionNote } from '../../ui/OnlineSectionNote';
@@ -117,10 +118,16 @@ export function ForumModerationPage() {
         onChange={choose}
         size="sm"
         className="w-full sm:w-fit"
-        tabClassName="flex-1 whitespace-nowrap px-2 sm:flex-none sm:px-4"
+        // Four tabs in 288 px, a 320 px phone's row: little air at their sides there, and the count off the word.
+        tabClassName={cn('flex-1 whitespace-nowrap sm:flex-none sm:px-4', isAdmin ? 'px-1' : 'px-2')}
         tabs={order.map((id) => ({
           id,
-          label: id === 'appeals' && appeals > 0 ? <>{TAB[id]} <span className="ml-1 tabular-nums">{appeals}</span></> : TAB[id],
+          label: TAB[id],
+          extra: id === 'appeals' && appeals > 0 ? (
+            <span className="absolute -right-1 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary-600 px-1 text-xs text-white">
+              {appeals}<span className="sr-only"> in attesa</span>
+            </span>
+          ) : undefined,
         }))}
       />
       <SegmentedTabPanel panelId={PANEL_ID} order={order} value={view}>

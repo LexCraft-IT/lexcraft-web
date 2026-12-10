@@ -91,6 +91,8 @@ const PILLS: Record<string, number> = {
   'components/features/bulletin/CommunityThreadView.tsx': 3,
   'components/features/bulletin/EnvironmentContentViewer.tsx': 1,
   'components/features/bulletin/ForumCommunityPage.tsx': 3,
+  // the count on «Ricorsi»
+  'components/features/bulletin/ForumModerationPage.tsx': 1,
   'components/features/bulletin/ForumSuggestionsView.tsx': 4,
   'components/features/bulletin/ForumTabs.tsx': 1,
   'components/features/bulletin/SharedEnvironmentCard.tsx': 6,
