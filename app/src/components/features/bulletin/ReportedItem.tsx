@@ -54,9 +54,11 @@ export function ReportedItem({ reported, status, isAdmin, onDecided }: Props) {
 
   const anonymous = item !== null && item.author === null && item.authorName === null;
   const author = item && (item.authorName ?? item.author);
-  // The text as it was reported, where today's is another: edited since, emptied, or gone.
+  // The text as it was reported, where today's is another: edited since, emptied, or gone. A discussion's copy holds its
+  // title, then a blank line, then its text.
+  const today = item && (item.title ? `${item.title}\n\n${item.body}` : item.body);
   const copies = [...new Set(reports.map((report) => report.reportedText).filter((text): text is string => Boolean(text)))]
-    .filter((text) => text !== item?.body);
+    .filter((text) => text !== today);
   const what = kind === 'thread' ? 'Discussione' : 'Risposta o commento';
   const source = sourceOf(anchor);
   const name = item?.title || (author ? `${what.toLowerCase()} di ${author}` : what.toLowerCase());
