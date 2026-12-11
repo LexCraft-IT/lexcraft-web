@@ -64,7 +64,7 @@ const EXCEPTIONS: Record<string, Counts & { why: string }> = {
   'components/layout/Layout.tsx': { bare: 2, duration: 1, why: NO_AREA },
   'components/layout/PhoneTopBar.tsx': { bare: 2, duration: 3, why: NO_AREA },
   'components/layout/RouteBoundary.tsx': { bare: 1, why: NO_AREA },
-  'components/layout/Sidebar.tsx': { bare: 14, why: NO_AREA },
+  'components/layout/Sidebar.tsx': { bare: 15, why: NO_AREA },
   'components/layout/TopBar.tsx': { bare: 1, why: NO_AREA },
   'features/connections/AiWaysDiagram.tsx': { bare: 1, why: NO_AREA },
   'features/connections/ConnectAiAppPage.tsx': { duration: 1, why: NO_AREA },

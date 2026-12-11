@@ -154,9 +154,9 @@ export interface FolderBulkMove {
 // ============================================================================
 
 export interface BookmarkCreate {
-  norma_key: string;
-  norma_data: NormaVisitata; // JSON object
-  folder_id?: string;
+  normaKey: string;
+  normaData: NormaVisitata; // JSON object
+  folderId?: string | null;
   tags?: string[];
   notes?: string;
 }
@@ -165,7 +165,7 @@ export interface BookmarkUpdate {
   title?: string;
   notes?: string;
   tags?: string[];
-  folder_id?: string;
+  folderId?: string | null;
 }
 
 export interface BookmarkResponse {
@@ -173,7 +173,7 @@ export interface BookmarkResponse {
   normaKey: string;
   normaData: NormaVisitata;
   title?: string;
-  folderId?: string;
+  folderId?: string | null;
   tags: string[];
   notes?: string;
   userId: string;
@@ -183,6 +183,13 @@ export interface BookmarkResponse {
 
 // Aliases for camelCase
 export type Bookmark = BookmarkResponse;
+
+/** A folder of the bookmarks; `parentId` null at the top. */
+export interface Folder {
+  id: string;
+  name: string;
+  parentId: string | null;
+}
 
 // ============================================================================
 // Annotation Types — wire protocol with Node backend (backend uses camelCase

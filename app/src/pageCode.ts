@@ -6,6 +6,7 @@
 export const PAGE_CODE = {
   dossier: () => import('./components/features/dossier/DossierPage'),
   history: () => import('./components/features/history/HistoryView'),
+  bookmarks: () => import('./components/features/bookmarks/BookmarksPage'),
   forum: () => import('./components/features/bulletin/BulletinBoardPage'),
   community: () => import('./components/features/bulletin/ForumCommunityPage'),
   moderation: () => import('./components/features/bulletin/ForumModerationPage'),
@@ -27,6 +28,7 @@ const under = (pathname: string, root: string) => pathname === root || pathname.
 export function pageCodeFor(pathname: string): (() => Promise<unknown>) | null {
   if (under(pathname, '/pratiche')) return PAGE_CODE.dossier;
   if (under(pathname, '/history')) return PAGE_CODE.history;
+  if (under(pathname, '/segnalibri')) return PAGE_CODE.bookmarks;
   if (under(pathname, '/forum/community')) return PAGE_CODE.community;
   if (under(pathname, '/forum/moderazione')) return PAGE_CODE.moderation;
   if (under(pathname, '/forum/profilo')) return PAGE_CODE.forumProfile;

@@ -27,6 +27,7 @@ describe('the pages loaded with their route (P1)', () => {
   it('knows the code each address waits for', () => {
     expect(pageCodeFor('/pratiche')).toBe(PAGE_CODE.dossier);
     expect(pageCodeFor('/history')).toBe(PAGE_CODE.history);
+    expect(pageCodeFor('/segnalibri')).toBe(PAGE_CODE.bookmarks);
     expect(pageCodeFor('/forum')).toBe(PAGE_CODE.forum);
     expect(pageCodeFor('/forum/community')).toBe(PAGE_CODE.community);
     expect(pageCodeFor('/forum/moderazione')).toBe(PAGE_CODE.moderation);
@@ -53,7 +54,7 @@ describe('the pages loaded with their route (P1)', () => {
 
   it('are imported statically nowhere, so none comes back into the first chunk', () => {
     const pages = new Set([
-      'components/features/dossier/DossierPage', 'components/features/history/HistoryView',
+      'components/features/dossier/DossierPage', 'components/features/history/HistoryView', 'components/features/bookmarks/BookmarksPage',
       'components/features/bulletin/BulletinBoardPage', 'components/features/bulletin/ForumCommunityPage', 'components/features/bulletin/ForumModerationPage',
       'components/features/bulletin/ForumProfilePage', 'components/features/bulletin/ForumPublicProfilePage',
       'components/features/documents/DocumentReviewPage', 'components/features/rassegne/RassegneSearchPage', 'pages/CreditsPage', 'features/connections/ConnectAiAppPage',

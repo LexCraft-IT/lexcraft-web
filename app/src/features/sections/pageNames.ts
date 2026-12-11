@@ -50,6 +50,7 @@ const PAGES: ReadonlyArray<readonly [RegExp, string]> = [
   [/^\/forum\/profili(\/|$)/, PUBLIC_PROFILE_PAGE],
   [/^\/forum\/?$/, PUBLIC_DOSSIERS_PAGE],
   [/^\/history(\/|$)/, 'Cronologia'],
+  [/^\/segnalibri(\/|$)/, 'Segnalibri'],
   [/^\/documents(\/|$)/, 'Analizza documento'],
   [/^\/rassegne(\/|$)/, 'Rassegne'],
   [/^\/considerando(\/|$)/, 'Considerando'],

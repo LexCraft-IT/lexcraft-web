@@ -10,6 +10,7 @@ import react from '@vitejs/plugin-react'
 export const ROUTE_PAGES: ReadonlyArray<readonly [string, readonly string[]]> = [
   ['/pratiche', ['src/components/features/dossier/DossierPage.tsx']],
   ['/history', ['src/components/features/history/HistoryView.tsx']],
+  ['/segnalibri', ['src/components/features/bookmarks/BookmarksPage.tsx']],
   ['/forum/community', ['src/components/features/bulletin/ForumCommunityPage.tsx']],
   ['/forum/moderazione', ['src/components/features/bulletin/ForumModerationPage.tsx']],
   ['/forum/profilo', ['src/components/features/bulletin/ForumProfilePage.tsx']],
