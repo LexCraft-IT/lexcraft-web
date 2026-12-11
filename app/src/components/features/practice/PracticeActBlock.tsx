@@ -41,7 +41,7 @@ import { actHeading } from '../../../utils/sources';
 import { READ_ONLY_REASON, describeVersion } from '../../../utils/versionDisplay';
 import { filterLoadedIdsForAnnex, getUniqueArticleId } from '../../../utils/articleIds';
 import { structureTitle } from '../../../utils/actTree';
-import { findPracticeArticle, isBoundPractice, practiceArticleKey, type PracticeAct } from '../../../utils/practice';
+import { countArticles, findPracticeArticle, isBoundPractice, practiceArticleKey, type PracticeAct } from '../../../utils/practice';
 
 export interface PracticeActBlockProps {
   practiceId: string;
@@ -502,7 +502,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
               index says neither: its entries are the articles. */}
           {!isIndex && (
             <p className={cn(plain || inTabs ? 'ml-0' : 'ml-6', 'truncate text-sm text-slate-600 dark:text-slate-400', !formatNormaMeta(act.norma) && 'hidden md:block')}>
-              {formatNormaMeta(act.norma, act.articles.length)}
+              {formatNormaMeta(act.norma, countArticles(act.articles))}
             </p>
           )}
         </div>
