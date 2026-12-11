@@ -30,6 +30,7 @@ import { highlightColorName, isHighlightColor, sanitizeHighlightMeanings } from 
 
 // Services for API sync
 import { bookmarkService } from '../services/bookmarkService';
+import type { BookmarkResponse } from '../types/api';
 import { dossierService } from '../services/dossierService';
 import { annotationService } from '../services/annotationService';
 import { highlightService } from '../services/highlightService';
@@ -236,6 +237,11 @@ const capRefusal = (err: unknown): string | null => {
     const e = err as { status?: number; message?: unknown; data?: { error?: unknown } } | null;
     return e?.status === 409 && CAP_CODES.has(String(e.data?.error)) && typeof e.message === 'string' && e.message ? e.message : null;
 };
+
+/** A bookmark as the server answers it, in the store's shape. */
+const bookmarkFromApi = (b: BookmarkResponse): Bookmark => ({
+    id: b.id, normaKey: b.normaKey, normaData: b.normaData, addedAt: b.createdAt, tags: b.tags ?? [], folderId: b.folderId ?? null,
+});
 
 interface AppState {
     settings: AppSettings;
@@ -617,9 +623,15 @@ interface AppState {
      */
     popReadingBack: () => BackStackEntry | null;
 
-    addBookmark: (norma: NormaVisitata, tags?: string[]) => void;
+    /** Reads the bookmarks again; throws when it cannot (the page «Segnalibri» says so). */
+    loadBookmarks: () => Promise<void>;
+    /** Whether the server kept it. One already there is kept as it is. */
+    addBookmark: (norma: NormaVisitata, tags?: string[]) => Promise<boolean>;
+    /** Into a folder, or out of any (null); whether the server did. */
+    moveBookmark: (id: string, folderId: string | null) => Promise<boolean>;
     updateBookmarkTags: (normaKey: string, tags: string[]) => void;
-    removeBookmark: (normaKey: string) => void;
+    /** Whether the server took it off. The article's notes and highlights stay. */
+    removeBookmark: (normaKey: string) => Promise<boolean>;
     isBookmarked: (normaKey: string) => boolean;
 
     createDossier: (title: string, description?: string, kind?: DossierKind) => Promise<string | null>; // returns new server-side dossier ID, null on failure
@@ -1543,13 +1555,7 @@ const appStore = createStore<AppState>()(
                     ]);
 
                     // Transform API bookmarks to local format
-                    const bookmarks: Bookmark[] = bookmarksRes.map((b) => ({
-                        id: b.id,
-                        normaKey: b.normaKey,
-                        normaData: b.normaData,
-                        addedAt: b.createdAt,
-                        tags: b.tags || [],
-                    }));
+                    const bookmarks: Bookmark[] = bookmarksRes.map(bookmarkFromApi);
 
                     // Transform API dossiers to local format
                     const dossiers: Dossier[] = dossiersRes.map(dossierFromApi);
@@ -1766,41 +1772,27 @@ const appStore = createStore<AppState>()(
                 return entry;
             },
 
-            addBookmark: (norma, tags = []) => {
+            loadBookmarks: async () => {
+                const bookmarks = (await bookmarkService.getAll()).map(bookmarkFromApi);
+                set((state) => { state.bookmarks = bookmarks; });
+            },
+
+            // Server-first: with a temporary id, taking it off or moving it before the answer asked for an id the
+            // server never had.
+            addBookmark: async (norma, tags = []) => {
                 const key = buildItemKey(norma);
-                const tempId = uuidv4();
-
-                // Optimistic update
-                set((state) => {
-                    if (!state.bookmarks.find(b => b.normaKey === key)) {
-                        state.bookmarks.push({
-                            id: tempId,
-                            normaKey: key,
-                            normaData: norma,
-                            addedAt: new Date().toISOString(),
-                            tags
-                        });
-                    }
-                });
-
-                // API call in background
-                bookmarkService.create({
-                    norma_key: key,
-                    norma_data: norma,
-                    tags,
-                }).then(created => {
-                    // Update with server ID
+                if (get().bookmarks.some((b) => b.normaKey === key)) return true;
+                // The article, not the version it was read in: the key carries none, and it opens at today's text.
+                const normaData = { ...norma };
+                delete normaData.versione;
+                delete normaData.data_versione;
+                try {
+                    const created = await bookmarkService.create({ normaKey: key, normaData, tags });
                     set((state) => {
-                        const bookmark = state.bookmarks.find(b => b.id === tempId);
-                        if (bookmark) {
-                            bookmark.id = created.id;
-                        }
+                        if (!state.bookmarks.some((b) => b.normaKey === key)) state.bookmarks.unshift(bookmarkFromApi(created));
                     });
-
-                    // MERLT-1.8: emit bookmark_add event so useDossierBookmarkTracker
-                    // forwards it to /api/merlt/events/dossier-bookmark. Only on
-                    // server confirmation — RLCF must never receive signals for
-                    // creations the backend rejected (and rolled back below).
+                    // MERLT-1.8: only once the server confirmed it — RLCF must never receive a signal for a
+                    // bookmark the server refused.
                     if (norma.urn) {
                         publishMerltEvent({
                             interaction_type: MERLT_EVENT_TYPES.bookmarkCreated,
@@ -1808,13 +1800,25 @@ const appStore = createStore<AppState>()(
                             metadata: { source: 'bookmark', tags },
                         });
                     }
-                }).catch(err => {
+                    return true;
+                } catch (err) {
                     console.error('Failed to create bookmark:', err);
-                    // Rollback on error
+                    return false;
+                }
+            },
+
+            moveBookmark: async (id, folderId) => {
+                try {
+                    await bookmarkService.move(id, folderId);
                     set((state) => {
-                        state.bookmarks = state.bookmarks.filter(b => b.id !== tempId);
+                        const bookmark = state.bookmarks.find((b) => b.id === id);
+                        if (bookmark) bookmark.folderId = folderId;
                     });
-                });
+                    return true;
+                } catch (err) {
+                    console.error('Failed to move bookmark:', err);
+                    return false;
+                }
             },
 
             updateBookmarkTags: (key, tags) => {
@@ -1835,24 +1839,26 @@ const appStore = createStore<AppState>()(
                 });
             },
 
-            removeBookmark: (key) => {
-                const state = get();
-                const bookmark = state.bookmarks.find(b => b.normaKey === key);
-                if (!bookmark) return;
-
-                // Optimistic update
-                set((state) => {
-                    state.bookmarks = state.bookmarks.filter(b => b.normaKey !== key);
-                });
-
-                // API call
-                bookmarkService.delete(bookmark.id).catch(err => {
+            removeBookmark: async (key) => {
+                const bookmark = get().bookmarks.find((b) => b.normaKey === key);
+                if (!bookmark) return true;
+                try {
+                    await bookmarkService.delete(bookmark.id);
+                } catch (err) {
                     console.error('Failed to delete bookmark:', err);
-                    // Rollback - re-add the bookmark
-                    set((state) => {
-                        state.bookmarks.push(bookmark);
-                    });
+                    return false;
+                }
+                set((state) => {
+                    state.bookmarks = state.bookmarks.filter((b) => b.id !== bookmark.id);
                 });
+                if (bookmark.normaData?.urn) {
+                    publishMerltEvent({
+                        interaction_type: MERLT_EVENT_TYPES.bookmarkDeleted,
+                        article_urn: bookmark.normaData.urn,
+                        metadata: { source: 'bookmark' },
+                    });
+                }
+                return true;
             },
 
             isBookmarked: (key) => {

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { MenuSurface } from '../ui/MenuSurface';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence, LayoutGroup, useReducedMotion } from 'framer-motion';
-import { Plug, Search, BellRing, Folder, FolderOpen, CalendarCheck, MessagesSquare, Clock, Moon, Sun, Settings, LogOut, Shield, Keyboard, Scale, Network, ScrollText, Bug, Repeat, ChartColumn, Layers, ClipboardCheck, PanelLeftClose, PanelLeftOpen, PenLine, Route, LayoutDashboard, BookUser, Hourglass, Receipt, Banknote, ShieldCheck, type LucideIcon } from 'lucide-react';
+import { Bookmark, Plug, Search, BellRing, Folder, FolderOpen, CalendarCheck, MessagesSquare, Clock, Moon, Sun, Settings, LogOut, Shield, Keyboard, Scale, Network, ScrollText, Bug, Repeat, ChartColumn, Layers, ClipboardCheck, PanelLeftClose, PanelLeftOpen, PenLine, Route, LayoutDashboard, BookUser, Hourglass, Receipt, Banknote, ShieldCheck, type LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { isMerltEnabled } from '../../features/merlt/featureFlag';
 import { isMerltGraphEnabled } from '../../features/merlt/graph/featureFlag';
@@ -806,6 +806,10 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
                 <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(() => navigate('/history'))} className={menuItemClass}>
                   <Clock size={16} />
                   Cronologia
+                </button>
+                <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(() => navigate('/segnalibri'))} className={menuItemClass}>
+                  <Bookmark size={16} />
+                  Segnalibri
                 </button>
                 <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(() => navigate('/crediti'))} className={menuItemClass}>
                   <ScrollText size={16} />

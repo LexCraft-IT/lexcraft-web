@@ -28,6 +28,7 @@ const CANCEL_FIRST: [string, string][] = [
   ['components/features/practice/CorpusPracticesDialog.tsx', 'Non salvare le raccolte?'], // LC60: what is not saved is lost
   ['components/features/atti/PraticaFilesPanel.tsx', 'Prima di caricare il primo file'], // the notice is read before the first upload
   ['components/features/studia/lezione/LessonSession.tsx', 'Interrompere la lezione?'], // a lesson left is not resumed
+  ['components/features/bookmarks/BookmarksPage.tsx', 'Eliminare il segnalibro?'],
   ['pages/AdminPage.tsx', 'Eliminare ${deleting'], // LC93: an account erased is gone for good
 ];
 /**

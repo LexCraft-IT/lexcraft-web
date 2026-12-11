@@ -196,6 +196,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         removeQuickNormByParams,
         isQuickNorm,
         bookmarks,
+        addBookmark,
+        removeBookmark,
     } = useAppStore(useShallow(s => ({
         annotations: s.annotations,
         removeAnnotation: s.removeAnnotation,
@@ -209,6 +211,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         removeQuickNormByParams: s.removeQuickNormByParams,
         isQuickNorm: s.isQuickNorm,
         bookmarks: s.bookmarks,
+        addBookmark: s.addBookmark,
+        removeBookmark: s.removeBookmark,
     })));
 
     // The search gestures go to whoever hosts the reading (LC52 c2); without a host, the store's search.
@@ -497,6 +501,17 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
             metadata: { source: 'quick_norm', label, params: quickNormParams },
         });
         showToast('Aggiunto alle norme rapide', 'success');
+    };
+
+    const bookmarkBusy = useRef(false);
+    const handleToggleBookmark = async () => {
+        if (readOnly || bookmarkBusy.current) return;
+        bookmarkBusy.current = true;
+        const done = isSavedArticle ? await removeBookmark(itemKey) : await addBookmark(norma_data);
+        bookmarkBusy.current = false;
+        if (!done) showToast(isSavedArticle ? 'Non riesco a togliere il segnalibro. Riprova.' : 'Non riesco a salvare il segnalibro. Riprova.', 'error');
+        else if (isSavedArticle) showToast('Tolto dai segnalibri: note ed evidenziazioni restano', 'info');
+        else showToast('Aggiunto ai segnalibri', 'success');
     };
 
     const handleAdvancedCopy = async (options: CopyOptions) => {
@@ -1065,6 +1080,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 onToggleDiscussion={discussion.toggle}
                 isPinnedQuick={isPinnedQuick}
                 onToggleQuickNorm={handleToggleQuickNorm}
+                isBookmarked={isSavedArticle}
+                onToggleBookmark={() => void handleToggleBookmark()}
                 onMobileCopy={handleMobileCopy}
                 onOpenStudyMode={isBeside ? undefined : onOpenStudyMode}
                 compact={isBeside}

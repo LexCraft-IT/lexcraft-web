@@ -26,6 +26,7 @@ import { lazy, Suspense, type ReactNode } from 'react';
 const DossierPage = lazy(() => PAGE_CODE.dossier().then(m => ({ default: m.DossierPage })));
 const BulletinBoardPage = lazy(() => PAGE_CODE.forum().then(m => ({ default: m.BulletinBoardPage })));
 const HistoryView = lazy(() => PAGE_CODE.history().then(m => ({ default: m.HistoryView })));
+const BookmarksPage = lazy(() => PAGE_CODE.bookmarks().then(m => ({ default: m.BookmarksPage })));
 const ForumCommunityPage = lazy(() => PAGE_CODE.community().then(m => ({ default: m.ForumCommunityPage })));
 const ForumModerationPage = lazy(() => PAGE_CODE.moderation().then(m => ({ default: m.ForumModerationPage })));
 const ForumProfilePage = lazy(() => PAGE_CODE.forumProfile().then(m => ({ default: m.ForumProfilePage })));
@@ -232,6 +233,7 @@ function App() {
           <Route path="work/atti" element={<Navigate to="/pratiche" replace />} />
           <Route path="work/atti/:id" element={<OldAttoRedirect />} />
           <Route path="history" element={<HistoryView />} />
+          <Route path="segnalibri" element={<BookmarksPage />} />
           <Route path="environments" element={<EnvironmentsRedirect />} />
           {/* The Forum's two areas: «Dossier pubblici» at its old address, «Community» with one discussion at its own. */}
           <Route path="forum" element={<BulletinBoardPage />} />

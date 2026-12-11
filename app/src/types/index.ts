@@ -362,6 +362,8 @@ export interface Bookmark {
     normaData: NormaVisitata;
     addedAt: string;
     tags: string[];
+    /** The folder it is in; null or absent for none. */
+    folderId?: string | null;
 }
 
 // QuickNorm - Favorite norms for quick access

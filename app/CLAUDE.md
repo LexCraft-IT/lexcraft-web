@@ -1270,10 +1270,11 @@ server-backed** — see gotcha 17, which is the rule any new slice must follow.
 
 - **Dossiers** (`/dossier`) — the working file for a task: many articles, read in
   place, reorderable, exportable, shareable. This is where real work happens.
-- **Bookmarks** — a save action in the reading toolbar backed by
-  `bookmarkService`. There is **no bookmarks page or route**; the dedicated UI was
-  removed as dead code. Don't document or build against a bookmarks page without
-  first deciding to rebuild one.
+- **Bookmarks** (`/segnalibri`, from the user menu) — «Aggiungi ai segnalibri» in the reader's «⋯»; the page
+  (`bookmarks/BookmarksPage`, a base Luca refines) keeps them in folders. An article's key carries no version, so a
+  bookmark opens today's text. The folders are read by the page (`folderService`), never in the store. Deleting a
+  bookmark never touches the article's notes and highlights; deleting a folder takes its subfolders and leaves every
+  bookmark without a folder, and its confirmation names what goes (`folderTree.folderDeletionMessage`).
 - **History** (`/history`) — server-side search history, a typographic list by day (L-87, 26 Nov 2026): each row
   the kind in words («Norma», «Sentenza»), the citation, the act and the time; a row reopens its norm in the version it
   was read in, or its decision at once (no preview); «⋯» adds it to a practice (a new one asks its title under the
