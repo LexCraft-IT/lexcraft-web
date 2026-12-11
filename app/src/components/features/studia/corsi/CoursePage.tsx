@@ -229,9 +229,10 @@ function Course({ id }: { id: string }) {
         </h3>
         <DossierLink dossier={data.dossier} />
         <p className={cn('text-sm', MUTED_TEXT)}>
-          Schede del percorso: {data.schede.dovute} da ripassare oggi · {data.schede.nuove} nuove · {data.schede.inAttesa} in attesa del loro modulo
+          Schede del percorso: {data.schede.dovute} da ripassare oggi · {data.schede.nuove} nuove · {data.schede.inAttesa} in attesa
           {data.schede.verifica > 0 && ` · ${data.schede.verifica} di verifica oggi`}
         </p>
+        {data.schede.inAttesa > 0 && <p className={cn('text-sm', MUTED_TEXT)}>Le schede in attesa entrano nel ripasso il giorno dopo che hai finito il loro modulo.</p>}
       </section>
 
       {/* The honest limit (§4), on the course page. */}

@@ -95,6 +95,14 @@ and past release notes. `src/lexcraft.guard.test.ts` refuses «VisuaLex» on a l
   read only once the outlet's `validator` is `true` — while the account loads it waits, for someone the account
   says is not a validator it shows «Questa sezione è riservata…» with no request, which the server would refuse with
   403, and when `/auth/me` failed (`validator` null, never taken for «not a validator») it reads and the server decides);
+  «Tracce d'esame» is `/learn/tracce` and a trace `/learn/tracce/:id` (the core's spec
+  `docs/superpowers/specs/2026-12-03-learn-exam-traces-design.md`, part 1a; `components/features/studia/tracce/`,
+  `services/tracceService.ts`, `types/tracce.ts`), behind the server's switch `lingo_traces` (`tracesSwitch`, set by the
+  same features read as the courses'; both gates are `studia/SwitchGate`). The list is read whole, page after page, and
+  filtered in the browser, the filters in the address; the search reads title, subject, kind and year, since the list
+  carries no text. The trace's page draws the text as it is, the origin and the conditions the server says, and
+  `CorrectionHelp`: the sentence (with the trace's id) for one's own AI application. The key and the guide never reach
+  the web, and no essay is sent.
   «Percorsi» is `/learn/percorsi` and a course `/learn/percorsi/:id` (courses spec
   `docs/superpowers/specs/2026-10-23-gymnasium-courses-design.md` §6, the web's pull request (a); the views under
   `components/features/studia/corsi/`, the routes in `services/corsiService.ts`, the shapes in `types/corsi.ts`): behind
@@ -129,6 +137,17 @@ and past release notes. `src/lexcraft.guard.test.ts` refuses «VisuaLex» on a l
   Under it «Simulazione d’esame» (`TodayExam`, LC9): one line per course whose `prossimo` in `GET /lingo/corsi` is
   `{ tipo: 'esame' }` (every counting module done, an exam not handed in; `GET /oggi` does not carry the exam), with
   «Inizia la prova» to the exam's session; nothing while the switch is off or none is open.
+  **The simulation of the written test** on an exam trace is `/learn/tracce/:id/simulazione`: `studia/simulazione/`,
+  in `LessonFrame` as the review. `SimulationPage` reads the trace once, behind the traces' switch; an essay already
+  begun opens from the browser with no request (the draft keeps the trace). `SimulationSession` has three moments: the
+  conditions (the server's) and «Inizia la simulazione»; the writing (the trace beside the essay, the clock counting
+  down, `role="timer"`, said aloud at an hour, a quarter, five minutes and one; copy, cut, paste and drop refused on the
+  whole screen); the hand-in, by the trainee or by the clock, with `CorrectionHelp`. The essays are kept in this browser
+  only (`simulationDraft.ts`, one per trace under `visualex.studia.simulazione`, `only-copy` in `sessionEnd.ts`: parked
+  at a session's end, given back to the same person), saved 800 ms after the last key and as the page goes; the clock is
+  read from the stored start, so it runs while the page is closed, and a simulation whose time ran out meanwhile opens
+  handed in. `SimulationEntry`, on the trace's page, begins, resumes or deletes it. In development `?secondi=N` (from 10)
+  shortens the time.
   **The final exam** (LC9) is `/learn/percorsi/:id/esami/:esameId` — `ExamSession`, in `LessonFrame` as a module's
   session (`isLesson`), behind the same gate. Its rules first (70% overall and 60% on every competence, one attempt, no
   time limit, choices lost if one leaves); «Inizia la prova» posts `inizia {}` (S2: the same attempt when started before,
@@ -1132,7 +1151,14 @@ checks the files; «termine calcolato» comes with wave 2 and its warning), and 
   under `features/work/`, each empty until its session builds it, mounted once: `impegni/` (no mount: the planner is the
   page), `studio/` (Impostazioni → Work → «Studio e persone»), `rubrica/` (`/work/rubrica`), `parti/` (the practice's
   «Parti»), `tempo/` (the practice's «Tempo e spese», `/work/ore`), `addebiti/` (the practice's «Addebiti e incassi»,
-  `/work/da-fatturare`, `/work/compensi`), `excel/` (Impostazioni → Work → «Excel»). An area's session works in its folder
+  `/work/da-fatturare`, `/work/compensi`), `excel/` (Impostazioni → Work → «Excel»), `modelli/` (Impostazioni → Work → «Modelli di
+  documento» with the letterhead, and «Nuovo da modello» in the practice's «Documenti»: `workTemplatesService.ts`,
+  `types/workTemplates.ts`; the editor is Tiptap, loaded only when it opens, with the core's own nodes and no other
+  (`editor/extensions.ts`), and `editor/templateJson.ts` turns its document into the core's tree: a new node goes in both
+  and in the core's `body.ts`), `documenti/` (the practice's
+  «Documenti»: its own client and types, `workDocumentsService.ts` and `types/workDocuments.ts`; the files travel through
+  `legalFetch`; a Word file's preview is the core's HTML in a frame with an empty `sandbox` and a policy that fetches
+  nothing, an image is drawn only from bytes whose signature says it is one). An area's session works in its folder
   and in `__fixtures__/<area>.ts` (data and `…Routes` for `fakeWorkApi`) and touches no shared file.
 
 ## Frontend State
@@ -1349,6 +1375,20 @@ render this way; Study Mode hides the heading and rubric blocks
 (`vlx-hide-header`) instead of cutting them, so its offsets are
 document-relative like everywhere else. No surface renders flat (`structure: null`) since the
 Brocardi sections went (D-078); the mode stays under its tests.
+**An article in parts** (G-387 (a), spec `2026-10-29-normattiva-article-parts-design.md` in the core): Normattiva splits
+a very long article («art. 1 (commi 701-800)», l. 296/2006), and each part is an entry of its own, the article plus
+`NormaVisitata.parte`. The first part has no `parte`: its keys, its request and its text are the article's, so nothing
+saved before moves (root rule 23). `utils/articleParts.ts` is the one place that reads a part (`partOf`: any other shape
+is no part) and writes its id (`1~c701-800`) and its label; `buildItemKey` adds `c701-800`, as the server's copy
+does. Whatever copies a norm field by field must copy `parte` too, or a part is saved or asked for as the first.
+`articlePartsAnchors.test.ts` checks on real texts that a mark lands on its own part only.
+**Moving between them**: with the switch `article_parts` on (`store/articlePartsSwitch.ts`, read with the assistant's in
+`loadAssistantFeatures`) the index lists every part in its place (`buildActTree(…, parts)`; a comma typed in the filter
+finds its part) and the arrows walk them (`withParts`); off, the article is listed once, as before. `ArticlePartNotice`
+stands over the text of any article served in parts, switch on or off («Testo parziale: commi 1-100 di 1364…»), never in
+it; its menu «Vai ai commi» is there with the switch on and a host that can open another part (a practice's reading,
+not a dossier entry's reader).
+
 **The selection** (LC4, `index.css`): one translucent stone for every paper, `rgb(138 132 120 / 0.3)`, the text's
 colour left alone, so a highlight under it keeps its hue. One rule, no `.dark` or Study Mode variant: Study Mode's papers
 hold islands of the app's theme (the note cards, the «Nuova nota» field), so no ancestor can say which paper a selection
@@ -1560,8 +1600,8 @@ where a state or a note written on it goes quietly. Once moved, the card
 offers «Vedi l'evidenziazione dell'IA» (`HighlightProposal.originalText`, the server's `assistantRange`).
 `rangeFromPlainOffsets` (`utils/selectionOffset.ts`) is `plainOffsetAt`'s inverse. A shape per state, never colour alone. The dossier's rows carry the traffic light (`AiReviewSignal`,
 `utils/aiReview.ts`): a red flag if one item is to review, else a yellow dashed ring if one waits, else a green
-tick, nothing if the application wrote nothing — last in the row's toggle, in a box as tall as the star and the bin
-(`ROW_SIGN`), its sign on their line, and so is the closed article row's notes' count beside it; its words
+tick, nothing if the application wrote nothing — in the row's toggle beside the notes' count, articles and decisions
+alike (`PracticeRowShell`, `RowDossier.aiReview`); its words
 («2 da validare · 1 da rivedere») are its `title` and in the row's name, its counts the server's `assistant_notes` on
 the item (`serverFieldsFromApi`).
 
@@ -3006,6 +3046,15 @@ Duplicating any of these is a defect, not a shortcut.
   starts with when no version is cited: the text in force's, never on a past text)
   and `withCitation(text, citation, inForce)`, which puts the citation first — the
   version's, else `inForce` (`unversionedCitation`); the wording is the golden file's.
+- **The update notes' citations come from citex, when the core has read them** (G-626, G-627). An article served with
+  `article_text_sha256` has spans to ask for: `useCitationSpans` posts the fingerprint (never the text, G-623) to
+  `/extract_citations_spans`, again while `pending`, and gives null at any other status or failure, with nothing on
+  screen. `utils/citationSpans.ts` (`citationMarks`) turns a `ready` answer into marks the renderer draws
+  (`renderArticleHtml`'s `citations`), and `wrapCitationsBeforeNotes` keeps the parser above the notes. In the notes: a
+  norm with an article is a `.citation-hover` link, reached by the keyboard; what has nothing to open (a whole act, an act
+  not named there) is a `.citation-open` mark whose `title` says why; an explicit citation citex missed keeps the
+  parser's link, a bare article never does. A span whose text is not the slice is dropped and counted. The shape is
+  `conventions/contract/citations.json`, drawn by `citationSpans.contract.test.ts`.
 - `utils/euCitation.ts` — the one reading of an EU pair ("2024/2847" is year
   then number, "679/2016" the reverse, "2006/2004" number first), shared by
   the palette parser and the in-text matcher and mirrored by
@@ -3128,7 +3177,8 @@ Duplicating any of these is a defect, not a shortcut.
   snapshot the server stored (null, not a guess, when the snapshot has no
   identity).
 - `hooks/useForumNotifications.ts` — the one 30s poller behind the sidebar's
-  counts (the Forum's `total`; `normaChanges` on the avatar and the menu's Cronologia).
+  counts (the Forum's `total`; `normaChanges` on the avatar and the menu's Cronologia; `pendingReports`, which the
+  server sends to the Community's moderators alone: it draws and counts «Moderazione», and is in no total).
 - `hooks/useServiceHealth.ts` + `ui/ServiceHealthMenuEntry` (the user menu's status; one call, in `Layout`) — probes
   `/api/health/detailed` (Node, a `SELECT 1`) and `/health/detailed` (Python, which reaches
   Normattiva and EUR-Lex for real). Once on mount, then every
@@ -3356,6 +3406,32 @@ meant to stay split; add new features as new files, not inside the shells:
   `AddToDossierPopover.tsx`, one file per space (LC125: the note, «Importa da norma», the PDF and «Pubblica nel Forum»
   open under the header as `Expand`s, as «Modifica»; only the confirmations stay windows), shared helpers in
   `dossierUtils.ts`, `dossierLayout.ts`, `dossierPdf.ts`, `pdfExcerpts.ts`, `dossierPdfMarks.ts`, `DossierPdfDialog.tsx`, `useActDetails.ts`.
+- `features/bulletin/`, «Moderazione» (`/forum/moderazione`, `ForumModerationPage`, a base Luca is to refine): the
+  reports on discussions, replies and comments (`forumModerationService`, `/api/moderation/*`), one entry per
+  contribution (`ReportedItem`) with every reason, the reporters never named, and the text as it was when reported where
+  it changed. Who may moderate is the server's answer alone: the sidebar's entry follows `pendingReports`, and the page
+  says it is the moderators' on a 403. Each decision (`ModerationDecision`, in a `ForumSpace` under the entry) says first
+  what the author and the others will see, and asks a reason for the server's log: «Nascondi» (under a category), «Archivia»,
+  «Mostra di nuovo», and «Svuota» for an administrator on a contribution whose author's account is gone. After a decision
+  the list is read again, the focus on its title, and `FORUM_REPORTS_CHANGED_EVENT` moves the count. `HiddenNotice` tells
+  the author and the moderators, in the discussion, that a contribution is hidden and under which category; its author has
+  «Fai ricorso» there, once per hiding (`POST /forum/appeals`), then reads how the appeal stands and, rejected, why
+  (the notification of the decision says it too, `appeal.reason`). «Ricorsi» is the page's
+  fourth tab, an administrator's alone (`AppealsQueue`): the appeal, the contribution, the moderator's logged reason, and
+  «Accogli» or «Respingi» (`DecisionForm`, shared with the reports' decisions).
+- `features/bulletin/`, the Forum's profile (a base Luca is to refine): `/forum/profilo` (`ForumProfilePage`, one's own:
+  the real name or a pseudonym, never both, the declared qualification, the subjects) and `/forum/profili/:profileId`
+  (`ForumPublicProfilePage`: the public page, its validated contributions, «Non è chi dice di essere»). Behind the server's
+  switch `forum_identity`, which `GET /forum/profile` says as `required` (`useOwnForumProfile`, read by each page that needs
+  it, kept in no store): off, or unknown, both addresses go back to the Community, and its names, links and lines are as
+  without profiles (`ForumIdentityContext`). The form says before saving when the real name will show on what is already
+  published. «Segnalazioni sui profili» (`/forum/moderazione/profili`, `ProfileReportsQueue`) is an administrator's, while
+  the switch is on: withdraw a name, with the reason the person reads, file, give it back. A write refused for want of a profile says the server's words (`utils/forumWriteFailure.ts`).
+- `features/bulletin/CommunityNotifications` — the Community's notifications, over the list of discussions (a base Luca is
+  to refine; `GET /forum/notifications`, `POST …/read`): the unread ones, each a link that marks it read, «Segna come
+  lette», and «Tutte le notifiche» for the read ones (a hidden discussion is in no list: its author finds it there). They
+  never say who acted. `community` counts them on «Community» and in the section's `total`; «Dossier pubblici» counts
+  the rest, which its page clears.
 - `features/bulletin/` — the Forum. Its area «Dossier pubblici»: «I dossier di studio pubblicati dalla comunità» (spec
   `docs/superpowers/specs/2026-10-13-environments-into-forum-design.md`; it absorbed «Ambienti»). Folder and
   component names stay `bulletin` and `SharedEnvironment*` because they match the backend model; the route is
@@ -3373,7 +3449,8 @@ meant to stay split; add new features as new files, not inside the shells:
   «Risposta accettata», each reply's comments one level under it; voting, replying, commenting and «Segnala» use the
   controls the panel under an article draws (`search/discussionControls.tsx`: `VoteButton`, `ReplyForm`,
   `ReportButton`: 44 px to touch below `md`, the panel's size from it; the vote named «Vota la risposta di …, N voti»;
-  «Segnala» asks first in `ui/ConfirmDialog`, with «Annulla»); the panel's «Nuova glossa» asks the subject, optional
+  «Segnala» asks first in the page under its row, the reason from the server's closed list (`bulletin/reportReasons.ts`)
+  and a few words if wanted; a report refused keeps the question and its words); the panel's «Nuova glossa» asks the subject, optional
   («Materia (facoltativa)», sent as `materia` only when chosen), which the feed filters by, and counts replies as the
   Forum does (not the comments under them); the discussion's author alone sees «Accetta» on another's reply (`accept`, «Ritira l’accettazione» on
   the accepted one), and the discussion is read again after each change, its feed row following it. The author of a
@@ -3482,7 +3559,7 @@ meant to stay split; add new features as new files, not inside the shells:
   `TreeViewPanel.tsx` (the article index window).
 - `features/settings/` — **Impostazioni as a page** (LC84, L-73; it was `ui/SettingsModal`): `SettingsPage`, the
   route `/impostazioni`, with its parts as anchors (`#aspetto`, `#colori`, `#norme-rapide`, `#alias`, `#scorciatoie`,
-  `#aiuto`, `#sviluppo`, `#amministrazione`, `#dati`, `#merlt`, `#app-collegate`, `#informazioni`, and Work's four, `#work-regole`,
+  `#aiuto`, `#sviluppo`, `#amministrazione`, `#dati`, `#merlt`, `#sessioni` (`SessionsSection`: the account's open web sessions, never in the desktop app), `#app-collegate`, `#informazioni`, and Work's four, `#work-regole`,
   `#work-festivita`, `#work-liste`, `#work-modelli`): an index at the left
   from `lg`, a list at the top below it; the index changes the anchor with `replace`, and the part comes in view by the
   page's scroller alone (gotcha 34), followed for two seconds while the page grows (the aliases' catalog arrives late).

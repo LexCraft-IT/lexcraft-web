@@ -5,7 +5,7 @@ import axios from 'axios';
 import type { AxiosInstance, AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { forgetSession } from './authService';
 import { stashReturnTo } from '../utils/returnTo';
-import { forgetUserData } from './sessionEnd';
+import { browserOwner, forgetUserData } from './sessionEnd';
 
 // API base URL - uses relative path to leverage Vite proxy in development
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
@@ -44,9 +44,11 @@ const NOT_A_SESSION_END = ['/auth/login', '/auth/register', '/auth/me'];
  * back here.
  */
 export function handleUnauthenticated(): void {
+  // Whose page this is, read before the mark goes: only they are brought back to it (G-678 §6 #15).
+  const owner = browserOwner();
   forgetUserData();
   forgetSession();
-  stashReturnTo(`${window.location.pathname}${window.location.search}${window.location.hash}`);
+  stashReturnTo(`${window.location.pathname}${window.location.search}${window.location.hash}`, owner);
   window.location.href = '/login';
 }
 
@@ -75,6 +77,7 @@ export const ONLINE_SECTION_NOTE = 'Le glosse della comunità si leggono sul web
 export const ONLINE_SECTION_NOTES = {
   forum: 'I dossier pubblici si leggono sul web di LexCraft.',
   community: 'La Community si legge sul web di LexCraft.',
+  moderation: 'La moderazione del Forum si fa sul web di LexCraft.',
   /** Under a discussion the app reads: replying, voting and reporting are online-only. */
   communityWrite: 'Rispondere, votare e segnalare si fa sul web di LexCraft.',
   learn: 'Learn si usa sul web di LexCraft.',

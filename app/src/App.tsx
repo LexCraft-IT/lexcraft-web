@@ -27,6 +27,9 @@ const DossierPage = lazy(() => PAGE_CODE.dossier().then(m => ({ default: m.Dossi
 const BulletinBoardPage = lazy(() => PAGE_CODE.forum().then(m => ({ default: m.BulletinBoardPage })));
 const HistoryView = lazy(() => PAGE_CODE.history().then(m => ({ default: m.HistoryView })));
 const ForumCommunityPage = lazy(() => PAGE_CODE.community().then(m => ({ default: m.ForumCommunityPage })));
+const ForumModerationPage = lazy(() => PAGE_CODE.moderation().then(m => ({ default: m.ForumModerationPage })));
+const ForumProfilePage = lazy(() => PAGE_CODE.forumProfile().then(m => ({ default: m.ForumProfilePage })));
+const ForumPublicProfilePage = lazy(() => PAGE_CODE.forumPublicProfile().then(m => ({ default: m.ForumPublicProfilePage })));
 const DocumentReviewPage = lazy(() => PAGE_CODE.documents().then(m => ({ default: m.DocumentReviewPage })));
 const RassegneSearchPage = lazy(() => PAGE_CODE.rassegne().then(m => ({ default: m.RassegneSearchPage })));
 const CreditsPage = lazy(() => PAGE_CODE.credits().then(m => ({ default: m.CreditsPage })));
@@ -86,8 +89,17 @@ const ModuleSession = lazy(() =>
 const ExamSession = lazy(() =>
   import('./components/features/studia/corsi/ExamSession').then(m => ({ default: m.ExamSession })),
 );
+const TracesView = lazy(() =>
+  import('./components/features/studia/tracce/TracesView').then(m => ({ default: m.TracesView })),
+);
+const TracePage = lazy(() =>
+  import('./components/features/studia/tracce/TracePage').then(m => ({ default: m.TracePage })),
+);
 const ProgressPage = lazy(() =>
   import('./components/features/studia/progress/ProgressPage').then(m => ({ default: m.ProgressPage })),
+);
+const SimulationPage = lazy(() =>
+  import('./components/features/studia/simulazione/SimulationPage').then(m => ({ default: m.SimulationPage })),
 );
 // Small and eager: what the lesson's frame shows while the session's code loads.
 import { LessonLoading } from './components/features/studia/LessonFrame';
@@ -225,6 +237,12 @@ function App() {
           <Route path="forum" element={<BulletinBoardPage />} />
           <Route path="forum/community" element={<ForumCommunityPage />} />
           <Route path="forum/community/:threadId" element={<ForumCommunityPage />} />
+          {/* The Community's moderation: the page asks the server, which answers its moderators alone. */}
+          <Route path="forum/moderazione" element={<ForumModerationPage />} />
+          <Route path="forum/moderazione/profili" element={<ForumModerationPage area="profiles" />} />
+          {/* The Forum's profile, behind the server's switch `forum_identity`: off, both go back to the Community. */}
+          <Route path="forum/profilo" element={<ForumProfilePage />} />
+          <Route path="forum/profili/:profileId" element={<ForumPublicProfilePage />} />
           <Route path="documents" element={<DocumentReviewPage />} />
           <Route path="rassegne" element={<RassegneSearchPage />} />
           {/* How to connect an AI application through MCP, and the connected ones (user menu). */}
@@ -310,6 +328,11 @@ function App() {
               <Route path="percorsi/:id/moduli/:moduloId" element={<Suspense fallback={<LessonLoading />}><ModuleSession /></Suspense>} />
               {/* The course's final exam (LC9), in the same frame. */}
               <Route path="percorsi/:id/esami/:esameId" element={<Suspense fallback={<LessonLoading />}><ExamSession /></Suspense>} />
+              {/* The exam traces (spec 2026-12-03-learn-exam-traces-design): only while the switch `lingo_traces` is on. */}
+              <Route path="tracce" element={<TracesView />} />
+              <Route path="tracce/:id" element={<TracePage />} />
+              {/* The simulation of the written test on a trace, in the lesson's frame. */}
+              <Route path="tracce/:id/simulazione" element={<Suspense fallback={<LessonLoading />}><SimulationPage /></Suspense>} />
               <Route path="progressi" element={<ProgressPage />} />
               <Route path="schede" element={<MyCardsView />} />
               <Route path="schede/:id" element={<MyCardsView />} />

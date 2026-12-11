@@ -54,6 +54,12 @@ vi.mock('../components/features/planner/OpusViews', () => ({
   TaskTrashView: () => <h2>Cestino</h2>,
 }));
 vi.mock('../components/features/bulletin/BulletinBoardPage', () => ({ BulletinBoardPage: () => <div data-testid="forum" /> }));
+// The Forum's profiles, off as in production.
+vi.mock('../services/forumProfileService', () => ({ forumProfileService: { own: () => Promise.resolve({ required: false }) } }));
+// The Community's notifications, over its list (`CommunityNotifications`).
+vi.mock('../services/notificationService', () => ({
+  notificationService: { getCommunityNotifications: () => Promise.resolve({ data: [], unread: 0, pagination: { page: 1, limit: 20, total: 0, pages: 0 } }) },
+}));
 vi.mock('../services/articleDiscussionService', () => ({
   articleDiscussionService: {
     feed: vi.fn().mockResolvedValue({ data: [], pagination: { page: 1, limit: 20, total: 0, pages: 0 } }),

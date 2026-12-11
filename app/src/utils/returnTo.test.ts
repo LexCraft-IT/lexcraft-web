@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { authPageTab, forgetReturnTo, isLoginPage, locationToPath, safeReturnPath, stashReturnTo, takeReturnTo } from './returnTo';
+import { RETURN_TO_LIFETIME_MS, authPageTab, forgetReturnTo, isLoginPage, keepReturnToOnlyFor, locationToPath, safeReturnPath, stashReturnTo, takeReturnTo } from './returnTo';
 
 beforeEach(() => sessionStorage.clear());
 
@@ -63,5 +63,30 @@ describe('the return address', () => {
     stashReturnTo('/pratiche');
     forgetReturnTo();
     expect(takeReturnTo()).toBeNull();
+  });
+
+  it('brings back only the person whose session ended, and only within the hour (G-678 §6 #15)', () => {
+    stashReturnTo('/pratiche/p-1', 'alice');
+    keepReturnToOnlyFor('bob');
+    expect(takeReturnTo()).toBeNull();
+
+    stashReturnTo('/pratiche/p-1', 'alice');
+    keepReturnToOnlyFor('alice');
+    expect(takeReturnTo()).toBe('/pratiche/p-1');
+
+    // Nobody known when it was kept: nobody is sent there.
+    stashReturnTo('/pratiche/p-1', null);
+    keepReturnToOnlyFor('alice');
+    expect(takeReturnTo()).toBeNull();
+
+    stashReturnTo('/pratiche/p-1', 'alice');
+    const kept = JSON.parse(sessionStorage.getItem('vlx:return-to')!);
+    sessionStorage.setItem('vlx:return-to', JSON.stringify({ ...kept, at: Date.now() - RETURN_TO_LIFETIME_MS - 1 }));
+    expect(takeReturnTo()).toBeNull();
+
+    // An address kept the old way (a plain string) is spent, not used.
+    sessionStorage.setItem('vlx:return-to', '/pratiche');
+    expect(takeReturnTo()).toBeNull();
+    expect(sessionStorage.getItem('vlx:return-to')).toBeNull();
   });
 });

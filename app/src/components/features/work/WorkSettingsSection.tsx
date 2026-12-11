@@ -1,12 +1,13 @@
-import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { SegmentedTabPanel, SegmentedTabs } from '../../ui/SegmentedTabs';
+import { useChosenTabInView } from '../../ui/useChosenTabInView';
 import { WORK_LISTS, type WorkListName } from '../../../types/work';
 import { WorkHolidaysPanel } from './WorkHolidaysPanel';
 import { WorkListsPanel } from './WorkListsPanel';
 import { WorkRulesPanel } from './WorkRulesPanel';
 import { WorkTemplatesPanel } from './WorkTemplatesPanel';
 import { WorkExcelPanel } from './excel';
+import { DocumentTemplatesPanel } from './modelli';
 import { WorkStudioPanel } from './studio';
 import { WORK_SETTINGS_PARTS, workSettingsViewOf, type WorkSettingsView } from './workSettingsParts';
 
@@ -24,14 +25,8 @@ export function WorkSettingsSection() {
   const location = useLocation();
   const navigate = useNavigate();
   const view = workSettingsViewOf(location.hash);
-  const strip = useRef<HTMLDivElement>(null);
-  // On a phone the strip scrolls sideways: the tab in use comes into view (never moves the page, only the strip).
-  useEffect(() => {
-    const tab = strip.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
-    const box = strip.current?.querySelector<HTMLElement>('[role="tablist"]');
-    if (!tab || !box) return;
-    box.scrollLeft = Math.max(0, tab.offsetLeft - (box.clientWidth - tab.offsetWidth) / 2);
-  }, [view]);
+  // On a phone the strip scrolls sideways: the tab in use comes into view.
+  const strip = useChosenTabInView<HTMLDivElement>(view);
   const listParam = new URLSearchParams(location.search).get('elenco') as WorkListName | null;
   const list: WorkListName = listParam && WORK_LISTS.includes(listParam) ? listParam : 'courts';
 
@@ -63,6 +58,7 @@ export function WorkSettingsSection() {
         {view === 'festivita' && <WorkHolidaysPanel />}
         {view === 'liste' && <WorkListsPanel list={list} onList={(next) => go('liste', next)} />}
         {view === 'modelli' && <WorkTemplatesPanel />}
+        {view === 'documenti' && <DocumentTemplatesPanel />}
         {view === 'studio' && <WorkStudioPanel />}
         {view === 'excel' && <WorkExcelPanel />}
       </SegmentedTabPanel>

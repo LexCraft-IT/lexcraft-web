@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { AlertTriangle, Link2, ShieldAlert } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import { Input } from '../../components/ui/Input';
 import { CARD_RADIUS } from '../../components/ui/controlStyles';
 import { cn } from '../../lib/utils';
 import { getErrorMessage } from '../../utils/errors';
@@ -39,6 +40,8 @@ export function ConnectPage() {
   const requestId = params.get('request');
   const [state, setState] = useState<PageState>({ status: 'loading' });
   const [allowDelete, setAllowDelete] = useState(false);
+  /** The computer's name as the lawyer leaves it (G-679, D5): the app's neutral one to start with. */
+  const [deviceName, setDeviceName] = useState('');
 
   useEffect(() => {
     if (!requestId) {
@@ -52,6 +55,7 @@ export function ConnectPage() {
         if (cancelled) return;
         // The app on a computer never asks to delete: nothing of the deletion box carries over to it.
         setAllowDelete(request.client.kind !== 'desktop' && Boolean(request.deletion?.granted));
+        setDeviceName(request.client.name ?? '');
         setState({ status: 'ready', request });
       })
       .catch((error: unknown) => {
@@ -67,7 +71,12 @@ export function ConnectPage() {
     if (state.status !== 'ready' || !requestId) return;
     setState({ status: 'deciding', request: state.request });
     try {
-      const { redirectTo } = await connectionsService.decide(requestId, approve, approve && allowDelete);
+      // A new name only for the app on a computer, only when approving, and only when the lawyer changed it.
+      const renamed = deviceName.trim();
+      const newName = approve && state.request.client.kind === 'desktop' && renamed && renamed !== (state.request.client.name ?? '') ? renamed : undefined;
+      const { redirectTo } = newName
+        ? await connectionsService.decide(requestId, approve, approve && allowDelete, newName)
+        : await connectionsService.decide(requestId, approve, approve && allowDelete);
       if (!isWebAddress(redirectTo)) throw new Error('Indirizzo di ritorno non valido.');
       setState({ status: 'redirecting' });
       window.location.assign(redirectTo);
@@ -104,12 +113,15 @@ export function ConnectPage() {
 
         {desktop && (state.status === 'ready' || state.status === 'deciding') && (
           <div className="mt-4 space-y-4">
-            <div>
-              <p className="text-sm text-slate-500 dark:text-slate-400">Questo computer</p>
-              <p className="text-base font-semibold text-slate-900 dark:text-slate-50 break-words">
-                {state.request.client.name ?? 'Computer senza nome'}
-              </p>
-            </div>
+            <Input
+              label="Nome di questo computer"
+              value={deviceName}
+              maxLength={80}
+              placeholder="LexCraft — Mac"
+              helperText="Lo vedrai in Impostazioni → Applicazioni collegate. Evita il tuo nome o quello dello studio."
+              onChange={(event) => setDeviceName(event.target.value)}
+              disabled={state.status === 'deciding'}
+            />
 
             <div>
               <p className="text-sm font-medium text-slate-700 dark:text-slate-200">L’app potrà:</p>
@@ -130,7 +142,7 @@ export function ConnectPage() {
             </p>
 
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Il nome del computer lo ha scelto l’app. Vai avanti solo se hai appena premuto «Collega» nell’app. Puoi togliere il collegamento in qualsiasi momento da Impostazioni → Applicazioni collegate.
+              Vai avanti solo se hai appena premuto «Collega» nell’app. Puoi togliere il collegamento in qualsiasi momento da Impostazioni → Applicazioni collegate.
             </p>
 
             <div className="flex justify-end gap-2">

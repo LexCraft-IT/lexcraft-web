@@ -15,13 +15,15 @@ const CANCEL_FIRST: [string, string][] = [
   ['components/features/bulletin/EditSuggestionDialog.tsx', 'Revocare ${pendingCount}'],
   ['components/features/studia/CardDetail.tsx', 'Ritirare la proposta?'],
   ['components/features/work/addebiti/WorkFeeDocumentCard.tsx', 'Cestinare ${documentName(doc)}?'],
-  ['components/features/work/addebiti/WorkFeeDocumentCard.tsx', 'Togliere questo incasso?'], // undone from the toast, but not asked of the toast
+  ['components/features/work/addebiti/WorkCollectionLine.tsx', 'Togliere questo incasso?'], // undone from the toast, but not asked of the toast
   ['components/features/work/WorkEventSheet.tsx', 'Chiudere la scheda?'], // the text typed is lost
   ['components/features/studia/corsi/CoursePage.tsx', 'Il programma finisce con'],
   ['components/features/studia/corsi/CoursePage.tsx', 'Ritirare il modulo'],
-  ['components/features/search/discussionControls.tsx', 'Segnalare ai moderatori?'],
   ['components/features/work/rubrica/SubjectDialog.tsx', 'Eliminare il soggetto?'], // to the trash, but refused while it is in use
   ['components/features/work/parti/WorkPartiSection.tsx', 'Togliere la parte dalla pratica?'], // a party taken off has no way back: it is added again
+  ['components/features/work/documenti/WorkDocumentiSection.tsx', 'Eliminare il documento per sempre?'],
+  ['components/features/work/modelli/DocumentTemplatesPanel.tsx', 'Eliminare il modello per sempre?'],
+  ['components/features/work/modelli/DocumentTemplatesPanel.tsx', 'Hai riletto tutto il modello?'], // an export leaves the computer
   ['components/features/atti/PraticaFilesPanel.tsx', 'Eliminare il file?'],
   ['components/features/practice/CorpusPracticesDialog.tsx', 'Non salvare le raccolte?'], // LC60: what is not saved is lost
   ['components/features/atti/PraticaFilesPanel.tsx', 'Prima di caricare il primo file'], // the notice is read before the first upload

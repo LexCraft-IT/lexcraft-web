@@ -72,6 +72,18 @@ describe('useCitationLinks', () => {
     }
   });
 
+  it('a citation the keyboard reaches opens with Enter, and its preview follows the focus', () => {
+    const onOpen = vi.fn();
+    const showPreview = vi.fn();
+    render(<Host onOpen={onOpen} showPreview={showPreview} hidePreview={vi.fn()} />);
+    fireEvent.focusIn(citation());
+    expect(showPreview).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(citation(), { key: 'a' });
+    expect(onOpen).not.toHaveBeenCalled();
+    fireEvent.keyDown(citation(), { key: 'Enter' });
+    expect(onOpen).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ article: '2043' }), citation());
+  });
+
   it('uses the handler of the latest render without re-attaching', () => {
     const first = vi.fn();
     const second = vi.fn();

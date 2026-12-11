@@ -19,6 +19,7 @@ import { useAppStore } from '../../../../store/useAppStore';
 import { useHighlightInk } from '../../../../hooks/useHighlightInk';
 import { uniqueArticleIdFromNorma } from '../../../../utils/normaKeys';
 import { AnnotationMargin, type AnnotationMarginHandle, type NoteDraft } from '../../search/AnnotationMargin';
+import { articleNumberLabel } from '../../../../utils/articleParts';
 import { useInlineNoteAnchors } from '../../../../hooks/useInlineNoteAnchors';
 
 const COLOR_SHORTCUTS: Record<string, 'yellow' | 'green' | 'red' | 'blue'> = {
@@ -239,7 +240,7 @@ export function StudyModeContent({
           >
             <header className="mb-6 sm:mb-8">
               <h2 className="text-xl sm:text-2xl font-serif font-bold leading-tight tracking-tight">
-                Articolo {norma_data.numero_articolo}
+                Articolo {articleNumberLabel(norma_data)}
                 {norma_data.allegato && (
                   <span className="opacity-60 font-normal text-base sm:text-lg"> · Allegato {norma_data.allegato}</span>
                 )}

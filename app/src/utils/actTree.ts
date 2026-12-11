@@ -8,6 +8,7 @@
  * Unlike that walker, a heading of no known level («§ 3 …», «Disposizioni preliminari») is kept, at the deepest level.
  */
 import type { AnnexMetadata } from '../types';
+import { articleIdLabel, articleNumberId, partOf } from './articleParts';
 import { cleanSectionTitle } from './sectionTitle';
 import { CODES_TABLE } from './sources/actTypes';
 
@@ -67,14 +68,15 @@ export function splitHeadings(raw: string): string[] {
 
 /** «Art. 2043», but a row the source lists that is not an article («Indice allegati») as it is. */
 export function articleLabel(numero: string): string {
-  return /^(\d|[IVXLCDM]+\b)/.test(numero.trim()) ? `Art. ${numero}` : numero;
+  return /^(\d|[IVXLCDM]+\b)/.test(numero.trim()) ? `Art. ${articleIdLabel(numero)}` : numero;
 }
 
 /**
  * The tree of one part of the act: `annex` null is the dispositivo. `annexLabels` are the parts' names, which the
- * listing also carries as strings: they name the part, not a heading inside it.
+ * listing also carries as strings: they name the part, not a heading inside it. With `parts`, each part of a split article
+ * is a row of its own, its `numero` the part's id («1~c701-800»); without, the article is listed once.
  */
-export function buildActTree(data: ActTreeItem[], annex: string | null, annexLabels: string[] = []): ActTreeNode[] {
+export function buildActTree(data: ActTreeItem[], annex: string | null, annexLabels: string[] = [], parts = false): ActTreeNode[] {
   const labels = new Set(annexLabels.map(fold));
   const root: ActTreeNode[] = [];
   const stack: { rank: number; children: ActTreeNode[] }[] = [];
@@ -111,9 +113,9 @@ export function buildActTree(data: ActTreeItem[], annex: string | null, annexLab
       else for (const heading of splitHeadings(item)) if (!labels.has(fold(heading))) pending.push(heading);
       continue;
     }
-    // `parte`: a split article after its first part, listed once (G-387 (a)).
-    if (!item || typeof item !== 'object' || item.numero === undefined || item.parte) continue;
-    place(String(item.numero), item.allegato ?? null);
+    // `parte`: a split article after its first part (G-387 (a)).
+    if (!item || typeof item !== 'object' || item.numero === undefined || (item.parte && !parts)) continue;
+    place(articleNumberId({ numero_articolo: String(item.numero), parte: partOf(item.parte) }), item.allegato ?? null);
   }
   return root;
 }

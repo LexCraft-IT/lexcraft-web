@@ -102,6 +102,14 @@ export interface WorkMember {
   state: MemberState;
   /** In cents; null: no rate. */
   hourlyRateCents: number | null;
+  /** What a lawyer signs with: written before the name («Avv.»), then the card a document's template reads. */
+  title: string | null;
+  taxCode: string | null;
+  vatNumber: string | null;
+  bar: string | null;
+  address: string | null;
+  phone: string | null;
+  pec: string | null;
   position: number;
   isSelf: boolean;
   groups: string[];
@@ -118,6 +126,13 @@ export interface MemberInput {
   role: MemberRole;
   state?: MemberState;
   hourlyRateCents?: number | null;
+  title?: string | null;
+  taxCode?: string | null;
+  vatNumber?: string | null;
+  bar?: string | null;
+  address?: string | null;
+  phone?: string | null;
+  pec?: string | null;
 }
 
 export interface WorkGroup {
@@ -189,6 +204,8 @@ export interface SubjectQuery {
 
 /** «Da controllare, compare anche dall'altra parte»: a warning, never a refusal. */
 export interface PartyConflict {
+  /** Who stands in `practice`: two parties of one role are told apart by it. */
+  subjectId: string;
   practice: string;
   role: PartyRole;
   side: PartySide;
@@ -1217,10 +1234,11 @@ export interface WorkHours {
 
 // --- Excel (core spec 2026-12-03 §5.8, §5.10) -------------------------------------------------------------------------
 
-/** `GET /excel`: in this version always `{ linked: false, export: true }`; the import comes with the core's #801. */
+/** `GET /excel`. `import` is there from the core's #801: a server without it does not offer the import. */
 export interface WorkExcelStatus {
   linked: boolean;
   export: boolean;
+  import?: boolean;
 }
 
 /** `POST /excel/export`: the body holds `includeLog` and nothing else; the file is chosen in the system's dialog. */
@@ -1232,6 +1250,67 @@ export interface WorkExcelExportInput {
 export interface WorkExcelExportAnswer {
   written: true;
   name: string;
+}
+
+/** What an import would do with a row of the file. */
+export type WorkExcelOutcome = 'create' | 'update' | 'unchanged' | 'conflict' | 'invalid';
+export type WorkExcelCounts = Record<WorkExcelOutcome, number>;
+
+/** A row that does something or cannot (the unchanged ones are only counted). The values are already in the words of the sheet. */
+export interface WorkExcelRow {
+  line: number;
+  code: string | null;
+  outcome: WorkExcelOutcome;
+  /** Why it is skipped (`conflict`, `invalid`). */
+  reasons: string[];
+  /** What the lawyer should know of a row that is imported. */
+  notes: string[];
+  changes: Array<{ field: string; before: string | null; after: string | null }>;
+}
+
+export interface WorkExcelSheet {
+  id: string;
+  name: string;
+  /** Why the sheet cannot be read at all. */
+  error: string | null;
+  warnings: string[];
+  counts: WorkExcelCounts;
+  rows: WorkExcelRow[];
+  truncated: boolean;
+}
+
+/** The checks that repeat and that the file closes: each gives the next one, which the file does not name (G-721). */
+export interface WorkExcelNextChecks {
+  count: number;
+  text: string | null;
+  truncated: boolean;
+  rows: Array<{ after: string; code: string; title: string; date: string | null }>;
+}
+
+/** `POST /excel/import/preview` (empty body, the file is chosen in the system's dialog): nothing is written. Held for 15 minutes. */
+export interface WorkExcelPreview {
+  previewId: string;
+  expiresAt: string;
+  file: { sha256: string; bytes: number };
+  /** False while `blocking` says something: the import cannot be applied. */
+  canApply: boolean;
+  blocking: string[];
+  ignoredSheets: string[];
+  totals: WorkExcelCounts;
+  /** The dates the import moves without the file naming them (a holiday, a rule that changes). */
+  indirectDates: { count: number; text: string | null; truncated: boolean; rows: Array<{ code: string; before: string | null; after: string | null }> };
+  nextChecks: WorkExcelNextChecks;
+  sheets: WorkExcelSheet[];
+}
+
+/** `POST /excel/import/:previewId/apply` (empty body): all of it or nothing. */
+export interface WorkExcelImportAnswer {
+  applied: true;
+  created: number;
+  updated: number;
+  unchanged: number;
+  skipped: { conflict: number; invalid: number };
+  nextChecks: WorkExcelNextChecks;
 }
 
 /** The names the core gives a 409 (`WorkError.error`); `detail` is always the Italian sentence to show. */

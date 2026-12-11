@@ -1,6 +1,7 @@
 import type { ArticleData, Dossier, DossierSentenzaData, NormaVisitata } from '../../../types';
 import { decisionOrder, type Practice, type PracticeAct } from '../../../utils/practice';
 import { identityOf } from '../../../utils/decisionLinks';
+import { articleNumberId } from '../../../utils/articleParts';
 import { normalizeArticleId } from '../../../utils/treeUtils';
 import { versionKey } from '../../../utils/versionDisplay';
 import { actKeyOf, shownAnnex } from '../dossier/dossierLayout';
@@ -21,7 +22,7 @@ export interface PracticeDossierItems {
  */
 export function dossierArticleKey(norma: NormaVisitata): string {
   const annex = shownAnnex(norma);
-  const id = normalizeArticleId(annex ? `all${annex}:${norma.numero_articolo}` : norma.numero_articolo);
+  const id = normalizeArticleId(annex ? `all${annex}:${articleNumberId(norma)}` : articleNumberId(norma));
   return `${actKeyOf(norma)}#${id}#${versionKey(norma)}`;
 }
 

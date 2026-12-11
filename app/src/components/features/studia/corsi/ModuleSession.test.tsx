@@ -37,7 +37,7 @@ import { appStore } from '../../../../store/useAppStore';
 import { resetNotifications, runShortcutUndo } from '../../../ui/notifications/notifications';
 import { NotificationHost } from '../../../ui/notifications/NotificationHost';
 import { forgetModuleSessions, readWork, saveStepReached } from './moduleSteps';
-import { lesson } from './__fixtures__/corsi';
+import { lesson, wholeLesson } from './__fixtures__/corsi';
 import type { EsitoRisposta, ModuloLezione } from '../../../../types/corsi';
 
 const get = vi.mocked(apiClient.get);
@@ -453,14 +453,14 @@ describe('the review of #374', () => {
     expect(screen.getByRole('button', { name: 'Torna al percorso' })).toBeInTheDocument();
   });
 
-  it('leaves the end of the reading without a question, and forgets the work there', async () => {
+  it('leaves a finished module\'s end without a question, and forgets the work there', async () => {
     saveStepReached('m-3', 4);
     const user = userEvent.setup();
-    renderSession(lesson({ stato: 'in-corso' }));
+    renderSession(lesson({ stato: 'fatto' }));
     await user.type(await screen.findByLabelText(/gli elementi, le eccezioni, un caso/), 'Un segno');
     await user.click(screen.getByRole('button', { name: 'Confronta con il testo' }));
     await user.click(screen.getByRole('button', { name: 'Avanti' }));
-    expect(screen.getByText('Fine della lettura')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Modulo finito' })).toHaveFocus();
     const closing = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(closing);
     expect(closing.defaultPrevented).toBe(false);
@@ -595,8 +595,7 @@ describe('the recall (§5, step 4)', () => {
     await user.click(screen.getByRole('button', { name: 'Confronta con il testo' }));
     expect(screen.queryByRole('button', { name: 'Alle domande' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Avanti' }));
-    expect(screen.getByText('Fine della lettura')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1, name: 'Hai finito la lettura del modulo.' })).toBeInTheDocument();
+    expect(screen.getByText('Fine del modulo')).toBeInTheDocument();
   });
 });
 
@@ -689,5 +688,101 @@ describe('leaving (§6.5) and what reaches the server (§8)', () => {
       ['/lingo/corsi/corso-1/moduli/m-3/risposte', { domandaId: 'd-1', scelta: 'b' }],
     ]);
     expect(JSON.stringify([...post.mock.calls, ...get.mock.calls])).not.toMatch(/RICORDO-PRIVATO|distingu/);
+  });
+});
+
+describe('the quiz, the open question and the end (§5, steps 5 to 7)', () => {
+  const M = '/lingo/corsi/corso-1/moduli/m-3';
+  const outcome = (domandaId: string, scelta: 'a' | 'b'): EsitoRisposta => ({
+    registrata: true, domandaId, scelta, corretto: scelta === 'a', corretta: 'a', xp: null,
+    opzioni: [
+      { chiave: 'a', testo: 'Il termine di decadenza', spiegazione: 'È la decadenza.' },
+      { chiave: 'b', testo: 'Il termine di prescrizione', spiegazione: 'Non è la prescrizione.' },
+    ],
+  });
+  const modello = { domandaId: 'a-1', rispostaModello: 'La denuncia è tempestiva.', rubrica: ['La questione', 'La regola', 'L’esito'], spuntate: [] };
+  const bodies = () => post.mock.calls.map(([url, body]) => [url, body]);
+
+  async function atQuiz(scelte: ['a' | 'b', 'a' | 'b']) {
+    saveStepReached('m-3', 5);
+    const user = userEvent.setup();
+    renderSession(wholeLesson({ stato: 'in-corso' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Il quiz' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Avanti' })).toBeDisabled();
+    for (const [i, scelta] of scelte.entries()) {
+      post.mockResolvedValueOnce({ data: outcome(`q-${i + 1}`, scelta) });
+      const question = within(screen.getByRole('group', { name: new RegExp(`^Domanda ${i + 1} di 2`) }));
+      await user.click(question.getByRole('radio', { name: scelta === 'a' ? /decadenza/ : /prescrizione/ }));
+      await user.click(question.getByRole('button', { name: 'Rispondi' }));
+      await question.findByText(scelta === 'a' ? 'Giusto.' : /^Non è giusto/);
+    }
+    await user.click(screen.getByRole('button', { name: 'Avanti' }));
+    get.mockResolvedValue({ data: modello });
+    return user;
+  }
+
+  it('at 70% writes the open question from memory, ticks the rubric, judges the drafts and ends the module', async () => {
+    const user = await atQuiz(['a', 'a']);
+    await user.type(screen.getByRole('textbox', { name: 'La tua risposta', description: 'Esponi il caso di Tizio.' }), 'Otto giorni');
+    await user.click(screen.getByRole('button', { name: 'Confronta con la risposta modello' }));
+    expect(await screen.findByText('La denuncia è tempestiva.')).toBeInTheDocument();
+    expect(get).toHaveBeenLastCalledWith(`${M}/aperta`);
+    await user.click(screen.getByRole('checkbox', { name: 'La regola' }));
+    post.mockResolvedValueOnce({ data: { domandaId: 'a-1', spuntate: [1] } });
+    await user.click(screen.getByRole('button', { name: 'Avanti' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sei alla fine del modulo' })).toHaveFocus();
+    await user.click(screen.getByRole('radio', { name: '4' }));
+    await user.type(screen.getByLabelText(/Una nota per il tuo assistente/), 'Bene');
+    await user.click(screen.getByRole('button', { name: 'Concludi il modulo' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Modulo finito' })).toHaveFocus();
+    expect(screen.getByText(/2 giuste su 2, il 100%\..*Completa un modulo/)).toBeInTheDocument();
+    // What was written stays here (§8).
+    expect(bodies().slice(2)).toEqual([
+      [`${M}/aperta`, { spuntate: [1] }],
+      [`${M}/fine`, { giudizio: 4, nota: 'Bene' }],
+    ]);
+    expect(readWork('m-3')).toEqual({});
+    await user.click(screen.getByRole('button', { name: 'Torna al percorso' }));
+    expect(screen.getByTestId('where')).toHaveTextContent('/learn/percorsi/corso-1');
+  });
+
+  it('under 70% asks to choose among the options before the model answer', async () => {
+    const user = await atQuiz(['a', 'b']);
+    await user.click(screen.getByRole('button', { name: 'Alle opzioni' }));
+    expect(screen.getByRole('button', { name: 'Confronta con la risposta modello' })).toBeDisabled();
+    post.mockResolvedValueOnce({ data: outcome('a-1', 'a') });
+    await user.click(screen.getByRole('radio', { name: /decadenza/ }));
+    await user.click(screen.getByRole('button', { name: 'Rispondi' }));
+    await screen.findByText('Giusto.');
+    await user.click(screen.getByRole('button', { name: 'Confronta con la risposta modello' }));
+    expect(await screen.findByText('La denuncia è tempestiva.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Avanti' }));
+    // No judgement, no ticks: nothing but the end is sent.
+    await user.click(await screen.findByRole('button', { name: 'Concludi il modulo' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Modulo finito' })).toBeInTheDocument();
+    expect(screen.queryByText(/Completa un modulo/)).toBeNull();
+    expect(bodies().slice(3)).toEqual([[`${M}/fine`, {}]]);
+  });
+
+  it('says why the end was refused, and stays', async () => {
+    const user = await atQuiz(['a', 'a']);
+    await user.click(screen.getByRole('button', { name: 'Confronta con la risposta modello' }));
+    await screen.findByText('La denuncia è tempestiva.');
+    await user.click(screen.getByRole('button', { name: 'Avanti' }));
+    post.mockRejectedValueOnce({ status: 409, data: { detail: 'Hai ritirato questo modulo.' } });
+    await user.click(await screen.findByRole('button', { name: 'Concludi il modulo' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Modulo non concluso: Hai ritirato questo modulo.');
+    expect(screen.getByRole('button', { name: 'Concludi il modulo' })).toBeEnabled();
+  });
+
+  it('flags an answered question for the assistant', async () => {
+    saveStepReached('m-3', 5);
+    const user = userEvent.setup();
+    const [first, second] = wholeLesson().quiz;
+    renderSession(wholeLesson({ stato: 'in-corso', quiz: [{ ...first, risposta: { scelta: 'b', corretto: false, corretta: 'a', segnalata: false } }, second] }));
+    await user.click(await screen.findByRole('button', { name: 'Segnala un errore' }));
+    expect(post).toHaveBeenCalledWith('/lingo/corsi/corso-1/domande/q-1/segnala', {});
+    expect(await screen.findByText(/^Segnalata:/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Segnala un errore' })).toBeNull();
   });
 });

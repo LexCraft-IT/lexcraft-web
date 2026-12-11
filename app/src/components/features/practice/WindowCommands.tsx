@@ -4,6 +4,7 @@ import { useAppStore } from '../../../store/useAppStore';
 import type { ArticleData, Norma } from '../../../types';
 import { useAnnexNavigation } from '../../../hooks/useAnnexNavigation';
 import { filterLoadedIdsForAnnex, getUniqueArticleId } from '../../../utils/articleIds';
+import { articleNumberId } from '../../../utils/articleParts';
 import { structureTitle } from '../../../utils/actTree';
 import { actHeading } from '../../../utils/sources';
 import { besideRefFor, findPracticeArticle, practiceArticleKey, type BesideRef, type PracticeAct } from '../../../utils/practice';
@@ -103,7 +104,7 @@ export function WindowCommands({ practiceId, besideRef, act, article, title, set
         index={act.norma.urn ? { open: structureOpen, id: structureId, onToggle: toggleStructure } : undefined}
         allArticleIds={allArticleIds}
         loadedArticleIds={filterLoadedIdsForAnnex(loadedArticleIds, currentAnnex)}
-        activeArticleId={article.norma_data.numero_articolo || null}
+        activeArticleId={articleNumberId(article.norma_data) || null}
         loadingArticleId={loadingArticle}
         onNavigate={(number) => goTo(number, currentAnnex)}
         onLoadArticle={(number) => openArticle(number)}

@@ -14,7 +14,7 @@ import { useAutoSwitch } from '../../../hooks/useAutoSwitch';
 import { Z_INDEX } from '../../../constants/zIndex';
 import { getErrorMessage } from '../../../utils/errors';
 import { responseErrorMessage } from '../../../utils/responseError';
-import { buildNormaKey } from '../../../utils/normaKeys';
+import { buildNormaKey, uniqueArticleIdFromNorma } from '../../../utils/normaKeys';
 import { ReadingBackControl } from './ReadingBackControl';
 import { matchesSearchFilters } from '../../../utils/searchFilters';
 import { searchRequestBody } from '../../../utils/searchRequest';
@@ -198,9 +198,7 @@ export function SearchPanel() {
       // Update loading progress
       setLoadingProgress(prev => prev ? { ...prev, loaded: prev.loaded + 1 } : { loaded: 1 });
 
-      const numero = result.norma_data.numero_articolo;
-      const allegato = result.norma_data.allegato;
-      const articleUniqueId = allegato ? `all${allegato}:${numero}` : numero;
+      const articleUniqueId = uniqueArticleIdFromNorma(result.norma_data);
 
       // The practice (spec §5.1, T11): the dossier's practice (`targetPracticeId`, gotcha 15), else the
       // one this search already landed in, else the active one, created when there is none. Which

@@ -16,6 +16,7 @@ import { CARD_RADIUS, CONTROL_BORDER } from '../../ui/controlStyles';
 import { PageFrame } from '../../layout/PageFrame';
 import { accountService } from '../../../services/accountService';
 import { ConnectedAppsSection } from '../../../features/connections/ConnectedAppsSection';
+import { LocalAiAppsSection } from '../../../features/localAiApps/LocalAiAppsSection';
 import { MerltDataSection } from '../../../features/merlt/privacy/MerltDataSection';
 import { isMerltEnabled } from '../../../features/merlt/featureFlag';
 import { useConsentIfProvided } from '../../../features/merlt/consent/useConsent';
@@ -28,7 +29,9 @@ import { focusLanding } from '../../../utils/focusPage';
 import { KeyboardShortcutsSection } from './KeyboardShortcutsSection';
 import { AliasSection } from './AliasSection';
 import { QuickNormsSection } from './QuickNormsSection';
+import { RemoveContributions } from './RemoveContributions';
 import { ReportProblemSection } from './ReportProblemSection';
+import { SessionsSection } from './SessionsSection';
 import { useWorkStatus, useWorkStatusFailed } from '../work/useWorkStatus';
 import { ReadError } from '../work/WorkRegisterParts';
 import { retryWorkStatus } from '../work/workStore';
@@ -113,6 +116,12 @@ export function SettingsPage() {
         setDeleteConfirmation('');
         setAccountMessage(null);
         deleteOpener.current?.focus();
+    };
+    const [contributionsOpen, setContributionsOpen] = useState(false);
+    // From «Elimina l’account…»: that form closes, what was typed with it, and this one opens above.
+    const removeContributionsFirst = () => {
+        closeDelete();
+        setContributionsOpen(true);
     };
     const [devModeBusy, setDevModeBusy] = useState(false);
     const [devModeError, setDevModeError] = useState(false);
@@ -344,7 +353,10 @@ export function SettingsPage() {
         ] },
         { group: 'Work', shown: workShown, parts: WORK_SETTINGS_PARTS.map(({ id, name }) => ({ id, name })) },
         { group: 'Account', parts: [
+            // The desktop app's local profile has no sign-in (G-514): no sessions to list or end.
+            { id: 'sessioni', name: 'Dispositivi e sessioni', shown: !inDesktopApp },
             { id: 'app-collegate', name: 'Applicazioni collegate' },
+            { id: 'app-ai-locali', name: 'App AI collegate', shown: inDesktopApp },
             { id: 'dati', name: 'Dati e privacy' },
             { id: 'merlt', name: 'Dati MERL-T', shown: merltShown },
             { id: 'sviluppo', name: 'Sviluppo', shown: canUseDevMode },
@@ -485,7 +497,12 @@ export function SettingsPage() {
                     </Part>
                 )}
 
+                {!inDesktopApp && <Part id="sessioni"><SessionsSection /></Part>}
+
                 <Part id="app-collegate"><ConnectedAppsSection /></Part>
+
+                {/* The desktop app's only: the web never has it (the local server answers there, 404 online). */}
+                {inDesktopApp && <Part id="app-ai-locali"><LocalAiAppsSection /></Part>}
 
                 <Part id="dati">
                 <div>
@@ -493,6 +510,8 @@ export function SettingsPage() {
                     <div className={cn('space-y-3 p-3', CARD_RADIUS, CONTROL_BORDER)}>
                         <p className="text-xs text-slate-500">Esporta una copia dei tuoi dati oppure elimina definitivamente l’account. Password e token non vengono inclusi nell’export.</p>
                         <Button type="button" variant="secondary" className="w-full" icon={<Download size={16} aria-hidden />} onClick={() => void handleExportAccount()} disabled={accountBusy}>Esporta i miei dati</Button>
+                        {/* The desktop app's local profile has no Forum, no Learn and no password. */}
+                        {!inDesktopApp && <RemoveContributions open={contributionsOpen} onOpenChange={setContributionsOpen} />}
                         <Button
                             ref={deleteOpener}
                             type="button"
@@ -509,6 +528,12 @@ export function SettingsPage() {
                         <Expand id="delete-account-form" open={deleteOpen} onClose={closeDelete}>
                             <div className="space-y-3 border-t border-slate-200 pt-3 dark:border-slate-700">
                                 <p className="text-xs text-slate-600 dark:text-slate-400">L’account e i suoi dati vengono eliminati per sempre. Per confermare, la password e la frase «ELIMINA ACCOUNT».</p>
+                                {!inDesktopApp && (
+                                    <>
+                                        <p className="text-xs text-slate-600 dark:text-slate-400">Le discussioni e le risposte che hai scritto nel Forum, e le schede che hai dato a Learn, restano senza il tuo nome. Se vuoi toglierle, fallo prima: dopo non sarà più possibile.</p>
+                                        <Button type="button" variant="secondary" className="w-full" onClick={removeContributionsFirst} disabled={accountBusy}>Togli prima i miei contributi…</Button>
+                                    </>
+                                )}
                                 <Input type="password" value={deletePassword} onChange={event => setDeletePassword(event.target.value)} placeholder="Password corrente" aria-label="Password corrente per eliminare account" />
                                 <Input value={deleteConfirmation} onChange={event => setDeleteConfirmation(event.target.value)} placeholder="Scrivi ELIMINA ACCOUNT" aria-label="Conferma eliminazione account" />
                                 <Button type="button" variant="danger" className="w-full" icon={<Trash2 size={16} aria-hidden />} onClick={() => void handleDeleteAccount()} disabled={accountBusy || !deletePassword || deleteConfirmation !== 'ELIMINA ACCOUNT'}>Elimina definitivamente l’account</Button>

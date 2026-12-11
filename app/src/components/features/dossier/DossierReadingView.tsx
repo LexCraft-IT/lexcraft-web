@@ -33,6 +33,7 @@ async function putOnTable(practiceId: string, params: SearchParams): Promise<voi
     versione: params.version,
     ...(params.version_date ? { data_versione: params.version_date } : {}),
     ...(params.annex ? { allegato: params.annex } : {}),
+    ...(params.parte ? { parte: params.parte } : {}),
   };
   let loaded: ArticleData;
   try {

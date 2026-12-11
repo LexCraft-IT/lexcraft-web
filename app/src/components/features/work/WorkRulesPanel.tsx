@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { CircleCheck, CircleDashed, Pencil, Play, Plus, ShieldCheck } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { formatDateForDisplay } from '../../../utils/dateUtils';
-import { workService } from '../../../services/workService';
+import { WorkConflictError, workService } from '../../../services/workService';
 import { memberName, type CreateRuleInput, type WorkRule } from '../../../types/work';
 import { WorkCode } from './WorkCode';
 import { WorkRuleForm } from './WorkRuleForm';
@@ -14,6 +14,9 @@ import { BADGE, BADGE_TONE } from './workStyles';
 
 /** Who validated a rule: a member, or the catalogue's own mark. */
 const validator = (rule: WorkRule): string | null => memberName(rule.validatedBy) ?? rule.validatedByText ?? null;
+
+/** Where a rule comes from, in the core's words for the workbook: an imported one is never passed off as the catalogue's. */
+const ORIGIN_LABEL: Record<string, string> = { firm: 'Dello studio', lexcraft: 'Catalogo', example: 'Esempio di studio', imported: 'Importata' };
 
 type Dialog = { kind: 'new' } | { kind: 'edit' | 'preview' | 'validate'; rule: WorkRule };
 
@@ -46,7 +49,7 @@ export function WorkRulesPanel() {
           <li key={rule.code} className="grid gap-1 border-b border-slate-200 py-3 dark:border-slate-800">
             <div className="flex flex-wrap items-center gap-2">
               <WorkCode code={rule.code} />
-              <span className={`${BADGE} ${BADGE_TONE.info}`}>{rule.origin === 'firm' ? 'Dello studio' : 'Catalogo'}</span>
+              <span className={`${BADGE} ${BADGE_TONE.info}`}>{ORIGIN_LABEL[rule.origin ?? ''] ?? 'Catalogo'}</span>
               {rule.validated ? (
                 <span className={`${BADGE} ${BADGE_TONE.info}`}>
                   <CircleCheck size={12} aria-hidden />
@@ -81,13 +84,21 @@ export function WorkRulesPanel() {
           onUpdate={async () => false} />
       )}
       {dialog?.kind === 'edit' && (
-        <WorkRuleForm rule={dialog.rule} busy={busy} note={note} onClose={close} onCreate={async () => false}
+        <WorkRuleForm rule={data?.find((r) => r.code === dialog.rule.code) ?? dialog.rule} busy={busy} note={note} onClose={close} onCreate={async () => false}
           onUpdate={(code, patch, version) => run(() => workService.updateRule(code, { ...patch, version }), 'Regola salvata.')} />
       )}
       {dialog?.kind === 'preview' && <WorkRulePreview rule={dialog.rule} onClose={close} />}
       {dialog?.kind === 'validate' && (
         <WorkRuleValidate rule={dialog.rule} busy={busy} note={note} onClose={close}
-          onValidate={(rule, by) => run(() => workService.validateRule(rule.code, { version: rule.version, ...(by ? { validatedByMemberId: by } : {}) }), 'Regola convalidata.')} />
+          onValidate={(rule, by) => run(async () => {
+            try {
+              return await workService.validateRule(rule.code, { version: rule.version, ...(by ? { validatedByMemberId: by } : {}) });
+            } catch (e) {
+              // The rule is no longer the one that was read: back to the list, where the fresh one and the reason are.
+              if (e instanceof WorkConflictError && e.stale) close();
+              throw e;
+            }
+          }, 'Regola convalidata.')} />
       )}
     </section>
   );

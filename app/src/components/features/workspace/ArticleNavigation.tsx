@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { cn } from '../../../lib/utils';
+import { articleIdLabel } from '../../../utils/articleParts';
 import { normalizeArticleId } from '../../../utils/treeUtils';
 
 interface ArticleNavigationProps {
@@ -75,6 +76,8 @@ export function ArticleNavigation({
   const loadedSetNormalized = new Set(loadedArticleIds.map(normalizeArticleId));
   const isLoaded = (id: string) => loadedSetNormalized.has(normalizeArticleId(id));
 
+  const activeLabel = activeArticleId ? articleIdLabel(activeArticleId) : null;
+
   // Find current index using normalized comparison
   const normalizedActiveId = activeArticleId ? normalizeArticleId(activeArticleId) : null;
   const currentIndex = normalizedActiveId
@@ -116,12 +119,12 @@ export function ArticleNavigation({
   const isNextLoading = nextId && loadingArticleId && normalizeArticleId(nextId) === normalizeArticleId(loadingArticleId);
   // The arrows name the article they lead to; one not yet on the table says it is loaded (LC68: no dot).
   const arrowLabel = (id: string | null, loading: unknown, willLoad: unknown, none: string) =>
-    loading ? 'Caricamento…' : !id ? none : willLoad ? `Carica Art. ${id}` : `Art. ${id}`;
+    loading ? 'Caricamento…' : !id ? none : willLoad ? `Carica Art. ${articleIdLabel(id)}` : `Art. ${articleIdLabel(id)}`;
   const prevLabel = arrowLabel(prevId, isPrevLoading, prevWillLoad, 'Nessun articolo precedente');
   const nextLabel = arrowLabel(nextId, isNextLoading, nextWillLoad, 'Nessun articolo successivo');
 
   const startEditing = () => {
-    setInputValue(activeArticleId || '');
+    setInputValue(activeLabel ?? '');
     closed.current = false;
     setIsEditing(true);
   };
@@ -136,7 +139,8 @@ export function ArticleNavigation({
 
     // Find the article in navigation list (normalized comparison)
     const normalizedInput = normalizeArticleId(trimmed);
-    const matchingId = navigationIds.find(id => normalizeArticleId(id) === normalizedInput);
+    // A part is written as it is shown: «1 (commi 701-800)».
+    const matchingId = navigationIds.find(id => normalizeArticleId(id) === normalizedInput || articleIdLabel(id) === trimmed);
 
     if (matchingId) {
       // Found in list - navigate or load
@@ -211,11 +215,11 @@ export function ArticleNavigation({
           aria-expanded={index ? index.open : undefined}
           aria-controls={index?.id}
           aria-label={index
-            ? `Art. ${activeArticleId ?? '…'}: ${index.open ? 'chiudi' : 'apri'} la struttura dell'atto`
-            : activeArticleId ? `Art. ${activeArticleId}, scrivi un altro numero` : 'Scrivi il numero di un articolo'}
+            ? `Art. ${activeLabel ?? '…'}: ${index.open ? 'chiudi' : 'apri'} la struttura dell'atto`
+            : activeArticleId ? `Art. ${activeLabel}, scrivi un altro numero` : 'Scrivi il numero di un articolo'}
           className="vlx-hover-tile flex min-h-[44px] items-center gap-1 whitespace-nowrap rounded-md px-2 text-sm font-medium tabular-nums text-slate-900 md:min-h-0 md:py-0.5 dark:text-slate-50 focus-visible:outline-none "
         >
-          {jumpLabel ?? `Art. ${activeArticleId ?? '…'}`}
+          {jumpLabel ?? `Art. ${activeLabel ?? '…'}`}
           {index && <ChevronDown aria-hidden size={14} data-index-chevron="" className="text-slate-500" />}
         </button>
       )}

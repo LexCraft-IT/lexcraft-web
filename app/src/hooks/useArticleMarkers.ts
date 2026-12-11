@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type { Annotation, Highlight } from '../types';
 import type { ArticleStructure } from '../utils/articleStructure';
 import type { GlossAnchor, LocatedThread } from '../utils/articleAnnotations';
-import { renderArticleHtml } from '../utils/articleRender';
+import { renderArticleHtml, type CitationMark } from '../utils/articleRender';
 
 interface UseArticleMarkersInput {
   rawText: string;
@@ -21,6 +21,8 @@ interface UseArticleMarkersInput {
   focusedThreadId?: string | null;
   /** An application's glosses (D8): counted on the signs, never drawn in the text. */
   glosses?: readonly GlossAnchor[];
+  /** The update notes' citations, when the core has read them (`utils/citationSpans.ts`). */
+  citations?: readonly CitationMark[];
 }
 
 /**
@@ -30,7 +32,7 @@ interface UseArticleMarkersInput {
  * it uses the CSS Custom Highlight API (`utils/findHighlights.ts`).
  *
  * All offsets are plain-text offsets (`article_text` without newlines).
- * Citation wrapping is not applied here — it is article-specific and belongs
+ * The parser's citation wrapping is not applied here — it is article-specific and belongs
  * to the consumer (ArticleTabContent).
  */
 export function useArticleMarkers({
@@ -42,6 +44,7 @@ export function useArticleMarkers({
   threads,
   focusedThreadId,
   glosses,
+  citations,
 }: UseArticleMarkersInput): string {
   return useMemo(
     () =>
@@ -54,7 +57,8 @@ export function useArticleMarkers({
         threads,
         focusedThreadId,
         glosses,
+        citations,
       }),
-    [rawText, structure, highlights, annotations, signs, threads, focusedThreadId, glosses],
+    [rawText, structure, highlights, annotations, signs, threads, focusedThreadId, glosses, citations],
   );
 }

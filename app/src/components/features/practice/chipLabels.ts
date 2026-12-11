@@ -1,5 +1,6 @@
 import type { ArticleData } from '../../../types';
 import { codeName, shownAnnex } from '../dossier/dossierLayout';
+import { articleNumberLabel } from '../../../utils/articleParts';
 import { historicalItemLabel } from '../../../utils/versionDisplay';
 import { practiceArticleKey } from '../../../utils/practice';
 
@@ -15,7 +16,8 @@ export interface ArticleChip {
 /** A row's chip: «2043», «All. A 1», «5 · testo al 29/12/2007». */
 function plainLabel(article: ArticleData): string {
   const annex = shownAnnex(article.norma_data);
-  const number = annex ? `All. ${annex} ${article.norma_data.numero_articolo}` : article.norma_data.numero_articolo;
+  const own = articleNumberLabel(article.norma_data);
+  const number = annex ? `All. ${annex} ${own}` : own;
   const past = historicalItemLabel(article.norma_data);
   return past ? `${number} · ${past.charAt(0).toLowerCase()}${past.slice(1)}` : number;
 }

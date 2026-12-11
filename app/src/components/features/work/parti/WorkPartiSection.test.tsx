@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { fakeWorkApi } from '../__fixtures__/fakeWorkApi';
-import { partiesWithConflict, rubricaRoutes } from '../__fixtures__/rubrica';
+import { conflict, partiesWithConflict, rubricaRoutes, subjectPage2 } from '../__fixtures__/rubrica';
 import * as fx from '../__fixtures__';
 import { partyClient, partyCounterparty, subjectCard, subjectList } from '../__fixtures__';
 import { resetWork } from '../workStore';
@@ -27,7 +27,7 @@ describe('Parti', () => {
     expect(rows[1]).toHaveTextContent('Controparte · Dalla parte avversa');
   });
 
-  it('warns about a conflict without blocking, and names the party when it is the only one of its role', async () => {
+  it('warns about a conflict without blocking, and names the party it is about', async () => {
     api = fakeWorkApi(rubricaRoutes);
     renderSection();
     const note = await screen.findByRole('note');
@@ -35,6 +35,16 @@ describe('Parti', () => {
     expect(note).toHaveTextContent('Società Alfa Esempio S.r.l.');
     expect(note).toHaveTextContent('come «controparte (dalla parte avversa)»');
     expect(screen.getByRole('button', { name: 'Aggiungi una parte' })).toBeEnabled();
+  });
+
+  it('names each of two parties with the same role and side', async () => {
+    const second = { ...partyClient, id: '7a1b2c3d-0000-4000-8000-000000000009', position: 3, subject: subjectPage2.items[0] };
+    const conflicts = [conflict, { ...conflict, subjectId: second.subject.id }];
+    api = fakeWorkApi({ ...rubricaRoutes, [`GET ${PARTIES}`]: { data: { items: [partyClient, partyCounterparty, second], conflicts } } });
+    renderSection();
+    const [first, other] = within(await screen.findByRole('note')).getAllByRole('listitem');
+    expect(first).toHaveTextContent(partyClient.subject.name);
+    expect(other).toHaveTextContent(second.subject.name);
   });
 
   it('is empty without parties', async () => {
@@ -87,13 +97,13 @@ describe('Parti', () => {
     await waitFor(() => expect(body('PUT', `${PARTIES}/order`)).toEqual({ ids: [partyCounterparty.id, partyClient.id] }));
   });
 
-  it('changes the role with the version', async () => {
+  it('changes the role with the version, and the side that was the old role’s own follows the new one', async () => {
     api = fakeWorkApi({ ...rubricaRoutes, [`PATCH /work/parties/${partyCounterparty.id}`]: { data: partyCounterparty } });
     renderSection();
     await userEvent.click(await screen.findByRole('button', { name: /Modifica Beta Fittizia/ }));
     await userEvent.selectOptions(screen.getByLabelText('Ruolo'), 'third_party');
     await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
-    await waitFor(() => expect(body('PATCH', `/work/parties/${partyCounterparty.id}`)).toEqual({ role: 'third_party', side: 'theirs', label: null, proceeding: null, version: 1 }));
+    await waitFor(() => expect(body('PATCH', `/work/parties/${partyCounterparty.id}`)).toEqual({ role: 'third_party', side: 'neutral', version: 1 }));
   });
 
   it('takes a party off the practice after asking', async () => {

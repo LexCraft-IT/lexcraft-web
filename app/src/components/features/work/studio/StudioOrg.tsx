@@ -8,12 +8,13 @@ import { useStudioWrite } from './useStudioWrite';
 
 /** «Nome dello studio» (`PATCH /org`). Keyed by the version: a fresh read starts the field again. */
 export function StudioOrg({ org }: { org: WorkOrganisation }) {
-  return <OrgForm key={org.version} org={org} />;
+  // Held here: the form starts again on the version just saved, and would take its own «Nome salvato.» away with it.
+  const [saved, setSaved] = useState(false);
+  return <OrgForm key={org.version} org={org} saved={saved} setSaved={setSaved} />;
 }
 
-function OrgForm({ org }: { org: WorkOrganisation }) {
+function OrgForm({ org, saved, setSaved }: { org: WorkOrganisation; saved: boolean; setSaved: (saved: boolean) => void }) {
   const [name, setName] = useState(org.name);
-  const [saved, setSaved] = useState(false);
   const write = useStudioWrite();
   const trimmed = name.trim();
   const problem = trimmed === '' ? 'Scrivi il nome dello studio.' : null;

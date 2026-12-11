@@ -116,6 +116,15 @@ describe('WorkPracticePage', () => {
     await waitFor(() => expect(reads()).toBeGreaterThan(1));
   });
 
+  it('writes the practice’s hourly rate in euros, sent in cents', async () => {
+    api = fakeWorkApi({ ...routes, 'PATCH /work/practices/P-001': { data: { ...fx.practiceActive, version: 4 } } });
+    renderCard();
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifica i dati della pratica' }));
+    await userEvent.type(screen.getByLabelText(/Tariffa oraria/), '150,50');
+    await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
+    await waitFor(() => expect(body('PATCH', '/work/practices/P-001')).toEqual({ hourlyRateCents: 15050, version: 3 }));
+  });
+
   it('says a stale version in the server\'s words, reads again and keeps the form open', async () => {
     api = fakeWorkApi({ ...routes, 'PATCH /work/practices/P-001': { status: 409, data: { error: 'version_conflict', detail: 'La scheda è stata modificata da un’altra sessione: ricaricarla.' } } });
     renderCard();

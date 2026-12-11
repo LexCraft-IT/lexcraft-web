@@ -1452,6 +1452,18 @@
   background-color: hsl(var(--primary) / 0.08);
 }
 
+.citation-hover:focus-visible {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: 1px;
+}
+
+/* Found by citex in an update note, with nothing to open: marked, and left to the reader (its `title` says why). */
+.citation-open {
+  text-decoration: underline dotted;
+  text-decoration-color: hsl(var(--muted-foreground) / 0.6);
+  text-underline-offset: 3px;
+}
+
 .dark .citation-hover:hover,
 .dark .decision-cite:hover {
   background-color: hsl(var(--primary) / 0.15);
@@ -1833,12 +1845,14 @@
    the lower one over 24 px, the left and right ones over 28 px (the cards that pass under the row throw their shadows
    a little beyond their box; a veil with hard sides cut those shadows and drew two vertical lines, worst in the dark).
    The veil is a pseudo-element behind the row's content; its mask never touches the content. (Luca 3-12, 4-12.) */
-.sticky-veil { isolation: isolate; }
+/* How far the veil goes past the row's sides: 28 px, but never past the screen. On a phone the page leaves 16 px or less,
+   and a veil beyond the edge made the whole page scroll sideways. */
+.sticky-veil { isolation: isolate; --veil-reach: max(-28px, calc((100% - 100vw) / 2)); }
 .sticky-veil::before {
   content: '';
   position: absolute;
   z-index: -1;
-  inset: 0 -28px -12px;
+  inset: 0 var(--veil-reach) -12px;
   pointer-events: none;
   /* The veil is the page's own ground: the canvas wash, fixed like the body's, so its colour is the colour under it in
      light and dark. No blur. */
@@ -1856,7 +1870,7 @@
 .sticky-veil[data-stuck]::before { opacity: 1; }
 /* A bottom row fades toward the top instead. */
 .sticky-veil[class*='bottom-0']::before {
-  inset: -12px -28px 0;
+  inset: -12px var(--veil-reach) 0;
   -webkit-mask-image: var(--veil-sides), linear-gradient(to top, #000 calc(100% - 4px), transparent);
   mask-image: var(--veil-sides), linear-gradient(to top, #000 calc(100% - 4px), transparent);
 }

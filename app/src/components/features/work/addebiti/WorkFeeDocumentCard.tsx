@@ -4,15 +4,16 @@ import { workService } from '../../../../services/workService';
 import { formatDateForDisplay } from '../../../../utils/dateUtils';
 import type { SubjectRef, WorkCollection, WorkEntry, WorkFeeDocument, WorkFeeDocumentDetail } from '../../../../types/work';
 import { cn } from '../../../../lib/utils';
+import { changedFields } from '../changedFields';
 import { Button } from '../../../ui/Button';
 import { ConfirmDialog } from '../../../ui/ConfirmDialog';
 import { FormButtons, MUTED, PANEL, ReadError, ReadSkeleton, WorkInput, WriteError } from '../WorkRegisterParts';
 import { useWorkRead } from '../WorkRegisterRead';
-import { offerUndo } from '../WorkRegisterTrash';
 import { BADGE, BADGE_TONE } from '../workStyles';
 import { documentName, eurosText, hoursText, MISSING_LABEL, money, parseEuros, STATE_LABEL, todayIso } from './addebitiFormat';
 import { useAddebitiWrite } from './useAddebitiWrite';
 import { WorkCollectionForm } from './WorkCollectionForm';
+import { CollectionLine } from './WorkCollectionLine';
 import { WorkRecipientField } from './WorkRecipientField';
 
 function EntryLine({ entry }: { entry: WorkEntry }) {
@@ -26,47 +27,11 @@ function EntryLine({ entry }: { entry: WorkEntry }) {
   );
 }
 
-function CollectionLine({ collection, onEdit }: { collection: WorkCollection; onEdit: () => void }) {
-  const { busy, error, run } = useAddebitiWrite();
-  const [trashFrom, setTrashFrom] = useState<HTMLElement | null>(null);
-  const trash = async () => {
-    const gone = await run(() => workService.trashCollection(collection.id, collection.version), 'Non riesco a togliere l’incasso.');
-    // The undo holds the id and the version the server gave back, not this row: the page reads again and the row is gone.
-    if (gone) offerUndo({ code: gone.id, version: gone.version }, (t) => workService.restoreCollection(t.code, t.version), 'Incasso tolto');
-  };
-  return (
-    <li className="flex flex-wrap items-center gap-x-3 border-t border-slate-200 py-1 text-sm first:border-t-0 dark:border-slate-800">
-      <span className={MUTED}>{formatDateForDisplay(collection.date)}</span>
-      <span className="font-medium tabular-nums">{money(collection.amountCents)}</span>
-      {collection.note && <span className={cn('min-w-0 flex-1 break-words', MUTED)}>{collection.note}</span>}
-      <span className="ml-auto flex gap-1">
-        <Button size="lg" variant="quiet" onClick={onEdit}>Correggi<span className="sr-only"> l’incasso del {formatDateForDisplay(collection.date)}</span></Button>
-        <Button size="lg" variant="quiet" loading={busy} onClick={(e) => setTrashFrom(e.currentTarget)}>
-          Togli<span className="sr-only"> l’incasso del {formatDateForDisplay(collection.date)}</span>
-        </Button>
-      </span>
-      {error && <WriteError message={error} />}
-      <ConfirmDialog
-        open={trashFrom !== null}
-        variant="danger"
-        focusCancel
-        title="Togliere questo incasso?"
-        message={`L’incasso di ${money(collection.amountCents)} del ${formatDateForDisplay(collection.date)} sparisce dal documento e dai conti. Subito dopo puoi annullare.`}
-        confirmLabel="Togli"
-        origin={trashFrom}
-        onCancel={() => setTrashFrom(null)}
-        onConfirm={() => {
-          setTrashFrom(null);
-          void trash();
-        }}
-      />
-    </li>
-  );
-}
-
 /** The fields a document takes: all of them on a draft, the notes (and an invoice's number and day) once issued. */
 function EditForm({ doc, onClose }: { doc: WorkFeeDocumentDetail; onClose: () => void }) {
   const draft = doc.status === 'draft';
+  // As the form opened on it: what is sent is what differs from this, with the version read last (`doc`).
+  const [opened] = useState(doc);
   const [recipient, setRecipient] = useState<SubjectRef | null>(doc.recipient);
   const [reason, setReason] = useState(doc.reason ?? '');
   const [follow, setFollow] = useState(!doc.amountSet);
@@ -100,9 +65,15 @@ function EditForm({ doc, onClose }: { doc: WorkFeeDocumentDetail; onClose: () =>
     }
     setInvalid(null);
     const invoiceFields = doc.kind === 'invoice' ? { invoiceNumber: number.trim() || null, invoicedOn: day || null } : {};
-    const input = draft
-      ? { version: doc.version, recipientSubjectId: recipient?.id ?? null, reason: reason.trim() || null, amountCents: cents, notes: notes.trim() || null, ...invoiceFields }
-      : { version: doc.version, notes: notes.trim() || null, ...invoiceFields };
+    const invoiceBefore = doc.kind === 'invoice' ? { invoiceNumber: opened.invoiceNumber, invoicedOn: opened.invoicedOn } : {};
+    const changed = draft
+      ? changedFields(
+        { recipientSubjectId: opened.recipient?.id ?? null, reason: opened.reason, amountCents: opened.amountSet ? opened.amountCents : null, notes: opened.notes, ...invoiceBefore },
+        { recipientSubjectId: recipient?.id ?? null, reason: reason.trim() || null, amountCents: cents, notes: notes.trim() || null, ...invoiceFields },
+      )
+      : changedFields({ notes: opened.notes, ...invoiceBefore }, { notes: notes.trim() || null, ...invoiceFields });
+    // The number and the day of an invoice go together: one changed takes the other with it.
+    const input = { ...changed, ...('invoiceNumber' in changed || 'invoicedOn' in changed ? invoiceFields : {}), version: doc.version };
     const written = await run(() => workService.updateFeeDocument(doc.id, input), 'Non riesco a salvare il documento. Riprova.');
     if (written) onClose();
   };
@@ -207,7 +178,7 @@ function Detail({ doc }: { doc: WorkFeeDocumentDetail }) {
         {doc.collections.length === 0
           ? <p className={cn('text-sm', MUTED)}>{draft ? 'Si registrano dopo l’emissione.' : 'Nessun incasso.'}</p>
           : <ul>{doc.collections.map((c) => <CollectionLine key={c.id} collection={c} onEdit={() => { setEditing(c); setMode(null); }} />)}</ul>}
-        {editing && <div className={cn('mt-2', PANEL)}><WorkCollectionForm collection={editing} onClose={() => setEditing(null)} /></div>}
+        {editing && <div className={cn('mt-2', PANEL)}><WorkCollectionForm key={editing.id} collection={doc.collections.find((c) => c.id === editing.id) ?? editing} onClose={() => setEditing(null)} /></div>}
       </section>
 
       {mode === 'edit' && <EditForm doc={doc} onClose={() => setMode(null)} />}

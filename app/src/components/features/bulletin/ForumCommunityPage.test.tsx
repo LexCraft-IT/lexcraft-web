@@ -4,8 +4,8 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { CommunityFeedItem, CommunityThread, CommunityReply } from '../../../types/community';
 
 // The Forum's count belongs to «Dossier pubblici»: only that page clears it and starts the Forum's tour.
-const forum = vi.hoisted(() => ({ markRead: vi.fn(), tryStartTour: vi.fn() }));
-vi.mock('../../../services/notificationService', () => ({ notificationService: { markRead: forum.markRead } }));
+const forum = vi.hoisted(() => ({ markRead: vi.fn(), tryStartTour: vi.fn(), getCommunityNotifications: vi.fn(), markCommunityRead: vi.fn() }));
+vi.mock('../../../services/notificationService', () => ({ notificationService: forum }));
 vi.mock('../../../hooks/useTour', () => ({ useTour: () => ({ tryStartTour: forum.tryStartTour }) }));
 
 const service = vi.hoisted(() => ({
@@ -27,6 +27,12 @@ vi.mock('../../../services/articleDiscussionService', () => ({ articleDiscussion
 // Whether the page runs in the desktop app (G-677): the web unless a test says so.
 const desktop = vi.hoisted(() => ({ inApp: false }));
 vi.mock('../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => desktop.inApp, useDesktopAppAnswer: () => desktop.inApp }));
+
+const moderation = vi.hoisted(() => ({ appeal: vi.fn() }));
+vi.mock('../../../services/forumModerationService', () => ({ forumModerationService: moderation }));
+
+const profiles = vi.hoisted(() => ({ own: vi.fn() }));
+vi.mock('../../../services/forumProfileService', () => ({ forumProfileService: profiles }));
 
 import { ForumCommunityPage } from './ForumCommunityPage';
 import { SECTION_PHRASES, sectionKicker } from '../../../features/sections/sections';
@@ -142,7 +148,10 @@ function renderAt(path = '/forum/community') {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  forum.getCommunityNotifications.mockResolvedValue({ data: [], unread: 0, pagination: { page: 1, limit: 20, total: 0, pages: 0 } });
   desktop.inApp = false;
+  // The switch `forum_identity` is off, as in production.
+  profiles.own.mockResolvedValue({ profile: null, required: false, canWrite: true, canSign: true, score: 0, contributions: { glosse: 0, risposte: 0 }, roles: [], nameWithdrawn: null });
 });
 
 /** What the desktop app's local server answers for an online section (`services/api.ts`: `isOnlineSection`). */
@@ -348,6 +357,45 @@ describe('ForumCommunityPage: the open discussion', () => {
     expect(within(article).getByRole('button', { name: 'Apri art. 1453 c.c.' })).toHaveClass('underline', 'min-h-11');
   });
 
+  it('says to the author that the discussion is hidden, and why', async () => {
+    service.feed.mockResolvedValue(page([]));
+    service.get.mockResolvedValue(thread({ isOwner: true, hidden: { category: 'dati_personali' } }));
+    renderAt('/forum/community/t1');
+    expect(await screen.findByText('Contributo nascosto dalla moderazione (dati personali). Lo vedi solo tu, con i moderatori.')).toBeInTheDocument();
+  });
+
+  it('lets the author appeal once against a hiding, keeping the words of one refused', async () => {
+    service.feed.mockResolvedValue(page([]));
+    service.get.mockResolvedValue(thread({ replies: [reply({ id: 'r1', isOwner: true, hidden: { category: 'spam', appeal: null } })] }));
+    renderAt('/forum/community/t1');
+    fireEvent.click(await screen.findByRole('button', { name: 'Fai ricorso' }));
+    const form = screen.getByRole('form', { name: 'Ricorso ai responsabili del Forum' });
+    fireEvent.click(within(form).getByRole('button', { name: 'Invia il ricorso' }));
+    expect(moderation.appeal).not.toHaveBeenCalled();
+    fireEvent.change(within(form).getByLabelText('Perché va mostrato di nuovo'), { target: { value: 'Non è pubblicità' } });
+    moderation.appeal.mockRejectedValueOnce({ status: 429, message: 'Hai raggiunto il limite di oggi' });
+    fireEvent.click(within(form).getByRole('button', { name: 'Invia il ricorso' }));
+    expect(await within(form).findByText('Hai raggiunto il limite di oggi')).toBeInTheDocument();
+    moderation.appeal.mockResolvedValueOnce(undefined);
+    service.get.mockResolvedValue(thread({ replies: [reply({ id: 'r1', isOwner: true, hidden: { category: 'spam', appeal: 'pending' } })] }));
+    fireEvent.click(within(form).getByRole('button', { name: 'Invia il ricorso' }));
+    expect(await screen.findByText('Hai fatto ricorso: decidono i responsabili del Forum.')).toBeInTheDocument();
+    expect(moderation.appeal).toHaveBeenLastCalledWith('comment', 'r1', 'Non è pubblicità');
+    expect(screen.queryByRole('button', { name: 'Fai ricorso' })).not.toBeInTheDocument();
+  });
+
+  it('offers no appeal to a moderator reading another\'s hidden reply, nor after one was rejected', async () => {
+    service.feed.mockResolvedValue(page([]));
+    service.get.mockResolvedValue(thread({ replies: [
+      reply({ id: 'r1', hidden: { category: 'spam', appeal: 'pending' } }), reply({ id: 'r2', isOwner: true, hidden: { category: 'spam', appeal: 'rejected', appealReason: 'È un annuncio' } }),
+    ] }));
+    renderAt('/forum/community/t1');
+    expect(await screen.findByText(/hanno respinto il tuo ricorso/)).toBeInTheDocument();
+    expect(screen.getByText('Motivo: È un annuncio')).toBeInTheDocument();
+    expect(screen.queryByText(/Hai fatto ricorso/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Fai ricorso' })).not.toBeInTheDocument();
+  });
+
   it('goes back to the list, narrowed, when a community is chosen with a discussion open', async () => {
     service.feed.mockResolvedValue(page([]));
     service.get.mockResolvedValue(thread());
@@ -451,14 +499,25 @@ describe('ForumCommunityPage: the open discussion', () => {
 
     // A report asks first: «Annulla» sends nothing.
     fireEvent.click(screen.getByRole('button', { name: 'Segnala la discussione' }));
-    // The focus starts on «Annulla»: an Enter pressed at once must not report (#449, note 9).
-    const cancel = within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Annulla' });
-    await waitFor(() => expect(cancel).toHaveFocus());
-    fireEvent.click(cancel);
+    const question = () => screen.getByRole('form', { name: 'Segnalare ai moderatori?' });
+    // The focus on the question, on no button: an Enter pressed at once must not report (#449, note 9).
+    expect(question()).toHaveFocus();
+    fireEvent.click(within(question()).getByRole('button', { name: 'Annulla' }));
     expect(service.report).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Segnala la discussione' }));
-    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Segnala' }));
-    await waitFor(() => expect(service.report).toHaveBeenCalledWith('t1', 'segnalazione'));
+    // No reason, no report.
+    fireEvent.click(within(question()).getByRole('button', { name: 'Segnala' }));
+    expect(question()).toHaveTextContent('Scegli il motivo.');
+    expect(service.report).not.toHaveBeenCalled();
+    fireEvent.change(within(question()).getByLabelText('Motivo'), { target: { value: 'dati_personali' } });
+    fireEvent.change(within(question()).getByLabelText('Dettagli (facoltativi)'), { target: { value: ' Nomina una persona ' } });
+    // Refused: the question stays with what was written, and the server's words.
+    service.report.mockRejectedValueOnce({ status: 429, message: 'Hai raggiunto il limite di oggi' });
+    fireEvent.click(within(question()).getByRole('button', { name: 'Segnala' }));
+    expect(await screen.findByText('Hai raggiunto il limite di oggi')).toBeInTheDocument();
+    expect(within(question()).getByLabelText('Dettagli (facoltativi)')).toHaveValue(' Nomina una persona ');
+    fireEvent.click(within(question()).getByRole('button', { name: 'Segnala' }));
+    await waitFor(() => expect(service.report).toHaveBeenLastCalledWith('t1', 'dati_personali', 'Nomina una persona'));
     expect(await screen.findByText('Segnalazione inviata ai moderatori.')).toBeInTheDocument();
   });
 
@@ -674,5 +733,34 @@ describe('ForumCommunityPage: the open discussion', () => {
     service.get.mockRejectedValue({ status: 404, message: 'Glossa non trovata' });
     renderAt('/forum/community/sparita');
     expect(await screen.findByText('Questa discussione non c’è più.')).toBeInTheDocument();
+  });
+});
+
+describe('ForumCommunityPage: the profiles (`forum_identity`)', () => {
+  const author = { id: 'p1', username: 'Maria Bianchi', qualification: 'avvocato' };
+
+  it('off, says nothing of them: no link to one\'s own, no qualification, no name that is a link', async () => {
+    service.feed.mockResolvedValue(page([]));
+    service.get.mockResolvedValue(thread({ user: author }));
+    renderAt('/forum/community/t1');
+    expect(await screen.findByText('Maria Bianchi')).toBeInTheDocument();
+    await waitFor(() => expect(profiles.own).toHaveBeenCalled());
+    expect(screen.queryByRole('link', { name: 'Il tuo profilo' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Maria Bianchi' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Avvocato/)).not.toBeInTheDocument();
+  });
+
+  it('on, names lead to the person\'s page with the declared qualification, and who has no profile is told what to do', async () => {
+    profiles.own.mockResolvedValue({ profile: null, required: true, canWrite: false, canSign: false, score: 0, contributions: { glosse: 0, risposte: 0 }, roles: [], nameWithdrawn: null });
+    service.feed.mockResolvedValue(page([]));
+    service.get.mockResolvedValue(thread({ user: author }));
+    service.comment.mockRejectedValue({ status: 403, message: 'Per scrivere nel Forum completa il profilo: nome o pseudonimo e qualifica', data: { error: 'profile_required' } });
+    renderAt('/forum/community/t1');
+    expect(await screen.findByRole('link', { name: 'Maria Bianchi' })).toHaveAttribute('href', '/forum/profili/p1');
+    expect(screen.getByText('· Avvocato o avvocata')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Completa il profilo' })).toHaveAttribute('href', '/forum/profilo');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Scrivi una risposta…' }), { target: { value: 'Una risposta' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Invia risposta' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Per scrivere nel Forum completa il profilo');
   });
 });

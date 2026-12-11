@@ -4,11 +4,12 @@ import { Button } from '../../../ui/Button';
 import { workService } from '../../../../services/workService';
 import { failureText, useLoad } from '../WorkSettingsHooks';
 import { Live, LoadState, SubHeading } from '../WorkSettingsKit';
+import { WorkExcelImport } from './WorkExcelImport';
 
 /**
  * Impostazioni → Work → «Excel»: the export of the register to a new workbook. The file is chosen in the system's own
  * «Salva con nome» dialog, so the page never names a path. The status (`GET /work/excel`) says whether export is on;
- * this is the desktop app's only (the page is drawn where Work is). Mounted by `WorkSettingsSection`.
+ * this is the desktop app's only (the page is drawn where Work is). The import (`WorkExcelImport`) is below it, where the server has it. Mounted by `WorkSettingsSection`.
  */
 export function WorkExcelPanel() {
   const { data, error: statusError, reload } = useLoad(() => workService.excelStatus());
@@ -59,6 +60,8 @@ export function WorkExcelPanel() {
       )}
 
       <Live note={done ? { kind: 'ok', text: done } : null} error={failure} />
+
+      {data?.import === true && <WorkExcelImport />}
     </section>
   );
 }

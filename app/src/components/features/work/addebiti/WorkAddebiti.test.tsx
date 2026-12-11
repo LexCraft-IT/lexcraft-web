@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { registerUndoToastListener, type UndoToast } from '../../../../hooks/useUndoableAction';
 import { WorkConflictError, workService } from '../../../../services/workService';
 import { fakeWorkApi } from '../__fixtures__/fakeWorkApi';
-import { addebitiRoutes, collectionPart, collectionsPage, feeDocumentsPage, feeDraft, feeDraftDetail, feeIssued, feeIssuedDetail } from '../__fixtures__/addebiti';
+import { addebitiRoutes, collectionPart, collectionsPage, feeDocumentsPage, feeDraft, feeDraftDetail, feeIssued, feeIssuedDetail, practiceAccounts } from '../__fixtures__/addebiti';
 import { WorkAddebitiSection, WorkCompensiView, WorkDaFatturareView } from './index';
 import { eurosText, hoursText, money, parseEuros, todayIso } from './addebitiFormat';
 
@@ -82,6 +82,43 @@ describe('Addebiti e incassi, Da fatturare, Compensi', () => {
     await waitFor(() => expect(api?.sent.some((c) => c.method === 'post' && c.url === '/work/collections')).toBe(true));
     const sent = api?.sent.find((c) => c.method === 'post' && c.url === '/work/collections');
     expect(JSON.parse(sent?.data as string)).toMatchObject({ practice: 'P-001', amountCents: 25050 });
+  });
+
+  it('an advance, which no document shows, is corrected and taken off in the practice’s list', async () => {
+    const advance = { ...collectionPart, id: 'b01f2a3b-0000-4000-8000-000000000009', feeDocument: null, date: '2027-03-04', amountCents: 20000 };
+    api = fakeWorkApi({
+      ...addebitiRoutes,
+      'GET /work/collections': { data: { collections: [advance, collectionPart], totalCents: 60000, nextCursor: null } },
+      [`PATCH /work/collections/${advance.id}`]: { data: { ...advance, version: 2 } },
+      [`DELETE /work/collections/${advance.id}`]: { data: { ...advance, version: 2 } },
+    });
+    render(<MemoryRouter><WorkAddebitiSection practice="P-001" /></MemoryRouter>);
+    const list = await screen.findByRole('list', { name: 'Incassi della pratica' });
+    // The one on a document is corrected on the document's card: the list only names it.
+    expect(within(list).getAllByRole('button', { name: /^(Correggi|Togli)/ })).toHaveLength(2);
+    await userEvent.click(within(list).getByRole('button', { name: /^Correggi/ }));
+    const form = screen.getByRole('form', { name: 'Correggi l’incasso' });
+    await userEvent.clear(within(form).getByLabelText('Importo in euro'));
+    await userEvent.type(within(form).getByLabelText('Importo in euro'), '250');
+    await userEvent.click(within(form).getByRole('button', { name: 'Salva' }));
+    await waitFor(() => expect(form).not.toBeInTheDocument());
+    expect(JSON.parse(api.sent.find((c) => c.method === 'patch')!.data as string)).toEqual({ amountCents: 25000, version: 1 });
+    await userEvent.click(within(list).getByRole('button', { name: /^Togli/ }));
+    const ask = await screen.findByRole('alertdialog');
+    expect(ask).toHaveTextContent('sparisce dai conti della pratica');
+    await userEvent.click(within(ask).getByRole('button', { name: 'Togli' }));
+    await waitFor(() => expect(api?.work()).toContain(`DELETE /work/collections/${advance.id}`));
+  });
+
+  it('entries asked for a proforma never go into an invoice left in draft', async () => {
+    const invoiceDraft = { id: 'a01f2a3b-0000-4000-8000-000000000007', number: 'P-001/3', kind: 'invoice', state: 'draft' } as const;
+    api = fakeWorkApi({ ...addebitiRoutes, 'GET /work/practices/P-001/accounts': { data: { ...practiceAccounts, drafts: [invoiceDraft] } } });
+    render(<MemoryRouter><WorkAddebitiSection practice="P-001" /></MemoryRouter>);
+    expect(await screen.findByRole('button', { name: 'Prendi le voci nella parcella in bozza' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Prepara il proforma dalle voci' }));
+    await waitFor(() => expect(api?.work()).toContain('POST /work/fee-documents'));
+    expect(JSON.parse(api.sent.find((c) => c.method === 'post')!.data as string)).toEqual({ practice: 'P-001', kind: 'proforma', take: true });
+    expect(api.work().some((r) => r.endsWith('/take'))).toBe(false);
   });
 
   it('Da fatturare lists the practices with the total', async () => {
