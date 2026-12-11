@@ -1340,6 +1340,13 @@ the window is pointed at this very text (`useFindWindowScopedTo(…, exact)`), e
 uses the same two functions, and they must stay byte-identical or annotations
 made on one surface stop appearing on the other.
 
+**«Considerando»** (`/considerando?tipo=…&anno=…&numero=…&n=26`, `components/features/recitals/RecitalsPage`; the reading
+alone of the core's spec `2026-11-17-eu-recitals-design.md`): the recitals of a regulation or a directive of the Union,
+opened from the act's commands (`RecitalsCommand`, which asks the router only for such an act: the practice's parts draw
+without one), gone to by number or kept by a word. `/fetch_recitals` once per act per session; an empty or failed answer
+is not kept. The text is drawn as it comes, a paragraph a line, with no marks: a highlight or a note on a recital would
+freeze its text (root rule 23) and is decided apart.
+
 **The source's link** («Copia link Normattiva», `utils/normattivaLink.ts`): for the hyperlinks of a filing. It copies
 the address the API returned (`norma_data.urn`; in the dossier the fetched article's, the stored item's only if that
 has none), never one built here: the code's annex and the version marker come with it (`!vig=` empty for the text in

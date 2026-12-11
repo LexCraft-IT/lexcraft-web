@@ -76,6 +76,9 @@ const MyCardsView = lazy(() =>
 const ValidationQueueView = lazy(() =>
   import('./components/features/studia/ValidationQueueView').then(m => ({ default: m.ValidationQueueView })),
 );
+const RecitalsPage = lazy(() =>
+  import('./components/features/recitals/RecitalsPage').then(m => ({ default: m.RecitalsPage })),
+);
 const ReviewHome = lazy(() => PAGE_CODE.learn().then(m => ({ default: m.ReviewHome })));
 const CoursesView = lazy(() =>
   import('./components/features/studia/corsi/CoursesView').then(m => ({ default: m.CoursesView })),
@@ -245,6 +248,7 @@ function App() {
           <Route path="forum/profili/:profileId" element={<ForumPublicProfilePage />} />
           <Route path="documents" element={<DocumentReviewPage />} />
           <Route path="rassegne" element={<RassegneSearchPage />} />
+          <Route path="considerando" element={<RecitalsPage />} />
           {/* How to connect an AI application through MCP, and the connected ones (user menu). */}
           <Route path="collega-app" element={<ConnectAiAppPage />} />
           <Route path="impostazioni" element={<SettingsPage />} />
