@@ -9,6 +9,13 @@ export interface AuthorizationRequestView {
     registeredAutomatically: boolean;
     /** The desktop app on one computer, or an application connected through MCP (G-659). */
     kind?: ConnectionKind;
+    /**
+     * For an application known by the address of its metadata document (CIMD, MCP 2026-07-28): the host that
+     * publishes the document. Null for a registered one; absent from a server that does not know such applications.
+     */
+    idHost?: string | null;
+    /** This request goes back to this computer, where the access passes to whatever program answers. */
+    loopbackRedirect?: boolean;
   };
   scopes: { scope: string; label: string }[];
   /** The permission to delete, offered apart and unticked (MCP second round). */
@@ -26,6 +33,8 @@ export interface ConnectedApp {
   /** Absent from a server older than G-659: read as an MCP application. */
   kind?: ConnectionKind;
   redirectHost: string | null;
+  /** For an application known by the address of its metadata document (CIMD): the host that publishes it. */
+  idHost?: string | null;
   scopes: string[];
   /** Whether this connection may delete (into the trash, after the user's confirmation). */
   canDelete: boolean;
