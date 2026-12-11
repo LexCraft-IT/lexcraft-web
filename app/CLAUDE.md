@@ -1397,6 +1397,9 @@ stands over the text of any article served in parts, switch on or off («Testo p
 it; its menu «Vai ai commi» is there with the switch on and a host that can open another part (a practice's reading,
 not a dossier entry's reader).
 
+**A search with several parts open** counts them as one article (`countArticles`) and «Aggiungi a una pratica…» takes the
+part being read — those in a window, else the one opened last (`articlesToKeep`) —, with every other article of the act.
+
 **A comma in the search**: «art. 1, comma 773, l. 296/2006» sends the comma with the article (`extractComma`,
 `ParsedCitation.comma`, `SearchParams.comma`), and the API opens the part that holds it; with `article_parts` off it is
 not sent (`citationSearchParams`). Two articles or two commi name none.
