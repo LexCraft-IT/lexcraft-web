@@ -18,7 +18,7 @@ import { cn } from '../../../lib/utils';
 import { useAppStore } from '../../../store/useAppStore';
 import type { ArticleData } from '../../../types';
 import { actHeading } from '../../../utils/sources';
-import { isBoundPractice } from '../../../utils/practice';
+import { countArticles, isBoundPractice } from '../../../utils/practice';
 import { OVERVIEW_GRID } from './besideLayout';
 import { PracticeActBlock } from './PracticeActBlock';
 import { PracticeDecisionsSection } from './PracticeDecisionsSection';
@@ -214,7 +214,7 @@ export function PracticeColumn({ practiceId, onViewPdf, onCrossReference, layout
             {practice.acts.map((act) => {
               const on = act.id === activeAct;
               const heading = actHeading(act.norma);
-              const count = act.articles.length;
+              const count = countArticles(act.articles);
               return (
                 <div key={act.id} className={cn('-mb-px flex items-center rounded-t-md border border-b-0 pr-1 transition-colors', on ? 'border-slate-200 bg-card dark:border-slate-800' : 'border-transparent hover:bg-slate-100 dark:hover:bg-slate-900')}>
                   {/* bare-button: a tab of the search's acts, its name in the reading type and its count. */}

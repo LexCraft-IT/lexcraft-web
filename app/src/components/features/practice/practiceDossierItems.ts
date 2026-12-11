@@ -1,5 +1,5 @@
 import type { ArticleData, Dossier, DossierSentenzaData, NormaVisitata } from '../../../types';
-import { decisionOrder, type Practice, type PracticeAct } from '../../../utils/practice';
+import { articlesToKeep, decisionOrder, type Practice, type PracticeAct } from '../../../utils/practice';
 import { identityOf } from '../../../utils/decisionLinks';
 import { articleNumberId } from '../../../utils/articleParts';
 import { normalizeArticleId } from '../../../utils/treeUtils';
@@ -48,13 +48,14 @@ function itemOf(act: PracticeAct, article: ArticleData): NormaVisitata {
  * articles in order (a past text is its own item, with its version), then the decisions in
  * `decisionOrder`. Each article is saved as its own `norma_data` names it; the two rows a code's
  * article can have (a search's copy and the index's, T2) are one item, the copy carrying the
- * decree's number and date. A decision is saved by its identity with the attributes the practice kept.
+ * decree's number and date. Of an article open in several parts, the one being read (`articlesToKeep`, with the store's
+ * open `rows`). A decision is saved by its identity with the attributes the practice kept.
  */
-export function practiceDossierItems(practice: Practice): PracticeDossierItems {
+export function practiceDossierItems(practice: Practice, rows: Readonly<Record<string, true>> = {}): PracticeDossierItems {
   const norms: NormaVisitata[] = [];
   const at = new Map<string, number>();
   for (const act of practice.acts) {
-    for (const article of act.articles) {
+    for (const article of articlesToKeep(practice, act, rows)) {
       const item = itemOf(act, article);
       const key = dossierArticleKey(item);
       const seen = at.get(key);

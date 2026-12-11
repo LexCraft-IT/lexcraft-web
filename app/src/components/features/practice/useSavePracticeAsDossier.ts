@@ -106,7 +106,7 @@ async function saveOnce(
   const practice = appStore.getState().practices.find((p) => p.id === practiceId);
   // A bound table is its dossier already: «Salva come dossier» is the Corpus's.
   if (!practice || isBoundPractice(practice)) return { ok: false };
-  const { norms, decisions, unidentified } = practiceDossierItems(practice);
+  const { norms, decisions, unidentified } = practiceDossierItems(practice, appStore.getState().practiceRows);
   const unidentifiedText = unidentified > 0
     ? `${plural(unidentified, 'sentenza non identificata non è stata', 'sentenze non identificate non sono state')} salvat${unidentified === 1 ? 'a' : 'e'}`
     : null;
