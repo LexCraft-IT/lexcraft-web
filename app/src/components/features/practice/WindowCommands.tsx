@@ -8,6 +8,7 @@ import { articleNumberId } from '../../../utils/articleParts';
 import { structureTitle } from '../../../utils/actTree';
 import { actHeading } from '../../../utils/sources';
 import { besideRefFor, findPracticeArticle, practiceArticleKey, type BesideRef, type PracticeAct } from '../../../utils/practice';
+import { RecitalsCommand } from '../recitals/RecitalsCommand';
 import { TreeViewPanel } from '../search/TreeViewPanel';
 import { ArticleNavigation } from '../workspace/ArticleNavigation';
 import { ActCommandBar } from './ActCommandBar';
@@ -71,6 +72,7 @@ export function WindowCommands({ practiceId, besideRef, act, article, title, set
       setStatusSlot={setStatusSlot}
       setToolsSlot={setToolsSlot}
       onViewPdf={act.norma.urn && onViewPdf ? () => onViewPdf(act.norma.urn as string) : undefined}
+      commands={<RecitalsCommand act={act.norma} compact="sm" />}
       end={{
         icon: <X aria-hidden />,
         label: `Chiudi la finestra ${title}`,
