@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { appStore, useAppStore } from '../../../store/useAppStore';
 import type { ArticleData } from '../../../types';
 import { fetchArticleForNorma } from '../../../utils/articleFetchCache';
+import { isArticleInParts, startLongArticleWait } from '../../../utils/longArticleWait';
 import { articleRowKey, isBoundPractice, practiceArticleKey } from '../../../utils/practice';
 
 /** The rows whose text is being asked for: one request per row, however many readers mount it meanwhile. */
@@ -27,9 +28,10 @@ export function useRowText(practiceId: string, actId: string, article: ArticleDa
     if (asking.has(key)) return;
     asking.add(key);
     const put = (loaded: ArticleData) => appStore.getState().setPracticeArticleText(practiceId, actId, articleKey, loaded);
+    const ended = startLongArticleWait(isArticleInParts(norma));
     fetchArticleForNorma(norma)
       .then(put, (e: unknown) => put({ norma_data: norma, error: e instanceof Error ? e.message : 'Testo non disponibile' }))
-      .finally(() => asking.delete(key));
+      .finally(() => { ended(); asking.delete(key); });
   }, [missing, norma, practiceId, actId]);
   if (!bound || !article || article.article_text) return null;
   return article.error ? 'failed' : 'loading';

@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useAppStore } from '../store/useAppStore';
 import { extractArticleIdsFromTree, normalizeArticleId, type TreeNode } from '../utils/treeUtils';
 import { getUniqueArticleId } from '../utils/articleIds';
+import { startLongArticleWait } from '../utils/longArticleWait';
 import { articleIdLabel, splitArticleNumberId, treeParts, withParts } from '../utils/articleParts';
 import { useArticlePartsSwitch } from '../store/articlePartsSwitch';
 import { mainAnnex } from '../utils/actTree';
@@ -323,6 +324,9 @@ export function useAnnexNavigation({
         });
       };
 
+      // A part, or the first of an article the index lists in parts.
+      const { article, parte } = splitArticleNumberId(articleNumber);
+      const ended = startLongArticleWait(!!parte || treeParts(treeData, annexToUse ?? null).has(article));
       try {
         const response = await legalFetch('/fetch_all_data', {
           method: 'POST',
@@ -353,6 +357,7 @@ export function useAnnexNavigation({
         console.error('Error loading article:', e);
         notLoaded();
       } finally {
+        ended();
         setLoadingArticle(null);
       }
     } else {
@@ -367,7 +372,7 @@ export function useAnnexNavigation({
         annex: annexForApi
       });
     }
-  }, [norma, currentAnnex, land, loadingArticle, isArticleLoaded, triggerSearch, allArticleIds]);
+  }, [norma, currentAnnex, land, loadingArticle, isArticleLoaded, triggerSearch, allArticleIds, treeData]);
 
   return {
     // Tree state

@@ -1397,6 +1397,9 @@ stands over the text of any article served in parts, switch on or off («Testo p
 it; its menu «Vai ai commi» is there with the switch on and a host that can open another part (a practice's reading,
 not a dossier entry's reader).
 
+**A long wait** for an article known to be in parts is said after three seconds, until its text is there (`utils/longArticleWait`,
+at the four places that read an article: the search, the act's arrows and index, a dossier's row and its table).
+
 **A search with several parts open** counts them as one article (`countArticles`) and «Aggiungi a una pratica…» takes the
 part being read — those in a window, else the one opened last (`articlesToKeep`) —, with every other article of the act.
 

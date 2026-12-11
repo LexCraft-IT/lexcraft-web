@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } fro
 import { appStore, useAppStore } from '../../../store/useAppStore';
 import { useIsDesktop } from '../../../hooks/useIsDesktop';
 import type { ArticleData, Dossier, Norma, NormaVisitata, SearchParams } from '../../../types';
+import { isArticleInParts, startLongArticleWait } from '../../../utils/longArticleWait';
 import { fetchArticleForNorma } from '../../../utils/articleFetchCache';
 import { articleRowKey, besideRefFor, practiceArticleKey } from '../../../utils/practice';
 import { scrollParentOf } from '../../../utils/scrollParent';
@@ -36,10 +37,13 @@ async function putOnTable(practiceId: string, params: SearchParams): Promise<voi
     ...(params.parte ? { parte: params.parte } : {}),
   };
   let loaded: ArticleData;
+  const ended = startLongArticleWait(isArticleInParts(asked));
   try {
     loaded = { ...(await fetchArticleForNorma(asked)), versionInfo: deriveVersionInfo(params) };
   } catch (e) {
     loaded = { norma_data: asked, error: e instanceof Error ? e.message : 'Testo non disponibile' };
+  } finally {
+    ended();
   }
   const store = appStore.getState();
   // Its table gone meanwhile (a sign-out): nowhere to put it — never the Corpus's practice.

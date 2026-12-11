@@ -14,6 +14,7 @@ import { useAutoSwitch } from '../../../hooks/useAutoSwitch';
 import { Z_INDEX } from '../../../constants/zIndex';
 import { getErrorMessage } from '../../../utils/errors';
 import { responseErrorMessage } from '../../../utils/responseError';
+import { isArticleInParts, startLongArticleWait } from '../../../utils/longArticleWait';
 import { buildNormaKey, uniqueArticleIdFromNorma } from '../../../utils/normaKeys';
 import { ReadingBackControl } from './ReadingBackControl';
 import { matchesSearchFilters } from '../../../utils/searchFilters';
@@ -305,6 +306,9 @@ export function SearchPanel() {
     // (`kind: 'time_budget'`, with the missing articles).
     let articles = 0;
     let missing: string[] | null = null;
+    const ended = startLongArticleWait(isArticleInParts({
+      tipo_atto: params.act_type, numero_atto: params.act_number, numero_articolo: params.article, parte: params.parte, comma: params.comma,
+    }));
     const handleLine = (line: string) => {
       const result = JSON.parse(line);
       if (result.kind === 'time_budget') {
@@ -312,6 +316,7 @@ export function SearchPanel() {
         return;
       }
       if (!result.error) articles += 1;
+      ended();
       processResult(result, params.version_date, true, params.tabLabel, params.targetPracticeId, params.filters, params.version);
     };
 
@@ -435,6 +440,7 @@ export function SearchPanel() {
       }
       setError(getErrorMessage(err) || "Si è verificato un errore.");
     } finally {
+      ended();
       // Only clear transient UI state if this controller is still the active one.
       // A newer search replaces streamAbortRef before reaching finally.
       if (streamAbortRef.current === controller) {
