@@ -495,6 +495,9 @@ function motto() {
 
 /* ================================================================ il pulsante fisso del telefono: mai sopra l'anteprima né sopra la chiusura */
 function barra() {
+  // Pietra 2: l'intestazione è nuda a riposo e si vela (data-stuck) appena la pagina scorre, come useStickyVeil dell'app
+  const testata = document.querySelector('.nav');
+  if (testata) { const vela = () => testata.toggleAttribute('data-stuck', scrollY > 4); addEventListener('scroll', vela, { passive: true }); vela(); }
   const zone = [document.getElementById('anteprima'), document.querySelector('footer.closing')].filter(Boolean);
   const dentro = new Set();
   const io = new IntersectionObserver(es => {
@@ -717,7 +720,7 @@ function assestata() {
    Each screenshot of the app has a -dark twin; the src and srcset swap when the theme changes (the images sit lower than the
    first screen and load lazily, so a dark page fetches only the dark set). Atti and Pseudonimizza have no dark twin. */
 function schermate() {
-  const nomi = ['attivita', 'pratiche', 'fonti', 'compiti', 'ricerca', 'analizza', 'learn', 'forum', 'termini'];
+  const nomi = ['quadro', 'attivita', 'pratiche', 'fonti', 'compiti', 'ricerca', 'analizza', 'learn', 'forum', 'termini'];
   const re = new RegExp(`img/(${nomi.join('|')})-(?!dark-)`, 'g');
   const els = [...document.querySelectorAll('img[src], source[srcset]')].filter(e => re.test((e.getAttribute('srcset') || '') + (e.getAttribute('src') || '')) && (re.lastIndex = 0, true));
   els.forEach(e => { e.dataset.chiaro = JSON.stringify([e.getAttribute('src'), e.getAttribute('srcset')]); });
@@ -1107,7 +1110,14 @@ function selezioni() {
   addEventListener('resize', ridisegna); document.fonts?.ready.then(ridisegna);
 }
 
-tema(); barra(); schermate(); selezioni(); rivela();
+// TODO(download): URL del .dmg firmato, da Guglielmo. Finché resta il segnaposto i pulsanti portano alla sezione #download.
+const DOWNLOAD_URL = 'SEGNAPOSTO-URL-DEL-DMG';
+function download() {
+  if (DOWNLOAD_URL.startsWith('SEGNAPOSTO')) return;
+  document.querySelectorAll('[data-download]').forEach(a => { a.href = DOWNLOAD_URL; a.setAttribute('download', ''); });
+  document.querySelectorAll('[data-download-label]').forEach(e => { e.textContent = 'Scarica per Mac'; });
+}
+tema(); barra(); schermate(); selezioni(); rivela(); download();
 if (location.hash || !document.querySelector('.apertura')) assestata();
 else { addEventListener('scroll', assestata, { passive: true }); setTimeout(assestata, 9000); }
 // l'apertura entra mentre il logo dell'intro vola al suo posto (o subito, se l'intro non c'è)
