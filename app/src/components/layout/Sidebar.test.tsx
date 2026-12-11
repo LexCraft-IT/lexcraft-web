@@ -150,7 +150,7 @@ describe('Sidebar — accessible names', () => {
     renderSidebar();
     openUserMenu();
     const entries = screen.getAllByRole('menuitem');
-    expect(entries.map((e) => e.textContent?.trim())).toEqual(['Impostazioni', 'Cronologia', 'Crediti', "Collega un'app AI", 'Tema scuro', 'Scorciatoie', 'Stato dei servizi: Servizi operativi', 'Esci']);
+    expect(entries.map((e) => e.textContent?.trim())).toEqual(['Impostazioni', 'Cronologia', 'Segnalibri', 'Crediti', "Collega un'app AI", 'Tema scuro', 'Scorciatoie', 'Stato dei servizi: Servizi operativi', 'Esci']);
     for (const entry of entries) expect(entry).toHaveAccessibleName();
   });
 
@@ -571,7 +571,7 @@ describe('Sidebar — the user menu (spec D2)', () => {
     renderSidebar();
     openUserMenu();
     expect(screen.getByRole('menu', { name: 'Menu utente' })).toBeInTheDocument();
-    expect(screen.getAllByRole('menuitem').map((e) => e.textContent?.trim())).toEqual(['Impostazioni', 'Cronologia', 'Crediti', "Collega un'app AI", 'Tema scuro', 'Scorciatoie', 'Stato dei servizi: Servizi operativi', 'Esci']);
+    expect(screen.getAllByRole('menuitem').map((e) => e.textContent?.trim())).toEqual(['Impostazioni', 'Cronologia', 'Segnalibri', 'Crediti', "Collega un'app AI", 'Tema scuro', 'Scorciatoie', 'Stato dei servizi: Servizi operativi', 'Esci']);
     expect(screen.queryByRole('menuitem', { name: /Pannello Admin/ })).toBeNull();
   });
 
@@ -768,7 +768,7 @@ describe('Sidebar — the services\' status in the user menu (S1)', () => {
     renderSidebar();
     openUserMenu();
     const menu = screen.getByRole('menu');
-    for (let i = 0; i < 6; i++) fireEvent.keyDown(menu, { key: 'ArrowDown' });
+    for (let i = 0; i < 7; i++) fireEvent.keyDown(menu, { key: 'ArrowDown' });
     const entry = screen.getByRole('menuitem', { name: 'Stato dei servizi: Servizi operativi' });
     expect(entry).toHaveFocus();
     // Enter on a focused button is its click: the focus stays on the entry.

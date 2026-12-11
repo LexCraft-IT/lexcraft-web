@@ -104,6 +104,8 @@ export interface SearchParams {
     filters?: SearchFilters;
     /** One part of a split article («701-800»), with a single article only. */
     parte?: string;
+    /** A comma of the one article asked for («773»): the API opens the part that holds it. Never beside `parte`. */
+    comma?: string;
     annex?: string; // Optional annex number/letter (e.g., "1", "2", "A", "B")
     tabLabel?: string; // Optional custom label for the practice a search creates
     // Optional pre-existing practice id to land in (used by dossier "apri tutto" so
@@ -362,6 +364,8 @@ export interface Bookmark {
     normaData: NormaVisitata;
     addedAt: string;
     tags: string[];
+    /** The folder it is in; null or absent for none. */
+    folderId?: string | null;
 }
 
 // QuickNorm - Favorite norms for quick access

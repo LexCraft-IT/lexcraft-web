@@ -171,6 +171,7 @@ const SECTION_PAGES = [
   'components/features/documents/DocumentReviewPage.tsx',
   // A `reading` page (U1): the frame narrows its body, the page writes no cap.
   'components/features/rassegne/RassegneSearchPage.tsx',
+  'components/features/recitals/RecitalsPage.tsx',
   'features/connections/ConnectAiAppPage.tsx',
   'components/features/history/HistoryView.tsx',
   'pages/MerltHubPage.tsx',

@@ -18,6 +18,7 @@ import { removePracticeActWithUndo } from './practiceUndo';
 import { articleItemIds, removeFromDossierAndTable, useActItemIds } from './inDossier';
 import { Z_INDEX } from '../../../constants/zIndex';
 import { HIDDEN_SCROLLBAR } from '../../../constants/interactions';
+import { RecitalsCommand } from '../recitals/RecitalsCommand';
 import { TreeViewPanel } from '../search/TreeViewPanel';
 import { AnnexSuggestion } from '../search/AnnexSuggestion';
 import { ArticleNavigation } from '../workspace/ArticleNavigation';
@@ -396,6 +397,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
       setStatusSlot={setStatusSlot}
       setToolsSlot={setToolsSlot}
       onViewPdf={act.norma.urn ? () => onViewPdf(act.norma.urn as string) : undefined}
+      commands={<RecitalsCommand act={act.norma} compact="sm" />}
       end={{ icon: <Trash2 aria-hidden />, label: "Rimuovi l'atto", title: "Rimuovi l'atto", onClick: () => removePracticeActWithUndo(practiceId, act.id) }}
       structure={structurePanel}
     >
@@ -550,7 +552,9 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
                 </Button>
               </>
             )}
+            <RecitalsCommand act={act.norma} className={ACT_TOOL} />
           </div>}
+          {!toolsShown && <RecitalsCommand act={act.norma} compact={isDesktop ? 'sm' : 'lg'} className="shrink-0" />}
           <MenuButton
             label={`Azioni su ${heading}`}
             triggerClassName={ACT_MENU}

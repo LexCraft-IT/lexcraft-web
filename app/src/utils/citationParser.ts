@@ -18,6 +18,7 @@ export interface ParsedCitation {
   act_number?: string;
   date?: string;
   article?: string;
+  comma?: string; // il comma citato («773», «4-bis»), uno solo e con un solo articolo
   annex?: string; // l'allegato, come lo scrive la convenzione: "(Allegato A)", "(All. A)"
   confidence: number; // 0-1 quanto siamo sicuri del parsing
   fromAlias?: boolean; // true se risolto da alias utente
@@ -276,7 +277,23 @@ const COMMA_CLAUSE_PATTERN = /\s*,?\s*(?:comma|co\.|c\.)\s*\d+(?:\s*,?\s*(?:lett
 // La stessa clausola altrove, dopo l'atto ("art. 24 Cost., comma 2", "art. 3
 // Cost. 1° comma"): lasciata lì, il "2" diventava il numero dell'atto e la
 // Costituzione con un numero si rifiuta. Senza "c.", che altrove è un codice.
-const STRAY_COMMA_CLAUSE = /\b(?:comma|co\.)\s*\d+(?:\s*,?\s*(?:lett\.?|lettera)\s*[a-z]\b\)?)?|\b\d+\s+comma\b/gi;
+// Il numero prima di «comma» è un ordinale: in "l. 296/2006 comma 773" il 2006 resta l'anno.
+const STRAY_COMMA_CLAUSE = /\b(?:comma|co\.)\s*\d+(?:\s*,?\s*(?:lett\.?|lettera)\s*[a-z]\b\)?)?|\b\d{1,3}\s+comma\b(?!\s*\d)/gi;
+
+// Il comma che la citazione nomina: «comma 773», «co. 4-bis», «1° comma», o «c. 773» subito dopo l'articolo («c.» altrove è
+// un codice). Serve a un articolo che Normattiva divide in parti: l'API apre la parte che lo contiene (G-387). Le stesse
+// forme di `nl_parser` nell'API; più commi («commi 3 e 4») non ne nominano uno.
+const COMMA_NUMBER = `(\\d{1,5}(?:\\s*-?\\s*${ARTICLE_SUFFIX_SOURCE})?)(?!\\d)`;
+const NAMED_COMMA = new RegExp(`\\b(?:comma|co\\.)\\s*${COMMA_NUMBER}`, 'i');
+const SHORT_COMMA = new RegExp(`\\bart(?:icolo|\\.)?\\s*${ARTICLE_ITEM}\\s*,?\\s*c\\.\\s*${COMMA_NUMBER}`, 'i');
+const ORDINAL_COMMA = /\b(\d{1,3})\s*[°º]\s*comma\b/i;
+
+export function extractComma(input: string): string | undefined {
+  // Gli spazi ridotti a uno: una fila di spazi incollata costerebbe un tempo quadratico ai pattern.
+  const text = input.replace(/\s+/g, ' ');
+  const named = NAMED_COMMA.exec(text) ?? SHORT_COMMA.exec(text) ?? ORDINAL_COMMA.exec(text);
+  return named ? toApiArticleNumber(named[1].toLowerCase()) : undefined;
+}
 
 /**
  * Date complete, da riconoscere PRIMA della coppia numero/anno: in
@@ -658,12 +675,16 @@ export function parseLegalCitation(input: string, customAliases: CustomAlias[] =
     return null;
   }
 
+  // Un elenco o un intervallo di articoli non ha un comma solo.
+  const comma = article && !/,|^\d+-\d+$/.test(article) ? extractComma(input) : undefined;
+
   const parsed: ParsedCitation = {
     act_type: actType,
     act_number: actNumber,
     date: date,
     article: article,
     ...(shownAnnex ? { annex: shownAnnex } : {}),
+    ...(comma ? { comma } : {}),
     confidence: 0,
     fromAlias,
     aliasId,

@@ -1270,10 +1270,11 @@ server-backed** — see gotcha 17, which is the rule any new slice must follow.
 
 - **Dossiers** (`/dossier`) — the working file for a task: many articles, read in
   place, reorderable, exportable, shareable. This is where real work happens.
-- **Bookmarks** — a save action in the reading toolbar backed by
-  `bookmarkService`. There is **no bookmarks page or route**; the dedicated UI was
-  removed as dead code. Don't document or build against a bookmarks page without
-  first deciding to rebuild one.
+- **Bookmarks** (`/segnalibri`, from the user menu) — «Aggiungi ai segnalibri» in the reader's «⋯»; the page
+  (`bookmarks/BookmarksPage`, a base Luca refines) keeps them in folders. An article's key carries no version, so a
+  bookmark opens today's text. The folders are read by the page (`folderService`), never in the store. Deleting a
+  bookmark never touches the article's notes and highlights; deleting a folder takes its subfolders and leaves every
+  bookmark without a folder, and its confirmation names what goes (`folderTree.folderDeletionMessage`).
 - **History** (`/history`) — server-side search history, a typographic list by day (L-87, 26 Nov 2026): each row
   the kind in words («Norma», «Sentenza»), the citation, the act and the time; a row reopens its norm in the version it
   was read in, or its decision at once (no preview); «⋯» adds it to a practice (a new one asks its title under the
@@ -1340,6 +1341,13 @@ the window is pointed at this very text (`useFindWindowScopedTo(…, exact)`), e
 uses the same two functions, and they must stay byte-identical or annotations
 made on one surface stop appearing on the other.
 
+**«Considerando»** (`/considerando?tipo=…&anno=…&numero=…&n=26`, `components/features/recitals/RecitalsPage`; the reading
+alone of the core's spec `2026-11-17-eu-recitals-design.md`): the recitals of a regulation or a directive of the Union,
+opened from the act's commands (`RecitalsCommand`, which asks the router only for such an act: the practice's parts draw
+without one), gone to by number or kept by a word. `/fetch_recitals` once per act per session; an empty or failed answer
+is not kept. The text is drawn as it comes, a paragraph a line, with no marks: a highlight or a note on a recital would
+freeze its text (root rule 23) and is decided apart.
+
 **The source's link** («Copia link Normattiva», `utils/normattivaLink.ts`): for the hyperlinks of a filing. It copies
 the address the API returned (`norma_data.urn`; in the dossier the fetched article's, the stored item's only if that
 has none), never one built here: the code's annex and the version marker come with it (`!vig=` empty for the text in
@@ -1388,6 +1396,10 @@ finds its part) and the arrows walk them (`withParts`); off, the article is list
 stands over the text of any article served in parts, switch on or off («Testo parziale: commi 1-100 di 1364…»), never in
 it; its menu «Vai ai commi» is there with the switch on and a host that can open another part (a practice's reading,
 not a dossier entry's reader).
+
+**A comma in the search**: «art. 1, comma 773, l. 296/2006» sends the comma with the article (`extractComma`,
+`ParsedCitation.comma`, `SearchParams.comma`), and the API opens the part that holds it; with `article_parts` off it is
+not sent (`citationSearchParams`). Two articles or two commi name none.
 
 **The selection** (LC4, `index.css`): one translucent stone for every paper, `rgb(138 132 120 / 0.3)`, the text's
 colour left alone, so a highlight under it keeps its hue. One rule, no `.dark` or Study Mode variant: Study Mode's papers
