@@ -11,4 +11,6 @@ export function setArticlePartsSwitch(on: boolean): void {
   articlePartsStore.setState({ on });
 }
 
+export const articlePartsOn = (): boolean => articlePartsStore.getState().on;
+
 export const useArticlePartsSwitch = (): boolean => articlePartsStore((s) => s.on);

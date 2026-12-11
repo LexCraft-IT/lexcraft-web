@@ -1389,6 +1389,10 @@ stands over the text of any article served in parts, switch on or off («Testo p
 it; its menu «Vai ai commi» is there with the switch on and a host that can open another part (a practice's reading,
 not a dossier entry's reader).
 
+**A comma in the search**: «art. 1, comma 773, l. 296/2006» sends the comma with the article (`extractComma`,
+`ParsedCitation.comma`, `SearchParams.comma`), and the API opens the part that holds it; with `article_parts` off it is
+not sent (`citationSearchParams`). Two articles or two commi name none.
+
 **The selection** (LC4, `index.css`): one translucent stone for every paper, `rgb(138 132 120 / 0.3)`, the text's
 colour left alone, so a highlight under it keeps its hue. One rule, no `.dark` or Study Mode variant: Study Mode's papers
 hold islands of the app's theme (the note cards, the «Nuova nota» field), so no ancestor can say which paper a selection
