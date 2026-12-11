@@ -8,6 +8,7 @@ import { parseDecisionCitation } from '../utils/decisionCitationParser';
 import type { DecisionReference } from '../types/decisions';
 import { foldAlias } from './useAliasCatalog';
 import { legalFetch } from '../services/legalFetch';
+import { articlePartsOn, useArticlePartsSwitch } from '../store/articlePartsSwitch';
 
 /** What the words typed in a search box name: one reading, shared by the palette and the search page's field. */
 export interface SearchQueryReading {
@@ -137,12 +138,15 @@ export function useSearchQuery(inputValue: string): SearchQueryReading {
     [localCitation, serverCitation, decisionRef, serverSaysNo]
   );
 
+  const showParts = useArticlePartsSwitch();
   const citationReady = useMemo(() => isSearchReady(parsedCitation), [parsedCitation]);
   const refusal = decisionRef ? null : localReading?.refusal ?? current?.refusal ?? null;
   // The notice is the server's reading's: shown only when that reading is the one shown.
   const notice = parsedCitation && parsedCitation === serverCitation ? current?.notice ?? null : null;
   const choices = decisionRef ? NO_CHOICES : serverChoices;
-  const citationPreview = useMemo(() => parsedCitation ? formatParsedCitation(parsedCitation) : '', [parsedCitation]);
+  const citationPreview = useMemo(() => (parsedCitation
+    ? `${formatParsedCitation(parsedCitation)}${showParts && parsedCitation.comma ? ` · comma ${parsedCitation.comma}` : ''}`
+    : ''), [parsedCitation, showParts]);
 
   // Words that are neither a decision nor a norm: a topic to look for in the Cassazione's decisions.
   // A custom alias as the first word is the user's own shortcut, not a topic.
@@ -166,5 +170,7 @@ export function citationSearchParams(citation: ParsedCitation, options: { filter
     version: 'vigente',
     version_date: '',
     filters: options.filters,
+    // The comma opens the part of a split article that holds it (G-387), with the parts' switch on; off, the article as before.
+    ...(citation.comma && articlePartsOn() ? { comma: citation.comma } : {}),
   };
 }

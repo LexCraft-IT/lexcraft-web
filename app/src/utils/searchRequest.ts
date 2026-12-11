@@ -8,7 +8,7 @@ import type { SearchParams } from '../types';
  * file dropped on the desk, often a client's name: none of it travels with a search (G-621, G-678). The fields are
  * named, not removed, so one added to `SearchParams` later stays here until it is added to this list.
  */
-const NORM_FIELDS = ['act_type', 'act_number', 'date', 'article', 'version', 'version_date', 'annex', 'parte'] as const;
+const NORM_FIELDS = ['act_type', 'act_number', 'date', 'article', 'version', 'version_date', 'annex', 'parte', 'comma'] as const;
 
 export type SearchRequestBody = Pick<SearchParams, (typeof NORM_FIELDS)[number]>;
 
