@@ -9,6 +9,7 @@ import { Sidebar } from './Sidebar';
 import { logoSweepDue, markLogoSweep } from '../ui/logoSweep';
 import { RoutePage } from './RouteBoundary';
 import { useDesktopSidebar } from './sidebarWidth';
+import { SidebarResizeHandle } from './SidebarResizeHandle';
 import { Bug, Maximize2, Minimize2 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { appStore, useAppStore } from '../../store/useAppStore';
@@ -393,8 +394,10 @@ export function Layout() {
           width: desktopSidebarWidth,
           opacity: sidebarVisible && !settings.focusMode ? 1 : 0,
         }}
-        transition={reduceMotion ? { duration: 0 } : spring.snappy}
-        className="hidden lg:block flex-shrink-0 h-full"
+        // Under the pointer's drag the column follows it at once; the spring is for a toggle and a key.
+        transition={reduceMotion || desktopSidebar.dragging ? { duration: 0 } : spring.snappy}
+        // `relative`: the drag handle sits over the bar's right edge.
+        className="relative hidden lg:block flex-shrink-0 h-full"
       >
         {sidebarVisible && !settings.focusMode && (
           <Sidebar
@@ -410,6 +413,9 @@ export function Layout() {
             serviceHealth={serviceHealth}
             logoSweep={logoSweep}
           />
+        )}
+        {desktopSidebarWidth > 0 && desktopSidebar.resizable && (
+          <SidebarResizeHandle width={desktopSidebar.width} collapsed={desktopSidebar.layout === 'rail'} />
         )}
       </motion.div>
 

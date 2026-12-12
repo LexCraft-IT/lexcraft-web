@@ -47,7 +47,7 @@ function atWidth(xl: boolean) {
 beforeEach(() => {
   sessionStorage.clear();
   appStore.setState((s) => ({ settings: { ...s.settings, focusMode: false }, sidebarVisible: true }));
-  sidebarWidthStore.setState({ collapsed: false });
+  sidebarWidthStore.setState({ collapsed: false, width: 224, dragging: false });
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -87,6 +87,31 @@ describe('Layout — the sidebar\'s two copies (Gymnasium spec §4)', () => {
     expect(atWidth(true).sidebarWidth).toBe('0px');
     appStore.setState((s) => ({ sidebarVisible: true, settings: { ...s.settings, focusMode: true } }));
     expect(atWidth(true).sidebarWidth).toBe('0px');
+  });
+
+  // For `FOCUS_BUTTON_CLEARANCE` and the pages: the width the user drew, not 224.
+  it('follows the width the user dragged the bar to, and gives the rail\'s 64 back when it is narrowed at that width', () => {
+    sidebarWidthStore.setState({ width: 300 });
+    expect(atWidth(true).sidebarWidth).toBe('300px');
+    cleanup();
+    sidebarWidthStore.setState({ collapsed: true });
+    expect(atWidth(true).sidebarWidth).toBe('64px');
+    cleanup();
+    // Below xl the rail, whatever was drawn.
+    sidebarWidthStore.setState({ collapsed: false });
+    expect(atWidth(false).sidebarWidth).toBe('64px');
+  });
+
+  it('draws the drag handle on the bar from xl only, and not while it is hidden', () => {
+    atWidth(true);
+    expect(screen.getByRole('separator', { name: 'Larghezza della barra laterale' })).toBeInTheDocument();
+    cleanup();
+    atWidth(false);
+    expect(screen.queryByRole('separator')).not.toBeInTheDocument();
+    cleanup();
+    appStore.setState({ sidebarVisible: false });
+    atWidth(true);
+    expect(screen.queryByRole('separator')).not.toBeInTheDocument();
   });
 });
 

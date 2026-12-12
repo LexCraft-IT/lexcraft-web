@@ -656,16 +656,23 @@ and past release notes. `src/lexcraft.guard.test.ts` refuses «VisuaLex» on a l
   dash did (`layoutId` does not carry it, seen in the browser, #448). An entry is lit (background, column, `aria-current`)
   on its address and on its `activeOn` ones: «Agenda» on `/work/prossimi`, `/work/mese`, `/work/ingresso`, `/work/cestino`, «Ricerca» on
   `/documents` and `/rassegne` in Work, «Assistente» on `/labs/contribuisci` and `/labs/valida` (not on the graph's).
-  **Words, not only icons** (`layout`, `sidebarWidth.ts`): from `xl` the desktop column is a 224 px bar with
+  **Words, not only icons** (`layout`, `sidebarWidth.ts`): from `xl` the desktop column is a bar, 224 px by default, with
   icon and word and the groups' headings (the section's name, or «Learn» and «Contribuisci»), the palette's
   shortcut beside «Ricerca» (⌘K on a Mac, Ctrl K elsewhere); between `lg` and `xl` the 64 px rail of icons, each labelled on hover and keyboard focus; below
   `lg` the drawer, icon and word in rows of 44 px, its foot clear of the home indicator. From `xl` a control
-  at the foot narrows the bar to the rail and widens it again, remembered in the browser under
-  `visualex-sidebar` (`guardedStorage`); wide by default. Every column keeps 10 px of side padding and every
+  at the foot («Riduci») narrows the bar to the rail, at whatever width it was drawn, and widens it again, remembered in the browser under
+  `visualex-sidebar` (`guardedStorage`: `collapsed` and `width`); wide by default, 224 px. **The edge is a handle to drag** (the owners, 12 Dec 2026:
+  «dopo tre giorni lo imparo»; `SidebarResizeHandle`, drawn by `Layout` over the bar's right border from `xl`, never between `lg` and `xl`
+  nor with the bar hidden): the bar follows the pointer between 200 and 360 px (`SIDEBAR_MIN_WIDTH`, `SIDEBAR_MAX_WIDTH`),
+  dragged under 132 px (`SIDEBAR_SNAP_WIDTH`) it becomes the rail and dragged out of the rail it opens at the width reached; a double
+  click gives back 224. A `role="separator"` `aria-orientation="vertical"`, labelled «Larghezza della barra laterale», `aria-valuenow` the
+  width drawn (64 in the rail, with `aria-valuetext` «Solo icone»), `aria-valuemin` 64, `aria-valuemax` 360; focused, ← and → move it
+  by 16 px (← past 200 narrows to the rail, → out of the rail opens it at the width it had), Home narrows, End opens at 360. While it is
+  dragged the column follows at once (`dragging` in the store, never kept) instead of springing. Every column keeps 10 px of side padding and every
   icon a 44 px box, so widening moves no icon: `Layout` animates the column's width (instantly under reduced
   motion) and the words are clipped as it moves. With words the user menu opens over its button, not beside,
   and the button's name carries the username it shows («Menu utente di …», label in name).
-  `Layout` sets the column's drawn width on its root as `--sidebar-width` (224, 64, or 0 hidden or in full
+  `Layout` sets the column's drawn width on its root as `--sidebar-width` (the drawn width, 200 to 360, 64, or 0 hidden or in full
   screen), for what is placed against the window from `lg`: the room a top row keeps for the full-screen button
   (`FOCUS_BUTTON_CLEARANCE`) and the practices' bar (`PracticeBar`).
   The bar's 11 px texts (headings, shortcut) are `SIDEBAR_SMALL_TEXT`, slate 600 / dark slate 400: AA for small
