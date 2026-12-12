@@ -2414,13 +2414,14 @@ const appStore = createStore<AppState>()(
                 try {
                     // Resumed: the dossier the first run made, already in the store.
                     const held = resume ? get().dossiers.find((d) => d.id === resume.id) : undefined;
+                    // The kind this surface keeps: an imported practice on the web is a dossier di studio (G-775).
+                    const kind = await kindOfThisSurface(dossier.kind);
                     const created = resume
                         ? { id: resume.id, created_at: held?.createdAt ?? new Date().toISOString() }
                         : await dossierService.create({
                             name: dossier.title,
                             description: dossier.description,
-                            // The kind this surface keeps: an imported practice on the web is a dossier di studio (G-775).
-                            kind: await kindOfThisSurface(dossier.kind),
+                            kind,
                             ...(dossier.tags && dossier.tags.length > 0 && { tags: dossier.tags }),
                         });
 
@@ -2491,7 +2492,8 @@ const appStore = createStore<AppState>()(
                             items,
                             tags: dossier.tags ? [...dossier.tags] : [],
                             isPinned: !!dossier.isPinned,
-                            ...('kind' in created && created.kind ? { kind: created.kind } : {}),
+                            // What the server stored (an older server knows no kind: then what was asked).
+                            kind: ('kind' in created && created.kind) || kind,
                         });
                     });
                     return {

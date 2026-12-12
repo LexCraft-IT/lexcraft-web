@@ -18,7 +18,7 @@ vi.mock('../services/customAliasService', () => ({ customAliasService: { getAll:
 
 // The surface: the web (as every test's default), unless a test says the app.
 const here = vi.hoisted(() => ({ inApp: false }));
-vi.mock('../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => here.inApp, useDesktopAppAnswer: () => here.inApp, desktopAppAnswer: () => Promise.resolve(here.inApp), _resetInDesktopAppForTests: () => {} }));
+vi.mock('../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => here.inApp, useDesktopAppAnswer: () => here.inApp, desktopAppAnswer: vi.fn(() => Promise.resolve<boolean | undefined>(here.inApp)), _resetInDesktopAppForTests: () => {} }));
 
 import { appStore } from './useAppStore';
 import { dossierService, type DossierApi } from '../services/dossierService';
@@ -71,6 +71,13 @@ describe('the store keeps the kinds of dossier its surface shows (G-775, G-776)'
     here.inApp = true;
     await appStore.getState().createDossier('Chiesta di studio', undefined, 'studio');
     expect(vi.mocked(dossierService.create).mock.calls[0][0].kind).toBe('lavoro');
+  });
+
+  it('reads the web when the surface could not be asked: a dossier di studio', async () => {
+    const { desktopAppAnswer } = await import('../hooks/useInDesktopApp');
+    vi.mocked(desktopAppAnswer).mockResolvedValueOnce(undefined);
+    await appStore.getState().createDossier('Senza risposta', undefined, 'lavoro');
+    expect(vi.mocked(dossierService.create).mock.calls[0][0].kind).toBe('studio');
   });
 
   it('imports on the web as a dossier di studio, a practice included', async () => {
