@@ -34,7 +34,8 @@ const ATTRS: DecisionAttributes = {
 
 describe('the ECtHR, the golden file\'s proposed cases', () => {
   it('has them', () => expect(cases.map((c) => c.id)).toEqual(
-    ['edu-torreggiani-43517-09', 'edu-de-tommaso-43395-09', 'edu-lautsi-30814-06-grand-chamber', 'edu-reference-without-day']));
+    ['edu-torreggiani-43517-09', 'edu-de-tommaso-43395-09', 'edu-lautsi-30814-06-grand-chamber', 'edu-barbulescu-61496-08-grand-chamber',
+      'edu-name-with-an-article', 'edu-name-not-plain', 'edu-name-without-versus', 'edu-reference-without-day']));
 
   for (const c of cases) {
     const reference = c.input.reference as unknown as DecisionReference;
@@ -55,7 +56,7 @@ describe('the ECtHR, the golden file\'s proposed cases', () => {
       });
       it(`${c.id}: the citation`, () => expect(formatDecisionCitation(reference, attributes)).toBe(c.labels.citation.value));
     }
-    it(`${c.id}: the short label`, () => expect(formatDecisionShort(reference)).toBe(c.labels.short.value));
+    if (c.labels.short) it(`${c.id}: the short label`, () => expect(formatDecisionShort(reference)).toBe(c.labels.short!.value));
   }
 });
 

@@ -9,6 +9,7 @@ import type { DecisionIdentity, DecisionReference, FetchDecisionAnswer, FoundDec
 import {
   decisionPath,
   describeNotice,
+  formatDecisionCitation,
   formatDecisionHeading,
   httpsUrl,
   notFoundMessage,
