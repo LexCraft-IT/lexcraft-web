@@ -11,6 +11,7 @@ import { addDaysToIsoDate, formatDateForDisplay } from '../../../utils/dateUtils
 import { memberName, type WorkEvent } from '../../../types/work';
 import { countdown } from '../planner/taskDates';
 import { PRIORITY_FLAG, PRIORITY_TEXT } from '../planner/plannerStyles';
+import type { Optimistic } from '../planner/taskActions';
 import { TaskSheetScope, useTaskSheet } from '../planner/TaskSheetScope';
 import { useTaskView } from '../planner/useTaskView';
 import { WorkLoading, WorkReadError } from './WorkAgendaLoad';
@@ -210,6 +211,12 @@ export function WorkQuadroView() {
     const coming = mergeQuadro(comingEvents, tasks.coming);
     return { onToday, timed, allDay, onTodayTasks: tasks.onToday, late, coming, comingEvents, alarms: events.filter((event) => event.alarm).length, sheetTasks: [...tasks.onToday, ...tasks.late.map((l) => l.task), ...tasks.coming.map((c) => c.task)] };
   }, [week.data, open.data, tasksSettled, todayTasks.answer, nextTasks.answer]);
+  // A task in the sheet comes from «today» or from the next days: a tick or a trash there hides it in both (the review of #150).
+  const bothViews: Optimistic = useMemo(() => ({
+    hide: (id) => { todayTasks.optimistic.hide(id); nextTasks.optimistic.hide(id); },
+    show: (id) => { todayTasks.optimistic.show(id); nextTasks.optimistic.show(id); },
+    landed: (id) => { todayTasks.optimistic.landed(id); nextTasks.optimistic.landed(id); },
+  }), [todayTasks.optimistic, nextTasks.optimistic]);
   const load = useMemo(() => {
     // By the member who answers for each open event (its own, or its practice's); '' is nobody.
     const byPerson = new Map<string, { name: string; n: number }>();
@@ -230,7 +237,7 @@ export function WorkQuadroView() {
       {!week.failed && tasksFailed && <WorkReadError onRetry={() => { if (todayTasks.status === 'error') todayTasks.reload(); if (nextTasks.status === 'error') nextTasks.reload(); }} />}
       {/* The tasks' sheet opens over the Quadro, as an event's does. */}
       {view && (tasksSettled || tasksFailed) && (
-        <TaskSheetScope tasks={view.sheetTasks} today={today} optimistic={todayTasks.optimistic}>
+        <TaskSheetScope tasks={view.sheetTasks} today={today} optimistic={bothViews}>
           {/* Two columns of about the same height (Luca 4-12: no right column with one box alone): «Oggi» and the load on the
               left, the late and the coming on the right. Under `lg` the wrappers vanish and `order` keeps the reading order. */}
           <div className="grid items-start gap-4 lg:grid-cols-2">

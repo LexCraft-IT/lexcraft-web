@@ -438,6 +438,16 @@ describe('the subtasks of a dated list', () => {
     expect(screen.getByRole('button', { name: '2 sottocompiti' })).toBeInTheDocument();
   });
 
+  it('lists once a subtask with a day of its own, in its list and not under its parent (the review of #150)', async () => {
+    const parent = task('p', { plannedDate: TODAY });
+    const late = task('s', { parentId: 'p', plannedDate: '2026-10-01' });
+    byView({ today: [parent, late], inbox: [parent, late, task('u', { parentId: 'p' })] });
+    renderAt(<TodayView />);
+    await screen.findByRole('list', { name: 'Sottocompiti di Compito p' });
+    await waitFor(() => expect(screen.getAllByRole('checkbox', { name: /Compito u/ })).toHaveLength(1));
+    expect(screen.getAllByRole('checkbox', { name: /Compito s/ })).toHaveLength(1);
+  });
+
   it('«Prossimi giorni» draws them under the task of its day too', async () => {
     const parent = task('p', { plannedDate: '2026-10-22' });
     byView({ upcoming: [parent], inbox: [parent, task('s', { parentId: 'p' })] });

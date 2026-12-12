@@ -60,15 +60,19 @@ export function useMissingSubtasks(parents: readonly Task[], enabled: boolean) {
   useEffect(() => {
     if (!enabled || wanted.current.size === 0) return undefined;
     let live = true;
-    Promise.all([...wanted.current].map(([list, ids]) => readList(list, version).then((tasks) => tasks.filter((task) => task.parentId !== null && ids.has(task.parentId))))).then(
-      (groups) => {
+    // Only the subtasks with no day of their own: one with a day is listed by the views on that day, and under its parent
+    // too it would be on the page twice (the review of #150: a subtask late yesterday under a parent due today).
+    const undated = (task: Task, ids: Set<string>) => task.parentId !== null && ids.has(task.parentId) && !task.plannedDate && !task.dueDate;
+    // One list that cannot be read (a dossier gone) leaves the others' subtasks in place.
+    void Promise.allSettled([...wanted.current].map(([list, ids]) => readList(list, version).then((tasks) => tasks.filter((task) => undated(task, ids))))).then(
+      (results) => {
         if (!live) return;
-        setFound(groups.flat());
+        for (const result of results) {
+          // Logged by its status alone: the request carries no title, and the answer is not read.
+          if (result.status === 'rejected') console.warn('[planner] the subtasks could not be read', (result.reason as { status?: number } | null)?.status ?? 'no answer');
+        }
+        setFound(results.flatMap((result) => (result.status === 'fulfilled' ? result.value : [])));
         reset();
-      },
-      (error: { status?: number } | null) => {
-        // Logged by its status alone: the request carries no title, and the answer is not read.
-        console.warn('[planner] the subtasks could not be read', error?.status ?? 'no answer');
       },
     );
     return () => {
