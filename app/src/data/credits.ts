@@ -142,6 +142,17 @@ const ENTRIES = [
     verified: SOURCES_VERIFIED,
   },
   {
+    id: 'garante-privacy',
+    group: 'autorita',
+    name: 'Garante per la protezione dei dati personali',
+    holder: 'Garante per la protezione dei dati personali',
+    uses: 'I provvedimenti, i pareri e le linee guida, letti dal sito su richiesta e non archiviati.',
+    terms: 'Indicazione della fonte. Le condizioni di riuso del sito non sono ancora state lette: la riga è proposta.',
+    attribution: 'Fonte: Garante per la protezione dei dati personali.',
+    sourceUrl: 'https://www.garanteprivacy.it/',
+    verified: '12/12/2026: condizioni del sito da leggere; riga proposta, in attesa di approvazione',
+  },
+  {
     id: 'cerdef',
     group: 'autorita',
     name: 'CeRDEF',
