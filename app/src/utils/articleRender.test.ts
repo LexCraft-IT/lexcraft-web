@@ -122,7 +122,10 @@ describe('the projection invariant — every real text', () => {
         expect(shown('data-note-id'), `block ${i}: notes`).toEqual(new Set(groups[i].notes.map((n) => n.id)));
         expect(shown('data-highlight'), `block ${i}: highlights`).toEqual(new Set(groups[i].highlights.map((h) => h.id)));
         const sign = [...block.children].find((c) => c.classList.contains('vlx-sign'));
-        if (groups[i].notes.length + groups[i].highlights.length + groups[i].threads.length + groups[i].glosses.length === 0) {
+        // The reader's plain highlights alone draw no sign (the owners, 12 Dec 2026): only a note, a discussion, a gloss or an
+        // application's note on a passage does.
+        const noted = groups[i].highlights.filter((h) => h.proposal?.note).length;
+        if (groups[i].notes.length + noted + groups[i].threads.length + groups[i].glosses.length === 0) {
           expect(sign, `block ${i}: sign`).toBeUndefined();
         } else {
           expect(sign?.getAttribute('data-glosses'), `block ${i}: sign glosses`).toBe(String(groups[i].glosses.length));
@@ -334,7 +337,7 @@ describe('annotation signs', () => {
   const at = (s: string) => plain.indexOf(s);
   const signOf = (div: HTMLElement, block: number) => div.querySelector<HTMLElement>(`.vlx-sign[data-block="${block}"]`);
 
-  it('marks a block with its notes and one dot per colour, in the order they appear', () => {
+  it('marks a block with its notes, counting its highlights in the label but drawing no dot for them', () => {
     const div = mount(render(raw, {
       signs: true,
       annotations: [note('n1', 'prestazioni corrispettive', at('prestazioni corrispettive')), note('n2', 'a sua scelta', at('a sua scelta'))],
@@ -352,7 +355,8 @@ describe('annotation signs', () => {
     expect(sign.getAttribute('aria-keyshortcuts')).toBe('Shift+Enter');
     expect(sign.getAttribute('aria-label')).toBe('2 note e 3 evidenziazioni in questo passo');
     expect(sign.querySelector('.vlx-sign-notes')?.getAttribute('data-count')).toBe('2');
-    expect(pieces(sign, '.vlx-sign-dot').map((d) => d.getAttribute('data-color'))).toEqual(['green', 'yellow']);
+    expect(sign.querySelector('.vlx-sign-dot')).toBeNull();
+    expect(sign.textContent).toBe('');
     expect(div.querySelectorAll('.vlx-sign')).toHaveLength(1);
   });
 
@@ -398,19 +402,15 @@ describe('annotation signs', () => {
     expect(mark.hasAttribute('data-proposed')).toBe(false);
     expect(mark.classList.contains('vlx-proposed')).toBe(false);
     expect(mark.getAttribute('title')).toBe("Evidenziato dall'IA");
-    const sign = signOf(div, 2)!;
-    expect(sign.getAttribute('aria-label')).toBe('1 evidenziazione in questo passo');
-    expect(sign.hasAttribute('data-proposed')).toBe(false);
-    // A dot of its colour, as the reader's own.
-    expect(pieces(sign, '.vlx-sign-dot').map((d) => d.getAttribute('data-color'))).toEqual(['yellow']);
-    expect(sign.querySelector('.vlx-sign-ai')).toBeNull();
+    // Like the reader's own highlight: nothing drawn after it.
+    expect(div.querySelector('.vlx-sign')).toBeNull();
   });
 
-  it('a block with proposals only is named by them alone; a sign without any keeps no title', () => {
+  it('a block with proposals only is named by them alone; a sign with none keeps no title', () => {
     const p: Highlight = { ...hl('p', 'contraenti', at('contraenti')), proposal: { clientName: null, note: aiNote('Rileva.') } };
     expect(signOf(mount(render(raw, { signs: true, highlights: [p] })), 2)!.getAttribute('aria-label'))
       .toBe("1 passaggio proposto dall'IA: 1 da validare");
-    const plainSign = signOf(mount(render(raw, { signs: true, highlights: [hl('h', 'contraenti', at('contraenti'))] })), 2)!;
+    const plainSign = signOf(mount(render(raw, { signs: true, annotations: [note('n', 'contraenti', at('contraenti'))] })), 2)!;
     expect(plainSign.hasAttribute('title')).toBe(false);
     expect(plainSign.hasAttribute('data-proposed')).toBe(false);
     expect(plainSign.querySelector('.vlx-sign-ai')).toBeNull();
@@ -450,7 +450,7 @@ describe('annotation signs', () => {
 
   it('adds no text: the sign is empty and sits after the block\'s text, outside every mark', () => {
     const end = 'risarcimento del danno.';
-    const div = mount(render(raw, { signs: true, highlights: [hl('h', end, at(end))] }));
+    const div = mount(render(raw, { signs: true, annotations: [note('n', end, at(end))], highlights: [hl('h', end, at(end))] }));
     const sign = signOf(div, 2)!;
     expect(sign.textContent).toBe('');
     expect(sign.parentElement?.classList.contains('vlx-b')).toBe(true);
@@ -459,10 +459,10 @@ describe('annotation signs', () => {
     expect(div.textContent).toBe(plain);
   });
 
-  it('gives a highlight across two commi a sign on each', () => {
+  it('gives a note across two commi a sign on each', () => {
     const start = at('danno.');
     const end = at('La risoluzione') + 'La risoluzione'.length;
-    const div = mount(render(raw, { signs: true, highlights: [hl('x', plain.slice(start, end), start)] }));
+    const div = mount(render(raw, { signs: true, annotations: [note('x', plain.slice(start, end), start)] }));
     expect(pieces(div, '.vlx-sign').map((s) => s.getAttribute('data-block'))).toEqual(['2', '3']);
   });
 
@@ -506,12 +506,21 @@ describe('annotation signs', () => {
   });
 
   it('keeps the sign keyboard-reachable and labelled through the sanitizer', () => {
-    const div = mount(render(raw, { signs: true, highlights: [hl('h', 'giudizio', at('giudizio'), 'blue')] }));
+    const div = mount(render(raw, { signs: true, annotations: [note('n', 'giudizio', at('giudizio'))], highlights: [hl('h', 'giudizio', at('giudizio'), 'blue')] }));
     const sign = signOf(div, 3)!;
     expect(sign.getAttribute('tabindex')).toBe('0');
-    expect(sign.getAttribute('aria-label')).toBe('1 evidenziazione in questo passo');
-    expect(sign.getAttribute('data-notes')).toBe('0');
-    expect(sign.querySelector('.vlx-sign-dot')?.getAttribute('data-color')).toBe('blue');
+    expect(sign.getAttribute('aria-label')).toBe('1 nota e 1 evidenziazione in questo passo');
+    expect(sign.getAttribute('data-notes')).toBe('1');
+    expect(sign.querySelector('.vlx-sign-dot')).toBeNull();
+  });
+
+  it('draws no sign, and no dot, for a block with the reader\'s highlights alone (the owners, 12 Dec 2026)', () => {
+    const div = mount(render(raw, { signs: true, highlights: [hl('h', 'giudizio', at('giudizio'), 'blue'), hl('g', 'contraenti', at('contraenti'), 'green')] }));
+    expect(div.querySelector('.vlx-sign')).toBeNull();
+    expect(div.querySelector('.vlx-sign-dot')).toBeNull();
+    // The marks themselves stay, and the text is untouched.
+    expect(div.querySelectorAll('mark[data-highlight]')).toHaveLength(2);
+    expect(div.textContent).toBe(plain);
   });
 
   it('a block holding only a discussion gets a sign with threads count and label', () => {

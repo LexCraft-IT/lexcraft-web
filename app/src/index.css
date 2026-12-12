@@ -918,7 +918,7 @@
 
 /* ── Annotation signs (round B) ───────────────────────────────
    One per block holding the reader's notes or highlights (articleRender,
-   `signs: true`). Empty elements: the icon, the count and the dots are
+   `signs: true`). Empty elements: the icon, the count and the shapes are
    drawn here, never as text (gotcha 23). Inline at the end of the block by
    default; in the right margin when the frame has room (container query
    below). The frame is a size container, so its content no longer widens a
@@ -1106,36 +1106,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-.vlx-art .vlx-sign-dot {
-  width: 0.55rem;
-  height: 0.55rem;
-  border: 1px solid;
-  border-radius: 9999px;
-}
-
-.vlx-art .vlx-sign-dot[data-color="yellow"] {
-  background-color: hsl(var(--hl-yellow-bg));
-  border-color: hsl(var(--hl-yellow-fg) / 0.5);
-}
-
-.vlx-art .vlx-sign-dot[data-color="green"] {
-  background-color: hsl(var(--hl-green-bg));
-  border-color: hsl(var(--hl-green-fg) / 0.5);
-}
-
-.vlx-art .vlx-sign-dot[data-color="red"] {
-  background-color: hsl(var(--hl-red-bg));
-  border-color: hsl(var(--hl-red-fg) / 0.5);
-}
-
-.vlx-art .vlx-sign-dot[data-color="blue"] {
-  background-color: hsl(var(--hl-blue-bg));
-  border-color: hsl(var(--hl-blue-fg) / 0.5);
-}
-
-/* "Nascondi evidenziazioni" means the plain text: the dots go, and so does a
-   sign that holds only highlights (an application's glosses are notes: they stay). */
-.highlights-hidden .vlx-art .vlx-sign-dot,
+/* "Nascondi evidenziazioni" means the plain text: the shapes of an application's passages go, and so does a
+   sign that holds only them (an application's glosses are notes: they stay). */
 .highlights-hidden .vlx-art .vlx-sign-ai,
 .highlights-hidden .vlx-art .vlx-sign[data-notes="0"][data-threads="0"][data-glosses="0"] {
   display: none;
@@ -1176,8 +1148,8 @@
   }
 }
 
-/* Room for the column at the reading measure plus a sign on each side (with notes, four
-   dots and discussions a sign is ~7rem): every sign moves to the right margin, level with
+/* Room for the column at the reading measure plus a sign on each side (with notes, the
+   shapes and discussions a sign is ~7rem): every sign moves to the right margin, level with
    its block's first line, all at the same x. A query cannot read a variable: 70ch is
    `--container-measure`, and theme.test.ts keeps the two equal. */
 @container vlx-frame (min-width: calc(70ch + 14rem)) {

@@ -1581,14 +1581,15 @@ text is plain text; only `((49))` is dimmed.
 note renders (`resolveAnchors`) and of which block shows it
 (`groupAnnotationsByBlock`). With `signs: true` — the practice's rows and windows and the dossier
 reader, not Study Mode — the renderer ends each annotated block with an empty
-`span.vlx-sign`: the note icon, the count and one dot per colour are CSS, so
-the text nodes are untouched. The sign sits inline after the block's text, or
+`span.vlx-sign`: the note icon, the count and the states' shapes are CSS, so
+the text nodes are untouched. A block holding only the reader's plain highlights has no sign (the owners, 12 Dec 2026: the little dot of colour after a
+highlighted passage was «inutile»): the colour is in the text, and a highlight is removed from the text with the highlighter. The sign sits inline after the block's text, or
 in the right margin when the `vlx-frame` size container (a wrapper around the
 text in `ArticleBody`) has room for the 70ch column plus a sign (the query
 writes the measure's number: it cannot read a variable). **No popover** (A4 §6, the owner: «nessun riquadro»): its press
 (`useArticleTextInteractions`, `openBlock`) goes to the block's first card beside the text (`useSignTarget`, below
 «The notes beside the text»), where the column is shown and the block has one there — the block is closed again, so
-the next press does the same —; else (a phone, a narrow reader, a block of highlights or an application's proposed
+the next press does the same —; else (a phone, a narrow reader, a block of an application's proposed
 passages alone), or with Shift (a click or Enter: `blockAll`, the keyboard's way to a block's highlights beside its
 cards; the sign says it, `aria-keyshortcuts`, and so does the «?» dialog), it opens the block's space, `BlockAnnotationsSheet` (LC142, L-73: a `ReaderSpace` under the block, in the text, through `BlockSpace`): the
 proposals first (D7b), an application's glosses, the reader's notes (`NoteMarginCard`, edited and removed in place),
@@ -2526,8 +2527,8 @@ pratica», «Note», «Evidenziazioni», «Copia» (`ui/CopyModal`), «Esporta�
 itself still over the page, keeps its window) and «Testo alla data». Each is a `ReaderSpace` (an `Expand`, a region
 with its title and «Chiudi»; the focus on the space, never in a field; Esc and «Chiudi» give it back to the command,
 and wait while a PDF is written): the twin of the Forum's `ForumSpace`, to be unified.
-Hiding them also hides the signs' colour dots and the signs that hold only
-highlights.
+Hiding them also hides the shapes of an application's passages on the signs and the signs that hold only
+them.
 
 **Discussions**: the toolbar's speech-bubble button opens
 `ArticleDiscussionPanel`, a draggable portal whose anchor
