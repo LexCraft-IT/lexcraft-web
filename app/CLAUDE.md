@@ -1530,7 +1530,7 @@ incomplete with a link to InfoCuria's search page (its search by cited provision
 credits «EUR-Lex / Ufficio delle pubblicazioni dell'UE», and holds the archive's order when the query stopped at
 its 500 rows.
 A topic opens a topic-search window of the practice (`openTopicSearch`; `ReadingWindow` draws
-`DecisionSearchTabView`: heading «Tema: …», the article when the query has one, «Solo il tema» to
+`DecisionSearchTabView`: heading «Tema: …» on the phone's reader only (a window's title bar says it, `titled`), the article when the query has one, «Solo il tema» to
 drop it, the limits line, the list; a decision opened from it sits beside that window, with no way
 back; on a phone it is the full-screen reader's subject): from «Cerca sentenze sul tema dell’articolo» in
 an article's «Giurisprudenza» (its rubric, beside the article's row, without its norm) or from the palette
