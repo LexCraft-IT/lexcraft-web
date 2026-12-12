@@ -311,7 +311,7 @@ describe('CaseLawSection — another article', () => {
     await waitFor(() => expect(vi.mocked(searchDecisions)).toHaveBeenCalledTimes(1));
     await userEvent.click(within(screen.getByRole('group', { name: 'Archivio' })).getByRole('button', { name: 'Penale' }));
     await waitFor(() => expect(vi.mocked(searchDecisions)).toHaveBeenLastCalledWith(expect.objectContaining({ archivio: 'penale' }), 1, 'indice'));
-    const other = { ...NORMA, numero_articolo: '2044', urn: NORMA.urn.replace('2043', '2044') };
+    const other = { ...NORMA, numero_articolo: '2044', urn: NORMA.urn!.replace('2043', '2044') };
     view.rerender(<MemoryRouter><CaseLawSection norma={other} articleUrn={other.urn} tabId="tab-1" /></MemoryRouter>);
     await waitFor(() => expect(vi.mocked(searchDecisions)).toHaveBeenLastCalledWith(
       expect.objectContaining({ norma: expect.objectContaining({ numero_articolo: '2044' }), archivio: undefined }), 1, 'indice'));
