@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ChevronDown, Search, SlidersHorizontal } from 'lucide-react';
+import { ChevronDown, SlidersHorizontal } from 'lucide-react';
 import type { NormaVisitata } from '../../../types';
 import { cn } from '../../../lib/utils';
 import { TOUCH_TARGET_RESPONSIVE } from '../../../constants/interactions';
@@ -28,7 +28,7 @@ interface CaseLawSectionProps {
   embedded?: boolean;
   norma: NormaVisitata;
   /**
-   * The article's subject, its rubric: «Cerca sentenze sul tema dell'articolo» opens a topic search of
+   * The article's subject, its rubric: «Sul tema dell'articolo» adds its decisions to the list, or opens a topic search of
    * the Cassazione with it. No rubric, or a generic one (`GENERIC_RUBRICS`), no link.
    */
   topic?: string | null;
@@ -77,7 +77,8 @@ export function CaseLawSection({ norma, topic, articleUrn, tabId, backEntry, emb
   const panelId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(() => readOpen(tabId));
-  const [searched, setSearched] = useState(false);
+  // Asked as the section opens (G-739: «Sì, con la cache della sessione»): no «Cerca nell'archivio» to press first.
+  const [temaShown, setTemaShown] = useState(false);
   const desktop = useIsDesktop();
   const openTopicSearch = useAppStore((s) => s.openTopicSearch);
   const pushReadingBack = useAppStore((s) => s.pushReadingBack);
@@ -103,7 +104,7 @@ export function CaseLawSection({ norma, topic, articleUrn, tabId, backEntry, emb
   if (shownKey !== articleUrn) {
     setShownKey(articleUrn);
     setReading(null);
-    setSearched(false);
+    setTemaShown(false);
     setFilters(NO_FILTERS);
   }
 
@@ -176,46 +177,57 @@ export function CaseLawSection({ norma, topic, articleUrn, tabId, backEntry, emb
     <>
             {offersCassazione && <section aria-labelledby={`${panelId}-cassazione`} className="space-y-3">
               <h4 id={`${panelId}-cassazione`} className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                Cassazione: menzionano l’articolo
+                Cassazione: citano l’articolo
               </h4>
-              {searched ? (
-                <DecisionResultList
-                  query={{ norma: searchNorma(norma), normaLabel: citeNorm(norma) }}
-                  besideId={tabId}
-                  backEntry={backEntry}
-                />
-              ) : (
-                <Button type="button" variant="secondary" onClick={() => setSearched(true)}>
-                  Cerca nell’archivio della Cassazione
-                </Button>
-              )}
+              <DecisionResultList
+                query={{ norma: searchNorma(norma), normaLabel: citeNorm(norma) }}
+                besideId={tabId}
+                backEntry={backEntry}
+              />
             </section>}
     </>
   );
+  // The decisions on the article's subject, in the same list (the owners, 12/12: «ne farei un tutt'uno … cerchi un tema
+  // e poi raffini con la parola più specifica»): a switch adds them under the Cassazione's, narrowed by the same years and
+  // the same word. A window of their own stays one press away. The Cassazione's archive only, so not for an act of the Union.
   const temaBlock = (
     <>
-            {/* The decisions on the article's subject, whether or not they cite it: a topic window beside.
-                The Cassazione's archive only, so not for an act of the Union. */}
             {offersCassazione && tema && (
-              // bare-button: a link-like row, the search's words over the topic quoted under them.
-              <button
-                type="button"
-                onClick={() => {
-                  // the way back to the article first, as a decision's link records it (on a phone the
-                  // topic search takes the full-screen reader's place)
-                  if (backEntry) pushReadingBack(backEntry);
-                  openTopicSearch({ tema }, `Tema: ${tema}`, tabId ? { besideId: tabId } : undefined);
-                }}
-                className="group -mx-1 flex min-h-[44px] items-start gap-2 rounded-md px-1 py-1.5 text-left focus-visible:outline-none "
-              >
-                <Search size={14} aria-hidden="true" className="mt-1 shrink-0 text-primary-700 dark:text-primary-300" />
-                <span className="min-w-0">
-                  <span className="block text-sm font-medium text-primary-700 underline-offset-4 group-hover:underline dark:text-primary-300">
-                    Cerca sentenze sul tema dell’articolo
-                  </span>
-                  <span className="block break-words text-xs text-slate-600 dark:text-slate-400">«{tema}»</span>
-                </span>
-              </button>
+              <section aria-labelledby={`${panelId}-tema`} className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 id={`${panelId}-tema`} className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                    Sul tema dell’articolo
+                  </h4>
+                  <Button
+                    type="button"
+                    variant={temaShown ? 'primary' : 'secondary'}
+                    size="sm"
+                    aria-pressed={temaShown}
+                    onClick={() => setTemaShown((v) => !v)}
+                  >
+                    {temaShown ? 'Mostrate' : 'Mostra anche queste'}
+                  </Button>
+                </div>
+                <p className="break-words text-xs text-slate-600 dark:text-slate-400">
+                  Le decisioni della Cassazione su «{tema}», anche se non citano l’articolo.{' '}
+                  {/* bare-button: a link-like action in the line, the topic in a window of its own. */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      // the way back to the article first, as a decision's link records it (on a phone the
+                      // topic search takes the full-screen reader's place)
+                      if (backEntry) pushReadingBack(backEntry);
+                      openTopicSearch({ tema }, `Tema: ${tema}`, tabId ? { besideId: tabId } : undefined);
+                    }}
+                    className="inline text-primary-700 underline underline-offset-4 dark:text-primary-300"
+                  >
+                    Apri in una finestra
+                  </button>
+                </p>
+                {temaShown && (
+                  <DecisionResultList query={{ tema }} besideId={tabId} backEntry={backEntry} yearsSource="cassazione-tema" />
+                )}
+              </section>
             )}
     </>
   );
@@ -243,8 +255,8 @@ export function CaseLawSection({ norma, topic, articleUrn, tabId, backEntry, emb
             <div data-spike-caselaw-body="" hidden={reading !== null}>
               <div data-spike-caselaw-filters="">{filtersBlock}</div>
               <div data-spike-caselaw-block="cassazione">{cassazioneBlock}{euBlock}</div>
-              <div data-spike-caselaw-block="rassegne">{rassegneBlock}</div>
               <div data-spike-caselaw-block="tema">{temaBlock}</div>
+              <div data-spike-caselaw-block="rassegne">{rassegneBlock}</div>
             </div>
           </CaseLawFiltersContext.Provider>
           {reading && <CaseLawReading item={reading} onBack={() => setReading(null)} />}
@@ -279,9 +291,9 @@ export function CaseLawSection({ norma, topic, articleUrn, tabId, backEntry, emb
           <CaseLawFiltersContext.Provider value={provided}>
           <div data-spike-caselaw-body="" className="mt-3 space-y-6">
             {filtersBlock}
-            {rassegneBlock}
             {cassazioneBlock}
             {temaBlock}
+            {rassegneBlock}
             {euBlock}
           </div>
           </CaseLawFiltersContext.Provider>

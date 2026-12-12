@@ -1492,9 +1492,12 @@ section. Titles come from the API with the portal's entities decoded: nothing he
 **«Giurisprudenza» under the article** (`CaseLawSection`, after the text): an accordion closed by default (state per host in
 `sessionStorage`) holding the Massimario's panel (`components/features/rassegne/RassegnePanel`, a block of
 the section, mounted with MERL-T on or off: it reads the Python API's own store, `POST /fetch_rassegne` through
-`legalFetch`, `services/rassegneService.ts`; design `2026-10-30-rassegne-without-merlt` §3 (a), PR 2), the Cassazione's decisions that mention the article, searched
-only when the reader presses the button (`DecisionResultList`; not offered on an act of the Union,
-`isEuropeanAct`), and «Cerca sentenze sul tema dell’articolo»: a topic search of the Cassazione by the
+`legalFetch`, `services/rassegneService.ts`; design `2026-10-30-rassegne-without-merlt` §3 (a), PR 2), the Cassazione's decisions that cite the article («Cassazione: citano l’articolo»), asked as the section opens
+(G-739, «Sì, con la cache della sessione»; `DecisionResultList`; not offered on an act of the Union,
+`isEuropeanAct`), and «Sul tema dell’articolo» in the same list (the owners, 12/12: «ne farei un tutt'uno»):
+«Mostra anche queste» adds the Cassazione's decisions on the article's rubric under the first list, narrowed by the
+same years and word (`yearsSource` «cassazione-tema», so the two lists' year counts do not overwrite each other), and
+«Apri in una finestra» opens them as a topic search beside the article — the topic being the
 article's rubric (`topic`, `getRubricText`; no rubric, no link; not on an act of the Union, nor when the
 «rubric» is a notice the source wrote in its place, `isNotice`, or the text is repealed or not yet in force, nor
 for a generic rubric — `GENERIC_RUBRICS` in `caseLaw/genericRubrics.ts`, «Definizioni», «Oggetto», «Ambito di
@@ -1556,7 +1559,7 @@ its 500 rows.
 A topic opens a topic-search window of the practice (`openTopicSearch`; `ReadingWindow` draws
 `DecisionSearchTabView`: heading «Tema: …» unless its host's title says the same (a window's bar does, `hostTitle`; the phone's reader says «Ricerca per tema»), the article when the query has one, «Solo il tema» to
 drop it, the limits line, the list; a decision opened from it sits beside that window, with no way
-back; on a phone it is the full-screen reader's subject): from «Cerca sentenze sul tema dell’articolo» in
+back; on a phone it is the full-screen reader's subject): from «Apri in una finestra» under «Sul tema dell’articolo» in
 an article's «Giurisprudenza» (its rubric, beside the article's row, without its norm) or from the palette
 (a line «Cerca "…" nelle sentenze della Cassazione», shown only when the box is neither a decision,
 a norm, has at least three characters one of which is a letter or a digit, nor starts with a custom alias, nor while the server is still resolving it as an act, and announced in the palette's status region).

@@ -917,7 +917,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     // A selection with the pointer takes whole words and whole citations, as the highlighter does (12/12).
     useWholeWordSelection(contentRef);
 
-    // «Cerca sentenze sul tema dell'articolo» searches the Cassazione by the rubric, when the text has one:
+    // «Sul tema dell'articolo» searches the Cassazione by the rubric, when the text has one:
     // not a notice the source served in its place (an article that did not exist yet, one repealed or
     // suppressed, an omission), whether or not the source's page said what the text is (`validity`).
     const rubric = useMemo(() => {
