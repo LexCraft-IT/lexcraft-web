@@ -35,6 +35,8 @@ interface DecisionResultListProps {
    * (`anno_dal`/`anno_al`): a new range starts the search again from the first page.
    */
   yearRange?: YearRange;
+  /** The key its years are reported under to the section's chips: two lists of the same archive need two. */
+  yearsSource?: string;
 }
 
 /** What the archive's counts of years are of: the query, the archive asked and the mode answered. */
@@ -152,7 +154,7 @@ type ArchiveChoice = DecisionArchive | 'entrambi';
  * count of the public archive (last five years), never of "all" decisions. The archive is the
  * list's own state: it starts from what the route chooses and is not kept in the tab's query.
  */
-export function DecisionResultList({ query, besideId, backEntry, yearRange }: DecisionResultListProps) {
+export function DecisionResultList({ query, besideId, backEntry, yearRange, yearsSource = 'cassazione' }: DecisionResultListProps) {
   const refusedNoteId = useId();
   const sectionFilters = useCaseLawFilters();
   const filters = useMemo(
@@ -246,7 +248,7 @@ export function DecisionResultList({ query, besideId, backEntry, yearRange }: De
     () => (archiveYears && archiveYears.of === countsKey ? archiveYears.counts : yearCounts(hits, yearsOfHit)),
     [archiveYears, countsKey, hits],
   );
-  useReportCaseLawYears('cassazione', years);
+  useReportCaseLawYears(yearsSource, years);
   // the text and the order narrow the hits loaded; the years are the archive's
   // The archive pages newest first, so the oldest first is the pages loaded reversed, not the archive's:
   // the order the reader asks for applies once every decision is loaded, and until then the archive's stands.
