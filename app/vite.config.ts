@@ -132,6 +132,9 @@ export default defineConfig({
       '/fetch_rassegne': PYTHON_API,
       // a word in every volume, for the page «Rassegne» (POST only)
       '/search_rassegne': PYTHON_API,
+      // the measures of the Garante privacy and CONSOB, read on request (contract legal-paths, lexcraft-contracts #10)
+      '/fetch_measure': PYTHON_API,
+      '/search_measures': PYTHON_API,
       '/parse_query': PYTHON_API,
       '/fetch_norm_links': PYTHON_API,
       '/extract_citations': PYTHON_API,
