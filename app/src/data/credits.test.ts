@@ -18,6 +18,15 @@ const APPROVED_SOURCES: Record<string, string> = {
   'giustizia-amministrativa': 'Fonte: Giustizia amministrativa.',
 };
 
+/**
+ * A line proposed and not approved yet: the ECtHR's, added with its reader on 12 December 2026 from
+ * the Court's «Copyright and Disclaimer» («provided the source is acknowledged (© ECHR-CEDH)»). It
+ * moves to the table above with the owners' word.
+ */
+const PROPOSED_SOURCES: Record<string, string> = {
+  'corte-edu': "Fonte: Corte europea dei diritti dell'uomo, HUDOC, © ECHR-CEDH.",
+};
+
 /** Each typeface entry and the packages it covers (the `geist` entry is Geist Mono, its id kept for `/crediti#geist`). */
 const FONTS = {
   'eb-garamond': ['@fontsource-variable/eb-garamond'],
@@ -29,8 +38,23 @@ const entry = (id: CreditId) => getCredit(id);
 const textOf = (id: CreditId) => JSON.stringify(entry(id));
 
 describe('credits.ts', () => {
-  it('holds exactly the eight sources of group A and the three typefaces', () => {
-    expect(CREDITS.map((c) => c.id).sort()).toEqual([...Object.keys(APPROVED_SOURCES), ...Object.keys(FONTS)].sort());
+  it('holds exactly the eight sources of group A, the proposed one and the three typefaces', () => {
+    expect(CREDITS.map((c) => c.id).sort())
+      .toEqual([...Object.keys(APPROVED_SOURCES), ...Object.keys(PROPOSED_SOURCES), ...Object.keys(FONTS)].sort());
+  });
+
+  it.each(Object.entries(PROPOSED_SOURCES))('writes the proposed line for %s and says it waits for approval', (id, line) => {
+    expect(entry(id as CreditId).attribution).toBe(line);
+    expect(entry(id as CreditId).verified).toContain('in attesa di approvazione');
+  });
+
+  it("writes the ECtHR's own conditions: the source named, free of charge, no translation reproduced", () => {
+    const court = entry('corte-edu');
+    expect(court.terms).toContain('indicando la fonte (© ECHR-CEDH)');
+    expect(court.terms).toContain('a titolo gratuito');
+    expect(court.terms).toContain('non sono riprodotte');
+    expect(court.uses).toContain('in inglese o in francese');
+    expect(court.licenceUrl).toBe('https://www.echr.coe.int/copyright-and-disclaimer');
   });
 
   it.each(Object.entries(APPROVED_SOURCES))('writes the approved line for %s, verbatim', (id, line) => {

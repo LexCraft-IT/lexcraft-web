@@ -337,3 +337,83 @@ describe('DecisionView in a dossier\'s «Lettura» (LC55)', () => {
     expect(screen.getByRole('button', { name: 'Aggiungi alla pratica' })).toHaveClass('text-xs/5');
   });
 });
+
+// The European Court of Human Rights (core design 2026-12-12-ecthr-reader): the Court's own text, in English
+// or French, under an Italian label; never a translation.
+describe('DecisionView, a judgment of the ECtHR', () => {
+  const EDU = { corte: 'corte_edu' as const, numero: 43517, anno: 2009, data: '2013-01-08' };
+  const JUDGMENT: FetchDecisionAnswer = {
+    esito: 'trovata',
+    identita: EDU,
+    attributi: {
+      sezione: 'II', tipo: 'sentenza', data_decisione: '2013-01-08', ecli: 'ECLI:CE:ECHR:2013:0108JUD004351709',
+      parti: 'Alfa e altri c. Italia', cause_riunite: ['43517/09', '46882/09'], lingua_testo: 'fr',
+    },
+    testo: { epigrafe: 'DEUXIÈME SECTION', motivazione: 'EN FAIT\n1.  Un paragraphe.', dispositivo: 'PAR CES MOTIFS, LA COUR' },
+    fonte: { nome: "Corte europea dei diritti dell'uomo — HUDOC", licenza: '© ECHR-CEDH', url: 'https://hudoc.echr.coe.int/fre?i=001-115860' },
+    avvisi: [],
+  };
+
+  it('names the judgment in Italian, says which language the text is in, and tells the browser', () => {
+    const { container } = view(JUDGMENT, { reference: EDU });
+    expect(screen.getByRole('heading', { level: 4 })).toHaveTextContent(
+      "Corte europea dei diritti dell'uomo · Sez. II · Sentenza · pronunciata l'8 gennaio 2013 · Alfa e altri c. Italia · ricorsi riuniti, primo n. 43517/09 · ECLI:CE:ECHR:2013:0108JUD004351709");
+    expect(container.querySelector('[data-decision-language]')).toHaveTextContent(
+      'Testo originale in francese. La Corte pubblica le sentenze in inglese o in francese: qui non sono riprodotte traduzioni.');
+    // an element around the text, with no character of its own (root rule 23)
+    const text = container.querySelector('[lang="fr"]');
+    expect(text).not.toBeNull();
+    expect(text!.textContent).toBe('DEUXIÈME SECTIONEN FAIT1.  Un paragraphe.PAR CES MOTIFS, LA COUR');
+    expect(screen.getByText(/Fonte: Corte europea dei diritti dell'uomo — HUDOC · © ECHR-CEDH/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Apri sulla fonte/ })).toHaveAttribute('href', 'https://hudoc.echr.coe.int/fre?i=001-115860');
+  });
+
+  it('copies the citation, which carries the case\'s name, and the link with the day', () => {
+    view(JUDGMENT, { reference: EDU });
+    fireEvent.click(screen.getByRole('button', { name: 'Copia citazione' }));
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith('Corte EDU, sez. II, sent. 8 gennaio 2013, Alfa e altri c. Italia, ric. n. 43517/09 e altri');
+    fireEvent.click(screen.getByRole('button', { name: 'Copia collegamento' }));
+    expect(navigator.clipboard.writeText).toHaveBeenLastCalledWith(`${window.location.origin}/sentenze/corte-edu/43517/2009?data=2013-01-08`);
+  });
+
+  it('keeps it in a dossier under the label with the case\'s name, or with none when the source gave none that is plain', () => {
+    view(JUDGMENT, { reference: EDU });
+    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi alla pratica' }));
+    expect(screen.getByTestId('popover')).toHaveTextContent('Corte EDU, sez. II, sent. 8 gennaio 2013, Alfa e altri c. Italia, ric. n. 43517/09 e altri');
+  });
+
+  it('says nothing of a language when the judgment came without its text, or with one it does not know', () => {
+    const { container, unmount } = view({ ...JUDGMENT, testo: {}, avvisi: [{ tipo: 'testo_non_disponibile' }] }, { reference: EDU });
+    expect(container.querySelector('[data-decision-language]')).toBeNull();
+    expect(screen.getByText('Testo non disponibile presso la fonte.')).toBeInTheDocument();
+    unmount();
+    const other = view({ ...JUDGMENT, attributi: { ...JUDGMENT.attributi, lingua_testo: 'it' as 'fr' } }, { reference: EDU });
+    expect(other.container.querySelector('[data-decision-language]')).toBeNull();
+    expect(other.container.querySelector('[lang]')).toBeNull();
+  });
+
+  it('offers the judgments of an application to choose from, each with its day', () => {
+    const { onChooseCandidate } = view({ esito: 'ambigua', candidati: [
+      { identita: { ...EDU, numero: 30814, anno: 2006, data: '2009-11-03' }, attributi: { tipo: 'sentenza', sezione: 'II', parti: 'Alfa c. Italia' } },
+      { identita: { ...EDU, numero: 30814, anno: 2006, data: '2011-03-18' }, attributi: { tipo: 'sentenza', sezione: 'grande' } },
+    ] }, { reference: { corte: 'corte_edu', numero: 30814, anno: 2006 } });
+    const links = screen.getAllByRole('link');
+    expect(links.map((a) => a.getAttribute('href'))).toEqual([
+      '/sentenze/corte-edu/30814/2006?data=2009-11-03', '/sentenze/corte-edu/30814/2006?data=2011-03-18']);
+    expect(links[1]).toHaveTextContent('Grande Camera · Sentenza · pronunciata il 18 marzo 2011 · ricorso n. 30814/06');
+    fireEvent.click(links[1]);
+    expect(onChooseCandidate).toHaveBeenCalledWith({ corte: 'corte_edu', numero: 30814, anno: 2006, data: '2011-03-18' });
+  });
+
+  it('names the only judgment of the application when the day cited has none', () => {
+    const { onChooseCandidate } = view(
+      { esito: 'non_trovata', motivo: 'inesistente', suggerimento: { ...EDU, numero: 43395, data: '2017-02-23' } },
+      { reference: { ...EDU, numero: 43395, data: '2013-01-09' } });
+    expect(screen.getByText(/Nessuna sentenza del 9 gennaio 2013 sul ricorso n\. 43395\/09 in HUDOC/)).toBeInTheDocument();
+    expect(screen.queryByText(/decisioni penali/)).toBeNull();
+    const link = screen.getByRole('link', { name: 'sentenza del 23 febbraio 2017' });
+    expect(link).toHaveAttribute('href', '/sentenze/corte-edu/43395/2009?data=2017-02-23');
+    fireEvent.click(link);
+    expect(onChooseCandidate).toHaveBeenCalledWith({ corte: 'corte_edu', numero: 43395, anno: 2009, data: '2017-02-23' });
+  });
+});

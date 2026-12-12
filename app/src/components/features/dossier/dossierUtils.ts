@@ -8,6 +8,7 @@ import type { DossierApi, DossierItemApi } from '../../../services/dossierServic
 import type { DecisionArchive, DecisionAttributes, DecisionCourt, DecisionIdentity, DossierSentenzaData } from '../../../types/decisions';
 import { decisionKey, FIRST_YEAR, formatDecisionCitation, identityOf } from '../../../utils/decisionLinks';
 import { EU_CASE, EU_MAX_NUMERO, EU_SECTION, isEuCourt } from '../../../utils/euCourts';
+import { EDU_APPLICATION, EDU_SECTION, eduJudgmentDay, eduLabelName, isEduCourt } from '../../../utils/eduCourt';
 import { ADMIN_MAX_NUMERO, ADMIN_SECTION, PROVVEDIMENTO, isAdminCourt, isSeat, kindFamily } from '../../../utils/adminCourts';
 import { partOf } from '../../../utils/articleParts';
 import { rebuildNormEntry } from '../../../utils/sources';
@@ -227,7 +228,7 @@ export function assertNever(value: never): never {
 }
 
 const SENTENZA_KEYS = new Set([
-  'corte', 'numero', 'anno', 'archivio', 'sezione', 'tipo', 'data_deposito', 'data_decisione', 'cause_riunite', 'sede', 'provvedimento', 'etichetta',
+  'corte', 'numero', 'anno', 'archivio', 'sezione', 'tipo', 'data_deposito', 'data_decisione', 'cause_riunite', 'sede', 'provvedimento', 'data', 'parti', 'etichetta',
 ]);
 const ISO_DAY = /^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/;
 const SEZIONI = new Set(['1', '2', '3', '4', '5', '6', '7', 'L', 'U', 'F']);
@@ -242,7 +243,8 @@ export function parseSentenzaContent(data: unknown, now: Date = new Date()): Dos
   const { corte, numero, anno, archivio, sezione, tipo, data_deposito, data_decisione, cause_riunite, sede, provvedimento, etichetta } = d;
   const eu = isEuCourt(corte);
   const admin = isAdminCourt(corte);
-  if (corte !== 'cassazione' && corte !== 'corte_costituzionale' && !eu && !admin) return null;
+  const edu = isEduCourt(corte);
+  if (corte !== 'cassazione' && corte !== 'corte_costituzionale' && !eu && !admin && !edu) return null;
   const highest = eu ? EU_MAX_NUMERO : admin ? ADMIN_MAX_NUMERO : 999_999;
   if (typeof numero !== 'number' || !Number.isInteger(numero) || numero < 1 || numero > highest) return null;
   const first = FIRST_YEAR[corte as DecisionCourt];
@@ -251,7 +253,11 @@ export function parseSentenzaContent(data: unknown, now: Date = new Date()): Dos
   if (corte === 'cassazione' && archivio !== 'civile' && archivio !== 'penale') return null;
   if (corte === 'corte_costituzionale' && (archivio !== undefined || sezione !== undefined)) return null;
   if (eu && (archivio !== undefined || data_deposito !== undefined)) return null;
-  if (!eu && (data_decisione !== undefined || cause_riunite !== undefined)) return null;
+  if (!eu && (data_decisione !== undefined || (cause_riunite !== undefined && !edu))) return null;
+  // the case's name is the ECtHR's alone, and the server's: one that is not a plain name is not read, the item is
+  if (d.parti !== undefined && !edu) return null;
+  // the ECtHR: the day of the judgment is part of the identity (core design 2026-12-12-ecthr-reader §3.1)
+  if (edu ? (archivio !== undefined || data_deposito !== undefined || eduJudgmentDay(d.data, anno, now) === null) : d.data !== undefined) return null;
   if (admin) {
     // the kind is part of the key, a TAR's seat too (design 2026-10-12-administrative-courts §2)
     if (archivio !== undefined || typeof provvedimento !== 'string' || !PROVVEDIMENTO.test(provvedimento)) return null;
@@ -259,13 +265,15 @@ export function parseSentenzaContent(data: unknown, now: Date = new Date()): Dos
     // `tipo` is the kind's family, or absent (the server's rule)
     if (tipo !== undefined && tipo !== kindFamily(provvedimento)) return null;
   } else if (sede !== undefined || provvedimento !== undefined) return null;
-  const sectionOk = (value: string) => (eu ? EU_SECTION.test(value) : admin ? ADMIN_SECTION.test(value) : SEZIONI.has(value));
+  const sectionOk = (value: string) => (eu ? EU_SECTION.test(value) : admin ? ADMIN_SECTION.test(value)
+    : edu ? EDU_SECTION.test(value) : SEZIONI.has(value));
+  const joinedShape = edu ? EDU_APPLICATION : EU_CASE;
   if (sezione !== undefined && !(typeof sezione === 'string' && sectionOk(sezione))) return null;
   if (tipo !== undefined && !(typeof tipo === 'string' && TIPI.has(tipo))) return null;
   if (data_deposito !== undefined && !(typeof data_deposito === 'string' && ISO_DAY.test(data_deposito))) return null;
   if (data_decisione !== undefined && !(typeof data_decisione === 'string' && ISO_DAY.test(data_decisione))) return null;
   if (cause_riunite !== undefined && !(Array.isArray(cause_riunite) && cause_riunite.length >= 2 && cause_riunite.length <= 30
-    && cause_riunite.every((c) => typeof c === 'string' && EU_CASE.test(c)))) return null;
+    && cause_riunite.every((c) => typeof c === 'string' && joinedShape.test(c)))) return null;
   return {
     corte: corte as DecisionCourt,
     numero,
@@ -278,6 +286,8 @@ export function parseSentenzaContent(data: unknown, now: Date = new Date()): Dos
     ...(cause_riunite ? { cause_riunite: [...(cause_riunite as string[])] } : {}),
     ...(sede ? { sede: sede as string } : {}),
     ...(provvedimento ? { provvedimento: provvedimento as string } : {}),
+    ...(edu ? { data: d.data as string } : {}),
+    ...(edu && eduLabelName(d.parti) === d.parti ? { parti: d.parti as string } : {}),
     etichetta,
   };
 }
@@ -294,6 +304,7 @@ export function decisionCitationOf(data: Omit<DossierSentenzaData, 'etichetta'>)
     ...(data.data_deposito ? { data_deposito: data.data_deposito } : {}),
     ...(data.data_decisione ? { data_decisione: data.data_decisione } : {}),
     ...(data.cause_riunite ? { cause_riunite: data.cause_riunite } : {}),
+    ...(data.parti ? { parti: data.parti } : {}),
   });
 }
 
@@ -310,13 +321,21 @@ export function sentenzaFromDecision(identity: DecisionIdentity, attrs: Decision
     ...(attrs.sezione && SEZIONI.has(attrs.sezione) && identity.corte === 'cassazione' ? { sezione: attrs.sezione } : {}),
     ...(attrs.sezione && isAdminCourt(identity.corte) && ADMIN_SECTION.test(attrs.sezione) ? { sezione: attrs.sezione } : {}),
     ...(attrs.sezione && isEuCourt(identity.corte) && EU_SECTION.test(attrs.sezione) ? { sezione: attrs.sezione } : {}),
+    ...(attrs.sezione && isEduCourt(identity.corte) && EDU_SECTION.test(attrs.sezione) ? { sezione: attrs.sezione } : {}),
+    ...(isEduCourt(identity.corte) && identity.data ? { data: identity.data } : {}),
     ...(attrs.tipo && TIPI.has(attrs.tipo) && (!isAdminCourt(identity.corte) || attrs.tipo === kindFamily(identity.provvedimento))
       ? { tipo: attrs.tipo } : {}),
-    ...(attrs.data_deposito && !isEuCourt(identity.corte) && ISO_DAY.test(attrs.data_deposito) ? { data_deposito: attrs.data_deposito } : {}),
+    ...(attrs.data_deposito && !isEuCourt(identity.corte) && !isEduCourt(identity.corte) && ISO_DAY.test(attrs.data_deposito) ? { data_deposito: attrs.data_deposito } : {}),
     ...(attrs.data_decisione && isEuCourt(identity.corte) && ISO_DAY.test(attrs.data_decisione) ? { data_decisione: attrs.data_decisione } : {}),
     // more than 30 joined cases: the citation names the case alone, as the item schema keeps at most 30
     ...(isEuCourt(identity.corte) && attrs.cause_riunite && attrs.cause_riunite.length > 1 && attrs.cause_riunite.length <= 30
       && attrs.cause_riunite.every((c) => EU_CASE.test(c)) ? { cause_riunite: [...attrs.cause_riunite] } : {}),
+    // the ECtHR: the case's name as the source gave it, for the label shown before the server writes the item; the
+    // server drops what the app sends and reads the name again from the source (G-745)
+    ...(isEduCourt(identity.corte) && eduLabelName(attrs.parti) ? { parti: eduLabelName(attrs.parti) as string } : {}),
+    // the ECtHR: the citation only says «e altri», so of a judgment on more than 30 applications the first 30 are kept
+    ...(isEduCourt(identity.corte) && (attrs.cause_riunite ?? []).filter((c) => EDU_APPLICATION.test(c)).length > 1
+      ? { cause_riunite: (attrs.cause_riunite ?? []).filter((c) => EDU_APPLICATION.test(c)).slice(0, 30) } : {}),
   };
   return { ...kept, etichetta: decisionCitationOf(kept) };
 }
