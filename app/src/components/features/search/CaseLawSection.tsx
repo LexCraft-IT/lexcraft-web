@@ -61,11 +61,11 @@ function writeOpen(tabId: string | undefined, open: boolean): void {
 
 /**
  * «Giurisprudenza» under the article text: the Massimario's reviews (`RassegnePanel`, read from the
- * Python API's own store, with MERL-T on or off), on request the decisions of the Cassazione that mention the article, and
- * a topic search of the Cassazione by the article's rubric (it took the place of the Brocardi
+ * Python API's own store, with MERL-T on or off), the decisions of the Cassazione that cite the article (asked as the
+ * section opens, G-739), and in the same list the Cassazione's decisions on the article's rubric (it took the place of the Brocardi
  * glossary's «Sentenze su questo tema», D-078). Closed by default; its state is kept
  * per host for the session. An act of the Union gets the Court of Justice's block (`EuCaseLawBlock`, loaded
- * when the section opens) in place of the Cassazione's. One set of controls at its head (the years, the text) narrows every block. Nothing is asked of the Cassazione's archive until the button is pressed,
+ * when the section opens) in place of the Cassazione's. One set of controls at its head (the years, the text) narrows every block. Nothing is asked of the Cassazione's archive while the section is closed,
  * and an act of the Union is not offered the archive at all (its search cannot read an EU act;
  * case-law section spec, D2).
  *
@@ -86,7 +86,7 @@ export function CaseLawSection({ norma, topic, articleUrn, tabId, backEntry, emb
   const [filtersOpen, setFiltersOpen] = useState(false);
   // the years of the rows each block has loaded, for the chips
   const [reported, setReported] = useState<Record<string, YearCount[]>>({});
-  // Another article in the same host: the search starts again from the button
+  // Another article in the same host: its lists start again (keyed by the article), the topic's switch off
   const [shownKey, setShownKey] = useState(articleUrn);
   // Banco: the decision opened in this tab, in place of the list (the list stays mounted, hidden, with its filters).
   const [reading, setReading] = useState<CaseLawReadItem | null>(null);
@@ -180,6 +180,8 @@ export function CaseLawSection({ norma, topic, articleUrn, tabId, backEntry, emb
                 Cassazione: citano l’articolo
               </h4>
               <DecisionResultList
+                // a new list for another article: the archive and the mode chosen are the article's, never carried over
+                key={articleUrn}
                 query={{ norma: searchNorma(norma), normaLabel: citeNorm(norma) }}
                 besideId={tabId}
                 backEntry={backEntry}
@@ -225,7 +227,7 @@ export function CaseLawSection({ norma, topic, articleUrn, tabId, backEntry, emb
                   </button>
                 </p>
                 {temaShown && (
-                  <DecisionResultList query={{ tema }} besideId={tabId} backEntry={backEntry} yearsSource="cassazione-tema" />
+                  <DecisionResultList key={articleUrn} query={{ tema }} besideId={tabId} backEntry={backEntry} yearsSource="cassazione-tema" />
                 )}
               </section>
             )}

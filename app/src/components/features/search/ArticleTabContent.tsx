@@ -999,7 +999,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
             onExportTxt={handleExportHighlightsTxt}
         />
     );
-    // «Giurisprudenza»: the Massimario's reviews, the Cassazione on request and a topic search by the rubric. It stays
+    // «Giurisprudenza»: the Massimario's reviews, the Cassazione asked as it opens and the rubric's topic in it. It stays
     // on a past text. Under the text, or the panel's first tab.
     const caseLaw = (
         <CaseLawSection
