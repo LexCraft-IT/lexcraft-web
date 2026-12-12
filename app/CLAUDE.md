@@ -1039,7 +1039,13 @@ checks the files; «termine calcolato» comes with wave 2 and its warning), and 
   app's look —, the labels (first letter capitalised, as the dossiers' tags: `tagLabel`; stored as typed), the dossier at the line's right end in grey (a link; not in the dossier's own
   panel; it and the subtasks' counter lay their 44 px over the gaps from `md`, and take the line's height on a phone,
   where they would overlap the title's target), a thin rule under the row, «⋯» (Modifica, Aggiungi un sottocompito, Sposta nel cestino). `TaskList` nests subtasks one level under a
-  parent in the same list (`nestTasks`; deeper ones under the top ancestor); the arrows, Home and End move between
+  parent in the same list (`nestTasks`; deeper ones under the top ancestor). **The dated lists miss the usual subtask**
+  (`view=today`, `view=upcoming` answer the tasks whose own day falls there, and a subtask is written without one):
+  `withSubtasks` (every list of «Oggi», «Prossimi giorni», «Senza data» and the month's) has `useMissingSubtasks` read
+  each parent's own list — its dossier's, or the inbox — once per page (shared for 5 s, again after every write of the
+  planner or of Work) and draw what it finds under the row, open, with the counter; a tick on one of them hides it the
+  way the view's own rows are hidden (`useHiddenRows`). A read that fails is logged by its status and leaves the list as
+  the view gave it. The task's sheet read the same lists all along, which is why a subtask showed only after a click; the arrows, Home and End move between
   the rows' ticks across every list of the page (`moveBetweenRows`, `data-task-lists`). A row that leaves (ticked,
   trashed) first hands the focus to the next row's tick, else the previous one's, else the view's heading
   (`focusAwayFrom`, `data-focus-fallback`), so Space and the arrows go on.
@@ -1143,6 +1149,16 @@ checks the files; «termine calcolato» comes with wave 2 and its warning), and 
   an event (an impegno, `is_event_task` on `/api/tasks`, local only) never reaches a task list (`taskService.list` drops it):
   the event is the row, and the planner's routes refuse to close or move it. The old addresses lead here: `/work/agenda` → `/work/prossimi`,
   `/work/allarmi` → `/work/scadenziario?avvisi=tutti`, `/work/persona/:p` and `/work/area/:a` → `/work/prossimi` with the filter.
+  **The Quadro** (`WorkQuadroView`) draws the plain tasks beside the events: the week's view carries events only, and an
+  impegno of kind «Compito» — what «Nuovo impegno» makes by default — is a task, so for a time a task for today, urgent, was in no
+  box (owners' memo, 12 Dec 2026). It reads the planner's two dated lists (`useTaskView('today' | 'upcoming', …, 'work')`, the
+  Agenda's own) and sorts them as «Oggi» does (`quadroTasks.ts`: `splitToday`; a task is in one box only): today's under the
+  events in «Oggi» (with «N compiti» in its count), a past day or a past deadline in «In ritardo», the six days after today in «Prossimi
+  7 giorni», merged with the events by day. The tasks an event made and the task that IS an event are left out (`linkedTaskIdsOf`,
+  the Agenda's rule); a row opens the task's sheet (`TaskSheetScope`) over the Quadro. **«Nuovo impegno»** (`TaskDialog`): the form of
+  a hearing, a term and a check is one, kept across the three — no `key` on it — and where it goes (area, practice, proceeding:
+  `ImpegnoWhere`) is the window's, so it also survives a pass through «Compito»; the form comes in the way the choice moved (a fade and a
+  shift of 12 px, `Element.animate` on the box that holds it, not under reduced motion), as `SegmentedTabPanel` does for tabs.
   **«Avvisi»** (`AvvisiBand`, it was «Allarmi») is a band over the three views: short — at most three rows, only what is
   overdue, hearings without outcome and filings without receipt, the most urgent first — with «Mostra tutti», which opens
   the whole list under it (`Expand`; `?avvisi=tutti`). «Rimanda» is on each row; the alerts never shown come marked «Nuovo»
