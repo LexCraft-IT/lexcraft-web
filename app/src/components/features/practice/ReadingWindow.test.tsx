@@ -160,10 +160,10 @@ describe('ReadingWindow (spec §4.1)', () => {
 
   it('a topic window draws the search, its decisions opening beside the window', () => {
     const { practiceId } = practiceWithTwoWindows();
-    const ref: BesideRef = { id: 'topic:1', kind: 'decision-search', query: { tema: 'danno non patrimoniale' }, label: 'Danno' };
+    const ref: BesideRef = { id: 'topic:1', kind: 'decision-search', query: { tema: 'danno non patrimoniale' }, label: 'Tema: danno non patrimoniale' };
     draw(practiceId, [ref]);
     const window_ = windowOf(ref);
-    expect(titleOf(ref)).toHaveTextContent('Danno');
+    expect(titleOf(ref)).toHaveTextContent('Tema: danno non patrimoniale');
     // the window's title names the search: the view under it draws no second heading
     expect(within(window_).queryByRole('heading', { level: 4 })).toBeNull();
     expect(within(window_).getAllByRole('heading')).toHaveLength(1);

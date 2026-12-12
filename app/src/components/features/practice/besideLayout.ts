@@ -61,7 +61,9 @@ export const PANEL_SHARE = 0.33;
 export const PANEL_MIN_WIDTH = 304;
 
 /**
- * «Lettura pulita» (ramo banco): the panel's width, 0 when the `count` windows beside it would not all keep their least.
+ * «Lettura pulita» (ramo banco): the panel's width, 0 when the `count` windows beside it would not all keep their least
+ * with it and would without it. When they would not fit either way (three windows and more on most screens) the strip
+ * scrolls whatever is done, and the panel stays while one whole window is still in sight beside it.
  * Counting one window only (as before 12 December) left a topic window and an article on a laptop (a 1200 px row: a
  * 396 px panel, 804 for two windows of 560) in a strip that scrolled sideways, the first window cut at the left edge
  * (the owners' walkthrough, 12/12). Without the panel the windows share the row and an article draws its sections under
@@ -72,5 +74,9 @@ export function bancoPanelWidth(width: number, withPanel: boolean, count = 1): n
   if (!withPanel) return 0;
   const windows = Math.max(1, count);
   const panel = Math.max(PANEL_MIN_WIDTH, Math.round(free * PANEL_SHARE));
-  return free - panel >= windows * MIN_WINDOW_WIDTH + (windows - 1) * WINDOW_GAP ? panel : 0;
+  const need = windows * MIN_WINDOW_WIDTH + (windows - 1) * WINDOW_GAP;
+  if (free - panel >= need) return panel;
+  if (free >= need) return 0;
+  // Scrolling either way: the panel stays while a whole window is still in sight beside it.
+  return free - panel >= MIN_WINDOW_WIDTH ? panel : 0;
 }

@@ -61,4 +61,8 @@ describe('bancoPanelWidth', () => {
     const wide = 2 * MIN_WINDOW_WIDTH + WINDOW_GAP + 600;
     expect(bancoPanelWidth(wide, true, 2)).toBe(Math.max(PANEL_MIN_WIDTH, Math.round(wide * 0.33)));
   });
+  it('stays when leaving it out would not make the windows fit: the strip scrolls either way', () => {
+    // four windows need 2288 px: on a 2000 px row they scroll with or without the panel
+    expect(bancoPanelWidth(2000, true, 4)).toBe(Math.round(2000 * 0.33));
+  });
 });

@@ -21,8 +21,14 @@ beforeEach(() => {
 
 describe('DecisionSearchTabView', () => {
   it('in a titled host leaves the topic to the host\'s title', async () => {
-    render(<Wrapper><DecisionSearchTabView tabId="t" titled query={{ tema: 'danno ingiusto' }} /></Wrapper>);
+    render(<Wrapper><DecisionSearchTabView tabId="t" hostTitle="Tema: danno ingiusto" query={{ tema: 'danno ingiusto' }} /></Wrapper>);
     expect(screen.queryByRole('heading', { name: 'Tema: danno ingiusto' })).toBeNull();
+    await screen.findByText(/Nessuna decisione/);
+  });
+
+  it('keeps its heading under a host titled otherwise (a window restored with an older label)', async () => {
+    render(<Wrapper><DecisionSearchTabView tabId="t" hostTitle="Ricerca per tema" query={{ tema: 'danno ingiusto' }} /></Wrapper>);
+    expect(screen.getByRole('heading', { name: 'Tema: danno ingiusto' })).toBeInTheDocument();
     await screen.findByText(/Nessuna decisione/);
   });
 
