@@ -1534,7 +1534,7 @@ A topic opens a topic-search window of the practice (`openTopicSearch`; `Reading
 drop it, the limits line, the list; a decision opened from it sits beside that window, with no way
 back; on a phone it is the full-screen reader's subject): from «Cerca sentenze sul tema dell’articolo» in
 an article's «Giurisprudenza» (its rubric, beside the article's row, without its norm) or from the palette
-(a line «Cerca "…" nelle sentenze della Cassazione», shown only when the box is neither a decision,
+(a line «Cerca "…" nelle sentenze della Cassazione», shown only in «Automatico» or «Tema» of the palette's selector «Cerca come: Norma / Sentenza / Tema» (G-734: automatic, the reading that won marked; a kind pressed is the only reading until the palette closes, «Sentenza» never falling back to a topic, with «Scegli la corte» in place of the acts while the box is empty; ⌥1–⌥3), and in «Automatico» only when the box is neither a decision,
 a norm, has at least three characters one of which is a letter or a digit, nor starts with a custom alias, nor while the server is still resolving it as an act, and announced in the palette's status region).
 
 **Normattiva's update notes** are interactive and out of the way:
