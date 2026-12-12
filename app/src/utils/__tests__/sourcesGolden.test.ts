@@ -66,7 +66,7 @@ describe('the golden file of legal sources', () => {
       expect(c.note.length, c.id).toBeGreaterThan(0);
     }
     for (const c of golden.decisions) {
-      expect(['cassazione', 'corte_costituzionale', 'corte_giustizia_ue', 'tribunale_ue', 'consiglio_di_stato', 'cgars', 'tar'], c.id)
+      expect(['cassazione', 'corte_costituzionale', 'corte_giustizia_ue', 'tribunale_ue', 'consiglio_di_stato', 'cgars', 'tar', 'corte_edu'], c.id)
         .toContain(c.input.reference.corte);
       expect(Number.isInteger(c.input.reference.numero), c.id).toBe(true);
     }
@@ -120,6 +120,8 @@ describe('the golden file of legal sources', () => {
       if (r.corte === 'cassazione' && (r.archivio === 'civile' || r.archivio === 'penale')) {
         return { corte: r.corte, archivio: r.archivio, numero: r.numero, anno: r.anno };
       }
+      // the ECtHR: the day of the judgment (core design 2026-12-12-ecthr-reader §3.1); without it, a reference
+      if (r.corte === 'corte_edu') return r.data ? { corte: r.corte, numero: r.numero, anno: r.anno, data: r.data } : null;
       // the administrative courts: the kind, and a TAR's seat (design 2026-10-12-administrative-courts §2)
       if ((r.corte === 'consiglio_di_stato' || r.corte === 'cgars' || r.corte === 'tar') && r.provvedimento) {
         if (r.corte === 'tar' && !r.sede) return null;

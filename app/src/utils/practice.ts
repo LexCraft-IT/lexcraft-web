@@ -4,6 +4,7 @@ import { actKeyOf, compareArticles, shownAnnex } from '../components/features/do
 import { findArticleByNormalizedId } from './articleIds';
 import { formatDecisionShort } from './decisionLinks';
 import { PROVVEDIMENTO, SEATS, isAdminCourt, isSeat, kindFamily } from './adminCourts';
+import { eduJudgmentDay, isEduCourt } from './eduCourt';
 import { buildItemKey } from './normaKeys';
 import { requestIsHistorical, versionKey } from './versionDisplay';
 
@@ -431,7 +432,7 @@ export function storedNorma(value: unknown): Norma | null {
 }
 
 const COURTS: readonly DecisionCourt[] = [
-  'cassazione', 'corte_costituzionale', 'corte_giustizia_ue', 'tribunale_ue', 'consiglio_di_stato', 'cgars', 'tar',
+  'cassazione', 'corte_costituzionale', 'corte_giustizia_ue', 'tribunale_ue', 'consiglio_di_stato', 'cgars', 'tar', 'corte_edu',
 ];
 
 /** A decision's reference that passes `isValidView`, of a court VisuaLex reads, with its known
@@ -450,6 +451,11 @@ export function storedReference(value: unknown): DecisionReference | null {
     if (isText(value.regione) && Object.values(SEATS).some((s) => s[1] === value.regione)) reference.regione = value.regione;
     if (value.tipo === 'sentenza' || value.tipo === 'ordinanza' || value.tipo === 'decreto') reference.tipo = value.tipo;
     if (value.corte === 'tar' && !reference.sede && !reference.regione) return null;
+  }
+  // the ECtHR: the day of the judgment, when the reference has a real one
+  if (isEduCourt(value.corte)) {
+    const day = eduJudgmentDay(value.data, value.anno as number);
+    if (day) reference.data = day;
   }
   return reference;
 }

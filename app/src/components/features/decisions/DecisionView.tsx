@@ -9,12 +9,14 @@ import type { DecisionIdentity, DecisionReference, FetchDecisionAnswer, FoundDec
 import {
   decisionPath,
   describeNotice,
-  formatDecisionCitation,
+  formatDecisionCitationToCopy,
   formatDecisionHeading,
   httpsUrl,
   notFoundMessage,
 } from '../../../utils/decisionLinks';
 import { hasDecisionText } from '../../../utils/decisionText';
+import { eduLanguageName, isEduCourt } from '../../../utils/eduCourt';
+import { formatDateItalianLong, withPreposition } from '../../../utils/dateUtils';
 import { AddToDossierPopover } from '../dossier/AddToDossierPopover';
 import { sentenzaFromDecision } from '../dossier/dossierUtils';
 import { useHostDossier } from '../practice/readingHost';
@@ -101,6 +103,8 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
   const variante = useVariante();
   const desktop = useIsDesktop();
   const hasText = hasDecisionText(answer.testo);
+  // the ECtHR's text is English or French: said in Italian above it, and told to the browser around it
+  const originalLanguage = isEduCourt(answer.identita.corte) ? eduLanguageName(answer.attributi.lingua_testo) : null;
   const cardInPanel = variante === 'b' && desktop && hasText && textSlot !== undefined;
 
   const copy = async (text: string, done: string, what: string) => {
@@ -133,13 +137,19 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
       {answer.avvisi.map((notice, i) => (
         <Alert key={i}>{describeNotice(notice, answer.attributi)}</Alert>
       ))}
+      {/* The ECtHR: the Court's own text, in one of its two official languages; no translation is shown. */}
+      {originalLanguage && hasText && (
+        <p data-decision-language className="text-sm text-slate-600 dark:text-slate-400">
+          Testo originale in {originalLanguage}. La Corte pubblica le sentenze in inglese o in francese: qui non sono riprodotte traduzioni.
+        </p>
+      )}
       <div data-spike-decactions="" className="flex flex-wrap gap-2">
         <Button
           variant="secondary"
           size="sm"
           icon={<Copy size={16} />}
           className={TOUCH_TARGET_RESPONSIVE}
-          onClick={() => { void copy(formatDecisionCitation(answer.identita, answer.attributi), 'Citazione copiata', 'citation'); }}
+          onClick={() => { void copy(formatDecisionCitationToCopy(answer.identita, answer.attributi), 'Citazione copiata', 'citation'); }}
         >
           Copia citazione
         </Button>
@@ -199,7 +209,10 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
       {hasText
         ? (
           <DecisionCardContext.Provider value={cardInPanel ? card : null}>
-            {textSlot ?? <DecisionTextView testo={answer.testo} />}
+            {originalLanguage
+              // an element around the text, no character of it (root rule 23): the language for a screen reader
+              ? <div lang={answer.attributi.lingua_testo}>{textSlot ?? <DecisionTextView testo={answer.testo} />}</div>
+              : textSlot ?? <DecisionTextView testo={answer.testo} />}
           </DecisionCardContext.Provider>
         )
         : (
@@ -212,6 +225,8 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
           2026): fonte.licenza stays in the data and goes into that footer. */}
       <footer className="border-t border-slate-200 pt-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
         Fonte: {answer.fonte.nome}
+        {/* the Court asks that the source be acknowledged so (its «Copyright and Disclaimer») */}
+        {isEduCourt(answer.identita.corte) && ' · © ECHR-CEDH'}
       </footer>
     </article>
   );
@@ -284,7 +299,15 @@ export function DecisionView({
     body = (
       <Alert>
         <p>{notFoundMessage(answer, reference)}</p>
-        {answer.suggerimento && (
+        {answer.suggerimento && isEduCourt(answer.suggerimento.corte) && answer.suggerimento.data && (
+          <p className="mt-1">
+            Su questo ricorso la Corte ha pronunciato una sola sentenza, in un'altra data:{' '}
+            <DecisionChoice identity={answer.suggerimento} onChoose={onChooseCandidate} className="font-medium underline">
+              sentenza {withPreposition('del', formatDateItalianLong(answer.suggerimento.data))}
+            </DecisionChoice>.
+          </p>
+        )}
+        {answer.suggerimento && !isEduCourt(answer.suggerimento.corte) && (
           <p className="mt-1">
             Per le decisioni penali il numero segue l'anno di deposito: prova{' '}
             <DecisionChoice identity={answer.suggerimento} onChoose={onChooseCandidate} className="font-medium underline">

@@ -11,6 +11,10 @@ import type {
 import { formatDateForCitation, formatDateItalianLong, withPreposition } from './dateUtils';
 import { EU_COURT_FULL_NAME, EU_COURT_NAME, EU_MAX_NUMERO, euCaseLabel, euCasesPhrase, euSectionLabel, euSectionName, isEuCourt } from './euCourts';
 import {
+  EDU_COURT_FULL_NAME, EDU_COURT_NAME, EDU_FIRST_YEAR, eduApplicationLabel, eduApplicationPhrase, eduCaseName, eduJudgmentDay,
+  eduSectionLabel, eduSectionName, isEduCourt,
+} from './eduCourt';
+import {
   ADMIN_MAX_NUMERO, KIND_NAME, PROVVEDIMENTO, SEATS, SENTENZA_KINDS,
   adminCourtFullName, adminCourtName, adminSectionLabel, adminSectionName, adminSlug, isAdminCourt, isSeat,
   kindAbbreviation,
@@ -31,10 +35,13 @@ export interface LooseDecisionRef {
   /** The administrative courts: a TAR's seat, and the kind of measure. */
   sede?: string | null;
   provvedimento?: string | null;
+  /** The ECtHR: the day of the judgment. */
+  data?: string | null;
 }
 
 const LINKABLE_FIRST_YEAR: Record<string, number> = {
   cassazione: 1900, corte_costituzionale: 1956, corte_giustizia_ue: 1953, tribunale_ue: 1989, consiglio_di_stato: 1990, cgars: 1990, tar: 1990,
+  corte_edu: EDU_FIRST_YEAR,
 };
 const highestNumber = (corte: string | undefined): number =>
   isEuCourt(corte) ? EU_MAX_NUMERO : isAdminCourt(corte) ? ADMIN_MAX_NUMERO : 999_999;
@@ -64,6 +71,12 @@ export function linkableDecisionPath(raw: LooseDecisionRef, now: Date = new Date
   if (raw.corte === 'corte_costituzionale') return `/sentenze/corte-costituzionale/${raw.numero}/${raw.anno}`;
   if (raw.corte === 'corte_giustizia_ue') return `/sentenze/corte-giustizia-ue/${raw.numero}/${raw.anno}`;
   if (raw.corte === 'tribunale_ue') return `/sentenze/tribunale-ue/${raw.numero}/${raw.anno}`;
+  if (isEduCourt(raw.corte)) {
+    // with its day the address is the judgment's; without, the application's, which the tab resolves
+    if (raw.data == null) return `/sentenze/corte-edu/${raw.numero}/${raw.anno}`;
+    const day = eduJudgmentDay(raw.data, raw.anno, now);
+    return day ? `/sentenze/corte-edu/${raw.numero}/${raw.anno}?data=${day}` : null;
+  }
   if (raw.archivio === 'civile' || raw.archivio === 'penale') {
     return `/sentenze/cassazione-${raw.archivio}/${raw.numero}/${raw.anno}`;
   }
@@ -82,6 +95,7 @@ export const DECISIONS_PATH = '/sentenze';
 export const MAX_NUMERO = 999_999;
 export const FIRST_YEAR: Record<DecisionCourt, number> = {
   cassazione: 1900, corte_costituzionale: 1956, corte_giustizia_ue: 1953, tribunale_ue: 1989, consiglio_di_stato: 1990, cgars: 1990, tar: 1990,
+  corte_edu: EDU_FIRST_YEAR,
 };
 
 const SLUGS: Record<string, { corte: DecisionCourt; archivio?: DecisionArchive; sede?: string }> = {
@@ -95,6 +109,7 @@ const SLUGS: Record<string, { corte: DecisionCourt; archivio?: DecisionArchive; 
   'corte-costituzionale': { corte: 'corte_costituzionale' },
   'corte-giustizia-ue': { corte: 'corte_giustizia_ue' },
   'tribunale-ue': { corte: 'tribunale_ue' },
+  'corte-edu': { corte: 'corte_edu' },
 };
 
 export function decisionSlug(ref: { corte: DecisionCourt; archivio?: DecisionArchive; sede?: string }): string {
@@ -102,11 +117,14 @@ export function decisionSlug(ref: { corte: DecisionCourt; archivio?: DecisionArc
   if (ref.corte === 'corte_costituzionale') return 'corte-costituzionale';
   if (ref.corte === 'corte_giustizia_ue') return 'corte-giustizia-ue';
   if (ref.corte === 'tribunale_ue') return 'tribunale-ue';
+  if (ref.corte === 'corte_edu') return 'corte-edu';
   return ref.archivio ? `cassazione-${ref.archivio}` : 'cassazione';
 }
 
 export function decisionPath(ref: DecisionReference): string {
   if (isAdminCourt(ref.corte)) return adminPath(ref);
+  // the ECtHR: the day of the judgment is part of the identity, written as the administrative courts write the kind
+  if (isEduCourt(ref.corte)) return `${DECISIONS_PATH}/corte-edu/${ref.numero}/${ref.anno}${ref.data ? `?data=${ref.data}` : ''}`;
   const query = ref.corte === 'cassazione' && ref.sezione ? `?sezione=${encodeURIComponent(ref.sezione)}` : '';
   return `${DECISIONS_PATH}/${decisionSlug(ref)}/${ref.numero}/${ref.anno}${query}`;
 }
@@ -133,6 +151,7 @@ export function decisionKey(identity: DecisionIdentity): string {
   if (identity.corte === 'cassazione') return `cassazione:${identity.archivio}:${identity.numero}:${identity.anno}`;
   if (identity.corte === 'tar') return `tar:${identity.sede}:${identity.provvedimento}:${identity.numero}:${identity.anno}`;
   if (isAdminCourt(identity.corte)) return `${identity.corte}:${identity.provvedimento}:${identity.numero}:${identity.anno}`;
+  if (isEduCourt(identity.corte)) return `${identity.corte}:${identity.numero}:${identity.anno}:${identity.data}`;
   return `${identity.corte}:${identity.numero}:${identity.anno}`;
 }
 
@@ -142,6 +161,7 @@ export function identityOf(data: DecisionIdentity): DecisionIdentity {
     ...(data.archivio ? { archivio: data.archivio } : {}),
     ...(data.sede ? { sede: data.sede } : {}),
     ...(data.provvedimento ? { provvedimento: data.provvedimento } : {}),
+    ...(data.data ? { data: data.data } : {}),
   };
 }
 
@@ -187,6 +207,15 @@ export function parseDecisionPath(
       const regione = search.get('regione')?.trim();
       if (regione && Object.values(SEATS).some((s) => s[1] === regione)) partial.regione = regione;
       else errors.corte = 'Indica la sede o la regione del TAR';
+    }
+  }
+  // The ECtHR: the day of the judgment, when the address has it; without it the route resolves the application.
+  if (isEduCourt(court?.corte)) {
+    const data = search.get('data')?.trim();
+    if (data) {
+      const day = eduJudgmentDay(data, partial.anno ?? EDU_FIRST_YEAR, now);
+      if (day) partial.data = day;
+      else errors.data = 'La data della sentenza non è valida';
     }
   }
   if (Object.keys(errors).length > 0) return { ok: false, errors, partial };
@@ -245,6 +274,17 @@ export function formatDecisionHeading(identity: DecisionIdentity, attrs: Decisio
       `${kind}, ${euCasesPhrase(identity.corte, identity.numero, identity.anno, attrs.cause_riunite)}`,
       delivered, attrs.parti ?? null, attrs.ecli ?? null].filter(Boolean).join(' · ');
   }
+  if (isEduCourt(identity.corte)) {
+    // «Corte europea dei diritti dell'uomo · Grande Camera · Sentenza · pronunciata il 23 febbraio 2017 ·
+    // de Tommaso c. Italia · ricorso n. 43395/09 · ECLI:…»
+    const kind = attrs.tipo && Object.hasOwn(TIPO_TITLE, attrs.tipo) ? TIPO_TITLE[attrs.tipo] : 'Pronuncia';
+    const day = attrs.data_decisione ?? identity.data;
+    const delivered = day ? `pronunciata ${withPreposition('il', formatDateItalianLong(day))}` : null;
+    const joined = (attrs.cause_riunite ?? []).length > 1;
+    return [EDU_COURT_FULL_NAME, eduSectionName(attrs.sezione), kind, delivered, eduCaseName(attrs.parti),
+      `${joined ? 'ricorsi riuniti, primo n.' : 'ricorso n.'} ${eduApplicationLabel(identity.numero, identity.anno)}`,
+      attrs.ecli ?? null].filter(Boolean).join(' · ');
+  }
   const tipo = (attrs.tipo && Object.hasOwn(TIPO_TITLE, attrs.tipo) ? TIPO_TITLE[attrs.tipo] : null) || (identity.corte === 'cassazione' ? 'Decisione' : 'Pronuncia');
   const number = `${tipo} n. ${identity.numero}/${identity.anno}`;
   const deposited = attrs.data_deposito ? `${attrs.tipo === 'decreto' ? 'depositato' : 'depositata'} ${withPreposition('il', formatDateItalianLong(attrs.data_deposito))}` : null;
@@ -295,6 +335,14 @@ export function formatDecisionCitation(identity: DecisionIdentity, attrs: Decisi
     return [EU_COURT_NAME[identity.corte], euSectionLabel(attrs.sezione), [tipo, delivered].filter(Boolean).join(' ') || null,
       euCasesPhrase(identity.corte, identity.numero, identity.anno, attrs.cause_riunite)].filter(Boolean).join(', ');
   }
+  if (isEduCourt(identity.corte)) {
+    // core design 2026-12-12-ecthr-reader §3.2 (proposed): «Corte EDU, sez. II, sent. 8 gennaio 2013, ric. n.
+    // 43517/09 e altri». No name: a stored decision is cited from closed values only, as the server writes
+    // it (`etichetta`); the case's name is in the identity line, from the source's own answer.
+    const delivered = identity.data ? formatDateForCitation(identity.data) : null;
+    return [EDU_COURT_NAME, eduSectionLabel(attrs.sezione), [tipo, delivered].filter(Boolean).join(' ') || null,
+      eduApplicationPhrase(identity.numero, identity.anno, attrs.cause_riunite)].filter(Boolean).join(', ');
+  }
   const date = attrs.data_deposito ? formatDateForCitation(attrs.data_deposito) : null;
   const numero = date ? `n. ${identity.numero}` : `n. ${identity.numero}/${identity.anno}`;
   if (identity.corte === 'corte_costituzionale') {
@@ -305,6 +353,20 @@ export function formatDecisionCitation(identity: DecisionIdentity, attrs: Decisi
   return [head, citationSection(attrs.sezione), [tipo, when].filter(Boolean).join(' ') || null, numero]
     .filter(Boolean)
     .join(', ');
+}
+
+/**
+ * What «Copia citazione» writes on a decision's own page: the citation, and for a judgment of the
+ * ECtHR the case's name in it, as lawyers cite the Court («Corte EDU, sez. II, sent. 8 gennaio 2013,
+ * Torreggiani e altri c. Italia, ric. n. 43517/09 e altri»). The name is the source's own answer,
+ * never a stored value: a kept decision's label has none (`formatDecisionCitation`).
+ */
+export function formatDecisionCitationToCopy(identity: DecisionIdentity, attrs: DecisionAttributes): string {
+  const citation = formatDecisionCitation(identity, attrs);
+  const name = isEduCourt(identity.corte) ? eduCaseName(attrs.parti) : null;
+  if (!name) return citation;
+  const application = eduApplicationPhrase(identity.numero, identity.anno, attrs.cause_riunite);
+  return citation.endsWith(application) ? `${citation.slice(0, -application.length)}${name}, ${application}` : citation;
 }
 
 /**
@@ -322,6 +384,9 @@ export function formatDecisionShort(ref: LooseDecisionRef, rv?: readonly string[
   if (isEuCourt(ref.corte)) {
     return ref.anno ? `${EU_COURT_NAME[ref.corte]}, ${euCaseLabel(ref.corte, ref.numero, ref.anno)}` : `${EU_COURT_NAME[ref.corte]}, ${ref.numero}`;
   }
+  if (isEduCourt(ref.corte)) {
+    return ref.anno ? `${EDU_COURT_NAME}, ric. n. ${eduApplicationLabel(ref.numero, ref.anno)}` : `${EDU_COURT_NAME}, ric. n. ${ref.numero}`;
+  }
   const numero = ref.anno ? `n. ${ref.numero}/${ref.anno}` : `n. ${ref.numero}`;
   const head = ref.corte === 'corte_costituzionale'
     ? ['Corte cost.']
@@ -334,8 +399,18 @@ export function formatDecisionShort(ref: LooseDecisionRef, rv?: readonly string[
 const ADMIN_KEY = /^(?:(consiglio_di_stato|cgars):([a-z]{3,6})|tar:([a-z-]{3,20}):([a-z]{3,6})):([1-9]\d{0,4}):(\d{4})$/;
 const KEY = /^(?:cassazione:(civile|penale):([1-9]\d{0,5}):(\d{4})|corte_costituzionale:([1-9]\d{0,5}):(\d{4})|(corte_giustizia_ue|tribunale_ue):([1-9]\d{0,3}):(\d{4}))$/;
 
+// The ECtHR: the first application's number and year, and the day of the judgment (core design 2026-12-12-ecthr-reader §3.1).
+const EDU_KEY = /^corte_edu:([1-9]\d{0,5}):(\d{4}):(\d{4}-\d{2}-\d{2})$/;
+
 /** A decision's key (`decisionKey`) read back, or null for anything else — a norm's key has no colon. */
 export function identityFromKey(key: string, now: Date = new Date()): DecisionIdentity | null {
+  const edu = EDU_KEY.exec(key);
+  if (edu) {
+    const anno = Number(edu[2]);
+    if (anno < EDU_FIRST_YEAR || anno > now.getFullYear()) return null;
+    const data = eduJudgmentDay(edu[3], anno, now);
+    return data ? { corte: 'corte_edu', numero: Number(edu[1]), anno, data } : null;
+  }
   const admin = ADMIN_KEY.exec(key);
   if (admin) {
     const anno = Number(admin[6]);
@@ -452,6 +527,10 @@ export function notFoundMessage(answer: NotFoundDecision, ref: DecisionReference
   }
   if (isEuCourt(ref.corte)) {
     return `Nessuna sentenza della causa ${euCaseLabel(ref.corte, ref.numero, ref.anno)} nell'archivio dell'Ufficio delle pubblicazioni dell'Unione europea: la causa può essersi chiusa senza sentenza, o essere ancora pendente.`;
+  }
+  if (isEduCourt(ref.corte)) {
+    const when = ref.data ? ` ${withPreposition('del', formatDateItalianLong(ref.data))}` : '';
+    return `Nessuna sentenza${when} sul ricorso n. ${eduApplicationLabel(ref.numero, ref.anno)} in HUDOC, la banca dati della Corte europea dei diritti dell'uomo, in inglese o in francese: il ricorso può essersi chiuso con una decisione, o essere ancora pendente.`;
   }
   const decisione = `La decisione n. ${ref.numero}/${ref.anno}`;
   if (answer.motivo === 'inesistente') {
