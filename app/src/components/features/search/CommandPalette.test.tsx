@@ -526,6 +526,27 @@ describe('CommandPalette — a topic for the Cassazione', () => {
   });
   afterEach(() => appStore.setState({ openTopicSearch: original, customAliases: [] }));
 
+  // The owners' walkthrough of 12 December 2026: «corte costituzionale» and «consiglio di stato» were searched as a topic.
+  it.each(['corte costituzionale', 'consiglio di stato'])('«%s»: no topic, the palette asks for the number and the year', async (words) => {
+    const user = fakeTimeUser();
+    render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} />);
+    await user.type(screen.getByPlaceholderText(/^Norma, sentenza o tema/), words);
+    await settle();
+    expect(screen.queryByText(/nelle sentenze della Cassazione/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Per aprire una sentenza scrivi la corte, il numero e l’anno/, { selector: 'p:not([role="status"])' })).toBeInTheDocument();
+    await user.keyboard('{Enter}');
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it('«sent n. 42 2026 corte costituzionale» is the decision, not a topic', async () => {
+    const user = fakeTimeUser();
+    render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} />);
+    await user.type(screen.getByPlaceholderText(/^Norma, sentenza o tema/), 'sent n. 42 2026 corte costituzionale');
+    await settle();
+    expect(screen.queryByText(/nelle sentenze della Cassazione/)).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(/^Sentenza: /);
+  });
+
   it('offers the line, announces it, and Enter opens a search tab', async () => {
     const user = fakeTimeUser();
     const onClose = vi.fn();
