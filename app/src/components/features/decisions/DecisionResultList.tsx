@@ -57,7 +57,10 @@ const KIND_LABEL: Record<DecisionSearchHit['trovata'], string> = {
 const COURTS = {
   cassazione: { authority: 'Cass.', source: 'Archivio della Cassazione', where: 'nell’archivio pubblico della Cassazione', none: 'Nessuna decisione negli ultimi cinque anni dell’archivio pubblico della Cassazione.', down: 'L’archivio della Cassazione non risponde in questo momento.' },
   corte_costituzionale: { authority: 'Corte cost.', source: 'Dati aperti della Corte costituzionale', where: 'tra le decisioni della Corte costituzionale', none: 'Nessuna decisione della Corte costituzionale con queste parole.', down: 'I dati della Corte costituzionale non rispondono in questo momento.' },
+  giustizia_amministrativa: { authority: 'G.A.', source: 'giustizia-amministrativa.it', where: 'sul portale della giustizia amministrativa', none: 'Nessun provvedimento della giustizia amministrativa con queste parole.', down: 'Il portale della giustizia amministrativa non risponde in questo momento.' },
 } as const;
+/** A row of the administrative courts names its own court (core #899): the list holds all three. */
+const ADMIN_AUTHORITY: Record<string, string> = { consiglio_di_stato: 'Cons. Stato', cgars: 'C.G.A.R.S.', tar: 'TAR' };
 type Court = keyof typeof COURTS;
 
 const problemMessage = (problem: Problem, court: Court = 'cassazione'): string => {
@@ -106,7 +109,7 @@ function Row({ hit, besideId, backEntry, court = 'cassazione' }: { hit: Decision
   return (
     <CaseLawRow
       decision={{ ...identita, sezione: attributi.sezione }}
-      authority={COURTS[court].authority}
+      authority={ADMIN_AUTHORITY[identita.corte] ?? COURTS[court].authority}
       date={attributi.data_deposito}
       year={identita.anno}
       whenLabel={formatDecisionDeposit(attributi)}
@@ -170,7 +173,10 @@ export function DecisionResultList({ query, besideId, backEntry, yearRange, year
     [sectionFilters, yearRange],
   );
   // the years go to the archive, as it takes them (1900 to this year); a range wholly outside them asks nothing
-  const { dal, al, outside } = clampYears(filters.range, Number(todayInRome().slice(0, 4)));
+  // the administrative courts' portal has no range of years for a search by words (core #899): their list ignores it
+  const { dal, al, outside } = query.corte === 'giustizia_amministrativa'
+    ? { dal: undefined, al: undefined, outside: false }
+    : clampYears(filters.range, Number(todayInRome().slice(0, 4)));
   const { from: shownFrom, to: shownTo } = normalizeRange(filters.range);
   const [archivio, setArchivio] = useState<DecisionArchive | undefined>(undefined);
   const [modo, setModo] = useState<'indice' | 'testo'>('indice');

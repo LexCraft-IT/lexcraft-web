@@ -40,6 +40,10 @@ describe('DecisionSearchTabView', () => {
     // one group per court (G-736), each with its limits
     expect(screen.getByRole('heading', { name: /Cassazione · archivio pubblico, ultimi cinque anni/ })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /Corte costituzionale · dati aperti, dal 1956/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Giustizia amministrativa · Consiglio di Stato e TAR, dal portale/ })).toBeInTheDocument();
+    // the administrative courts by words only, never with the article (core #899)
+    expect(searchMock.mock.calls.find(([q]) => q.corte === 'giustizia_amministrativa')?.[0]).toEqual(
+      expect.objectContaining({ tema: 'danno ingiusto', corte: 'giustizia_amministrativa', norma: undefined }));
     await screen.findAllByText(/Nessuna decisione/);
   });
 
@@ -73,6 +77,20 @@ describe('DecisionSearchTabView', () => {
     await vi.waitFor(() => expect(searchMock.mock.calls.some(([q]) => q.maschera && q.corte === 'corte_costituzionale')).toBe(true));
     expect(searchMock.mock.calls.find(([q]) => q.maschera && !q.corte)?.[0]).toMatchObject({ maschera, tema: undefined });
     expect(screen.getByText('Maschera: danno "perdita di chance" -penale')).toBeInTheDocument();
+  });
+
+  it('reads typographic quotes as a phrase, and links its error to the fields', async () => {
+    render(<Wrapper><DecisionSearchTabView tabId="t" query={{ tema: 'danno' }} /></Wrapper>);
+    await userEvent.click(screen.getByRole('button', { name: 'Maschera di ricerca' }));
+    const field = screen.getByRole('textbox', { name: /Oppure scrivila/ });
+    await userEvent.type(field, '“perdita di chance”');
+    await userEvent.click(screen.getByRole('button', { name: 'Cerca' }));
+    expect(screen.getByText('Maschera: "perdita di chance"')).toBeInTheDocument();
+    await userEvent.clear(field);
+    await userEvent.type(field, '-"concorso esterno" usura');
+    await userEvent.click(screen.getByRole('button', { name: 'Cerca' }));
+    const alert = screen.getByRole('alert');
+    expect(field.getAttribute('aria-describedby')).toContain(alert.id);
   });
 
   it('says in words an expert syntax it cannot send', async () => {

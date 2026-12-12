@@ -42,8 +42,9 @@ export interface DecisionSearchQuery {
   tema?: string;
   /** A legal database's mask (G-738): every word, a phrase, none of these words. In place of `tema`. */
   maschera?: { tutte?: string; frase?: string; nessuna?: string };
-  /** The court searched: the Cassazione when absent; the Corte costituzionale by words only (core #898). */
-  corte?: 'cassazione' | 'corte_costituzionale';
+  /** The court searched: the Cassazione when absent; the Corte costituzionale (core #898) and the administrative
+   *  courts (core #899) by words only. */
+  corte?: 'cassazione' | 'corte_costituzionale' | 'giustizia_amministrativa';
   archivio?: DecisionArchive;
 }
 

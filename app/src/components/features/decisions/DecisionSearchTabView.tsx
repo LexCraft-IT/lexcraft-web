@@ -2,13 +2,15 @@ import { useId, useState, type FormEvent } from 'react';
 import { Button } from '../../ui/Button';
 import { Input } from '../../ui/Input';
 import type { DecisionSearchQuery } from '../../../types/decisions';
-import { maskHasWords, readExpertSyntax, writeExpertSyntax, type SearchMask } from '../../../utils/searchMask';
+import { MASK_MAX_CHARS, maskHasWords, maskLimitError, readExpertSyntax, writeExpertSyntax, type SearchMask } from '../../../utils/searchMask';
 import { DecisionResultList } from './DecisionResultList';
 
 /** The courts a topic searches by words (design 2026-12-12-case-law-search §B, core #898), each its own group (G-736). */
-const COURTS: ReadonlyArray<{ id: 'cassazione' | 'corte_costituzionale'; name: string; limits: string }> = [
+const COURTS: ReadonlyArray<{ id: 'cassazione' | 'corte_costituzionale' | 'giustizia_amministrativa'; name: string; limits: string }> = [
   { id: 'cassazione', name: 'Cassazione', limits: 'archivio pubblico, ultimi cinque anni' },
   { id: 'corte_costituzionale', name: 'Corte costituzionale', limits: 'dati aperti, dal 1956' },
+  // core #899 (G-737): the portal's own search, the Consiglio di Stato, the C.G.A.R.S. and every TAR
+  { id: 'giustizia_amministrativa', name: 'Giustizia amministrativa', limits: 'Consiglio di Stato e TAR, dal portale' },
 ];
 
 /**
@@ -29,7 +31,7 @@ export function DecisionSearchTabView({ tabId, query, hostTitle }: {
 }) {
   const formId = useId();
   const [topicOnly, setTopicOnly] = useState(false);
-  const [courts, setCourts] = useState<Record<string, boolean>>({ cassazione: true, corte_costituzionale: true });
+  const [courts, setCourts] = useState<Record<string, boolean>>({ cassazione: true, corte_costituzionale: true, giustizia_amministrativa: true });
   const [maskOpen, setMaskOpen] = useState(false);
   const [draft, setDraft] = useState<SearchMask>({});
   const [syntax, setSyntax] = useState('');
@@ -48,6 +50,11 @@ export function DecisionSearchTabView({ tabId, query, hostTitle }: {
     event.preventDefault();
     if (!maskHasWords(draft)) {
       setMaskError('Serve almeno una parola da trovare, non solo parole da escludere.');
+      return;
+    }
+    const limits = maskLimitError(draft);
+    if (limits) {
+      setMaskError(limits);
       return;
     }
     setMaskError(null);
@@ -105,7 +112,7 @@ export function DecisionSearchTabView({ tabId, query, hostTitle }: {
             Solo il tema
           </Button>
         )}
-        <Button type="button" variant="quiet" size="sm" aria-expanded={maskOpen} aria-controls={formId} onClick={() => setMaskOpen((v) => !v)}>
+        <Button type="button" variant="quiet" size="sm" aria-expanded={maskOpen} aria-controls={maskOpen ? formId : undefined} onClick={() => setMaskOpen((v) => !v)}>
           Maschera di ricerca
         </Button>
         {mask && (
@@ -118,9 +125,9 @@ export function DecisionSearchTabView({ tabId, query, hostTitle }: {
       {maskOpen && (
         <div id={formId} className="space-y-3 rounded-md border border-slate-200 p-3 dark:border-slate-700">
           <form onSubmit={applyForm} className="grid gap-2 sm:grid-cols-3" aria-label="Maschera">
-            <Input label="Tutte queste parole" value={draft.tutte ?? ''} onChange={(e) => setDraft((d) => ({ ...d, tutte: e.target.value }))} />
-            <Input label="Questa frase esatta" value={draft.frase ?? ''} onChange={(e) => setDraft((d) => ({ ...d, frase: e.target.value }))} />
-            <Input label="Nessuna di queste parole" value={draft.nessuna ?? ''} onChange={(e) => setDraft((d) => ({ ...d, nessuna: e.target.value }))} />
+            <Input label="Tutte queste parole" maxLength={MASK_MAX_CHARS} aria-describedby={maskError ? `${formId}-error` : undefined} value={draft.tutte ?? ''} onChange={(e) => setDraft((d) => ({ ...d, tutte: e.target.value }))} />
+            <Input label="Questa frase esatta" maxLength={MASK_MAX_CHARS} aria-describedby={maskError ? `${formId}-error` : undefined} value={draft.frase ?? ''} onChange={(e) => setDraft((d) => ({ ...d, frase: e.target.value }))} />
+            <Input label="Nessuna di queste parole" maxLength={MASK_MAX_CHARS} aria-describedby={maskError ? `${formId}-error` : undefined} value={draft.nessuna ?? ''} onChange={(e) => setDraft((d) => ({ ...d, nessuna: e.target.value }))} />
             <div className="sm:col-span-3">
               <Button type="submit" size="sm">Cerca con la maschera</Button>
             </div>
@@ -130,22 +137,23 @@ export function DecisionSearchTabView({ tabId, query, hostTitle }: {
               <Input
                 label="Oppure scrivila: +parola -parola &quot;frase esatta&quot;"
                 value={syntax}
+                aria-describedby={maskError ? `${formId}-error` : undefined}
                 onChange={(e) => setSyntax(e.target.value)}
                 spellCheck={false}
               />
             </div>
             <Button type="submit" size="sm" variant="secondary">Cerca</Button>
           </form>
-          {maskError && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{maskError}</p>}
+          {maskError && <p id={`${formId}-error`} role="alert" className="text-sm text-red-700 dark:text-red-400">{maskError}</p>}
         </div>
       )}
 
       {COURTS.filter((court) => courts[court.id]).map((court) => {
-        // the Corte costituzionale only by words: an article alone is the Cassazione's search
-        if (court.id === 'corte_costituzionale' && !byWords) return null;
+        // the other courts only by words: an article alone is the Cassazione's search
+        if (court.id !== 'cassazione' && !byWords) return null;
         const shown: DecisionSearchQuery = court.id === 'cassazione'
           ? { ...words, ...withArticle }
-          : { ...words, corte: 'corte_costituzionale' };
+          : { ...words, corte: court.id };
         return (
           <section key={court.id} aria-labelledby={`${formId}-${court.id}`} className="space-y-2 border-t border-slate-200 pt-3 dark:border-slate-700">
             <h5 id={`${formId}-${court.id}`} className="text-sm font-semibold text-slate-800 dark:text-slate-100">
