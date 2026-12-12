@@ -11,7 +11,7 @@ import type {
 import { formatDateForCitation, formatDateItalianLong, withPreposition } from './dateUtils';
 import { EU_COURT_FULL_NAME, EU_COURT_NAME, EU_MAX_NUMERO, euCaseLabel, euCasesPhrase, euSectionLabel, euSectionName, isEuCourt } from './euCourts';
 import {
-  EDU_COURT_FULL_NAME, EDU_COURT_NAME, EDU_FIRST_YEAR, eduApplicationLabel, eduApplicationPhrase, eduCaseName, eduJudgmentDay,
+  EDU_COURT_FULL_NAME, EDU_COURT_NAME, EDU_FIRST_YEAR, eduApplicationLabel, eduApplicationPhrase, eduCaseName, eduJudgmentDay, eduLabelName,
   eduSectionLabel, eduSectionName, isEduCourt,
 } from './eduCourt';
 import {
@@ -336,12 +336,12 @@ export function formatDecisionCitation(identity: DecisionIdentity, attrs: Decisi
       euCasesPhrase(identity.corte, identity.numero, identity.anno, attrs.cause_riunite)].filter(Boolean).join(', ');
   }
   if (isEduCourt(identity.corte)) {
-    // core design 2026-12-12-ecthr-reader §3.2 (proposed): «Corte EDU, sez. II, sent. 8 gennaio 2013, ric. n.
-    // 43517/09 e altri». No name: a stored decision is cited from closed values only, as the server writes
-    // it (`etichetta`); the case's name is in the identity line, from the source's own answer.
+    // core design 2026-12-12-ecthr-reader §3.2 (proposed): «Corte EDU, sez. II, sent. 8 gennaio 2013, Torreggiani e
+    // altri c. Italia, ric. n. 43517/09 e altri». The name (G-745) is the source's, which the server read and stored
+    // (`parti`) and which passes the gate `eduLabelName`: a name that is not a plain one is left out.
     const delivered = identity.data ? formatDateForCitation(identity.data) : null;
     return [EDU_COURT_NAME, eduSectionLabel(attrs.sezione), [tipo, delivered].filter(Boolean).join(' ') || null,
-      eduApplicationPhrase(identity.numero, identity.anno, attrs.cause_riunite)].filter(Boolean).join(', ');
+      eduLabelName(attrs.parti), eduApplicationPhrase(identity.numero, identity.anno, attrs.cause_riunite)].filter(Boolean).join(', ');
   }
   const date = attrs.data_deposito ? formatDateForCitation(attrs.data_deposito) : null;
   const numero = date ? `n. ${identity.numero}` : `n. ${identity.numero}/${identity.anno}`;
@@ -355,19 +355,6 @@ export function formatDecisionCitation(identity: DecisionIdentity, attrs: Decisi
     .join(', ');
 }
 
-/**
- * What «Copia citazione» writes on a decision's own page: the citation, and for a judgment of the
- * ECtHR the case's name in it, as lawyers cite the Court («Corte EDU, sez. II, sent. 8 gennaio 2013,
- * Torreggiani e altri c. Italia, ric. n. 43517/09 e altri»). The name is the source's own answer,
- * never a stored value: a kept decision's label has none (`formatDecisionCitation`).
- */
-export function formatDecisionCitationToCopy(identity: DecisionIdentity, attrs: DecisionAttributes): string {
-  const citation = formatDecisionCitation(identity, attrs);
-  const name = isEduCourt(identity.corte) ? eduCaseName(attrs.parti) : null;
-  if (!name) return citation;
-  const application = eduApplicationPhrase(identity.numero, identity.anno, attrs.cause_riunite);
-  return citation.endsWith(application) ? `${citation.slice(0, -application.length)}${name}, ${application}` : citation;
-}
 
 /**
  * A decision in little room (source convention D2, decided 4 October 2026): chips, lists, the

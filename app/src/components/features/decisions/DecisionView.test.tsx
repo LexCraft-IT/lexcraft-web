@@ -368,7 +368,7 @@ describe('DecisionView, a judgment of the ECtHR', () => {
     expect(screen.getByRole('link', { name: /Apri sulla fonte/ })).toHaveAttribute('href', 'https://hudoc.echr.coe.int/fre?i=001-115860');
   });
 
-  it('copies the citation with the case\'s name, and the link with the day', () => {
+  it('copies the citation, which carries the case\'s name, and the link with the day', () => {
     view(JUDGMENT, { reference: EDU });
     fireEvent.click(screen.getByRole('button', { name: 'Copia citazione' }));
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith('Corte EDU, sez. II, sent. 8 gennaio 2013, Alfa e altri c. Italia, ric. n. 43517/09 e altri');
@@ -376,11 +376,10 @@ describe('DecisionView, a judgment of the ECtHR', () => {
     expect(navigator.clipboard.writeText).toHaveBeenLastCalledWith(`${window.location.origin}/sentenze/corte-edu/43517/2009?data=2013-01-08`);
   });
 
-  it('keeps it in a dossier under a label with no name', () => {
+  it('keeps it in a dossier under the label with the case\'s name, or with none when the source gave none that is plain', () => {
     view(JUDGMENT, { reference: EDU });
     fireEvent.click(screen.getByRole('button', { name: 'Aggiungi alla pratica' }));
-    expect(screen.getByTestId('popover')).toHaveTextContent('Corte EDU, sez. II, sent. 8 gennaio 2013, ric. n. 43517/09 e altri');
-    expect(screen.getByTestId('popover')).not.toHaveTextContent('Alfa');
+    expect(screen.getByTestId('popover')).toHaveTextContent('Corte EDU, sez. II, sent. 8 gennaio 2013, Alfa e altri c. Italia, ric. n. 43517/09 e altri');
   });
 
   it('says nothing of a language when the judgment came without its text, or with one it does not know', () => {

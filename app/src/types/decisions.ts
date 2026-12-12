@@ -177,8 +177,10 @@ export interface DossierSentenzaData extends DecisionIdentity {
   /** The courts of the Union: the day the judgment was delivered, and the joined cases. */
   data_decisione?: string;
   cause_riunite?: string[];
-  /** The ECtHR: the day of the judgment (the identity's). The case's name is never stored. */
+  /** The ECtHR: the day of the judgment (the identity's). */
   data?: string;
+  /** The ECtHR: the case's name, which the server read from the source when it wrote the item (G-745); never what the app sends. */
+  parti?: string;
   etichetta: string;
 }
 

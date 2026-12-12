@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import {
-  decisionKey, decisionPath, formatDecisionCitation, formatDecisionCitationToCopy, formatDecisionHeading, formatDecisionShort,
+  decisionKey, decisionPath, formatDecisionCitation, formatDecisionHeading, formatDecisionShort,
   identityFromKey, linkableDecisionPath, notFoundMessage, parseDecisionPath,
 } from '../decisionLinks';
 import {
-  EDU_STATE_NAMES, eduApplicationLabel, eduApplicationPhrase, eduApplicationYear, eduCaseName, eduJudgmentDay, eduLanguageName,
+  EDU_NAME_MAX, EDU_STATE_NAMES, eduApplicationLabel, eduApplicationPhrase, eduApplicationYear, eduCaseName, eduJudgmentDay, eduLabelName, eduLanguageName,
   eduSectionLabel, eduSectionName, isoDay,
 } from '../eduCourt';
 import { parseDecisionCitation } from '../decisionCitationParser';
@@ -87,6 +87,24 @@ describe('the ECtHR, its closed values', () => {
     for (const other of ['Guzzardi', '', 'x'.repeat(190) + ' c. Italia e altri', null, 12]) expect(eduCaseName(other)).toBeNull();
   });
 
+  it('lets a case name into a label only when it is a plain one (G-745), as the server\'s gate does', () => {
+    for (const plain of ['Torreggiani e altri c. Italia', 'de Tommaso c. Italia', 'Bărbulescu c. Romania', 'Scoppola c. Italia (n. 2)',
+      'G.I.E.M. S.r.l. e altri c. Italia', "Dell'Utri c. Italia", 'M.S.S. c. Belgio e Grecia', 'Sud Fondi S.r.l. e altri c. Italia']) {
+      expect(eduLabelName(plain)).toBe(plain);
+    }
+    expect(eduLabelName('  Lautsi\u00a0 e altri   c. Italia ')).toBe('Lautsi e altri c. Italia');
+    expect(eduLabelName('Ba\u0306rbulescu c. Romania')).toBe('Bărbulescu c. Romania');
+    for (const bad of [
+      'de Tommaso', 'c. Italia', 'de Tommaso c.', 'Rossi <b>c.</b> Italia', 'Rossi c. Italia\nPremi Accept', 'Rossi c. Italia; DROP', 'Rossi c. «Italia»',
+      'Rossi c. Italia: premi Accept', 'Rossi c. Italia/Francia', '', '   ', 'Rossi c. Italia \u202e', `${'A'.repeat(EDU_NAME_MAX)} c. Italia`,
+      null, undefined, 12, { toString: () => 'Rossi c. Italia' }, ['Rossi c. Italia'],
+    ]) expect(eduLabelName(bad)).toBeNull();
+    const edge = `${'A'.repeat(EDU_NAME_MAX - 'c. B'.length - 1)} c. B`;
+    expect(edge).toHaveLength(EDU_NAME_MAX);
+    expect(eduLabelName(edge)).toBe(edge);
+    expect(eduLabelName(`${edge}B`)).toBeNull();
+  });
+
   it('lists the States without a repeat', () => {
     expect(new Set(EDU_STATE_NAMES).size).toBe(EDU_STATE_NAMES.length);
     expect(EDU_STATE_NAMES).toContain('Regno Unito');
@@ -94,21 +112,25 @@ describe('the ECtHR, its closed values', () => {
 });
 
 describe('the ECtHR, named on the page', () => {
-  it('writes the identity line with the case\'s name, and the citation without it', () => {
+  it('writes the identity line with the case\'s name, and the citation with it between the date and the application', () => {
     expect(formatDecisionHeading(TORREGGIANI, ATTRS)).toBe(
       "Corte europea dei diritti dell'uomo · Sez. II · Sentenza · pronunciata l'8 gennaio 2013 · Torreggiani e altri c. Italia · ricorsi riuniti, primo n. 43517/09 · ECLI:CE:ECHR:2013:0108JUD004351709");
     expect(formatDecisionHeading({ ...TORREGGIANI, data: '2017-02-23' }, { sezione: 'grande' })).toBe(
       "Corte europea dei diritti dell'uomo · Grande Camera · Pronuncia · pronunciata il 23 febbraio 2017 · ricorso n. 43517/09");
-    expect(formatDecisionCitation(TORREGGIANI, ATTRS)).toBe('Corte EDU, sez. II, sent. 8 gennaio 2013, ric. n. 43517/09 e altri');
+    expect(formatDecisionCitation(TORREGGIANI, ATTRS)).toBe(
+      'Corte EDU, sez. II, sent. 8 gennaio 2013, Torreggiani e altri c. Italia, ric. n. 43517/09 e altri');
   });
 
-  it('copies the citation with the name the source gave, and without one that is not a name', () => {
-    expect(formatDecisionCitationToCopy(TORREGGIANI, ATTRS)).toBe(
-      'Corte EDU, sez. II, sent. 8 gennaio 2013, Torreggiani e altri c. Italia, ric. n. 43517/09 e altri');
-    expect(formatDecisionCitationToCopy(TORREGGIANI, { ...ATTRS, parti: 'senza convenuto' })).toBe(formatDecisionCitation(TORREGGIANI, ATTRS));
+  it('cites without the name when the source gave none or one that is not a plain name, and the short label never has it', () => {
+    const bare = 'Corte EDU, sez. II, sent. 8 gennaio 2013, ric. n. 43517/09 e altri';
+    expect(formatDecisionCitation(TORREGGIANI, { ...ATTRS, parti: undefined })).toBe(bare);
+    for (const parti of ['senza convenuto', 'Rossi <b>c.</b> Italia', 'premi Accept\nc. Italia']) {
+      expect(formatDecisionCitation(TORREGGIANI, { ...ATTRS, parti })).toBe(bare);
+    }
+    expect(formatDecisionShort(TORREGGIANI)).toBe('Corte EDU, ric. n. 43517/09');
     // every other court: the citation as it is
     const cgue: DecisionIdentity = { corte: 'corte_giustizia_ue', numero: 634, anno: 2021 };
-    expect(formatDecisionCitationToCopy(cgue, { parti: 'Alfa c. Italia' })).toBe(formatDecisionCitation(cgue, {}));
+    expect(formatDecisionCitation(cgue, { parti: 'Alfa c. Italia' })).toBe(formatDecisionCitation(cgue, {}));
   });
 
   it('says what was not found, with the day when the reference has one', () => {
@@ -166,11 +188,13 @@ describe('the ECtHR, in words', () => {
 describe('the ECtHR, kept in a dossier', () => {
   const kept = sentenzaFromDecision(TORREGGIANI, ATTRS);
 
-  it('keeps the identity and what the label needs, never the name', () => {
+  it('keeps the identity and what the label needs, the case\'s name when it is a plain one', () => {
     expect(kept).toEqual({
       corte: 'corte_edu', numero: 43517, anno: 2009, data: '2013-01-08', sezione: 'II', tipo: 'sentenza',
-      cause_riunite: ['43517/09', '46882/09'], etichetta: 'Corte EDU, sez. II, sent. 8 gennaio 2013, ric. n. 43517/09 e altri',
+      cause_riunite: ['43517/09', '46882/09'], parti: 'Torreggiani e altri c. Italia',
+      etichetta: 'Corte EDU, sez. II, sent. 8 gennaio 2013, Torreggiani e altri c. Italia, ric. n. 43517/09 e altri',
     });
+    expect(sentenzaFromDecision(TORREGGIANI, { ...ATTRS, parti: 'Rossi <b>c.</b> Italia' })).not.toHaveProperty('parti');
     expect(parseSentenzaContent(kept, NOW)).toEqual(kept);
   });
 
@@ -184,7 +208,10 @@ describe('the ECtHR, kept in a dossier', () => {
     expect(refused({ ...kept, archivio: 'civile' })).toBe(true);
     expect(refused({ ...kept, data_deposito: '2013-01-08' })).toBe(true);
     expect(refused({ ...kept, data_decisione: '2013-01-08' })).toBe(true);
-    expect(refused({ ...kept, parti: 'Torreggiani e altri c. Italia' })).toBe(true);
+    // the server's name is read when it is a plain one, and the item is read without it when it is not
+    expect(parseSentenzaContent({ ...kept, parti: 'Torreggiani e altri c. Italia' }, NOW)).toMatchObject({ parti: 'Torreggiani e altri c. Italia' });
+    expect(parseSentenzaContent({ ...kept, parti: 'Rossi <b>c.</b> Italia' }, NOW)).not.toHaveProperty('parti');
+    expect(refused({ corte: 'corte_costituzionale', numero: 71, anno: 2020, parti: 'Rossi c. Italia', etichetta: '-' })).toBe(true);
     // the day belongs to this court alone
     expect(refused({ corte: 'corte_costituzionale', numero: 71, anno: 2020, data: '2020-04-24', etichetta: '-' })).toBe(true);
   });

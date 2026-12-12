@@ -4,7 +4,7 @@
  * `corte_edu`, named by its first application's number and year and by the day of the judgment,
  * since one application can have a Chamber and a Grand Chamber judgment, or one on the merits and
  * one on just satisfaction. The server's twin is `apps/server/src/norms/eduCourt.ts`; both are
- * pinned to `conventions/sources/golden.json`, where the identity and the labels are `proposed`.
+ * pinned to `conventions/sources/golden.json`, where the identity is decided (G-744) and the labels are `proposed`.
  */
 import type { DecisionCourt } from '../types/decisions';
 
@@ -62,6 +62,24 @@ export function eduSectionLabel(sezione: string | null | undefined): string | nu
 export function eduSectionName(sezione: string | null | undefined): string | null {
   const label = eduSectionLabel(sezione);
   return label ? label.charAt(0).toUpperCase() + label.slice(1) : null;
+}
+
+/** The longest case name a label carries; a longer one is left out, never cut. */
+export const EDU_NAME_MAX = 120;
+
+/**
+ * The case's name as a citation may carry it (core design §3.2, G-745), or null: «Torreggiani e altri c. Italia»,
+ * «Bărbulescu c. Romania», «Scoppola c. Italia (n. 2)». Letters, digits, spaces and `. ' ’ - , & ( )` only, runs of
+ * spaces made one, at most `EDU_NAME_MAX` characters, a «c.» between two words; a name that does not hold is left
+ * out, not trimmed. The server's twin is `eduLabelName` (`apps/server/src/norms/eduCourt.ts`): the golden file pins
+ * both. A label reaches an MCP client's confirmation dialog, so it may carry a plain name only.
+ */
+export function eduLabelName(parti: unknown): string | null {
+  if (typeof parti !== 'string' || parti.length > 4 * EDU_NAME_MAX) return null;
+  const name = parti.normalize('NFC').replace(/\s+/gu, ' ').trim();
+  if (name.length === 0 || name.length > EDU_NAME_MAX) return null;
+  if (!/^[\p{L}\p{M}\p{N} .'’&(),-]+$/u.test(name)) return null;
+  return /^\S.* c\. \S/u.test(name) ? name : null;
 }
 
 /** The case name the reader gives, when it is one: short, with its «c.». Shown as text, never HTML. */

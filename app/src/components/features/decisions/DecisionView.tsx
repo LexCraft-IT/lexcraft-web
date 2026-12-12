@@ -9,7 +9,6 @@ import type { DecisionIdentity, DecisionReference, FetchDecisionAnswer, FoundDec
 import {
   decisionPath,
   describeNotice,
-  formatDecisionCitationToCopy,
   formatDecisionHeading,
   httpsUrl,
   notFoundMessage,
@@ -149,7 +148,7 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
           size="sm"
           icon={<Copy size={16} />}
           className={TOUCH_TARGET_RESPONSIVE}
-          onClick={() => { void copy(formatDecisionCitationToCopy(answer.identita, answer.attributi), 'Citazione copiata', 'citation'); }}
+          onClick={() => { void copy(formatDecisionCitation(answer.identita, answer.attributi), 'Citazione copiata', 'citation'); }}
         >
           Copia citazione
         </Button>

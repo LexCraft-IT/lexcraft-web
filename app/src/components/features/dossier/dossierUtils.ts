@@ -8,7 +8,7 @@ import type { DossierApi, DossierItemApi } from '../../../services/dossierServic
 import type { DecisionArchive, DecisionAttributes, DecisionCourt, DecisionIdentity, DossierSentenzaData } from '../../../types/decisions';
 import { decisionKey, FIRST_YEAR, formatDecisionCitation, identityOf } from '../../../utils/decisionLinks';
 import { EU_CASE, EU_MAX_NUMERO, EU_SECTION, isEuCourt } from '../../../utils/euCourts';
-import { EDU_APPLICATION, EDU_SECTION, eduJudgmentDay, isEduCourt } from '../../../utils/eduCourt';
+import { EDU_APPLICATION, EDU_SECTION, eduJudgmentDay, eduLabelName, isEduCourt } from '../../../utils/eduCourt';
 import { ADMIN_MAX_NUMERO, ADMIN_SECTION, PROVVEDIMENTO, isAdminCourt, isSeat, kindFamily } from '../../../utils/adminCourts';
 import { partOf } from '../../../utils/articleParts';
 import { rebuildNormEntry } from '../../../utils/sources';
@@ -228,7 +228,7 @@ export function assertNever(value: never): never {
 }
 
 const SENTENZA_KEYS = new Set([
-  'corte', 'numero', 'anno', 'archivio', 'sezione', 'tipo', 'data_deposito', 'data_decisione', 'cause_riunite', 'sede', 'provvedimento', 'data', 'etichetta',
+  'corte', 'numero', 'anno', 'archivio', 'sezione', 'tipo', 'data_deposito', 'data_decisione', 'cause_riunite', 'sede', 'provvedimento', 'data', 'parti', 'etichetta',
 ]);
 const ISO_DAY = /^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/;
 const SEZIONI = new Set(['1', '2', '3', '4', '5', '6', '7', 'L', 'U', 'F']);
@@ -254,6 +254,8 @@ export function parseSentenzaContent(data: unknown, now: Date = new Date()): Dos
   if (corte === 'corte_costituzionale' && (archivio !== undefined || sezione !== undefined)) return null;
   if (eu && (archivio !== undefined || data_deposito !== undefined)) return null;
   if (!eu && (data_decisione !== undefined || (cause_riunite !== undefined && !edu))) return null;
+  // the case's name is the ECtHR's alone, and the server's: one that is not a plain name is not read, the item is
+  if (d.parti !== undefined && !edu) return null;
   // the ECtHR: the day of the judgment is part of the identity (core design 2026-12-12-ecthr-reader §3.1)
   if (edu ? (archivio !== undefined || data_deposito !== undefined || eduJudgmentDay(d.data, anno, now) === null) : d.data !== undefined) return null;
   if (admin) {
@@ -285,6 +287,7 @@ export function parseSentenzaContent(data: unknown, now: Date = new Date()): Dos
     ...(sede ? { sede: sede as string } : {}),
     ...(provvedimento ? { provvedimento: provvedimento as string } : {}),
     ...(edu ? { data: d.data as string } : {}),
+    ...(edu && eduLabelName(d.parti) === d.parti ? { parti: d.parti as string } : {}),
     etichetta,
   };
 }
@@ -301,6 +304,7 @@ export function decisionCitationOf(data: Omit<DossierSentenzaData, 'etichetta'>)
     ...(data.data_deposito ? { data_deposito: data.data_deposito } : {}),
     ...(data.data_decisione ? { data_decisione: data.data_decisione } : {}),
     ...(data.cause_riunite ? { cause_riunite: data.cause_riunite } : {}),
+    ...(data.parti ? { parti: data.parti } : {}),
   });
 }
 
@@ -326,6 +330,9 @@ export function sentenzaFromDecision(identity: DecisionIdentity, attrs: Decision
     // more than 30 joined cases: the citation names the case alone, as the item schema keeps at most 30
     ...(isEuCourt(identity.corte) && attrs.cause_riunite && attrs.cause_riunite.length > 1 && attrs.cause_riunite.length <= 30
       && attrs.cause_riunite.every((c) => EU_CASE.test(c)) ? { cause_riunite: [...attrs.cause_riunite] } : {}),
+    // the ECtHR: the case's name as the source gave it, for the label shown before the server writes the item; the
+    // server drops what the app sends and reads the name again from the source (G-745)
+    ...(isEduCourt(identity.corte) && eduLabelName(attrs.parti) ? { parti: eduLabelName(attrs.parti) as string } : {}),
     // the ECtHR: the citation only says «e altri», so of a judgment on more than 30 applications the first 30 are kept
     ...(isEduCourt(identity.corte) && (attrs.cause_riunite ?? []).filter((c) => EDU_APPLICATION.test(c)).length > 1
       ? { cause_riunite: (attrs.cause_riunite ?? []).filter((c) => EDU_APPLICATION.test(c)).slice(0, 30) } : {}),
