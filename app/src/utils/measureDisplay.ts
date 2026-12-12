@@ -3,7 +3,7 @@
  * listed by, the address that opens it, and what a refusal of the routes means for a lawyer. The labels themselves
  * (`citeMeasure`) are the convention's; this file only chooses between them and the source's own title.
  */
-import { formatDateItalianLong } from './dateUtils';
+import { formatDateForCitation, formatDateItalianLong } from './dateUtils';
 import { citeMeasure, measurePath } from './measureLabels';
 import type {
   FetchMeasureAnswer, MeasureAttributes, MeasureAuthority, MeasureDocument, MeasureIdentity, MeasureReference, MeasureSearchResult,
@@ -90,4 +90,22 @@ export function measureUnreachableMessage(fonte: string): string {
   if (fonte === 'rete') return 'Il server non ha risposto: controlla la connessione e riprova.';
   if (fonte.startsWith('risposta ')) return 'Il servizio non ha risposto correttamente: riprova tra poco.';
   return 'Il sito dell’autorità non risponde in questo momento.';
+}
+
+const KIND_WORDS = { delibera: 'delibera', comunicazione: 'comunicazione', richiamo_attenzione: 'richiamo di attenzione' } as const;
+
+/**
+ * A reference read from words, as the search box shows it before the measure is opened: «Garante privacy, provv.
+ * n. 112/2023», «Consob, delibera n. 23623». Never a citation: the day and the web document number are the source's,
+ * known only once the measure is read, and the label of the convention (`citeMeasure`) is written from them.
+ */
+export function measureReferenceLabel(ref: MeasureReference): string {
+  if (ref.autorita === 'garante_privacy') {
+    if (!ref.numero) return `Garante privacy, doc. web n. ${ref.docweb}`;
+    if (ref.data) return `Garante privacy, provv. ${formatDateForCitation(ref.data)}, n. ${ref.numero}`;
+    return `Garante privacy, provv. n. ${ref.numero}/${ref.anno}`;
+  }
+  if (!ref.numero) return 'Consob, documento del Bollettino';
+  const kind = ref.tipo ? KIND_WORDS[ref.tipo] : 'provv.';
+  return `Consob, ${kind}${ref.data ? ` ${formatDateForCitation(ref.data)},` : ''} n. ${ref.numero}`;
 }
