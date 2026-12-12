@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { absentTarget, featureForPath, presenceOf } from '../../config/surfaces';
 import { useSurface } from '../../hooks/useSurface';
@@ -11,12 +11,29 @@ import { useSurface } from '../../hooks/useSurface';
 export function SurfaceGate({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const surface = useSurface();
+  const waitedTooLong = useWaitedTooLong(surface === undefined);
   const feature = featureForPath(pathname);
   if (!feature) return <>{children}</>;
   if (surface === undefined) {
     const differs = (presenceOf(feature, 'web') === 'absent') !== (presenceOf(feature, 'app') === 'absent');
-    return differs ? null : <>{children}</>;
+    if (!differs) return <>{children}</>;
+    // No answer for long (the question failed: no network, a 5xx): the page has its own gate or error to show, never a
+    // blank for good. The server stays the barrier (Work's pages wait on `/api/work/status`).
+    return waitedTooLong ? <>{children}</> : null;
   }
   if (presenceOf(feature, surface) === 'absent') return <Navigate to={absentTarget(feature)} replace />;
   return <>{children}</>;
+}
+
+/** How long a page whose function differs between web and app waits for the surface before drawing anyway. */
+export const SURFACE_WAIT_MS = 4000;
+
+function useWaitedTooLong(waiting: boolean): boolean {
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    if (!waiting) return undefined;
+    const timer = window.setTimeout(() => setLate(true), SURFACE_WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [waiting]);
+  return waiting && late;
 }

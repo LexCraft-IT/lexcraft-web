@@ -12,9 +12,12 @@ and past release notes. `src/lexcraft.guard.test.ts` refuses «VisuaLex» on a l
 **Where each function lives** (G-775, «una funzione per ciascuno»): `src/config/surfaces.ts` says for every function
 whether it is on the web, in the desktop app or both (`full`, `read`, `note`, `absent`), and its addresses. **Every new
 function enters that table first.** The router (`layout/SurfaceGate`, around the layout's outlet), the sidebar's
-entries, ⌘K and the pages (`useShownHere`, `useFeaturePresence` in `hooks/useSurface.ts`) read it; the surface is the
-local server's answer to `/local/online` (`useInDesktopApp`), never another signal. `config/surfaces.test.ts` refuses a
-page of `App.tsx` that no function names, and the sidebar's test an entry drawn where the table says no.
+entries, ⌘K and the Scrivania (`useShownHere` in `hooks/useSurface.ts`) read it; a page that draws `read` or `note`
+asks `useFeaturePresence`; the surface is the
+local server's answer to `/local/online` (`useInDesktopApp`), never another signal; while it is unknown the gate draws
+nothing for a function that differs between them, for at most `SURFACE_WAIT_MS`. `config/surfaces.test.ts` refuses a
+page of `App.tsx` that no function names and a page behind `WorkRoute` shown on the web; the sidebar's test an entry
+drawn where the table says no.
 
 ### Frontend (`apps/web/src`)
 

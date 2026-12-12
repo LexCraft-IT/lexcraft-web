@@ -6,9 +6,9 @@ import { FEATURES, absentTarget, featureForPath, pathShownOn, presenceOf, shownO
 const src = join(__dirname, '..');
 
 /** Each `<Route>` of `App.tsx` with its full path and whether its element only leads elsewhere. */
-function appRoutes(): { path: string; redirect: boolean }[] {
+function appRoutes(): { path: string; redirect: boolean; workGate: boolean }[] {
   const text = readFileSync(join(src, 'App.tsx'), 'utf8');
-  const routes: { path: string; redirect: boolean }[] = [];
+  const routes: { path: string; redirect: boolean; workGate: boolean }[] = [];
   const stack: string[] = [];
   let at = 0;
   for (;;) {
@@ -34,7 +34,7 @@ function appRoutes(): { path: string; redirect: boolean }[] {
     const parent = stack.join('/');
     const full = `/${[parent, own].filter(Boolean).join('/')}`.replace(/\/+/g, '/');
     if (/^<Route\s+(?:index\s+)?path=/.test(tag)) {
-      routes.push({ path: full, redirect: /<(Navigate|MovedTo|EnvironmentsRedirect|OldAttoRedirect|PersonRedirect|AreaRedirect|WorkSettingsRedirect)\b/.test(tag) });
+      routes.push({ path: full, redirect: /<(Navigate|MovedTo|EnvironmentsRedirect|OldAttoRedirect|PersonRedirect|AreaRedirect|WorkSettingsRedirect)\b/.test(tag), workGate: /<WorkRoute\b/.test(tag) });
     }
     if (tag.endsWith('/>')) {
       at = end + 1;
@@ -77,6 +77,21 @@ describe('where each function lives (config/surfaces.ts)', () => {
       .map((route) => route.path.replace(/:[^/]+/g, 'x').replace(/\/\*$/, ''))
       .filter((path) => featureForPath(path) === undefined);
     expect(unnamed).toEqual([]);
+  });
+
+  it('keeps off the web every page behind Work’s gate (`WorkRoute`): the core answers it in the app only', () => {
+    const gated = appRoutes().filter((route) => route.workGate);
+    expect(gated.length).toBeGreaterThan(5);
+    const onTheWeb = gated
+      .map((route) => route.path.replace(/:[^/]+/g, 'x'))
+      .filter((path) => pathShownOn(path, 'web'));
+    expect(onTheWeb).toEqual([]);
+  });
+
+  it('reads an address with a query or an anchor by its path', () => {
+    expect(featureForPath('/work/quadro?vista=1')).toBe('gestionale');
+    expect(featureForPath('/pratiche#voce')).toBe('dossiers');
+    expect(featureForPath('/?q=1')).toBe('search');
   });
 
   it('says every function on both surfaces, with a known presence', () => {

@@ -1,11 +1,11 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
 const here = vi.hoisted(() => ({ surface: 'web' as 'web' | 'app' | undefined }));
 vi.mock('../../hooks/useSurface', () => ({ useSurface: () => here.surface }));
 
-import { SurfaceGate } from './SurfaceGate';
+import { SURFACE_WAIT_MS, SurfaceGate } from './SurfaceGate';
 
 function Where() {
   return <span data-testid="where">{useLocation().pathname}</span>;
@@ -44,6 +44,19 @@ describe('SurfaceGate — the router reads the table', () => {
     open('/work/quadro');
     expect(screen.queryByText('la pagina')).toBeNull();
     expect(screen.getByTestId('where')).toHaveTextContent('/work/quadro');
+  });
+
+  it('draws the page after a long wait, so a failed question never leaves it blank', () => {
+    vi.useFakeTimers();
+    try {
+      here.surface = undefined;
+      open('/work/quadro');
+      expect(screen.queryByText('la pagina')).toBeNull();
+      act(() => { vi.advanceTimersByTime(SURFACE_WAIT_MS); });
+      expect(screen.getByText('la pagina')).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('draws at once a function that is on both, and an address no function names', () => {

@@ -105,7 +105,9 @@ const under = (pathname: string, root: string) =>
   root === '/' ? pathname === '/' : pathname === root || pathname.startsWith(`${root}/`);
 
 /** The function an address belongs to, by its most specific prefix; undefined for one the table does not name. */
-export function featureForPath(pathname: string): FeatureId | undefined {
+export function featureForPath(address: string): FeatureId | undefined {
+  // An address may carry a query or an anchor: the function is its path's.
+  const pathname = address.split(/[?#]/)[0];
   let best: { feature: FeatureId; length: number } | undefined;
   for (const [feature, row] of Object.entries(FEATURES) as [FeatureId, FeatureRow][]) {
     for (const root of row.paths) {
