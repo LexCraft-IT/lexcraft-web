@@ -1,5 +1,5 @@
 import { WorkConflictError } from '../../../../services/workService';
-import type { ImpegnoKind } from '../../../../types/work';
+import type { ImpegnoKind, WorkArea } from '../../../../types/work';
 
 /** What an impegno is called on screen, one word each (the segments of «Nuovo impegno»). */
 export const IMPEGNO_KIND_LABEL: Record<ImpegnoKind, string> = {
@@ -27,3 +27,14 @@ export function impegnoFailure(error: unknown, fallback: string): string {
   }
   return fallback;
 }
+
+/** Where an impegno goes: the three choices of the row at the top of the form (area, practice, proceeding). */
+export interface ImpegnoWhere {
+  area: WorkArea | '';
+  /** A practice's Work code. */
+  practice: string;
+  /** A proceeding's code; '' with a single proceeding, which is the one chosen. */
+  proceeding: string;
+}
+
+export const NOWHERE: ImpegnoWhere = { area: '', practice: '', proceeding: '' };

@@ -57,14 +57,7 @@ export function useWorkAgenda(filter: AgendaFilter) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [week.data, filter.person, filter.area, areaCodes],
   );
-  const linkedTaskIds = useMemo(() => {
-    const ids = new Set<string>();
-    for (const event of open.data ?? []) if (event.open) for (const task of event.openTasks) ids.add(task.id);
-    for (const event of week.data?.events ?? []) for (const task of event.openTasks) ids.add(task.id);
-    // The task that IS an event (the impegno's) is the event itself on the page.
-    for (const event of [...(open.data ?? []), ...(week.data?.events ?? [])]) if (event.impegno) ids.add(event.impegno.id);
-    return ids;
-  }, [open.data, week.data]);
+  const linkedTaskIds = useMemo(() => linkedTaskIdsOf(open.data, week.data?.events ?? []), [open.data, week.data]);
   const filtering = filter.person !== '' || filter.area !== '';
   return {
     enabled,
@@ -81,6 +74,18 @@ export function useWorkAgenda(filter: AgendaFilter) {
       inArea.retry();
     },
   };
+}
+
+/**
+ * The tasks that are an event's own, by id: the ones the core made from an open event, and the task that IS the event (the
+ * impegno's). A list of tasks leaves them out — the event is what the page shows.
+ */
+export function linkedTaskIdsOf(open: readonly WorkEvent[] | null, week: readonly WorkEvent[]): Set<string> {
+  const ids = new Set<string>();
+  for (const event of open ?? []) if (event.open) for (const task of event.openTasks) ids.add(task.id);
+  for (const event of week) for (const task of event.openTasks) ids.add(task.id);
+  for (const event of [...(open ?? []), ...week]) if (event.impegno) ids.add(event.impegno.id);
+  return ids;
 }
 
 /** Who answers for an event: its own responsible, or else the practice's. */

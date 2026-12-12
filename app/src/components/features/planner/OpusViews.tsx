@@ -218,7 +218,7 @@ export function TodayView() {
   const undated = useUndatedImpegni(agenda.enabled);
   const undatedGroup = (day: string, optimistic: Optimistic) => undated.tasks.length > 0 && (
     <TaskGroup key="undated" foldKey="today:undated" heading="Senza data" count={undated.tasks.length}>
-      <TaskList label="Senza data" tasks={undated.tasks} today={day} optimistic={undated.wrap(optimistic)} subtasksOpen />
+      <TaskList label="Senza data" tasks={undated.tasks} today={day} optimistic={undated.wrap(optimistic)} subtasksOpen withSubtasks />
     </TaskGroup>
   );
   return (
@@ -242,7 +242,7 @@ export function TodayView() {
               count={group.tasks.length}
               actions={group.dossierId ? [{ label: 'Apri la pratica', icon: FolderOpen, onSelect: () => navigate(`/pratiche?dossier=${encodeURIComponent(group.dossierId!)}`) }] : []}
             >
-              <TaskList label={group.title} tasks={group.tasks} today={day} optimistic={optimistic} showDossier={false} subtasksOpen />
+              <TaskList label={group.title} tasks={group.tasks} today={day} optimistic={optimistic} showDossier={false} subtasksOpen withSubtasks />
             </TaskGroup>
           )), undatedGroup(day, optimistic)];
         }
@@ -252,17 +252,17 @@ export function TodayView() {
             {eventsToday}
             {missedDeadline.length > 0 && (
               <TaskGroup foldKey="today:missed" heading="Termini scaduti" count={missedDeadline.length}>
-                <TaskList label="Termini scaduti" tasks={missedDeadline} today={day} optimistic={optimistic} subtasksOpen />
+                <TaskList label="Termini scaduti" tasks={missedDeadline} today={day} optimistic={optimistic} subtasksOpen withSubtasks />
               </TaskGroup>
             )}
             {late.length > 0 && (
               <TaskGroup foldKey="today:late" heading="In ritardo" count={late.length}>
-                <TaskList label="In ritardo" tasks={late} today={day} optimistic={optimistic} subtasksOpen />
+                <TaskList label="In ritardo" tasks={late} today={day} optimistic={optimistic} subtasksOpen withSubtasks />
               </TaskGroup>
             )}
             {rest.length > 0 && (
               <TaskGroup foldKey="today:today" heading={blockHeading(day, day)} count={rest.length}>
-                <TaskList label={dayHeading(day, day)} tasks={rest} today={day} optimistic={optimistic} subtasksOpen dayShown={day} />
+                <TaskList label={dayHeading(day, day)} tasks={rest} today={day} optimistic={optimistic} subtasksOpen withSubtasks dayShown={day} />
               </TaskGroup>
             )}
             {undatedGroup(day, optimistic)}
@@ -350,7 +350,7 @@ export function UpcomingView() {
               return (
                 <TaskGroup key={day} anchorId={`opus-day-${day}`} foldKey={`upcoming:${day}`} heading={blockHeading(day, today)} count={listed.length + dayEvents.length}>
                   {dayEvents.length > 0 && <WorkEventList label={`Eventi: ${dayHeading(day, today)}`} events={dayEvents} today={today} />}
-                  {listed.length > 0 && <TaskList label={dayHeading(day, today)} tasks={listed} today={today} optimistic={optimistic} subtasksOpen dayShown={day} />}
+                  {listed.length > 0 && <TaskList label={dayHeading(day, today)} tasks={listed} today={today} optimistic={optimistic} subtasksOpen withSubtasks dayShown={day} />}
                 </TaskGroup>
               );
             })}

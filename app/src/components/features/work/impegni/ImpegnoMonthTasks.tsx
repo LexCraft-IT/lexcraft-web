@@ -33,7 +33,7 @@ export function ImpegnoMonthTasks({ view }: { view: WorkMonthView }) {
         {shown.map((day) => (
           <div key={day.date} className="grid gap-1">
             <h5 className="text-sm font-medium text-slate-700 dark:text-slate-300">{longDay(day.date, view.today)}</h5>
-            <TaskList label={`Compiti del ${longDay(day.date, view.today)}`} tasks={day.tasks} today={view.today} optimistic={optimistic} dayShown={day.date} />
+            <TaskList label={`Compiti del ${longDay(day.date, view.today)}`} tasks={day.tasks} today={view.today} optimistic={optimistic} subtasksOpen withSubtasks dayShown={day.date} />
           </div>
         ))}
       </TaskSheetScope>
