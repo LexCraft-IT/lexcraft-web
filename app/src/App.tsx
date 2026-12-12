@@ -33,6 +33,7 @@ const ForumProfilePage = lazy(() => PAGE_CODE.forumProfile().then(m => ({ defaul
 const ForumPublicProfilePage = lazy(() => PAGE_CODE.forumPublicProfile().then(m => ({ default: m.ForumPublicProfilePage })));
 const DocumentReviewPage = lazy(() => PAGE_CODE.documents().then(m => ({ default: m.DocumentReviewPage })));
 const RassegneSearchPage = lazy(() => PAGE_CODE.rassegne().then(m => ({ default: m.RassegneSearchPage })));
+const RassegneVolumesPage = lazy(() => PAGE_CODE.rassegneVolumes().then(m => ({ default: m.RassegneVolumesPage })));
 const CreditsPage = lazy(() => PAGE_CODE.credits().then(m => ({ default: m.CreditsPage })));
 const ConnectAiAppPage = lazy(() => PAGE_CODE.connectAiApp().then(m => ({ default: m.ConnectAiAppPage })));
 const OpusPage = lazy(() => PAGE_CODE.opus().then(([m]) => ({ default: m.OpusPage })));
@@ -250,6 +251,9 @@ function App() {
           <Route path="forum/profili/:profileId" element={<ForumPublicProfilePage />} />
           <Route path="documents" element={<DocumentReviewPage />} />
           <Route path="rassegne" element={<RassegneSearchPage />} />
+          <Route path="rassegne/volumi" element={<RassegneVolumesPage />} />
+          <Route path="rassegne/volumi/:volume" element={<RassegneVolumesPage />} />
+          <Route path="rassegne/volumi/:volume/:sezione" element={<RassegneVolumesPage />} />
           <Route path="considerando" element={<RecitalsPage />} />
           {/* How to connect an AI application through MCP, and the connected ones (user menu). */}
           <Route path="collega-app" element={<ConnectAiAppPage />} />

@@ -59,19 +59,24 @@ describe('the citations contract, drawn', () => {
     }
   });
 
-  it("the amending act's own article never opens the act being read, and citex marks it", () => {
+  // contracts #6: the core joins «(con l'art. N)» to the amending act named in the sentence (source «context»).
+  it("the amending act's own article opens the amending act, never the act being read", () => {
     const e = example('note-cp-241-92');
     expect(draw(e.text, null, e.context).links.map((l) => l.text)).not.toContain('art. 5, comma 2');
     const drawn = draw(e.text, e.answer, e.context);
-    expect(drawn.links.map((l) => l.text)).toEqual(['241', '276', '280', '283', '284', '285', '286', '289', '295']);
-    expect(drawn.open).toContainEqual({ text: 'art. 5, comma 2', title: "Riferimento trovato: l'atto non è indicato qui" });
-    expect(drawn.open[0].text).toBe('L. 29 maggio 1982, n. 304');
+    expect(drawn.links.map((l) => l.text)).toEqual(['art. 5, comma 2', '241', '276', '280', '283', '284', '285', '286', '289', '295', 'art. 12, comma 1']);
+    for (const text of ['art. 5, comma 2', 'art. 12, comma 1']) {
+      expect(drawn.links.find((l) => l.text === text)).toMatchObject({ act_type: 'legge', act_number: '304' });
+    }
+    expect(drawn.open).toEqual([{ text: 'L. 29 maggio 1982, n. 304', title: 'l. 304/1982' }]);
   });
 
   it('an article given by the context says so, and a generic reference stays plain text', () => {
     const e = example('synthetic-context-act');
     const drawn = draw(e.text, e.answer, e.context);
-    expect(drawn.links).toEqual([{ text: 'art. 99', act_type: 'codice penale', article: '99', confidence: 0.7, fromContext: true }]);
+    expect(drawn.links.find((l) => l.text === 'art. 99')).toEqual({ text: 'art. 99', act_type: 'codice penale', article: '99', confidence: 0.7, fromContext: true });
+    expect(drawn.links.find((l) => l.text === 'art. 2')).toMatchObject({ act_type: 'decreto legislativo', act_number: '1', article: '2' });
+    expect(drawn.open).toContainEqual({ text: 'articolo 4', title: "Riferimento trovato: l'atto non è indicato qui" });
     expect(drawn.open.map((o) => o.text)).not.toContain('Tale norma');
   });
 
@@ -89,6 +94,8 @@ describe('the citations contract, drawn', () => {
 
 describe('what is not to be trusted', () => {
   const e = example('note-cp-241-92');
+  // The span of «241», whatever its place in the list (contracts #6 put the amending act's article before it).
+  const at241 = e.answer.spans.findIndex((x) => x.text === '241');
   const changed = (change: (a: Example['answer']) => void): SpansAnswer => {
     const answer = structuredClone(e.answer);
     change(answer);
@@ -96,10 +103,10 @@ describe('what is not to be trusted', () => {
   };
 
   it('a span whose text is not at its offsets is dropped and counted, and the parser has its words again', () => {
-    const drawn = draw(e.text, changed((a) => { a.spans[2].start += 1; a.spans[2].end += 1; }), e.context);
+    const drawn = draw(e.text, changed((a) => { a.spans[at241].start += 1; a.spans[at241].end += 1; }), e.context);
     expect(drawn.dropped).toBe(1);
     // «articoli 241, … e 295 del codice penale»: explicit, so the parser reads it too.
-    expect(drawn.links[0]).toMatchObject({ text: '241', act_type: 'codice penale', article: '241' });
+    expect(drawn.links.find((l) => l.text === '241')).toMatchObject({ act_type: 'codice penale', article: '241' });
     expect(drawn.text).toBe(e.text.replace(/\n/g, ''));
   });
 
@@ -120,8 +127,9 @@ describe('what is not to be trusted', () => {
   });
 
   it('a title or an act’s name cannot leave its attribute', () => {
-    const drawn = draw(e.text, changed((a) => { a.spans[2].norm!.tipo_atto = '"><img src=x onerror=alert(1)>'; }), e.context);
+    const drawn = draw(e.text, changed((a) => { a.spans[at241].norm!.tipo_atto = '"><img src=x onerror=alert(1)>'; }), e.context);
     expect(drawn.text).toBe(e.text.replace(/\n/g, ''));
-    expect(drawn.links[0].act_type).toBe('"><img src=x onerror=alert(1)>');
+    expect(drawn.links.find((l) => l.text === '241')?.act_type).toBe('"><img src=x onerror=alert(1)>');
   });
 });
+

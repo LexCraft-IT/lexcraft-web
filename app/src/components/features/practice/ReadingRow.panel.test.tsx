@@ -61,7 +61,8 @@ function setup() {
 }
 
 beforeEach(() => {
-  window.innerWidth = 1500;
+  // A row wide enough for the panel and two windows of their least (2 × 560 + 16 after a third for the panel).
+  window.innerWidth = 1800;
   appStore.setState({
     practices: [], activePracticeId: null, practiceRows: {}, pendingReveal: null,
     readingBackStack: [], windowFocusRequest: null, phoneReader: null, structureWindow: { blockId: null },
@@ -134,6 +135,18 @@ describe('«Apri accanto»: one panel for the windows beside (ramo banco)', () =
     fireEvent.click(within(windows()[1]).getByRole('button', { name: /^Chiudi la finestra/ }));
     expect(windows()).toHaveLength(1);
     expect(within(panel()).getByTestId('caselaw')).toHaveAttribute('data-article', '5');
+  });
+
+  it('two windows on a laptop (a 1200 px row): no panel rather than a row that scrolls sideways (12/12)', () => {
+    window.innerWidth = 1200;
+    setup();
+    render(row());
+    expect(windows()).toHaveLength(2);
+    expect(screen.queryByTestId('reading-row-panel')).toBeNull();
+    // one window left: the panel is back
+    fireEvent.click(within(windows()[1]).getByRole('button', { name: /^Chiudi la finestra/ }));
+    expect(windows()).toHaveLength(1);
+    expect(panel()).toBeInTheDocument();
   });
 
   it('too narrow for even one window and the panel: no panel, the windows share the row', () => {

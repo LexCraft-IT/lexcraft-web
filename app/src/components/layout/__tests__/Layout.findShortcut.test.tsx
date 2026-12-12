@@ -68,15 +68,19 @@ describe('Layout — Cmd/Ctrl+F', () => {
     expect(event.defaultPrevented).toBe(true);
   });
 
-  it('pressed again, focuses the field and selects the query', () => {
+  // The owners, 12 Dec 2026: like Cmd+K on the palette, the same key shuts what it opened.
+  it('pressed again, closes the window, with the field focused or not, and opens it afresh the third time', () => {
     render(<MemoryRouter><Layout /></MemoryRouter>);
     press({ metaKey: true });
-    const field = screen.getByRole('searchbox', FIND) as HTMLInputElement;
-    fireEvent.change(field, { target: { value: 'fatto' } });
-    screen.getByRole('button', { name: 'Chiudi la ricerca' }).focus();
+    expect(screen.getByRole('search', FIND)).toBeInTheDocument();
     press({ metaKey: true });
-    expect(field).toHaveFocus();
-    expect([field.selectionStart, field.selectionEnd]).toEqual([0, 5]);
+    expect(screen.queryByRole('search', FIND)).not.toBeInTheDocument();
+    press({ ctrlKey: true });
+    screen.getByRole('button', { name: 'Chiudi la ricerca' }).focus();
+    press({ ctrlKey: true });
+    expect(screen.queryByRole('search', FIND)).not.toBeInTheDocument();
+    press({ metaKey: true });
+    expect(screen.getByRole('searchbox', FIND)).toHaveFocus();
   });
 
   it('leaves the browser\'s own find alone under an overlay marked data-find-overlay', () => {

@@ -4,9 +4,10 @@ import { useAppStore } from '../../../store/useAppStore';
 import { useReadingSearch } from '../practice/readingHost';
 import { useCitationPreview } from '../../../hooks/useCitationPreview';
 import { useCitationLinks } from '../../../hooks/useCitationLinks';
+import { useWholeWordSelection } from '../../../hooks/useWholeWordSelection';
 import { useDecisionLinks } from '../../../hooks/useDecisionLinks';
 import { CitationPreviewPopup } from '../../ui/CitationPreviewPopup';
-import { DecisionPreviewPopup } from '../../ui/DecisionPreviewPopup';
+import { DecisionPreviewDialog } from './DecisionPreviewDialog';
 import { Toast, type ToastProps } from '../../ui/Toast';
 import { ArticleBody } from '../search/ArticleBody';
 import { closeFindWindow, openFindWindow } from '../../../utils/findWindowControl';
@@ -25,6 +26,7 @@ import { useEntryProposals } from '../../../hooks/useEntryProposals';
 import { useGlossPassage } from '../../../hooks/useGlossPassage';
 import { isGloss } from '../../../utils/aiReview';
 import { GLOSS_WORDS } from '../../../constants/glossWords';
+import { useComposingMark } from '../../../hooks/useComposingMark';
 import { useAnnotationActions } from '../../../hooks/useAnnotationActions';
 import { useInlineNoteAnchors } from '../../../hooks/useInlineNoteAnchors';
 import { useNoteOpener, useSignTarget } from '../../../hooks/useSignTarget';
@@ -127,7 +129,6 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
     loadHighlightsForArticle: s.loadHighlightsForArticle,
   })));
   const contentRef = useRef<HTMLDivElement>(null);
-  const isHoveringPopupRef = useRef(false);
   const preview = useCitationPreview();
   const { showPreview, hidePreview } = preview;
 
@@ -325,7 +326,9 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
   }, [search, hostTabId, onLeave, citedNorms]);
 
   const decisionLinks = useDecisionLinks({ besideId: hostTabId, onOpened: onLeave });
-  useCitationLinks(contentRef, { onOpen: openCitation, origin, showPreview, hidePreview, isHoveringPopupRef, decisions: decisionLinks.links });
+  const citationLinks = useCitationLinks(contentRef, { onOpen: openCitation, origin, showPreview, hidePreview, decisions: decisionLinks.links });
+  // A selection with the pointer takes whole words and whole citations, as the highlighter does (12/12).
+  useWholeWordSelection(contentRef);
 
   const showToast = (message: string, type: ToastProps['type']) => setToast({ message, type });
   const {
@@ -369,6 +372,16 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
   };
   // A gloss opened from the text (a sign, «Discuti») takes the panel; closed, the tab that was there comes back.
   const active: Tab = discussion.open ? 'glosses' : space ?? 'card';
+  // The words a note or a gloss is being written on stay marked while its editor is on screen (the selection is gone): the
+  // gloss's while the discussion is open, the note's while «Note» is shown or the margin's composer is open.
+  const gloss = discussion.open ? discussion.panelProps.draft?.passage : undefined;
+  const noteShown = panel ? active === 'notes' : isNotesOpen || composerRect != null;
+  useComposingMark(
+    textRootRef,
+    plain,
+    noteAnchor && noteShown ? { start: noteAnchor.startOffset, text: noteAnchor.anchorText } : gloss ? { start: gloss.start, text: gloss.quote } : null,
+    html,
+  );
   const pick = (id: Tab) => {
     if (id !== 'glosses' && discussion.open) discussion.panelProps.onClose();
     setSpace(id === 'card' || id === 'glosses' ? null : id);
@@ -579,7 +592,7 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
       </div>
       {!panel && glossesSpace}
       {toast && <Toast message={toast.message} type={toast.type} isVisible onClose={() => setToast(null)} />}
-      <DecisionPreviewPopup {...decisionLinks.popupProps} />
+      <DecisionPreviewDialog {...decisionLinks.dialogProps} openLabel={onLeave ? 'Apri la sentenza' : 'Apri accanto'} />
       <CitationPreviewPopup
         isVisible={preview.isVisible}
         isLoading={preview.isLoading}
@@ -588,11 +601,9 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
         article={preview.article}
         position={preview.position}
         onClose={hidePreview}
-        onMouseEnter={() => { isHoveringPopupRef.current = true; }}
-        onMouseLeave={() => {
-          isHoveringPopupRef.current = false;
-          hidePreview();
-        }}
+        onOpen={citationLinks.openShown}
+        anchor={preview.targetElement}
+        onReposition={preview.updatePosition}
       />
     </div>
   );

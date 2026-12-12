@@ -12,9 +12,10 @@ const MAX_KEPT_PAGES = 50;
 const pages = new Map<string, Promise<SearchDecisionsAnswer>>();
 
 function keyOf(query: DecisionSearchQuery, pagina: number, modo?: 'indice' | 'testo', anni?: DecisionSearchYears): string {
-  const { norma, tema, archivio } = query;
+  const { norma, tema, maschera, corte, archivio } = query;
   const sortedNorma = norma ? Object.fromEntries(Object.entries(norma).filter(([, v]) => v !== undefined).sort(([a], [b]) => a.localeCompare(b))) : undefined;
-  return JSON.stringify([sortedNorma, tema === undefined ? undefined : topicKey(tema), archivio, pagina, modo, anni?.dal, anni?.al]);
+  const mask = maschera ? [maschera.tutte?.trim() || '', maschera.frase?.trim() || '', maschera.nessuna?.trim() || ''] : undefined;
+  return JSON.stringify([sortedNorma, tema === undefined ? undefined : topicKey(tema), archivio, pagina, modo, anni?.dal, anni?.al, ...(mask || corte ? [mask, corte ?? 'cassazione'] : [])]);
 }
 
 export function searchDecisionsCached(query: DecisionSearchQuery, pagina: number, modo?: 'indice' | 'testo', anni?: DecisionSearchYears): Promise<SearchDecisionsAnswer> {

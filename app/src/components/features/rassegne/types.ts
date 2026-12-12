@@ -82,3 +82,87 @@ export interface RassegneSearchQuery {
   archivio?: 'civile' | 'penale';
   cursor?: string;
 }
+
+/**
+ * The volumes read as books (the view «Volumi»): mirrors `/fetch_rassegne_volumi`, `/fetch_rassegne_indice` and
+ * `/fetch_rassegne_capitolo` (`store.py`: `catalogue`, `volume_index`, `chapter`), snake_case verbatim.
+ */
+export interface RassegnaVolume {
+  id: number;
+  anno: number;
+  /** `misto` for the one volume of both archives */
+  archivio: string;
+  numero: number | null;
+  titolo: string;
+  passi: number;
+}
+
+export interface RassegneVolumiResponse {
+  volumi: RassegnaVolume[];
+}
+
+export interface RassegnaIndiceSezione {
+  id: number;
+  numero: string;
+  titolo: string;
+  passi: number;
+}
+
+/** A chapter of the index; a section outside any chapter comes as one with `id` null and no name, holding it alone. */
+export interface RassegnaIndiceCapitolo {
+  id: number | null;
+  nome: string;
+  titolo: string;
+  autori: string[];
+  passi: number;
+  sezioni: RassegnaIndiceSezione[];
+}
+
+/** A part of the index; what sits outside any part comes under one with `nome` and `titolo` null. */
+export interface RassegnaIndiceParte {
+  nome: string | null;
+  titolo: string | null;
+  capitoli: RassegnaIndiceCapitolo[];
+}
+
+export interface RassegnaIndiceResponse {
+  volume: RassegnaVolume;
+  parti: RassegnaIndiceParte[];
+}
+
+/** A passage read in its chapter: its `id` and `testo` are the ones the panel and the search give. */
+export interface RassegnaCapitoloPasso {
+  id: string;
+  testo: string;
+  articoli: RassegnaArticolo[];
+  pronunce: RassegnaPronuncia[];
+}
+
+export interface RassegnaCapitoloSezione {
+  id: number;
+  numero: string;
+  titolo: string;
+  url: string;
+  items: RassegnaCapitoloPasso[];
+}
+
+/** The unit before or after: the section that opens it, what it is and its name (a section's `nome` is its number). */
+export interface RassegnaVicino {
+  sezione: number;
+  tipo: 'capitolo' | 'sezione';
+  nome: string;
+  titolo: string;
+}
+
+export interface RassegnaCapitoloResponse {
+  volume: Omit<RassegnaVolume, 'passi'>;
+  archivio: string;
+  parte: { nome: string; titolo: string } | null;
+  /** null: a section outside any chapter, read alone */
+  capitolo: { id: number; nome: string; titolo: string; autori: string[] } | null;
+  sezioni: RassegnaCapitoloSezione[];
+  passi: number;
+  precedente: RassegnaVicino | null;
+  successivo: RassegnaVicino | null;
+  fonte: string;
+}

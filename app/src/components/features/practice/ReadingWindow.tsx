@@ -72,7 +72,8 @@ export function ReadingWindow({ practiceId, besideRef, onCrossReference, clearTo
   const banco = variante === 'b' && isDesktop && !hostDossier && subject?.kind === 'article' && act !== undefined;
   // The window the shared panel follows is the one pressed or focused last (`ReadingRow`).
   const panel = useWindowPanel();
-  const active = banco && panel?.activeId === besideRef.id;
+  // The darker edge says «the panel follows this window»: none without a panel drawn.
+  const active = banco && panel?.host != null && panel.activeId === besideRef.id;
   const [statusSlot, setStatusSlot] = useState<HTMLElement | null>(null);
   const [toolsSlot, setToolsSlot] = useState<HTMLElement | null>(null);
   const [cmdsSlot, setCmdsSlot] = useState<HTMLElement | null>(null);
@@ -133,7 +134,7 @@ export function ReadingWindow({ practiceId, besideRef, onCrossReference, clearTo
         </header>
       )}
       <ScrollArea data-reading-window-body className="flex-1" viewClassName={cn('pt-3', banco ? 'px-[var(--banco-inset,0.75rem)]' : 'px-3', BODY_PADDING_BOTTOM)} label="Scorrimento del testo">
-        <ReadingWindowBody practiceId={practiceId} besideRef={besideRef} subject={subject} onCrossReference={onCrossReference} />
+        <ReadingWindowBody practiceId={practiceId} besideRef={besideRef} subject={subject} onCrossReference={onCrossReference} hostTitle={title} />
       </ScrollArea>
     </section>
   );
@@ -148,12 +149,14 @@ export function ReadingWindow({ practiceId, besideRef, onCrossReference, clearTo
 
 interface ReadingWindowBodyProps extends Omit<ReadingWindowProps, 'clearTopRight'> {
   subject: Subject | null;
+  /** The host's title bar (a window's): a topic search whose heading would say the same draws none. */
+  hostTitle?: string;
 }
 
 // The body by kind. A window reads under its own id (its way back, its focus); the find window
 // knows its text by its practice (`findHostId`), so «Questa pratica» searches it. The phone's
 // full-screen reader draws the same body (`ReadingFullScreen`).
-export function ReadingWindowBody({ practiceId, besideRef, subject, onCrossReference }: ReadingWindowBodyProps) {
+export function ReadingWindowBody({ practiceId, besideRef, subject, onCrossReference, hostTitle }: ReadingWindowBodyProps) {
   const articleKey = besideRef.kind === 'article' ? besideRef.articleKey : '';
   const actId = subject?.kind === 'article' ? subject.actId : '';
   const textState = useRowText(practiceId, actId, subject?.kind === 'article' ? subject.article : undefined, true);
@@ -200,5 +203,5 @@ export function ReadingWindowBody({ practiceId, besideRef, subject, onCrossRefer
       />
     );
   }
-  return <DecisionSearchTabView tabId={besideRef.id} query={subject.query} />;
+  return <DecisionSearchTabView tabId={besideRef.id} query={subject.query} hostTitle={hostTitle} />;
 }

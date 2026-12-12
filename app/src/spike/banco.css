@@ -165,7 +165,7 @@
 
   /* the panel beside the text: its tabs on a 48 px line, 32 px controls */
   html[data-variante="b"] [data-layout="overview"] section.practice-act [data-panel] > [data-spike-tabs] {
-    background: hsl(var(--card));
+    background-color: hsl(var(--card));
   }
   html[data-variante="b"] [data-layout="overview"] section.practice-act [data-panel] button:not([role="menuitem"]):not([role="menuitemradio"]):not([role="menuitemcheckbox"]) {
     min-height: 0;

@@ -35,6 +35,8 @@ describe('the pages loaded with their route (P1)', () => {
     expect(pageCodeFor('/forum/profili/p1')).toBe(PAGE_CODE.forumPublicProfile);
     expect(pageCodeFor('/documents')).toBe(PAGE_CODE.documents);
     expect(pageCodeFor('/rassegne')).toBe(PAGE_CODE.rassegne);
+    expect(pageCodeFor('/rassegne/volumi')).toBe(PAGE_CODE.rassegneVolumes);
+    expect(pageCodeFor('/rassegne/volumi/96/20839')).toBe(PAGE_CODE.rassegneVolumes);
     expect(pageCodeFor('/crediti')).toBe(PAGE_CODE.credits);
     expect(pageCodeFor('/collega-app')).toBe(PAGE_CODE.connectAiApp);
     expect(pageCodeFor('/work/scadenziario')).toBe(PAGE_CODE.opus);

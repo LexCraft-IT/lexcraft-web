@@ -371,3 +371,29 @@ describe('the palette parser — long runs in linear time', () => {
     expect(extractArticleRefs('art. 5 - bis e art. 6-ter').map((r) => r.numero)).toEqual(['5-bis', '6-ter']);
   });
 });
+
+// The owners' walkthrough of 12 December 2026: «se io inverto cc e 2043 non lo piglia». After a code's sigla, or the
+// Constitution's, a bare number can only be the article: a code has no number of its own.
+describe('a code and a bare number: the number is the article', () => {
+  it.each([
+    ['cc 2043', 'codice civile', '2043'],
+    ['2043 cc', 'codice civile', '2043'],
+    ['c.c. 2043', 'codice civile', '2043'],
+    ['2043 c.c.', 'codice civile', '2043'],
+    ['codice civile 2043', 'codice civile', '2043'],
+    ['cp 575', 'codice penale', '575'],
+    ['575 c.p.', 'codice penale', '575'],
+    ['cpc 115', 'codice di procedura civile', '115'],
+    ['cost 3', 'costituzione', '3'],
+  ])('%s', (input, act, article) => {
+    const parsed = parseLegalCitation(input);
+    expect(parsed).toMatchObject({ act_type: act, article });
+    expect(parsed?.date).toBeUndefined();
+    expect(parsed?.act_number).toBeUndefined();
+  });
+
+  it('a numbered act keeps its number and year', () => {
+    expect(parseLegalCitation('l. 241/1990')).toMatchObject({ act_number: '241', date: '1990' });
+    expect(parseLegalCitation('legge 241 1990')?.article).toBeUndefined();
+  });
+});

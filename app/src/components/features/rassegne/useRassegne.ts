@@ -2,19 +2,21 @@ import { useEffect, useState } from 'react';
 import { fetchRassegne, RassegneError } from '../../../services/rassegneService';
 import type { RassegneQuery, RassegneResponse } from './types';
 import { rememberSearch } from './searchMemory';
+import { clearVolumesMemory } from './volumesMemory';
 
 /**
  * Session cache by query, with in-flight dedupe: the article view is mounted twice (mobile
  * accordion and desktop column), and each copy mounts the panel — one request, not two.
  * A failed load is forgotten so the next mount retries. It holds the words searched (in its
- * keys), so it is cleared at logout (`useAuth`), as the other readers' caches are; so is the page
- * «Rassegne»'s last search (`searchMemory`).
+ * keys), so it is cleared at logout (`useAuth`), as the other readers' caches are; so are the page
+ * «Rassegne»'s last search (`searchMemory`) and what its view «Volumi» read (`volumesMemory`).
  */
 const cache = new Map<string, Promise<RassegneResponse>>();
 
 export function clearRassegneCache(): void {
   cache.clear();
   rememberSearch(null);
+  clearVolumesMemory();
 }
 
 export function loadRassegne(query: RassegneQuery): Promise<RassegneResponse> {

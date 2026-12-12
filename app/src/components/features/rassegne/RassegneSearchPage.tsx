@@ -3,7 +3,7 @@
  * (spec 2026-11-01-rassegne-search-page, G-404). A field, the passages found newest review first,
  * the articles each cites opening in the reader as a search would. The words go in a POST's body
  * (`searchRassegne`), never in the address; the last search is kept in memory for the way back from
- * an article (`searchMemory`).
+ * an article (`searchMemory`). Its other view, «Volumi» (`RassegneViews`), reads the volumes as books.
  */
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -19,6 +19,7 @@ import { RassegneError, searchRassegne } from '../../../services/rassegneService
 import { MAX_QUERY_CHARS, MAX_WORDS, searchWords } from './rassegnaFilters';
 import { failureOf } from './useRassegne';
 import { RassegnaResult } from './RassegnaResult';
+import { RassegneViews } from './RassegneViews';
 import { rememberedSearch, rememberSearch, type RememberedSearch } from './searchMemory';
 
 type Archivio = 'civile' | 'penale';
@@ -185,6 +186,7 @@ function SearchPage({ chosen }: { chosen: string | null }) {
     // A `reading` page (U1): the field, the archives and the passages in one column at the reading measure.
     <PageFrame title="Rassegne" line="Cerca una o più parole in tutte le rassegne del Massimario della Cassazione." width="reading">
       <div className="flex flex-col gap-5">
+        <RassegneViews />
         <form role="search" onSubmit={submit} className="flex flex-col gap-1.5">
           <div className="flex items-end gap-2">
             <div className="min-w-0 flex-1">

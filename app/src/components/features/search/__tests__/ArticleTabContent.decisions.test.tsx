@@ -52,7 +52,7 @@ describe('ArticleTabContent: the decisions its update notes cite', () => {
     let text = '';
     for (let n = walker.nextNode(); n; n = walker.nextNode()) text += n.nodeValue;
     expect(text).toContain('Corte Costituzionale, con sentenza 18-25 luglio 1997, n. 272');
-    fireEvent.click(cites[0]);
+    fireEvent.click(cites[0], { metaKey: true });
     expect(pushReadingBack).toHaveBeenCalledExactlyOnceWith(
       { tabId: 'p-1', blockId: 'act-1', articleId: '640', label: 'art. 640 c.p.' },
     );

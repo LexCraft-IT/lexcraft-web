@@ -663,6 +663,18 @@ export function parseLegalCitation(input: string, customAliases: CustomAlias[] =
     article = extractStandaloneArticle(afterArticle, true);
   }
 
+  // An act with no number of its own (a code, the Constitution) followed by a bare number: the number can only be the
+  // article («cc 2043», «2043 cc», «cp 575»), never a year or an act number (the owners' walkthrough, 12 December
+  // 2026: «se io inverto cc e 2043 non lo piglia»). Only one number, and none an alias gave.
+  if (actType && !article && !fromAlias && !isNumberedActType(actType) && Boolean(actNumber) !== Boolean(date)) {
+    const lone = (actNumber ?? date ?? '').trim();
+    if (/^\d{1,5}$/.test(lone)) {
+      article = lone;
+      actNumber = undefined;
+      date = undefined;
+    }
+  }
+
   // Se non abbiamo estratto nulla di significativo, ritorna null
   if (!actType && !article) {
     return null;

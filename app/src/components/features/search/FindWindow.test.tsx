@@ -21,7 +21,7 @@ import type { ArticleData, NormaVisitata } from '../../../types';
 import { buildItemKey } from '../../../utils/normaKeys';
 import { versionKey } from '../../../utils/versionDisplay';
 import { registerFindRoot } from '../../../utils/findTargets';
-import { closeFindWindow, openFindWindow, setFindWindowDefaultPlace } from '../../../utils/findWindowControl';
+import { closeFindWindow, openFindWindow, setFindWindowDefaultPlace, toggleFindWindow } from '../../../utils/findWindowControl';
 import { useFindWindowScopedTo } from '../../../hooks/useFindWindowScopedTo';
 import { FakeHighlight } from '../../../utils/__fixtures__/openFind';
 import { shortNorm } from '../../../utils/sources';
@@ -134,6 +134,23 @@ describe('FindWindow — opening', () => {
     expect(field()).toHaveFocus();
     expect(field().selectionStart).toBe(0);
     expect(field().selectionEnd).toBe('fatto'.length);
+  });
+
+  it('the shortcut\'s toggle opens it, and closes it when it is open, giving the focus back to where it came from', () => {
+    render(
+      <>
+        <button type="button">Prima</button>
+        <FindWindow />
+      </>,
+    );
+    screen.getByRole('button', { name: 'Prima' }).focus();
+    act(() => toggleFindWindow());
+    expect(field()).toHaveFocus();
+    act(() => toggleFindWindow());
+    expect(screen.queryByRole('search')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Prima' })).toHaveFocus();
+    act(() => toggleFindWindow());
+    expect(screen.getByRole('search', { name: 'Cerca nel testo' })).toBeInTheDocument();
   });
 
   it('a bare second request leaves the scope alone', () => {

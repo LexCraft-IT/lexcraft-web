@@ -229,7 +229,7 @@ describe('ArticleTabContent — a past text is a reading', () => {
     show(article(MIDDLE, PAST));
     fireEvent.click(screen.getByRole('button', { name: 'Giurisprudenza' }));
     expect(screen.getByTestId('rassegne-panel')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Cerca nell’archivio della Cassazione' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Cassazione: citano l’articolo' })).toBeInTheDocument();
   });
 
   it('does not ask the discussions of the passages of a text it will not mark', () => {
@@ -278,7 +278,7 @@ describe('ArticleTabContent — a past text is a reading', () => {
 
 describe('ArticleTabContent — «Cerca sentenze sul tema dell’articolo»', () => {
   const openTopicSearch = vi.fn(() => 'w');
-  const topicLink = () => screen.queryByRole('button', { name: /Cerca sentenze sul tema dell’articolo/ });
+  const topicLink = () => screen.queryByRole('button', { name: 'Apri in una finestra' });
   beforeEach(() => {
     openTopicSearch.mockClear();
     appStore.setState({ openTopicSearch });
