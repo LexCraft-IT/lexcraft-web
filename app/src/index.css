@@ -666,6 +666,13 @@
   background-color: hsl(var(--primary) / 0.26);
 }
 
+/* The words a note or a gloss is being written on (utils/composingMark.ts): the browser's selection is lost when the
+   focus moves into the editor, so the span stays marked through the CSS Custom Highlight API, the text nodes untouched.
+   The selection's own stone (above), a step stronger so it still reads once the selection is inactive: no new colour. */
+::highlight(vlx-composing) {
+  background-color: rgb(138 132 120 / 0.4);
+}
+
 /* Hidden, not removed: hidden text still counts in the offsets. */
 .vlx-hide-header .vlx-heading,
 .vlx-hide-header .vlx-rubrica,

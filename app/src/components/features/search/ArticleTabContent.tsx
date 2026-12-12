@@ -45,6 +45,7 @@ import { citationMarks } from '../../../utils/citationSpans';
 import { wrapCitationsBeforeNotes, wrapCitationsInHtml, type ParsedCitationData } from '../../../utils/citationMatcher';
 import { wrapDecisionCitationsInHtml } from '../../../utils/decisionCitationMatcher';
 import { openCompareWithArticle, getCompareState } from '../../../hooks/useCompare';
+import { useComposingMark } from '../../../hooks/useComposingMark';
 import { useAnnotationActions } from '../../../hooks/useAnnotationActions';
 import { useInlineNoteAnchors } from '../../../hooks/useInlineNoteAnchors';
 import { useNoteOpener, useSignTarget } from '../../../hooks/useSignTarget';
@@ -812,6 +813,14 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     const showGlossPassage = useCallback(
         (id: string, show: boolean) => (show ? showGloss(id) : hideGloss(id)),
         [showGloss, hideGloss],
+    );
+    // The words a note or a gloss is being written on stay marked while the editor has the focus (the selection is gone).
+    const gloss = discussion.panelProps.draft?.passage;
+    useComposingMark(
+        textRootRef,
+        plainArticle,
+        noteAnchor ? { start: noteAnchor.startOffset, text: noteAnchor.anchorText } : gloss ? { start: gloss.start, text: gloss.quote } : null,
+        processedContent,
     );
     // The glosses at the margin (LC74): beside the text where the card can widen, in the notes' column where that is
     // already there, else under the text. One margin per article, opened on its own.

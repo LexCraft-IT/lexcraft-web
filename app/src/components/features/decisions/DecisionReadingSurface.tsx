@@ -26,6 +26,7 @@ import { useEntryProposals } from '../../../hooks/useEntryProposals';
 import { useGlossPassage } from '../../../hooks/useGlossPassage';
 import { isGloss } from '../../../utils/aiReview';
 import { GLOSS_WORDS } from '../../../constants/glossWords';
+import { useComposingMark } from '../../../hooks/useComposingMark';
 import { useAnnotationActions } from '../../../hooks/useAnnotationActions';
 import { useInlineNoteAnchors } from '../../../hooks/useInlineNoteAnchors';
 import { useNoteOpener, useSignTarget } from '../../../hooks/useSignTarget';
@@ -335,6 +336,14 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
   } = useAnnotationActions({
     key, articleId: NO_ARTICLE, plain, breaks: () => blockStarts(plain, structure), showToast,
   });
+  // The words a note or a gloss is being written on stay marked while the editor has the focus (the selection is gone).
+  const gloss = discussion.panelProps.draft?.passage;
+  useComposingMark(
+    textRootRef,
+    plain,
+    noteAnchor ? { start: noteAnchor.startOffset, text: noteAnchor.anchorText } : gloss ? { start: gloss.start, text: gloss.quote } : null,
+    html,
+  );
   // A note's wavy words: its card beside the text, else its paragraph's sheet (A4 §6, no popover).
   const openNoteBeside = useNoteOpener(marginRef, openBlockAt);
   useInlineNoteAnchors(contentRef, decisionNotes, openNoteBeside);

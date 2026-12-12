@@ -297,6 +297,31 @@ describe('DecisionReadingSurface — notes and highlights', () => {
     expect(addAnnotation).toHaveBeenCalledWith(KEY, '', 'da verificare', { anchorText: 'ricorso', startOffset: 3 });
   });
 
+  // 12 Dec 2026 (the owners' walkthrough): the browser's selection is lost when the focus goes into the editor; the words stay
+  // marked through the custom highlight (root rule 23: no node of the text changes) until the note is saved.
+  it('keeps the words of a note being written marked in the text, and unmarks them once it is saved', async () => {
+    const g = globalThis as unknown as { CSS?: unknown; Highlight?: unknown };
+    const saved = { css: g.CSS, highlight: g.Highlight };
+    const registry = new Map<string, { ranges: Range[] }>();
+    g.CSS = { highlights: registry };
+    g.Highlight = class { ranges: Range[]; constructor(...ranges: Range[]) { this.ranges = ranges; } };
+    try {
+      const { container } = render(<DecisionReadingSurface identity={IDENTITY} testo={MOTIVAZIONE} attributi={{}} />);
+      const textBefore = container.textContent;
+      await selectText(container, 3, 10);
+      fireEvent.click(await screen.findByTitle('Aggiungi nota (N)'));
+      const box = await screen.findByRole('textbox');
+      await waitFor(() => expect(registry.get('vlx-composing')?.ranges.map(String)).toEqual(['ricorso']));
+      expect(container.textContent).toBe(textBefore);
+      fireEvent.change(box, { target: { value: 'da verificare' } });
+      fireEvent.click(screen.getByRole('button', { name: /Salva/ }));
+      await waitFor(() => expect(registry.has('vlx-composing')).toBe(false));
+    } finally {
+      g.CSS = saved.css;
+      g.Highlight = saved.highlight;
+    }
+  });
+
   it('draws the sign on an annotated paragraph and its popover lists the notes and highlights', async () => {
     seed([H], [N]);
     const { container } = render(<DecisionReadingSurface identity={IDENTITY} testo={MOTIVAZIONE} attributi={{}} />);

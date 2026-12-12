@@ -9,6 +9,7 @@ import { NoteCard } from './NoteCard';
 import { ReaderSpace } from './ReaderSpace';
 import { useNoteEditing } from '../../../hooks/useNoteEditing';
 import { InTab } from '../../../spike/inTab';
+import { cn } from '../../../lib/utils';
 
 export interface NotesPeekPanelProps {
     isOpen: boolean;
@@ -176,14 +177,26 @@ function PeekBody({
             </div>
     );
     const composer = (
-            <div data-spike-notes-composer="" className={inTab ? 'space-y-2' : 'mt-2 space-y-2 border-t border-slate-200 pt-3 dark:border-slate-800'}>
+            <div
+                data-spike-notes-composer=""
+                className={cn(
+                    // A note on words of the text has a surface of its own, as the margin's card (`NoteDraftCard`): the words and
+                    // their heading are not taken for the text beside it. A free note keeps the plain composer.
+                    noteAnchor && 'space-y-2 rounded-lg border border-amber-300 bg-card p-3 shadow-sm dark:border-amber-700 dark:bg-slate-900',
+                    !noteAnchor && (inTab ? 'space-y-2' : 'mt-2 space-y-2 border-t border-slate-200 pt-3 dark:border-slate-800'),
+                )}
+            >
                 {noteAnchor && (
-                    <div className="flex items-center gap-2 px-2.5 py-1.5 bg-amber-100/70 dark:bg-amber-900/30 rounded-md text-xs border border-amber-300/60 dark:border-amber-800/40">
-                        <StickyNote size={12} className="text-amber-600 dark:text-amber-400 shrink-0" />
-                        <span className="italic flex-1 truncate text-amber-800 dark:text-amber-300">
-                            Ancorata a: &ldquo;{noteAnchor.anchorText}&rdquo;
-                        </span>
-                        <IconButton size="sm" variant="quiet" onClick={onClearAnchor} title="Rimuovi ancoraggio" aria-label="Rimuovi ancoraggio" icon={<X aria-hidden />} />
+                    <div>
+                        <div className="flex items-center gap-2">
+                            <StickyNote size={14} aria-hidden className="shrink-0 text-amber-500" />
+                            <h4 className="flex-1 text-sm font-semibold text-slate-900 dark:text-slate-50">Nuova nota sul passo</h4>
+                            <IconButton size="sm" variant="quiet" onClick={onClearAnchor} title="Rimuovi ancoraggio" aria-label="Rimuovi ancoraggio" icon={<X aria-hidden />} />
+                        </div>
+                        {/* The words, in the app's type and not the text's serif italic; marked in the text too while this is open. */}
+                        <p className="mt-1 line-clamp-3 border-l-2 border-amber-400 pl-2 text-[13px] text-slate-700 dark:text-slate-300">
+                            &ldquo;{noteAnchor.anchorText}&rdquo;
+                        </p>
                     </div>
                 )}
 

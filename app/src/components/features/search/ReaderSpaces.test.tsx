@@ -69,6 +69,32 @@ describe('the reader\'s spaces under the toolbar', () => {
     expect(document.activeElement).not.toBe(document.body);
   });
 
+  it('«Note» on words of the text: a surface of its own, headed «Nuova nota sul passo», the words in the app\'s type', () => {
+    const onClearAnchor = vi.fn();
+    render(
+      <Host label="Note">
+        {(open, close) => (
+          <NotesPeekPanel
+            isOpen={open} onClose={close} annotations={[]} articleLabel="art. 2043 c.c."
+            noteAnchor={{ anchorText: 'un danno ingiusto', startOffset: 12, scopedArticleId: '2043' }}
+            onAddNote={() => {}} onUpdateNote={() => {}} onRemoveNote={() => {}} onClearAnchor={onClearAnchor} onExportTxt={() => {}}
+          />
+        )}
+      </Host>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Note' }));
+    const region = screen.getByRole('region', { name: 'Note su art. 2043 c.c.' });
+    const heading = within(region).getByRole('heading', { name: 'Nuova nota sul passo' });
+    const quote = within(region).getByText('“un danno ingiusto”');
+    // Not the text's serif italic: the quote reads as the editor's, with the card's frame around it all.
+    expect(quote.className).not.toMatch(/\bitalic\b|\bfont-serif\b/);
+    expect(heading.closest('[data-spike-notes-composer]')?.className).toMatch(/border/);
+    expect(heading.closest('[data-spike-notes-composer]')?.className).toMatch(/bg-card/);
+    expect(within(region).getByRole('textbox', { name: 'Nota ancorata' })).toBeInTheDocument();
+    fireEvent.click(within(region).getByRole('button', { name: 'Rimuovi ancoraggio' }));
+    expect(onClearAnchor).toHaveBeenCalled();
+  });
+
   it('«Evidenziazioni»: hide, show and export, in words', () => {
     const onToggle = vi.fn();
     const onExport = vi.fn();
