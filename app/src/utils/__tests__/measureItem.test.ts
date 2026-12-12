@@ -69,6 +69,19 @@ describe('provvedimentoFromMeasure', () => {
       attributi: { data_pubblicazione: '2025-07-07', titolo: 'Comunicazione' },
     }))).toEqual(CONSOB);
   });
+  it('drops a publication day the server would refuse, never the measure; offers nothing the server would refuse', () => {
+    const avviso = (data_pubblicazione: string) => provvedimentoFromMeasure(found({
+      autorita: 'consob',
+      identita: { autorita: 'consob', genere: 'avviso', pagina: 'avviso-consob-del-9-maggio-2025-1', data: '2025-05-09' },
+      attributi: { data_pubblicazione },
+    }), NOW);
+    expect(avviso('2025-05-08')).not.toHaveProperty('data_pubblicazione');
+    expect(avviso('2025-02-30')).not.toHaveProperty('data_pubblicazione');
+    expect(avviso('2025-05-12')?.data_pubblicazione).toBe('2025-05-12');
+    expect(provvedimentoFromMeasure(found({
+      identita: { autorita: 'garante_privacy', numero: '112', data: '2099-03-30' },
+    }), NOW)).toBeNull();
+  });
   it('a document with no identity is not stored', () => {
     expect(provvedimentoFromMeasure(found({}))).toBeNull();
   });

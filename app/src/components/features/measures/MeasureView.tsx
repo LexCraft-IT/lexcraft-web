@@ -69,7 +69,7 @@ function Found({ found, onToast }: { found: MeasureDocument; onToast: (message: 
     // The page's title (`MeasurePage`) is the citation; here, what the source says about the measure.
     <article className="space-y-5">
       <div className="space-y-1">
-        {details(found).map((line) => <p key={line} className={DETAIL}>{line}</p>)}
+        {details(found).map((line, index) => <p key={index} className={DETAIL}>{line}</p>)}
       </div>
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" size="sm" icon={<Copy size={16} />} className={TOUCH_TARGET_RESPONSIVE}

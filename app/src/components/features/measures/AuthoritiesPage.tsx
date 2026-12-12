@@ -175,7 +175,7 @@ export function AuthoritiesPage() {
           <Button type="submit" icon={<Search size={16} aria-hidden />} disabled={loading} className={TOUCH_TARGET_RESPONSIVE}>Cerca</Button>
         </form>
 
-        <div id={statusId} aria-live="polite">
+        <div id={statusId}>
           {view.kind === 'idle' && <p className={QUIET}>Scrivi delle parole, oppure premi «Cerca» per vedere i provvedimenti più recenti.</p>}
           {loading && <p role="status" className={QUIET}>Cerco sul sito dell’autorità…</p>}
           {page && (

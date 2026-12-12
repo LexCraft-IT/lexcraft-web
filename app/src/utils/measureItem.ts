@@ -82,9 +82,14 @@ export function parseProvvedimentoContent(data: unknown, now: Date = new Date())
  * The item a measure's page adds: its identity, the attributes the item schema accepts and the citation computed from
  * those. Null for a measure with no identity (an FAQ: read, never stored, design §4).
  */
-export function provvedimentoFromMeasure(found: Pick<MeasureDocument, 'autorita' | 'identita' | 'attributi'>): DossierProvvedimentoData | null {
+export function provvedimentoFromMeasure(
+  found: Pick<MeasureDocument, 'autorita' | 'identita' | 'attributi'>,
+  now: Date = new Date(),
+): DossierProvvedimentoData | null {
   const { identita, attributi } = found;
   if (!identita) return null;
+  // a publication day the item schema would refuse (no day, in the future, before the act) is dropped, never the
+  // measure: the server's `measureFrom` does the same
   const kept = {
     autorita: identita.autorita,
     ...(identita.tipo ? { tipo: identita.tipo } : {}),
@@ -94,7 +99,10 @@ export function provvedimentoFromMeasure(found: Pick<MeasureDocument, 'autorita'
     // the web document number is the Garante's, an attribute of a numbered measure and the identity of one with none
     ...(identita.autorita === 'garante_privacy' && (identita.docweb ?? attributi.docweb) !== undefined ? { docweb: identita.docweb ?? attributi.docweb } : {}),
     ...(identita.pagina ? { pagina: identita.pagina } : {}),
-    ...(identita.autorita === 'consob' && attributi.data_pubblicazione ? { data_pubblicazione: attributi.data_pubblicazione } : {}),
+    ...(identita.autorita === 'consob' && typeof attributi.data_pubblicazione === 'string'
+      && realDay(attributi.data_pubblicazione, now) && attributi.data_pubblicazione >= identita.data
+      ? { data_pubblicazione: attributi.data_pubblicazione } : {}),
   };
-  return { ...kept, etichetta: provvedimentoCitationOf(kept) };
+  // what the server would refuse is not offered: no «Aggiunto» followed by a silent 400
+  return parseProvvedimentoContent({ ...kept, etichetta: provvedimentoCitationOf(kept) }, now);
 }
