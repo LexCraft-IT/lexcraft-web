@@ -656,16 +656,23 @@ and past release notes. `src/lexcraft.guard.test.ts` refuses «VisuaLex» on a l
   dash did (`layoutId` does not carry it, seen in the browser, #448). An entry is lit (background, column, `aria-current`)
   on its address and on its `activeOn` ones: «Agenda» on `/work/prossimi`, `/work/mese`, `/work/ingresso`, `/work/cestino`, «Ricerca» on
   `/documents` and `/rassegne` in Work, «Assistente» on `/labs/contribuisci` and `/labs/valida` (not on the graph's).
-  **Words, not only icons** (`layout`, `sidebarWidth.ts`): from `xl` the desktop column is a 224 px bar with
+  **Words, not only icons** (`layout`, `sidebarWidth.ts`): from `xl` the desktop column is a bar, 224 px by default, with
   icon and word and the groups' headings (the section's name, or «Learn» and «Contribuisci»), the palette's
   shortcut beside «Ricerca» (⌘K on a Mac, Ctrl K elsewhere); between `lg` and `xl` the 64 px rail of icons, each labelled on hover and keyboard focus; below
   `lg` the drawer, icon and word in rows of 44 px, its foot clear of the home indicator. From `xl` a control
-  at the foot narrows the bar to the rail and widens it again, remembered in the browser under
-  `visualex-sidebar` (`guardedStorage`); wide by default. Every column keeps 10 px of side padding and every
+  at the foot («Riduci») narrows the bar to the rail, at whatever width it was drawn, and widens it again, remembered in the browser under
+  `visualex-sidebar` (`guardedStorage`: `collapsed` and `width`); wide by default, 224 px. **The edge is a handle to drag** (the owners, 12 Dec 2026:
+  «dopo tre giorni lo imparo»; `SidebarResizeHandle`, drawn by `Layout` over the bar's right border from `xl`, never between `lg` and `xl`
+  nor with the bar hidden): the bar follows the pointer between 200 and 360 px (`SIDEBAR_MIN_WIDTH`, `SIDEBAR_MAX_WIDTH`),
+  dragged under 132 px (`SIDEBAR_SNAP_WIDTH`) it becomes the rail and dragged out of the rail it opens at the width reached; a double
+  click gives back 224. A `role="separator"` `aria-orientation="vertical"`, labelled «Larghezza della barra laterale», `aria-valuenow` the
+  width drawn (64 in the rail, with `aria-valuetext` «Solo icone»), `aria-valuemin` 64, `aria-valuemax` 360; focused, ← and → move it
+  by 16 px (← past 200 narrows to the rail, → out of the rail opens it at the width it had), Home narrows, End opens at 360. While it is
+  dragged the column follows at once (`dragging` in the store, never kept) instead of springing. Every column keeps 10 px of side padding and every
   icon a 44 px box, so widening moves no icon: `Layout` animates the column's width (instantly under reduced
   motion) and the words are clipped as it moves. With words the user menu opens over its button, not beside,
   and the button's name carries the username it shows («Menu utente di …», label in name).
-  `Layout` sets the column's drawn width on its root as `--sidebar-width` (224, 64, or 0 hidden or in full
+  `Layout` sets the column's drawn width on its root as `--sidebar-width` (the drawn width, 200 to 360, 64, or 0 hidden or in full
   screen), for what is placed against the window from `lg`: the room a top row keeps for the full-screen button
   (`FOCUS_BUTTON_CLEARANCE`) and the practices' bar (`PracticeBar`).
   The bar's 11 px texts (headings, shortcut) are `SIDEBAR_SMALL_TEXT`, slate 600 / dark slate 400: AA for small
@@ -1588,14 +1595,17 @@ text is plain text; only `((49))` is dimmed.
 note renders (`resolveAnchors`) and of which block shows it
 (`groupAnnotationsByBlock`). With `signs: true` — the practice's rows and windows and the dossier
 reader, not Study Mode — the renderer ends each annotated block with an empty
-`span.vlx-sign`: the note icon, the count and one dot per colour are CSS, so
-the text nodes are untouched. The sign sits inline after the block's text, or
+`span.vlx-sign`: the note icon, the count and the states' shapes are CSS, so
+the text nodes are untouched. A block holding only the reader's plain highlights draws no sign to see (the owners, 12 Dec 2026: the little dot of colour after a
+highlighted passage was «inutile»): the colour is in the text, and a highlight is removed from the text with the highlighter. It keeps a
+sign the keyboard reaches (`data-highlights-only`, hidden from sight until it has the focus, index.css): Tab, then Enter or Shift+Enter,
+is the keyboard's way to the block's sheet and each highlight's «Rimuovi». The sign sits inline after the block's text, or
 in the right margin when the `vlx-frame` size container (a wrapper around the
 text in `ArticleBody`) has room for the 70ch column plus a sign (the query
 writes the measure's number: it cannot read a variable). **No popover** (A4 §6, the owner: «nessun riquadro»): its press
 (`useArticleTextInteractions`, `openBlock`) goes to the block's first card beside the text (`useSignTarget`, below
 «The notes beside the text»), where the column is shown and the block has one there — the block is closed again, so
-the next press does the same —; else (a phone, a narrow reader, a block of highlights or an application's proposed
+the next press does the same —; else (a phone, a narrow reader, a block of an application's proposed
 passages alone), or with Shift (a click or Enter: `blockAll`, the keyboard's way to a block's highlights beside its
 cards; the sign says it, `aria-keyshortcuts`, and so does the «?» dialog), it opens the block's space, `BlockAnnotationsSheet` (LC142, L-73: a `ReaderSpace` under the block, in the text, through `BlockSpace`): the
 proposals first (D7b), an application's glosses, the reader's notes (`NoteMarginCard`, edited and removed in place),
@@ -1877,8 +1887,9 @@ D-078 — `retiredSectionLabel`, which also heads such a note in `NoteCard`, so 
 the article's words) and highlights whose text changed — without it they could no longer be removed.
 
 **Find in the text** («Cerca nel testo», spec §13): one floating `FindWindow` (`features/search/`,
-mounted once in `Layout`, portalled, z-index `findWindow`) opened by Cmd/Ctrl+F (`Layout.tsx`: opens,
-or focuses and selects the query when already open), by «Cerca nel testo» in the «⋯» of `ReadingToolbar`
+mounted once in `Layout`, portalled, z-index `findWindow`) toggled by Cmd/Ctrl+F (`Layout.tsx`, `toggleFindWindow`: opens it with the
+field focused, and closes it when it is open, as Cmd/Ctrl+K does the palette — the owners, 12 Dec 2026; the window knows whether it is open, and
+focus goes back to where it was opened from; `openFindWindow`, the magnifiers' call, still focuses and selects the query of an open one), by «Cerca nel testo» in the «⋯» of `ReadingToolbar`
 (desktop and phone rows; R3: the window gives the focus back to that «⋯») and by the magnifier
 (`FindInTextButton`) of `DecisionReadingToolbar`. Cmd/Ctrl+F is intercepted on `/`
 only, where the workspace is drawn; on every other route it is the browser's, and leaving `/` closes the
@@ -2541,8 +2552,8 @@ pratica», «Note», «Evidenziazioni», «Copia» (`ui/CopyModal`), «Esporta�
 itself still over the page, keeps its window) and «Testo alla data». Each is a `ReaderSpace` (an `Expand`, a region
 with its title and «Chiudi»; the focus on the space, never in a field; Esc and «Chiudi» give it back to the command,
 and wait while a PDF is written): the twin of the Forum's `ForumSpace`, to be unified.
-Hiding them also hides the signs' colour dots and the signs that hold only
-highlights.
+Hiding them also hides the shapes of an application's passages on the signs and the signs that hold only
+them.
 
 **Discussions**: the toolbar's speech-bubble button opens
 `ArticleDiscussionPanel`, a draggable portal whose anchor

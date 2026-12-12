@@ -29,7 +29,6 @@ import {
   resolveAnchors,
   resolveGlosses,
   signAriaLabel,
-  signColors,
   type BlockAnnotations,
   type GlossAnchor,
   type LocatedThread,
@@ -282,10 +281,15 @@ function renderBlocks(
 
 /**
  * An annotated block's sign: a button without a single text node. The note
- * icon, the count and the colour dots are drawn by CSS from the data
+ * icon, the count and the states' shapes are drawn by CSS from the data
  * attributes (index.css, READING SURFACE), so the projection holds
  * (gotcha 23). useArticleTextInteractions opens it; the popover finds it
  * again by `data-block`.
+ *
+ * A block whose only annotations are the reader's own highlights has none (the owners, 12 Dec 2026: the little
+ * circle after a highlighted passage is «inutile», «semplifichiamo»): the colour is in the text and a highlight
+ * is taken off from the text, with the selection. `data-highlights` still counts every highlight of a block that
+ * has a sign for something else.
  */
 export function signHtml(index: number, group: BlockAnnotations | undefined): string {
   const notes = group?.notes.length ?? 0;
@@ -295,12 +299,16 @@ export function signHtml(index: number, group: BlockAnnotations | undefined): st
   if (!group || notes + highlights + threads + glossed === 0) return '';
   // The passages with an application's note (D7b) are named apart, by their notes' states, and drawn by the state's own
   // shape, as on the row's light: a dashed ring to validate, a flag to review, a tick validated, each with its count.
-  // Every other highlight (the reader's, an application's mark with no note) is a dot of its colour. `data-highlights`
-  // still counts them all, so «Nascondi evidenziazioni» hides them with the rest; `data-proposed` counts the open ones.
+  // Every other highlight (the reader's, an application's mark with no note) draws nothing on the sign. `data-highlights`
+  // still counts them all, so «Nascondi evidenziazioni» hides the sign with the rest; `data-proposed` counts the open ones.
   // Only they give the sign a `title`: the shapes alone would not say what they are.
   // An application's glosses (D8) the same way, by their own element (`.vlx-sign-gloss`): not highlights, so «Nascondi
   // evidenziazioni» leaves them and their sign (`data-glosses`).
   const noted = group.highlights.filter((h) => h.proposal?.note);
+  // Highlights alone draw no sign on the page («Semplifichiamo»), but keep one the keyboard reaches (the review of
+  // #147): it is the only keyboard way to the block's sheet, where each highlight has its «Rimuovi». Hidden from sight
+  // until it has the focus (`data-highlights-only`, index.css); it has no text node, so rule 23 is untouched.
+  const highlightsOnly = notes + threads + glossed + noted.length === 0;
   const counts = countAiReview(noted.map((h) => h.proposal!.note!.state));
   const glosses = countAiReview(group.glosses.map((g) => g.state));
   const open = counts.proposed + counts.review;
@@ -309,11 +317,11 @@ export function signHtml(index: number, group: BlockAnnotations | undefined): st
     // Enter goes to the block's first card beside the text, Shift+Enter to everything of it in its sheet (A4 §6).
     `<span class="vlx-sign" role="button" tabindex="0" aria-keyshortcuts="Shift+Enter" data-block="${index}"` +
     ` data-notes="${notes}" data-highlights="${highlights}" data-threads="${threads}" data-glosses="${glossed}"` +
+    (highlightsOnly ? ' data-highlights-only=""' : '') +
     (open > 0 ? ` data-proposed="${open}"` : '') +
     (noted.length + glossed > 0 ? ` title="${escapeAttr(label)}"` : '') +
     ` aria-label="${escapeAttr(label)}">`;
   if (notes > 0) html += `<span class="vlx-sign-notes" data-count="${notes}"></span>`;
-  for (const color of signColors(group.highlights.filter((h) => !h.proposal?.note))) html += `<span class="vlx-sign-dot" data-color="${color}"></span>`;
   if (threads > 0) html += `<span class="vlx-sign-threads" data-count="${threads}"></span>`;
   // In the order the label says them («1 da validare · 1 da rivedere · 1 validato»).
   for (const state of ['proposed', 'review', 'validated'] as const) {

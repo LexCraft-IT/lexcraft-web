@@ -148,6 +148,8 @@ const PILLS: Record<string, number> = {
   'components/features/workspace/StudyMode/StudyModeSummary.tsx': 3,
   'components/layout/Layout.tsx': 3,
   'components/layout/PhoneTopBar.tsx': 1,
+  // the drag handle's line, a thin pill (#147)
+  'components/layout/SidebarResizeHandle.tsx': 1,
   'components/layout/Sidebar.tsx': 7,
   'components/ui/AdvancedExportModal.tsx': 1,
   'components/ui/Button.tsx': 1,
