@@ -545,6 +545,22 @@ describe('CommandPalette — a topic for the Cassazione', () => {
     expect(await screen.findByText('Cerca "perdita di chance" nelle sentenze della Cassazione')).toBeInTheDocument();
   });
 
+  it('⌥2 presses «Sentenza» from the field, not with Ctrl (AltGr on Windows); «Norma» locked drops the topic', async () => {
+    const user = fakeTimeUser();
+    render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} />);
+    const box = screen.getByPlaceholderText(/^Norma, sentenza o tema/);
+    box.focus();
+    fireEvent.keyDown(box, { key: '™', code: 'Digit2', altKey: true, ctrlKey: true });
+    expect(screen.getByRole('button', { name: 'Sentenza' })).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.keyDown(box, { key: '™', code: 'Digit2', altKey: true });
+    expect(screen.getByRole('button', { name: 'Sentenza' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.keyDown(box, { key: '¡', code: 'Digit1', altKey: true });
+    expect(screen.getByRole('button', { name: 'Norma' })).toHaveAttribute('aria-pressed', 'true');
+    await user.type(box, 'perdita di chance');
+    await settle();
+    expect(screen.queryByText(/nelle sentenze della Cassazione/)).not.toBeInTheDocument();
+  });
+
   it('«Tema» pressed searches a norm\'s words as a topic; «Sentenza» lists the courts, which write their head', async () => {
     const user = fakeTimeUser();
     render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} />);

@@ -855,7 +855,8 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
           );
         })}
       </div>
-      <span className={SUBTLE} aria-live="polite">
+      {/* No live region: the palette's status line already says the reading at each change. */}
+      <span className={SUBTLE}>
         {kind === 'auto' ? (won ? `Automatico: letta come ${KIND_LABELS.find(([v]) => v === won)?.[1].toLowerCase()}` : 'Automatico') : 'Bloccato: premi di nuovo per tornare automatico'}
       </span>
     </div>
@@ -898,7 +899,8 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
                 // answers), then a norm — unless the arrows chose another row, which Enter then picks.
                 if (['ArrowDown', 'ArrowUp', 'Home', 'End', 'PageDown', 'PageUp'].includes(e.key)) setMoved(true);
                 // ⌥1, ⌥2, ⌥3: the selector (on a Mac ⌥ changes the key, so the code is read).
-                const digit = e.altKey ? ['Digit1', 'Digit2', 'Digit3'].indexOf(e.nativeEvent.code) : -1;
+                // Not with Ctrl or ⌘: on Windows AltGr is Ctrl+Alt and types «~», «#», «²».
+                const digit = e.altKey && !e.ctrlKey && !e.metaKey ? ['Digit1', 'Digit2', 'Digit3'].indexOf(e.nativeEvent.code) : -1;
                 if (digit >= 0) {
                   e.preventDefault();
                   pressKind(KIND_LABELS[digit][0]);
@@ -1248,6 +1250,8 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
   const atHandHasRows = typed
     ? visibleQuickNorms.length > 0 || visibleAliases.length > 0 || showAliasDoor || showHistoryDoor || visiblePresets.length > 0
     : quickNorms.length > 0 || hasAliases;
+  // «Sentenza» locked with words typed: a favourite norm or an alias would be the first row, and Enter would open a norm.
+  const atHandShown = !(kind === 'sentenza' && typed);
   const selectBody = (
     <Command.List
       // `min-h-0`: in a panel as tall as its content, up to its maximum, the list may shrink below its rows — the
@@ -1306,7 +1310,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
             {readAsRow}
             {/* Under it, only what still matches (a favourite «Art. 2043 c.c.», an alias, an act), in one column. */}
             <Column desktop={isDesktop} className={isDesktop ? 'flex-1' : undefined}>
-              {atHandHasRows && atHandColumn}
+              {atHandHasRows && atHandShown && atHandColumn}
               {actGroups.length > 0 && actColumn}
             </Column>
           </div>
@@ -1317,9 +1321,9 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
           {/* The order drawn is the keyboard's. On a computer the acts come first: the row chosen as the menu
               opens is the first act. On a phone «A portata di mano» comes first when it holds something, so a
               favourite is not under forty acts. */}
-          {!isDesktop && atHandHasRows && <Column desktop={isDesktop}>{atHandColumn}</Column>}
+          {!isDesktop && atHandHasRows && atHandShown && <Column desktop={isDesktop}>{atHandColumn}</Column>}
           <Column desktop={isDesktop}>{actColumn}</Column>
-          {(isDesktop || !atHandHasRows) && (
+          {(isDesktop || !atHandHasRows) && atHandShown && (
             <Column desktop={isDesktop} className={isDesktop ? 'pl-2' : undefined}>{atHandColumn}</Column>
           )}
         </div>
