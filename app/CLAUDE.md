@@ -24,6 +24,13 @@ web). Where Work's Agenda is not, the section `opus` is «Ricerca» with `/` as 
 `features/sections/sections.ts`); the store keeps only the kinds of dossier this surface shows (`dossiersOfThisSurface`
 over `dossierKindShownOn`), the others stay on the server untouched, and the kind choice is drawn only where both are.
 
+**The norms without an account** (G-774): `/norme` (`features/publicSearch/PublicSearchPage`), outside the signed-in
+layout, reads a norm in force from a citation (`useSearchQuery`, then `ArticleReadOnly`: no notes, highlights,
+discussions or dossiers). The ingress lets such a reader through to the norm routes alone (core
+`ANONYMOUS_NORM_ROUTES`), per address, 60 readings every 10 minutes and 300 a day; past them the server's 429
+`anonymous_limit` becomes `ANONYMOUS_LIMIT_WORDS.reached` (`services/api.ts`) in `articleFetchCache`. Signed out, `/`
+with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
+
 ### Frontend (`apps/web/src`)
 
 - **The session is a cookie (A.1, G-455).** The server sets it at sign-in; scripts cannot read it, and no token is ever
