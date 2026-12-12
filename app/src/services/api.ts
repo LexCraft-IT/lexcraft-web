@@ -85,6 +85,17 @@ export const ONLINE_SECTION_NOTES = {
   merlt: 'I dati di MERL-T si gestiscono sul web di LexCraft.',
 } as const;
 
+/** The norms read without signing in (G-774): the limit reached, and the invitation to sign in. */
+export const ANONYMOUS_LIMIT_WORDS = {
+  reached: 'Hai letto molte norme senza accedere: senza un account se ne leggono fino a 60 ogni 10 minuti e 300 al giorno. Accedi per continuare.',
+  invite: 'Con un account leggi senza questo limite, e hai le sentenze, le note e i dossier.',
+} as const;
+
+/** Whether an answer is the limit of the norms read without signing in (429 `anonymous_limit`). */
+export function isAnonymousLimit(status: number, body: unknown): boolean {
+  return status === 429 && (body as { code?: unknown } | null)?.code === 'anonymous_limit';
+}
+
 /** The plain words a reader gets when the server could not be reached. */
 export const CONNECTION_FAILED_MESSAGE = 'Connessione al server non riuscita. La sessione resta aperta: riprova tra poco.';
 

@@ -7,6 +7,7 @@ import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { ConnectGate } from './features/connections/ConnectGate';
 import { AdminRoute } from './components/auth/AdminRoute';
 import { DecisionAddress } from './components/features/decisions/DecisionAddress';
+import { PublicSearchPage } from './features/publicSearch/PublicSearchPage';
 // In the first chunk, as the dialog it replaces was (LC84): opened from every page, never waited for.
 import { SettingsPage } from './components/features/settings/SettingsPage';
 import { OldAttoRedirect } from './components/features/atti/OldAttoRedirect';
@@ -169,6 +170,8 @@ function App() {
           <Route path="/login" element={null} />
           <Route path="/register" element={null} />
         </Route>
+        {/* The norms read without signing in (G-774): the web's alone (`config/surfaces.ts`, `publicSearch`). */}
+        <Route path="/norme" element={<PublicSearchPage />} />
         {/* The sources and their licences: public, so an attribution reads without an account. */}
         <Route path="/crediti" element={<PageBoundary><CreditsPage /></PageBoundary>} />
         {/* The OAuth consent page (MCP spike), outside the app layout: signed in, the page; not signed in, the sign-in

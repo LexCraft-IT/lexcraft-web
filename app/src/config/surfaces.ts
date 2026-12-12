@@ -45,6 +45,8 @@ export const FEATURES = {
     app: 'full',
     paths: ['/', '/sentenze', '/rassegne', '/considerando'],
   },
+  /** The norms read without signing in (G-774), outside the signed-in layout: the web's. */
+  publicSearch: { name: 'Norme senza accesso', web: 'full', app: 'absent', paths: ['/norme'] },
   history: { name: 'Cronologia', web: 'full', app: 'full', paths: ['/history'] },
   bookmarks: { name: 'Segnalibri', web: 'full', app: 'full', paths: ['/segnalibri'] },
   /** The list of dossiers: a practice's (di lavoro) and a topic studied's (di studio), one page. */

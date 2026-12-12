@@ -18,8 +18,10 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
 
   if (loading) return <SessionLoading retrying={retrying} />;
 
-  // Redirect to login if not authenticated, preserving intended destination
+  // Redirect to login if not authenticated, preserving intended destination. The search page itself opens, without an
+  // account, on the norms read without signing in (G-774), which leads to the sign-in in one press.
   if (!isAuthenticated) {
+    if (location.pathname === '/' && !location.search && !location.hash) return <Navigate to="/norme" replace />;
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
