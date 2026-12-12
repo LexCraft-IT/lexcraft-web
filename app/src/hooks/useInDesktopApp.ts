@@ -63,6 +63,14 @@ export function useDesktopAppAnswer(): boolean | undefined {
   return inApp;
 }
 
+/**
+ * The same question outside React (the store's reads): whether the page runs in the desktop app, `undefined` when the
+ * question itself failed.
+ */
+export function desktopAppAnswer(): Promise<boolean | undefined> {
+  return ask().then((value) => (known === undefined ? undefined : value));
+}
+
 /** Tests only: forget what the page was asked. */
 export function _resetInDesktopAppForTests(): void {
   answer = null;

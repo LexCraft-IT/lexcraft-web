@@ -26,6 +26,9 @@ vi.mock('../../../hooks/useTour', () => ({
 import { appStore } from '../../../store/useAppStore';
 import { Layout } from '../Layout';
 
+// The desktop app: `/documents` is the app's (G-775).
+vi.mock('../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => true, useDesktopAppAnswer: () => true, desktopAppAnswer: () => Promise.resolve(true), _resetInDesktopAppForTests: () => {} }));
+
 const original = window.matchMedia;
 beforeEach(() => {
   appStore.setState((s) => ({ settings: { ...s.settings, focusMode: false } }));

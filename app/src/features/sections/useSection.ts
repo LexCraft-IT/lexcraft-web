@@ -6,7 +6,9 @@ import { guardedStorage } from '../../utils/guardedStorage';
 import { useDevMode } from '../devMode/useDevMode';
 import { isStudiaEnabled } from '../studia/featureFlag';
 import type { DossierKind } from '../../types';
-import { SECTIONS, sectionForPath, type Section, type SectionId } from './sections';
+import { sectionForPath, sectionsOn, type Section, type SectionId } from './sections';
+import { useSurface } from '../../hooks/useSurface';
+import { dossierKindShownOn } from '../../config/surfaces';
 import { playSectionTransition } from './sectionTransition';
 
 /**
@@ -44,6 +46,12 @@ export const sectionStore = create<{
  */
 export function useDossierKind(): DossierKind | null {
   const kind = sectionStore((s) => s.dossierKind);
+  // A surface that keeps one kind only (`config/surfaces.ts`: the web the dossiers di studio, the app the practices)
+  // lists and creates that one, from any section.
+  const surface = useSurface() ?? 'web';
+  const lavoro = dossierKindShownOn('lavoro', surface);
+  const studio = dossierKindShownOn('studio', surface);
+  if (lavoro !== studio) return lavoro ? 'lavoro' : 'studio';
   return isStudiaEnabled() ? kind : null;
 }
 
@@ -62,12 +70,27 @@ export function showSectionOfDossier(kind: DossierKind | undefined) {
 }
 
 /** The sections this user can enter: Academia with the development mode (S12), Gymnasium with its flag. */
-function availableSections(devMode: boolean): Section[] {
-  return SECTIONS.filter((s) => (s.id !== 'academia' || devMode) && (s.id !== 'gymnasium' || isStudiaEnabled()));
+function availableSections(devMode: boolean, all: readonly Section[]): Section[] {
+  return all.filter((s) => (s.id !== 'academia' || devMode) && (s.id !== 'gymnasium' || isStudiaEnabled()));
 }
 
 /** The section change on screen, if one is: a second choice brings it to its end first. */
 let finishRunning: (() => void) | null = null;
+
+/** Brings the section change on screen to its end, if one is. */
+function finishRunningChange(): void {
+  finishRunning?.();
+  finishRunning = null;
+}
+
+/** Starts a section change and keeps its end, which it returns. */
+function startChange(start: () => () => void): () => void {
+  finishRunning = start();
+  return finishRunning;
+}
+
+/** Whether the change on screen is this one. */
+const isRunning = (finish: (() => void) | null) => finish !== null && finishRunning === finish;
 
 export function useSection() {
   const { pathname } = useLocation();
@@ -76,6 +99,9 @@ export function useSection() {
   const stored = sectionStore((s) => s.section);
   const setSection = sectionStore((s) => s.setSection);
   const fromPath = sectionForPath(pathname);
+  // Work, or «Ricerca» where Work is not (the web, G-775).
+  const surface = useSurface() ?? 'web';
+  const all = sectionsOn(surface);
 
   // A page of one section makes it the last one, so the Corpus pages after it keep it.
   useEffect(() => {
@@ -88,25 +114,21 @@ export function useSection() {
   const startedHere = useRef<(() => void) | null>(null);
   useEffect(
     () => () => {
-      if (startedHere.current && finishRunning === startedHere.current) {
-        finishRunning();
-        finishRunning = null;
-      }
+      if (isRunning(startedHere.current)) finishRunningChange();
     },
     [],
   );
 
-  const sections = availableSections(devMode);
+  const sections = availableSections(devMode, all);
   const wanted = fromPath ?? stored;
   const section = sections.some((s) => s.id === wanted) ? wanted : 'opus';
 
   /** `still`: chosen in the phone's drawer, whose closing is the change. */
   const chooseSection = (id: SectionId, { still = false }: { still?: boolean } = {}) => {
-    finishRunning?.();
-    finishRunning = null;
+    finishRunningChange();
     const go = () => {
       setSection(id);
-      navigate(SECTIONS.find((s) => s.id === id)!.home);
+      navigate(all.find((s) => s.id === id)!.home);
     };
     // The section's own home again: no change of section to show.
     if (id === section) {
@@ -115,9 +137,8 @@ export function useSection() {
     }
     // By hand: the app's BrowserRouter ignores navigate's `viewTransition` option, which needs a data router. The
     // router renders the new page in a transition: the old page's picture holds until its title is there.
-    finishRunning = playSectionTransition({ section: id, swap: go, still });
-    startedHere.current = finishRunning;
+    startedHere.current = startChange(() => playSectionTransition({ section: id, swap: go, still }));
   };
 
-  return { section, active: SECTIONS.find((s) => s.id === section)!, sections, chooseSection };
+  return { section, active: all.find((s) => s.id === section)!, sections, chooseSection };
 }

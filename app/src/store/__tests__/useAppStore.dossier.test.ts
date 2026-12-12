@@ -18,6 +18,9 @@ vi.mock('../../services/dossierService', () => ({
 import { appStore } from '../useAppStore';
 import { dossierService, type DossierApi, type DossierItemApi } from '../../services/dossierService';
 
+// The desktop app: the practices and Work's tasks are the app's (G-775).
+vi.mock('../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => true, useDesktopAppAnswer: () => true, desktopAppAnswer: () => Promise.resolve(true), _resetInDesktopAppForTests: () => {} }));
+
 const serverDossier: DossierApi = {
     id: 'srv-dossier-1',
     name: 'Ricerca 2043',
@@ -72,12 +75,14 @@ describe('useAppStore dossier sync', () => {
             expect(dossiers[0].kind).toBe('lavoro');
         });
 
-        it('creates a pratica di studio when asked, and changes the kind in «Modifica»', async () => {
+        it('creates in the app a practice even when asked for a dossier di studio (G-776), and changes the kind in «Modifica»', async () => {
             vi.mocked(dossierService.create).mockResolvedValue(serverDossier);
             vi.mocked(dossierService.update).mockResolvedValue(serverDossier);
 
             await appStore.getState().createDossier('GDPR', undefined, 'studio');
-            expect(dossierService.create).toHaveBeenCalledWith({ name: 'GDPR', description: undefined, kind: 'studio' });
+            expect(dossierService.create).toHaveBeenCalledWith({ name: 'GDPR', description: undefined, kind: 'lavoro' });
+            expect(appStore.getState().dossiers[0].kind).toBe('lavoro');
+            appStore.getState().updateDossier('srv-dossier-1', { kind: 'studio' });
             expect(appStore.getState().dossiers[0].kind).toBe('studio');
 
             appStore.getState().updateDossier('srv-dossier-1', { kind: 'lavoro' });

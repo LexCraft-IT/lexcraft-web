@@ -128,6 +128,20 @@ describe('where each function lives (config/surfaces.ts)', () => {
     expect(pathShownOn('/work/quadro', 'web')).toBe(false);
     expect(pathShownOn('/work/quadro', 'app')).toBe(true);
     expect(pathShownOn('/work/mese', 'web')).toBe(false);
-    expect(absentTarget('gestionale')).toBe('/work/scadenziario');
+    expect(absentTarget('gestionale')).toBe('/');
+  });
+
+  it('keeps the web for the community and study, the app for the work (G-775, G-776)', () => {
+    for (const feature of ['practices', 'agenda', 'documentAnalysis', 'pseudonymiser', 'practiceGraph'] as const) {
+      expect(shownOn(feature, 'web'), feature).toBe(false);
+      expect(shownOn(feature, 'app'), feature).toBe(true);
+    }
+    for (const feature of ['studyDossiers', 'learnTasks'] as const) {
+      expect(shownOn(feature, 'web'), feature).toBe(true);
+      expect(shownOn(feature, 'app'), feature).toBe(false);
+    }
+    expect(presenceOf('learn', 'app')).toBe('note');
+    expect(pathShownOn('/work/scadenziario', 'web')).toBe(false);
+    expect(pathShownOn('/documents', 'web')).toBe(false);
   });
 });

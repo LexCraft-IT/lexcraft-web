@@ -28,7 +28,7 @@ describe('the first-run guide', () => {
     const { result } = renderHook(() => useTour());
     act(() => result.current.tryStartTour('welcome'));
     expect(screen.getByRole('dialog', { name: /Le norme, le sentenze/ })).toBeInTheDocument();
-    for (const name of ['Work', 'Learn', 'Forum']) expect(screen.getByText(name)).toBeInTheDocument();
+    for (const name of ['Ricerca', 'Forum', 'Learn']) expect(screen.getByText(name)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Salta' }));
     expect(seen()).toBe(true);
     const open = renderHook(() => useWelcomeGuideOpen());
