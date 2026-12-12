@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { citeMeasure, measureKey, measurePath, referencePath, shortMeasure } from '../measureLabels';
+import { citeMeasure, measureKey, measurePath, parseMeasurePath, referencePath, shortMeasure } from '../measureLabels';
 import type { MeasureIdentity, MeasureReference } from '../../types/measures';
 
 // The identities, keys, pages and labels live in the convention's golden file (`measures`), which the
@@ -23,6 +23,15 @@ interface MeasureCase {
 }
 const { measures } = JSON.parse(readFileSync(findGolden(__dirname), 'utf8')) as { measures: MeasureCase[] };
 
+/** The golden reference as `parseMeasurePath` reads it: the genre of a CONSOB document is no part of its address. */
+function withoutGenre(reference: MeasureReference & { genere?: string }): MeasureReference {
+  const named: MeasureReference & { genere?: string } = { ...reference };
+  delete named.genere;
+  // a document with no number is named by what opens it alone, the day is its attribute
+  if (!named.numero) delete named.data;
+  return named;
+}
+
 describe('the measures of the golden file', () => {
   it('has the cases', () => expect(measures.length).toBeGreaterThanOrEqual(10));
 
@@ -41,4 +50,50 @@ describe('the measures of the golden file', () => {
       expect(referencePath(ref)).toBe(c.identity.reference_path.value);
     });
   }
+
+  for (const c of measures) {
+    const { reference } = c.input;
+    // the identity's page names the day, or what opens a document with no number
+    it(`${c.id}: the page reads back into its reference`, () => {
+      const expected = withoutGenre(reference);
+      expect(parseMeasurePath(c.identity.path.value as string)).toEqual(expected);
+    });
+
+    it(`${c.id}: the page of its reference reads back with the year, or no day`, () => {
+      const named = withoutGenre(reference);
+      // a Garante number's reference page has the year; a CONSOB one has no day at all; a document with no number is the same page
+      const expected = named.numero && named.autorita === 'garante_privacy'
+        ? { ...named, data: undefined, anno: Number(reference.data.slice(0, 4)) }
+        : named.numero ? { ...named, data: undefined } : named;
+      expect(parseMeasurePath(c.identity.reference_path.value as string)).toEqual(expected);
+    });
+  }
+});
+
+describe('parseMeasurePath refuses what is not a measure\'s address', () => {
+  it.each([
+    '/provvedimenti',
+    '/provvedimenti/garante-privacy',
+    '/provvedimenti/garante-privacy/2023-03-30',
+    '/provvedimenti/garante-privacy/2023-03-30/0112',
+    '/provvedimenti/garante-privacy/2023-03-30/112/x',
+    '/provvedimenti/garante-privacy/doc-web/abc',
+    '/provvedimenti/garante-privacy/doc-web/0',
+    '/provvedimenti/garante-privacy/23/112',
+    '/provvedimenti/agcom/2023/1',
+    '/provvedimenti/consob/decreto/23623',
+    '/provvedimenti/consob/delibera/13_25',
+    '/provvedimenti/consob/delibera/2025-7-2/23623',
+    '/provvedimenti/consob/comunicazione/13_25_26_27_28_29',
+    '/provvedimenti/consob/comunicazione/DEM_1/extra/more',
+    '/provvedimenti/consob/pagina',
+    '/provvedimenti/consob/pagina/..',
+    '/provvedimenti/consob/pagina/Avviso',
+    '/provvedimenti/consob/pagina/https:/evil.example',
+    '/sentenze/cassazione/1/2024',
+  ])('%s', (path) => expect(parseMeasurePath(path)).toBeNull());
+
+  it('reads a communication number written with a slash and a trailing slash in the address', () => {
+    expect(parseMeasurePath('/provvedimenti/consob/comunicazione/DEM_6064293/')).toEqual({ autorita: 'consob', tipo: 'comunicazione', numero: 'DEM/6064293' });
+  });
 });

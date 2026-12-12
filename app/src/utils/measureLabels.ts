@@ -77,3 +77,44 @@ export function shortMeasure(m: Named): string {
   const saysItsYear = m.autorita === 'consob' && m.tipo !== 'delibera' && ending !== undefined && (ending === year || ending === year.slice(2));
   return `${head(m)} n. ${m.numero}${saysItsYear ? '' : `/${year}`}`;
 }
+
+const ISO_DAY_IN_PATH = /^\d{4}-\d{2}-\d{2}$/;
+const YEAR_IN_PATH = /^\d{4}$/;
+const REGISTER_NUMBER = /^[1-9]\d{0,3}$/;
+const DELIBERA_NUMBER = /^[1-9]\d{0,5}$/;
+const PROTOCOL_NUMBER = /^[A-Z0-9]{1,12}(?:\/[A-Z0-9]{1,12}){0,4}$/;
+const DOCWEB_NUMBER = /^[1-9]\d{0,7}$/;
+const PAGE_SLUG = /^[a-z0-9][a-z0-9.-]{0,119}(?:\/[a-z0-9.-]{1,120}){0,3}$/;
+const KIND_IN_PATH: Record<string, NonNullable<MeasureReference['tipo']>> = {
+  delibera: 'delibera', comunicazione: 'comunicazione', 'richiamo-attenzione': 'richiamo_attenzione',
+};
+
+/**
+ * The reference a measure's address names, read back from `measurePath` and `referencePath` (their forms are the golden
+ * file's `path` and `reference_path`); null for any other address. Only the shape is checked here: the route says
+ * whether the measure exists. The day sits in the reference as `data`, the bare year as `anno`.
+ */
+export function parseMeasurePath(pathname: string): MeasureReference | null {
+  const parts = pathname.replace(/^\/+|\/+$/g, '').split('/');
+  if (parts[0] !== 'provvedimenti') return null;
+  const [, authority, ...rest] = parts;
+  if (authority === 'garante-privacy') {
+    if (rest.length !== 2) return null;
+    const [first, second] = rest;
+    if (first === 'doc-web') return DOCWEB_NUMBER.test(second) ? { autorita: 'garante_privacy', docweb: Number(second) } : null;
+    if (!REGISTER_NUMBER.test(second)) return null;
+    if (ISO_DAY_IN_PATH.test(first)) return { autorita: 'garante_privacy', numero: second, data: first };
+    return YEAR_IN_PATH.test(first) ? { autorita: 'garante_privacy', numero: second, anno: Number(first) } : null;
+  }
+  if (authority !== 'consob' || rest.length < 2) return null;
+  if (rest[0] === 'pagina') {
+    const slug = rest.slice(1).join('/');
+    return PAGE_SLUG.test(slug) ? { autorita: 'consob', pagina: slug } : null;
+  }
+  const tipo = Object.hasOwn(KIND_IN_PATH, rest[0]) ? KIND_IN_PATH[rest[0]] : undefined;
+  if (!tipo || rest.length > 3) return null;
+  const numero = rest[rest.length - 1].replace(/_/g, '/');
+  if (!(tipo === 'delibera' ? DELIBERA_NUMBER : PROTOCOL_NUMBER).test(numero)) return null;
+  if (rest.length === 2) return { autorita: 'consob', tipo, numero };
+  return ISO_DAY_IN_PATH.test(rest[1]) ? { autorita: 'consob', tipo, numero, data: rest[1] } : null;
+}
