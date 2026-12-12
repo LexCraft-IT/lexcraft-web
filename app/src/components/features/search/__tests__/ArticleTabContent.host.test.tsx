@@ -135,7 +135,7 @@ describe('ArticleTabContent — the search gestures go to the host (LC52 c2)', (
       validity: CURRENT,
     }, sameAct);
     // the first link is the article's own heading («Art. 5», the same act); the second, the civil code's
-    fireEvent.click(container.querySelectorAll('.citation-hover')[1]);
+    fireEvent.click(container.querySelectorAll('.citation-hover')[1], { metaKey: true });
     expect(hostSearch).toHaveBeenCalledWith(expect.objectContaining({ act_type: 'codice civile', article: '2043', version: 'vigente' }));
     expect(triggerSearch).not.toHaveBeenCalled();
     expect(sameAct).not.toHaveBeenCalled();

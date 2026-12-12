@@ -35,10 +35,11 @@ import { Toast } from '../../ui/Toast';
 import { CopyModal, type CopyOptions } from '../../ui/CopyModal';
 import { AdvancedExportModal } from '../../ui/AdvancedExportModal';
 import { CitationPreviewPopup } from '../../ui/CitationPreviewPopup';
-import { DecisionPreviewPopup } from '../../ui/DecisionPreviewPopup';
+import { DecisionPreviewDialog } from '../decisions/DecisionPreviewDialog';
 import { useDecisionLinks } from '../../../hooks/useDecisionLinks';
 import { useCitationPreview } from '../../../hooks/useCitationPreview';
 import { useCitationLinks } from '../../../hooks/useCitationLinks';
+import { useWholeWordSelection } from '../../../hooks/useWholeWordSelection';
 import { useCitationSpans } from '../../../hooks/useCitationSpans';
 import { citationMarks } from '../../../utils/citationSpans';
 import { wrapCitationsBeforeNotes, wrapCitationsInHtml, type ParsedCitationData } from '../../../utils/citationMatcher';
@@ -263,7 +264,6 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     // Citation preview hook - destructure to get stable function references
     const citationPreviewState = useCitationPreview();
     const { showPreview, hidePreview } = citationPreviewState;
-    const isHoveringPopupRef = useRef(false);
 
     // Full-consent contributors in the development mode get the inline NER feedback bar on the
     // citation preview popup (surface=article_xref, Loop β #2): a citation report, like the
@@ -907,14 +907,15 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         }
     }, [onCrossReferenceNavigate, norma_data, search]);
     const decisionLinks = useDecisionLinks({ besideId: originTabId ?? tabId });
-    useCitationLinks(contentRef, {
+    const citationLinks = useCitationLinks(contentRef, {
         onOpen: onCrossReferenceNavigate ? openCitation : undefined,
         origin: citationOrigin,
         showPreview,
         hidePreview,
-        isHoveringPopupRef,
         decisions: decisionLinks.links,
     });
+    // A selection with the pointer takes whole words and whole citations, as the highlighter does (12/12).
+    useWholeWordSelection(contentRef);
 
     // «Cerca sentenze sul tema dell'articolo» searches the Cassazione by the rubric, when the text has one:
     // not a notice the source served in its place (an article that did not exist yet, one repealed or
@@ -1409,7 +1410,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 />
             )}
 
-            <DecisionPreviewPopup {...decisionLinks.popupProps} />
+            <DecisionPreviewDialog {...decisionLinks.dialogProps} openLabel="Apri accanto" />
 
             {/* Citation Preview Popup */}
             <CitationPreviewPopup
@@ -1420,11 +1421,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 article={citationPreviewState.article}
                 position={citationPreviewState.position}
                 onClose={hidePreview}
-                onMouseEnter={() => { isHoveringPopupRef.current = true; }}
-                onMouseLeave={() => {
-                    isHoveringPopupRef.current = false;
-                    hidePreview();
-                }}
+                onOpen={onCrossReferenceNavigate ? citationLinks.openShown : undefined}
+                anchor={citationPreviewState.targetElement}
             />
             </div>
 

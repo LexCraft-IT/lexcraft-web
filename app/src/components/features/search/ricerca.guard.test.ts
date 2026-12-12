@@ -54,11 +54,13 @@ describe('Search and reader, the common components', () => {
     expect(windows).toEqual([...WINDOWS, ...CONFIRMATIONS, ...ALLOWED].sort());
   });
 
-  // L-74 (LC142): the citation previews on hover are allowed over the text as pure tooltips (`role="tooltip"`): words
-  // only, nothing to press or scroll. The click on the citation opens the norm or the decision beside the text.
-  it('keeps the citation previews pure tooltips', () => {
+  // L-74 (LC142): a hover popup over the text is a pure tooltip (`role="tooltip"`): words only, nothing to press or
+  // scroll. Since 12 December 2026 a citation in a text previews on a click, not on hover (the owners' walkthrough):
+  // the norm's preview is then a dialog with «Apri accanto» (`CitationPreviewPopup`'s `onOpen`), the decision's is
+  // `DecisionPreviewDialog`. The decision's tooltip body stays words only.
+  it('keeps the decision\'s hover popup a pure tooltip', () => {
     const UI = resolve(process.cwd(), 'src/components/ui');
-    for (const name of ['CitationPreviewPopup.tsx', 'DecisionPreviewPopup.tsx']) {
+    for (const name of ['DecisionPreviewPopup.tsx']) {
       const source = readFileSync(join(UI, name), 'utf8');
       // The scroll is checked by their own tests: the list's dialog shares the decision's body and keeps it.
       expect(source, name).not.toMatch(/<button|<Button|onClick|footer=/);

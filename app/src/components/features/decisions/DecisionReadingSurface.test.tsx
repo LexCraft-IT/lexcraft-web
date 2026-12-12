@@ -94,7 +94,7 @@ describe('DecisionReadingSurface', () => {
     const { container } = render(
       <DecisionReadingSurface identity={IDENTITY} testo={TESTO} attributi={{ sezione: '3' }} hostTabId="dec-tab" />,
     );
-    fireEvent.click(container.querySelector('.citation-hover')!);
+    fireEvent.click(container.querySelector('.citation-hover')!, { metaKey: true });
     expect(appStore.getState().searchTrigger).toEqual({
       act_type: 'codice civile', act_number: '', date: '', article: '2043',
       version: 'vigente', besideId: 'dec-tab',
@@ -108,7 +108,7 @@ describe('DecisionReadingSurface', () => {
     const { container } = render(
       <DecisionReadingSurface identity={IDENTITY} testo={TESTO} attributi={{ sezione: '3' }} hostTabId="practice-1" hostBlockId="decision-1" />,
     );
-    fireEvent.click(container.querySelector('.citation-hover')!);
+    fireEvent.click(container.querySelector('.citation-hover')!, { metaKey: true });
     expect(appStore.getState().searchTrigger).toMatchObject({ besideId: 'practice-1' });
     expect(pushReadingBack).toHaveBeenCalledExactlyOnceWith(
       { tabId: 'practice-1', blockId: 'decision-1', articleId: '', label: 'Cass. civ., sez. III, n. 99999/2024' },
@@ -117,7 +117,7 @@ describe('DecisionReadingSurface', () => {
 
   it('without a host tab the norm opens by the ordinary search and no way back is recorded', () => {
     const { container } = render(<DecisionReadingSurface identity={IDENTITY} testo={TESTO} attributi={{}} />);
-    fireEvent.click(container.querySelector('.citation-hover')!);
+    fireEvent.click(container.querySelector('.citation-hover')!, { metaKey: true });
     expect(appStore.getState().searchTrigger).toMatchObject({ act_type: 'codice civile', article: '2043' });
     expect(appStore.getState().searchTrigger).not.toHaveProperty('besideId');
     expect(appStore.getState().readingBackStack).toEqual([]);
@@ -130,7 +130,7 @@ describe('DecisionReadingSurface', () => {
       <DecisionReadingSurface identity={IDENTITY} testo={TESTO} attributi={{}} onLeave={onLeave} citedNorms={{ holds: () => true, open }} />,
     );
     const link = container.querySelector<HTMLElement>('.citation-hover')!;
-    fireEvent.click(link);
+    fireEvent.click(link, { metaKey: true });
     expect(open).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ act_type: 'codice civile', article: '2043' }), link);
     expect(appStore.getState().searchTrigger).toBeNull();
     expect(onLeave).not.toHaveBeenCalled();
@@ -194,7 +194,7 @@ describe('DecisionReadingSurface — the decisions the text cites', () => {
     const { container } = render(
       <DecisionReadingSurface identity={IDENTITY} testo={CITING} attributi={{ sezione: '3' }} hostTabId="practice-1" hostBlockId="decision-1" />,
     );
-    fireEvent.click(container.querySelector('.decision-cite')!);
+    fireEvent.click(container.querySelector('.decision-cite')!, { metaKey: true });
     expect(pushReadingBack).toHaveBeenCalledExactlyOnceWith(
       { tabId: 'practice-1', blockId: 'decision-1', articleId: '', label: 'Cass. civ., sez. III, n. 99999/2024' },
     );
@@ -224,7 +224,7 @@ describe('DecisionReadingSurface — a Corte costituzionale decision cites its o
 
   it('a click opens the precedent beside the host', () => {
     const { container } = render(<DecisionReadingSurface identity={CC} testo={OWN} attributi={{}} hostTabId="practice-1" />);
-    fireEvent.click(container.querySelector('.decision-cite')!);
+    fireEvent.click(container.querySelector('.decision-cite')!, { metaKey: true });
     expect(openDecision).toHaveBeenCalledExactlyOnceWith({ corte: 'corte_costituzionale', numero: 207, anno: 2018 }, { fromLink: true, besideId: 'practice-1' });
   });
 
@@ -585,7 +585,7 @@ describe('DecisionReadingSurface — the key passages', () => {
     const { container } = mount(testo);
     const link = container.querySelector<HTMLElement>('[data-key-passage] .citation-hover')!;
     expect(link).not.toBeNull();
-    await act(async () => { fireEvent.click(link); });
+    await act(async () => { fireEvent.click(link, { metaKey: true }); });
     expect(screen.queryByRole('dialog', { name: /evidenziato automaticamente/ })).toBeNull();
   });
 

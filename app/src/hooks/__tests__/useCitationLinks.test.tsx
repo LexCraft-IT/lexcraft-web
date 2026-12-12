@@ -1,17 +1,18 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { appStore } from '../../store/useAppStore';
 import { wrapCitationsInHtml } from '../../utils/citationMatcher';
-import { useCitationLinks, type CitationLinksOptions } from '../useCitationLinks';
+import { useCitationLinks, type CitationLinksHandle, type CitationLinksOptions } from '../useCitationLinks';
 
 const ORIGIN = { tabId: 'tab-1', blockId: 'block-1', articleId: '1', label: 'Art. 1 c.c.' };
 const HTML = wrapCitationsInHtml('<p>Vedi l\'art. 2043 c.c. per il danno.</p>');
 
-function Host(props: Omit<CitationLinksOptions, 'isHoveringPopupRef'> & { hovering?: boolean }) {
+const handles: { current: CitationLinksHandle | null } = { current: null };
+function Host(props: CitationLinksOptions) {
   const ref = useRef<HTMLDivElement>(null);
-  const hoveringRef = useRef(props.hovering ?? false);
-  useCitationLinks(ref, { ...props, isHoveringPopupRef: hoveringRef });
+  const handle = useCitationLinks(ref, props);
+  useEffect(() => { handles.current = handle; });
   return <div ref={ref} data-testid="host" dangerouslySetInnerHTML={{ __html: HTML }} />;
 }
 
@@ -22,73 +23,76 @@ const pushReadingBack = vi.fn();
 const originalPush = appStore.getState().pushReadingBack;
 beforeEach(() => {
   pushReadingBack.mockClear();
+  handles.current = null;
   appStore.setState({ pushReadingBack } as never);
 });
 afterEach(() => appStore.setState({ pushReadingBack: originalPush }));
 
 describe('useCitationLinks', () => {
-  it('a click records the origin, then opens the citation, with the link clicked, and hides the preview', () => {
+  it('nothing happens on hover or focus (the owners, 12/12: a citation opens only when clicked)', () => {
+    const showPreview = vi.fn();
     const onOpen = vi.fn();
+    render(<Host onOpen={onOpen} showPreview={showPreview} hidePreview={vi.fn()} />);
+    fireEvent.mouseEnter(citation());
+    fireEvent.mouseOver(citation());
+    fireEvent.focusIn(citation());
+    expect(showPreview).not.toHaveBeenCalled();
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it('a click shows the preview by the citation; its «Apri accanto» records the origin, opens, hides', () => {
+    const onOpen = vi.fn();
+    const showPreview = vi.fn();
     const hidePreview = vi.fn();
-    render(<Host onOpen={onOpen} origin={ORIGIN} showPreview={vi.fn()} hidePreview={hidePreview} />);
+    render(<Host onOpen={onOpen} origin={ORIGIN} showPreview={showPreview} hidePreview={hidePreview} />);
     fireEvent.click(citation());
-    expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ article: '2043' }), citation());
+    expect(showPreview).toHaveBeenCalledWith(citation(), expect.objectContaining({ article: '2043' }), expect.any(String));
+    expect(onOpen).not.toHaveBeenCalled();
+    expect(pushReadingBack).not.toHaveBeenCalled();
+    handles.current!.openShown();
     expect(pushReadingBack).toHaveBeenCalledExactlyOnceWith(ORIGIN);
+    expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ article: '2043' }), citation());
     expect(hidePreview).toHaveBeenCalled();
   });
 
-  it('records nothing without an origin, and does nothing without a handler', () => {
+  it('⌘/Ctrl-click opens at once, as the link did before', () => {
     const onOpen = vi.fn();
-    const { unmount } = render(<Host onOpen={onOpen} showPreview={vi.fn()} hidePreview={vi.fn()} />);
+    const showPreview = vi.fn();
+    render(<Host onOpen={onOpen} origin={ORIGIN} showPreview={showPreview} hidePreview={vi.fn()} />);
+    fireEvent.click(citation(), { metaKey: true });
+    fireEvent.click(citation(), { ctrlKey: true });
+    expect(showPreview).not.toHaveBeenCalled();
+    expect(onOpen).toHaveBeenCalledTimes(2);
+    expect(pushReadingBack).toHaveBeenCalledTimes(2);
+  });
+
+  it('without a preview a click opens at once; without a handler nothing opens', () => {
+    const onOpen = vi.fn();
+    const { unmount } = render(<Host onOpen={onOpen} />);
     fireEvent.click(citation());
     expect(onOpen).toHaveBeenCalledTimes(1);
     expect(pushReadingBack).not.toHaveBeenCalled();
     unmount();
     render(<Host origin={ORIGIN} showPreview={vi.fn()} hidePreview={vi.fn()} />);
     fireEvent.click(citation());
+    handles.current!.openShown();
     expect(pushReadingBack).not.toHaveBeenCalled();
   });
 
-  it('hovering a citation asks for its preview; leaving it hides the preview unless the popup is hovered', () => {
-    vi.useFakeTimers();
-    try {
-      const showPreview = vi.fn();
-      const hidePreview = vi.fn();
-      const { unmount } = render(<Host showPreview={showPreview} hidePreview={hidePreview} />);
-      fireEvent.mouseEnter(citation());
-      expect(showPreview).toHaveBeenCalledWith(citation(), expect.objectContaining({ article: '2043' }), expect.any(String));
-      fireEvent.mouseLeave(citation());
-      vi.advanceTimersByTime(150);
-      expect(hidePreview).toHaveBeenCalledTimes(1);
-      unmount();
-
-      const kept = vi.fn();
-      render(<Host showPreview={vi.fn()} hidePreview={kept} hovering />);
-      fireEvent.mouseLeave(citation());
-      vi.advanceTimersByTime(150);
-      expect(kept).not.toHaveBeenCalled();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it('a citation the keyboard reaches opens with Enter, and its preview follows the focus', () => {
-    const onOpen = vi.fn();
+  it('a citation the keyboard reaches shows its preview with Enter, not with another key', () => {
     const showPreview = vi.fn();
-    render(<Host onOpen={onOpen} showPreview={showPreview} hidePreview={vi.fn()} />);
-    fireEvent.focusIn(citation());
-    expect(showPreview).toHaveBeenCalledTimes(1);
+    render(<Host onOpen={vi.fn()} showPreview={showPreview} hidePreview={vi.fn()} />);
     fireEvent.keyDown(citation(), { key: 'a' });
-    expect(onOpen).not.toHaveBeenCalled();
+    expect(showPreview).not.toHaveBeenCalled();
     fireEvent.keyDown(citation(), { key: 'Enter' });
-    expect(onOpen).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ article: '2043' }), citation());
+    expect(showPreview).toHaveBeenCalledTimes(1);
   });
 
   it('uses the handler of the latest render without re-attaching', () => {
     const first = vi.fn();
     const second = vi.fn();
-    const { rerender } = render(<Host onOpen={first} showPreview={vi.fn()} hidePreview={vi.fn()} />);
-    rerender(<Host onOpen={second} showPreview={vi.fn()} hidePreview={vi.fn()} />);
+    const { rerender } = render(<Host onOpen={first} />);
+    rerender(<Host onOpen={second} />);
     fireEvent.click(citation());
     expect(first).not.toHaveBeenCalled();
     expect(second).toHaveBeenCalledTimes(1);
@@ -98,9 +102,8 @@ describe('useCitationLinks', () => {
     const onOpen = vi.fn();
     function Late() {
       const ref = useRef<HTMLDivElement>(null);
-      const hoveringRef = useRef(false);
       const [shown, setShown] = useState(0);
-      useCitationLinks(ref, { onOpen, showPreview: vi.fn(), hidePreview: vi.fn(), isHoveringPopupRef: hoveringRef });
+      useCitationLinks(ref, { onOpen });
       return (
         <>
           <button onClick={() => setShown((n) => n + 1)}>next</button>

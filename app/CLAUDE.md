@@ -2353,13 +2353,19 @@ two spans with one key). It reads the visible text with the tags removed and the
 `DecisionReadingSurface` (with `within: 'cassazione'` when the decision read is the Cassazione's, and its own
 path as `selfPath`, so a decision never links to itself) and `ArticleTabContent` (Normattiva's update notes cite
 the Corte costituzionale). `useCitationLinks` takes a `decisions` option (`DecisionLinksOptions`); `useDecisionLinks`
-builds it and the popup's props: a click records the way back from the surface's origin, then
-`openDecision(reference, { fromLink: true, besideId: <host> })` (the reference is rebuilt from the path with
+builds it and `dialogProps` for `DecisionPreviewDialog`. **A citation in a text previews on a click, never on hover**
+(the owners' walkthrough, 12 December 2026: «le citazioni si aprano solo se vengono cliccate»): a click, or Enter on a
+citation the keyboard reached, shows the preview by it at once — a norm's in `CitationPreviewPopup` with `onOpen`, a
+decision's in the lists' `DecisionPreviewDialog` —, whose «Apri accanto» («Apri la sentenza» off the search page)
+records the way back from the surface's origin, then opens it (`useCitationLinks`' `openShown` for a norm;
+`openDecision(reference, { fromLink: true, besideId: <host> })` for a decision, the reference rebuilt from the path with
 `decisionReferenceOfPath`; the practice's window rule and the phone's full-screen reader are the store's).
-Hover for 400 ms (`useDecisionPreview`) shows `DecisionPreviewPopup`, on the same frame as the norm popup
-(`ui/PreviewFrame`, `calculatePreviewPosition`): the decision's heading and first lines from
-`fetchDecisionCached` (one request per decision for the session, none without a hover that lasted; the pointer
-leaving first drops the pending request), «Con questi estremi esistono N decisioni» for an ambiguous reference. For a
+⌘/Ctrl-click opens at once. Nothing happens on hover or focus. The preview (`ui/PreviewFrame`,
+`calculatePreviewPosition`) shows the decision's heading and first lines from `fetchDecisionCached` (one request per
+decision for the session), «Con questi estremi esistono N decisioni» for an ambiguous reference.
+**A selection made with the pointer in an article's or a decision's text** takes whole words and every citation it
+touches whole (`hooks/useWholeWordSelection.ts`, over `wholeWordsRange`; the owners, 12/12: «L'evidenziatore lo fa…
+voglio che sia fatto anche per il selettore generico»); Alt keeps the piece exactly, the keyboard's selection stays as made. For a
 found decision the body is its first key passage — the principle, else the dispositivo — read with its line breaks as
 spaces and named with «· evidenziato automaticamente» (`previewKeyPassage`, `keyPassageText`; computed once per answer),
 else its first lines (`previewLines`): the first lines of a Cassazione decision are its parties.

@@ -1,10 +1,10 @@
 /**
- * CitationPreviewPopup - Popup hover per preview di citazioni normative.
- *
- * Mostra le prime righe dell'articolo citato.
+ * CitationPreviewPopup - the preview of a norm a text cites: the cited article's first lines.
  */
 
+import { useEffect, useRef } from 'react';
 import { Loader2, AlertCircle } from 'lucide-react';
+import { Button } from './Button';
 import type { ArticleData } from '../../types';
 import type { ParsedCitationData } from '../../utils/citationMatcher';
 import { formatCitationLabel } from '../../utils/citationMatcher';
@@ -18,13 +18,21 @@ interface CitationPreviewPopupProps {
   article: ArticleData | null;
   position: { top: number; left: number };
   onClose: () => void;
+  /**
+   * «Apri accanto»: opens the citation shown. Given, the preview is a non-modal dialog opened by a click on the
+   * citation (the owners' walkthrough, 12 December 2026: nothing opens on hover); a press outside, the X or Esc close
+   * it and the focus goes back to the citation, unless «Apri accanto» handed it on.
+   */
+  onOpen?: () => void;
+  /** The citation the preview was opened from: a press on it is not a press outside. */
+  anchor?: HTMLElement | null;
   onMouseEnter?: () => void;
   onMouseLeave?: () => void;
 }
 
 /**
- * A pure tooltip on hover (LC142, L-74): the cited article's first lines, nothing to press or scroll. The click on the
- * citation opens it beside the text. Its «Apri» button and the NER feedback (dev mode) left it: see the PR's queue.
+ * The cited article's first lines by the citation. Without `onOpen` a pure tooltip (LC142, L-74); with it, the dialog a
+ * click opens, with «Apri accanto».
  */
 export function CitationPreviewPopup({
   isVisible,
@@ -34,9 +42,34 @@ export function CitationPreviewPopup({
   article,
   position,
   onClose,
+  onOpen,
+  anchor = null,
   onMouseEnter,
   onMouseLeave,
 }: CitationPreviewPopupProps) {
+  const frameRef = useRef<HTMLDivElement>(null);
+  const openRef = useRef<HTMLButtonElement>(null);
+  const returnFocus = useRef(true);
+  const shown = isVisible && Boolean(citation);
+  const isDialog = Boolean(onOpen);
+
+  // A dialog: the focus to «Apri accanto» as it shows, a press outside it (and off its citation) closes it.
+  useEffect(() => {
+    if (!isDialog || !shown) return undefined;
+    returnFocus.current = true;
+    openRef.current?.focus({ preventScroll: true });
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (frameRef.current?.contains(target) || anchor?.contains(target)) return;
+      onClose();
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      if (returnFocus.current && anchor?.isConnected) anchor.focus({ preventScroll: true });
+    };
+  }, [isDialog, shown, anchor, onClose]);
+
   const getPreviewText = () => {
     if (!article?.article_text) return null;
 
@@ -59,6 +92,20 @@ export function CitationPreviewPopup({
       onClose={onClose}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
+      dialog={isDialog && citation ? { label: `Anteprima di ${formatCitationLabel(citation)}`, frameRef } : undefined}
+      footer={onOpen ? (
+        <Button
+          ref={openRef}
+          type="button"
+          size="sm"
+          onClick={() => {
+            returnFocus.current = false;
+            onOpen();
+          }}
+        >
+          Apri accanto
+        </Button>
+      ) : undefined}
     >
       {citation?.fromContext && (
         <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">

@@ -30,7 +30,7 @@ describe('DecisionReadingSurface — a cited norm goes to the host (LC52 c2)', (
         <DecisionReadingSurface identity={IDENTITY} testo={TESTO} attributi={{ sezione: '3' }} hostTabId="dec-tab" />
       </ReadingHostContext.Provider>,
     );
-    fireEvent.click(container.querySelector('.citation-hover')!);
+    fireEvent.click(container.querySelector('.citation-hover')!, { metaKey: true });
     expect(search).toHaveBeenCalledExactlyOnceWith({
       act_type: 'codice civile', act_number: '', date: '', article: '2043', version: 'vigente', besideId: 'dec-tab',
     });
