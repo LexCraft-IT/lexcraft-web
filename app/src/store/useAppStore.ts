@@ -141,10 +141,25 @@ interface SearchPanelState {
 }
 
 
-/** The dossiers whose kind has a place on this surface (`config/surfaces.ts`); the web's way if the question failed. */
+/** This page's surface for the store's reads and writes (`config/surfaces.ts`); the web's way if the question failed. */
+async function storeSurface(): Promise<'web' | 'app'> {
+    return (await desktopAppAnswer()) ? 'app' : 'web';
+}
+
+/** The dossiers whose kind has a place on this surface (`config/surfaces.ts`). */
 async function dossiersOfThisSurface(dossiers: Dossier[]): Promise<Dossier[]> {
-    const surface = (await desktopAppAnswer()) ? 'app' : 'web';
+    const surface = await storeSurface();
     return dossiers.filter((dossier) => dossierKindShownOn(dossier.kind, surface));
+}
+
+/**
+ * The kind a new dossier takes here: the one asked if this surface keeps it, else the surface's own (the web the
+ * dossiers di studio, the app the practices: G-775, G-776). A practice is never created on the web, whatever asks.
+ */
+async function kindOfThisSurface(asked: DossierKind | undefined): Promise<DossierKind> {
+    const surface = await storeSurface();
+    if (asked && dossierKindShownOn(asked, surface)) return asked;
+    return dossierKindShownOn('lavoro', surface) ? 'lavoro' : 'studio';
 }
 
 export interface StructureWindowState {
@@ -1880,8 +1895,10 @@ const appStore = createStore<AppState>()(
             // id back (e.g. to addToDossier right after) — the old optimistic
             // tempId forced a fragile "read the last dossier in the store"
             // dance that raced with the id swap.
-            createDossier: async (title, description, kind = 'lavoro') => {
+            createDossier: async (title, description, asked) => {
                 try {
+                    // Di lavoro where the surface keeps the practices (the app), di studio on the web (G-775).
+                    const kind = await kindOfThisSurface(asked);
                     const created = await dossierService.create({
                         name: title,
                         description,
@@ -2178,6 +2195,14 @@ const appStore = createStore<AppState>()(
                 const before = get().dossiers.find(d => d.id === dossierId);
                 try {
                     const fresh = dossierFromApi(await dossierService.getById(dossierId));
+                    // A kind this surface does not keep (a practice read on the web, G-775) never enters the store, and
+                    // leaves it if it was there.
+                    if (!dossierKindShownOn(fresh.kind, await storeSurface())) {
+                        set((state) => {
+                            state.dossiers = state.dossiers.filter(d => d.id !== dossierId);
+                        });
+                        return;
+                    }
                     // Immer gives a dossier a new object on any change: a different one means an
                     // edit (or a deletion) happened here meanwhile, and the answer may predate it.
                     if (quiet && (dossierService.writesInFlight() > 0
@@ -2394,6 +2419,8 @@ const appStore = createStore<AppState>()(
                         : await dossierService.create({
                             name: dossier.title,
                             description: dossier.description,
+                            // The kind this surface keeps: an imported practice on the web is a dossier di studio (G-775).
+                            kind: await kindOfThisSurface(dossier.kind),
                             ...(dossier.tags && dossier.tags.length > 0 && { tags: dossier.tags }),
                         });
 
@@ -2464,6 +2491,7 @@ const appStore = createStore<AppState>()(
                             items,
                             tags: dossier.tags ? [...dossier.tags] : [],
                             isPinned: !!dossier.isPinned,
+                            ...('kind' in created && created.kind ? { kind: created.kind } : {}),
                         });
                     });
                     return {

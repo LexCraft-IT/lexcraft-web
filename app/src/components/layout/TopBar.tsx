@@ -8,6 +8,7 @@ import { pageName } from '../../features/sections/pageNames';
 import { PALETTE_SHORTCUT, SEARCH_ISLAND_ID, ISLAND_FOCUS, ISLAND_HINT, ISLAND_LENS, ISLAND_PLACEHOLDER, ISLAND_SHAPE, ISLAND_SURFACE, ISLAND_TEXT } from '../../utils/searchFieldControl';
 import type { Section } from '../../features/sections/sections';
 import { workStore } from '../features/work/workStore';
+import { useShownHere } from '../../hooks/useSurface';
 
 /**
  * The text of the page's title (the first `h1` in the scroller, or the name a deeper view gives in `data-bar-leaf`), followed as the page draws or replaces it: the
@@ -78,7 +79,9 @@ export function TopBar({ section, pathname, search = '', scroller, actions, onSe
   // The search page is «Ricerca» in every section, as the sidebar names it (LC48).
   // Learn calls its dossiers as its sidebar does (Luca 27-11): «Dossier di studio», not Work's «Pratiche».
   const named = pathname === '/' ? 'Ricerca' : pageName(pathname);
-  const studied = section.id === 'gymnasium' && /^\/pratiche(\/|$)/.test(pathname) ? 'Dossier di studio' : named;
+  // On the web every dossier is di studio (G-775, G-776): the list is named so from any section.
+  const studyOnly = !useShownHere()('practices');
+  const studied = (section.id === 'gymnasium' || studyOnly) && /^\/pratiche(\/|$)/.test(pathname) ? 'Dossier di studio' : named;
   // On the web the section is «Ricerca» (G-775): its search page is not named twice.
   const page = studied === section.name ? undefined : studied;
   const list = listOf(pathname);

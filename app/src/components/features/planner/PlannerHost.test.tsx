@@ -12,6 +12,9 @@ import { plannerStore } from './plannerStore';
 import { splitLinks } from './splitLinks';
 import { appStore } from '../../../store/useAppStore';
 
+// The desktop app: the practices and Work's tasks are the app's (G-775).
+vi.mock('../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => true, useDesktopAppAnswer: () => true, desktopAppAnswer: () => Promise.resolve(true), _resetInDesktopAppForTests: () => {} }));
+
 const TODAY = '2026-10-20';
 
 function task(id: string, fields: Partial<Task> = {}): Task {
