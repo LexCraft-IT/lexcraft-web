@@ -33,4 +33,9 @@ describe('ProtectedRoute without an account (G-774)', () => {
     at('/pratiche');
     expect(screen.getByTestId('where')).toHaveTextContent('/login');
   });
+
+  it('keeps the search with a query behind the sign-in', () => {
+    at('/?q=2043');
+    expect(screen.getByTestId('where')).toHaveTextContent('/login');
+  });
 });

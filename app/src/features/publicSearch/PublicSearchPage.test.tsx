@@ -1,12 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 vi.mock('../../utils/articleFetchCache', () => ({ fetchArticleForNorma: vi.fn() }));
 // The search field asks the server only for what it cannot read itself: «art. 2043 c.c.» it reads.
 vi.mock('../../services/legalFetch', () => ({ legalFetch: vi.fn(async () => new Response('{}', { status: 200 })) }));
 
+// Who reads: nobody signed in, unless a test says so (the page asks the session as every page does).
+const session = vi.hoisted(() => ({ signedIn: false }));
+vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: session.signedIn, loading: false, user: null }) }));
+
 import { fetchArticleForNorma } from '../../utils/articleFetchCache';
+import { legalFetch } from '../../services/legalFetch';
 import { fixtureText } from '../../utils/__fixtures__/articleTexts';
 import { ANONYMOUS_LIMIT_WORDS } from '../../services/api';
 import { PublicSearchPage } from './PublicSearchPage';
@@ -21,6 +26,7 @@ function ask(words: string) {
 }
 
 beforeEach(() => {
+  session.signedIn = false;
   vi.mocked(fetchArticleForNorma).mockReset();
 });
 
@@ -51,5 +57,29 @@ describe('the norms read without signing in (G-774)', () => {
     ask('responsabilità');
     expect(fetchArticleForNorma).not.toHaveBeenCalled();
     expect(screen.getByRole('status')).not.toBeEmptyDOMElement();
+  });
+
+  it('sends a signed-in reader to the whole search', () => {
+    session.signedIn = true;
+    render(<MemoryRouter initialEntries={['/norme']}><Routes><Route path="/norme" element={<PublicSearchPage />} /><Route path="/" element={<p>ricerca intera</p>} /></Routes></MemoryRouter>);
+    expect(screen.getByText('ricerca intera')).toBeInTheDocument();
+  });
+
+  it('clears the last notice as soon as the words change', () => {
+    open();
+    ask('responsabilità');
+    const said = screen.getByRole('status').textContent;
+    expect(said).not.toBe('');
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Norma' }), { target: { value: 'art' } });
+    expect(screen.getByRole('status').textContent).not.toBe(said);
+  });
+
+  it('says the limit when it is reached while the server reads the words', async () => {
+    vi.mocked(legalFetch).mockResolvedValueOnce(new Response(JSON.stringify({ code: 'anonymous_limit' }), { status: 429 }));
+    open();
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Norma' }), { target: { value: 'statuto dei lavoratori art. 18' } });
+    await waitFor(() => expect(legalFetch).toHaveBeenCalled(), { timeout: 2000 });
+    fireEvent.click(await screen.findByRole('button', { name: 'Leggi' }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(ANONYMOUS_LIMIT_WORDS.reached));
   });
 });

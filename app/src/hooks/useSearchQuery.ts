@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { ANONYMOUS_LIMIT_WORDS, isAnonymousLimit } from '../services/api';
 import { useAppStore } from '../store/useAppStore';
 import { isSearchReady, formatParsedCitation, toSearchParams, type ParsedCitation } from '../utils/citationParser';
 import { choicesFromServer, citationFromServer, preferredReading, readNormQuery, refusalSentence } from '../utils/normQuery';
@@ -97,11 +98,20 @@ export function useSearchQuery(inputValue: string): SearchQueryReading {
         body: JSON.stringify({ query: remoteQuery }),
         signal: controller.signal,
       })
-        .then(res => {
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        .then(async res => {
+          if (!res.ok) {
+            // The norms read without signing in have a limit (G-774): the reading's place says it, not «not a norm».
+            const body: unknown = await res.json().catch(() => null);
+            if (isAnonymousLimit(res.status, body)) return { anonymousLimit: true };
+            throw new Error(`HTTP ${res.status}`);
+          }
           return res.json();
         })
         .then(payload => {
+          if (payload?.anonymousLimit === true) {
+            setServerResult({ query: remoteQuery, citation: null, refusal: ANONYMOUS_LIMIT_WORDS.reached });
+            return;
+          }
           setServerResult({
             query: remoteQuery,
             citation: citationFromServer(payload),

@@ -35,9 +35,11 @@ const apiClient: AxiosInstance = axios.create({
 
 /**
  * The requests whose 401 is not the end of a session: the sign-in and the sign-up (their 401 answers the credentials
- * and goes to the form as it is, LC14), and `/auth/me` at start (a 401 there only says «not signed in»).
+ * and goes to the form as it is, LC14), `/auth/me` at start (a 401 there only says «not signed in»), and
+ * `/local/online`, the question whether the page runs in the desktop app, which the web online answers 401 to a reader
+ * with no account (the norms read without signing in, G-774): a question about the place, never about the session.
  */
-const NOT_A_SESSION_END = ['/auth/login', '/auth/register', '/auth/me'];
+const NOT_A_SESSION_END = ['/auth/login', '/auth/register', '/auth/me', '/local/online'];
 
 /**
  * The session is over (a 401): everything of the person goes, and the sign-in page opens, which brings the reader

@@ -1,5 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth';
+import { useSurface } from '../../hooks/useSurface';
+import { shownOn } from '../../config/surfaces';
 import { LexCraftLogo } from '../../components/ui/LexCraftLogo';
 import { buttonClassName } from '../../components/ui/buttonStyles';
 import { ArticleReadOnly } from '../../components/features/studia/ArticleReadOnly';
@@ -35,6 +38,12 @@ export function PublicSearchPage() {
   const { parsedCitation, citationReady, citationPreview, refusal, resolvingRemotely } = useSearchQuery(input);
   const ready = citationReady && parsedCitation !== null;
   const norma = useMemo(() => (ready ? normaOf(citationSearchParams(parsedCitation!, { filters: ALL_SOURCES })) : null), [ready, parsedCitation]);
+  const surface = useSurface();
+  const { isAuthenticated } = useAuth();
+
+  // A signed-in reader has the whole search; the desktop app has no page for readers without an account
+  // (`config/surfaces.ts`, `publicSearch`).
+  if (isAuthenticated || (surface !== undefined && !shownOn('publicSearch', surface))) return <Navigate to="/" replace />;
 
   return (
     <div className="min-h-dvh bg-slate-50 px-4 pb-10 pt-6 text-slate-900 dark:bg-slate-950 dark:text-slate-50">
@@ -71,7 +80,10 @@ export function PublicSearchPage() {
           <input
             type="search"
             value={input}
-            onChange={(event) => setInput(event.target.value)}
+            onChange={(event) => {
+              setInput(event.target.value);
+              setNotice(null);
+            }}
             placeholder="art. 2043 c.c."
             aria-label="Norma"
             aria-describedby="public-search-reading"
