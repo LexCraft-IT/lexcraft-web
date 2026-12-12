@@ -60,6 +60,9 @@ const NUMBER_ONLY = /\bn(?:\.|um(?:ero)?\.?)?\s*(\d{1,6})\b/i;
  * A number and a four-digit year a space apart («n. 42 2026», «10787 2024»), read in the palette only (`freeOrder`),
  * where a court is written: in a running text two numbers side by side are not a citation's.
  */
+/** A section and its number, blanked (same length) before a spaced pair is looked for: «sez. 3 2024» is no decision 3. */
+const SECTION_WORDS = /\bsez(?:ione|ioni)?\.?\s*[^\s,]+/gi;
+const blankSections = (rest: string): string => rest.replace(SECTION_WORDS, (m) => ' '.repeat(m.length));
 const NUMBER_SPACE_YEAR = /(?:\bn(?:\.|um(?:ero)?\.?)?\s*)?(?<![\d/.-])\b(\d{1,6})\s+(\d{4})\b(?![/.-]?\d)/i;
 // The Cassazione numbers a decision when it is deposited: "dep." with a full date or a bare year.
 const DEPOSIT_YEAR =
@@ -193,7 +196,7 @@ function adminReference(text: string, now: Date, freeOrder = false): DecisionCit
   const word = kind ? kind[1].toLowerCase() : '';
   const family = word ? KIND_FAMILY.find(([prefix]) => word.startsWith(prefix))?.[1] : undefined;
   if (family === 'parere') return null;
-  const spaced = freeOrder && !NUMBER_YEAR.test(rest) ? NUMBER_SPACE_YEAR.exec(rest) : null;
+  const spaced = freeOrder && !NUMBER_YEAR.test(rest) ? NUMBER_SPACE_YEAR.exec(blankSections(rest)) : null;
   const pair = spaced ? null : NUMBER_YEAR.exec(rest);
   const dated = DATE_YEAR.exec(rest);
   const only = pair || spaced ? null : NUMBER_ONLY.exec(rest);
@@ -252,7 +255,7 @@ export function readDecisionCitation(
   const corte = court[1] ? 'corte_costituzionale' : 'cassazione';
   const rest = text.slice(court[0].length);
 
-  const spaced = options.freeOrder && !NUMBER_YEAR.test(rest) ? NUMBER_SPACE_YEAR.exec(rest) : null;
+  const spaced = options.freeOrder && !NUMBER_YEAR.test(rest) ? NUMBER_SPACE_YEAR.exec(blankSections(rest)) : null;
   const pair = spaced ? null : NUMBER_YEAR.exec(rest);
   const only = pair || spaced ? null : NUMBER_ONLY.exec(rest);
   const numero = spaced ? Number(spaced[1]) : pair ? Number(pair[1] ?? pair[5]) : Number(only?.[1]);
@@ -281,6 +284,10 @@ export function readDecisionCitation(
  * Any court's head, wherever it stands: for the palette's words written in another order («sent n. 42 2026 corte
  * costituzionale», «10787/2024 Cass. civ.»). Courts the palette reads only.
  */
+/** The words that may stand beside a court in a citation: a kind, «n.», «del», an archive, a section, numbers. */
+const CITATION_FILLER = /^(?:sent(?:enza|enze)?|ord(?:inanza)?|decr(?:eto)?|n|num(?:ero)?|del|civ(?:ile)?|pen(?:ale)?|sez(?:ione)?|un(?:ite)?|[ivx]{1,4}|\d{1,6})$/i;
+const citationPiecesOnly = (words: string): boolean => words.split(/[\s.,;:/]+/).filter(Boolean).every((word) => CITATION_FILLER.test(word));
+
 const COURT_ANYWHERE = new RegExp(
   `(?<![\\p{L}\\p{N}])(?:${COURT_HEAD_SOURCE}|${ADMIN_COURT_SOURCE}|${EU_COURT_HEAD_SOURCE})`,
   'giu',
@@ -306,7 +313,8 @@ export function parseDecisionCitation(
   COURT_ANYWHERE.lastIndex = 0;
   for (let head = COURT_ANYWHERE.exec(text); head; head = COURT_ANYWHERE.exec(text)) {
     const before = text.slice(0, head.index);
-    if (head.index === 0 || !/\d/.test(before)) continue;
+    // Only the pieces of a citation before the court: a norm there («d.lgs. 231/2001 Cass. pen.») is the norm's.
+    if (head.index === 0 || !/\d/.test(before) || !citationPiecesOnly(before)) continue;
     const rotated = `${text.slice(head.index)} ${before}`;
     const read = readDecisionCitation(rotated, free)?.reference;
     if (read) return read;
@@ -321,8 +329,6 @@ function shifted(read: DecisionCitationRead, lead: number): DecisionCitationRead
     : { ...read, headEnd: read.headEnd + lead, words: read.words.map(([a, b]) => [a + lead, b + lead] as const) };
 }
 
-/** The words that may stand beside a court in an unfinished citation: a kind, «n.», «del», an archive, a section, numbers. */
-const CITATION_FILLER = /^(?:sent(?:enza|enze)?|ord(?:inanza)?|decr(?:eto)?|n|num(?:ero)?|del|civ(?:ile)?|pen(?:ale)?|sez(?:ione)?|un(?:ite)?|[ivx]{1,4}|\d{1,6})$/i;
 
 /**
  * Whether the words name a court and nothing a topic would search: the court's name alone, or with the pieces of an
@@ -336,5 +342,5 @@ export function namesCourtOnly(input: string): boolean {
   const head = COURT_ANYWHERE.exec(text);
   if (!head) return false;
   const rest = `${text.slice(0, head.index)} ${text.slice(head.index + head[0].length)}`;
-  return rest.split(/[\s.,;:/]+/).filter(Boolean).every((word) => CITATION_FILLER.test(word));
+  return citationPiecesOnly(rest);
 }
