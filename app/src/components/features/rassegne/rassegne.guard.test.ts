@@ -5,6 +5,6 @@ import { guardCommonControls } from '../../../test/commonControlsGuard';
 guardCommonControls({
   name: 'Rassegne',
   dir: 'components/features/rassegne',
-  expected: ['RassegnePanel.tsx', 'RassegnaResult.tsx', 'RassegneSearchPage.tsx'],
+  expected: ['RassegnePanel.tsx', 'RassegnaResult.tsx', 'RassegneSearchPage.tsx', 'RassegneVolumesPage.tsx', 'VolumesList.tsx', 'VolumeIndex.tsx', 'VolumeChapter.tsx'],
   localLooks: ['FIELD', 'ACTION', 'LINK', 'ICON_BUTTON'],
 });

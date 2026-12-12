@@ -1465,6 +1465,30 @@ text, the portal's link, the text cut with «…» at the server's 4000 UTF-16 u
 dropped). The note is plain text: the link is not clickable in the pratica nor in the PDF. The toast names the pratica
 with «Apri la pratica».
 
+**«Volumi»**, the second view of the page «Rassegne» (`RassegneVolumesPage`, a base for Luca to redraw; core spec
+`2026-12-12-massimario-volumes`): the Massimario's volumes read as books. The page's two views are links with their
+addresses (`RassegneViews`, a `SegmentedTabLinks`: «Cerca» `/rassegne`, «Volumi» `/rassegne/volumi`), each its own chunk
+(`PAGE_CODE.rassegneVolumes`, `ROUTE_PAGES`). Three addresses, one page: `/rassegne/volumi` (`VolumesList`: every volume
+by year, `POST /fetch_rassegne_volumi`), `/rassegne/volumi/<volume>` (`VolumeIndex`: parts, chapters with authors, each
+chapter's «§», every line a link; `POST /fetch_rassegne_indice`) and `/rassegne/volumi/<volume>/<sezione>`
+(`VolumeChapter`: the chapter that holds that section, whole; `POST /fetch_rassegne_capitolo`). The address holds the
+numbers of a public volume, never words; one that is not made of numbers asks nothing. A chapter draws where it sits,
+each «§» as an `h3`, each passage as one text node (never HTML, never a character changed: a test compares the text
+nodes with the stored text), «Articoli citati» (`articleLink`, opening the reader as the search view does), the
+decisions cited (`DecisionChip`), «Aggiungi alla pratica» (`passageOf` gives the passage the search's shape, so the note
+is the same), the credit with the portal's link under every section, and «Precedente» / «Successivo» at the foot
+(`nav` «Capitoli vicini»; `neighbourName` writes a section read alone as its own page does, «§ 1 …»). It opens at the passage the navigation chose (its state `{passo}`, by id: focused, in the
+middle of the page, tinted), else at the section of the address when it is not the chapter's first, else at the top
+with the title focused. **«Apri nel volume»** (`OpenInVolume`) on a result of the search and on a passage of the
+article's panel leads there; an article opened from a chapter first makes its passage this entry's state, so the way
+back finds it. What was read stays in memory for the session (`volumesMemory`: the list, the indexes, the last
+`CHAPTERS_KEPT` chapters loaded — the oldest load goes first —, a chapter answering for each of its sections; `useLoaded` draws what is there without a
+«loading» in between), never in storage, and `clearRassegneCache` forgets it at logout. States: «Carico…» in a polite
+live region; no store «Le rassegne non sono ancora caricate su questa installazione.»; a 404 says what is not there
+(the route on an older API, a volume, a chapter) with the way back; a 429 the quota's line; anything else «Le rassegne
+non sono disponibili al momento.» with «Riprova». A failure's log line carries its status only, never the volume or the
+section. Titles come from the API with the portal's entities decoded: nothing here unescapes.
+
 **«Giurisprudenza» under the article** (`CaseLawSection`, after the text): an accordion closed by default (state per host in
 `sessionStorage`) holding the Massimario's panel (`components/features/rassegne/RassegnePanel`, a block of
 the section, mounted with MERL-T on or off: it reads the Python API's own store, `POST /fetch_rassegne` through
