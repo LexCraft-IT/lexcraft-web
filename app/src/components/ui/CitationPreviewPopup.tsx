@@ -26,6 +26,8 @@ interface CitationPreviewPopupProps {
   onOpen?: () => void;
   /** The citation the preview was opened from: a press on it is not a press outside. */
   anchor?: HTMLElement | null;
+  /** The dialog follows its citation when the text scrolls or the window changes size. */
+  onReposition?: () => void;
   onMouseEnter?: () => void;
   onMouseLeave?: () => void;
 }
@@ -44,6 +46,7 @@ export function CitationPreviewPopup({
   onClose,
   onOpen,
   anchor = null,
+  onReposition,
   onMouseEnter,
   onMouseLeave,
 }: CitationPreviewPopupProps) {
@@ -64,11 +67,16 @@ export function CitationPreviewPopup({
       onClose();
     };
     document.addEventListener('pointerdown', onPointerDown, true);
+    const follow = () => onReposition?.();
+    window.addEventListener('scroll', follow, true);
+    window.addEventListener('resize', follow);
     return () => {
       document.removeEventListener('pointerdown', onPointerDown, true);
+      window.removeEventListener('scroll', follow, true);
+      window.removeEventListener('resize', follow);
       if (returnFocus.current && anchor?.isConnected) anchor.focus({ preventScroll: true });
     };
-  }, [isDialog, shown, anchor, onClose]);
+  }, [isDialog, shown, anchor, onClose, onReposition]);
 
   const getPreviewText = () => {
     if (!article?.article_text) return null;

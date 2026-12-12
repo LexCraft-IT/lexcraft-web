@@ -592,6 +592,7 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
         onClose={hidePreview}
         onOpen={citationLinks.openShown}
         anchor={preview.targetElement}
+        onReposition={preview.updatePosition}
       />
     </div>
   );

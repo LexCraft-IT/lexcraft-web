@@ -1423,6 +1423,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 onClose={hidePreview}
                 onOpen={onCrossReferenceNavigate ? citationLinks.openShown : undefined}
                 anchor={citationPreviewState.targetElement}
+                onReposition={citationPreviewState.updatePosition}
             />
             </div>
 

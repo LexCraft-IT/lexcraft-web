@@ -66,4 +66,22 @@ describe('useWholeWordSelection', () => {
     const range = rangeOf(root, at, at + 5);
     expect(readerRange(root, range)).toBe(range);
   });
+
+  it('the same norm cited again further on is not taken in (its spans share a key)', () => {
+    const html = wrapCitationsInHtml('<p>Vedi l\'art. 2043 c.c. qui. Molte altre parole in mezzo. E di nuovo l\'art. 2043 c.c. alla fine.</p>');
+    function Twice() {
+      const ref = useRef<HTMLDivElement>(null);
+      useWholeWordSelection(ref);
+      return <div ref={ref} data-testid="twice" dangerouslySetInnerHTML={{ __html: html }} />;
+    }
+    render(<Twice />);
+    const root = screen.getByTestId('twice');
+    const [first] = root.querySelectorAll('.citation-hover');
+    const text = root.textContent!;
+    const at = text.indexOf(first.textContent!) + 1;
+    const selection = select(root, at, at + 2);
+    fireEvent.pointerUp(root);
+    expect(selection.toString()).toBe(first.textContent);
+    expect(selection.toString()).not.toContain('Molte');
+  });
 });

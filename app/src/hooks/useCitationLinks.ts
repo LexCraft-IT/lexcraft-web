@@ -81,6 +81,8 @@ export function useCitationLinks(containerRef: RefObject<HTMLElement | null>, op
     const handleClick = (event: Event) => {
       const linked = (event.target as HTMLElement).closest('.citation-hover, .decision-cite') as HTMLElement | null;
       if (!linked) return;
+      // A press dragged inside the citation is a selection, not a click on it (the browser still sends `click`).
+      if (event instanceof MouseEvent && document.getSelection()?.isCollapsed === false) return;
       if (linked.classList.contains('decision-cite')) return clickDecision(linked, event);
       const citationData = linked.getAttribute('data-citation');
       const cacheKey = linked.getAttribute('data-cache-key');

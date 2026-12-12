@@ -119,4 +119,20 @@ describe('useCitationLinks', () => {
     fireEvent.click(screen.getByTestId('late').querySelector('.citation-hover')!);
     expect(onOpen).toHaveBeenCalledTimes(2);
   });
+
+  it('a press dragged inside a citation selects, it does not preview', () => {
+    const showPreview = vi.fn();
+    render(<Host onOpen={vi.fn()} showPreview={showPreview} hidePreview={vi.fn()} />);
+    const text = citation().firstChild!;
+    const range = document.createRange();
+    range.setStart(text, 1);
+    range.setEnd(text, 3);
+    document.getSelection()!.removeAllRanges();
+    document.getSelection()!.addRange(range);
+    fireEvent.click(citation());
+    expect(showPreview).not.toHaveBeenCalled();
+    document.getSelection()!.removeAllRanges();
+    fireEvent.click(citation());
+    expect(showPreview).toHaveBeenCalledTimes(1);
+  });
 });

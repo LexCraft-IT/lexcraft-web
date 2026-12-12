@@ -7,16 +7,27 @@ const keyOf = (el: Element) => el.getAttribute('data-cache-key') ?? el.getAttrib
 
 /**
  * `range` as the reader means it: each edge that cuts a word moved to the word's edge (as the highlighter takes it,
- * `wholeWordsRange`), then widened over every citation it touches, all of the citation's pieces. Selecting part of
+ * `wholeWordsRange`), then widened over every citation it touches, all of that citation's pieces (the spans in a row a
+ * highlight cut it into, never the same norm cited again further on). Selecting part of
  * «codice penale» in «art. 575 codice penale» takes the citation whole (the owners' walkthrough, 12 December 2026:
  * «L'evidenziatore lo fa… voglio che sia fatto anche per il selettore generico»).
  */
 export function readerRange(root: HTMLElement, range: Range): Range {
   const widened = wholeWordsRange(root, range);
-  const touched = [...root.querySelectorAll(CITATION)].filter((el) => widened.intersectsNode(el));
+  const all = [...root.querySelectorAll(CITATION)];
+  const touched = all.filter((el) => widened.intersectsNode(el));
   if (touched.length === 0) return widened;
-  const keys = new Set(touched.map(keyOf).filter(Boolean));
-  const pieces = [...root.querySelectorAll(CITATION)].filter((el) => touched.includes(el) || keys.has(keyOf(el)));
+  // A citation a highlight cut is several spans in a row with one key; the key is the norm's or the decision's, so the
+  // same citation written again further on shares it: only the pieces with nothing visible between them are one.
+  const pieces = new Set(touched);
+  const joined = (a: Element, b: Element) => {
+    const gap = document.createRange();
+    gap.setStartAfter(a);
+    gap.setEndBefore(b);
+    return keyOf(a) !== '' && keyOf(a) === keyOf(b) && gap.toString() === '';
+  };
+  for (let i = all.indexOf(touched[0]); i > 0 && joined(all[i - 1], all[i]); i -= 1) pieces.add(all[i - 1]);
+  for (let i = all.indexOf(touched[touched.length - 1]); i < all.length - 1 && joined(all[i], all[i + 1]); i += 1) pieces.add(all[i + 1]);
   const result = widened === range ? range.cloneRange() : widened;
   for (const piece of pieces) {
     const around = document.createRange();
