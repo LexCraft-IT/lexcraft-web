@@ -64,7 +64,8 @@ export function buildChronology(items: DossierItem[], newestFirst = false): Chro
       if (found) entries.push({ id: item.id, date: found.date, text: found.text, source: 'nota', aboutItemId: item.aboutItemId });
       else undatedNotes++;
     } else if (item.type === 'sentenza') {
-      const date = item.data.data_deposito ?? item.data.data_decisione;
+      // a judgment of the ECtHR has its day in the identity (`data`)
+      const date = item.data.data_deposito ?? item.data.data_decisione ?? item.data.data;
       // Stored content is untrusted: only a plain ISO day sorts and groups right.
       if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) entries.push({ id: item.id, date, text: item.data.etichetta, source: 'sentenza' });
     }

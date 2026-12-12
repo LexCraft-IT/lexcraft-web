@@ -22,7 +22,7 @@ export interface LeftOut {
  * shape) is still a decision's: its anchors are left out, never taken for an article's.
  */
 const inDecisionKeySpace = (key: string) =>
-  ['cassazione:', 'corte_costituzionale:', 'corte_giustizia_ue:', 'tribunale_ue:', 'consiglio_di_stato:', 'cgars:', 'tar:']
+  ['cassazione:', 'corte_costituzionale:', 'corte_giustizia_ue:', 'tribunale_ue:', 'consiglio_di_stato:', 'cgars:', 'tar:', 'corte_edu:']
     .some((prefix) => key.startsWith(prefix));
 
 /** Runs `task` over `items`, at most `limit` at a time: a cold decision lookup is many source requests. */

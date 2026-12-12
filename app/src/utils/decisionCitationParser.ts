@@ -12,6 +12,7 @@ import { FIRST_YEAR, MAX_NUMERO } from './decisionLinks';
 import { ARTICLE_SUFFIX_ALTERNATION } from './articleSuffixes';
 import { expandTwoDigitYear } from './dateUtils';
 import { EU_MAX_NUMERO } from './euCourts';
+import { EDU_STATE_NAMES, eduApplicationYear, eduJudgmentDay } from './eduCourt';
 import { ADMIN_MAX_NUMERO, SEATS } from './adminCourts';
 
 const MAX_SCANNED = 600;
@@ -110,6 +111,60 @@ function euReference(text: string, now: Date): DecisionCitationRead | null | und
     ref = { corte: 'corte_giustizia_ue', numero: Number(old[1]), anno: Number(expandTwoDigitYear(old[2])) };
   }
   if (ref.numero < 1 || ref.numero > EU_MAX_NUMERO || ref.anno < FIRST_YEAR[ref.corte] || ref.anno > now.getFullYear()) return null;
+  return { reference: ref, headEnd: court ? court[0].length : 0, words };
+}
+
+// The European Court of Human Rights (core design 2026-12-12-ecthr-reader §3.2): the court's name, or, with
+// no court, words that open with a case against a State («Torreggiani e altri c. Italia, …»), and always
+// «ric. n. 43517/09». The application number is what the reader looks for: a bare «n. 30562/04» after the
+// Court's name stays unread, as the golden file has it. With no court the respondent must be a State of the
+// Council of Europe and the name must open the words: «Trib. Milano, Rossi c. Bianchi, ric. n. 1234/2019» is
+// another court's case. «CEDU, art. 8» is the Convention, not the Court. The Python API's citation.py reads
+// the same words.
+const EDU_COURT_SOURCE =
+  "corte\\s+edu|c\\.\\s*edu|corte\\s+europea\\s+dei\\s+diritti\\s+dell['’]\\s*uomo|corte\\s+eur\\.?\\s*dir\\.?\\s*uomo|corte\\s+di\\s+strasburgo|cedu(?!\\s*,?\\s*art)";
+/** The European Court of Human Rights, as a head. */
+export const EDU_COURT_HEAD_SOURCE = `(?:${EDU_COURT_SOURCE})(?=[\\s,.;:(]|$)`;
+const EDU_COURT = new RegExp(`^\\s*${EDU_COURT_HEAD_SOURCE}`, 'i');
+const EDU_APPLICATION = /\bric(?:c|orso|orsi)?\.?\s*(?:n(?:n|um(?:ero|eri)?)?\.?|n[°ºo]\.?)?\s*(\d{1,6})\s*\/\s*(\d{4}|\d{2})(?![\d/])/i;
+const EDU_STATES = [...EDU_STATE_NAMES].sort((a, b) => b.length - a.length || a.localeCompare(b))
+  .map((name) => name.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&').replace(/ /g, '\\s+')).join('|');
+// «Torreggiani e altri c. Italia»: an applicant (no comma, no figure, not another court's name), «c.», a State.
+const EDU_CASE_NAME = new RegExp(
+  '^\\s*(?!(?:trib|app|corte|c\\.\\s*app|g\\.?\\s*d\\.?\\s*p|giudice|tar|t\\.\\s*a\\.\\s*r|cons|cass|garante|comm|ctp|ctr)(?![a-z]))'
+  + `[^,;:\\d]{1,80}?\\s+c\\.\\s+(?:${EDU_STATES})(?=[\\s,.;:(]|$)`,
+  'i',
+);
+const EDU_MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+const EDU_DATE = new RegExp(
+  `\\b(\\d{1,2})[°º]?\\s+(${EDU_MONTHS.join('|')})\\s+(\\d{4})\\b|(?<![\\d/.-])(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{4})(?![\\d/.-])`,
+  'i',
+);
+
+/** The reference to the European Court of Human Rights: the application's number and year, and the
+ *  day of the judgment when the words write it. Null when they name the Court but no application
+ *  that can be read (or a day that cannot be the judgment's); undefined when they name neither the
+ *  Court nor a case with its application. */
+function eduReference(text: string, now: Date): DecisionCitationRead | null | undefined {
+  const court = EDU_COURT.exec(text);
+  const application = EDU_APPLICATION.exec(text);
+  if (!court && !(application && EDU_CASE_NAME.test(text))) return undefined;
+  if (!application) return null;
+  const numero = Number(application[1]);
+  const anno = application[2].length === 4 ? Number(application[2]) : eduApplicationYear(application[2]);
+  if (numero < 1 || numero > MAX_NUMERO || anno < FIRST_YEAR.corte_edu || anno > now.getFullYear()) return null;
+  const ref: DecisionReference = { corte: 'corte_edu', numero, anno };
+  const words = wordsOf(application, 0);
+  const dated = EDU_DATE.exec(text);
+  if (dated) {
+    const [day, month, year] = dated[2]
+      ? [dated[1], String(EDU_MONTHS.indexOf(dated[2].toLowerCase()) + 1), dated[3]]
+      : [dated[4], dated[5], dated[6]];
+    const written = eduJudgmentDay(`${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`, anno, now);
+    if (!written) return null;
+    ref.data = written;
+    words.push(...wordsOf(dated, 0));
+  }
   return { reference: ref, headEnd: court ? court[0].length : 0, words };
 }
 
@@ -248,8 +303,9 @@ export function readDecisionCitation(
   if (!court) {
     const spaced = text.replace(/\s/g, ' ');
     if (TAX_COURT.test(spaced)) return null;
-    const read = euReference(spaced, now);
-    const found = read !== undefined ? read : adminReference(spaced, now, options.freeOrder) ?? null;
+    const eu = euReference(spaced, now);
+    const named = eu !== undefined ? eu : adminReference(spaced, now, options.freeOrder);
+    const found = named !== undefined ? named : eduReference(spaced, now) ?? null;
     return found && shifted(found, lead);
   }
   const corte = court[1] ? 'corte_costituzionale' : 'cassazione';

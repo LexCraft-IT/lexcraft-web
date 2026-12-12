@@ -17,6 +17,7 @@ import { allActSpans } from './citationSearch';
 import {
   ADMIN_COURT_HEAD_SOURCE,
   COURT_HEAD_SOURCE,
+  EDU_COURT_HEAD_SOURCE,
   EU_COURT_HEAD_SOURCE,
   EU_DASH,
   SECTION_HEAD_SOURCE,
@@ -48,7 +49,7 @@ export type DecisionContext = 'cassazione' | 'corte_costituzionale';
 
 // Where a head may start: not inside a word.
 const LEFT = '(?<![\\p{L}\\p{N}])';
-const COURT_HEADS = new RegExp(`${LEFT}(?:${COURT_HEAD_SOURCE}|${EU_COURT_HEAD_SOURCE}|${ADMIN_COURT_HEAD_SOURCE})`, 'giu');
+const COURT_HEADS = new RegExp(`${LEFT}(?:${COURT_HEAD_SOURCE}|${EU_COURT_HEAD_SOURCE}|${ADMIN_COURT_HEAD_SOURCE}|${EDU_COURT_HEAD_SOURCE})`, 'giu');
 // The Union's case number is a head of its own: «C-634/21» (the letter names the court), or after «causa».
 const CASE_NUMBER = `\\d{1,4}\\s*/\\s*\\d{2}`;
 const CASE_HEADS = new RegExp(
@@ -339,6 +340,7 @@ const SENTENCE_BREAK = /[!?]\s+(?=\p{Lu})|\.\s+(?=\p{Lu})|\n[ \t\r]*\n|;/gu;
 const ABBREVIATIONS = new Set([
   'sez', 'n', 'nr', 'num', 'civ', 'pen', 'sent', 'ord', 'lav', 'fer', 'un', 'cass', 'cost', 'cons', 'st', 'ad', 'plen', 'dep',
   'art', 'artt', 'giust', 'trib', 'amm', 'decr', 'par', 'cd', 'ss', 'uu', 'aut', 'lett', 'co', 'cfr', 'app', 'comm', 'reg', 'prov', 'min', 'sorv',
+  'ric', 'ricc', 'nn', 'eur', 'dir',
 ]);
 const MAX_ABBREVIATION = 6;
 
@@ -412,6 +414,18 @@ function citationGap(written: string, words: ReadonlySet<string>, properNames: b
     return false;
   }
   return true;
+}
+
+// The European Court of Human Rights is cited with the case's name between the court and the application
+// («Corte EDU, 8 gennaio 2013, Torreggiani e altri c. Italia, ric. n. 43517/09»): a name is prose, so its
+// citation is read by its own rule. Between the court and the application either a case name («… c. …»)
+// stands, or only the words of a citation: «la Corte EDU ha affermato …, nel ric. n. 1/20» is a sentence.
+const EDU_WORDS = new Set([...CITATION_WORDS, 'grande', 'camera', 'gc', 'sez', 'plenaria', 'seduta']);
+const EDU_CASE_NAME = /\S\s+c\.\s+\S/u;
+
+/** Whether the words between the Court's name and the pieces of its citation are a citation's own. */
+function eduCitationGap(written: string): boolean {
+  return EDU_CASE_NAME.test(written) || citationGap(written, EDU_WORDS, false);
 }
 
 // What may stand between a court's name and its own section: a seat, the court's kind («reg.», «prov.»).
@@ -500,15 +514,27 @@ export function extractDecisionCitations(
     // number after it is not its; so does «…, sezioni unite, e la sentenza n. …» anywhere before the number.
     // (A list inside one citation, «Cass., sez. III, n. 1/2020 e n. 2/2021», is untouched.)
     const preamble = text.slice(cursor, at(pieces[0][0]));
-    if (head.court && (CONJUNCTION.test(preamble) || ANOTHER_DECISION.test(preamble))) continue;
+    // the ECtHR's citation holds a case name, where «e» joins two applicants: only an «e» right after the court ends it
+    const edu = read.reference.corte === 'corte_edu';
+    if (head.court && (CONJUNCTION.test(preamble) || (!edu && ANOTHER_DECISION.test(preamble)))) continue;
     let clean = true;
     const number = read.words[0]; // the parsers list the number (or the pair) first
-    pieces.forEach((piece, i) => {
-      const [from, to] = piece;
-      const allowed = i === 0 ? CITATION_WORDS : piece === number ? JOINING_BEFORE_NUMBER : JOINING_WORDS;
-      if (at(from) > cursor && !citationGap(text.slice(cursor, at(from)), allowed, properNames)) clean = false;
-      cursor = Math.max(cursor, at(to));
-    });
+    if (edu) {
+      // everything from the court to the last piece, the pieces taken out, is one gap: a name or citation words
+      let between = '';
+      for (const [from, to] of pieces) {
+        between += `${text.slice(cursor, Math.max(cursor, at(from)))} `;
+        cursor = Math.max(cursor, at(to));
+      }
+      clean = eduCitationGap(between);
+    } else {
+      pieces.forEach((piece, i) => {
+        const [from, to] = piece;
+        const allowed = i === 0 ? CITATION_WORDS : piece === number ? JOINING_BEFORE_NUMBER : JOINING_WORDS;
+        if (at(from) > cursor && !citationGap(text.slice(cursor, at(from)), allowed, properNames)) clean = false;
+        cursor = Math.max(cursor, at(to));
+      });
+    }
     if (!clean) continue;
 
     // «(dep. 3 gennaio 2000)»: the parenthesis opened inside the span closes with it
