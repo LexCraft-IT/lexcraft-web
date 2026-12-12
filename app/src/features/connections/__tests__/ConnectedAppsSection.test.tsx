@@ -52,6 +52,14 @@ describe('ConnectedAppsSection', () => {
     expect(within(computer).getByRole('button', { name: 'Revoca LexCraft — MacBook (macOS 27.2)' })).toBeInTheDocument();
   });
 
+  it('names the host that publishes an application known by the address of its document', async () => {
+    listConnectedApps.mockResolvedValue([{ ...APP, kind: 'mcp' as const, idHost: 'client.example' }, { ...APP, id: 'grant-3', kind: 'mcp' as const, idHost: null }]);
+    render(<ConnectedAppsSection />);
+    const [published, registered] = await screen.findAllByRole('listitem');
+    expect(within(published).getByText(/documento pubblicato da/i)).toHaveTextContent('client.example');
+    expect(within(registered).queryByText(/documento pubblicato da/i)).toBeNull();
+  });
+
   it('says when there is none', async () => {
     listConnectedApps.mockResolvedValue([]);
     render(<ConnectedAppsSection />);
