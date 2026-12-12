@@ -526,6 +526,40 @@ describe('CommandPalette — a topic for the Cassazione', () => {
   });
   afterEach(() => appStore.setState({ openTopicSearch: original, customAliases: [] }));
 
+  // G-734: the selector «Norma / Sentenza / Tema», automatic, locked when pressed.
+  it('automatic, it shows the reading that won; «Sentenza» pressed never falls back to a topic', async () => {
+    const user = fakeTimeUser();
+    render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} />);
+    const box = screen.getByPlaceholderText(/^Norma, sentenza o tema/);
+    await user.type(box, 'perdita di chance');
+    await settle();
+    expect(screen.getByText('Automatico: letta come tema')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Sentenza' }));
+    expect(screen.getByRole('button', { name: 'Sentenza' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByText(/nelle sentenze della Cassazione/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Non riconosco una sentenza/, { selector: 'p:not([role="status"])' })).toBeInTheDocument();
+    await user.keyboard('{Enter}');
+    expect(open).not.toHaveBeenCalled();
+    // pressed again: automatic, the topic is back
+    await user.click(screen.getByRole('button', { name: 'Sentenza' }));
+    expect(await screen.findByText('Cerca "perdita di chance" nelle sentenze della Cassazione')).toBeInTheDocument();
+  });
+
+  it('«Tema» pressed searches a norm\'s words as a topic; «Sentenza» lists the courts, which write their head', async () => {
+    const user = fakeTimeUser();
+    render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} />);
+    const box = screen.getByPlaceholderText(/^Norma, sentenza o tema/);
+    await user.click(screen.getByRole('button', { name: 'Tema' }));
+    await user.type(box, 'art. 2043 c.c.');
+    await settle();
+    expect(screen.getByText('Cerca "art. 2043 c.c." nelle sentenze della Cassazione')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Sentenza' }));
+    await user.clear(box);
+    expect(screen.getByText('Scegli la corte')).toBeInTheDocument();
+    await user.click(screen.getByText('Corte costituzionale'));
+    expect(box).toHaveValue('Corte cost. ');
+  });
+
   // The owners' walkthrough of 12 December 2026: «corte costituzionale» and «consiglio di stato» were searched as a topic.
   it.each(['corte costituzionale', 'consiglio di stato'])('«%s»: no topic, the palette asks for the number and the year', async (words) => {
     const user = fakeTimeUser();
