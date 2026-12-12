@@ -1861,8 +1861,9 @@ D-078 — `retiredSectionLabel`, which also heads such a note in `NoteCard`, so 
 the article's words) and highlights whose text changed — without it they could no longer be removed.
 
 **Find in the text** («Cerca nel testo», spec §13): one floating `FindWindow` (`features/search/`,
-mounted once in `Layout`, portalled, z-index `findWindow`) opened by Cmd/Ctrl+F (`Layout.tsx`: opens,
-or focuses and selects the query when already open), by «Cerca nel testo» in the «⋯» of `ReadingToolbar`
+mounted once in `Layout`, portalled, z-index `findWindow`) toggled by Cmd/Ctrl+F (`Layout.tsx`, `toggleFindWindow`: opens it with the
+field focused, and closes it when it is open, as Cmd/Ctrl+K does the palette — the owners, 12 Dec 2026; the window knows whether it is open, and
+focus goes back to where it was opened from; `openFindWindow`, the magnifiers' call, still focuses and selects the query of an open one), by «Cerca nel testo» in the «⋯» of `ReadingToolbar`
 (desktop and phone rows; R3: the window gives the focus back to that «⋯») and by the magnifier
 (`FindInTextButton`) of `DecisionReadingToolbar`. Cmd/Ctrl+F is intercepted on `/`
 only, where the workspace is drawn; on every other route it is the browser's, and leaving `/` closes the

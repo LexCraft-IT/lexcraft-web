@@ -27,7 +27,7 @@ import { Z_INDEX } from '../../constants/zIndex';
 import { FindWindow } from '../features/search/FindWindow';
 import { GlobalSearch } from '../features/search/GlobalSearch';
 import { SearchField } from '../features/search/SearchField';
-import { closeFindWindow, isWorkspaceCovered, openFindWindow } from '../../utils/findWindowControl';
+import { closeFindWindow, isWorkspaceCovered, toggleFindWindow } from '../../utils/findWindowControl';
 import { closeCompare, forgetCompareOpened, useCompare, useCompareOpened } from '../../hooks/useCompare';
 import { useTour } from '../../hooks/useTour';
 import { useResolvedTheme } from '../../hooks/useResolvedTheme';
@@ -312,13 +312,13 @@ export function Layout() {
         e.preventDefault();
         toggleSearchPanel();
       }
-      // Cmd/Ctrl+F opens the floating find window (spec §13.1), or focuses its field when it is open.
+      // Cmd/Ctrl+F opens the floating find window (spec §13.1), and closes it when it is open, as Cmd/Ctrl+K does the palette.
       // Off the search page, and under an overlay that covers the workspace (a modal dialog, the
       // discussion panel, Study Mode, the palette, CompareView, the PDF viewer), the browser's own find is left alone.
       if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'f'
         && onSearchPage && !isWorkspaceCovered()) {
         e.preventDefault();
-        openFindWindow();
+        toggleFindWindow();
       }
       // Open keyboard shortcuts with '?' (Shift + /)
       if (e.key === '?' && !isTyping) {
