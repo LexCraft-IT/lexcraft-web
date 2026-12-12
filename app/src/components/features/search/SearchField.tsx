@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ClipboardEvent } 
 import { Search } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { useAppStore } from '../../../store/useAppStore';
+import { useSearchLoading } from '../../../utils/searchLoading';
+import { SearchLoadingChip } from './SearchLoadingChip';
 import { ISLAND_FOCUS, ISLAND_HINT, ISLAND_LENS, ISLAND_PLACEHOLDER, ISLAND_SHAPE, ISLAND_SURFACE, ISLAND_TARGET, ISLAND_TEXT, ISLAND_WORDS, PALETTE_SHORTCUT, SEARCH_FIELD_FORM_ID, subscribeSearchField } from '../../../utils/searchFieldControl';
 
 /**
@@ -18,6 +20,8 @@ export function SearchField({ compact = false }: { compact?: boolean } = {}) {
   const valueRef = useRef(value);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const isOpen = useAppStore((s) => s.commandPaletteOpen);
+  // A search streaming many articles shows its progress here, in the pill (`SearchLoadingChip`), in the shortcut's place.
+  const loading = useSearchLoading() !== null;
   const openCommandPaletteWith = useAppStore((s) => s.openCommandPaletteWith);
   const openCommandPalette = useAppStore((s) => s.openCommandPalette);
 
@@ -96,6 +100,8 @@ export function SearchField({ compact = false }: { compact?: boolean } = {}) {
             // and 13 px in the top bar (`compact`, from lg). Below lg 44 px to the finger (LC69).
             'w-full text-left', ISLAND_SHAPE, ISLAND_TEXT, ISLAND_SURFACE, !compact && ISLAND_TARGET,
             'cursor-text', ISLAND_FOCUS,
+            // Room for the progress chip that stands over the pill's right end while a search loads.
+            loading && 'pr-36 lg:pr-36',
           )}
         >
           <Search aria-hidden className={ISLAND_LENS} />
@@ -103,11 +109,12 @@ export function SearchField({ compact = false }: { compact?: boolean } = {}) {
           <span className={cn('min-w-0 flex-1 truncate', value ? ISLAND_WORDS : ISLAND_HINT)}>{value || ISLAND_PLACEHOLDER}</span>
           {/* ⌘K (Ctrl K) opens it from anywhere on the page; said where a keyboard is likely: never on a phone, nor on a
               touch screen wider than md (M1), which has no such shortcut. */}
-          <kbd aria-hidden className="ml-2 hidden shrink-0 rounded border border-slate-200 px-1 text-[11px] font-semibold text-slate-500 md:inline [@media(pointer:coarse)]:hidden dark:border-slate-700 dark:text-slate-400">
+          <kbd aria-hidden className={cn('ml-2 hidden shrink-0 rounded border border-slate-200 px-1 text-[11px] font-semibold text-slate-500 md:inline [@media(pointer:coarse)]:hidden dark:border-slate-700 dark:text-slate-400', loading && 'md:hidden')}>
             {PALETTE_SHORTCUT}
           </kbd>
         </button>
       </form>
+      <SearchLoadingChip returnFocusTo={buttonRef} />
     </div>
   );
 }

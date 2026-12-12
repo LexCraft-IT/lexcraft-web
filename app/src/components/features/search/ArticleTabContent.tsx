@@ -45,6 +45,7 @@ import { citationMarks } from '../../../utils/citationSpans';
 import { wrapCitationsBeforeNotes, wrapCitationsInHtml, type ParsedCitationData } from '../../../utils/citationMatcher';
 import { wrapDecisionCitationsInHtml } from '../../../utils/decisionCitationMatcher';
 import { openCompareWithArticle, getCompareState } from '../../../hooks/useCompare';
+import { useComposingMark } from '../../../hooks/useComposingMark';
 import { useAnnotationActions } from '../../../hooks/useAnnotationActions';
 import { useInlineNoteAnchors } from '../../../hooks/useInlineNoteAnchors';
 import { useNoteOpener, useSignTarget } from '../../../hooks/useSignTarget';
@@ -917,7 +918,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     // A selection with the pointer takes whole words and whole citations, as the highlighter does (12/12).
     useWholeWordSelection(contentRef);
 
-    // «Cerca sentenze sul tema dell'articolo» searches the Cassazione by the rubric, when the text has one:
+    // «Sul tema dell'articolo» searches the Cassazione by the rubric, when the text has one:
     // not a notice the source served in its place (an article that did not exist yet, one repealed or
     // suppressed, an omission), whether or not the source's page said what the text is (`validity`).
     const rubric = useMemo(() => {
@@ -971,6 +972,17 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     }, [firstThreadId, closeBlock]);
     const notesOpen = marginPanel ? activeTab === 'notes' : space === 'notes';
     const highlightsOpen = marginPanel ? activeTab === 'highlights' : space === 'highlights';
+    // The words a note or a gloss is being written on stay marked while its editor is on screen (the selection is gone): the
+    // gloss's while the discussion is open, the note's while «Note» is shown or the margin's composer is open; a tab turned
+    // away, a space closed, and the mark goes with the editor it belonged to.
+    const gloss = discussion.open ? discussion.panelProps.draft?.passage : undefined;
+    const noteShown = notesOpen || (!marginPanel && composerRect != null);
+    useComposingMark(
+        textRootRef,
+        plainArticle,
+        noteAnchor && noteShown ? { start: noteAnchor.startOffset, text: noteAnchor.anchorText } : gloss ? { start: gloss.start, text: gloss.quote } : null,
+        processedContent,
+    );
     const notesSpace = (
         <NotesPeekPanel
             isOpen={notesOpen}
@@ -999,7 +1011,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
             onExportTxt={handleExportHighlightsTxt}
         />
     );
-    // «Giurisprudenza»: the Massimario's reviews, the Cassazione on request and a topic search by the rubric. It stays
+    // «Giurisprudenza»: the Massimario's reviews, the Cassazione asked as it opens and the rubric's topic in it. It stays
     // on a past text. Under the text, or the panel's first tab.
     const caseLaw = (
         <CaseLawSection

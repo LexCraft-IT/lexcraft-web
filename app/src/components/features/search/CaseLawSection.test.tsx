@@ -45,6 +45,8 @@ const toggle = () => screen.getByRole('button', { name: 'Giurisprudenza' });
 
 beforeEach(() => {
   searchMock.mockReset();
+  // The section asks the Cassazione as it opens (G-739).
+  searchMock.mockResolvedValue(PAGE);
   panelCalls.length = 0;
   window.sessionStorage.clear();
 });
@@ -59,8 +61,8 @@ describe('CaseLawSection', () => {
     const panel = document.getElementById(toggle().getAttribute('aria-controls')!)!;
     expect(panel).toHaveAttribute('tabindex', '-1');
     expect(panel).not.toHaveAttribute('hidden');
-    const archive = screen.getByRole('button', { name: /Cerca nell’archivio della Cassazione/ });
-    archive.focus();
+    const archive = await screen.findByRole('group', { name: 'Archivio' });
+    archive.querySelector('button')!.focus();
     await userEvent.keyboard('{Escape}');
     expect(toggle()).toHaveAttribute('aria-expanded', 'true');
   });
@@ -83,16 +85,15 @@ describe('CaseLawSection', () => {
       articleUrn: NORMA.urn, besideId: 'tab-1',
       backEntry: { tabId: 'tab-1', label: 'art. 2043 c.c.' },
     });
-    expect(screen.getByRole('heading', { name: 'Cassazione: menzionano l’articolo' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Cerca nell’archivio della Cassazione' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Cassazione: citano l’articolo' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cerca nell’archivio della Cassazione' })).toBeNull();
   });
 
-  it('asks nothing of the Cassazione until the button is pressed, then asks once for the article', async () => {
-    searchMock.mockResolvedValue(PAGE);
+  // G-739: «Sì, con la cache della sessione»: no button to press first.
+  it('asks nothing while closed, and asks once for the article as it opens', async () => {
     show();
-    await userEvent.click(toggle());
     expect(searchMock).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole('button', { name: 'Cerca nell’archivio della Cassazione' }));
+    await userEvent.click(toggle());
     expect(await screen.findByText('Cass. civ., n. 24908/2026')).toBeInTheDocument();
     expect(searchMock).toHaveBeenCalledTimes(1);
     expect(searchMock).toHaveBeenCalledWith(
@@ -111,7 +112,7 @@ describe('CaseLawSection', () => {
     await userEvent.click(toggle());
     expect(screen.getByTestId('rassegne-panel')).toBeInTheDocument();
     vi.unstubAllEnvs();
-    expect(screen.getByRole('button', { name: 'Cerca nell’archivio della Cassazione' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Cassazione: citano l’articolo' })).toBeInTheDocument();
   });
 
   it('offers the Cassazione\'s archive on no act of the Union, whatever the spelling of its type', async () => {
@@ -171,7 +172,7 @@ describe('CaseLawSection', () => {
 
 describe('CaseLawSection — «Cerca sentenze sul tema dell’articolo»', () => {
   const RUBRIC = 'Risarcimento per fatto illecito';
-  const topicLink = () => screen.queryByRole('button', { name: /Cerca sentenze sul tema dell’articolo/ });
+  const topicLink = () => screen.queryByRole('button', { name: 'Apri in una finestra' });
   const openTopicSearch = vi.fn(() => 'w');
   const pushReadingBack = vi.fn();
   const original = { openTopicSearch: appStore.getState().openTopicSearch, pushReadingBack: appStore.getState().pushReadingBack };
@@ -202,12 +203,25 @@ describe('CaseLawSection — «Cerca sentenze sul tema dell’articolo»', () =>
   it('names the rubric it searches and opens a topic search of the Cassazione beside the article', async () => {
     show({ topic: RUBRIC });
     await userEvent.click(toggle());
+    expect(screen.getByText(new RegExp(`«${RUBRIC}»`))).toBeInTheDocument();
     const link = topicLink();
-    expect(link).toHaveTextContent(`«${RUBRIC}»`);
     await userEvent.click(link!);
-    // the subject alone, not the article: the decisions that cite it are the button above
+    // the subject alone, not the article: the decisions that cite it are the list above
     expect(openTopicSearch).toHaveBeenCalledExactlyOnceWith({ tema: RUBRIC }, `Tema: ${RUBRIC}`, { besideId: 'tab-1' });
-    expect(searchMock).not.toHaveBeenCalled();
+  });
+
+  // The owners, 12/12: «ne farei un tutt'uno»: the topic's decisions join the same list, narrowed by the same filters.
+  it('«Mostra anche queste» adds the topic\'s decisions to the list, asked for the topic alone', async () => {
+    show({ topic: RUBRIC });
+    await userEvent.click(toggle());
+    await screen.findByText('Cass. civ., n. 24908/2026');
+    expect(searchMock).toHaveBeenCalledTimes(1);
+    const shows = screen.getByRole('button', { name: 'Mostra anche queste' });
+    expect(shows).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(shows);
+    expect(screen.getByRole('button', { name: 'Mostrate' })).toHaveAttribute('aria-pressed', 'true');
+    await vi.waitFor(() => expect(searchMock).toHaveBeenCalledTimes(2));
+    expect(searchMock.mock.calls[1][0]).toMatchObject({ tema: RUBRIC, norma: undefined });
   });
 
   it('is not there for an article with no rubric', async () => {
@@ -229,7 +243,7 @@ describe('CaseLawSection — «Cerca sentenze sul tema dell’articolo»', () =>
       await userEvent.click(toggle());
       expect(topicLink(), topic).toBeNull();
       // the rest of the section stays
-      expect(screen.getByRole('button', { name: 'Cerca nell’archivio della Cassazione' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Cassazione: citano l’articolo' })).toBeInTheDocument();
       view.unmount();
       window.sessionStorage.clear();
     }

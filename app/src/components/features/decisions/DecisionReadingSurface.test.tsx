@@ -7,6 +7,7 @@ import { decisionProjection } from '../../../utils/decisionRender';
 import { DECISION_TEXTS } from '../../../utils/__fixtures__/decisionTexts';
 import { DecisionReadingSurface } from './DecisionReadingSurface';
 import { DecisionView } from './DecisionView';
+import { DecisionCardContext } from './decisionCardContext';
 import { findRootsFor } from '../../../utils/findTargets';
 import { findTargetsInScope } from '../../../utils/findScope';
 
@@ -295,6 +296,59 @@ describe('DecisionReadingSurface — notes and highlights', () => {
     fireEvent.change(box, { target: { value: 'da verificare' } });
     fireEvent.click(screen.getByRole('button', { name: /Salva/ }));
     expect(addAnnotation).toHaveBeenCalledWith(KEY, '', 'da verificare', { anchorText: 'ricorso', startOffset: 3 });
+  });
+
+  // 12 Dec 2026 (the owners' walkthrough): the browser's selection is lost when the focus goes into the editor; the words stay
+  // marked through the custom highlight (root rule 23: no node of the text changes) until the note is saved.
+  it('keeps the words of a note being written marked in the text, and unmarks them once it is saved', async () => {
+    const g = globalThis as unknown as { CSS?: unknown; Highlight?: unknown };
+    const saved = { css: g.CSS, highlight: g.Highlight };
+    const registry = new Map<string, { ranges: Range[] }>();
+    g.CSS = { highlights: registry };
+    g.Highlight = class { ranges: Range[]; constructor(...ranges: Range[]) { this.ranges = ranges; } };
+    try {
+      const { container } = render(<DecisionReadingSurface identity={IDENTITY} testo={MOTIVAZIONE} attributi={{}} />);
+      const textBefore = container.textContent;
+      await selectText(container, 3, 10);
+      fireEvent.click(await screen.findByTitle('Aggiungi nota (N)'));
+      const box = await screen.findByRole('textbox');
+      await waitFor(() => expect(registry.get('vlx-composing')?.ranges.map(String)).toEqual(['ricorso']));
+      expect(container.textContent).toBe(textBefore);
+      fireEvent.change(box, { target: { value: 'da verificare' } });
+      fireEvent.click(screen.getByRole('button', { name: /Salva/ }));
+      await waitFor(() => expect(registry.has('vlx-composing')).toBe(false));
+    } finally {
+      g.CSS = saved.css;
+      g.Highlight = saved.highlight;
+    }
+  });
+
+  // A mark that outlives its editor reads as a selection nobody made: in the panel beside the text, a tab turned away takes it.
+  it('clears the mark of a note being written when its tab is turned away, and paints it again on coming back', async () => {
+    const g = globalThis as unknown as { CSS?: unknown; Highlight?: unknown };
+    const saved = { css: g.CSS, highlight: g.Highlight };
+    const registry = new Map<string, { ranges: Range[] }>();
+    // The panel's tabs use CSS.escape: keep it beside the registry.
+    g.CSS = { escape: (v: string) => (saved.css as typeof CSS).escape(v), highlights: registry };
+    g.Highlight = class { ranges: Range[]; constructor(...ranges: Range[]) { this.ranges = ranges; } };
+    try {
+      const { container } = render(
+        <DecisionCardContext.Provider value={<p>Estremi della decisione</p>}>
+          <DecisionReadingSurface identity={IDENTITY} testo={MOTIVAZIONE} attributi={{}} />
+        </DecisionCardContext.Provider>,
+      );
+      await selectText(container, 3, 10);
+      fireEvent.click(await screen.findByTitle('Aggiungi nota (N)'));
+      if (!screen.queryByRole('tab', { name: /^Note/, selected: true })) fireEvent.click(screen.getByRole('tab', { name: /^Note/ }));
+      await waitFor(() => expect(registry.get('vlx-composing')?.ranges.map(String)).toEqual(['ricorso']));
+      fireEvent.click(screen.getByRole('tab', { name: /^Estremi/ }));
+      await waitFor(() => expect(registry.has('vlx-composing')).toBe(false));
+      fireEvent.click(screen.getByRole('tab', { name: /^Note/ }));
+      await waitFor(() => expect(registry.get('vlx-composing')?.ranges.map(String)).toEqual(['ricorso']));
+    } finally {
+      g.CSS = saved.css;
+      g.Highlight = saved.highlight;
+    }
   });
 
   it('draws the sign on an annotated paragraph and its popover lists the notes and highlights', async () => {

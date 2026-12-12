@@ -36,11 +36,11 @@ export async function searchDecisions(
   modo?: 'indice' | 'testo',
   anni?: DecisionSearchYears,
 ): Promise<SearchDecisionsAnswer> {
-  const { norma, tema, archivio } = query;
+  const { norma, tema, maschera, corte, archivio } = query;
   const response = await legalFetch('/search_decisions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ norma, tema, archivio, pagina, modo, anno_dal: anni?.dal, anno_al: anni?.al }),
+    body: JSON.stringify({ norma, tema, maschera, corte, archivio, pagina, modo, anno_dal: anni?.dal, anno_al: anni?.al }),
   });
   // The desktop app, not yet signed in to LexCraft online (G-659): told apart, for the panel that signs in.
   if (await isOnlineSignInResponse(response)) return { esito: 'fonte_non_raggiungibile', fonte: ONLINE_SIGN_IN_FONTE };

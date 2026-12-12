@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type Ref } from 'react';
-import { MessageCircle, Pencil, Trash2 } from 'lucide-react';
+import { MessageCircle, Pencil, StickyNote, Trash2 } from 'lucide-react';
 import type { Annotation, ArticleDiscussionPassageSummary } from '../../../types';
 import { cn } from '../../../lib/utils';
 import { Button } from '../../ui/Button';
@@ -15,14 +15,20 @@ const ACTION_ROW = 'gap-1 px-2';
 const DANGER = 'hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950/30 dark:hover:text-red-400';
 
 /** The words a card is on, one line: enough to tell two cards apart where one was pushed down. */
-function Quote({ id, text, tone = 'note' }: { id: string; text: string; tone?: 'note' | 'thread' }) {
+function Quote({ id, text, tone = 'note' }: { id: string; text: string; tone?: 'note' | 'thread' | 'draft' }) {
     return (
         <p
             id={id}
             title={text}
             className={cn(
-                'truncate font-serif text-[13px] italic',
-                tone === 'note' ? 'text-amber-800 dark:text-amber-300' : 'text-primary-700 dark:text-primary-300',
+                'truncate',
+                // A note being written: the words in the app's type, on a rule, not in the text's serif italic (which read as
+                // part of the text); they are marked in the text too (`useComposingMark`).
+                tone === 'draft'
+                    ? 'mt-1 border-l-2 border-amber-400 pl-2 text-[13px] text-slate-700 dark:text-slate-300'
+                    : 'font-serif text-[13px] italic',
+                tone === 'note' && 'text-amber-800 dark:text-amber-300',
+                tone === 'thread' && 'text-primary-700 dark:text-primary-300',
             )}
         >
             &ldquo;{text}&rdquo;
@@ -179,8 +185,11 @@ export function NoteDraftCard({ text, value, onChange, onSave, onCancel, placed,
             style={style}
             className={cn(CARD, 'border-amber-300 dark:border-amber-700', className)}
         >
-            <h4 id={titleId} className="text-xs font-semibold text-slate-700 dark:text-slate-300">Nuova nota</h4>
-            <Quote id={quoteId} text={text} />
+            <h4 id={titleId} className="flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-slate-50">
+                <StickyNote size={13} aria-hidden className="shrink-0 text-amber-500" />
+                Nuova nota
+            </h4>
+            <Quote id={quoteId} text={text} tone="draft" />
             <div ref={fieldRef} className="mt-1.5">
                 <NoteDraftField value={value} onChange={onChange} onSave={onSave} onCancel={onCancel} autoFocus={false} />
             </div>

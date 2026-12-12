@@ -741,6 +741,12 @@ and past release notes. `src/lexcraft.guard.test.ts` refuses «VisuaLex» on a l
   the palette as it closes, on a phone too; the field focuses itself on a click (Safari and a tap do not focus a
   button). The palette's own tour starts only on an empty opening: opened with words,
   it would take the letters that follow.
+  **The loading of many articles** (12 Dec 2026, the owners' walkthrough): the progress of a streaming search is
+  drawn in the field's pill, never over the page — `SearchLoadingChip`, a turning sign, «3 di 40», «Annulla» (in the
+  shortcut's place, `utils/searchLoading.ts` carries it from `SearchPanel`, which owns the stream, to the field, which
+  sits in the bar) and a thin line along the pill's foot. «Annulla» aborts the request; what already arrived stays on the
+  table, a notice says «Caricamento interrotto: caricati N di M articoli.», and the dossier's queue behind it is
+  dropped. The words for a screen reader stay in `SearchPanel` (`role="status"`, `sr-only`).
   Everything else is the palette's: what the box reads, the first row, Enter, the steps. The palette closing with no
   choice (Esc, a click outside, ✕) at its first step gives its words back to the field
   (`returnWordsToSearchField`); a choice empties it. No practice is closed.
@@ -1499,9 +1505,12 @@ section. Titles come from the API with the portal's entities decoded: nothing he
 **«Giurisprudenza» under the article** (`CaseLawSection`, after the text): an accordion closed by default (state per host in
 `sessionStorage`) holding the Massimario's panel (`components/features/rassegne/RassegnePanel`, a block of
 the section, mounted with MERL-T on or off: it reads the Python API's own store, `POST /fetch_rassegne` through
-`legalFetch`, `services/rassegneService.ts`; design `2026-10-30-rassegne-without-merlt` §3 (a), PR 2), the Cassazione's decisions that mention the article, searched
-only when the reader presses the button (`DecisionResultList`; not offered on an act of the Union,
-`isEuropeanAct`), and «Cerca sentenze sul tema dell’articolo»: a topic search of the Cassazione by the
+`legalFetch`, `services/rassegneService.ts`; design `2026-10-30-rassegne-without-merlt` §3 (a), PR 2), the Cassazione's decisions that cite the article («Cassazione: citano l’articolo»), asked as the section opens
+(G-739, «Sì, con la cache della sessione»; `DecisionResultList`; not offered on an act of the Union,
+`isEuropeanAct`), and «Sul tema dell’articolo» in the same list (the owners, 12/12: «ne farei un tutt'uno»):
+«Mostra anche queste» adds the Cassazione's decisions on the article's rubric under the first list, narrowed by the
+same years and word (`yearsSource` «cassazione-tema», so the two lists' year counts do not overwrite each other), and
+«Apri in una finestra» opens them as a topic search beside the article — the topic being the
 article's rubric (`topic`, `getRubricText`; no rubric, no link; not on an act of the Union, nor when the
 «rubric» is a notice the source wrote in its place, `isNotice`, or the text is repealed or not yet in force, nor
 for a generic rubric — `GENERIC_RUBRICS` in `caseLaw/genericRubrics.ts`, «Definizioni», «Oggetto», «Ambito di
@@ -1562,10 +1571,15 @@ credits «EUR-Lex / Ufficio delle pubblicazioni dell'UE», and holds the archive
 its 500 rows.
 A topic opens a topic-search window of the practice (`openTopicSearch`; `ReadingWindow` draws
 `DecisionSearchTabView`: heading «Tema: …» unless its host's title says the same (a window's bar does, `hostTitle`; the phone's reader says «Ricerca per tema»), the article when the query has one, «Solo il tema» to
-drop it, the limits line, the list; a decision opened from it sits beside that window, with no way
-back; on a phone it is the full-screen reader's subject): from «Cerca sentenze sul tema dell’articolo» in
+drop it, then one group per court that searches by words (G-736: the Cassazione, the Corte costituzionale
+from core #898's index, each with its limits in its heading and a switch to leave it out; an article narrows the
+Cassazione's group only), and «Maschera di ricerca» (G-738): every word, a phrase, none of these words, in three
+fields or in the expert syntax `+parola -parola "frase"` (`utils/searchMask.ts`, read in the browser into the same
+three fields; what cannot be read is said in words and nothing is sent), sent as `maschera` in place of `tema`,
+«Torna al tema» to drop it; each group's list is a `DecisionResultList` with `corte`, keyed apart in the cache and
+in the years (`yearsSource`); a decision opened from it sits beside that window, with no way back; on a phone it is the full-screen reader's subject): from «Apri in una finestra» under «Sul tema dell’articolo» in
 an article's «Giurisprudenza» (its rubric, beside the article's row, without its norm) or from the palette
-(a line «Cerca "…" nelle sentenze della Cassazione», shown only when the box is neither a decision,
+(a line «Cerca "…" nelle sentenze della Cassazione», shown only in «Automatico» or «Tema» of the palette's selector «Cerca come: Norma / Sentenza / Tema» (G-734: automatic, the reading that won marked; a kind pressed is the only reading until the palette closes, «Sentenza» never falling back to a topic, with «Scegli la corte» in place of the acts while the box is empty; ⌥1–⌥3), and in «Automatico» only when the box is neither a decision,
 a norm, has at least three characters one of which is a letter or a digit, nor starts with a custom alias, nor while the server is still resolving it as an act, and announced in the palette's status region).
 
 **Normattiva's update notes** are interactive and out of the way:
@@ -1681,6 +1695,15 @@ words with the CSS Custom Highlight API (`useGlossPassage`, `utils/glossPassage.
 discussion's tint, one passage on the page at a time). A gloss whose words no longer land is listed under the text
 (`LostGlossesList`). **Every visible word that names one is in `constants/glossWords.ts`** (`GLOSS_WORDS`), and only
 there: «glossa» is also the Forum's discussion on a passage, and the owners may choose another word.
+
+**The words a note or a gloss is being written on** (12 Dec 2026, the owners' walkthrough): the browser's selection is lost
+when the focus moves into the editor, so the reader's surface (`ArticleTabContent`, `DecisionReadingSurface`) keeps the
+span marked while the editor is open — `useComposingMark`, `utils/composingMark.ts`, `::highlight(vlx-composing)`, the
+selection's stone a step stronger — for a note's anchor (`useAnnotationActions`' `noteAnchor`) or a gloss's draft passage
+(`useDiscussionWiring`'s `draft`), cleared as the editor closes or saves. No element is added and no character changes
+(root rule 23). The composers name what they are on in the app's type, on a rule, never the text's serif italic: «Nuova
+nota» in the margin's card (`NoteDraftCard`), «Nuova nota sul passo» in the panel's «Note» (`NotesPeekPanel`, a card of its
+own for an anchored note), «Glossa sul passo» in the gloss composer.
 
 **The notes beside the text** (A4 §6, the owner, 3 November 2026: «vorrei la visualizzazione delle note allo stesso modo
 dei commenti di Microsoft word e non in pop-up»): `AnnotationMargin` (D8's `GlossMargin` generalised) wraps the text of
