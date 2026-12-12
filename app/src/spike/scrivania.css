@@ -875,7 +875,35 @@ html[data-testo="fitto"] .vlx-decision .vlx-dec-block {
   margin-bottom: 1em;
 }
 
-/* Ramo «banco»: room at the tabs' end for the panel's «Chiudi» (absolute, top right of the panel). */
+/* Ramo «banco»: room at the tabs' end for the panel's «Chiudi» (absolute, top right of the panel). A margin, not a
+   padding: the row scrolls sideways when its tabs do not fit, and a scroller's padding is at the end of what it scrolls,
+   not at its visible edge, so the X covered whatever tab stood there («Vige×», the owners' recording of 12 December 2026).
+   Where the X is not drawn (the act's head holds the panel's switch, `banco.css`) the row keeps the whole width. */
 html[data-variante="b"] [data-panel] > [data-spike-tabs] {
-  padding-right: 2.25rem;
+  margin-right: 2rem;
+}
+html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) [data-panel] > [data-spike-tabs] {
+  margin-right: 0;
+}
+/* A narrow panel (a practice's, a window's): the tabs closer and a little smaller before the row has to scroll, so
+   «Giurisprudenza» stays where it is when the article is closed and opened again (the same recording: «Questo deve
+   rimanere fisso»). Sideways scrolling stays the last resort. */
+@container spike-panel (max-width: 27rem) {
+  html[data-variante="b"] [data-panel] > [data-spike-tabs] {
+    gap: 0;
+  }
+  html[data-variante="b"] [data-panel] [data-spike-tab] {
+    padding: 0 0.25rem;
+    font-size: 0.75rem;
+  }
+}
+/* With no X at its end (the act's head holds the switch) the row has 2rem more: the tabs keep their size down to 25rem. */
+@container spike-panel (min-width: 25rem) {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) [data-panel] > [data-spike-tabs] {
+    gap: 0 0.25rem;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) [data-panel] [data-spike-tab] {
+    padding: 0 0.75rem;
+    font-size: 0.8125rem;
+  }
 }
