@@ -23,6 +23,7 @@ import { NormaChangesSection } from '../history/NormaChangesSection';
 import { RecentHistory } from '../history/RecentHistory';
 import { RassegneBlock } from '../rassegne/RassegneBlock';
 import { DeskDrop } from '../documents/DeskDrop';
+import { useShownHere } from '../../../hooks/useSurface';
 import { isAuthenticated } from '../../../services/authService';
 
 
@@ -39,6 +40,8 @@ const ROW =
 
 export function Scrivania() {
   const navigate = useNavigate();
+  // Where each function lives (`config/surfaces.ts`): the desk's tiles only where theirs has a place.
+  const shown = useShownHere();
   const { dossiers, quickNorms, selectQuickNorm, triggerSearch } = useAppStore(useShallow((s) => ({
     dossiers: s.dossiers,
     quickNorms: s.quickNorms,
@@ -104,15 +107,18 @@ export function Scrivania() {
             neighbour's height and left it white. Left the document and the reading, right the rest. */}
         <div className="mt-8 grid grid-cols-1 items-start gap-4 max-md:mt-6 md:grid-cols-2 lg:gap-5">
           <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
+          {shown('documentAnalysis') && (
           <div className={TILE}>
             <h2 className={TILE_TITLE}>Analizza un documento</h2>
             <DeskDrop />
           </div>
+          )}
           <div className={TILE}>
             <RecentHistory rowClassName={ROW} />
           </div>
           </div>
           <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
+          {shown('dossiers') && (
           <div className={TILE}>
             {(
               <section aria-labelledby="scrivania-riprendi">
@@ -144,6 +150,7 @@ export function Scrivania() {
             )}
 
           </div>
+          )}
           <div className={TILE}>
             <section id="tour-quick-norms" aria-labelledby="scrivania-frequenti">
               <div className="mb-3 flex items-baseline justify-between gap-4">

@@ -28,6 +28,8 @@ import { useAppStore } from '../../store/useAppStore';
 import { corpusPractices } from '../../utils/practice';
 import { todayCountLabel } from '../features/planner/taskDates';
 import { useWorkStatus } from '../features/work/useWorkStatus';
+import { useShownHere, useSurface } from '../../hooks/useSurface';
+import { pathShownOn } from '../../config/surfaces';
 import { useCoursesSwitch } from '../features/studia/corsi/coursesSwitch';
 import { useTracesSwitch } from '../features/studia/tracce/tracesSwitch';
 
@@ -184,7 +186,13 @@ function useSidebarLabel() {
   return { shown, hide, handlers };
 }
 
-function NavItem({ to, icon: Icon, label, shortLabel, onClick, id, badgeCount, badgeLabel, hint, soon, activeOn, layout, end }: NavItemProps) {
+/** A sidebar entry, drawn only where its address's function has a place on this surface (`config/surfaces.ts`). */
+function NavItem(props: NavItemProps) {
+  const surface = useSurface() ?? 'web';
+  return pathShownOn(props.to, surface) ? <NavItemBody {...props} /> : null;
+}
+
+function NavItemBody({ to, icon: Icon, label, shortLabel, onClick, id, badgeCount, badgeLabel, hint, soon, activeOn, layout, end }: NavItemProps) {
   const { shown: showTooltip, hide, handlers } = useSidebarLabel();
   // State, not a ref object: the tooltip reads the element while rendering (gotcha 13).
   const [linkEl, setLinkEl] = useState<HTMLAnchorElement | null>(null);
@@ -359,6 +367,8 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
   // Overdue plus today's tasks (`PlannerHost` reads them): beside «Attività», Work's and Learn's each (LC130).
   // Work's gestionale (Pietra 2): its «Quadro» is listed only where the core answers `/api/work/status` (the desktop app).
   const gestionale = useWorkStatus().state === 'present';
+  // Where each function lives (`config/surfaces.ts`): the user menu's entries ask it; the entries' links ask it themselves.
+  const shown = useShownHere();
   const todayCount = plannerStore((s) => s.todayCount?.work) ?? 0;
   const studyTodayCount = plannerStore((s) => s.todayCount?.learn) ?? 0;
   const forumTodayCount = plannerStore((s) => s.todayCount?.forum) ?? 0;
@@ -803,22 +813,28 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
                     <CountBadge count={normaChanges} />
                   </button>
                 )}
+                {shown('history') && (
                 <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(() => navigate('/history'))} className={menuItemClass}>
                   <Clock size={16} />
                   Cronologia
                 </button>
+                )}
+                {shown('bookmarks') && (
                 <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(() => navigate('/segnalibri'))} className={menuItemClass}>
                   <Bookmark size={16} />
                   Segnalibri
                 </button>
+                )}
                 <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(() => navigate('/crediti'))} className={menuItemClass}>
                   <ScrollText size={16} />
                   Crediti
                 </button>
+                {shown('connectAiApp') && (
                 <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(() => navigate('/collega-app'))} className={menuItemClass}>
                   <Plug size={16} />
                   Collega un'app AI
                 </button>
+                )}
                 <div role="separator" className="mx-3 my-1 h-px bg-slate-200 dark:bg-slate-700" />
                 <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(toggleTheme)} className={menuItemClass}>
                   {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
@@ -836,7 +852,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
                     Dicci cosa ti serve
                   </button>
                 )}
-                {isAdmin && (
+                {isAdmin && shown('admin') && (
                   <button
                     type="button"
                     role="menuitem"

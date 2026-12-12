@@ -35,6 +35,7 @@ import { filterPaletteActs, paletteActName, queryMatches, matchRanges } from './
 import { useOpenSettings } from '../settings/settingsRoute';
 import { focusLanding } from '../../../utils/focusPage';
 import { whenIdle } from '../../../lib/idle';
+import { useShownHere } from '../../../hooks/useSurface';
 
 interface CommandPaletteProps {
   isOpen: boolean;
@@ -382,7 +383,9 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
   // The door to the manager, found by typing «alias» too.
   const showAliasDoor = !typed || queryMatches(inputValue, 'alias gestisci crea scorciatoie');
   // The way to the Cronologia (L-87), found by typing «cronologia» too.
-  const showHistoryDoor = !!onOpenHistory && (!typed || queryMatches(inputValue, 'cronologia letto di recente'));
+  // Where each function lives (`config/surfaces.ts`): the Cronologia's door only where it has a place.
+  const shownHere = useShownHere();
+  const showHistoryDoor = !!onOpenHistory && shownHere('history') && (!typed || queryMatches(inputValue, 'cronologia letto di recente'));
 
   // Reset on close
   useEffect(() => {
