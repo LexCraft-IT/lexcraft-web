@@ -39,11 +39,16 @@ export function PublicSearchPage() {
   const ready = citationReady && parsedCitation !== null;
   const norma = useMemo(() => (ready ? normaOf(citationSearchParams(parsedCitation!, { filters: ALL_SOURCES })) : null), [ready, parsedCitation]);
   const surface = useSurface();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
 
   // A signed-in reader has the whole search; the desktop app has no page for readers without an account
   // (`config/surfaces.ts`, `publicSearch`).
-  if (isAuthenticated || (surface !== undefined && !shownOn('publicSearch', surface))) return <Navigate to="/" replace />;
+  // In the app the page says where it lives instead of sending to `/`, which would send back here without a session.
+  if (surface !== undefined && !shownOn('publicSearch', surface)) {
+    return <p className="p-6 text-sm text-slate-600 dark:text-slate-400">La ricerca delle norme senza accesso si usa sul web di LexCraft.</p>;
+  }
+  // The account read (not merely a session kept while the server is down): the whole search.
+  if (isAuthenticated && user) return <Navigate to="/" replace />;
 
   return (
     <div className="min-h-dvh bg-slate-50 px-4 pb-10 pt-6 text-slate-900 dark:bg-slate-950 dark:text-slate-50">

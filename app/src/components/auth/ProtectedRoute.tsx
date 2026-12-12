@@ -3,6 +3,7 @@
  */
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
+import { useSurface } from '../../hooks/useSurface';
 import { BookMark } from '../ui/BookMark';
 import { LexCraftLogo } from '../ui/LexCraftLogo';
 import { Button } from '../ui/Button';
@@ -15,13 +16,15 @@ interface ProtectedRouteProps {
 export function ProtectedRoute({ children }: ProtectedRouteProps) {
   const { isAuthenticated, loading, user, retrying } = useAuth();
   const location = useLocation();
+  const surface = useSurface();
 
   if (loading) return <SessionLoading retrying={retrying} />;
 
   // Redirect to login if not authenticated, preserving intended destination. The search page itself opens, without an
   // account, on the norms read without signing in (G-774), which leads to the sign-in in one press.
   if (!isAuthenticated) {
-    if (location.pathname === '/' && !location.search && !location.hash) return <Navigate to="/norme" replace />;
+    // On the web only: the desktop app has no page for readers without an account (`config/surfaces.ts`).
+    if (surface !== 'app' && location.pathname === '/' && !location.search && !location.hash) return <Navigate to="/norme" replace />;
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 

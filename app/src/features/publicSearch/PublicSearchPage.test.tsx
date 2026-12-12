@@ -8,7 +8,7 @@ vi.mock('../../services/legalFetch', () => ({ legalFetch: vi.fn(async () => new 
 
 // Who reads: nobody signed in, unless a test says so (the page asks the session as every page does).
 const session = vi.hoisted(() => ({ signedIn: false }));
-vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: session.signedIn, loading: false, user: null }) }));
+vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: session.signedIn, loading: false, user: session.signedIn ? { id: 'u1' } : null }) }));
 
 import { fetchArticleForNorma } from '../../utils/articleFetchCache';
 import { legalFetch } from '../../services/legalFetch';
