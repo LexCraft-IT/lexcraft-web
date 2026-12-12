@@ -4,7 +4,7 @@ import { isSearchReady, formatParsedCitation, toSearchParams, type ParsedCitatio
 import { choicesFromServer, citationFromServer, preferredReading, readNormQuery, refusalSentence } from '../utils/normQuery';
 import { parseItalianDate } from '../utils/dateUtils';
 import type { SearchFilters, SearchParams } from '../types';
-import { parseDecisionCitation } from '../utils/decisionCitationParser';
+import { namesCourtOnly, parseDecisionCitation } from '../utils/decisionCitationParser';
 import type { DecisionReference } from '../types/decisions';
 import { foldAlias } from './useAliasCatalog';
 import { legalFetch } from '../services/legalFetch';
@@ -24,6 +24,8 @@ export interface SearchQueryReading {
   resolvingRemotely: boolean;
   /** Words that are neither a decision nor a norm: a topic for the Cassazione's decisions. */
   topic: string | null;
+  /** The words name a court and an unfinished citation («corte costituzionale»): the number and year are asked for. */
+  courtOnly: boolean;
   /** Why the words are read as no norm, in the API's sentence: a regional law (G-577). */
   refusal: string | null;
   /** The server's one line on the reading shown («tuir» and the date it names the new testo unico from). */
@@ -154,11 +156,18 @@ export function useSearchQuery(inputValue: string): SearchQueryReading {
     const words = inputValue.trim();
     // A refused or an ambiguous norm is still a norm: never a topic for the decisions.
     if (words.length < 3 || !/[\p{L}\p{N}]/u.test(words) || decisionRef || parsedCitation || resolvingRemotely || refusal || choices.length > 0) return null;
+    // A court's name with no citation to open is not a topic: the palette asks for the number and the year (12/12).
+    if (namesCourtOnly(words)) return null;
     const first = foldAlias(words.split(/\s+/)[0]);
     return customAliases.some((a) => foldAlias(a.trigger) === first) ? null : words;
   }, [inputValue, decisionRef, parsedCitation, resolvingRemotely, refusal, choices, customAliases]);
 
-  return { decisionRef, parsedCitation, citationReady, citationPreview, resolvingRemotely, topic, refusal, notice, choices };
+  const courtOnly = useMemo(
+    () => !decisionRef && !parsedCitation && inputValue.trim().length >= 3 && namesCourtOnly(inputValue),
+    [inputValue, decisionRef, parsedCitation],
+  );
+
+  return { decisionRef, parsedCitation, citationReady, citationPreview, resolvingRemotely, topic, courtOnly, refusal, notice, choices };
 }
 
 /** The search a ready norm runs: the text in force, the date as the API reads it. */

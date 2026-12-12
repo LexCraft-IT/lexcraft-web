@@ -174,6 +174,9 @@ const viewportHeight = () => window.visualViewport?.height ?? null;
 const subscribeNothing = () => () => {};
 const noHeight = () => null;
 
+/** A court named with no citation the palette can open («corte costituzionale», «sent n. 42 Corte cost.»). */
+const COURT_ONLY_HINT = 'Per aprire una sentenza scrivi la corte, il numero e l’anno: es. Corte cost. n. 42/2026, Cass. civ. 10787/2024.';
+
 export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, onShowSearch, onOpenRassegne, onOpenHistory }: CommandPaletteProps) {
   const {
     quickNorms, selectQuickNorm, settings,
@@ -325,7 +328,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
   );
 
   // What the box names (a decision, a norm, a topic): one reading, shared with the search page's field.
-  const { decisionRef, parsedCitation, citationReady, citationPreview, resolvingRemotely, topic, refusal, notice, choices } = useSearchQuery(inputValue);
+  const { decisionRef, parsedCitation, citationReady, citationPreview, resolvingRemotely, topic, courtOnly, refusal, notice, choices } = useSearchQuery(inputValue);
 
   // The box filters every list while it is typed (`paletteActs.ts`: each typed word begins a word of the
   // row). cmdk's own filter is off: it reorders the rows by score, across the two columns.
@@ -1146,6 +1149,12 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
       // columns then scroll — instead of holding the panel at its full length. A flex column all the way down (a percentage height finds nothing definite in a panel sized by its content).
       className={cn('px-2', isDesktop && 'flex min-h-0 flex-1 flex-col [&>[cmdk-list-sizer]]:flex [&>[cmdk-list-sizer]]:min-h-0 [&>[cmdk-list-sizer]]:flex-1 [&>[cmdk-list-sizer]]:flex-col')}
     >
+      {/* A court named with no citation to open: what to add, not a topic search (the owners, 12/12). */}
+      {courtOnly && (
+        <Command.Group className="shrink-0 pt-2">
+          <p className={QUIET_LINE}>{COURT_ONLY_HINT}</p>
+        </Command.Group>
+      )}
       {/* A topic, not a decision or a norm: its own line, over the two columns */}
       {topic && (
         <Command.Group className="shrink-0 pt-2">
@@ -1326,7 +1335,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
             : resolvingRemotely
               ? 'Cerco l’atto…'
               : choices.length > 0 ? `Il nome indica ${choices.length} atti: scegli quale.`
-              : refusal ?? (topic ? `Cerca "${topic}" nelle sentenze della Cassazione.` : '')}
+              : refusal ?? (courtOnly ? COURT_ONLY_HINT : topic ? `Cerca "${topic}" nelle sentenze della Cassazione.` : '')}
       </p>
       {/* The field in the bar: it grows out of the pill or the field it opens from, and goes back into it (LC69, LC81).
           A portal into the bar's own slot, in the page's flow: React's context and events stay the menu's. */}
