@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { useRef } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 
 const env = vi.hoisted(() => ({
@@ -13,6 +14,9 @@ const env = vi.hoisted(() => ({
   tree: null as unknown,
   /** The article a reader's citation link names. */
   jumpTo: '',
+  /** A stream that stays open after its lines until the request is aborted (a long search the user stops). */
+  hold: false,
+  held: null as null | { signal?: AbortSignal | null },
   annex: { MAX_MAIN_ARTICLES: 50, MIN_ANNEX_ARTICLES: 10, TOAST_DURATION: 3000, ENABLED: false, AUTO_CONFIRM: true },
 }));
 
@@ -63,6 +67,17 @@ vi.mock('../../../services/legalFetch', () => ({
     const lines = env.stream ? env.stream(params) : env.lines;
     if (lines === 'fail') return new Response('', { status: 500 });
     if (!Array.isArray(lines)) return new Response(JSON.stringify({ error: lines.error }), { status: lines.status });
+    if (env.hold) {
+      const encoder = new TextEncoder();
+      env.held = { signal: init?.signal };
+      return new Response(new ReadableStream({
+        start(controller) {
+          controller.enqueue(encoder.encode(lines.map((l) => JSON.stringify(l)).join('\n') + '\n'));
+          // As a real fetch does: aborting the request fails the read.
+          init?.signal?.addEventListener('abort', () => controller.error(new DOMException('The operation was aborted.', 'AbortError')));
+        },
+      }));
+    }
     return new Response(lines.map((l) => JSON.stringify(l)).join('\n') + '\n');
   },
 }));
@@ -76,6 +91,7 @@ import { WORKSPACE_AREA_ID } from '../../../utils/workspaceOrigin';
 import { besideRefFor, practiceArticleKey, searchTableLabel } from '../../../utils/practice';
 import type { Dossier } from '../../../types';
 import { notificationStore, resetNotifications } from '../../ui/notifications/notifications';
+import { SearchLoadingChip } from './SearchLoadingChip';
 
 const s = () => appStore.getState();
 const CC = { tipo_atto: 'codice civile', data: '1942-03-16', numero_atto: '262', url: 'urn:nir:stato:regio.decreto:1942-03-16;262' };
@@ -94,6 +110,8 @@ beforeEach(() => {
   env.requests = [];
   env.tree = null;
   env.jumpTo = '';
+  env.hold = false;
+  env.held = null;
   env.annex.ENABLED = false;
   resetNotifications();
   appStore.setState({
@@ -541,6 +559,15 @@ describe('SearchPanel — an interrupted stream (D-323)', () => {
     await waitFor(() => expect(s().practices.find((p) => p.id === target)?.acts[0]?.articles).toHaveLength(3));
   });
 
+  it('the notice of a search that ran out of time counts what reached the page, too', async () => {
+    s().createPractice('P');
+    env.stream = () => [ccArticle('1'), { article_text: 'Art. 2\nTesto 2.', norma_data: { ...CC, data: '1900-01-01', numero_articolo: '2' } }, timeBudget(['3'])];
+    render(<MemoryRouter><SearchPanel /></MemoryRouter>);
+    act(() => { s().triggerSearch({ ...params('1-3'), filters: { source: 'all' as const, onlyHistorical: false, yearFrom: 1930 } }); });
+    await waitFor(() => expect(notices()).toHaveLength(1));
+    expect(notices()[0].message).toBe('Caricamento interrotto: caricati 1 di 3 articoli. Manca 1 articolo.');
+  });
+
   it('a stream with fewer articles than the estimate and no closing line raises no warning: the act may not have them', async () => {
     s().createPractice('P');
     env.lines = [ccArticle('1'), ccArticle('2')];
@@ -551,6 +578,122 @@ describe('SearchPanel — an interrupted stream (D-323)', () => {
     // the search has ended (its progress line is gone) and said nothing
     await waitFor(() => expect(screen.queryByText('Caricamento articoli…')).toBeNull());
     expect(notices().filter((n) => n.message.startsWith('Caricamento interrotto'))).toEqual([]);
+  });
+});
+
+describe('SearchPanel — «Annulla» stops a long load (12 Dec 2026)', () => {
+  const notices = () => notificationStore.getState().entries;
+  // The chip lives in the search field in the app; here it is mounted beside the panel, as the field does.
+  const panelWithChip = () => render(<MemoryRouter><SearchPanel /><div className="relative"><SearchLoadingChip /></div></MemoryRouter>);
+  // As the search field mounts it: the chip hands the focus back to the field's button.
+  function FieldWithChip() {
+    const buttonRef = useRef<HTMLButtonElement>(null);
+    return (
+      <div className="relative">
+        <button ref={buttonRef} type="button">Apri il menu di ricerca</button>
+        <SearchLoadingChip returnFocusTo={buttonRef} />
+      </div>
+    );
+  }
+  const OLD_CC = { ...CC, data: '1900-01-01' };
+
+  it('shows the progress in the chip, says it to a screen reader, and covers nothing', async () => {
+    s().createPractice('P');
+    env.hold = true;
+    env.lines = [ccArticle('1'), ccArticle('2')];
+    panelWithChip();
+    act(() => { s().triggerSearch(params('1-40')); });
+    const chip = await screen.findByTestId('search-loading');
+    await waitFor(() => expect(chip).toHaveTextContent('2 di 40'));
+    // the old floating card is gone: the one status is for the screen reader alone
+    const status = screen.getByText('Caricamento articoli…').closest('[role="status"]')!;
+    expect(status).toHaveClass('sr-only');
+    expect(status).toHaveTextContent('Caricamento articoli… 2 di 40 articoli caricati');
+    expect(document.querySelector('.fixed.top-24')).toBeNull();
+  });
+
+  it('«Annulla» aborts the request, keeps the articles that came, and says how many', async () => {
+    s().createPractice('P');
+    env.hold = true;
+    env.lines = [ccArticle('1'), ccArticle('2')];
+    panelWithChip();
+    act(() => { s().triggerSearch(params('1-40')); });
+    fireEvent.click(await screen.findByRole('button', { name: 'Annulla il caricamento degli articoli' }));
+    await waitFor(() => expect(env.held?.signal?.aborted).toBe(true));
+    await waitFor(() => expect(screen.queryByTestId('search-loading')).toBeNull());
+    expect(screen.queryByText('Caricamento articoli…')).toBeNull();
+    expect(s().practices[0].acts[0].articles).toHaveLength(2);
+    expect(notices().map((n) => n.message)).toEqual(['Caricamento interrotto: caricati 2 di 40 articoli.']);
+    expect(screen.queryByText('Errore di Ricerca')).toBeNull();
+  });
+
+  it('«Annulla» counts what reached the page, not what the filters dropped on the way', async () => {
+    s().createPractice('P');
+    env.hold = true;
+    env.lines = [ccArticle('1'), { article_text: 'Art. 2\nTesto 2.', norma_data: { ...OLD_CC, numero_articolo: '2' } }, ccArticle('3')];
+    panelWithChip();
+    act(() => { s().triggerSearch({ ...params('1-40'), filters: { source: 'all' as const, onlyHistorical: false, yearFrom: 1930 } }); });
+    fireEvent.click(await screen.findByRole('button', { name: 'Annulla il caricamento degli articoli' }));
+    await waitFor(() => expect(screen.queryByTestId('search-loading')).toBeNull());
+    expect(s().practices[0].acts[0].articles).toHaveLength(2);
+    expect(notices().map((n) => n.message)).toEqual(['Caricamento interrotto: caricati 2 di 40 articoli.']);
+  });
+
+  it('«Annulla» gives the focus back to the search field instead of losing it to the page', async () => {
+    s().createPractice('P');
+    env.hold = true;
+    env.lines = [ccArticle('1')];
+    render(<MemoryRouter><SearchPanel /><FieldWithChip /></MemoryRouter>);
+    act(() => { s().triggerSearch(params('1-40')); });
+    const cancel = await screen.findByRole('button', { name: 'Annulla il caricamento degli articoli' });
+    cancel.focus();
+    fireEvent.click(cancel);
+    await waitFor(() => expect(screen.queryByTestId('search-loading')).toBeNull());
+    expect(screen.getByRole('button', { name: 'Apri il menu di ricerca' })).toHaveFocus();
+  });
+
+  it('the chip going while the focus is elsewhere leaves the focus where it is', async () => {
+    s().createPractice('P');
+    env.hold = true;
+    env.lines = [ccArticle('1')];
+    render(<MemoryRouter><SearchPanel /><FieldWithChip /><input aria-label="altrove" /></MemoryRouter>);
+    act(() => { s().triggerSearch(params('1-40')); });
+    const cancel = await screen.findByRole('button', { name: 'Annulla il caricamento degli articoli' });
+    cancel.focus();
+    screen.getByLabelText('altrove').focus();
+    fireEvent.click(cancel);
+    await waitFor(() => expect(screen.queryByTestId('search-loading')).toBeNull());
+    expect(screen.getByLabelText('altrove')).toHaveFocus();
+  });
+
+  it('«Annulla» also stops the searches queued behind it (the dossier\'s «Apri tutto»)', async () => {
+    s().createPractice('P');
+    env.hold = true;
+    env.lines = [ccArticle('1')];
+    panelWithChip();
+    act(() => { s().triggerMultiSearch([params('1-40'), params('50-60')]); });
+    fireEvent.click(await screen.findByRole('button', { name: 'Annulla il caricamento degli articoli' }));
+    await waitFor(() => expect(screen.queryByTestId('search-loading')).toBeNull());
+    expect(s().searchQueue).toEqual([]);
+    expect(env.requests).toHaveLength(1);
+    expect(notices()[0].message).toBe('Caricamento interrotto: caricati 1 di 40 articoli. Le ricerche in coda sono annullate.');
+  });
+
+  it('a new search replacing the running one says nothing', async () => {
+    s().createPractice('P');
+    env.hold = true;
+    env.lines = [ccArticle('1')];
+    panelWithChip();
+    act(() => { s().triggerSearch(params('1-40')); });
+    await screen.findByTestId('search-loading');
+    const first = env.held;
+    act(() => { s().triggerSearch(params('2043')); });
+    await waitFor(() => expect(env.requests).toHaveLength(2));
+    // The first request is aborted, its read fails and its catch has run before the notice is looked for: a notice that
+    // came late would otherwise be missed by an assertion made too soon.
+    await waitFor(() => expect(first?.signal?.aborted).toBe(true));
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+    expect(notices()).toEqual([]);
   });
 });
 

@@ -118,7 +118,7 @@ const PILLS: Record<string, number> = {
   'components/features/search/HighlightMeaningsSection.tsx': 1,
   'components/features/search/NotesHighlightsButtons.tsx': 2,
   'components/features/search/ReadingBackControl.tsx': 1,
-  'components/features/search/SearchPanel.tsx': 1,
+  'components/features/search/SearchLoadingChip.tsx': 1,
   'components/features/search/caseLaw/CaseLawControls.tsx': 1,
   'components/features/search/caseLaw/CaseLawRow.tsx': 1,
   'components/features/settings/AliasSection.tsx': 1,
