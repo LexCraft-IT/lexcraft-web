@@ -391,7 +391,8 @@ export function SearchPanel() {
         const noticeId = notify({
           type: 'warning',
           duration: 0,
-          message: `Caricamento interrotto: caricati ${articles} di ${articles + k} articoli. ${k === 1 ? 'Manca 1 articolo.' : `Mancano ${k} articoli.`}`,
+          // N is what reached the page (`acceptedRef`), not what the stream sent before the filters dropped some.
+          message: `Caricamento interrotto: caricati ${acceptedRef.current} di ${articles + k} articoli. ${k === 1 ? 'Manca 1 articolo.' : `Mancano ${k} articoli.`}`,
           // Closed first, so it cannot ask twice; then queued, never started over a running search:
           // «Apri tutto»'s queue runs one search at a time.
           action: { label: 'Carica i mancanti', onClick: () => {
@@ -445,9 +446,11 @@ export function SearchPanel() {
           const queued = appStore.getState().searchQueue.length > 0;
           // The searches queued behind it (the dossier's «Apri tutto») are stopped too: «Annulla» ends the loading.
           if (queued) appStore.getState().triggerMultiSearch([]);
-          const how = articles === 0
+          // What reached the page, not what the stream sent before the filters dropped some.
+          const loaded = acceptedRef.current;
+          const how = loaded === 0
             ? 'nessun articolo caricato.'
-            : total > articles ? `caricati ${articles} di ${total} articoli.` : `caricati ${articles} ${articles === 1 ? 'articolo' : 'articoli'}.`;
+            : total > loaded ? `caricati ${loaded} di ${total} articoli.` : `caricati ${loaded} ${loaded === 1 ? 'articolo' : 'articoli'}.`;
           notify({ type: 'info', duration: 6000, message: `Caricamento interrotto: ${how}${queued ? ' Le ricerche in coda sono annullate.' : ''}` });
         }
         return;

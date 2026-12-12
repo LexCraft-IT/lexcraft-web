@@ -114,7 +114,7 @@ export function SearchField({ compact = false }: { compact?: boolean } = {}) {
           </kbd>
         </button>
       </form>
-      <SearchLoadingChip />
+      <SearchLoadingChip returnFocusTo={buttonRef} />
     </div>
   );
 }
