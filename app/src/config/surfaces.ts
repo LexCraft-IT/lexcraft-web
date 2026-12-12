@@ -43,7 +43,7 @@ export const FEATURES = {
     name: 'Ricerca',
     web: 'full',
     app: 'full',
-    paths: ['/', '/sentenze', '/rassegne', '/considerando'],
+    paths: ['/', '/sentenze', '/rassegne', '/considerando', '/provvedimenti'],
   },
   history: { name: 'Cronologia', web: 'full', app: 'full', paths: ['/history'] },
   bookmarks: { name: 'Segnalibri', web: 'full', app: 'full', paths: ['/segnalibri'] },
