@@ -133,7 +133,7 @@ export function ReadingWindow({ practiceId, besideRef, onCrossReference, clearTo
         </header>
       )}
       <ScrollArea data-reading-window-body className="flex-1" viewClassName={cn('pt-3', banco ? 'px-[var(--banco-inset,0.75rem)]' : 'px-3', BODY_PADDING_BOTTOM)} label="Scorrimento del testo">
-        <ReadingWindowBody practiceId={practiceId} besideRef={besideRef} subject={subject} onCrossReference={onCrossReference} />
+        <ReadingWindowBody practiceId={practiceId} besideRef={besideRef} subject={subject} onCrossReference={onCrossReference} titled />
       </ScrollArea>
     </section>
   );
@@ -148,12 +148,14 @@ export function ReadingWindow({ practiceId, besideRef, onCrossReference, clearTo
 
 interface ReadingWindowBodyProps extends Omit<ReadingWindowProps, 'clearTopRight'> {
   subject: Subject | null;
+  /** The host's title bar names the subject (a window): a topic search draws no heading of its own. */
+  titled?: boolean;
 }
 
 // The body by kind. A window reads under its own id (its way back, its focus); the find window
 // knows its text by its practice (`findHostId`), so «Questa pratica» searches it. The phone's
 // full-screen reader draws the same body (`ReadingFullScreen`).
-export function ReadingWindowBody({ practiceId, besideRef, subject, onCrossReference }: ReadingWindowBodyProps) {
+export function ReadingWindowBody({ practiceId, besideRef, subject, onCrossReference, titled = false }: ReadingWindowBodyProps) {
   const articleKey = besideRef.kind === 'article' ? besideRef.articleKey : '';
   const actId = subject?.kind === 'article' ? subject.actId : '';
   const textState = useRowText(practiceId, actId, subject?.kind === 'article' ? subject.article : undefined, true);
@@ -200,5 +202,5 @@ export function ReadingWindowBody({ practiceId, besideRef, subject, onCrossRefer
       />
     );
   }
-  return <DecisionSearchTabView tabId={besideRef.id} query={subject.query} />;
+  return <DecisionSearchTabView tabId={besideRef.id} query={subject.query} titled={titled} />;
 }

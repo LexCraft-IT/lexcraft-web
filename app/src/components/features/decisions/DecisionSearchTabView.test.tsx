@@ -20,6 +20,12 @@ beforeEach(() => {
 });
 
 describe('DecisionSearchTabView', () => {
+  it('in a titled host leaves the topic to the host\'s title', async () => {
+    render(<Wrapper><DecisionSearchTabView tabId="t" titled query={{ tema: 'danno ingiusto' }} /></Wrapper>);
+    expect(screen.queryByRole('heading', { name: 'Tema: danno ingiusto' })).toBeNull();
+    await screen.findByText(/Nessuna decisione/);
+  });
+
   it('names the topic, the article and the limits', async () => {
     render(<Wrapper><DecisionSearchTabView tabId="t" query={{ tema: 'danno ingiusto', norma: NORMA, normaLabel: 'art. 2043 c.c.' }} /></Wrapper>);
     expect(screen.getByRole('heading', { name: 'Tema: danno ingiusto' })).toBeInTheDocument();

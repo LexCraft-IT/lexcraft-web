@@ -53,4 +53,12 @@ describe('bancoPanelWidth', () => {
   it('is not drawn where the windows would be left with less than their least', () => {
     expect(bancoPanelWidth(800, true)).toBe(0);
   });
+  it('counts every window: two beside it on a laptop leave the panel out rather than scroll the row', () => {
+    // a 1512 px screen: the row is 1200 px; the panel would take 396 and leave 804, short of two windows of 560
+    expect(bancoPanelWidth(1200, true, 2)).toBe(0);
+    expect(bancoPanelWidth(1200, true, 1)).toBe(396);
+    // wide enough for both and the panel
+    const wide = 2 * MIN_WINDOW_WIDTH + WINDOW_GAP + 600;
+    expect(bancoPanelWidth(wide, true, 2)).toBe(Math.max(PANEL_MIN_WIDTH, Math.round(wide * 0.33)));
+  });
 });

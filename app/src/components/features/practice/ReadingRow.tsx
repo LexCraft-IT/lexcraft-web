@@ -133,7 +133,7 @@ export function ReadingRow(props: Omit<PracticeTableProps, 'layout' | 'concealed
   const need = Math.max(1, Math.min(count, 2));
   const indexOpen = indexChoice ?? stripWidth(width, true) >= need * MIN_WINDOW_WIDTH + (need - 1) * WINDOW_GAP;
   const withIndex = !banco && reading;
-  const panelWidth = banco && reading ? bancoPanelWidth(width, articleIds.length > 0) : 0;
+  const panelWidth = banco && reading ? bancoPanelWidth(width, articleIds.length > 0, count) : 0;
   const sizes = windowSizes(stripWidth(width, indexOpen, withIndex) - panelWidth, count);
   const windowPanel = useMemo<WindowPanel | null>(
     () => (banco && reading ? { host: panelWidth > 0 ? panelHost : null, activeId, activate } : null),

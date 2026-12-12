@@ -164,7 +164,9 @@ describe('ReadingWindow (spec §4.1)', () => {
     draw(practiceId, [ref]);
     const window_ = windowOf(ref);
     expect(titleOf(ref)).toHaveTextContent('Danno');
-    expect(within(window_).getByRole('heading', { level: 4 })).toHaveTextContent('Tema: danno non patrimoniale');
+    // the window's title names the search: the view under it draws no second heading
+    expect(within(window_).queryByRole('heading', { level: 4 })).toBeNull();
+    expect(within(window_).getAllByRole('heading')).toHaveLength(1);
     expect(within(window_).getByTestId('topic-list')).toHaveAttribute('data-beside', 'topic:1');
   });
 

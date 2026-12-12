@@ -60,10 +60,17 @@ export function windowSizes(strip: number, count: number): WindowSizes {
 export const PANEL_SHARE = 0.33;
 export const PANEL_MIN_WIDTH = 304;
 
-/** «Lettura pulita» (ramo banco): the panel's width, 0 when the windows would be left with less than a window. */
-export function bancoPanelWidth(width: number, withPanel: boolean): number {
+/**
+ * «Lettura pulita» (ramo banco): the panel's width, 0 when the `count` windows beside it would not all keep their least.
+ * Counting one window only (as before 12 December) left a topic window and an article on a laptop (a 1200 px row: a
+ * 396 px panel, 804 for two windows of 560) in a strip that scrolled sideways, the first window cut at the left edge
+ * (the owners' walkthrough, 12/12). Without the panel the windows share the row and an article draws its sections under
+ * its text, as a narrow reading does.
+ */
+export function bancoPanelWidth(width: number, withPanel: boolean, count = 1): number {
   const free = Number.isFinite(width) ? Math.max(0, Math.floor(width)) : 0;
   if (!withPanel) return 0;
+  const windows = Math.max(1, count);
   const panel = Math.max(PANEL_MIN_WIDTH, Math.round(free * PANEL_SHARE));
-  return free - panel >= MIN_WINDOW_WIDTH ? panel : 0;
+  return free - panel >= windows * MIN_WINDOW_WIDTH + (windows - 1) * WINDOW_GAP ? panel : 0;
 }
