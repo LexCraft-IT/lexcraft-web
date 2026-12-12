@@ -48,7 +48,7 @@ export const FEATURES = {
   history: { name: 'Cronologia', web: 'full', app: 'full', paths: ['/history'] },
   bookmarks: { name: 'Segnalibri', web: 'full', app: 'full', paths: ['/segnalibri'] },
   /** The list of dossiers: a practice's (di lavoro) and a topic studied's (di studio), one page. */
-  dossiers: { name: 'Dossier', web: 'full', app: 'full', paths: ['/pratiche'] },
+  dossiers: { name: 'Elenco delle pratiche', web: 'full', app: 'full', paths: ['/pratiche'] },
   /** The dossiers di lavoro (a practice, a client's data), inside the dossiers' page. */
   practices: { name: 'Pratiche', web: 'full', app: 'full', paths: [] },
   /** The dossiers di studio, inside the same page (Learn's «Dossier di studio»). */
