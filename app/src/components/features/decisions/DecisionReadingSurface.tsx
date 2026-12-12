@@ -336,14 +336,6 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
   } = useAnnotationActions({
     key, articleId: NO_ARTICLE, plain, breaks: () => blockStarts(plain, structure), showToast,
   });
-  // The words a note or a gloss is being written on stay marked while the editor has the focus (the selection is gone).
-  const gloss = discussion.panelProps.draft?.passage;
-  useComposingMark(
-    textRootRef,
-    plain,
-    noteAnchor ? { start: noteAnchor.startOffset, text: noteAnchor.anchorText } : gloss ? { start: gloss.start, text: gloss.quote } : null,
-    html,
-  );
   // A note's wavy words: its card beside the text, else its paragraph's sheet (A4 §6, no popover).
   const openNoteBeside = useNoteOpener(marginRef, openBlockAt);
   useInlineNoteAnchors(contentRef, decisionNotes, openNoteBeside);
@@ -380,6 +372,16 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
   };
   // A gloss opened from the text (a sign, «Discuti») takes the panel; closed, the tab that was there comes back.
   const active: Tab = discussion.open ? 'glosses' : space ?? 'card';
+  // The words a note or a gloss is being written on stay marked while its editor is on screen (the selection is gone): the
+  // gloss's while the discussion is open, the note's while «Note» is shown or the margin's composer is open.
+  const gloss = discussion.open ? discussion.panelProps.draft?.passage : undefined;
+  const noteShown = panel ? active === 'notes' : isNotesOpen || composerRect != null;
+  useComposingMark(
+    textRootRef,
+    plain,
+    noteAnchor && noteShown ? { start: noteAnchor.startOffset, text: noteAnchor.anchorText } : gloss ? { start: gloss.start, text: gloss.quote } : null,
+    html,
+  );
   const pick = (id: Tab) => {
     if (id !== 'glosses' && discussion.open) discussion.panelProps.onClose();
     setSpace(id === 'card' || id === 'glosses' ? null : id);

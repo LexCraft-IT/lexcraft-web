@@ -814,14 +814,6 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         (id: string, show: boolean) => (show ? showGloss(id) : hideGloss(id)),
         [showGloss, hideGloss],
     );
-    // The words a note or a gloss is being written on stay marked while the editor has the focus (the selection is gone).
-    const gloss = discussion.panelProps.draft?.passage;
-    useComposingMark(
-        textRootRef,
-        plainArticle,
-        noteAnchor ? { start: noteAnchor.startOffset, text: noteAnchor.anchorText } : gloss ? { start: gloss.start, text: gloss.quote } : null,
-        processedContent,
-    );
     // The glosses at the margin (LC74): beside the text where the card can widen, in the notes' column where that is
     // already there, else under the text. One margin per article, opened on its own.
     const articleRootRef = useRef<HTMLDivElement>(null);
@@ -980,6 +972,17 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     }, [firstThreadId, closeBlock]);
     const notesOpen = marginPanel ? activeTab === 'notes' : space === 'notes';
     const highlightsOpen = marginPanel ? activeTab === 'highlights' : space === 'highlights';
+    // The words a note or a gloss is being written on stay marked while its editor is on screen (the selection is gone): the
+    // gloss's while the discussion is open, the note's while «Note» is shown or the margin's composer is open; a tab turned
+    // away, a space closed, and the mark goes with the editor it belonged to.
+    const gloss = discussion.open ? discussion.panelProps.draft?.passage : undefined;
+    const noteShown = notesOpen || (!marginPanel && composerRect != null);
+    useComposingMark(
+        textRootRef,
+        plainArticle,
+        noteAnchor && noteShown ? { start: noteAnchor.startOffset, text: noteAnchor.anchorText } : gloss ? { start: gloss.start, text: gloss.quote } : null,
+        processedContent,
+    );
     const notesSpace = (
         <NotesPeekPanel
             isOpen={notesOpen}
