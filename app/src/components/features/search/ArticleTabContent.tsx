@@ -45,6 +45,7 @@ import { citationMarks } from '../../../utils/citationSpans';
 import { wrapCitationsBeforeNotes, wrapCitationsInHtml, type ParsedCitationData } from '../../../utils/citationMatcher';
 import { wrapDecisionCitationsInHtml } from '../../../utils/decisionCitationMatcher';
 import { openCompareWithArticle, getCompareState } from '../../../hooks/useCompare';
+import { useComposingMark } from '../../../hooks/useComposingMark';
 import { useAnnotationActions } from '../../../hooks/useAnnotationActions';
 import { useInlineNoteAnchors } from '../../../hooks/useInlineNoteAnchors';
 import { useNoteOpener, useSignTarget } from '../../../hooks/useSignTarget';
@@ -971,6 +972,17 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     }, [firstThreadId, closeBlock]);
     const notesOpen = marginPanel ? activeTab === 'notes' : space === 'notes';
     const highlightsOpen = marginPanel ? activeTab === 'highlights' : space === 'highlights';
+    // The words a note or a gloss is being written on stay marked while its editor is on screen (the selection is gone): the
+    // gloss's while the discussion is open, the note's while «Note» is shown or the margin's composer is open; a tab turned
+    // away, a space closed, and the mark goes with the editor it belonged to.
+    const gloss = discussion.open ? discussion.panelProps.draft?.passage : undefined;
+    const noteShown = notesOpen || (!marginPanel && composerRect != null);
+    useComposingMark(
+        textRootRef,
+        plainArticle,
+        noteAnchor && noteShown ? { start: noteAnchor.startOffset, text: noteAnchor.anchorText } : gloss ? { start: gloss.start, text: gloss.quote } : null,
+        processedContent,
+    );
     const notesSpace = (
         <NotesPeekPanel
             isOpen={notesOpen}

@@ -1675,6 +1675,15 @@ discussion's tint, one passage on the page at a time). A gloss whose words no lo
 (`LostGlossesList`). **Every visible word that names one is in `constants/glossWords.ts`** (`GLOSS_WORDS`), and only
 there: «glossa» is also the Forum's discussion on a passage, and the owners may choose another word.
 
+**The words a note or a gloss is being written on** (12 Dec 2026, the owners' walkthrough): the browser's selection is lost
+when the focus moves into the editor, so the reader's surface (`ArticleTabContent`, `DecisionReadingSurface`) keeps the
+span marked while the editor is open — `useComposingMark`, `utils/composingMark.ts`, `::highlight(vlx-composing)`, the
+selection's stone a step stronger — for a note's anchor (`useAnnotationActions`' `noteAnchor`) or a gloss's draft passage
+(`useDiscussionWiring`'s `draft`), cleared as the editor closes or saves. No element is added and no character changes
+(root rule 23). The composers name what they are on in the app's type, on a rule, never the text's serif italic: «Nuova
+nota» in the margin's card (`NoteDraftCard`), «Nuova nota sul passo» in the panel's «Note» (`NotesPeekPanel`, a card of its
+own for an anchored note), «Glossa sul passo» in the gloss composer.
+
 **The notes beside the text** (A4 §6, the owner, 3 November 2026: «vorrei la visualizzazione delle note allo stesso modo
 dei commenti di Microsoft word e non in pop-up»): `AnnotationMargin` (D8's `GlossMargin` generalised) wraps the text of
 every reader — the article (`ArticleTabContent`, a row and a window alike), a decision (`DecisionReadingSurface`), a
