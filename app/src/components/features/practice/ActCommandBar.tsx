@@ -37,8 +37,10 @@ export function ActCommandBar({ children, setStatusSlot, setToolsSlot, onViewPdf
         style={{ zIndex: 20 }}
       >
         {children}
-        {/* The open article's version, drawn here by its bar only when the panel with «Vigenza» is not beside the text. */}
-        <span ref={setStatusSlot} data-head-status="" className="flex min-w-0 items-center" />
+        {/* The open article's version, drawn here by its bar only when the panel with «Vigenza» is not beside the text.
+            One line, cut where the bar is short (a window beside another): wrapped, it ran over the text (12/12); the
+            chip's title says it whole. The 3 px inside keep the keyboard's focus ring uncut. */}
+        <span ref={setStatusSlot} data-head-status="" className="-m-[3px] flex min-w-0 items-center overflow-hidden whitespace-nowrap p-[3px]" />
         <div ref={setToolsSlot} data-head-tools="" className="ml-auto flex shrink-0 items-center" />
         {commands}
         {onViewPdf && (
