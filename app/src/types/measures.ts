@@ -74,3 +74,54 @@ export interface DossierProvvedimentoData {
   etichetta: string;
   _dossierMeta?: { important: boolean };
 }
+
+/** What `/search_measures` takes: the words, a kind of the authority's own list, the days its site bounds, a page (1 to 10). */
+export interface MeasureSearchQuery {
+  autorita: MeasureAuthority;
+  q?: string;
+  tipo?: string;
+  dal?: string;
+  al?: string;
+  pagina?: number;
+}
+
+/** A kind the authority's list can be narrowed to: `sotto` names the family a Garante kind belongs to. */
+export interface MeasureKindOption {
+  id: string;
+  nome: string;
+  sotto?: string;
+}
+
+/**
+ * One line of a list as the Python API answers it: what opens the document (`docweb` for the Garante, `pagina` for
+ * CONSOB), its title and days, and CONSOB's `identita` when the Bollettino's title says it. The address is the source's,
+ * shown only over https (`httpsUrl`).
+ */
+export interface MeasureSearchResult {
+  titolo: string;
+  docweb?: number;
+  pagina?: string;
+  url?: string;
+  /** The act's day. */
+  data?: string;
+  data_pubblicazione?: string;
+  tipologia?: string;
+  estratto?: string;
+  argomenti?: string[];
+  identita?: MeasureIdentity;
+}
+
+export type SearchMeasuresAnswer =
+  | {
+      esito: 'risultati';
+      autorita: MeasureAuthority;
+      pagina: number;
+      per_pagina: number;
+      /** Absent when the list does not state how many it holds. */
+      totale?: number;
+      risultati: MeasureSearchResult[];
+      tipi: MeasureKindOption[];
+    }
+  | { esito: 'fonte_non_raggiungibile'; fonte: string }
+  | { esito: 'richiesta_non_valida'; errori?: Record<string, string> }
+  | { esito: 'errore_interno' };
