@@ -128,9 +128,6 @@ export default defineConfig({
       '/fetch_decision': PYTHON_API,
       '/fetch_decision_pdf': PYTHON_API,
       '/search_decisions': PYTHON_API,
-      // the authorities' measures (the Garante privacy, CONSOB): read one, search their lists
-      '/fetch_measure': PYTHON_API,
-      '/search_measures': PYTHON_API,
       '/search_eu_case_law': PYTHON_API,
       // the Massimario's reviews, from the API's own store (POST for a keyword search)
       '/fetch_rassegne': PYTHON_API,
