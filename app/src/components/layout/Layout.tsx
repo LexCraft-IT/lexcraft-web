@@ -39,7 +39,8 @@ import { useServiceHealth } from '../../hooks/useServiceHealth';
 import { serviceHealthLabel, serviceHealthNeedsNotice } from '../../utils/serviceHealth';
 import { PluginSlot } from '../../plugins/PluginSlot';
 import { REPEAT_OPEN, ease, spring } from '../../lib/motion';
-import { SECTIONS, sectionForPath } from '../../features/sections/sections';
+import { sectionForPath, sectionsOn } from '../../features/sections/sections';
+import { useSurface } from '../../hooks/useSurface';
 import { sectionStore } from '../../features/sections/useSection';
 import { MenuToggle, PhoneTopBar } from './PhoneTopBar';
 import { TopBar } from './TopBar';
@@ -150,7 +151,9 @@ export function Layout() {
   const inLesson = /^\/learn\/ripasso\/sessione(\/|$)/.test(pathname);
   const showPhoneBar = !onSearchPage && !settings.focusMode && !inLesson;
   const storedSection = sectionStore((s) => s.section);
-  const activeSection = SECTIONS.find((s) => s.id === (sectionForPath(pathname) ?? storedSection)) ?? SECTIONS[0];
+  // The sections as this surface names them: on the web Work's place is «Ricerca» (G-775).
+  const surfaceSections = sectionsOn(useSurface() ?? 'web');
+  const activeSection = surfaceSections.find((s) => s.id === (sectionForPath(pathname) ?? storedSection)) ?? surfaceSections[0];
   const sectionName = activeSection.name;
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const [phoneBarElement, setPhoneBarElement] = useState<HTMLElement | null>(null);

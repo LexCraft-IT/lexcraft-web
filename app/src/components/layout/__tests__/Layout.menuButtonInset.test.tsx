@@ -20,6 +20,9 @@ vi.mock('../../../hooks/useTour', () => ({
 import { appStore } from '../../../store/useAppStore';
 import { Layout } from '../Layout';
 
+// The desktop app: `/documents` is the app's (G-775).
+vi.mock('../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => true, useDesktopAppAnswer: () => true, desktopAppAnswer: () => Promise.resolve(true), _resetInDesktopAppForTests: () => {} }));
+
 const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><Layout /></MemoryRouter>);
 const INSET = ['pt-[calc(4.5rem+env(safe-area-inset-top))]', 'md:pt-[calc(4.5rem+env(safe-area-inset-top))]', 'lg:pt-10'];
 

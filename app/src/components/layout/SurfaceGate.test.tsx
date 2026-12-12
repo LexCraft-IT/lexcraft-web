@@ -29,7 +29,7 @@ beforeEach(() => {
 describe('SurfaceGate — the router reads the table', () => {
   it('leads an address absent on the web where its row says', () => {
     open('/work/quadro');
-    expect(screen.getByTestId('where')).toHaveTextContent('/work/scadenziario');
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/$/);
   });
 
   it('draws the same address in the app', () => {

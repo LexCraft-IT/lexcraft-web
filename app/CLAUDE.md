@@ -17,7 +17,12 @@ asks `useFeaturePresence`; the surface is the
 local server's answer to `/local/online` (`useInDesktopApp`), never another signal; while it is unknown the gate draws
 nothing for a function that differs between them, for at most `SURFACE_WAIT_MS`. `config/surfaces.test.ts` refuses a
 page of `App.tsx` that no function names and a page behind `WorkRoute` shown on the web; the sidebar's test an entry
-drawn where the table says no.
+drawn where the table says no. Today (G-775, G-776): the web is the community's and study's — the search, the Forum,
+Learn, Labs; the practices (dossiers di lavoro), Work's Agenda and gestionale, «Analizza documento», the Pseudonimizzatore
+and the practices' graph are the app's, and the app keeps no dossier di studio and no Learn (its pages say it is on the
+web). Where Work's Agenda is not, the section `opus` is «Ricerca» with `/` as home (`sectionsOn`, `tabOrderOn` in
+`features/sections/sections.ts`); the store keeps only the kinds of dossier this surface shows (`dossiersOfThisSurface`
+over `dossierKindShownOn`), the others stay on the server untouched, and the kind choice is drawn only where both are.
 
 ### Frontend (`apps/web/src`)
 

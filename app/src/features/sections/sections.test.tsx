@@ -108,7 +108,7 @@ describe('useSection', () => {
     expect(sectionStore.getState().section).toBe('gymnasium');
     expect(result.current.pathname).toBe('/learn/ripasso');
     act(() => result.current.chooseSection('opus'));
-    // Opus opens on its planner's «Oggi» (P1b); the dossiers stay a Corpus page at /pratiche.
-    expect(result.current.pathname).toBe('/work/scadenziario');
+    // On the web Work's place is «Ricerca» (G-775), whose home is the search; in the app Opus opens on its Agenda (P1b).
+    expect(result.current.pathname).toBe('/');
   });
 });

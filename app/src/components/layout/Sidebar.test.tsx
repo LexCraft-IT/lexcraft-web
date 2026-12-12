@@ -73,7 +73,8 @@ function cleanupAndRender(path: string, before: () => void) {
 const openUserMenu = () => fireEvent.click(screen.getByRole('button', { name: /Menu utente/ }));
 
 beforeEach(() => {
-  surfaceAnswer.inApp = false;
+  // Work's entries are the app's (G-775): the tests of Work's bar run there; the web's say so.
+  surfaceAnswer.inApp = true;
   // The web's answer, known: the sidebar's gate must not send a real request that fails after the test has ended.
   workStore.setState({ gate: { state: 'absent' } });
   account.isAdmin = false;
@@ -178,7 +179,9 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
   });
 
   it('opens every section on Ricerca, its own Attività and its dossiers, with no Corpus block over them (Luca 27-11)', () => {
-    for (const [path, tasks] of [['/', '/work/scadenziario'], ['/learn/ripasso', '/learn/attivita/scadenziario'], ['/forum', '/forum/attivita/scadenziario']]) {
+    // Work in the app (G-775), Learn on the web (G-776), the Forum on both.
+    for (const [path, tasks, inApp] of [['/', '/work/scadenziario', true], ['/learn/ripasso', '/learn/attivita/scadenziario', false], ['/forum', '/forum/attivita/scadenziario', false]] as const) {
+      surfaceAnswer.inApp = inApp;
       const { unmount } = render(
         <MemoryRouter initialEntries={[path]}>
           <Sidebar theme="light" isOpen serviceHealth={serviceHealth} {...handlers} />
@@ -252,6 +255,8 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
   });
 
   it.each(['wide', 'drawer'] as const)('Learn: its own «Attività», with Work\'s icon and the «studio» tasks\' count (%s, LC130)', (layout) => {
+    // Learn is the web's (G-776).
+    surfaceAnswer.inApp = false;
     plannerStore.setState({ todayCount: { work: 3, learn: 2, forum: 0 } });
     try {
       render(
@@ -399,6 +404,8 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
   });
 
   it('Gymnasium: Ricerca, Attività, «Dossier di studio», then Oggi and Progressi, «Contribuisci» Le mie schede and, for a validator only, «Da validare» (Gymnasium spec §4, Luca 27-11)', () => {
+    // Learn is the web's (G-776).
+    surfaceAnswer.inApp = false;
     renderSidebar('/learn/schede');
     expect(hrefs()).toEqual(['/', '/learn/attivita/scadenziario', '/pratiche', '/learn/ripasso', '/learn/progressi', '/learn/schede']);
     expect(screen.getByRole('link', { name: 'Le mie schede' })).toHaveAttribute('aria-current', 'page');
@@ -1251,7 +1258,10 @@ describe('Sidebar — where each function lives (config/surfaces.ts)', () => {
   });
 
   it('keeps Work’s gestionale off the web even where the server answers it, and draws it in the app', () => {
-    cleanupAndRender('/', () => workStore.setState({ gate: { state: 'present', status: workFx.status } }));
+    cleanupAndRender('/', () => {
+      surfaceAnswer.inApp = false;
+      workStore.setState({ gate: { state: 'present', status: workFx.status } });
+    });
     expect(screen.queryByRole('link', { name: /Quadro/ })).toBeNull();
     expect(screen.queryByRole('link', { name: /Rubrica/ })).toBeNull();
     cleanupAndRender('/', () => {
@@ -1260,5 +1270,37 @@ describe('Sidebar — where each function lives (config/surfaces.ts)', () => {
     });
     expect(screen.getByRole('link', { name: /Quadro/ })).toHaveAttribute('href', '/work/quadro');
     expect(screen.getByRole('link', { name: /Rubrica/ })).toBeInTheDocument();
+  });
+});
+
+describe('Sidebar — the web, the community’s space (G-775)', () => {
+  it('names Work «Ricerca» on the web, with the search alone and no practice, Agenda or tool of the app', () => {
+    cleanupAndRender('/', () => {
+      surfaceAnswer.inApp = false;
+      plannerStore.setState({ todayCount: { work: 3, learn: 0, forum: 0 } });
+    });
+    const group = screen.getByRole('group', { name: 'Ricerca' });
+    expect(within(group).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/']);
+    expect(screen.queryByRole('link', { name: /Pratiche|Agenda|Quadro/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /^Sezione: Ricerca/ })).toBeInTheDocument();
+  });
+
+  it('puts the Forum and Learn beside the search, in front of Labs, as tabs on the web', () => {
+    surfaceAnswer.inApp = false;
+    account.devMode = true;
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <Sidebar theme="light" isOpen serviceHealth={serviceHealth} layout="wide" {...handlers} />
+      </MemoryRouter>,
+    );
+    const tabs = within(screen.getByRole('group', { name: 'Sezioni' })).getAllByRole('button').map((b) => b.textContent);
+    expect(tabs).toEqual(['Ricerca', 'Forum', 'Learn', 'Labs']);
+  });
+
+  it('keeps Learn’s study dossiers off the app (G-776), and its practices on', () => {
+    cleanupAndRender('/learn/ripasso', () => { surfaceAnswer.inApp = true; });
+    expect(screen.queryByRole('link', { name: /Dossier di studio/ })).toBeNull();
+    cleanupAndRender('/', () => { surfaceAnswer.inApp = true; sectionStore.setState({ section: 'opus' }); });
+    expect(screen.getByRole('link', { name: 'Pratiche' })).toHaveAttribute('href', '/pratiche');
   });
 });

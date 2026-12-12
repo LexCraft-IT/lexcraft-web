@@ -78,7 +78,9 @@ export function TopBar({ section, pathname, search = '', scroller, actions, onSe
   // The search page is «Ricerca» in every section, as the sidebar names it (LC48).
   // Learn calls its dossiers as its sidebar does (Luca 27-11): «Dossier di studio», not Work's «Pratiche».
   const named = pathname === '/' ? 'Ricerca' : pageName(pathname);
-  const page = section.id === 'gymnasium' && /^\/pratiche(\/|$)/.test(pathname) ? 'Dossier di studio' : named;
+  const studied = section.id === 'gymnasium' && /^\/pratiche(\/|$)/.test(pathname) ? 'Dossier di studio' : named;
+  // On the web the section is «Ricerca» (G-775): its search page is not named twice.
+  const page = studied === section.name ? undefined : studied;
   const list = listOf(pathname);
   // Deeper than its list: a further segment, or a query that opens one item of it (`/pratiche?dossier=…`).
   // Never on the search page, whose `h1` is the desk's greeting or a practice's name, not a step of the path.

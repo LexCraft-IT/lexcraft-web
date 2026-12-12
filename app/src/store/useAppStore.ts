@@ -36,6 +36,8 @@ import { annotationService } from '../services/annotationService';
 import { highlightService } from '../services/highlightService';
 import { environmentService, type EnvironmentApi } from '../services/environmentService';
 import { isOnlineSection } from '../services/api';
+import { desktopAppAnswer } from '../hooks/useInDesktopApp';
+import { dossierKindShownOn } from '../config/surfaces';
 import { quickNormService, type QuickNormApi } from '../services/quickNormService';
 import { customAliasService, type CustomAliasApi } from '../services/customAliasService';
 import { isAuthenticated } from '../services/authService';
@@ -136,6 +138,13 @@ function tooLongDetail(err: unknown): string | null {
 interface SearchPanelState {
     isCollapsed: boolean;
     position: { x: number; y: number };
+}
+
+
+/** The dossiers whose kind has a place on this surface (`config/surfaces.ts`); the web's way if the question failed. */
+async function dossiersOfThisSurface(dossiers: Dossier[]): Promise<Dossier[]> {
+    const surface = (await desktopAppAnswer()) ? 'app' : 'web';
+    return dossiers.filter((dossier) => dossierKindShownOn(dossier.kind, surface));
 }
 
 export interface StructureWindowState {
@@ -1558,7 +1567,9 @@ const appStore = createStore<AppState>()(
                     const bookmarks: Bookmark[] = bookmarksRes.map(bookmarkFromApi);
 
                     // Transform API dossiers to local format
-                    const dossiers: Dossier[] = dossiersRes.map(dossierFromApi);
+                    // Only the kinds this surface keeps (`config/surfaces.ts`): the web the dossiers di studio, the app the
+                    // practices (G-775, G-776). The others stay on the server, untouched.
+                    const dossiers: Dossier[] = await dossiersOfThisSurface(dossiersRes.map(dossierFromApi));
 
                     const environments: Environment[] = environmentsRes.map(environmentApiToStore);
                     const quickNorms: QuickNorm[] = quickNormsRes.map(quickNormApiToStore);
@@ -2204,7 +2215,7 @@ const appStore = createStore<AppState>()(
                 const before = get().dossiers;
                 let fresh: Dossier[];
                 try {
-                    fresh = (await dossierService.getAll()).map(dossierFromApi);
+                    fresh = await dossiersOfThisSurface((await dossierService.getAll()).map(dossierFromApi));
                 } catch (err) {
                     console.error('Failed to reload the dossiers:', err);
                     return;

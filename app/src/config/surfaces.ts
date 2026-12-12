@@ -49,30 +49,33 @@ export const FEATURES = {
   bookmarks: { name: 'Segnalibri', web: 'full', app: 'full', paths: ['/segnalibri'] },
   /** The list of dossiers: a practice's (di lavoro) and a topic studied's (di studio), one page. */
   dossiers: { name: 'Elenco delle pratiche', web: 'full', app: 'full', paths: ['/pratiche'] },
-  /** The dossiers di lavoro (a practice, a client's data), inside the dossiers' page. */
-  practices: { name: 'Pratiche', web: 'full', app: 'full', paths: [] },
-  /** The dossiers di studio, inside the same page (Learn's «Dossier di studio»). */
-  studyDossiers: { name: 'Dossier di studio', web: 'full', app: 'full', paths: [] },
-  /** Work's planner: the Agenda and its views, the tasks' bin. */
-  agenda: { name: 'Agenda', web: 'full', app: 'full', paths: ['/work'] },
+  /**
+   * The dossiers di lavoro (a practice, a client's data), inside the dossiers' page: the app's alone (G-775), so a
+   * client's data never sits on the web.
+   */
+  practices: { name: 'Pratiche', web: 'absent', app: 'full', paths: [] },
+  /** The dossiers di studio, inside the same page (Learn's «Dossier di studio»): the web's, as Learn (G-776). */
+  studyDossiers: { name: 'Dossier di studio', web: 'full', app: 'absent', paths: [] },
+  /** Work's planner: the Agenda and its views, the tasks' bin. The app's (G-775). */
+  agenda: { name: 'Agenda', web: 'absent', app: 'full', paths: ['/work'] },
   /** Work's gestionale (Pietra 2): the core answers `/api/work/*` on the app's local server only. */
   gestionale: {
     name: 'Gestionale di Work',
     web: 'absent',
     app: 'full',
     paths: ['/work/quadro', '/work/registro', '/work/depositi', '/work/rubrica', '/work/ore', '/work/da-fatturare', '/work/compensi'],
-    absentTo: '/work/scadenziario',
   },
   /** The Agenda's month: Work's events, which only the app's local server has. */
-  agendaMonth: { name: 'Mese dell’Agenda', web: 'absent', app: 'full', paths: ['/work/mese'], absentTo: '/work/scadenziario' },
+  agendaMonth: { name: 'Mese dell’Agenda', web: 'absent', app: 'full', paths: ['/work/mese'] },
   /** Announced, «in arrivo» (D-324): the app's when it comes. */
-  pseudonymiser: { name: 'Pseudonimizzatore', web: 'note', app: 'note', paths: ['/work/pseudonimizzatore'] },
-  practiceGraph: { name: 'Grafo delle pratiche', web: 'note', app: 'note', paths: ['/work/grafo-pratiche'] },
-  documentAnalysis: { name: 'Analizza documento', web: 'full', app: 'full', paths: ['/documents'] },
-  /** Learn; in the app its pages say it is used on the web (the local server's `online_section`). G-776 is open. */
+  pseudonymiser: { name: 'Pseudonimizzatore', web: 'absent', app: 'note', paths: ['/work/pseudonimizzatore'] },
+  practiceGraph: { name: 'Grafo delle pratiche', web: 'absent', app: 'note', paths: ['/work/grafo-pratiche'] },
+  /** Acts are uploaded, often a client's: the app's (G-775). */
+  documentAnalysis: { name: 'Analizza documento', web: 'absent', app: 'full', paths: ['/documents'] },
+  /** Learn: the web's alone (G-776); in the app its pages say it is used on the web. */
   learn: { name: 'Learn', web: 'full', app: 'note', paths: ['/learn'] },
-  /** Learn's own to-do list (LC130). */
-  learnTasks: { name: 'Attività di Learn', web: 'full', app: 'full', paths: ['/learn/attivita'] },
+  /** Learn's own to-do list (LC130), with Learn on the web. */
+  learnTasks: { name: 'Attività di Learn', web: 'full', app: 'absent', paths: ['/learn/attivita'], absentTo: '/learn/ripasso' },
   /** The Forum's public dossiers: the app says they are read on the web. */
   forum: { name: 'Dossier pubblici', web: 'full', app: 'note', paths: ['/forum'] },
   forumTasks: { name: 'Attività del Forum', web: 'full', app: 'full', paths: ['/forum/attivita'] },
@@ -126,4 +129,12 @@ export function absentTarget(feature: FeatureId): string {
 export function pathShownOn(pathname: string, surface: Surface): boolean {
   const feature = featureForPath(pathname);
   return feature === undefined || shownOn(feature, surface);
+}
+
+/**
+ * Whether a kind of dossier has a place on a surface: a dossier di lavoro is a practice (`practices`), one di studio
+ * Learn's (`studyDossiers`). A dossier with no kind is di lavoro, the cautious reading.
+ */
+export function dossierKindShownOn(kind: 'lavoro' | 'studio' | undefined, surface: Surface): boolean {
+  return shownOn(kind === 'studio' ? 'studyDossiers' : 'practices', surface);
 }
