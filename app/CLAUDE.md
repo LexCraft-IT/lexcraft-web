@@ -9,6 +9,13 @@ says «LexCraft»; the code, comments, browser keys, `vlx-` classes, anchors, ad
 commands (`SERVER_NAME`) keep «VisuaLex». Still «VisuaLex» on screen until Privacy's step: the consent and privacy texts,
 and past release notes. `src/lexcraft.guard.test.ts` refuses «VisuaLex» on a line that is not a comment, outside its list.
 
+**Where each function lives** (G-775, «una funzione per ciascuno»): `src/config/surfaces.ts` says for every function
+whether it is on the web, in the desktop app or both (`full`, `read`, `note`, `absent`), and its addresses. **Every new
+function enters that table first.** The router (`layout/SurfaceGate`, around the layout's outlet), the sidebar's
+entries, ⌘K and the pages (`useShownHere`, `useFeaturePresence` in `hooks/useSurface.ts`) read it; the surface is the
+local server's answer to `/local/online` (`useInDesktopApp`), never another signal. `config/surfaces.test.ts` refuses a
+page of `App.tsx` that no function names, and the sidebar's test an entry drawn where the table says no.
+
 ### Frontend (`apps/web/src`)
 
 - **The session is a cookie (A.1, G-455).** The server sets it at sign-in; scripts cannot read it, and no token is ever

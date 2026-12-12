@@ -8,6 +8,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { Sidebar } from './Sidebar';
 import { logoSweepDue, markLogoSweep } from '../ui/logoSweep';
 import { RoutePage } from './RouteBoundary';
+import { SurfaceGate } from './SurfaceGate';
 import { useDesktopSidebar } from './sidebarWidth';
 import { SidebarResizeHandle } from './SidebarResizeHandle';
 import { Bug, Maximize2, Minimize2 } from 'lucide-react';
@@ -564,7 +565,8 @@ export function Layout() {
                 {/* Every other change of page fades in here, the one layer for all (LC126). */}
                 <PageFade pageKey={pageKeyOf(pathname)}>
                   <RoutePage>
-                    {outlet}
+                    {/* Where each function lives (`config/surfaces.ts`): an address absent on this surface leads away. */}
+                    <SurfaceGate>{outlet}</SurfaceGate>
                   </RoutePage>
                 </PageFade>
               </AtLocation>
