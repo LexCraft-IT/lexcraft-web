@@ -74,6 +74,14 @@ describe('MeasureView', () => {
     expect(screen.queryByRole('button', { name: /Copia collegamento/ })).toBeNull();
   });
 
+  it('offers «Aggiungi alla pratica» only for a measure that has an identity', () => {
+    const { unmount } = view(FOUND);
+    expect(screen.getByRole('button', { name: /Aggiungi alla pratica/ })).toBeTruthy();
+    unmount();
+    view({ esito: 'trovata', autorita: 'garante_privacy', identita: null, attributi: {}, testo: { testo: 'x' }, fonte: {} });
+    expect(screen.queryByRole('button', { name: /Aggiungi alla pratica/ })).toBeNull();
+  });
+
   it('a measure found without text says so', () => {
     view({ ...FOUND, testo: { testo: '  ' } } as FetchMeasureAnswer);
     expect(screen.getByRole('alert').textContent).toContain('non mostra il testo');

@@ -12,6 +12,9 @@ import { EDU_APPLICATION, EDU_SECTION, eduJudgmentDay, eduLabelName, isEduCourt 
 import { ADMIN_MAX_NUMERO, ADMIN_SECTION, PROVVEDIMENTO, isAdminCourt, isSeat, kindFamily } from '../../../utils/adminCourts';
 import { partOf } from '../../../utils/articleParts';
 import { rebuildNormEntry } from '../../../utils/sources';
+import { measureKey } from '../../../utils/measureLabels';
+import { parseProvvedimentoContent, provvedimentoCitationOf } from '../../../utils/measureItem';
+import type { DossierProvvedimentoData } from '../../../types/measures';
 
 // Legacy 4-value status union kept for data + type compat with older dossier
 // items (server payloads and `AddItemsDialog` still reference the full type).
@@ -341,12 +344,14 @@ export function sentenzaFromDecision(identity: DecisionIdentity, attrs: Decision
 }
 
 /** The server's type and title for an item; a decision's title is its recomputed citation (Q9). */
-export function serverItemFor(item: DossierItem): { itemType: 'norm' | 'note' | 'sentenza'; title: string } {
+export function serverItemFor(item: DossierItem): { itemType: 'norm' | 'note' | 'sentenza' | 'provvedimento'; title: string } {
   switch (item.type) {
     case 'norma':
       return { itemType: 'norm', title: item.data.tipo_atto || 'Norma' };
     case 'sentenza':
       return { itemType: 'sentenza', title: decisionCitationOf(item.data) };
+    case 'provvedimento':
+      return { itemType: 'provvedimento', title: provvedimentoCitationOf(item.data) };
     case 'note':
       return { itemType: 'note', title: 'Nota' };
     default:
@@ -357,7 +362,9 @@ export function serverItemFor(item: DossierItem): { itemType: 'norm' | 'note' | 
 /** The content the app writes for an item: the star in its envelope, and a decision's label
  *  recomputed (Q9), whatever copy it was read with. */
 export function itemContentFor(item: DossierItem, status: DossierItem['status'] = item.status): unknown {
-  const data = item.type === 'sentenza' ? { ...item.data, etichetta: decisionCitationOf(item.data) } : item.data;
+  const data = item.type === 'sentenza' ? { ...item.data, etichetta: decisionCitationOf(item.data) }
+    : item.type === 'provvedimento' ? { ...item.data, etichetta: provvedimentoCitationOf(item.data) }
+    : item.data;
   return packItemContent(data, status);
 }
 
@@ -377,6 +384,12 @@ export function dossierItemFromApi(api: DossierItemApi): DossierItem {
     if (sentenza) return { ...base, type: 'sentenza', data: sentenza };
     console.error('Dossier item of type sentenza with unreadable content', { id: api.id });
     return { ...base, type: 'note', data: 'Sentenza non leggibile: i dati salvati sono incompleti.' };
+  }
+  if (api.item_type === 'provvedimento') {
+    const provvedimento = parseProvvedimentoContent(data);
+    if (provvedimento) return { ...base, type: 'provvedimento', data: provvedimento };
+    console.error('Dossier item of type provvedimento with unreadable content', { id: api.id });
+    return { ...base, type: 'note', data: 'Provvedimento non leggibile: i dati salvati sono incompleti.' };
   }
   // 'note' and the unused 'section'; a note taken from a Forum suggestion before 2026-10 was {note}
   const entry = data as { note?: unknown } | null;
@@ -459,6 +472,18 @@ export function validateImportedDossier(raw: unknown): ImportCheck | null {
           ...(item.status === 'important' ? { status: 'important' as const } : {}),
         });
       } else discarded.push({ index, reason: 'sentenza con dati non validi' });
+    } else if (item?.type === 'provvedimento') {
+      const data = parseProvvedimentoContent(item.data);
+      if (data) {
+        // The same: whitelisted fields, and the citation recomputed from them.
+        items.push({
+          id: typeof item.id === 'string' && item.id ? item.id : uuidv4(),
+          type: 'provvedimento',
+          data: { ...data, etichetta: provvedimentoCitationOf(data) },
+          addedAt: typeof item.addedAt === 'string' && item.addedAt ? item.addedAt : new Date().toISOString(),
+          ...(item.status === 'important' ? { status: 'important' as const } : {}),
+        });
+      } else discarded.push({ index, reason: 'provvedimento con dati non validi' });
     } else if (item?.type === 'norma') {
       // A norm from someone else's dossier is cited to its new owner (here, and in the MCP
       // deletion dialog): rebuilt from closed values, or left out and counted (utils/sources).
@@ -523,7 +548,9 @@ export function dossierSuggestionPayload(d: Dossier) {
     title: d.title,
     description: d.description,
     tags: d.tags ?? [],
-    entries: d.items.map((it) => ({
+    // A measure is left out: the server's proposal entries do not carry one yet (`provvedimentoRef` is not read), and an
+    // entry with nothing in it would refuse the whole proposal.
+    entries: d.items.filter((it) => it.type !== 'provvedimento').map((it) => ({
       articleRef: it.type === 'norma' ? it.data : undefined,
       sentenzaRef: it.type === 'sentenza' ? { ...it.data, etichetta: decisionCitationOf(it.data) } : undefined,
       note: it.type === 'note' ? it.data : undefined,
@@ -535,6 +562,12 @@ export function dossierSuggestionPayload(d: Dossier) {
 export function dossierContainsDecision(dossier: Dossier, identity: DecisionIdentity): boolean {
   const key = decisionKey(identity);
   return dossier.items.some((i) => i.type === 'sentenza' && decisionKey(i.data) === key);
+}
+
+/** Whether a dossier already holds a measure: the same key, which is its identity (or what opens it, for one with no number). */
+export function dossierContainsMeasure(dossier: Dossier, measure: DossierProvvedimentoData): boolean {
+  const key = measureKey(measure);
+  return dossier.items.some((i) => i.type === 'provvedimento' && measureKey(i.data) === key);
 }
 
 /** One server dossier as the store holds it. */
@@ -564,6 +597,8 @@ export function computeItemCounts(items: DossierItem[]): { norme: number; senten
     switch (i.type) {
       case 'norma': norme++; break;
       case 'sentenza': sentenze++; break;
+      // a measure is neither: the page's counts line names it (`countsParts`), these four are what the cards' filters read
+      case 'provvedimento': break;
       case 'note': note++; break;
       default: assertNever(i);
     }

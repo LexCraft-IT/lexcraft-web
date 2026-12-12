@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AlertCircle, Copy, ExternalLink, Link2, RotateCw } from 'lucide-react';
+import { AlertCircle, Copy, ExternalLink, FolderPlus, Link2, RotateCw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '../../ui/Button';
 import { SkeletonText } from '../../ui/Skeleton';
@@ -13,6 +13,8 @@ import {
   AUTHORITY_NAMES, foundHeading, measureAddress, measureDay, measureHeading, measureNotFoundMessage, measureUnreachableMessage,
 } from '../../../utils/measureDisplay';
 import { TextParagraphs } from '../studia/TextParagraphs';
+import { AddToDossierPopover } from '../dossier/AddToDossierPopover';
+import { provvedimentoFromMeasure } from '../../../utils/measureItem';
 
 export interface MeasureViewProps {
   /** null while the measure is being fetched */
@@ -50,6 +52,9 @@ function Found({ found, onToast }: { found: MeasureDocument; onToast: (message: 
   const sourceUrl = httpsUrl(found.fonte.url);
   const heading = foundHeading(found);
   const address = measureAddress(found.autorita, found.identita, found.attributi);
+  // Only a measure with an identity is kept (a document with no day is read, never stored: design §4).
+  const item = provvedimentoFromMeasure(found);
+  const [adding, setAdding] = useState(false);
   const copy = async (text: string, done: string, what: string) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -77,6 +82,12 @@ function Found({ found, onToast }: { found: MeasureDocument; onToast: (message: 
             Copia collegamento
           </Button>
         )}
+        {item && (
+          <Button variant="secondary" size="sm" icon={<FolderPlus size={16} />} className={TOUCH_TARGET_RESPONSIVE}
+            aria-expanded={adding} onClick={() => setAdding(true)}>
+            Aggiungi alla pratica
+          </Button>
+        )}
         {sourceUrl && (
           <a href={sourceUrl} target="_blank" rel="noopener noreferrer"
             className="inline-flex min-h-[44px] items-center gap-2 rounded-md px-3 text-sm text-primary-600 hover:underline focus-visible:outline-none md:min-h-0 dark:text-primary-400">
@@ -84,6 +95,16 @@ function Found({ found, onToast }: { found: MeasureDocument; onToast: (message: 
           </a>
         )}
       </div>
+      {/* «Aggiungi alla pratica» opens under the commands, in the page (L-73); the item keeps the identity and the citation computed from it, never the text. */}
+      {item && (
+        <AddToDossierPopover
+          isOpen={adding}
+          onClose={() => setAdding(false)}
+          provvedimento={item}
+          onAdded={(_dossierId, title) => onToast(`Aggiunto a «${title}»`, 'success')}
+          onDuplicate={(title) => onToast(`Già presente in «${title}»`, 'info')}
+        />
+      )}
       {!found.identita && (
         <p className={DETAIL}>Questo documento non ha un numero né una data che lo identifichino: si legge qui, ma non si può aggiungere a una pratica.</p>
       )}
