@@ -305,7 +305,10 @@ export function signHtml(index: number, group: BlockAnnotations | undefined): st
   // An application's glosses (D8) the same way, by their own element (`.vlx-sign-gloss`): not highlights, so «Nascondi
   // evidenziazioni» leaves them and their sign (`data-glosses`).
   const noted = group.highlights.filter((h) => h.proposal?.note);
-  if (notes + threads + glossed + noted.length === 0) return '';
+  // Highlights alone draw no sign on the page («Semplifichiamo»), but keep one the keyboard reaches (the review of
+  // #147): it is the only keyboard way to the block's sheet, where each highlight has its «Rimuovi». Hidden from sight
+  // until it has the focus (`data-highlights-only`, index.css); it has no text node, so rule 23 is untouched.
+  const highlightsOnly = notes + threads + glossed + noted.length === 0;
   const counts = countAiReview(noted.map((h) => h.proposal!.note!.state));
   const glosses = countAiReview(group.glosses.map((g) => g.state));
   const open = counts.proposed + counts.review;
@@ -314,6 +317,7 @@ export function signHtml(index: number, group: BlockAnnotations | undefined): st
     // Enter goes to the block's first card beside the text, Shift+Enter to everything of it in its sheet (A4 §6).
     `<span class="vlx-sign" role="button" tabindex="0" aria-keyshortcuts="Shift+Enter" data-block="${index}"` +
     ` data-notes="${notes}" data-highlights="${highlights}" data-threads="${threads}" data-glosses="${glossed}"` +
+    (highlightsOnly ? ' data-highlights-only=""' : '') +
     (open > 0 ? ` data-proposed="${open}"` : '') +
     (noted.length + glossed > 0 ? ` title="${escapeAttr(label)}"` : '') +
     ` aria-label="${escapeAttr(label)}">`;

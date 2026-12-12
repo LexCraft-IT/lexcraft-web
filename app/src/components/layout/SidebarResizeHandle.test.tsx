@@ -142,4 +142,14 @@ describe('SidebarResizeHandle', () => {
     fireEvent.doubleClick(handle());
     expect(state()).toMatchObject({ collapsed: false, width: SIDEBAR_WIDE_WIDTH });
   });
+
+  it('a handle that goes while dragged ends the drag: the page is selectable again (the review of #147)', () => {
+    const view = render(<Host />);
+    const handle = screen.getByRole('separator');
+    fireEvent.pointerDown(handle, { button: 0, pointerId: 1, clientX: 224 });
+    expect(document.body.style.userSelect).toBe('none');
+    view.unmount();
+    expect(document.body.style.userSelect).toBe('');
+    expect(document.body.style.cursor).toBe('');
+  });
 });

@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react';
 import { cn } from '../../lib/utils';
 import { Z_INDEX } from '../../constants/zIndex';
 import {
@@ -53,11 +53,19 @@ export function SidebarResizeHandle({ width, collapsed }: { width: number; colla
   };
   const stop = (e: PointerEvent<HTMLDivElement>) => {
     if (!store.getState().dragging) return;
-    e.currentTarget.releasePointerCapture?.(e.pointerId);
+    if (e.currentTarget.hasPointerCapture?.(e.pointerId)) e.currentTarget.releasePointerCapture?.(e.pointerId);
     store.getState().setDragging(false);
     document.body.style.userSelect = '';
     document.body.style.cursor = '';
   };
+  // The handle can go while it is dragged (⌘B hides the sidebar, full screen, a window under 1280 px): no pointerup will
+  // come to it, and the body would stay unselectable for the whole app (the review of #147). Its unmount ends the drag.
+  useEffect(() => () => {
+    if (!store.getState().dragging) return;
+    store.getState().setDragging(false);
+    document.body.style.userSelect = '';
+    document.body.style.cursor = '';
+  }, [store]);
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const state = store.getState();
@@ -101,6 +109,7 @@ export function SidebarResizeHandle({ width, collapsed }: { width: number; colla
       onPointerMove={onPointerMove}
       onPointerUp={stop}
       onPointerCancel={stop}
+      onLostPointerCapture={stop}
       onDoubleClick={() => store.getState().setWidth(SIDEBAR_WIDE_WIDTH)}
       onKeyDown={onKeyDown}
       className={cn(

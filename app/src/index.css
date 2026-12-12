@@ -785,6 +785,16 @@
 
 .vlx-art .vlx-ref:focus-visible,
 .vlx-art .vlx-updates-toggle:focus-visible,
+/* A block with highlights only: no sign to see («Semplifichiamo», 12/12), one the keyboard still reaches (Tab, then
+   Enter or Shift+Enter to the block's sheet), drawn only while it has the focus. */
+.vlx-art .vlx-sign[data-highlights-only]:not(:focus-visible) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .vlx-art .vlx-sign:focus-visible {
   outline: none;
   @apply ring-2 ring-primary-500;

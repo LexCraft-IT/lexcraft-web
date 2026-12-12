@@ -1582,8 +1582,10 @@ note renders (`resolveAnchors`) and of which block shows it
 (`groupAnnotationsByBlock`). With `signs: true` — the practice's rows and windows and the dossier
 reader, not Study Mode — the renderer ends each annotated block with an empty
 `span.vlx-sign`: the note icon, the count and the states' shapes are CSS, so
-the text nodes are untouched. A block holding only the reader's plain highlights has no sign (the owners, 12 Dec 2026: the little dot of colour after a
-highlighted passage was «inutile»): the colour is in the text, and a highlight is removed from the text with the highlighter. The sign sits inline after the block's text, or
+the text nodes are untouched. A block holding only the reader's plain highlights draws no sign to see (the owners, 12 Dec 2026: the little dot of colour after a
+highlighted passage was «inutile»): the colour is in the text, and a highlight is removed from the text with the highlighter. It keeps a
+sign the keyboard reaches (`data-highlights-only`, hidden from sight until it has the focus, index.css): Tab, then Enter or Shift+Enter,
+is the keyboard's way to the block's sheet and each highlight's «Rimuovi». The sign sits inline after the block's text, or
 in the right margin when the `vlx-frame` size container (a wrapper around the
 text in `ArticleBody`) has room for the 70ch column plus a sign (the query
 writes the measure's number: it cannot read a variable). **No popover** (A4 §6, the owner: «nessun riquadro»): its press

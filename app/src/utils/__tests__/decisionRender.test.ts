@@ -250,11 +250,13 @@ describe('renderDecisionHtml', () => {
       expect(renderDecisionHtml({ testo, highlights: [], annotations: notes })).not.toContain('vlx-sign');
     });
 
-    it('draws no sign for highlights alone, across two paragraphs or in one (the owners, 12 Dec 2026)', () => {
+    it('draws no visible sign for highlights alone, across two paragraphs or in one (the owners, 12 Dec 2026)', () => {
       const at = plain.indexOf('paragrafo.Secondo');
       const root = document.createElement('div');
       root.innerHTML = renderDecisionHtml({ testo, highlights: [hl(at, 'paragrafo.Secondo')], annotations: [], signs: true });
-      expect(root.querySelectorAll('.vlx-sign').length).toBe(0);
+      // Only the keyboard's sign, hidden from sight until focused (the review of #147).
+      const signs = [...root.querySelectorAll('.vlx-sign')];
+      for (const sign of signs) expect(sign.hasAttribute('data-highlights-only')).toBe(true);
       expect(root.querySelectorAll('mark[data-highlight]').length).toBeGreaterThan(0);
     });
 

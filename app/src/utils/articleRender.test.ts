@@ -122,12 +122,17 @@ describe('the projection invariant — every real text', () => {
         expect(shown('data-note-id'), `block ${i}: notes`).toEqual(new Set(groups[i].notes.map((n) => n.id)));
         expect(shown('data-highlight'), `block ${i}: highlights`).toEqual(new Set(groups[i].highlights.map((h) => h.id)));
         const sign = [...block.children].find((c) => c.classList.contains('vlx-sign'));
-        // The reader's plain highlights alone draw no sign (the owners, 12 Dec 2026): only a note, a discussion, a gloss or an
-        // application's note on a passage does.
+        // The reader's plain highlights alone draw no visible sign (the owners, 12 Dec 2026): a sign for the keyboard only,
+        // `data-highlights-only`; a note, a discussion, a gloss or an application's note on a passage draws one to see.
         const noted = groups[i].highlights.filter((h) => h.proposal?.note).length;
-        if (groups[i].notes.length + noted + groups[i].threads.length + groups[i].glosses.length === 0) {
+        const annotated = groups[i].notes.length + noted + groups[i].threads.length + groups[i].glosses.length;
+        if (annotated === 0 && groups[i].highlights.length === 0) {
           expect(sign, `block ${i}: sign`).toBeUndefined();
+        } else if (annotated === 0) {
+          expect(sign?.hasAttribute('data-highlights-only'), `block ${i}: keyboard-only sign`).toBe(true);
+          expect(sign?.getAttribute('data-highlights'), `block ${i}: sign highlights`).toBe(String(groups[i].highlights.length));
         } else {
+          expect(sign?.hasAttribute('data-highlights-only'), `block ${i}: visible sign`).toBe(false);
           expect(sign?.getAttribute('data-glosses'), `block ${i}: sign glosses`).toBe(String(groups[i].glosses.length));
           expect(sign?.getAttribute('data-notes'), `block ${i}: sign notes`).toBe(String(groups[i].notes.length));
           expect(sign?.getAttribute('data-highlights'), `block ${i}: sign highlights`).toBe(String(groups[i].highlights.length));
@@ -402,8 +407,8 @@ describe('annotation signs', () => {
     expect(mark.hasAttribute('data-proposed')).toBe(false);
     expect(mark.classList.contains('vlx-proposed')).toBe(false);
     expect(mark.getAttribute('title')).toBe("Evidenziato dall'IA");
-    // Like the reader's own highlight: nothing drawn after it.
-    expect(div.querySelector('.vlx-sign')).toBeNull();
+    // Like the reader's own highlight: nothing drawn after it — a sign the keyboard reaches, hidden from sight (#147).
+    expect(div.querySelector('.vlx-sign')?.hasAttribute('data-highlights-only')).toBe(true);
   });
 
   it('a block with proposals only is named by them alone; a sign with none keeps no title', () => {
@@ -514,9 +519,17 @@ describe('annotation signs', () => {
     expect(sign.querySelector('.vlx-sign-dot')).toBeNull();
   });
 
-  it('draws no sign, and no dot, for a block with the reader\'s highlights alone (the owners, 12 Dec 2026)', () => {
+  it('draws no visible sign, and no dot, for a block with the reader\'s highlights alone (the owners, 12 Dec 2026)', () => {
     const div = mount(render(raw, { signs: true, highlights: [hl('h', 'giudizio', at('giudizio'), 'blue'), hl('g', 'contraenti', at('contraenti'), 'green')] }));
-    expect(div.querySelector('.vlx-sign')).toBeNull();
+    // One sign for the keyboard (Tab, Enter: the block's sheet with each highlight's «Rimuovi»), hidden until focused.
+    const signs = [...div.querySelectorAll('.vlx-sign')];
+    expect(signs.length).toBeGreaterThan(0);
+    for (const sign of signs) {
+      expect(sign.hasAttribute('data-highlights-only')).toBe(true);
+      expect(sign.getAttribute('tabindex')).toBe('0');
+      expect(sign.getAttribute('aria-label')).toMatch(/^\d+ evidenziazion[ei] in questo passo$/);
+      expect(sign.textContent).toBe('');
+    }
     expect(div.querySelector('.vlx-sign-dot')).toBeNull();
     // The marks themselves stay, and the text is untouched.
     expect(div.querySelectorAll('mark[data-highlight]')).toHaveLength(2);
