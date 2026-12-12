@@ -5,6 +5,7 @@ import { rebuildNormEntry } from '../../../utils/sources/normEntry';
 import { shortNorm } from '../../../utils/sources/normLabels';
 import { findPersonalData } from '../../../utils/personalDataPatterns';
 import { decisionCitationOf } from './dossierUtils';
+import { provvedimentoCitationOf } from '../../../utils/measureItem';
 import type { PdfMarks } from './dossierPdf';
 
 /**
@@ -78,6 +79,7 @@ const NO_ARTICLE = '';
 function labelOf(item: DossierItem): string {
   if (item.type === 'norma') return item.citation ?? shortNorm(item.data);
   if (item.type === 'sentenza') return decisionCitationOf(item.data);
+  if (item.type === 'provvedimento') return provvedimentoCitationOf(item.data);
   return 'Nota della pratica';
 }
 
@@ -89,6 +91,9 @@ function markKeyOf(item: DossierItem): string | null {
 }
 
 function locate(item: DossierItem): Located | { leftOut: string } {
+  // The Forum's entries do not carry a measure yet (the server reads `articleRef`, `sentenzaRef` and `note` only): left
+  // out and said so, never published as a note holding an object.
+  if (item.type === 'provvedimento') return { leftOut: 'i provvedimenti delle autorità non si pubblicano ancora nel Forum' };
   if (item.type === 'norma') {
     const rebuilt = rebuildNormEntry(item.data);
     if (!rebuilt.ok) return { leftOut: rebuilt.reason };

@@ -3,6 +3,7 @@ import type { DossierItem } from '../../../types';
 import type { DossierItemApi } from '../../../services/dossierService';
 import { shortNorm } from '../../../utils/sources/normLabels';
 import { decisionCitationOf, dossierItemFromApi } from './dossierUtils';
+import { provvedimentoCitationOf } from '../../../utils/measureItem';
 
 /** An entry as a snapshot stores it: the server's row, not the web's `{ type, data }` (`createDossierSnapshot`). */
 export interface SnapshotItem {
@@ -33,6 +34,7 @@ const asItem = (row: SnapshotItem): DossierItem =>
 function labelOf(item: DossierItem): string {
   if (item.type === 'norma') return shortNorm(item.data);
   if (item.type === 'sentenza') return decisionCitationOf(item.data);
+  if (item.type === 'provvedimento') return provvedimentoCitationOf(item.data);
   return 'Nota';
 }
 
