@@ -40,6 +40,10 @@ export interface DecisionSearchQuery {
   norma?: DecisionSearchNorma;
   normaLabel?: string;
   tema?: string;
+  /** A legal database's mask (G-738): every word, a phrase, none of these words. In place of `tema`. */
+  maschera?: { tutte?: string; frase?: string; nessuna?: string };
+  /** The court searched: the Cassazione when absent; the Corte costituzionale by words only (core #898). */
+  corte?: 'cassazione' | 'corte_costituzionale';
   archivio?: DecisionArchive;
 }
 
