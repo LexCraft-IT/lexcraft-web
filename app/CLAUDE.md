@@ -734,6 +734,12 @@ and past release notes. `src/lexcraft.guard.test.ts` refuses «VisuaLex» on a l
   the palette as it closes, on a phone too; the field focuses itself on a click (Safari and a tap do not focus a
   button). The palette's own tour starts only on an empty opening: opened with words,
   it would take the letters that follow.
+  **The loading of many articles** (12 Dec 2026, the owners' walkthrough): the progress of a streaming search is
+  drawn in the field's pill, never over the page — `SearchLoadingChip`, a turning sign, «3 di 40», «Annulla» (in the
+  shortcut's place, `utils/searchLoading.ts` carries it from `SearchPanel`, which owns the stream, to the field, which
+  sits in the bar) and a thin line along the pill's foot. «Annulla» aborts the request; what already arrived stays on the
+  table, a notice says «Caricamento interrotto: caricati N di M articoli.», and the dossier's queue behind it is
+  dropped. The words for a screen reader stay in `SearchPanel` (`role="status"`, `sr-only`).
   Everything else is the palette's: what the box reads, the first row, Enter, the steps. The palette closing with no
   choice (Esc, a click outside, ✕) at its first step gives its words back to the field
   (`returnWordsToSearchField`); a choice empties it. No practice is closed.
