@@ -53,7 +53,17 @@ const KIND_LABEL: Record<DecisionSearchHit['trovata'], string> = {
   testo: 'menzionato nel testo',
 };
 
-const problemMessage = (problem: Problem): string => {
+/** What a list says of its court (core #898): the Cassazione's public archive, or the Corte costituzionale's open data. */
+const COURTS = {
+  cassazione: { authority: 'Cass.', source: 'Archivio della Cassazione', where: 'nell’archivio pubblico della Cassazione', none: 'Nessuna decisione negli ultimi cinque anni dell’archivio pubblico della Cassazione.', down: 'L’archivio della Cassazione non risponde in questo momento.' },
+  corte_costituzionale: { authority: 'Corte cost.', source: 'Dati aperti della Corte costituzionale', where: 'tra le decisioni della Corte costituzionale', none: 'Nessuna decisione della Corte costituzionale con queste parole.', down: 'I dati della Corte costituzionale non rispondono in questo momento.' },
+  giustizia_amministrativa: { authority: 'G.A.', source: 'giustizia-amministrativa.it', where: 'sul portale della giustizia amministrativa', none: 'Nessun provvedimento della giustizia amministrativa con queste parole.', down: 'Il portale della giustizia amministrativa non risponde in questo momento.' },
+} as const;
+/** A row of the administrative courts names its own court (core #899): the list holds all three. */
+const ADMIN_AUTHORITY: Record<string, string> = { consiglio_di_stato: 'Cons. Stato', cgars: 'C.G.A.R.S.', tar: 'TAR' };
+type Court = keyof typeof COURTS;
+
+const problemMessage = (problem: Problem, court: Court = 'cassazione'): string => {
   switch (problem.esito) {
     case 'non_supportata':
       return 'La ricerca nelle sentenze non è disponibile per questo atto.';
@@ -65,9 +75,10 @@ const problemMessage = (problem: Problem): string => {
     case 'errore_interno':
       return 'La ricerca non è riuscita per un errore dell’applicazione.';
     case 'fonte_non_raggiungibile':
-      return problem.fonte === 'quota'
-        ? 'Hai fatto troppe ricerche in poco tempo: riprova tra qualche minuto.'
-        : 'L’archivio della Cassazione non risponde in questo momento.';
+      if (problem.fonte === 'quota') return 'Hai fatto troppe ricerche in poco tempo: riprova tra qualche minuto.';
+      // the Corte costituzionale's index is built at its first search (core #898)
+      if ((problem as { in_preparazione?: boolean }).in_preparazione) return 'L’indice della Corte costituzionale è in preparazione: riprova tra un minuto.';
+      return COURTS[court].down;
   }
 };
 
@@ -93,16 +104,16 @@ const labelOfHit = (hit: DecisionSearchHit): string => formatDecisionShort({ ...
 const textOfHit = (hit: DecisionSearchHit): string =>
   [labelOfHit(hit), formatDecisionDeposit(hit.attributi) ?? '', hit.frammento?.testo ?? ''].join(' ');
 
-function Row({ hit, besideId, backEntry }: { hit: DecisionSearchHit; besideId?: string; backEntry?: ReadingBackEntry }) {
+function Row({ hit, besideId, backEntry, court = 'cassazione' }: { hit: DecisionSearchHit; besideId?: string; backEntry?: ReadingBackEntry; court?: Court }) {
   const { identita, attributi } = hit;
   return (
     <CaseLawRow
       decision={{ ...identita, sezione: attributi.sezione }}
-      authority="Cass."
+      authority={ADMIN_AUTHORITY[identita.corte] ?? COURTS[court].authority}
       date={attributi.data_deposito}
       year={identita.anno}
       whenLabel={formatDecisionDeposit(attributi)}
-      source="Archivio della Cassazione"
+      source={COURTS[court].source}
       badges={[KIND_LABEL[hit.trovata]]}
       besideId={besideId}
       backEntry={backEntry}
@@ -162,7 +173,10 @@ export function DecisionResultList({ query, besideId, backEntry, yearRange, year
     [sectionFilters, yearRange],
   );
   // the years go to the archive, as it takes them (1900 to this year); a range wholly outside them asks nothing
-  const { dal, al, outside } = clampYears(filters.range, Number(todayInRome().slice(0, 4)));
+  // the administrative courts' portal has no range of years for a search by words (core #899): their list ignores it
+  const { dal, al, outside } = query.corte === 'giustizia_amministrativa'
+    ? { dal: undefined, al: undefined, outside: false }
+    : clampYears(filters.range, Number(todayInRome().slice(0, 4)));
   const { from: shownFrom, to: shownTo } = normalizeRange(filters.range);
   const [archivio, setArchivio] = useState<DecisionArchive | undefined>(undefined);
   const [modo, setModo] = useState<'indice' | 'testo'>('indice');
@@ -181,7 +195,8 @@ export function DecisionResultList({ query, besideId, backEntry, yearRange, year
   const dropPending = useCallback(() => { token.current++; }, []);
 
   const hasNorma = Boolean(query.norma);
-  const queryKey = JSON.stringify({ norma: query.norma, tema: query.tema });
+  const court: Court = query.corte ?? 'cassazione';
+  const queryKey = JSON.stringify({ norma: query.norma, tema: query.tema, maschera: query.maschera, corte: query.corte });
   const known = learned[queryKey] ?? null;
   // a refusal is kept for the query, so later pages and reloads ask for the text straight away; a ref, not
   // state, because `load` reads it when it runs and must not be re-created (nor re-run) when it is learned
@@ -192,7 +207,7 @@ export function DecisionResultList({ query, besideId, backEntry, yearRange, year
     const mine = ++token.current;
     setLoading(true);
     setProblem(null);
-    const asked = { norma: query.norma, tema: query.tema, archivio };
+    const asked = { norma: query.norma, tema: query.tema, maschera: query.maschera, corte: query.corte, archivio: court === 'cassazione' ? archivio : undefined };
     const sentModo = hasNorma ? (refusedRef.current ? 'testo' : modo) : undefined;
     searchDecisionsCached(asked, pagina, sentModo, dal === undefined && al === undefined ? undefined : { dal, al })
       .catch((error): SearchDecisionsAnswer => {
@@ -281,9 +296,9 @@ export function DecisionResultList({ query, besideId, backEntry, yearRange, year
   const countLine = last
     ? total === 0
       ? ranged
-        ? `Nessuna decisione ${yearsPhrase} nell’archivio pubblico della Cassazione.`
-        : 'Nessuna decisione negli ultimi cinque anni dell’archivio pubblico della Cassazione.'
-      : `${total.toLocaleString('it-IT', { useGrouping: 'always' } as unknown as Intl.NumberFormatOptions)} ${total === 1 ? 'decisione' : 'decisioni'}${ranged ? ` ${yearsPhrase}` : ''} nell’archivio pubblico della Cassazione${since}`
+        ? `Nessuna decisione ${yearsPhrase} ${COURTS[court].where}.`
+        : COURTS[court].none
+      : `${total.toLocaleString('it-IT', { useGrouping: 'always' } as unknown as Intl.NumberFormatOptions)} ${total === 1 ? 'decisione' : 'decisioni'}${ranged ? ` ${yearsPhrase}` : ''} ${COURTS[court].where}${since}`
     : null;
   // the text filter works on the hits loaded; the years were the archive's
   const textFiltered = filters.text.trim() !== '';
@@ -296,7 +311,7 @@ export function DecisionResultList({ query, besideId, backEntry, yearRange, year
     return (
       <section aria-label="Sentenze" className="space-y-3">
         <p className="text-sm text-slate-700 dark:text-slate-200">
-          {`Nessuna decisione ${phraseOfYears(shownFrom, shownTo)} nell’archivio pubblico della Cassazione.`}
+          {`Nessuna decisione ${phraseOfYears(shownFrom, shownTo)} ${COURTS[court].where}.`}
         </p>
       </section>
     );
@@ -304,7 +319,7 @@ export function DecisionResultList({ query, besideId, backEntry, yearRange, year
 
   return (
     <section aria-label="Sentenze" className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
+      {court === 'cassazione' && <div className="flex flex-wrap items-center gap-2">
         <Segmented<ArchiveChoice>
           label="Archivio"
           pressed={archiveShown}
@@ -332,7 +347,7 @@ export function DecisionResultList({ query, besideId, backEntry, yearRange, year
             ]}
           />
         )}
-      </div>
+      </div>}
       {indexRefused && (
         <p id={refusedNoteId} className="text-xs text-slate-500 dark:text-slate-400">{INDEX_REFUSED}</p>
       )}
@@ -355,7 +370,7 @@ export function DecisionResultList({ query, besideId, backEntry, yearRange, year
       {shownHits.length > 0 && (
         <ul className="divide-y divide-slate-200 dark:divide-slate-700">
           {shownHits.map((hit) => (
-            <Row key={`${hit.identita.archivio ?? ''}:${hit.identita.numero}:${hit.identita.anno}`} hit={hit} besideId={besideId} backEntry={backEntry} />
+            <Row key={`${hit.identita.archivio ?? ''}:${hit.identita.numero}:${hit.identita.anno}`} hit={hit} besideId={besideId} backEntry={backEntry} court={court} />
           ))}
         </ul>
       )}
@@ -369,7 +384,7 @@ export function DecisionResultList({ query, besideId, backEntry, yearRange, year
 
       {problem && !(problem.esito === 'fonte_non_raggiungibile' && problem.fonte === ONLINE_SIGN_IN_FONTE) && (
         <div role="alert" className="text-sm text-slate-700 dark:text-slate-200">
-          <p>{problemMessage(problem)}</p>
+          <p>{problemMessage(problem, court)}</p>
           {problem.esito !== 'non_supportata' && problem.esito !== 'richiesta_non_valida' && (
             <div className="mt-2">
               <Button variant="secondary" size="sm" icon={<RotateCw size={16} />} className={TOUCH_TARGET_RESPONSIVE} onClick={() => load(last ? last.pagina + 1 : 1)}>

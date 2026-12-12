@@ -166,8 +166,11 @@ describe('ReadingWindow (spec §4.1)', () => {
     expect(titleOf(ref)).toHaveTextContent('Tema: danno non patrimoniale');
     // the window's title names the search: the view under it draws no second heading
     expect(within(window_).queryByRole('heading', { level: 4 })).toBeNull();
-    expect(within(window_).getAllByRole('heading')).toHaveLength(1);
-    expect(within(window_).getByTestId('topic-list')).toHaveAttribute('data-beside', 'topic:1');
+    // the title, then one heading per court's group (h5), never «Tema: …» twice
+    expect(within(window_).getAllByRole('heading', { name: /Tema: danno non patrimoniale/ })).toHaveLength(1);
+    expect(within(window_).getAllByRole('heading', { level: 5 })).toHaveLength(3);
+    // one list per court (G-736), each beside the window
+    for (const list of within(window_).getAllByTestId('topic-list')) expect(list).toHaveAttribute('data-beside', 'topic:1');
   });
 
   it('a subject the practice no longer holds says so, and can still be closed', () => {

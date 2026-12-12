@@ -1558,8 +1558,13 @@ credits «EUR-Lex / Ufficio delle pubblicazioni dell'UE», and holds the archive
 its 500 rows.
 A topic opens a topic-search window of the practice (`openTopicSearch`; `ReadingWindow` draws
 `DecisionSearchTabView`: heading «Tema: …» unless its host's title says the same (a window's bar does, `hostTitle`; the phone's reader says «Ricerca per tema»), the article when the query has one, «Solo il tema» to
-drop it, the limits line, the list; a decision opened from it sits beside that window, with no way
-back; on a phone it is the full-screen reader's subject): from «Apri in una finestra» under «Sul tema dell’articolo» in
+drop it, then one group per court that searches by words (G-736: the Cassazione, the Corte costituzionale
+from core #898's index, each with its limits in its heading and a switch to leave it out; an article narrows the
+Cassazione's group only), and «Maschera di ricerca» (G-738): every word, a phrase, none of these words, in three
+fields or in the expert syntax `+parola -parola "frase"` (`utils/searchMask.ts`, read in the browser into the same
+three fields; what cannot be read is said in words and nothing is sent), sent as `maschera` in place of `tema`,
+«Torna al tema» to drop it; each group's list is a `DecisionResultList` with `corte`, keyed apart in the cache and
+in the years (`yearsSource`); a decision opened from it sits beside that window, with no way back; on a phone it is the full-screen reader's subject): from «Apri in una finestra» under «Sul tema dell’articolo» in
 an article's «Giurisprudenza» (its rubric, beside the article's row, without its norm) or from the palette
 (a line «Cerca "…" nelle sentenze della Cassazione», shown only in «Automatico» or «Tema» of the palette's selector «Cerca come: Norma / Sentenza / Tema» (G-734: automatic, the reading that won marked; a kind pressed is the only reading until the palette closes, «Sentenza» never falling back to a topic, with «Scegli la corte» in place of the acts while the box is empty; ⌥1–⌥3), and in «Automatico» only when the box is neither a decision,
 a norm, has at least three characters one of which is a letter or a digit, nor starts with a custom alias, nor while the server is still resolving it as an act, and announced in the palette's status region).
