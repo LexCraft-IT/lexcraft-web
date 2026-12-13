@@ -200,3 +200,33 @@ describe('a document\'s lines, advances and the firm\'s accounting (T169, core #
     expect(JSON.parse(api.sent.find((c) => c.method === 'patch')!.data as string)).toEqual({ taxRegime: 'flat_rate', generalExpensesBp: 1000, version: organisation.version });
   });
 });
+
+describe('the breakdown in the flat-rate regime and with an advance deducted (review of #180)', () => {
+  it('flat rate: no VAT line, no withholding switch, the l. 190/2014 note', async () => {
+    const { WorkDocumentLines } = await import('../addebiti/WorkDocumentLines');
+    const { feeDraft: base } = await import('../__fixtures__/addebiti');
+    const flat = {
+      ...base, regime: 'flat_rate' as const,
+      lines: { ...base.lines, vatBaseCents: 0, vatCents: 0, cpaCents: 1035, stampCents: 200, totalCents: 27110, netCents: 27110 },
+    };
+    render(<WorkDocumentLines doc={flat} />);
+    const table = screen.getByRole('table', { name: /Prospetto/ });
+    expect(table).not.toHaveTextContent('IVA');
+    expect(table).toHaveTextContent('Imposta di bollo');
+    expect(screen.getByText(/art\. 1, co\. 58, l\. 190\/2014/)).toBeInTheDocument();
+  });
+
+  it('a deducted advance is a line of its own, named by its document, taken off the fee', async () => {
+    const { WorkDocumentLines } = await import('../addebiti/WorkDocumentLines');
+    const { feeDraft: base } = await import('../__fixtures__/addebiti');
+    const deducting = {
+      ...base,
+      lines: { ...base.lines, grossFeeCents: 100000, advancesCents: 40000, feeCents: 60000 },
+      deductions: [{ advance: { id: 'adv-1', number: 'P-001/03', kind: 'invoice' as const, state: 'collected' as const }, cents: 40000 }],
+    };
+    render(<WorkDocumentLines doc={deducting} />);
+    const table = screen.getByRole('table', { name: /Prospetto/ });
+    expect(table).toHaveTextContent('A dedurre: acconto Parcella P-001/03');
+    expect(table).toHaveTextContent('− 400,00');
+  });
+});

@@ -42,7 +42,7 @@ function WorkBalancesTable({ scope }: { scope: WorkScope }) {
                 <td className="py-2 pr-3 text-right tabular-nums">{money(row.netCents)}</td>
                 <td className="py-2 pr-3 text-right tabular-nums">{money(row.collectedCents)}</td>
                 <td className={cn('py-2 text-right font-semibold tabular-nums', row.balanceCents < 0 && 'text-amber-800 dark:text-amber-300')}>
-                  {row.balanceCents < 0 ? `a credito ${money(-row.balanceCents)}` : money(row.balanceCents)}
+                  {row.balanceCents < 0 ? `pagato in più ${money(-row.balanceCents)}` : money(row.balanceCents)}
                 </td>
               </tr>
             ))}

@@ -16,13 +16,14 @@ import { WorkCollectionForm } from './WorkCollectionForm';
 import { CollectionLine } from './WorkCollectionLine';
 import { WorkRecipientField } from './WorkRecipientField';
 import { WorkDocumentLines } from './WorkDocumentLines';
+import { entryKindLabel } from '../tempo/tempoFormat';
 
 function EntryLine({ entry }: { entry: WorkEntry }) {
   return (
     <li className="flex flex-wrap items-baseline gap-x-3 border-t border-slate-200 py-1.5 text-sm first:border-t-0 dark:border-slate-800">
       <span className={MUTED}>{formatDateForDisplay(entry.date)}</span>
       <span className="min-w-0 flex-1 basis-40 break-words">{entry.description}</span>
-      <span className={MUTED}>{entry.kind === 'time' ? hoursText(entry.minutes ?? 0) : entry.kind === 'fee' ? 'Compenso' : entry.expenseKind === 'taxable' ? 'Spesa imponibile' : 'Spesa anticipata'}</span>
+      <span className={MUTED}>{entry.kind === 'time' ? hoursText(entry.minutes ?? 0) : entryKindLabel(entry)}</span>
       <span className="tabular-nums">{entry.valueCents === null ? 'senza tariffa' : money(entry.valueCents)}</span>
     </li>
   );
@@ -140,18 +141,27 @@ function IssueForm({ doc, onClose }: { doc: WorkFeeDocumentDetail; onClose: () =
  */
 function LineSwitches({ doc }: { doc: WorkFeeDocumentDetail }) {
   const { busy, error, run } = useAddebitiWrite();
-  const set = (patch: { withholding?: boolean; stamp?: boolean }) =>
-    run(() => workService.updateFeeDocument(doc.id, { ...patch, version: doc.version }), 'Non riesco a salvare la scelta. Riprova.');
+  // The version a change was sent with: the switches wait for the document read again before the next one.
+  const [sentAt, setSentAt] = useState<number | null>(null);
+  const waiting = busy || sentAt === doc.version;
+  const set = (patch: { withholding?: boolean; stamp?: boolean }) => {
+    setSentAt(doc.version);
+    return run(() => workService.updateFeeDocument(doc.id, { ...patch, version: doc.version }), 'Non riesco a salvare la scelta. Riprova.');
+  };
+  // An advance's fee was found for the net the client pays: a switch changed now would make another net.
+  if (doc.advance) {
+    return <p className={cn('text-xs', MUTED)}>Ritenuta e bollo dell’acconto sono quelli con cui il compenso è stato calcolato dal netto pagato: per cambiarli, cestina la bozza e registra di nuovo l’acconto.</p>;
+  }
   return (
     <div className="grid gap-1">
       {doc.regime !== 'flat_rate' && (
         <label className="flex min-h-11 items-center gap-2 text-sm">
-          <input type="checkbox" checked={doc.withholding} disabled={busy} onChange={(e) => void set({ withholding: e.target.checked })} />
+          <input type="checkbox" checked={doc.withholding} disabled={waiting} onChange={(e) => void set({ withholding: e.target.checked })} />
           Il cliente trattiene la ritenuta d’acconto (è sostituto d’imposta)
         </label>
       )}
       <label className="flex min-h-11 items-center gap-2 text-sm">
-        <input type="checkbox" checked={doc.stamp} disabled={busy} onChange={(e) => void set({ stamp: e.target.checked })} />
+        <input type="checkbox" checked={doc.stamp} disabled={waiting} onChange={(e) => void set({ stamp: e.target.checked })} />
         Addebita il bollo quando è dovuto (oltre 77,47 € senza IVA)
       </label>
       <WriteError message={error} />
@@ -272,7 +282,7 @@ export function WorkFeeDocumentCard({ doc, defaultOpen = false }: { doc: WorkFee
           <span className={cn(BADGE, doc.state === 'draft' ? BADGE_TONE.warn : BADGE_TONE.info)}>{STATE_LABEL[doc.state]}</span>
           <span className={cn('min-w-0 truncate text-xs font-normal', MUTED)}>{doc.recipient?.name ?? 'senza destinatario'}</span>
         </span>
-        <span className="tabular-nums">{money(doc.totalCents)}</span>
+        <span className="tabular-nums">{money(doc.totalCents)}{doc.lines.withholdingCents > 0 && <span className={cn('block text-xs font-normal', MUTED)}>netto {money(doc.netCents)}</span>}</span>
       </Button>
       {open && (
         <div className="pl-6">

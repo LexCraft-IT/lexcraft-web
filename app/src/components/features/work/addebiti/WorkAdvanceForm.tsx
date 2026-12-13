@@ -4,6 +4,7 @@ import { cn } from '../../../../lib/utils';
 import { FormButtons, MUTED, WorkInput, WriteError } from '../WorkRegisterParts';
 import { parseEuros } from './addebitiFormat';
 import { useAddebitiWrite } from './useAddebitiWrite';
+import { useWorkRead } from '../WorkRegisterRead';
 
 /**
  * «Registra un acconto» (core spec 2026-12-13 §4, C5): what the client pays, and whether he withholds. It makes the
@@ -16,6 +17,9 @@ export function WorkAdvanceForm({ practice, onClose }: { practice: string; onClo
   const [withholding, setWithholding] = useState(false);
   const [invalid, setInvalid] = useState<string | null>(null);
   const { busy, error, run } = useAddebitiWrite();
+  // In the flat-rate regime there is no withholding (l. 190/2014 art. 1 co. 67): the box is not offered.
+  const org = useWorkRead(() => workService.org(), 'org');
+  const flat = org.data?.taxRegime === 'flat_rate';
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const cents = parseEuros(amount);
@@ -25,7 +29,7 @@ export function WorkAdvanceForm({ practice, onClose }: { practice: string; onClo
     }
     setInvalid(null);
     const made = await run(
-      () => workService.createFeeDocument({ practice, kind: 'invoice', advance: true, advanceNetCents: cents, withholding, reason: 'Acconto' }),
+      () => workService.createFeeDocument({ practice, kind: 'invoice', advance: true, advanceNetCents: cents, withholding: !flat && withholding, reason: 'Acconto' }),
       'Non riesco a preparare la parcella d’acconto. Riprova.',
     );
     if (made) onClose();
@@ -33,10 +37,12 @@ export function WorkAdvanceForm({ practice, onClose }: { practice: string; onClo
   return (
     <form onSubmit={submit} className="grid gap-3" aria-label="Registra un acconto">
       <WorkInput label="Quanto paga il cliente, in euro" required inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} error={invalid ?? undefined} />
-      <label className="flex min-h-11 items-center gap-2 text-sm">
-        <input type="checkbox" checked={withholding} onChange={(e) => setWithholding(e.target.checked)} />
-        Il cliente trattiene la ritenuta d’acconto (è sostituto d’imposta)
-      </label>
+      {!flat && (
+        <label className="flex min-h-11 items-center gap-2 text-sm">
+          <input type="checkbox" checked={withholding} onChange={(e) => setWithholding(e.target.checked)} />
+          Il cliente trattiene la ritenuta d’acconto (è sostituto d’imposta)
+        </label>
+      )}
       <p className={cn('text-xs', MUTED)}>
         Per un professionista l’acconto si fattura quando è pagato (art. 6, co. 3, d.P.R. 633/1972): nasce la parcella d’acconto, con compenso, spese
         generali, CPA e IVA calcolati perché il netto sia questo. Completala, emettila e registra l’incasso; la parcella finale la dedurrà.

@@ -34,22 +34,25 @@ function bpOf(text: string): number | null {
  */
 export function StudioAccounts({ org }: { org: WorkOrganisation }) {
   const [saved, setSaved] = useState(false);
-  return <AccountsForm key={org.version} org={org} saved={saved} setSaved={setSaved} />;
+  // Held here: a refusal is still said once the form starts again on the version read again.
+  const write = useStudioWrite();
+  return <AccountsForm key={org.version} org={org} saved={saved} setSaved={setSaved} write={write} />;
 }
 
-function AccountsForm({ org, saved, setSaved }: { org: WorkOrganisation; saved: boolean; setSaved: (saved: boolean) => void }) {
+function AccountsForm({ org, saved, setSaved, write }: { org: WorkOrganisation; saved: boolean; setSaved: (saved: boolean) => void; write: ReturnType<typeof useStudioWrite> }) {
   const [regime, setRegime] = useState<TaxRegime>(org.taxRegime);
   const [billing, setBilling] = useState<BillingMode>(org.billingMode);
   const [hours, setHours] = useState(org.timeTracking);
   const [texts, setTexts] = useState<Record<Bp, string>>(() => Object.fromEntries(PERCENTAGES.map((p) => [p.key, bpText(org[p.key])])) as Record<Bp, string>);
-  const write = useStudioWrite();
   const values = Object.fromEntries(PERCENTAGES.map((p) => [p.key, bpOf(texts[p.key])])) as Record<Bp, number | null>;
-  const invalid = PERCENTAGES.some((p) => values[p.key] === null);
+  // A field the regime switches off (VAT and withholding in the flat-rate regime) neither blocks nor is sent.
+  const off = (key: Bp) => regime === 'flat_rate' && (key === 'vatBp' || key === 'withholdingBp');
+  const invalid = PERCENTAGES.some((p) => !off(p.key) && values[p.key] === null);
   const patch: OrganisationAccountsInput = {};
   if (regime !== org.taxRegime) patch.taxRegime = regime;
   if (billing !== org.billingMode) patch.billingMode = billing;
   if (hours !== org.timeTracking) patch.timeTracking = hours;
-  for (const p of PERCENTAGES) if (values[p.key] !== null && values[p.key] !== org[p.key]) patch[p.key] = values[p.key] as number;
+  for (const p of PERCENTAGES) if (!off(p.key) && values[p.key] !== null && values[p.key] !== org[p.key]) patch[p.key] = values[p.key] as number;
   const changed = Object.keys(patch).length > 0;
 
   async function save(event: React.FormEvent) {
@@ -84,8 +87,8 @@ function AccountsForm({ org, saved, setSaved }: { org: WorkOrganisation; saved: 
               label={`${p.label} (%)`}
               inputMode="decimal"
               value={texts[p.key]}
-              disabled={regime === 'flat_rate' && (p.key === 'vatBp' || p.key === 'withholdingBp')}
-              error={values[p.key] === null ? 'Una percentuale da 0 a 100, per esempio 15 o 22,5.' : undefined}
+              disabled={off(p.key)}
+              error={!off(p.key) && values[p.key] === null ? 'Una percentuale da 0 a 100, per esempio 15 o 22,5.' : undefined}
               helperText={p.source}
               onChange={(e) => { setTexts({ ...texts, [p.key]: e.target.value }); setSaved(false); }}
             />
