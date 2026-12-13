@@ -155,11 +155,12 @@ const NEXT_ROW = cn(
  */
 function TodayEmpty() {
   const dossiers = useAppStore((s) => s.dossiers);
-  const gate = workStore((s) => s.gate);
-  const { byDossier: practices, eventsRead } = usePracticeIndex(gate.state === 'present');
-  const today = gate.state === 'present' ? gate.status.today : '';
   // In Learn the pratiche di studio, in Work the others (LC130): the ones whose new tasks this list shows.
   const section = useTaskSection();
+  const gate = workStore((s) => s.gate);
+  // Work's practices only where they are (a study dossier is never one): Learn reads nothing of Work.
+  const { byDossier: practices, eventsRead } = usePracticeIndex(gate.state === 'present' && section !== 'learn' && section !== 'forum');
+  const today = gate.state === 'present' ? gate.status.today : '';
   const recent = [...dossiers]
     .filter((d) => !section || inSection({ origin: d.kind ?? 'lavoro' }, section))
     .sort((a, b) => dossierRecency(b) - dossierRecency(a))
@@ -181,7 +182,7 @@ function TodayEmpty() {
                       <span title={d.title} className="truncate text-slate-900 dark:text-slate-50">{d.title}</span>
                     </span>
                     {practice ? (
-                      <PracticeNextEvent entry={practice} today={today} eventsRead={eventsRead} className="min-w-0 shrink flex-nowrap" />
+                      <PracticeNextEvent entry={practice} today={today} eventsRead={eventsRead} className="min-w-0 flex-1 basis-48 flex-nowrap" />
                     ) : (
                       <span className="shrink-0 text-slate-600 dark:text-slate-400">{countsParts(d.items).join(' · ')}</span>
                     )}
