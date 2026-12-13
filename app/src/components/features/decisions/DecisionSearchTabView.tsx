@@ -1,17 +1,40 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useCallback, useId, useMemo, useState, type FormEvent } from 'react';
+import { Check } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { Input } from '../../ui/Input';
+import { cn } from '../../../lib/utils';
+import { FOCUS_RING, TOUCH_TARGET_RESPONSIVE } from '../../../constants/interactions';
 import type { DecisionSearchQuery } from '../../../types/decisions';
 import { MASK_MAX_CHARS, maskHasWords, maskLimitError, readExpertSyntax, writeExpertSyntax, type SearchMask } from '../../../utils/searchMask';
+import { searchWords } from '../rassegne/rassegnaFilters';
+import { CaseLawControls } from '../search/caseLaw/CaseLawControls';
+import { CaseLawFiltersContext } from '../search/caseLaw/caseLawFiltersContext';
+import { NO_FILTERS, type CaseLawFilters } from '../search/caseLaw/caseLawFilter';
+import { mergeYearCounts, type YearCount } from '../search/caseLaw/caseLawYears';
 import { DecisionResultList } from './DecisionResultList';
+import { MeasuresTopicList, RassegneTopicList } from './TopicSourceLists';
 
-/** The courts a topic searches by words (design 2026-12-12-case-law-search §B, core #898), each its own group (G-736). */
-const COURTS: ReadonlyArray<{ id: 'cassazione' | 'corte_costituzionale' | 'giustizia_amministrativa'; name: string; limits: string }> = [
-  { id: 'cassazione', name: 'Cassazione', limits: 'archivio pubblico, ultimi cinque anni' },
-  { id: 'corte_costituzionale', name: 'Corte costituzionale', limits: 'dati aperti, dal 1956' },
+type CourtId = 'cassazione' | 'corte_costituzionale' | 'giustizia_amministrativa' | 'corte_edu';
+type SourceId = CourtId | 'garante_privacy' | 'consob' | 'rassegne';
+
+/**
+ * What a topic searches by words (design 2026-12-12-case-law-search §B; collaudo T166, C5: «mancano Corte UE, Corte EDU,
+ * autorità»), each its own group (G-736), in this order: the courts, then the authorities (G-735: «come Autorità»), then
+ * the Massimario's reviews (inventory 17: one search for the reviews and the topic). `short` is the toggle's name.
+ */
+const SOURCES: ReadonlyArray<{ id: SourceId; name: string; short: string; limits: string }> = [
+  { id: 'cassazione', name: 'Cassazione', short: 'Cassazione', limits: 'archivio pubblico, ultimi cinque anni' },
+  { id: 'corte_costituzionale', name: 'Corte costituzionale', short: 'Corte cost.', limits: 'dati aperti, dal 1956' },
   // core #899 (G-737): the portal's own search, the Consiglio di Stato, the C.G.A.R.S. and every TAR
-  { id: 'giustizia_amministrativa', name: 'Giustizia amministrativa', limits: 'Consiglio di Stato e TAR, dal portale' },
+  { id: 'giustizia_amministrativa', name: 'Giustizia amministrativa', short: 'Giust. amm.', limits: 'Consiglio di Stato e TAR, dal portale; non filtra per anni' },
+  // core #910: HUDOC's own search, in the Court's two languages
+  { id: 'corte_edu', name: 'Corte europea dei diritti dell’uomo', short: 'Corte EDU', limits: 'HUDOC, sentenze in inglese e francese: scrivi le parole in una di queste lingue' },
+  { id: 'garante_privacy', name: 'Garante privacy', short: 'Garante', limits: 'provvedimenti dal sito del Garante' },
+  { id: 'consob', name: 'CONSOB', short: 'CONSOB', limits: 'Bollettino della CONSOB' },
+  { id: 'rassegne', name: 'Rassegne del Massimario', short: 'Rassegne', limits: 'passi con tutte le parole, per anno della rassegna' },
 ];
+const ALL_ON = Object.fromEntries(SOURCES.map((source) => [source.id, true])) as Record<SourceId, boolean>;
+const COURT_IDS: ReadonlySet<SourceId> = new Set(['cassazione', 'corte_costituzionale', 'giustizia_amministrativa', 'corte_edu']);
 
 /**
  * A decision search in its window (or the phone's reader): a topic, optionally narrowed to an article, searched in
@@ -31,7 +54,28 @@ export function DecisionSearchTabView({ tabId, query, hostTitle }: {
 }) {
   const formId = useId();
   const [topicOnly, setTopicOnly] = useState(false);
-  const [courts, setCourts] = useState<Record<string, boolean>>({ cassazione: true, corte_costituzionale: true, giustizia_amministrativa: true });
+  const [sources, setSources] = useState<Record<SourceId, boolean>>(ALL_ON);
+  // the page's one set of filters (years, word, order), read by every group as the article's panel reads them
+  const [filters, setFilters] = useState<CaseLawFilters>(NO_FILTERS);
+  const [reported, setReported] = useState<Record<string, YearCount[]>>({});
+  const reportYears = useCallback((source: string, years: YearCount[] | null) => {
+    setReported((previous) => {
+      if (years === null) {
+        if (!(source in previous)) return previous;
+        const rest = { ...previous };
+        delete rest[source];
+        return rest;
+      }
+      return previous[source] === years ? previous : { ...previous, [source]: years };
+    });
+  }, []);
+  const provided = useMemo(() => ({ filters, reportYears }), [filters, reportYears]);
+  const yearCounts = useMemo(() => mergeYearCounts(Object.values(reported), filters.order), [reported, filters.order]);
+  // each group's count, for its toggle and the page's empty state: null while asked or when it failed
+  const [totals, setTotals] = useState<Partial<Record<SourceId, number | null>>>({});
+  const totalSetters = useMemo(() => Object.fromEntries(SOURCES.map(({ id }) => [id, (n: number | null) => {
+    setTotals((was) => (was[id] === n ? was : { ...was, [id]: n }));
+  }])) as Record<SourceId, (n: number | null) => void>, []);
   const [maskOpen, setMaskOpen] = useState(false);
   const [draft, setDraft] = useState<SearchMask>({});
   const [syntax, setSyntax] = useState('');
@@ -45,6 +89,15 @@ export function DecisionSearchTabView({ tabId, query, hostTitle }: {
   const withArticle = !topicOnly && !mask && query.norma ? { norma: query.norma, normaLabel: query.normaLabel } : {};
   // An article narrows the Cassazione's search only: the Corte costituzionale is searched by words.
   const byWords = Boolean(mask || query.tema);
+  // The authorities and the reviews take words to find, none to exclude: a mask's «tutte» and «frase»
+  const plainWords = mask ? [mask.tutte, mask.frase].filter(Boolean).join(' ') : query.tema ?? '';
+  const reviewWords = (() => {
+    const read = searchWords(plainWords);
+    return read.kind === 'words' ? read.q : '';
+  })();
+  const shown = SOURCES.filter((source) => sources[source.id] && (source.id === 'cassazione' || byWords));
+  const settled = shown.length > 0 && shown.every((source) => typeof totals[source.id] === 'number');
+  const nothing = settled && shown.every((source) => totals[source.id] === 0);
 
   const applyForm = (event: FormEvent) => {
     event.preventDefault();
@@ -92,21 +145,48 @@ export function DecisionSearchTabView({ tabId, query, hostTitle }: {
         <p className="text-xs text-slate-500 dark:text-slate-400">Le parole come sono scritte.</p>
       </header>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div role="group" aria-label="Corti" className="flex flex-wrap items-center gap-2">
-          {COURTS.map((court) => (
-            <Button
-              key={court.id}
+      {/* C5: the sources as toggles that look like toggles, a tick when on, the count each answered */}
+      <div role="group" aria-label="Dove cercare" className="flex flex-wrap items-center gap-1.5">
+        {SOURCES.map((source) => {
+          const on = sources[source.id];
+          const total = totals[source.id];
+          return (
+            // bare-button: a source's toggle, as the year chips of the same filters (the app has no common chip yet).
+            <button
+              key={source.id}
               type="button"
-              size="sm"
-              variant={courts[court.id] ? 'primary' : 'secondary'}
-              aria-pressed={courts[court.id]}
-              onClick={() => setCourts((was) => ({ ...was, [court.id]: !was[court.id] }))}
+              aria-pressed={on}
+              title={source.name}
+              onClick={() => setSources((was) => ({ ...was, [source.id]: !was[source.id] }))}
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs',
+                TOUCH_TARGET_RESPONSIVE, FOCUS_RING,
+                on
+                  ? 'border-slate-400 bg-card text-slate-900 dark:border-slate-500 dark:text-slate-100'
+                  : 'border-dashed border-slate-300 bg-transparent text-slate-500 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-400 dark:hover:bg-slate-800',
+              )}
             >
-              {court.name}
-            </Button>
-          ))}
-        </div>
+              <span
+                aria-hidden
+                className={cn(
+                  'grid size-3.5 place-items-center rounded-[4px] border',
+                  on ? 'border-ink-900 bg-ink-900 text-ink-50 dark:border-ink-100 dark:bg-ink-100 dark:text-ink-900' : 'border-slate-400 dark:border-slate-500',
+                )}
+              >
+                {on && <Check size={10} strokeWidth={3} />}
+              </span>
+              {source.short}
+              {on && typeof total === 'number' && (
+                <span className="tabular-nums text-slate-500 dark:text-slate-400">{total.toLocaleString('it-IT')}</span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      <CaseLawControls filters={filters} onChange={setFilters} counts={yearCounts} />
+
+      <div className="flex flex-wrap items-center gap-2">
         {canWiden && !mask && (
           <Button variant={topicOnly ? 'primary' : 'secondary'} size="sm" aria-pressed={topicOnly} onClick={() => setTopicOnly((v) => !v)}>
             Solo il tema
@@ -148,23 +228,52 @@ export function DecisionSearchTabView({ tabId, query, hostTitle }: {
         </div>
       )}
 
-      {COURTS.filter((court) => courts[court.id]).map((court) => {
-        // the other courts only by words: an article alone is the Cassazione's search
-        if (court.id !== 'cassazione' && !byWords) return null;
-        const shown: DecisionSearchQuery = court.id === 'cassazione'
-          ? { ...words, ...withArticle }
-          : { ...words, corte: court.id };
-        return (
-          <section key={court.id} aria-labelledby={`${formId}-${court.id}`} className="space-y-2 border-t border-slate-200 pt-3 dark:border-slate-700">
-            <h5 id={`${formId}-${court.id}`} className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-              {court.name} <span className="font-normal text-slate-500 dark:text-slate-400">· {court.limits}</span>
-            </h5>
-            <DecisionResultList query={shown} besideId={tabId} yearsSource={`tema-${court.id}`} />
-          </section>
-        );
-      })}
-      {COURTS.every((court) => !courts[court.id]) && (
-        <p className="text-sm text-slate-600 dark:text-slate-300">Scegli almeno una corte.</p>
+      {nothing && (
+        // C5: an empty search says what to try, not only that it found nothing
+        <div role="status" className="rounded-md border border-slate-200 p-3 text-sm text-slate-700 dark:border-slate-700 dark:text-slate-200">
+          <p className="font-medium">Nessun risultato in nessuna fonte.</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5 text-slate-600 dark:text-slate-300">
+            <li>Prova parole più generali o meno parole: ogni parola deve comparire nel testo.</li>
+            {(filters.range.from !== undefined || filters.range.to !== undefined) && <li>Togli gli anni, o allargali.</li>}
+            <li>Con la maschera di ricerca puoi chiedere una frase esatta o escludere una parola.</li>
+            <li>La Corte EDU cerca nei testi in inglese e in francese.</li>
+          </ul>
+        </div>
+      )}
+
+      <CaseLawFiltersContext.Provider value={provided}>
+        {shown.map((source) => {
+          let list;
+          if (COURT_IDS.has(source.id)) {
+            // the other courts only by words: an article alone is the Cassazione's search
+            const asked: DecisionSearchQuery = source.id === 'cassazione'
+              ? { ...words, ...withArticle }
+              : { ...words, corte: source.id as CourtId };
+            list = <DecisionResultList query={asked} besideId={tabId} yearsSource={`tema-${source.id}`} onTotal={totalSetters[source.id]} />;
+          } else if (source.id === 'rassegne') {
+            list = <RassegneTopicList words={reviewWords} besideId={tabId} onTotal={totalSetters.rassegne} />;
+          } else {
+            list = <MeasuresTopicList autorita={source.id as 'garante_privacy' | 'consob'} words={plainWords} onTotal={totalSetters[source.id]} />;
+          }
+          return (
+            <section key={source.id} aria-labelledby={`${formId}-${source.id}`} className="space-y-2 border-t border-slate-200 pt-3 dark:border-slate-700">
+              <h5 id={`${formId}-${source.id}`} className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                {source.name} <span className="font-normal text-slate-500 dark:text-slate-400">· {source.limits}</span>
+              </h5>
+              {list}
+            </section>
+          );
+        })}
+      </CaseLawFiltersContext.Provider>
+      {SOURCES.every((source) => !sources[source.id]) && (
+        <p className="text-sm text-slate-600 dark:text-slate-300">Scegli almeno una fonte.</p>
+      )}
+      {byWords && (
+        // the Court of Justice has no search by words (design §E): said, so its absence is not read as «nothing found»
+        <p className="border-t border-slate-200 pt-3 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
+          Corte di giustizia UE: non si cerca per parole. Scrivi il numero della causa nella ricerca (es. C-311/18), o
+          apri un articolo di un atto dell’Unione: la sua giurisprudenza elenca le sentenze che lo citano.
+        </p>
       )}
     </div>
   );

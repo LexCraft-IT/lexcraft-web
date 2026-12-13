@@ -32,6 +32,23 @@ const QUERY = { norma: NORMA, normaLabel: 'art. 2043 c.c.' };
 beforeEach(() => searchMock.mockReset());
 
 describe('DecisionResultList', () => {
+  it('draws an ECtHR judgment found by words with its case, its day, and a count said approximate (core #910)', async () => {
+    const onTotal = vi.fn();
+    mockSearch({
+      esito: 'risultati', totale: 465, totale_approssimato: true, pagina: 1, modo: 'testo', archivio: null, archivio_dal: '1959-01-01',
+      decisioni: [{
+        identita: { corte: 'corte_edu', numero: 99001, anno: 2019, data: '2026-05-07' },
+        attributi: { tipo: 'sentenza', data_decisione: '2026-05-07', parti: 'Rossi e Bianchi c. Italia' },
+        trovata: 'testo', frammento: null,
+      }],
+    });
+    render(<Wrapper><DecisionResultList query={{ tema: 'fair trial', corte: 'corte_edu' }} onTotal={onTotal} /></Wrapper>);
+    expect(await screen.findByText(/^circa 465 decisioni tra le sentenze della Corte EDU/)).toBeInTheDocument();
+    expect(screen.getByText('Rossi e Bianchi c. Italia')).toBeInTheDocument();
+    expect(screen.getByText(/Sentenza del 7 maggio 2026/)).toBeInTheDocument();
+    await waitFor(() => expect(onTotal).toHaveBeenLastCalledWith(465));
+  });
+
   it('labels each row by how it was found', async () => {
     mockSearch({ esito: 'risultati', totale: 3904, pagina: 1, modo: 'indice', archivio: 'civile', archivio_dal: '2021-01-04', decisioni: [{ ...HIT, trovata: 'indice', frammento: null }] });
     render(<Wrapper><DecisionResultList query={QUERY} /></Wrapper>);
