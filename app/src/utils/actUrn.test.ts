@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { resolveAct } from './actUrn';
+import { SourceProblemError } from './sourceProblem';
 
 const originalFetch = global.fetch;
 
-function mockFetchOnce(payload: unknown) {
-  const spy = vi.fn().mockResolvedValue({ json: async () => payload });
+function mockFetchOnce(payload: unknown, status = 200) {
+  const spy = vi.fn().mockImplementation(async () => new Response(JSON.stringify(payload), { status }));
   global.fetch = spy as unknown as typeof fetch;
   return spy;
 }
@@ -103,21 +104,31 @@ describe('resolveAct', () => {
   });
 
   it('surfaces a backend error instead of resolving to nothing', async () => {
-    mockFetchOnce({ error: 'tipo atto sconosciuto' });
+    mockFetchOnce({ error: 'tipo atto sconosciuto', code: 'bad_request' }, 400);
 
     await expect(resolveAct({ act_type: 'codice inesistente' }))
       .rejects.toThrow('tipo atto sconosciuto');
   });
 
+  it('says why when the desktop app cannot reach the sources, never «URN» (T172, W15)', async () => {
+    const detail = 'LexCraft online non è ancora raggiungibile da questa app: per leggere le fonti scegli «sul computer» (menu Impostazioni → Fonti).';
+    mockFetchOnce({ detail, code: 'online_unavailable' }, 503);
+
+    const failure = await resolveAct({ act_type: 'codice civile' }).catch((e: unknown) => e);
+    expect(failure).toBeInstanceOf(SourceProblemError);
+    expect((failure as SourceProblemError).problem).toMatchObject({ title: 'Fonti non collegate', reason: detail });
+    expect(String((failure as Error).message)).not.toMatch(/URN/);
+  });
+
   it('throws when the response carries no usable identifier', async () => {
     mockFetchOnce({ norma_data: [{}] });
 
-    await expect(resolveAct({ act_type: 'codice civile' })).rejects.toThrow(/URN/);
+    await expect(resolveAct({ act_type: 'codice civile' })).rejects.toThrow('Atto non riconosciuto');
   });
 
   it('throws when norma_data is missing entirely', async () => {
     mockFetchOnce({});
 
-    await expect(resolveAct({ act_type: 'codice civile' })).rejects.toThrow(/URN/);
+    await expect(resolveAct({ act_type: 'codice civile' })).rejects.toThrow('Atto non riconosciuto');
   });
 });

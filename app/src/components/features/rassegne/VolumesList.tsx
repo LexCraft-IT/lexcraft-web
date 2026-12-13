@@ -8,6 +8,8 @@ import { volumesSource } from './volumesMemory';
 import { passi, volumeName, volumePath } from './volumeLabels';
 import { VOLUMES_NOTICE, VolumesFailure } from './VolumesNotice';
 import type { RassegnaVolume } from './types';
+import { ProblemNotice } from '../../../features/problems/ProblemNotice';
+import { RASSEGNE_NOT_LOADED } from './rassegneProblems';
 
 /** The volumes of each year, in the order the API gives them: newest year first, civil before penal, by number. */
 function byYear(volumes: RassegnaVolume[]): [number, RassegnaVolume[]][] {
@@ -32,9 +34,7 @@ export function VolumesList() {
             missing={<p>I volumi non sono ancora disponibili su questa installazione.</p>}
           />
         )}
-        {state.status === 'ready' && years.length === 0 && (
-          <p className={VOLUMES_NOTICE}>Le rassegne non sono ancora caricate su questa installazione.</p>
-        )}
+        {state.status === 'ready' && years.length === 0 && <ProblemNotice problem={RASSEGNE_NOT_LOADED} />}
         {state.status === 'ready' && years.length > 0 && (
           <p className={VOLUMES_NOTICE}>
             {state.data.volumi.length === 1

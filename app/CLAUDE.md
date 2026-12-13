@@ -913,6 +913,15 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
 - `components/ui/` — shared primitives: `Button`, `IconButton`, `Input`, `Card`,
   `Modal`, `ConfirmDialog`, `WireConfirm` (below, «Destructive confirmations»), `Toast`, `EmptyState`, `Sheet` (a
   phone's bottom sheet), plus feature-flavoured modals.
+  **A failed source request** (T172) is worded once: `utils/sourceProblem.ts` reads the answer (`problemFromResponse`,
+  `problemFromAnswer`, `problemFromError`; the Python API's `{error, code}`, the desktop app's `{detail, code}`, a
+  bare status) into what happened, why and what to do (`title`, `reason`, `retry`), and `features/problems/ProblemNotice`
+  draws it (`toast`, `inline`, `block`; a sign-in with a request to run again is `ConnectOnlinePanel`). Not red. An
+  article not in its act reads «art. 20433 c.c. non esiste»; the app's own reasons (`online_unavailable`,
+  `network_needed`, …) are shown as the app words them; a 5xx's or an unknown body's text never is. Used by the search's
+  toast, a citation's preview (no «Apri accanto» when nothing came), «Articoli da una norma» (`resolveAct` throws a
+  `SourceProblemError`, never «Impossibile generare URN»), the reader's article fetch and the Massimario (its empty
+  archive is `RASSEGNE_NOT_LOADED`, kind `empty`). A new source surface uses them rather than its own words.
   `Collapsible` («la tendina», U1a) is the way to open a panel in place, pushing what follows down — no window, no
   veil (two older panels still grow their height through Framer, `DocumentReviewPage` and `EnvironmentContentViewer`:
   to move to it): `grid-template-rows` from `0fr` to `1fr` (no height in script), 200 ms on `--ease-out` to open and 150 ms to

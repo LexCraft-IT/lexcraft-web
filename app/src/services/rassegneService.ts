@@ -7,6 +7,7 @@
  * with MERL-T off.
  */
 import { legalFetch } from './legalFetch';
+import { problemFromError, problemFromResponse, type SourceProblem } from '../utils/sourceProblem';
 import type {
   RassegnaCapitoloResponse, RassegnaIndiceResponse, RassegneQuery, RassegneResponse, RassegneSearchQuery,
   RassegneSearchResponse, RassegneVolumiResponse,
@@ -15,10 +16,13 @@ import type {
 /** A load that did not answer the reviews: `status` is the HTTP status, undefined when no answer came. */
 export class RassegneError extends Error {
   readonly status: number | undefined;
-  constructor(status: number | undefined) {
+  /** Why, in `sourceProblem`'s words (T172): the desktop app not connected, the source down, no answer. */
+  readonly problem: SourceProblem;
+  constructor(status: number | undefined, problem?: SourceProblem) {
     super(status === undefined ? 'rassegne: no answer' : `rassegne: HTTP ${status}`);
     this.name = 'RassegneError';
     this.status = status;
+    this.problem = problem ?? problemFromError(status === undefined ? new TypeError('no answer') : { status, data: null });
   }
 }
 
@@ -34,7 +38,7 @@ async function post<T>(route: string, body: Record<string, string | number>): Pr
   } catch {
     throw new RassegneError(undefined);
   }
-  if (!response.ok) throw new RassegneError(response.status);
+  if (!response.ok) throw new RassegneError(response.status, await problemFromResponse(response));
   try {
     return (await response.json()) as T;
   } catch {
