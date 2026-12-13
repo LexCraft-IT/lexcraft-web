@@ -25,8 +25,12 @@ describe('euDatesLines', () => {
   });
 
   it('an act no longer in force, and one not in force yet', () => {
-    expect(euDatesLines({ ...none, entrata_in_vigore: '1995-12-13', fine_validita: '2018-05-24' }, TODAY))
-      .toEqual(['Non più in vigore dal 24 maggio 2018']);
+    // the end is the last day it held (95/46: 24 May 2018, repealed from the 25th); what applied is no longer said
+    expect(euDatesLines({ ...none, entrata_in_vigore: '1995-12-13', applicazione: ['1998-10-24'], fine_validita: '2018-05-24' }, TODAY))
+      .toEqual(['Non più in vigore dal 25 maggio 2018']);
+    expect(euDatesLines({ ...none, entrata_in_vigore: '2020-01-01', fine_validita: TODAY }, TODAY))
+      .toEqual(['In vigore dal 1° gennaio 2020 fino al 13 dicembre 2026']);
+    expect(euDatesLines({ ...none, fine_validita: '2030-06-30' }, TODAY)).toEqual(['In vigore fino al 30 giugno 2030']);
     expect(euDatesLines({ ...none, entrata_in_vigore: '2027-01-01', applicazione: ['2028-01-01'] }, TODAY))
       .toEqual(['Entra in vigore il 1° gennaio 2027', 'Si applicherà dal 1° gennaio 2028']);
   });

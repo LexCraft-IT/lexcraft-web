@@ -1,4 +1,4 @@
-import { formatDateForCitation, withPreposition } from './dateUtils';
+import { addDaysToIsoDate, formatDateForCitation, withPreposition } from './dateUtils';
 
 /**
  * An EU act's dates, as the core reads them from CELLAR (`eu_dates`, collaudo F20): what EUR-Lex lists under «Date».
@@ -21,12 +21,17 @@ const list = (days: string[]) => days.map(day).join(', ');
 export function euDatesLines(dates: EuActDates, today: string): string[] {
   const lines: string[] = [];
   const from = dates.entrata_in_vigore;
+  // The end of validity is the last day the act holds, included (95/46: 24 May 2018, repealed from the 25th).
   const end = dates.fine_validita;
-  if (end && end <= today) {
-    lines.push(`Non più in vigore ${withPreposition('dal', day(end))}`);
-  } else if (from) {
-    const until = end ? ` ${withPreposition('al', day(end))}` : '';
-    lines.push(from > today ? `Entra in vigore ${withPreposition('il', day(from))}` : `In vigore ${withPreposition('dal', day(from))}${until}`);
+  if (end && end < today) {
+    lines.push(`Non più in vigore ${withPreposition('dal', day(addDaysToIsoDate(end, 1)))}`);
+    return lines;
+  }
+  if (from) {
+    const until = end ? ` fino ${withPreposition('al', day(end))}` : '';
+    lines.push(from > today ? `Entra in vigore ${withPreposition('il', day(from))}${until}` : `In vigore ${withPreposition('dal', day(from))}${until}`);
+  } else if (end) {
+    lines.push(`In vigore fino ${withPreposition('al', day(end))}`);
   }
   if (dates.applicazione.length === 1) {
     const [only] = dates.applicazione;
