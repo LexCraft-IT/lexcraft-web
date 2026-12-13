@@ -49,9 +49,9 @@ export interface DecisionSearchQuery {
   tema?: string;
   /** A legal database's mask (G-738): every word, a phrase, none of these words. In place of `tema`. */
   maschera?: { tutte?: string; frase?: string; nessuna?: string };
-  /** The court searched: the Cassazione when absent; the Corte costituzionale (core #898) and the administrative
-   *  courts (core #899) by words only. */
-  corte?: 'cassazione' | 'corte_costituzionale' | 'giustizia_amministrativa';
+  /** The court searched: the Cassazione when absent; the Corte costituzionale (core #898), the administrative
+   *  courts (core #899) and the European Court of Human Rights (core #910, in English and French) by words only. */
+  corte?: 'cassazione' | 'corte_costituzionale' | 'giustizia_amministrativa' | 'corte_edu';
   archivio?: DecisionArchive;
 }
 
@@ -161,6 +161,8 @@ export type SearchDecisionsAnswer =
       /** The matches per decision year, newest first, over every year whatever the range; absent when
        *  the archive sent no counts. In index mode they count like `totale`, before the citation re-check. */
       anni?: Array<{ anno: number; n: number }>;
+      /** HUDOC counts the documents in its two languages, a judgment's two versions twice (core #910). */
+      totale_approssimato?: boolean;
       decisioni: DecisionSearchHit[];
     }
   | { esito: 'non_supportata' }

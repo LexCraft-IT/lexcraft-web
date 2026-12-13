@@ -24,6 +24,10 @@ vi.mock('../../../features/merlt/useMerltFeatures', () => ({
 }));
 vi.mock('../../../plugins/PluginSlot', () => ({ PluginSlot: () => null }));
 vi.mock('../dossier/AddToDossierPopover', () => ({ AddToDossierPopover: () => null }));
+vi.mock('../decisions/TopicSourceLists', () => ({
+  MeasuresTopicList: () => <div data-testid="measures-list" />,
+  RassegneTopicList: ({ besideId }: { besideId?: string }) => <div data-testid="topic-list" data-beside={besideId} />,
+}));
 vi.mock('../decisions/DecisionResultList', () => ({
   DecisionResultList: ({ besideId }: { besideId?: string }) => <div data-testid="topic-list" data-beside={besideId} />,
 }));
@@ -168,7 +172,8 @@ describe('ReadingWindow (spec §4.1)', () => {
     expect(within(window_).queryByRole('heading', { level: 4 })).toBeNull();
     // the title, then one heading per court's group (h5), never «Tema: …» twice
     expect(within(window_).getAllByRole('heading', { name: /Tema: danno non patrimoniale/ })).toHaveLength(1);
-    expect(within(window_).getAllByRole('heading', { level: 5 })).toHaveLength(3);
+    // the four courts, the two authorities and the Massimario's reviews (T175, C5)
+    expect(within(window_).getAllByRole('heading', { level: 5 })).toHaveLength(7);
     // one list per court (G-736), each beside the window
     for (const list of within(window_).getAllByTestId('topic-list')) expect(list).toHaveAttribute('data-beside', 'topic:1');
   });

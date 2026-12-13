@@ -37,6 +37,9 @@ interface DecisionResultListProps {
   yearRange?: YearRange;
   /** The key its years are reported under to the section's chips: two lists of the same archive need two. */
   yearsSource?: string;
+  /** Told the count the source answered (0: none), or null while it is asked or when it failed: the topic page's
+   *  toggles show it beside each court. */
+  onTotal?: (total: number | null) => void;
 }
 
 /** What the archive's counts of years are of: the query, the archive asked and the mode answered. */
@@ -58,6 +61,8 @@ const COURTS = {
   cassazione: { authority: 'Cass.', source: 'Archivio della Cassazione', where: 'nell’archivio pubblico della Cassazione', none: 'Nessuna decisione negli ultimi cinque anni dell’archivio pubblico della Cassazione.', down: 'L’archivio della Cassazione non risponde in questo momento.' },
   corte_costituzionale: { authority: 'Corte cost.', source: 'Dati aperti della Corte costituzionale', where: 'tra le decisioni della Corte costituzionale', none: 'Nessuna decisione della Corte costituzionale con queste parole.', down: 'I dati della Corte costituzionale non rispondono in questo momento.' },
   giustizia_amministrativa: { authority: 'G.A.', source: 'giustizia-amministrativa.it', where: 'sul portale della giustizia amministrativa', none: 'Nessun provvedimento della giustizia amministrativa con queste parole.', down: 'Il portale della giustizia amministrativa non risponde in questo momento.' },
+  // core #910: HUDOC's own search, the judgments in English and French only (never a translation)
+  corte_edu: { authority: 'Corte EDU', source: 'HUDOC', where: 'tra le sentenze della Corte EDU', none: 'Nessuna sentenza della Corte EDU con queste parole. HUDOC cerca nei testi in inglese e in francese: prova le parole in una di queste lingue.', down: 'HUDOC, l’archivio della Corte EDU, non risponde in questo momento.' },
 } as const;
 /** A row of the administrative courts names its own court (core #899): the list holds all three. */
 const ADMIN_AUTHORITY: Record<string, string> = { consiglio_di_stato: 'Cons. Stato', cgars: 'C.G.A.R.S.', tar: 'TAR' };
@@ -97,7 +102,7 @@ function Fragment({ testo, evidenziati }: NonNullable<DecisionSearchHit['frammen
 
 /** A hit's year is the deposit's (the archive's date), else the year of its number. */
 const yearsOfHit: YearsOf<DecisionSearchHit> = (hit) => {
-  const dated = rowYear({ date: hit.attributi.data_deposito });
+  const dated = rowYear({ date: hit.attributi.data_deposito ?? hit.attributi.data_decisione });
   return dated.length > 0 ? dated : rowYear({ year: hit.identita.anno });
 };
 const labelOfHit = (hit: DecisionSearchHit): string => formatDecisionShort({ ...hit.identita, sezione: hit.attributi.sezione });
@@ -106,13 +111,21 @@ const textOfHit = (hit: DecisionSearchHit): string =>
 
 function Row({ hit, besideId, backEntry, court = 'cassazione' }: { hit: DecisionSearchHit; besideId?: string; backEntry?: ReadingBackEntry; court?: Court }) {
   const { identita, attributi } = hit;
+  // A judgment of the ECtHR is delivered, not deposited: its day and the case's name (core #910)
+  const delivered = court === 'corte_edu' && attributi.data_decisione
+    ? `Sentenza ${withPreposition('del', formatDateItalianLong(attributi.data_decisione))}`
+    : null;
   return (
     <CaseLawRow
       decision={{ ...identita, sezione: attributi.sezione }}
       authority={ADMIN_AUTHORITY[identita.corte] ?? COURTS[court].authority}
-      date={attributi.data_deposito}
+      date={attributi.data_deposito ?? (court === 'corte_edu' ? attributi.data_decisione : undefined)}
       year={identita.anno}
-      whenLabel={formatDecisionDeposit(attributi)}
+      whenLabel={delivered ?? formatDecisionDeposit(attributi)}
+      // the case's name, as lawyers cite an ECtHR judgment, on its own line in italics (not `detail`, a number's place)
+      context={court === 'corte_edu' && attributi.parti
+        ? <p className="text-sm italic text-slate-700 dark:text-slate-200">{attributi.parti}</p>
+        : undefined}
       source={COURTS[court].source}
       badges={[KIND_LABEL[hit.trovata]]}
       besideId={besideId}
@@ -166,7 +179,7 @@ type ArchiveChoice = DecisionArchive | 'entrambi';
  * count of the public archive (last five years), never of "all" decisions. The archive is the
  * list's own state: it starts from what the route chooses and is not kept in the tab's query.
  */
-export function DecisionResultList({ query, besideId, backEntry, yearRange, yearsSource = 'cassazione' }: DecisionResultListProps) {
+export function DecisionResultList({ query, besideId, backEntry, yearRange, yearsSource = 'cassazione', onTotal }: DecisionResultListProps) {
   const refusedNoteId = useId();
   const sectionFilters = useCaseLawFilters();
   const filters = useMemo(
@@ -265,6 +278,9 @@ export function DecisionResultList({ query, besideId, backEntry, yearRange, year
     [archiveYears, countsKey, hits],
   );
   useReportCaseLawYears(yearsSource, years);
+  // the count beside the court's toggle: the source's, once it answered; none while asked or when it failed
+  const reportedTotal = outside ? 0 : !loading && !problem && last ? last.totale : null;
+  useEffect(() => { onTotal?.(reportedTotal); }, [onTotal, reportedTotal]);
   // the text and the order narrow the hits loaded; the years are the archive's
   // The archive pages newest first, so the oldest first is the pages loaded reversed, not the archive's:
   // the order the reader asks for applies once every decision is loaded, and until then the archive's stands.
@@ -291,7 +307,8 @@ export function DecisionResultList({ query, besideId, backEntry, yearRange, year
 
 
   const total = last?.totale ?? 0;
-  const since = last?.archivio_dal ? ` (${withPreposition('dal', formatDateItalianLong(last.archivio_dal))})` : '';
+  // the ECtHR's start (1959) says nothing a lawyer needs beside a search by words
+  const since = last?.archivio_dal && court !== 'corte_edu' ? ` (${withPreposition('dal', formatDateItalianLong(last.archivio_dal))})` : '';
   const ranged = dal !== undefined || al !== undefined;
   const yearsPhrase = phraseOfYears(dal, al);
   const countLine = last
@@ -299,7 +316,7 @@ export function DecisionResultList({ query, besideId, backEntry, yearRange, year
       ? ranged
         ? `Nessuna decisione ${yearsPhrase} ${COURTS[court].where}.`
         : COURTS[court].none
-      : `${total.toLocaleString('it-IT', { useGrouping: 'always' } as unknown as Intl.NumberFormatOptions)} ${total === 1 ? 'decisione' : 'decisioni'}${ranged ? ` ${yearsPhrase}` : ''} ${COURTS[court].where}${since}`
+      : `${last.totale_approssimato ? 'circa ' : ''}${total.toLocaleString('it-IT', { useGrouping: 'always' } as unknown as Intl.NumberFormatOptions)} ${total === 1 ? 'decisione' : 'decisioni'}${ranged ? ` ${yearsPhrase}` : ''} ${COURTS[court].where}${since}`
     : null;
   // the text filter works on the hits loaded; the years were the archive's
   const textFiltered = filters.text.trim() !== '';
@@ -371,7 +388,7 @@ export function DecisionResultList({ query, besideId, backEntry, yearRange, year
       {shownHits.length > 0 && (
         <ul className="divide-y divide-slate-200 dark:divide-slate-700">
           {shownHits.map((hit) => (
-            <Row key={`${hit.identita.archivio ?? ''}:${hit.identita.numero}:${hit.identita.anno}`} hit={hit} besideId={besideId} backEntry={backEntry} court={court} />
+            <Row key={decisionPath(hit.identita)} hit={hit} besideId={besideId} backEntry={backEntry} court={court} />
           ))}
         </ul>
       )}
