@@ -103,7 +103,12 @@ export function PublicSearchPage() {
         {asked && (
           <section aria-label="Testo della norma" className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
             {/* The limit reached is the article's error, in the server's words turned to ours (`ANONYMOUS_LIMIT_WORDS`). */}
-            <ArticleReadOnly key={JSON.stringify(asked)} norma={asked} showToast={(message) => setNotice(message)} />
+            <ArticleReadOnly
+              key={JSON.stringify(asked)}
+              norma={asked}
+              showToast={(message) => setNotice(message)}
+              failure={(message, retry) => (message === ANONYMOUS_LIMIT_WORDS.reached ? <LimitReached /> : <ReadFailed message={message} retry={retry} />)}
+            />
           </section>
         )}
 
@@ -112,6 +117,29 @@ export function PublicSearchPage() {
           <Link to="/register" className="underline underline-offset-4">registrati</Link>.
         </p>
       </main>
+    </div>
+  );
+}
+
+/** The limit of the readings without an account: what it is, and the two ways on (G-774). */
+function LimitReached() {
+  return (
+    <div role="alert" className="flex flex-col gap-4">
+      <p className="text-[15px] leading-relaxed text-slate-700 dark:text-slate-200">{ANONYMOUS_LIMIT_WORDS.reached}</p>
+      <div className="flex flex-wrap gap-2">
+        <Link to="/login" className={buttonClassName('primary', 'md')}>Accedi</Link>
+        <Link to="/register" className={buttonClassName('secondary', 'md')}>Registrati</Link>
+      </div>
+    </div>
+  );
+}
+
+/** Any other reason the text did not come: said, with «Riprova». */
+function ReadFailed({ message, retry }: { message: string; retry: () => void }) {
+  return (
+    <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-red-700 dark:text-red-300">
+      <span>{message || 'Non riesco a leggere il testo.'}</span>
+      <button type="button" onClick={retry} className={buttonClassName('secondary', 'sm')}>Riprova</button>
     </div>
   );
 }

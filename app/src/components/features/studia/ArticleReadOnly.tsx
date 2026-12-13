@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { useArticleMarkers } from '../../../hooks/useArticleMarkers';
 import { useArticleTextInteractions } from '../../../hooks/useArticleTextInteractions';
@@ -17,6 +17,8 @@ import { VersionBanner } from '../search/VersionBanner';
 export interface ArticleReadOnlyProps {
   norma: NormaVisitata;
   showToast: (message: string, type?: 'success' | 'error' | 'info') => void;
+  /** What stands in place of the text when it could not be read; by default the reason and «Riprova». */
+  failure?: (message: string, retry: () => void) => ReactNode;
 }
 
 type Settled = { key: string; article: ArticleData } | { key: string; message: string };
@@ -31,7 +33,7 @@ const NONE: never[] = [];
  * reader copies with. The update notes still open, since the rule that applies is often in them.
  * Fetched through `articleFetchCache`, so an article seen twice is read once.
  */
-export function ArticleReadOnly({ norma, showToast }: ArticleReadOnlyProps) {
+export function ArticleReadOnly({ norma, showToast, failure }: ArticleReadOnlyProps) {
   const [settled, setSettled] = useState<Settled | null>(null);
   const [retryTick, setRetryTick] = useState(0);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -86,10 +88,13 @@ export function ArticleReadOnly({ norma, showToast }: ArticleReadOnlyProps) {
     );
   }
   if (!article) {
+    const message = 'message' in current ? current.message : '';
+    const retry = () => setRetryTick((tick) => tick + 1);
+    if (failure) return <>{failure(message, retry)}</>;
     return (
       <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-red-600 dark:text-red-400">
-        <span>{'message' in current ? current.message : ''}</span>
-        <Button type="button" variant="link" onClick={() => setRetryTick((tick) => tick + 1)}>
+        <span>{message}</span>
+        <Button type="button" variant="link" onClick={retry}>
           Riprova
         </Button>
       </div>

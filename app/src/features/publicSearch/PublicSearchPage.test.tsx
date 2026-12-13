@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 vi.mock('../../utils/articleFetchCache', () => ({ fetchArticleForNorma: vi.fn() }));
@@ -48,8 +48,12 @@ describe('the norms read without signing in (G-774)', () => {
     vi.mocked(fetchArticleForNorma).mockRejectedValue(new Error(ANONYMOUS_LIMIT_WORDS.reached));
     open();
     ask('art. 2043 c.c.');
-    expect(await screen.findByText(ANONYMOUS_LIMIT_WORDS.reached)).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: /Accedi/ }).length).toBeGreaterThan(0);
+    const limit = await screen.findByRole('alert');
+    expect(limit).toHaveTextContent(ANONYMOUS_LIMIT_WORDS.reached);
+    // The two ways on, in place of «Riprova», which would only meet the limit again.
+    expect(within(limit).getByRole('link', { name: 'Accedi' })).toHaveAttribute('href', '/login');
+    expect(within(limit).getByRole('link', { name: 'Registrati' })).toHaveAttribute('href', '/register');
+    expect(within(limit).queryByRole('button', { name: 'Riprova' })).toBeNull();
   });
 
   it('asks for a norm with its article when the words are not one', () => {
