@@ -9,7 +9,7 @@ import { InTab } from '../../../spike/inTab';
 import { useWideEnough } from '../../../spike/useWideEnough';
 import { useIsDesktop } from '../../../hooks/useIsDesktop';
 import { cn } from '../../../lib/utils';
-import type { ArticleData, SearchParams } from '../../../types';
+import type { ArticleData } from '../../../types';
 import { CaseLawSection } from './CaseLawSection';
 import { Clock, ExternalLink, PanelRightOpen, X } from 'lucide-react';
 import { Button } from '../../ui/Button';
@@ -22,7 +22,7 @@ import { DossierNoteList } from '../dossier/DossierNoteList';
 import { removeItemsWithUndo } from '../dossier/removeItemsWithUndo';
 import { useEntryProposals } from '../../../hooks/useEntryProposals';
 import { useGlossPassage } from '../../../hooks/useGlossPassage';
-import { articleNumberLabel, partOf } from '../../../utils/articleParts';
+import { articleNumberLabel } from '../../../utils/articleParts';
 import { isGloss } from '../../../utils/aiReview';
 import { GLOSS_WORDS } from '../../../constants/glossWords';
 import { MoveProposalBar } from './MoveProposalBar';
@@ -79,7 +79,7 @@ import type { Annotation, DossierItem, Highlight } from '../../../types';
 import { buildItemKey, uniqueArticleIdFromNorma } from '../../../utils/normaKeys';
 import { citeNorm, shortNorm } from '../../../utils/sources';
 import { downloadTxt, highlightsTxt, notesTxt, slugify } from '../../../utils/annotationExport';
-import { buildSearchDeepLink } from '../../../utils/deepLinks';
+import { buildSearchDeepLink, searchParamsOfArticle } from '../../../utils/deepLinks';
 import { notificationService } from '../../../services/notificationService';
 import { isAuthenticated } from '../../../services/authService';
 import { useDiscussionWiring } from '../../../hooks/useDiscussionWiring';
@@ -591,17 +591,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
 
     const handleShareLink = async () => {
         try {
-            const params: SearchParams = {
-                act_type: norma_data.tipo_atto,
-                act_number: norma_data.numero_atto || '',
-                date: norma_data.data || '',
-                article: norma_data.numero_articolo,
-                annex: norma_data.allegato,
-                version: (norma_data.versione as 'vigente' | 'originale') || 'vigente',
-                version_date: norma_data.data_versione || '',
-                ...(partOf(norma_data.parte) ? { parte: partOf(norma_data.parte) } : {}),
-            };
-            const shareUrl = buildSearchDeepLink(params, uniqueArticleId);
+            const shareUrl = buildSearchDeepLink(searchParamsOfArticle(norma_data), uniqueArticleId);
             await navigator.clipboard.writeText(shareUrl);
             showToast('Link copiato negli appunti', 'success');
         } catch {

@@ -3309,7 +3309,15 @@ Duplicating any of these is a defect, not a shortcut.
 - `utils/deepLinks.ts` — `buildSearchDeepLink(params, articleId)` /
   `parseSearchDeepLink(value)`: the `?norma=` share link (base64url JSON with
   an optional article to focus, which `SearchPanel` focuses even inside a
-  range). `SearchPanel` still reads the older `?share=`.
+  range). `SearchPanel` still reads the older `?share=`. `articleDeepLinkValue(norma_data)` is an article's value
+  (`searchParamsOfArticle` + `encodeSearchDeepLink`), the same as its «Condividi link».
+- `hooks/useReadingAddress.ts` — **the reading's address** (F5, collaudo T166): the article an act shows on the search
+  page (`PracticeActBlock`, when it is the one act drawn: in the tabs or alone) is written into the address as
+  `/?norma=…`; the first in place (`replace`), each next one a step of its own (`push`), so a reload opens it again,
+  the address can be shared and «indietro» goes back to the article read before. Written when the article read
+  changes, never when the address does; `SearchPanel` reads the value (not the one it wrote, `readingAddressShown`):
+  an article the active practice holds is revealed (its act's tab chosen), any other is searched. With nothing read on
+  the active practice the value is dropped from the address. Decisions keep `/sentenze/…`, which still redirects to `/`.
 - `utils/searchFilters.ts` — `matchesSearchFilters(article, filters)` for the
   palette's source / historical / year filters, applied
   client-side to each streamed result. `SearchPanel` counts what a filter

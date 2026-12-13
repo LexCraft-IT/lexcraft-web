@@ -35,6 +35,8 @@ import { articleChips } from './chipLabels';
 import { useAnnexNavigation } from '../../../hooks/useAnnexNavigation';
 import { useIsDesktop } from '../../../hooks/useIsDesktop';
 import { useTour } from '../../../hooks/useTour';
+import { useReadingAddress } from '../../../hooks/useReadingAddress';
+import { articleDeepLinkValue } from '../../../utils/deepLinks';
 import { articleNumberId } from '../../../utils/articleParts';
 import { formatNormaMeta } from '../../../utils/normaMeta';
 import { actHeading } from '../../../utils/sources';
@@ -194,6 +196,9 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
   const active = activeKey ? byKey.get(activeKey) : undefined;
   const current = query ? (active && shownArticles.includes(active) ? active : shownArticles[0]) : (active || act.articles[0]);
   const studyArticle = (studyKey && byKey.get(studyKey)) || current;
+  // The reading's address (F5): the article this act shows, when it is the one act drawn on the search page.
+  const addressed = !hostDossier && !bound && !isIndex && (inTabs || alone);
+  useReadingAddress(addressed && current ? articleDeepLinkValue(current.norma_data) : null, addressed);
   const oneAtATime = isDesktop && isPanel && !simple && !query && !hostDossier && act.articles.length > 1;
   // Many articles open (Luca 27-11): the chips scroll sideways; the one read is brought into their view, by the row's own
   // scroll (not `scrollIntoView`, which would move the page too).
