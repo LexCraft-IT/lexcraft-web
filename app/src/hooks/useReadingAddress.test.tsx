@@ -51,3 +51,20 @@ describe('the reading address (F5)', () => {
     expect(window.history.length).toBe(start);
   });
 });
+
+describe('the reading address mounted on another article (F5, review)', () => {
+  it('writes nothing until the article the address names is shown: no step added, the way forward kept', () => {
+    window.history.replaceState(null, '', '/?norma=OLD');
+    resetReadingAddressForTests();
+    render(draw('AAA'));
+    // A previous article had been shown in this session: the address is «indietro» to OLD.
+    const start = window.history.length;
+    const view = render(draw('BBB'));
+    expect(norma()).toBe('OLD');
+    expect(window.history.length).toBe(start);
+    view.rerender(draw('OLD'));
+    expect(norma()).toBe('OLD');
+    view.rerender(draw('CCC'));
+    expect(norma()).toBe('CCC');
+  });
+});

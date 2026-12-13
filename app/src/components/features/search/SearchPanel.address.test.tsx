@@ -12,7 +12,7 @@ import { appStore } from '../../../store/useAppStore';
 import { articleDeepLinkValue } from '../../../utils/deepLinks';
 import { articleRowKey, practiceArticleKey } from '../../../utils/practice';
 import { L24, article } from '../../../utils/__fixtures__/savedWorkspaces';
-import { resetReadingAddressForTests, useReadingAddress } from '../../../hooks/useReadingAddress';
+import { readingAddressShown, resetReadingAddressForTests, useReadingAddress } from '../../../hooks/useReadingAddress';
 import { SearchPanel } from './SearchPanel';
 
 beforeEach(() => {
@@ -48,5 +48,21 @@ describe('SearchPanel — the reading address (F5)', () => {
     expect(new URLSearchParams(window.location.search).get('norma')).toBe(value);
     act(() => { appStore.setState({ practices: [], activePracticeId: null }); });
     expect(new URLSearchParams(window.location.search).get('norma')).toBeNull();
+  });
+});
+
+describe('SearchPanel — back on the search page (F5)', () => {
+  it('leaving the page forgets what was shown, so coming back to its address opens it again', () => {
+    const held = article(L24, '5');
+    appStore.getState().addArticlesToPractice(null, L24, [held]);
+    const value = articleDeepLinkValue(held.norma_data);
+    function Reader() {
+      useReadingAddress(value, true);
+      return null;
+    }
+    const view = render(<BrowserRouter><Reader /><SearchPanel /></BrowserRouter>);
+    expect(readingAddressShown()).toBe(value);
+    view.unmount();
+    expect(readingAddressShown()).toBeNull();
   });
 });

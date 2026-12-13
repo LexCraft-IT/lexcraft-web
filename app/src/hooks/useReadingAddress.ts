@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useInRouterContext, useNavigate } from 'react-router-dom';
 import { SEARCH_PARAM } from '../utils/deepLinks';
 
@@ -39,9 +39,16 @@ export function useReadingAddress(value: string | null, on: boolean): void {
   const inRouter = useInRouterContext();
   // eslint-disable-next-line react-hooks/rules-of-hooks
   const navigate = inRouter ? useNavigate() : null;
+  // Mounted on an address that names another article («indietro» several steps, a reload while the article lands), the
+  // address is the reader's choice: `SearchPanel` brings that article, and this writes nothing until it is shown —
+  // a push here would add a step and drop the way forward.
+  const settled = useRef(false);
   useEffect(() => {
     if (!navigate || !on || !value || window.location.pathname !== '/') return;
     const current = new URLSearchParams(window.location.search).get(SEARCH_PARAM);
+    const wasSettled = settled.current;
+    settled.current = true;
+    if (!wasSettled && current && current !== value) return;
     const first = shown === null;
     shown = value;
     if (current === value) return;

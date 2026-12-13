@@ -146,6 +146,9 @@ export function SearchPanel() {
   // way per R1.
   const expectedTotalRef = useRef<number>(0);
   const deepLinkFocusRef = useRef<string | null>(null);
+  // Leaving the search page, what was shown is not on screen any more: coming back to its address («indietro»
+  // included) reads it again instead of taking it for the article on screen.
+  useEffect(() => () => forgetReadingAddress(), []);
   // Whether the search page reads anything (F5): with no act and no decision on the active practice, the address of an
   // article read before is dropped, so a reload does not bring back a reading that was closed.
   const reading = useAppStore((s) => {
