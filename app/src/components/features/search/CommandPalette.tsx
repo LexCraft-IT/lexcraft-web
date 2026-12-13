@@ -1315,7 +1315,8 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
         <Command.Group className="shrink-0 pt-2">
           <PaletteRow value={`cerca-sentenze ${topic}`} onSelect={handleSearchTopic}>
             <Gavel size={14} aria-hidden className="shrink-0 text-emerald-700 dark:text-emerald-400" />
-            <span className="min-w-0 flex-1 truncate font-medium">
+            {/* two lines on a phone rather than «nella giurisp…» cut mid-word */}
+            <span className="min-w-0 flex-1 line-clamp-2 font-medium">
               {topicSearchLabel(topic)}
             </span>
           </PaletteRow>
