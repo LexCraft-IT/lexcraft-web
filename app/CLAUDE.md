@@ -2484,7 +2484,8 @@ decision's in the lists' `DecisionPreviewDialog` —, whose «Apri accanto» («
 records the way back from the surface's origin, then opens it (`useCitationLinks`' `openShown` for a norm;
 `openDecision(reference, { fromLink: true, besideId: <host> })` for a decision, the reference rebuilt from the path with
 `decisionReferenceOfPath`; the practice's window rule and the phone's full-screen reader are the store's).
-⌘/Ctrl-click opens at once. Nothing happens on hover or focus. The preview (`ui/PreviewFrame`,
+⌘/Ctrl-click opens at once. Nothing happens on hover or focus. At rest a citation is underlined thin in the text's own ink, faint (F17, collaudo T166: a link that opens on a
+click says so); the pointer and the primary's rule on hover (`index.css`, «CITATION HOVER»). The preview (`ui/PreviewFrame`,
 `calculatePreviewPosition`) shows the decision's heading and first lines from `fetchDecisionCached` (one request per
 decision for the session), «Con questi estremi esistono N decisioni» for an ambiguous reference.
 **A selection made with the pointer in an article's or a decision's text** takes whole words and every citation it
