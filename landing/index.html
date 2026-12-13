@@ -63,7 +63,7 @@
 }
 </style>
 <link rel="stylesheet" href="assets/ui/base.css">
-<link rel="stylesheet" href="v8.css?v=51">
+<link rel="stylesheet" href="v8.css?v=52">
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
 <!-- l'intro: about 6.7 s, once per session (?intro forces it, ?nointro skips it and the logo's gesture); never with prefers-reduced-motion nor without script.
@@ -221,11 +221,6 @@ if(!rm){d.classList.add('apertura-js','annota-js');setTimeout(function(){if(!d.c
     </div>
   </section>
 
-  <!-- 2a. Il portico che si disegna (video generato da un'incisione, solo grigi; parte una volta quando entra in vista) -->
-  <section class="sez-film" aria-label="Un'incisione di un portico classico che si disegna">
-    <video class="film" data-disegno muted playsinline preload="none" poster="img/portico-disegno-poster.webp" width="1280" height="720" aria-hidden="true"><source src="img/portico-disegno.webm" type="video/webm"><source src="img/portico-disegno.mp4" type="video/mp4"></video>
-  </section>
-
   <!-- 2b. Il Quadro (Work, disponibile): schermata del banco locale, dati di fantasia -->
   <section class="section sez-schermo" id="quadro" aria-labelledby="quadro-h">
     <div class="wrap grid schermo__griglia">
@@ -263,18 +258,6 @@ if(!rm){d.classList.add('apertura-js','annota-js');setTimeout(function(){if(!d.c
     </div>
   </section>
 
-  <!-- 4b. Analizza documento (Work, disponibile): la lente sull'atto che si disegna -->
-  <section class="section sez-schermo" id="analizza" aria-labelledby="analizza-h">
-    <div class="wrap grid schermo__griglia">
-      <div class="schermo__testo">
-        <h2 id="analizza-h">Carichi un atto, trovi le norme che cita</h2>
-        <p>Nella home di Ricerca trascini l’atto in «Analizza un documento», in TXT, Markdown, HTML o DOCX, oppure ne incolli il testo. LexCraft apre in una ricerca nuova le norme e le sentenze che cita. Il documento e le citazioni restano sul tuo dispositivo.</p>
-        <figure class="tavola-video"><video data-disegno muted playsinline preload="none" poster="img/lente-disegno-poster.webp" width="1280" height="720" aria-hidden="true"><source src="img/lente-disegno.webm" type="video/webm"><source src="img/lente-disegno.mp4" type="video/mp4"></video></figure>
-      </div>
-      <figure class="finestra"><img src="img/analizza-1440.webp" srcset="img/analizza-1200.webp 1200w, img/analizza-1440.webp 1800w, img/analizza-2400.webp 1924w" sizes="(min-width: 1024px) 58vw, 760px" alt="LexCraft, la home di Ricerca: Buonasera, sei compiti per oggi o scaduti e quattordici pratiche, la scheda Analizza un documento e le pratiche da riprendere" width="1924" height="1190" loading="lazy"></figure>
-    </div>
-  </section>
-
   <!-- 5. Pratiche (pinned-chapters), sul marmo: la vista estesa, Fonti (con la lettura dentro), Atti, Compiti -->
   <section class="section marmo" id="pratiche" style="--h: 2" data-moment="pinned-chapters" aria-labelledby="pratiche-h">
     <div class="wrap mo-pc__grid">
@@ -307,23 +290,20 @@ if(!rm){d.classList.add('apertura-js','annota-js');setTimeout(function(){if(!d.c
     </div>
   </section>
 
-
-  <!-- 5a. Tutto Work: the rest of the desktop app, without screenshots (no capture of these views yet) -->
-  <section class="section sez-download" id="work" aria-labelledby="work-h">
-    <div class="wrap">
-      <p class="stato-funz">App da scrivania · Mac e Windows</p>
-      <h2 id="work-h">Tutto Work, sul tuo computer</h2>
-      <p class="download__intro">Le pratiche e la gestione dello studio stanno nell’app da scrivania, in un <mark data-annota="evidenzia">file cifrato sul tuo computer</mark>: a noi non arrivano. Oltre al Quadro, all’Agenda e al Registro trovi:</p>
-      <div class="download__colonne">
-        <div class="card download__col"><h3>Lo studio</h3><ul><li>La rubrica dei soggetti e le parti di ogni pratica, con l’avviso di conflitto di interessi.</li><li>Le persone e i gruppi dello studio.</li><li>Il registro dei depositi telematici.</li></ul></div>
-        <div class="card download__col"><h3>Tempo e compensi</h3><ul><li>Le ore e le spese, pratica per pratica.</li><li>Proforma, fatture, incassi e compensi: li registri e li ritrovi.</li><li>Tutto si esporta in Excel; dall’Excel importi i dati che hai già, con l’anteprima prima di salvare.</li></ul></div>
-        <div class="card download__col"><h3>Documenti</h3><ul><li>I documenti della pratica, con le versioni e l’anteprima.</li><li>I modelli di documento, con l’editor e la tua carta intestata.</li><li>Analizza documento: carichi un atto e trovi le norme che cita, collegate alla fonte.</li></ul></div>
+  <!-- 4b. Analizza documento (Work, disponibile): la lente sull'atto che si disegna -->
+  <section class="section sez-schermo" id="analizza" aria-labelledby="analizza-h">
+    <div class="wrap grid schermo__griglia">
+      <div class="schermo__testo">
+        <h2 id="analizza-h">Carichi un atto, trovi le norme che cita</h2>
+        <p>Nella home di Ricerca trascini l’atto in «Analizza un documento», in TXT, Markdown, HTML o DOCX, oppure ne incolli il testo. LexCraft apre in una ricerca nuova le norme e le sentenze che cita. Il documento e le citazioni restano sul tuo dispositivo.</p>
       </div>
+      <figure class="finestra"><img src="img/analizza-1440.webp" srcset="img/analizza-1200.webp 1200w, img/analizza-1440.webp 1800w, img/analizza-2400.webp 1924w" sizes="(min-width: 1024px) 58vw, 760px" alt="LexCraft, la home di Ricerca: Buonasera, sei compiti per oggi o scaduti e quattordici pratiche, la scheda Analizza un documento e le pratiche da riprendere" width="1924" height="1190" loading="lazy"></figure>
     </div>
   </section>
 
+
   <!-- 5b. La tua IA, subito dopo le pratiche perché lavora dentro la pratica, sul fondo chiaro, in una tinta sola: il filo tra la pratica e gli atti; -->
-  <section class="section sez-ia" id="ia" aria-labelledby="ia-h">
+  <section class="section sez-ia marmo" id="ia" aria-labelledby="ia-h">
     <div class="wrap">
       <div class="sez-ia__testa">
         <h2 id="ia-h">La tua IA lavora dentro la pratica</h2>
@@ -389,6 +369,20 @@ if(!rm){d.classList.add('apertura-js','annota-js');setTimeout(function(){if(!d.c
     </div>
   </section>
 
+  <!-- 5a. Tutto Work: the rest of the desktop app, without screenshots (no capture of these views yet) -->
+  <section class="section sez-download" id="work" aria-labelledby="work-h">
+    <div class="wrap">
+      <p class="stato-funz">App da scrivania · Mac e Windows</p>
+      <h2 id="work-h">Tutto Work, sul tuo computer</h2>
+      <p class="download__intro">Le pratiche e la gestione dello studio stanno nell’app da scrivania, in un <mark data-annota="evidenzia">file cifrato sul tuo computer</mark>: a noi non arrivano. Oltre al Quadro, all’Agenda e al Registro trovi:</p>
+      <div class="download__colonne">
+        <div class="card download__col"><h3>Lo studio</h3><ul><li>La rubrica dei soggetti e le parti di ogni pratica, con l’avviso di conflitto di interessi.</li><li>Le persone e i gruppi dello studio.</li><li>Il registro dei depositi telematici.</li></ul></div>
+        <div class="card download__col"><h3>Tempo e compensi</h3><ul><li>Le ore e le spese, pratica per pratica.</li><li>Proforma, fatture, incassi e compensi: li registri e li ritrovi.</li><li>Tutto si esporta in Excel; dall’Excel importi i dati che hai già, con l’anteprima prima di salvare.</li></ul></div>
+        <div class="card download__col"><h3>Documenti</h3><ul><li>I documenti della pratica, con le versioni e l’anteprima.</li><li>I modelli di documento, con l’editor e la tua carta intestata.</li><li>Analizza documento: carichi un atto e trovi le norme che cita, collegate alla fonte.</li></ul></div>
+      </div>
+    </div>
+  </section>
+
 
   <!-- 10. Perché il codice è aperto: una schermata sola, il motto al centro -->
   <section class="section statement" id="motto" data-moment="word-highlight" aria-labelledby="motto-h">
@@ -396,6 +390,7 @@ if(!rm){d.classList.add('apertura-js','annota-js');setTimeout(function(){if(!d.c
       <h2 id="motto-h" class="motto__eti">Perché il codice è aperto</h2>
       <p class="mo-wh__text">Biblioteche chiuse, banche dati a pagamento e ora l’intelligenza artificiale in abbonamento. LexCraft legge le fonti pubbliche, ha il codice aperto e lascia a te la scelta dell’IA. La legge è <strong>ancora uguale per tutti</strong>.</p>
       <p class="motto__licenza">Il codice è pubblicato con licenza MPL-2.0: <u data-annota="sottolinea">chiunque può leggere</u> come LexCraft tratta le tue pratiche.</p>
+      <figure class="motto__tavola"><video data-disegno muted playsinline preload="none" poster="img/lente-disegno-poster.webp" width="1280" height="720" aria-hidden="true"><source src="img/lente-disegno.mp4" type="video/mp4"></video></figure>
     </div>
   </section>
 
@@ -460,7 +455,7 @@ if(!rm){d.classList.add('apertura-js','annota-js');setTimeout(function(){if(!d.c
           <p>Eravamo stanchi di intelligenze artificiali legali che non risolvono <mark data-annota="evidenzia">il problema vero</mark>: un ponte serio con chi fornisce l’intelligenza artificiale, anche quella di frontiera. E di quanto poco si spieghi su due cose: <span data-annota="nota" id="nota-perche">come vengono trattati i dati</span>, e quante occasioni aprono l’open data e l’open source.</p>
           <aside class="nota" role="note" aria-label="Nota" data-nota-per="nota-perche"><span class="nota__segno" aria-hidden="true"><svg><use href="#i-nota"/></svg></span><span class="nota__citazione" aria-hidden="true">«come vengono trattati i dati»</span><span class="nota__testo">Il codice è aperto, con licenza MPL-2.0: chiunque può leggere come tratta le pratiche.</span></aside>
         </div>
-        <figure class="cs-perche__tavola"><img src="img/perche-portico.webp" srcset="img/perche-portico-768.webp 768w, img/perche-portico.webp 1536w" sizes="(min-width: 1024px) 34vw, 92vw" alt="Incisione di un portico tra due colonne: su un tavolo un codice aperto e un computer portatile, oltre le porte aperte una piazza con le persone" width="1536" height="1024" loading="lazy"></figure>
+        <figure class="cs-perche__tavola"><video data-disegno muted playsinline preload="none" poster="img/portico-disegno-poster.webp" width="1280" height="720" aria-label="Incisione di un portico classico che si disegna: colonne, un codice aperto, una penna d'oca e una lucerna"><source src="img/portico-disegno.mp4" type="video/mp4"></video></figure>
       </div>
       <ol class="cs-principi">
         <li>
@@ -587,6 +582,6 @@ if(!rm){d.classList.add('apertura-js','annota-js');setTimeout(function(){if(!d.c
 </script>
 <script type="module" src="assets/motion/motion.js"></script>
 <script type="module" src="assets/layout/layout.js"></script>
-<script type="module" src="v8.js?v=46"></script>
+<script type="module" src="v8.js?v=47"></script>
 </body>
 </html>

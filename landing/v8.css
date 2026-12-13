@@ -870,11 +870,8 @@ body { background: var(--canvas) fixed; letter-spacing: -0.003em; }
 kbd { border: 1px solid var(--c-linea2); border-radius: var(--r-sm); background: var(--c-carta2); box-shadow: var(--sh-xs); }
 :focus-visible { outline: 2px solid var(--c-ink); outline-offset: 3px; }
 
-/* sfondo: la crema sfumata dell'app, fissa dietro la pagina, al posto del marmo: tutte le sezioni la lasciano vedere, senza fasce */
-:root { --marmo: none; }
-main > section.marmo, main > section.section:not(.ground-inverse):not(.ground-brand):not(.sez-pseudo) { background: transparent; }
-@media (min-width: 1024px) and (hover: hover) { main > section.marmo::before { display: none; } }
-main > section.marmo + section:not(.marmo), main > section:not(.marmo) + section.marmo { border-top: 0; }
+/* sfondo: la crema sfumata dell'app dietro le sezioni di carta; le sezioni .marmo tengono il marmo */
+main > section.section:not(.marmo):not(.ground-inverse):not(.ground-brand):not(.sez-pseudo) { background: transparent; }
 
 /* intestazione: senza fascia a riposo, velata (crema all'80 % su sfocatura, bordo che sfuma) quando si scorre (data-stuck: v8.js, come useStickyVeil) */
 .nav { background: transparent; border-bottom-color: transparent; isolation: isolate; }
@@ -986,8 +983,8 @@ html.orbita-viva .funzioni li > .funz { box-shadow: inset 0 1px 0 rgb(255 252 24
 .download__colonne--due { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 899px) { .download__colonne, .download__colonne--due { grid-template-columns: 1fr; } }
 
-/* Incisioni che si disegnano (video in grigi): la fascia ha il nero del video, così non si vedono bordi */
-html main > section.sez-film:not(.hero) { background: #101010; padding-block: clamp(32px, 6vw, 96px); min-height: 0; height: auto; display: grid; place-items: center; }
-.sez-film .film { display: block; width: min(100% - 2 * var(--s-5, 24px), 1100px); height: auto; margin-inline: auto; }
-.tavola-video { margin: var(--s-6) 0 0; max-width: 420px; border-radius: var(--r-lg, 14px); overflow: hidden; background: #1a1a1a; }
-.tavola-video video { display: block; width: 100%; height: auto; }
+/* Incisioni che si disegnano (video Gemini, corretti sui toni caldi della pietra). Il portico è inchiostro su carta, come l'incisione che sostituisce */
+.cs-perche__tavola video { display: block; width: 100%; height: auto; mix-blend-mode: multiply; }
+:root[data-theme="dark"] .cs-perche__tavola video { filter: invert(.9) sepia(.15); mix-blend-mode: screen; }
+.motto__tavola { margin: var(--s-7, 48px) 0 0; max-width: 560px; border-radius: var(--r-lg, 14px); overflow: hidden; box-shadow: var(--ombra); }
+.motto__tavola video { display: block; width: 100%; height: auto; }
