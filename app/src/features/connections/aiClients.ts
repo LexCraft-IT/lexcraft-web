@@ -156,9 +156,9 @@ export const UNSUPPORTED_CLIENTS: { name: string; reason: string }[] = [
 /** The tools a connected application gets, in the words a user reads. */
 export const AI_TOOLS: { name: string; what: string }[] = [
   { name: 'Dossier di studio', what: 'elencare e leggere i tuoi dossier di studio, crearne di nuovi' },
-  { name: 'Norme', what: 'aggiungere a un dossier da 1 a 50 norme scritte a parole, verificate sulle fonti' },
-  { name: 'Sentenze', what: 'aggiungere a un dossier da 1 a 10 sentenze e provvedimenti, verificati sulle fonti' },
-  { name: 'Note', what: 'aggiungere una nota a un dossier o a un suo articolo (solo aggiungere, mai modificare)' },
+  { name: 'Norme', what: 'aggiungere a un dossier di studio da 1 a 50 norme scritte a parole, verificate sulle fonti' },
+  { name: 'Sentenze', what: 'aggiungere a un dossier di studio da 1 a 10 sentenze e provvedimenti, verificati sulle fonti' },
+  { name: 'Note', what: 'aggiungere una nota a un dossier di studio o a un suo articolo (solo aggiungere, mai modificare)' },
   { name: 'Learn', what: 'leggere le tue schede e crearne di nuove, sempre come tue bozze; percorsi e tracce d’esame' },
   { name: 'Account', what: 'vedere quanto resta della quota giornaliera' },
   { name: 'Eliminare', what: 'dossier di studio, voci e schede, solo con il permesso e la tua conferma (vedi sotto)' },
