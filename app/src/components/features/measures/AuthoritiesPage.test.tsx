@@ -14,6 +14,7 @@ const GARANTE_PAGE: SearchMeasuresAnswer = {
   risultati: [
     { docweb: 9870832, titolo: 'Ordinanza ingiunzione nei confronti di X', data: '2023-03-30', tipologia: 'Prescrizioni del Garante', estratto: 'Il Garante…' },
     { docweb: 9759745, titolo: 'Blocco del trattamento', data: '2022-04-01' },
+    { docweb: 9900001, titolo: 'Provvedimento del 25 novembre 2026', data: '2026-11-25', tipologia: 'Ordinanza ingiunzione o revoca' },
   ],
   tipi: [
     { id: '10', nome: 'Provvedimenti (tutti i tipi)' },
@@ -43,6 +44,9 @@ describe('AuthoritiesPage', () => {
     expect(searchMeasures).toHaveBeenCalledWith({ autorita: 'garante_privacy', q: 'videosorveglianza', tipo: '', dal: '', al: '', pagina: 1 });
     expect(screen.getByRole('link', { name: 'Blocco del trattamento' }).getAttribute('href')).toBe('/provvedimenti/garante-privacy/doc-web/9759745');
     expect(screen.getByText('23 risultati, pagina 1 di 3')).toBeTruthy();
+    // two of the same day are told apart by the web document number, and a day the title says is not said again
+    expect(screen.getByText('Prescrizioni del Garante · 30 marzo 2023 · doc. web n. 9870832')).toBeTruthy();
+    expect(screen.getByText('Ordinanza ingiunzione o revoca · doc. web n. 9900001')).toBeTruthy();
     // the kinds the authority's list offers come with the first page
     expect((screen.getByLabelText('Tipo') as HTMLSelectElement).options.length).toBe(2);
   });

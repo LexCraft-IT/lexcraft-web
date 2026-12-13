@@ -109,7 +109,9 @@ export function parseMeasurePath(pathname: string): MeasureReference | null {
   if (authority !== 'consob' || rest.length < 2) return null;
   if (rest[0] === 'pagina') {
     const slug = rest.slice(1).join('/');
-    return PAGE_SLUG.test(slug) ? { autorita: 'consob', pagina: slug } : null;
+    // as the API's `is_slug` and the item schema: at most 200 characters, no segment of dots alone
+    const ok = slug.length <= 200 && PAGE_SLUG.test(slug) && !slug.split('/').some((segment) => /^\.+$/.test(segment));
+    return ok ? { autorita: 'consob', pagina: slug } : null;
   }
   const tipo = Object.hasOwn(KIND_IN_PATH, rest[0]) ? KIND_IN_PATH[rest[0]] : undefined;
   if (!tipo || rest.length > 3) return null;

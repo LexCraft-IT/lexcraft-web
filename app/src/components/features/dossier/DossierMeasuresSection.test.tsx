@@ -22,6 +22,8 @@ describe('DossierMeasuresSection', () => {
       .toBe('/provvedimenti/consob/delibera/2025-07-02/23623');
     fireEvent.click(screen.getAllByRole('button', { name: 'Rimuovi provvedimento' })[1]);
     expect(onRemove).toHaveBeenCalledWith(CONSOB);
+    // the citation says the day: no line under it repeats it
+    expect(screen.queryByText('30 marzo 2023')).toBeNull();
   });
 
   it('draws nothing with no measure', () => {
@@ -37,5 +39,7 @@ describe('the dossier\'s layout and counts hold the measures apart', () => {
     expect(layout.notes.map((n) => n.id)).toEqual(['n']);
     expect(countsLine([GARANTE, CONSOB])).toContain('2 provvedimenti');
     expect(countsLine([GARANTE])).toContain('1 provvedimento');
+    // a dossier of measures alone does not open with «0 fonti · 0 articoli»
+    expect(countsLine([GARANTE, CONSOB])).toBe('2 provvedimenti');
   });
 });

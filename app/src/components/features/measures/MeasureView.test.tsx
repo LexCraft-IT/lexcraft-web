@@ -49,8 +49,19 @@ describe('MeasureView', () => {
     expect(link.getAttribute('rel')).toContain('noopener');
   });
 
+  it('does not say the day twice when the source\'s title says it', () => {
+    view({ ...FOUND, attributi: { ...FOUND.attributi, titolo: 'Provvedimento del 30 marzo 2023' } } as FetchMeasureAnswer);
+    expect(screen.getByText('Provvedimento del 30 marzo 2023')).toBeTruthy();
+    expect(screen.queryByText(/Data del documento/)).toBeNull();
+  });
+
   it('never draws a link to a source that is not https', () => {
     view({ ...FOUND, fonte: { nome: 'Garante', url: 'javascript:alert(1)' } } as FetchMeasureAnswer);
+    expect(screen.queryByRole('link', { name: /Apri sulla fonte/ })).toBeNull();
+  });
+
+  it('never draws a link to a site other than the two authorities\'', () => {
+    view({ ...FOUND, fonte: { nome: 'Garante', url: 'https://www.garanteprivacy.it.example.org/x' } } as FetchMeasureAnswer);
     expect(screen.queryByRole('link', { name: /Apri sulla fonte/ })).toBeNull();
   });
 

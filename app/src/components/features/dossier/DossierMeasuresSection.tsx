@@ -2,11 +2,10 @@ import { Landmark, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { cn } from '../../../lib/utils';
 import type { DossierItem } from '../../../types';
-import { measureDay } from '../../../utils/measureDisplay';
 import { measurePath } from '../../../utils/measureLabels';
 import { provvedimentoCitationOf } from '../../../utils/measureItem';
 import { FOCUS_RING } from '../studia/progress/tokens';
-import { ROW, ROW_LINE, ROW_REMOVE, ROW_TITLE, SECTION_COUNT, SECTION_HEADING } from './dossierStyles';
+import { ROW, ROW_REMOVE, ROW_TITLE, SECTION_COUNT, SECTION_HEADING } from './dossierStyles';
 import { IconButton } from '../../ui/IconButton';
 import { Card } from '../../ui/Card';
 
@@ -32,14 +31,14 @@ export function DossierMeasuresSection({ measures, onRemove }: Props) {
       </h2>
       <ul className="mt-1">
         {measures.map((item) => {
-          const day = measureDay(item.data.data);
+          // the citation always says the day (an item holds a whole one): no line under it repeats it
+          const citation = provvedimentoCitationOf(item.data);
           return (
             <li key={item.id} data-dossier-entry={item.id} className={cn(ROW, FOCUS_RING, 'flex items-start gap-1 pl-1')}>
               <div className="min-w-0 flex-1 py-2.5">
                 <Link to={measurePath(item.data)} className={cn(ROW_TITLE, 'font-medium text-primary-600 hover:underline dark:text-primary-400')}>
-                  {provvedimentoCitationOf(item.data)}
+                  {citation}
                 </Link>
-                {day && <p className={cn(ROW_LINE, 'mt-1')}>{day}</p>}
               </div>
               <IconButton size="lg" onClick={() => onRemove(item)} aria-label="Rimuovi provvedimento" className={ROW_REMOVE} icon={<Trash2 aria-hidden />} />
             </li>

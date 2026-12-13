@@ -232,10 +232,14 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 export function countsParts(items: DossierItem[]): string[] {
   const layout = layoutDossier(items);
   const notes = items.filter((item) => item.type === 'note').length;
+  // A dossier of decisions or measures alone does not open with «0 fonti · 0 articoli», beside a tab «Fonti 1».
+  const actsToo = layout.acts.length > 0 || (layout.decisions.length === 0 && layout.measures.length === 0);
   return [
     // «Fonte», not «atto»: an «atto» is now the user's own document (Atti, D-315).
-    plural(layout.acts.length, 'fonte', 'fonti'),
-    plural(layout.acts.reduce((n, act) => n + act.articles.length, 0), 'articolo', 'articoli'),
+    ...(actsToo ? [
+      plural(layout.acts.length, 'fonte', 'fonti'),
+      plural(layout.acts.reduce((n, act) => n + act.articles.length, 0), 'articolo', 'articoli'),
+    ] : []),
     ...(notes > 0 ? [plural(notes, 'nota', 'note')] : []),
     ...(layout.decisions.length > 0 ? [plural(layout.decisions.length, 'sentenza', 'sentenze')] : []),
     ...(layout.measures.length > 0 ? [plural(layout.measures.length, 'provvedimento', 'provvedimenti')] : []),
