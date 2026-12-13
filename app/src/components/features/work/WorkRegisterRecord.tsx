@@ -5,10 +5,10 @@ import { Button } from '../../ui/Button';
 import { Select } from '../../ui/Select';
 import { Textarea } from '../../ui/Textarea';
 import { FIELD_LABEL } from '../../ui/controlStyles';
-import { workService } from '../../../services/workService';
 import { formatDateForDisplay } from '../../../utils/dateUtils';
 import type { MemberRef, WorkListName } from '../../../types/work';
 import { PersonalLegend, PersonalMark } from './PersonalMark';
+import { ListSuggestions } from './ListSuggestions';
 import { choosableMembers, memberLabel, useWorkMembers } from './useWorkMembers';
 import { FormButtons, MUTED, WriteError, WorkInput } from './WorkRegisterParts';
 import { eurosText, parseEuros } from './addebiti/addebitiFormat';
@@ -101,22 +101,6 @@ function changes(fields: RecordField[], values: Record<string, unknown>, draft: 
     if (next !== before) patch[field.key] = next;
   }
   return patch;
-}
-
-function Suggestions({ id, list }: { id: string; list: WorkListName }) {
-  const [values, setValues] = useState<string[]>([]);
-  useEffect(() => {
-    let live = true;
-    workService.list(list).then(
-      (items) => live && setValues(items.map((item) => item.value)),
-      // The suggestions are a help: the field works without them.
-      (error: { status?: number } | null) => console.warn('[work] a list could not be read', error?.status ?? 'no answer'),
-    );
-    return () => {
-      live = false;
-    };
-  }, [list]);
-  return <datalist id={id}>{values.map((value) => <option key={value} value={value} />)}</datalist>;
 }
 
 function RecordForm({ model, fields, values, version, onSave, busy, error, onCancel, idPrefix, editLabel }: Props & { onCancel: () => void }) {
@@ -223,7 +207,7 @@ function RecordForm({ model, fields, values, version, onSave, busy, error, onCan
                     value={String(value)}
                     onChange={(e) => set(field.key, e.target.value)}
                   />
-                  {field.list && <Suggestions id={`${id}-list`} list={field.list} />}
+                  {field.list && <ListSuggestions id={`${id}-list`} list={field.list} />}
                 </>
               )}
             </div>
