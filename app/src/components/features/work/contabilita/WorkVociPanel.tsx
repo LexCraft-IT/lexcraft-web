@@ -78,6 +78,7 @@ export function WorkVociPanel({ scope }: { scope: WorkScope }) {
               const chosen = day === d.date;
               return (
                 <li key={d.date}>
+                  {/* bare-button: the whole row of the day is the choice, its bar drawn across it */}
                   <button
                     type="button"
                     aria-pressed={chosen}

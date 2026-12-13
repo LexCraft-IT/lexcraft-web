@@ -8,13 +8,13 @@ import { WorkDaFatturarePanel } from './WorkDaFatturarePanel';
 import { WorkDocumentsPanel } from './WorkDocumentsPanel';
 import { WorkVociPanel } from './WorkVociPanel';
 
-export const CONTABILITA_TABS = [
+const CONTABILITA_TABS = [
   { id: 'riepilogo', label: 'Riepilogo' },
   { id: 'da-fatturare', label: 'Da fatturare' },
   { id: 'voci', label: 'Voci' },
   { id: 'parcelle', label: 'Parcelle e incassi' },
 ] as const;
-export type ContabilitaTab = (typeof CONTABILITA_TABS)[number]['id'];
+type ContabilitaTab = (typeof CONTABILITA_TABS)[number]['id'];
 const ORDER = CONTABILITA_TABS.map((tab) => tab.id);
 const SCOPES: ReadonlyArray<WorkScope> = ['firm', 'mine'];
 
