@@ -268,13 +268,23 @@ describe('SearchPanel with the practices: the annex auto-switch (spec §5.2)', (
     expect(s().practices).toHaveLength(1);
   });
 
+  it('names an article that is not in its act, and offers no «Riprova» (T172, C1)', async () => {
+    s().createPractice('P');
+    env.stream = () => ({ status: 404, error: 'Articolo 20433 non presente in codice civile 1942-03-16, n. 262' });
+    panel();
+    act(() => { s().triggerSearch(params('20433')); });
+    expect(await screen.findByText('art. 20433 c.c. non esiste')).toBeInTheDocument();
+    expect(screen.queryByText(/1942-03-16/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Riprova' })).toBeNull();
+  });
+
   it('a failed annex search leaves the act as it was before, not empty', async () => {
     s().createPractice('P');
     env.stream = (params) => (params.annex === '2' ? 'fail' : [dlgsArticle('5')]);
     panel();
     act(() => { s().triggerSearch(dlgsParams('5')); });
     await waitFor(() => expect(env.requests.some((r) => r.annex === '2')).toBe(true));
-    expect(await screen.findByText('Errore nella richiesta')).toBeInTheDocument();
+    expect(await screen.findByText('La fonte non risponde')).toBeInTheDocument();
     expect(rowNames()).toEqual(['5']);
   });
 });
@@ -624,7 +634,7 @@ describe('SearchPanel — «Annulla» stops a long load (12 Dec 2026)', () => {
     expect(screen.queryByText('Caricamento articoli…')).toBeNull();
     expect(s().practices[0].acts[0].articles).toHaveLength(2);
     expect(notices().map((n) => n.message)).toEqual(['Caricamento interrotto: caricati 2 di 40 articoli.']);
-    expect(screen.queryByText('Errore di Ricerca')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('«Annulla» counts what reached the page, not what the filters dropped on the way', async () => {
