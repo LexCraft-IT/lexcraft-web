@@ -89,6 +89,7 @@ import { plainText } from '../../../utils/threadPassages';
 import { PassageThreadsStatus } from './PassageThreadsStatus';
 import { ArticlePartNotice } from './ArticlePartNotice';
 import { VersionBanner } from './VersionBanner';
+import { withStruckDown } from '../../../utils/sourceStatus';
 import { TextAtDateDialog } from './TextAtDateDialog';
 import { formatNormCitation, unversionedCitation, withCitation } from '../../../utils/citation';
 import { copyNormLink, linkPinDay, normLink, normLinkToast } from '../../../utils/normattivaLink';
@@ -300,7 +301,10 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     // What the source says about the text that came back, and what that switches
     // off. A past text is a reading: notes, highlights and discussions are keyed
     // by article, not by version, so they would attach to the wrong words.
-    const display = useMemo(() => describeVersion(data.validity, norma_data, data.upcoming), [data.validity, norma_data, data.upcoming]);
+    const display = useMemo(
+        () => withStruckDown(describeVersion(data.validity, norma_data, data.upcoming), data.illegittimita_costituzionale, data.validity),
+        [data.validity, norma_data, data.upcoming, data.illegittimita_costituzionale],
+    );
     const euLines = useMemo(() => (data.eu_dates ? euDatesLines(data.eu_dates, todayInRome()) : []), [data.eu_dates]);
     const readOnly = display.readOnly;
     // The study cards anchor to the text in force only.

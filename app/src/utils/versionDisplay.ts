@@ -111,7 +111,9 @@ export interface VersionChip {
 }
 
 export type BannerAction = 'go_current' | 'copy_citation' | 'copy_link' | 'open_next_day' | 'pick_date';
-export type BannerKind = 'historical' | 'not_yet' | 'unreliable' | 'current_in_window' | 'upcoming';
+/** `struck_down` / `struck_in_part`: what the Corte costituzionale declared (F2, `utils/sourceStatus.ts`). */
+export type BannerKind = 'historical' | 'not_yet' | 'unreliable' | 'current_in_window' | 'upcoming' | 'struck_down' | 'struck_in_part'
+  | 'related_rulings';
 
 export interface VersionBanner {
   kind: BannerKind;
