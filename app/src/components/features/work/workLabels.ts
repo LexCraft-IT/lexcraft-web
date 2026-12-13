@@ -1,7 +1,8 @@
 import type { EventChannel, EventMode, EventStatus, EventType, PracticeStatus, ProceedingStatus, QuoteStatus, WorkArea, WorkListName } from '../../../types/work';
 
 /** The words of the closed lists, in Italian: one place, so every view says «Depositato» the same way. */
-export const EVENT_TYPE_LABEL: Record<EventType, string> = { hearing: 'Udienza', deadline: 'Scadenza', check: 'Monitoraggio' };
+/** One vocabulary with «Nuovo impegno» (W5, `IMPEGNO_KIND_LABEL`): it said «Scadenza» and «Monitoraggio» for the same things. */
+export const EVENT_TYPE_LABEL: Record<EventType, string> = { hearing: 'Udienza', deadline: 'Termine', check: 'Verifica' };
 
 export const EVENT_STATUS_LABEL: Record<EventStatus, string> = {
   to_do: 'Da fare',
