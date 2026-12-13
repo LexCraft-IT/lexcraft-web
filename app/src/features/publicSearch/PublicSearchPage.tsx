@@ -5,10 +5,11 @@ import { useSurface } from '../../hooks/useSurface';
 import { shownOn } from '../../config/surfaces';
 import { LexCraftLogo } from '../../components/ui/LexCraftLogo';
 import { buttonClassName } from '../../components/ui/buttonStyles';
+import { Button } from '../../components/ui/Button';
+import { Input } from '../../components/ui/Input';
 import { ArticleReadOnly } from '../../components/features/studia/ArticleReadOnly';
 import { citationSearchParams, useSearchQuery } from '../../hooks/useSearchQuery';
 import { ANONYMOUS_LIMIT_WORDS } from '../../services/api';
-import { cn } from '../../lib/utils';
 import type { NormaVisitata, SearchFilters } from '../../types';
 
 const ALL_SOURCES: SearchFilters = { source: 'all', onlyHistorical: false };
@@ -71,7 +72,7 @@ export function PublicSearchPage() {
           <h1 className="font-serif text-3xl font-medium tracking-tight">Cerca una norma</h1>
           <p className="text-[15px] leading-relaxed text-slate-600 dark:text-slate-400">
             Leggi il testo in vigore di una norma senza accedere. Puoi leggerne fino a 60 ogni 10 minuti e 300 al giorno.
-            Con un account hai anche le sentenze, le note, i dossier e la discussione della comunità.
+            Con un account hai anche le sentenze, le note, i dossier di studio e la discussione della comunità.
           </p>
         </div>
 
@@ -91,19 +92,20 @@ export function PublicSearchPage() {
             }
           }}
         >
-          <input
-            type="search"
-            value={input}
-            onChange={(event) => {
-              setInput(event.target.value);
-              setNotice(null);
-            }}
-            placeholder="art. 2043 c.c."
-            aria-label="Norma"
-            aria-describedby="public-search-reading"
-            className="min-h-11 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-base dark:border-slate-700 dark:bg-slate-900"
-          />
-          <button type="submit" className={cn(buttonClassName('primary', 'md'), 'min-h-11')}>Leggi</button>
+          <div className="flex-1">
+            <Input
+              type="search"
+              value={input}
+              onChange={(event) => {
+                setInput(event.target.value);
+                setNotice(null);
+              }}
+              placeholder="art. 2043 c.c."
+              aria-label="Norma"
+              aria-describedby="public-search-reading"
+            />
+          </div>
+          <Button type="submit" className="min-h-11">Leggi</Button>
         </form>
         <p id="public-search-reading" role="status" className="min-h-5 text-sm text-slate-600 dark:text-slate-400">
           {notice ?? (ready ? citationPreview : resolvingRemotely ? 'Leggo la citazione…' : '')}
@@ -148,7 +150,7 @@ function ReadFailed({ message, retry }: { message: string; retry: () => void }) 
   return (
     <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-red-700 dark:text-red-300">
       <span>{message || 'Non riesco a leggere il testo.'}</span>
-      <button type="button" onClick={retry} className={buttonClassName('secondary', 'sm')}>Riprova</button>
+      <Button type="button" variant="secondary" size="sm" onClick={retry}>Riprova</Button>
     </div>
   );
 }

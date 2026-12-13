@@ -101,7 +101,7 @@ export const ONLINE_SECTION_NOTES = {
 /** The norms read without signing in (G-774): the limit reached, and the invitation to sign in. */
 export const ANONYMOUS_LIMIT_WORDS = {
   reached: 'Hai letto molte norme senza accedere: senza un account se ne leggono fino a 60 ogni 10 minuti e 300 al giorno. Accedi per continuare.',
-  invite: 'Con un account leggi senza questo limite, e hai le sentenze, le note e i dossier.',
+  invite: 'Con un account leggi senza questo limite, e hai le sentenze, le note e i dossier di studio.',
 } as const;
 
 /** Whether an answer is the limit of the norms read without signing in (429 `anonymous_limit`). */
