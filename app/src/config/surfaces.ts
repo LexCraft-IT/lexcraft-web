@@ -89,7 +89,8 @@ export const FEATURES = {
   glosse: { name: 'Glosse', web: 'full', app: 'read', paths: [] },
   /** MERL-T's pages (development mode). */
   labs: { name: 'Labs', web: 'full', app: 'full', paths: ['/labs'] },
-  connectAiApp: { name: 'Collega un’app AI', web: 'full', app: 'note', paths: ['/collega-app'] },
+  /** Two tabs, LexCraft (web) and LexCraft (app) (T170): each surface opens its own, the app's works in the app. */
+  connectAiApp: { name: 'Collega un’app AI', web: 'full', app: 'full', paths: ['/collega-app'] },
   settings: { name: 'Impostazioni', web: 'full', app: 'full', paths: ['/impostazioni'] },
   admin: { name: 'Amministrazione', web: 'full', app: 'full', paths: ['/admin'] },
 } as const satisfies Record<string, FeatureRow>;
