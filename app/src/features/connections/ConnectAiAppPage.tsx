@@ -267,6 +267,7 @@ export function ConnectAiAppPage() {
     // reading measure (U1, `reading`).
     <PageFrame title="Collega un’app AI" width="reading">
       <div className="space-y-8 pb-12">
+        <div className="space-y-2">
         <p className="text-sm text-slate-600 dark:text-slate-300">
           Un’app di intelligenza artificiale (Claude, Codex, Gemini…) si collega a LexCraft con il protocollo MCP. LexCraft ha
           due server, uno per parte: LexCraft (web), online con il tuo account, per lo studio; LexCraft (app), sul tuo
@@ -284,11 +285,12 @@ export function ConnectAiAppPage() {
             mcp-legal-it, più sotto
           </a>
         </p>
+        </div>
 
         <AiWaysDiagram />
 
         <div className="space-y-6">
-          <SegmentedTabs tabs={SERVER_TABS} value={server} onChange={setChosen} label="Quale LexCraft collegare" panelId={PANEL_ID} className="w-full sm:w-auto" tabClassName="flex-1 px-4 sm:flex-none" />
+          <SegmentedTabs tabs={SERVER_TABS} value={server} onChange={setChosen} label="Quale LexCraft collegare" panelId={PANEL_ID} className="w-full" tabClassName="flex-1 px-4" />
           <SegmentedTabPanel panelId={PANEL_ID} order={SERVER_ORDER} value={server}>
             {server === 'app' ? (
               <AppServerPanel inApp={inApp} />
