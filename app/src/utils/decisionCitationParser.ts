@@ -378,6 +378,22 @@ export function parseDecisionCitation(
   return null;
 }
 
+/**
+ * Whether the words are the usual way a judgment of the European Court of Human Rights is cited, by the name of the
+ * case and not by its application: «CEDU Contrada c. Italia», «CEDU, Contrada c. Italia (n. 3), 14 aprile 2015»,
+ * «Contrada c. Italia (n. 3)». The core finds a judgment by the application's number only (`hudoc.find_query`; its
+ * `/search_decisions` does not know the Court), so such words cannot be opened: the palette asks for «ric. n.» instead
+ * of searching them as a topic. False when an application is written (the citation is then read, or refused, by
+ * `parseDecisionCitation`), and for «CEDU, art. 8», which is the Convention.
+ */
+export function namesEduCaseWithoutApplication(input: string): boolean {
+  const text = input.trim().slice(0, MAX_SCANNED);
+  if (EDU_APPLICATION.test(text)) return false;
+  const court = EDU_COURT.exec(text);
+  const rest = (court ? text.slice(court[0].length) : text).replace(EDU_DATE, ' ').replace(/^[\s,.;:]+/, '');
+  return EDU_CASE_NAME.test(rest);
+}
+
 /** A read made on the trimmed input, as offsets of the input before the trim. */
 function shifted(read: DecisionCitationRead, lead: number): DecisionCitationRead {
   return lead === 0

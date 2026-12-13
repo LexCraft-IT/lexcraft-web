@@ -196,6 +196,9 @@ const noHeight = () => null;
 /** A court named with no citation the palette can open («corte costituzionale», «sent n. 42 Corte cost.»). */
 const COURT_ONLY_HINT = 'Per aprire una sentenza scrivi la corte, il numero e l’anno: es. Corte cost. n. 42/2026, Cass. civ. 10787/2024.';
 
+/** A judgment of the European Court of Human Rights cited by its parties («CEDU Contrada c. Italia»): the core finds it by its application. */
+const EDU_APPLICATION_HINT = 'Corte EDU: indica il numero di ricorso (es. ric. n. 66655/13).';
+
 export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, onShowSearch, onOpenRassegne, onOpenHistory, onOpenMeasure }: CommandPaletteProps) {
   const {
     quickNorms, selectQuickNorm, settings,
@@ -366,8 +369,9 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
   const choices = asNorm ? reading.choices : NO_PALETTE_CHOICES;
   const topic = kind === 'tema' ? (typedWords.length >= 3 && /[\p{L}\p{N}]/u.test(typedWords) ? typedWords : null) : kind === 'auto' ? reading.topic : null;
   const courtOnly = (kind === 'auto' || kind === 'sentenza') && reading.courtOnly;
+  const eduNeedsApplication = (kind === 'auto' || kind === 'sentenza') && reading.eduNeedsApplication;
   // A decision asked for and not read: what to write, never a topic.
-  const decisionMissing = kind === 'sentenza' && typedWords.length >= 3 && !decisionRef && !measureRef && !courtOnly;
+  const decisionMissing = kind === 'sentenza' && typedWords.length >= 3 && !decisionRef && !measureRef && !courtOnly && !eduNeedsApplication;
   // In «Automatico», the reading that won: the selector shows it pressed, not locked.
   const won: PaletteKind | null = decisionRef || measureRef ? 'sentenza'
     : parsedCitation || choices.length > 0 || refusal || resolvingRemotely ? 'norma'
@@ -1295,6 +1299,12 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
           <p className={QUIET_LINE}>{COURT_ONLY_HINT}</p>
         </Command.Group>
       )}
+      {/* A case of the Strasbourg Court named by its parties: the core opens it by its application, so ask for that. */}
+      {eduNeedsApplication && (
+        <Command.Group className="shrink-0 pt-2">
+          <p className={QUIET_LINE}>{EDU_APPLICATION_HINT}</p>
+        </Command.Group>
+      )}
       {/* A topic, not a decision or a norm: its own line, over the two columns */}
       {topic && (
         <Command.Group className="shrink-0 pt-2">
@@ -1476,7 +1486,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
             : resolvingRemotely
               ? 'Cerco l’atto…'
               : choices.length > 0 ? `Il nome indica ${choices.length} atti: scegli quale.`
-              : refusal ?? (decisionMissing ? DECISION_MISSING : courtOnly ? COURT_ONLY_HINT : topic ? `Cerca "${topic}" nelle sentenze della Cassazione.` : '')}
+              : refusal ?? (decisionMissing ? DECISION_MISSING : courtOnly ? COURT_ONLY_HINT : eduNeedsApplication ? EDU_APPLICATION_HINT : topic ? `Cerca "${topic}" nelle sentenze della Cassazione.` : '')}
       </p>
       {/* The field in the bar: it grows out of the pill or the field it opens from, and goes back into it (LC69, LC81).
           A portal into the bar's own slot, in the page's flow: React's context and events stay the menu's. */}

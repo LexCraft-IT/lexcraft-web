@@ -654,6 +654,19 @@ describe('CommandPalette — a topic for the Cassazione', () => {
     expect(open).not.toHaveBeenCalled();
   });
 
+  // «CEDU Contrada c. Italia»: the usual citation of a Strasbourg judgment names its parties. The core finds it by its
+  // application only, so the palette says so instead of searching the words as a topic.
+  it.each(['CEDU Contrada c. Italia', 'CEDU, Contrada c. Italia (n. 3), 14 aprile 2015'])('«%s»: no topic, the palette asks for the application', async (words) => {
+    const user = fakeTimeUser();
+    render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} />);
+    await user.type(screen.getByPlaceholderText(/^Norma, sentenza o tema/), words);
+    await settle();
+    expect(screen.queryByText(/nelle sentenze della Cassazione/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Corte EDU: indica il numero di ricorso \(es\. ric\. n\. 66655\/13\)/, { selector: 'p:not([role="status"])' })).toBeInTheDocument();
+    await user.keyboard('{Enter}');
+    expect(open).not.toHaveBeenCalled();
+  });
+
   it('«sent n. 42 2026 corte costituzionale» is the decision, not a topic', async () => {
     const user = fakeTimeUser();
     render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} />);
