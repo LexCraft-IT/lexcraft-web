@@ -8,7 +8,7 @@ import { FIELD_LABEL } from '../../ui/controlStyles';
 import { workService } from '../../../services/workService';
 import { formatDateForDisplay } from '../../../utils/dateUtils';
 import type { MemberRef, WorkListName } from '../../../types/work';
-import { PersonalMark } from './PersonalMark';
+import { PersonalLegend, PersonalMark } from './PersonalMark';
 import { choosableMembers, memberLabel, useWorkMembers } from './useWorkMembers';
 import { FormButtons, MUTED, WriteError, WorkInput } from './WorkRegisterParts';
 import { eurosText, parseEuros } from './addebiti/addebitiFormat';
@@ -230,6 +230,7 @@ function RecordForm({ model, fields, values, version, onSave, busy, error, onCan
           );
         })}
       </div>
+      <PersonalLegend model={model} fields={visible.map((field) => field.key)} />
       <WriteError message={error} />
       <FormButtons busy={busy} onCancel={onCancel} />
     </form>
@@ -241,6 +242,7 @@ function RecordList({ model, fields, values }: { model: string; fields: RecordFi
   const rows = fields.filter((field) => (field.show?.(values) ?? true) && shown(field, values) !== null);
   if (rows.length === 0) return null;
   return (
+    <>
     <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[minmax(8rem,12rem)_1fr]">
       {rows.map((field) => (
         <div key={field.key} className="contents">
@@ -251,6 +253,8 @@ function RecordList({ model, fields, values }: { model: string; fields: RecordFi
         </div>
       ))}
     </dl>
+    <PersonalLegend model={model} fields={rows.map((field) => field.key)} />
+    </>
   );
 }
 

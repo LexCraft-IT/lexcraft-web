@@ -8,6 +8,7 @@ import type { WorkSection } from './workLabels';
 import { closeWorkEvent, resetWork, workStore } from './workStore';
 import { fakeWorkApi } from './__fixtures__/fakeWorkApi';
 import * as fx from './__fixtures__';
+import { plannerStore } from '../planner/plannerStore';
 
 let api: ReturnType<typeof fakeWorkApi>;
 
@@ -217,6 +218,10 @@ describe('WorkPracticePage', () => {
     await userEvent.type(within(form).getByLabelText('Giorno'), '2027-05-10');
     await userEvent.click(within(form).getByRole('button', { name: 'Salva' }));
     await waitFor(() => expect(body('POST', '/work/events')).toEqual({ proceeding: 'P-001-A', title: 'Udienza di prova', type: 'hearing', date: '2027-05-10' }));
+    // W11: the form closes and says so; the event's sheet does not open over the page on its own.
+    await waitFor(() => expect(plannerStore.getState().notice?.message).toMatch(/^Evento aggiunto: /));
+    expect(workStore.getState().eventCode).toBeNull();
+    expect(screen.queryByRole('form', { name: 'Nuovo evento in P-001-A' })).toBeNull();
   });
 
   it('adds a note to the diary', async () => {
@@ -227,3 +232,4 @@ describe('WorkPracticePage', () => {
     await waitFor(() => expect(body('POST', '/work/diary')).toEqual({ practice: 'P-001', text: 'Sentito il cliente.', kind: 'note' }));
   });
 });
+
