@@ -3,15 +3,17 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import type { useAuth } from '../../hooks/useAuth';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { getErrorMessage } from '../../utils/errors';
 import { locationToPath, takeReturnTo } from '../../utils/returnTo';
 import { cn } from '../../lib/utils';
 import { Button } from '../ui/Button';
+import { buttonClassName } from '../ui/buttonStyles';
 import { Input } from '../ui/Input';
 import { FIELD_CONTROL_INVALID, FIELD_LABEL } from '../ui/controlStyles';
 import { focusField } from './authForm';
 import { FormError, PasswordToggle } from './AuthFormParts';
+import { ResendLink } from './ResendLink';
 
 const ERROR_ID = 'login-error';
 
@@ -32,6 +34,9 @@ export function LoginForm({ auth, onBusy, onSignedIn, onSwitch }: LoginFormProps
   const [showPassword, setShowPassword] = useState(false);
   const [formError, setFormError] = useState('');
   const [invalid, setInvalid] = useState<'email' | 'password' | null>(null);
+  // The address of a sign-in refused as a wrong password: the server answers an address not confirmed yet the same
+  // way (it must not say which), so the form offers to send its link again.
+  const [unconfirmed, setUnconfirmed] = useState<string | null>(null);
 
   const { login, loading, error: authError } = auth;
   const location = useLocation();
@@ -62,6 +67,7 @@ export function LoginForm({ auth, onBusy, onSignedIn, onSwitch }: LoginFormProps
     e.preventDefault();
     setFormError('');
     setInvalid(null);
+    setUnconfirmed(null);
 
     if (!email || !password) {
       fail('Inserisci email e password.', email ? 'password' : 'email');
@@ -79,6 +85,7 @@ export function LoginForm({ auth, onBusy, onSignedIn, onSwitch }: LoginFormProps
       const stashed = takeReturnTo(); // always spent, so a stale address never returns later
       onSignedIn(fromState ?? stashed ?? '/');
     } catch (error) {
+      if ((error as { status?: unknown } | null)?.status === 401) setUnconfirmed(email);
       fail(getErrorMessage(error) || 'Accesso non riuscito: controlla email e password.', 'password');
     } finally {
       onBusy(false);
@@ -137,7 +144,19 @@ export function LoginForm({ auth, onBusy, onSignedIn, onSwitch }: LoginFormProps
           Accedi
         </Button>
         {error && <FormError id={ERROR_ID} message={error} />}
+        {unconfirmed && (
+          <div className="space-y-1 text-sm text-slate-600 dark:text-slate-400">
+            <p>Ti sei appena registrato? Prima di accedere conferma l'indirizzo con il link che ti abbiamo inviato.</p>
+            <ResendLink email={unconfirmed} />
+          </div>
+        )}
       </form>
+
+      <p className="mt-2 text-sm">
+        <Link to="/forgot-password" className={buttonClassName('link', 'sm')}>
+          Password dimenticata?
+        </Link>
+      </p>
 
       <p className="mt-2 flex flex-wrap items-center gap-x-1 text-sm text-slate-600 dark:text-slate-400">
         Non hai un account?

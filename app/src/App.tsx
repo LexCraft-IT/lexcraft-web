@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate, Link, useLocation } from 'react
 import { Layout } from './components/layout/Layout';
 import { SearchPage } from './pages/SearchPage';
 import { AuthPage } from './pages/AuthPage';
+import { ForgotPasswordPage, ResetPasswordPage, VerifyEmailPage } from './components/auth/AccountLinkPages';
 import { ConsentProvider } from './features/merlt/consent/ConsentContext';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { ConnectGate } from './features/connections/ConnectGate';
@@ -169,6 +170,10 @@ function App() {
           <Route path="/login" element={null} />
           <Route path="/register" element={null} />
         </Route>
+        {/* The pages the self-service mails lead to (spec 2026-12-13-auth-self-service-design): public. */}
+        <Route path="/verify-email" element={<VerifyEmailPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
         {/* The sources and their licences: public, so an attribution reads without an account. */}
         <Route path="/crediti" element={<PageBoundary><CreditsPage /></PageBoundary>} />
         {/* The OAuth consent page (MCP spike), outside the app layout: signed in, the page; not signed in, the sign-in
