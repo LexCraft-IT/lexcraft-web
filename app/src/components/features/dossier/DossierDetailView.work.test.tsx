@@ -113,7 +113,7 @@ describe('DossierDetailView and Work: three states', () => {
     expect(await screen.findByText('Un evento è scaduto da 5 giorni')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /18\/03\/2027 · Prima udienza/ })).toBeInTheDocument();
     // W2: no repetition — the tasks are in «Quadro» and the diary in «Cronologia», neither a tab of its own.
-    expect(tabs()).toEqual(['Fonti', 'Atti', 'Quadro', 'Procedimenti', 'Cronologia', 'Parti', 'Tempo e spese', 'Addebiti e incassi', 'Documenti']);
+    expect(tabs()).toEqual(['Fonti', 'Atti', 'Quadro', 'Procedimenti', 'Cronologia', 'Parti', 'Contabilità', 'Documenti']);
     await userEvent.click(screen.getByRole('tab', { name: 'Quadro' }));
     expect(await screen.findByRole('button', { name: 'Modifica i dati della pratica' })).toBeInTheDocument();
     // The dossier's tasks under the practice's events, once.

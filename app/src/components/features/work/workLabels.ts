@@ -53,11 +53,8 @@ export const WORK_PATH = {
   acts: '/work/depositi',
   /** The address book of the subjects. */
   rubrica: '/work/rubrica',
-  /** The hours by day. */
-  hours: '/work/ore',
-  /** What is ready to bill, and what was issued and collected. */
-  toBill: '/work/da-fatturare',
-  fees: '/work/compensi',
+  /** Time, fees, documents and collections in one window (T169): its tabs are `?scheda=`. */
+  accounts: '/work/contabilita',
   /** «Avvisi» are the band at the top of the Agenda; this opens the whole list under it. */
   alarms: '/work/scadenziario?avvisi=tutti',
   /** Rules and lists are Impostazioni's «Work» part (it was a tab of Work: `/work/impostazioni` redirects here). */
@@ -80,11 +77,20 @@ export const WORK_SECTIONS = [
   { id: 'procedimenti', label: 'Procedimenti' },
   // The spaces of the areas built after the contract moved (each is a folder of `work/`, mounted by `WorkPracticeSection`).
   { id: 'parti', label: 'Parti' },
-  { id: 'tempo', label: 'Tempo e spese' },
-  { id: 'addebiti', label: 'Addebiti e incassi' },
+  // «Tempo e spese» and «Addebiti e incassi» are one tab since T169: the practice's accounts in one place.
+  { id: 'contabilita', label: 'Contabilità' },
   { id: 'documenti', label: 'Documenti' },
 ] as const;
 export type WorkSection = (typeof WORK_SECTIONS)[number]['id'];
+
+/** The old `?vista=` of the two tabs «Contabilità» took in (T169): an address kept from before still opens it. */
+const WORK_SECTION_MOVED: Record<string, WorkSection> = { tempo: 'contabilita', addebiti: 'contabilita' };
+
+/** The section of Work a `?vista=` names, the moved ones included; null when it names none. */
+export function workSectionOf(vista: string | null): WorkSection | null {
+  if (!vista) return null;
+  return WORK_SECTIONS.find((section) => section.id === vista)?.id ?? WORK_SECTION_MOVED[vista] ?? null;
+}
 
 /** The views that live inside another where the dossier has a practice (W2): an old `?vista=` lands where they are. */
 export const WORK_FOLDED_VIEWS = { compiti: 'quadro', diario: 'cronologia' } as const;

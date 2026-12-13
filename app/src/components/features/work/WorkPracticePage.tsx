@@ -8,10 +8,9 @@ import type { WorkEvent, WorkPracticeCard } from '../../../types/work';
 import { formatDateForDisplay } from '../../../utils/dateUtils';
 import { countdown } from '../planner/taskDates';
 import { WorkPracticeDiary } from './WorkPracticeDiary';
-import { WorkAddebitiSection } from './addebiti';
 import { WorkDocumentiSection } from './documenti';
 import { WorkPartiSection } from './parti';
-import { WorkTempoSection } from './tempo';
+import { WorkContabilitaSection } from './contabilita/WorkContabilitaSection';
 import { WorkEventRow } from './WorkEventRow';
 import { WorkEventSheet } from './WorkEventSheet';
 import { WorkProceedingBlock } from './WorkProceedingBlock';
@@ -182,8 +181,7 @@ export function WorkPracticeSection({ card, section }: { card: WorkPracticeCard;
       )}
       {section === 'diario' && <WorkPracticeDiary practice={practice.code} />}
       {section === 'parti' && <WorkPartiSection practice={practice.code} />}
-      {section === 'tempo' && <WorkTempoSection practice={practice.code} />}
-      {section === 'addebiti' && <WorkAddebitiSection practice={practice.code} />}
+      {section === 'contabilita' && <WorkContabilitaSection card={card} />}
       {section === 'documenti' && <WorkDocumentiSection practice={practice.code} />}
     </div>
   );

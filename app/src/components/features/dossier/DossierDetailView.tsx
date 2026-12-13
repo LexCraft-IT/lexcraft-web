@@ -73,7 +73,7 @@ import { HEADER_BUTTON, HEADER_ICON_BUTTON } from './dossierStyles';
 import { Button } from '../../ui/Button';
 import { BackLink } from '../../ui/BackLink';
 import { WorkCode } from '../work/WorkCode';
-import { WORK_FOLDED_VIEWS, WORK_SECTIONS, type WorkSection } from '../work/workLabels';
+import { WORK_FOLDED_VIEWS, WORK_SECTIONS, workSectionOf, type WorkSection } from '../work/workLabels';
 import { WriteError } from '../work/WorkRegisterParts';
 import { useDossierWork } from '../work/useDossierWork';
 
@@ -128,7 +128,8 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
   const [askedView, setView] = useState<DossierView>(() => {
     const vista = new URLSearchParams(window.location.search).get('vista');
     if (vista === 'diario') return WORK_FOLDED_VIEWS.diario;
-    return vista === 'atti' || vista === 'compiti' || vista === 'cronologia' || WORK_SECTIONS.some((section) => section.id === vista) ? (vista as DossierView) : 'fonti';
+    // `?vista=tempo|addebiti`, the two tabs «Contabilità» took in (T169), open it.
+    return vista === 'atti' || vista === 'compiti' || vista === 'cronologia' ? vista : workSectionOf(vista) ?? 'fonti';
   });
   // W2: with a practice the dossier's «Compiti» are in «Quadro», not a tab: asked for (an old address), «Quadro» is
   // shown, and waited for while the practice is read, as Work's sections are; with none, «Compiti» as before.

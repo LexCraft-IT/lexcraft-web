@@ -1220,8 +1220,10 @@ checks the files; «termine calcolato» comes with wave 2 and its warning), and 
   export. A 409 is a `WorkConflictError` with the core's `code` and, on an issue refused, `missing`. **One folder per area**
   under `features/work/`, each empty until its session builds it, mounted once: `impegni/` (no mount: the planner is the
   page), `studio/` (Impostazioni → Work → «Studio e persone»), `rubrica/` (`/work/rubrica`), `parti/` (the practice's
-  «Parti»), `tempo/` (the practice's «Tempo e spese», `/work/ore`), `addebiti/` (the practice's «Addebiti e incassi»,
-  `/work/da-fatturare`, `/work/compensi`), `excel/` (Impostazioni → Work → «Excel»), `modelli/` (Impostazioni → Work → «Modelli di
+  «Parti»), `tempo/` and `addebiti/` (the hours and expenses, the proforma, parcelle and collections of a practice),
+  `contabilita/` (T169: the window «Contabilità», `/work/contabilita` with its tabs in `?scheda=`, which took in the old
+  `/work/ore`, `/work/da-fatturare` and `/work/compensi`; and the practice's single tab «Contabilità», which mounts the
+  two folders above), `excel/` (Impostazioni → Work → «Excel»), `modelli/` (Impostazioni → Work → «Modelli di
   documento» with the letterhead, and «Nuovo da modello» in the practice's «Documenti»: `workTemplatesService.ts`,
   `types/workTemplates.ts`; the editor is Tiptap, loaded only when it opens, with the core's own nodes and no other
   (`editor/extensions.ts`), and `editor/templateJson.ts` turns its document into the core's tree: a new node goes in both
