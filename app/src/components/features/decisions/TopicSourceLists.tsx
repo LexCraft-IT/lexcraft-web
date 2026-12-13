@@ -27,6 +27,22 @@ const QUIET = 'text-sm text-slate-600 dark:text-slate-400';
 const LINE = 'text-sm text-slate-700 dark:text-slate-200';
 /** The authorities' route stops at the tenth page, as the decisions' does. */
 const MAX_PAGE = 10;
+/** The first year each authority's list holds; the route refuses a day before it, or after today (core `FIRST_YEAR`). */
+const AUTHORITY_FIRST_YEAR: Record<MeasureAuthority, number> = { garante_privacy: 1997, consob: 1974 };
+
+/**
+ * The days an authority's site is asked for, from the years kept: the first day of the first year, not before the
+ * authority began; the last day of the last year, not after today (Rome). `outside` when no day of the range can hold
+ * one of its measures: the answer is none, and the site is not asked.
+ */
+export function measureDays(autorita: MeasureAuthority, dal: number | undefined, al: number | undefined, today: string): { dal?: string; al?: string; outside: boolean } {
+  const first = AUTHORITY_FIRST_YEAR[autorita];
+  if (al !== undefined && al < first) return { outside: true };
+  const from = dal !== undefined && dal > first ? `${dal}-01-01` : undefined;
+  const lastDay = al !== undefined ? `${al}-12-31` : undefined;
+  const to = lastDay !== undefined ? (lastDay > today ? today : lastDay) : undefined;
+  return { dal: from, al: to, outside: false };
+}
 
 const count = (n: number) => n.toLocaleString('it-IT', { useGrouping: 'always' } as unknown as Intl.NumberFormatOptions);
 
@@ -63,7 +79,12 @@ export function MeasuresTopicList({ autorita, words, onTotal }: {
   words: string;
   onTotal?: (total: number | null) => void;
 }) {
-  const { filters, dal, al, outside } = useYears();
+  const years = useYears();
+  const { filters } = years;
+  const days = measureDays(autorita, years.dal, years.al, todayInRome());
+  const outside = years.outside || days.outside;
+  const dal = days.dal;
+  const al = days.al;
   const [rows, setRows] = useState<MeasureSearchResult[]>([]);
   const [state, setState] = useState<{ pagina: number; totale?: number; more: boolean } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -76,8 +97,8 @@ export function MeasuresTopicList({ autorita, words, onTotal }: {
     setProblem(null);
     searchMeasures({
       autorita, q: words, pagina,
-      ...(dal !== undefined ? { dal: `${dal}-01-01` } : {}),
-      ...(al !== undefined ? { al: `${al}-12-31` } : {}),
+      ...(dal !== undefined ? { dal } : {}),
+      ...(al !== undefined ? { al } : {}),
     })
       .then((answer) => {
         if (mine !== token.current) return;
@@ -96,7 +117,8 @@ export function MeasuresTopicList({ autorita, words, onTotal }: {
       })
       .catch((error: unknown) => {
         if (mine !== token.current) return;
-        console.error('[tema] authority search failed', { error: failureOf(error) });
+        // a fixed line: the error may quote the words
+        console.error('[tema] authority search: no answer', { error: error instanceof Error ? error.name : 'unknown' });
         setLoading(false);
         setProblem(measureUnreachableMessage('rete'));
       });
@@ -118,6 +140,9 @@ export function MeasuresTopicList({ autorita, words, onTotal }: {
   if (outside) return <p className={LINE}>Nessun provvedimento negli anni scelti.</p>;
   return (
     <div className="space-y-2">
+      {filters.order === 'asc' && rows.length > 1 && (
+        <p className={QUIET}>Il sito dell’autorità elenca dal più recente.</p>
+      )}
       {state && (
         <p className={LINE}>
           {rows.length === 0
@@ -144,9 +169,11 @@ const passageText = (p: RassegnaRisultato) => [p.testo, p.volume.titolo, p.autor
  * The Massimario's reviews holding every word of the topic, in the years kept and in the order chosen (core #915): the
  * page's one year filter, its chips counting the reviews' years beside the courts'. «Altri passi» appends the next page.
  */
-export function RassegneTopicList({ words, besideId, backEntry, onTotal }: {
+export function RassegneTopicList({ words, wordsProblem, besideId, backEntry, onTotal }: {
   /** The words, as the reviews take them (`searchWords`): each must be there. */
   words: string;
+  /** Why there are no words to send, when there are none. */
+  wordsProblem?: string;
   besideId?: string;
   backEntry?: ReadingBackEntry;
   onTotal?: (total: number | null) => void;
@@ -168,6 +195,7 @@ export function RassegneTopicList({ words, besideId, backEntry, onTotal }: {
         if (mine !== token.current) return;
         setLoading(false);
         if (!Array.isArray(answer?.items)) {
+          setYears([]);
           setFailed(true);
           return;
         }
@@ -186,6 +214,7 @@ export function RassegneTopicList({ words, besideId, backEntry, onTotal }: {
   useEffect(() => {
     setRows([]);
     setPage(null);
+    setYears([]);
     if (!outside && words) load();
     return () => { token.current++; };
   }, [load, outside, words]);
@@ -196,7 +225,7 @@ export function RassegneTopicList({ words, besideId, backEntry, onTotal }: {
 
   const shown = useMemo(() => filterByText(rows, passageText, filters.text), [rows, filters.text]);
 
-  if (!words) return <p className={LINE}>Le rassegne cercano parole di almeno tre lettere.</p>;
+  if (!words) return <p className={LINE}>{wordsProblem ?? 'Le rassegne cercano parole di almeno due lettere.'}</p>;
   if (outside) return <p className={LINE}>Nessun passo delle rassegne negli anni scelti.</p>;
   return (
     <div className="space-y-2">

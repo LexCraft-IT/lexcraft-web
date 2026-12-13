@@ -91,13 +91,14 @@ export function DecisionSearchTabView({ tabId, query, hostTitle }: {
   const byWords = Boolean(mask || query.tema);
   // The authorities and the reviews take words to find, none to exclude: a mask's «tutte» and «frase»
   const plainWords = mask ? [mask.tutte, mask.frase].filter(Boolean).join(' ') : query.tema ?? '';
-  const reviewWords = (() => {
-    const read = searchWords(plainWords);
-    return read.kind === 'words' ? read.q : '';
-  })();
+  const reviewRead = searchWords(plainWords);
+  const reviewWords = reviewRead.kind === 'words' ? reviewRead.q : '';
+  const reviewProblem = reviewRead.kind === 'too_many' ? 'Troppe parole per le rassegne: al massimo otto.' : undefined;
+  // a mask's excluded words and its phrase's order reach the courts only: said beside the other sources
+  const maskLoose = Boolean(mask && (mask.nessuna || mask.frase));
   const shown = SOURCES.filter((source) => sources[source.id] && (source.id === 'cassazione' || byWords));
   const settled = shown.length > 0 && shown.every((source) => typeof totals[source.id] === 'number');
-  const nothing = settled && shown.every((source) => totals[source.id] === 0);
+  const nothing = byWords && settled && shown.every((source) => totals[source.id] === 0);
 
   const applyForm = (event: FormEvent) => {
     event.preventDefault();
@@ -251,7 +252,7 @@ export function DecisionSearchTabView({ tabId, query, hostTitle }: {
               : { ...words, corte: source.id as CourtId };
             list = <DecisionResultList query={asked} besideId={tabId} yearsSource={`tema-${source.id}`} onTotal={totalSetters[source.id]} />;
           } else if (source.id === 'rassegne') {
-            list = <RassegneTopicList words={reviewWords} besideId={tabId} onTotal={totalSetters.rassegne} />;
+            list = <RassegneTopicList words={reviewWords} wordsProblem={reviewProblem} besideId={tabId} onTotal={totalSetters.rassegne} />;
           } else {
             list = <MeasuresTopicList autorita={source.id as 'garante_privacy' | 'consob'} words={plainWords} onTotal={totalSetters[source.id]} />;
           }
@@ -260,6 +261,9 @@ export function DecisionSearchTabView({ tabId, query, hostTitle }: {
               <h5 id={`${formId}-${source.id}`} className="text-sm font-semibold text-slate-800 dark:text-slate-100">
                 {source.name} <span className="font-normal text-slate-500 dark:text-slate-400">· {source.limits}</span>
               </h5>
+              {maskLoose && !COURT_IDS.has(source.id) && (
+                <p className="text-xs text-slate-500 dark:text-slate-400">Qui la maschera vale solo per le parole da trovare, in qualunque ordine: le parole escluse non si applicano.</p>
+              )}
               {list}
             </section>
           );
