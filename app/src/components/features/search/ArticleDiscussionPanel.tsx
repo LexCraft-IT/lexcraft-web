@@ -705,7 +705,10 @@ export function ArticleDiscussionPanel({
     // In the desktop app the glosse are read, not discussed (nota 12-12 §4): the three most voted, and how many more
     // the community's page holds on the web.
     const topOnly = readOnly;
-    const listed = topOnly ? threads.slice(0, APP_TOP_GLOSSES) : threads;
+    // A gloss the text asks for (`focusThreadId`) is listed too, past the three.
+    const top = threads.slice(0, APP_TOP_GLOSSES);
+    const focused = focusThreadId ? threads.find(thread => thread.id === focusThreadId) : undefined;
+    const listed = !topOnly ? threads : focused && !top.includes(focused) ? [...top, focused] : top;
     const more = topOnly ? Math.max(0, (total ?? threads.length) - listed.length) : 0;
     const whole = listed.filter(thread => thread.passage === null);
     const onPassages = listed.filter(thread => thread.passage !== null);

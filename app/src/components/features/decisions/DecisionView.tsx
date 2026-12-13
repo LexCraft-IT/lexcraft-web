@@ -184,7 +184,7 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
             href={sourceUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className={cn(buttonClassName('secondary', 'sm'), TOUCH_TARGET_RESPONSIVE)}
+            className={buttonClassName('secondary', 'sm')}
           >
             <ExternalLink size={16} aria-hidden /> Apri sulla fonte
           </a>

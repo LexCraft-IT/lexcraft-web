@@ -1160,7 +1160,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                                 {namedAnnex(norma_data) && <p>Allegato {namedAnnex(norma_data)}</p>}
                                 {space !== 'date' && (
                                     // On the status's edge, as the source's link under it (collaudo F28): one column, one size.
-                                    <Button type="button" variant="quiet" onClick={() => openSpace('date')} icon={<Clock size={14} aria-hidden />} className="gap-1.5 px-0 text-sm font-normal hover:bg-transparent hover:underline">
+                                    <Button type="button" variant="quiet" onClick={() => openSpace('date')} icon={<Clock size={14} aria-hidden />} className="gap-1.5 px-0 font-normal hover:bg-transparent hover:underline">
                                         Testo alla data…
                                     </Button>
                                 )}
