@@ -1,7 +1,16 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { WorkRegisterRecord, type RecordField } from './WorkRegisterRecord';
+import { fakeWorkApi } from './__fixtures__/fakeWorkApi';
+import * as fx from './__fixtures__';
+
+// The record reads the firm's members (a member field's choices): answered here, never out to the network.
+let api: ReturnType<typeof fakeWorkApi>;
+beforeEach(() => {
+  api = fakeWorkApi({ 'GET /work/members': { data: { members: fx.members } } });
+});
+afterEach(() => api.restore());
 
 const fields: RecordField[] = [
   { key: 'client', label: 'Cliente', kind: 'text' },
@@ -74,5 +83,26 @@ describe('WorkRegisterRecord: euro fields', () => {
     await userEvent.clear(empty.input);
     await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
     expect(empty.onSave).toHaveBeenCalledWith({ valueCents: null });
+  });
+});
+
+describe('WorkRegisterRecord marks personal data with a sign, its words once (W3)', () => {
+  it('a sign beside each personal field (its words for a screen reader), «Dato personale» once under the record', async () => {
+    const { workStore } = await import('./workStore');
+    workStore.setState({
+      gate: { state: 'present', status: fx.status },
+      classes: [
+        { model: 'WorkPractice', field: 'client', class: 'personal', mirror: 'confirm' },
+        { model: 'WorkPractice', field: 'counterparty', class: 'personal', mirror: 'confirm' },
+      ],
+    });
+    renderRecord({ client: 'Alfa', counterparty: 'Beta' }, 1);
+    // The words are not beside each label on screen: they are read with it.
+    for (const word of screen.getAllByText('dato personale')) expect(word).toHaveClass('sr-only');
+    expect(screen.getAllByText('dato personale')).toHaveLength(2);
+    expect(screen.getAllByText('Dato personale')).toHaveLength(1);
+    await userEvent.click(screen.getByRole('button', { name: 'Modifica i dati' }));
+    expect(screen.getAllByText('Dato personale')).toHaveLength(1);
+    workStore.setState({ gate: { state: 'unknown' }, classes: null });
   });
 });

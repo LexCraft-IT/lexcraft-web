@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -9,7 +9,13 @@ import { fakeWorkApi } from './__fixtures__/fakeWorkApi';
 import * as fx from './__fixtures__';
 import type { WorkEvent } from '../../../types/work';
 
+// A row names its practice (`usePracticeNames` reads the practices): answered here, never out to the network.
+let names: ReturnType<typeof fakeWorkApi> | undefined;
+beforeEach(() => {
+  names = fakeWorkApi({ 'GET /work/practices': { data: { practices: fx.practiceList } } });
+});
 afterEach(() => {
+  names?.restore();
   resetWork();
   closeWorkEvent();
 });
@@ -49,7 +55,7 @@ describe('WorkEventRow', () => {
     expect(li).toHaveTextContent('Calcolata dalla regola MEM183-2');
     expect(within(li).getAllByText('Regola non convalidata')).toHaveLength(1);
     expect(li).toHaveTextContent('La data si è spostata per un sabato');
-    expect(li).toHaveTextContent('Sospensione feriale non indicata');
+    expect(li).toHaveTextContent('non dice se vale la sospensione feriale');
   });
 
   it('does not call a hand-written override a computed date', () => {

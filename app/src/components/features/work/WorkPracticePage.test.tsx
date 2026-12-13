@@ -8,6 +8,8 @@ import type { WorkSection } from './workLabels';
 import { closeWorkEvent, resetWork, workStore } from './workStore';
 import { fakeWorkApi } from './__fixtures__/fakeWorkApi';
 import * as fx from './__fixtures__';
+import { plannerStore } from '../planner/plannerStore';
+import { byDateOpenFirst } from './workEventOrder';
 
 let api: ReturnType<typeof fakeWorkApi>;
 
@@ -217,6 +219,10 @@ describe('WorkPracticePage', () => {
     await userEvent.type(within(form).getByLabelText('Giorno'), '2027-05-10');
     await userEvent.click(within(form).getByRole('button', { name: 'Salva' }));
     await waitFor(() => expect(body('POST', '/work/events')).toEqual({ proceeding: 'P-001-A', title: 'Udienza di prova', type: 'hearing', date: '2027-05-10' }));
+    // W11: the form closes and says so; the event's sheet does not open over the page on its own.
+    await waitFor(() => expect(plannerStore.getState().notice?.message).toMatch(/^Evento aggiunto: /));
+    expect(workStore.getState().eventCode).toBeNull();
+    expect(screen.queryByRole('form', { name: 'Nuovo evento in P-001-A' })).toBeNull();
   });
 
   it('adds a note to the diary', async () => {
@@ -225,5 +231,15 @@ describe('WorkPracticePage', () => {
     await userEvent.type(await screen.findByLabelText('Testo della voce'), 'Sentito il cliente.');
     await userEvent.click(screen.getByRole('button', { name: 'Aggiungi al diario' }));
     await waitFor(() => expect(body('POST', '/work/diary')).toEqual({ practice: 'P-001', text: 'Sentito il cliente.', kind: 'note' }));
+  });
+});
+
+describe('the proceeding\'s events by date (W12)', () => {
+  it('open ones by date, undated after them, then the closed and postponed, latest first', () => {
+    const ev = (code: string, effectiveDate: string | null, open = true) => ({ ...fx.eventHearing, code, effectiveDate, open });
+    const order = byDateOpenFirst([
+      ev('E-0001', '2027-02-15', false), ev('E-0002', '2027-03-11'), ev('E-0003', '2027-04-20'), ev('E-0004', null), ev('E-0005', '2027-01-05'), ev('E-0006', '2026-12-01', false),
+    ]).map((event) => event.code);
+    expect(order).toEqual(['E-0005', 'E-0002', 'E-0003', 'E-0004', 'E-0001', 'E-0006']);
   });
 });
