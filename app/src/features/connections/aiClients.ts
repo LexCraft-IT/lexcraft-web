@@ -1,6 +1,6 @@
 /**
- * The AI applications the «Collega un'app AI» page explains, and how each one connects to VisuaLex's
- * MCP server. Which clients are here, and what each can do, is the survey of 13 October 2026: each
+ * The AI applications the «Collega un'app AI» page explains, and how each one connects to LexCraft (web), the
+ * online MCP server (T170; LexCraft (app), the desktop app's, writes its own configuration). Which clients are here, and what each can do, is the survey of 13 October 2026: each
  * client checked against our authorization server (dynamic registration, PKCE, the `resource`
  * parameter, the redirect URIs it registers) and the elicitation the deletion confirmation needs.
  * A client whose registration our server refuses today is listed in `UNSUPPORTED_CLIENTS` with why,
@@ -8,7 +8,7 @@
  */
 
 /** The server name a client is told to use; the snippets and the sign-in commands repeat it. */
-export const SERVER_NAME = 'visualex';
+export const SERVER_NAME = 'lexcraft-web';
 
 export interface ClientStep {
   /** What to do, in Italian. */
@@ -49,7 +49,7 @@ export function aiClients(mcpUrl: string): AiClient[] {
       confirmsDeletions: 'yes',
       steps: [
         {
-          text: 'Nel terminale, aggiungi LexCraft per tutti i tuoi progetti:',
+          text: 'Nel terminale, aggiungi LexCraft (web) per tutti i tuoi progetti:',
           code: `claude mcp add --transport http --scope user ${SERVER_NAME} ${mcpUrl}`,
           codeLabel: 'il comando per Claude Code',
         },
@@ -69,14 +69,14 @@ export function aiClients(mcpUrl: string): AiClient[] {
       confirmsDeletions: 'no',
       steps: [
         { text: 'In Claude apri Impostazioni → Connettori e scegli «Aggiungi connettore personalizzato» (Add custom connector).' },
-        { text: 'Come nome scrivi LexCraft; come indirizzo incolla:', code: mcpUrl, codeLabel: 'l’indirizzo per Claude' },
+        { text: 'Come nome scrivi LexCraft (web); come indirizzo incolla:', code: mcpUrl, codeLabel: 'l’indirizzo per Claude' },
         {
           text: 'Se Claude chiede come registrarsi, scegli «Register automatically» (registrazione automatica), non l’identità pubblicata di Claude.',
         },
         { text: 'Premi «Connetti»: si apre LexCraft; controlla i permessi e premi «Autorizza».' },
       ],
       limits: [
-        'Claude non mostra ancora il modulo di conferma: ogni eliminazione viene rifiutata. Leggere, creare pratiche e aggiungere norme, sentenze, note e schede funziona.',
+        'Claude non mostra ancora il modulo di conferma: ogni eliminazione viene rifiutata. Leggere, creare dossier di studio e aggiungere norme, sentenze, note e schede funziona.',
         'Il collegamento parte dai server di Anthropic, non dal tuo computer: funziona solo se questo LexCraft è raggiungibile da internet. Se non lo è, l’accesso non si completa: usa un’app da terminale o chiedi all’amministratore.',
         'Piano Free: un solo connettore personalizzato. Piani Team ed Enterprise: lo aggiunge il proprietario dell’organizzazione.',
       ],
@@ -155,11 +155,11 @@ export const UNSUPPORTED_CLIENTS: { name: string; reason: string }[] = [
 
 /** The tools a connected application gets, in the words a user reads. */
 export const AI_TOOLS: { name: string; what: string }[] = [
-  { name: 'Pratica', what: 'elencare e leggere le tue pratiche, crearne di nuove' },
-  { name: 'Norme', what: 'aggiungere a una pratica da 1 a 50 norme scritte a parole, verificate sulle fonti' },
-  { name: 'Sentenze', what: 'aggiungere a una pratica da 1 a 10 sentenze, verificate sulle fonti' },
-  { name: 'Note', what: 'aggiungere una nota a una pratica o a un suo articolo (solo aggiungere, mai modificare)' },
-  { name: 'Schede di studio', what: 'leggere le tue schede e crearne di nuove, sempre come tue bozze' },
+  { name: 'Dossier di studio', what: 'elencare e leggere i tuoi dossier di studio, crearne di nuovi' },
+  { name: 'Norme', what: 'aggiungere a un dossier da 1 a 50 norme scritte a parole, verificate sulle fonti' },
+  { name: 'Sentenze', what: 'aggiungere a un dossier da 1 a 10 sentenze e provvedimenti, verificati sulle fonti' },
+  { name: 'Note', what: 'aggiungere una nota a un dossier o a un suo articolo (solo aggiungere, mai modificare)' },
+  { name: 'Learn', what: 'leggere le tue schede e crearne di nuove, sempre come tue bozze; percorsi e tracce d’esame' },
   { name: 'Account', what: 'vedere quanto resta della quota giornaliera' },
-  { name: 'Eliminare', what: 'pratiche, voci e schede, solo con il permesso e la tua conferma (vedi sotto)' },
+  { name: 'Eliminare', what: 'dossier di studio, voci e schede, solo con il permesso e la tua conferma (vedi sotto)' },
 ];
