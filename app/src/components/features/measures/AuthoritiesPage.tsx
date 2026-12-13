@@ -17,7 +17,7 @@ import { TOUCH_TARGET_RESPONSIVE } from '../../../constants/interactions';
 import { searchMeasures } from '../../../services/measureService';
 import { ONLINE_SIGN_IN_FONTE } from '../../../services/localOnline';
 import type { MeasureAuthority, MeasureKindOption, MeasureSearchResult, SearchMeasuresAnswer } from '../../../types/measures';
-import { AUTHORITY_NAMES, measureDay, measureHeading, measureUnreachableMessage, resultAddress } from '../../../utils/measureDisplay';
+import { AUTHORITY_NAMES, measureDay, measureHeading, saysDay, measureUnreachableMessage, resultAddress } from '../../../utils/measureDisplay';
 
 /** The route stops at the tenth page. */
 const MAX_PAGE = 10;
@@ -52,7 +52,7 @@ function Result({ autorita, result }: { autorita: MeasureAuthority; result: Meas
   // number tells two of the same day apart (it is how a lawyer cites one with no register number).
   const meta = [
     result.tipologia,
-    day && !result.titolo?.includes(day) ? day : null,
+    day && !saysDay(result.titolo, result.data) ? day : null,
     published ? `pubblicato il ${published}` : null,
     result.docweb ? `doc. web n. ${result.docweb}` : null,
   ].filter(Boolean).join(' · ');

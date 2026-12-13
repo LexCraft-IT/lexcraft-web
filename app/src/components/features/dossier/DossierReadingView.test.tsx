@@ -278,4 +278,16 @@ describe('the dossier hosts the reading: its gestures stay on its table', () => 
     expect(screen.getByText('Questa pratica non ha ancora norme o sentenze da leggere.')).toBeInTheDocument();
     expect(within(document.body).queryByText('Pratica vuota')).toBeNull();
   });
+
+  it('a dossier of measures alone draws no table and no «nothing to read»: the measures have their block', () => {
+    const measure = { id: 'm1', type: 'provvedimento', addedAt: '', data: { autorita: 'garante_privacy', numero: '112', data: '2023-03-30', etichetta: 'x' } } as DossierItem;
+    const { unmount } = render(<DossierReadingView dossier={dossierOf([measure])} showToast={toast} />);
+    expect(screen.queryByText('Questa pratica non ha ancora norme o sentenze da leggere.')).toBeNull();
+    expect(within(document.body).queryByText('Pratica vuota')).toBeNull();
+    unmount();
+    // with a norm beside it the table is there again
+    render(<DossierReadingView dossier={dossierOf([measure, norma('5')])} showToast={toast} />);
+    expect(screen.queryByText('Questa pratica non ha ancora norme o sentenze da leggere.')).toBeNull();
+    expect(bound()?.acts.length).toBe(1);
+  });
 });

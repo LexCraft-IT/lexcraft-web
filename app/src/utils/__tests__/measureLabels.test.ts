@@ -1,3 +1,4 @@
+import { saysDay } from '../measureDisplay';
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -100,5 +101,15 @@ describe('parseMeasurePath refuses what is not a measure\'s address', () => {
     expect(parseMeasurePath('/provvedimenti/consob/pagina/avviso/..')).toBeNull();
     expect(parseMeasurePath('/provvedimenti/consob/pagina/' + 'a'.repeat(120) + '/' + 'b'.repeat(90))).toBeNull();
     expect(parseMeasurePath('/provvedimenti/consob/pagina/avviso-consob-del-9-maggio-2025-1')).toEqual({ autorita: 'consob', pagina: 'avviso-consob-del-9-maggio-2025-1' });
+  });
+});
+
+describe('saysDay', () => {
+  it('reads a day in a title, the first of a month with its «°» too, never as the tail of another day', () => {
+    expect(saysDay('Provvedimento del 30 marzo 2023', '2023-03-30')).toBe(true);
+    expect(saysDay('Provvedimento del 1° marzo 2023', '2023-03-01')).toBe(true);
+    expect(saysDay('Provvedimento del 11 marzo 2023', '2023-03-01')).toBe(false);
+    expect(saysDay('Blocco del trattamento', '2023-03-30')).toBe(false);
+    expect(saysDay(undefined, '2023-03-30')).toBe(false);
   });
 });

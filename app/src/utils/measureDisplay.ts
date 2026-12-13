@@ -51,6 +51,18 @@ export function measureDay(iso: string | undefined): string | null {
   return iso && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? formatDateItalianLong(iso) : null;
 }
 
+/**
+ * Whether a text (a source's title) says this day: «30 marzo 2023», and «1° marzo 2023» for the first of a month,
+ * never as the tail of another day («11 marzo 2023» does not say the 1st).
+ */
+export function saysDay(text: string | undefined, iso: string | undefined): boolean {
+  const day = measureDay(iso);
+  if (!text || !day) return false;
+  const [d, ...rest] = day.split(' ');
+  const tail = rest.join(' ').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?<!\\d)${d}°?\\s+${tail}`, 'i').test(text);
+}
+
 /** What is asked for, in a few words, for a refusal that has to name it: «n. 112 del 2023», «doc. web n. 1712680». */
 function describeReference(ref: MeasureReference): string {
   if (ref.numero) {
