@@ -102,12 +102,17 @@ export function peekLines(raw: string, limit = SHOWN_CHARS): PeekLine[] {
     if (block.kind === 'heading') continue;
     const words = raw.slice(block.start, block.end).replace(/\s+/g, ' ').trim();
     if (!words) continue;
+    if (shown >= limit) {
+      // more of the body after a line that ended at the limit: said with «…» on that line
+      const last = lines.at(-1);
+      if (last && !last.text.endsWith('…')) last.text = `${last.text}…`;
+      break;
+    }
     const kind = block.kind === 'rubrica' || block.kind === 'item' ? block.kind : 'comma';
     const room = limit - shown;
     const text = words.length > room ? `${words.slice(0, room).trimEnd()}…` : words;
     lines.push(kind === 'item' ? { kind, level: block.level ?? 1, text } : { kind, text });
     shown += words.length;
-    if (shown >= limit) break;
   }
   return lines;
 }

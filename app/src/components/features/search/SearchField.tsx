@@ -109,8 +109,8 @@ export function SearchField({ compact = false }: { compact?: boolean } = {}) {
           <span className={cn('min-w-0 flex-1 truncate', value ? ISLAND_WORDS : ISLAND_HINT)}>
             {value || (
               <>
-                <span className="md:hidden">{ISLAND_PLACEHOLDER_SHORT}</span>
-                <span className="hidden md:inline">{ISLAND_PLACEHOLDER}</span>
+                <span className="lg:hidden">{ISLAND_PLACEHOLDER_SHORT}</span>
+                <span className="hidden lg:inline">{ISLAND_PLACEHOLDER}</span>
               </>
             )}
           </span>

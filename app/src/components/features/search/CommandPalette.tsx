@@ -193,10 +193,10 @@ const viewportHeight = () => window.visualViewport?.height ?? null;
 const subscribeNothing = () => () => {};
 const noHeight = () => null;
 
-/** A court named with no citation the palette can open («corte costituzionale», «sent n. 42 Corte cost.»). */
 /** What a topic's row, line and status say (C6): the topic window searches every court that reads words, not one. */
 const topicSearchLabel = (topic: string) => `Cerca «${topic}» nella giurisprudenza di tutte le corti`;
 
+/** A court named with no citation the palette can open («corte costituzionale», «sent n. 42 Corte cost.»). */
 const COURT_ONLY_HINT = 'Per aprire una sentenza scrivi la corte, il numero e l’anno: es. Corte cost. n. 42/2026, Cass. civ. 10787/2024.';
 
 /** A judgment of the European Court of Human Rights cited by its parties («CEDU Contrada c. Italia»): the core finds it by its application. */

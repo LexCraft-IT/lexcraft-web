@@ -54,7 +54,7 @@ export const ISLAND_WORDS = 'text-slate-900 dark:text-slate-50';
 export const ISLAND_HINT = 'text-slate-500 dark:text-slate-400';
 export const ISLAND_PLACEHOLDER = 'Norma, sentenza o tema';
 /** The closed field's word on a phone, where the bar's pill has room for one word (C9, collaudo T166): every closed
- *  field below md says it, so the search does not read «Cerca» on one page and «Norma, sentenza o tema» on the next. */
+ *  field below lg (where the phone's bar shows) says it, so the search does not read «Cerca» on one page and «Norma, sentenza o tema» on the next. */
 export const ISLAND_PLACEHOLDER_SHORT = 'Cerca';
 /**
  * `ISLAND_FOCUS` for the panel's field, on its frame. An input matches `:focus-visible` after a tap too, so the frame

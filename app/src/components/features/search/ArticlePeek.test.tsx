@@ -28,6 +28,12 @@ describe('peekLines', () => {
     ]);
   });
 
+  it('says with an ellipsis that the body goes on after a line that ends at the limit', () => {
+    const rubric = '(Saggio degli interessi).';
+    const lines = peekLines(CC_1284, rubric.length);
+    expect(lines.map((l) => l.text)).toEqual([`${rubric}…`]);
+  });
+
   it('cuts the last line at the limit with an ellipsis', () => {
     const lines = peekLines(CC_1284, 40);
     const shown = lines.map((l) => l.text).join('');
