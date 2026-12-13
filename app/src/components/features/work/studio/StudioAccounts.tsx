@@ -21,7 +21,8 @@ const PERCENTAGES: Array<{ key: Bp; label: string; source: string }> = [
 const bpText = (bp: number) => String(bp / 100).replace('.', ',');
 /** What a field says as basis points; null when it is not a percentage from 0 to 100 with at most two decimals. */
 function bpOf(text: string): number | null {
-  const clean = text.trim().replace('%', '').replace(',', '.');
+  // Every «%» and space goes; one decimal comma becomes a point (two would fail the pattern below).
+  const clean = text.replace(/[%\s]/g, '').replace(/,/g, '.');
   if (!/^\d{1,3}(\.\d{1,2})?$/.test(clean)) return null;
   const bp = Math.round(Number(clean) * 100);
   return bp <= 10000 ? bp : null;
