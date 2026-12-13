@@ -17,6 +17,7 @@ vi.mock('../dossier/AddToDossierPopover', () => ({
 }));
 
 import { DecisionView, type DecisionViewProps } from './DecisionView';
+import { buttonClassName } from '../../ui/buttonStyles';
 
 const REF = { corte: 'cassazione' as const, archivio: 'penale' as const, numero: 99999, anno: 2024 };
 
@@ -288,7 +289,8 @@ describe('DecisionView', () => {
 
   it('draws its links readable on the dark page', () => {
     const consulta = view(CONSULTA);
-    expect(screen.getByRole('link', { name: /Apri sulla fonte/ })).toHaveClass('text-primary-600', 'dark:text-primary-400');
+    // drawn as the commands beside it (collaudo F25): the secondary button's colours, which have their dark values
+    expect(screen.getByRole('link', { name: /Apri sulla fonte/ })).toHaveClass(...buttonClassName('secondary', 'sm').split(/\s+/).filter(Boolean));
     consulta.unmount();
     view(AMBIGUOUS);
     for (const link of screen.getAllByRole('link')) expect(link).toHaveClass('text-primary-600', 'dark:text-primary-400');

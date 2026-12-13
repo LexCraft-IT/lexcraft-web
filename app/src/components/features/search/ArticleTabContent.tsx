@@ -1043,9 +1043,11 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 href={url}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex min-h-[44px] items-center gap-1 text-xs font-medium text-primary-600 dark:text-primary-400 hover:underline md:min-h-0"
+                // In the panel's «Vigenza» at the size and on the edge of the lines above it (collaudo F28).
+                className={cn('inline-flex min-h-[44px] items-center text-primary-600 dark:text-primary-400 hover:underline md:min-h-0',
+                    marginPanel ? 'gap-1.5 text-sm' : 'gap-1 text-xs font-medium')}
             >
-                <ExternalLink size={12} />
+                <ExternalLink size={marginPanel ? 14 : 12} aria-hidden />
                 {/* The source may be EUR-Lex too (Luca 27-11): the link says the source, not which site. */}
                 Visualizza fonte ufficiale
             </a>
@@ -1157,7 +1159,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                                 {display.chip ? <VersionStatusChip chip={display.chip} onClick={() => openSpace('date')} /> : <p>La fonte non indica la vigenza di questo testo.</p>}
                                 {namedAnnex(norma_data) && <p>Allegato {namedAnnex(norma_data)}</p>}
                                 {space !== 'date' && (
-                                    <Button type="button" variant="quiet" onClick={() => openSpace('date')} icon={<Clock size={14} aria-hidden />} className="gap-1.5 px-2">
+                                    // On the status's edge, as the source's link under it (collaudo F28): one column, one size.
+                                    <Button type="button" variant="quiet" onClick={() => openSpace('date')} icon={<Clock size={14} aria-hidden />} className="gap-1.5 px-0 text-sm font-normal hover:bg-transparent hover:underline">
                                         Testo alla data…
                                     </Button>
                                 )}

@@ -21,6 +21,9 @@ import { Select } from '../../ui/Select';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
 import { Input } from '../../ui/Input';
+import { Textarea } from '../../ui/Textarea';
+import { FIELD_CONTROL } from '../../ui/controlStyles';
+import { FIELD_TEXT } from '../../../constants/interactions';
 import { MATERIA_LABEL } from '../studia/studiaLabels';
 import type { Materia } from '../../../types/studia';
 
@@ -97,6 +100,9 @@ function replyCount(thread: ArticleDiscussionThread) {
   return n === 1 ? '1 risposta' : `${n} risposte`;
 }
 
+/** In the desktop app, the glosse read under a norm: the most voted (nota 12-12 §4). */
+export const APP_TOP_GLOSSES = 3;
+
 export function ArticleDiscussionPanel({
   anchor: anchorProp,
   label,
@@ -144,7 +150,8 @@ export function ArticleDiscussionPanel({
   // In the desktop app the glosse are read where the sign-in reaches them, never written: the writes are online-only (G-677).
   const readOnly = useInDesktopApp();
   const [notice, setNotice] = useState<string | null>(null);
-  const [sort, setSort] = useState<'recent' | 'active' | 'popular'>('recent');
+  // The community's view goes by votes (G-775, nota 12-12 §4; collaudo F19): the most voted first.
+  const [sort, setSort] = useState<'recent' | 'active' | 'popular'>('popular');
   const [composerOpen, setComposerOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -462,7 +469,8 @@ export function ArticleDiscussionPanel({
             aria-label={draft ? "Titolo (facoltativo)" : "Titolo della glossa"}
             className="px-3"
           />
-          <textarea
+          {/* The note's field (`Textarea`): the same radius, border and type as the field beside it in «Note». */}
+          <Textarea
             value={body}
             onChange={event => setBody(event.target.value)}
             required
@@ -471,7 +479,6 @@ export function ArticleDiscussionPanel({
             placeholder="Condividi una domanda o un'osservazione…"
             aria-label="Testo della glossa"
             rows={4}
-            className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-card dark:bg-slate-900 px-3 py-2 text-sm"
           />
           {/* Optional: the Forum's Community filters by it (the server keeps it only when sent). */}
           <Select
@@ -695,8 +702,13 @@ export function ArticleDiscussionPanel({
   };
 
   if (isMargin) {
-    const whole = threads.filter(thread => thread.passage === null);
-    const onPassages = threads.filter(thread => thread.passage !== null);
+    // In the desktop app the glosse are read, not discussed (nota 12-12 §4): the three most voted, and how many more
+    // the community's page holds on the web.
+    const topOnly = readOnly;
+    const listed = topOnly ? threads.slice(0, APP_TOP_GLOSSES) : threads;
+    const more = topOnly ? Math.max(0, (total ?? threads.length) - listed.length) : 0;
+    const whole = listed.filter(thread => thread.passage === null);
+    const onPassages = listed.filter(thread => thread.passage !== null);
     // Every row is one step of the opening (the host staggers `[data-gloss-row]`).
     const row = (thread: ArticleDiscussionThread) => <div key={thread.id} data-gloss-row="">{renderThread(thread)}</div>;
     return (
@@ -731,9 +743,10 @@ export function ArticleDiscussionPanel({
             <IconButton size="sm" onClick={onClose} aria-label="Chiudi glosse" icon={<X aria-hidden />} className="-mr-2" />
           </div>
         )}
-          {/* The order, small and in the page (L-73: no menu over it): three words, the chosen one pressed. */}
-          <div data-gloss-row="" role="group" aria-label="Ordine delle glosse" className="-ml-1.5 -mt-2 flex flex-wrap items-center">
-            {([['recent', 'Recenti'], ['active', 'Attive'], ['popular', 'Più votate']] as const).map(([value, name]) => (
+          {/* The order, small and in the page (L-73: no menu over it): three words, the chosen one pressed. Not in the
+              app, where the three most voted are shown. */}
+          {!topOnly && <div data-gloss-row="" role="group" aria-label="Ordine delle glosse" className="-ml-1.5 -mt-2 flex flex-wrap items-center">
+            {([['popular', 'Più votate'], ['recent', 'Recenti'], ['active', 'Attive']] as const).map(([value, name]) => (
               <Button
                 key={value}
                 type="button"
@@ -746,7 +759,7 @@ export function ArticleDiscussionPanel({
                 {name}
               </Button>
             ))}
-          </div>
+          </div>}
         {/* L-8: the glosses are public; a private remark is a note. */}
         <p data-gloss-row="" className="text-xs text-slate-500 dark:text-slate-400">
           Le glosse sono pubbliche nel Forum: per un appunto privato usa una nota.
@@ -754,13 +767,14 @@ export function ArticleDiscussionPanel({
         {!readOnly && (
           <div data-gloss-row="" hidden={onlineOnly}>
             {composerOpen ? composer : (
-              // Closed until asked for: one line (Luca, 17-11: less in the way).
+              // Closed until asked for (Luca, 17-11: less in the way), drawn as the note's field in «Note» (two lines of
+              // `Textarea`, collaudo F19), which it opens into.
               // bare-button: the composer's closed line, drawn as the field it opens into.
               <button
                 ref={writeLineRef}
                 type="button"
                 onClick={() => setComposerOpen(true)}
-                className="flex min-h-11 w-full items-center gap-2 rounded-md border border-slate-200 px-3 text-left text-sm text-slate-500 hover:border-slate-300 hover:text-slate-800 focus-visible:outline-none md:min-h-9 dark:border-slate-700 dark:text-slate-400 dark:hover:border-slate-600 dark:hover:text-slate-200"
+                className={cn(FIELD_CONTROL, FIELD_TEXT, 'flex min-h-[4.25rem] items-start gap-2 px-4 py-2.5 text-left font-normal leading-relaxed text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200')}
               >
                 <PenLine size={14} aria-hidden /> Scrivi una glossa…
               </button>
@@ -780,9 +794,14 @@ export function ArticleDiscussionPanel({
             {onPassages.length > 0 && (
               <h4 data-gloss-row="" className="pt-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Sui passaggi</h4>
             )}
-            {align ? (
+            {align && !topOnly ? (
               <AlignedGlosses threads={onPassages} {...align} litId={litThreadId} render={renderThread} />
             ) : onPassages.map(row)}
+            {more > 0 && (
+              <p data-gloss-row="" className="text-sm text-slate-600 dark:text-slate-400">
+                {more === 1 ? 'Un’altra glossa' : `Altre ${more} glosse`} nella discussione completa, sul web di LexCraft.
+              </p>
+            )}
           </>
         )}
       </section>

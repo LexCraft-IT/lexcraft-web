@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AlertCircle, Copy, ExternalLink, FolderPlus, Link2, RotateCw, Search } from 'lucide-react';
 import { Button } from '../../ui/Button';
+import { buttonClassName } from '../../ui/buttonStyles';
 import { SkeletonText } from '../../ui/Skeleton';
 import { Toast, type ToastProps } from '../../ui/Toast';
 import { TOUCH_TARGET_RESPONSIVE } from '../../../constants/interactions';
@@ -175,17 +176,19 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
         >
           {hostDossier ? 'Aggiungi a questa pratica' : 'Aggiungi alla pratica'}
         </Button>
+        <DecisionDownloads answer={answer} identity={answer.identita} />
+        {/* The source's own copy last, for every court (collaudo F25): «PDF originale della Corte» where the court gives
+            one (in `DecisionDownloads`), «Apri sulla fonte» where it has a page; drawn as the commands beside it. */}
         {sourceUrl && (
           <a
             href={sourceUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-md px-3 text-sm text-primary-600 hover:underline focus-visible:outline-none md:min-h-0 dark:text-primary-400"
+            className={cn(buttonClassName('secondary', 'sm'), TOUCH_TARGET_RESPONSIVE)}
           >
             <ExternalLink size={16} aria-hidden /> Apri sulla fonte
           </a>
         )}
-        <DecisionDownloads answer={answer} identity={answer.identita} />
         {actions}
       </div>
       {/* «Aggiungi alla pratica» opens under the commands, in the page (LC125, L-73). The item keeps the identity and
