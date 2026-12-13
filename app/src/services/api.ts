@@ -35,7 +35,9 @@ const apiClient: AxiosInstance = axios.create({
 
 /**
  * The requests whose 401 is not the end of a session: the sign-in and the sign-up (their 401 answers the credentials
- * and goes to the form as it is, LC14), and `/auth/me` at start (a 401 there only says «not signed in»).
+ * and goes to the form as it is, LC14), `/auth/me` at start (a 401 there only says «not signed in»), and
+ * `/local/online`, the question whether the page runs in the desktop app, which the web online answers 401 to a reader
+ * with no account (the norms read without signing in, G-774): a question about the place, never about the session.
  */
 const NOT_A_SESSION_END = [
   '/auth/login',
@@ -46,6 +48,8 @@ const NOT_A_SESSION_END = [
   '/auth/resend-verification',
   '/auth/forgot-password',
   '/auth/reset-password',
+  // The question where the page runs: the web answers it 401 to a reader with no account (G-774).
+  '/local/online',
 ];
 
 /**
@@ -93,6 +97,17 @@ export const ONLINE_SECTION_NOTES = {
   connectApp: 'Collegare un’app AI si fa sul web di LexCraft.',
   merlt: 'I dati di MERL-T si gestiscono sul web di LexCraft.',
 } as const;
+
+/** The norms read without signing in (G-774): the limit reached, and the invitation to sign in. */
+export const ANONYMOUS_LIMIT_WORDS = {
+  reached: 'Hai letto molte norme senza accedere: senza un account se ne leggono fino a 60 ogni 10 minuti e 300 al giorno. Accedi per continuare.',
+  invite: 'Con un account leggi senza questo limite, e hai le sentenze, le note e i dossier di studio.',
+} as const;
+
+/** Whether an answer is the limit of the norms read without signing in (429 `anonymous_limit`). */
+export function isAnonymousLimit(status: number, body: unknown): boolean {
+  return status === 429 && (body as { code?: unknown } | null)?.code === 'anonymous_limit';
+}
 
 /** The plain words a reader gets when the server could not be reached. */
 export const CONNECTION_FAILED_MESSAGE = 'Connessione al server non riuscita. La sessione resta aperta: riprova tra poco.';

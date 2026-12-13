@@ -8,6 +8,7 @@ import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { ConnectGate } from './features/connections/ConnectGate';
 import { AdminRoute } from './components/auth/AdminRoute';
 import { DecisionAddress } from './components/features/decisions/DecisionAddress';
+import { PublicSearchPage } from './features/publicSearch/PublicSearchPage';
 // In the first chunk, as the dialog it replaces was (LC84): opened from every page, never waited for.
 import { SettingsPage } from './components/features/settings/SettingsPage';
 import { OldAttoRedirect } from './components/features/atti/OldAttoRedirect';
@@ -170,6 +171,8 @@ function App() {
           <Route path="/login" element={null} />
           <Route path="/register" element={null} />
         </Route>
+        {/* The norms read without signing in (G-774): the web's alone (`config/surfaces.ts`, `publicSearch`). */}
+        <Route path="/norme" element={<PublicSearchPage />} />
         {/* The pages the self-service mails lead to (spec 2026-12-13-auth-self-service-design): public. */}
         <Route path="/verify-email" element={<VerifyEmailPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
