@@ -17,6 +17,8 @@ export interface ActCommandBarProps {
   end: { icon: ReactNode; label: string; title: string; onClick: () => void };
   /** The act's structure, drawn under the line. */
   structure?: ReactNode;
+  /** The act's heading line drawn over the row (F11): its estremi and the article's version. */
+  head?: ReactNode;
   /** A window's line is the header the find window keeps clear of. */
   windowHeader?: boolean;
   className?: string;
@@ -26,9 +28,10 @@ export interface ActCommandBarProps {
  * «Lettura pulita» (Luca 28-11): the one row of commands over an article, shared by the act's sheet and by a window
  * beside it — the stepper (`children`), the open article's tools (drawn here by its bar), the PDF and the last command.
  */
-export function ActCommandBar({ children, setStatusSlot, setToolsSlot, onViewPdf, commands, end, structure, windowHeader, className }: ActCommandBarProps) {
+export function ActCommandBar({ children, setStatusSlot, setToolsSlot, onViewPdf, commands, end, structure, head, windowHeader, className }: ActCommandBarProps) {
   return (
     <>
+      {head}
       <div
         data-banco-bar=""
         data-in-head=""

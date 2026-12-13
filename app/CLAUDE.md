@@ -1413,6 +1413,13 @@ the window is pointed at this very text (`useFindWindowScopedTo(…, exact)`), e
 uses the same two functions, and they must stay byte-identical or annotations
 made on one surface stop appearing on the other.
 
+**The act's heading line** (F11, collaudo T166): in the «lettura pulita» (a computer's search) the act has no head of its
+own, so one line over its row of commands (`ActCommandBar`'s `head`, `[data-act-head-line]`) says the act's estremi
+(`actIdentity`, only when they carry a date or a number and differ from the tab's name: a bare «c.c.» says nothing) and
+the open article's version, drawn there by its toolbar (`ActHeadSlots.headStatus`) while the panel is beside the text.
+The version's day is written in words at every width («In vigore dal 17 luglio 2024»): the phone's figures («17/7/2024»,
+LC70) read as a second format and are gone.
+
 **«Considerando»** (`/considerando?tipo=…&anno=…&numero=…&n=26`, `components/features/recitals/RecitalsPage`; the reading
 alone of the core's spec `2026-11-17-eu-recitals-design.md`): the recitals of a regulation or a directive of the Union,
 opened from the act's commands (`RecitalsCommand`, which asks the router only for such an act: the practice's parts draw
