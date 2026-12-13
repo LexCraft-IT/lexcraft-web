@@ -5,7 +5,11 @@ vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ login: vi.fn(), loa
 import { PASSWORD_RULE_ERROR } from '../../../services/api';
 
 const register = vi.fn();
-vi.mock('../../../services/authService', () => ({ isSessionKnown: () => true, register: (...args: unknown[]) => register(...args) }));
+vi.mock('../../../services/authService', () => ({
+  isSessionKnown: () => true,
+  register: (...args: unknown[]) => register(...args),
+  resendVerification: vi.fn(async () => ({ message: 'ok' })),
+}));
 
 import { renderAuth } from './renderAuth';
 
@@ -76,6 +80,15 @@ describe('RegisterForm', () => {
     expect(within(panel()).getByLabelText('Email')).toHaveFocus();
   });
 
+  it('puts the focus on the username when the server says it is in use', async () => {
+    register.mockRejectedValueOnce({ status: 400, message: 'Questo nome utente è già in uso.', data: { error: 'username_taken' } });
+    renderAuth('/register');
+    fill({ email: 'avv@studio.it', username: 'avv_rossi', password: 'Segreta123', confirm: 'Segreta123' });
+    submit();
+    expect(await screen.findByRole('alert')).toHaveTextContent('già in uso');
+    expect(within(panel()).getByLabelText('Username')).toHaveFocus();
+  });
+
   it('shows one eye for both password fields, a 44 px button with its name', () => {
     renderAuth('/register');
     const eye = within(panel()).getByRole('button', { name: 'Mostra la password' });
@@ -93,7 +106,7 @@ describe('RegisterForm', () => {
     expect(within(panel()).getByRole('img', { name: 'Sicurezza della password: forte' })).toBeInTheDocument();
   });
 
-  it('after signing up, the wait for approval in the same card, and «Torna ad Accedi» back to the tab', async () => {
+  it('after signing up, «Controlla la posta» in the same card, and «Torna ad Accedi» back to the tab', async () => {
     renderAuth('/register');
     fill({ email: 'avv@studio.it', username: 'avv_rossi', password: 'Segreta123', confirm: 'Segreta123' });
     // Where the focus is the moment the confirmation enters the page, in the microtask after React's commit, where
@@ -101,19 +114,20 @@ describe('RegisterForm', () => {
     // task of React's scheduler): this caught the flake at every run, where the bare `toHaveFocus` lost only a race.
     let focusWhenShown: Element | null | undefined;
     const observer = new MutationObserver(() => {
-      if (focusWhenShown === undefined && screen.queryByRole('heading', { name: 'Registrazione completata' })) focusWhenShown = document.activeElement;
+      if (focusWhenShown === undefined && screen.queryByRole('heading', { name: 'Controlla la posta' })) focusWhenShown = document.activeElement;
     });
     observer.observe(document.body, { childList: true, subtree: true });
     let heading: HTMLElement;
     try {
       submit();
-      heading = await screen.findByRole('heading', { name: 'Registrazione completata' });
+      heading = await screen.findByRole('heading', { name: 'Controlla la posta' });
     } finally {
       observer.disconnect();
     }
     expect(focusWhenShown).toBe(heading);
     expect(heading).toHaveFocus();
-    expect(within(panel()).getByText('È in attesa di approvazione da parte di un amministratore.')).toBeInTheDocument();
+    expect(within(panel()).getByText('avv@studio.it')).toBeInTheDocument();
+    expect(within(panel()).getByRole('button', { name: 'Invia di nuovo il link' })).toBeInTheDocument();
     expect(screen.getByRole('tablist')).toBeInTheDocument();
     fireEvent.click(within(panel()).getByRole('button', { name: 'Torna ad Accedi' }));
     expect(screen.getByTestId('address')).toHaveTextContent('/login');
@@ -125,10 +139,10 @@ describe('RegisterForm', () => {
     renderAuth('/register');
     fill({ email: 'avv@studio.it', username: 'avv_rossi', password: 'Segreta123', confirm: 'Segreta123' });
     submit();
-    await screen.findByRole('heading', { name: 'Registrazione completata' });
+    await screen.findByRole('heading', { name: 'Controlla la posta' });
     fireEvent.click(screen.getByRole('tab', { name: 'Accedi' }));
     fireEvent.click(screen.getByRole('tab', { name: 'Registrati' }));
-    expect(screen.queryByRole('heading', { name: 'Registrazione completata' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Controlla la posta' })).toBeNull();
     expect(within(panel()).getByLabelText('Email')).toHaveValue('');
     expect(within(panel()).getByLabelText('Username')).toHaveValue('');
     expect(within(panel()).getByLabelText('Email')).toHaveFocus();

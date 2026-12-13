@@ -307,9 +307,19 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   the cursor in the new form's first field (once it is enabled), the arrows keep it on the tabs; the mark
   slides by `transform`, the form leaving fades (its `visibility` follows at the end of the fade; the form
   coming in has no transition, which would hold it hidden for a frame and lose the focus sent to its first
-  field), the next comes in from the side of its tab, and under reduced motion the change is immediate; the wait for approval
-  after signing up is drawn
-  in the same card), `/crediti` (public, below), `/connect` (the consent page an MCP client's
+  field), the next comes in from the side of its tab, and under reduced motion the change is immediate; «Controlla la
+  posta» after signing up is drawn in the same card, with «Invia di nuovo il link» (`ResendLink`), which the sign-in
+  form offers under every 401 (the server answers an address not confirmed as a wrong password, so as not to say
+  which); under the sign-in form, «Password dimenticata?»).
+  The self-service pages (spec 2026-12-13-auth-self-service-design in the core; a base to refine), public, on one plain
+  card (`components/auth/AccountLinkPages.tsx`): `/verify-email`, `/forgot-password`, `/reset-password`. A mail's link
+  carries its token in the fragment (`#token=`), read once and taken off the address; it is spent only by a submit
+  («Conferma e accedi», which asks for the password chosen at sign-up, «Salva la nuova password»), so a mail scanner
+  that opens links does not use it up. Sign-up,
+  «another link» and «password forgotten» get one answer whatever the address (no enumeration); a username in use is a
+  400 `username_taken`, which puts the focus on that field. Confirming signs in (the server sets the cookie, unless an
+  administrator must approve); a reset opens no session and ends every other.
+  Also outside the layout: `/crediti` (public, below), `/connect` (the consent page an MCP client's
   authorization request lands on: signed in, the user approves or refuses) and
   `/admin/*` (admins only).
 - **The credits** (C1, 19 Oct 2026): `data/credits.ts` is the one source of truth for a source's

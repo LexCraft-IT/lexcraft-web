@@ -54,6 +54,8 @@ const PAGES: ReadonlyArray<readonly [RegExp, string]> = [
   [/^\/documents(\/|$)/, 'Analizza documento'],
   [/^\/rassegne(\/|$)/, 'Rassegne'],
   [/^\/considerando(\/|$)/, 'Considerando'],
+  [/^\/provvedimenti\/?$/, 'Prassi e autorità'],
+  [/^\/provvedimenti\//, 'Provvedimento'],
   [/^\/collega-app(\/|$)/, 'Collega un’app AI'],
   [/^\/impostazioni(\/|$)/, 'Impostazioni'],
   [/^\/admin(\/|$)/, 'Amministrazione'],

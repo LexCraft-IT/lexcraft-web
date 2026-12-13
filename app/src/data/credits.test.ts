@@ -25,6 +25,8 @@ const APPROVED_SOURCES: Record<string, string> = {
  */
 const PROPOSED_SOURCES: Record<string, string> = {
   'corte-edu': "Fonte: Corte europea dei diritti dell'uomo, HUDOC, © ECHR-CEDH.",
+  // the authorities' measures (12 December 2026): the site's terms not read yet
+  'garante-privacy': 'Fonte: Garante per la protezione dei dati personali.',
 };
 
 /** Each typeface entry and the packages it covers (the `geist` entry is Geist Mono, its id kept for `/crediti#geist`). */
@@ -61,9 +63,11 @@ describe('credits.ts', () => {
     expect(entry(id as CreditId).attribution).toBe(line);
   });
 
+  // «garante» was here until the Garante privacy's measures were read (design 2026-12-12 §2): it is now a source of the
+  // page, proposed, and the one name this list no longer forbids.
   it('names no source left out of the page (group B, C and D, Brocardi)', () => {
     const all = JSON.stringify(CREDITS).toLowerCase();
-    for (const name of ['gazzetta', 'camera', 'garante', 'cellar', 'tmview', 'vies', 'brocardi', 'istat', 'mimit']) {
+    for (const name of ['gazzetta', 'camera', 'cellar', 'tmview', 'vies', 'brocardi', 'istat', 'mimit']) {
       expect(all).not.toContain(name);
     }
   });

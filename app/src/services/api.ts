@@ -39,7 +39,18 @@ const apiClient: AxiosInstance = axios.create({
  * `/local/online`, the question whether the page runs in the desktop app, which the web online answers 401 to a reader
  * with no account (the norms read without signing in, G-774): a question about the place, never about the session.
  */
-const NOT_A_SESSION_END = ['/auth/login', '/auth/register', '/auth/me', '/local/online'];
+const NOT_A_SESSION_END = [
+  '/auth/login',
+  '/auth/register',
+  '/auth/me',
+  // The self-service links' pages are public: no session to end there.
+  '/auth/verify-email',
+  '/auth/resend-verification',
+  '/auth/forgot-password',
+  '/auth/reset-password',
+  // The question where the page runs: the web answers it 401 to a reader with no account (G-774).
+  '/local/online',
+];
 
 /**
  * The session is over (a 401): everything of the person goes, and the sign-in page opens, which brings the reader

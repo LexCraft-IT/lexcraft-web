@@ -586,7 +586,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
             {section === 'gymnasium' && (
               <>
                 {/* The three of every section (Luca 27-11): the search, Learn's own to-do list (LC130), the study dossiers. */}
-                {searchEntry('Ricerca', ['/rassegne', '/documents', '/considerando'])}
+                {searchEntry('Ricerca', ['/rassegne', '/documents', '/considerando', '/provvedimenti'])}
                 <NavItem to="/learn/attivita/scadenziario" activeOn={['/learn/attivita']} icon={CalendarCheck} label="Attività" onClick={closeMobile} badgeCount={studyTodayCount} badgeLabel={todayCountLabel(studyTodayCount)} layout={layout} />
                 {shown('studyDossiers') && <NavItem to="/pratiche" icon={Folder} label="Dossier di studio" shortLabel="Dossier" onClick={closeMobile} id="tour-nav-dossier" layout={layout} />}
                 <div aria-hidden className={cn("h-px bg-slate-200 dark:bg-slate-700", layout === 'rail' ? "mx-auto w-6" : "my-1.5 w-full")} />
@@ -611,7 +611,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
                 {/* Scadenziario, Ricerca, Dossier, then the tools that are coming (D-315, LC47, LC48). «Prossimi
                     giorni» and «Lista d'ingresso» are tabs of Work's page (`OpusPage`), «Rassegne» a link of the search page (LC8). */}
                 {gestionale && <NavItem to="/work/quadro" activeOn={['/work/registro', '/work/depositi', '/work/impostazioni']} icon={LayoutDashboard} label="Quadro" onClick={closeMobile} layout={layout} />}
-                {searchEntry('Ricerca', ['/rassegne', '/documents', '/considerando'])}
+                {searchEntry('Ricerca', ['/rassegne', '/documents', '/considerando', '/provvedimenti'])}
                 <NavItem to="/work/scadenziario" activeOn={['/work/prossimi', '/work/mese', '/work/ingresso', '/work/cestino']} icon={CalendarCheck} label="Agenda" onClick={closeMobile} badgeCount={todayCount} badgeLabel={todayCountLabel(todayCount)} layout={layout} />
                 {/* The practices are the app's (G-775): on the web this section is «Ricerca», its search alone. */}
                 {shown('practices') && <NavItem to="/pratiche" icon={Folder} label="Pratiche" onClick={closeMobile} id="tour-nav-dossier" layout={layout} />}
@@ -628,7 +628,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
                     no «Analizza documento» — it is on the Scrivania, `/documents` stays as «Rivedi il documento»'s page. */}
               </>
             )}
-            {section === 'academia' && searchEntry('Ricerca', ['/rassegne', '/documents', '/considerando'])}
+            {section === 'academia' && searchEntry('Ricerca', ['/rassegne', '/documents', '/considerando', '/provvedimenti'])}
             {section === 'academia' && showAssistant && (
               <>
                 <NavItem to="/labs" end activeOn={['/labs/contribuisci', '/labs/valida']} icon={Scale} label="Assistente" onClick={closeMobile} layout={layout} />
@@ -641,7 +641,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
               <>
                 {/* The three of every section (Luca 27-11): the search, the Forum's own to-do list (the «forum» tasks: what is
                     owed to the community), the public dossiers; then the Community. */}
-                {searchEntry('Ricerca', ['/rassegne', '/documents', '/considerando'])}
+                {searchEntry('Ricerca', ['/rassegne', '/documents', '/considerando', '/provvedimenti'])}
                 <NavItem to="/forum/attivita/scadenziario" activeOn={['/forum/attivita']} icon={CalendarCheck} label="Attività" onClick={closeMobile} badgeCount={forumTodayCount} badgeLabel={todayCountLabel(forumTodayCount)} layout={layout} />
                 <NavItem to="/forum" end icon={FolderOpen} label="Dossier pubblici" onClick={closeMobile} badgeCount={forumNotifications.total - (forumNotifications.community ?? 0)} layout={layout} />
                 <div aria-hidden className={cn("h-px bg-slate-200 dark:bg-slate-700", layout === 'rail' ? "mx-auto w-6" : "my-1.5 w-full")} />

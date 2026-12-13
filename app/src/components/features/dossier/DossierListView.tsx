@@ -25,6 +25,7 @@ import { AttributionChip } from '../bulletin/AttributionChip';
 import { sectionOfDossierKind, useDossierKind } from '../../../features/sections/useSection';
 import { kindLabel } from './dossierKinds';
 import { actsSummary, countsParts, layoutDossier } from './dossierLayout';
+import { provvedimentoCitationOf } from '../../../utils/measureItem';
 import { HEADER_ICON_BUTTON } from './dossierStyles';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
@@ -130,6 +131,7 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
                    item.data.numero_articolo?.includes(q);
           }
           if (item.type === 'sentenza') return decisionCitationOf(item.data).toLowerCase().includes(q);
+          if (item.type === 'provvedimento') return provvedimentoCitationOf(item.data).toLowerCase().includes(q);
           return item.data?.toLowerCase?.().includes(q);
         })
       );

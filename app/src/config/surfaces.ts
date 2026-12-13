@@ -43,7 +43,7 @@ export const FEATURES = {
     name: 'Ricerca',
     web: 'full',
     app: 'full',
-    paths: ['/', '/sentenze', '/rassegne', '/considerando'],
+    paths: ['/', '/sentenze', '/rassegne', '/considerando', '/provvedimenti'],
   },
   /** The norms read without signing in (G-774), outside the signed-in layout: the web's. */
   publicSearch: { name: 'Norme senza accesso', web: 'full', app: 'absent', paths: ['/norme'] },

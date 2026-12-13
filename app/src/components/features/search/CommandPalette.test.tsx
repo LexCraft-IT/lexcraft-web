@@ -477,6 +477,72 @@ describe('CommandPalette — a decision named in the box', () => {
   });
 });
 
+/**
+ * A measure of the Garante privacy or of CONSOB typed in the box (design 2026-12-12 §6.1): read before the norm
+ * parser and after a decision, Enter opens the measure's page, and «Sentenza» lists the two authorities as a group.
+ */
+describe('CommandPalette — a measure of an authority named in the box', () => {
+  afterEach(() => appStore.setState({ customAliases: [] }));
+
+  it.each([
+    ['Garante privacy, provv. n. 112/2023', 'Garante privacy, provv. n. 112/2023', '/provvedimenti/garante-privacy/2023/112'],
+    ['delibera Consob n. 23623', 'Consob, delibera n. 23623', '/provvedimenti/consob/delibera/23623'],
+    ['doc. web n. 1712680', 'Garante privacy, doc. web n. 1712680', '/provvedimenti/garante-privacy/doc-web/1712680'],
+  ])('«%s» shows the reading, announces it, and Enter opens its page', async (words, label, path) => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    const onSearch = vi.fn();
+    const onOpenMeasure = vi.fn();
+    render(<CommandPalette isOpen onClose={onClose} onSearch={onSearch} onOpenMeasure={onOpenMeasure} />);
+
+    await user.type(screen.getByPlaceholderText(/^Norma, sentenza o tema/), words);
+
+    expect(await screen.findByText(/Apri il provvedimento/)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(`Provvedimento: ${label}. Invio per aprire.`);
+    // no norm and no topic is offered beside it, and the server's resolver is not asked
+    expect(screen.queryByText(/Apri l'articolo|nelle sentenze della Cassazione/)).toBeNull();
+    expect(fetch).not.toHaveBeenCalledWith('/parse_query', expect.anything());
+
+    await user.keyboard('{Enter}');
+    expect(onOpenMeasure).toHaveBeenCalledWith(path);
+    expect(onClose).toHaveBeenCalled();
+    expect(onSearch).not.toHaveBeenCalled();
+  });
+
+  it('does not read a measure when the first word is a custom alias trigger', async () => {
+    appStore.setState({
+      customAliases: [{
+        id: 'a1', trigger: 'garante', type: 'reference' as const,
+        expandTo: 'Art. 1490 c.c.', usageCount: 0, createdAt: '2026-08-27T00:00:00.000Z',
+      }],
+    } as never);
+    const user = userEvent.setup();
+    const onOpenMeasure = vi.fn();
+    render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} onOpenMeasure={onOpenMeasure} />);
+    await user.type(screen.getByPlaceholderText(/^Norma, sentenza o tema/), 'garante privacy 112/2023');
+    expect(screen.queryByText(/Apri il provvedimento/)).toBeNull();
+    await user.keyboard('{Enter}');
+    expect(onOpenMeasure).not.toHaveBeenCalled();
+  });
+
+  it('«Sentenza» lists the authorities under «Autorità»; each writes its head in the field, and the words then open it', async () => {
+    const user = userEvent.setup();
+    const onOpenMeasure = vi.fn();
+    render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} onOpenMeasure={onOpenMeasure} />);
+    const box = screen.getByPlaceholderText(/^Norma, sentenza o tema/);
+    await user.click(screen.getByRole('button', { name: 'Sentenza' }));
+    expect(screen.getByText('Autorità')).toBeInTheDocument();
+    expect(screen.getByText('Consob')).toBeInTheDocument();
+    await user.click(screen.getByText('Garante privacy'));
+    expect(box).toHaveValue('Garante privacy, provv. n. ');
+    await user.type(box, '112/2023');
+    // locked on «Sentenza», the measure is still read, and the missing-court line stays away
+    expect(screen.queryByText(/Non riconosco una sentenza/, { selector: 'p:not([role="status"])' })).toBeNull();
+    await user.keyboard('{Enter}');
+    expect(onOpenMeasure).toHaveBeenCalledWith('/provvedimenti/garante-privacy/2023/112');
+  });
+});
+
 describe('CommandPalette — focus on opening', () => {
   it('puts the cursor in the box, so typing goes somewhere', () => {
     renderPalette();

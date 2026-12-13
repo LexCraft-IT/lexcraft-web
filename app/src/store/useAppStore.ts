@@ -4,7 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { immer } from 'zustand/middleware/immer';
 import { v4 as uuidv4 } from 'uuid';
 import { resetNotifications } from '../components/ui/notifications/notifications';
-import type { AppSettings, SettingsSection, Bookmark, Dossier, DossierItem, DossierKind, DossierNormaData, DossierSentenzaData, Annotation, Highlight, Norma, NormaVisitata, ArticleData, SearchParams, QuickNorm, CustomAlias, Environment } from '../types';
+import type { AppSettings, SettingsSection, Bookmark, Dossier, DossierItem, DossierKind, DossierNormaData, DossierSentenzaData, DossierProvvedimentoData, Annotation, Highlight, Norma, NormaVisitata, ArticleData, SearchParams, QuickNorm, CustomAlias, Environment } from '../types';
 import { getErrorMessage } from '../utils/errors';
 import {
     appendBackEntry,
@@ -663,7 +663,7 @@ interface AppState {
     deleteDossier: (id: string) => Promise<{ trashId: string; itemCount: number } | null>;
     updateDossier: (id: string, updates: { title?: string; description?: string; tags?: string[]; kind?: DossierKind }) => void;
     toggleDossierPin: (id: string) => void;
-    addToDossier: (dossierId: string, item: DossierNormaData | DossierSentenzaData | string, type: 'norma' | 'note' | 'sentenza') => void;
+    addToDossier: (dossierId: string, item: DossierNormaData | DossierSentenzaData | DossierProvvedimentoData | string, type: 'norma' | 'note' | 'sentenza' | 'provvedimento') => void;
     /** Moves entries to the trash in one call; the trash entry's id (for «Annulla»), or null when refused (put back, error shown). */
     trashDossierItems: (dossierId: string, itemIds: string[]) => Promise<string | null>;
     setDossierItemOrder: (dossierId: string, itemIds: string[]) => void;
@@ -2001,7 +2001,9 @@ const appStore = createStore<AppState>()(
                     ? { id: tempId, type: 'note', data: itemData as string, addedAt }
                     : type === 'sentenza'
                         ? { id: tempId, type: 'sentenza', data: itemData as DossierSentenzaData, addedAt }
-                        : { id: tempId, type: 'norma', data: itemData as DossierNormaData, addedAt };
+                        : type === 'provvedimento'
+                            ? { id: tempId, type: 'provvedimento', data: itemData as DossierProvvedimentoData, addedAt }
+                            : { id: tempId, type: 'norma', data: itemData as DossierNormaData, addedAt };
 
                 // Optimistic update
                 set((state) => {
