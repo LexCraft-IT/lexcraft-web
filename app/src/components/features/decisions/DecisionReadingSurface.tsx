@@ -453,19 +453,21 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
               label="A margine della decisione"
               active={active}
               onPick={(id) => pick(id as Tab)}
+              // The same tabs for every court, in the order of a norm's panel (Note, then Glosse): «Passaggi» too where
+              // none was found, saying so (collaudo F25).
               tabs={[
                 { id: 'card', label: 'Estremi' },
-                ...(passages.length > 0 ? [{ id: 'passages', label: 'Passaggi', name: 'Passaggi chiave', count: passages.length }] : []),
+                { id: 'passages', label: 'Passaggi', name: 'Passaggi chiave', count: passages.length },
                 { id: 'notes', label: 'Note', count: decisionNotes.length },
-                { id: 'highlights', label: 'Evidenziazioni', count: decisionHighlights.length },
                 { id: 'glosses', label: 'Glosse', count: glossCount },
+                { id: 'highlights', label: 'Evidenziazioni', count: decisionHighlights.length },
               ]}
             />
             <div {...tabPanelProps(tabsId, 'card', active)}>{card}</div>
-            {passages.length > 0 && <div {...tabPanelProps(tabsId, 'passages', active)}><KeyPassagesList {...passagesProps} /></div>}
+            <div {...tabPanelProps(tabsId, 'passages', active)}><KeyPassagesList {...passagesProps} /></div>
             <div {...tabPanelProps(tabsId, 'notes', active)}>{notesSpace}</div>
-            <div {...tabPanelProps(tabsId, 'highlights', active)}>{highlightsSpace}</div>
             <div {...tabPanelProps(tabsId, 'glosses', active)}>{glossesSpace}</div>
+            <div {...tabPanelProps(tabsId, 'highlights', active)}>{highlightsSpace}</div>
           </aside>
         </InTab.Provider>
       )}

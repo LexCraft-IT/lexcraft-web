@@ -8,6 +8,7 @@ import { buildItemKey } from '../../../utils/normaKeys';
 import { formatNormCitation, unversionedCitation, withCitation } from '../../../utils/citation';
 import { todayInRome } from '../../../utils/dateUtils';
 import { describeVersion } from '../../../utils/versionDisplay';
+import { withStruckDown } from '../../../utils/sourceStatus';
 import type { ArticleData, NormaVisitata } from '../../../types';
 import { Button } from '../../ui/Button';
 import { ArticleBody } from '../search/ArticleBody';
@@ -53,7 +54,9 @@ export function ArticleReadOnly({ norma, showToast, failure }: ArticleReadOnlyPr
 
   const current = settled?.key === requestKey ? settled : null;
   const article = current && 'article' in current ? current.article : undefined;
-  const display = article ? describeVersion(article.validity, norma, article.upcoming) : null;
+  const display = article
+    ? withStruckDown(describeVersion(article.validity, norma, article.upcoming), article.illegittimita_costituzionale, article.validity)
+    : null;
 
   const rawText = article?.article_text || '';
   const structure = useMemo(() => parseArticleStructure(rawText), [rawText]);

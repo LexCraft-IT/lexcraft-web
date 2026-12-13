@@ -99,17 +99,20 @@ export function ArticleCardsRow({ norma, articleText, structure, historical, ref
           ) : (
             <span>Nessuna scheda su questo articolo</span>
           )}
-          <span aria-hidden="true"> · </span>
+          <span data-cards-sep="" aria-hidden="true"> · </span>
         </>
       )}
-      {canCreate ? (
-        newCard
-      ) : (
-        <>
-          <Tooltip content={PAST_REASON}>{newCard}</Tooltip>
-          <span id={reasonId} className="sr-only">{PAST_REASON}</span>
-        </>
-      )}
+      {/* In the panel's «Schede» the command goes on a line of its own, under the words (collaudo F28, `banco.css`). */}
+      <span data-cards-new="">
+        {canCreate ? (
+          newCard
+        ) : (
+          <>
+            <Tooltip content={PAST_REASON}>{newCard}</Tooltip>
+            <span id={reasonId} className="sr-only">{PAST_REASON}</span>
+          </>
+        )}
+      </span>
 
       <ArticleCardsPeek isOpen={peekOpen && count > 0} anchorEl={countButton} cards={cards} articleLabel={citeNorm(norma)} onClose={() => setPeekOpen(false)} />
       <CardFormDialog

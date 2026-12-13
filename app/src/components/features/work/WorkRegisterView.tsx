@@ -20,25 +20,10 @@ import { useWorkRead } from './WorkRegisterRead';
 import { AREA_LABEL, PRACTICE_STATUS_LABEL, WORK_PATH } from './workLabels';
 import { BADGE, BADGE_TONE, COUNT_PILL, DEADLINE_TONE, EVENT_ROW, ROW_LINK } from './workStyles';
 import { openWorkEvent, workStore } from './workStore';
+import { nextByPractice } from './practiceIndex';
 
 /** The open events as the register has them: read, on their way, or not readable (never drawn as «none»). */
 type EventsRead = 'ok' | 'loading' | 'unread';
-
-/** Per practice: its next open event (the earliest not past) and whether one of its open events rings an alarm. */
-function nextByPractice(events: WorkEvent[]) {
-  const next = new Map<string, WorkEvent>();
-  const alarms = new Set<string>();
-  const opened = new Map<string, number>();
-  for (const event of events) {
-    if (!event.open) continue;
-    opened.set(event.practice, (opened.get(event.practice) ?? 0) + 1);
-    if (event.alarm) alarms.add(event.practice);
-    if (event.effectiveDate === null || (event.daysLeft ?? -1) < 0) continue;
-    const best = next.get(event.practice);
-    if (!best || event.effectiveDate < (best.effectiveDate as string)) next.set(event.practice, event);
-  }
-  return { next, alarms, opened };
-}
 
 /** The practice as a row, on a phone's «Elenco»: its name, state and alarm; client and counterparty; next event with its count. */
 function PracticeRow({ practice, name, next, alarm, today, read }: { practice: WorkPractice; name: string; next?: WorkEvent; alarm: boolean; today: string; read: EventsRead }) {

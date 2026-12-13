@@ -3011,7 +3011,17 @@ It is **grouped by act** (spec `docs/superpowers/specs/2026-10-04-dossier-per-at
   decisions (`DecisionView`'s actions, with `sentenza`, opening under them): a space in the page (LC125, L-73, `Expand`). It lists recent dossiers,
   guards duplicates, and its inline "Nuovo dossier" waits for the server id
   before adding — `createDossier()` returns `Promise<string | null>`.
-  `DossierModal` is create-only and opens on its form («Nuovo dossier», the name field focused; B7).
+  `DossierModal` is create-only and opens on its form («Nuovo dossier», the name field focused; B7), and the list
+  opens the dossier it made (`onCreated`, W8). In the desktop app «Nuova pratica» of «Pratiche» is not it: it is the
+  register's `WorkRegisterNew` (client, counterparty, name, code), the one way a practice begins there (W1); its
+  practice makes the dossier and opens. The list's cards and rows (`usePracticeIndex`, `PracticeListLines`) say a
+  practice's code, state, parties and next event, the rows' «Prossimo evento» taking the count's place (W7); a
+  dossier with no practice says none of them, and on the web nothing of Work is read.
+  A dossier's page with a Work practice (the desktop app, `useDossierWork`) has one row of tabs with nothing twice (W2,
+  the memo of 12 December, point 15): «Fonti», «Atti», «Quadro» (the practice's data and events, then the dossier's
+  «Compiti» and «Termini»), «Procedimenti», «Cronologia» (the practice's diary, then the dated facts of the sources and
+  notes), then Work's own sections (`WORK_SECTIONS`). An old `?vista=compiti` opens «Quadro», `?vista=diario`
+  «Cronologia» (`WORK_FOLDED_VIEWS`); without a practice «Compiti» is a tab as before.
 - **Rows** (`DossierArticleRow`): the expand toggle lives on a header-scoped
   sub-div, never wrapping the reader or the action buttons (see gotcha 22); the
   star and the removal are 44 px at every width (S7c). The accessible name carries the server's
@@ -3203,7 +3213,10 @@ Duplicating any of these is a defect, not a shortcut.
   ("art. 5 del codice civile") through `FULL_ACT_NAMES`, the palette's own
   vocabulary. An article the prose gives to an act no pattern can read
   ("art. 17 della legge 23 agosto 1988, n. 400") gets no link on the
-  client rather than one to the act being read.
+  client rather than one to the act being read; so does one the prose gives to a convention, protocol, charter,
+  statute, treaty, agreement or consolidated text («art. 6 della Convenzione …»), also past «secondo comma»,
+  «primo periodo», «paragrafo 2» or «lettera m)» (`OTHER_ACT_SOURCE`, `ARTICLE_CLAUSE_SOURCE` in `citationMatcher.ts`);
+  «della presente/stessa legge» stays on the act being read.
 - `utils/sources/` — how a norm is written, for each use (the source convention,
   `docs/superpowers/specs/2026-10-04-source-convention-design.md`; pinned to
   `conventions/sources/golden.json` by `sources/__tests__/golden.test.ts`):
@@ -3296,7 +3309,15 @@ Duplicating any of these is a defect, not a shortcut.
 - `utils/deepLinks.ts` — `buildSearchDeepLink(params, articleId)` /
   `parseSearchDeepLink(value)`: the `?norma=` share link (base64url JSON with
   an optional article to focus, which `SearchPanel` focuses even inside a
-  range). `SearchPanel` still reads the older `?share=`.
+  range). `SearchPanel` still reads the older `?share=`. `articleDeepLinkValue(norma_data)` is an article's value
+  (`searchParamsOfArticle` + `encodeSearchDeepLink`), the same as its «Condividi link».
+- `hooks/useReadingAddress.ts` — **the reading's address** (F5, collaudo T166): the article an act shows on the search
+  page (`PracticeActBlock`, when it is the one act drawn: in the tabs or alone) is written into the address as
+  `/?norma=…`; the first in place (`replace`), each next one a step of its own (`push`), so a reload opens it again,
+  the address can be shared and «indietro» goes back to the article read before. Written when the article read
+  changes, never when the address does; `SearchPanel` reads the value (not the one it wrote, `readingAddressShown`):
+  an article the active practice holds is revealed (its act's tab chosen), any other is searched. With nothing read on
+  the active practice the value is dropped from the address. Decisions keep `/sentenze/…`, which still redirects to `/`.
 - `utils/searchFilters.ts` — `matchesSearchFilters(article, filters)` for the
   palette's source / historical / year filters, applied
   client-side to each streamed result. `SearchPanel` counts what a filter
@@ -4058,3 +4079,7 @@ meant to stay split; add new features as new files, not inside the shells:
     «Prossimi giorni» with it — slides up with no scrollbar to bring it back (seen in a headless pass at 390 and 1366
     px, 21 October 2026). To bring a block under a sticky row, scroll the scroller alone (`scrollParentOf`, then
     `scrollTo` with the row's `top` and height subtracted), as `UpcomingView` does.
+35. **`Expand` opens on a change from closed to open, never on a second run of its effect.** StrictMode runs the
+    effect twice at mount; a space drawn open (the case law's rows, `<Expand open>`) took the second run for an
+    opening, took the focus and called `scrollIntoView`, which scrolled the panel and the page by ~95 px each time an
+    article opened (F10, collaudo T166). The effect compares `open` with the value its last run saw.

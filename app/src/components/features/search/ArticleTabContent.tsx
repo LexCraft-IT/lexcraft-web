@@ -9,7 +9,7 @@ import { InTab } from '../../../spike/inTab';
 import { useWideEnough } from '../../../spike/useWideEnough';
 import { useIsDesktop } from '../../../hooks/useIsDesktop';
 import { cn } from '../../../lib/utils';
-import type { ArticleData, SearchParams } from '../../../types';
+import type { ArticleData } from '../../../types';
 import { CaseLawSection } from './CaseLawSection';
 import { Clock, ExternalLink, PanelRightOpen, X } from 'lucide-react';
 import { Button } from '../../ui/Button';
@@ -22,7 +22,7 @@ import { DossierNoteList } from '../dossier/DossierNoteList';
 import { removeItemsWithUndo } from '../dossier/removeItemsWithUndo';
 import { useEntryProposals } from '../../../hooks/useEntryProposals';
 import { useGlossPassage } from '../../../hooks/useGlossPassage';
-import { articleNumberLabel, partOf } from '../../../utils/articleParts';
+import { articleNumberLabel } from '../../../utils/articleParts';
 import { isGloss } from '../../../utils/aiReview';
 import { GLOSS_WORDS } from '../../../constants/glossWords';
 import { MoveProposalBar } from './MoveProposalBar';
@@ -79,7 +79,7 @@ import type { Annotation, DossierItem, Highlight } from '../../../types';
 import { buildItemKey, uniqueArticleIdFromNorma } from '../../../utils/normaKeys';
 import { citeNorm, shortNorm } from '../../../utils/sources';
 import { downloadTxt, highlightsTxt, notesTxt, slugify } from '../../../utils/annotationExport';
-import { buildSearchDeepLink } from '../../../utils/deepLinks';
+import { buildSearchDeepLink, searchParamsOfArticle } from '../../../utils/deepLinks';
 import { notificationService } from '../../../services/notificationService';
 import { isAuthenticated } from '../../../services/authService';
 import { useDiscussionWiring } from '../../../hooks/useDiscussionWiring';
@@ -89,10 +89,12 @@ import { plainText } from '../../../utils/threadPassages';
 import { PassageThreadsStatus } from './PassageThreadsStatus';
 import { ArticlePartNotice } from './ArticlePartNotice';
 import { VersionBanner } from './VersionBanner';
+import { withStruckDown } from '../../../utils/sourceStatus';
 import { TextAtDateDialog } from './TextAtDateDialog';
 import { formatNormCitation, unversionedCitation, withCitation } from '../../../utils/citation';
 import { copyNormLink, linkPinDay, normLink, normLinkToast } from '../../../utils/normattivaLink';
 import { formatDateForDisplay, todayInRome } from '../../../utils/dateUtils';
+import { euDatesLines } from '../../../utils/euActDates';
 import {
     READ_ONLY_REASON,
     buildTextAtDateParams,
@@ -299,7 +301,11 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     // What the source says about the text that came back, and what that switches
     // off. A past text is a reading: notes, highlights and discussions are keyed
     // by article, not by version, so they would attach to the wrong words.
-    const display = useMemo(() => describeVersion(data.validity, norma_data, data.upcoming), [data.validity, norma_data, data.upcoming]);
+    const display = useMemo(
+        () => withStruckDown(describeVersion(data.validity, norma_data, data.upcoming), data.illegittimita_costituzionale, data.validity),
+        [data.validity, norma_data, data.upcoming, data.illegittimita_costituzionale],
+    );
+    const euLines = useMemo(() => (data.eu_dates ? euDatesLines(data.eu_dates, todayInRome()) : []), [data.eu_dates]);
     const readOnly = display.readOnly;
     // The study cards anchor to the text in force only.
     const cardsHistorical = readOnly || !!versionInfo?.isHistorical;
@@ -585,17 +591,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
 
     const handleShareLink = async () => {
         try {
-            const params: SearchParams = {
-                act_type: norma_data.tipo_atto,
-                act_number: norma_data.numero_atto || '',
-                date: norma_data.data || '',
-                article: norma_data.numero_articolo,
-                annex: norma_data.allegato,
-                version: (norma_data.versione as 'vigente' | 'originale') || 'vigente',
-                version_date: norma_data.data_versione || '',
-                ...(partOf(norma_data.parte) ? { parte: partOf(norma_data.parte) } : {}),
-            };
-            const shareUrl = buildSearchDeepLink(params, uniqueArticleId);
+            const shareUrl = buildSearchDeepLink(searchParamsOfArticle(norma_data), uniqueArticleId);
             await navigator.clipboard.writeText(shareUrl);
             showToast('Link copiato negli appunti', 'success');
         } catch {
@@ -1043,9 +1039,11 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 href={url}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex min-h-[44px] items-center gap-1 text-xs font-medium text-primary-600 dark:text-primary-400 hover:underline md:min-h-0"
+                // In the panel's «Vigenza» at the size and on the edge of the lines above it (collaudo F28).
+                className={cn('inline-flex min-h-[44px] items-center text-primary-600 dark:text-primary-400 hover:underline md:min-h-0',
+                    marginPanel ? 'gap-1.5 text-sm' : 'gap-1 text-xs font-medium')}
             >
-                <ExternalLink size={12} />
+                <ExternalLink size={marginPanel ? 14 : 12} aria-hidden />
                 {/* The source may be EUR-Lex too (Luca 27-11): the link says the source, not which site. */}
                 Visualizza fonte ufficiale
             </a>
@@ -1154,10 +1152,18 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                         <div {...tabPanelProps(tabsId, 'notes', activeTab)}>{notesSpace}</div>
                         <div {...tabPanelProps(tabsId, 'vigenza', activeTab)}>
                             <div data-spike-vigenza="" className="flex flex-col items-start gap-2 text-sm text-slate-600 dark:text-slate-400">
-                                {display.chip ? <VersionStatusChip chip={display.chip} onClick={() => openSpace('date')} /> : <p>La fonte non indica la vigenza di questo testo.</p>}
+                                {display.chip ? <VersionStatusChip chip={display.chip} onClick={() => openSpace('date')} />
+                                    // An EU act: its dates as EUR-Lex lists them (CELLAR, collaudo F20), not a text's window.
+                                    : euLines.length > 0 ? (
+                                        <ul data-eu-dates="" aria-label="Date dell’atto (EUR-Lex)" className="space-y-1">
+                                            {euLines.map((line) => <li key={line} className="flex items-start gap-1.5"><Clock size={14} aria-hidden className="mt-0.5 shrink-0" />{line}</li>)}
+                                        </ul>
+                                    )
+                                    : <p>La fonte non indica la vigenza di questo testo.</p>}
                                 {namedAnnex(norma_data) && <p>Allegato {namedAnnex(norma_data)}</p>}
                                 {space !== 'date' && (
-                                    <Button type="button" variant="quiet" onClick={() => openSpace('date')} icon={<Clock size={14} aria-hidden />} className="gap-1.5 px-2">
+                                    // On the status's edge, as the source's link under it (collaudo F28): one column, one size.
+                                    <Button type="button" variant="quiet" onClick={() => openSpace('date')} icon={<Clock size={14} aria-hidden />} className="gap-1.5 px-0 font-normal hover:bg-transparent hover:underline">
                                         Testo alla data…
                                     </Button>
                                 )}

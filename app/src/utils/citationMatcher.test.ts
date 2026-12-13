@@ -649,3 +649,100 @@ describe('a bare article followed by the act it belongs to', () => {
     expect(extractCitations("l'art. 83, comma 9, lettera b) del presente codice", CPP)).toHaveLength(1);
   });
 });
+
+// Art. 1 of legge 190/2012 cites articles of conventions and of the Constitution; the reader gave them to the law
+// itself (two articles), and the link led to an error. An article the prose gives to another act is never the act
+// being read's.
+describe('a bare article given to another instrument by «del/della …»', () => {
+  const L190 = { tipo_atto: 'legge', numero_atto: '190', data: '2012' };
+  const toL190 = (text: string) => extractCitations(text, L190).filter(m => m.parsed.act_type === 'legge');
+
+  it('keeps the articles of a convention away from the act being read', () => {
+    expect(toL190("ai sensi dell'articolo 6 della Convenzione dell'Organizzazione delle Nazioni Unite contro la corruzione")).toEqual([]);
+    expect(toL190('degli articoli 20 e 21 della Convenzione penale sulla corruzione')).toEqual([]);
+    expect(toL190("dell'art. 3 del Protocollo addizionale alla Convenzione")).toEqual([]);
+    expect(toL190("dell'articolo 7 della Carta dei diritti fondamentali")).toEqual([]);
+    expect(toL190("dell'articolo 4 dello Statuto della Corte")).toEqual([]);
+    expect(toL190("dell'articolo 2 dell'Accordo di partenariato")).toEqual([]);
+    expect(toL190("degli articoli 5 e 6 del Testo unico delle leggi")).toEqual([]);
+    expect(toL190("dell'articolo 49 del Trattato sul funzionamento")).toEqual([]);
+  });
+
+  it('sees past an ordinal clause, a period, a paragraph and a letter', () => {
+    expect(toL190("dell'articolo 6, paragrafo 2, della Convenzione")).toEqual([]);
+    expect(toL190("dell'articolo 6, primo periodo, della Convenzione")).toEqual([]);
+    expect(toL190("dell'articolo 6, comma 1, secondo periodo, della Convenzione")).toEqual([]);
+    expect(toL190("dell'articolo 6, par. 2, lettera b), della Convenzione")).toEqual([]);
+    expect(toL190("degli articoli 20 e 21, secondo comma, della Convenzione penale")).toEqual([]);
+  });
+
+  it('gives «dell\'articolo 117, secondo comma, lettera m), della Costituzione» to the Costituzione', () => {
+    const ms = extractCitations("dell'articolo 117, secondo comma, lettera m), della Costituzione", L190);
+    expect(ms.map(m => [m.parsed.article, m.parsed.act_type])).toEqual([['117', 'costituzione']]);
+    expect(toL190("dell'articolo 117, secondo comma, lettera m), della Costituzione")).toEqual([]);
+  });
+
+  it('reads an ordinal clause before a numbered act', () => {
+    const [m] = extractCitations('art. 5, secondo comma, del d.lgs. 196/2003', L190);
+    expect(m.parsed).toMatchObject({ act_type: 'decreto legislativo', act_number: '196', article: '5' });
+  });
+
+  it('reads a paragraph before an EU act', () => {
+    const [m] = extractCitations('art. 6, paragrafo 1, lettera f), del regolamento (UE) 2016/679', L190);
+    expect(m.parsed).toMatchObject({ act_type: 'Regolamento UE', act_number: '679', date: '2016', article: '6' });
+  });
+
+  it('still links «presente»/«stessa» to the act being read', () => {
+    for (const text of ['art. 5 della presente legge', "dell'articolo 2, secondo comma, della presente legge",
+      'art. 1, paragrafo 2, della presente legge', 'art. 2 della stessa legge', "l'articolo 1 del presente decreto"]) {
+      const ms = extractCitations(text, L190);
+      expect(ms, text).toHaveLength(1);
+      expect(ms[0].parsed).toMatchObject({ act_type: 'legge', act_number: '190', date: '2012' });
+    }
+    const [m] = extractCitations('art. 5 del presente decreto', { tipo_atto: 'decreto legislativo', numero_atto: '196', data: '2003' });
+    expect(m.parsed).toMatchObject({ act_type: 'decreto legislativo', article: '5' });
+  });
+
+  it('does not take a word that merely begins like an act', () => {
+    expect(toL190('art. 5 della cartella')).toHaveLength(1);
+    expect(toL190('art. 5 del pattern')).toHaveLength(1);
+  });
+});
+
+describe('a bare article followed by a clause and an act — second review', () => {
+  const L190 = { tipo_atto: 'legge', numero_atto: '190', data: '2012' };
+  const toL190 = (text: string) => extractCitations(text, L190).filter(m => m.parsed.act_type === 'legge');
+
+  it('sees past «§», a suffixed comma and a suffixed paragraph', () => {
+    expect(toL190('art. 6 § 1 della Convenzione')).toEqual([]);
+    expect(toL190("dell'articolo 1, comma 2-bis, della Convenzione")).toEqual([]);
+    expect(toL190("dell'articolo 1, commi 2 e 3-ter, della Convenzione")).toEqual([]);
+    expect(toL190("dell'articolo 6, paragrafo 2-bis, della Convenzione")).toEqual([]);
+    expect(toL190("dell'articolo 6, lett. b-bis), della Convenzione")).toEqual([]);
+  });
+
+  it('never gives to the act being read an article followed by a clause and a code', () => {
+    expect(toL190('art. 3, primo comma, Cost.')).toEqual([]);
+    expect(toL190('art. 5, quinto comma, cod. proc. civ.')).toEqual([]);
+    expect(toL190('artt. 3 e 4, primo comma, c.c.')).toEqual([]);
+    expect(toL190('art. 3, paragrafo 2, c.p.c.')).toEqual([]);
+  });
+
+  it('still links a clause that is followed by nothing', () => {
+    expect(toL190('art. 3, primo comma, della presente legge')).toHaveLength(1);
+    expect(toL190('art. 3, primo comma, costituiscono')).toHaveLength(1);
+    expect(toL190('art. 3, secondo comma, e art. 4')).toHaveLength(2);
+  });
+
+  it('does not take «letto» for a letter', () => {
+    expect(toL190('art. 3 letto con la Convenzione')).toHaveLength(1);
+  });
+
+  it('stays linear on long runs of clauses', () => {
+    for (const text of [`art. 3${', primo comma'.repeat(5000)}x`, `art. 3${' '.repeat(100_000)}primo comma`, `art. 3 comma 2${'-bis'.repeat(20_000)}x`, `art. 3, lett.${' '.repeat(100_000)}b-x`]) {
+      const began = performance.now();
+      extractCitations(text, L190);
+      expect(performance.now() - began, text.slice(0, 20)).toBeLessThan(3000);
+    }
+  });
+});
