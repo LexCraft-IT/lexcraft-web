@@ -1,4 +1,5 @@
 import type { ArticleData, NormaVisitata } from '../types';
+import { ANONYMOUS_LIMIT_WORDS, isAnonymousLimit } from '../services/api';
 import { partOf } from './articleParts';
 import { buildItemKey } from './normaKeys';
 import { versionKey } from './versionDisplay';
@@ -50,8 +51,11 @@ export function fetchArticleForNorma(norma: NormaVisitata): Promise<ArticleData>
       });
       if (!response.ok) {
         // The server says why in `detail` («Per questo testo serve la rete.»): the reader shows it, not a bare status.
-        const why = await response.json().then((b: { detail?: unknown }) => (typeof b?.detail === 'string' ? b.detail : ''), () => '');
-        throw new Error(why || `Errore nella richiesta (${response.status})`);
+        const body: unknown = await response.json().catch(() => null);
+        // The norms read without signing in have a limit of their own (G-774): said in our words, with the way on.
+        if (isAnonymousLimit(response.status, body)) throw new Error(ANONYMOUS_LIMIT_WORDS.reached);
+        const detail = (body as { detail?: unknown } | null)?.detail;
+        throw new Error((typeof detail === 'string' ? detail : '') || `Errore nella richiesta (${response.status})`);
       }
       const results = (await response.json()) as ArticleData[] | ArticleData;
       const first = Array.isArray(results) ? results[0] : results;

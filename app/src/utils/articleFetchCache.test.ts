@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fetchArticleForNorma, clearArticleCache } from './articleFetchCache';
 import type { NormaVisitata } from '../types';
+import { ANONYMOUS_LIMIT_WORDS } from '../services/api';
 
 const norma: NormaVisitata = {
   tipo_atto: 'codice civile', data: '1942-03-16', numero_atto: '262', numero_articolo: '2043',
@@ -126,5 +127,19 @@ describe('fetchArticleForNorma — versions of one article', () => {
     await fetchArticleForNorma(IN_FORCE);
     await fetchArticleForNorma({ ...IN_FORCE, versione: 'vigente', data_versione: '' });
     expect(spy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('fetchArticleForNorma — the norms read without signing in (G-774)', () => {
+  const refused = (status: number, body: unknown) => ({ ok: false, status, json: async () => body }) as Response;
+
+  it('says the limit in our words when the server answers 429 anonymous_limit', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(refused(429, { detail: 'Too many readings without signing in', code: 'anonymous_limit' }));
+    await expect(fetchArticleForNorma(norma)).rejects.toThrow(ANONYMOUS_LIMIT_WORDS.reached);
+  });
+
+  it('keeps the server\'s words for any other 429', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(refused(429, { detail: 'Troppe richieste' }));
+    await expect(fetchArticleForNorma(norma)).rejects.toThrow('Troppe richieste');
   });
 });
