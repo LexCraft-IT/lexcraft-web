@@ -36,8 +36,11 @@ export function PublicSearchPage() {
   const [asked, setAsked] = useState<NormaVisitata | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const { parsedCitation, citationReady, citationPreview, refusal, resolvingRemotely } = useSearchQuery(input);
-  const ready = citationReady && parsedCitation !== null;
-  const norma = useMemo(() => (ready ? normaOf(citationSearchParams(parsedCitation!, { filters: ALL_SOURCES })) : null), [ready, parsedCitation]);
+  const params = useMemo(() => (citationReady && parsedCitation ? citationSearchParams(parsedCitation, { filters: ALL_SOURCES }) : null), [citationReady, parsedCitation]);
+  // One article at a time without an account: a reading is an article opened (G-774), never a range or a list.
+  const single = params !== null && params.article.trim() !== '' && !/[,;]|\d\s*[-–]\s*\d/.test(params.article);
+  const ready = params !== null && single;
+  const norma = useMemo(() => (ready && params ? normaOf(params) : null), [ready, params]);
   const surface = useSurface();
   const { isAuthenticated, user } = useAuth();
 
@@ -45,7 +48,11 @@ export function PublicSearchPage() {
   // (`config/surfaces.ts`, `publicSearch`).
   // In the app the page says where it lives instead of sending to `/`, which would send back here without a session.
   if (surface !== undefined && !shownOn('publicSearch', surface)) {
-    return <p className="p-6 text-sm text-slate-600 dark:text-slate-400">La ricerca delle norme senza accesso si usa sul web di LexCraft.</p>;
+    return (
+      <p className="p-6 text-sm text-slate-600 dark:text-slate-400">
+        La ricerca delle norme senza accesso si usa sul web di LexCraft. <Link to="/login" className="underline underline-offset-4">Accedi</Link>
+      </p>
+    );
   }
   // The account read (not merely a session kept while the server is down): the whole search.
   if (isAuthenticated && user) return <Navigate to="/" replace />;
@@ -78,7 +85,9 @@ export function PublicSearchPage() {
               setAsked(norma);
               setNotice(null);
             } else {
-              setNotice(refusal ?? 'Scrivi una norma con il suo articolo, per esempio «art. 2043 c.c.».');
+              setNotice(params && !single
+                ? 'Senza accedere si legge un articolo alla volta: scrivine uno solo, per esempio «art. 2043 c.c.».'
+                : refusal ?? 'Scrivi una norma con il suo articolo, per esempio «art. 2043 c.c.».');
             }
           }}
         >

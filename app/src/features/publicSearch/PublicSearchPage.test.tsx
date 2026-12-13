@@ -7,8 +7,9 @@ vi.mock('../../utils/articleFetchCache', () => ({ fetchArticleForNorma: vi.fn() 
 vi.mock('../../services/legalFetch', () => ({ legalFetch: vi.fn(async () => new Response('{}', { status: 200 })) }));
 
 // Who reads: nobody signed in, unless a test says so (the page asks the session as every page does).
-const session = vi.hoisted(() => ({ signedIn: false }));
-vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: session.signedIn, loading: false, user: session.signedIn ? { id: 'u1' } : null }) }));
+const session = vi.hoisted(() => ({ signedIn: false, accountRead: true, surface: 'web' as 'web' | 'app' | undefined }));
+vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: session.signedIn, loading: false, user: session.signedIn && session.accountRead ? { id: 'u1' } : null }) }));
+vi.mock('../../hooks/useSurface', () => ({ useSurface: () => session.surface }));
 
 import { fetchArticleForNorma } from '../../utils/articleFetchCache';
 import { legalFetch } from '../../services/legalFetch';
@@ -27,6 +28,8 @@ function ask(words: string) {
 
 beforeEach(() => {
   session.signedIn = false;
+  session.accountRead = true;
+  session.surface = 'web';
   vi.mocked(fetchArticleForNorma).mockReset();
 });
 
@@ -85,5 +88,35 @@ describe('the norms read without signing in (G-774)', () => {
     await waitFor(() => expect(legalFetch).toHaveBeenCalled(), { timeout: 2000 });
     fireEvent.click(await screen.findByRole('button', { name: 'Leggi' }));
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(ANONYMOUS_LIMIT_WORDS.reached));
+  });
+
+  it('reads an article with its suffix as one article', async () => {
+    vi.mocked(fetchArticleForNorma).mockResolvedValue({ article_text: fixtureText('nrm-cc-1453'), norma_data: {} as never });
+    open();
+    ask('art. 615 bis c.p.');
+    await waitFor(() => expect(fetchArticleForNorma).toHaveBeenCalled());
+    expect(vi.mocked(fetchArticleForNorma).mock.calls[0][0].numero_articolo).toMatch(/^615.?bis$/);
+  });
+
+  it('reads one article at a time, never a range', () => {
+    open();
+    ask('artt. 1-10 c.c.');
+    expect(fetchArticleForNorma).not.toHaveBeenCalled();
+    expect(screen.getByRole('status')).toHaveTextContent('un articolo alla volta');
+  });
+
+  it('stays for a session kept while the account could not be read', () => {
+    session.signedIn = true;
+    session.accountRead = false;
+    open();
+    expect(screen.getByRole('heading', { name: 'Cerca una norma' })).toBeInTheDocument();
+  });
+
+  it('says in the desktop app that it lives on the web, with the way to sign in', () => {
+    session.surface = 'app';
+    open();
+    expect(screen.getByText(/si usa sul web di LexCraft/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Accedi' })).toHaveAttribute('href', '/login');
+    expect(screen.queryByRole('searchbox')).toBeNull();
   });
 });
