@@ -4,7 +4,7 @@ const get = vi.fn();
 const post = vi.fn();
 vi.mock('./api', () => ({ apiClient: { get: (...a: unknown[]) => get(...a), post: (...a: unknown[]) => post(...a) } }));
 
-import { getOnlineState, isOnlineSignInResponse, isOnlineUnavailable, requestOnlineSignIn } from './localOnline';
+import { getOnlineState, isOnlineSignInResponse, isOnlineUnavailable, openOnWeb, requestOnlineSignIn } from './localOnline';
 
 beforeEach(() => {
   get.mockReset();
@@ -50,5 +50,19 @@ describe('localOnline', () => {
     await expect(isOnlineSignInResponse(answer(503, { detail: 'Per questo testo serve la rete.', code: 'network_needed' }))).resolves.toBe(false);
     await expect(isOnlineSignInResponse(answer(500, { code: 'online_sign_in' }))).resolves.toBe(false);
     await expect(isOnlineSignInResponse(new Response('not json', { status: 503 }))).resolves.toBe(false);
+  });
+});
+
+describe('openOnWeb', () => {
+  it('asks the app to open a path of LexCraft online, as the browser writes it', async () => {
+    post.mockResolvedValue({ data: {} });
+    await openOnWeb('/forum/community?q=art.%202043');
+    expect(post).toHaveBeenCalledWith('/local/online/open', { path: '/forum/community?q=art.%202043' });
+  });
+
+  it('encodes once more what is not printable ASCII, so the local server takes it', async () => {
+    post.mockResolvedValue({ data: {} });
+    await openOnWeb('/forum/città quiet');
+    expect(post).toHaveBeenCalledWith('/local/online/open', { path: '/forum/citt%C3%A0%20quiet' });
   });
 });

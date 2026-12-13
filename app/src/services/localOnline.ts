@@ -41,6 +41,16 @@ export async function getOnlineState(): Promise<OnlineState | null> {
   }
 }
 
+/**
+ * Asks the desktop app to open a page of LexCraft online in the system browser (core: `POST /api/local/online/open`,
+ * spec 2026-12-13-search-two-views §3.3): the path of the same page, which the app joins to its own online origin.
+ * The path goes as the browser writes it (percent-encoded); anything outside printable ASCII is encoded once more.
+ */
+export async function openOnWeb(path: string): Promise<void> {
+  const ascii = path.replace(/[^\x21-\x7e]/g, (character) => encodeURIComponent(character));
+  await apiClient.post('/local/online/open', { path: ascii });
+}
+
 /** Asks the app to open the sign-in in the browser (202). A 409 `online_unavailable` is thrown as the axios layer shapes it. */
 export async function requestOnlineSignIn(): Promise<void> {
   await apiClient.post('/local/online/sign-in');
