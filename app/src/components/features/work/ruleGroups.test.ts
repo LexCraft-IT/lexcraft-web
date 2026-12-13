@@ -32,4 +32,10 @@ describe('ruleGroups (W4)', () => {
     expect(ruleLabel(all[1])).toBe('Memoria integrativa n. 1: 40 giorni prima dell’udienza — art. 171-ter n. 1 c.p.c.');
     expect(ruleLabel({ ...all[1], validated: false, reference: null })).toBe('Memoria integrativa n. 1: 40 giorni prima dell’udienza (non convalidata)');
   });
+
+  it('two rules that read the same are told apart by their code', () => {
+    const twin = { ...all[0], code: 'IMPUGN-BREVE-30-BIS' };
+    expect(ruleLabel(all[0], [...all, twin])).toBe('Appello: 30 giorni dalla notifica della sentenza — art. 325 c.p.c. (IMPUGN-BREVE-30)');
+    expect(ruleLabel(all[1], [...all, twin])).toBe('Memoria integrativa n. 1: 40 giorni prima dell’udienza — art. 171-ter n. 1 c.p.c.');
+  });
 });

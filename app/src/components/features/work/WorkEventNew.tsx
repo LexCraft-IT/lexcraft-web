@@ -105,7 +105,7 @@ export function WorkEventNew({ proceeding, practiceEvents, onClose, onCreated, i
               <option value="">—</option>
               {ruleGroups(rules.data ?? [], start?.type ?? null).map((group) => (
                 <optgroup key={group.label} label={group.label}>
-                  {group.rules.map((r) => <option key={r.code} value={r.code}>{ruleLabel(r)}</option>)}
+                  {group.rules.map((r) => <option key={r.code} value={r.code}>{ruleLabel(r, rules.data ?? [])}</option>)}
                 </optgroup>
               ))}
             </Select>

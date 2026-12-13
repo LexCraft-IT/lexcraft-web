@@ -24,7 +24,14 @@ export function ruleGroups(rules: readonly WorkRule[], startType: EventType | nu
   return ordered.filter((group) => group.rules.length > 0);
 }
 
-/** A rule as the list says it: what it is and where it comes from, never its code (the value keeps it). */
-export function ruleLabel(rule: WorkRule): string {
-  return `${rule.description}${rule.reference ? ` — ${rule.reference}` : ''}${rule.validated ? '' : ' (non convalidata)'}`;
+/**
+ * A rule as the list says it: what it is and where it comes from, never its code (the value keeps it) — unless another
+ * rule of `among` reads the same (a rule duplicated with other days, as the catalogue's notes suggest), when its code
+ * tells the two apart.
+ */
+export function ruleLabel(rule: WorkRule, among: readonly WorkRule[] = []): string {
+  const textOf = (r: WorkRule) => `${r.description}${r.reference ? ` — ${r.reference}` : ''}`;
+  const text = textOf(rule);
+  const twin = among.some((other) => other.code !== rule.code && textOf(other) === text);
+  return `${text}${twin ? ` (${rule.code})` : ''}${rule.validated ? '' : ' (non convalidata)'}`;
 }
