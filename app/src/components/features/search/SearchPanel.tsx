@@ -23,7 +23,8 @@ import { isTypedSearch } from '../../../hooks/useSearchActions';
 import { Scrivania } from './Scrivania';
 import { IconButton } from '../../ui/IconButton';
 import { deriveVersionInfo } from '../../../utils/versionDisplay';
-import { parseSearchDeepLink, SEARCH_PARAM } from '../../../utils/deepLinks';
+import { articleDeepLinkValue, parseSearchDeepLink, SEARCH_PARAM } from '../../../utils/deepLinks';
+import { forgetReadingAddress, readingAddressShown } from '../../../hooks/useReadingAddress';
 import { legalFetch } from '../../../services/legalFetch';
 import { setSearchLoading } from '../../../utils/searchLoading';
 import { isOnlineSignInResponse } from '../../../services/localOnline';
@@ -73,6 +74,20 @@ const calculateExpectedArticles = (article: string): number => {
   // Single article
   return 1;
 };
+
+/**
+ * The article a reading address names, shown again when the active practice holds it (F5: «indietro» to an article read
+ * before): its row revealed, its act's tab chosen. False when the practice does not hold it.
+ */
+function revealHeldArticle(value: string): boolean {
+  const { practices, activePracticeId, revealPracticeRow } = appStore.getState();
+  const practice = practices.find((p) => p.id === activePracticeId);
+  for (const act of practice?.acts ?? []) {
+    const article = act.articles.find((a) => articleDeepLinkValue(a.norma_data) === value);
+    if (article) return revealPracticeRow(practice!.id, act.id, practiceArticleKey(article));
+  }
+  return false;
+}
 
 export function SearchPanel() {
   const [isLoading, setIsLoading] = useState(false);
@@ -131,6 +146,21 @@ export function SearchPanel() {
   // way per R1.
   const expectedTotalRef = useRef<number>(0);
   const deepLinkFocusRef = useRef<string | null>(null);
+  // Whether the search page reads anything (F5): with no act and no decision on the active practice, the address of an
+  // article read before is dropped, so a reload does not bring back a reading that was closed.
+  const reading = useAppStore((s) => {
+    const practice = s.practices.find((p) => p.id === s.activePracticeId);
+    return !!practice && (practice.acts.length > 0 || practice.decisions.length > 0);
+  });
+  useEffect(() => {
+    if (reading || readingAddressShown() === null) return;
+    forgetReadingAddress();
+    if (searchParams.get(SEARCH_PARAM)) {
+      const next = new URLSearchParams(searchParams);
+      next.delete(SEARCH_PARAM);
+      setSearchParams(next, { replace: true });
+    }
+  }, [reading, searchParams, setSearchParams]);
   // Search filters drop streamed articles client-side. Count what they drop
   // and what got through, so a search the filters emptied says so instead of
   // looking like a search that returned nothing.
@@ -512,22 +542,30 @@ export function SearchPanel() {
     }
   }, [resultsBuffer, isLoading, customTabLabel]);
 
+  // The reading's address (F5): the article on screen wrote it (nothing to do), or a reload, a shared link or «indietro»
+  // asks for an article — shown again when the active practice holds it, else searched. The address stays: it is the
+  // reading's, and the article, once on screen, keeps it. Run when the value changes, never because `handleSearch` did
+  // (it would search again); StrictMode's second mount runs it again, after its unmount stopped the first search.
+  const addressValue = searchParams.get(SEARCH_PARAM);
+  const handleSearchRef = useRef(handleSearch);
+  // Before the effect below, which reads it: effects run in their order.
+  useEffect(() => { handleSearchRef.current = handleSearch; }, [handleSearch]);
   useEffect(() => {
-    const deepLinkValue = searchParams.get(SEARCH_PARAM);
-    if (deepLinkValue) {
-      const deepLink = parseSearchDeepLink(deepLinkValue);
-      if (deepLink) {
-        deepLinkFocusRef.current = deepLink.articleId || null;
-        handleSearch(deepLink.params);
-      } else {
-        console.error('Invalid norma deep link');
-      }
-      const next = new URLSearchParams(searchParams);
+    if (!addressValue || addressValue === readingAddressShown()) return;
+    const deepLink = parseSearchDeepLink(addressValue);
+    if (!deepLink) {
+      console.error('Invalid norma deep link');
+      const next = new URLSearchParams(window.location.search);
       next.delete(SEARCH_PARAM);
       setSearchParams(next, { replace: true });
       return;
     }
+    if (revealHeldArticle(addressValue)) return;
+    deepLinkFocusRef.current = deepLink.articleId || null;
+    handleSearchRef.current(deepLink.params);
+  }, [addressValue, setSearchParams]);
 
+  useEffect(() => {
     const shareValue = searchParams.get('share');
     if (shareValue) {
       try {

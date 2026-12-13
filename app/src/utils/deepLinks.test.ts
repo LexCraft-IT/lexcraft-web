@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { buildSearchDeepLink, parseSearchDeepLink } from './deepLinks';
+import { articleDeepLinkValue, buildSearchDeepLink, encodeSearchDeepLink, parseSearchDeepLink, searchParamsOfArticle } from './deepLinks';
 import { matchesSearchFilters } from './searchFilters';
 import type { SearchParams } from '../types';
 
@@ -37,5 +37,19 @@ describe('legal deep links', () => {
 
   it('rejects malformed values', () => {
     expect(parseSearchDeepLink('not-valid')).toBeNull();
+  });
+});
+
+describe('the reading address of an article (F5)', () => {
+  it('is the value its share link carries, and opens the same search', () => {
+    const normaData = {
+      tipo_atto: 'codice civile', numero_atto: '262', data: '1942-03-16', numero_articolo: '2043',
+      versione: 'vigente', data_versione: '', allegato: '',
+    } as Parameters<typeof articleDeepLinkValue>[0];
+    const value = articleDeepLinkValue(normaData);
+    expect(value).toBe(encodeSearchDeepLink(searchParamsOfArticle(normaData), '2043'));
+    expect(parseSearchDeepLink(value)).toEqual({ params: searchParamsOfArticle(normaData), articleId: '2043' });
+    // Safe in an address as it is: base64url, no padding.
+    expect(value).toMatch(/^[A-Za-z0-9_-]+$/);
   });
 });
