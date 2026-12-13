@@ -33,11 +33,15 @@ describe('tempoFormat', () => {
 
 describe('Ore e spese', () => {
   it('lists the entries and where each stands, with one name for a state whatever the kind (T169)', async () => {
-    api = fakeWorkApi(routes({ 'GET /work/entries': { data: { entries: [...entriesPage.entries, entryUnrated], nextCursor: null } } }));
+    const advanced = { ...entryExpense, id: 'e-advanced', description: 'Marca da bollo', billing: 'to_bill' as const, feeDocument: null };
+    api = fakeWorkApi(routes({ 'GET /work/entries': { data: { entries: [...entriesPage.entries, entryUnrated, advanced], nextCursor: null } } }));
     render(<WorkTempoSection practice="P-001" />);
     const list = await screen.findByRole('list', { name: 'Voci della pratica' });
-    expect(within(list).getAllByRole('listitem')).toHaveLength(3);
+    expect(within(list).getAllByRole('listitem')).toHaveLength(4);
     expect(within(list).getByText(/Fatturato · Proforma P-001\/1/)).toBeInTheDocument();
+    // An expense still to bill says so as time does: «Anticipata» named the same state.
+    const row = within(list).getByText('Marca da bollo').closest('li') as HTMLElement;
+    expect(row).toHaveTextContent('Da fatturare');
     expect(within(list).queryByText(/Anticipata/)).toBeNull();
     // The practice's totals are the tab's head (`WorkContabilitaSection`), not repeated over the list.
     expect(screen.queryByLabelText('Totali delle voci elencate')).toBeNull();

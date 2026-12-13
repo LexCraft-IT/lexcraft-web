@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 /**
  * The pages after the first of a list the server pages: «Mostra altri» reads the next one and appends it. A fresh first
@@ -10,6 +10,10 @@ export function useMorePages<P, T>(page: P | null, firstOf: (page: P) => { rows:
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const [seen, setSeen] = useState(page);
+  // The first page a «Mostra altri» started from: an answer that comes back after the list started again (a day chosen,
+  // a filter changed) belongs to the old list and is dropped.
+  const current = useRef(page);
+  current.current = page;
   if (page !== seen) {
     setSeen(page);
     setMore([]);
@@ -22,12 +26,14 @@ export function useMorePages<P, T>(page: P | null, firstOf: (page: P) => { rows:
     if (!next) return;
     setLoading(true);
     setFailed(false);
+    const from = page;
     try {
       const got = await read(next);
+      if (current.current !== from) return;
       setMore((rows) => [...rows, ...got.rows]);
       setCursor(got.next);
     } catch {
-      setFailed(true);
+      if (current.current === from) setFailed(true);
     } finally {
       setLoading(false);
     }
