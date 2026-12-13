@@ -76,3 +76,12 @@ describe('a 401 on any other route (A.1: no refresh)', () => {
     expect(window.location.href).not.toBe('/login');
   });
 });
+
+describe('a 401 from /local/online (G-774)', () => {
+  it('is the question where the page runs, never the end of a session: no reload, no sign-in page', async () => {
+    vi.stubGlobal('location', { pathname: '/norme', search: '', hash: '', href: 'http://localhost/norme' });
+    answer(401, 'Missing or invalid authorization header');
+    await expect(apiClient.get('/local/online')).rejects.toMatchObject({ status: 401 });
+    expect(window.location.href).toBe('http://localhost/norme');
+  });
+});

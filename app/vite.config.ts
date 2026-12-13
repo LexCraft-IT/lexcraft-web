@@ -17,7 +17,9 @@ export const ROUTE_PAGES: ReadonlyArray<readonly [string, readonly string[]]> = 
   ['/forum/profili', ['src/components/features/bulletin/ForumPublicProfilePage.tsx']],
   ['/forum', ['src/components/features/bulletin/BulletinBoardPage.tsx']],
   ['/documents', ['src/components/features/documents/DocumentReviewPage.tsx']],
+  ['/rassegne/volumi', ['src/components/features/rassegne/RassegneVolumesPage.tsx']],
   ['/rassegne', ['src/components/features/rassegne/RassegneSearchPage.tsx']],
+  ['/provvedimenti', ['src/components/features/measures/MeasurePages.tsx']],
   ['/crediti', ['src/pages/CreditsPage.tsx']],
   ['/collega-app', ['src/features/connections/ConnectAiAppPage.tsx']],
   ['/work', ['src/components/features/planner/OpusPage.tsx', 'src/components/features/planner/OpusViews.tsx']],
@@ -131,6 +133,9 @@ export default defineConfig({
       '/fetch_rassegne': PYTHON_API,
       // a word in every volume, for the page «Rassegne» (POST only)
       '/search_rassegne': PYTHON_API,
+      // the measures of the Garante privacy and CONSOB, read on request (contract legal-paths, lexcraft-contracts #10)
+      '/fetch_measure': PYTHON_API,
+      '/search_measures': PYTHON_API,
       '/parse_query': PYTHON_API,
       '/fetch_norm_links': PYTHON_API,
       '/extract_citations': PYTHON_API,

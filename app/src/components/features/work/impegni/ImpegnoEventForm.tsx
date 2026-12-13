@@ -20,6 +20,7 @@ import { guessKind } from './impegnoLine';
 import { AREA_LABEL } from '../workLabels';
 import { BADGE, BADGE_TONE } from '../workStyles';
 import { ImpegnoResponsible } from './ImpegnoResponsible';
+import { NOWHERE, type ImpegnoWhere } from './impegniUi';
 
 /** What a proceeding is called where there is no code to say it: its type and court, its docket number. */
 function proceedingName(proceeding: WorkProceeding, index: number): string {
@@ -39,8 +40,12 @@ const KIND_HINT: Record<ImpegnoEventKind, string> = {
  * chosen), then the title, the date by hand or computed by a rule from another event of the practice (the date the rule
  * gives is read from the server and shown before saving), who answers for it, the priority and the labels. Only a check
  * offers «Si ripete». The code of a practice or of a proceeding is never said.
+ *
+ * The window changes `kind` under the same form (a hearing, a term and a check are one form), so what was chosen stays
+ * across the three; the window also holds `where`, so the choice of practice survives a pass through «Compito» too.
+ * Without `where` the form keeps its own.
  */
-export function ImpegnoEventForm({ kind, title, onTitleChange, today, titleRef, defaultPractice = '', onClose, onCreated }: {
+export function ImpegnoEventForm({ kind, title, onTitleChange, today, titleRef, defaultPractice = '', where, onWhereChange, onClose, onCreated }: {
   kind: ImpegnoEventKind;
   /** The title as typed, with its signs (`udienza 12 marzo p1 #Rossi`): read here, kept by the window across the kinds. */
   title: string;
@@ -50,12 +55,15 @@ export function ImpegnoEventForm({ kind, title, onTitleChange, today, titleRef, 
   titleRef?: React.Ref<HTMLInputElement>;
   /** A practice already chosen (the window opened from its page). */
   defaultPractice?: string;
+  /** Where it goes, held by the window (with `onWhereChange`) so it outlives this form; else the form's own. */
+  where?: ImpegnoWhere;
+  onWhereChange?: (where: ImpegnoWhere) => void;
   onClose: () => void;
   onCreated: (impegno: WorkImpegno) => void;
 }) {
-  const [area, setArea] = useState<WorkArea | ''>('');
-  const [practiceChosen, setPractice] = useState(defaultPractice);
-  const [proceeding, setProceeding] = useState('');
+  const [ownWhere, setOwnWhere] = useState<ImpegnoWhere>({ ...NOWHERE, practice: defaultPractice });
+  const { area, practice: practiceChosen, proceeding } = where ?? ownWhere;
+  const setWhere = (next: Partial<ImpegnoWhere>) => (onWhereChange ?? setOwnWhere)({ area, practice: practiceChosen, proceeding, ...next });
   const [how, setHow] = useState<'hand' | 'rule'>('hand');
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
@@ -151,9 +159,9 @@ export function ImpegnoEventForm({ kind, title, onTitleChange, today, titleRef, 
     <form onSubmit={submit} noValidate aria-label={`Nuovo impegno: ${kind === 'hearing' ? 'udienza' : kind === 'deadline' ? 'termine' : 'verifica'}`} className="grid grid-cols-1 gap-4 [&>*]:min-w-0">
       <p className={cn('text-sm', MUTED)}>{KIND_HINT[kind]}</p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
-        <Listbox label="Area" value={area} onChange={(next) => { setArea(next as WorkArea | ''); setPractice(''); setProceeding(''); }} options={areaOptions} />
-        <Listbox label="Pratica" value={practice} onChange={(next) => { setPractice(next); setProceeding(''); setOrigin(''); }} options={practiceOptions} />
-        <Listbox label="Procedimento" value={chosen?.code ?? ''} onChange={setProceeding} options={procOptions} disabled={!practice || list.length === 0} />
+        <Listbox label="Area" value={area} onChange={(next) => setWhere({ area: next as WorkArea | '', practice: '', proceeding: '' })} options={areaOptions} />
+        <Listbox label="Pratica" value={practice} onChange={(next) => { setWhere({ practice: next, proceeding: '' }); setOrigin(''); }} options={practiceOptions} />
+        <Listbox label="Procedimento" value={chosen?.code ?? ''} onChange={(next) => setWhere({ proceeding: next })} options={procOptions} disabled={!practice || list.length === 0} />
       </div>
       {practices.failed && <ReadError what="le pratiche" onRetry={practices.retry} />}
       {practice && proceedings.failed && <ReadError what="i procedimenti" onRetry={proceedings.retry} />}

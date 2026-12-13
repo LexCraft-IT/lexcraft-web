@@ -46,6 +46,9 @@ import { articleRowKey, decisionRowKey, isBoundPractice, practiceArticleKey, typ
 import type { Dossier, DossierItem } from '../../../types';
 import { DossierReadingView } from './DossierReadingView';
 
+// The desktop app: the practices and Work's tasks are the app's (G-775).
+vi.mock('../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => true, useDesktopAppAnswer: () => true, desktopAppAnswer: () => Promise.resolve(true), _resetInDesktopAppForTests: () => {} }));
+
 /** LC55 c4: in the dossier's «Lettura» each row says whether it is in the dossier, and adds, leaves, reorders from there. */
 
 const s = () => appStore.getState();

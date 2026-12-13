@@ -7,7 +7,9 @@ import { Button } from '../../ui/Button';
 import { SegmentedTabs } from '../../ui/SegmentedTabs';
 import { ImpegnoEventForm } from '../work/impegni/ImpegnoEventForm';
 import { ImpegnoResponsible } from '../work/impegni/ImpegnoResponsible';
-import { IMPEGNO_KIND_LABEL, IMPEGNO_KINDS } from '../work/impegni/impegniUi';
+import { dur, ease } from '../../../lib/motion';
+import { prefersReducedMotion } from '../../../features/sections/sectionTransition';
+import { IMPEGNO_KIND_LABEL, IMPEGNO_KINDS, NOWHERE, type ImpegnoWhere } from '../work/impegni/impegniUi';
 import { workService } from '../../../services/workService';
 import { taskFromApi } from '../../../services/taskService';
 import type { ImpegnoKind } from '../../../types/work';
@@ -53,6 +55,9 @@ export function TaskDialog({ defaults, section, onClose, onCreated, startKind = 
   // A kind chosen by hand wins over the one the title's first word says (a help, never an obligation).
   const [picked, setPicked] = useState(startKind !== 'task');
   const [responsible, setResponsible] = useState<string | null>(null);
+  // Where a hearing, a term or a check goes (area, practice, proceeding): the window's, so it stays across the kinds
+  // and across a pass through «Compito», whose form is another one.
+  const [where, setWhere] = useState<ImpegnoWhere>({ ...NOWHERE, practice: practice ?? '' });
   const gate = workStore((s) => s.gate);
   const today = gate.state === 'present' ? gate.status.today : todayInRome();
   const line = useMemo(() => readQuickAddLine(draft.title, today, { dossiers }), [draft.title, today, dossiers]);
@@ -66,6 +71,24 @@ export function TaskDialog({ defaults, section, onClose, onCreated, startKind = 
     if (!typing.current || !field || document.activeElement === field) return;
     field.focus();
     field.setSelectionRange(field.value.length, field.value.length);
+  }, [what]);
+
+  // The form under the choice comes in the way the choice moved (the way `SegmentedTabPanel` does for tabs). The form of a
+  // hearing, a term and a check is one, kept across them with what was chosen, so the entrance is played on the box that
+  // holds it, not by drawing the form again.
+  const content = useRef<HTMLDivElement>(null);
+  const shown = useRef(what);
+  useLayoutEffect(() => {
+    const before = shown.current;
+    shown.current = what;
+    const box = content.current;
+    if (before === what || !box || typeof box.animate !== 'function' || prefersReducedMotion()) return undefined;
+    const from = IMPEGNO_KINDS.indexOf(what) > IMPEGNO_KINDS.indexOf(before) ? 12 : -12;
+    const coming = box.animate(
+      [{ opacity: 0, transform: `translateX(${from}px)` }, { opacity: 1, transform: 'none' }],
+      { duration: dur.pop * 1000, easing: `cubic-bezier(${ease.out.join(', ')})` },
+    );
+    return () => coming.cancel();
   }, [what]);
 
   const save = async (event?: FormEvent) => {
@@ -125,15 +148,17 @@ export function TaskDialog({ defaults, section, onClose, onCreated, startKind = 
           onChange={(next) => { setChosenKind(next); setPicked(true); }}
         />
       )}
+      {/* Clipped at the sides, 8 px out, so the shift never widens the window while focus rings keep their room. */}
+      <div ref={content} data-impegno-content className="-mx-2 overflow-x-clip px-2">
       {eventKind ? (
         <ImpegnoEventForm
-          key={what}
           kind={what as Exclude<ImpegnoKind, 'task'>}
           title={draft.title}
           onTitleChange={(title) => { typing.current = true; setDraft((current) => ({ ...current, title })); }}
           titleRef={titleRef}
           today={today}
-          defaultPractice={practice}
+          where={where}
+          onWhereChange={setWhere}
           onClose={onClose}
           onCreated={() => {
             plannerStore.getState().changed();
@@ -158,6 +183,7 @@ export function TaskDialog({ defaults, section, onClose, onCreated, startKind = 
         )}
       </form>
       )}
+      </div>
     </Modal>
   );
 }

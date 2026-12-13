@@ -344,6 +344,13 @@ export function AuthPage() {
         {/* The sources' attributions, readable before signing in: the grid's last row, at the foot of
             the window whatever the tab. */}
         <footer className="mx-auto w-full max-w-4xl pb-4 text-center text-sm text-slate-600 dark:text-slate-400">
+          {/* G-774: the norms read without an account. */}
+          <Link
+            to="/norme"
+            className={`inline-flex min-h-[44px] items-center rounded-md px-2 hover:text-slate-900 hover:underline dark:hover:text-slate-100 ${FOCUS_RING}`}
+          >
+            Cerca una norma senza accedere
+          </Link>
           <Link
             to="/crediti"
             className={`inline-flex min-h-[44px] items-center rounded-md px-2 hover:text-slate-900 hover:underline dark:hover:text-slate-100 ${FOCUS_RING}`}

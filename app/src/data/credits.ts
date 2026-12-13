@@ -102,6 +102,21 @@ const ENTRIES = [
     verified: SOURCES_VERIFIED,
   },
   {
+    // Added on 12 December 2026 with the ECtHR reader (core design 2026-12-12-ecthr-reader §2.6): the line is
+    // a proposal the owners have not approved yet, and `verified` says so.
+    id: 'corte-edu',
+    group: 'giurisprudenza',
+    name: "Corte europea dei diritti dell'uomo",
+    holder: "Corte europea dei diritti dell'uomo (Consiglio d'Europa)",
+    uses: 'Le sentenze, nel testo originale in inglese o in francese, dalla banca dati HUDOC della Corte.',
+    terms:
+      "La Corte consente di riprodurre i testi del suo sito indicando la fonte (© ECHR-CEDH), a titolo gratuito, per uso privato o per informazione e formazione sulla sua attività. Le traduzioni in altre lingue pubblicate in HUDOC sono protette dal diritto d'autore: qui non sono riprodotte.",
+    attribution: "Fonte: Corte europea dei diritti dell'uomo, HUDOC, © ECHR-CEDH.",
+    sourceUrl: 'https://hudoc.echr.coe.int/',
+    licenceUrl: 'https://www.echr.coe.int/copyright-and-disclaimer',
+    verified: '12/12/2026: condizioni lette sulla pagina «Copyright and Disclaimer» della Corte; riga proposta, in attesa di approvazione',
+  },
+  {
     id: 'senato',
     group: 'autorita',
     name: 'Senato della Repubblica',
@@ -125,6 +140,17 @@ const ENTRIES = [
     attribution: 'Fonte: CONSOB.',
     sourceUrl: 'https://www.consob.it/',
     verified: SOURCES_VERIFIED,
+  },
+  {
+    id: 'garante-privacy',
+    group: 'autorita',
+    name: 'Garante per la protezione dei dati personali',
+    holder: 'Garante per la protezione dei dati personali',
+    uses: 'I provvedimenti, i pareri e le linee guida, letti dal sito su richiesta e non archiviati.',
+    terms: 'Indicazione della fonte. Le condizioni di riuso del sito non sono ancora state lette: la riga è proposta.',
+    attribution: 'Fonte: Garante per la protezione dei dati personali.',
+    sourceUrl: 'https://www.garanteprivacy.it/',
+    verified: '12/12/2026: condizioni del sito da leggere; riga proposta, in attesa di approvazione',
   },
   {
     id: 'cerdef',

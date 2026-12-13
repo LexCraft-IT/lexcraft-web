@@ -7,6 +7,9 @@ const notices = vi.hoisted(() => ({ normaChanges: 0, pendingReports: undefined a
 vi.mock('../../hooks/useAuth', () => ({
   useAuth: () => ({ user: { id: 'u1', username: 'tester' }, isAdmin: account.isAdmin, devMode: account.devMode, isValidator: account.isValidator, logout: vi.fn() }),
 }));
+// The surface the page runs on (`useSurface` over this hook): the web, as under every test, unless a test says the app.
+const surfaceAnswer = vi.hoisted(() => ({ inApp: false as boolean | undefined }));
+vi.mock('../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => surfaceAnswer.inApp === true, useDesktopAppAnswer: () => surfaceAnswer.inApp, _resetInDesktopAppForTests: () => {} }));
 vi.mock('../../hooks/useForumNotifications', () => ({
   useForumNotifications: () => ({ count: { total: 3, normaChanges: notices.normaChanges, pendingReports: notices.pendingReports, community: notices.community }, markRead: vi.fn(), refetch: vi.fn() }),
 }));
@@ -19,6 +22,8 @@ import { sectionStore } from '../../features/sections/useSection';
 import { plannerStore } from '../features/planner/plannerStore';
 import { workStore } from '../features/work/workStore';
 import * as workFx from '../features/work/__fixtures__';
+import { pathShownOn } from '../../config/surfaces';
+import type { SectionId } from '../../features/sections/sections';
 
 /** Work's entries (Luca 27-11: every section opens on Ricerca, Attività, its dossiers; no «Atti» since LC53), then the desktop app's
  *  two tools; no «Analizza documento» since Luca 28-11 (it is on the Scrivania). The planner's other two views are tabs of Work's page. */
@@ -68,6 +73,8 @@ function cleanupAndRender(path: string, before: () => void) {
 const openUserMenu = () => fireEvent.click(screen.getByRole('button', { name: /Menu utente/ }));
 
 beforeEach(() => {
+  // Work's entries are the app's (G-775): the tests of Work's bar run there; the web's say so.
+  surfaceAnswer.inApp = true;
   // The web's answer, known: the sidebar's gate must not send a real request that fails after the test has ended.
   workStore.setState({ gate: { state: 'absent' } });
   account.isAdmin = false;
@@ -172,7 +179,9 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
   });
 
   it('opens every section on Ricerca, its own Attività and its dossiers, with no Corpus block over them (Luca 27-11)', () => {
-    for (const [path, tasks] of [['/', '/work/scadenziario'], ['/learn/ripasso', '/learn/attivita/scadenziario'], ['/forum', '/forum/attivita/scadenziario']]) {
+    // Work in the app (G-775), Learn on the web (G-776), the Forum on both.
+    for (const [path, tasks, inApp] of [['/', '/work/scadenziario', true], ['/learn/ripasso', '/learn/attivita/scadenziario', false], ['/forum', '/forum/attivita/scadenziario', false]] as const) {
+      surfaceAnswer.inApp = inApp;
       const { unmount } = render(
         <MemoryRouter initialEntries={[path]}>
           <Sidebar theme="light" isOpen serviceHealth={serviceHealth} {...handlers} />
@@ -207,7 +216,8 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
     expect(screen.queryByRole('link', { name: /Quadro|Registro|Avvisi|Allarmi/ })).toBeNull();
   });
 
-  it('Work with Work (the gate present): «Quadro» beside «Agenda»; the month and the settings are lit under their entries', () => {
+  it('Work with Work (the gate present, in the app): «Quadro» beside «Agenda»; the month and the settings are lit under their entries', () => {
+    surfaceAnswer.inApp = true;
     workStore.setState({ gate: { state: 'present', status: workFx.status } });
     renderSidebar('/work/mese');
     expect(screen.getByRole('link', { name: 'Quadro' })).toHaveAttribute('href', '/work/quadro');
@@ -245,6 +255,8 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
   });
 
   it.each(['wide', 'drawer'] as const)('Learn: its own «Attività», with Work\'s icon and the «studio» tasks\' count (%s, LC130)', (layout) => {
+    // Learn is the web's (G-776).
+    surfaceAnswer.inApp = false;
     plannerStore.setState({ todayCount: { work: 3, learn: 2, forum: 0 } });
     try {
       render(
@@ -392,6 +404,8 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
   });
 
   it('Gymnasium: Ricerca, Attività, «Dossier di studio», then Oggi and Progressi, «Contribuisci» Le mie schede and, for a validator only, «Da validare» (Gymnasium spec §4, Luca 27-11)', () => {
+    // Learn is the web's (G-776).
+    surfaceAnswer.inApp = false;
     renderSidebar('/learn/schede');
     expect(hrefs()).toEqual(['/', '/learn/attivita/scadenziario', '/pratiche', '/learn/ripasso', '/learn/progressi', '/learn/schede']);
     expect(screen.getByRole('link', { name: 'Le mie schede' })).toHaveAttribute('aria-current', 'page');
@@ -1220,5 +1234,73 @@ describe('Sidebar — the saved norms that changed, with a practice open', () =>
     openUserMenu();
     fireEvent.click(screen.getByRole('menuitem', { name: /^Norme salvate aggiornate/ }));
     expect(screen.getByTestId('where')).toHaveTextContent('/history');
+  });
+});
+
+describe('Sidebar — where each function lives (config/surfaces.ts)', () => {
+  const SECTIONS: SectionId[] = ['opus', 'gymnasium', 'academia', 'forum'];
+
+  it.each([['web', false], ['app', true]] as const)('draws on the %s no entry the table keeps off it', (surface, inApp) => {
+    for (const section of SECTIONS) {
+      cleanupAndRender('/', () => {
+        surfaceAnswer.inApp = inApp;
+        account.devMode = true;
+        account.isValidator = true;
+        notices.pendingReports = 1;
+        // The server says Work is there: the table still decides the surface.
+        workStore.setState({ gate: { state: 'present', status: workFx.status } });
+        sectionStore.setState({ section });
+      });
+      const hrefs = screen.getAllByRole('link').map((link) => link.getAttribute('href') ?? '');
+      expect(hrefs.length, section).toBeGreaterThan(0);
+      for (const href of hrefs) expect(pathShownOn(href.split('?')[0], surface), `${section}: ${href} on the ${surface}`).toBe(true);
+    }
+  });
+
+  it('keeps Work’s gestionale off the web even where the server answers it, and draws it in the app', () => {
+    cleanupAndRender('/', () => {
+      surfaceAnswer.inApp = false;
+      workStore.setState({ gate: { state: 'present', status: workFx.status } });
+    });
+    expect(screen.queryByRole('link', { name: /Quadro/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Rubrica/ })).toBeNull();
+    cleanupAndRender('/', () => {
+      surfaceAnswer.inApp = true;
+      workStore.setState({ gate: { state: 'present', status: workFx.status } });
+    });
+    expect(screen.getByRole('link', { name: /Quadro/ })).toHaveAttribute('href', '/work/quadro');
+    expect(screen.getByRole('link', { name: /Rubrica/ })).toBeInTheDocument();
+  });
+});
+
+describe('Sidebar — the web, the community’s space (G-775)', () => {
+  it('names Work «Ricerca» on the web, with the search alone and no practice, Agenda or tool of the app', () => {
+    cleanupAndRender('/', () => {
+      surfaceAnswer.inApp = false;
+      plannerStore.setState({ todayCount: { work: 3, learn: 0, forum: 0 } });
+    });
+    const group = screen.getByRole('group', { name: 'Ricerca' });
+    expect(within(group).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/']);
+    expect(screen.queryByRole('link', { name: /Pratiche|Agenda|Quadro/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /^Sezione: Ricerca/ })).toBeInTheDocument();
+  });
+
+  it('puts the Forum and Learn beside the search, in front of Labs, as tabs on the web', () => {
+    surfaceAnswer.inApp = false;
+    account.devMode = true;
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <Sidebar theme="light" isOpen serviceHealth={serviceHealth} layout="wide" {...handlers} />
+      </MemoryRouter>,
+    );
+    const tabs = within(screen.getByRole('group', { name: 'Sezioni' })).getAllByRole('button').map((b) => b.textContent);
+    expect(tabs).toEqual(['Ricerca', 'Forum', 'Learn', 'Labs']);
+  });
+
+  it('keeps Learn’s study dossiers off the app (G-776), and its practices on', () => {
+    cleanupAndRender('/learn/ripasso', () => { surfaceAnswer.inApp = true; });
+    expect(screen.queryByRole('link', { name: /Dossier di studio/ })).toBeNull();
+    cleanupAndRender('/', () => { surfaceAnswer.inApp = true; sectionStore.setState({ section: 'opus' }); });
+    expect(screen.getByRole('link', { name: 'Pratiche' })).toHaveAttribute('href', '/pratiche');
   });
 });

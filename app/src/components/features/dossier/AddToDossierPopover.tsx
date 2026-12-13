@@ -2,7 +2,7 @@ import { useId, useState, useMemo, type FormEvent } from 'react';
 import { Folder, FolderPlus, Check, X, Search } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../../store/useAppStore';
-import { dossierRecency, dossierContainsArticle, dossierContainsDecision } from './dossierUtils';
+import { dossierRecency, dossierContainsArticle, dossierContainsDecision, dossierContainsMeasure } from './dossierUtils';
 import { useDossierKind } from '../../../features/sections/useSection';
 import { cn } from '../../../lib/utils';
 import { Button } from '../../ui/Button';
@@ -11,7 +11,7 @@ import { IconButton } from '../../ui/IconButton';
 import { Input } from '../../ui/Input';
 import { CARD_RADIUS, CONTROL_BORDER, CONTROL_RADIUS } from '../../ui/controlStyles';
 import { TOUCH_TARGET_RESPONSIVE } from '../../../constants/interactions';
-import type { Dossier, DossierSentenzaData, NormaVisitata } from '../../../types';
+import type { Dossier, DossierProvvedimentoData, DossierSentenzaData, NormaVisitata } from '../../../types';
 
 export interface AddToDossierPopoverProps {
     isOpen: boolean;
@@ -19,6 +19,8 @@ export interface AddToDossierPopoverProps {
     /** What is added: an article, or a court decision (design 2026-10-01 §6). Pass exactly one. */
     norma?: NormaVisitata;
     sentenza?: DossierSentenzaData;
+    /** Or a measure of an authority (design 2026-12-12 §7). */
+    provvedimento?: DossierProvvedimentoData;
     /** Fired after a successful add (existing or newly-created dossier); parent toasts + offers "Apri". */
     onAdded: (dossierId: string, dossierTitle: string) => void;
     /**
@@ -37,7 +39,7 @@ export interface AddToDossierPopoverProps {
  * (`Expand`), on a computer and on a phone alike — no popover, no bottom sheet. The focus lands on the space, never in
  * a field; Esc closes it and the focus goes back to the command. The host draws it right under the command.
  */
-export function AddToDossierPopover({ isOpen, onClose, norma, sentenza, onAdded, onDuplicate, id, className }: AddToDossierPopoverProps) {
+export function AddToDossierPopover({ isOpen, onClose, norma, sentenza, provvedimento, onAdded, onDuplicate, id, className }: AddToDossierPopoverProps) {
     const headingId = useId();
     return (
         <Expand
@@ -49,7 +51,7 @@ export function AddToDossierPopover({ isOpen, onClose, norma, sentenza, onAdded,
             className={cn('my-2 flex max-w-md flex-col bg-card', CARD_RADIUS, CONTROL_BORDER, className)}
         >
             {/* Closed, `Expand` draws nothing: opened again, the search and «Nuova pratica» start afresh. */}
-            <PopoverBody norma={norma} sentenza={sentenza} onClose={onClose} onAdded={onAdded} onDuplicate={onDuplicate} headingId={headingId} />
+            <PopoverBody norma={norma} sentenza={sentenza} provvedimento={provvedimento} onClose={onClose} onAdded={onAdded} onDuplicate={onDuplicate} headingId={headingId} />
         </Expand>
     );
 }
@@ -57,6 +59,7 @@ export function AddToDossierPopover({ isOpen, onClose, norma, sentenza, onAdded,
 type BodyProps = {
     norma?: NormaVisitata;
     sentenza?: DossierSentenzaData;
+    provvedimento?: DossierProvvedimentoData;
     onClose: () => void;
     onAdded: (dossierId: string, dossierTitle: string) => void;
     onDuplicate?: (dossierTitle: string) => void;
@@ -65,7 +68,7 @@ type BodyProps = {
 
 // ───────────────────────── SHARED BODY ─────────────────────────
 
-function PopoverBody({ norma, sentenza, onClose, onAdded, onDuplicate, headingId }: BodyProps) {
+function PopoverBody({ norma, sentenza, provvedimento, onClose, onAdded, onDuplicate, headingId }: BodyProps) {
     const { dossiers, addToDossier, createDossier } = useAppStore(useShallow((s) => ({
         dossiers: s.dossiers, addToDossier: s.addToDossier, createDossier: s.createDossier,
     })));
@@ -88,9 +91,10 @@ function PopoverBody({ norma, sentenza, onClose, onAdded, onDuplicate, headingId
     const visible = query.trim() ? sorted : sorted.slice(0, 5);
 
     const contains = (d: Dossier) =>
-        sentenza ? dossierContainsDecision(d, sentenza) : norma ? dossierContainsArticle(d, norma) : false;
+        sentenza ? dossierContainsDecision(d, sentenza) : provvedimento ? dossierContainsMeasure(d, provvedimento) : norma ? dossierContainsArticle(d, norma) : false;
     const add = (dossierId: string) => {
         if (sentenza) addToDossier(dossierId, sentenza, 'sentenza');
+        else if (provvedimento) addToDossier(dossierId, provvedimento, 'provvedimento');
         else if (norma) addToDossier(dossierId, norma, 'norma');
     };
 

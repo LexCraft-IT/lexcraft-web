@@ -24,6 +24,8 @@ import {
   formatTimestampLong, encodeDossierShare, shareableDossier,
 } from './dossierUtils';
 import { countsLine, layoutDossier } from './dossierLayout';
+import { DossierMeasuresSection } from './DossierMeasuresSection';
+import { provvedimentoCitationOf } from '../../../utils/measureItem';
 import { deleteDossierWithUndo } from './deleteDossierWithUndo';
 import { showUndoToast } from '../../../hooks/useUndoableAction';
 import { removeItemsWithUndo } from './removeItemsWithUndo';
@@ -202,13 +204,17 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
     () => fullLayout.notes.filter((note) => matchesQuery(query, note.data)),
     [fullLayout.notes, query],
   );
+  const shownMeasures = useMemo(
+    () => fullLayout.measures.filter((item) => matchesQuery(query, provvedimentoCitationOf(item.data))),
+    [fullLayout.measures, query],
+  );
   // One rule for every count (LC88): the dossier's entries, as the tab «Fonti» and the header count them; «N di M» is
   // the entries the filter shows of all of them. A row only on the table («Non nella pratica») counts for nothing.
   const [shownByGroup, setShownByGroup] = useState<Record<string, string[]>>({});
   const reportRows = useCallback((group: string, ids: string[]) => setShownByGroup((prev) => (
     (prev[group] ?? []).join('|') === ids.join('|') ? prev : { ...prev, [group]: ids }
   )), []);
-  const shownRows = new Set([...Object.values(shownByGroup).flat(), ...shownNotes.map((n) => n.id)])
+  const shownRows = new Set([...Object.values(shownByGroup).flat(), ...shownNotes.map((n) => n.id), ...shownMeasures.map((m) => m.id)])
     .size;
   const totalRows = dossier.items.length;
   const clearFilter = useCallback(() => setItemSearchQuery(''), []);
@@ -690,6 +696,7 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
               />
               <div className="space-y-6">
                 <DossierReadingView dossier={dossier} showToast={showToast} onTrashChanged={trashChanged} />
+                <DossierMeasuresSection measures={shownMeasures} onRemove={handleRemoveSingle} />
                 <DossierNotesSection notes={shownNotes} onRemove={handleRemoveSingle} />
               </div>
             </FontiToolsContext.Provider>

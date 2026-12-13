@@ -12,6 +12,9 @@ import { appStore } from '../../../store/useAppStore';
 import type { Dossier, DossierItem } from '../../../types';
 import { removeItemsWithUndo } from './removeItemsWithUndo';
 
+// The desktop app: the practices and Work's tasks are the app's (G-775).
+vi.mock('../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => true, useDesktopAppAnswer: () => true, desktopAppAnswer: () => Promise.resolve(true), _resetInDesktopAppForTests: () => {} }));
+
 const svc = vi.mocked(dossierService);
 const trash = vi.mocked(trashService);
 const note = (id: string): DossierItem => ({ id, type: 'note', data: id, addedAt: '' });

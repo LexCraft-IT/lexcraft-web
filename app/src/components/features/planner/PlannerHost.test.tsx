@@ -12,6 +12,11 @@ import { plannerStore } from './plannerStore';
 import { splitLinks } from './splitLinks';
 import { appStore } from '../../../store/useAppStore';
 
+// The desktop app: the practices and Work's tasks are the app's (G-775).
+// The web, where a test says so: Work's tasks are not there.
+const here = vi.hoisted(() => ({ inApp: true }));
+vi.mock('../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => here.inApp, useDesktopAppAnswer: () => here.inApp, desktopAppAnswer: () => Promise.resolve(here.inApp), _resetInDesktopAppForTests: () => {} }));
+
 const TODAY = '2026-10-20';
 
 function task(id: string, fields: Partial<Task> = {}): Task {
@@ -24,6 +29,7 @@ function task(id: string, fields: Partial<Task> = {}): Task {
 }
 
 beforeEach(() => {
+  here.inApp = true;
   Object.values(service).forEach((fn) => fn.mockReset());
   service.list.mockResolvedValue({ today: TODAY, tasks: [], truncated: false });
   plannerStore.setState({ version: 0, todayCount: null, today: null, notice: null, quickAdd: null });
@@ -78,6 +84,18 @@ describe('«c», the quick add from anywhere', () => {
     fireEvent.change(within(dialog).getByLabelText('Data pianificata'), { target: { value: '2026-10-30' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Aggiungi' }));
     await waitFor(() => expect(plannerStore.getState().notice?.message).toBe('Compito aggiunto: non è in questa vista'));
+  });
+
+  it.each([['/forum', 'forum'], ['/', 'studio']] as const)('on the web, from %s, makes no task of Work\'s: its origin is «%s» (G-775)', async (path, origin) => {
+    here.inApp = false;
+    service.create.mockResolvedValue(task('n'));
+    host(path);
+    fireEvent.keyDown(window, { key: 'c' });
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Titolo'), { target: { value: 'Rispondere nella Community' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Aggiungi' }));
+    await waitFor(() => expect(service.create).toHaveBeenCalled());
+    expect(service.create.mock.calls[0][0]).toMatchObject({ origin, dossierId: null });
   });
 
   it('creates the task with what was chosen, and its origin from the dossier\'s kind', async () => {

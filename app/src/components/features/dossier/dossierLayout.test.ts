@@ -234,5 +234,7 @@ describe('countsLine', () => {
     expect(countsLine([norm('a', '1'), norm('b', '2')])).toBe('1 fonte · 2 articoli');
     expect(countsParts([norm('a', '1'), note('n'), note('m'), decision])).toEqual(['1 fonte', '1 articolo', '2 note', '1 sentenza']);
     expect(countsLine([])).toBe('0 fonti · 0 articoli');
+    // decisions or measures alone: no «0 fonti · 0 articoli» before them
+    expect(countsParts([decision])).toEqual(['1 sentenza']);
   });
 });

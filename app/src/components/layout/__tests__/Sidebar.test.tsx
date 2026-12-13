@@ -39,6 +39,10 @@ import { Sidebar } from '../Sidebar';
 import { coursesSwitchStore } from '../../features/studia/corsi/coursesSwitch';
 import { tracesSwitchStore } from '../../features/studia/tracce/tracesSwitch';
 
+// The desktop app: Work's entries, «Pratiche» among them, are the app's (G-775); Learn's are the web's (G-776).
+const here = vi.hoisted(() => ({ inApp: true }));
+vi.mock('../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => here.inApp, useDesktopAppAnswer: () => here.inApp, desktopAppAnswer: () => Promise.resolve(here.inApp), _resetInDesktopAppForTests: () => {} }));
+
 function renderSidebar(path = '/labs') {
   return render(
     <MemoryRouter initialEntries={[path]}>
@@ -65,6 +69,7 @@ function navHrefs(): string[] {
 }
 
 beforeEach(() => {
+  here.inApp = true;
   isMerltEnabledMock.mockReturnValue(true);
   account.devMode = false;
   prepared.paths = [];
@@ -141,6 +146,10 @@ describe('Sidebar navigation (MERL-T single entry)', () => {
 
 // «Percorsi», second in «Studia», behind the switch `lingo_courses` (courses spec §6.1, §10.10).
 describe('Sidebar — Gymnasium\'s «Percorsi»', () => {
+  // Learn is the web's (G-776).
+  beforeEach(() => {
+    here.inApp = false;
+  });
   afterEach(() => coursesSwitchStore.setState({ state: 'unknown' }));
   const studia = () => navHrefs().filter((h) => h.startsWith('/learn') || h === '/pratiche');
 

@@ -12,6 +12,7 @@ import { FIRST_YEAR, MAX_NUMERO } from './decisionLinks';
 import { ARTICLE_SUFFIX_ALTERNATION } from './articleSuffixes';
 import { expandTwoDigitYear } from './dateUtils';
 import { EU_MAX_NUMERO } from './euCourts';
+import { EDU_STATE_NAMES, eduApplicationYear, eduJudgmentDay } from './eduCourt';
 import { ADMIN_MAX_NUMERO, SEATS } from './adminCourts';
 
 const MAX_SCANNED = 600;
@@ -56,6 +57,14 @@ const SECTION = new RegExp(`${SECTION_HEAD_SOURCE}|\\b(SU|S\\.U\\.)(?=[\\s,]|$)`
 const NUMBER_YEAR =
   /\bn(?:\.|um(?:ero)?\.?)?\s*(\d{1,6})\s*(?:\/(\d{4}|\d{2})(?![/.-]\d)|del\s+(?:(\d{4})|(\d{2})(?![\s/.-]*\d|\s+[a-zà-ù])))\b|(?<![\d/.-])\b(\d{1,6})\s*\/\s*(\d{4}|\d{2})(?![/.-]?\d)\b/i;
 const NUMBER_ONLY = /\bn(?:\.|um(?:ero)?\.?)?\s*(\d{1,6})\b/i;
+/**
+ * A number and a four-digit year a space apart («n. 42 2026», «10787 2024»), read in the palette only (`freeOrder`),
+ * where a court is written: in a running text two numbers side by side are not a citation's.
+ */
+/** A section and its number, blanked (same length) before a spaced pair is looked for: «sez. 3 2024» is no decision 3. */
+const SECTION_WORDS = /\bsez(?:ione|ioni)?\.?\s*[^\s,]+/gi;
+const blankSections = (rest: string): string => rest.replace(SECTION_WORDS, (m) => ' '.repeat(m.length));
+const NUMBER_SPACE_YEAR = /(?:\bn(?:\.|um(?:ero)?\.?)?\s*)?(?<![\d/.-])\b(\d{1,6})\s+(\d{4})\b(?![/.-]?\d)/i;
 // The Cassazione numbers a decision when it is deposited: "dep." with a full date or a bare year.
 const DEPOSIT_YEAR =
   /\bdep(?:\.|osit(?:ata|ato|o))?\s*(?:il\s+)?(?:\d{1,2}[°º]?\s+[a-zà-ù]{3,9}\s+(\d{4})|\d{1,2}[/.-]\d{1,2}[/.-](\d{4})|(\d{4}))\b/i;
@@ -102,6 +111,60 @@ function euReference(text: string, now: Date): DecisionCitationRead | null | und
     ref = { corte: 'corte_giustizia_ue', numero: Number(old[1]), anno: Number(expandTwoDigitYear(old[2])) };
   }
   if (ref.numero < 1 || ref.numero > EU_MAX_NUMERO || ref.anno < FIRST_YEAR[ref.corte] || ref.anno > now.getFullYear()) return null;
+  return { reference: ref, headEnd: court ? court[0].length : 0, words };
+}
+
+// The European Court of Human Rights (core design 2026-12-12-ecthr-reader §3.2): the court's name, or, with
+// no court, words that open with a case against a State («Torreggiani e altri c. Italia, …»), and always
+// «ric. n. 43517/09». The application number is what the reader looks for: a bare «n. 30562/04» after the
+// Court's name stays unread, as the golden file has it. With no court the respondent must be a State of the
+// Council of Europe and the name must open the words: «Trib. Milano, Rossi c. Bianchi, ric. n. 1234/2019» is
+// another court's case. «CEDU, art. 8» is the Convention, not the Court. The Python API's citation.py reads
+// the same words.
+const EDU_COURT_SOURCE =
+  "corte\\s+edu|c\\.\\s*edu|corte\\s+europea\\s+dei\\s+diritti\\s+dell['’]\\s*uomo|corte\\s+eur\\.?\\s*dir\\.?\\s*uomo|corte\\s+di\\s+strasburgo|cedu(?!\\s*,?\\s*art)";
+/** The European Court of Human Rights, as a head. */
+export const EDU_COURT_HEAD_SOURCE = `(?:${EDU_COURT_SOURCE})(?=[\\s,.;:(]|$)`;
+const EDU_COURT = new RegExp(`^\\s*${EDU_COURT_HEAD_SOURCE}`, 'i');
+const EDU_APPLICATION = /\bric(?:c|orso|orsi)?\.?\s*(?:n(?:n|um(?:ero|eri)?)?\.?|n[°ºo]\.?)?\s*(\d{1,6})\s*\/\s*(\d{4}|\d{2})(?![\d/])/i;
+const EDU_STATES = [...EDU_STATE_NAMES].sort((a, b) => b.length - a.length || a.localeCompare(b))
+  .map((name) => name.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&').replace(/ /g, '\\s+')).join('|');
+// «Torreggiani e altri c. Italia»: an applicant (no comma, no figure, not another court's name), «c.», a State.
+const EDU_CASE_NAME = new RegExp(
+  '^\\s*(?!(?:trib|app|corte|c\\.\\s*app|g\\.?\\s*d\\.?\\s*p|giudice|tar|t\\.\\s*a\\.\\s*r|cons|cass|garante|comm|ctp|ctr)(?![a-z]))'
+  + `[^,;:\\d]{1,80}?\\s+c\\.\\s+(?:${EDU_STATES})(?=[\\s,.;:(]|$)`,
+  'i',
+);
+const EDU_MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+const EDU_DATE = new RegExp(
+  `\\b(\\d{1,2})[°º]?\\s+(${EDU_MONTHS.join('|')})\\s+(\\d{4})\\b|(?<![\\d/.-])(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{4})(?![\\d/.-])`,
+  'i',
+);
+
+/** The reference to the European Court of Human Rights: the application's number and year, and the
+ *  day of the judgment when the words write it. Null when they name the Court but no application
+ *  that can be read (or a day that cannot be the judgment's); undefined when they name neither the
+ *  Court nor a case with its application. */
+function eduReference(text: string, now: Date): DecisionCitationRead | null | undefined {
+  const court = EDU_COURT.exec(text);
+  const application = EDU_APPLICATION.exec(text);
+  if (!court && !(application && EDU_CASE_NAME.test(text))) return undefined;
+  if (!application) return null;
+  const numero = Number(application[1]);
+  const anno = application[2].length === 4 ? Number(application[2]) : eduApplicationYear(application[2]);
+  if (numero < 1 || numero > MAX_NUMERO || anno < FIRST_YEAR.corte_edu || anno > now.getFullYear()) return null;
+  const ref: DecisionReference = { corte: 'corte_edu', numero, anno };
+  const words = wordsOf(application, 0);
+  const dated = EDU_DATE.exec(text);
+  if (dated) {
+    const [day, month, year] = dated[2]
+      ? [dated[1], String(EDU_MONTHS.indexOf(dated[2].toLowerCase()) + 1), dated[3]]
+      : [dated[4], dated[5], dated[6]];
+    const written = eduJudgmentDay(`${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`, anno, now);
+    if (!written) return null;
+    ref.data = written;
+    words.push(...wordsOf(dated, 0));
+  }
   return { reference: ref, headEnd: court ? court[0].length : 0, words };
 }
 
@@ -168,7 +231,7 @@ function namedIn<T>(head: string, names: Map<string, T>): T | undefined {
 
 /** The reference to an administrative court; null when the words name one but nothing the palette
  *  can read (a parere among them), undefined when they name none. */
-function adminReference(text: string, now: Date): DecisionCitationRead | null | undefined {
+function adminReference(text: string, now: Date, freeOrder = false): DecisionCitationRead | null | undefined {
   const court = ADMIN_COURT.exec(text);
   if (!court) return undefined;
   const rest = text.slice(court[0].length);
@@ -188,11 +251,12 @@ function adminReference(text: string, now: Date): DecisionCitationRead | null | 
   const word = kind ? kind[1].toLowerCase() : '';
   const family = word ? KIND_FAMILY.find(([prefix]) => word.startsWith(prefix))?.[1] : undefined;
   if (family === 'parere') return null;
-  const pair = NUMBER_YEAR.exec(rest);
+  const spaced = freeOrder && !NUMBER_YEAR.test(rest) ? NUMBER_SPACE_YEAR.exec(blankSections(rest)) : null;
+  const pair = spaced ? null : NUMBER_YEAR.exec(rest);
   const dated = DATE_YEAR.exec(rest);
-  const only = pair ? null : NUMBER_ONLY.exec(rest);
-  const numeroRaw = pair ? pair[1] ?? pair[5] : only?.[1];
-  const pairYear = pair ? pair[2] ?? pair[3] ?? pair[4] ?? pair[6] : undefined;
+  const only = pair || spaced ? null : NUMBER_ONLY.exec(rest);
+  const numeroRaw = spaced ? spaced[1] : pair ? pair[1] ?? pair[5] : only?.[1];
+  const pairYear = spaced ? spaced[2] : pair ? pair[2] ?? pair[3] ?? pair[4] ?? pair[6] : undefined;
   const yearRaw = pairYear ?? dated?.[1] ?? dated?.[2];
   if (numeroRaw === undefined || yearRaw === undefined) return null;
   const numero = Number(numeroRaw);
@@ -208,7 +272,7 @@ function adminReference(text: string, now: Date): DecisionCitationRead | null | 
   }
   if (family) ref.tipo = family;
   const base = court[0].length;
-  const words = [...wordsOf(pair ?? only, base), ...(pairYear === undefined ? wordsOf(dated, base) : [])];
+  const words = [...wordsOf(spaced ?? pair ?? only, base), ...(pairYear === undefined ? wordsOf(dated, base) : [])];
   return { reference: ref as DecisionReference, headEnd: base, words };
 }
 
@@ -228,7 +292,7 @@ const stripDots = (w: string): string => w.replace(/\./g, '').toLowerCase();
  */
 export function readDecisionCitation(
   input: string,
-  options: { aliasTriggers?: string[]; now?: Date } = {},
+  options: { aliasTriggers?: string[]; now?: Date; freeOrder?: boolean } = {},
 ): DecisionCitationRead | null {
   const now = options.now ?? new Date();
   const lead = input.length - input.trimStart().length;
@@ -239,17 +303,19 @@ export function readDecisionCitation(
   if (!court) {
     const spaced = text.replace(/\s/g, ' ');
     if (TAX_COURT.test(spaced)) return null;
-    const read = euReference(spaced, now);
-    const found = read !== undefined ? read : adminReference(spaced, now) ?? null;
+    const eu = euReference(spaced, now);
+    const named = eu !== undefined ? eu : adminReference(spaced, now, options.freeOrder);
+    const found = named !== undefined ? named : eduReference(spaced, now) ?? null;
     return found && shifted(found, lead);
   }
   const corte = court[1] ? 'corte_costituzionale' : 'cassazione';
   const rest = text.slice(court[0].length);
 
-  const pair = NUMBER_YEAR.exec(rest);
-  const only = pair ? null : NUMBER_ONLY.exec(rest);
-  const numero = pair ? Number(pair[1] ?? pair[5]) : Number(only?.[1]);
-  const pairYear = pair ? pair[2] ?? pair[3] ?? pair[4] ?? pair[6] : undefined;
+  const spaced = options.freeOrder && !NUMBER_YEAR.test(rest) ? NUMBER_SPACE_YEAR.exec(blankSections(rest)) : null;
+  const pair = spaced ? null : NUMBER_YEAR.exec(rest);
+  const only = pair || spaced ? null : NUMBER_ONLY.exec(rest);
+  const numero = spaced ? Number(spaced[1]) : pair ? Number(pair[1] ?? pair[5]) : Number(only?.[1]);
+  const pairYear = spaced ? spaced[2] : pair ? pair[2] ?? pair[3] ?? pair[4] ?? pair[6] : undefined;
   const dep = corte === 'cassazione' ? DEPOSIT_YEAR.exec(rest) : null;
   const date = DATE_YEAR.exec(rest);
   const rawYear = dep ? dep[1] ?? dep[2] ?? dep[3] : pairYear ?? date?.[1] ?? date?.[2];
@@ -266,16 +332,50 @@ export function readDecisionCitation(
     if (section) ref.sezione = section[2] ? 'U' : sectionCode(section[1]);
   }
   const base = court[0].length;
-  const words = [...wordsOf(pair ?? only, base), ...wordsOf(dep ?? (pairYear === undefined ? date : null), base)];
+  const words = [...wordsOf(spaced ?? pair ?? only, base), ...wordsOf(dep ?? (pairYear === undefined ? date : null), base)];
   return shifted({ reference: ref, headEnd: base, words }, lead);
 }
 
-/** The reference `readDecisionCitation` reads, or null. */
+/**
+ * Any court's head, wherever it stands: for the palette's words written in another order («sent n. 42 2026 corte
+ * costituzionale», «10787/2024 Cass. civ.»). Courts the palette reads only.
+ */
+/** The words that may stand beside a court in a citation: a kind, «n.», «del», an archive, a section, numbers. */
+const CITATION_FILLER = /^(?:sent(?:enza|enze)?|ord(?:inanza)?|decr(?:eto)?|n|num(?:ero)?|del|civ(?:ile)?|pen(?:ale)?|sez(?:ione)?|un(?:ite)?|[ivx]{1,4}|\d{1,6})$/i;
+const citationPiecesOnly = (words: string): boolean => words.split(/[\s.,;:/]+/).filter(Boolean).every((word) => CITATION_FILLER.test(word));
+
+const COURT_ANYWHERE = new RegExp(
+  `(?<![\\p{L}\\p{N}])(?:${COURT_HEAD_SOURCE}|${ADMIN_COURT_SOURCE}|${EU_COURT_HEAD_SOURCE})`,
+  'giu',
+);
+
+/**
+ * The reference a lawyer typed in the palette, or null (design 2026-10-05 §1). The court leads, as
+ * `readDecisionCitation` wants; when it does not, the court written after a number is put first and read again
+ * (the owners' walkthrough of 12 December 2026: «Dobbiamo assolutamente migliorare la logica di parsing delle
+ * sentenze»), and a number and its year may stand a space apart. A court alone, or a number with no court, is null:
+ * the palette says what is missing instead of reading a topic.
+ */
 export function parseDecisionCitation(
   input: string,
   options: { aliasTriggers?: string[]; now?: Date } = {},
 ): DecisionReference | null {
-  return readDecisionCitation(input, options)?.reference ?? null;
+  const free = { ...options, freeOrder: true };
+  const direct = readDecisionCitation(input, free)?.reference;
+  if (direct) return direct;
+  const text = input.trim().slice(0, MAX_SCANNED);
+  const first = text.split(/[\s.,]+/, 1)[0]?.toLowerCase() ?? '';
+  if (options.aliasTriggers?.some((t) => stripDots(t) === first)) return null;
+  COURT_ANYWHERE.lastIndex = 0;
+  for (let head = COURT_ANYWHERE.exec(text); head; head = COURT_ANYWHERE.exec(text)) {
+    const before = text.slice(0, head.index);
+    // Only the pieces of a citation before the court: a norm there («d.lgs. 231/2001 Cass. pen.») is the norm's.
+    if (head.index === 0 || !/\d/.test(before) || !citationPiecesOnly(before)) continue;
+    const rotated = `${text.slice(head.index)} ${before}`;
+    const read = readDecisionCitation(rotated, free)?.reference;
+    if (read) return read;
+  }
+  return null;
 }
 
 /** A read made on the trimmed input, as offsets of the input before the trim. */
@@ -283,4 +383,20 @@ function shifted(read: DecisionCitationRead, lead: number): DecisionCitationRead
   return lead === 0
     ? read
     : { ...read, headEnd: read.headEnd + lead, words: read.words.map(([a, b]) => [a + lead, b + lead] as const) };
+}
+
+
+/**
+ * Whether the words name a court and nothing a topic would search: the court's name alone, or with the pieces of an
+ * unfinished citation («corte costituzionale», «consiglio di stato», «sent n. 42 corte cost.»). The palette then asks for
+ * the number and the year instead of searching the words as a topic (the owners' walkthrough, 12 December 2026: the
+ * court's name alone «la prende come tema»). Words around the court that are not a citation's («ricorso al tar») are not.
+ */
+export function namesCourtOnly(input: string): boolean {
+  const text = input.trim().slice(0, MAX_SCANNED);
+  COURT_ANYWHERE.lastIndex = 0;
+  const head = COURT_ANYWHERE.exec(text);
+  if (!head) return false;
+  const rest = `${text.slice(0, head.index)} ${text.slice(head.index + head[0].length)}`;
+  return citationPiecesOnly(rest);
 }

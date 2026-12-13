@@ -160,12 +160,17 @@ describe('ReadingWindow (spec §4.1)', () => {
 
   it('a topic window draws the search, its decisions opening beside the window', () => {
     const { practiceId } = practiceWithTwoWindows();
-    const ref: BesideRef = { id: 'topic:1', kind: 'decision-search', query: { tema: 'danno non patrimoniale' }, label: 'Danno' };
+    const ref: BesideRef = { id: 'topic:1', kind: 'decision-search', query: { tema: 'danno non patrimoniale' }, label: 'Tema: danno non patrimoniale' };
     draw(practiceId, [ref]);
     const window_ = windowOf(ref);
-    expect(titleOf(ref)).toHaveTextContent('Danno');
-    expect(within(window_).getByRole('heading', { level: 4 })).toHaveTextContent('Tema: danno non patrimoniale');
-    expect(within(window_).getByTestId('topic-list')).toHaveAttribute('data-beside', 'topic:1');
+    expect(titleOf(ref)).toHaveTextContent('Tema: danno non patrimoniale');
+    // the window's title names the search: the view under it draws no second heading
+    expect(within(window_).queryByRole('heading', { level: 4 })).toBeNull();
+    // the title, then one heading per court's group (h5), never «Tema: …» twice
+    expect(within(window_).getAllByRole('heading', { name: /Tema: danno non patrimoniale/ })).toHaveLength(1);
+    expect(within(window_).getAllByRole('heading', { level: 5 })).toHaveLength(3);
+    // one list per court (G-736), each beside the window
+    for (const list of within(window_).getAllByTestId('topic-list')) expect(list).toHaveAttribute('data-beside', 'topic:1');
   });
 
   it('a subject the practice no longer holds says so, and can still be closed', () => {

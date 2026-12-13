@@ -101,6 +101,18 @@ describe('RassegneSearchPage', () => {
     expect(within(item).getByText('legge n. 241 del 1990')).toBeInTheDocument();
   });
 
+  it('offers the two views of the page, and each passage its place in the volume, with no word in the address', async () => {
+    searchRassegne.mockResolvedValue(answer([passo('massimario|2924|1|0', 2024, 'Il danno da perdita di chance è risarcibile.')]));
+    render(<MemoryRouter initialEntries={['/rassegne']}><RassegneSearchPage /></MemoryRouter>);
+    const views = screen.getByRole('navigation', { name: 'Viste delle rassegne' });
+    expect(within(views).getByRole('link', { name: 'Cerca' })).toHaveAttribute('aria-current', 'page');
+    expect(within(views).getByRole('link', { name: 'Volumi' })).toHaveAttribute('href', '/rassegne/volumi');
+    await search('perdita chance');
+    const item = (await screen.findAllByRole('listitem'))[0];
+    // the volume and the section of the passage; the passage itself travels as the navigation's state
+    expect(within(item).getByRole('link', { name: 'Apri nel volume' })).toHaveAttribute('href', '/rassegne/volumi/2924/1');
+  });
+
   it('opens a long passage on the lines around the first word found, and shows it whole on request', async () => {
     const testo = `${'premessa '.repeat(40)}qui la clausola penale conta.`;
     searchRassegne.mockResolvedValue(answer([passo('a', 2024, testo)]));

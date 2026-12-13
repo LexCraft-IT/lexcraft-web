@@ -4,7 +4,7 @@ import { Command, useCommandState } from 'cmdk';
 import { createPortal } from 'react-dom';
 import { ArticlePeek } from './ArticlePeek';
 import { motion, useReducedMotion } from 'framer-motion';
-import { BookOpen, ChevronDown, Clock, ChevronRight, FileText, Gavel, Library, List, Search, Settings2, SlidersHorizontal, Tag, X, Zap } from 'lucide-react';
+import { BookOpen, ChevronDown, Clock, ChevronRight, FileText, Gavel, Landmark, Library, List, Search, Settings2, SlidersHorizontal, Tag, X, Zap } from 'lucide-react';
 import type { SearchParams, CustomAlias, SearchFilters } from '../../../types';
 import { cn } from '../../../lib/utils';
 import { SEARCH_BLUR, SEARCH_CLOSE, SEARCH_CLOSE_STILL, SEARCH_OPEN, SEARCH_OPEN_STILL, dur, ease } from '../../../lib/motion';
@@ -19,6 +19,8 @@ import { FOCUS_RING } from '../../../constants/interactions';
 import { activeFiltersLabel, countActiveFilters, defaultSearchFilters } from '../../../utils/searchFilters';
 import { ISLAND_FIELD_FOCUS, ISLAND_LENS, ISLAND_PLACEHOLDER, ISLAND_SHAPE, ISLAND_SURFACE, ISLAND_TEXT, ISLAND_WORDS, SEARCH_FIELD_FORM_ID, SEARCH_ISLAND_ID, returnWordsToSearchField } from '../../../utils/searchFieldControl';
 import { citationSearchParams, useSearchQuery } from '../../../hooks/useSearchQuery';
+import { measureReferenceLabel } from '../../../utils/measureDisplay';
+import { referencePath } from '../../../utils/measureLabels';
 import { formatParsedCitation, isSearchReady, type ParsedCitation } from '../../../utils/citationParser';
 import { formatDecisionShort } from '../../../utils/decisionLinks';
 import { Button } from '../../ui/Button';
@@ -35,6 +37,7 @@ import { filterPaletteActs, paletteActName, queryMatches, matchRanges } from './
 import { useOpenSettings } from '../settings/settingsRoute';
 import { focusLanding } from '../../../utils/focusPage';
 import { whenIdle } from '../../../lib/idle';
+import { useShownHere } from '../../../hooks/useSurface';
 
 interface CommandPaletteProps {
   isOpen: boolean;
@@ -52,6 +55,8 @@ interface CommandPaletteProps {
   onOpenRassegne?: (passo?: string) => void;
   /** Open the page «Cronologia» (L-87). */
   onOpenHistory?: () => void;
+  /** Open a measure of an authority at its page (`/provvedimenti/…`): the Garante privacy's and CONSOB's. */
+  onOpenMeasure?: (path: string) => void;
 }
 
 type PaletteStep = 'select_act' | 'input_article' | 'input_details';
@@ -125,6 +130,20 @@ function RowHighlight({ value }: { value: string }) {
  * A row of the menu (R2). While the box filters, the list changes at once: no row slides to its place, none fades in
  * or out (LC129: they moved at every letter, while one types and reads).
  */
+/** How the palette reads the words: by itself, or as one kind only (the selector, G-734). */
+type PaletteKind = 'auto' | 'norma' | 'sentenza' | 'tema';
+const KIND_LABELS: ReadonlyArray<readonly [Exclude<PaletteKind, 'auto'>, string]> = [['norma', 'Norma'], ['sentenza', 'Sentenza'], ['tema', 'Tema']];
+const NO_PALETTE_CHOICES: never[] = [];
+/** «Sentenza» pressed: the courts in place of the acts, each writing its head in the field (G-734, G-735). */
+const PALETTE_COURTS: ReadonlyArray<{ heading: string; courts: ReadonlyArray<readonly [string, string]> }> = [
+  { heading: 'Corti supreme', courts: [['Cassazione civile', 'Cass. civ. '], ['Cassazione penale', 'Cass. pen. '], ['Corte costituzionale', 'Corte cost. ']] },
+  { heading: 'Giustizia amministrativa', courts: [['Consiglio di Stato', 'Cons. Stato '], ['C.G.A.R.S.', 'CGARS '], ['TAR', 'TAR ']] },
+  { heading: 'Corti europee', courts: [['Corte di giustizia UE', 'CGUE, C-'], ['Tribunale UE', 'Trib. UE, T-']] },
+  // «Sotto «Sentenza», come «Autorità»» (G-735): the independent authorities' measures, read by the same box.
+  { heading: 'Autorità', courts: [['Garante privacy', 'Garante privacy, provv. n. '], ['Consob', 'Consob, delibera n. ']] },
+];
+const DECISION_MISSING = 'Non riconosco una sentenza: scrivi la corte, il numero e l’anno, es. Cass. civ. 10787/2024, Corte cost. n. 42/2026; o un provvedimento, es. Garante privacy, provv. n. 112/2023, delibera Consob n. 23623.';
+
 function PaletteRow({ ref, value, onSelect, className, cascade, children }: {
   ref?: Ref<HTMLDivElement>;
   /** The row's place in the opening's cascade (`island-motion.css`); absent: it shows at once. */
@@ -174,7 +193,10 @@ const viewportHeight = () => window.visualViewport?.height ?? null;
 const subscribeNothing = () => () => {};
 const noHeight = () => null;
 
-export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, onShowSearch, onOpenRassegne, onOpenHistory }: CommandPaletteProps) {
+/** A court named with no citation the palette can open («corte costituzionale», «sent n. 42 Corte cost.»). */
+const COURT_ONLY_HINT = 'Per aprire una sentenza scrivi la corte, il numero e l’anno: es. Corte cost. n. 42/2026, Cass. civ. 10787/2024.';
+
+export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, onShowSearch, onOpenRassegne, onOpenHistory, onOpenMeasure }: CommandPaletteProps) {
   const {
     quickNorms, selectQuickNorm, settings,
     customAliases, trackAliasUsage, openDecision, openTopicSearch, takeCommandPaletteQuery, commandPaletteQuery
@@ -325,7 +347,31 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
   );
 
   // What the box names (a decision, a norm, a topic): one reading, shared with the search page's field.
-  const { decisionRef, parsedCitation, citationReady, citationPreview, resolvingRemotely, topic, refusal, notice, choices } = useSearchQuery(inputValue);
+  const reading = useSearchQuery(inputValue);
+  // The selector «Norma / Sentenza / Tema» (the owners' walkthrough of 12 December 2026, G-734: «Automatico, bloccato
+  // quando lo premi»): by itself the palette reads the words as before and shows which reading won; a kind pressed is
+  // the only reading of the words until the palette closes, so a decision never slips into a topic search.
+  const [kind, setKind] = useState<PaletteKind>('auto');
+  const typedWords = inputValue.trim();
+  const decisionRef = kind === 'norma' || kind === 'tema' ? null : reading.decisionRef;
+  // A measure of an authority sits under «Sentenza» too (G-735): read where a decision is.
+  const measureRef = kind === 'norma' || kind === 'tema' ? null : reading.measureRef;
+  const asNorm = kind === 'auto' || kind === 'norma';
+  const parsedCitation = asNorm ? reading.parsedCitation : null;
+  const citationReady = asNorm && reading.citationReady;
+  const citationPreview = reading.citationPreview;
+  const resolvingRemotely = asNorm && reading.resolvingRemotely;
+  const refusal = asNorm ? reading.refusal : null;
+  const notice = asNorm ? reading.notice : null;
+  const choices = asNorm ? reading.choices : NO_PALETTE_CHOICES;
+  const topic = kind === 'tema' ? (typedWords.length >= 3 && /[\p{L}\p{N}]/u.test(typedWords) ? typedWords : null) : kind === 'auto' ? reading.topic : null;
+  const courtOnly = (kind === 'auto' || kind === 'sentenza') && reading.courtOnly;
+  // A decision asked for and not read: what to write, never a topic.
+  const decisionMissing = kind === 'sentenza' && typedWords.length >= 3 && !decisionRef && !measureRef && !courtOnly;
+  // In «Automatico», the reading that won: the selector shows it pressed, not locked.
+  const won: PaletteKind | null = decisionRef || measureRef ? 'sentenza'
+    : parsedCitation || choices.length > 0 || refusal || resolvingRemotely ? 'norma'
+    : topic ? 'tema' : null;
 
   // The box filters every list while it is typed (`paletteActs.ts`: each typed word begins a word of the
   // row). cmdk's own filter is off: it reorders the rows by score, across the two columns.
@@ -345,7 +391,9 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
   // The door to the manager, found by typing «alias» too.
   const showAliasDoor = !typed || queryMatches(inputValue, 'alias gestisci crea scorciatoie');
   // The way to the Cronologia (L-87), found by typing «cronologia» too.
-  const showHistoryDoor = !!onOpenHistory && (!typed || queryMatches(inputValue, 'cronologia letto di recente'));
+  // Where each function lives (`config/surfaces.ts`): the Cronologia's door only where it has a place.
+  const shownHere = useShownHere();
+  const showHistoryDoor = !!onOpenHistory && shownHere('history') && (!typed || queryMatches(inputValue, 'cronologia letto di recente'));
 
   // Reset on close
   useEffect(() => {
@@ -488,6 +536,13 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
     onShowSearch?.();
   }, [decisionRef, openDecision, done, onShowSearch]);
 
+  // A measure read in the box opens at its page, which resolves it at the source (a reference may lack the day).
+  const handleOpenMeasure = useCallback(() => {
+    if (!measureRef) return;
+    done();
+    onOpenMeasure?.(referencePath(measureRef));
+  }, [measureRef, done, onOpenMeasure]);
+
   // A norm read in the box, or one of the acts an ambiguous name could mean: searched when ready, completed otherwise.
   const searchCitation = useCallback((parsedCitation: ParsedCitation) => {
     // Track alias usage if citation was resolved from an alias
@@ -524,6 +579,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
   const runWhenAnswered = useEffectEvent(() => {
     setWaitingFor(null);
     if (decisionRef) handleOpenDecision();
+    else if (measureRef) handleOpenMeasure();
     // A reading with a notice is not run unseen: the wait ends on the line, a second Enter opens it (G-577).
     else if (parsedCitation && notice) return;
     else if (parsedCitation) handleCitationSearch();
@@ -641,6 +697,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
       setWaitingFor(null);
       setMoved(false);
       if (commandPaletteQuery === null) setInputValue('');
+      setKind('auto');
     }
   }
   // The field in the bar, drawn while open and while it goes back into the pill.
@@ -767,6 +824,8 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
   const waitingLine = { icon: Search, tone: 'animate-pulse text-ink-500 dark:text-ink-400', text: 'Cerco l’atto… la ricerca parte appena lo trovo', action: '' };
   const preview = decisionRef
     ? { icon: Gavel, tone: 'text-emerald-700 dark:text-emerald-400', text: `Sentenza → ${formatDecisionShort(decisionRef)}`, action: 'Invio apre' }
+    : measureRef
+      ? { icon: Landmark, tone: 'text-emerald-700 dark:text-emerald-400', text: `Provvedimento → ${measureReferenceLabel(measureRef)}`, action: 'Invio apre' }
     : waiting ? waitingLine
     : parsedCitation && citationPreview
       ? {
@@ -782,6 +841,47 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
         : topic
           ? { icon: Gavel, tone: 'text-emerald-700 dark:text-emerald-400', text: `Cerca «${topic}» nelle sentenze della Cassazione`, action: 'Invio cerca' }
           : null;
+
+  // The selector (G-734): one pressed at a time; pressed again, back to «Automatico». In «Automatico» the reading that
+  // won is marked, not pressed. ⌥1, ⌥2, ⌥3 from the field press them.
+  const pressKind = (next: Exclude<PaletteKind, 'auto'>) => {
+    setKind((was) => (was === next ? 'auto' : next));
+    setWaitingFor(null);
+    boxRef.current?.focus();
+  };
+  const kindSelector = (
+    <div role="group" aria-label="Cerca come" className="flex items-center gap-2 px-4 pb-2 text-xs" onKeyDown={keepKeys}>
+      <span className={SUBTLE}>Cerca come</span>
+      <div className="inline-flex overflow-hidden rounded-md border border-slate-300 dark:border-slate-600">
+        {KIND_LABELS.map(([value, label], i) => {
+          const pressed = kind === value;
+          const shown = kind === 'auto' && won === value;
+          return (
+            // bare-button: a segment of the selector, pressed or not.
+            <button
+              key={value}
+              type="button"
+              aria-pressed={pressed}
+              title={`${label} (⌥${i + 1})${pressed ? ': premi di nuovo per tornare automatico' : ''}`}
+              onClick={() => pressKind(value)}
+              className={cn(
+                'px-3 py-1 text-xs',
+                pressed ? 'bg-primary-600 text-white dark:bg-toga-400 dark:text-ink-950'
+                  : shown ? 'bg-slate-100 font-semibold text-slate-900 dark:bg-slate-800 dark:text-slate-100'
+                  : 'bg-card text-slate-700 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800',
+              )}
+            >
+              {label}
+            </button>
+          );
+        })}
+      </div>
+      {/* No live region: the palette's status line already says the reading at each change. */}
+      <span className={SUBTLE}>
+        {kind === 'auto' ? (won ? `Automatico: letta come ${KIND_LABELS.find(([v]) => v === won)?.[1].toLowerCase()}` : 'Automatico') : 'Bloccato: premi di nuovo per tornare automatico'}
+      </span>
+    </div>
+  );
 
   const helpLine = step === 'select_act'
     ? 'Scrivi una citazione: art. 2043 c.c., l. 241/1990, Cass. civ. 10787/2024'
@@ -819,11 +919,22 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
                 // The field's order (R2): a decision, then the server still naming the act (the search runs when it
                 // answers), then a norm — unless the arrows chose another row, which Enter then picks.
                 if (['ArrowDown', 'ArrowUp', 'Home', 'End', 'PageDown', 'PageUp'].includes(e.key)) setMoved(true);
+                // ⌥1, ⌥2, ⌥3: the selector (on a Mac ⌥ changes the key, so the code is read).
+                // Not with Ctrl or ⌘: on Windows AltGr is Ctrl+Alt and types «~», «#», «²».
+                const digit = e.altKey && !e.ctrlKey && !e.metaKey ? ['Digit1', 'Digit2', 'Digit3'].indexOf(e.nativeEvent.code) : -1;
+                if (digit >= 0) {
+                  e.preventDefault();
+                  pressKind(KIND_LABELS[digit][0]);
+                  return;
+                }
                 // An Enter that ends an IME composition chooses the composed word, it searches nothing.
                 if (e.key !== 'Enter' || moved || e.nativeEvent.isComposing) return;
                 if (decisionRef) {
                   e.preventDefault();
                   handleOpenDecision();
+                } else if (measureRef) {
+                  e.preventDefault();
+                  handleOpenMeasure();
                 } else if (resolvingRemotely) {
                   e.preventDefault();
                   setWaitingFor(inputValue);
@@ -942,6 +1053,8 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
   const readAs = step !== 'select_act' ? null
     : decisionRef
       ? { icon: Gavel, text: formatDecisionShort(decisionRef), action: 'Apri la sentenza', run: handleOpenDecision }
+      : measureRef
+        ? { icon: Landmark, text: measureReferenceLabel(measureRef), action: 'Apri il provvedimento', run: handleOpenMeasure }
       : parsedCitation && citationPreview
         ? {
             icon: parsedCitation.fromAlias ? Tag : FileText,
@@ -992,7 +1105,30 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
 
   // The tour's second step points here (`#command-palette-results`): an id given to `Command.List` is
   // replaced by cmdk's own, so it lives on a container of ours.
-  const actColumn = (
+  const courtColumn = (
+    <div id="command-palette-results">
+      <div aria-hidden className={COLUMN_TITLE}>Scegli la corte</div>
+      {PALETTE_COURTS.map((group) => (
+        <Command.Group key={group.heading} heading={group.heading} className={GROUP_WITH_HEADING}>
+          {group.courts.map(([name, head]) => (
+            <PaletteRow
+              key={name}
+              value={`corte ${name}`}
+              onSelect={() => {
+                setInputValue(head);
+                boxRef.current?.focus();
+              }}
+            >
+              <span className="min-w-0 flex-1 truncate">{name}</span>
+              <span className={cn('shrink-0', SUBTLE)}>{head.trim()}</span>
+            </PaletteRow>
+          ))}
+        </Command.Group>
+      ))}
+    </div>
+  );
+  // With words in the box the courts step aside (an Enter would choose the first one): the line says what is missing.
+  const actColumn = kind === 'sentenza' ? (typedWords ? null : courtColumn) : (
     <div id="command-palette-results">
       <div aria-hidden className={COLUMN_TITLE} data-cascade="" style={{ '--cascade': 0 } as CSSProperties}>Scegli l'atto</div>
       {actGroups.length === 0 && <p className={QUIET_LINE}>{noActLine}</p>}
@@ -1140,12 +1276,25 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
   const atHandHasRows = typed
     ? visibleQuickNorms.length > 0 || visibleAliases.length > 0 || showAliasDoor || showHistoryDoor || visiblePresets.length > 0
     : quickNorms.length > 0 || hasAliases;
+  // «Sentenza» locked with words typed: a favourite norm or an alias would be the first row, and Enter would open a norm.
+  const atHandShown = !(kind === 'sentenza' && typed);
   const selectBody = (
     <Command.List
       // `min-h-0`: in a panel as tall as its content, up to its maximum, the list may shrink below its rows — the
       // columns then scroll — instead of holding the panel at its full length. A flex column all the way down (a percentage height finds nothing definite in a panel sized by its content).
       className={cn('px-2', isDesktop && 'flex min-h-0 flex-1 flex-col [&>[cmdk-list-sizer]]:flex [&>[cmdk-list-sizer]]:min-h-0 [&>[cmdk-list-sizer]]:flex-1 [&>[cmdk-list-sizer]]:flex-col')}
     >
+      {decisionMissing && (
+        <Command.Group className="shrink-0 pt-2">
+          <p className={QUIET_LINE}>{DECISION_MISSING}</p>
+        </Command.Group>
+      )}
+      {/* A court named with no citation to open: what to add, not a topic search (the owners, 12/12). */}
+      {courtOnly && (
+        <Command.Group className="shrink-0 pt-2">
+          <p className={QUIET_LINE}>{COURT_ONLY_HINT}</p>
+        </Command.Group>
+      )}
       {/* A topic, not a decision or a norm: its own line, over the two columns */}
       {topic && (
         <Command.Group className="shrink-0 pt-2">
@@ -1187,7 +1336,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
             {readAsRow}
             {/* Under it, only what still matches (a favourite «Art. 2043 c.c.», an alias, an act), in one column. */}
             <Column desktop={isDesktop} className={isDesktop ? 'flex-1' : undefined}>
-              {atHandHasRows && atHandColumn}
+              {atHandHasRows && atHandShown && atHandColumn}
               {actGroups.length > 0 && actColumn}
             </Column>
           </div>
@@ -1198,9 +1347,9 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
           {/* The order drawn is the keyboard's. On a computer the acts come first: the row chosen as the menu
               opens is the first act. On a phone «A portata di mano» comes first when it holds something, so a
               favourite is not under forty acts. */}
-          {!isDesktop && atHandHasRows && <Column desktop={isDesktop}>{atHandColumn}</Column>}
+          {!isDesktop && atHandHasRows && atHandShown && <Column desktop={isDesktop}>{atHandColumn}</Column>}
           <Column desktop={isDesktop}>{actColumn}</Column>
-          {(isDesktop || !atHandHasRows) && (
+          {(isDesktop || !atHandHasRows) && atHandShown && (
             <Column desktop={isDesktop} className={isDesktop ? 'pl-2' : undefined}>{atHandColumn}</Column>
           )}
         </div>
@@ -1320,13 +1469,14 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
       <p role="status" className="sr-only">
         {decisionRef
           ? `Sentenza: ${formatDecisionShort(decisionRef)}. Invio per aprire.`
+          : measureRef ? `Provvedimento: ${measureReferenceLabel(measureRef)}. Invio per aprire.`
           : waiting ? 'Cerco l’atto… la ricerca parte appena lo trovo.'
           : parsedCitation && citationPreview
             ? `${preview!.text}${preview!.text.endsWith('.') ? '' : '.'} ${citationReady ? 'Premi Invio per cercare.' : 'Premi Invio per completare.'}${notice ? ` ${notice}` : ''}`
             : resolvingRemotely
               ? 'Cerco l’atto…'
               : choices.length > 0 ? `Il nome indica ${choices.length} atti: scegli quale.`
-              : refusal ?? (topic ? `Cerca "${topic}" nelle sentenze della Cassazione.` : '')}
+              : refusal ?? (decisionMissing ? DECISION_MISSING : courtOnly ? COURT_ONLY_HINT : topic ? `Cerca "${topic}" nelle sentenze della Cassazione.` : '')}
       </p>
       {/* The field in the bar: it grows out of the pill or the field it opens from, and goes back into it (LC69, LC81).
           A portal into the bar's own slot, in the page's flow: React's context and events stay the menu's. */}
@@ -1359,6 +1509,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
             <div className="shrink-0">
               {!inBar && fieldRow}
               {fieldLine}
+              {step === 'select_act' && kindSelector}
             </div>
             {isDesktop ? (
               <>

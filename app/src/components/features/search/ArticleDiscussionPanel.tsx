@@ -443,10 +443,11 @@ export function ArticleDiscussionPanel({
         <form onSubmit={createThread} ref={composerRef} className="mb-4 rounded-lg border border-primary-200 dark:border-primary-900/50 bg-primary-50/50 dark:bg-primary-950/20 p-4 space-y-3">
           {draft && (
             <div className="rounded-lg border border-primary-300 dark:border-primary-800 bg-white/70 dark:bg-slate-900/70 p-2.5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-primary-600 dark:text-primary-400">
+              <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-50">
                 Glossa sul passo
-              </span>
-              <p className="mt-1 line-clamp-4 text-xs italic text-slate-700 dark:text-slate-300">
+              </h4>
+              {/* The words in the app's type, on a rule, not the text's italic; marked in the text too while this is open. */}
+              <p className="mt-1 line-clamp-4 border-l-2 border-primary-300 pl-2 text-[13px] text-slate-700 dark:border-primary-700 dark:text-slate-300">
                 «{draft.passage.quote}»
               </p>
             </div>

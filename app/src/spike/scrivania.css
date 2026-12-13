@@ -321,7 +321,7 @@ html[data-variante="b"] [data-panel] > [data-spike-tabs] {
   background: var(--color-slate-50);
 }
 html.dark[data-variante="b"] [data-panel] > [data-spike-tabs] {
-  background: var(--color-slate-950);
+  background-color: var(--color-slate-950);
 }
 html[data-variante="b"] [data-spike-tab] {
   display: inline-flex;
@@ -875,7 +875,49 @@ html[data-testo="fitto"] .vlx-decision .vlx-dec-block {
   margin-bottom: 1em;
 }
 
-/* Ramo «banco»: room at the tabs' end for the panel's «Chiudi» (absolute, top right of the panel). */
+/* Ramo «banco»: room at the tabs' end for the panel's «Chiudi» (absolute, top right of the panel). A transparent border,
+   not a padding: the row scrolls sideways when its tabs do not fit, and a scroller's padding is at the end of what it
+   scrolls, not at its visible edge, so the X covered whatever tab stood there («Vige×», the owners' recording of
+   12 December 2026). Not a margin either: the row is the sticky mask of the panel scrolling under it, and its ground
+   (painted under the border) must reach the panel's edge. Its rule under the tabs is a background, so it too runs the
+   whole width. Where the X is not drawn (the act's head holds the switch, a window's shared panel) the border is 0. */
 html[data-variante="b"] [data-panel] > [data-spike-tabs] {
-  padding-right: 2.25rem;
+  border-right: 2rem solid transparent;
+  border-bottom: 0;
+  background-image: linear-gradient(var(--color-slate-200), var(--color-slate-200));
+  background-size: 100% 1px;
+  background-position: bottom;
+  background-repeat: no-repeat;
+  background-origin: border-box;
+}
+html.dark[data-variante="b"] [data-panel] > [data-spike-tabs] {
+  background-image: linear-gradient(var(--color-slate-800), var(--color-slate-800));
+}
+html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) [data-panel] > [data-spike-tabs],
+html[data-variante="b"] [data-reading-row-panel-host] [data-panel] > [data-spike-tabs] {
+  border-right-width: 0;
+}
+/* A narrow panel (a practice's, a window's): the tabs closer and a little smaller before the row has to scroll, so
+   «Giurisprudenza» stays where it is when the article is closed and opened again (the same recording: «Questo deve
+   rimanere fisso»). Sideways scrolling stays the last resort. */
+@container spike-panel (max-width: 27rem) {
+  html[data-variante="b"] [data-panel] > [data-spike-tabs] {
+    gap: 0;
+  }
+  html[data-variante="b"] [data-panel] [data-spike-tab] {
+    padding: 0 0.25rem;
+    font-size: 0.75rem;
+  }
+}
+/* With no X at its end the row has 2rem more: the tabs keep their size down to 25rem. */
+@container spike-panel (min-width: 25rem) {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) [data-panel] > [data-spike-tabs],
+  html[data-variante="b"] [data-reading-row-panel-host] [data-panel] > [data-spike-tabs] {
+    gap: 0 0.25rem;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) [data-panel] [data-spike-tab],
+  html[data-variante="b"] [data-reading-row-panel-host] [data-panel] [data-spike-tab] {
+    padding: 0 0.75rem;
+    font-size: 0.8125rem;
+  }
 }

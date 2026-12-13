@@ -2,11 +2,13 @@ import { BrowserRouter, Routes, Route, Navigate, Link, useLocation } from 'react
 import { Layout } from './components/layout/Layout';
 import { SearchPage } from './pages/SearchPage';
 import { AuthPage } from './pages/AuthPage';
+import { ForgotPasswordPage, ResetPasswordPage, VerifyEmailPage } from './components/auth/AccountLinkPages';
 import { ConsentProvider } from './features/merlt/consent/ConsentContext';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { ConnectGate } from './features/connections/ConnectGate';
 import { AdminRoute } from './components/auth/AdminRoute';
 import { DecisionAddress } from './components/features/decisions/DecisionAddress';
+import { PublicSearchPage } from './features/publicSearch/PublicSearchPage';
 // In the first chunk, as the dialog it replaces was (LC84): opened from every page, never waited for.
 import { SettingsPage } from './components/features/settings/SettingsPage';
 import { OldAttoRedirect } from './components/features/atti/OldAttoRedirect';
@@ -33,6 +35,9 @@ const ForumProfilePage = lazy(() => PAGE_CODE.forumProfile().then(m => ({ defaul
 const ForumPublicProfilePage = lazy(() => PAGE_CODE.forumPublicProfile().then(m => ({ default: m.ForumPublicProfilePage })));
 const DocumentReviewPage = lazy(() => PAGE_CODE.documents().then(m => ({ default: m.DocumentReviewPage })));
 const RassegneSearchPage = lazy(() => PAGE_CODE.rassegne().then(m => ({ default: m.RassegneSearchPage })));
+const RassegneVolumesPage = lazy(() => PAGE_CODE.rassegneVolumes().then(m => ({ default: m.RassegneVolumesPage })));
+const AuthoritiesPage = lazy(() => PAGE_CODE.measures().then(m => ({ default: m.AuthoritiesPage })));
+const MeasurePage = lazy(() => PAGE_CODE.measures().then(m => ({ default: m.MeasurePage })));
 const CreditsPage = lazy(() => PAGE_CODE.credits().then(m => ({ default: m.CreditsPage })));
 const ConnectAiAppPage = lazy(() => PAGE_CODE.connectAiApp().then(m => ({ default: m.ConnectAiAppPage })));
 const OpusPage = lazy(() => PAGE_CODE.opus().then(([m]) => ({ default: m.OpusPage })));
@@ -168,6 +173,12 @@ function App() {
           <Route path="/login" element={null} />
           <Route path="/register" element={null} />
         </Route>
+        {/* The norms read without signing in (G-774): the web's alone (`config/surfaces.ts`, `publicSearch`). */}
+        <Route path="/norme" element={<PublicSearchPage />} />
+        {/* The pages the self-service mails lead to (spec 2026-12-13-auth-self-service-design): public. */}
+        <Route path="/verify-email" element={<VerifyEmailPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
         {/* The sources and their licences: public, so an attribution reads without an account. */}
         <Route path="/crediti" element={<PageBoundary><CreditsPage /></PageBoundary>} />
         {/* The OAuth consent page (MCP spike), outside the app layout: signed in, the page; not signed in, the sign-in
@@ -249,7 +260,13 @@ function App() {
           <Route path="forum/profilo" element={<ForumProfilePage />} />
           <Route path="forum/profili/:profileId" element={<ForumPublicProfilePage />} />
           <Route path="documents" element={<DocumentReviewPage />} />
+          {/* «Prassi e autorità» and a measure's page: `/provvedimenti/garante-privacy/2023-03-30/112` (golden file, `measures`) */}
+          <Route path="provvedimenti" element={<AuthoritiesPage />} />
+          <Route path="provvedimenti/*" element={<MeasurePage />} />
           <Route path="rassegne" element={<RassegneSearchPage />} />
+          <Route path="rassegne/volumi" element={<RassegneVolumesPage />} />
+          <Route path="rassegne/volumi/:volume" element={<RassegneVolumesPage />} />
+          <Route path="rassegne/volumi/:volume/:sezione" element={<RassegneVolumesPage />} />
           <Route path="considerando" element={<RecitalsPage />} />
           {/* How to connect an AI application through MCP, and the connected ones (user menu). */}
           <Route path="collega-app" element={<ConnectAiAppPage />} />

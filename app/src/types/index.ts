@@ -1,5 +1,7 @@
 import type { DossierSentenzaData } from './decisions';
 export type { DossierSentenzaData } from './decisions';
+import type { DossierProvvedimentoData } from './measures';
+export type { DossierProvvedimentoData } from './measures';
 
 export interface Norma {
     tipo_atto: string;
@@ -356,6 +358,8 @@ interface DossierItemBase {
 export type DossierItem =
     | (DossierItemBase & { type: 'norma'; data: DossierNormaData })
     | (DossierItemBase & { type: 'sentenza'; data: DossierSentenzaData })
+    // A measure of an independent authority (the Garante privacy, CONSOB): its identity and label, never its text.
+    | (DossierItemBase & { type: 'provvedimento'; data: DossierProvvedimentoData })
     | (DossierItemBase & { type: 'note'; data: string });
 
 export interface Bookmark {

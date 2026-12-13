@@ -98,6 +98,9 @@ describe('the one window for a new impegno', () => {
     const user = userEvent.setup();
     open();
     const dialog = screen.getByRole('dialog', { name: 'Nuovo impegno' });
+    // The window gives the title the focus 50 ms after it opens (`useDialogFocus`): typing before that, a kind read from the
+    // first word moves the form and the late focus goes to «Chiudi» — which is a race of the test, not of a hand.
+    await waitFor(() => expect(within(dialog).getByLabelText(/Titolo/)).toHaveFocus());
     await user.type(within(dialog).getByLabelText(/Titolo/), 'termine memoria p1');
     expect(within(dialog).getByRole('radio', { name: 'Termine' })).toBeChecked();
     expect(await within(dialog).findByText(/Letto dal titolo: termine · priorità urgente/)).toBeInTheDocument();
@@ -128,5 +131,83 @@ describe('the one window for a new impegno', () => {
     await user.click(await within(dialog).findByRole('button', { name: /Aggiungi/ }));
     expect(await within(dialog).findByText('Il titolo è obbligatorio.')).toBeInTheDocument();
     expect(api.work()).not.toContain('POST /work/impegni');
+  });
+  it('keeps the practice and the proceeding chosen when the kind changes, and when it goes through «Compito» and back', async () => {
+    workStore.setState({ gate: { state: 'present', status: fx.status } });
+    const user = userEvent.setup();
+    open('hearing');
+    const dialog = screen.getByRole('dialog', { name: 'Nuovo impegno' });
+    await user.click(await within(dialog).findByRole('combobox', { name: 'Pratica' }));
+    await user.click(await screen.findByRole('option', { name: /Società Alfa Esempio/ }));
+    // The practice's only proceeding is the one chosen.
+    await waitFor(() => expect(within(dialog).getByRole('combobox', { name: 'Procedimento' })).toHaveTextContent('Cognizione ordinaria'));
+    await user.type(within(dialog).getByLabelText(/Titolo/), 'Memoria');
+
+    await user.click(within(dialog).getByRole('radio', { name: 'Termine' }));
+    expect(within(dialog).getByRole('form', { name: /Nuovo impegno: termine/ })).toBeInTheDocument();
+    expect(within(dialog).getByRole('combobox', { name: 'Pratica' })).toHaveTextContent('Società Alfa Esempio');
+    await waitFor(() => expect(within(dialog).getByRole('combobox', { name: 'Procedimento' })).toHaveTextContent('Cognizione ordinaria'));
+    expect(within(dialog).getByLabelText(/Titolo/)).toHaveValue('Memoria');
+
+    await user.click(within(dialog).getByRole('radio', { name: 'Compito' }));
+    await user.click(within(dialog).getByRole('radio', { name: 'Verifica' }));
+    expect(within(dialog).getByRole('combobox', { name: 'Pratica' })).toHaveTextContent('Società Alfa Esempio');
+    // And what is chosen is what is sent.
+    await user.type(within(dialog).getByLabelText(/Giorno/), '2027-04-02');
+    await user.click(within(dialog).getByRole('button', { name: /Aggiungi/ }));
+    await waitFor(() => expect(api.work()).toContain('POST /work/impegni'));
+    const sent = api.sent.find((c) => c.method === 'post' && c.url === '/work/impegni');
+    expect(JSON.parse(sent?.data as string)).toMatchObject({ kind: 'check', proceeding: 'P-001-A', title: 'Memoria' });
+  });
+
+  describe('the entrance of the form under the choice', () => {
+    const animate = vi.fn(() => ({ cancel: vi.fn() }));
+    beforeEach(() => {
+      animate.mockClear();
+      (HTMLElement.prototype as unknown as { animate: unknown }).animate = animate;
+    });
+    afterEach(() => {
+      delete (HTMLElement.prototype as unknown as { animate?: unknown }).animate;
+    });
+
+    it('plays when the kind changes, the way the choice moved, and not on the first drawing', async () => {
+      workStore.setState({ gate: { state: 'present', status: fx.status } });
+      const user = userEvent.setup();
+      open();
+      const dialog = screen.getByRole('dialog', { name: 'Nuovo impegno' });
+      expect(animate).not.toHaveBeenCalled();
+      await user.click(within(dialog).getByRole('radio', { name: 'Udienza' }));
+      expect(animate).toHaveBeenCalledTimes(1);
+      const [frames] = animate.mock.calls[0] as unknown as [Array<{ transform: string }>];
+      // A kind further right: the form starts on the right and comes in.
+      expect(frames[0].transform).toBe('translateX(12px)');
+      await user.click(within(dialog).getByRole('radio', { name: 'Compito' }));
+      expect(animate).toHaveBeenCalledTimes(2);
+      expect((animate.mock.calls[1] as unknown as [Array<{ transform: string }>])[0][0].transform).toBe('translateX(-12px)');
+    });
+
+    it('is the one box for every kind: the form of a hearing is not drawn again for a term', async () => {
+      workStore.setState({ gate: { state: 'present', status: fx.status } });
+      const user = userEvent.setup();
+      open('hearing');
+      const dialog = screen.getByRole('dialog', { name: 'Nuovo impegno' });
+      const form = await within(dialog).findByRole('form', { name: /Nuovo impegno: udienza/ });
+      await user.click(within(dialog).getByRole('radio', { name: 'Termine' }));
+      expect(within(dialog).getByRole('form', { name: /Nuovo impegno: termine/ })).toBe(form);
+    });
+
+    it('is not played under reduced motion', async () => {
+      workStore.setState({ gate: { state: 'present', status: fx.status } });
+      const matchMedia = window.matchMedia;
+      window.matchMedia = ((query: string) => ({ ...matchMedia(query), matches: query.includes('reduce') })) as typeof window.matchMedia;
+      try {
+        const user = userEvent.setup();
+        open();
+        await user.click(within(screen.getByRole('dialog', { name: 'Nuovo impegno' })).getByRole('radio', { name: 'Udienza' }));
+        expect(animate).not.toHaveBeenCalled();
+      } finally {
+        window.matchMedia = matchMedia;
+      }
+    });
   });
 });

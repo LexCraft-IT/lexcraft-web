@@ -4,7 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { immer } from 'zustand/middleware/immer';
 import { v4 as uuidv4 } from 'uuid';
 import { resetNotifications } from '../components/ui/notifications/notifications';
-import type { AppSettings, SettingsSection, Bookmark, Dossier, DossierItem, DossierKind, DossierNormaData, DossierSentenzaData, Annotation, Highlight, Norma, NormaVisitata, ArticleData, SearchParams, QuickNorm, CustomAlias, Environment } from '../types';
+import type { AppSettings, SettingsSection, Bookmark, Dossier, DossierItem, DossierKind, DossierNormaData, DossierSentenzaData, DossierProvvedimentoData, Annotation, Highlight, Norma, NormaVisitata, ArticleData, SearchParams, QuickNorm, CustomAlias, Environment } from '../types';
 import { getErrorMessage } from '../utils/errors';
 import {
     appendBackEntry,
@@ -36,6 +36,8 @@ import { annotationService } from '../services/annotationService';
 import { highlightService } from '../services/highlightService';
 import { environmentService, type EnvironmentApi } from '../services/environmentService';
 import { isOnlineSection } from '../services/api';
+import { desktopAppAnswer } from '../hooks/useInDesktopApp';
+import { dossierKindShownOn } from '../config/surfaces';
 import { quickNormService, type QuickNormApi } from '../services/quickNormService';
 import { customAliasService, type CustomAliasApi } from '../services/customAliasService';
 import { isAuthenticated } from '../services/authService';
@@ -136,6 +138,28 @@ function tooLongDetail(err: unknown): string | null {
 interface SearchPanelState {
     isCollapsed: boolean;
     position: { x: number; y: number };
+}
+
+
+/** This page's surface for the store's reads and writes (`config/surfaces.ts`); the web's way if the question failed. */
+async function storeSurface(): Promise<'web' | 'app'> {
+    return (await desktopAppAnswer()) ? 'app' : 'web';
+}
+
+/** The dossiers whose kind has a place on this surface (`config/surfaces.ts`). */
+async function dossiersOfThisSurface(dossiers: Dossier[]): Promise<Dossier[]> {
+    const surface = await storeSurface();
+    return dossiers.filter((dossier) => dossierKindShownOn(dossier.kind, surface));
+}
+
+/**
+ * The kind a new dossier takes here: the one asked if this surface keeps it, else the surface's own (the web the
+ * dossiers di studio, the app the practices: G-775, G-776). A practice is never created on the web, whatever asks.
+ */
+async function kindOfThisSurface(asked: DossierKind | undefined): Promise<DossierKind> {
+    const surface = await storeSurface();
+    if (asked && dossierKindShownOn(asked, surface)) return asked;
+    return dossierKindShownOn('lavoro', surface) ? 'lavoro' : 'studio';
 }
 
 export interface StructureWindowState {
@@ -639,7 +663,7 @@ interface AppState {
     deleteDossier: (id: string) => Promise<{ trashId: string; itemCount: number } | null>;
     updateDossier: (id: string, updates: { title?: string; description?: string; tags?: string[]; kind?: DossierKind }) => void;
     toggleDossierPin: (id: string) => void;
-    addToDossier: (dossierId: string, item: DossierNormaData | DossierSentenzaData | string, type: 'norma' | 'note' | 'sentenza') => void;
+    addToDossier: (dossierId: string, item: DossierNormaData | DossierSentenzaData | DossierProvvedimentoData | string, type: 'norma' | 'note' | 'sentenza' | 'provvedimento') => void;
     /** Moves entries to the trash in one call; the trash entry's id (for «Annulla»), or null when refused (put back, error shown). */
     trashDossierItems: (dossierId: string, itemIds: string[]) => Promise<string | null>;
     setDossierItemOrder: (dossierId: string, itemIds: string[]) => void;
@@ -1558,7 +1582,9 @@ const appStore = createStore<AppState>()(
                     const bookmarks: Bookmark[] = bookmarksRes.map(bookmarkFromApi);
 
                     // Transform API dossiers to local format
-                    const dossiers: Dossier[] = dossiersRes.map(dossierFromApi);
+                    // Only the kinds this surface keeps (`config/surfaces.ts`): the web the dossiers di studio, the app the
+                    // practices (G-775, G-776). The others stay on the server, untouched.
+                    const dossiers: Dossier[] = await dossiersOfThisSurface(dossiersRes.map(dossierFromApi));
 
                     const environments: Environment[] = environmentsRes.map(environmentApiToStore);
                     const quickNorms: QuickNorm[] = quickNormsRes.map(quickNormApiToStore);
@@ -1869,8 +1895,10 @@ const appStore = createStore<AppState>()(
             // id back (e.g. to addToDossier right after) — the old optimistic
             // tempId forced a fragile "read the last dossier in the store"
             // dance that raced with the id swap.
-            createDossier: async (title, description, kind = 'lavoro') => {
+            createDossier: async (title, description, asked) => {
                 try {
+                    // Di lavoro where the surface keeps the practices (the app), di studio on the web (G-775).
+                    const kind = await kindOfThisSurface(asked);
                     const created = await dossierService.create({
                         name: title,
                         description,
@@ -1973,7 +2001,9 @@ const appStore = createStore<AppState>()(
                     ? { id: tempId, type: 'note', data: itemData as string, addedAt }
                     : type === 'sentenza'
                         ? { id: tempId, type: 'sentenza', data: itemData as DossierSentenzaData, addedAt }
-                        : { id: tempId, type: 'norma', data: itemData as DossierNormaData, addedAt };
+                        : type === 'provvedimento'
+                            ? { id: tempId, type: 'provvedimento', data: itemData as DossierProvvedimentoData, addedAt }
+                            : { id: tempId, type: 'norma', data: itemData as DossierNormaData, addedAt };
 
                 // Optimistic update
                 set((state) => {
@@ -2167,6 +2197,14 @@ const appStore = createStore<AppState>()(
                 const before = get().dossiers.find(d => d.id === dossierId);
                 try {
                     const fresh = dossierFromApi(await dossierService.getById(dossierId));
+                    // A kind this surface does not keep (a practice read on the web, G-775) never enters the store, and
+                    // leaves it if it was there.
+                    if (!dossierKindShownOn(fresh.kind, await storeSurface())) {
+                        set((state) => {
+                            state.dossiers = state.dossiers.filter(d => d.id !== dossierId);
+                        });
+                        return;
+                    }
                     // Immer gives a dossier a new object on any change: a different one means an
                     // edit (or a deletion) happened here meanwhile, and the answer may predate it.
                     if (quiet && (dossierService.writesInFlight() > 0
@@ -2204,7 +2242,7 @@ const appStore = createStore<AppState>()(
                 const before = get().dossiers;
                 let fresh: Dossier[];
                 try {
-                    fresh = (await dossierService.getAll()).map(dossierFromApi);
+                    fresh = await dossiersOfThisSurface((await dossierService.getAll()).map(dossierFromApi));
                 } catch (err) {
                     console.error('Failed to reload the dossiers:', err);
                     return;
@@ -2378,11 +2416,14 @@ const appStore = createStore<AppState>()(
                 try {
                     // Resumed: the dossier the first run made, already in the store.
                     const held = resume ? get().dossiers.find((d) => d.id === resume.id) : undefined;
+                    // The kind this surface keeps: an imported practice on the web is a dossier di studio (G-775).
+                    const kind = await kindOfThisSurface(dossier.kind);
                     const created = resume
                         ? { id: resume.id, created_at: held?.createdAt ?? new Date().toISOString() }
                         : await dossierService.create({
                             name: dossier.title,
                             description: dossier.description,
+                            kind,
                             ...(dossier.tags && dossier.tags.length > 0 && { tags: dossier.tags }),
                         });
 
@@ -2453,6 +2494,8 @@ const appStore = createStore<AppState>()(
                             items,
                             tags: dossier.tags ? [...dossier.tags] : [],
                             isPinned: !!dossier.isPinned,
+                            // What the server stored (an older server knows no kind: then what was asked).
+                            kind: ('kind' in created && created.kind) || kind,
                         });
                     });
                     return {
