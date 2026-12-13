@@ -122,7 +122,10 @@ function Row({ hit, besideId, backEntry, court = 'cassazione' }: { hit: Decision
       date={attributi.data_deposito ?? (court === 'corte_edu' ? attributi.data_decisione : undefined)}
       year={identita.anno}
       whenLabel={delivered ?? formatDecisionDeposit(attributi)}
-      detail={court === 'corte_edu' ? attributi.parti : undefined}
+      // the case's name, as lawyers cite an ECtHR judgment, on its own line in italics (not `detail`, a number's place)
+      context={court === 'corte_edu' && attributi.parti
+        ? <p className="text-sm italic text-slate-700 dark:text-slate-200">{attributi.parti}</p>
+        : undefined}
       source={COURTS[court].source}
       badges={[KIND_LABEL[hit.trovata]]}
       besideId={besideId}
@@ -304,7 +307,8 @@ export function DecisionResultList({ query, besideId, backEntry, yearRange, year
 
 
   const total = last?.totale ?? 0;
-  const since = last?.archivio_dal ? ` (${withPreposition('dal', formatDateItalianLong(last.archivio_dal))})` : '';
+  // the ECtHR's start (1959) says nothing a lawyer needs beside a search by words
+  const since = last?.archivio_dal && court !== 'corte_edu' ? ` (${withPreposition('dal', formatDateItalianLong(last.archivio_dal))})` : '';
   const ranged = dal !== undefined || al !== undefined;
   const yearsPhrase = phraseOfYears(dal, al);
   const countLine = last

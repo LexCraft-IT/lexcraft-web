@@ -43,7 +43,7 @@ describe('DecisionResultList', () => {
       }],
     });
     render(<Wrapper><DecisionResultList query={{ tema: 'fair trial', corte: 'corte_edu' }} onTotal={onTotal} /></Wrapper>);
-    expect(await screen.findByText(/^circa 465 decisioni tra le sentenze della Corte EDU/)).toBeInTheDocument();
+    expect(await screen.findByText('circa 465 decisioni tra le sentenze della Corte EDU')).toBeInTheDocument();
     expect(screen.getByText('Rossi e Bianchi c. Italia')).toBeInTheDocument();
     expect(screen.getByText(/Sentenza del 7 maggio 2026/)).toBeInTheDocument();
     await waitFor(() => expect(onTotal).toHaveBeenLastCalledWith(465));
