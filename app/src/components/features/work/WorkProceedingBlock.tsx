@@ -14,7 +14,8 @@ import { WorkRegisterRecord } from './WorkRegisterRecord';
 import { useWorkWrite } from './WorkRegisterRead';
 import { offerUndo } from './WorkRegisterTrash';
 import { PROCEEDING_STATUS_LABEL } from './workLabels';
-import { openWorkEvent } from './workStore';
+import { plannerStore } from '../planner/plannerStore';
+import { byDateOpenFirst } from './workEventOrder';
 
 /**
  * One proceeding of a practice's card: its code and status, its fields edited where they stand, its events (each opens
@@ -66,7 +67,7 @@ export function WorkProceedingBlock({ proceeding, events, practiceEvents, today 
         <h4 className={`text-xs font-semibold ${MUTED}`}>Eventi</h4>
         {events.length > 0 ? (
           <ul>
-            {events.map((event) => <WorkEventRow key={event.code} event={event} today={today} showPractice={false} />)}
+            {byDateOpenFirst(events).map((event) => <WorkEventRow key={event.code} event={event} today={today} showPractice={false} />)}
           </ul>
         ) : (
           <p className={`text-sm ${MUTED}`}>Nessun evento.</p>
@@ -79,7 +80,8 @@ export function WorkProceedingBlock({ proceeding, events, practiceEvents, today 
           onClose={() => setAdding(false)}
           onCreated={(event) => {
             setAdding(false);
-            openWorkEvent(event.code);
+            // W11: the event is in the list below, by its date; its sheet no longer opens over the page on its own.
+            plannerStore.getState().notify(`Evento aggiunto: ${event.title}`);
           }}
         />
       ) : (

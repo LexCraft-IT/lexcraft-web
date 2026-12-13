@@ -90,7 +90,7 @@ export const eventUnvalidatedRule: WorkEvent = {
   daysLeft: 48, ruleValidated: false,
   marks: [
     { code: 'saturday-moved', text: 'La data si è spostata per un sabato: verificare la regola' },
-    { code: 'suspension-not-stated', text: 'Sospensione feriale non indicata: si mostra la data anticipata' },
+    { code: 'suspension-not-stated', text: 'Il procedimento non dice se vale la sospensione feriale, che qui sposta la data: si mostra quella che scade prima' },
     { code: 'rule-unvalidated', text: 'Regola non validata' },
   ],
 };

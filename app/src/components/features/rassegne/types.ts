@@ -72,6 +72,8 @@ export interface RassegneSearchResponse {
   total: number;
   volumi: number;
   archivi: { archivio: string; passi: number }[];
+  /** The matches per review's year, newest first, whatever the years kept (core #915); absent from an older API. */
+  anni?: { anno: number; passi: number }[];
   items: RassegnaRisultato[];
   next_cursor: string | null;
 }
@@ -80,6 +82,10 @@ export interface RassegneSearchQuery {
   /** the words (`searchWords`), joined by spaces; sent in the body, never in an address */
   q: string;
   archivio?: 'civile' | 'penale';
+  /** The reviews' years kept, and the order (core #915): the topic search's one year filter. */
+  anno_dal?: number;
+  anno_al?: number;
+  ordine?: 'desc' | 'asc';
   cursor?: string;
 }
 

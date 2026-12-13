@@ -1,5 +1,6 @@
 import type { Norma } from '../types';
 import { legalFetch } from '../services/legalFetch';
+import { problemFromAnswer, problemFromResponse, SourceProblemError } from './sourceProblem';
 
 /**
  * Resolve an act from its identifying parameters, without fetching any article
@@ -54,9 +55,12 @@ export async function resolveAct(params: ActUrnParams): Promise<ResolvedAct> {
     }),
   });
 
-  const payload = await response.json();
+  // A refusal says why (T172, W15): the desktop app not connected, the source down, the act not known. Never
+  // «Impossibile generare URN»: the reader never asked for a URN.
+  if (!response.ok) throw new SourceProblemError(await problemFromResponse(response));
+  const payload = await response.json().catch(() => null);
   if (payload?.error) {
-    throw new Error(payload.error);
+    throw new SourceProblemError(problemFromAnswer(response.status, payload));
   }
 
   // Response shape: `{ norma_data: [{ urn, url, tipo_atto, data, ... }] }`.
@@ -67,7 +71,12 @@ export async function resolveAct(params: ActUrnParams): Promise<ResolvedAct> {
   const urn: string | undefined = record?.urn || record?.url;
 
   if (!urn) {
-    throw new Error('Impossibile generare URN per questa norma');
+    throw new SourceProblemError({
+      kind: 'not_found',
+      title: 'Atto non riconosciuto',
+      reason: 'La fonte non riconosce quest’atto: controlla tipo, numero e data.',
+      retry: false,
+    });
   }
 
   return {

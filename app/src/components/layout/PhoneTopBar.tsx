@@ -4,7 +4,7 @@ import { FOCUS_RING } from '../../constants/interactions';
 import { Z_INDEX } from '../../constants/zIndex';
 import { cn } from '../../lib/utils';
 import { ServiceHealthDot } from '../ui/ServiceHealthMenuEntry';
-import { SEARCH_ISLAND_ID, ISLAND_FOCUS, ISLAND_HINT, ISLAND_LENS, ISLAND_SHAPE, ISLAND_SURFACE, ISLAND_TARGET, ISLAND_TEXT } from '../../utils/searchFieldControl';
+import { SEARCH_ISLAND_ID, ISLAND_FOCUS, ISLAND_HINT, ISLAND_LENS, ISLAND_PLACEHOLDER_SHORT, ISLAND_SHAPE, ISLAND_SURFACE, ISLAND_TARGET, ISLAND_TEXT } from '../../utils/searchFieldControl';
 
 /** A 44 px icon button of the bar: no frame of its own, the bar is the frame. */
 const BAR_BUTTON = cn(
@@ -123,7 +123,7 @@ export function PhoneTopBar({ menu, section, title, hidden, onReveal, onSearch, 
           )}
         >
           <Search aria-hidden className={ISLAND_LENS} />
-          <span aria-hidden>Cerca</span>
+          <span aria-hidden>{ISLAND_PLACEHOLDER_SHORT}</span>
         </button>
         {action}
         {/* L-75: the search's field grows out of «Cerca» leftwards, over the bar's title, up to the menu button. */}

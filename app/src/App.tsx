@@ -56,9 +56,7 @@ const WorkPracticePage = lazy(() => workViews().then(m => ({ default: m.WorkPrac
 const AgendaMonthView = lazy(() => workViews().then(m => ({ default: m.AgendaMonthView })));
 const WorkActsView = lazy(() => workViews().then(m => ({ default: m.WorkActsView })));
 const WorkRubricaView = lazy(() => workViews().then(m => ({ default: m.WorkRubricaView })));
-const WorkOreView = lazy(() => workViews().then(m => ({ default: m.WorkOreView })));
-const WorkDaFatturareView = lazy(() => workViews().then(m => ({ default: m.WorkDaFatturareView })));
-const WorkCompensiView = lazy(() => workViews().then(m => ({ default: m.WorkCompensiView })));
+const WorkContabilitaView = lazy(() => workViews().then(m => ({ default: m.WorkContabilitaView })));
 const PersonRedirect = lazy(() => workViews().then(m => ({ default: m.PersonRedirect })));
 const AreaRedirect = lazy(() => workViews().then(m => ({ default: m.AreaRedirect })));
 const WorkSettingsRedirect = lazy(() => workViews().then(m => ({ default: m.WorkSettingsRedirect })));
@@ -232,9 +230,7 @@ function App() {
             <Route path="work/depositi" element={<WorkRoute><WorkActsView /></WorkRoute>} />
             {/* The address book, the hours, what is to bill and the fees: each an area's folder of `features/work/` (phase 0 of the Work UI plan). */}
             <Route path="work/rubrica" element={<WorkRoute><WorkRubricaView /></WorkRoute>} />
-            <Route path="work/ore" element={<WorkRoute><WorkOreView /></WorkRoute>} />
-            <Route path="work/da-fatturare" element={<WorkRoute><WorkDaFatturareView /></WorkRoute>} />
-            <Route path="work/compensi" element={<WorkRoute><WorkCompensiView /></WorkRoute>} />
+            <Route path="work/contabilita" element={<WorkRoute><WorkContabilitaView /></WorkRoute>} />
           </Route>
           {/* The Agenda took the old Agenda, the Allarmi («Avvisi», a band of the Agenda) and the person's and area's pages (its filters). */}
           <Route path="work/agenda" element={<Navigate to="/work/prossimi" replace />} />
@@ -279,6 +275,10 @@ function App() {
           {/* LC48: Work's «Oggi» is «Scadenziario», the «Anonimizzatore» the «Pseudonimizzatore». */}
           <Route path="work/oggi/*" element={<MovedTo from="/work/oggi" to="/work/scadenziario" />} />
           <Route path="work/anonimizzatore/*" element={<MovedTo from="/work/anonimizzatore" to="/work/pseudonimizzatore" />} />
+          {/* T169: «Ore», «Da fatturare» and «Compensi» are the tabs of one window, «Contabilità». */}
+          <Route path="work/ore" element={<Navigate replace to="/work/contabilita?scheda=voci" />} />
+          <Route path="work/da-fatturare" element={<Navigate replace to="/work/contabilita?scheda=da-fatturare" />} />
+          <Route path="work/compensi" element={<Navigate replace to="/work/contabilita" />} />
           <Route path="studia/*" element={<MovedTo from="/studia" to="/learn" />} />
           <Route path="merlt/qa" element={<MovedTo from="/merlt/qa" to="/labs/grafo" />} />
           <Route path="merlt/chiedi" element={<MovedTo from="/merlt/chiedi" to="/labs/grafo" />} />

@@ -193,8 +193,14 @@ const viewportHeight = () => window.visualViewport?.height ?? null;
 const subscribeNothing = () => () => {};
 const noHeight = () => null;
 
+/** What a topic's row, line and status say (C6): the topic window searches every court that reads words, not one. */
+const topicSearchLabel = (topic: string) => `Cerca «${topic}» nella giurisprudenza di tutte le corti`;
+
 /** A court named with no citation the palette can open («corte costituzionale», «sent n. 42 Corte cost.»). */
 const COURT_ONLY_HINT = 'Per aprire una sentenza scrivi la corte, il numero e l’anno: es. Corte cost. n. 42/2026, Cass. civ. 10787/2024.';
+
+/** A judgment of the European Court of Human Rights cited by its parties («CEDU Contrada c. Italia»): the core finds it by its application. */
+const EDU_APPLICATION_HINT = 'Corte EDU: indica il numero di ricorso (es. ric. n. 66655/13).';
 
 export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, onShowSearch, onOpenRassegne, onOpenHistory, onOpenMeasure }: CommandPaletteProps) {
   const {
@@ -366,8 +372,9 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
   const choices = asNorm ? reading.choices : NO_PALETTE_CHOICES;
   const topic = kind === 'tema' ? (typedWords.length >= 3 && /[\p{L}\p{N}]/u.test(typedWords) ? typedWords : null) : kind === 'auto' ? reading.topic : null;
   const courtOnly = (kind === 'auto' || kind === 'sentenza') && reading.courtOnly;
+  const eduNeedsApplication = (kind === 'auto' || kind === 'sentenza') && reading.eduNeedsApplication;
   // A decision asked for and not read: what to write, never a topic.
-  const decisionMissing = kind === 'sentenza' && typedWords.length >= 3 && !decisionRef && !measureRef && !courtOnly;
+  const decisionMissing = kind === 'sentenza' && typedWords.length >= 3 && !decisionRef && !measureRef && !courtOnly && !eduNeedsApplication;
   // In «Automatico», the reading that won: the selector shows it pressed, not locked.
   const won: PaletteKind | null = decisionRef || measureRef ? 'sentenza'
     : parsedCitation || choices.length > 0 || refusal || resolvingRemotely ? 'norma'
@@ -839,7 +846,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
       : resolvingRemotely
         ? { ...waitingLine, text: 'Cerco l’atto…' }
         : topic
-          ? { icon: Gavel, tone: 'text-emerald-700 dark:text-emerald-400', text: `Cerca «${topic}» nelle sentenze della Cassazione`, action: 'Invio cerca' }
+          ? { icon: Gavel, tone: 'text-emerald-700 dark:text-emerald-400', text: topicSearchLabel(topic), action: 'Invio cerca' }
           : null;
 
   // The selector (G-734): one pressed at a time; pressed again, back to «Automatico». In «Automatico» the reading that
@@ -850,9 +857,11 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
     boxRef.current?.focus();
   };
   const kindSelector = (
-    <div role="group" aria-label="Cerca come" className="flex items-center gap-2 px-4 pb-2 text-xs" onKeyDown={keepKeys}>
-      <span className={SUBTLE}>Cerca come</span>
-      <div className="inline-flex overflow-hidden rounded-md border border-slate-300 dark:border-slate-600">
+    <div role="group" aria-label="Cerca come" className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 pb-2 text-xs" onKeyDown={keepKeys}>
+      <span className={cn('shrink-0', SUBTLE)}>Cerca come</span>
+      {/* F14: in a row that cannot grow the segments shrank and «Tema» was clipped at 390 px: they never shrink, the
+          line beside them wraps under instead. */}
+      <div className="inline-flex shrink-0 overflow-hidden rounded-md border border-slate-300 dark:border-slate-600">
         {KIND_LABELS.map(([value, label], i) => {
           const pressed = kind === value;
           const shown = kind === 'auto' && won === value;
@@ -1295,13 +1304,20 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
           <p className={QUIET_LINE}>{COURT_ONLY_HINT}</p>
         </Command.Group>
       )}
+      {/* A case of the Strasbourg Court named by its parties: the core opens it by its application, so ask for that. */}
+      {eduNeedsApplication && (
+        <Command.Group className="shrink-0 pt-2">
+          <p className={QUIET_LINE}>{EDU_APPLICATION_HINT}</p>
+        </Command.Group>
+      )}
       {/* A topic, not a decision or a norm: its own line, over the two columns */}
       {topic && (
         <Command.Group className="shrink-0 pt-2">
           <PaletteRow value={`cerca-sentenze ${topic}`} onSelect={handleSearchTopic}>
             <Gavel size={14} aria-hidden className="shrink-0 text-emerald-700 dark:text-emerald-400" />
-            <span className="min-w-0 flex-1 truncate font-medium">
-              Cerca "{topic}" nelle sentenze della Cassazione
+            {/* two lines on a phone rather than «nella giurisp…» cut mid-word */}
+            <span className="min-w-0 flex-1 line-clamp-2 font-medium">
+              {topicSearchLabel(topic)}
             </span>
           </PaletteRow>
         </Command.Group>
@@ -1348,8 +1364,10 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
               opens is the first act. On a phone «A portata di mano» comes first when it holds something, so a
               favourite is not under forty acts. */}
           {!isDesktop && atHandHasRows && atHandShown && <Column desktop={isDesktop}>{atHandColumn}</Column>}
-          <Column desktop={isDesktop}>{actColumn}</Column>
-          {(isDesktop || !atHandHasRows) && atHandShown && (
+          {/* C6: under a topic, a column with only its title («Scegli l'atto · Nessun atto con questo nome», «A portata
+              di mano» empty) said nothing: a column is drawn when it holds a row. */}
+          {!(topic && actGroups.length === 0) && <Column desktop={isDesktop}>{actColumn}</Column>}
+          {(isDesktop || !atHandHasRows) && atHandShown && !(topic && !atHandHasRows) && (
             <Column desktop={isDesktop} className={isDesktop ? 'pl-2' : undefined}>{atHandColumn}</Column>
           )}
         </div>
@@ -1476,7 +1494,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
             : resolvingRemotely
               ? 'Cerco l’atto…'
               : choices.length > 0 ? `Il nome indica ${choices.length} atti: scegli quale.`
-              : refusal ?? (decisionMissing ? DECISION_MISSING : courtOnly ? COURT_ONLY_HINT : topic ? `Cerca "${topic}" nelle sentenze della Cassazione.` : '')}
+              : refusal ?? (decisionMissing ? DECISION_MISSING : courtOnly ? COURT_ONLY_HINT : eduNeedsApplication ? EDU_APPLICATION_HINT : topic ? `${topicSearchLabel(topic)}.` : '')}
       </p>
       {/* The field in the bar: it grows out of the pill or the field it opens from, and goes back into it (LC69, LC81).
           A portal into the bar's own slot, in the page's flow: React's context and events stay the menu's. */}

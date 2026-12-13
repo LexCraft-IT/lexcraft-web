@@ -57,13 +57,17 @@ export function Expand({ id, open, onClose, initialFocusRef, keepMounted = false
   // The height's own animation among them, for the content's later growth to take over.
   const heightAnim = useRef<Animation | null>(null);
   const openerRef = useRef<HTMLElement | null>(null);
-  const first = useRef(true);
+  // The `open` the last run of the effect below saw: null before the first. An opening is a change from closed to open,
+  // never a run that finds what the last one found (F10, collaudo T166: StrictMode runs the effect twice at mount, and
+  // a space drawn open — the case law's rows — took the second run for an opening, took the focus and scrolled the
+  // panel and the page into view of each row).
+  const lastOpen = useRef<boolean | null>(null);
 
   useLayoutEffect(() => {
     const outer = outerRef.current;
     const inner = innerRef.current;
-    const initial = first.current;
-    first.current = false;
+    const initial = lastOpen.current === null || lastOpen.current === open;
+    lastOpen.current = open;
 
     // Drawn already open (a page that opens on its last article, LC86), it takes no focus: the focus follows an opening.
     if (open && !initial) {

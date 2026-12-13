@@ -5,7 +5,7 @@ import { isSearchReady, formatParsedCitation, toSearchParams, type ParsedCitatio
 import { choicesFromServer, citationFromServer, preferredReading, readNormQuery, refusalSentence } from '../utils/normQuery';
 import { parseItalianDate } from '../utils/dateUtils';
 import type { SearchFilters, SearchParams } from '../types';
-import { namesCourtOnly, parseDecisionCitation } from '../utils/decisionCitationParser';
+import { namesCourtOnly, namesEduCaseWithoutApplication, parseDecisionCitation } from '../utils/decisionCitationParser';
 import type { DecisionReference } from '../types/decisions';
 import type { MeasureReference } from '../types/measures';
 import { parseMeasureCitation } from '../utils/measureCitationParser';
@@ -31,6 +31,8 @@ export interface SearchQueryReading {
   topic: string | null;
   /** The words name a court and an unfinished citation («corte costituzionale»): the number and year are asked for. */
   courtOnly: boolean;
+  /** A case of the European Court of Human Rights named by its parties and not by its application: «CEDU Contrada c. Italia». */
+  eduNeedsApplication: boolean;
   /** Why the words are read as no norm, in the API's sentence: a regional law (G-577). */
   refusal: string | null;
   /** The server's one line on the reading shown («tuir» and the date it names the new testo unico from). */
@@ -183,6 +185,8 @@ export function useSearchQuery(inputValue: string): SearchQueryReading {
     if (words.length < 3 || !/[\p{L}\p{N}]/u.test(words) || namesAnAct || parsedCitation || resolvingRemotely || refusal || choices.length > 0) return null;
     // A court's name with no citation to open is not a topic: the palette asks for the number and the year (12/12).
     if (namesCourtOnly(words)) return null;
+    // A case of the Strasbourg Court named by its parties: the palette asks for the application's number.
+    if (namesEduCaseWithoutApplication(words)) return null;
     const first = foldAlias(words.split(/\s+/)[0]);
     return customAliases.some((a) => foldAlias(a.trigger) === first) ? null : words;
   }, [inputValue, namesAnAct, parsedCitation, resolvingRemotely, refusal, choices, customAliases]);
@@ -192,7 +196,12 @@ export function useSearchQuery(inputValue: string): SearchQueryReading {
     [inputValue, namesAnAct, parsedCitation],
   );
 
-  return { decisionRef, measureRef, parsedCitation, citationReady, citationPreview, resolvingRemotely, topic, courtOnly, refusal, notice, choices };
+  const eduNeedsApplication = useMemo(
+    () => !namesAnAct && !parsedCitation && inputValue.trim().length >= 3 && namesEduCaseWithoutApplication(inputValue),
+    [inputValue, namesAnAct, parsedCitation],
+  );
+
+  return { decisionRef, measureRef, parsedCitation, citationReady, citationPreview, resolvingRemotely, topic, courtOnly, eduNeedsApplication, refusal, notice, choices };
 }
 
 /** The search a ready norm runs: the text in force, the date as the API reads it. */

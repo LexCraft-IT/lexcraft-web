@@ -3,10 +3,10 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { workService } from '../../../../services/workService';
 import { fakeWorkApi, type FakeWorkRoutes } from '../__fixtures__/fakeWorkApi';
-import { entriesPage, entryExpense, entryTime, entryUnrated, hours, tempoRoutes } from '../__fixtures__/tempo';
+import { entriesPage, entryExpense, entryTime, entryUnrated, tempoRoutes } from '../__fixtures__/tempo';
 import { members } from '../__fixtures__';
 import { centsToField, duration, euro, eurosToCents } from './tempoFormat';
-import { WorkOreView, WorkTempoSection } from './index';
+import { WorkTempoSection } from './index';
 
 let api: ReturnType<typeof fakeWorkApi> | null = null;
 afterEach(() => api?.restore());
@@ -31,15 +31,20 @@ describe('tempoFormat', () => {
   });
 });
 
-describe('Tempo e spese', () => {
-  it('lists the entries with totals, where each stands, and the warning for time with no rate', async () => {
-    api = fakeWorkApi(routes({ 'GET /work/entries': { data: { entries: [...entriesPage.entries, entryUnrated], nextCursor: null } } }));
+describe('Ore e spese', () => {
+  it('lists the entries and where each stands, with one name for a state whatever the kind (T169)', async () => {
+    const advanced = { ...entryExpense, id: 'e-advanced', description: 'Marca da bollo', billing: 'to_bill' as const, feeDocument: null };
+    api = fakeWorkApi(routes({ 'GET /work/entries': { data: { entries: [...entriesPage.entries, entryUnrated, advanced], nextCursor: null } } }));
     render(<WorkTempoSection practice="P-001" />);
     const list = await screen.findByRole('list', { name: 'Voci della pratica' });
-    expect(within(list).getAllByRole('listitem')).toHaveLength(3);
+    expect(within(list).getAllByRole('listitem')).toHaveLength(4);
     expect(within(list).getByText(/Fatturato · Proforma P-001\/1/)).toBeInTheDocument();
-    expect(screen.getByText(/45 min senza tariffa/)).toBeInTheDocument();
-    expect(screen.getByLabelText('Totali delle voci elencate')).toHaveTextContent('2 h 15 min');
+    // An expense still to bill says so as time does: «Anticipata» named the same state.
+    const row = within(list).getByText('Marca da bollo').closest('li') as HTMLElement;
+    expect(row).toHaveTextContent('Da fatturare');
+    expect(within(list).queryByText(/Anticipata/)).toBeNull();
+    // The practice's totals are the tab's head (`WorkContabilitaSection`), not repeated over the list.
+    expect(screen.queryByLabelText('Totali delle voci elencate')).toBeNull();
   });
 
   it('explains a refusal on a billed entry in the server’s words', async () => {
@@ -105,29 +110,7 @@ describe('Tempo e spese', () => {
   });
 });
 
-describe('Ore', () => {
-  it('shows the days with their minutes and the total', async () => {
-    api = fakeWorkApi(routes());
-    render(<WorkOreView />);
-    const list = await screen.findByRole('list', { name: 'Ore per giorno' });
-    expect(within(list).getAllByRole('listitem')).toHaveLength(hours.days.length);
-    expect(within(list).getByText('1 h 30 min')).toBeInTheDocument();
-    expect(screen.getByText('Totale del periodo:').parentElement).toHaveTextContent('1 h 30 min');
-  });
-
-  it('refuses more than 62 days without asking the server', async () => {
-    api = fakeWorkApi(routes());
-    render(<WorkOreView />);
-    await screen.findByRole('list', { name: 'Ore per giorno' });
-    const to = screen.getByLabelText('Al') as HTMLInputElement;
-    const from = screen.getByLabelText('Dal') as HTMLInputElement;
-    const { fireEvent } = await import('@testing-library/react');
-    fireEvent.change(from, { target: { value: '2027-01-01' } });
-    fireEvent.change(to, { target: { value: '2027-06-01' } });
-    expect(await screen.findByText(/al più di 62 giorni/)).toBeInTheDocument();
-    expect(api.sent.filter((c) => c.url === '/work/views/hours').every((c) => c.params.from !== '2027-01-01' || c.params.to !== '2027-06-01')).toBe(true);
-  });
-
+describe('the entries’ client', () => {
   it('the client: an entry on an issued document is refused by name', async () => {
     api = fakeWorkApi(routes());
     await expect(workService.updateEntry(entryExpense.id, { description: 'x', version: 1 })).rejects.toMatchObject({ code: 'entry_billed', stale: false });

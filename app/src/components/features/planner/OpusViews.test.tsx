@@ -22,6 +22,9 @@ import { forgetSubtaskReads } from './useMissingSubtasks';
 import { registerUndoToastListener, type UndoToast } from '../../../hooks/useUndoableAction';
 import { appStore } from '../../../store/useAppStore';
 import { resetNotifications } from '../../ui/notifications/notifications';
+import { resetWork, workStore } from '../work/workStore';
+import { fakeWorkApi } from '../work/__fixtures__/fakeWorkApi';
+import * as fx from '../work/__fixtures__';
 
 const TODAY = '2026-10-20';
 
@@ -126,6 +129,34 @@ describe('«Oggi»', () => {
     ]);
     expect(document.querySelector('svg[role="img"], img')).toBeNull();
     expect(service.list).toHaveBeenCalledTimes(1);
+  });
+
+  it('«Riprendi» says a practice\'s code and next event, a dossier\'s sources, never «0 voci» (W6)', async () => {
+    resetWork();
+    workStore.setState({ gate: { state: 'present', status: fx.status } });
+    const api = fakeWorkApi({
+      'GET /work/practices': { data: { practices: [fx.practiceActive] } },
+      'GET /work/events': { data: { events: fx.eventList } },
+    });
+    try {
+      appStore.setState({
+        dossiers: [
+          { id: fx.practiceActive.dossierId, title: 'Fornitura Alfa', createdAt: '2026-11-02T10:00:00Z', items: [], kind: 'lavoro' as const },
+          { id: 'sola', title: 'Ricerca sola', createdAt: '2026-11-01T10:00:00Z', items: [], kind: 'lavoro' as const },
+        ],
+      });
+      service.list.mockResolvedValue(answer([]));
+      renderAt(<TodayView />);
+      const riprendi = await screen.findByRole('region', { name: 'Riprendi' });
+      const [practice, other] = within(riprendi).getAllByRole('link');
+      expect(await within(practice).findByText('P-001')).toBeInTheDocument();
+      expect(await within(practice).findByText('12/03/2027 · Controllo della riserva del giudice')).toBeInTheDocument();
+      expect(within(other).getByText('0 fonti · 0 articoli')).toBeInTheDocument();
+      expect(within(riprendi).queryByText(/voci|Pratica di lavoro/)).toBeNull();
+    } finally {
+      api.restore();
+      resetWork();
+    }
   });
 
   it('says a failed read and reads again on «Riprova»', async () => {

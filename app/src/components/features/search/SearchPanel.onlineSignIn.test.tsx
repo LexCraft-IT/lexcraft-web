@@ -59,7 +59,7 @@ describe('SearchPanel in the desktop app, not signed in to LexCraft online (G-65
     act(() => { appStore.getState().triggerSearch(search); });
 
     const panel = await screen.findByRole('region', { name: 'Collega LexCraft online' });
-    expect(screen.queryByText('Errore di Ricerca')).toBeNull();
+    expect(screen.queryByText('La fonte non risponde')).toBeNull();
     expect(screen.queryByTestId('reader')).toBeNull();
     expect(env.calls).toBe(1);
 
@@ -69,11 +69,14 @@ describe('SearchPanel in the desktop app, not signed in to LexCraft online (G-65
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Collega LexCraft online' })).toBeNull());
   });
 
-  it('keeps the usual error for a 503 that is not online_sign_in', async () => {
+  it('says the app’s own reason for a 503 that is not online_sign_in (T172, C2)', async () => {
     env.answers = [{ status: 503, body: { detail: 'Per questo testo serve la rete.', code: 'network_needed' } }];
     render(<MemoryRouter><SearchPanel /></MemoryRouter>);
     act(() => { appStore.getState().triggerSearch(search); });
-    expect(await screen.findByText('Errore di Ricerca')).toBeInTheDocument();
+    expect(await screen.findByText('Serve la rete')).toBeInTheDocument();
+    expect(screen.getByText('Per questo testo serve la rete.')).toBeInTheDocument();
+    expect(screen.queryByText('Errore nella richiesta')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Riprova' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Collega LexCraft online' })).toBeNull();
   });
 });
