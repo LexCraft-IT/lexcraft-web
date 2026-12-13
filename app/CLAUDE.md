@@ -3208,7 +3208,10 @@ Duplicating any of these is a defect, not a shortcut.
   ("art. 5 del codice civile") through `FULL_ACT_NAMES`, the palette's own
   vocabulary. An article the prose gives to an act no pattern can read
   ("art. 17 della legge 23 agosto 1988, n. 400") gets no link on the
-  client rather than one to the act being read.
+  client rather than one to the act being read; so does one the prose gives to a convention, protocol, charter,
+  statute, treaty, agreement or consolidated text («art. 6 della Convenzione …»), also past «secondo comma»,
+  «primo periodo», «paragrafo 2» or «lettera m)» (`OTHER_ACT_SOURCE`, `ARTICLE_CLAUSE_SOURCE` in `citationMatcher.ts`);
+  «della presente/stessa legge» stays on the act being read.
 - `utils/sources/` — how a norm is written, for each use (the source convention,
   `docs/superpowers/specs/2026-10-04-source-convention-design.md`; pinned to
   `conventions/sources/golden.json` by `sources/__tests__/golden.test.ts`):

@@ -23,6 +23,34 @@ describe('readNormQuery — the client half of the search’s reading', () => {
     expect(readNormQuery('art 82 gdpr', [gdpr])).toMatchObject({ ready: true, askServer: null, citation: { act_number: '679' } });
   });
 
+  // «art. 6 GDPR par. 1 lett. f)» read the 1 as the act's number («art. 6 n. 1», the GDPR lost) and asked the server
+  // the whole phrase, which it does not read: the box stayed on «Premi Invio per completare».
+  it('the paragraph and the letter of an article are neither an act number nor sent to the server', () => {
+    const asked: Array<[string, string]> = [
+      ['art. 6 GDPR par. 1 lett. f)', 'art. 6 GDPR'],
+      ['art. 6 GDPR paragrafo 1, lettera f)', 'art. 6 GDPR'],
+      ['art. 6, par. 1, lett. f), GDPR', 'art. 6 GDPR'],
+      ['art. 6 GDPR § 1', 'art. 6 GDPR'],
+    ];
+    for (const [query, sent] of asked) {
+      const reading = readNormQuery(query);
+      expect(reading.citation?.act_number, query).toBeUndefined();
+      expect(reading.askServer, query).toBe(sent);
+    }
+    expect(readNormQuery('art. 6 GDPR par. 1 lett. f)', [gdpr])).toMatchObject({
+      ready: true, askServer: null, citation: { article: '6', act_number: '679', date: '2016' },
+    });
+    expect(readNormQuery('art. 6 reg. (UE) 2016/679 par. 1 lett. f)')).toMatchObject({
+      ready: true, citation: { act_type: 'Regolamento UE', act_number: '679', date: '2016', article: '6' },
+    });
+  });
+
+  it('keeps the other readings that carry a number or a letter', () => {
+    expect(readNormQuery('art. 5 c.c. comma 1 lett. b)').citation).toMatchObject({ act_type: 'codice civile', article: '5', comma: '1' });
+    expect(readNormQuery('art. 6 c.c. par. 1').citation).toMatchObject({ act_type: 'codice civile', article: '6' });
+    expect(readNormQuery('art. 6 c.c. par. 1').citation?.act_number).toBeUndefined();
+  });
+
   it('words too short are neither read nor sent', () => {
     expect(readNormQuery('a')).toEqual({ citation: null, ready: false, askServer: null });
     expect(readNormQuery('ab').askServer).toBeNull();
