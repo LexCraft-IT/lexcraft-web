@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { measureDays } from './TopicSourceLists';
+import { measureDays } from './topicSourceDays';
 
 describe('measureDays', () => {
   const today = '2026-12-13';

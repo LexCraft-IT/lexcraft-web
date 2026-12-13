@@ -118,6 +118,8 @@ const PILLS: Record<string, number> = {
   'components/features/search/ReadingBackControl.tsx': 1,
   'components/features/search/SearchLoadingChip.tsx': 1,
   'components/features/search/caseLaw/CaseLawControls.tsx': 1,
+  // the topic window's sources, toggles drawn as the year chips beside them (T175)
+  'components/features/decisions/DecisionSearchTabView.tsx': 1,
   'components/features/search/caseLaw/CaseLawRow.tsx': 1,
   'components/features/settings/AliasSection.tsx': 1,
   'components/features/studia/ArticleCardsPeek.tsx': 1,

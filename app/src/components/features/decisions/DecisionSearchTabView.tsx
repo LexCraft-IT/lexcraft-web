@@ -170,7 +170,7 @@ export function DecisionSearchTabView({ tabId, query, hostTitle }: {
               <span
                 aria-hidden
                 className={cn(
-                  'grid size-3.5 place-items-center rounded-[4px] border',
+                  'grid size-3.5 place-items-center rounded-sm border',
                   on ? 'border-ink-900 bg-ink-900 text-ink-50 dark:border-ink-100 dark:bg-ink-100 dark:text-ink-900' : 'border-slate-400 dark:border-slate-500',
                 )}
               >

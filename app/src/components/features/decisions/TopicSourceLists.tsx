@@ -16,6 +16,7 @@ import { todayInRome } from '../../../utils/dateUtils';
 import type { MeasureAuthority, MeasureSearchResult } from '../../../types/measures';
 import type { ReadingBackEntry } from '../../../utils/readingBackStack';
 import { MeasureResult } from '../measures/AuthoritiesPage';
+import { measureDays } from './topicSourceDays';
 import { RassegnaPassage } from '../rassegne/RassegnaPassage';
 import { failureOf } from '../rassegne/useRassegne';
 import type { RassegnaRisultato } from '../rassegne/types';
@@ -27,22 +28,6 @@ const QUIET = 'text-sm text-slate-600 dark:text-slate-400';
 const LINE = 'text-sm text-slate-700 dark:text-slate-200';
 /** The authorities' route stops at the tenth page, as the decisions' does. */
 const MAX_PAGE = 10;
-/** The first year each authority's list holds; the route refuses a day before it, or after today (core `FIRST_YEAR`). */
-const AUTHORITY_FIRST_YEAR: Record<MeasureAuthority, number> = { garante_privacy: 1997, consob: 1974 };
-
-/**
- * The days an authority's site is asked for, from the years kept: the first day of the first year, not before the
- * authority began; the last day of the last year, not after today (Rome). `outside` when no day of the range can hold
- * one of its measures: the answer is none, and the site is not asked.
- */
-export function measureDays(autorita: MeasureAuthority, dal: number | undefined, al: number | undefined, today: string): { dal?: string; al?: string; outside: boolean } {
-  const first = AUTHORITY_FIRST_YEAR[autorita];
-  if (al !== undefined && al < first) return { outside: true };
-  const from = dal !== undefined && dal > first ? `${dal}-01-01` : undefined;
-  const lastDay = al !== undefined ? `${al}-12-31` : undefined;
-  const to = lastDay !== undefined ? (lastDay > today ? today : lastDay) : undefined;
-  return { dal: from, al: to, outside: false };
-}
 
 const count = (n: number) => n.toLocaleString('it-IT', { useGrouping: 'always' } as unknown as Intl.NumberFormatOptions);
 
@@ -88,13 +73,13 @@ export function MeasuresTopicList({ autorita, words, onTotal }: {
   const [rows, setRows] = useState<MeasureSearchResult[]>([]);
   const [state, setState] = useState<{ pagina: number; totale?: number; more: boolean } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(!outside && words.trim() !== '');
   const token = useRef(0);
 
-  const load = useCallback((pagina: number) => {
+  // The request only: what it sets, it sets when it answers. The state of «asked» is set by whoever asks (the render's
+  // reset below, a button), never synchronously from the effect (react-hooks/set-state-in-effect).
+  const fetchPage = useCallback((pagina: number) => {
     const mine = ++token.current;
-    setLoading(true);
-    setProblem(null);
     searchMeasures({
       autorita, q: words, pagina,
       ...(dal !== undefined ? { dal } : {}),
@@ -123,13 +108,27 @@ export function MeasuresTopicList({ autorita, words, onTotal }: {
         setProblem(measureUnreachableMessage('rete'));
       });
   }, [autorita, words, dal, al]);
+  const load = (pagina: number) => {
+    setLoading(true);
+    setProblem(null);
+    fetchPage(pagina);
+  };
 
-  useEffect(() => {
+  // another request starts again from nothing, derived during render
+  const asked = `${autorita}|${words}|${dal ?? ''}|${al ?? ''}|${outside}`;
+  const [shownFor, setShownFor] = useState(asked);
+  if (shownFor !== asked) {
+    setShownFor(asked);
     setRows([]);
     setState(null);
-    if (!outside && words.trim()) load(1);
-    return () => { token.current++; };
-  }, [load, outside, words]);
+    setProblem(null);
+    setLoading(!outside && words.trim() !== '');
+  }
+  useEffect(() => {
+    if (!outside && words.trim()) fetchPage(1);
+    const tokens = token;
+    return () => { tokens.current++; };
+  }, [fetchPage, outside, words]);
 
   // the toggle's count: the list's own, else what is loaded once the list is whole; none while asked or failed
   const total = outside ? 0 : loading || problem || !state ? null : state.totale ?? (state.more ? null : rows.length);
@@ -183,13 +182,12 @@ export function RassegneTopicList({ words, wordsProblem, besideId, backEntry, on
   const [page, setPage] = useState<{ total: number; volumi: number; next: string | null } | null>(null);
   const [years, setYears] = useState<YearCount[]>([]);
   const [failed, setFailed] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(!outside && words !== '');
   const token = useRef(0);
 
-  const load = useCallback((cursor?: string) => {
+  // The request only, as the authorities' list: the state of «asked» is set by whoever asks.
+  const fetchPage = useCallback((cursor?: string) => {
     const mine = ++token.current;
-    setLoading(true);
-    setFailed(false);
     searchRassegne({ q: words, anno_dal: dal, anno_al: al, ordine: filters.order, cursor })
       .then((answer) => {
         if (mine !== token.current) return;
@@ -210,14 +208,28 @@ export function RassegneTopicList({ words, wordsProblem, besideId, backEntry, on
         setFailed(true);
       });
   }, [words, dal, al, filters.order]);
+  const load = (cursor?: string) => {
+    setLoading(true);
+    setFailed(false);
+    fetchPage(cursor);
+  };
 
-  useEffect(() => {
+  // another request starts again from nothing, derived during render
+  const asked = `${words}|${dal ?? ''}|${al ?? ''}|${filters.order}|${outside}`;
+  const [shownFor, setShownFor] = useState(asked);
+  if (shownFor !== asked) {
+    setShownFor(asked);
     setRows([]);
     setPage(null);
     setYears([]);
-    if (!outside && words) load();
-    return () => { token.current++; };
-  }, [load, outside, words]);
+    setFailed(false);
+    setLoading(!outside && words !== '');
+  }
+  useEffect(() => {
+    if (!outside && words) fetchPage();
+    const tokens = token;
+    return () => { tokens.current++; };
+  }, [fetchPage, outside, words]);
 
   useReportCaseLawYears('tema-rassegne', years);
   const total = outside ? 0 : loading || failed || !page ? null : page.total;
