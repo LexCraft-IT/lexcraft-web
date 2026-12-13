@@ -45,7 +45,6 @@ const EXCEPTIONS: Record<string, Counts & { why: string }> = {
 
   'components/features/practice/RowDossierPanels.tsx': { bare: 1, why: TEXTAREA },
   'components/features/planner/TaskSheet.tsx': { bare: 1, why: OPUS_FIELD },
-  'components/features/search/ArticleDiscussionPanel.tsx': { bare: 1, why: TEXTAREA },
   'components/features/search/NoteEditBox.tsx': { bare: 1, why: TEXTAREA },
   'components/features/search/discussionControls.tsx': { bare: 1, why: TEXTAREA },
   'components/features/studia/VoteBar.tsx': { bare: 1, why: TEXTAREA },

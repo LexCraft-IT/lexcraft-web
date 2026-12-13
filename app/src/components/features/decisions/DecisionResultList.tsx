@@ -145,7 +145,8 @@ function Segmented<T extends string>({ label, options, pressed, disabled, onPick
           onClick={() => onPick(o.value)}
           className={`px-3 py-1.5 text-sm ${TOUCH_TARGET_RESPONSIVE} disabled:cursor-not-allowed disabled:opacity-50 ${
             pressed === o.value
-              ? 'bg-primary-600 dark:bg-toga-400 dark:hover:bg-toga-300 dark:text-ink-950 text-white'
+              // the ink of the years' chips beside it: one pressed look in the panel (collaudo F8)
+              ? 'bg-ink-800 text-ink-50 dark:bg-toga-400 dark:hover:bg-toga-300 dark:text-ink-950'
               : 'bg-card text-slate-700 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
           }`}
         >
