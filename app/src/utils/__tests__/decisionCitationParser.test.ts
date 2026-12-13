@@ -91,3 +91,22 @@ describe('namesEduCaseWithoutApplication', () => {
     expect(namesEduCaseWithoutApplication(input)).toBe(false);
   });
 });
+
+// Only an explicit head of the Strasbourg Court makes the Union's cases «Commissione c. Italia» or «CGUE …» its own.
+describe('namesEduCaseWithoutApplication — the Union is not Strasbourg', () => {
+  it.each([
+    'Commissione c. Italia',
+    'Commissione europea c. Italia',
+    'CGUE Rossi c. Italia',
+    'CGCE, Rossi c. Italia',
+    'Trib. UE, Rossi c. Italia',
+    'Corte giust. Rossi c. Italia',
+  ])('%s: not', (input) => {
+    expect(namesEduCaseWithoutApplication(input)).toBe(false);
+  });
+
+  it('keeps the explicit head of the Court', () => {
+    expect(namesEduCaseWithoutApplication('CEDU Commissione c. Italia')).toBe(true);
+    expect(namesEduCaseWithoutApplication('Corte EDU, Contrada c. Italia')).toBe(true);
+  });
+});

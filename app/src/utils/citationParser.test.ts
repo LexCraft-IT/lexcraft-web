@@ -428,3 +428,34 @@ describe('the paragraph clause in linear time', () => {
     }
   });
 });
+
+// The suffix of a letter or of a paragraph belongs to it: stripped apart, «b-bis)» left «-bis)» to make art. 2-bis.
+describe('the paragraph and the letter with a suffix, and the words that only begin like «lett.»', () => {
+  it('keeps the article as typed', () => {
+    expect(parseLegalCitation('art. 2 lett. b-bis) d.lgs. 81/2008')).toMatchObject({ act_type: 'decreto legislativo', act_number: '81', date: '2008', article: '2' });
+    expect(parseLegalCitation('art. 3 par. 2-bis reg. ue 2016/679')).toMatchObject({ act_type: 'Regolamento UE', act_number: '679', date: '2016', article: '3' });
+    expect(parseLegalCitation('art. 3 paragrafo 2bis reg. ue 2016/679')).toMatchObject({ article: '3' });
+  });
+
+  it('drops a two-letter letter, with its suffix', () => {
+    expect(withoutPartClauses('art. 6 GDPR par. 1 lett. aa)')).toBe('art. 6 GDPR');
+    expect(withoutPartClauses('art. 6 GDPR lettera b-bis)')).toBe('art. 6 GDPR');
+    expect(withoutPartClauses('art. 6 GDPR par. 2-bis lett. f)')).toBe('art. 6 GDPR');
+  });
+
+  it('does not take «letto», «letta», «lette», «letti» for «lett.» and a letter', () => {
+    for (const word of ['letto', 'letta', 'lette', 'letti', 'lettere']) {
+      const typed = `art. 6 GDPR ${word}`;
+      expect(withoutPartClauses(typed), typed).toBe(typed);
+    }
+    expect(withoutPartClauses('art. 6 GDPR lett b)')).toBe('art. 6 GDPR');
+  });
+
+  it('is linear on «lett.» runs and long suffixes', () => {
+    for (const text of [`${'lett. b-'.repeat(10_000)}x`, `par. 1${'a'.repeat(100_000)}`, `lett.${' '.repeat(100_000)}b-`, `${'lett '.repeat(20_000)}x`]) {
+      const began = performance.now();
+      withoutPartClauses(text);
+      expect(performance.now() - began, text.slice(0, 20)).toBeLessThan(2000);
+    }
+  });
+});

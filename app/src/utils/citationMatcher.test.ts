@@ -708,3 +708,41 @@ describe('a bare article given to another instrument by «del/della …»', () =
     expect(toL190('art. 5 del pattern')).toHaveLength(1);
   });
 });
+
+describe('a bare article followed by a clause and an act — second review', () => {
+  const L190 = { tipo_atto: 'legge', numero_atto: '190', data: '2012' };
+  const toL190 = (text: string) => extractCitations(text, L190).filter(m => m.parsed.act_type === 'legge');
+
+  it('sees past «§», a suffixed comma and a suffixed paragraph', () => {
+    expect(toL190('art. 6 § 1 della Convenzione')).toEqual([]);
+    expect(toL190("dell'articolo 1, comma 2-bis, della Convenzione")).toEqual([]);
+    expect(toL190("dell'articolo 1, commi 2 e 3-ter, della Convenzione")).toEqual([]);
+    expect(toL190("dell'articolo 6, paragrafo 2-bis, della Convenzione")).toEqual([]);
+    expect(toL190("dell'articolo 6, lett. b-bis), della Convenzione")).toEqual([]);
+  });
+
+  it('never gives to the act being read an article followed by a clause and a code', () => {
+    expect(toL190('art. 3, primo comma, Cost.')).toEqual([]);
+    expect(toL190('art. 5, quinto comma, cod. proc. civ.')).toEqual([]);
+    expect(toL190('artt. 3 e 4, primo comma, c.c.')).toEqual([]);
+    expect(toL190('art. 3, paragrafo 2, c.p.c.')).toEqual([]);
+  });
+
+  it('still links a clause that is followed by nothing', () => {
+    expect(toL190('art. 3, primo comma, della presente legge')).toHaveLength(1);
+    expect(toL190('art. 3, primo comma, costituiscono')).toHaveLength(1);
+    expect(toL190('art. 3, secondo comma, e art. 4')).toHaveLength(2);
+  });
+
+  it('does not take «letto» for a letter', () => {
+    expect(toL190('art. 3 letto con la Convenzione')).toHaveLength(1);
+  });
+
+  it('stays linear on long runs of clauses', () => {
+    for (const text of [`art. 3${', primo comma'.repeat(5000)}x`, `art. 3${' '.repeat(100_000)}primo comma`, `art. 3 comma 2${'-bis'.repeat(20_000)}x`, `art. 3, lett.${' '.repeat(100_000)}b-x`]) {
+      const began = performance.now();
+      extractCitations(text, L190);
+      expect(performance.now() - began, text.slice(0, 20)).toBeLessThan(3000);
+    }
+  });
+});

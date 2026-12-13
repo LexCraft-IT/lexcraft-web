@@ -390,6 +390,9 @@ export function namesEduCaseWithoutApplication(input: string): boolean {
   const text = input.trim().slice(0, MAX_SCANNED);
   if (EDU_APPLICATION.test(text)) return false;
   const court = EDU_COURT.exec(text);
+  // With no head of the Court, the Commission of the Union as applicant («Commissione c. Italia») and the Court of Justice
+  // or the General Court as head («CGUE Rossi c. Italia») are the Union's cases, never Strasbourg's.
+  if (!court && (EU_COURT.test(text) || /^\s*commissione(?![\p{L}\p{N}])/iu.test(text))) return false;
   const rest = (court ? text.slice(court[0].length) : text).replace(EDU_DATE, ' ').replace(/^[\s,.;:]+/, '');
   return EDU_CASE_NAME.test(rest);
 }

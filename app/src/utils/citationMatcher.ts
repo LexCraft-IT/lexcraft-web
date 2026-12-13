@@ -179,10 +179,10 @@ const CODE_AFTER_SOURCE =
 // (`commaClause`) and for the guard that refuses the bare article (`namesAnotherAct`).
 const ORDINAL_SOURCE = '(?:prim[oa]|second[oa]|terz[oa]|quart[oa]|quint[oa]|sest[oa]|settim[oa]|ottav[oa]|non[oa]|decim[oa]|ultim[oa]|unic[oa])';
 const ARTICLE_CLAUSE_SOURCE =
-  '(?:comm[ai]|co\\.)\\s*\\d+(?:\\s*(?:,|\\be\\b)\\s*\\d+)*' +
+  `(?:comm[ai]|co\\.)\\s*\\d+${ARTICLE_SUFFIX_PATTERN}(?:\\s*(?:,|\\be\\b)\\s*\\d+${ARTICLE_SUFFIX_PATTERN})*` +
   `|${ORDINAL_SOURCE}\\s+(?:comma|periodo|capoverso)\\b` +
-  '|(?:paragrafo|par\\.)\\s*\\d+' +
-  '|(?:lett\\.?|lettera)\\s*(?:[a-z]{1,2}(?:-[a-z]+)?|\\d+)\\)?(?![a-zà-ÿ\\d])';
+  '|(?:paragrafo|par\\.|§)\\s*\\d+(?:-?[a-z]+)?' +
+  '|(?:lett\\.\\s*|(?:lett|lettera)\\s+)(?:[a-z]{1,2}(?:-[a-z]+)?|\\d+)\\)?(?![a-zà-ÿ\\d])';
 
 // The acts the prose gives an article to with «del/della …»: if one follows an article no reader has taken, the article is
 // not the act being read's, and a wrong link is worse than none. Beside the laws and the codes, the instruments that
@@ -343,12 +343,17 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
   // virgole, clausole di comma, lettera o numero.
   const tailResidue =
     // «…, lettera» is taken with the article, and leaves its letter: « r), della legge …».
-    '(?:^\\s*[a-z]{1,2}(?:-[a-z]+)?\\))?(?:\\s*[,)]|\\s*(?:' + ARTICLE_CLAUSE_SOURCE +
+    // the suffix of a comma number the pattern left («comma 2-bis»): the number was taken up to its hyphen
+    '(?:^\\s*[a-z]{1,2}(?:-[a-z]+)?\\)|^-[a-z]{2,}\\b)?(?:\\s*[,)]|\\s*(?:' + ARTICLE_CLAUSE_SOURCE +
     '|(?:numero|n\\.)\\s*[a-z0-9]+\\)?))*';
   const namesAnotherAct = (tail: string) => new RegExp(
     `^${tailResidue}\\s*(?:delle|dello|della|degli|dei|del|dell['’])\\s*(?:${OTHER_ACT_SOURCE})(?![a-zà-ÿ])`,
     'i'
   ).test(tail);
+
+  // «art. 3, primo comma, Cost.», «art. 5, quinto comma, cod. proc. civ.»: a code after a clause the pattern left behind.
+  const codeAfterRegex = new RegExp(`^${tailResidue}${CODE_AFTER_SOURCE}`, 'i');
+  const codeAfterClause = (tail: string) => codeAfterRegex.test(tail);
 
   // La virgola prima dell'atto e almeno uno spazio, in un solo modo (`\\s*,?\\s+` darebbe
   // un tempo quadratico su una lunga fila di spazi).
@@ -585,7 +590,7 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
       // Verifica che l'intero range non sia già usato
       if (isOverlapping(fullMatchStart, fullMatchEnd)) continue;
       const tail = cleanText.slice(fullMatchEnd, fullMatchEnd + 120);
-      if (codeAfter.test(tail) || namesAnotherAct(tail)) {
+      if (codeAfter.test(tail) || codeAfterClause(tail) || namesAnotherAct(tail)) {
         // Rinunciato: l'intervallo va marcato, o il PATTERN 5 riprende il
         // primo articolo dell'elenco e lo dà alla norma in lettura.
         markUsed(fullMatchStart, fullMatchEnd);
@@ -648,7 +653,8 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
     while ((match = simpleArticleRegex.exec(cleanText)) !== null) {
       if (isOverlapping(match.index, match.index + match[0].length)) continue;
       const end = match.index + match[0].length;
-      if (namesAnotherAct(cleanText.slice(end, end + 120))) continue;
+      const tail = cleanText.slice(end, end + 120);
+      if (namesAnotherAct(tail) || codeAfterClause(tail)) continue;
 
       const article = match[1];
 

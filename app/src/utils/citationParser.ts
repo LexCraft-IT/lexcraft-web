@@ -285,7 +285,12 @@ const STRAY_COMMA_CLAUSE = /\b(?:comma|co\.)\s*\d+(?:\s*,?\s*(?:lett\.?|lettera)
 // number («art. 6 n. 1», the GDPR lost). The search opens the article, so they are dropped, as the clause of a comma is
 // (`COMMA_CLAUSE_PATTERN`) — the words to ask the server about are cleaned the same way (`readNormQuery`).
 // No leading `\s*`, and no two adjacent `\s*`: a long run of spaces would be scanned from each of its positions, a quadratic time.
-const PART_CLAUSE = /(?<=^|[\s,])(?:(?:par\.?|paragrafo|§)\s*\d+(?:(?:\s*,)?\s*lett(?:\.|era)?\s*[a-z](?:\)|(?![a-z0-9.])))?|lett(?:\.|era)?\s*[a-z](?:\)|(?![a-z0-9.])))(?:\s*,(?!\s*\d))?/gi;
+// The letter as the matcher reads it («f)», «aa)», «b-bis)»); «lett» is a word of its own, never the head of «letto».
+const PART_LETTER = '(?:lett\\.\\s*|(?:lett|lettera)\\s+)[a-z]{1,2}(?:-[a-z]+)?(?:\\)|(?![a-z0-9.-]))';
+const PART_CLAUSE = new RegExp(
+  `(?<=^|[\\s,])(?:(?:par\\.?|paragrafo|§)\\s*\\d+(?:-?[a-z]+)?(?:(?:\\s*,)?\\s*${PART_LETTER})?|${PART_LETTER})(?:\\s*,(?!\\s*\\d))?`,
+  'gi',
+);
 
 /** The text of a citation without the paragraph and the letter it names (`PART_CLAUSE`). */
 export function withoutPartClauses(input: string): string {
