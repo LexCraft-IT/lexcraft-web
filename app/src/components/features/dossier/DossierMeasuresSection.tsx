@@ -32,14 +32,17 @@ export function DossierMeasuresSection({ measures, onRemove }: Props) {
       </h2>
       <ul className="mt-1">
         {measures.map((item) => {
+          const citation = provvedimentoCitationOf(item.data);
+          // the citation most often says the day already: a line under it only when it gives the year alone
           const day = measureDay(item.data.data);
+          const dayLine = day && !citation.includes(day) ? day : null;
           return (
             <li key={item.id} data-dossier-entry={item.id} className={cn(ROW, FOCUS_RING, 'flex items-start gap-1 pl-1')}>
               <div className="min-w-0 flex-1 py-2.5">
                 <Link to={measurePath(item.data)} className={cn(ROW_TITLE, 'font-medium text-primary-600 hover:underline dark:text-primary-400')}>
-                  {provvedimentoCitationOf(item.data)}
+                  {citation}
                 </Link>
-                {day && <p className={cn(ROW_LINE, 'mt-1')}>{day}</p>}
+                {dayLine && <p className={cn(ROW_LINE, 'mt-1')}>{dayLine}</p>}
               </div>
               <IconButton size="lg" onClick={() => onRemove(item)} aria-label="Rimuovi provvedimento" className={ROW_REMOVE} icon={<Trash2 aria-hidden />} />
             </li>

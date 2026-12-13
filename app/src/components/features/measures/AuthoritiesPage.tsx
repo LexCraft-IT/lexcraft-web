@@ -48,7 +48,14 @@ function Result({ autorita, result }: { autorita: MeasureAuthority; result: Meas
   const address = resultAddress(autorita, result);
   const day = measureDay(result.data);
   const published = measureDay(result.data_pubblicazione);
-  const meta = [result.tipologia, day, published ? `pubblicato il ${published}` : null].filter(Boolean).join(' · ');
+  // The Garante's titles are most often «Provvedimento del <day>»: the day is not said twice, and the web document
+  // number tells two of the same day apart (it is how a lawyer cites one with no register number).
+  const meta = [
+    result.tipologia,
+    day && !result.titolo?.includes(day) ? day : null,
+    published ? `pubblicato il ${published}` : null,
+    result.docweb ? `doc. web n. ${result.docweb}` : null,
+  ].filter(Boolean).join(' · ');
   return (
     <li className="space-y-1 border-b border-slate-200 py-3 dark:border-slate-800">
       {address ? <Link to={address} className={LINK}>{result.titolo}</Link> : <span className="font-medium text-slate-900 dark:text-slate-100">{result.titolo}</span>}
@@ -144,6 +151,8 @@ export function AuthoritiesPage() {
             value={autorita}
             onChange={choose}
             label="Autorità"
+            className="sm:max-w-sm"
+            tabClassName="flex-1 px-3"
             disabled={loading}
           />
           <Input

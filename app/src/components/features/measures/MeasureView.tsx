@@ -53,7 +53,8 @@ function details(found: MeasureDocument): string[] {
   if (attributi.titolo) lines.push(attributi.titolo);
   if (attributi.tipologia) lines.push(attributi.tipologia);
   const day = measureDay(attributi.data ?? found.identita?.data);
-  if (day) lines.push(`Data del documento: ${day}`);
+  // the source's own title most often says the day already («Provvedimento del 30 marzo 2023»): not said twice
+  if (day && !attributi.titolo?.includes(day)) lines.push(`Data del documento: ${day}`);
   const published = measureDay(attributi.data_pubblicazione);
   if (published) lines.push(`Pubblicato nel Bollettino il ${published}`);
   return lines;
