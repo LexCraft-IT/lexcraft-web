@@ -69,11 +69,14 @@ export const WORK_PATH = {
   area: (area: WorkArea) => `/work/prossimi?area=${area}`,
 } as const;
 
-/** The tabs Work adds to its dossier's page (`?vista=`), the practice's own sections. */
+/**
+ * The tabs Work adds to its dossier's page (`?vista=`), the practice's own sections. W2 (the memo of 12 December, point
+ * 15: no repetition on screen): the dossier's «Compiti» are in «Quadro» and the diary in «Cronologia», each once, so
+ * neither is a tab of its own where the dossier has a practice (`WORK_FOLDED_VIEWS` leads their old addresses there).
+ */
 export const WORK_SECTIONS = [
   { id: 'quadro', label: 'Quadro' },
   { id: 'procedimenti', label: 'Procedimenti' },
-  { id: 'diario', label: 'Diario' },
   // The spaces of the areas built after the contract moved (each is a folder of `work/`, mounted by `WorkPracticeSection`).
   { id: 'parti', label: 'Parti' },
   { id: 'tempo', label: 'Tempo e spese' },
@@ -81,3 +84,6 @@ export const WORK_SECTIONS = [
   { id: 'documenti', label: 'Documenti' },
 ] as const;
 export type WorkSection = (typeof WORK_SECTIONS)[number]['id'];
+
+/** The views that live inside another where the dossier has a practice (W2): an old `?vista=` lands where they are. */
+export const WORK_FOLDED_VIEWS = { compiti: 'quadro', diario: 'cronologia' } as const;

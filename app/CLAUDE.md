@@ -3017,6 +3017,11 @@ It is **grouped by act** (spec `docs/superpowers/specs/2026-10-04-dossier-per-at
   practice makes the dossier and opens. The list's cards and rows (`usePracticeIndex`, `PracticeListLines`) say a
   practice's code, state, parties and next event, the rows' «Prossimo evento» taking the count's place (W7); a
   dossier with no practice says none of them, and on the web nothing of Work is read.
+  A dossier's page with a Work practice (the desktop app, `useDossierWork`) has one row of tabs with nothing twice (W2,
+  the memo of 12 December, point 15): «Fonti», «Atti», «Quadro» (the practice's data and events, then the dossier's
+  «Compiti» and «Termini»), «Procedimenti», «Cronologia» (the practice's diary, then the dated facts of the sources and
+  notes), then Work's own sections (`WORK_SECTIONS`). An old `?vista=compiti` opens «Quadro», `?vista=diario`
+  «Cronologia» (`WORK_FOLDED_VIEWS`); without a practice «Compiti» is a tab as before.
 - **Rows** (`DossierArticleRow`): the expand toggle lives on a header-scoped
   sub-div, never wrapping the reader or the action buttons (see gotcha 22); the
   star and the removal are 44 px at every width (S7c). The accessible name carries the server's
