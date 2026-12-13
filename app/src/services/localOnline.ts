@@ -47,7 +47,8 @@ export async function getOnlineState(): Promise<OnlineState | null> {
  * The path goes as the browser writes it (percent-encoded); anything outside printable ASCII is encoded once more.
  */
 export async function openOnWeb(path: string): Promise<void> {
-  const ascii = path.replace(/[^\x21-\x7e]/g, (character) => encodeURIComponent(character));
+  // Every character outside printable ASCII, a whole code point at a time, and the backslash the local server refuses.
+  const ascii = path.replace(/[^\x21-\x5b\x5d-\x7e]/gu, (character) => encodeURIComponent(character));
   await apiClient.post('/local/online/open', { path: ascii });
 }
 

@@ -37,8 +37,8 @@ export function OnlineSectionNote({ text, className, webPath }: { text: string; 
   };
 
   return (
-    <div className={cn('flex max-w-prose flex-col items-start gap-2', className)}>
-      <p role="status" className="text-sm text-slate-600 dark:text-slate-400">
+    <div className="flex max-w-prose flex-col items-start gap-2">
+      <p role="status" className={cn('text-sm text-slate-600 dark:text-slate-400', className)}>
         {text}
         {asked === 'opened' && ' Si apre nel browser.'}
         {asked === 'failed' && ' Non riesco ad aprire il browser: riprova tra poco.'}

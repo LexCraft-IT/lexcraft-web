@@ -64,5 +64,7 @@ describe('openOnWeb', () => {
     post.mockResolvedValue({ data: {} });
     await openOnWeb('/forum/città quiet');
     expect(post).toHaveBeenCalledWith('/local/online/open', { path: '/forum/citt%C3%A0%20quiet' });
+    await openOnWeb('/?q=a\\b 😀');
+    expect(post).toHaveBeenLastCalledWith('/local/online/open', { path: '/?q=a%5Cb%20%F0%9F%98%80' });
   });
 });
