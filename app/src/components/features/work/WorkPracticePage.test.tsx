@@ -179,7 +179,7 @@ describe('WorkPracticePage', () => {
     const form = screen.getByRole('form', { name: 'Nuovo evento in P-001-A' });
     await userEvent.click(within(form).getByLabelText('Calcolata da un altro evento'));
     await userEvent.selectOptions(within(form).getByLabelText('Evento di partenza'), 'E-0001');
-    await userEvent.selectOptions((await within(form).findByRole('option', { name: /MEM183-1/ })).closest('select') as HTMLSelectElement, 'MEM183-1');
+    await userEvent.selectOptions((await within(form).findByRole('option', { name: /^Memoria ex art. 183, sesto comma, n. 1/ })).closest('select') as HTMLSelectElement, 'MEM183-1');
     await within(form).findByText('17/04/2027');
     expect(api.sent.find((c) => c.url === '/work/rules/MEM183-1/preview')?.params).toMatchObject({ origin: '2027-03-18', time: '21:30', pec: 'true' });
   });
@@ -196,7 +196,7 @@ describe('WorkPracticePage', () => {
     await userEvent.type(within(form).getByLabelText('Titolo'), 'Memoria di replica');
     await userEvent.click(within(form).getByLabelText('Calcolata da un altro evento'));
     await userEvent.selectOptions(within(form).getByLabelText('Evento di partenza'), 'E-0001');
-    await userEvent.selectOptions(await within(form).findByRole('option', { name: /MEM183-2/ }).then((o) => o.closest('select') as HTMLSelectElement), 'MEM183-2');
+    await userEvent.selectOptions(await within(form).findByRole('option', { name: /^Memoria di replica: venti giorni dalla prima memoria. — Esempio normativo \(non convalidata\)$/ }).then((o) => o.closest('select') as HTMLSelectElement), 'MEM183-2');
     expect(await within(form).findByText('27/04/2027')).toBeInTheDocument();
     expect(within(form).getByText(/La data si è spostata per un sabato/)).toBeInTheDocument();
     expect(within(form).getByText('Regola non convalidata: la data è indicativa.')).toBeInTheDocument();
