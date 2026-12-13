@@ -47,7 +47,7 @@ function appRoutes(): { path: string; redirect: boolean; workGate: boolean }[] {
 }
 
 /** Outside the signed-in layout, or the router's own: no function of the table. */
-const NOT_A_FUNCTION = ['/login', '/register', '/crediti', '/connect', '/*'];
+const NOT_A_FUNCTION = ['/login', '/register', '/verify-email', '/forgot-password', '/reset-password', '/crediti', '/connect', '/*'];
 
 describe('where each function lives (config/surfaces.ts)', () => {
   it('finds the function of an address by its most specific prefix', () => {

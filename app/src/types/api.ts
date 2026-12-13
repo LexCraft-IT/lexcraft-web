@@ -24,9 +24,16 @@ export interface LoginResponse {
   user: UserResponse;
 }
 
+/** The one answer of sign-up, «another link» and «password forgotten», whatever the address (no enumeration). */
 export interface RegisterResponse {
   message: string;
+}
+
+/** The click on the confirmation link: signed in (`user`), or waiting for an administrator. */
+export interface VerifyEmailResponse {
+  verified: true;
   pending_approval: boolean;
+  user?: UserResponse;
 }
 
 export interface UserResponse {
