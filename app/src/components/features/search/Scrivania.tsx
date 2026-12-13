@@ -22,6 +22,7 @@ import { useOpenSettings } from '../settings/settingsRoute';
 import { NormaChangesSection } from '../history/NormaChangesSection';
 import { RecentHistory } from '../history/RecentHistory';
 import { RassegneBlock } from '../rassegne/RassegneBlock';
+import { AuthoritiesBlock } from '../measures/AuthoritiesBlock';
 import { DeskDrop } from '../documents/DeskDrop';
 import { useShownHere } from '../../../hooks/useSurface';
 import { isAuthenticated } from '../../../services/authService';
@@ -187,6 +188,8 @@ export function Scrivania() {
           </div>
           {/* Luca 26-11: the reviews of the Massimario searched from the desk, not only from their page. */}
           {isAuthenticated() && <div className={TILE}><RassegneBlock /></div>}
+          {/* The authorities' measures (design 2026-12-12 §6.2): a door to their page. */}
+          {isAuthenticated() && <div className={TILE}><AuthoritiesBlock /></div>}
           {/* Per user, as the history: nothing to read without a login. */}
           {isAuthenticated() && (
             <div className={TILE}>

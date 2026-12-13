@@ -37,6 +37,8 @@ describe('the pages loaded with their route (P1)', () => {
     expect(pageCodeFor('/rassegne')).toBe(PAGE_CODE.rassegne);
     expect(pageCodeFor('/rassegne/volumi')).toBe(PAGE_CODE.rassegneVolumes);
     expect(pageCodeFor('/rassegne/volumi/96/20839')).toBe(PAGE_CODE.rassegneVolumes);
+    expect(pageCodeFor('/provvedimenti')).toBe(PAGE_CODE.measures);
+    expect(pageCodeFor('/provvedimenti/consob/delibera/2025-07-02/23623')).toBe(PAGE_CODE.measures);
     expect(pageCodeFor('/crediti')).toBe(PAGE_CODE.credits);
     expect(pageCodeFor('/collega-app')).toBe(PAGE_CODE.connectAiApp);
     expect(pageCodeFor('/work/scadenziario')).toBe(PAGE_CODE.opus);
@@ -59,7 +61,9 @@ describe('the pages loaded with their route (P1)', () => {
       'components/features/dossier/DossierPage', 'components/features/history/HistoryView', 'components/features/bookmarks/BookmarksPage',
       'components/features/bulletin/BulletinBoardPage', 'components/features/bulletin/ForumCommunityPage', 'components/features/bulletin/ForumModerationPage',
       'components/features/bulletin/ForumProfilePage', 'components/features/bulletin/ForumPublicProfilePage',
-      'components/features/documents/DocumentReviewPage', 'components/features/rassegne/RassegneSearchPage', 'pages/CreditsPage', 'features/connections/ConnectAiAppPage',
+      'components/features/documents/DocumentReviewPage', 'components/features/rassegne/RassegneSearchPage',
+      // the two pages are the entry's own re-exports, so only the entry is refused
+      'components/features/measures/MeasurePages', 'pages/CreditsPage', 'features/connections/ConnectAiAppPage',
       'components/features/planner/OpusPage', 'components/features/planner/OpusViews',
       'components/features/studia/ReviewHome',
       // A folder's index that would re-export one of them (the connections had one, with «Collega un'app AI»).

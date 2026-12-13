@@ -6,6 +6,8 @@ import { parseItalianDate } from '../utils/dateUtils';
 import type { SearchFilters, SearchParams } from '../types';
 import { namesCourtOnly, parseDecisionCitation } from '../utils/decisionCitationParser';
 import type { DecisionReference } from '../types/decisions';
+import type { MeasureReference } from '../types/measures';
+import { parseMeasureCitation } from '../utils/measureCitationParser';
 import { foldAlias } from './useAliasCatalog';
 import { legalFetch } from '../services/legalFetch';
 import { articlePartsOn, useArticlePartsSwitch } from '../store/articlePartsSwitch';
@@ -14,6 +16,8 @@ import { articlePartsOn, useArticlePartsSwitch } from '../store/articlePartsSwit
 export interface SearchQueryReading {
   /** A court decision («Cass. civ. 10787/2024»): read first, only for words that start with a court. */
   decisionRef: DecisionReference | null;
+  /** A measure of an authority («Garante privacy, provv. n. 112/2023», «delibera Consob n. 23623»): read after a decision, before a norm. */
+  measureRef: MeasureReference | null;
   /** A norm, from the client's parser or, as a fallback, the server's resolver. */
   parsedCitation: ParsedCitation | null;
   /** The norm carries everything a search needs. */
@@ -53,11 +57,22 @@ export function useSearchQuery(inputValue: string): SearchQueryReading {
     [inputValue, customAliases],
   );
 
+  // A measure of the Garante privacy or of CONSOB (design 2026-12-12 §6.1): the authority is named by a name that is its
+  // alone, so no norm and no decision is read as one. An alias of the user's as the first word wins here too.
+  const measureRef = useMemo(() => {
+    if (decisionRef || inputValue.length < 4) return null;
+    const first = foldAlias(inputValue.trim().split(/\s+/)[0] ?? '');
+    if (customAliases.some((a) => foldAlias(a.trigger) === first)) return null;
+    return parseMeasureCitation(inputValue);
+  }, [inputValue, customAliases, decisionRef]);
+  // What the words name before they could be a norm: a decision or a measure.
+  const namesAnAct = decisionRef !== null || measureRef !== null;
+
   // The client half of the reading (`readNormQuery`, shared with «Analizza documento»), with the custom
   // aliases: "art 5 gdpr" resolves "gdpr" into Regolamento UE 679/2016.
   const localReading = useMemo(
-    () => (decisionRef ? null : readNormQuery(inputValue, customAliases)),
-    [inputValue, customAliases, decisionRef],
+    () => (namesAnAct ? null : readNormQuery(inputValue, customAliases)),
+    [inputValue, customAliases, namesAnAct],
   );
   const localCitation = localReading?.citation ?? null;
 
@@ -136,16 +151,16 @@ export function useSearchQuery(inputValue: string): SearchQueryReading {
   const serverChoices = current?.choices ?? NO_CHOICES;
   const serverSaysNo = Boolean(current?.refusal) || serverChoices.length > 0;
   const parsedCitation = useMemo<ParsedCitation | null>(
-    () => (decisionRef || serverSaysNo ? null : preferredReading(localCitation, serverCitation)),
-    [localCitation, serverCitation, decisionRef, serverSaysNo]
+    () => (namesAnAct || serverSaysNo ? null : preferredReading(localCitation, serverCitation)),
+    [localCitation, serverCitation, namesAnAct, serverSaysNo]
   );
 
   const showParts = useArticlePartsSwitch();
   const citationReady = useMemo(() => isSearchReady(parsedCitation), [parsedCitation]);
-  const refusal = decisionRef ? null : localReading?.refusal ?? current?.refusal ?? null;
+  const refusal = namesAnAct ? null : localReading?.refusal ?? current?.refusal ?? null;
   // The notice is the server's reading's: shown only when that reading is the one shown.
   const notice = parsedCitation && parsedCitation === serverCitation ? current?.notice ?? null : null;
-  const choices = decisionRef ? NO_CHOICES : serverChoices;
+  const choices = namesAnAct ? NO_CHOICES : serverChoices;
   const citationPreview = useMemo(() => (parsedCitation
     ? `${formatParsedCitation(parsedCitation)}${showParts && parsedCitation.comma ? ` · comma ${parsedCitation.comma}` : ''}`
     : ''), [parsedCitation, showParts]);
@@ -155,19 +170,19 @@ export function useSearchQuery(inputValue: string): SearchQueryReading {
   const topic = useMemo(() => {
     const words = inputValue.trim();
     // A refused or an ambiguous norm is still a norm: never a topic for the decisions.
-    if (words.length < 3 || !/[\p{L}\p{N}]/u.test(words) || decisionRef || parsedCitation || resolvingRemotely || refusal || choices.length > 0) return null;
+    if (words.length < 3 || !/[\p{L}\p{N}]/u.test(words) || namesAnAct || parsedCitation || resolvingRemotely || refusal || choices.length > 0) return null;
     // A court's name with no citation to open is not a topic: the palette asks for the number and the year (12/12).
     if (namesCourtOnly(words)) return null;
     const first = foldAlias(words.split(/\s+/)[0]);
     return customAliases.some((a) => foldAlias(a.trigger) === first) ? null : words;
-  }, [inputValue, decisionRef, parsedCitation, resolvingRemotely, refusal, choices, customAliases]);
+  }, [inputValue, namesAnAct, parsedCitation, resolvingRemotely, refusal, choices, customAliases]);
 
   const courtOnly = useMemo(
-    () => !decisionRef && !parsedCitation && inputValue.trim().length >= 3 && namesCourtOnly(inputValue),
-    [inputValue, decisionRef, parsedCitation],
+    () => !namesAnAct && !parsedCitation && inputValue.trim().length >= 3 && namesCourtOnly(inputValue),
+    [inputValue, namesAnAct, parsedCitation],
   );
 
-  return { decisionRef, parsedCitation, citationReady, citationPreview, resolvingRemotely, topic, courtOnly, refusal, notice, choices };
+  return { decisionRef, measureRef, parsedCitation, citationReady, citationPreview, resolvingRemotely, topic, courtOnly, refusal, notice, choices };
 }
 
 /** The search a ready norm runs: the text in force, the date as the API reads it. */

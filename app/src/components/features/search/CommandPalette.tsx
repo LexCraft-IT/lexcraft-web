@@ -4,7 +4,7 @@ import { Command, useCommandState } from 'cmdk';
 import { createPortal } from 'react-dom';
 import { ArticlePeek } from './ArticlePeek';
 import { motion, useReducedMotion } from 'framer-motion';
-import { BookOpen, ChevronDown, Clock, ChevronRight, FileText, Gavel, Library, List, Search, Settings2, SlidersHorizontal, Tag, X, Zap } from 'lucide-react';
+import { BookOpen, ChevronDown, Clock, ChevronRight, FileText, Gavel, Landmark, Library, List, Search, Settings2, SlidersHorizontal, Tag, X, Zap } from 'lucide-react';
 import type { SearchParams, CustomAlias, SearchFilters } from '../../../types';
 import { cn } from '../../../lib/utils';
 import { SEARCH_BLUR, SEARCH_CLOSE, SEARCH_CLOSE_STILL, SEARCH_OPEN, SEARCH_OPEN_STILL, dur, ease } from '../../../lib/motion';
@@ -19,6 +19,8 @@ import { FOCUS_RING } from '../../../constants/interactions';
 import { activeFiltersLabel, countActiveFilters, defaultSearchFilters } from '../../../utils/searchFilters';
 import { ISLAND_FIELD_FOCUS, ISLAND_LENS, ISLAND_PLACEHOLDER, ISLAND_SHAPE, ISLAND_SURFACE, ISLAND_TEXT, ISLAND_WORDS, SEARCH_FIELD_FORM_ID, SEARCH_ISLAND_ID, returnWordsToSearchField } from '../../../utils/searchFieldControl';
 import { citationSearchParams, useSearchQuery } from '../../../hooks/useSearchQuery';
+import { measureReferenceLabel } from '../../../utils/measureDisplay';
+import { referencePath } from '../../../utils/measureLabels';
 import { formatParsedCitation, isSearchReady, type ParsedCitation } from '../../../utils/citationParser';
 import { formatDecisionShort } from '../../../utils/decisionLinks';
 import { Button } from '../../ui/Button';
@@ -53,6 +55,8 @@ interface CommandPaletteProps {
   onOpenRassegne?: (passo?: string) => void;
   /** Open the page «Cronologia» (L-87). */
   onOpenHistory?: () => void;
+  /** Open a measure of an authority at its page (`/provvedimenti/…`): the Garante privacy's and CONSOB's. */
+  onOpenMeasure?: (path: string) => void;
 }
 
 type PaletteStep = 'select_act' | 'input_article' | 'input_details';
@@ -135,8 +139,10 @@ const PALETTE_COURTS: ReadonlyArray<{ heading: string; courts: ReadonlyArray<rea
   { heading: 'Corti supreme', courts: [['Cassazione civile', 'Cass. civ. '], ['Cassazione penale', 'Cass. pen. '], ['Corte costituzionale', 'Corte cost. ']] },
   { heading: 'Giustizia amministrativa', courts: [['Consiglio di Stato', 'Cons. Stato '], ['C.G.A.R.S.', 'CGARS '], ['TAR', 'TAR ']] },
   { heading: 'Corti europee', courts: [['Corte di giustizia UE', 'CGUE, C-'], ['Tribunale UE', 'Trib. UE, T-']] },
+  // «Sotto «Sentenza», come «Autorità»» (G-735): the independent authorities' measures, read by the same box.
+  { heading: 'Autorità', courts: [['Garante privacy', 'Garante privacy, provv. n. '], ['Consob', 'Consob, delibera n. ']] },
 ];
-const DECISION_MISSING = 'Non riconosco una sentenza: scrivi la corte, il numero e l’anno, es. Cass. civ. 10787/2024, Corte cost. n. 42/2026.';
+const DECISION_MISSING = 'Non riconosco una sentenza: scrivi la corte, il numero e l’anno, es. Cass. civ. 10787/2024, Corte cost. n. 42/2026; o un provvedimento, es. Garante privacy, provv. n. 112/2023, delibera Consob n. 23623.';
 
 function PaletteRow({ ref, value, onSelect, className, cascade, children }: {
   ref?: Ref<HTMLDivElement>;
@@ -190,7 +196,7 @@ const noHeight = () => null;
 /** A court named with no citation the palette can open («corte costituzionale», «sent n. 42 Corte cost.»). */
 const COURT_ONLY_HINT = 'Per aprire una sentenza scrivi la corte, il numero e l’anno: es. Corte cost. n. 42/2026, Cass. civ. 10787/2024.';
 
-export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, onShowSearch, onOpenRassegne, onOpenHistory }: CommandPaletteProps) {
+export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, onShowSearch, onOpenRassegne, onOpenHistory, onOpenMeasure }: CommandPaletteProps) {
   const {
     quickNorms, selectQuickNorm, settings,
     customAliases, trackAliasUsage, openDecision, openTopicSearch, takeCommandPaletteQuery, commandPaletteQuery
@@ -348,6 +354,8 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
   const [kind, setKind] = useState<PaletteKind>('auto');
   const typedWords = inputValue.trim();
   const decisionRef = kind === 'norma' || kind === 'tema' ? null : reading.decisionRef;
+  // A measure of an authority sits under «Sentenza» too (G-735): read where a decision is.
+  const measureRef = kind === 'norma' || kind === 'tema' ? null : reading.measureRef;
   const asNorm = kind === 'auto' || kind === 'norma';
   const parsedCitation = asNorm ? reading.parsedCitation : null;
   const citationReady = asNorm && reading.citationReady;
@@ -359,9 +367,9 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
   const topic = kind === 'tema' ? (typedWords.length >= 3 && /[\p{L}\p{N}]/u.test(typedWords) ? typedWords : null) : kind === 'auto' ? reading.topic : null;
   const courtOnly = (kind === 'auto' || kind === 'sentenza') && reading.courtOnly;
   // A decision asked for and not read: what to write, never a topic.
-  const decisionMissing = kind === 'sentenza' && typedWords.length >= 3 && !decisionRef && !courtOnly;
+  const decisionMissing = kind === 'sentenza' && typedWords.length >= 3 && !decisionRef && !measureRef && !courtOnly;
   // In «Automatico», the reading that won: the selector shows it pressed, not locked.
-  const won: PaletteKind | null = decisionRef ? 'sentenza'
+  const won: PaletteKind | null = decisionRef || measureRef ? 'sentenza'
     : parsedCitation || choices.length > 0 || refusal || resolvingRemotely ? 'norma'
     : topic ? 'tema' : null;
 
@@ -528,6 +536,13 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
     onShowSearch?.();
   }, [decisionRef, openDecision, done, onShowSearch]);
 
+  // A measure read in the box opens at its page, which resolves it at the source (a reference may lack the day).
+  const handleOpenMeasure = useCallback(() => {
+    if (!measureRef) return;
+    done();
+    onOpenMeasure?.(referencePath(measureRef));
+  }, [measureRef, done, onOpenMeasure]);
+
   // A norm read in the box, or one of the acts an ambiguous name could mean: searched when ready, completed otherwise.
   const searchCitation = useCallback((parsedCitation: ParsedCitation) => {
     // Track alias usage if citation was resolved from an alias
@@ -564,6 +579,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
   const runWhenAnswered = useEffectEvent(() => {
     setWaitingFor(null);
     if (decisionRef) handleOpenDecision();
+    else if (measureRef) handleOpenMeasure();
     // A reading with a notice is not run unseen: the wait ends on the line, a second Enter opens it (G-577).
     else if (parsedCitation && notice) return;
     else if (parsedCitation) handleCitationSearch();
@@ -808,6 +824,8 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
   const waitingLine = { icon: Search, tone: 'animate-pulse text-ink-500 dark:text-ink-400', text: 'Cerco l’atto… la ricerca parte appena lo trovo', action: '' };
   const preview = decisionRef
     ? { icon: Gavel, tone: 'text-emerald-700 dark:text-emerald-400', text: `Sentenza → ${formatDecisionShort(decisionRef)}`, action: 'Invio apre' }
+    : measureRef
+      ? { icon: Landmark, tone: 'text-emerald-700 dark:text-emerald-400', text: `Provvedimento → ${measureReferenceLabel(measureRef)}`, action: 'Invio apre' }
     : waiting ? waitingLine
     : parsedCitation && citationPreview
       ? {
@@ -914,6 +932,9 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
                 if (decisionRef) {
                   e.preventDefault();
                   handleOpenDecision();
+                } else if (measureRef) {
+                  e.preventDefault();
+                  handleOpenMeasure();
                 } else if (resolvingRemotely) {
                   e.preventDefault();
                   setWaitingFor(inputValue);
@@ -1032,6 +1053,8 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
   const readAs = step !== 'select_act' ? null
     : decisionRef
       ? { icon: Gavel, text: formatDecisionShort(decisionRef), action: 'Apri la sentenza', run: handleOpenDecision }
+      : measureRef
+        ? { icon: Landmark, text: measureReferenceLabel(measureRef), action: 'Apri il provvedimento', run: handleOpenMeasure }
       : parsedCitation && citationPreview
         ? {
             icon: parsedCitation.fromAlias ? Tag : FileText,
@@ -1446,6 +1469,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
       <p role="status" className="sr-only">
         {decisionRef
           ? `Sentenza: ${formatDecisionShort(decisionRef)}. Invio per aprire.`
+          : measureRef ? `Provvedimento: ${measureReferenceLabel(measureRef)}. Invio per aprire.`
           : waiting ? 'Cerco l’atto… la ricerca parte appena lo trovo.'
           : parsedCitation && citationPreview
             ? `${preview!.text}${preview!.text.endsWith('.') ? '' : '.'} ${citationReady ? 'Premi Invio per cercare.' : 'Premi Invio per completare.'}${notice ? ` ${notice}` : ''}`

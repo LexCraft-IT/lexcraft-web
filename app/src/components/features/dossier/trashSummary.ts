@@ -44,7 +44,7 @@ export function trashItemsSummary(items: TrashItemSummary[]): string {
   for (const item of items) {
     if (item.itemType === 'note') { notes += 1; continue; }
     // A decision by the citation the server writes from its identity (source convention §4).
-    if (item.itemType === 'sentenza') {
+    if (item.itemType === 'sentenza' || item.itemType === 'provvedimento') {
       if (item.citation) decisions.push(item.citation); else unnamedDecisions += 1;
       continue;
     }

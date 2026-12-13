@@ -35,6 +35,8 @@ const ForumPublicProfilePage = lazy(() => PAGE_CODE.forumPublicProfile().then(m 
 const DocumentReviewPage = lazy(() => PAGE_CODE.documents().then(m => ({ default: m.DocumentReviewPage })));
 const RassegneSearchPage = lazy(() => PAGE_CODE.rassegne().then(m => ({ default: m.RassegneSearchPage })));
 const RassegneVolumesPage = lazy(() => PAGE_CODE.rassegneVolumes().then(m => ({ default: m.RassegneVolumesPage })));
+const AuthoritiesPage = lazy(() => PAGE_CODE.measures().then(m => ({ default: m.AuthoritiesPage })));
+const MeasurePage = lazy(() => PAGE_CODE.measures().then(m => ({ default: m.MeasurePage })));
 const CreditsPage = lazy(() => PAGE_CODE.credits().then(m => ({ default: m.CreditsPage })));
 const ConnectAiAppPage = lazy(() => PAGE_CODE.connectAiApp().then(m => ({ default: m.ConnectAiAppPage })));
 const OpusPage = lazy(() => PAGE_CODE.opus().then(([m]) => ({ default: m.OpusPage })));
@@ -255,6 +257,9 @@ function App() {
           <Route path="forum/profilo" element={<ForumProfilePage />} />
           <Route path="forum/profili/:profileId" element={<ForumPublicProfilePage />} />
           <Route path="documents" element={<DocumentReviewPage />} />
+          {/* «Prassi e autorità» and a measure's page: `/provvedimenti/garante-privacy/2023-03-30/112` (golden file, `measures`) */}
+          <Route path="provvedimenti" element={<AuthoritiesPage />} />
+          <Route path="provvedimenti/*" element={<MeasurePage />} />
           <Route path="rassegne" element={<RassegneSearchPage />} />
           <Route path="rassegne/volumi" element={<RassegneVolumesPage />} />
           <Route path="rassegne/volumi/:volume" element={<RassegneVolumesPage />} />

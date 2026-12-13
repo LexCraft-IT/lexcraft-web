@@ -27,6 +27,7 @@ export function GlobalSearch() {
         onShowSearch={actions.goToSearch}
         onOpenRassegne={(passo) => navigate('/rassegne', passo ? { state: { passo } } : undefined)}
         onOpenHistory={() => navigate('/history')}
+        onOpenMeasure={(path) => navigate(path)}
       />
   );
 }
