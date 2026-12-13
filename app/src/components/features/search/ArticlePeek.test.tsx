@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { peekLines } from './ArticlePeek';
+import { peekLines } from './articlePeekLines';
 
 // GDPR art. 6 as EUR-Lex's markup gives it: the items glued to the words before them (C7, collaudo T166).
 const GDPR_6 = "Articolo 6\nLiceità del trattamento\n1.   Il trattamento è lecito solo se e nella misura in cui ricorre almeno una delle seguenti condizioni:a)l'interessato ha espresso il consenso al trattamento dei propri dati personali per una o più specifiche finalità;b)il trattamento è necessario all'esecuzione di un contratto di cui l'interessato è parte;\n2.   Gli Stati membri possono mantenere o introdurre disposizioni più specifiche.";
