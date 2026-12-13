@@ -964,3 +964,8 @@ else { addEventListener('scroll', assestata, { passive: true }); setTimeout(asse
 // l'apertura entra mentre il logo dell'intro vola al suo posto (o subito, se l'intro non c'è)
 let aperta = false; const apri = () => { if (!aperta) { aperta = true; apertura(); } };
 intro(apri).then(apri);
+
+// Incisioni che si disegnano: ogni video parte una volta, quando è quasi tutto in vista. Con reduced-motion resta l'ultimo fotogramma (poster).
+if (!rm) document.querySelectorAll('video[data-disegno]').forEach(v => {
+  new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); v.play().catch(() => {}); } }, { threshold: .6 }).observe(v);
+});

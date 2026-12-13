@@ -63,7 +63,7 @@
 }
 </style>
 <link rel="stylesheet" href="assets/ui/base.css">
-<link rel="stylesheet" href="v8.css?v=47">
+<link rel="stylesheet" href="v8.css?v=51">
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
 <!-- l'intro: about 6.7 s, once per session (?intro forces it, ?nointro skips it and the logo's gesture); never with prefers-reduced-motion nor without script.
@@ -221,6 +221,11 @@ if(!rm){d.classList.add('apertura-js','annota-js');setTimeout(function(){if(!d.c
     </div>
   </section>
 
+  <!-- 2a. Il portico che si disegna (video generato da un'incisione, solo grigi; parte una volta quando entra in vista) -->
+  <section class="sez-film" aria-label="Un'incisione di un portico classico che si disegna">
+    <video class="film" data-disegno muted playsinline preload="none" poster="img/portico-disegno-poster.webp" width="1280" height="720" aria-hidden="true"><source src="img/portico-disegno.webm" type="video/webm"><source src="img/portico-disegno.mp4" type="video/mp4"></video>
+  </section>
+
   <!-- 2b. Il Quadro (Work, disponibile): schermata del banco locale, dati di fantasia -->
   <section class="section sez-schermo" id="quadro" aria-labelledby="quadro-h">
     <div class="wrap grid schermo__griglia">
@@ -255,6 +260,18 @@ if(!rm){d.classList.add('apertura-js','annota-js');setTimeout(function(){if(!d.c
         <details class="piu"><summary>Come funziona</summary><div class="piu__corpo"><p>La Ricerca cerca nelle fonti pubbliche: Normattiva, EUR-Lex e gli archivi pubblici delle sentenze. Un articolo si apre col testo in vigore e la data da cui vale, con la giurisprudenza sotto e il collegamento alla fonte ufficiale.</p><p>Sull’articolo scrivi note ed evidenziazioni, guardi la struttura dell’atto o il PDF, e con «Alla pratica» lo porti nelle Fonti della pratica su cui stai lavorando.</p></div></details>
       </div>
       <figure class="finestra finestra--tel"><picture><source media="(max-width: 639px)" srcset="img/ricerca-390-1x.webp 390w, img/ricerca-390.webp 780w" sizes="340px"><img src="img/ricerca-1440.webp" srcset="img/ricerca-640.webp 640w, img/ricerca-1200.webp 1200w, img/ricerca-1440.webp 1800w, img/ricerca-2400.webp 2400w" sizes="(min-width: 1024px) 58vw, 760px" alt="LexCraft, la Ricerca con l'art. 2043 del codice civile aperto: Risarcimento per fatto illecito, in vigore dal 19 aprile 1942, con gli strumenti per note ed evidenziazioni, la giurisprudenza e Nuova scheda per Learn" width="1800" height="1125" loading="lazy"></picture></figure>
+    </div>
+  </section>
+
+  <!-- 4b. Analizza documento (Work, disponibile): la lente sull'atto che si disegna -->
+  <section class="section sez-schermo" id="analizza" aria-labelledby="analizza-h">
+    <div class="wrap grid schermo__griglia">
+      <div class="schermo__testo">
+        <h2 id="analizza-h">Carichi un atto, trovi le norme che cita</h2>
+        <p>Nella home di Ricerca trascini l’atto in «Analizza un documento», in TXT, Markdown, HTML o DOCX, oppure ne incolli il testo. LexCraft apre in una ricerca nuova le norme e le sentenze che cita. Il documento e le citazioni restano sul tuo dispositivo.</p>
+        <figure class="tavola-video"><video data-disegno muted playsinline preload="none" poster="img/lente-disegno-poster.webp" width="1280" height="720" aria-hidden="true"><source src="img/lente-disegno.webm" type="video/webm"><source src="img/lente-disegno.mp4" type="video/mp4"></video></figure>
+      </div>
+      <figure class="finestra"><img src="img/analizza-1440.webp" srcset="img/analizza-1200.webp 1200w, img/analizza-1440.webp 1800w, img/analizza-2400.webp 1924w" sizes="(min-width: 1024px) 58vw, 760px" alt="LexCraft, la home di Ricerca: Buonasera, sei compiti per oggi o scaduti e quattordici pratiche, la scheda Analizza un documento e le pratiche da riprendere" width="1924" height="1190" loading="lazy"></figure>
     </div>
   </section>
 
@@ -570,6 +587,6 @@ if(!rm){d.classList.add('apertura-js','annota-js');setTimeout(function(){if(!d.c
 </script>
 <script type="module" src="assets/motion/motion.js"></script>
 <script type="module" src="assets/layout/layout.js"></script>
-<script type="module" src="v8.js?v=45"></script>
+<script type="module" src="v8.js?v=46"></script>
 </body>
 </html>
