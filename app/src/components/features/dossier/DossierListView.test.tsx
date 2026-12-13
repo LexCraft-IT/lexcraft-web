@@ -1,4 +1,4 @@
-import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { appStore } from '../../../store/useAppStore';
@@ -8,12 +8,18 @@ import { resetNotifications } from '../../ui/notifications/notifications';
 import { sectionStore } from '../../../features/sections/useSection';
 import type { Dossier, NormaVisitata } from '../../../types';
 import { CARD_GRID_COLUMNS } from '../../layout/frame';
+import { resetWork, workStore } from '../work/workStore';
+import { fakeWorkApi } from '../work/__fixtures__/fakeWorkApi';
+import * as fx from '../work/__fixtures__';
 
 // The surface: the app, where the practices (dossiers di lavoro) are (G-775); a test of the web's study dossiers says so.
 const here = vi.hoisted(() => ({ inApp: true }));
 vi.mock('../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => here.inApp, useDesktopAppAnswer: () => here.inApp, desktopAppAnswer: () => Promise.resolve(here.inApp), _resetInDesktopAppForTests: () => {} }));
 beforeEach(() => {
   here.inApp = true;
+  // Work's gate as the list finds it unless a test says otherwise: not here, so no test reads `/api/work`.
+  resetWork();
+  workStore.setState({ gate: { state: 'absent' } });
 });
 
 // The list's viewport (`useIsDesktop`): a phone, as jsdom's matchMedia shim says, unless a test says otherwise.
@@ -533,5 +539,79 @@ describe('DossierListView — cards and the empty list (S7c)', () => {
     expect(empty.innerHTML).not.toContain('--vlx-section-');
     for (const svg of empty.querySelectorAll('svg')) expect(svg.closest('button')).not.toBeNull();
     expect(within(empty).getByRole('button', { name: 'Crea la tua prima pratica' })).toHaveClass('min-h-11', 'bg-toga-600');
+  });
+});
+
+describe('DossierListView — one «Nuova pratica», and a practice told from a dossier (W1, W7, W8)', () => {
+  let api: ReturnType<typeof fakeWorkApi> | undefined;
+  afterEach(() => api?.restore());
+
+  const work = () => {
+    workStore.setState({ gate: { state: 'present', status: fx.status } });
+    api = fakeWorkApi({
+      'GET /work/practices': { data: { practices: [fx.practiceActive] } },
+      'GET /work/events': { data: { events: fx.eventList } },
+    });
+  };
+  const fornitura: Dossier = { id: fx.practiceActive.dossierId, title: 'Fornitura Alfa', createdAt: '2027-01-12T09:00:00.000Z', kind: 'lavoro', items: [] };
+  const sola: Dossier = { id: 'd-sola', title: 'Ricerca sola', createdAt: '2027-01-12T09:00:00.000Z', kind: 'lavoro', items: [] };
+
+  it('in the app «Nuova pratica» is the register\'s form: client, counterparty, name, code', () => {
+    work();
+    appStore.setState({ dossiers: [] });
+    render(<MemoryRouter><DossierListView onSelect={() => {}} showToast={() => {}} /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button', { name: 'Crea la tua prima pratica' }));
+    const dialog = screen.getByRole('dialog', { name: 'Nuova pratica' });
+    expect(within(dialog).getByLabelText('Cliente')).toBeInTheDocument();
+    expect(within(dialog).getByLabelText('Controparte')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Crea la pratica' })).toBeInTheDocument();
+    expect(within(dialog).queryByPlaceholderText('Nome della pratica…')).toBeNull();
+  });
+
+  it('on the web «Nuova pratica» makes a dossier by its name and opens it', async () => {
+    here.inApp = false;
+    const onSelect = vi.fn();
+    appStore.setState({ dossiers: [], createDossier: vi.fn().mockResolvedValue('new-id') });
+    render(<MemoryRouter><DossierListView onSelect={onSelect} showToast={() => {}} /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button', { name: 'Crea la tua prima pratica' }));
+    fireEvent.change(screen.getByPlaceholderText('Nome della pratica…'), { target: { value: 'GDPR' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Crea' }));
+    await waitFor(() => expect(onSelect).toHaveBeenCalledWith('new-id'));
+  });
+
+  it('a practice\'s card says its code, state, parties and next event; a dossier with no practice none of them', async () => {
+    work();
+    appStore.setState({ dossiers: [fornitura, sola] });
+    render(<MemoryRouter><DossierListView onSelect={() => {}} showToast={() => {}} /></MemoryRouter>);
+    const card = screen.getByRole('button', { name: 'Apri la pratica Fornitura Alfa' });
+    expect(await within(card).findByText('P-001')).toBeInTheDocument();
+    expect(within(card).getByText('Attiva')).toBeInTheDocument();
+    expect(within(card).getByText('Società Alfa Esempio S.r.l. contro Beta Fittizia S.p.A.')).toBeInTheDocument();
+    // The earliest open event not past: the check in two days (the overdue payment is the Agenda's, not «next»).
+    expect(await within(card).findByText('12/03/2027 · Controllo della riserva del giudice')).toBeInTheDocument();
+    expect(within(card).getByText('mancano 2 giorni')).toBeInTheDocument();
+    const other = screen.getByRole('button', { name: 'Apri la pratica Ricerca sola' });
+    expect(within(other).queryByText(/^P-\d/)).toBeNull();
+    expect(within(other).queryByText('Nessun evento in arrivo')).toBeNull();
+  });
+
+  it('the list says the code before the name and the next event in place of the count', async () => {
+    work();
+    viewport.desktop = true;
+    appStore.setState({ dossiers: [fornitura, sola] });
+    render(<MemoryRouter><DossierListView onSelect={() => {}} showToast={() => {}} /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('radio', { name: 'Lista' }));
+    expect(await screen.findByRole('columnheader', { name: 'Prossimo evento' })).toBeInTheDocument();
+    const row = screen.getByRole('row', { name: 'Apri la pratica Fornitura Alfa' });
+    expect(await within(row).findByText('P-001')).toBeInTheDocument();
+    expect(await within(row).findByText('12/03/2027 · Controllo della riserva del giudice')).toBeInTheDocument();
+  });
+
+  it('online nothing of Work is read', () => {
+    here.inApp = false;
+    api = fakeWorkApi({});
+    appStore.setState({ dossiers: [sola] });
+    render(<MemoryRouter><DossierListView onSelect={() => {}} showToast={() => {}} /></MemoryRouter>);
+    expect(api.work()).toEqual([]);
   });
 });
