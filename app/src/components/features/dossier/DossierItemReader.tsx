@@ -17,6 +17,7 @@ import { formatNormCitation, unversionedCitation, withCitation } from '../../../
 import { todayInRome } from '../../../utils/dateUtils';
 import { copyNormLink, EUROPEAN_LINK_NOTE, linkPinDay, normLink, normLinkActionLabel, normLinkToast } from '../../../utils/normattivaLink';
 import { describeVersion, historicalItemLabel, isEuropeanAct, requestIsHistorical } from '../../../utils/versionDisplay';
+import { withStruckDown } from '../../../utils/sourceStatus';
 import { ArticlePartNotice } from '../search/ArticlePartNotice';
 import { VersionBanner } from '../search/VersionBanner';
 import { HighlighterButton } from '../search/HighlighterButton';
@@ -125,7 +126,9 @@ export function DossierItemReader({ norma, onOpenOnDashboard, showToast, onArtic
   useEffect(() => {
     if (article) onArticle?.(article);
   }, [article, onArticle]);
-  const display = article ? describeVersion(article.validity, norma, article.upcoming) : null;
+  const display = article
+    ? withStruckDown(describeVersion(article.validity, norma, article.upcoming), article.illegittimita_costituzionale, article.validity)
+    : null;
   const readOnly = display?.readOnly ?? false;
   const historical = requestIsHistorical(norma);
   const citeLocked = historical && !display?.canCite;

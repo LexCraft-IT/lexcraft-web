@@ -8,12 +8,16 @@ import { useEffect, useState } from 'react';
 import { legalFetch } from '../../../services/legalFetch';
 import { useArticlePartsSwitch } from '../../../store/articlePartsSwitch';
 import type { ParsedCitation } from '../../../utils/citationParser';
+import { rulingsShort, strikesThisArticle } from '../../../utils/sourceStatus';
+import type { Unconstitutionality } from '../../../types';
 
 const PAUSE_MS = 250;
 const SHOWN_CHARS = 700;
 
 export function ArticlePeek({ citation, label }: { citation: ParsedCitation; label: string }) {
   const [text, setText] = useState<string | null>(null);
+  // F2: an article the Court struck down is no «testo vigente», though the source serves it as one.
+  const [struck, setStruck] = useState<Unconstitutionality | null>(null);
   // The part of a split article the comma is in (G-387), as Enter opens it.
   const showParts = useArticlePartsSwitch();
   const comma = showParts ? citation.comma : undefined;
@@ -21,6 +25,7 @@ export function ArticlePeek({ citation, label }: { citation: ParsedCitation; lab
 
   useEffect(() => {
     setText(null);
+    setStruck(null);
     if (!citation.act_type || !citation.article) return undefined;
     const abort = new AbortController();
     const timer = window.setTimeout(() => {
@@ -33,7 +38,16 @@ export function ArticlePeek({ citation, label }: { citation: ParsedCitation; lab
         .then((response) => (response.ok ? response.json() : null))
         .then((data) => {
           const first = Array.isArray(data) ? data[0] : null;
-          if (first && !first.error && typeof first.article_text === 'string') setText(first.article_text);
+          if (first && !first.error && typeof first.article_text === 'string') {
+            setText(first.article_text);
+            // Untrusted JSON: only well-formed judgments on this very article make it «dichiarato illegittimo».
+            const ruled = first.illegittimita_costituzionale;
+            const pronunce = ruled && Array.isArray(ruled.pronunce)
+              ? ruled.pronunce.filter((r: unknown) => r !== null && typeof r === 'object')
+              : [];
+            const read: Unconstitutionality = { intero: ruled?.intero === true, pronunce };
+            setStruck(pronunce.length > 0 && strikesThisArticle(read) ? read : null);
+          }
         })
         .catch(() => { /* aborted or unreachable: no preview, the row still opens the article */ });
     }, PAUSE_MS);
@@ -47,7 +61,13 @@ export function ArticlePeek({ citation, label }: { citation: ParsedCitation; lab
   const clipped = tidy.length > SHOWN_CHARS ? `${tidy.slice(0, SHOWN_CHARS).trimEnd()}…` : tidy;
   return (
     <aside aria-label={`Anteprima di ${label}`} className="min-h-0 overflow-hidden rounded-md bg-card px-6 py-5 shadow-md ring-1 ring-slate-900/5 dark:ring-white/5">
-      <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Anteprima · testo vigente</p>
+      {struck ? (
+        <p className={struck.intero ? 'text-xs font-medium text-red-700 dark:text-red-300' : 'text-xs font-medium text-amber-700 dark:text-amber-300'}>
+          Anteprima · {struck.intero ? 'dichiarato illegittimo' : 'dichiarato illegittimo in parte'} ({rulingsShort(struck)})
+        </p>
+      ) : (
+        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Anteprima · testo vigente</p>
+      )}
       <p className="mt-1 font-serif text-xl font-medium text-slate-900 dark:text-slate-50">{label}</p>
       <p className="mt-3 whitespace-pre-line font-serif text-[17px] leading-relaxed text-slate-800 dark:text-slate-200">{clipped}</p>
     </aside>
