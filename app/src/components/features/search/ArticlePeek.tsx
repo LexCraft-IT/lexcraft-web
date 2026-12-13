@@ -5,14 +5,15 @@
  * HTML. Nothing is drawn until there is a text, and nothing on an error (the row beside still opens the article).
  */
 import { useEffect, useState } from 'react';
+import { cn } from '../../../lib/utils';
 import { legalFetch } from '../../../services/legalFetch';
 import { useArticlePartsSwitch } from '../../../store/articlePartsSwitch';
 import type { ParsedCitation } from '../../../utils/citationParser';
 import { rulingsShort, strikesThisArticle } from '../../../utils/sourceStatus';
 import type { Unconstitutionality } from '../../../types';
+import { peekLines } from './articlePeekLines';
 
 const PAUSE_MS = 250;
-const SHOWN_CHARS = 700;
 
 export function ArticlePeek({ citation, label }: { citation: ParsedCitation; label: string }) {
   const [text, setText] = useState<string | null>(null);
@@ -57,8 +58,7 @@ export function ArticlePeek({ citation, label }: { citation: ParsedCitation; lab
   }, [key]);
 
   if (!text) return null;
-  const tidy = text.replace(/\n{2,}/g, "\n").trim();
-  const clipped = tidy.length > SHOWN_CHARS ? `${tidy.slice(0, SHOWN_CHARS).trimEnd()}…` : tidy;
+  const lines = peekLines(text);
   return (
     <aside aria-label={`Anteprima di ${label}`} className="min-h-0 overflow-hidden rounded-md bg-card px-6 py-5 shadow-md ring-1 ring-slate-900/5 dark:ring-white/5">
       {struck ? (
@@ -69,7 +69,13 @@ export function ArticlePeek({ citation, label }: { citation: ParsedCitation; lab
         <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Anteprima · testo vigente</p>
       )}
       <p className="mt-1 font-serif text-xl font-medium text-slate-900 dark:text-slate-50">{label}</p>
-      <p className="mt-3 whitespace-pre-line font-serif text-[17px] leading-relaxed text-slate-800 dark:text-slate-200">{clipped}</p>
+      <div className="mt-3 space-y-1.5 font-serif text-[17px] leading-relaxed text-slate-800 dark:text-slate-200">
+        {lines.map((line, i) => (
+          <p key={i} className={cn(line.kind === 'rubrica' && 'italic', line.kind === 'item' && (line.level === 2 ? 'pl-10' : 'pl-5'))}>
+            {line.text}
+          </p>
+        ))}
+      </div>
     </aside>
   );
 }
