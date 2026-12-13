@@ -12,6 +12,7 @@
  * unknown body's own text is never shown: it may be an exception's English.
  */
 import { labelFromParams } from './sources';
+import { ANONYMOUS_LIMIT_WORDS } from '../services/api';
 
 export type SourceProblemKind =
   /** The asked article is not in the act: a mistyped number («art. 20433 c.c.»). */
@@ -121,12 +122,20 @@ export function problemFromAnswer(status: number, body: unknown, asked?: AskedNo
       retry: false,
     };
   }
-  // A 404, or an answer that came through but carries an error (a route that says «not there» with a 200).
-  if (status === 404 || (status < 400 && error)) {
+  if (status === 404) {
     return { kind: 'not_found', title: 'Non trovato', reason: error || detail || 'La fonte non ha questo testo.', retry: false };
+  }
+  // An answer that came through but carries an error (a route that reads a source and failed inside a 200): its
+  // text may be an exception's, so it is not shown.
+  if (status < 400 && error) {
+    return { kind: 'source_down', title: 'Testo non disponibile', reason: 'La fonte non ha restituito questo testo. Riprova tra poco.', retry: true };
   }
   if (status === 400 || status === 413 || code === 'bad_request') {
     return { kind: 'bad_request', title: 'Richiesta non valida', reason: error || detail || 'Controlla i dati della ricerca.', retry: false };
+  }
+  // The norms read without signing in (G-774): their own limit, with the way on.
+  if (status === 429 && code === 'anonymous_limit') {
+    return { kind: 'rate_limited', title: 'Limite di lettura senza accesso', reason: ANONYMOUS_LIMIT_WORDS.reached, retry: false };
   }
   if (status === 429) {
     return { kind: 'rate_limited', title: 'Troppe richieste', reason: 'Aspetta qualche secondo e riprova.', retry: true };

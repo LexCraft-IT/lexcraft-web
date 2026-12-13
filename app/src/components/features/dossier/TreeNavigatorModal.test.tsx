@@ -128,7 +128,7 @@ describe('TreeNavigatorModal — a second search', () => {
     legalFetch.mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ error: 'non trovato' }) });
     fireEvent.change(screen.getByLabelText('Numero'), { target: { value: '49' } });
     fireEvent.click(screen.getByRole('button', { name: /Cerca articoli/ }));
-    await screen.findByText('non trovato');
+    await screen.findByText('Testo non disponibile');
     expect(screen.queryByText('Art. 3')).toBeNull();
     expect(screen.getByRole('button', { name: /Importa/ })).toBeDisabled();
   });

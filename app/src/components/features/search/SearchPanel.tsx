@@ -767,8 +767,6 @@ export function SearchPanel() {
             exit={{ opacity: 0, y: 20 }}
             transition={{ duration: dur.pop, ease: ease.out }}
             className={cn('fixed bottom-24 right-4 w-full max-w-md px-4 md:bottom-40', Z_INDEX.toast)}
-            aria-live="assertive"
-            aria-atomic="true"
           >
             <ProblemNotice
               layout="toast"

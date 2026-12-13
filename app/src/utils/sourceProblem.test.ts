@@ -47,6 +47,15 @@ describe('problemFromAnswer', () => {
     expect(problemFromAnswer(503, { error: 'Non riesco a leggere ora l’indice', code: 'index_unavailable' }).reason).toBe('Non riesco a leggere ora l’indice');
   });
 
+  it('never shows the text of an error carried by a 200', () => {
+    expect(problemFromAnswer(200, { error: 'KeyError: url' })).toMatchObject({ kind: 'source_down', retry: true });
+    expect(problemFromAnswer(200, { error: 'KeyError: url' }).reason).not.toMatch(/KeyError/);
+  });
+
+  it('says the anonymous reader’s own limit (G-774)', () => {
+    expect(problemFromAnswer(429, { code: 'anonymous_limit' })).toMatchObject({ title: 'Limite di lettura senza accesso', retry: false });
+  });
+
   it('asks to wait on a 429', () => {
     expect(problemFromAnswer(429, { error: 'Too Many Requests' })).toMatchObject({ kind: 'rate_limited', retry: true });
   });
