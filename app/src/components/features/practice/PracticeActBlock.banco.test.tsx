@@ -27,6 +27,7 @@ vi.mock('../search/ArticleTabContent', async () => {
         <div data-testid="reader">
           {slots?.bar}
           {slots?.tools && createPortal(<button type="button">Evidenziatore</button>, slots.tools)}
+          {slots?.headStatus && createPortal(<span>In vigore dal 21 aprile 1942</span>, slots.headStatus)}
         </div>
       );
     },
@@ -72,5 +73,27 @@ describe('PracticeActBlock: «lettura pulita», the one row of commands (Luca 28
     expect(chips[0]).toHaveAccessibleName('Articolo 1 del dispositivo (senza allegato)');
     expect(chips[1]).toHaveAccessibleName('Articolo 1 dell\'Allegato 2');
     expect(chips[1]).toHaveAttribute('title', 'Articolo 1 dell\'Allegato 2');
+  });
+
+  it('heads the row with the act\'s estremi and the article\'s version, the day in words (F11)', () => {
+    appStore.setState({ practices: [], activePracticeId: null, practiceRows: {}, pendingReveal: null, readingBackStack: [], structureWindow: { blockId: null } });
+    const code = { ...CC_RD, tipo_atto_reale: 'regio decreto' };
+    const { practiceId, actId } = appStore.getState().addArticlesToPractice(null, code, [article(code, '2043')]);
+    const { container } = render(<Block practiceId={practiceId} actId={actId} />);
+    const line = container.querySelector('[data-act-head-line]') as HTMLElement;
+    expect(line).not.toBeNull();
+    expect(line).toHaveTextContent(/r\.d\. 16 marzo 1942, n\. 262/);
+    expect(line).toHaveTextContent('In vigore dal 21 aprile 1942');
+    // Over the row of commands, not inside it.
+    const bar = container.querySelector('[data-banco-bar]') as HTMLElement;
+    expect(line.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(bar).not.toContainElement(line);
+  });
+
+  it('a bare «c.c.» says nothing the tab does not: only the version is drawn', () => {
+    appStore.setState({ practices: [], activePracticeId: null, practiceRows: {}, pendingReveal: null, readingBackStack: [], structureWindow: { blockId: null } });
+    const { practiceId, actId } = appStore.getState().addArticlesToPractice(null, CC_RD, [article(CC_RD, '2043')]);
+    const { container } = render(<Block practiceId={practiceId} actId={actId} />);
+    expect(container.querySelector('[data-act-head-line]')).toHaveTextContent(/^In vigore dal 21 aprile 1942$/);
   });
 });
