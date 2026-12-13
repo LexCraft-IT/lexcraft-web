@@ -50,6 +50,8 @@ export interface ArticleData {
     upcoming?: ArticleUpcoming;
     /** An EU act's dates from CELLAR (entry into force, application, transposition, end); absent when unknown (F20). */
     eu_dates?: EuActDates;
+    /** The judgments of the Corte costituzionale the update notes record on this article (F2); absent when none. */
+    illegittimita_costituzionale?: Unconstitutionality;
     /**
      * What was ASKED for, not what came back: `isHistorical` is true for a date or for the
      * original text, even when the answer turns out to be the text in force. What came back is
@@ -59,6 +61,27 @@ export interface ArticleData {
         isHistorical: boolean;
         requestedDate?: string;
     };
+}
+
+/** One judgment that declared (part of) an article unconstitutional, as the core reads it from the update notes. */
+export interface UnconstitutionalRuling {
+    /** The update note it is read from («42»). */
+    nota: string;
+    tipo: string;
+    numero: string | null;
+    anno: string | null;
+    /** The paragraphs it names; null when it names none. */
+    commi: number[] | null;
+    /** It struck words of them («nella parte in cui…»), not whole paragraphs. */
+    parziale: boolean;
+    /** False: it struck another provision bearing on this article (the law that amended it). */
+    diretta?: boolean;
+}
+
+export interface Unconstitutionality {
+    /** Every paragraph of the article is void. */
+    intero: boolean;
+    pronunce: UnconstitutionalRuling[];
 }
 
 export type ValidityState = 'current' | 'historical' | 'not_yet' | 'abrogated';

@@ -32,11 +32,11 @@ const reads = () => api.work().filter((r) => r === 'GET /work/views/practice/P-0
 const body = (method: string, url: string) => JSON.parse(api.sent.find((c) => c.method === method.toLowerCase() && c.url === url)?.data as string);
 
 // What the dossier's page does with the practice: finds it by its dossier, then draws the status and one section.
-function Sections({ section }: { section: WorkSection }) {
+function Sections({ section }: { section: WorkSection | 'diario' }) {
   const { card } = useDossierWork(fx.practiceActive.dossierId);
   return card ? <><WorkPracticeStatus card={card} /><WorkPracticeSection card={card} section={section} /></> : null;
 }
-function renderCard(section: WorkSection = 'quadro') {
+function renderCard(section: WorkSection | 'diario' = 'quadro') {
   render(<MemoryRouter><Sections section={section} /></MemoryRouter>);
 }
 
@@ -62,14 +62,14 @@ describe('WorkPracticePage', () => {
     expect(await screen.findByText('/pratiche?dossier=dos-0001&vista=quadro')).toBeInTheDocument();
   });
 
-  it('keeps the section the old address named: «scheda=attivita» is now «Compiti»', async () => {
+  it('keeps the section the old address named: «scheda=attivita» is now «Quadro», where the tasks are (W2)', async () => {
     api = fakeWorkApi(routes);
     renderAddress('/work/registro/P-001?scheda=procedimenti');
     expect(await screen.findByText('/pratiche?dossier=dos-0001&vista=procedimenti')).toBeInTheDocument();
     api.restore();
     api = fakeWorkApi(routes);
     renderAddress('/work/registro/P-001?scheda=attivita');
-    expect(await screen.findByText('/pratiche?dossier=dos-0001&vista=compiti')).toBeInTheDocument();
+    expect(await screen.findByText('/pratiche?dossier=dos-0001&vista=quadro')).toBeInTheDocument();
   });
 
   it('shows the status, the proceeding with its events, the next event and the diary', async () => {

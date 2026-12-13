@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 
@@ -84,6 +84,8 @@ describe('DossierDetailView and Work: three states', () => {
     expect(screen.queryByRole('tab', { name: /^Fonti/, selected: true })).toBeNull();
     await waitFor(() => expect(screen.getByRole('tab', { name: /^Quadro/ })).toHaveAttribute('aria-selected', 'true'));
     for (const tab of screen.getAllByRole('tab')) expect(tab.className).toContain('font-sans');
+    // The card read to its end before the fake API goes (it went out to the network after the test, an «AggregateError»).
+    expect(await screen.findByRole('button', { name: 'Modifica i dati della pratica' })).toBeInTheDocument();
   });
 
   it('Work present, dossier with no practice: the page is as it is without Work', async () => {
@@ -110,10 +112,14 @@ describe('DossierDetailView and Work: three states', () => {
     expect(title.querySelector('[data-bar-leaf]')).toHaveAttribute('data-bar-leaf', 'P-001 Alfa Meccanica');
     expect(await screen.findByText('Un evento è scaduto da 5 giorni')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /18\/03\/2027 · Prima udienza/ })).toBeInTheDocument();
-    // «Attività» is not a tab: its tasks are «Compiti»'s.
-    expect(tabs()).toEqual(['Fonti', 'Atti', 'Compiti', 'Cronologia', 'Quadro', 'Procedimenti', 'Diario', 'Parti', 'Contabilità', 'Documenti']);
+    // W2: no repetition — the tasks are in «Quadro» and the diary in «Cronologia», neither a tab of its own.
+    expect(tabs()).toEqual(['Fonti', 'Atti', 'Quadro', 'Procedimenti', 'Cronologia', 'Parti', 'Contabilità', 'Documenti']);
     await userEvent.click(screen.getByRole('tab', { name: 'Quadro' }));
     expect(await screen.findByRole('button', { name: 'Modifica i dati della pratica' })).toBeInTheDocument();
+    // The dossier's tasks under the practice's events, once.
+    const panel = screen.getByRole('tabpanel');
+    expect(within(panel).getAllByRole('heading', { name: /^Compiti/ })).toHaveLength(1);
+    expect(screen.getAllByRole('heading', { name: /^Compiti/ }).filter((h) => !h.closest('[hidden]'))).toHaveLength(1);
     await userEvent.click(screen.getByRole('tab', { name: 'Procedimenti' }));
     expect(await screen.findByRole('region', { name: /P-001-A/ })).toBeInTheDocument();
     await userEvent.click(trashButton());
@@ -121,12 +127,42 @@ describe('DossierDetailView and Work: three states', () => {
     expect(deleteDossier).not.toHaveBeenCalled();
   });
 
-  it('opens on the section the address asks for', async () => {
+  it('opens on the section the address asks for; the old «diario» is «Cronologia», with the diary first (W2)', async () => {
     window.history.replaceState({}, '', '/pratiche?vista=diario');
     workStore.setState({ gate: { state: 'present', status: fx.status } });
     api = fakeWorkApi(routes);
     renderView(lavoro(fx.practiceActive.dossierId));
     expect(await screen.findByText('Telefonata con il cliente: conferma la strategia.')).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Diario' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Cronologia' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('heading', { name: 'Diario' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Le date delle fonti e delle note' })).toBeInTheDocument();
+  });
+
+  it('a study dossier opened with an address left from a practice («?vista=diario») opens on «Fonti»', async () => {
+    window.history.replaceState({}, '', '/pratiche?vista=diario');
+    workStore.setState({ gate: { state: 'present', status: fx.status } });
+    api = fakeWorkApi(routes);
+    renderView({ ...lavoro('studio-1'), kind: 'studio' });
+    await waitFor(() => expect(screen.getByRole('tab', { name: /^Fonti/ })).toHaveAttribute('aria-selected', 'true'));
+    expect(tabs()).toEqual(['Fonti', 'Atti', 'Compiti']);
+  });
+
+  it('«?vista=compiti» on a dossier with no practice stays on «Compiti»', async () => {
+    window.history.replaceState({}, '', '/pratiche?vista=compiti');
+    workStore.setState({ gate: { state: 'present', status: fx.status } });
+    api = fakeWorkApi(routes);
+    renderView(lavoro('senza-pratica'));
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Compiti' })).toHaveAttribute('aria-selected', 'true'));
+    expect(tabs()).toEqual(['Fonti', 'Atti', 'Compiti', 'Cronologia']);
+  });
+
+  it('the old «?vista=compiti» opens «Quadro», where the tasks are (W2)', async () => {
+    window.history.replaceState({}, '', '/pratiche?vista=compiti');
+    workStore.setState({ gate: { state: 'present', status: fx.status } });
+    api = fakeWorkApi(routes);
+    renderView(lavoro(fx.practiceActive.dossierId));
+    expect(await screen.findByRole('button', { name: 'Modifica i dati della pratica' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Quadro' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByRole('tab', { name: 'Compiti' })).toBeNull();
   });
 });

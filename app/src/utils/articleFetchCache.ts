@@ -3,6 +3,7 @@ import { ANONYMOUS_LIMIT_WORDS, isAnonymousLimit } from '../services/api';
 import { partOf } from './articleParts';
 import { buildItemKey } from './normaKeys';
 import { versionKey } from './versionDisplay';
+import { problemFromAnswer, SourceProblemError } from './sourceProblem';
 import { legalFetch } from '../services/legalFetch';
 
 // Session-only cache: deliberately NOT persisted and NOT in the Zustand store
@@ -50,12 +51,14 @@ export function fetchArticleForNorma(norma: NormaVisitata): Promise<ArticleData>
         }),
       });
       if (!response.ok) {
-        // The server says why in `detail` («Per questo testo serve la rete.»): the reader shows it, not a bare status.
         const body: unknown = await response.json().catch(() => null);
         // The norms read without signing in have a limit of their own (G-774): said in our words, with the way on.
         if (isAnonymousLimit(response.status, body)) throw new Error(ANONYMOUS_LIMIT_WORDS.reached);
-        const detail = (body as { detail?: unknown } | null)?.detail;
-        throw new Error((typeof detail === 'string' ? detail : '') || `Errore nella richiesta (${response.status})`);
+        // Otherwise why, in `sourceProblem`'s words (T172): the app's `detail` («Per questo testo serve la rete.»), an
+        // article not in its act, a source that does not answer; the message is «title. reason», never a bare status.
+        throw new SourceProblemError(problemFromAnswer(response.status, body, {
+          act_type: norma.tipo_atto, act_number: norma.numero_atto, date: norma.data, article: norma.numero_articolo?.toString(),
+        }));
       }
       const results = (await response.json()) as ArticleData[] | ArticleData;
       const first = Array.isArray(results) ? results[0] : results;

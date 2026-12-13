@@ -913,6 +913,15 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
 - `components/ui/` — shared primitives: `Button`, `IconButton`, `Input`, `Card`,
   `Modal`, `ConfirmDialog`, `WireConfirm` (below, «Destructive confirmations»), `Toast`, `EmptyState`, `Sheet` (a
   phone's bottom sheet), plus feature-flavoured modals.
+  **A failed source request** (T172) is worded once: `utils/sourceProblem.ts` reads the answer (`problemFromResponse`,
+  `problemFromAnswer`, `problemFromError`; the Python API's `{error, code}`, the desktop app's `{detail, code}`, a
+  bare status) into what happened, why and what to do (`title`, `reason`, `retry`), and `features/problems/ProblemNotice`
+  draws it (`toast`, `inline`, `block`; a sign-in with a request to run again is `ConnectOnlinePanel`). Not red. An
+  article not in its act reads «art. 20433 c.c. non esiste»; the app's own reasons (`online_unavailable`,
+  `network_needed`, …) are shown as the app words them; a 5xx's or an unknown body's text never is. Used by the search's
+  toast, a citation's preview (no «Apri accanto» when nothing came), «Articoli da una norma» (`resolveAct` throws a
+  `SourceProblemError`, never «Impossibile generare URN»), the reader's article fetch and the Massimario (its empty
+  archive is `RASSEGNE_NOT_LOADED`, kind `empty`). A new source surface uses them rather than its own words.
   `Collapsible` («la tendina», U1a) is the way to open a panel in place, pushing what follows down — no window, no
   veil (two older panels still grow their height through Framer, `DocumentReviewPage` and `EnvironmentContentViewer`:
   to move to it): `grid-template-rows` from `0fr` to `1fr` (no height in script), 200 ms on `--ease-out` to open and 150 ms to
@@ -3019,6 +3028,11 @@ It is **grouped by act** (spec `docs/superpowers/specs/2026-10-04-dossier-per-at
   practice makes the dossier and opens. The list's cards and rows (`usePracticeIndex`, `PracticeListLines`) say a
   practice's code, state, parties and next event, the rows' «Prossimo evento» taking the count's place (W7); a
   dossier with no practice says none of them, and on the web nothing of Work is read.
+  A dossier's page with a Work practice (the desktop app, `useDossierWork`) has one row of tabs with nothing twice (W2,
+  the memo of 12 December, point 15): «Fonti», «Atti», «Quadro» (the practice's data and events, then the dossier's
+  «Compiti» and «Termini»), «Procedimenti», «Cronologia» (the practice's diary, then the dated facts of the sources and
+  notes), then Work's own sections (`WORK_SECTIONS`). An old `?vista=compiti` opens «Quadro», `?vista=diario`
+  «Cronologia» (`WORK_FOLDED_VIEWS`); without a practice «Compiti» is a tab as before.
 - **Rows** (`DossierArticleRow`): the expand toggle lives on a header-scoped
   sub-div, never wrapping the reader or the action buttons (see gotcha 22); the
   star and the removal are 44 px at every width (S7c). The accessible name carries the server's
@@ -3210,7 +3224,10 @@ Duplicating any of these is a defect, not a shortcut.
   ("art. 5 del codice civile") through `FULL_ACT_NAMES`, the palette's own
   vocabulary. An article the prose gives to an act no pattern can read
   ("art. 17 della legge 23 agosto 1988, n. 400") gets no link on the
-  client rather than one to the act being read.
+  client rather than one to the act being read; so does one the prose gives to a convention, protocol, charter,
+  statute, treaty, agreement or consolidated text («art. 6 della Convenzione …»), also past «secondo comma»,
+  «primo periodo», «paragrafo 2» or «lettera m)» (`OTHER_ACT_SOURCE`, `ARTICLE_CLAUSE_SOURCE` in `citationMatcher.ts`);
+  «della presente/stessa legge» stays on the act being read.
 - `utils/sources/` — how a norm is written, for each use (the source convention,
   `docs/superpowers/specs/2026-10-04-source-convention-design.md`; pinned to
   `conventions/sources/golden.json` by `sources/__tests__/golden.test.ts`):
@@ -3303,7 +3320,15 @@ Duplicating any of these is a defect, not a shortcut.
 - `utils/deepLinks.ts` — `buildSearchDeepLink(params, articleId)` /
   `parseSearchDeepLink(value)`: the `?norma=` share link (base64url JSON with
   an optional article to focus, which `SearchPanel` focuses even inside a
-  range). `SearchPanel` still reads the older `?share=`.
+  range). `SearchPanel` still reads the older `?share=`. `articleDeepLinkValue(norma_data)` is an article's value
+  (`searchParamsOfArticle` + `encodeSearchDeepLink`), the same as its «Condividi link».
+- `hooks/useReadingAddress.ts` — **the reading's address** (F5, collaudo T166): the article an act shows on the search
+  page (`PracticeActBlock`, when it is the one act drawn: in the tabs or alone) is written into the address as
+  `/?norma=…`; the first in place (`replace`), each next one a step of its own (`push`), so a reload opens it again,
+  the address can be shared and «indietro» goes back to the article read before. Written when the article read
+  changes, never when the address does; `SearchPanel` reads the value (not the one it wrote, `readingAddressShown`):
+  an article the active practice holds is revealed (its act's tab chosen), any other is searched. With nothing read on
+  the active practice the value is dropped from the address. Decisions keep `/sentenze/…`, which still redirects to `/`.
 - `utils/searchFilters.ts` — `matchesSearchFilters(article, filters)` for the
   palette's source / historical / year filters, applied
   client-side to each streamed result. `SearchPanel` counts what a filter
@@ -4065,3 +4090,7 @@ meant to stay split; add new features as new files, not inside the shells:
     «Prossimi giorni» with it — slides up with no scrollbar to bring it back (seen in a headless pass at 390 and 1366
     px, 21 October 2026). To bring a block under a sticky row, scroll the scroller alone (`scrollParentOf`, then
     `scrollTo` with the row's `top` and height subtracted), as `UpcomingView` does.
+35. **`Expand` opens on a change from closed to open, never on a second run of its effect.** StrictMode runs the
+    effect twice at mount; a space drawn open (the case law's rows, `<Expand open>`) took the second run for an
+    opening, took the focus and called `scrollIntoView`, which scrolled the panel and the page by ~95 px each time an
+    article opened (F10, collaudo T166). The effect compares `open` with the value its last run saw.

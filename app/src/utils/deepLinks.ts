@@ -1,4 +1,6 @@
-import type { SearchParams } from '../types';
+import type { NormaVisitata, SearchParams } from '../types';
+import { partOf } from './articleParts';
+import { uniqueArticleIdFromNorma } from './normaKeys';
 
 const SEARCH_PARAM = 'norma';
 
@@ -14,12 +16,36 @@ function decodeUtf8(value: string): string {
   return decodeURIComponent(escape(atob(padded)));
 }
 
+/** The value of `?norma=` for a search and the article it focuses: what the share link and the reading's address carry. */
+export function encodeSearchDeepLink(params: SearchParams, articleId?: string): string {
+  return encodeUtf8(JSON.stringify({ params, articleId }));
+}
+
 export function buildSearchDeepLink(params: SearchParams, articleId?: string): string {
   const url = new URL(window.location.href);
   url.pathname = '/';
   url.search = '';
-  url.searchParams.set(SEARCH_PARAM, encodeUtf8(JSON.stringify({ params, articleId })));
+  url.searchParams.set(SEARCH_PARAM, encodeSearchDeepLink(params, articleId));
   return url.toString();
+}
+
+/** The search that reopens an article as it is read: its act, its number, its annex, its version and its part. */
+export function searchParamsOfArticle(normaData: NormaVisitata): SearchParams {
+  return {
+    act_type: normaData.tipo_atto,
+    act_number: normaData.numero_atto || '',
+    date: normaData.data || '',
+    article: normaData.numero_articolo,
+    annex: normaData.allegato,
+    version: (normaData.versione as 'vigente' | 'originale') || 'vigente',
+    version_date: normaData.data_versione || '',
+    ...(partOf(normaData.parte) ? { parte: partOf(normaData.parte) } : {}),
+  };
+}
+
+/** The `?norma=` value of an article read: the same as its «Condividi link». */
+export function articleDeepLinkValue(normaData: NormaVisitata): string {
+  return encodeSearchDeepLink(searchParamsOfArticle(normaData), uniqueArticleIdFromNorma(normaData));
 }
 
 export function parseSearchDeepLink(value: string): { params: SearchParams; articleId?: string } | null {
