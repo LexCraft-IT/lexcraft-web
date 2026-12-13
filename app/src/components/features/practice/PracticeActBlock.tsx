@@ -399,8 +399,9 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
   // Estremi say a date or a number; a bare «c.c.» (a code whose decree the source did not name) adds nothing to the tab.
   const identityText = actIdentity(act.norma);
   const identity = /\d/.test(identityText) && identityText !== heading ? identityText : '';
+  // No estremi and no version (a bare code, the panel closed): the line is hidden, not 4 px of nothing.
   const actHeadLine = banco && (
-    <div data-act-head-line="" className="flex min-w-0 flex-wrap items-center gap-x-2 pt-1 text-sm text-slate-600 dark:text-slate-400">
+    <div data-act-head-line="" className="flex min-w-0 flex-wrap items-center gap-x-2 pt-1 text-sm text-slate-600 dark:text-slate-400 [&:not(:has(>[title])):has(>[data-head-line-status]:empty)]:hidden">
       {identity && <span className="min-w-0 truncate" title={identity}>{identity}</span>}
       {/* The dot only between two things: not while the version's place is empty (a text with no version, the panel closed). */}
       {identity && <span aria-hidden className="text-slate-400 dark:text-slate-600 [&:has(+[data-head-line-status]:empty)]:hidden">·</span>}

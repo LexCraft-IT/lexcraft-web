@@ -1145,7 +1145,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                                 { id: 'caselaw', label: 'Giurisprudenza' },
                                 { id: 'notes', label: 'Note', count: readOnly ? 0 : allPanelAnnotations.length, lockedReason: readOnly ? READ_ONLY_REASON : undefined },
                                 ...(glossesEnabled ? [{ id: 'glosses', label: 'Glosse', count: glossCount }] : []),
-                                // The text's status and the way to another date (Luca 28-11): no longer in the act's head.
+                                // The text's status in detail and the way to another date (Luca 28-11); the act's heading line says it in short (F11).
                                 { id: 'vigenza', label: 'Vigenza' },
                                 { id: 'cards', label: 'Schede' },
                             ]}
