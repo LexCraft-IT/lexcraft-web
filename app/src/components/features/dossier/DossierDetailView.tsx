@@ -73,7 +73,7 @@ import { HEADER_BUTTON, HEADER_ICON_BUTTON } from './dossierStyles';
 import { Button } from '../../ui/Button';
 import { BackLink } from '../../ui/BackLink';
 import { WorkCode } from '../work/WorkCode';
-import { WORK_SECTIONS, type WorkSection } from '../work/workLabels';
+import { WORK_SECTIONS, workSectionOf, type WorkSection } from '../work/workLabels';
 import { WriteError } from '../work/WorkRegisterParts';
 import { useDossierWork } from '../work/useDossierWork';
 
@@ -126,7 +126,7 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
   // Work's sections (`quadro`, `procedimenti`, `diario`), are where the old practice's address leads.
   const [asked, setView] = useState<DossierView>(() => {
     const vista = new URLSearchParams(window.location.search).get('vista');
-    return vista === 'atti' || vista === 'compiti' || WORK_SECTIONS.some((section) => section.id === vista) ? (vista as DossierView) : 'fonti';
+    return vista === 'atti' || vista === 'compiti' ? vista : workSectionOf(vista) ?? 'fonti';
   });
   // A section of Work waits for its practice (and shows no tab where there is none). While the practice is still being
   // read the page stays on the section the address asked for, empty, so it opens already there — never «Fonti» first

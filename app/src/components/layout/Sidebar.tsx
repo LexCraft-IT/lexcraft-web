@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { MenuSurface } from '../ui/MenuSurface';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence, LayoutGroup, useReducedMotion } from 'framer-motion';
-import { Bookmark, Plug, Search, BellRing, Folder, FolderOpen, CalendarCheck, MessagesSquare, Clock, Moon, Sun, Settings, LogOut, Shield, Keyboard, Scale, Network, ScrollText, Bug, Repeat, ChartColumn, Layers, ClipboardCheck, PanelLeftClose, PanelLeftOpen, PenLine, Route, LayoutDashboard, BookUser, Hourglass, Receipt, Banknote, ShieldCheck, type LucideIcon } from 'lucide-react';
+import { Bookmark, Plug, Search, BellRing, Folder, FolderOpen, CalendarCheck, MessagesSquare, Clock, Moon, Sun, Settings, LogOut, Shield, Keyboard, Scale, Network, ScrollText, Bug, Repeat, ChartColumn, Layers, ClipboardCheck, PanelLeftClose, PanelLeftOpen, PenLine, Route, LayoutDashboard, BookUser, Banknote, ShieldCheck, type LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { isMerltEnabled } from '../../features/merlt/featureFlag';
 import { isMerltGraphEnabled } from '../../features/merlt/graph/featureFlag';
@@ -619,9 +619,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
                 {gestionale && (
                   <>
                     <NavItem to="/work/rubrica" icon={BookUser} label="Rubrica" onClick={closeMobile} layout={layout} />
-                    <NavItem to="/work/ore" icon={Hourglass} label="Ore" onClick={closeMobile} layout={layout} />
-                    <NavItem to="/work/da-fatturare" icon={Receipt} label="Da fatturare" onClick={closeMobile} layout={layout} />
-                    <NavItem to="/work/compensi" icon={Banknote} label="Compensi" onClick={closeMobile} layout={layout} />
+                    <NavItem to="/work/contabilita" icon={Banknote} label="Contabilità" onClick={closeMobile} layout={layout} />
                   </>
                 )}
                 {/* Luca 28-11: no Pseudonimizzatore and no Grafo delle pratiche on the web — they are the desktop app's (D-324);

@@ -63,7 +63,7 @@ export const FEATURES = {
     name: 'Gestionale di Work',
     web: 'absent',
     app: 'full',
-    paths: ['/work/quadro', '/work/registro', '/work/depositi', '/work/rubrica', '/work/ore', '/work/da-fatturare', '/work/compensi'],
+    paths: ['/work/quadro', '/work/registro', '/work/depositi', '/work/rubrica', '/work/contabilita'],
   },
   /** The Agenda's month: Work's events, which only the app's local server has. */
   agendaMonth: { name: 'Mese dell’Agenda', web: 'absent', app: 'full', paths: ['/work/mese'] },
