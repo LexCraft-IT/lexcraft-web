@@ -27,7 +27,8 @@ interface Props {
   eventsRead?: boolean;
 }
 
-// One row each: name, category, items, last touched, «⋯». Fixed 52 px on a computer, two 44 px lines on a phone.
+// One row each: name, category, items, last touched, «⋯». Fixed 52 px on a computer, two 44 px lines on a phone (three
+// with a practice: its next event under the name, W7).
 // The category column is left out when no pratica has one, so no empty column is left.
 const COLUMNS = 'md:grid-cols-[minmax(0,1fr)_11rem_6rem_10rem_2.75rem]';
 const COLUMNS_NO_CATEGORY = 'md:grid-cols-[minmax(0,1fr)_6rem_10rem_2.75rem]';

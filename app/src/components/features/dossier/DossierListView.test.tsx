@@ -607,11 +607,21 @@ describe('DossierListView — one «Nuova pratica», and a practice told from a 
     expect(await within(row).findByText('12/03/2027 · Controllo della riserva del giudice')).toBeInTheDocument();
   });
 
-  it('online nothing of Work is read', () => {
+  it('online nothing of Work is read, from a gate not known yet', async () => {
     here.inApp = false;
+    workStore.setState({ gate: { state: 'unknown' } });
     api = fakeWorkApi({});
     appStore.setState({ dossiers: [sola] });
     render(<MemoryRouter><DossierListView onSelect={() => {}} showToast={() => {}} /></MemoryRouter>);
+    await new Promise((resolve) => setTimeout(resolve, 0));
     expect(api.work()).toEqual([]);
+  });
+
+  it('in the app the key «n» opens the register\'s form too', () => {
+    work();
+    appStore.setState({ dossiers: [sola] });
+    render(<MemoryRouter><DossierListView onSelect={() => {}} showToast={() => {}} /></MemoryRouter>);
+    fireEvent.keyDown(window, { key: 'n' });
+    expect(within(screen.getByRole('dialog', { name: 'Nuova pratica' })).getByLabelText('Cliente')).toBeInTheDocument();
   });
 });
