@@ -46,6 +46,11 @@ import { CARD_GRID_COLUMNS } from '../../layout/frame';
 import { Illustration } from '../../ui/Illustration';
 import { Arrive } from '../../ui/Arrive';
 import { DossierListSkeleton } from '../../ui/Skeleton';
+import { useInDesktopApp } from '../../../hooks/useInDesktopApp';
+import { useWorkStatus } from '../work/useWorkStatus';
+import { WorkRegisterNew } from '../work/WorkRegisterNew';
+import { practiceParties, usePracticeIndex } from '../work/practiceIndex';
+import { PracticeCardHead, PracticeNextEvent } from '../work/PracticeListLines';
 
 type ToastType = 'success' | 'error' | 'info' | 'warning';
 
@@ -69,6 +74,16 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
   const isLoadingData = useAppStore((s) => s.isLoadingData);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+  // W1: one «Nuova pratica». Where Work is (the desktop app), a practice is Work's: client, counterparty, name and code,
+  // the same form as the register's, whose practice makes its dossier and opens. Elsewhere (the web's study dossiers)
+  // a dossier by its name, which opens once made (W8).
+  const inApp = useInDesktopApp();
+  const workGate = useWorkStatus(inApp);
+  const workPresent = workGate.state === 'present';
+  const practiceForm = inApp || workPresent;
+  // W7: a dossier that is a Work practice says so in the list (code, state, parties, next event).
+  const { byDossier: practices, eventsRead } = usePracticeIndex(workPresent);
+  const today = workGate.state === 'present' ? workGate.status.today : '';
   const [searchQuery, setSearchQuery] = useState('');
   // The category chosen in the menu: its key (the tag folded to lower case), one at a time.
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
@@ -362,6 +377,9 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
           onSelect={onSelect}
           onEdit={setEditingDossier}
           onTrashChanged={onTrashChanged}
+          practices={practices}
+          today={today}
+          eventsRead={eventsRead}
         />
       ) : (
       <div className={cn('grid gap-4 md:gap-6', CARD_GRID_COLUMNS)}>
@@ -393,6 +411,8 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
             const counts = computeItemCounts(dossier.items);
             // The acts it holds, named as the dossier names them (spec §10).
             const acts = actsSummary(layoutDossier(dossier.items));
+            const practice = practices.get(dossier.id);
+            const parties = practice ? practiceParties(practice, dossier.title) : '';
             return (
               // A card (S7c): the name in the reader's serif and its two actions, the description, the acts it holds, what
               // it holds in one line, the date; 44 px controls, always there, as the planner's.
@@ -421,6 +441,7 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
                   FOCUS_RING,
                 )}
               >
+                {practice && <PracticeCardHead entry={practice} />}
                 <div className="flex items-start gap-2">
                   <h2 className="min-w-0 flex-1 break-words pt-2 font-serif text-lg font-medium leading-snug tracking-tight text-slate-900 line-clamp-2 md:text-xl dark:text-slate-50">
                     {dossier.title}
@@ -459,6 +480,7 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
                     {dossier.sourceSuggestionId && <AttributionChip author={dossier.originalAuthor} />}
                   </div>
                 )}
+                {parties && <p className="mt-1 break-words text-sm text-slate-700 dark:text-slate-300">{parties}</p>}
                 {/* No placeholder for a missing description: an empty line says nothing (spec §5.3.3). */}
                 {dossier.description && (
                   <p className="mt-2 line-clamp-2 break-words text-sm text-slate-600 dark:text-slate-400">{dossier.description}</p>
@@ -478,6 +500,7 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
                 {acts && <p className="mt-3 line-clamp-2 text-sm text-slate-800 dark:text-slate-200">{acts}</p>}
                 {/* What it holds, in one line, and the date, at the card's foot. */}
                 <div className="mt-auto pt-3">
+                  {practice && <PracticeNextEvent entry={practice} today={today} eventsRead={eventsRead} className="mb-2" />}
                   <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-slate-600 dark:text-slate-400">
                     {countsParts(dossier.items).map((part, index) => (
                       // «·» and its spaces are in the text, for a screen reader and a copy; the line's gap draws them.
@@ -505,7 +528,11 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
       )}
       </Arrive>
 
-      <DossierModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
+      {practiceForm ? (
+        isModalOpen && <WorkRegisterNew onClose={() => setIsModalOpen(false)} />
+      ) : (
+        <DossierModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} onCreated={onSelect} />
+      )}
     </PageFrame>
   );
 }

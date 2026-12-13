@@ -783,7 +783,8 @@ html[data-variante="b"] [data-panel] [data-spike-caselaw-block] section > div > 
   font-size: 0.75rem;
   color: var(--color-slate-500);
 }
-html[data-variante="b"] [data-panel] [data-spike-caselaw-block] section button:not([aria-label^="Aggiungi"]):not([role^="menuitem"]) {
+/* not a choice's segment (`aria-pressed`): with its ground taken away the pressed one's white words were not read (F8) */
+html[data-variante="b"] [data-panel] [data-spike-caselaw-block] section button:not([aria-label^="Aggiungi"]):not([role^="menuitem"]):not([aria-pressed]) {
   height: auto;
   min-height: 0;
   padding: 0.125rem 0;
@@ -805,6 +806,9 @@ html[data-variante="b"] [data-panel] [data-spike-caserow] > div:first-child > :f
   flex: 1 1 0;
   min-width: 0;
   margin-right: 0;
+  /* the name is a button in the tab, which the icons' rule below would centre: on the left edge, as its date (F24) */
+  justify-content: flex-start;
+  text-align: left;
 }
 html[data-variante="b"] [data-panel] [data-spike-caserow] > div:first-child > :is(a[data-spike-caselink], button) {
   width: 1.75rem;
@@ -993,6 +997,14 @@ html[data-variante="b"] [data-article-stepper] [aria-expanded="true"] [data-inde
   html[data-variante="b"] [data-panel] [data-spike-cards] {
     margin-top: 0;
     border-top: 0;
+  }
+  /* «Nessuna scheda su questo articolo» and «+ Nuova scheda»: two lines on the words' edge, not one broken at the dot (F28) */
+  html[data-variante="b"] [data-panel] [data-spike-cards] > [data-cards-sep] {
+    display: none;
+  }
+  html[data-variante="b"] [data-panel] [data-spike-cards] > [data-cards-new] {
+    flex-basis: 100%;
+    padding-left: calc(14px + 0.5rem);
   }
   /* the title is the rubrica (Luca 28-11): the number is the stepper's, so «Articolo N» is never drawn over the text, with a
      rubrica or without (the Costituzione has none: its «Art. 1» used to stand twice, 4-12). Hidden, not removed: it still
