@@ -46,9 +46,10 @@ function joined(phrases: string[]): string {
 
 /** The judgments on this article, and those on another provision bearing on it (`diretta: false`). */
 function split(struck: Unconstitutionality): { direct: UnconstitutionalRuling[]; related: UnconstitutionalRuling[] } {
+  const judgments = struck.pronunce.filter((ruling) => ruling !== null && typeof ruling === 'object');
   return {
-    direct: struck.pronunce.filter((ruling) => ruling.diretta !== false),
-    related: struck.pronunce.filter((ruling) => ruling.diretta === false),
+    direct: judgments.filter((ruling) => ruling.diretta !== false),
+    related: judgments.filter((ruling) => ruling.diretta === false),
   };
 }
 
