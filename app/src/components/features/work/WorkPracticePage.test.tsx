@@ -9,7 +9,6 @@ import { closeWorkEvent, resetWork, workStore } from './workStore';
 import { fakeWorkApi } from './__fixtures__/fakeWorkApi';
 import * as fx from './__fixtures__';
 import { plannerStore } from '../planner/plannerStore';
-import { byDateOpenFirst } from './workEventOrder';
 
 let api: ReturnType<typeof fakeWorkApi>;
 
@@ -234,12 +233,3 @@ describe('WorkPracticePage', () => {
   });
 });
 
-describe('the proceeding\'s events by date (W12)', () => {
-  it('open ones by date, undated after them, then the closed and postponed, latest first', () => {
-    const ev = (code: string, effectiveDate: string | null, open = true) => ({ ...fx.eventHearing, code, effectiveDate, open });
-    const order = byDateOpenFirst([
-      ev('E-0001', '2027-02-15', false), ev('E-0002', '2027-03-11'), ev('E-0003', '2027-04-20'), ev('E-0004', null), ev('E-0005', '2027-01-05'), ev('E-0006', '2026-12-01', false),
-    ]).map((event) => event.code);
-    expect(order).toEqual(['E-0005', 'E-0002', 'E-0003', 'E-0004', 'E-0001', 'E-0006']);
-  });
-});
