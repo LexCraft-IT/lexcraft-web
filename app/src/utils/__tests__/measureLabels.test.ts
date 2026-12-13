@@ -96,4 +96,9 @@ describe('parseMeasurePath refuses what is not a measure\'s address', () => {
   it('reads a communication number written with a slash and a trailing slash in the address', () => {
     expect(parseMeasurePath('/provvedimenti/consob/comunicazione/DEM_6064293/')).toEqual({ autorita: 'consob', tipo: 'comunicazione', numero: 'DEM/6064293' });
   });
+  it('refuses a Bollettino page the API would refuse: a segment of dots, more than 200 characters', () => {
+    expect(parseMeasurePath('/provvedimenti/consob/pagina/avviso/..')).toBeNull();
+    expect(parseMeasurePath('/provvedimenti/consob/pagina/' + 'a'.repeat(120) + '/' + 'b'.repeat(90))).toBeNull();
+    expect(parseMeasurePath('/provvedimenti/consob/pagina/avviso-consob-del-9-maggio-2025-1')).toEqual({ autorita: 'consob', pagina: 'avviso-consob-del-9-maggio-2025-1' });
+  });
 });

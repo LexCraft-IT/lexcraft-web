@@ -9,6 +9,17 @@ import { ConnectOnlinePanel } from '../../../features/onlineAccess/ConnectOnline
 import { ONLINE_SIGN_IN_FONTE } from '../../../services/localOnline';
 import type { FetchMeasureAnswer, MeasureDocument, MeasureReference } from '../../../types/measures';
 import { httpsUrl } from '../../../utils/decisionLinks';
+
+const SOURCE_HOSTS = new Set(['www.garanteprivacy.it', 'garanteprivacy.it', 'www.consob.it', 'consob.it']);
+function sourceOf(raw: string | null | undefined): string | undefined {
+  const url = httpsUrl(raw);
+  if (!url) return undefined;
+  try {
+    return SOURCE_HOSTS.has(new URL(url).hostname) ? url : undefined;
+  } catch {
+    return undefined;
+  }
+}
 import {
   AUTHORITY_NAMES, foundHeading, measureAddress, measureDay, measureHeading, measureNotFoundMessage, measureUnreachableMessage,
 } from '../../../utils/measureDisplay';
@@ -49,7 +60,8 @@ function details(found: MeasureDocument): string[] {
 }
 
 function Found({ found, onToast }: { found: MeasureDocument; onToast: (message: string, type: ToastProps['type']) => void }) {
-  const sourceUrl = httpsUrl(found.fonte.url);
+  // only the two authorities' own sites: the API builds the address from fixed bases, and the page keeps to them too
+  const sourceUrl = sourceOf(found.fonte.url);
   const heading = foundHeading(found);
   const address = measureAddress(found.autorita, found.identita, found.attributi);
   // Only a measure with an identity is kept (a document with no day is read, never stored: design §4).

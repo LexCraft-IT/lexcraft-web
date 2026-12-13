@@ -170,8 +170,13 @@ function consob(scanned: string, today: string): MeasureReference | null {
   return ref;
 }
 
+/** Today in Rome, as the sources date their acts: in UTC an act of today was refused between midnight and 1-2 a.m. */
+function romeToday(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date());
+}
+
 /** The reference the words name, or null when they name no measure VisuaLex can read. `today` is an ISO day. */
-export function parseMeasureCitation(text: string, today: string = new Date().toISOString().slice(0, 10)): MeasureReference | null {
+export function parseMeasureCitation(text: string, today: string = romeToday()): MeasureReference | null {
   if (typeof text !== 'string') return null;
   // Every Unicode space as a plain one, as the Python reader does (Word's no-break spaces).
   const scanned = text.trim().slice(0, MAX_SCANNED).replace(/\s/g, ' ');

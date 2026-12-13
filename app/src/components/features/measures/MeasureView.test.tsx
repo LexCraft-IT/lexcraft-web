@@ -54,6 +54,11 @@ describe('MeasureView', () => {
     expect(screen.queryByRole('link', { name: /Apri sulla fonte/ })).toBeNull();
   });
 
+  it('never draws a link to a site other than the two authorities\'', () => {
+    view({ ...FOUND, fonte: { nome: 'Garante', url: 'https://www.garanteprivacy.it.example.org/x' } } as FetchMeasureAnswer);
+    expect(screen.queryByRole('link', { name: /Apri sulla fonte/ })).toBeNull();
+  });
+
   it('copies the citation with the web document number, and the link by its identity', async () => {
     view(FOUND);
     fireEvent.click(screen.getByRole('button', { name: /Copia citazione/ }));
