@@ -174,6 +174,26 @@ const CODE_AFTER_SOURCE =
   '\\s*(?:,\\s*)?(?:c\\.?\\s*c|c\\.?\\s*p|c\\.?\\s*g\\.?\\s*c|' +
   'cost(?:ituzion|it(?:\\.|(?![a-zà-ÿ]))|\\.|(?![a-zà-ÿ]))|prel|cod(?:ic|\\.|(?![a-zà-ÿ])))';
 
+// What the prose puts between an article and the act it belongs to, besides the number: «comma 2», «commi 1 e 2»,
+// «secondo comma», «primo periodo», «paragrafo 2», «lettera m)». One copy, for the readers that skip it before an act
+// (`commaClause`) and for the guard that refuses the bare article (`namesAnotherAct`).
+const ORDINAL_SOURCE = '(?:prim[oa]|second[oa]|terz[oa]|quart[oa]|quint[oa]|sest[oa]|settim[oa]|ottav[oa]|non[oa]|decim[oa]|ultim[oa]|unic[oa])';
+const ARTICLE_CLAUSE_SOURCE =
+  `(?:comm[ai]|co\\.)\\s*\\d+${ARTICLE_SUFFIX_PATTERN}(?:\\s*(?:,|\\be\\b)\\s*\\d+${ARTICLE_SUFFIX_PATTERN})*` +
+  `|${ORDINAL_SOURCE}\\s+(?:comma|periodo|capoverso)\\b` +
+  '|(?:paragrafo|par\\.|§)\\s*\\d+(?:-?[a-z]+)?' +
+  '|(?:lett\\.\\s*|(?:lett|lettera)\\s+)(?:[a-z]{1,2}(?:-[a-z]+)?|\\d+)\\)?(?![a-zà-ÿ\\d])';
+
+// The acts the prose gives an article to with «del/della …»: if one follows an article no reader has taken, the article is
+// not the act being read's, and a wrong link is worse than none. Beside the laws and the codes, the instruments that
+// carry their own articles: conventions, protocols, charters, statutes, treaties, agreements, consolidated texts.
+const OTHER_ACT_SOURCE =
+  'legg[ei]|l\\.|decret[oi]|d\\.?\\s*lgs|dlgs|d\\.\\s*l\\.|d\\.?\\s*p\\.?\\s*r|dpr|d\\.\\s*m\\.|dpcm|' +
+  'd\\.\\s*p\\.\\s*c\\.\\s*m|regolament[oi]|reg\\.|direttiv[ae]|dir\\.|r\\.?\\s*d\\.|rd\\b|dl\\b|' +
+  'codic[ei]|costituzion[ei]|trattat[oi]|tue\\b|tfue\\b|cdfue\\b|' +
+  'convenzion[ei]|protocoll[oi]|cart[ae]|statut[oi]|accord[oi]|patt[oi]|intes[ae]|concordat[oi]|' +
+  'test[oi]\\s+unic[oi]|t\\.\\s*u\\.|decision[ei]|raccomandazion[ei]|risoluzion[ei]|ordinanz[ae]';
+
 // «ha disposto (con l'art. 5, comma 2) che …»: the formula of Normattiva's update notes. The article is the amending
 // act's, named before it, never the act being read's. Its own words run to a bracket that is not an enumerator's
 // («lettera c)»), at most this far: a bracket that never closes keeps silent on what follows, up to there.
@@ -313,11 +333,9 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
   // Un articolo: numero, intervallo ("1-10") o suffisso ("2-bis")
   const articleItem = `\\d+(?:\\s*-\\s*\\d+)?${ARTICLE_SUFFIX_PATTERN}`;
   const articleList = `${articleItem}(?:\\s*(?:,|\\be\\b)\\s*${articleItem})*`;
-  // "comma 1", "commi 1 e 2", "co. 3", "comma 1, lett. b)": qualifica
+  // "comma 1", "commi 1 e 2", "co. 3", "secondo comma", "primo periodo", "paragrafo 2", "lett. b)": qualifica
   // l'articolo, mai l'atto; la virgola di chiusura è punteggiatura normale
-  const commaClause =
-    '(?:\\s*(?:,\\s*)?(?:comm[ai]|co\\.)\\s*\\d+(?:\\s*(?:,|\\be\\b)\\s*\\d+)*)?' +
-    '(?:\\s*(?:,\\s*)?(?:lett\\.?|lettera)\\s*[a-z]\\)?)?';
+  const commaClause = `(?:\\s*(?:,\\s*)?(?:${ARTICLE_CLAUSE_SOURCE}))*`;
   // Parole d'atto che la prosa lega a un articolo con "del/della": se seguono
   // un articolo che nessun pattern ha saputo agganciare, quell'articolo NON è
   // della norma in lettura, e un link sbagliato è peggio di nessun link.
@@ -325,12 +343,17 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
   // virgole, clausole di comma, lettera o numero.
   const tailResidue =
     // «…, lettera» is taken with the article, and leaves its letter: « r), della legge …».
-    '(?:^\\s*[a-z]{1,2}(?:-[a-z]+)?\\))?(?:\\s*[,)]|\\s*(?:comm[ai]|co\\.)\\s*\\d+(?:\\s*(?:,|\\be\\b)\\s*\\d+)*|\\s*(?:lett\\.?|lettera|numero|n\\.)\\s*[a-z0-9]+\\)?)*';
+    // the suffix of a comma number the pattern left («comma 2-bis»): the number was taken up to its hyphen
+    '(?:^\\s*[a-z]{1,2}(?:-[a-z]+)?\\)|^-[a-z]{2,}\\b)?(?:\\s*[,)]|\\s*(?:' + ARTICLE_CLAUSE_SOURCE +
+    '|(?:numero|n\\.)\\s*[a-z0-9]+\\)?))*';
   const namesAnotherAct = (tail: string) => new RegExp(
-    `^${tailResidue}\\s*(?:delle|dello|della|degli|dei|del|dell['’])\\s*` +
-    "(?:legge|l\\.|decreto|d\\.?\\s*lgs|dlgs|d\\.\\s*l\\.|d\\.?\\s*p\\.?\\s*r|dpr|regolamento|reg\\.|direttiva|dir\\.|r\\.?\\s*d\\.|rd\\b|dl\\b|codice|costituzione|trattato|tue\\b|tfue\\b|cdfue\\b)",
+    `^${tailResidue}\\s*(?:delle|dello|della|degli|dei|del|dell['’])\\s*(?:${OTHER_ACT_SOURCE})(?![a-zà-ÿ])`,
     'i'
   ).test(tail);
+
+  // «art. 3, primo comma, Cost.», «art. 5, quinto comma, cod. proc. civ.»: a code after a clause the pattern left behind.
+  const codeAfterRegex = new RegExp(`^${tailResidue}${CODE_AFTER_SOURCE}`, 'i');
+  const codeAfterClause = (tail: string) => codeAfterRegex.test(tail);
 
   // La virgola prima dell'atto e almeno uno spazio, in un solo modo (`\\s*,?\\s+` darebbe
   // un tempo quadratico su una lunga fila di spazi).
@@ -567,7 +590,7 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
       // Verifica che l'intero range non sia già usato
       if (isOverlapping(fullMatchStart, fullMatchEnd)) continue;
       const tail = cleanText.slice(fullMatchEnd, fullMatchEnd + 120);
-      if (codeAfter.test(tail) || namesAnotherAct(tail)) {
+      if (codeAfter.test(tail) || codeAfterClause(tail) || namesAnotherAct(tail)) {
         // Rinunciato: l'intervallo va marcato, o il PATTERN 5 riprende il
         // primo articolo dell'elenco e lo dà alla norma in lettura.
         markUsed(fullMatchStart, fullMatchEnd);
@@ -630,7 +653,8 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
     while ((match = simpleArticleRegex.exec(cleanText)) !== null) {
       if (isOverlapping(match.index, match.index + match[0].length)) continue;
       const end = match.index + match[0].length;
-      if (namesAnotherAct(cleanText.slice(end, end + 120))) continue;
+      const tail = cleanText.slice(end, end + 120);
+      if (namesAnotherAct(tail) || codeAfterClause(tail)) continue;
 
       const article = match[1];
 

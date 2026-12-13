@@ -3,17 +3,20 @@
  */
 
 import { useEffect, useRef } from 'react';
-import { Loader2, AlertCircle } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { Button } from './Button';
 import type { ArticleData } from '../../types';
 import type { ParsedCitationData } from '../../utils/citationMatcher';
 import { formatCitationLabel } from '../../utils/citationMatcher';
 import { PreviewFrame } from './PreviewFrame';
+import { ProblemNotice } from '../../features/problems/ProblemNotice';
+import type { SourceProblem } from '../../utils/sourceProblem';
 
 interface CitationPreviewPopupProps {
   isVisible: boolean;
   isLoading: boolean;
-  error: string | null;
+  /** Why the cited article did not come: said in the body, with no «Apri accanto» (T172, F18). */
+  error: SourceProblem | null;
   citation: ParsedCitationData | null;
   article: ArticleData | null;
   position: { top: number; left: number };
@@ -78,6 +81,13 @@ export function CitationPreviewPopup({
     };
   }, [isDialog, shown, anchor, onClose, onReposition]);
 
+  // The article did not come: there is nothing to open beside, so «Apri accanto» goes and the focus it had moves to the
+  // dialog's «Chiudi».
+  useEffect(() => {
+    if (!isDialog || !shown || !error) return;
+    frameRef.current?.querySelector<HTMLButtonElement>('button[aria-label="Chiudi"]')?.focus({ preventScroll: true });
+  }, [isDialog, shown, error]);
+
   const getPreviewText = () => {
     if (!article?.article_text) return null;
 
@@ -101,7 +111,7 @@ export function CitationPreviewPopup({
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
       dialog={isDialog && citation ? { label: `Anteprima di ${formatCitationLabel(citation)}`, frameRef } : undefined}
-      footer={onOpen ? (
+      footer={onOpen && !error ? (
         <Button
           ref={openRef}
           type="button"
@@ -128,12 +138,7 @@ export function CitationPreviewPopup({
         </div>
       )}
 
-      {error && (
-        <div className="flex items-center gap-2 py-6 text-red-500 dark:text-red-400 justify-center">
-          <AlertCircle size={18} />
-          <span className="text-sm">{error}</span>
-        </div>
-      )}
+      {error && <ProblemNotice problem={error} className="py-2" />}
 
       {!isLoading && !error && article && (
         <div className="space-y-3">

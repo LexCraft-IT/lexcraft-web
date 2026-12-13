@@ -44,7 +44,8 @@ type View =
 const QUIET = 'text-sm text-slate-600 dark:text-slate-400';
 const LINK = 'font-medium text-primary-600 hover:underline dark:text-primary-400';
 
-function Result({ autorita, result }: { autorita: MeasureAuthority; result: MeasureSearchResult }) {
+/** A line of an authority's list: here and in the topic search (`TopicSourceLists`), so the two read alike. */
+export function MeasureResult({ autorita, result }: { autorita: MeasureAuthority; result: MeasureSearchResult }) {
   const address = resultAddress(autorita, result);
   const day = measureDay(result.data);
   const published = measureDay(result.data_pubblicazione);
@@ -199,7 +200,7 @@ export function AuthoritiesPage() {
                       : `Pagina ${page.pagina}`}
                   </p>
                   <ul>
-                    {page.risultati.map((result, i) => <Result key={result.docweb ?? result.pagina ?? i} autorita={page.autorita} result={result} />)}
+                    {page.risultati.map((result, i) => <MeasureResult key={result.docweb ?? result.pagina ?? i} autorita={page.autorita} result={result} />)}
                   </ul>
                   <nav aria-label="Pagine dei risultati" className="flex items-center justify-between gap-2 pt-2">
                     <Button variant="secondary" size="sm" className={TOUCH_TARGET_RESPONSIVE} disabled={page.pagina <= 1 || !asked}

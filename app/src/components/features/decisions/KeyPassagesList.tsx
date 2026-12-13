@@ -7,6 +7,14 @@ import { KEY_PASSAGES_LEGEND, type KeyPassagesMenuProps } from './KeyPassagesMen
 
 export function KeyPassagesList({ passages, plain, shown, onToggleShown, onGoTo }: KeyPassagesMenuProps) {
   const labels = keyPassageEntryLabels(passages, plain);
+  // The tab is there for every court (collaudo F25): a decision with none says so, rather than the tab missing.
+  if (passages.length === 0) {
+    return (
+      <div data-spike-passages="">
+        <p className="text-sm text-slate-600 dark:text-slate-400">Nessun passaggio chiave riconosciuto in questa decisione.</p>
+      </div>
+    );
+  }
   return (
     <div data-spike-passages="">
       {/* The tab says «Passaggi»: its whole name is here, in sight. */}

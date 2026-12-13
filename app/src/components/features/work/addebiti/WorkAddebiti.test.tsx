@@ -6,7 +6,7 @@ import { registerUndoToastListener, type UndoToast } from '../../../../hooks/use
 import { WorkConflictError, workService } from '../../../../services/workService';
 import { fakeWorkApi } from '../__fixtures__/fakeWorkApi';
 import { addebitiRoutes, collectionPart, collectionsPage, feeDocumentsPage, feeDraft, feeDraftDetail, feeIssued, feeIssuedDetail, practiceAccounts } from '../__fixtures__/addebiti';
-import { WorkAddebitiSection, WorkCompensiView, WorkDaFatturareView } from './index';
+import { WorkAddebitiSection } from './index';
 import { eurosText, hoursText, money, parseEuros, todayIso } from './addebitiFormat';
 
 let api: ReturnType<typeof fakeWorkApi> | null = null;
@@ -43,7 +43,7 @@ describe('today', () => {
   });
 });
 
-describe('Addebiti e incassi, Da fatturare, Compensi', () => {
+describe('Parcelle e incassi', () => {
   it('the client: issuing a draft with something missing says what, and a reopen refused says why', async () => {
     api = fakeWorkApi(addebitiRoutes);
     const issue = workService.issueFeeDocument(feeDraft.id, { version: 1, issuedOn: '2027-03-10' });
@@ -52,10 +52,11 @@ describe('Addebiti e incassi, Da fatturare, Compensi', () => {
     await expect(workService.reopenFeeDocument(feeIssued.id, 1)).rejects.toMatchObject({ code: 'fee_document_collected' });
   });
 
-  it('the practice: accounts, the draft open with what it lacks, the issued one with its collection', async () => {
+  it('the practice: the draft open with what it lacks, the issued one with its collection', async () => {
     api = fakeWorkApi(addebitiRoutes);
     render(<MemoryRouter><WorkAddebitiSection practice="P-001" /></MemoryRouter>);
-    expect(await screen.findByRole('group', { name: 'Conti della pratica' })).toHaveTextContent('Da incassare');
+    expect(await screen.findByRole('heading', { name: 'Parcelle e incassi' })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Conti della pratica' })).toBeNull();
     expect(await screen.findByText(/Per emetterlo manca: a chi si chiede/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Prendi le voci nel proforma in bozza' })).toBeInTheDocument();
     expect(await screen.findByRole('list', { name: 'Incassi della pratica' })).toHaveTextContent('su proforma P-001/1');
@@ -119,22 +120,6 @@ describe('Addebiti e incassi, Da fatturare, Compensi', () => {
     await waitFor(() => expect(api?.work()).toContain('POST /work/fee-documents'));
     expect(JSON.parse(api.sent.find((c) => c.method === 'post')!.data as string)).toEqual({ practice: 'P-001', kind: 'proforma', take: true });
     expect(api.work().some((r) => r.endsWith('/take'))).toBe(false);
-  });
-
-  it('Da fatturare lists the practices with the total', async () => {
-    api = fakeWorkApi(addebitiRoutes);
-    render(<MemoryRouter><WorkDaFatturareView /></MemoryRouter>);
-    expect(await screen.findByRole('heading', { name: 'Da fatturare' })).toBeInTheDocument();
-    expect(await screen.findByText(/Totale da fatturare/)).toHaveTextContent('225,00');
-    expect(screen.getByRole('list', { name: 'Pratiche con voci da fatturare' })).toHaveTextContent('1 h 30');
-  });
-
-  it('Compensi gives the totals and a row a month', async () => {
-    api = fakeWorkApi(addebitiRoutes);
-    render(<MemoryRouter><WorkCompensiView /></MemoryRouter>);
-    expect(await screen.findByRole('table', { name: /mese per mese/ })).toBeInTheDocument();
-    expect(screen.getAllByRole('row')).toHaveLength(5);
-    expect(screen.getByRole('group', { name: 'Totali dei compensi' })).toHaveTextContent('Incassato');
   });
 
   it('«Togli» an incasso asks first, says amount and day, and offers an undo that works with the row gone', async () => {

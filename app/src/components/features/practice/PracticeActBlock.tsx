@@ -1,5 +1,5 @@
 import { useVariante } from '../../../spike/variante';
-import { ActHeadSlotsContext } from './actHeadSlots';
+import { ActHeadSlotsContext, type ActHeadSlots } from './actHeadSlots';
 import { ActCommandBar } from './ActCommandBar';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { BookOpen, ChevronDown, FileDown, FolderMinus, GitBranch, GripVertical, Loader2, MoreHorizontal, Plus, Trash2 } from 'lucide-react';
@@ -35,8 +35,10 @@ import { articleChips } from './chipLabels';
 import { useAnnexNavigation } from '../../../hooks/useAnnexNavigation';
 import { useIsDesktop } from '../../../hooks/useIsDesktop';
 import { useTour } from '../../../hooks/useTour';
+import { useReadingAddress } from '../../../hooks/useReadingAddress';
+import { articleDeepLinkValue } from '../../../utils/deepLinks';
 import { articleNumberId } from '../../../utils/articleParts';
-import { formatNormaMeta } from '../../../utils/normaMeta';
+import { actIdentity, formatNormaMeta } from '../../../utils/normaMeta';
 import { actHeading } from '../../../utils/sources';
 import { READ_ONLY_REASON, describeVersion } from '../../../utils/versionDisplay';
 import { filterLoadedIdsForAnnex, getUniqueArticleId } from '../../../utils/articleIds';
@@ -194,6 +196,9 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
   const active = activeKey ? byKey.get(activeKey) : undefined;
   const current = query ? (active && shownArticles.includes(active) ? active : shownArticles[0]) : (active || act.articles[0]);
   const studyArticle = (studyKey && byKey.get(studyKey)) || current;
+  // The reading's address (F5): the article this act shows, when it is the one act drawn on the search page.
+  const addressed = !hostDossier && !bound && !isIndex && (inTabs || alone);
+  useReadingAddress(addressed && current ? articleDeepLinkValue(current.norma_data) : null, addressed);
   const oneAtATime = isDesktop && isPanel && !simple && !query && !hostDossier && act.articles.length > 1;
   // Many articles open (Luca 27-11): the chips scroll sideways; the one read is brought into their view, by the row's own
   // scroll (not `scrollIntoView`, which would move the page too).
@@ -229,6 +234,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
   const banco = isDesktop && isPanel && !hostDossier && variante === 'b';
   // The head's places for the open article's bar and row (`actHeadSlots`), in the «lettura pulita» only.
   const [statusSlot, setStatusSlot] = useState<HTMLElement | null>(null);
+  const [headStatusSlot, setHeadStatusSlot] = useState<HTMLElement | null>(null);
   const [toolsSlot, setToolsSlot] = useState<HTMLElement | null>(null);
   const [cmdsSlot, setCmdsSlot] = useState<HTMLElement | null>(null);
 
@@ -392,9 +398,25 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
   // articles' chips, the article's tools (drawn here by its bar), the PDF and the removal — and under it the structure. The
   // open article's column hosts it as its first line (`actHeadSlots`), so the panel's tabs start at its height.
   const [hostedBar, setHostedBar] = useState(false);
+  // The act's heading line (F11, collaudo T166: on a computer the «lettura pulita» had no estremi and no version, a phone
+  // had both): the act's estremi, unless the tab's name says them already, and the open article's version, drawn here
+  // by its bar (`headStatus`) while the panel is beside the text.
+  // Estremi say a date or a number; a bare «c.c.» (a code whose decree the source did not name) adds nothing to the tab.
+  const identityText = actIdentity(act.norma);
+  const identity = /\d/.test(identityText) && identityText !== heading ? identityText : '';
+  // No estremi and no version (a bare code, the panel closed): the line is hidden, not 4 px of nothing.
+  const actHeadLine = banco && (
+    <div data-act-head-line="" className="flex min-w-0 flex-wrap items-center gap-x-2 pt-1 text-sm text-slate-600 dark:text-slate-400 [&:not(:has(>[title])):has(>[data-head-line-status]:empty)]:hidden">
+      {identity && <span className="min-w-0 truncate" title={identity}>{identity}</span>}
+      {/* The dot only between two things: not while the version's place is empty (a text with no version, the panel closed). */}
+      {identity && <span aria-hidden className="text-slate-400 dark:text-slate-600 [&:has(+[data-head-line-status]:empty)]:hidden">·</span>}
+      <span ref={setHeadStatusSlot} data-head-line-status="" className="-m-[3px] flex min-w-0 items-center p-[3px]" />
+    </div>
+  );
   const bancoBar = banco && (
     <ActCommandBar
       setStatusSlot={setStatusSlot}
+      head={actHeadLine}
       setToolsSlot={setToolsSlot}
       onViewPdf={act.norma.urn ? () => onViewPdf(act.norma.urn as string) : undefined}
       commands={<RecitalsCommand act={act.norma} compact="sm" />}
@@ -405,10 +427,10 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
     </ActCommandBar>
   );
 
-  const headSlots = useMemo(
-    () => (banco ? { status: statusSlot, tools: toolsSlot, cmds: cmdsSlot, setCmds: setCmdsSlot, bar: hostedBar ? bancoBar : null, hostBar: setHostedBar } : null),
-    [banco, statusSlot, toolsSlot, cmdsSlot, bancoBar, hostedBar],
-  );
+  // Not memoised: `bancoBar` is a new element every render, so a memo would be new every render too.
+  const headSlots: ActHeadSlots | null = banco
+    ? { status: statusSlot, headStatus: headStatusSlot, tools: toolsSlot, cmds: cmdsSlot, setCmds: setCmdsSlot, bar: hostedBar ? bancoBar : null, hostBar: setHostedBar }
+    : null;
   return (
     <ActHeadSlotsContext.Provider value={headSlots}>
     <section

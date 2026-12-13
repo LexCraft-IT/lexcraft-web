@@ -8,10 +8,9 @@ import type { WorkEvent, WorkPracticeCard } from '../../../types/work';
 import { formatDateForDisplay } from '../../../utils/dateUtils';
 import { countdown } from '../planner/taskDates';
 import { WorkPracticeDiary } from './WorkPracticeDiary';
-import { WorkAddebitiSection } from './addebiti';
 import { WorkDocumentiSection } from './documenti';
 import { WorkPartiSection } from './parti';
-import { WorkTempoSection } from './tempo';
+import { WorkContabilitaSection } from './contabilita/WorkContabilitaSection';
 import { WorkEventRow } from './WorkEventRow';
 import { WorkEventSheet } from './WorkEventSheet';
 import { WorkProceedingBlock } from './WorkProceedingBlock';
@@ -31,8 +30,9 @@ import { TaskDialog } from '../planner/TaskDialog';
  * to the section the old `?scheda=` named. The pieces below, the status row and the three sections of Work, are what
  * `DossierDetailView` draws beside its own tabs (it loads this file only where Work is, as the gate says).
  */
-// The old card's «Attività» listed the open tasks an event generated: they are tasks of the practice's dossier, so «Compiti» has them.
-const OLD_SCHEDA: Record<string, string> = { attivita: 'compiti', procedimenti: 'procedimenti', diario: 'diario' };
+// The old card's «Attività» listed the open tasks an event generated: they are tasks of the practice's dossier, in «Quadro»
+// (W2), as the diary is in «Cronologia».
+const OLD_SCHEDA: Record<string, string> = { attivita: 'quadro', procedimenti: 'procedimenti', diario: 'cronologia' };
 
 export function WorkPracticePage() {
   const { code = '' } = useParams();
@@ -91,8 +91,11 @@ export function WorkPracticeStatus({ card }: { card: WorkPracticeCard }) {
   );
 }
 
-/** One of Work's sections of the practice: its fields, its proceedings with their events, its diary. */
-export function WorkPracticeSection({ card, section }: { card: WorkPracticeCard; section: WorkSection }) {
+/**
+ * One of Work's sections of the practice: its fields, its proceedings with their events, its parties, time, charges and
+ * documents; `diario` is not a tab (W2) but the diary drawn in the dossier's «Cronologia».
+ */
+export function WorkPracticeSection({ card, section }: { card: WorkPracticeCard; section: WorkSection | 'diario' }) {
   const [addingProceeding, setAddingProceeding] = useState(false);
   const [addingImpegno, setAddingImpegno] = useState(false);
   const save = useWorkWrite();
@@ -178,8 +181,7 @@ export function WorkPracticeSection({ card, section }: { card: WorkPracticeCard;
       )}
       {section === 'diario' && <WorkPracticeDiary practice={practice.code} />}
       {section === 'parti' && <WorkPartiSection practice={practice.code} />}
-      {section === 'tempo' && <WorkTempoSection practice={practice.code} />}
-      {section === 'addebiti' && <WorkAddebitiSection practice={practice.code} />}
+      {section === 'contabilita' && <WorkContabilitaSection card={card} />}
       {section === 'documenti' && <WorkDocumentiSection practice={practice.code} />}
     </div>
   );

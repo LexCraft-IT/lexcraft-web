@@ -142,7 +142,7 @@ export function ConnectedAppsSection() {
                         disabled={switching === app.id}
                         onChange={() => void toggleDelete(app)}
                       />
-                      Può eliminare pratiche, voci e schede
+                      Può eliminare dossier di studio, voci e schede
                     </label>
                   )}
                 </div>

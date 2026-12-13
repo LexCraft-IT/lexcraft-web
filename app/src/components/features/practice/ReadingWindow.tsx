@@ -78,7 +78,7 @@ export function ReadingWindow({ practiceId, besideRef, onCrossReference, clearTo
   const [toolsSlot, setToolsSlot] = useState<HTMLElement | null>(null);
   const [cmdsSlot, setCmdsSlot] = useState<HTMLElement | null>(null);
   const slots = useMemo<ActHeadSlots | null>(
-    () => (banco ? { status: statusSlot, tools: toolsSlot, cmds: cmdsSlot, setCmds: setCmdsSlot, bar: null, hostBar: NO_HOST } : null),
+    () => (banco ? { status: statusSlot, headStatus: null, tools: toolsSlot, cmds: cmdsSlot, setCmds: setCmdsSlot, bar: null, hostBar: NO_HOST } : null),
     [banco, statusSlot, toolsSlot, cmdsSlot],
   );
 

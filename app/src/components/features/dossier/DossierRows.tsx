@@ -8,6 +8,9 @@ import { lastTouched, DEFAULT_DIR, type SortKey, type SortDir } from './dossierS
 import { tagLabel } from '../../../utils/tagLabel';
 import { deleteDossierWithUndo } from './deleteDossierWithUndo';
 import type { Dossier } from '../../../types';
+import type { DossierPractice } from '../work/practiceIndex';
+import { PracticeNextEvent } from '../work/PracticeListLines';
+import { WorkCode } from '../work/WorkCode';
 
 interface Props {
   dossiers: Dossier[];
@@ -18,21 +21,30 @@ interface Props {
   onSelect: (id: string) => void;
   onEdit: (d: Dossier) => void;
   onTrashChanged?: () => void;
+  /** Dossier id → its Work practice (the desktop app, W7): the code before the name and a «Prossimo evento» column. */
+  practices?: ReadonlyMap<string, DossierPractice>;
+  today?: string;
+  eventsRead?: boolean;
 }
 
-// One row each: name, category, items, last touched, «⋯». Fixed 52 px on a computer, two 44 px lines on a phone.
+// One row each: name, category, items, last touched, «⋯». Fixed 52 px on a computer, two 44 px lines on a phone (three
+// with a practice: its next event under the name, W7).
 // The category column is left out when no pratica has one, so no empty column is left.
 const COLUMNS = 'md:grid-cols-[minmax(0,1fr)_11rem_6rem_10rem_2.75rem]';
 const COLUMNS_NO_CATEGORY = 'md:grid-cols-[minmax(0,1fr)_6rem_10rem_2.75rem]';
+// With Work's practices (W7) the next event takes the place of the item count: what a practice is waiting for.
+const COLUMNS_WORK = 'md:grid-cols-[minmax(0,1fr)_11rem_minmax(0,18rem)_10rem_2.75rem]';
+const COLUMNS_WORK_NO_CATEGORY = 'md:grid-cols-[minmax(0,1fr)_minmax(0,18rem)_10rem_2.75rem]';
 
 const dateOf = (d: Dossier) => {
   const t = lastTouched(d);
   return t === null ? '' : formatTimestampLong(new Date(t).toISOString());
 };
 
-export function DossierRows({ dossiers, isDesktop, sort, dir, onSort, onSelect, onEdit, onTrashChanged }: Props) {
+export function DossierRows({ dossiers, isDesktop, sort, dir, onSort, onSelect, onEdit, onTrashChanged, practices, today = '', eventsRead = false }: Props) {
   const showCategory = dossiers.some((d) => d.tags?.[0]);
-  const columns = showCategory ? COLUMNS : COLUMNS_NO_CATEGORY;
+  const work = !!practices && dossiers.some((d) => practices.has(d.id));
+  const columns = work ? (showCategory ? COLUMNS_WORK : COLUMNS_WORK_NO_CATEGORY) : showCategory ? COLUMNS : COLUMNS_NO_CATEGORY;
   const header = (key: SortKey, label: string) => {
     const active = sort === key;
     return (
@@ -57,7 +69,7 @@ export function DossierRows({ dossiers, isDesktop, sort, dir, onSort, onSelect, 
         <div role="row" className={cn('grid items-center gap-4 border-b border-slate-200 bg-slate-50 px-4 dark:border-slate-800 dark:bg-slate-900', columns)}>
           {header('name', 'Nome')}
           {showCategory && <div role="columnheader" className="text-xs font-medium text-slate-600 dark:text-slate-400">Categoria</div>}
-          {header('items', 'Elementi')}
+          {work ? <div role="columnheader" className="text-xs font-medium text-slate-600 dark:text-slate-400">Prossimo evento</div> : header('items', 'Elementi')}
           {header('updated', 'Aggiornata')}
           <div role="columnheader"><span className="sr-only">Azioni</span></div>
         </div>
@@ -66,6 +78,7 @@ export function DossierRows({ dossiers, isDesktop, sort, dir, onSort, onSelect, 
         {dossiers.map((d) => {
           const category = d.tags?.[0] ? tagLabel(d.tags[0]) : '';
           const items = `${d.items.length} ${d.items.length === 1 ? 'elemento' : 'elementi'}`;
+          const practice = practices?.get(d.id);
           const actions = (
             <MenuButton
               label={`Azioni su ${d.title}`}
@@ -92,16 +105,27 @@ export function DossierRows({ dossiers, isDesktop, sort, dir, onSort, onSelect, 
             >
               {isDesktop ? (
                 <>
-                  <div role="cell" title={d.title} className="truncate text-sm font-medium text-slate-900 dark:text-slate-50">{d.title}</div>
+                  <div role="cell" title={d.title} className="flex min-w-0 items-baseline gap-2">
+                    {practice && <span className="shrink-0 whitespace-nowrap"><WorkCode code={practice.practice.code} /></span>}
+                    <span className="truncate text-sm font-medium text-slate-900 dark:text-slate-50">{d.title}</span>
+                  </div>
                   {showCategory && <div role="cell" title={category} className="truncate text-sm text-slate-600 dark:text-slate-400">{category || '–'}</div>}
-                  <div role="cell" className="text-sm tabular-nums text-slate-600 dark:text-slate-400">{d.items.length}</div>
+                  {work ? (
+                    <div role="cell" className="min-w-0">{practice ? <PracticeNextEvent entry={practice} today={today} eventsRead={eventsRead} className="flex-nowrap" /> : <span className="text-sm text-slate-600 dark:text-slate-400">–</span>}</div>
+                  ) : (
+                    <div role="cell" className="text-sm tabular-nums text-slate-600 dark:text-slate-400">{d.items.length}</div>
+                  )}
                   <div role="cell" className="truncate text-sm text-slate-600 dark:text-slate-400">{dateOf(d)}</div>
                   <div role="cell" className="-mr-2 flex justify-end" onClick={(e) => e.stopPropagation()}>{actions}</div>
                 </>
               ) : (
                 <>
                   <div role="cell" className="min-w-0 py-1">
-                    <p title={d.title} className="truncate text-sm font-medium text-slate-900 dark:text-slate-50">{d.title}</p>
+                    <p title={d.title} className="flex min-w-0 items-baseline gap-2">
+                      {practice && <span className="shrink-0 whitespace-nowrap"><WorkCode code={practice.practice.code} /></span>}
+                      <span className="truncate text-sm font-medium text-slate-900 dark:text-slate-50">{d.title}</span>
+                    </p>
+                    {practice && <PracticeNextEvent entry={practice} today={today} eventsRead={eventsRead} className="flex-nowrap text-xs" />}
                     <p className="truncate text-xs text-slate-600 dark:text-slate-400">
                       {[category, items, dateOf(d)].filter(Boolean).join(' · ')}
                     </p>

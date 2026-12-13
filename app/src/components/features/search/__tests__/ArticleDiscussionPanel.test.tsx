@@ -243,6 +243,20 @@ describe('ArticleDiscussionPanel', () => {
     expect(screen.getByRole('link', { name: /Apri nella Community/ })).toBeInTheDocument();
   });
 
+  it('in the desktop app the margin lists the three most voted and says how many more are on the web (nota 12-12 §4)', async () => {
+    desktopApp.inApp = true;
+    const four = [1, 2, 3, 4].map((n) => ({ ...dummyThread, id: `t${n}`, title: `Glossa ${n}`, voteCount: 10 - n }));
+    vi.mocked(articleDiscussionService.list).mockResolvedValue({ data: four, pagination: { page: 1, limit: 20, total: 7, pages: 1 } });
+    render(<MemoryRouter><ArticleDiscussionPanel layout="margin" anchor={dummyAnchor} isOpen={true} onClose={vi.fn()} /></MemoryRouter>);
+    expect(await screen.findByText('Glossa 1')).toBeInTheDocument();
+    expect(articleDiscussionService.list).toHaveBeenCalledWith(dummyAnchor, 'popular');
+    expect(screen.getByText('Glossa 3')).toBeInTheDocument();
+    expect(screen.queryByText('Glossa 4')).not.toBeInTheDocument();
+    expect(screen.getByText('Altre 4 glosse nella discussione completa, sul web di LexCraft.')).toBeInTheDocument();
+    // no order to choose: the three are the most voted
+    expect(screen.queryByRole('group', { name: 'Ordine delle glosse' })).not.toBeInTheDocument();
+  });
+
   it('in the desktop app the margin asks for the glosse only once it is opened (G-679, D4); on the web at once', async () => {
     vi.mocked(articleDiscussionService.list).mockResolvedValue({ data: [], pagination: { page: 1, limit: 20, total: 0, pages: 0 } });
     // Not known yet where the page runs: nothing is asked.
@@ -514,7 +528,7 @@ describe('ArticleDiscussionPanel', () => {
       );
 
       await waitFor(() => expect(screen.getByText('Titolo discussione')).toBeInTheDocument());
-      expect(articleDiscussionService.list).toHaveBeenCalledWith(decisionAnchor, 'recent');
+      expect(articleDiscussionService.list).toHaveBeenCalledWith(decisionAnchor, 'popular');
       expect(screen.getByText('Glosse sulla sentenza')).toBeInTheDocument();
       expect(screen.getByText('Cass. civ. n. 99999/2024')).toBeInTheDocument();
       expect(screen.queryByText(/^Art\./)).not.toBeInTheDocument();

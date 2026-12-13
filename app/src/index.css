@@ -1424,10 +1424,15 @@
    ═══════════════════════════════════════════════════════════ */
 .citation-hover,
 .decision-cite {
-  cursor: default;
-  text-decoration: none;
-  /* Not `all`: the ground is what fades (the dotted underline comes at once); `--dur-press`, a text's hover. */
-  transition: background-color var(--dur-press) var(--ease-out);
+  /* A link opens on a click (12 Dec 2026): it says so at rest, a thin rule in the text's own ink, faint so a page of
+     references still reads as text (F17, collaudo T166: «i rinvii nel testo non si distinguono dal testo»). */
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: hsl(var(--foreground) / 0.35);
+  text-underline-offset: 3px;
+  /* Not `all`: the ground and the rule fade; `--dur-press`, a text's hover. */
+  transition: background-color var(--dur-press) var(--ease-out), text-decoration-color var(--dur-press) var(--ease-out);
   border-radius: 2px;
   padding: 0 1px;
   margin: 0 -1px;
@@ -1435,9 +1440,7 @@
 
 .citation-hover:hover,
 .decision-cite:hover {
-  text-decoration: underline dotted;
   text-decoration-color: hsl(var(--primary));
-  text-underline-offset: 3px;
   background-color: hsl(var(--primary) / 0.08);
 }
 
