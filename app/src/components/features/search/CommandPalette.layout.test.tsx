@@ -549,13 +549,24 @@ describe('CommandPalette — «Scegli l\'atto»', () => {
     expect(names).not.toContain('Codice civile · c.c.');
   });
 
-  it('says so when no act has the name typed', async () => {
+  it('says so when no act has the name typed and the words are not a topic', async () => {
+    asDesktop(true);
+    const user = userEvent.setup();
+    render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} />);
+    await user.type(screen.getByRole('combobox'), 'zz');
+    expect(await screen.findByText('Nessun atto con questo nome')).toBeInTheDocument();
+  });
+
+  it('under a topic draws no column that holds only its title (C6)', async () => {
     asDesktop(true);
     const user = userEvent.setup();
     render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} />);
     await user.type(screen.getByRole('combobox'), 'zzzz');
-    // once the server has said it is no act either (until then: «Cerco l'atto…»)
-    expect(await screen.findByText('Nessun atto con questo nome')).toBeInTheDocument();
+    // once the server has said it is no act (until then: «Cerco l'atto…»), the words are a topic
+    expect(await screen.findByText('Cerca «zzzz» nella giurisprudenza di tutte le corti')).toBeInTheDocument();
+    expect(screen.queryByText("Scegli l'atto")).toBeNull();
+    expect(screen.queryByText('Nessun atto con questo nome')).toBeNull();
+    expect(screen.queryByText('A portata di mano')).toBeNull();
   });
 });
 

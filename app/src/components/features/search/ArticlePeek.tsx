@@ -5,8 +5,10 @@
  * HTML. Nothing is drawn until there is a text, and nothing on an error (the row beside still opens the article).
  */
 import { useEffect, useState } from 'react';
+import { cn } from '../../../lib/utils';
 import { legalFetch } from '../../../services/legalFetch';
 import { useArticlePartsSwitch } from '../../../store/articlePartsSwitch';
+import { parseArticleStructure } from '../../../utils/articleStructure';
 import type { ParsedCitation } from '../../../utils/citationParser';
 import { rulingsShort, strikesThisArticle } from '../../../utils/sourceStatus';
 import type { Unconstitutionality } from '../../../types';
@@ -57,8 +59,7 @@ export function ArticlePeek({ citation, label }: { citation: ParsedCitation; lab
   }, [key]);
 
   if (!text) return null;
-  const tidy = text.replace(/\n{2,}/g, "\n").trim();
-  const clipped = tidy.length > SHOWN_CHARS ? `${tidy.slice(0, SHOWN_CHARS).trimEnd()}…` : tidy;
+  const lines = peekLines(text);
   return (
     <aside aria-label={`Anteprima di ${label}`} className="min-h-0 overflow-hidden rounded-md bg-card px-6 py-5 shadow-md ring-1 ring-slate-900/5 dark:ring-white/5">
       {struck ? (
@@ -69,7 +70,44 @@ export function ArticlePeek({ citation, label }: { citation: ParsedCitation; lab
         <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Anteprima · testo vigente</p>
       )}
       <p className="mt-1 font-serif text-xl font-medium text-slate-900 dark:text-slate-50">{label}</p>
-      <p className="mt-3 whitespace-pre-line font-serif text-[17px] leading-relaxed text-slate-800 dark:text-slate-200">{clipped}</p>
+      <div className="mt-3 space-y-1.5 font-serif text-[17px] leading-relaxed text-slate-800 dark:text-slate-200">
+        {lines.map((line, i) => (
+          <p key={i} className={cn(line.kind === 'rubrica' && 'italic', line.kind === 'item' && (line.level === 2 ? 'pl-10' : 'pl-5'))}>
+            {line.text}
+          </p>
+        ))}
+      </div>
     </aside>
   );
+}
+
+export interface PeekLine {
+  kind: 'rubrica' | 'comma' | 'item';
+  level?: 1 | 2;
+  text: string;
+}
+
+/**
+ * The lines the preview draws (C7): one per block the reading surface draws (`parseArticleStructure`), so a list whose
+ * items the source glues to the words before them («condizioni:a)l'interessato…b)…», EUR-Lex) is drawn as a list, as
+ * in the reader. No letter or sign changes (root rule 23): a line is its block's text, its runs of spaces made one
+ * and its edges trimmed, as a browser draws them. The heading is the title above it; the update notes («AGGIORNAMENTO (129a)») end the article's text, as
+ * the reader closes them. Up to `SHOWN_CHARS` characters, the last line cut with «…».
+ */
+export function peekLines(raw: string, limit = SHOWN_CHARS): PeekLine[] {
+  const lines: PeekLine[] = [];
+  let shown = 0;
+  for (const block of parseArticleStructure(raw).blocks) {
+    if (block.kind.startsWith('update')) break;
+    if (block.kind === 'heading') continue;
+    const words = raw.slice(block.start, block.end).replace(/\s+/g, ' ').trim();
+    if (!words) continue;
+    const kind = block.kind === 'rubrica' || block.kind === 'item' ? block.kind : 'comma';
+    const room = limit - shown;
+    const text = words.length > room ? `${words.slice(0, room).trimEnd()}…` : words;
+    lines.push(kind === 'item' ? { kind, level: block.level ?? 1, text } : { kind, text });
+    shown += words.length;
+    if (shown >= limit) break;
+  }
+  return lines;
 }
