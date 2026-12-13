@@ -1,3 +1,4 @@
+import type { EuActDates } from '../utils/euActDates';
 import type { DossierSentenzaData } from './decisions';
 export type { DossierSentenzaData } from './decisions';
 import type { DossierProvvedimentoData } from './measures';
@@ -47,6 +48,8 @@ export interface ArticleData {
      * none. The text served stays today's, its `validity.valid_to` the day before.
      */
     upcoming?: ArticleUpcoming;
+    /** An EU act's dates from CELLAR (entry into force, application, transposition, end); absent when unknown (F20). */
+    eu_dates?: EuActDates;
     /**
      * What was ASKED for, not what came back: `isHistorical` is true for a date or for the
      * original text, even when the answer turns out to be the text in force. What came back is
