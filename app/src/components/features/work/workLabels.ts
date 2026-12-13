@@ -35,7 +35,6 @@ export const AREA_LABEL: Record<WorkArea, string> = {
 };
 
 export const LIST_LABEL: Record<WorkListName, string> = {
-  persons: 'Persone',
   courts: 'Uffici giudiziari',
   proceeding_types: 'Tipi di procedimento',
   rites: 'Riti',
@@ -47,11 +46,38 @@ export const LIST_LABEL: Record<WorkListName, string> = {
 export const WORK_PATH = {
   quadro: '/work/quadro',
   register: '/work/registro',
-  agenda: '/work/agenda',
+  /** The Agenda's week: tasks and events, `/work/prossimi` (it was `/work/agenda`, its old address leads here). */
+  agenda: '/work/prossimi',
+  month: '/work/mese',
   acts: '/work/depositi',
-  alarms: '/work/allarmi',
-  settings: '/work/impostazioni',
+  /** The address book of the subjects. */
+  rubrica: '/work/rubrica',
+  /** The hours by day. */
+  hours: '/work/ore',
+  /** What is ready to bill, and what was issued and collected. */
+  toBill: '/work/da-fatturare',
+  fees: '/work/compensi',
+  /** «Avvisi» are the band at the top of the Agenda; this opens the whole list under it. */
+  alarms: '/work/scadenziario?avvisi=tutti',
+  /** Rules and lists are Impostazioni's «Work» part (it was a tab of Work: `/work/impostazioni` redirects here). */
+  settings: '/impostazioni#work-regole',
   practice: (code: string) => `/work/registro/${encodeURIComponent(code)}`,
-  person: (name: string) => `/work/persona/${encodeURIComponent(name)}`,
-  area: (area: WorkArea) => `/work/area/${area}`,
+  /** The practice's page is its dossier's: `vista` is the tab (a section of Work, or «compiti»), «Quadro» by default. */
+  practiceInDossier: (dossierId: string, vista = 'quadro') => `/pratiche?dossier=${encodeURIComponent(dossierId)}&vista=${vista}`,
+  /** The Agenda filtered on a member of the firm, by id. */
+  person: (memberId: string) => `/work/prossimi?persona=${encodeURIComponent(memberId)}`,
+  area: (area: WorkArea) => `/work/prossimi?area=${area}`,
 } as const;
+
+/** The tabs Work adds to its dossier's page (`?vista=`), the practice's own sections. */
+export const WORK_SECTIONS = [
+  { id: 'quadro', label: 'Quadro' },
+  { id: 'procedimenti', label: 'Procedimenti' },
+  { id: 'diario', label: 'Diario' },
+  // The spaces of the areas built after the contract moved (each is a folder of `work/`, mounted by `WorkPracticeSection`).
+  { id: 'parti', label: 'Parti' },
+  { id: 'tempo', label: 'Tempo e spese' },
+  { id: 'addebiti', label: 'Addebiti e incassi' },
+  { id: 'documenti', label: 'Documenti' },
+] as const;
+export type WorkSection = (typeof WORK_SECTIONS)[number]['id'];

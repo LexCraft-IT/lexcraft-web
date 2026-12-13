@@ -1,0 +1,1 @@
+export { WorkRubricaView } from './WorkRubricaView';

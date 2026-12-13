@@ -1,4 +1,5 @@
 import type { ArticleData, NormaVisitata } from '../types';
+import { partOf } from './articleParts';
 import { buildItemKey } from './normaKeys';
 import { versionKey } from './versionDisplay';
 import { legalFetch } from '../services/legalFetch';
@@ -44,9 +45,14 @@ export function fetchArticleForNorma(norma: NormaVisitata): Promise<ArticleData>
           version: norma.versione || 'vigente',
           version_date: norma.data_versione || '',
           ...(norma.allegato ? { annex: norma.allegato } : {}),
+          ...(partOf(norma.parte) ? { parte: partOf(norma.parte) } : {}),
         }),
       });
-      if (!response.ok) throw new Error(`Errore nella richiesta (${response.status})`);
+      if (!response.ok) {
+        // The server says why in `detail` («Per questo testo serve la rete.»): the reader shows it, not a bare status.
+        const why = await response.json().then((b: { detail?: unknown }) => (typeof b?.detail === 'string' ? b.detail : ''), () => '');
+        throw new Error(why || `Errore nella richiesta (${response.status})`);
+      }
       const results = (await response.json()) as ArticleData[] | ArticleData;
       const first = Array.isArray(results) ? results[0] : results;
       if (!first || first.error || !first.article_text) {

@@ -1,10 +1,9 @@
 import { cn } from '../../lib/utils';
 import { useSection } from './useSection';
-import { goToLabel, type SectionId } from './sections';
+import { goToLabel, tabOrderOn } from './sections';
+import { useSurface } from '../../hooks/useSurface';
 import { preparePage } from '../../pageCode';
 
-/** The prototype's order (12 November): Work, Learn, Forum, Labs. `SECTIONS` keeps Labs before the Forum. */
-const TAB_ORDER: readonly SectionId[] = ['opus', 'gymnasium', 'forum', 'academia'];
 
 /**
  * The sections as a row of tabs under the logo (LC21), where the wide bar and the phone's drawer had a menu: four
@@ -13,7 +12,8 @@ const TAB_ORDER: readonly SectionId[] = ['opus', 'gymnasium', 'forum', 'academia
  */
 export function SectionTabs({ forumCount, onChoose, inDrawer = false }: { forumCount: number; onChoose?: () => void; inDrawer?: boolean }) {
   const { section, sections, chooseSection } = useSection();
-  const tabs = TAB_ORDER.map((id) => sections.find((s) => s.id === id)).filter((s) => s !== undefined);
+  // The prototype's order, or the web's (`tabOrderOn`): `SECTIONS` keeps Labs before the Forum.
+  const tabs = tabOrderOn(useSurface() ?? 'web').map((id) => sections.find((s) => s.id === id)).filter((s) => s !== undefined);
   const forumDot = forumCount > 0 && section !== 'forum';
 
   return (
@@ -38,7 +38,7 @@ export function SectionTabs({ forumCount, onChoose, inDrawer = false }: { forumC
               onChoose?.();
             }}
             className={cn(
-              'relative h-[30px] flex-auto whitespace-nowrap rounded px-1 text-center text-[13px]',
+              'relative h-[30px] flex-auto whitespace-nowrap rounded px-1 text-center text-xs',
               'focus-visible:outline-none ',
               // 44 px on a touch screen, which the drawer is; the desktop bar keeps the prototype's 30.
               inDrawer && 'h-11',

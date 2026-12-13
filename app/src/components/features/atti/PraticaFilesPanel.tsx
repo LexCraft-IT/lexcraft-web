@@ -3,6 +3,7 @@ import { Download, FilePlus, RotateCcw, Trash2, Upload, X } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { cn } from '../../../lib/utils';
+import { TILE } from '../studia/progress/tokens';
 import { UploadStatus } from '../../ui/UploadStatus';
 import { UPLOAD } from '../../../lib/motion';
 import { saveBlob } from '../../../utils/saveBlob';
@@ -161,7 +162,7 @@ export function PraticaFilesPanel({ dossierId, headingClass, onCount }: { dossie
 
   return (
     <>
-      <section aria-labelledby={filesHeading} className="flex flex-col gap-3">
+      <section aria-labelledby={filesHeading} className={cn(TILE, 'flex min-w-0 flex-col gap-3 p-3 md:p-4')}>
         <h3 id={filesHeading} className={headingClass}>File</h3>
         {actionError && <p role="alert" className="text-[15px] text-red-700 dark:text-red-400">{actionError}</p>}
         <p role="status" className="text-sm text-slate-600 empty:hidden dark:text-slate-400">{done}</p>
@@ -185,7 +186,7 @@ export function PraticaFilesPanel({ dossierId, headingClass, onCount }: { dossie
                 {groups.map((group) => (
                   <li key={group.id} className="flex flex-col gap-2 border-b border-slate-200 py-3 dark:border-slate-800">
                     <span className="min-w-0">
-                      <span className="block break-words font-sans font-medium text-lg text-slate-900 dark:text-slate-50">{group.nome}</span>
+                      <span className="block break-words font-serif text-lg text-slate-900 dark:text-slate-50">{group.nome}</span>
                       <span className="block text-sm text-slate-600 dark:text-slate-400">
                         {`${kindOf(group.mime)} · ${weight(group.peso)} · ${byWhom(group, false)} il ${changedOn(group.createdAt)}`}
                       </span>

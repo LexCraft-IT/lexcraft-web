@@ -14,16 +14,18 @@ import { useAutoSwitch } from '../../../hooks/useAutoSwitch';
 import { Z_INDEX } from '../../../constants/zIndex';
 import { getErrorMessage } from '../../../utils/errors';
 import { responseErrorMessage } from '../../../utils/responseError';
-import { buildNormaKey } from '../../../utils/normaKeys';
+import { isArticleInParts, startLongArticleWait } from '../../../utils/longArticleWait';
+import { buildNormaKey, uniqueArticleIdFromNorma } from '../../../utils/normaKeys';
 import { ReadingBackControl } from './ReadingBackControl';
 import { matchesSearchFilters } from '../../../utils/searchFilters';
+import { searchRequestBody } from '../../../utils/searchRequest';
 import { isTypedSearch } from '../../../hooks/useSearchActions';
 import { Scrivania } from './Scrivania';
-import { BookMark } from '../../ui/BookMark';
 import { IconButton } from '../../ui/IconButton';
 import { deriveVersionInfo } from '../../../utils/versionDisplay';
 import { parseSearchDeepLink, SEARCH_PARAM } from '../../../utils/deepLinks';
 import { legalFetch } from '../../../services/legalFetch';
+import { setSearchLoading } from '../../../utils/searchLoading';
 import { isOnlineSignInResponse } from '../../../services/localOnline';
 import { ConnectOnlinePanel } from '../../../features/onlineAccess/ConnectOnlinePanel';
 import { WORKSPACE_AREA_ID } from '../../../utils/workspaceOrigin';
@@ -137,6 +139,8 @@ export function SearchPanel() {
 
   // Abort in-flight streaming fetch when a new search starts or component unmounts
   const streamAbortRef = useRef<AbortController | null>(null);
+  // The stream the user stopped with «Annulla» (a new search or an unmount aborts too, and says nothing).
+  const cancelledRef = useRef<AbortController | null>(null);
 
   // A decision asked for from outside the search space (the `/sentenze/…` address) is opened here, on
   // every change of the request: the address may queue it after this panel has mounted.
@@ -197,9 +201,7 @@ export function SearchPanel() {
       // Update loading progress
       setLoadingProgress(prev => prev ? { ...prev, loaded: prev.loaded + 1 } : { loaded: 1 });
 
-      const numero = result.norma_data.numero_articolo;
-      const allegato = result.norma_data.allegato;
-      const articleUniqueId = allegato ? `all${allegato}:${numero}` : numero;
+      const articleUniqueId = uniqueArticleIdFromNorma(result.norma_data);
 
       // The practice (spec §5.1, T11): the dossier's practice (`targetPracticeId`, gotcha 15), else the
       // one this search already landed in, else the active one, created when there is none. Which
@@ -306,6 +308,9 @@ export function SearchPanel() {
     // (`kind: 'time_budget'`, with the missing articles).
     let articles = 0;
     let missing: string[] | null = null;
+    const ended = startLongArticleWait(isArticleInParts({
+      tipo_atto: params.act_type, numero_atto: params.act_number, numero_articolo: params.article, parte: params.parte, comma: params.comma,
+    }));
     const handleLine = (line: string) => {
       const result = JSON.parse(line);
       if (result.kind === 'time_budget') {
@@ -313,6 +318,7 @@ export function SearchPanel() {
         return;
       }
       if (!result.error) articles += 1;
+      ended();
       processResult(result, params.version_date, true, params.tabLabel, params.targetPracticeId, params.filters, params.version);
     };
 
@@ -321,7 +327,8 @@ export function SearchPanel() {
       const response = await legalFetch('/stream_article_text', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(params),
+        // The norm only: the label (a dossier's or a dropped file's name), the practice and the window stay here.
+        body: JSON.stringify(searchRequestBody(params)),
         signal: controller.signal,
       });
 
@@ -384,7 +391,8 @@ export function SearchPanel() {
         const noticeId = notify({
           type: 'warning',
           duration: 0,
-          message: `Caricamento interrotto: caricati ${articles} di ${articles + k} articoli. ${k === 1 ? 'Manca 1 articolo.' : `Mancano ${k} articoli.`}`,
+          // N is what reached the page (`acceptedRef`), not what the stream sent before the filters dropped some.
+          message: `Caricamento interrotto: caricati ${acceptedRef.current} di ${articles + k} articoli. ${k === 1 ? 'Manca 1 articolo.' : `Mancano ${k} articoli.`}`,
           // Closed first, so it cannot ask twice; then queued, never started over a running search:
           // «Apri tutto»'s queue runs one search at a time.
           action: { label: 'Carica i mancanti', onClick: () => {
@@ -431,10 +439,25 @@ export function SearchPanel() {
     } catch (err) {
       // A new search (or unmount) aborted this stream — not a user-facing error.
       if ((err instanceof Error && err.name === 'AbortError') || controller.signal.aborted) {
+        // «Annulla»: what already arrived stays on the table, and the notice says how much.
+        if (cancelledRef.current === controller) {
+          cancelledRef.current = null;
+          const total = expectedTotalRef.current;
+          const queued = appStore.getState().searchQueue.length > 0;
+          // The searches queued behind it (the dossier's «Apri tutto») are stopped too: «Annulla» ends the loading.
+          if (queued) appStore.getState().triggerMultiSearch([]);
+          // What reached the page, not what the stream sent before the filters dropped some.
+          const loaded = acceptedRef.current;
+          const how = loaded === 0
+            ? 'nessun articolo caricato.'
+            : total > loaded ? `caricati ${loaded} di ${total} articoli.` : `caricati ${loaded} ${loaded === 1 ? 'articolo' : 'articoli'}.`;
+          notify({ type: 'info', duration: 6000, message: `Caricamento interrotto: ${how}${queued ? ' Le ricerche in coda sono annullate.' : ''}` });
+        }
         return;
       }
       setError(getErrorMessage(err) || "Si è verificato un errore.");
     } finally {
+      ended();
       // Only clear transient UI state if this controller is still the active one.
       // A newer search replaces streamAbortRef before reaching finally.
       if (streamAbortRef.current === controller) {
@@ -458,6 +481,20 @@ export function SearchPanel() {
       setResultsBuffer({});
     };
   }, []);
+
+  // «Annulla» in the search field: the stream stops here, what came stays (see the catch of `handleSearch`).
+  const cancelLoading = useCallback(() => {
+    const controller = streamAbortRef.current;
+    if (!controller) return;
+    cancelledRef.current = controller;
+    controller.abort();
+  }, []);
+
+  // The progress is shown in the search field, apart from this panel in the tree (`SearchLoadingChip`).
+  useEffect(() => {
+    setSearchLoading(loadingProgress ? { ...loadingProgress, cancel: cancelLoading } : null);
+  }, [loadingProgress, cancelLoading]);
+  useEffect(() => () => setSearchLoading(null), []);
 
   // Process the results buffer into the practice
   useEffect(() => {
@@ -664,48 +701,18 @@ export function SearchPanel() {
         </div>
       )}
 
-      {/* Loading progress indicator */}
-      <AnimatePresence>
-        {loadingProgress && (
-          <motion.div
-            initial={{ opacity: 0, y: -20, x: '-50%' }}
-            animate={{ opacity: 1, y: 0, x: '-50%' }}
-            exit={{ opacity: 0, y: -20, x: '-50%' }}
-            className={cn('fixed top-24 left-1/2 w-full max-w-md px-4', Z_INDEX.searchPanel)}
-            role="status"
-            aria-live="polite"
-            aria-atomic="true"
-          >
-            <div className="bg-card dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-4 rounded-lg shadow-sm flex items-start gap-4">
-              {/* The column breathes while the texts arrive (spec 2026-10-18-redesign-inchiostro §6.3.1). */}
-              <div className="flex-shrink-0 w-10 h-10 flex items-center justify-center text-primary-600 dark:text-primary-400">
-                <BookMark size={28} breathe />
-              </div>
-              <div className="flex-1 min-w-0 pt-0.5">
-                <h4 className="text-sm font-semibold text-slate-900 dark:text-white mb-1">
-                  Caricamento articoli…
-                </h4>
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-relaxed">
-                  {loadingProgress.total
-                    ? `${loadingProgress.loaded} di ${loadingProgress.total} articoli caricati`
-                    : `${loadingProgress.loaded} articoli caricati`}
-                </p>
-                {/* Progress bar */}
-                {loadingProgress.total && (
-                  <div className="mt-2 h-1 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                    <motion.div
-                      className="h-full origin-left bg-primary-600 dark:bg-primary-400"
-                      initial={{ transform: 'scaleX(0)' }}
-                      animate={{ transform: `scaleX(${loadingProgress.loaded / loadingProgress.total})` }}
-                      transition={{ duration: dur.panel, ease: ease.out }}
-                    />
-                  </div>
-                )}
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Loading progress: seen in the search field (`SearchLoadingChip`, with «Annulla»), never over the text; this is
+          what a screen reader hears. */}
+      {loadingProgress && (
+        <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+          <span>Caricamento articoli…</span>{' '}
+          <span>
+            {loadingProgress.total
+              ? `${loadingProgress.loaded} di ${loadingProgress.total} articoli caricati`
+              : `${loadingProgress.loaded} articoli caricati`}
+          </span>
+        </div>
+      )}
 
       {/* Error display */}
       <AnimatePresence>
@@ -714,6 +721,7 @@ export function SearchPanel() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
+            transition={{ duration: dur.pop, ease: ease.out }}
             className={cn('fixed bottom-24 right-4 w-full max-w-md px-4 md:bottom-40', Z_INDEX.toast)}
             role="alert"
             aria-live="polite"
@@ -721,7 +729,7 @@ export function SearchPanel() {
             <div className="bg-card dark:bg-slate-900 border border-amber-200 dark:border-amber-900/40 p-4 rounded-lg shadow-sm flex items-start gap-3">
               <Info size={20} className="shrink-0 text-amber-500 mt-0.5" />
               <div className="min-w-0 flex-1">
-                <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-1">Risultato parziale</h4>
+                <h4 className="text-sm font-bold text-slate-900 dark:text-slate-50 mb-1">Risultato parziale</h4>
                 <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                   {partialErrors.length} {partialErrors.length === 1 ? 'articolo non è stato elaborato' : 'articoli non sono stati elaborati'}.
                 </p>
@@ -739,6 +747,7 @@ export function SearchPanel() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
+            transition={{ duration: dur.pop, ease: ease.out }}
             className={cn('fixed bottom-24 right-4 w-full max-w-md px-4 md:bottom-40', Z_INDEX.toast)}
           >
             <ConnectOnlinePanel key={signInNeeded.attempt} onConnected={() => void handleSearch(signInNeeded.params)} />
@@ -749,6 +758,7 @@ export function SearchPanel() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
+            transition={{ duration: dur.pop, ease: ease.out }}
             className={cn('fixed bottom-24 right-4 w-full max-w-md px-4 md:bottom-40', Z_INDEX.toast)}
             role="alert"
             aria-live="assertive"
@@ -759,7 +769,7 @@ export function SearchPanel() {
                 <SearchX size={20} />
               </div>
               <div className="flex-1 min-w-0 pt-0.5">
-                <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-1">Errore di Ricerca</h4>
+                <h4 className="text-sm font-bold text-slate-900 dark:text-slate-50 mb-1">Errore di Ricerca</h4>
                 <p className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-relaxed">{error}</p>
               </div>
               <IconButton size="sm" onClick={() => setError(null)} aria-label="Chiudi l’errore" icon={<X aria-hidden />} className="shrink-0" />
@@ -775,14 +785,16 @@ export function SearchPanel() {
             initial={{ opacity: 0, y: -20, x: '-50%' }}
             animate={{ opacity: 1, y: 0, x: '-50%' }}
             exit={{ opacity: 0, y: -20, x: '-50%' }}
-            className={cn('fixed top-24 left-1/2 w-full max-w-md px-4', Z_INDEX.searchPanel)}
+            transition={{ duration: dur.pop, ease: ease.out }}
+            // Centred on the page, not on the window: the sidebar's width (`--sidebar-width`, Layout) is left out of the middle.
+            className={cn('fixed top-24 left-[calc(var(--sidebar-width,0px)+(100vw-var(--sidebar-width,0px))/2)] w-full max-w-md px-4', Z_INDEX.searchPanel)}
           >
             <div className="bg-card dark:bg-slate-900 border border-primary-200 dark:border-primary-900/30 p-4 rounded-lg shadow-sm flex items-start gap-4">
               <div className="flex-shrink-0 w-10 h-10 rounded-md bg-primary-50 dark:bg-primary-900/20 flex items-center justify-center text-primary-500">
                 <Info size={20} />
               </div>
               <div className="flex-1 min-w-0 pt-0.5">
-                <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-1">Navigazione allegato</h4>
+                <h4 className="text-sm font-bold text-slate-900 dark:text-slate-50 mb-1">Navigazione allegato</h4>
                 <p className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-relaxed">{annexToast.message}</p>
               </div>
               <IconButton size="sm" onClick={dismissAnnexToast} aria-label="Chiudi l’avviso" icon={<X aria-hidden />} className="shrink-0" />

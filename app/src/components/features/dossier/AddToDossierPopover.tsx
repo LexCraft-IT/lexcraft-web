@@ -2,7 +2,7 @@ import { useId, useState, useMemo, type FormEvent } from 'react';
 import { Folder, FolderPlus, Check, X, Search } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../../store/useAppStore';
-import { dossierRecency, dossierContainsArticle, dossierContainsDecision } from './dossierUtils';
+import { dossierRecency, dossierContainsArticle, dossierContainsDecision, dossierContainsMeasure } from './dossierUtils';
 import { useDossierKind } from '../../../features/sections/useSection';
 import { cn } from '../../../lib/utils';
 import { Button } from '../../ui/Button';
@@ -11,7 +11,7 @@ import { IconButton } from '../../ui/IconButton';
 import { Input } from '../../ui/Input';
 import { CARD_RADIUS, CONTROL_BORDER, CONTROL_RADIUS } from '../../ui/controlStyles';
 import { TOUCH_TARGET_RESPONSIVE } from '../../../constants/interactions';
-import type { Dossier, DossierSentenzaData, NormaVisitata } from '../../../types';
+import type { Dossier, DossierProvvedimentoData, DossierSentenzaData, NormaVisitata } from '../../../types';
 
 export interface AddToDossierPopoverProps {
     isOpen: boolean;
@@ -19,6 +19,8 @@ export interface AddToDossierPopoverProps {
     /** What is added: an article, or a court decision (design 2026-10-01 §6). Pass exactly one. */
     norma?: NormaVisitata;
     sentenza?: DossierSentenzaData;
+    /** Or a measure of an authority (design 2026-12-12 §7). */
+    provvedimento?: DossierProvvedimentoData;
     /** Fired after a successful add (existing or newly-created dossier); parent toasts + offers "Apri". */
     onAdded: (dossierId: string, dossierTitle: string) => void;
     /**
@@ -37,7 +39,7 @@ export interface AddToDossierPopoverProps {
  * (`Expand`), on a computer and on a phone alike — no popover, no bottom sheet. The focus lands on the space, never in
  * a field; Esc closes it and the focus goes back to the command. The host draws it right under the command.
  */
-export function AddToDossierPopover({ isOpen, onClose, norma, sentenza, onAdded, onDuplicate, id, className }: AddToDossierPopoverProps) {
+export function AddToDossierPopover({ isOpen, onClose, norma, sentenza, provvedimento, onAdded, onDuplicate, id, className }: AddToDossierPopoverProps) {
     const headingId = useId();
     return (
         <Expand
@@ -49,7 +51,7 @@ export function AddToDossierPopover({ isOpen, onClose, norma, sentenza, onAdded,
             className={cn('my-2 flex max-w-md flex-col bg-card', CARD_RADIUS, CONTROL_BORDER, className)}
         >
             {/* Closed, `Expand` draws nothing: opened again, the search and «Nuova pratica» start afresh. */}
-            <PopoverBody norma={norma} sentenza={sentenza} onClose={onClose} onAdded={onAdded} onDuplicate={onDuplicate} headingId={headingId} />
+            <PopoverBody norma={norma} sentenza={sentenza} provvedimento={provvedimento} onClose={onClose} onAdded={onAdded} onDuplicate={onDuplicate} headingId={headingId} />
         </Expand>
     );
 }
@@ -57,6 +59,7 @@ export function AddToDossierPopover({ isOpen, onClose, norma, sentenza, onAdded,
 type BodyProps = {
     norma?: NormaVisitata;
     sentenza?: DossierSentenzaData;
+    provvedimento?: DossierProvvedimentoData;
     onClose: () => void;
     onAdded: (dossierId: string, dossierTitle: string) => void;
     onDuplicate?: (dossierTitle: string) => void;
@@ -65,13 +68,16 @@ type BodyProps = {
 
 // ───────────────────────── SHARED BODY ─────────────────────────
 
-function PopoverBody({ norma, sentenza, onClose, onAdded, onDuplicate, headingId }: BodyProps) {
+function PopoverBody({ norma, sentenza, provvedimento, onClose, onAdded, onDuplicate, headingId }: BodyProps) {
     const { dossiers, addToDossier, createDossier } = useAppStore(useShallow((s) => ({
         dossiers: s.dossiers, addToDossier: s.addToDossier, createDossier: s.createDossier,
     })));
     const sectionKind = useDossierKind();
     const [query, setQuery] = useState('');
-    const [creating, setCreating] = useState(false);
+    // With no pratica at all the name field is already there: the way to the first one is not a button to find.
+    const [creating, setCreating] = useState(dossiers.length === 0);
+    // The field takes the focus only when asked for (the button); open from the start, the focus stays on the space.
+    const [focusField, setFocusField] = useState(false);
     const [newTitle, setNewTitle] = useState('');
     const [busy, setBusy] = useState(false);
 
@@ -85,9 +91,10 @@ function PopoverBody({ norma, sentenza, onClose, onAdded, onDuplicate, headingId
     const visible = query.trim() ? sorted : sorted.slice(0, 5);
 
     const contains = (d: Dossier) =>
-        sentenza ? dossierContainsDecision(d, sentenza) : norma ? dossierContainsArticle(d, norma) : false;
+        sentenza ? dossierContainsDecision(d, sentenza) : provvedimento ? dossierContainsMeasure(d, provvedimento) : norma ? dossierContainsArticle(d, norma) : false;
     const add = (dossierId: string) => {
         if (sentenza) addToDossier(dossierId, sentenza, 'sentenza');
+        else if (provvedimento) addToDossier(dossierId, provvedimento, 'provvedimento');
         else if (norma) addToDossier(dossierId, norma, 'norma');
     };
 
@@ -124,7 +131,7 @@ function PopoverBody({ norma, sentenza, onClose, onAdded, onDuplicate, headingId
             <header className="px-4 py-3 flex items-center justify-between border-b border-slate-200 dark:border-slate-800 shrink-0">
                 <div className="flex items-center gap-2 min-w-0">
                     <Folder size={16} className="text-primary-500 shrink-0" />
-                    <h3 id={headingId} className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                    <h3 id={headingId} className="text-sm font-semibold text-slate-900 dark:text-slate-50 truncate">
                         Aggiungi alla pratica
                     </h3>
                 </div>
@@ -148,7 +155,7 @@ function PopoverBody({ norma, sentenza, onClose, onAdded, onDuplicate, headingId
             <div className="max-h-72 overflow-y-auto px-2 py-2 space-y-1 min-h-[80px]">
                 {visible.length === 0 ? (
                     <p className="text-sm text-slate-500 dark:text-slate-400 italic text-center py-6">
-                        {dossiers.length === 0 ? 'Nessuna pratica presente.' : 'Nessuna pratica corrisponde alla ricerca.'}
+                        {dossiers.length === 0 ? 'Non hai ancora pratiche: dai un nome alla prima, la creo e ci aggiungo questo testo.' : 'Nessuna pratica corrisponde alla ricerca.'}
                     </p>
                 ) : (
                     visible.map((d) => {
@@ -193,15 +200,15 @@ function PopoverBody({ norma, sentenza, onClose, onAdded, onDuplicate, headingId
             <div className="px-3 py-2.5 border-t border-slate-200 dark:border-slate-800 shrink-0">
                 {!creating ? (
                     // A place for a new one: the secondary look, its border dashed.
-                    <Button type="button" variant="secondary" onClick={() => setCreating(true)} className="w-full border-dashed" icon={<FolderPlus size={16} aria-hidden />}>
-                        Nuova pratica…
+                    <Button type="button" variant="secondary" onClick={() => { setFocusField(true); setCreating(true); }} className="w-full border-dashed" icon={<FolderPlus size={16} aria-hidden />}>
+                        Crea nuova pratica…
                     </Button>
                 ) : (
                     <form aria-label="Crea una pratica" onSubmit={handleCreate} className="flex gap-2">
                         <div className="min-w-0 flex-1">
                             <Input
                                 type="text"
-                                autoFocus
+                                autoFocus={focusField}
                                 value={newTitle}
                                 onChange={(e) => setNewTitle(e.target.value)}
                                 // Esc here leaves the name, not the space around it.

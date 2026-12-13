@@ -331,12 +331,12 @@ export function MoveProposalBar({
                     {(['start', 'end'] as const).map((which) => (
                         <Button
                             key={which}
-                            type="button"
+                            type="button" size="sm"
                             variant="secondary"
                             aria-pressed={edge === which}
                             onClick={() => chooseEdge(which)}
                             className={cn(
-                                'px-3 text-xs',
+                                'px-3',
                                 edge === which && 'border-primary-500 bg-primary-50 text-primary-700 hover:border-primary-500 hover:bg-primary-50 dark:border-toga-400 dark:bg-toga-400 dark:text-ink-950 dark:hover:bg-toga-300',
                             )}
                         >

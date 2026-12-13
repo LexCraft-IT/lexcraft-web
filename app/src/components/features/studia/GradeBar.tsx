@@ -117,7 +117,7 @@ export function GradeBar({ revealed, anteprima, onReveal, onGrade, practice, dis
           ))}
         </div>
       ) : (
-        <Button type="button" size="lg" onClick={onReveal} aria-keyshortcuts="Space" className="w-full gap-3">
+        <Button type="button" size="lg" cta onClick={onReveal} aria-keyshortcuts="Space" className="w-full gap-3">
           Mostra risposta
           <kbd className="hidden rounded-sm border border-current/40 px-1.5 text-xs font-normal opacity-80 md:inline">Spazio</kbd>
         </Button>

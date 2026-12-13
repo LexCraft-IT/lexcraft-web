@@ -27,6 +27,8 @@ export interface ScrollAreaProps extends Omit<HTMLAttributes<HTMLDivElement>, 'c
 }
 
 const THUMB = 31;
+/** The air above and below the line, as in `.sa-rail` (index.css): the cursor travels the line, not the column's full height. */
+const INSET = 16;
 
 export function ScrollArea({ ref, className, viewClassName, label = 'Scorrimento', reserve = false, children, id, ...rest }: ScrollAreaProps) {
   const auto = useId();
@@ -54,7 +56,7 @@ export function ScrollArea({ ref, className, viewClassName, label = 'Scorrimento
     const rail = railRef.current;
     const thumb = thumbRef.current;
     if (!rail || !thumb || max <= 1) return;
-    const travel = Math.max(0, rail.clientHeight - THUMB);
+    const travel = Math.max(0, rail.clientHeight - THUMB - 2 * INSET);
     thumb.style.transform = `translateY(${(view.scrollTop / max) * travel}px)`;
     rail.setAttribute('aria-valuemax', String(Math.round(max)));
     rail.setAttribute('aria-valuenow', String(Math.round(view.scrollTop)));
@@ -93,8 +95,8 @@ export function ScrollArea({ ref, className, viewClassName, label = 'Scorrimento
     const rail = railRef.current;
     if (!view || !rail) return;
     const r = rail.getBoundingClientRect();
-    const travel = Math.max(1, rail.clientHeight - THUMB);
-    view.scrollTop = Math.min(1, Math.max(0, (clientY - r.top - grab.current) / travel)) * max();
+    const travel = Math.max(1, rail.clientHeight - THUMB - 2 * INSET);
+    view.scrollTop = Math.min(1, Math.max(0, (clientY - r.top - INSET - grab.current) / travel)) * max();
   };
   const down = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;

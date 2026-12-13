@@ -11,6 +11,8 @@ export interface ActCommandBarProps {
   setToolsSlot: (el: HTMLElement | null) => void;
   /** «Esporta PDF della norma», when the act has a URN. */
   onViewPdf?: () => void;
+  /** The act's other commands, before the PDF (its recitals, for an act of the Union). */
+  commands?: ReactNode;
   /** The last command: «Rimuovi l'atto» in the act's sheet, «Chiudi la finestra» in a window. */
   end: { icon: ReactNode; label: string; title: string; onClick: () => void };
   /** The act's structure, drawn under the line. */
@@ -24,7 +26,7 @@ export interface ActCommandBarProps {
  * «Lettura pulita» (Luca 28-11): the one row of commands over an article, shared by the act's sheet and by a window
  * beside it — the stepper (`children`), the open article's tools (drawn here by its bar), the PDF and the last command.
  */
-export function ActCommandBar({ children, setStatusSlot, setToolsSlot, onViewPdf, end, structure, windowHeader, className }: ActCommandBarProps) {
+export function ActCommandBar({ children, setStatusSlot, setToolsSlot, onViewPdf, commands, end, structure, windowHeader, className }: ActCommandBarProps) {
   return (
     <>
       <div
@@ -35,9 +37,12 @@ export function ActCommandBar({ children, setStatusSlot, setToolsSlot, onViewPdf
         style={{ zIndex: 20 }}
       >
         {children}
-        {/* The open article's version, drawn here by its bar only when the panel with «Vigenza» is not beside the text. */}
-        <span ref={setStatusSlot} data-head-status="" className="flex min-w-0 items-center" />
+        {/* The open article's version, drawn here by its bar only when the panel with «Vigenza» is not beside the text.
+            One line, cut where the bar is short (a window beside another): wrapped, it ran over the text (12/12); the
+            chip's title says it whole. The 3 px inside keep the keyboard's focus ring uncut. */}
+        <span ref={setStatusSlot} data-head-status="" className="-m-[3px] flex min-w-0 items-center overflow-hidden whitespace-nowrap p-[3px]" />
         <div ref={setToolsSlot} data-head-tools="" className="ml-auto flex shrink-0 items-center" />
+        {commands}
         {onViewPdf && (
           <IconButton size="sm" onClick={onViewPdf} aria-label="Esporta PDF della norma" title="Esporta PDF della norma" icon={<FileDown aria-hidden />} />
         )}

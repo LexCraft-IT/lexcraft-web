@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
+import { fireEvent } from '@testing-library/react';
 import { CitationPreviewPopup } from '../CitationPreviewPopup';
 import type { ArticleData } from '../../../types';
 import type { ParsedCitationData } from '../../../utils/citationMatcher';
@@ -17,5 +18,41 @@ describe('CitationPreviewPopup — a pure tooltip', () => {
     expect(within(tip).getByText(/Qualunque fatto doloso/)).toHaveClass('line-clamp-6');
     expect(within(tip).queryAllByRole('button')).toEqual([]);
     expect(tip.querySelector('.overflow-y-auto')).toBeNull();
+  });
+
+  it('says when the act is the one being read and not one the text names', () => {
+    const popup = (c: ParsedCitationData) => (
+      <CitationPreviewPopup isVisible isLoading={false} error={null} citation={c} article={article} position={{ top: 0, left: 0 }} onClose={vi.fn()} />
+    );
+    const { rerender } = render(popup({ ...citation, fromContext: true }));
+    expect(screen.getByText(/Il testo non nomina l’atto/)).toBeInTheDocument();
+    rerender(popup(citation));
+    expect(screen.queryByText(/Il testo non nomina l’atto/)).toBeNull();
+  });
+
+  it('opened by a click it is a dialog with «Apri accanto», which takes the focus and opens', () => {
+    const onOpen = vi.fn();
+    render(
+      <CitationPreviewPopup isVisible isLoading={false} error={null} citation={citation} article={article} position={{ top: 0, left: 0 }} onClose={vi.fn()} onOpen={onOpen} />,
+    );
+    const dialog = screen.getByRole('dialog', { name: /Anteprima di/ });
+    const open = within(dialog).getByRole('button', { name: 'Apri accanto' });
+    expect(open).toHaveFocus();
+    fireEvent.click(open);
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('a press outside closes the dialog, one on its citation does not', () => {
+    const onClose = vi.fn();
+    const anchor = document.createElement('span');
+    document.body.appendChild(anchor);
+    render(
+      <CitationPreviewPopup isVisible isLoading={false} error={null} citation={citation} article={article} position={{ top: 0, left: 0 }} onClose={onClose} onOpen={vi.fn()} anchor={anchor} />,
+    );
+    fireEvent.pointerDown(anchor);
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.pointerDown(document.body);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    anchor.remove();
   });
 });

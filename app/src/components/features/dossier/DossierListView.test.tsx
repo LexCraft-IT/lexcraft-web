@@ -9,6 +9,13 @@ import { sectionStore } from '../../../features/sections/useSection';
 import type { Dossier, NormaVisitata } from '../../../types';
 import { CARD_GRID_COLUMNS } from '../../layout/frame';
 
+// The surface: the app, where the practices (dossiers di lavoro) are (G-775); a test of the web's study dossiers says so.
+const here = vi.hoisted(() => ({ inApp: true }));
+vi.mock('../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => here.inApp, useDesktopAppAnswer: () => here.inApp, desktopAppAnswer: () => Promise.resolve(here.inApp), _resetInDesktopAppForTests: () => {} }));
+beforeEach(() => {
+  here.inApp = true;
+});
+
 // The list's viewport (`useIsDesktop`): a phone, as jsdom's matchMedia shim says, unless a test says otherwise.
 const viewport = vi.hoisted(() => ({ desktop: false }));
 vi.mock('../../../hooks/useIsDesktop', async (importOriginal) => ({
@@ -150,7 +157,7 @@ describe('DossierListView — dossiers di lavoro and di studio', () => {
   ];
   const titles = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
 
-  it("lists the section's kind: Opus the dossiers di lavoro (one with no kind among them), Gymnasium those di studio (sections spec S7)", () => {
+  it("lists the surface's kind: the app the dossiers di lavoro (one with no kind among them), the web those di studio (G-775, G-776)", () => {
     appStore.setState({ dossiers: kinds });
     sectionStore.setState({ section: 'opus', dossierKind: 'lavoro' });
     const { unmount } = render(<MemoryRouter><DossierListView onSelect={() => {}} showToast={() => {}} /></MemoryRouter>);
@@ -162,7 +169,8 @@ describe('DossierListView — dossiers di lavoro and di studio', () => {
     expect(screen.queryByRole('group', { name: 'Tipo di pratica' })).toBeNull();
     unmount();
 
-    sectionStore.setState({ section: 'gymnasium', dossierKind: 'studio' });
+    // On the web, from any section (Work's included), the study dossiers alone.
+    here.inApp = false;
     render(<MemoryRouter><DossierListView onSelect={() => {}} showToast={() => {}} /></MemoryRouter>);
     expect(screen.getByRole('heading', { level: 1, name: 'Pratiche' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1 })).toHaveAccessibleDescription('Learn');
@@ -173,17 +181,17 @@ describe('DossierListView — dossiers di lavoro and di studio', () => {
 
   it('says which kind is empty', () => {
     appStore.setState({ dossiers: [kinds[0]] });
-    sectionStore.setState({ section: 'gymnasium', dossierKind: 'studio' });
+    here.inApp = false;
     render(<MemoryRouter><DossierListView onSelect={() => {}} showToast={() => {}} /></MemoryRouter>);
     expect(screen.getByText('Nessuna pratica di studio')).toBeInTheDocument();
   });
 
-  it('lists every dossier without Gymnasium (VITE_FEATURE_STUDIA off), or the study ones could not be reached', () => {
+  it('lists the surface\'s one kind without Gymnasium too (VITE_FEATURE_STUDIA off): the app its practices', () => {
     vi.stubEnv('VITE_FEATURE_STUDIA', 'false');
     try {
       appStore.setState({ dossiers: kinds });
       render(<MemoryRouter><DossierListView onSelect={() => {}} showToast={() => {}} /></MemoryRouter>);
-      expect(titles()).toHaveLength(3);
+      expect(titles().sort()).toEqual(['Pratica Rossi', 'Senza tipo']);
       expect(screen.getByRole('heading', { level: 1, name: 'Pratiche' })).toBeInTheDocument();
     } finally {
       vi.unstubAllEnvs();
@@ -251,7 +259,7 @@ describe('DossierListView — the category menu (D1)', () => {
     const { unmount } = renderList();
     expect(values()).not.toContain('penale');
     unmount();
-    sectionStore.setState({ section: 'gymnasium', dossierKind: 'studio' });
+    here.inApp = false;
     renderList();
     expect(values()).toEqual(['', 'penale']);
   });
@@ -460,7 +468,7 @@ describe('DossierListView — cards and the empty list (S7c)', () => {
     }], practices: [], activePracticeId: null, searchTrigger: null, searchQueue: [] });
     render(<MemoryRouter><DossierListView onSelect={() => {}} showToast={() => {}} /></MemoryRouter>);
     const card = screen.getByRole('button', { name: 'Apri la pratica Pratica Rossi' });
-    expect(within(card).getByRole('heading', { level: 2, name: 'Pratica Rossi' })).toHaveClass('font-sans');
+    expect(within(card).getByRole('heading', { level: 2, name: 'Pratica Rossi' })).toHaveClass('font-serif');
     const line = within(card).getByText('1 nota').closest('p')!;
     // Said as it is seen: the spaces round «·» are in the text.
     expect(line).toHaveTextContent(/^1 fonte · 1 articolo · 1 nota$/);
@@ -512,7 +520,7 @@ describe('DossierListView — cards and the empty list (S7c)', () => {
   });
 
   // LC21: the line art is gone (no drawing over an empty list); the words and the two ways to begin stay.
-  it('composes the empty list: the empty folder’s engraving, what a dossier is for and two ways to begin', () => {
+  it('composes the empty list: the empty folder’s engraving, what a dossier is for and the way to begin', () => {
     appStore.setState({ dossiers: [], practices: [], activePracticeId: null, searchTrigger: null, searchQueue: [] });
     sectionStore.setState({ section: 'opus', dossierKind: 'lavoro' });
     render(<MemoryRouter><DossierListView onSelect={() => {}} showToast={() => {}} /></MemoryRouter>);
@@ -525,6 +533,5 @@ describe('DossierListView — cards and the empty list (S7c)', () => {
     expect(empty.innerHTML).not.toContain('--vlx-section-');
     for (const svg of empty.querySelectorAll('svg')) expect(svg.closest('button')).not.toBeNull();
     expect(within(empty).getByRole('button', { name: 'Crea la tua prima pratica' })).toHaveClass('min-h-11', 'bg-toga-600');
-    expect(within(empty).getByRole('button', { name: 'Pronti da LexCraft' })).toHaveClass('min-h-11');
   });
 });

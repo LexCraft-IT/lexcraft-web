@@ -91,7 +91,7 @@ export function PracticeTable({ onViewPdf, onCrossReference, streaming, layout, 
 }
 
 /** The index's title (U2): the act headings' serif, a step larger than theirs, so the name fits a 320 px column. */
-const INDEX_TITLE = 'font-serif text-[22px] font-medium leading-tight text-slate-900 dark:text-white';
+const INDEX_TITLE = 'font-serif text-[22px] font-medium leading-tight text-slate-900 dark:text-slate-50';
 
 /** In the index (`compact`) the name is smaller. A dossier's table
  *  (LC54) draws none of it: the dossier's page already names it, and its name, count and actions are the Corpus's. */
@@ -189,7 +189,7 @@ function PracticeHeader({ practice, compact, simple, headless, children }: { pra
                 disabled={item.disabled}
                 onClick={(event) => item.onSelect(event, event.currentTarget)}
                 icon={Icon ? <Icon size={16} aria-hidden /> : undefined}
-                className="gap-1.5 text-sm"
+                className="gap-1.5"
               >
                 {item.label}
               </Button>

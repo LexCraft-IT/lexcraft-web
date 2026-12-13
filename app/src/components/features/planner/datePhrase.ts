@@ -177,8 +177,11 @@ function readDay(words: string[], start: number, today: string): Read<string> {
   const slash = /^(\d{1,2})\/(\d{1,2})(?:\/(\d{2}|\d{4}))?$/.exec(w ?? '');
   if (slash) {
     const [day, month] = [Number(slash[1]), Number(slash[2])];
-    const year = slash[3] === undefined ? null : slash[3].length === 2 ? 2000 + Number(slash[3]) : Number(slash[3]);
-    const value = year !== null ? realDay(year, month, day) : comingDay(today, month, day);
+    let year = slash[3] === undefined ? null : slash[3].length === 2 ? 2000 + Number(slash[3]) : Number(slash[3]);
+    // A two-digit year far from today («20/11/99») is more likely a slip than 2099: it is not read, so the user sees the
+    // date was not understood instead of a deadline silently set decades away. Four digits are taken as written.
+    if (year !== null && slash[3]?.length === 2 && year - Number(today.slice(0, 4)) > 10) year = Number.NaN;
+    const value = year !== null ? (Number.isNaN(year) ? null : realDay(year, month, day)) : comingDay(today, month, day);
     return value ? { value, end: i + 1 } : null;
   }
   return null;

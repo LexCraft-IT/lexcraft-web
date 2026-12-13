@@ -60,7 +60,7 @@ export function CoursesSwitchAdmin() {
 
   return (
     <section aria-labelledby={headingId} className={PANEL}>
-      <h3 id={headingId} className="text-base font-semibold text-gray-900 dark:text-white">Percorsi</h3>
+      <h3 id={headingId} className="text-base font-semibold text-gray-900 dark:text-slate-50">Percorsi</h3>
       <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
         I percorsi di studio creati dall’assistente. Spenti, nessuno li vede; i percorsi già creati restano.
       </p>

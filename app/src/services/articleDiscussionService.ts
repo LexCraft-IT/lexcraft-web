@@ -1,4 +1,5 @@
 import { apiClient } from './api';
+import type { ReportReason } from '../types/moderation';
 import type {
   ArticleDiscussionResponse,
   ArticleDiscussionThread,
@@ -70,7 +71,7 @@ export const articleDiscussionService = {
     const response = await apiClient.post(`/article-discussion-comments/${commentId}/vote`);
     return response.data;
   },
-  async report(threadId: string, reason: string, details?: string): Promise<void> {
+  async report(threadId: string, reason: ReportReason, details?: string): Promise<void> {
     await apiClient.post(`/article-discussions/${threadId}/report`, { reason, details });
   },
   /** The Community's feed of every discussion, by last activity; `materia` filters on the server. */
@@ -106,7 +107,7 @@ export const articleDiscussionService = {
     const response = await apiClient.delete(`/article-discussion-comments/${commentId}`);
     return response.data;
   },
-  async reportComment(commentId: string, reason: string, details?: string): Promise<void> {
+  async reportComment(commentId: string, reason: ReportReason, details?: string): Promise<void> {
     await apiClient.post(`/article-discussion-comments/${commentId}/report`, { reason, details });
   },
   /** Admin only: release (or withdraw again) a decision thread's withdrawn quotation. */

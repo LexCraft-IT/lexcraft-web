@@ -42,7 +42,7 @@ class Boundary extends Component<BoundaryProps, BoundaryState> {
     return (
       <div className="flex h-full min-h-[60vh] flex-col items-center justify-center gap-3 p-6 text-center">
         <p className="text-base text-slate-700 dark:text-slate-300">Si è verificato un errore.</p>
-        <button type="button" onClick={() => window.location.reload()} className={cn(buttonClassName('primary', 'lg'), 'mt-2')}>
+        <button type="button" onClick={() => window.location.reload()} className={cn(buttonClassName('primary', 'lg', true), 'mt-2')}>
           Riprova
         </button>
       </div>

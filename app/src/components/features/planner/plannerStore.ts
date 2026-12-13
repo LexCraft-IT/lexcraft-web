@@ -41,8 +41,8 @@ export const plannerStore = create<{
   today: string | null;
   setToday: (today: string) => void;
   /** The quick-add dialog: open, and the dossier it starts with (null: none chosen, the inbox). */
-  quickAdd: { dossierId: string | null } | null;
-  openQuickAdd: (dossierId: string | null) => void;
+  quickAdd: { dossierId: string | null; kind: 'task' | 'event'; title?: string } | null;
+  openQuickAdd: (dossierId: string | null, options?: { kind?: 'task' | 'event'; title?: string }) => void;
   closeQuickAdd: () => void;
   notice: PlannerNotice | null;
   notify: (message: string, type?: PlannerNotice['type']) => void;
@@ -64,7 +64,7 @@ export const plannerStore = create<{
   today: null,
   setToday: (today) => set((s) => (s.today === today ? s : { today })),
   quickAdd: null,
-  openQuickAdd: (dossierId) => set({ quickAdd: { dossierId } }),
+  openQuickAdd: (dossierId, options) => set({ quickAdd: { dossierId, kind: options?.kind ?? 'task', ...(options?.title ? { title: options.title } : {}) } }),
   closeQuickAdd: () => set({ quickAdd: null }),
   notice: null,
   notify: (message, type = 'success') => set((s) => ({ notice: { message, type, id: (s.notice?.id ?? 0) + 1 } })),

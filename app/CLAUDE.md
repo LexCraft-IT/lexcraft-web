@@ -9,6 +9,21 @@ says «LexCraft»; the code, comments, browser keys, `vlx-` classes, anchors, ad
 commands (`SERVER_NAME`) keep «VisuaLex». Still «VisuaLex» on screen until Privacy's step: the consent and privacy texts,
 and past release notes. `src/lexcraft.guard.test.ts` refuses «VisuaLex» on a line that is not a comment, outside its list.
 
+**Where each function lives** (G-775, «una funzione per ciascuno»): `src/config/surfaces.ts` says for every function
+whether it is on the web, in the desktop app or both (`full`, `read`, `note`, `absent`), and its addresses. **Every new
+function enters that table first.** The router (`layout/SurfaceGate`, around the layout's outlet), the sidebar's
+entries, ⌘K and the Scrivania (`useShownHere` in `hooks/useSurface.ts`) read it; a page that draws `read` or `note`
+asks `useFeaturePresence`; the surface is the
+local server's answer to `/local/online` (`useInDesktopApp`), never another signal; while it is unknown the gate draws
+nothing for a function that differs between them, for at most `SURFACE_WAIT_MS`. `config/surfaces.test.ts` refuses a
+page of `App.tsx` that no function names and a page behind `WorkRoute` shown on the web; the sidebar's test an entry
+drawn where the table says no. Today (G-775, G-776): the web is the community's and study's — the search, the Forum,
+Learn, Labs; the practices (dossiers di lavoro), Work's Agenda and gestionale, «Analizza documento», the Pseudonimizzatore
+and the practices' graph are the app's, and the app keeps no dossier di studio and no Learn (its pages say it is on the
+web). Where Work's Agenda is not, the section `opus` is «Ricerca» with `/` as home (`sectionsOn`, `tabOrderOn` in
+`features/sections/sections.ts`); the store keeps only the kinds of dossier this surface shows (`dossiersOfThisSurface`
+over `dossierKindShownOn`), the others stay on the server untouched, and the kind choice is drawn only where both are.
+
 ### Frontend (`apps/web/src`)
 
 - **The session is a cookie (A.1, G-455).** The server sets it at sign-in; scripts cannot read it, and no token is ever
@@ -95,6 +110,14 @@ and past release notes. `src/lexcraft.guard.test.ts` refuses «VisuaLex» on a l
   read only once the outlet's `validator` is `true` — while the account loads it waits, for someone the account
   says is not a validator it shows «Questa sezione è riservata…» with no request, which the server would refuse with
   403, and when `/auth/me` failed (`validator` null, never taken for «not a validator») it reads and the server decides);
+  «Tracce d'esame» is `/learn/tracce` and a trace `/learn/tracce/:id` (the core's spec
+  `docs/superpowers/specs/2026-12-03-learn-exam-traces-design.md`, part 1a; `components/features/studia/tracce/`,
+  `services/tracceService.ts`, `types/tracce.ts`), behind the server's switch `lingo_traces` (`tracesSwitch`, set by the
+  same features read as the courses'; both gates are `studia/SwitchGate`). The list is read whole, page after page, and
+  filtered in the browser, the filters in the address; the search reads title, subject, kind and year, since the list
+  carries no text. The trace's page draws the text as it is, the origin and the conditions the server says, and
+  `CorrectionHelp`: the sentence (with the trace's id) for one's own AI application. The key and the guide never reach
+  the web, and no essay is sent.
   «Percorsi» is `/learn/percorsi` and a course `/learn/percorsi/:id` (courses spec
   `docs/superpowers/specs/2026-10-23-gymnasium-courses-design.md` §6, the web's pull request (a); the views under
   `components/features/studia/corsi/`, the routes in `services/corsiService.ts`, the shapes in `types/corsi.ts`): behind
@@ -129,6 +152,17 @@ and past release notes. `src/lexcraft.guard.test.ts` refuses «VisuaLex» on a l
   Under it «Simulazione d’esame» (`TodayExam`, LC9): one line per course whose `prossimo` in `GET /lingo/corsi` is
   `{ tipo: 'esame' }` (every counting module done, an exam not handed in; `GET /oggi` does not carry the exam), with
   «Inizia la prova» to the exam's session; nothing while the switch is off or none is open.
+  **The simulation of the written test** on an exam trace is `/learn/tracce/:id/simulazione`: `studia/simulazione/`,
+  in `LessonFrame` as the review. `SimulationPage` reads the trace once, behind the traces' switch; an essay already
+  begun opens from the browser with no request (the draft keeps the trace). `SimulationSession` has three moments: the
+  conditions (the server's) and «Inizia la simulazione»; the writing (the trace beside the essay, the clock counting
+  down, `role="timer"`, said aloud at an hour, a quarter, five minutes and one; copy, cut, paste and drop refused on the
+  whole screen); the hand-in, by the trainee or by the clock, with `CorrectionHelp`. The essays are kept in this browser
+  only (`simulationDraft.ts`, one per trace under `visualex.studia.simulazione`, `only-copy` in `sessionEnd.ts`: parked
+  at a session's end, given back to the same person), saved 800 ms after the last key and as the page goes; the clock is
+  read from the stored start, so it runs while the page is closed, and a simulation whose time ran out meanwhile opens
+  handed in. `SimulationEntry`, on the trace's page, begins, resumes or deletes it. In development `?secondi=N` (from 10)
+  shortens the time.
   **The final exam** (LC9) is `/learn/percorsi/:id/esami/:esameId` — `ExamSession`, in `LessonFrame` as a module's
   session (`isLesson`), behind the same gate. Its rules first (70% overall and 60% on every competence, one attempt, no
   time limit, choices lost if one leaves); «Inizia la prova» posts `inizia {}` (S2: the same attempt when started before,
@@ -266,9 +300,19 @@ and past release notes. `src/lexcraft.guard.test.ts` refuses «VisuaLex» on a l
   the cursor in the new form's first field (once it is enabled), the arrows keep it on the tabs; the mark
   slides by `transform`, the form leaving fades (its `visibility` follows at the end of the fade; the form
   coming in has no transition, which would hold it hidden for a frame and lose the focus sent to its first
-  field), the next comes in from the side of its tab, and under reduced motion the change is immediate; the wait for approval
-  after signing up is drawn
-  in the same card), `/crediti` (public, below), `/connect` (the consent page an MCP client's
+  field), the next comes in from the side of its tab, and under reduced motion the change is immediate; «Controlla la
+  posta» after signing up is drawn in the same card, with «Invia di nuovo il link» (`ResendLink`), which the sign-in
+  form offers under every 401 (the server answers an address not confirmed as a wrong password, so as not to say
+  which); under the sign-in form, «Password dimenticata?»).
+  The self-service pages (spec 2026-12-13-auth-self-service-design in the core; a base to refine), public, on one plain
+  card (`components/auth/AccountLinkPages.tsx`): `/verify-email`, `/forgot-password`, `/reset-password`. A mail's link
+  carries its token in the fragment (`#token=`), read once and taken off the address; it is spent only by a submit
+  («Conferma e accedi», which asks for the password chosen at sign-up, «Salva la nuova password»), so a mail scanner
+  that opens links does not use it up. Sign-up,
+  «another link» and «password forgotten» get one answer whatever the address (no enumeration); a username in use is a
+  400 `username_taken`, which puts the focus on that field. Confirming signs in (the server sets the cookie, unless an
+  administrator must approve); a reset opens no session and ends every other.
+  Also outside the layout: `/crediti` (public, below), `/connect` (the consent page an MCP client's
   authorization request lands on: signed in, the user approves or refuses) and
   `/admin/*` (admins only).
 - **The credits** (C1, 19 Oct 2026): `data/credits.ts` is the one source of truth for a source's
@@ -603,8 +647,8 @@ and past release notes. `src/lexcraft.guard.test.ts` refuses «VisuaLex» on a l
   window over it — the owner, 13 Oct 2026; the first key typed opens the search menu with it; its hover label
   carries ⌘K, the palette; the quick norms' dot sits under it;
   `#tour-nav-search` is what the welcome and search tours point at), «Analizza documento» and «Rassegne» —, then the active
-  section's, in a group named after it: Work's entries (D-315, LC8, LC48), exactly, in this order, «Scadenziario» (the home, `/work/scadenziario`,
-  with the count of overdue and today's tasks, named in words: «Scadenziario, 3 compiti per oggi o scaduti»), «Ricerca» (the
+  section's, in a group named after it: Work's entries (D-315, LC8, LC48), exactly, in this order, «Agenda» (4 Dec 2026, it was «Attività»; the home, `/work/scadenziario`,
+  with the count of overdue and today's tasks, named in words: «Agenda, 3 compiti per oggi o scaduti»), «Ricerca» (the
   search, named «Ricerca» as in the other sections, with its id `#tour-nav-search` and its ⌘K), Dossier (no «Atti» since LC53: the acts are the dossier's «Atti» tab; `/work/atti` leads to `/dossier`, `/work/atti/:id` to the act's dossier with `?vista=atti`, `OldAttoRedirect`), then, after a hairline, in a group named «Strumenti sul documento» for a screen reader (LC47), «Analizza
   documento» (`/documents`, `soon="dev"`: «in sviluppo», still a working link; «Ricerca» is no longer lit there),
   «Pseudonimizzatore» `soon` (`NavItem`: «in arrivo» or «in sviluppo» under the word, 11 px, in the rail's hover label and in
@@ -635,18 +679,25 @@ and past release notes. `src/lexcraft.guard.test.ts` refuses «VisuaLex» on a l
   edge and the icon: 7.5 px left of the row (`-left-[7.5px]`), the column from 7.2 to 13.8 px of the bar, 7.2 px clear of
   the icon's box; the row has no `overflow-hidden`, which clipped it. One per section; it jumps from entry to entry, as the
   dash did (`layoutId` does not carry it, seen in the browser, #448). An entry is lit (background, column, `aria-current`)
-  on its address and on its `activeOn` ones: «Scadenziario» on `/work/prossimi`, `/work/ingresso`, `/work/cestino`, «Ricerca» on
+  on its address and on its `activeOn` ones: «Agenda» on `/work/prossimi`, `/work/mese`, `/work/ingresso`, `/work/cestino`, «Ricerca» on
   `/documents` and `/rassegne` in Work, «Assistente» on `/labs/contribuisci` and `/labs/valida` (not on the graph's).
-  **Words, not only icons** (`layout`, `sidebarWidth.ts`): from `xl` the desktop column is a 224 px bar with
+  **Words, not only icons** (`layout`, `sidebarWidth.ts`): from `xl` the desktop column is a bar, 224 px by default, with
   icon and word and the groups' headings (the section's name, or «Learn» and «Contribuisci»), the palette's
   shortcut beside «Ricerca» (⌘K on a Mac, Ctrl K elsewhere); between `lg` and `xl` the 64 px rail of icons, each labelled on hover and keyboard focus; below
   `lg` the drawer, icon and word in rows of 44 px, its foot clear of the home indicator. From `xl` a control
-  at the foot narrows the bar to the rail and widens it again, remembered in the browser under
-  `visualex-sidebar` (`guardedStorage`); wide by default. Every column keeps 10 px of side padding and every
+  at the foot («Riduci») narrows the bar to the rail, at whatever width it was drawn, and widens it again, remembered in the browser under
+  `visualex-sidebar` (`guardedStorage`: `collapsed` and `width`); wide by default, 224 px. **The edge is a handle to drag** (the owners, 12 Dec 2026:
+  «dopo tre giorni lo imparo»; `SidebarResizeHandle`, drawn by `Layout` over the bar's right border from `xl`, never between `lg` and `xl`
+  nor with the bar hidden): the bar follows the pointer between 200 and 360 px (`SIDEBAR_MIN_WIDTH`, `SIDEBAR_MAX_WIDTH`),
+  dragged under 132 px (`SIDEBAR_SNAP_WIDTH`) it becomes the rail and dragged out of the rail it opens at the width reached; a double
+  click gives back 224. A `role="separator"` `aria-orientation="vertical"`, labelled «Larghezza della barra laterale», `aria-valuenow` the
+  width drawn (64 in the rail, with `aria-valuetext` «Solo icone»), `aria-valuemin` 64, `aria-valuemax` 360; focused, ← and → move it
+  by 16 px (← past 200 narrows to the rail, → out of the rail opens it at the width it had), Home narrows, End opens at 360. While it is
+  dragged the column follows at once (`dragging` in the store, never kept) instead of springing. Every column keeps 10 px of side padding and every
   icon a 44 px box, so widening moves no icon: `Layout` animates the column's width (instantly under reduced
   motion) and the words are clipped as it moves. With words the user menu opens over its button, not beside,
   and the button's name carries the username it shows («Menu utente di …», label in name).
-  `Layout` sets the column's drawn width on its root as `--sidebar-width` (224, 64, or 0 hidden or in full
+  `Layout` sets the column's drawn width on its root as `--sidebar-width` (the drawn width, 200 to 360, 64, or 0 hidden or in full
   screen), for what is placed against the window from `lg`: the room a top row keeps for the full-screen button
   (`FOCUS_BUTTON_CLEARANCE`) and the practices' bar (`PracticeBar`).
   The bar's 11 px texts (headings, shortcut) are `SIDEBAR_SMALL_TEXT`, slate 600 / dark slate 400: AA for small
@@ -715,6 +766,12 @@ and past release notes. `src/lexcraft.guard.test.ts` refuses «VisuaLex» on a l
   the palette as it closes, on a phone too; the field focuses itself on a click (Safari and a tap do not focus a
   button). The palette's own tour starts only on an empty opening: opened with words,
   it would take the letters that follow.
+  **The loading of many articles** (12 Dec 2026, the owners' walkthrough): the progress of a streaming search is
+  drawn in the field's pill, never over the page — `SearchLoadingChip`, a turning sign, «3 di 40», «Annulla» (in the
+  shortcut's place, `utils/searchLoading.ts` carries it from `SearchPanel`, which owns the stream, to the field, which
+  sits in the bar) and a thin line along the pill's foot. «Annulla» aborts the request; what already arrived stays on the
+  table, a notice says «Caricamento interrotto: caricati N di M articoli.», and the dossier's queue behind it is
+  dropped. The words for a screen reader stay in `SearchPanel` (`role="status"`, `sr-only`).
   Everything else is the palette's: what the box reads, the first row, Enter, the steps. The palette closing with no
   choice (Esc, a click outside, ✕) at its first step gives its words back to the field
   (`returnWordsToSearchField`); a choice empties it. No practice is closed.
@@ -1014,7 +1071,13 @@ checks the files; «termine calcolato» comes with wave 2 and its warning), and 
   app's look —, the labels (first letter capitalised, as the dossiers' tags: `tagLabel`; stored as typed), the dossier at the line's right end in grey (a link; not in the dossier's own
   panel; it and the subtasks' counter lay their 44 px over the gaps from `md`, and take the line's height on a phone,
   where they would overlap the title's target), a thin rule under the row, «⋯» (Modifica, Aggiungi un sottocompito, Sposta nel cestino). `TaskList` nests subtasks one level under a
-  parent in the same list (`nestTasks`; deeper ones under the top ancestor); the arrows, Home and End move between
+  parent in the same list (`nestTasks`; deeper ones under the top ancestor). **The dated lists miss the usual subtask**
+  (`view=today`, `view=upcoming` answer the tasks whose own day falls there, and a subtask is written without one):
+  `withSubtasks` (every list of «Oggi», «Prossimi giorni», «Senza data» and the month's) has `useMissingSubtasks` read
+  each parent's own list — its dossier's, or the inbox — once per page (shared for 5 s, again after every write of the
+  planner or of Work) and draw what it finds under the row, open, with the counter; a tick on one of them hides it the
+  way the view's own rows are hidden (`useHiddenRows`). A read that fails is logged by its status and leaves the list as
+  the view gave it. The task's sheet read the same lists all along, which is why a subtask showed only after a click; the arrows, Home and End move between
   the rows' ticks across every list of the page (`moveBetweenRows`, `data-task-lists`). A row that leaves (ticked,
   trashed) first hands the focus to the next row's tick, else the previous one's, else the view's heading
   (`focusAwayFrom`, `data-focus-fallback`), so Space and the arrows go on.
@@ -1098,6 +1161,59 @@ checks the files; «termine calcolato» comes with wave 2 and its warning), and 
   tall with its extra height laid over the gaps (`-my-3.5`). **A list that is a `grid` gets `grid-cols-1`** (a track
   that may shrink): with the implicit `auto` track one `truncate` line — the dossier's name — widened every row to
   763 px on a 390 px phone and clipped it (seen by «occhi», the headless pass, 20 October 2026).
+
+- **The Agenda** (Work's planner, 4 Dec 2026: «Attività» of Work is «Agenda»; Learn's and the Forum's stay «Attività»). One page
+  for tasks and events, `OpusPage` with `section` Work. **Online** (`workStore.gate` not `present`) it is the planner as it
+  was: «Scadenziario», «Prossimi giorni», «Lista d'ingresso», the tasks alone, no request to `/api/work`. **With Work** (the
+  desktop app) the tabs are «Scadenziario», «Settimana» (`/work/prossimi`, the same view with the events), «Mese»
+  (`/work/mese`, `AgendaMonthView`) and «Lista d'ingresso»; the trash and the quick add are the planner's. The data come
+  from one place, `useWorkAgenda` (the week's events, `GET /views/week`, and the open events): an event shows the tasks the core made
+  from it (`Task.workEventId`, which `/api/tasks` does not send: the web learns it from `event.openTasks`) as «N compiti
+  collegati», and the task lists leave them out (`withoutLinked`): a deadline and its task are one thing, not two. «Scadenziario»
+  lists today's open events above its tasks; «Settimana» puts each day's events above its tasks, «Da guardare subito» (overdue or
+  undated events) first. «Per persona» and «Per area» (`AgendaFilters`, in the address: `?persona=` a member's id, `?area=`) filter the
+  events; with one on, the tasks are not listed (they have neither). A person is a member of the firm (`useWorkMembers`, `GET
+  /work/members`): the events he answers for, his own or his practice's (`answering`, the core's rule). No name of a person is
+  written as text anywhere in Work (core #830, #836): a practice's, an event's and an impegno's responsible are members chosen
+  from the list (`RecordField` kind `member`), a rule is validated by a member (the session's by default), and the client, the
+  counterparty, its lawyer and the judge are parties, subjects of the address book (`workParties.ts`); a practice answers only
+  `parties: { client, counterparty }`, the names for the lists. The firm's lists have no «Persone» any more. The task that IS
+  an event (an impegno, `is_event_task` on `/api/tasks`, local only) never reaches a task list (`taskService.list` drops it):
+  the event is the row, and the planner's routes refuse to close or move it. The old addresses lead here: `/work/agenda` → `/work/prossimi`,
+  `/work/allarmi` → `/work/scadenziario?avvisi=tutti`, `/work/persona/:p` and `/work/area/:a` → `/work/prossimi` with the filter.
+  **The Quadro** (`WorkQuadroView`) draws the plain tasks beside the events: the week's view carries events only, and an
+  impegno of kind «Compito» — what «Nuovo impegno» makes by default — is a task, so for a time a task for today, urgent, was in no
+  box (owners' memo, 12 Dec 2026). It reads the planner's two dated lists (`useTaskView('today' | 'upcoming', …, 'work')`, the
+  Agenda's own) and sorts them as «Oggi» does (`quadroTasks.ts`: `splitToday`; a task is in one box only): today's under the
+  events in «Oggi» (with «N compiti» in its count), a past day or a past deadline in «In ritardo», the six days after today in «Prossimi
+  7 giorni», merged with the events by day. The tasks an event made and the task that IS an event are left out (`linkedTaskIdsOf`,
+  the Agenda's rule); a row opens the task's sheet (`TaskSheetScope`) over the Quadro. **«Nuovo impegno»** (`TaskDialog`): the form of
+  a hearing, a term and a check is one, kept across the three — no `key` on it — and where it goes (area, practice, proceeding:
+  `ImpegnoWhere`) is the window's, so it also survives a pass through «Compito»; the form comes in the way the choice moved (a fade and a
+  shift of 12 px, `Element.animate` on the box that holds it, not under reduced motion), as `SegmentedTabPanel` does for tabs.
+  **«Avvisi»** (`AvvisiBand`, it was «Allarmi») is a band over the three views: short — at most three rows, only what is
+  overdue, hearings without outcome and filings without receipt, the most urgent first — with «Mostra tutti», which opens
+  the whole list under it (`Expand`; `?avvisi=tutti`). «Rimanda» is on each row; the alerts never shown come marked «Nuovo»
+  and are marked seen. **Practice names** (`usePracticeNames`, `PracticeLink`): wherever Work's views wrote `P-001` they write the
+  dossier's title, linked to the practice's page; the code is the practice page's own small label. The month view draws events only, though
+  the core's `GET /views/month` carries each day's open plain tasks too (`WorkMonthView.days[].tasks`, the wire's snake_case).
+  **The client is whole** (phase 0 of the Work UI plan, 9 Dec 2026): `workService` and `types/work.ts` hold every route of the
+  core's develop — impegni (`createImpegno`, `impegni`, `undatedImpegni`, `updateImpegno`, `completeImpegno`; the task of an
+  impegno is the core's snake_case `WorkTaskWire`, never mapped, and `PATCH` and `DELETE` carry no `version`), the tasks'
+  assignee, entries, fee documents, collections, a practice's accounts, the hours, to-bill and fees views, and the Excel
+  export. A 409 is a `WorkConflictError` with the core's `code` and, on an issue refused, `missing`. **One folder per area**
+  under `features/work/`, each empty until its session builds it, mounted once: `impegni/` (no mount: the planner is the
+  page), `studio/` (Impostazioni → Work → «Studio e persone»), `rubrica/` (`/work/rubrica`), `parti/` (the practice's
+  «Parti»), `tempo/` (the practice's «Tempo e spese», `/work/ore`), `addebiti/` (the practice's «Addebiti e incassi»,
+  `/work/da-fatturare`, `/work/compensi`), `excel/` (Impostazioni → Work → «Excel»), `modelli/` (Impostazioni → Work → «Modelli di
+  documento» with the letterhead, and «Nuovo da modello» in the practice's «Documenti»: `workTemplatesService.ts`,
+  `types/workTemplates.ts`; the editor is Tiptap, loaded only when it opens, with the core's own nodes and no other
+  (`editor/extensions.ts`), and `editor/templateJson.ts` turns its document into the core's tree: a new node goes in both
+  and in the core's `body.ts`), `documenti/` (the practice's
+  «Documenti»: its own client and types, `workDocumentsService.ts` and `types/workDocuments.ts`; the files travel through
+  `legalFetch`; a Word file's preview is the core's HTML in a frame with an empty `sandbox` and a policy that fetches
+  nothing, an image is drawn only from bytes whose signature says it is one). An area's session works in its folder
+  and in `__fixtures__/<area>.ts` (data and `…Routes` for `fakeWorkApi`) and touches no shared file.
 
 ## Frontend State
 
@@ -1208,10 +1324,11 @@ server-backed** — see gotcha 17, which is the rule any new slice must follow.
 
 - **Dossiers** (`/dossier`) — the working file for a task: many articles, read in
   place, reorderable, exportable, shareable. This is where real work happens.
-- **Bookmarks** — a save action in the reading toolbar backed by
-  `bookmarkService`. There is **no bookmarks page or route**; the dedicated UI was
-  removed as dead code. Don't document or build against a bookmarks page without
-  first deciding to rebuild one.
+- **Bookmarks** (`/segnalibri`, from the user menu) — «Aggiungi ai segnalibri» in the reader's «⋯»; the page
+  (`bookmarks/BookmarksPage`, a base Luca refines) keeps them in folders. An article's key carries no version, so a
+  bookmark opens today's text. The folders are read by the page (`folderService`), never in the store. Deleting a
+  bookmark never touches the article's notes and highlights; deleting a folder takes its subfolders and leaves every
+  bookmark without a folder, and its confirmation names what goes (`folderTree.folderDeletionMessage`).
 - **History** (`/history`) — server-side search history, a typographic list by day (L-87, 26 Nov 2026): each row
   the kind in words («Norma», «Sentenza»), the citation, the act and the time; a row reopens its norm in the version it
   was read in, or its decision at once (no preview); «⋯» adds it to a practice (a new one asks its title under the
@@ -1278,6 +1395,13 @@ the window is pointed at this very text (`useFindWindowScopedTo(…, exact)`), e
 uses the same two functions, and they must stay byte-identical or annotations
 made on one surface stop appearing on the other.
 
+**«Considerando»** (`/considerando?tipo=…&anno=…&numero=…&n=26`, `components/features/recitals/RecitalsPage`; the reading
+alone of the core's spec `2026-11-17-eu-recitals-design.md`): the recitals of a regulation or a directive of the Union,
+opened from the act's commands (`RecitalsCommand`, which asks the router only for such an act: the practice's parts draw
+without one), gone to by number or kept by a word. `/fetch_recitals` once per act per session; an empty or failed answer
+is not kept. The text is drawn as it comes, a paragraph a line, with no marks: a highlight or a note on a recital would
+freeze its text (root rule 23) and is decided apart.
+
 **The source's link** («Copia link Normattiva», `utils/normattivaLink.ts`): for the hyperlinks of a filing. It copies
 the address the API returned (`norma_data.urn`; in the dossier the fetched article's, the stored item's only if that
 has none), never one built here: the code's annex and the version marker come with it (`!vig=` empty for the text in
@@ -1313,6 +1437,30 @@ render this way; Study Mode hides the heading and rubric blocks
 (`vlx-hide-header`) instead of cutting them, so its offsets are
 document-relative like everywhere else. No surface renders flat (`structure: null`) since the
 Brocardi sections went (D-078); the mode stays under its tests.
+**An article in parts** (G-387 (a), spec `2026-10-29-normattiva-article-parts-design.md` in the core): Normattiva splits
+a very long article («art. 1 (commi 701-800)», l. 296/2006), and each part is an entry of its own, the article plus
+`NormaVisitata.parte`. The first part has no `parte`: its keys, its request and its text are the article's, so nothing
+saved before moves (root rule 23). `utils/articleParts.ts` is the one place that reads a part (`partOf`: any other shape
+is no part) and writes its id (`1~c701-800`) and its label; `buildItemKey` adds `c701-800`, as the server's copy
+does. Whatever copies a norm field by field must copy `parte` too, or a part is saved or asked for as the first.
+`articlePartsAnchors.test.ts` checks on real texts that a mark lands on its own part only.
+**Moving between them**: with the switch `article_parts` on (`store/articlePartsSwitch.ts`, read with the assistant's in
+`loadAssistantFeatures`) the index lists every part in its place (`buildActTree(…, parts)`; a comma typed in the filter
+finds its part) and the arrows walk them (`withParts`); off, the article is listed once, as before. `ArticlePartNotice`
+stands over the text of any article served in parts, switch on or off («Testo parziale: commi 1-100 di 1364…»), never in
+it; its menu «Vai ai commi» is there with the switch on and a host that can open another part (a practice's reading,
+not a dossier entry's reader).
+
+**A long wait** for an article known to be in parts is said after three seconds, until its text is there (`utils/longArticleWait`,
+at the four places that read an article: the search, the act's arrows and index, a dossier's row and its table).
+
+**A search with several parts open** counts them as one article (`countArticles`) and «Aggiungi a una pratica…» takes the
+part being read — those in a window, else the one opened last (`articlesToKeep`) —, with every other article of the act.
+
+**A comma in the search**: «art. 1, comma 773, l. 296/2006» sends the comma with the article (`extractComma`,
+`ParsedCitation.comma`, `SearchParams.comma`), and the API opens the part that holds it; with `article_parts` off it is
+not sent (`citationSearchParams`). Two articles or two commi name none.
+
 **The selection** (LC4, `index.css`): one translucent stone for every paper, `rgb(138 132 120 / 0.3)`, the text's
 colour left alone, so a highlight under it keeps its hue. One rule, no `.dark` or Study Mode variant: Study Mode's papers
 hold islands of the app's theme (the note cards, the «Nuova nota» field), so no ancestor can say which paper a selection
@@ -1371,12 +1519,39 @@ text, the portal's link, the text cut with «…» at the server's 4000 UTF-16 u
 dropped). The note is plain text: the link is not clickable in the pratica nor in the PDF. The toast names the pratica
 with «Apri la pratica».
 
+**«Volumi»**, the second view of the page «Rassegne» (`RassegneVolumesPage`, a base for Luca to redraw; core spec
+`2026-12-12-massimario-volumes`): the Massimario's volumes read as books. The page's two views are links with their
+addresses (`RassegneViews`, a `SegmentedTabLinks`: «Cerca» `/rassegne`, «Volumi» `/rassegne/volumi`), each its own chunk
+(`PAGE_CODE.rassegneVolumes`, `ROUTE_PAGES`). Three addresses, one page: `/rassegne/volumi` (`VolumesList`: every volume
+by year, `POST /fetch_rassegne_volumi`), `/rassegne/volumi/<volume>` (`VolumeIndex`: parts, chapters with authors, each
+chapter's «§», every line a link; `POST /fetch_rassegne_indice`) and `/rassegne/volumi/<volume>/<sezione>`
+(`VolumeChapter`: the chapter that holds that section, whole; `POST /fetch_rassegne_capitolo`). The address holds the
+numbers of a public volume, never words; one that is not made of numbers asks nothing. A chapter draws where it sits,
+each «§» as an `h3`, each passage as one text node (never HTML, never a character changed: a test compares the text
+nodes with the stored text), «Articoli citati» (`articleLink`, opening the reader as the search view does), the
+decisions cited (`DecisionChip`), «Aggiungi alla pratica» (`passageOf` gives the passage the search's shape, so the note
+is the same), the credit with the portal's link under every section, and «Precedente» / «Successivo» at the foot
+(`nav` «Capitoli vicini»; `neighbourName` writes a section read alone as its own page does, «§ 1 …»). It opens at the passage the navigation chose (its state `{passo}`, by id: focused, in the
+middle of the page, tinted), else at the section of the address when it is not the chapter's first, else at the top
+with the title focused. **«Apri nel volume»** (`OpenInVolume`) on a result of the search and on a passage of the
+article's panel leads there; an article opened from a chapter first makes its passage this entry's state, so the way
+back finds it. What was read stays in memory for the session (`volumesMemory`: the list, the indexes, the last
+`CHAPTERS_KEPT` chapters loaded — the oldest load goes first —, a chapter answering for each of its sections; `useLoaded` draws what is there without a
+«loading» in between), never in storage, and `clearRassegneCache` forgets it at logout. States: «Carico…» in a polite
+live region; no store «Le rassegne non sono ancora caricate su questa installazione.»; a 404 says what is not there
+(the route on an older API, a volume, a chapter) with the way back; a 429 the quota's line; anything else «Le rassegne
+non sono disponibili al momento.» with «Riprova». A failure's log line carries its status only, never the volume or the
+section. Titles come from the API with the portal's entities decoded: nothing here unescapes.
+
 **«Giurisprudenza» under the article** (`CaseLawSection`, after the text): an accordion closed by default (state per host in
 `sessionStorage`) holding the Massimario's panel (`components/features/rassegne/RassegnePanel`, a block of
 the section, mounted with MERL-T on or off: it reads the Python API's own store, `POST /fetch_rassegne` through
-`legalFetch`, `services/rassegneService.ts`; design `2026-10-30-rassegne-without-merlt` §3 (a), PR 2), the Cassazione's decisions that mention the article, searched
-only when the reader presses the button (`DecisionResultList`; not offered on an act of the Union,
-`isEuropeanAct`), and «Cerca sentenze sul tema dell’articolo»: a topic search of the Cassazione by the
+`legalFetch`, `services/rassegneService.ts`; design `2026-10-30-rassegne-without-merlt` §3 (a), PR 2), the Cassazione's decisions that cite the article («Cassazione: citano l’articolo»), asked as the section opens
+(G-739, «Sì, con la cache della sessione»; `DecisionResultList`; not offered on an act of the Union,
+`isEuropeanAct`), and «Sul tema dell’articolo» in the same list (the owners, 12/12: «ne farei un tutt'uno»):
+«Mostra anche queste» adds the Cassazione's decisions on the article's rubric under the first list, narrowed by the
+same years and word (`yearsSource` «cassazione-tema», so the two lists' year counts do not overwrite each other), and
+«Apri in una finestra» opens them as a topic search beside the article — the topic being the
 article's rubric (`topic`, `getRubricText`; no rubric, no link; not on an act of the Union, nor when the
 «rubric» is a notice the source wrote in its place, `isNotice`, or the text is repealed or not yet in force, nor
 for a generic rubric — `GENERIC_RUBRICS` in `caseLaw/genericRubrics.ts`, «Definizioni», «Oggetto», «Ambito di
@@ -1436,11 +1611,16 @@ incomplete with a link to InfoCuria's search page (its search by cited provision
 credits «EUR-Lex / Ufficio delle pubblicazioni dell'UE», and holds the archive's order when the query stopped at
 its 500 rows.
 A topic opens a topic-search window of the practice (`openTopicSearch`; `ReadingWindow` draws
-`DecisionSearchTabView`: heading «Tema: …», the article when the query has one, «Solo il tema» to
-drop it, the limits line, the list; a decision opened from it sits beside that window, with no way
-back; on a phone it is the full-screen reader's subject): from «Cerca sentenze sul tema dell’articolo» in
+`DecisionSearchTabView`: heading «Tema: …» unless its host's title says the same (a window's bar does, `hostTitle`; the phone's reader says «Ricerca per tema»), the article when the query has one, «Solo il tema» to
+drop it, then one group per court that searches by words (G-736: the Cassazione, the Corte costituzionale
+from core #898's index, each with its limits in its heading and a switch to leave it out; an article narrows the
+Cassazione's group only), and «Maschera di ricerca» (G-738): every word, a phrase, none of these words, in three
+fields or in the expert syntax `+parola -parola "frase"` (`utils/searchMask.ts`, read in the browser into the same
+three fields; what cannot be read is said in words and nothing is sent), sent as `maschera` in place of `tema`,
+«Torna al tema» to drop it; each group's list is a `DecisionResultList` with `corte`, keyed apart in the cache and
+in the years (`yearsSource`); a decision opened from it sits beside that window, with no way back; on a phone it is the full-screen reader's subject): from «Apri in una finestra» under «Sul tema dell’articolo» in
 an article's «Giurisprudenza» (its rubric, beside the article's row, without its norm) or from the palette
-(a line «Cerca "…" nelle sentenze della Cassazione», shown only when the box is neither a decision,
+(a line «Cerca "…" nelle sentenze della Cassazione», shown only in «Automatico» or «Tema» of the palette's selector «Cerca come: Norma / Sentenza / Tema» (G-734: automatic, the reading that won marked; a kind pressed is the only reading until the palette closes, «Sentenza» never falling back to a topic, with «Scegli la corte» in place of the acts while the box is empty; ⌥1–⌥3), and in «Automatico» only when the box is neither a decision,
 a norm, has at least three characters one of which is a letter or a digit, nor starts with a custom alias, nor while the server is still resolving it as an act, and announced in the palette's status region).
 
 **Normattiva's update notes** are interactive and out of the way:
@@ -1456,14 +1636,17 @@ text is plain text; only `((49))` is dimmed.
 note renders (`resolveAnchors`) and of which block shows it
 (`groupAnnotationsByBlock`). With `signs: true` — the practice's rows and windows and the dossier
 reader, not Study Mode — the renderer ends each annotated block with an empty
-`span.vlx-sign`: the note icon, the count and one dot per colour are CSS, so
-the text nodes are untouched. The sign sits inline after the block's text, or
+`span.vlx-sign`: the note icon, the count and the states' shapes are CSS, so
+the text nodes are untouched. A block holding only the reader's plain highlights draws no sign to see (the owners, 12 Dec 2026: the little dot of colour after a
+highlighted passage was «inutile»): the colour is in the text, and a highlight is removed from the text with the highlighter. It keeps a
+sign the keyboard reaches (`data-highlights-only`, hidden from sight until it has the focus, index.css): Tab, then Enter or Shift+Enter,
+is the keyboard's way to the block's sheet and each highlight's «Rimuovi». The sign sits inline after the block's text, or
 in the right margin when the `vlx-frame` size container (a wrapper around the
 text in `ArticleBody`) has room for the 70ch column plus a sign (the query
 writes the measure's number: it cannot read a variable). **No popover** (A4 §6, the owner: «nessun riquadro»): its press
 (`useArticleTextInteractions`, `openBlock`) goes to the block's first card beside the text (`useSignTarget`, below
 «The notes beside the text»), where the column is shown and the block has one there — the block is closed again, so
-the next press does the same —; else (a phone, a narrow reader, a block of highlights or an application's proposed
+the next press does the same —; else (a phone, a narrow reader, a block of an application's proposed
 passages alone), or with Shift (a click or Enter: `blockAll`, the keyboard's way to a block's highlights beside its
 cards; the sign says it, `aria-keyshortcuts`, and so does the «?» dialog), it opens the block's space, `BlockAnnotationsSheet` (LC142, L-73: a `ReaderSpace` under the block, in the text, through `BlockSpace`): the
 proposals first (D7b), an application's glosses, the reader's notes (`NoteMarginCard`, edited and removed in place),
@@ -1524,8 +1707,8 @@ where a state or a note written on it goes quietly. Once moved, the card
 offers «Vedi l'evidenziazione dell'IA» (`HighlightProposal.originalText`, the server's `assistantRange`).
 `rangeFromPlainOffsets` (`utils/selectionOffset.ts`) is `plainOffsetAt`'s inverse. A shape per state, never colour alone. The dossier's rows carry the traffic light (`AiReviewSignal`,
 `utils/aiReview.ts`): a red flag if one item is to review, else a yellow dashed ring if one waits, else a green
-tick, nothing if the application wrote nothing — last in the row's toggle, in a box as tall as the star and the bin
-(`ROW_SIGN`), its sign on their line, and so is the closed article row's notes' count beside it; its words
+tick, nothing if the application wrote nothing — in the row's toggle beside the notes' count, articles and decisions
+alike (`PracticeRowShell`, `RowDossier.aiReview`); its words
 («2 da validare · 1 da rivedere») are its `title` and in the row's name, its counts the server's `assistant_notes` on
 the item (`serverFieldsFromApi`).
 
@@ -1553,6 +1736,15 @@ words with the CSS Custom Highlight API (`useGlossPassage`, `utils/glossPassage.
 discussion's tint, one passage on the page at a time). A gloss whose words no longer land is listed under the text
 (`LostGlossesList`). **Every visible word that names one is in `constants/glossWords.ts`** (`GLOSS_WORDS`), and only
 there: «glossa» is also the Forum's discussion on a passage, and the owners may choose another word.
+
+**The words a note or a gloss is being written on** (12 Dec 2026, the owners' walkthrough): the browser's selection is lost
+when the focus moves into the editor, so the reader's surface (`ArticleTabContent`, `DecisionReadingSurface`) keeps the
+span marked while the editor is open — `useComposingMark`, `utils/composingMark.ts`, `::highlight(vlx-composing)`, the
+selection's stone a step stronger — for a note's anchor (`useAnnotationActions`' `noteAnchor`) or a gloss's draft passage
+(`useDiscussionWiring`'s `draft`), cleared as the editor closes or saves. No element is added and no character changes
+(root rule 23). The composers name what they are on in the app's type, on a rule, never the text's serif italic: «Nuova
+nota» in the margin's card (`NoteDraftCard`), «Nuova nota sul passo» in the panel's «Note» (`NotesPeekPanel`, a card of its
+own for an anchored note), «Glossa sul passo» in the gloss composer.
 
 **The notes beside the text** (A4 §6, the owner, 3 November 2026: «vorrei la visualizzazione delle note allo stesso modo
 dei commenti di Microsoft word e non in pop-up»): `AnnotationMargin` (D8's `GlossMargin` generalised) wraps the text of
@@ -1736,8 +1928,9 @@ D-078 — `retiredSectionLabel`, which also heads such a note in `NoteCard`, so 
 the article's words) and highlights whose text changed — without it they could no longer be removed.
 
 **Find in the text** («Cerca nel testo», spec §13): one floating `FindWindow` (`features/search/`,
-mounted once in `Layout`, portalled, z-index `findWindow`) opened by Cmd/Ctrl+F (`Layout.tsx`: opens,
-or focuses and selects the query when already open), by «Cerca nel testo» in the «⋯» of `ReadingToolbar`
+mounted once in `Layout`, portalled, z-index `findWindow`) toggled by Cmd/Ctrl+F (`Layout.tsx`, `toggleFindWindow`: opens it with the
+field focused, and closes it when it is open, as Cmd/Ctrl+K does the palette — the owners, 12 Dec 2026; the window knows whether it is open, and
+focus goes back to where it was opened from; `openFindWindow`, the magnifiers' call, still focuses and selects the query of an open one), by «Cerca nel testo» in the «⋯» of `ReadingToolbar`
 (desktop and phone rows; R3: the window gives the focus back to that «⋯») and by the magnifier
 (`FindInTextButton`) of `DecisionReadingToolbar`. Cmd/Ctrl+F is intercepted on `/`
 only, where the workspace is drawn; on every other route it is the browser's, and leaving `/` closes the
@@ -2259,13 +2452,19 @@ two spans with one key). It reads the visible text with the tags removed and the
 `DecisionReadingSurface` (with `within: 'cassazione'` when the decision read is the Cassazione's, and its own
 path as `selfPath`, so a decision never links to itself) and `ArticleTabContent` (Normattiva's update notes cite
 the Corte costituzionale). `useCitationLinks` takes a `decisions` option (`DecisionLinksOptions`); `useDecisionLinks`
-builds it and the popup's props: a click records the way back from the surface's origin, then
-`openDecision(reference, { fromLink: true, besideId: <host> })` (the reference is rebuilt from the path with
+builds it and `dialogProps` for `DecisionPreviewDialog`. **A citation in a text previews on a click, never on hover**
+(the owners' walkthrough, 12 December 2026: «le citazioni si aprano solo se vengono cliccate»): a click, or Enter on a
+citation the keyboard reached, shows the preview by it at once — a norm's in `CitationPreviewPopup` with `onOpen`, a
+decision's in the lists' `DecisionPreviewDialog` —, whose «Apri accanto» («Apri la sentenza» off the search page)
+records the way back from the surface's origin, then opens it (`useCitationLinks`' `openShown` for a norm;
+`openDecision(reference, { fromLink: true, besideId: <host> })` for a decision, the reference rebuilt from the path with
 `decisionReferenceOfPath`; the practice's window rule and the phone's full-screen reader are the store's).
-Hover for 400 ms (`useDecisionPreview`) shows `DecisionPreviewPopup`, on the same frame as the norm popup
-(`ui/PreviewFrame`, `calculatePreviewPosition`): the decision's heading and first lines from
-`fetchDecisionCached` (one request per decision for the session, none without a hover that lasted; the pointer
-leaving first drops the pending request), «Con questi estremi esistono N decisioni» for an ambiguous reference. For a
+⌘/Ctrl-click opens at once. Nothing happens on hover or focus. The preview (`ui/PreviewFrame`,
+`calculatePreviewPosition`) shows the decision's heading and first lines from `fetchDecisionCached` (one request per
+decision for the session), «Con questi estremi esistono N decisioni» for an ambiguous reference.
+**A selection made with the pointer in an article's or a decision's text** takes whole words and every citation it
+touches whole (`hooks/useWholeWordSelection.ts`, over `wholeWordsRange`; the owners, 12/12: «L'evidenziatore lo fa…
+voglio che sia fatto anche per il selettore generico»); Alt keeps the piece exactly, the keyboard's selection stays as made. For a
 found decision the body is its first key passage — the principle, else the dispositivo — read with its line breaks as
 spaces and named with «· evidenziato automaticamente» (`previewKeyPassage`, `keyPassageText`; computed once per answer),
 else its first lines (`previewLines`): the first lines of a Cassazione decision are its parties.
@@ -2394,8 +2593,8 @@ pratica», «Note», «Evidenziazioni», «Copia» (`ui/CopyModal`), «Esporta�
 itself still over the page, keeps its window) and «Testo alla data». Each is a `ReaderSpace` (an `Expand`, a region
 with its title and «Chiudi»; the focus on the space, never in a field; Esc and «Chiudi» give it back to the command,
 and wait while a PDF is written): the twin of the Forum's `ForumSpace`, to be unified.
-Hiding them also hides the signs' colour dots and the signs that hold only
-highlights.
+Hiding them also hides the shapes of an application's passages on the signs and the signs that hold only
+them.
 
 **Discussions**: the toolbar's speech-bubble button opens
 `ArticleDiscussionPanel`, a draggable portal whose anchor
@@ -2860,10 +3059,12 @@ Duplicating any of these is a defect, not a shortcut.
   `NormaVisitata` without one — a probe, not a request for article 1.
 - `services/legalFetch.ts` — `legalFetch(path, init)`: `fetch` for the Python routes
   (`/fetch_*`, `/stream_article_text`, `/export_pdf`, `/parse_query`, `/health/detailed`…).
-  It sends the login token (refreshing it first when expired, once more on a 401, through
-  `api.ts`'s single in-flight refresh) because the production ingress refuses those calls
-  without one, and it returns fetch's own `Response`, so the NDJSON stream and the PDF
-  work as before. `/version` and `/health` are the two that stay open.
+  The session is the cookie the browser sends by itself (A.1): it adds the web's header on a
+  request that changes something, because the production ingress refuses those calls
+  without it, ends the session on a 401, and returns fetch's own `Response`, so the NDJSON
+  stream and the PDF work as before. `/version` and `/health` are the two that stay open.
+- `utils/searchRequest.ts` — `searchRequestBody(params)`: the body of `/stream_article_text`,
+  the norm's fields only (gotcha 15).
 - `utils/decisionCitationParser.ts` — `parseDecisionCitation(input, { aliasTriggers })`: a decision as
   typed in the palette; it reads only an input that starts with a court and needs number and year,
   or a case of the Union («C-634/21», «causa T-612/17»: the letter names the court), or an
@@ -2968,6 +3169,15 @@ Duplicating any of these is a defect, not a shortcut.
   starts with when no version is cited: the text in force's, never on a past text)
   and `withCitation(text, citation, inForce)`, which puts the citation first — the
   version's, else `inForce` (`unversionedCitation`); the wording is the golden file's.
+- **The update notes' citations come from citex, when the core has read them** (G-626, G-627). An article served with
+  `article_text_sha256` has spans to ask for: `useCitationSpans` posts the fingerprint (never the text, G-623) to
+  `/extract_citations_spans`, again while `pending`, and gives null at any other status or failure, with nothing on
+  screen. `utils/citationSpans.ts` (`citationMarks`) turns a `ready` answer into marks the renderer draws
+  (`renderArticleHtml`'s `citations`), and `wrapCitationsBeforeNotes` keeps the parser above the notes. In the notes: a
+  norm with an article is a `.citation-hover` link, reached by the keyboard; what has nothing to open (a whole act, an act
+  not named there) is a `.citation-open` mark whose `title` says why; an explicit citation citex missed keeps the
+  parser's link, a bare article never does. A span whose text is not the slice is dropped and counted. The shape is
+  `conventions/contract/citations.json`, drawn by `citationSpans.contract.test.ts`.
 - `utils/euCitation.ts` — the one reading of an EU pair ("2024/2847" is year
   then number, "679/2016" the reverse, "2006/2004" number first), shared by
   the palette parser and the in-text matcher and mirrored by
@@ -3090,7 +3300,8 @@ Duplicating any of these is a defect, not a shortcut.
   snapshot the server stored (null, not a guess, when the snapshot has no
   identity).
 - `hooks/useForumNotifications.ts` — the one 30s poller behind the sidebar's
-  counts (the Forum's `total`; `normaChanges` on the avatar and the menu's Cronologia).
+  counts (the Forum's `total`; `normaChanges` on the avatar and the menu's Cronologia; `pendingReports`, which the
+  server sends to the Community's moderators alone: it draws and counts «Moderazione», and is in no total).
 - `hooks/useServiceHealth.ts` + `ui/ServiceHealthMenuEntry` (the user menu's status; one call, in `Layout`) — probes
   `/api/health/detailed` (Node, a `SELECT 1`) and `/health/detailed` (Python, which reaches
   Normattiva and EUR-Lex for real). Once on mount, then every
@@ -3103,6 +3314,14 @@ Duplicating any of these is a defect, not a shortcut.
 
 Non-obvious rules baked into the codebase. Follow them so new surfaces stay
 coherent.
+
+**The house select** (`ui/Listbox`) — a select whose list is the app's own, not the system's: a select-only combobox (the
+field is a `button` with `role="combobox"`, the list a `MenuSurface` of `role="option"`s, `aria-activedescendant`; the focus
+never leaves the field). `<Listbox aria-label="Stato" value={v} onChange={set} options={[{ value: '', label: 'Ogni stato' }, …]} />`:
+controlled like `Select`, the option with `value: ''` being the «Ogni …» one; `label` draws a visible label, `placement="auto"`
+opens over the field where there is no room under it. Arrows, Home, End, Enter, Space, Escape, Tab and typing to jump are all
+handled; the list fades by `MenuSurface` (only a fade under reduced motion). Prefer it to `Select` for a filter; the register's
+three filters use it (`WorkRegisterView`).
 
 **Destructive confirmations** — only for what cannot be undone or reaches other
 people (K1a, the owner's L-35): an action whose «Annulla» puts everything back on the
@@ -3310,6 +3529,32 @@ meant to stay split; add new features as new files, not inside the shells:
   `AddToDossierPopover.tsx`, one file per space (LC125: the note, «Importa da norma», the PDF and «Pubblica nel Forum»
   open under the header as `Expand`s, as «Modifica»; only the confirmations stay windows), shared helpers in
   `dossierUtils.ts`, `dossierLayout.ts`, `dossierPdf.ts`, `pdfExcerpts.ts`, `dossierPdfMarks.ts`, `DossierPdfDialog.tsx`, `useActDetails.ts`.
+- `features/bulletin/`, «Moderazione» (`/forum/moderazione`, `ForumModerationPage`, a base Luca is to refine): the
+  reports on discussions, replies and comments (`forumModerationService`, `/api/moderation/*`), one entry per
+  contribution (`ReportedItem`) with every reason, the reporters never named, and the text as it was when reported where
+  it changed. Who may moderate is the server's answer alone: the sidebar's entry follows `pendingReports`, and the page
+  says it is the moderators' on a 403. Each decision (`ModerationDecision`, in a `ForumSpace` under the entry) says first
+  what the author and the others will see, and asks a reason for the server's log: «Nascondi» (under a category), «Archivia»,
+  «Mostra di nuovo», and «Svuota» for an administrator on a contribution whose author's account is gone. After a decision
+  the list is read again, the focus on its title, and `FORUM_REPORTS_CHANGED_EVENT` moves the count. `HiddenNotice` tells
+  the author and the moderators, in the discussion, that a contribution is hidden and under which category; its author has
+  «Fai ricorso» there, once per hiding (`POST /forum/appeals`), then reads how the appeal stands and, rejected, why
+  (the notification of the decision says it too, `appeal.reason`). «Ricorsi» is the page's
+  fourth tab, an administrator's alone (`AppealsQueue`): the appeal, the contribution, the moderator's logged reason, and
+  «Accogli» or «Respingi» (`DecisionForm`, shared with the reports' decisions).
+- `features/bulletin/`, the Forum's profile (a base Luca is to refine): `/forum/profilo` (`ForumProfilePage`, one's own:
+  the real name or a pseudonym, never both, the declared qualification, the subjects) and `/forum/profili/:profileId`
+  (`ForumPublicProfilePage`: the public page, its validated contributions, «Non è chi dice di essere»). Behind the server's
+  switch `forum_identity`, which `GET /forum/profile` says as `required` (`useOwnForumProfile`, read by each page that needs
+  it, kept in no store): off, or unknown, both addresses go back to the Community, and its names, links and lines are as
+  without profiles (`ForumIdentityContext`). The form says before saving when the real name will show on what is already
+  published. «Segnalazioni sui profili» (`/forum/moderazione/profili`, `ProfileReportsQueue`) is an administrator's, while
+  the switch is on: withdraw a name, with the reason the person reads, file, give it back. A write refused for want of a profile says the server's words (`utils/forumWriteFailure.ts`).
+- `features/bulletin/CommunityNotifications` — the Community's notifications, over the list of discussions (a base Luca is
+  to refine; `GET /forum/notifications`, `POST …/read`): the unread ones, each a link that marks it read, «Segna come
+  lette», and «Tutte le notifiche» for the read ones (a hidden discussion is in no list: its author finds it there). They
+  never say who acted. `community` counts them on «Community» and in the section's `total`; «Dossier pubblici» counts
+  the rest, which its page clears.
 - `features/bulletin/` — the Forum. Its area «Dossier pubblici»: «I dossier di studio pubblicati dalla comunità» (spec
   `docs/superpowers/specs/2026-10-13-environments-into-forum-design.md`; it absorbed «Ambienti»). Folder and
   component names stay `bulletin` and `SharedEnvironment*` because they match the backend model; the route is
@@ -3327,7 +3572,8 @@ meant to stay split; add new features as new files, not inside the shells:
   «Risposta accettata», each reply's comments one level under it; voting, replying, commenting and «Segnala» use the
   controls the panel under an article draws (`search/discussionControls.tsx`: `VoteButton`, `ReplyForm`,
   `ReportButton`: 44 px to touch below `md`, the panel's size from it; the vote named «Vota la risposta di …, N voti»;
-  «Segnala» asks first in `ui/ConfirmDialog`, with «Annulla»); the panel's «Nuova glossa» asks the subject, optional
+  «Segnala» asks first in the page under its row, the reason from the server's closed list (`bulletin/reportReasons.ts`)
+  and a few words if wanted; a report refused keeps the question and its words); the panel's «Nuova glossa» asks the subject, optional
   («Materia (facoltativa)», sent as `materia` only when chosen), which the feed filters by, and counts replies as the
   Forum does (not the comments under them); the discussion's author alone sees «Accetta» on another's reply (`accept`, «Ritira l’accettazione» on
   the accepted one), and the discussion is read again after each change, its feed row following it. The author of a
@@ -3436,10 +3682,13 @@ meant to stay split; add new features as new files, not inside the shells:
   `TreeViewPanel.tsx` (the article index window).
 - `features/settings/` — **Impostazioni as a page** (LC84, L-73; it was `ui/SettingsModal`): `SettingsPage`, the
   route `/impostazioni`, with its parts as anchors (`#aspetto`, `#colori`, `#norme-rapide`, `#alias`, `#scorciatoie`,
-  `#aiuto`, `#sviluppo`, `#amministrazione`, `#dati`, `#merlt`, `#app-collegate`, `#informazioni`): an index at the left
+  `#aiuto`, `#sviluppo`, `#amministrazione`, `#dati`, `#merlt`, `#sessioni` (`SessionsSection`: the account's open web sessions, never in the desktop app), `#app-collegate`, `#informazioni`, and Work's four, `#work-regole`,
+  `#work-festivita`, `#work-liste`, `#work-modelli`): an index at the left
   from `lg`, a list at the top below it; the index changes the anchor with `replace`, and the part comes in view by the
   page's scroller alone (gotcha 34), followed for two seconds while the page grows (the aliases' catalog arrives late).
-  `KeyboardShortcutsSection`, `AliasSection` and `QuickNormsSection` are its parts (they were dialogs). Every caller asks
+  `KeyboardShortcutsSection`, `AliasSection` and `QuickNormsSection` are its parts (they were dialogs). «Work» (rules, holidays, lists and task templates: `work/WorkSettingsSection`, once Work's tab «Regole e liste») is a
+  group of the index and a part of the page only where `useWorkStatus()` is `present`, never on the web; `/work/impostazioni` is
+  `WorkSettingsRedirect` (`?vista=` becomes the anchor, `?elenco=` stays; absent, plain `/impostazioni`). Every caller asks
   the store (`openSettings(section)`, `settingsRequest`, session-only) and `Layout` turns the request into the
   navigation (`settingsRoute.ts`, `useSettingsRequests`), keeping where it came from (`settingsFrom` in the history's
   state): «Indietro» and Esc (pressed in the page or with the focus nowhere) go back there, or to `/` when it was
@@ -3636,7 +3885,10 @@ meant to stay split; add new features as new files, not inside the shells:
     The destination practice is created synchronously before `navigate('/')`
     (`searchesIntoOnePractice`, which passes its id on every search). Without
     `targetPracticeId` the results land in whichever practice is active when each
-    arrives.
+    arrives. Neither travels with the search, nor does `besideId` or `filters`: the request's
+    body is `searchRequestBody(params)` (`utils/searchRequest.ts`), the norm's fields by
+    name. A label is a dossier's, a practice's or a dropped file's name, often a client's
+    (G-621, G-678); `SearchPanel.practice.test.tsx` checks the body.
 16. **Capture the selection rect eagerly** — before `hidePopup()` /
     `removeAllRanges()`, because the selection is gone immediately after. The rect
     travels through `onAddNote(text, startOffset, rect)`.

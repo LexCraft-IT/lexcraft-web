@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate, Link, useLocation } from 'react
 import { Layout } from './components/layout/Layout';
 import { SearchPage } from './pages/SearchPage';
 import { AuthPage } from './pages/AuthPage';
+import { ForgotPasswordPage, ResetPasswordPage, VerifyEmailPage } from './components/auth/AccountLinkPages';
 import { ConsentProvider } from './features/merlt/consent/ConsentContext';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { ConnectGate } from './features/connections/ConnectGate';
@@ -26,9 +27,16 @@ import { lazy, Suspense, type ReactNode } from 'react';
 const DossierPage = lazy(() => PAGE_CODE.dossier().then(m => ({ default: m.DossierPage })));
 const BulletinBoardPage = lazy(() => PAGE_CODE.forum().then(m => ({ default: m.BulletinBoardPage })));
 const HistoryView = lazy(() => PAGE_CODE.history().then(m => ({ default: m.HistoryView })));
+const BookmarksPage = lazy(() => PAGE_CODE.bookmarks().then(m => ({ default: m.BookmarksPage })));
 const ForumCommunityPage = lazy(() => PAGE_CODE.community().then(m => ({ default: m.ForumCommunityPage })));
+const ForumModerationPage = lazy(() => PAGE_CODE.moderation().then(m => ({ default: m.ForumModerationPage })));
+const ForumProfilePage = lazy(() => PAGE_CODE.forumProfile().then(m => ({ default: m.ForumProfilePage })));
+const ForumPublicProfilePage = lazy(() => PAGE_CODE.forumPublicProfile().then(m => ({ default: m.ForumPublicProfilePage })));
 const DocumentReviewPage = lazy(() => PAGE_CODE.documents().then(m => ({ default: m.DocumentReviewPage })));
 const RassegneSearchPage = lazy(() => PAGE_CODE.rassegne().then(m => ({ default: m.RassegneSearchPage })));
+const RassegneVolumesPage = lazy(() => PAGE_CODE.rassegneVolumes().then(m => ({ default: m.RassegneVolumesPage })));
+const AuthoritiesPage = lazy(() => PAGE_CODE.measures().then(m => ({ default: m.AuthoritiesPage })));
+const MeasurePage = lazy(() => PAGE_CODE.measures().then(m => ({ default: m.MeasurePage })));
 const CreditsPage = lazy(() => PAGE_CODE.credits().then(m => ({ default: m.CreditsPage })));
 const ConnectAiAppPage = lazy(() => PAGE_CODE.connectAiApp().then(m => ({ default: m.ConnectAiAppPage })));
 const OpusPage = lazy(() => PAGE_CODE.opus().then(([m]) => ({ default: m.OpusPage })));
@@ -44,12 +52,15 @@ const WorkRoute = lazy(() => workViews().then(m => ({ default: m.WorkRoute })));
 const WorkQuadroView = lazy(() => workViews().then(m => ({ default: m.WorkQuadroView })));
 const WorkRegisterView = lazy(() => workViews().then(m => ({ default: m.WorkRegisterView })));
 const WorkPracticePage = lazy(() => workViews().then(m => ({ default: m.WorkPracticePage })));
-const WorkAgendaView = lazy(() => workViews().then(m => ({ default: m.WorkAgendaView })));
+const AgendaMonthView = lazy(() => workViews().then(m => ({ default: m.AgendaMonthView })));
 const WorkActsView = lazy(() => workViews().then(m => ({ default: m.WorkActsView })));
-const WorkAlarmsView = lazy(() => workViews().then(m => ({ default: m.WorkAlarmsView })));
-const WorkPersonView = lazy(() => workViews().then(m => ({ default: m.WorkPersonView })));
-const WorkAreaView = lazy(() => workViews().then(m => ({ default: m.WorkAreaView })));
-const WorkSettingsView = lazy(() => workViews().then(m => ({ default: m.WorkSettingsView })));
+const WorkRubricaView = lazy(() => workViews().then(m => ({ default: m.WorkRubricaView })));
+const WorkOreView = lazy(() => workViews().then(m => ({ default: m.WorkOreView })));
+const WorkDaFatturareView = lazy(() => workViews().then(m => ({ default: m.WorkDaFatturareView })));
+const WorkCompensiView = lazy(() => workViews().then(m => ({ default: m.WorkCompensiView })));
+const PersonRedirect = lazy(() => workViews().then(m => ({ default: m.PersonRedirect })));
+const AreaRedirect = lazy(() => workViews().then(m => ({ default: m.AreaRedirect })));
+const WorkSettingsRedirect = lazy(() => workViews().then(m => ({ default: m.WorkSettingsRedirect })));
 const AdminPage = lazy(() => import('./pages/AdminPage').then(m => ({ default: m.AdminPage })));
 const MerltHubPage = lazy(() =>
   import('./pages/MerltHubPage').then(m => ({ default: m.MerltHubPage })),
@@ -70,6 +81,9 @@ const MyCardsView = lazy(() =>
 const ValidationQueueView = lazy(() =>
   import('./components/features/studia/ValidationQueueView').then(m => ({ default: m.ValidationQueueView })),
 );
+const RecitalsPage = lazy(() =>
+  import('./components/features/recitals/RecitalsPage').then(m => ({ default: m.RecitalsPage })),
+);
 const ReviewHome = lazy(() => PAGE_CODE.learn().then(m => ({ default: m.ReviewHome })));
 const CoursesView = lazy(() =>
   import('./components/features/studia/corsi/CoursesView').then(m => ({ default: m.CoursesView })),
@@ -83,8 +97,17 @@ const ModuleSession = lazy(() =>
 const ExamSession = lazy(() =>
   import('./components/features/studia/corsi/ExamSession').then(m => ({ default: m.ExamSession })),
 );
+const TracesView = lazy(() =>
+  import('./components/features/studia/tracce/TracesView').then(m => ({ default: m.TracesView })),
+);
+const TracePage = lazy(() =>
+  import('./components/features/studia/tracce/TracePage').then(m => ({ default: m.TracePage })),
+);
 const ProgressPage = lazy(() =>
   import('./components/features/studia/progress/ProgressPage').then(m => ({ default: m.ProgressPage })),
+);
+const SimulationPage = lazy(() =>
+  import('./components/features/studia/simulazione/SimulationPage').then(m => ({ default: m.SimulationPage })),
 );
 // Small and eager: what the lesson's frame shows while the session's code loads.
 import { LessonLoading } from './components/features/studia/LessonFrame';
@@ -128,7 +151,7 @@ function NotFoundPage() {
         L'indirizzo che hai aperto non esiste o non è più disponibile.
       </p>
       {/* The page's one way on, so a button's look and 44 px at every width (Q1); a link still, since it leads elsewhere. */}
-      <Link to="/" className={cn(buttonClassName('primary', 'lg'), 'mt-2')}>
+      <Link to="/" className={cn(buttonClassName('primary', 'lg', true), 'mt-2')}>
         Torna alla ricerca
       </Link>
     </div>
@@ -149,6 +172,10 @@ function App() {
           <Route path="/login" element={null} />
           <Route path="/register" element={null} />
         </Route>
+        {/* The pages the self-service mails lead to (spec 2026-12-13-auth-self-service-design): public. */}
+        <Route path="/verify-email" element={<VerifyEmailPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
         {/* The sources and their licences: public, so an attribution reads without an account. */}
         <Route path="/crediti" element={<PageBoundary><CreditsPage /></PageBoundary>} />
         {/* The OAuth consent page (MCP spike), outside the app layout: signed in, the page; not signed in, the sign-in
@@ -174,6 +201,8 @@ function App() {
             <Route path="scadenziario" element={<TodayView />} />
             <Route path="prossimi" element={<UpcomingView />} />
             <Route path="ingresso" element={<InboxView />} />
+            {/* The Agenda's month, only where Work is (the desktop app); online it leads back to «Scadenziario». */}
+            <Route path="mese" element={<WorkRoute><AgendaMonthView /></WorkRoute>} />
             <Route path="cestino" element={<TaskTrashView />} />
             {/* D-324: the desktop app's; announced in Work (LC47). */}
             <Route path="pseudonimizzatore" element={<ComingSoon>
@@ -196,25 +225,46 @@ function App() {
             <Route path="work/quadro" element={<WorkRoute><WorkQuadroView /></WorkRoute>} />
             <Route path="work/registro" element={<WorkRoute><WorkRegisterView /></WorkRoute>} />
             <Route path="work/registro/:code" element={<WorkRoute><WorkPracticePage /></WorkRoute>} />
-            <Route path="work/agenda" element={<WorkRoute><WorkAgendaView /></WorkRoute>} />
             {/* «Atti» (the telematic filings) is at /work/depositi: /work/atti stays LC53's redirect below. */}
             <Route path="work/depositi" element={<WorkRoute><WorkActsView /></WorkRoute>} />
-            <Route path="work/allarmi" element={<WorkRoute><WorkAlarmsView /></WorkRoute>} />
-            <Route path="work/persona/:person" element={<WorkRoute><WorkPersonView /></WorkRoute>} />
-            <Route path="work/area/:area" element={<WorkRoute><WorkAreaView /></WorkRoute>} />
-            <Route path="work/impostazioni" element={<WorkRoute><WorkSettingsView /></WorkRoute>} />
+            {/* The address book, the hours, what is to bill and the fees: each an area's folder of `features/work/` (phase 0 of the Work UI plan). */}
+            <Route path="work/rubrica" element={<WorkRoute><WorkRubricaView /></WorkRoute>} />
+            <Route path="work/ore" element={<WorkRoute><WorkOreView /></WorkRoute>} />
+            <Route path="work/da-fatturare" element={<WorkRoute><WorkDaFatturareView /></WorkRoute>} />
+            <Route path="work/compensi" element={<WorkRoute><WorkCompensiView /></WorkRoute>} />
           </Route>
+          {/* The Agenda took the old Agenda, the Allarmi («Avvisi», a band of the Agenda) and the person's and area's pages (its filters). */}
+          <Route path="work/agenda" element={<Navigate to="/work/prossimi" replace />} />
+          <Route path="work/allarmi" element={<Navigate to="/work/scadenziario?avvisi=tutti" replace />} />
+          <Route path="work/persona/:person" element={<PersonRedirect />} />
+          <Route path="work/area/:area" element={<AreaRedirect />} />
+          {/* «Regole e liste» left Work's tabs: Impostazioni's «Work» part is where it lives (the gate decides where it leads). */}
+          <Route path="work/impostazioni" element={<WorkSettingsRedirect />} />
           {/* LC53: the act editor is gone; its addresses lead to the act's dossier («Atti» tab), else to the dossiers. */}
           <Route path="work/atti" element={<Navigate to="/pratiche" replace />} />
           <Route path="work/atti/:id" element={<OldAttoRedirect />} />
           <Route path="history" element={<HistoryView />} />
+          <Route path="segnalibri" element={<BookmarksPage />} />
           <Route path="environments" element={<EnvironmentsRedirect />} />
           {/* The Forum's two areas: «Dossier pubblici» at its old address, «Community» with one discussion at its own. */}
           <Route path="forum" element={<BulletinBoardPage />} />
           <Route path="forum/community" element={<ForumCommunityPage />} />
           <Route path="forum/community/:threadId" element={<ForumCommunityPage />} />
+          {/* The Community's moderation: the page asks the server, which answers its moderators alone. */}
+          <Route path="forum/moderazione" element={<ForumModerationPage />} />
+          <Route path="forum/moderazione/profili" element={<ForumModerationPage area="profiles" />} />
+          {/* The Forum's profile, behind the server's switch `forum_identity`: off, both go back to the Community. */}
+          <Route path="forum/profilo" element={<ForumProfilePage />} />
+          <Route path="forum/profili/:profileId" element={<ForumPublicProfilePage />} />
           <Route path="documents" element={<DocumentReviewPage />} />
+          {/* «Prassi e autorità» and a measure's page: `/provvedimenti/garante-privacy/2023-03-30/112` (golden file, `measures`) */}
+          <Route path="provvedimenti" element={<AuthoritiesPage />} />
+          <Route path="provvedimenti/*" element={<MeasurePage />} />
           <Route path="rassegne" element={<RassegneSearchPage />} />
+          <Route path="rassegne/volumi" element={<RassegneVolumesPage />} />
+          <Route path="rassegne/volumi/:volume" element={<RassegneVolumesPage />} />
+          <Route path="rassegne/volumi/:volume/:sezione" element={<RassegneVolumesPage />} />
+          <Route path="considerando" element={<RecitalsPage />} />
           {/* How to connect an AI application through MCP, and the connected ones (user menu). */}
           <Route path="collega-app" element={<ConnectAiAppPage />} />
           <Route path="impostazioni" element={<SettingsPage />} />
@@ -298,6 +348,11 @@ function App() {
               <Route path="percorsi/:id/moduli/:moduloId" element={<Suspense fallback={<LessonLoading />}><ModuleSession /></Suspense>} />
               {/* The course's final exam (LC9), in the same frame. */}
               <Route path="percorsi/:id/esami/:esameId" element={<Suspense fallback={<LessonLoading />}><ExamSession /></Suspense>} />
+              {/* The exam traces (spec 2026-12-03-learn-exam-traces-design): only while the switch `lingo_traces` is on. */}
+              <Route path="tracce" element={<TracesView />} />
+              <Route path="tracce/:id" element={<TracePage />} />
+              {/* The simulation of the written test on a trace, in the lesson's frame. */}
+              <Route path="tracce/:id/simulazione" element={<Suspense fallback={<LessonLoading />}><SimulationPage /></Suspense>} />
               <Route path="progressi" element={<ProgressPage />} />
               <Route path="schede" element={<MyCardsView />} />
               <Route path="schede/:id" element={<MyCardsView />} />

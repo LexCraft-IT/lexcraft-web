@@ -125,14 +125,15 @@ describe('SearchPanel with the windows beside (spec §4.5)', () => {
     await waitFor(() => expect(s().practices[0].beside.map((b) => b.id)).toEqual([
       decisionWindowId(decisionId), articleWindowId(practice.acts[0].id, articleKey),
     ]));
-    // The search carried the window as its asker; the row did not open in the table.
-    expect(env.requests[0]).toMatchObject({ besideId: decisionWindowId(decisionId) });
+    // The window was the search's asker (the article is beside it, above) and the server was not told of it; the
+    // row did not open in the table.
+    expect(env.requests[0]).not.toHaveProperty('besideId');
     expect(Object.values(s().practiceRows).some(Boolean)).toBe(false);
     expect(s().pendingReveal).toBeNull();
     await waitFor(() => expect(screen.getAllByTestId('reader').map((r) => r.getAttribute('data-variant'))).toEqual(['beside']));
   });
 
-  it('with two windows open, the cited norm replaces the oldest OTHER window: the asker, the oldest, stays', async () => {
+  it('with two windows open, the cited norm opens beside them: nothing is replaced', async () => {
     env.lines = [ccArticle('2043')];
     const { practiceId, actId } = s().addArticlesToPractice(null, L24, [article(L24, '5')]);
     const five = practiceArticleKey(article(L24, '5'));
@@ -146,11 +147,11 @@ describe('SearchPanel with the windows beside (spec §4.5)', () => {
     const cited = s().practices[0].acts.find((a) => a.id !== actId);
     if (!cited) throw new Error('the cited act did not land');
     await waitFor(() => expect(s().practices[0].beside.map((b) => b.id)).toEqual([
-      decisionWindowId(decisionId), articleWindowId(cited.id, practiceArticleKey(cited.articles[0])),
+      decisionWindowId(decisionId), articleWindowId(actId, five), articleWindowId(cited.id, practiceArticleKey(cited.articles[0])),
     ]));
   });
 
-  it('a norm cited from an article window that the act already holds opens beside it, replacing the other window, nothing searched', async () => {
+  it('a norm cited from an article window that the act already holds opens beside the windows already open, nothing searched', async () => {
     env.jumpTo = '7';
     const { practiceId, actId } = s().addArticlesToPractice(null, L24, [article(L24, '5'), article(L24, '7')]);
     const five = practiceArticleKey(article(L24, '5'));
@@ -162,7 +163,7 @@ describe('SearchPanel with the windows beside (spec §4.5)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Citazione in art. 5 (beside)' }));
     const seven = practiceArticleKey(article(L24, '7'));
     await waitFor(() => expect(s().practices[0].beside.map((b) => b.id)).toEqual([
-      articleWindowId(actId, five), articleWindowId(actId, seven),
+      articleWindowId(actId, five), decisionWindowId(decisionId), articleWindowId(actId, seven),
     ]));
     expect(env.requests).toEqual([]);
   });
@@ -184,8 +185,8 @@ describe('SearchPanel with the windows beside (spec §4.5)', () => {
     panel();
     fireEvent.click(await screen.findByRole('button', { name: "Cita l'art. 2043 c.c." }));
     await waitFor(() => expect(env.requests.some((r) => r.annex === '2')).toBe(true));
-    // The annex search carries the window that asked.
-    expect(env.requests.find((r) => r.annex === '2')).toMatchObject({ besideId: decisionWindowId(decisionId) });
+    // The annex search keeps the window that asked (its article opens beside it, below) without naming it to the server.
+    expect(env.requests.find((r) => r.annex === '2')).not.toHaveProperty('besideId');
     await waitFor(() => {
       const practice = s().practices[0];
       const articles = practice.acts.flatMap((a) => a.articles.map((x) => `${x.norma_data.allegato ?? ''}:${x.norma_data.numero_articolo}`));

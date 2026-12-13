@@ -1,27 +1,41 @@
 import { useLayoutEffect, useRef } from 'react';
-import { Link, useLocation, useOutlet } from 'react-router-dom';
+import { Link, Navigate, useLocation, useOutlet } from 'react-router-dom';
 import { scrollParentOf } from '../practice/practiceView';
-import { CalendarDays, CalendarCheck, Inbox, Trash2 } from 'lucide-react';
+import { CalendarDays, CalendarCheck, CalendarRange, Inbox, Plus, Trash2 } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { pageName } from '../../../features/sections/pageNames';
 import { PageFrame } from '../../layout/PageFrame';
 import { ViewSlide } from '../../layout/ViewSlide';
 import { SegmentedTabLinks } from '../../ui/SegmentedTabs';
 import { buttonClassName } from '../../ui/buttonStyles';
+import { Button } from '../../ui/Button';
 import { plannerStore } from './plannerStore';
 import { setFootBarRoom } from '../../ui/notifications/footBar';
+import { AvvisiBand } from '../work/AvvisiBand';
+import { useWorkStatus } from '../work/useWorkStatus';
+import { WorkEventSheet } from '../work/WorkEventSheet';
+import { ImpegnoAssigneesProvider } from '../work/impegni/ImpegnoAssignees';
 import { TASK_BASE, TaskSectionContext, type TaskSection } from './taskSection';
 
-/** The planner's three views, tabs of the page since Work's bar lists only its five entries (D-315, LC8): the short
- *  word on a phone, where they are the bar at the foot, the full name from `md`, one name each (LC83). */
+/** The planner's views, tabs of the page since Work's bar lists only its five entries (D-315, LC8): the short
+ *  word on a phone, where they are the bar at the foot, the full name from `md`, one name each (LC83). Where Work is
+ *  (the desktop app) «Prossimi giorni» is «Settimana», which holds the week's events with the tasks, and «Mese»
+ *  is added: the Agenda, one page for tasks and events. Online it is the planner as it was: the tasks alone. */
 const VIEWS = [
   { path: 'scadenziario', label: 'Scadenziario', short: 'Scadenziario', icon: CalendarCheck },
   { path: 'prossimi', label: 'Prossimi giorni', short: 'Prossimi', icon: CalendarDays },
   { path: 'ingresso', label: "Lista d'ingresso", short: 'Ingresso', icon: Inbox },
 ];
+// Three views: «Oggi», «Settimana», «Mese». The «Lista d'ingresso» is not a tab (Luca, 4 Dec 2026: a duplication): a task
+// with no date is Oggi's «Senza data» group.
+const WORK_VIEWS = [
+  { ...VIEWS[0], label: 'Oggi', short: 'Oggi' },
+  { path: 'prossimi', label: 'Settimana', short: 'Settimana', icon: CalendarDays },
+  { path: 'mese', label: 'Mese', short: 'Mese', icon: CalendarRange },
+];
 
 /** The views in the tabs' order, the trash after them (its way back is the tabs): the order of their slide (LC98). */
-const VIEW_ORDER = [...VIEWS.map((view) => view.path), 'cestino'];
+const orderOf = (views: typeof VIEWS) => [...views.map((view) => view.path), 'cestino'];
 
 /** `Button variant="secondary"`'s look (LC110). Below `lg` `IconButton`'s square with the icon, the words for a screen
  *  reader (LC38): at 768 px the title, the tabs and both options in words do not fit one row (LC83). From `lg` the
@@ -43,12 +57,16 @@ export function OpusPage() {
   // The Forum too, at `/forum/attivita` (Luca 27-11), with the «forum» ones.
   const under = (base: string) => pathname === base || pathname.startsWith(`${base}/`);
   const section: TaskSection = under(TASK_BASE.learn) ? 'learn' : under(TASK_BASE.forum) ? 'forum' : 'work';
+  // Work's Agenda (desktop app): the gate says whether the events are there; unknown or absent, it is the planner.
+  const gate = useWorkStatus(section === 'work');
+  const workOn = section === 'work' && gate.state === 'present';
+  const views = workOn ? WORK_VIEWS : VIEWS;
   const base = TASK_BASE[section];
   // The view's segment under the section's base: «scadenziario», «cestino», a tool that is coming.
   const viewPath = pathname.slice(base.length + 1).split('/')[0] ?? '';
   // The trash's link belongs to the three views; the tabs to them and to the trash, as its way back (#448). Neither on
   // the tools that are coming.
-  const inView = VIEWS.some((view) => view.path === viewPath);
+  const inView = views.some((view) => view.path === viewPath);
   const inTrash = viewPath === 'cestino';
   const inboxCount = plannerStore((s) => s.inboxCount);
   const tabs = useRef<HTMLDivElement>(null);
@@ -81,16 +99,20 @@ export function OpusPage() {
     const stuckAt = mark.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
     if (scroller.scrollTop > stuckAt) scroller.scrollTop = stuckAt;
   };
+  // The inbox is not a tab where Work is: its tasks are Oggi's «Senza data».
+  if (workOn && viewPath === 'ingresso') return <Navigate to={`${base}/scadenziario`} replace />;
   return (
     <PageFrame
       // «Attività» over the three views (LC130); the trash and the tools that are coming keep their own name (L-37).
-      title={inView ? 'Attività' : pageName(pathname) ?? 'Attività'}
+      title={inView ? (section === 'work' ? 'Agenda' : 'Attività') : pageName(pathname) ?? 'Attività'}
       kicker={section === 'learn' ? 'gymnasium' : section === 'forum' ? 'forum' : 'opus'}
       section={section === 'learn' ? 'gymnasium' : section === 'forum' ? 'forum' : 'opus'}
       className="h-full"
+      // On a phone the header is a stacking context of its own (`sticky-veil` isolates): without a z-index of its own the
+      // bar at the foot, fixed inside it, is painted under the view's content, which comes later. z-30: under the windows.
       // On a phone the options are icons beside the title (LC33, after Todoist: the title, then the list).
       actionBeside
-      headerClassName={(inView || inTrash) ? 'sticky-veil md:flex-wrap md:gap-y-3 md:sticky md:top-[var(--phone-bar-offset,0px)] md:z-10 md:py-1.5' : undefined}
+      headerClassName={(inView || inTrash) ? 'sticky-veil max-md:relative max-md:z-30 md:flex-wrap md:gap-y-3 md:sticky md:top-[var(--phone-bar-offset,0px)] md:z-10 md:py-1.5' : undefined}
       beside={(inView || inTrash) && (
         // `SegmentedTabLinks` (LC110): each view has its address. On a phone the views are a bar at the screen's foot,
         // where the thumb is (LC33, after Todoist's «In arrivo · Oggi · Prossime»); from md a row of their own under the
@@ -108,9 +130,9 @@ export function OpusPage() {
             footBar
             onNavigate={keepPlace}
             className="w-full md:w-fit"
-            // 13 px from md, as the section tabs; 12 under the icons of the bar at the foot (the consultant, LC111).
-            tabClassName="whitespace-nowrap md:px-4 md:text-[13px]"
-            links={VIEWS.map((view) => ({
+            // 12 px, as the section tabs and the bar at the foot (the consultant, LC111): the dense bars' step of the scale.
+            tabClassName="whitespace-nowrap md:px-4"
+            links={views.map((view) => ({
               to: `${base}/${view.path}`,
               icon: <view.icon size={20} strokeWidth={1.75} />,
               label: (
@@ -133,6 +155,16 @@ export function OpusPage() {
         </div>
       )}
       action={inView && (<>
+        {/* The one way in for a task, a hearing, a term or a check: the same window as the key «c». */}
+        {workOn && (
+          <Button
+            onClick={() => plannerStore.getState().openQuickAdd(null)}
+            icon={<Plus size={15} aria-hidden />}
+            className="min-h-11 max-lg:min-w-11 max-lg:px-0"
+          >
+            <span className="max-lg:sr-only">Nuovo impegno</span>
+          </Button>
+        )}
         <Link to={`${base}/cestino`} aria-label="Cestino dei compiti" className={HEADER_BUTTON}>
           <Trash2 size={15} aria-hidden />
           <span aria-hidden className="max-lg:hidden">Cestino</span>
@@ -141,11 +173,16 @@ export function OpusPage() {
     >
       {/* At least a screen tall: a view that mounts empty while it loads never shortens the page under the reader. It
           slides in from the side of its tab (LC98). */}
-      <ViewSlide view={viewPath} order={VIEW_ORDER}>
+      {/* The avvisi hold the top of the Agenda's views, not the trash's; they do not slide with the view. */}
+      {workOn && inView && <div className="pb-4"><AvvisiBand /></div>}
+      <ViewSlide view={viewPath} order={orderOf(views)}>
         <div className={cn('min-h-[calc(100dvh-8rem)]', (inView || inTrash) && 'max-md:pb-24')}>
-          <TaskSectionContext.Provider value={section}>{outlet}</TaskSectionContext.Provider>
+          <ImpegnoAssigneesProvider enabled={workOn}>
+            <TaskSectionContext.Provider value={section}>{outlet}</TaskSectionContext.Provider>
+          </ImpegnoAssigneesProvider>
         </div>
       </ViewSlide>
+      {workOn && <WorkEventSheet />}
     </PageFrame>
   );
 }

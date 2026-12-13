@@ -19,7 +19,7 @@ export const HEADER_BUTTON = cn(buttonClassName('secondary'), 'min-w-11 px-3 whi
 export const HEADER_ICON_BUTTON = cn(buttonClassName('secondary'), 'min-w-11 px-0 md:min-w-9');
 
 /** A block's heading: the reader's serif, sentence case, no small capitals. */
-export const SECTION_HEADING = 'font-sans text-lg font-medium tracking-tight text-slate-900 dark:text-slate-50';
+export const SECTION_HEADING = 'font-serif text-lg font-medium tracking-tight text-slate-900 dark:text-slate-50';
 
 /** The count beside a block's heading. */
 export const SECTION_COUNT = 'font-sans text-sm font-normal text-slate-600 dark:text-slate-400';
@@ -35,14 +35,6 @@ export const ROW_LINE = 'text-[13px] leading-snug text-slate-600 dark:text-slate
 
 /** A row's toggle (`role="button"`), the article's or the decision's: its title, grey line and signs. */
 export const ROW_TOGGLE = `flex min-h-[44px] min-w-0 flex-1 cursor-pointer items-start gap-2 rounded-md py-2.5 ${FOCUS_RING}`;
-
-/**
- * The box of a row's sign on the star's line: the application's traffic light (D7b, `AiReviewSignal`) and, on an
- * article's closed row, the notes' count. In the row's toggle, as tall as the buttons beside it (`ROW_REMOVE`, 44 px) and across
- * the toggle's own padding (its `py-2.5`, `ROW_TOGGLE`: the two change together), its sign centred in it. Inline after
- * the title the light sat 1 to 3 px higher, the count 2.
- */
-export const ROW_SIGN = '-my-2.5 flex h-11 shrink-0 items-center';
 
 /**
  * The removal at a row's right end, on an `IconButton size="lg"` (44 px square at every width): always there, as the

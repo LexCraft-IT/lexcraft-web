@@ -4,6 +4,7 @@ import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom
 import { cn } from '../../../lib/utils';
 import { Z_INDEX } from '../../../constants/zIndex';
 import { useIsDesktop } from '../../../hooks/useIsDesktop';
+import { ONLINE_SECTION_NOTES } from '../../../services/api';
 import { studiaService } from '../../../services/studiaService';
 import { appStore, useAppStore } from '../../../store/useAppStore';
 import { invalidateArticleCards } from '../../../utils/articleCardsCache';
@@ -11,6 +12,7 @@ import type { AncoraScheda, Scheda } from '../../../types/studia';
 import { showUndoToast } from '../../../hooks/useUndoableAction';
 import { trashService } from '../../../services/trashService';
 import { Button } from '../../ui/Button';
+import { OnlineSectionNote } from '../../ui/OnlineSectionNote';
 import { Toast } from '../../ui/Toast';
 import { CardDetail, type CardDetailProps } from './CardDetail';
 import { CardFilters } from './CardFilters';
@@ -190,7 +192,7 @@ export function MyCardsView() {
     }),
     [filterState, q],
   );
-  const { cards, groups, loadMore, hasMore, loading, settled, error, refresh } = useMyCards(filters);
+  const { cards, groups, loadMore, hasMore, loading, settled, error, onlineOnly, refresh } = useMyCards(filters);
   const filtered = Boolean(q) || Object.values(filterState).some(Boolean);
 
   const [knownActs, setKnownActs] = useState<ReadonlyMap<string, string>>(new Map());
@@ -350,6 +352,9 @@ export function MyCardsView() {
       + Nuova scheda
     </Button>
   );
+
+  // The desktop app (local mode): Learn lives online only. The note alone: no filters, no «+ Nuova scheda».
+  if (onlineOnly) return <OnlineSectionNote text={ONLINE_SECTION_NOTES.learn} />;
 
   return (
     <section className="space-y-4 pb-8">

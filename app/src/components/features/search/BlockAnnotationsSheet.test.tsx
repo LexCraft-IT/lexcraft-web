@@ -271,7 +271,9 @@ describe('BlockAnnotationsSheet — a block\'s sign, a space under the block (A4
     expect(first.props.onClose).not.toHaveBeenCalled();
     first.unmount();
     document.body.innerHTML = '';
-    const only = setup([h1], []);
+    // A block holds a sign, and so a space, only for more than the reader's plain highlights (the owners, 12 Dec 2026): its last
+    // note is what closes it.
+    const only = setup([], [n1]);
     dialog = await screen.findByRole('region', { name: TITLE });
     fireEvent.click(within(dialog).getByRole('button', { name: /Rimuovi/ }));
     expect(only.props.onClose).toHaveBeenCalled();
@@ -346,7 +348,7 @@ describe('BlockAnnotationsSheet — a block\'s sign, a space under the block (A4
   });
 
   it('credits an imported highlight to its author', async () => {
-    setup([{ ...h1, sourceSuggestionId: 's1', originalAuthor: { id: 'u', username: 'marta' } }], []);
+    setup([{ ...h1, sourceSuggestionId: 's1', originalAuthor: { id: 'u', username: 'marta' } }]);
     const dialog = await screen.findByRole('region', { name: TITLE });
     expect(within(dialog).getByTitle('Suggerita da @marta')).toBeInTheDocument();
   });

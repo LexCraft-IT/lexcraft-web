@@ -2,10 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Check } from 'lucide-react';
 import { articleDiscussionService } from '../../../services/articleDiscussionService';
-import type { CommunityItem, CommunityReply, CommunityThread } from '../../../types/community';
+import type { CommunityAuthor, CommunityItem, CommunityReply, CommunityThread } from '../../../types/community';
 import { MATERIA_LABEL } from '../studia/studiaLabels';
 import { ReplyForm, ReportButton, VoteButton } from '../search/discussionControls';
 import { voteFailure } from '../search/voteFailure';
+import { forumWriteFailure } from '../../../utils/forumWriteFailure';
+import { useForumIdentity } from './forumIdentity';
+import { profilePath, qualificationLabel } from './forumProfileLabels';
+import { HiddenNotice } from './HiddenNotice';
 import { CommunityTarget } from './CommunityTarget';
 import { FOCUS_RING } from '../../../constants/interactions';
 import { Button } from '../../ui/Button';
@@ -13,6 +17,9 @@ import { Input } from '../../ui/Input';
 import { Textarea } from '../../ui/Textarea';
 import { WireConfirm } from '../../ui/wireConfirm/WireConfirm';
 import { getErrorMessage } from '../../../utils/errors';
+import { ONLINE_SECTION_NOTES, isOnlineSection } from '../../../services/api';
+import { useInDesktopApp } from '../../../hooks/useInDesktopApp';
+import { OnlineSectionNote } from '../../ui/OnlineSectionNote';
 import { cn } from '../../../lib/utils';
 
 export const COMMUNITY_PATH = '/forum/community';
@@ -31,15 +38,23 @@ export function Pill({ children, strong = false }: { children: React.ReactNode; 
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
 
-/** The author as the Forum shows a person (LC24, after LinkedIn's): an initial in a stone disc and the name. No
- *  qualification yet: the server does not send one (PRO-10). */
-export function AuthorName({ name, when }: { name: string; when?: string }) {
+/**
+ * The author as the Forum shows a person (LC24, after LinkedIn's): an initial in a stone disc and the name. While the
+ * profiles are on (`forum_identity`), the declared qualification too, and the name leads to the person's page; `plain`,
+ * inside a row that is a link already, it does not.
+ */
+export function AuthorName({ name, when, author, plain = false }: { name: string; when?: string; author?: CommunityAuthor; plain?: boolean }) {
+  const identity = useForumIdentity();
+  const qualification = identity ? qualificationLabel(author?.qualification) : null;
   return (
-    <span className="inline-flex items-center gap-1.5">
+    <span className="inline-flex flex-wrap items-center gap-x-1.5">
       <span aria-hidden className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-ink-300 text-[11px] font-semibold uppercase text-slate-800 dark:bg-ink-700 dark:text-slate-100">
         {name.charAt(0)}
       </span>
-      <span className="font-medium text-slate-800 dark:text-slate-200">{name}</span>
+      {identity && author?.id && !plain
+        ? <Link to={profilePath(author.id)} className={cn('rounded-sm font-medium text-slate-800 underline-offset-2 hover:underline dark:text-slate-200', FOCUS_RING)}>{name}</Link>
+        : <span className="font-medium text-slate-800 dark:text-slate-200">{name}</span>}
+      {qualification && <span className="text-slate-600 dark:text-slate-400">· {qualification}</span>}
       {when && <span className="text-slate-600 dark:text-slate-400">· {when}</span>}
     </span>
   );
@@ -101,8 +116,8 @@ function OwnCommands({ id, what, onEdit, onDelete }: { id: string; what: string;
   return (
     <>
       {/* `data-edit`: the edit closed, the focus comes back here (the button is drawn again, not kept). */}
-      <Button type="button" variant="link" onClick={onEdit} aria-label={`Modifica ${what}`} data-edit={id} className="text-xs">Modifica</Button>
-      <Button type="button" variant="link" onClick={(event) => onDelete(event.currentTarget)} aria-label={`Elimina ${what}`} className="text-xs">Elimina</Button>
+      <Button type="button" size="sm" variant="link" onClick={onEdit} aria-label={`Modifica ${what}`} data-edit={id}>Modifica</Button>
+      <Button type="button" size="sm" variant="link" onClick={(event) => onDelete(event.currentTarget)} aria-label={`Elimina ${what}`}>Elimina</Button>
     </>
   );
 }
@@ -123,7 +138,9 @@ interface Props {
  */
 export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
   const [thread, setThread] = useState<CommunityThread | null>(null);
-  const [loadError, setLoadError] = useState<'missing' | 'failed' | null>(null);
+  const [loadError, setLoadError] = useState<'missing' | 'failed' | 'online' | null>(null);
+  // In the desktop app the Community is read, never written: its writes are online-only (G-677).
+  const readOnly = useInDesktopApp();
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [commenting, setCommenting] = useState<string | null>(null);
@@ -148,7 +165,7 @@ export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
 
   const read = useCallback(() => articleDiscussionService.get(threadId).then(
     (answer) => ({ answer, failure: null }),
-    (err: unknown) => ({ answer: null, failure: statusOf(err) === 404 ? 'missing' as const : 'failed' as const }),
+    (err: unknown) => ({ answer: null, failure: isOnlineSection(err) ? 'online' as const : statusOf(err) === 404 ? 'missing' as const : 'failed' as const }),
   ), [threadId]);
 
   const apply = useCallback(({ answer, failure }: Awaited<ReturnType<typeof read>>) => {
@@ -194,6 +211,14 @@ export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
     </Link>
   );
 
+  if (loadError === 'online') {
+    return (
+      <div>
+        {back}
+        <OnlineSectionNote text={ONLINE_SECTION_NOTES.community} />
+      </div>
+    );
+  }
   if (loadError) {
     return (
       <div>
@@ -222,7 +247,9 @@ export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
   );
 
   const report = async (run: () => Promise<void>) => {
-    if (await act(run, 'Impossibile inviare la segnalazione. Riprova.', false)) setNotice('Segnalazione inviata ai moderatori.');
+    const sent = await act(run, (failure) => getErrorMessage(failure) || 'Impossibile inviare la segnalazione. Riprova.', false);
+    if (sent) setNotice('Segnalazione inviata ai moderatori.');
+    return sent;
   };
 
   const accept = (commentId: string | null) => act(
@@ -256,7 +283,7 @@ export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
   };
 
   const title = thread.deleted ? 'Discussione cancellata dall’autore' : thread.title || (thread.passage ? `«${thread.passage.quote}»` : 'Discussione su un passo');
-  const canAccept = (reply: CommunityReply) => thread.isOwner && !thread.deleted && !reply.isOwner && !reply.deleted && !reply.removed && !reply.hidden;
+  const canAccept = (reply: CommunityReply) => !readOnly && thread.isOwner && !thread.deleted && !reply.isOwner && !reply.deleted && !reply.removed && !reply.hidden;
   const visible = (item: CommunityItem) => !item.deleted && !item.removed;
 
   return (
@@ -264,7 +291,7 @@ export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
       {back}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-slate-600 dark:text-slate-400">
         {thread.materia && <span className="font-semibold text-slate-800 dark:text-slate-200">{MATERIA_LABEL[thread.materia]}</span>}
-        {thread.user.username ? <AuthorName name={thread.user.username} when={day(thread.createdAt)} /> : <span>{day(thread.createdAt)}</span>}
+        {thread.user.username ? <AuthorName name={thread.user.username} when={day(thread.createdAt)} author={thread.user} /> : <span>{day(thread.createdAt)}</span>}
       </div>
       <h2 id="community-thread-title" ref={heading} tabIndex={-1} className="mt-2 font-serif text-[28px] font-normal leading-tight text-slate-900 focus:outline-none dark:text-slate-50">
         {title}
@@ -272,6 +299,7 @@ export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
       <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
         <CommunityTarget {...thread} />
       </div>
+      {thread.hidden && <HiddenNotice hidden={thread.hidden} own={thread.isOwner} kind="thread" itemId={thread.id} readOnly={readOnly} onAppealed={load} className="mt-3" />}
       {editing === thread.id ? (
         <EditItem
           label="Modifica la discussione"
@@ -281,13 +309,13 @@ export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
           onSave={(edit) => saved(() => articleDiscussionService.editThread(thread.id, edit))}
         />
       ) : !thread.deleted && <p className="mt-4 max-w-measure whitespace-pre-wrap text-[15px] leading-relaxed text-slate-800 dark:text-slate-200">{thread.body}</p>}
-      <div className="mt-4 flex items-center gap-4 border-b border-slate-200 pb-4 md:gap-3 dark:border-slate-800">
+      <div className="mt-4 flex flex-wrap items-center gap-4 border-b border-slate-200 pb-4 md:gap-3 dark:border-slate-800">
         {/* One's own discussion: its count only, no «Segnala» (G-476); «Modifica» and «Elimina» instead (LC114). */}
-        <VoteButton voted={thread.userVoted} count={thread.voteCount} label="Vota la discussione" own={thread.isOwner} onVote={() => void vote()} />
-        {!thread.isOwner && !thread.deleted && (
-          <ReportButton label="Segnala la discussione" onReport={() => void report(() => articleDiscussionService.report(thread.id, 'segnalazione'))} />
+        <VoteButton voted={thread.userVoted} count={thread.voteCount} label="Vota la discussione" own={thread.isOwner || readOnly} onVote={() => void vote()} />
+        {!readOnly && !thread.isOwner && !thread.deleted && (
+          <ReportButton label="Segnala la discussione" onReport={(reason, details) => report(() => articleDiscussionService.report(thread.id, reason, details))} />
         )}
-        {thread.isOwner && !thread.deleted && editing !== thread.id && (
+        {!readOnly && thread.isOwner && !thread.deleted && editing !== thread.id && (
           <OwnCommands id={thread.id} what="la discussione" onEdit={() => setEditing(thread.id)} onDelete={(from) => ask({ kind: 'thread', id: thread.id, what: 'la discussione', from })} />
         )}
       </div>
@@ -305,10 +333,10 @@ export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
               {/* A reply as a row, not a card (LC24); «Risposta accettata» says the accepted one (no green edge besides it). */}
               <article className="py-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
-                  <AuthorName name={reply.user.username || 'utente senza nome'} when={day(reply.createdAt)} />
+                  <AuthorName name={reply.user.username || 'utente senza nome'} when={day(reply.createdAt)} author={reply.user} />
                   {reply.accepted && <AcceptedMark />}
                 </div>
-                {reply.hidden && <p className="mt-1 text-xs text-amber-800 dark:text-amber-300">Nascosta dalla moderazione.</p>}
+                {reply.hidden && <HiddenNotice hidden={reply.hidden} own={reply.isOwner} kind="comment" itemId={reply.id} readOnly={readOnly} onAppealed={load} className="mt-1" />}
                 {editing === reply.id ? (
                   <EditItem
                     label="Modifica la tua risposta"
@@ -319,26 +347,26 @@ export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
                 ) : itemText(reply)}
                 {visible(reply) && editing !== reply.id && (
                   <div className="mt-2 flex flex-wrap items-center gap-4 md:gap-3">
-                    <VoteButton voted={reply.userVoted} count={reply.voteCount} label={`Vota la risposta di ${reply.user.username}`} own={reply.isOwner} onVote={() => void voteReply(reply)} />
-                    {!thread.locked && (
+                    <VoteButton voted={reply.userVoted} count={reply.voteCount} label={`Vota la risposta di ${reply.user.username}`} own={reply.isOwner || readOnly} onVote={() => void voteReply(reply)} />
+                    {!readOnly && !thread.locked && (
                       // LC113: the common link, 36 px on a computer and 44 on a phone (it was 16 from md).
-                      <Button type="button" variant="link" onClick={() => setCommenting(commenting === reply.id ? null : reply.id)} aria-expanded={commenting === reply.id} aria-label={`Commenta la risposta di ${reply.user.username}`} className="text-xs">
+                      <Button type="button" size="sm" variant="link" onClick={() => setCommenting(commenting === reply.id ? null : reply.id)} aria-expanded={commenting === reply.id} aria-label={`Commenta la risposta di ${reply.user.username}`}>
                         Commenta
                       </Button>
                     )}
-                    {!reply.isOwner && (
-                      <ReportButton label={`Segnala la risposta di ${reply.user.username}`} onReport={() => void report(() => articleDiscussionService.reportComment(reply.id, 'segnalazione'))} />
+                    {!readOnly && !reply.isOwner && (
+                      <ReportButton label={`Segnala la risposta di ${reply.user.username}`} onReport={(reason, details) => report(() => articleDiscussionService.reportComment(reply.id, reason, details))} />
                     )}
-                    {reply.isOwner && (
+                    {!readOnly && reply.isOwner && (
                       <OwnCommands id={reply.id} what="la tua risposta" onEdit={() => setEditing(reply.id)} onDelete={(from) => ask({ kind: 'comment', id: reply.id, what: 'la tua risposta', from })} />
                     )}
                     {canAccept(reply) && (
                       <Button
-                        type="button"
+                        type="button" size="sm"
                         variant="secondary"
                         onClick={() => void accept(reply.accepted ? null : reply.id)}
                         aria-label={reply.accepted ? 'Ritira l’accettazione' : `Accetta la risposta di ${reply.user.username}`}
-                        className="ml-auto px-3 text-xs"
+                        className="ml-auto px-3"
                       >
                         {reply.accepted ? 'Ritira l’accettazione' : 'Accetta'}
                       </Button>
@@ -349,7 +377,8 @@ export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
                   <ul aria-label="Commenti a questa risposta" className="mt-3 space-y-3 border-l border-slate-300 pl-4 dark:border-slate-700">
                     {reply.comments.map(comment => (
                       <li key={comment.id}>
-                        <span className="text-[13px]"><AuthorName name={comment.user.username || 'utente senza nome'} when={day(comment.createdAt)} /></span>
+                        <span className="text-[13px]"><AuthorName name={comment.user.username || 'utente senza nome'} when={day(comment.createdAt)} author={comment.user} /></span>
+                        {comment.hidden && <HiddenNotice hidden={comment.hidden} own={comment.isOwner} kind="comment" itemId={comment.id} readOnly={readOnly} onAppealed={load} className="mt-1" />}
                         {editing === comment.id ? (
                           <EditItem
                             label="Modifica il tuo commento"
@@ -358,23 +387,23 @@ export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
                             onSave={({ body }) => saved(() => articleDiscussionService.editComment(comment.id, body))}
                           />
                         ) : itemText(comment)}
-                        {visible(comment) && editing !== comment.id && (
+                        {!readOnly && visible(comment) && editing !== comment.id && (
                           <div className="mt-1 flex flex-wrap items-center gap-4 md:gap-3">
                             {comment.isOwner
                               ? <OwnCommands id={comment.id} what="il tuo commento" onEdit={() => setEditing(comment.id)} onDelete={(from) => ask({ kind: 'comment', id: comment.id, what: 'il tuo commento', from })} />
-                              : <ReportButton label={`Segnala il commento di ${comment.user.username}`} onReport={() => void report(() => articleDiscussionService.reportComment(comment.id, 'segnalazione'))} />}
+                              : <ReportButton label={`Segnala il commento di ${comment.user.username}`} onReport={(reason, details) => report(() => articleDiscussionService.reportComment(comment.id, reason, details))} />}
                           </div>
                         )}
                       </li>
                     ))}
                   </ul>
                 )}
-                {commenting === reply.id && (
+                {!readOnly && commenting === reply.id && (
                   <ReplyForm
                     focusOnOpen
                     placeholder="Scrivi un commento…"
                     sendLabel="Invia commento"
-                    onSend={body => act(() => articleDiscussionService.comment(thread.id, body, reply.id), 'Impossibile pubblicare il commento.').then(ok => {
+                    onSend={body => act(() => articleDiscussionService.comment(thread.id, body, reply.id), (failure) => forumWriteFailure(failure, 'Impossibile pubblicare il commento.')).then(ok => {
                       if (ok) setCommenting(null);
                       return ok;
                     })}
@@ -386,9 +415,11 @@ export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
         </ul>
       )}
 
-      {thread.locked
+      {readOnly
+        ? <OnlineSectionNote text={ONLINE_SECTION_NOTES.communityWrite} className="mt-6" />
+        : thread.locked
         ? <p className="mt-6 text-sm text-slate-600 dark:text-slate-400">La discussione è chiusa: non si possono aggiungere risposte.</p>
-        : <ReplyForm onSend={body => act(() => articleDiscussionService.comment(thread.id, body, undefined), 'Impossibile pubblicare la risposta.')} />}
+        : <ReplyForm onSend={body => act(() => articleDiscussionService.comment(thread.id, body, undefined), (failure) => forumWriteFailure(failure, 'Impossibile pubblicare la risposta.'))} />}
 
       <WireConfirm
         open={asking}

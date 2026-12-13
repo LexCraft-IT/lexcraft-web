@@ -22,6 +22,7 @@ import { DossierNoteList } from '../dossier/DossierNoteList';
 import { removeItemsWithUndo } from '../dossier/removeItemsWithUndo';
 import { useEntryProposals } from '../../../hooks/useEntryProposals';
 import { useGlossPassage } from '../../../hooks/useGlossPassage';
+import { articleNumberLabel, partOf } from '../../../utils/articleParts';
 import { isGloss } from '../../../utils/aiReview';
 import { GLOSS_WORDS } from '../../../constants/glossWords';
 import { MoveProposalBar } from './MoveProposalBar';
@@ -34,13 +35,17 @@ import { Toast } from '../../ui/Toast';
 import { CopyModal, type CopyOptions } from '../../ui/CopyModal';
 import { AdvancedExportModal } from '../../ui/AdvancedExportModal';
 import { CitationPreviewPopup } from '../../ui/CitationPreviewPopup';
-import { DecisionPreviewPopup } from '../../ui/DecisionPreviewPopup';
+import { DecisionPreviewDialog } from '../decisions/DecisionPreviewDialog';
 import { useDecisionLinks } from '../../../hooks/useDecisionLinks';
 import { useCitationPreview } from '../../../hooks/useCitationPreview';
 import { useCitationLinks } from '../../../hooks/useCitationLinks';
-import { wrapCitationsInHtml, type ParsedCitationData } from '../../../utils/citationMatcher';
+import { useWholeWordSelection } from '../../../hooks/useWholeWordSelection';
+import { useCitationSpans } from '../../../hooks/useCitationSpans';
+import { citationMarks } from '../../../utils/citationSpans';
+import { wrapCitationsBeforeNotes, wrapCitationsInHtml, type ParsedCitationData } from '../../../utils/citationMatcher';
 import { wrapDecisionCitationsInHtml } from '../../../utils/decisionCitationMatcher';
 import { openCompareWithArticle, getCompareState } from '../../../hooks/useCompare';
+import { useComposingMark } from '../../../hooks/useComposingMark';
 import { useAnnotationActions } from '../../../hooks/useAnnotationActions';
 import { useInlineNoteAnchors } from '../../../hooks/useInlineNoteAnchors';
 import { useNoteOpener, useSignTarget } from '../../../hooks/useSignTarget';
@@ -82,6 +87,7 @@ import { useGlossMargin } from './useGlossMargin';
 import { useRegisterFindRoot } from '../../../hooks/useRegisterFindRoot';
 import { plainText } from '../../../utils/threadPassages';
 import { PassageThreadsStatus } from './PassageThreadsStatus';
+import { ArticlePartNotice } from './ArticlePartNotice';
 import { VersionBanner } from './VersionBanner';
 import { TextAtDateDialog } from './TextAtDateDialog';
 import { formatNormCitation, unversionedCitation, withCitation } from '../../../utils/citation';
@@ -192,6 +198,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         removeQuickNormByParams,
         isQuickNorm,
         bookmarks,
+        addBookmark,
+        removeBookmark,
     } = useAppStore(useShallow(s => ({
         annotations: s.annotations,
         removeAnnotation: s.removeAnnotation,
@@ -205,6 +213,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         removeQuickNormByParams: s.removeQuickNormByParams,
         isQuickNorm: s.isQuickNorm,
         bookmarks: s.bookmarks,
+        addBookmark: s.addBookmark,
+        removeBookmark: s.removeBookmark,
     })));
 
     // The search gestures go to whoever hosts the reading (LC52 c2); without a host, the store's search.
@@ -232,7 +242,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     const toggleSpace = (name: NonNullable<typeof space>) => setSpace((s) => (s === name ? null : name));
     const closeSpace = (name: NonNullable<typeof space>) => setSpace((s) => (s === name ? null : s));
     const dossierSpaceId = useId();
-    const [toastMessage, setToastMessage] = useState<{ text: string; type: 'success' | 'error' | 'info' } | null>(null);
+    const [toastMessage, setToastMessage] = useState<{ text: string; type: 'success' | 'error' | 'info'; link?: { text: string; to: string } } | null>(null);
     // Local visibility toggle: when true, the article body keeps the markup
     // (so highlights aren't lost) but renders `.highlight-mark` transparent
     // via the `.highlights-hidden` class scoped to contentRef. Per-article,
@@ -255,7 +265,6 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     // Citation preview hook - destructure to get stable function references
     const citationPreviewState = useCitationPreview();
     const { showPreview, hidePreview } = citationPreviewState;
-    const isHoveringPopupRef = useRef(false);
 
     // Full-consent contributors in the development mode get the inline NER feedback bar on the
     // citation preview popup (surface=article_xref, Loop β #2): a citation report, like the
@@ -317,9 +326,9 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     const discussionAnchor = useMemo(() => ({
         normaKey: itemKey,
         articleId: uniqueArticleId,
-        articleLabel: norma_data.numero_articolo,
+        articleLabel: articleNumberLabel(norma_data),
         version: norma_data.versione || norma_data.data_versione,
-    }), [itemKey, uniqueArticleId, norma_data.numero_articolo, norma_data.versione, norma_data.data_versione]);
+    }), [itemKey, uniqueArticleId, norma_data]);
 
     const plainArticle = useMemo(() => plainText(article_text || ''), [article_text]);
     const discussion = useDiscussionWiring({
@@ -362,8 +371,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         );
     }, [highlights, itemKey, uniqueArticleId]);
 
-    const showToast = (text: string, type: 'success' | 'error' | 'info' = 'success') => {
-        setToastMessage({ text, type });
+    const showToast = (text: string, type: 'success' | 'error' | 'info' = 'success', link?: { text: string; to: string }) => {
+        setToastMessage({ text, type, link });
     };
 
     // The reader's marks, as every surface that renders them does them (hooks/useAnnotationActions).
@@ -452,7 +461,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
 
     useEffect(() => {
         if (!toastMessage) return;
-        const timeout = setTimeout(() => setToastMessage(null), 3000);
+        const timeout = setTimeout(() => setToastMessage(null), toastMessage.link ? 6000 : 3000);
         return () => clearTimeout(timeout);
     }, [toastMessage]);
 
@@ -493,6 +502,17 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
             metadata: { source: 'quick_norm', label, params: quickNormParams },
         });
         showToast('Aggiunto alle norme rapide', 'success');
+    };
+
+    const bookmarkBusy = useRef(false);
+    const handleToggleBookmark = async () => {
+        if (readOnly || bookmarkBusy.current) return;
+        bookmarkBusy.current = true;
+        const done = isSavedArticle ? await removeBookmark(itemKey) : await addBookmark(norma_data);
+        bookmarkBusy.current = false;
+        if (!done) showToast(isSavedArticle ? 'Non riesco a togliere il segnalibro. Riprova.' : 'Non riesco a salvare il segnalibro. Riprova.', 'error');
+        else if (isSavedArticle) showToast('Tolto dai segnalibri: note ed evidenziazioni restano', 'info');
+        else showToast('Aggiunto ai segnalibri', 'success');
     };
 
     const handleAdvancedCopy = async (options: CopyOptions) => {
@@ -543,7 +563,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     };
 
     const articleSlug = () =>
-        slugify(`${norma_data.tipo_atto}-art-${norma_data.numero_articolo}`) || 'articolo';
+        slugify(`${norma_data.tipo_atto}-art-${articleNumberLabel(norma_data)}`) || 'articolo';
 
     const handleExportNotesTxt = () => {
         if (allPanelAnnotations.length === 0) {
@@ -573,6 +593,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 annex: norma_data.allegato,
                 version: (norma_data.versione as 'vigente' | 'originale') || 'vigente',
                 version_date: norma_data.data_versione || '',
+                ...(partOf(norma_data.parte) ? { parte: partOf(norma_data.parte) } : {}),
             };
             const shareUrl = buildSearchDeepLink(params, uniqueArticleId);
             await navigator.clipboard.writeText(shareUrl);
@@ -724,6 +745,17 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     const shownHighlights = readOnly ? NO_HIGHLIGHTS : withProposals;
     const shownAnnotations = readOnly ? NO_ANNOTATIONS : itemAnnotations;
     const shownThreads = readOnly ? NO_THREADS : locatedThreads;
+    // The update notes' citations as citex read them (G-626, G-627): the parser's links stand until they come, and
+    // whenever they do not.
+    const citationSpans = useCitationSpans(data.article_text_sha256, norma_data);
+    const noteCitations = useMemo(
+        () => citationMarks(article_text || '', structure.updates?.start ?? null, citationSpans, norma_data),
+        [article_text, structure, citationSpans, norma_data],
+    );
+    const droppedSpans = noteCitations?.dropped ?? 0;
+    useEffect(() => {
+        if (droppedSpans > 0) console.warn('[citations] spans whose text is not at their offsets, dropped:', droppedSpans);
+    }, [droppedSpans]);
     const markedHtml = useArticleMarkers({
         rawText: article_text || '',
         highlights: shownHighlights,
@@ -733,6 +765,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         threads: shownThreads,
         focusedThreadId: readOnly ? null : focusedThreadId,
         glosses: glossAnchors,
+        citations: noteCitations?.marks,
     });
     // What each block's sign counts, for the popover it opens (the renderer
     // derives the signs from the same inputs, through the same module).
@@ -761,8 +794,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     // The norms the text cites are linked first; the decisions (Normattiva's update notes cite the
     // Corte costituzionale) take what the norm links leave.
     const processedContent = useMemo(
-        () => wrapDecisionCitationsInHtml(wrapCitationsInHtml(markedHtml, norma_data)),
-        [markedHtml, norma_data],
+        () => wrapDecisionCitationsInHtml((noteCitations ? wrapCitationsBeforeNotes : wrapCitationsInHtml)(markedHtml, norma_data)),
+        [markedHtml, norma_data, noteCitations],
     );
 
     // "(119)" references open their AGGIORNAMENTO note; the notes at the bottom
@@ -875,16 +908,17 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         }
     }, [onCrossReferenceNavigate, norma_data, search]);
     const decisionLinks = useDecisionLinks({ besideId: originTabId ?? tabId });
-    useCitationLinks(contentRef, {
+    const citationLinks = useCitationLinks(contentRef, {
         onOpen: onCrossReferenceNavigate ? openCitation : undefined,
         origin: citationOrigin,
         showPreview,
         hidePreview,
-        isHoveringPopupRef,
         decisions: decisionLinks.links,
     });
+    // A selection with the pointer takes whole words and whole citations, as the highlighter does (12/12).
+    useWholeWordSelection(contentRef);
 
-    // «Cerca sentenze sul tema dell'articolo» searches the Cassazione by the rubric, when the text has one:
+    // «Sul tema dell'articolo» searches the Cassazione by the rubric, when the text has one:
     // not a notice the source served in its place (an article that did not exist yet, one repealed or
     // suppressed, an omission), whether or not the source's page said what the text is (`validity`).
     const rubric = useMemo(() => {
@@ -921,8 +955,34 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
             card?.focus({ preventScroll: true });
         });
     }, [firstNoteId, closeBlock, panelHost]);
+    // A block that holds glosses only (no note, no highlight): its sign does not open a box over the text, it opens the gloss in
+    // the panel's «Glosse», the whole discussion expanded and its words lit, with «Apri nella Community» in it. A block that
+    // also holds notes or highlights keeps its sheet, which lists everything of it.
+    const threadsToPanel = Boolean(marginPanel && glossesEnabled && sheetOpen && openGroup && openGroup.threads.length > 0
+        && openGroup.notes.length === 0 && openGroup.highlights.length === 0 && openGroup.glosses.length === 0);
+    const firstThreadId = threadsToPanel ? openGroup?.threads[0]?.id : undefined;
+    useEffect(() => {
+        if (!firstThreadId) return;
+        closeBlock();
+        setPanelClosed(false);
+        // `openThread` only sets state: the one of the render the sign was pressed in is as good as any.
+        openThread(firstThreadId);
+        requestAnimationFrame(() => document.getElementById(`article-thread-${firstThreadId}`)?.scrollIntoView({ block: 'nearest' }));
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- see above
+    }, [firstThreadId, closeBlock]);
     const notesOpen = marginPanel ? activeTab === 'notes' : space === 'notes';
     const highlightsOpen = marginPanel ? activeTab === 'highlights' : space === 'highlights';
+    // The words a note or a gloss is being written on stay marked while its editor is on screen (the selection is gone): the
+    // gloss's while the discussion is open, the note's while «Note» is shown or the margin's composer is open; a tab turned
+    // away, a space closed, and the mark goes with the editor it belonged to.
+    const gloss = discussion.open ? discussion.panelProps.draft?.passage : undefined;
+    const noteShown = notesOpen || (!marginPanel && composerRect != null);
+    useComposingMark(
+        textRootRef,
+        plainArticle,
+        noteAnchor && noteShown ? { start: noteAnchor.startOffset, text: noteAnchor.anchorText } : gloss ? { start: gloss.start, text: gloss.quote } : null,
+        processedContent,
+    );
     const notesSpace = (
         <NotesPeekPanel
             isOpen={notesOpen}
@@ -951,7 +1011,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
             onExportTxt={handleExportHighlightsTxt}
         />
     );
-    // «Giurisprudenza»: the Massimario's reviews, the Cassazione on request and a topic search by the rubric. It stays
+    // «Giurisprudenza»: the Massimario's reviews, the Cassazione asked as it opens and the rubric's topic in it. It stays
     // on a past text. Under the text, or the panel's first tab.
     const caseLaw = (
         <CaseLawSection
@@ -1033,6 +1093,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 onToggleDiscussion={discussion.toggle}
                 isPinnedQuick={isPinnedQuick}
                 onToggleQuickNorm={handleToggleQuickNorm}
+                isBookmarked={isSavedArticle}
+                onToggleBookmark={() => void handleToggleBookmark()}
                 onMobileCopy={handleMobileCopy}
                 onOpenStudyMode={isBeside ? undefined : onOpenStudyMode}
                 compact={isBeside}
@@ -1064,7 +1126,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 before the text) and beside the text on screen (`scrivania.css`). */}
             {panelPossible && panelClosed && !isBeside && (
                 <div data-panel-reopen="" className="flex justify-end">
-                    <Button type="button" variant="quiet" onClick={() => setPanelClosed(false)} icon={<PanelRightOpen aria-hidden size={16} />} className="gap-1.5 text-sm">
+                    <Button type="button" variant="quiet" onClick={() => setPanelClosed(false)} icon={<PanelRightOpen aria-hidden size={16} />} className="gap-1.5">
                         Giurisprudenza e note
                     </Button>
                 </div>
@@ -1095,7 +1157,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                                 {display.chip ? <VersionStatusChip chip={display.chip} onClick={() => openSpace('date')} /> : <p>La fonte non indica la vigenza di questo testo.</p>}
                                 {namedAnnex(norma_data) && <p>Allegato {namedAnnex(norma_data)}</p>}
                                 {space !== 'date' && (
-                                    <Button type="button" variant="quiet" onClick={() => openSpace('date')} icon={<Clock size={14} aria-hidden />} className="gap-1.5 px-2 text-sm">
+                                    <Button type="button" variant="quiet" onClick={() => openSpace('date')} icon={<Clock size={14} aria-hidden />} className="gap-1.5 px-2">
                                         Testo alla data…
                                     </Button>
                                 )}
@@ -1119,7 +1181,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 isOpen={space === 'dossier'}
                 onClose={() => closeSpace('dossier')}
                 norma={norma_data}
-                onAdded={(_dossierId, title) => showToast(`Aggiunto a «${title}»`, 'success')}
+                onAdded={(dossierId, title) => showToast(`Aggiunto a «${title}»`, 'success', { text: `«${title}»`, to: `/pratiche?dossier=${encodeURIComponent(dossierId)}` })}
                 onDuplicate={(title) => showToast(`Già presente in «${title}»`, 'info')}
             />
 
@@ -1163,6 +1225,13 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                         variant={display.textVisible ? 'banner' : 'state'}
                     />
                 </div>
+            )}
+
+            {display.textVisible && (
+                <ArticlePartNotice
+                    article={data}
+                    onOpenPart={onCrossReferenceNavigate ? (id) => onCrossReferenceNavigate(id, norma_data) : undefined}
+                />
             )}
 
             {display.textVisible && (
@@ -1268,7 +1337,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
 
             <BlockAnnotationsSheet
                 containerRef={contentRef}
-                blockIndex={sheetOpen && openGroup && !notesToPanel ? openBlock : null}
+                blockIndex={sheetOpen && openGroup && !notesToPanel && !threadsToPanel ? openBlock : null}
                 blockLabel={(index) => describeBlock(article_text || '', structure.blocks[index])}
                 groups={blockGroups}
                 textHash={textHash}
@@ -1345,13 +1414,15 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
             {toastMessage && (
                 <Toast
                     message={toastMessage.text}
+                    link={toastMessage.link}
+                    duration={toastMessage.link ? 6000 : 3000}
                     type={toastMessage.type}
                     isVisible={!!toastMessage}
                     onClose={() => setToastMessage(null)}
                 />
             )}
 
-            <DecisionPreviewPopup {...decisionLinks.popupProps} />
+            <DecisionPreviewDialog {...decisionLinks.dialogProps} openLabel="Apri accanto" />
 
             {/* Citation Preview Popup */}
             <CitationPreviewPopup
@@ -1362,11 +1433,9 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 article={citationPreviewState.article}
                 position={citationPreviewState.position}
                 onClose={hidePreview}
-                onMouseEnter={() => { isHoveringPopupRef.current = true; }}
-                onMouseLeave={() => {
-                    isHoveringPopupRef.current = false;
-                    hidePreview();
-                }}
+                onOpen={onCrossReferenceNavigate ? citationLinks.openShown : undefined}
+                anchor={citationPreviewState.targetElement}
+                onReposition={citationPreviewState.updatePosition}
             />
             </div>
 

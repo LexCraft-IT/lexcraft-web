@@ -10,7 +10,7 @@ export function PassageThreadsStatus({ error, loading, onRetry }: { error: boole
       {error && (
         <div role="alert" className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-300">
           <span>Impossibile caricare le glosse sui passaggi. I segni potrebbero non mostrarle.</span>
-          <Button type="button" variant="link" size="lg" onClick={onRetry} className="text-sm font-semibold text-amber-900 decoration-amber-400 dark:text-amber-200">
+          <Button type="button" variant="link" size="lg" onClick={onRetry} className="font-semibold text-amber-900 decoration-amber-400 dark:text-amber-200">
             Riprova
           </Button>
         </div>

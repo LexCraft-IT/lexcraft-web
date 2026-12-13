@@ -6,6 +6,8 @@ import { Input } from '../../ui/Input';
 import { parseItalianDate } from '../../../utils/dateUtils';
 import { resolveAct } from '../../../utils/actUrn';
 import { isEuropeanAct } from '../../../utils/versionDisplay';
+import { isNumberedActType } from '../../../utils/sources/numberedActTypes';
+import { paletteActGroups } from '../search/paletteActs';
 import { extractArticleIdsFromTree, type TreeNode } from '../../../utils/treeUtils';
 import { legalFetch } from '../../../services/legalFetch';
 import { Expand } from '../../ui/Expand';
@@ -24,21 +26,11 @@ interface Props {
   className?: string;
 }
 
-// The act types the form offers; an act opened from a dossier may be another.
-const ACT_TYPE_OPTIONS: { value: string; label: string }[] = [
-  { value: 'codice civile', label: 'Codice Civile' },
-  { value: 'codice penale', label: 'Codice Penale' },
-  { value: 'codice procedura civile', label: 'Codice Procedura Civile' },
-  { value: 'codice procedura penale', label: 'Codice Procedura Penale' },
-  { value: 'costituzione', label: 'Costituzione' },
-  { value: 'legge', label: 'Legge' },
-  { value: 'decreto legislativo', label: 'Decreto Legislativo' },
-  { value: 'decreto legge', label: 'Decreto Legge' },
-  { value: 'd.p.r.', label: 'D.P.R.' },
-  // The Union's acts by year and number (2016 and 679 for the GDPR), read from EUR-Lex.
-  { value: 'regolamento ue', label: 'Regolamento UE' },
-  { value: 'direttiva ue', label: 'Direttiva UE' },
-];
+// The act types the form offers are the palette's («Scegli l'atto», `paletteActs.ts`), in its groups and names. An act
+// of the Union is written lowercase, as the source answers it; the rest keep the palette's own value.
+const actValue = (value: string) => (isNumberedActType(value) ? value.toLowerCase() : value);
+const ACT_GROUPS = paletteActGroups();
+const OFFERED = new Set(ACT_GROUPS.flatMap((group) => group.acts.map((act) => actValue(act.value).toLowerCase())));
 
 type TreeEntry = string | Record<string, string>;
 
@@ -58,6 +50,11 @@ export function TreeNavigatorModal({ open, className, ...rest }: Props) {
 
 function TreeNavigatorForm({ onClose, onImport, initialAct, headingId }: Omit<Props, 'open' | 'className'> & { headingId: string }) {
   const [actType, setActType] = useState(initialAct?.tipo_atto ?? 'codice civile');
+  // As the search asks: a code, the Costituzione or a Treaty is chosen and nothing more; a law, a decree, a regulation or a
+  // directive takes its number and date (the Union's, its number and year). An act the list does not know keeps both fields.
+  const offered = OFFERED.has(actType.toLowerCase());
+  const needsDetails = !offered || isNumberedActType(actType);
+  const european = isEuropeanAct(actType);
   const [actNumber, setActNumber] = useState(initialAct?.numero_atto ?? '');
   const [actDate, setActDate] = useState(initialAct?.data ?? '');
   // The act as the source resolved it: its day and number are what the items
@@ -87,16 +84,16 @@ function TreeNavigatorForm({ onClose, onImport, initialAct, headingId }: Omit<Pr
       // Derive the URN the tree endpoint needs, without fetching article text.
       const { urn: urnToUse, norma } = await resolveAct({
         act_type: actType,
-        act_number: actNumber || undefined,
-        date: actDate ? parseItalianDate(actDate) : undefined,
+        act_number: (needsDetails && actNumber) || undefined,
+        date: needsDetails && actDate ? parseItalianDate(actDate) : undefined,
       });
-      const data = norma?.data || parseItalianDate(actDate);
+      const data = norma?.data || (needsDetails && actDate ? parseItalianDate(actDate) : '');
       const identity = {
         tipo_atto: actType,
         // An act of the Union is the year and the number (the source's own answer, and what a
         // search stores): a full day typed here would make it a second act with other keys.
         data: isEuropeanAct(actType) ? data.slice(0, 4) : data,
-        numero_atto: norma?.numero_atto || actNumber,
+        numero_atto: norma?.numero_atto || (needsDetails ? actNumber : ''),
       };
 
       const treeRes = await legalFetch('/fetch_tree', {
@@ -175,20 +172,28 @@ function TreeNavigatorForm({ onClose, onImport, initialAct, headingId }: Omit<Pr
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2">
               <Select label="Tipo atto" value={actType} onChange={(e) => setActType(e.target.value)}>
-                {!ACT_TYPE_OPTIONS.some((o) => o.value === actType) && (
-                  <option value={actType}>{actType}</option>
-                )}
-                {ACT_TYPE_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>{o.label}</option>
+                {!offered && <option value={actType}>{actType}</option>}
+                {ACT_GROUPS.map((group) => (
+                  <optgroup key={group.heading} label={group.heading}>
+                    {group.acts.map((act) => (
+                      <option key={act.value} value={actValue(act.value)}>{act.name}</option>
+                    ))}
+                  </optgroup>
                 ))}
               </Select>
             </div>
-            <div>
-              <Input label="Numero" value={actNumber} onChange={(e) => setActNumber(e.target.value)} placeholder="241" />
-            </div>
-            <div>
-              <Input label="Data" type="text" value={actDate} onChange={(e) => setActDate(e.target.value)} placeholder="aaaa o gg-mm-aaaa" />
-            </div>
+            {needsDetails && (
+              <>
+              <div>
+                <Input label="Numero" value={actNumber} onChange={(e) => setActNumber(e.target.value)} placeholder={european ? '1689' : '241'} />
+              </div>
+              <div>
+                {european
+                  ? <Input label="Anno" type="text" inputMode="numeric" value={actDate} onChange={(e) => setActDate(e.target.value)} placeholder="2024" />
+                  : <Input label="Data" type="text" value={actDate} onChange={(e) => setActDate(e.target.value)} placeholder="aaaa o gg-mm-aaaa" />}
+              </div>
+              </>
+            )}
           </div>
 
           <Button type="button" onClick={fetchTree} loading={loading} className="w-full" icon={<Search size={16} aria-hidden />}>

@@ -112,7 +112,8 @@ export function calculatePreviewPosition(element: HTMLElement, popupHeight = 300
 }
 
 export function useCitationPreview(options: UseCitationPreviewOptions = {}) {
-  const { debounceMs = 300 } = options;
+  // Shown by a click (never on hover since 12 December 2026): at once.
+  const { debounceMs = 0 } = options;
 
   const [state, setState] = useState<CitationPreviewState>({
     isVisible: false,

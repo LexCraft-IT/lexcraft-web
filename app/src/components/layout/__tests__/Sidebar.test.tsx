@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 // ---- mocks (hoisted) ----
@@ -37,6 +37,11 @@ vi.mock('../../../pageCode', async (importOriginal) => ({
 
 import { Sidebar } from '../Sidebar';
 import { coursesSwitchStore } from '../../features/studia/corsi/coursesSwitch';
+import { tracesSwitchStore } from '../../features/studia/tracce/tracesSwitch';
+
+// The desktop app: Work's entries, «Pratiche» among them, are the app's (G-775); Learn's are the web's (G-776).
+const here = vi.hoisted(() => ({ inApp: true }));
+vi.mock('../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => here.inApp, useDesktopAppAnswer: () => here.inApp, desktopAppAnswer: () => Promise.resolve(here.inApp), _resetInDesktopAppForTests: () => {} }));
 
 function renderSidebar(path = '/labs') {
   return render(
@@ -64,6 +69,7 @@ function navHrefs(): string[] {
 }
 
 beforeEach(() => {
+  here.inApp = true;
   isMerltEnabledMock.mockReturnValue(true);
   account.devMode = false;
   prepared.paths = [];
@@ -75,7 +81,7 @@ describe('Sidebar — a page loaded with its route is fetched ahead (P1)', () =>
     const dossier = screen.getAllByRole('link', { name: 'Pratiche' })[0];
     fireEvent.pointerEnter(dossier, { pointerType: 'mouse' });
     expect(prepared.paths).toEqual(['/pratiche']);
-    fireEvent.pointerDown(screen.getByRole('link', { name: /^Attività/ }));
+    fireEvent.pointerDown(screen.getByRole('link', { name: /^Agenda/ }));
     expect(prepared.paths).toEqual(['/pratiche', '/work/scadenziario']);
     fireEvent.focus(screen.getByRole('link', { name: 'Ricerca' }));
     expect(prepared.paths).toEqual(['/pratiche', '/work/scadenziario', '/']);
@@ -140,6 +146,10 @@ describe('Sidebar navigation (MERL-T single entry)', () => {
 
 // «Percorsi», second in «Studia», behind the switch `lingo_courses` (courses spec §6.1, §10.10).
 describe('Sidebar — Gymnasium\'s «Percorsi»', () => {
+  // Learn is the web's (G-776).
+  beforeEach(() => {
+    here.inApp = false;
+  });
   afterEach(() => coursesSwitchStore.setState({ state: 'unknown' }));
   const studia = () => navHrefs().filter((h) => h.startsWith('/learn') || h === '/pratiche');
 
@@ -157,5 +167,13 @@ describe('Sidebar — Gymnasium\'s «Percorsi»', () => {
     renderSidebar('/learn/ripasso');
     expect(studia()).toEqual(['/learn/attivita/scadenziario', '/pratiche', '/learn/ripasso', '/learn/percorsi', '/learn/progressi', '/learn/schede']);
     expect(screen.getByRole('link', { name: 'Percorsi' })).toBeInTheDocument();
+  });
+
+  it('draws the exam traces only while their own switch is on', () => {
+    tracesSwitchStore.setState({ state: 'on' });
+    renderSidebar('/learn/ripasso');
+    expect(studia()).toEqual(['/learn/attivita/scadenziario', '/pratiche', '/learn/ripasso', '/learn/tracce', '/learn/progressi', '/learn/schede']);
+    act(() => tracesSwitchStore.setState({ state: 'unknown' }));
+    expect(studia()).not.toContain('/learn/tracce');
   });
 });

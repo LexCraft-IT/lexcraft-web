@@ -14,6 +14,8 @@ const FILES = [
   'components/auth/RegisterForm.tsx',
   'components/auth/AuthFormParts.tsx',
   'components/auth/authForm.ts',
+  'components/auth/ResendLink.tsx',
+  'components/auth/AccountLinkPages.tsx',
   'components/auth/ProtectedRoute.tsx',
   'features/connections/ConnectPage.tsx',
 ];

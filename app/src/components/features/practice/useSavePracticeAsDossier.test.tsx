@@ -13,6 +13,7 @@ import { trashService } from '../../../services/trashService';
 import { appStore } from '../../../store/useAppStore';
 import { useSavePracticeAsDossier } from './useSavePracticeAsDossier';
 import { searchesIntoOnePractice } from '../dossier/openInPractice';
+import { besideRefFor, practiceArticleKey, practiceCounts } from '../../../utils/practice';
 import { computeNormaGroups } from '../dossier/dossierUtils';
 import type { Dossier, DossierSentenzaData } from '../../../types';
 import { CC_BARE, CC_RD, L24, L241, article } from '../../../utils/__fixtures__/savedWorkspaces';
@@ -77,6 +78,57 @@ describe('useSavePracticeAsDossier (spec §7)', () => {
     const items = s().dossiers[0].items;
     expect(items).toHaveLength(2);
     expect(items.some((i) => i.type === 'norma' && i.data.data_versione === '2017-03-08')).toBe(true);
+  });
+
+  describe('an article open in several parts (l. 296/2006, art. 1)', () => {
+    const L296 = { tipo_atto: 'legge', numero_atto: '296', data: '2006-12-27' };
+    const first = article(L296, '1');
+    const eighth = article(L296, '1', { parte: '701-800' });
+    const table = () => {
+      const id = s().createPractice('P');
+      s().addArticlesToPractice(id, L296, [first], { reveal: 'first' });
+      s().addArticlesToPractice(id, L296, [eighth], { reveal: 'first' });
+      const { id: actId } = s().practices[0].acts[0];
+      return { id, actId };
+    };
+    const saved = async (id: string) => {
+      const { result } = renderHook(() => useSavePracticeAsDossier());
+      await act(async () => { await result.current.saveAsNew(id); });
+      return { notice: result.current.notice?.message, parts: s().dossiers[0].items.map((i) => i.type === 'norma' && `${i.data.numero_articolo}/${i.data.parte ?? ''}`) };
+    };
+
+    it('only the part being read is saved, and the search counts one article', async () => {
+      const { id } = table();
+      expect(practiceCounts(s().practices[0])).toMatchObject({ acts: 1, articles: 1 });
+      const { notice, parts } = await saved(id);
+      expect(parts).toEqual(['1/701-800']);
+      expect(notice).toBe('Salvato nella pratica «P»: 1 articolo');
+    });
+
+    it('the first part, read again, is the one saved', async () => {
+      const { id, actId } = table();
+      s().revealPracticeRow(id, actId, practiceArticleKey(first));
+      expect((await saved(id)).parts).toEqual(['1/']);
+    });
+
+    it('parts read beside each other are all saved', async () => {
+      const { id, actId } = table();
+      for (const part of [first, eighth]) s().openBeside(id, besideRefFor({ kind: 'article', actId, articleKey: practiceArticleKey(part) }));
+      expect((await saved(id)).parts).toEqual(['1/', '1/701-800']);
+    });
+
+    it('the act\'s other articles are saved too', async () => {
+      const { id } = table();
+      s().addArticlesToPractice(id, L296, [article(L296, '2'), article(L296, '3')]);
+      expect(practiceCounts(s().practices[0]).articles).toBe(3);
+      expect((await saved(id)).parts).toEqual(['1/701-800', '2/', '3/']);
+    });
+
+    it('with no row open, nothing says which part is meant: all of them', async () => {
+      const { id } = table();
+      appStore.setState({ practiceRows: {} });
+      expect((await saved(id)).parts).toEqual(['1/', '1/701-800']);
+    });
   });
 
   it('a refused dossier adds nothing, keeps the practice and shows the sync error', async () => {

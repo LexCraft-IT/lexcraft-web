@@ -1,0 +1,32 @@
+import { workService } from '../../../services/workService';
+import { offerUndo } from './WorkRegisterTrash';
+import { useWorkRead, useWorkWrite } from './WorkRegisterRead';
+import { useWorkStatus } from './useWorkStatus';
+
+/**
+ * The Work practice of a dossier, for the dossier's page: its card once Work is here (the gate says `present`, the desktop
+ * app) and the dossier has a practice, else `null` and nothing of Work asked: online no `/api/work` call is made but the
+ * gate's. `trash` is the practice's «Sposta nel cestino» (with «Annulla»); the dossier stays where it is.
+ */
+export function useDossierWork(dossierId: string) {
+  const gate = useWorkStatus().state;
+  const present = gate === 'present';
+  // shortcut: lists the register's practices and picks the dossier's here (the route takes no `dossierId`), fine up to a
+  // few hundred practices; change when `GET /work/practices` filters by `dossierId`.
+  const found = useWorkRead(
+    async () => ({ code: present ? ((await workService.listPractices()).find((practice) => practice.dossierId === dossierId)?.code ?? null) : null }),
+    `${dossierId}:${present}`,
+  );
+  const code = found.data?.code ?? null;
+  const read = useWorkRead(async () => ({ card: code ? await workService.practiceCard(code) : null }), code ?? '');
+  const card = code ? (read.data?.card ?? null) : null;
+  const write = useWorkWrite();
+  const trash = async () => {
+    if (!card) return;
+    const trashed = await write.run(() => workService.trashPractice(card.practice.code, card.practice.version), 'Non riesco a spostare la pratica nel cestino. Riprova.');
+    if (trashed) offerUndo(trashed, (t) => workService.restorePractice(t.code, t.version), 'Pratica spostata nel cestino');
+  };
+  // Whether the card is still on its way: a link that opens on one of Work's sections waits for it (no «Fonti» in between).
+  const pending = gate === 'unknown' || (present && (found.loading || (code !== null && read.loading)));
+  return { card, pending, trash, trashBusy: write.busy, trashError: write.error };
+}

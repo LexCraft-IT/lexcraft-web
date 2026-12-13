@@ -18,6 +18,7 @@ import { removePracticeActWithUndo } from './practiceUndo';
 import { articleItemIds, removeFromDossierAndTable, useActItemIds } from './inDossier';
 import { Z_INDEX } from '../../../constants/zIndex';
 import { HIDDEN_SCROLLBAR } from '../../../constants/interactions';
+import { RecitalsCommand } from '../recitals/RecitalsCommand';
 import { TreeViewPanel } from '../search/TreeViewPanel';
 import { AnnexSuggestion } from '../search/AnnexSuggestion';
 import { ArticleNavigation } from '../workspace/ArticleNavigation';
@@ -34,12 +35,13 @@ import { articleChips } from './chipLabels';
 import { useAnnexNavigation } from '../../../hooks/useAnnexNavigation';
 import { useIsDesktop } from '../../../hooks/useIsDesktop';
 import { useTour } from '../../../hooks/useTour';
+import { articleNumberId } from '../../../utils/articleParts';
 import { formatNormaMeta } from '../../../utils/normaMeta';
 import { actHeading } from '../../../utils/sources';
 import { READ_ONLY_REASON, describeVersion } from '../../../utils/versionDisplay';
 import { filterLoadedIdsForAnnex, getUniqueArticleId } from '../../../utils/articleIds';
 import { structureTitle } from '../../../utils/actTree';
-import { findPracticeArticle, isBoundPractice, practiceArticleKey, type PracticeAct } from '../../../utils/practice';
+import { countArticles, findPracticeArticle, isBoundPractice, practiceArticleKey, type PracticeAct } from '../../../utils/practice';
 
 export interface PracticeActBlockProps {
   practiceId: string;
@@ -299,7 +301,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
       index={framed && act.norma.urn ? { open: structureOpen, id: structureId, onToggle: toggleStructure } : undefined}
       allArticleIds={allArticleIds}
       loadedArticleIds={filterLoadedIdsForAnnex(loadedArticleIds, currentAnnex)}
-      activeArticleId={current?.norma_data.numero_articolo || null}
+      activeArticleId={current ? articleNumberId(current.norma_data) || null : null}
       loadingArticleId={loadingArticle}
       onNavigate={(number) => {
         revealPracticeArticle(practiceId, act.id, currentAnnex ? `all${currentAnnex}:${number}` : number);
@@ -349,7 +351,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
                             // Inset: the row scrolls sideways on a phone and would clip a ring drawn outside the chip.
                             'focus-visible:outline-none ',
                             key === activeKey
-                              ? 'bg-slate-200/70 text-slate-900 dark:bg-slate-800 dark:text-white'
+                              ? 'bg-slate-200/70 text-slate-900 dark:bg-slate-800 dark:text-slate-50'
                               : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800',
                           )}
                         >
@@ -395,6 +397,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
       setStatusSlot={setStatusSlot}
       setToolsSlot={setToolsSlot}
       onViewPdf={act.norma.urn ? () => onViewPdf(act.norma.urn as string) : undefined}
+      commands={<RecitalsCommand act={act.norma} compact="sm" />}
       end={{ icon: <Trash2 aria-hidden />, label: "Rimuovi l'atto", title: "Rimuovi l'atto", onClick: () => removePracticeActWithUndo(practiceId, act.id) }}
       structure={structurePanel}
     >
@@ -479,7 +482,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
               }}
               // The act's title, in the reader's serif (R3): 22 px; 17 px in the index, a heading among its entries.
               className={cn(
-                'flex min-h-[44px] min-w-0 cursor-pointer items-center gap-2 rounded-md font-sans font-medium leading-tight text-slate-900 md:min-h-0 dark:text-white focus-visible:outline-none ',
+                'flex min-h-[44px] min-w-0 cursor-pointer items-center gap-2 rounded-md font-serif font-medium leading-tight text-slate-900 md:min-h-0 dark:text-slate-50 focus-visible:outline-none ',
                 isIndex ? 'text-[17px]' : 'text-[22px]',
               )}
             >
@@ -499,7 +502,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
               index says neither: its entries are the articles. */}
           {!isIndex && (
             <p className={cn(plain || inTabs ? 'ml-0' : 'ml-6', 'truncate text-sm text-slate-600 dark:text-slate-400', !formatNormaMeta(act.norma) && 'hidden md:block')}>
-              {formatNormaMeta(act.norma, act.articles.length)}
+              {formatNormaMeta(act.norma, countArticles(act.articles))}
             </p>
           )}
         </div>
@@ -549,7 +552,9 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
                 </Button>
               </>
             )}
+            <RecitalsCommand act={act.norma} className={ACT_TOOL} />
           </div>}
+          {!toolsShown && <RecitalsCommand act={act.norma} compact={isDesktop ? 'sm' : 'lg'} className="shrink-0" />}
           <MenuButton
             label={`Azioni su ${heading}`}
             triggerClassName={ACT_MENU}

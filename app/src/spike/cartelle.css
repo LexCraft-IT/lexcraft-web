@@ -70,4 +70,13 @@
   html[data-variante="b"] [data-testid="practice-act-tabs"][role="group"] > div:first-child:has(> button[aria-pressed="true"])::before {
     display: none;
   }
+
+  /* il foglio sotto le linguette (4-12): angolo alto sinistro squadrato, come dice il commento qui sopra, e la prima linguetta
+     esce di 1 px per posare l'anello interno sul contorno esterno del foglio (box-shadow 0 0 0 1px), senza gradino */
+  html[data-variante="b"] [data-testid="practice-act-tabs"][role="group"] ~ [data-testid="practice-acts"] section.practice-act {
+    border-top-left-radius: 0;
+  }
+  html[data-variante="b"] [data-testid="practice-act-tabs"][role="group"] > div:first-child {
+    margin-left: -1px;
+  }
 }

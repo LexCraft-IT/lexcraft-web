@@ -12,12 +12,13 @@ const service = vi.hoisted(() => ({
   trash: vi.fn(),
   restore: vi.fn(),
 }));
-vi.mock('../../../services/taskService', () => ({ taskService: service }));
+vi.mock('../../../services/taskService', async (importOriginal) => ({ ...(await importOriginal<typeof import('../../../services/taskService')>()), taskService: service }));
 const study = vi.hoisted(() => ({ session: vi.fn() }));
 vi.mock('../../../services/studiaService', () => ({ studiaService: study }));
 
 import { InboxView, TaskTrashView, TodayView, UpcomingView } from './OpusViews';
 import { plannerStore } from './plannerStore';
+import { forgetSubtaskReads } from './useMissingSubtasks';
 import { registerUndoToastListener, type UndoToast } from '../../../hooks/useUndoableAction';
 import { appStore } from '../../../store/useAppStore';
 import { resetNotifications } from '../../ui/notifications/notifications';
@@ -40,6 +41,7 @@ let toasts: (UndoToast | null)[];
 let unregister: () => void;
 
 beforeEach(() => {
+  forgetSubtaskReads();
   Object.values(service).forEach((fn) => fn.mockReset());
   study.session.mockReset().mockResolvedValue({ conteggi: { dovute: 0, nuove: 0 }, cards: [] });
   plannerStore.setState({ version: 0, todayCount: null, today: null, notice: null, quickAdd: null, folded: {} });
@@ -128,7 +130,8 @@ describe('«Oggi»', () => {
 
   it('says a failed read and reads again on «Riprova»', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    service.list.mockRejectedValueOnce({ status: 503 }).mockResolvedValueOnce(answer([task('a', { plannedDate: TODAY })]));
+    // (The third read is the list the task's subtasks come from.)
+    service.list.mockRejectedValueOnce({ status: 503 }).mockResolvedValueOnce(answer([task('a', { plannedDate: TODAY })])).mockResolvedValue(answer([]));
     renderAt(<TodayView />);
     fireEvent.click(await screen.findByRole('button', { name: 'Riprova' }));
     expect(await screen.findByRole('button', { name: 'Compito a' })).toBeInTheDocument();
@@ -190,8 +193,8 @@ describe('«Oggi»', () => {
     fireEvent.click(await screen.findByRole('checkbox', { name: /Compito a/ }));
     await waitFor(() => expect(plannerStore.getState().notice?.message).toBe('Il compito è già passato alla data successiva.'));
     expect(screen.getByRole('checkbox', { name: /Compito a/ })).toBeInTheDocument();
-    // A 4xx reads the view again: the row on screen was stale.
-    await waitFor(() => expect(service.list).toHaveBeenCalledTimes(2));
+    // A 4xx reads the view again: the row on screen was stale (the lists the subtasks come from are read again too).
+    await waitFor(() => expect(service.list.mock.calls.filter(([view]) => view === 'today')).toHaveLength(2));
   });
 
   it('follows a new day: a page left open overnight reads again and proposes the new date', async () => {
@@ -381,6 +384,102 @@ describe('«Oggi» in groups', () => {
     expect(screen.queryByRole('checkbox', { name: /Compito s/ })).toBeNull();
     fireEvent.click(counter);
     expect(screen.getByRole('checkbox', { name: /Compito s/ })).toBeInTheDocument();
+  });
+});
+
+describe('the subtasks of a dated list', () => {
+  // `view=today` carries the tasks whose own day is today or before: a subtask with no day of its own is not in it, but in
+  // the list of its task's dossier (or of the inbox), which is where the sheet reads it from.
+  const byView = (views: Record<string, Task[]>) => service.list.mockImplementation(async (view: string, dossierId?: string) => answer(views[dossierId ? `${view}:${dossierId}` : view] ?? []));
+
+  it('«Oggi» draws the undated subtasks under their task, open, with their count on the row', async () => {
+    const parent = task('p', { plannedDate: TODAY, dossierId: 'd1' });
+    byView({
+      today: [parent],
+      'dossier:d1': [parent, task('s1', { parentId: 'p', dossierId: 'd1', position: 0 }), task('s2', { parentId: 'p', dossierId: 'd1', position: 1 })],
+    });
+    renderAt(<TodayView />);
+    const subtasks = await screen.findByRole('list', { name: 'Sottocompiti di Compito p' });
+    expect(within(subtasks).getAllByRole('checkbox').map((box) => box.getAttribute('aria-label'))).toEqual([
+      expect.stringContaining('Compito s1'),
+      expect.stringContaining('Compito s2'),
+    ]);
+    // The sign on the row says there are two, and folds them.
+    const counter = screen.getByRole('button', { name: '2 sottocompiti' });
+    expect(counter).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(counter);
+    expect(counter).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('list', { name: 'Sottocompiti di Compito p' })).toBeNull();
+    fireEvent.click(counter);
+    expect(screen.getByRole('list', { name: 'Sottocompiti di Compito p' })).toBeInTheDocument();
+    // They are read from the task's own list, and a subtask is not a task of the view: the bar's count is the view's.
+    expect(service.list).toHaveBeenCalledWith('dossier', 'd1');
+    expect(plannerStore.getState().todayCount).toEqual({ work: 1, learn: 0, forum: 0 });
+  });
+
+  it('reads the inbox for a task of no dossier, once for every list of the page', async () => {
+    const parent = task('p', { plannedDate: '2026-10-18' });
+    const late = task('q', { plannedDate: TODAY });
+    byView({ today: [parent, late], inbox: [parent, late, task('s', { parentId: 'q' })] });
+    renderAt(<TodayView />);
+    // A late task and today's are two lists: the one that holds a subtask shows it, the other shows no counter.
+    expect(await screen.findByRole('list', { name: 'Sottocompiti di Compito q' })).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Sottocompiti di Compito p' })).toBeNull();
+    expect(service.list.mock.calls.filter(([view]) => view === 'inbox')).toHaveLength(1);
+  });
+
+  it('does not list twice a subtask the view already carries', async () => {
+    const parent = task('p', { plannedDate: TODAY });
+    const dated = task('s', { parentId: 'p', plannedDate: TODAY });
+    byView({ today: [parent, dated], inbox: [parent, dated, task('u', { parentId: 'p' })] });
+    renderAt(<TodayView />);
+    const subtasks = await screen.findByRole('list', { name: 'Sottocompiti di Compito p' });
+    await waitFor(() => expect(within(subtasks).getAllByRole('checkbox')).toHaveLength(2));
+    expect(screen.getByRole('button', { name: '2 sottocompiti' })).toBeInTheDocument();
+  });
+
+  it('lists once a subtask with a day of its own, in its list and not under its parent (the review of #150)', async () => {
+    const parent = task('p', { plannedDate: TODAY });
+    const late = task('s', { parentId: 'p', plannedDate: '2026-10-01' });
+    byView({ today: [parent, late], inbox: [parent, late, task('u', { parentId: 'p' })] });
+    renderAt(<TodayView />);
+    await screen.findByRole('list', { name: 'Sottocompiti di Compito p' });
+    await waitFor(() => expect(screen.getAllByRole('checkbox', { name: /Compito u/ })).toHaveLength(1));
+    expect(screen.getAllByRole('checkbox', { name: /Compito s/ })).toHaveLength(1);
+  });
+
+  it('«Prossimi giorni» draws them under the task of its day too', async () => {
+    const parent = task('p', { plannedDate: '2026-10-22' });
+    byView({ upcoming: [parent], inbox: [parent, task('s', { parentId: 'p' })] });
+    renderAt(<UpcomingView />);
+    expect(await screen.findByRole('list', { name: 'Sottocompiti di Compito p' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '1 sottocompito' })).toBeInTheDocument();
+  });
+
+  it('ticks a subtask it read, hides it while the tick travels, and keeps the others', async () => {
+    const parent = task('p', { plannedDate: TODAY });
+    byView({ today: [parent], inbox: [parent, task('s1', { parentId: 'p' }), task('s2', { parentId: 'p' })] });
+    let finish!: (value: unknown) => void;
+    service.complete.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    renderAt(<TodayView />);
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Compito s1/ }));
+    await waitFor(() => expect(screen.queryByRole('checkbox', { name: /Compito s1/ })).toBeNull());
+    expect(screen.getByRole('checkbox', { name: /Compito s2/ })).toBeInTheDocument();
+    await act(async () => finish({ task: task('s1', { parentId: 'p', completedAt: '2026-10-20T10:00:00.000Z' }), recurred: null }));
+    expect(service.complete).toHaveBeenCalledWith('s1', undefined);
+  });
+
+  it('leaves the list as the view gave it when the subtasks cannot be read, and says nothing wrong', async () => {
+    const parent = task('p', { plannedDate: TODAY });
+    service.list.mockImplementation(async (view: string) => {
+      if (view === 'today') return answer([parent]);
+      throw { status: 500 };
+    });
+    renderAt(<TodayView />);
+    expect(await screen.findByRole('checkbox', { name: /Compito p/ })).toBeInTheDocument();
+    await waitFor(() => expect(service.list).toHaveBeenCalledWith('inbox', undefined));
+    expect(screen.queryByRole('button', { name: /sottocompit/ })).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });
 

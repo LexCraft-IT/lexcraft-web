@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { MoreHorizontal, Upload } from 'lucide-react';
+import { Upload } from 'lucide-react';
 import { todayInRome } from '../../../utils/dateUtils';
-import { MenuButton } from '../../ui/MenuButton';
+import { IconButton } from '../../ui/IconButton';
+import { Tooltip } from '../../ui/Tooltip';
 import { BLOCK_HEADING, TILE } from '../studia/progress/tokens';
 import { cn } from '../../../lib/utils';
 import { QuickAddField } from './QuickAddField';
@@ -14,7 +15,7 @@ import { useTaskView } from './useTaskView';
 
 /**
  * «Compiti» on a dossier's page (the planner's row 13): the dossier's open tasks, with the quick add, the dossier
- * already chosen. The rows do not repeat the dossier's name. Nothing here touches the dossier's entries. Its «⋯» holds
+ * already chosen. The rows do not repeat the dossier's name. Nothing here touches the dossier's entries. Its icon button is
  * «Importa da Todoist (CSV)», which opens a space under the heading (LC80).
  */
 export function DossierTasksPanel({ dossierId }: { dossierId: string }) {
@@ -37,13 +38,17 @@ export function DossierTasksPanel({ dossierId }: { dossierId: string }) {
             </span>
           )}
         </h3>
-        <MenuButton
-          label="Altre azioni sui compiti"
-          triggerClassName={MENU_TRIGGER}
-          items={[{ label: 'Importa da Todoist (CSV)', icon: Upload, onSelect: () => setImportingFor(dossierId) }]}
-        >
-          <MoreHorizontal size={18} aria-hidden />
-        </MenuButton>
+        {/* One command: an icon button, not a «⋯» menu. */}
+        <Tooltip content="Importa da Todoist (CSV)">
+          <IconButton
+            aria-label="Importa da Todoist (CSV)"
+            aria-expanded={importingFor === dossierId}
+            aria-controls={importId}
+            icon={<Upload aria-hidden />}
+            onClick={() => setImportingFor(importingFor === dossierId ? null : dossierId)}
+            className={MENU_TRIGGER}
+          />
+        </Tooltip>
       </div>
       {/* Keyed on the dossier, so another dossier opens them fresh; each its own key, siblings as they are. */}
       <TodoistImport key={`import-${dossierId}`} id={importId} open={importingFor === dossierId} onClose={() => setImportingFor(null)} dossierId={dossierId} today={today} />

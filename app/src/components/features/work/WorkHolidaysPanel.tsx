@@ -6,15 +6,15 @@ import { workService } from '../../../services/workService';
 import type { HolidayInput, WorkHoliday } from '../../../types/work';
 import { holidayProblem } from './WorkSettingsChecks';
 import { patchAt, useDraft, useLoad, useWrite } from './WorkSettingsHooks';
-import { Live, SubHeading } from './WorkSettingsKit';
+import { Live, LoadState, SubHeading } from './WorkSettingsKit';
 
 /**
  * «Festività e sospensione»: the firm's own days off (a court's patron saint, a closure), which the server adds to the
  * national holidays it computes itself. The feriale period (1-31 August) is not a list: each rule says whether it applies.
  */
 export function WorkHolidaysPanel() {
-  const { data, error } = useLoad(() => workService.holidays());
-  const { draft, setDraft, dirty, reseed } = useDraft<WorkHoliday>(data);
+  const { data, error, reload } = useLoad(() => workService.holidays());
+  const { draft, setDraft, dirty, reseed, withUnseen } = useDraft<WorkHoliday>(data);
   const { note, busy, run, clear } = useWrite(reseed);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -26,8 +26,8 @@ export function WorkHolidaysPanel() {
     const bad = holidayProblem(draft);
     setProblem(bad);
     if (bad) return;
-    const items: HolidayInput[] = draft.map((r) => (r.id ? { id: r.id, version: r.version, date: r.date, label: r.label.trim(), court: r.court.trim() } : { date: r.date, label: r.label.trim(), court: r.court.trim() }));
-    void run(() => workService.putHolidays(items), 'Giorni festivi salvati. I termini calcolati toccati sono stati ricalcolati.');
+    const items = (rows: WorkHoliday[]): HolidayInput[] => rows.map((r) => (r.id ? { id: r.id, version: r.version, date: r.date, label: r.label.trim(), court: r.court.trim() } : { date: r.date, label: r.label.trim(), court: r.court.trim() }));
+    void run(async () => workService.putHolidays(items(withUnseen(await workService.holidays()))), 'Giorni festivi salvati. I termini calcolati toccati sono stati ricalcolati.');
   }
 
   return (
@@ -51,7 +51,8 @@ export function WorkHolidaysPanel() {
         <Button size="lg" disabled={!dirty} loading={busy} onClick={save}>Salva</Button>
         {dirty && <span className="text-sm text-slate-600 dark:text-slate-400">Modifiche non salvate.</span>}
       </div>
-      <Live note={note} error={problem ?? error} />
+      <LoadState data={data} error={error} reload={reload} what="i giorni festivi" />
+      <Live note={note} error={problem} />
     </section>
   );
 }

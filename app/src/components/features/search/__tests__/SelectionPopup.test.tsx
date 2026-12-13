@@ -5,6 +5,10 @@ import { SelectionPopup } from '../SelectionPopup';
 import { appStore } from '../../../../store/useAppStore';
 import { readInkSelection } from '../../../../utils/inkTargets';
 
+// Whether the page runs in the desktop app (G-677): the web unless a test says otherwise.
+const desktopApp = vi.hoisted(() => ({ inApp: false }));
+vi.mock('../../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => desktopApp.inApp }));
+
 const TEXT = "Si applica l'art. 2043 c.c. ai danni ingiusti.";
 const RECT = { x: 40, y: 120, width: 90, height: 18 };
 
@@ -94,6 +98,18 @@ describe('SelectionPopup: "Segnala come citazione"', () => {
 });
 
 describe('SelectionPopup: "Discuti con i colleghi"', () => {
+  it('does not offer the action in the desktop app, where the community is read-only (G-677)', async () => {
+    desktopApp.inApp = true;
+    try {
+      render(<Harness onDiscuss={vi.fn<DiscussFn>()} />);
+      await selectText('art. 2043 c.c.');
+      expect(screen.queryByRole('button', { name: /discuti con i colleghi/i })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /aggiungi nota/i })).toBeInTheDocument();
+    } finally {
+      desktopApp.inApp = false;
+    }
+  });
+
   it('does not offer the action when onDiscuss is not passed', async () => {
     render(<Harness />);
     await selectText('art. 2043 c.c.');

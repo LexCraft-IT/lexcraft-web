@@ -116,11 +116,11 @@ describe('Layout — the top bar from lg (LC21)', () => {
     expect(appStore.getState().settings.focusMode).toBe(true);
   });
 
-  it('on the search page draws the top bar too, with the path «Work › Ricerca» and the field, compact, in the search\'s place (anti-slop FAIL, 15 Nov)', () => {
+  it('on the search page draws the top bar too, with the path «Ricerca» (the web\'s section, G-775, named once) and the field, compact, in the search\'s place (anti-slop FAIL, 15 Nov)', () => {
     at('/');
     expect(screen.queryByTestId('search-bar')).toBeNull();
     const bar = screen.getByTestId('top-bar');
-    expect(within(bar).getByRole('navigation', { name: 'Percorso' })).toHaveTextContent('WorkRicerca');
+    expect(within(bar).getByRole('navigation', { name: 'Percorso' })).toHaveTextContent(/^Ricerca$/);
     expect(within(bar).getByRole('search', { name: 'Ricerca' })).toBeInTheDocument();
     noComments();
     expect(within(bar).getByRole('button', { name: 'Tutto schermo' })).toBeInTheDocument();

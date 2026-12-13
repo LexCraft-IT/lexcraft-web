@@ -21,10 +21,10 @@ export function WriteError({ message }: { message: string | null }) {
 }
 
 /** A read that failed, with «Riprova»; what was on screen stays above it. */
-export function ReadError({ what, onRetry }: { what: string; onRetry: () => void }) {
+export function ReadError({ what, onRetry, detail }: { what: string; onRetry: () => void; detail?: string | null }) {
   return (
     <div role="alert" className={cn('flex flex-wrap items-center gap-3 border border-red-300 px-3 py-2 dark:border-red-800', CARD_RADIUS)}>
-      <p className="text-sm text-slate-700 dark:text-slate-300">Non riesco a leggere {what}.</p>
+      <p className="text-sm text-slate-700 dark:text-slate-300">Non riesco a leggere {what}.{detail ? ` ${detail}` : ''}</p>
       <Button size="lg" variant="secondary" onClick={onRetry}>Riprova</Button>
     </div>
   );

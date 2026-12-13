@@ -196,4 +196,14 @@ describe('StudyPreferences', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Non riesco a leggere le impostazioni.');
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
   });
+
+  it('in the desktop app (an online section) says so quietly instead of «Non riesco a leggere le impostazioni» (G-677)', async () => {
+    preferences.mockRejectedValue({ status: 503, message: 'Sezione online: …', data: { code: 'online_section' } });
+    render(<StudyPreferences onChanged={() => {}} />);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Impostazioni dello studio' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Learn si usa sul web di LexCraft.');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Non riesco a leggere/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+  });
 });

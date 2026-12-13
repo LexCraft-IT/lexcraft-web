@@ -11,6 +11,9 @@ import { SECTION_HOME_CODE } from './sections';
 import { HOLD_MAX } from './sectionTransition';
 import { plannerStore } from '../../components/features/planner/plannerStore';
 
+// The desktop app: Work, its Agenda and its count are the app's (G-775).
+vi.mock('../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => true, useDesktopAppAnswer: () => true, desktopAppAnswer: () => Promise.resolve(true), _resetInDesktopAppForTests: () => {} }));
+
 function Where() {
   return <span data-testid="where">{useLocation().pathname}</span>;
 }

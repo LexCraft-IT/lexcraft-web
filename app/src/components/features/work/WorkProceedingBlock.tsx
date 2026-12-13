@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '../../ui/Button';
+import { cn } from '../../../lib/utils';
+import { TILE } from '../studia/progress/tokens';
 import { workService } from '../../../services/workService';
 import type { WorkEvent, WorkProceeding } from '../../../types/work';
 import { WorkCode } from './WorkCode';
 import { WorkEventNew } from './WorkEventNew';
 import { WorkEventRow } from './WorkEventRow';
 import { PROCEEDING_FIELDS } from './WorkRegisterFields';
-import { MUTED, PANEL, WriteError } from './WorkRegisterParts';
+import { MUTED, WriteError } from './WorkRegisterParts';
 import { WorkRegisterRecord } from './WorkRegisterRecord';
 import { useWorkWrite } from './WorkRegisterRead';
 import { offerUndo } from './WorkRegisterTrash';
@@ -37,7 +39,7 @@ export function WorkProceedingBlock({ proceeding, events, practiceEvents, today 
   };
 
   return (
-    <section aria-labelledby={headingId} className={`grid gap-3 ${PANEL}`}>
+    <section aria-labelledby={headingId} className={cn(TILE, 'grid gap-3 p-3 md:p-4')}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id={headingId} className="flex items-baseline gap-2 text-base font-medium text-ink-900 dark:text-ink-50">
           <WorkCode code={proceeding.code} />

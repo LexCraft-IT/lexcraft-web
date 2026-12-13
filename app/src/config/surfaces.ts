@@ -1,0 +1,140 @@
+/**
+ * Where each function of LexCraft lives: the web online, the desktop app, or both (G-775, «una funzione per ciascuno»).
+ * The one table: the router (`SurfaceGate` in the layout), the sidebar, ⌘K and the pages read it, and a new function
+ * enters here first. `surfaces.test.ts` and the sidebar's test refuse a function drawn where this table says it is not.
+ *
+ * Which surface a page is on is the local server's answer (`useSurface`, over `/local/online`, G-612 §6, G-677): the
+ * same signal that already says the app's «online section». The server stays the real barrier: a route the app's
+ * local server does not serve answers 503 `online_section`, and the web's own API never serves Work's.
+ */
+
+export type Surface = 'web' | 'app';
+
+/**
+ * How a function is present on a surface:
+ * - `full`: it works there;
+ * - `read`: it is read there, and written on the other surface (the community's discussions in the app);
+ * - `note`: its place says, quietly, that it lives on the other surface (or that it is coming) — no feature;
+ * - `absent`: no entry anywhere and its addresses lead to the search.
+ */
+export type Presence = 'full' | 'read' | 'note' | 'absent';
+
+/** Which view of a function a surface draws, where the two differ (Ricerca: the community's, the lawyer's own). */
+export type View = 'community' | 'personal';
+
+export interface FeatureRow {
+  /** The function's name, as a reader says it. */
+  name: string;
+  web: Presence;
+  app: Presence;
+  /** The view each surface draws, where it matters. */
+  view?: Partial<Record<Surface, View>>;
+  /**
+   * The addresses that belong to it, as prefixes (`/work/quadro` takes `/work/quadro/…`); the most specific wins, so a
+   * function may sit under another's prefix. A function that lives inside another's page has none.
+   */
+  paths: readonly string[];
+  /** Where its addresses lead on a surface where it is `absent`: the search by default. */
+  absentTo?: string;
+}
+
+export const FEATURES = {
+  search: {
+    name: 'Ricerca',
+    web: 'full',
+    app: 'full',
+    paths: ['/', '/sentenze', '/rassegne', '/considerando', '/provvedimenti'],
+  },
+  history: { name: 'Cronologia', web: 'full', app: 'full', paths: ['/history'] },
+  bookmarks: { name: 'Segnalibri', web: 'full', app: 'full', paths: ['/segnalibri'] },
+  /** The list of dossiers: a practice's (di lavoro) and a topic studied's (di studio), one page. */
+  dossiers: { name: 'Elenco delle pratiche', web: 'full', app: 'full', paths: ['/pratiche'] },
+  /**
+   * The dossiers di lavoro (a practice, a client's data), inside the dossiers' page: the app's alone (G-775), so a
+   * client's data never sits on the web.
+   */
+  practices: { name: 'Pratiche', web: 'absent', app: 'full', paths: [] },
+  /** The dossiers di studio, inside the same page (Learn's «Dossier di studio»): the web's, as Learn (G-776). */
+  studyDossiers: { name: 'Dossier di studio', web: 'full', app: 'absent', paths: [] },
+  /** Work's planner: the Agenda and its views, the tasks' bin. The app's (G-775). */
+  agenda: { name: 'Agenda', web: 'absent', app: 'full', paths: ['/work'] },
+  /** Work's gestionale (Pietra 2): the core answers `/api/work/*` on the app's local server only. */
+  gestionale: {
+    name: 'Gestionale di Work',
+    web: 'absent',
+    app: 'full',
+    paths: ['/work/quadro', '/work/registro', '/work/depositi', '/work/rubrica', '/work/ore', '/work/da-fatturare', '/work/compensi'],
+  },
+  /** The Agenda's month: Work's events, which only the app's local server has. */
+  agendaMonth: { name: 'Mese dell’Agenda', web: 'absent', app: 'full', paths: ['/work/mese'] },
+  /** Announced, «in arrivo» (D-324): the app's when it comes. */
+  pseudonymiser: { name: 'Pseudonimizzatore', web: 'absent', app: 'note', paths: ['/work/pseudonimizzatore'] },
+  practiceGraph: { name: 'Grafo delle pratiche', web: 'absent', app: 'note', paths: ['/work/grafo-pratiche'] },
+  /** Acts are uploaded, often a client's: the app's (G-775). */
+  documentAnalysis: { name: 'Analizza documento', web: 'absent', app: 'full', paths: ['/documents'] },
+  /** Learn: the web's alone (G-776); in the app its pages say it is used on the web. */
+  learn: { name: 'Learn', web: 'full', app: 'note', paths: ['/learn'] },
+  /** Learn's own to-do list (LC130), with Learn on the web. */
+  learnTasks: { name: 'Attività di Learn', web: 'full', app: 'absent', paths: ['/learn/attivita'], absentTo: '/learn/ripasso' },
+  /** The Forum's public dossiers: the app says they are read on the web. */
+  forum: { name: 'Dossier pubblici', web: 'full', app: 'note', paths: ['/forum'] },
+  forumTasks: { name: 'Attività del Forum', web: 'full', app: 'full', paths: ['/forum/attivita'] },
+  community: { name: 'Community', web: 'full', app: 'note', paths: ['/forum/community'] },
+  moderation: { name: 'Moderazione', web: 'full', app: 'note', paths: ['/forum/moderazione'] },
+  /** The Forum's profiles: read in the app, written on the web. */
+  forumProfiles: { name: 'Profili del Forum', web: 'full', app: 'read', paths: ['/forum/profilo', '/forum/profili'] },
+  /** The glosse and the discussion under a norm, inside the reader: read in the app (G-677). */
+  glosse: { name: 'Glosse', web: 'full', app: 'read', paths: [] },
+  /** MERL-T's pages (development mode). */
+  labs: { name: 'Labs', web: 'full', app: 'full', paths: ['/labs'] },
+  connectAiApp: { name: 'Collega un’app AI', web: 'full', app: 'note', paths: ['/collega-app'] },
+  settings: { name: 'Impostazioni', web: 'full', app: 'full', paths: ['/impostazioni'] },
+  admin: { name: 'Amministrazione', web: 'full', app: 'full', paths: ['/admin'] },
+} as const satisfies Record<string, FeatureRow>;
+
+export type FeatureId = keyof typeof FEATURES;
+
+/** How a function is present on a surface. */
+export function presenceOf(feature: FeatureId, surface: Surface): Presence {
+  return FEATURES[feature][surface];
+}
+
+/** Whether a function has a place on a surface (an entry, a page, a note): everything but `absent`. */
+export function shownOn(feature: FeatureId, surface: Surface): boolean {
+  return presenceOf(feature, surface) !== 'absent';
+}
+
+const under = (pathname: string, root: string) =>
+  root === '/' ? pathname === '/' : pathname === root || pathname.startsWith(`${root}/`);
+
+/** The function an address belongs to, by its most specific prefix; undefined for one the table does not name. */
+export function featureForPath(address: string): FeatureId | undefined {
+  // An address may carry a query or an anchor: the function is its path's.
+  const pathname = address.split(/[?#]/)[0];
+  let best: { feature: FeatureId; length: number } | undefined;
+  for (const [feature, row] of Object.entries(FEATURES) as [FeatureId, FeatureRow][]) {
+    for (const root of row.paths) {
+      if (under(pathname, root) && (!best || root.length > best.length)) best = { feature, length: root.length };
+    }
+  }
+  return best?.feature;
+}
+
+/** Where an address of a function leads on a surface where it is absent. */
+export function absentTarget(feature: FeatureId): string {
+  return (FEATURES[feature] as FeatureRow).absentTo ?? '/';
+}
+
+/** Whether an address has a place on a surface: an address no function names is the router's (its 404). */
+export function pathShownOn(pathname: string, surface: Surface): boolean {
+  const feature = featureForPath(pathname);
+  return feature === undefined || shownOn(feature, surface);
+}
+
+/**
+ * Whether a kind of dossier has a place on a surface: a dossier di lavoro is a practice (`practices`), one di studio
+ * Learn's (`studyDossiers`). A dossier with no kind is di lavoro, the cautious reading.
+ */
+export function dossierKindShownOn(kind: 'lavoro' | 'studio' | undefined, surface: Surface): boolean {
+  return shownOn(kind === 'studio' ? 'studyDossiers' : 'practices', surface);
+}

@@ -204,7 +204,7 @@ export function ExamSection({ corsoId, titolo, esame, inPreparazione }: { corsoI
       </h3>
       <ExamState titolo={titolo} esame={esame} inPreparazione={inPreparazione} />
       {link && (
-        <Link ref={linkRef} to={examPath(corsoId, esame.esameId!)} className={cn(buttonClassName('primary', 'lg'), 'justify-self-start')}>
+        <Link ref={linkRef} to={examPath(corsoId, esame.esameId!)} className={cn(buttonClassName('primary', 'lg', true), 'justify-self-start')}>
           {link}
         </Link>
       )}

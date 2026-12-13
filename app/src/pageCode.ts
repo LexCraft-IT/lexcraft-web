@@ -6,10 +6,17 @@
 export const PAGE_CODE = {
   dossier: () => import('./components/features/dossier/DossierPage'),
   history: () => import('./components/features/history/HistoryView'),
+  bookmarks: () => import('./components/features/bookmarks/BookmarksPage'),
   forum: () => import('./components/features/bulletin/BulletinBoardPage'),
   community: () => import('./components/features/bulletin/ForumCommunityPage'),
+  moderation: () => import('./components/features/bulletin/ForumModerationPage'),
+  forumProfile: () => import('./components/features/bulletin/ForumProfilePage'),
+  forumPublicProfile: () => import('./components/features/bulletin/ForumPublicProfilePage'),
   documents: () => import('./components/features/documents/DocumentReviewPage'),
   rassegne: () => import('./components/features/rassegne/RassegneSearchPage'),
+  rassegneVolumes: () => import('./components/features/rassegne/RassegneVolumesPage'),
+  // «Prassi e autorità» and a measure's reading page, one wait.
+  measures: () => import('./components/features/measures/MeasurePages'),
   credits: () => import('./pages/CreditsPage'),
   connectAiApp: () => import('./features/connections/ConnectAiAppPage'),
   // Opus's frame and its views together: one wait, not two in a row.
@@ -24,10 +31,16 @@ const under = (pathname: string, root: string) => pathname === root || pathname.
 export function pageCodeFor(pathname: string): (() => Promise<unknown>) | null {
   if (under(pathname, '/pratiche')) return PAGE_CODE.dossier;
   if (under(pathname, '/history')) return PAGE_CODE.history;
+  if (under(pathname, '/segnalibri')) return PAGE_CODE.bookmarks;
   if (under(pathname, '/forum/community')) return PAGE_CODE.community;
+  if (under(pathname, '/forum/moderazione')) return PAGE_CODE.moderation;
+  if (under(pathname, '/forum/profilo')) return PAGE_CODE.forumProfile;
+  if (under(pathname, '/forum/profili')) return PAGE_CODE.forumPublicProfile;
   if (under(pathname, '/forum')) return PAGE_CODE.forum;
   if (under(pathname, '/documents')) return PAGE_CODE.documents;
+  if (under(pathname, '/rassegne/volumi')) return PAGE_CODE.rassegneVolumes;
   if (under(pathname, '/rassegne')) return PAGE_CODE.rassegne;
+  if (under(pathname, '/provvedimenti')) return PAGE_CODE.measures;
   if (under(pathname, '/crediti')) return PAGE_CODE.credits;
   if (under(pathname, '/collega-app')) return PAGE_CODE.connectAiApp;
   if (under(pathname, '/work')) return PAGE_CODE.opus;

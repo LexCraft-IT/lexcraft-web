@@ -1,4 +1,5 @@
 import type { ArticleData, ArticleUpcoming, ArticleValidity, NormaVisitata, SearchParams, ValidityState } from '../types';
+import { partOf } from './articleParts';
 import { addDaysToIsoDate, formatDateForCitation, formatDateForDisplay, parseItalianDate, todayInRome, withPreposition } from './dateUtils';
 
 /**
@@ -368,6 +369,7 @@ export function buildTextAtDateParams(norma: NormaVisitata, choice: TextAtDateCh
     version: choice.kind === 'original' ? 'originale' : 'vigente',
     ...(choice.kind === 'date' ? { version_date: choice.date } : {}),
     ...(norma.allegato ? { annex: norma.allegato } : {}),
+    ...(partOf(norma.parte) ? { parte: partOf(norma.parte) } : {}),
   };
 }
 

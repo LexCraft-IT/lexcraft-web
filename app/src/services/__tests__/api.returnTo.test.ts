@@ -25,7 +25,8 @@ afterEach(() => {
 describe('handleUnauthenticated', () => {
   it('keeps the address the reader was on, forgets the session and sends them to the login', () => {
     handleUnauthenticated();
-    expect(sessionStorage.getItem('vlx:return-to')).toBe('/sentenze/cassazione/99999/2024?sezione=3');
+    // Kept with whose session ended and when (G-678 §6 #15).
+    expect(JSON.parse(sessionStorage.getItem('vlx:return-to')!)).toMatchObject({ path: '/sentenze/cassazione/99999/2024?sezione=3' });
     expect(window.location.href).toBe('/login');
     expect([isSessionKnown(), isAuthenticated()]).toEqual([true, false]);
   });

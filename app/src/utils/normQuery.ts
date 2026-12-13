@@ -38,6 +38,7 @@ export interface ServerNormReading {
     date?: string | null;
     article?: string | null;
     annex?: string | null;
+    comma?: string | null;
   } | null;
   /** Why the words name nothing: «regional_law» (G-577), a recital's reasons. */
   refusal?: string;
@@ -70,6 +71,7 @@ export function citationFromServer(answer: ServerNormReading | null | undefined)
     date: parsed.date || undefined,
     article: parsed.article || undefined,
     annex: parsed.annex || undefined,
+    ...(parsed.comma ? { comma: parsed.comma } : {}),
     // Named by the server's curated tables, not guessed.
     confidence: 0.9,
   };

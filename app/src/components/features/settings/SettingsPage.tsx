@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback, type MouseEvent, type ReactNode } from 'react';
+import { useState, useEffect, useRef, useCallback, lazy, Suspense, type MouseEvent, type ReactNode } from 'react';
 import { Moon, Sun, Monitor, HelpCircle, Shield, Info, GitBranch, GitCommit, Download, Trash2 } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAppStore } from '../../../store/useAppStore';
@@ -16,6 +16,7 @@ import { CARD_RADIUS, CONTROL_BORDER } from '../../ui/controlStyles';
 import { PageFrame } from '../../layout/PageFrame';
 import { accountService } from '../../../services/accountService';
 import { ConnectedAppsSection } from '../../../features/connections/ConnectedAppsSection';
+import { LocalAiAppsSection } from '../../../features/localAiApps/LocalAiAppsSection';
 import { MerltDataSection } from '../../../features/merlt/privacy/MerltDataSection';
 import { isMerltEnabled } from '../../../features/merlt/featureFlag';
 import { useConsentIfProvided } from '../../../features/merlt/consent/useConsent';
@@ -28,8 +29,18 @@ import { focusLanding } from '../../../utils/focusPage';
 import { KeyboardShortcutsSection } from './KeyboardShortcutsSection';
 import { AliasSection } from './AliasSection';
 import { QuickNormsSection } from './QuickNormsSection';
+import { RemoveContributions } from './RemoveContributions';
 import { ReportProblemSection } from './ReportProblemSection';
+import { SessionsSection } from './SessionsSection';
+import { useWorkStatus, useWorkStatusFailed } from '../work/useWorkStatus';
+import { ReadError } from '../work/WorkRegisterParts';
+import { retryWorkStatus } from '../work/workStore';
+import { useDesktopAppAnswer } from '../../../hooks/useInDesktopApp';
+import { WORK_SETTINGS_PARTS, workSettingsViewOf } from '../work/workSettingsParts';
 import type { SettingsState } from './settingsRoute';
+
+// Work's part of the page travels with Work's views (the desktop app); the web never asks for the chunk.
+const WorkSettingsSection = lazy(() => import('../work/workViews').then((m) => ({ default: m.WorkSettingsSection })));
 
 interface CommitInfo {
     hash: string;
@@ -79,6 +90,13 @@ export function SettingsPage() {
     // MERL-T's part is drawn only where MerltDataSection draws (the flag and its consent's context).
     const consent = useConsentIfProvided();
     const merltShown = isMerltEnabled() && consent !== null;
+    // Work's part is there only where Work is (the desktop app): the gate answered 200. The web has no part and no entry.
+    const workShown = useWorkStatus().state === 'present';
+    // Work did not answer: said only where Work is known to be (the desktop app answers `/local/online`). On the web a 5xx or no
+    // network on `/work/status` must not make a part appear that is not there; where it cannot be told, the page is as it was.
+    const workUnread = useWorkStatusFailed();
+    const inDesktopApp = useDesktopAppAnswer() === true;
+    const workDown = workUnread && inDesktopApp;
     const [versionInfo, setVersionInfo] = useState<VersionInfo | null>(null);
     const [versionLoading, setVersionLoading] = useState(false);
     const [versionError, setVersionError] = useState(false);
@@ -98,6 +116,12 @@ export function SettingsPage() {
         setDeleteConfirmation('');
         setAccountMessage(null);
         deleteOpener.current?.focus();
+    };
+    const [contributionsOpen, setContributionsOpen] = useState(false);
+    // From «Elimina l’account…»: that form closes, what was typed with it, and this one opens above.
+    const removeContributionsFirst = () => {
+        closeDelete();
+        setContributionsOpen(true);
     };
     const [devModeBusy, setDevModeBusy] = useState(false);
     const [devModeError, setDevModeError] = useState(false);
@@ -138,14 +162,27 @@ export function SettingsPage() {
     // later above the part (the aliases' catalog) would push it down: for a moment the part is brought back in view as
     // the page grows, until the reader scrolls.
     const [asked, setAsked] = useState(0);
+    // An address to a Work part (`#work-liste`) is first drawn before the gate answers: the part is looked for again then.
+    const workAnchored = workShown && location.hash.startsWith('#work-');
     // Coming in, the focus goes to the page's title, or to the part's heading when one was asked for (the colours'
     // first field for them): what was focused stays on the page left behind, and Esc works at once.
     const entered = useRef(false);
+    // The hash this effect last ran for: a change from one Work part to another (the tabs of Work's section, Luca 4-12)
+    // is the reader choosing a panel in place, not arriving.
+    const lastHash = useRef('');
     useEffect(() => {
         const page = root.current;
         const scroller = page ? scrollParentOf(page) : null;
         const id = decodeURIComponent(location.hash.slice(1));
         const part = id ? document.getElementById(id) : null;
+        const before = lastHash.current;
+        lastHash.current = location.hash;
+        if (part && scroller && entered.current && before !== location.hash && before.startsWith('#work-') && location.hash.startsWith('#work-')) {
+            // The part is where the reader is looking (its tabs were just clicked): nothing scrolls and the focus stays on the tab.
+            const there = part.getBoundingClientRect();
+            const view = scroller.getBoundingClientRect();
+            if (there.top >= view.top && there.top < view.bottom) return undefined;
+        }
         if (id === 'colori') meaningsField.current?.focus({ preventScroll: true });
         else if (part) {
             // LC92: an anchor gives the focus to its part's heading, not to the page's title.
@@ -181,7 +218,7 @@ export function SettingsPage() {
             scroller.removeEventListener('wheel', stop);
             scroller.removeEventListener('touchmove', stop);
         };
-    }, [location.hash, asked]);
+    }, [location.hash, asked, workAnchored]);
 
     // The index changes the anchor in place: «Indietro» still goes back where the page was opened from. The same entry
     // chosen again brings its part back in view.
@@ -305,7 +342,7 @@ export function SettingsPage() {
     ];
 
     // LC92 (Luca, 18 Nov: «fai l'ordine più giusto»): the parts by use, in four groups; the page follows the same order.
-    const index: Array<{ group: string; parts: Array<{ id: SettingsSection; name: string; shown?: boolean }> }> = [
+    const index: Array<{ group: string; shown?: boolean; parts: Array<{ id: SettingsSection; name: string; shown?: boolean }> }> = [
         { group: 'Lettura', parts: [
             { id: 'aspetto', name: 'Aspetto' },
             { id: 'colori', name: 'Significato dei colori' },
@@ -314,8 +351,12 @@ export function SettingsPage() {
             { id: 'norme-rapide', name: 'Norme rapide' },
             { id: 'alias', name: 'Alias' },
         ] },
+        { group: 'Work', shown: workShown, parts: WORK_SETTINGS_PARTS.map(({ id, name }) => ({ id, name })) },
         { group: 'Account', parts: [
+            // The desktop app's local profile has no sign-in (G-514): no sessions to list or end.
+            { id: 'sessioni', name: 'Dispositivi e sessioni', shown: !inDesktopApp },
             { id: 'app-collegate', name: 'Applicazioni collegate' },
+            { id: 'app-ai-locali', name: 'App AI collegate', shown: inDesktopApp },
             { id: 'dati', name: 'Dati e privacy' },
             { id: 'merlt', name: 'Dati MERL-T', shown: merltShown },
             { id: 'sviluppo', name: 'Sviluppo', shown: canUseDevMode },
@@ -339,7 +380,8 @@ export function SettingsPage() {
                         {/* LC92: plain rows, no boxes: a thin line between them and 44 px on a phone, text alone from lg; the
                             current part in bold with a mark at its left. */}
                         <div className="space-y-5 lg:space-y-4">
-                            {index.map(({ group, parts }) => {
+                            {index.map(({ group, parts, shown: groupShown }) => {
+                                if (groupShown === false) return null;
                                 const shown = parts.filter((part) => part.shown !== false);
                                 if (shown.length === 0) return null;
                                 const labelId = `impostazioni-gruppo-${group.toLowerCase()}`;
@@ -439,7 +481,28 @@ export function SettingsPage() {
                     <AliasSection />
                 </Part>
 
+                {workShown && (
+                    <Part id={WORK_SETTINGS_PARTS.find((part) => part.view === workSettingsViewOf(location.hash))!.id}>
+                        <h3 className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-300">Work</h3>
+                        <Suspense fallback={null}>
+                            <WorkSettingsSection />
+                        </Suspense>
+                    </Part>
+                )}
+
+                {workDown && (
+                    <Part id={WORK_SETTINGS_PARTS.find((part) => part.view === workSettingsViewOf(location.hash))!.id}>
+                        <h3 className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-300">Work</h3>
+                        <ReadError what="lo stato di Work" onRetry={() => void retryWorkStatus()} />
+                    </Part>
+                )}
+
+                {!inDesktopApp && <Part id="sessioni"><SessionsSection /></Part>}
+
                 <Part id="app-collegate"><ConnectedAppsSection /></Part>
+
+                {/* The desktop app's only: the web never has it (the local server answers there, 404 online). */}
+                {inDesktopApp && <Part id="app-ai-locali"><LocalAiAppsSection /></Part>}
 
                 <Part id="dati">
                 <div>
@@ -447,6 +510,8 @@ export function SettingsPage() {
                     <div className={cn('space-y-3 p-3', CARD_RADIUS, CONTROL_BORDER)}>
                         <p className="text-xs text-slate-500">Esporta una copia dei tuoi dati oppure elimina definitivamente l’account. Password e token non vengono inclusi nell’export.</p>
                         <Button type="button" variant="secondary" className="w-full" icon={<Download size={16} aria-hidden />} onClick={() => void handleExportAccount()} disabled={accountBusy}>Esporta i miei dati</Button>
+                        {/* The desktop app's local profile has no Forum, no Learn and no password. */}
+                        {!inDesktopApp && <RemoveContributions open={contributionsOpen} onOpenChange={setContributionsOpen} />}
                         <Button
                             ref={deleteOpener}
                             type="button"
@@ -463,6 +528,12 @@ export function SettingsPage() {
                         <Expand id="delete-account-form" open={deleteOpen} onClose={closeDelete}>
                             <div className="space-y-3 border-t border-slate-200 pt-3 dark:border-slate-700">
                                 <p className="text-xs text-slate-600 dark:text-slate-400">L’account e i suoi dati vengono eliminati per sempre. Per confermare, la password e la frase «ELIMINA ACCOUNT».</p>
+                                {!inDesktopApp && (
+                                    <>
+                                        <p className="text-xs text-slate-600 dark:text-slate-400">Le discussioni e le risposte che hai scritto nel Forum, e le schede che hai dato a Learn, restano senza il tuo nome. Se vuoi toglierle, fallo prima: dopo non sarà più possibile.</p>
+                                        <Button type="button" variant="secondary" className="w-full" onClick={removeContributionsFirst} disabled={accountBusy}>Togli prima i miei contributi…</Button>
+                                    </>
+                                )}
                                 <Input type="password" value={deletePassword} onChange={event => setDeletePassword(event.target.value)} placeholder="Password corrente" aria-label="Password corrente per eliminare account" />
                                 <Input value={deleteConfirmation} onChange={event => setDeleteConfirmation(event.target.value)} placeholder="Scrivi ELIMINA ACCOUNT" aria-label="Conferma eliminazione account" />
                                 <Button type="button" variant="danger" className="w-full" icon={<Trash2 size={16} aria-hidden />} onClick={() => void handleDeleteAccount()} disabled={accountBusy || !deletePassword || deleteConfirmation !== 'ELIMINA ACCOUNT'}>Elimina definitivamente l’account</Button>

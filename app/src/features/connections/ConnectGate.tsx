@@ -34,7 +34,7 @@ export function ConnectGate() {
     <main className="min-h-svh flex items-center justify-center bg-slate-50 dark:bg-slate-900 px-4 py-10">
       <Card role="region" aria-labelledby="connect-sign-in-title" className="w-full max-w-lg p-6 shadow-sm">
         <LexCraftLogo className="mb-4 block h-auto w-[160px]" />
-        <h1 id="connect-sign-in-title" className="flex items-center gap-2 text-lg font-semibold text-slate-900 dark:text-white">
+        <h1 id="connect-sign-in-title" className="flex items-center gap-2 text-lg font-semibold text-slate-900 dark:text-slate-50">
           <Link2 size={20} aria-hidden /> Accedi a LexCraft per continuare
         </h1>
         <p className="mb-5 mt-1 text-sm text-slate-600 dark:text-slate-300">Dopo l’accesso potrai decidere il collegamento.</p>

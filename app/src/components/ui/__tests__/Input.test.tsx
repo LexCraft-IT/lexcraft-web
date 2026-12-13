@@ -26,7 +26,7 @@ describe('Input', () => {
     expect(screen.getByText('Numero')).toHaveAttribute('for', 'numero');
   });
 
-  // LC116: in the dark a field is darker than whatever it sits on, a card or the page: a veil of black, never the card's
+  // LC116: in the dark a field is darker than whatever it sits on, a card or the page: a light veil of black (20 %, was 40: Luca 4-12, too hard on a card), never the card's
   // own ground nor the page's (`ink-950`, which the page is about); in the light the card's paper. An error's red
   // ground still takes its place.
   it('grounds the field below what it sits on in the dark, on the card\'s paper in the light', () => {
@@ -34,7 +34,7 @@ describe('Input', () => {
     const field = () => screen.getByLabelText('Titolo');
     expect(field()).toHaveClass('bg-card');
     const darkGround = () => [...field().classList].filter((c) => c.startsWith('dark:bg-'));
-    expect(darkGround()).toEqual(['dark:bg-black/40']);
+    expect(darkGround()).toEqual(['dark:bg-black/20']);
     rerender(<Input label="Titolo" error="Obbligatorio" />);
     expect(darkGround()).toEqual(['dark:bg-red-900/10']);
   });

@@ -1,5 +1,6 @@
-import { Briefcase, FlaskConical, GraduationCap, Users, type LucideIcon } from 'lucide-react';
+import { Briefcase, FlaskConical, GraduationCap, Search, Users, type LucideIcon } from 'lucide-react';
 import { PAGE_CODE } from '../../pageCode';
+import { shownOn, type Surface } from '../../config/surfaces';
 
 /** The four sections over the common core, Corpus (D-076; spec 2026-10-18-sections-switcher). */
 export type SectionId = 'opus' | 'gymnasium' | 'academia' | 'forum';
@@ -18,11 +19,30 @@ export interface Section {
 }
 
 export const SECTIONS: readonly Section[] = [
-  { id: 'opus', name: 'Work', line: 'Pratiche di lavoro e strumenti per la professione', icon: Briefcase, home: '/work/scadenziario', homeName: 'Attività' },
+  { id: 'opus', name: 'Work', line: 'Pratiche di lavoro e strumenti per la professione', icon: Briefcase, home: '/work/scadenziario', homeName: 'Agenda' },
   { id: 'gymnasium', name: 'Learn', line: 'Schede, ripasso, esami e concorsi', icon: GraduationCap, home: '/learn/ripasso', homeName: 'Oggi' },
   { id: 'academia', name: 'Labs', line: 'Grafo, feedback e validazione', icon: FlaskConical, home: '/labs', homeName: 'Assistente' },
   { id: 'forum', name: 'Forum', line: 'Dossier pubblici e community', icon: Users, home: '/forum', homeName: 'Dossier pubblici' },
 ];
+
+/**
+ * Work's place where Work is not (G-775, the web): the search, whose page is its home. Same id, so the last section, the
+ * dossier pages and the switcher's keys keep working.
+ */
+const SEARCH_SECTION: Section = { id: 'opus', name: 'Ricerca', line: 'Norme e sentenze, con le glosse della comunità', icon: Search, home: '/', homeName: 'Ricerca' };
+
+/** The sections as a surface shows them (`config/surfaces.ts`): Work where its Agenda is, else «Ricerca». */
+export function sectionsOn(surface: Surface): readonly Section[] {
+  return shownOn('agenda', surface) ? SECTIONS : SECTIONS.map((section) => (section.id === 'opus' ? SEARCH_SECTION : section));
+}
+
+/**
+ * The tabs' order (LC21's prototype: Work, Learn, Forum, Labs). On the web, the community's space (G-775): the search,
+ * then the Forum and Learn in front, then Labs.
+ */
+export function tabOrderOn(surface: Surface): readonly SectionId[] {
+  return shownOn('agenda', surface) ? ['opus', 'gymnasium', 'forum', 'academia'] : ['opus', 'forum', 'gymnasium', 'academia'];
+}
 
 /**
  * The sections' phrases (the owner's, 19 October 2026); the one place to change them. Since L-37 (the owner, 22 October

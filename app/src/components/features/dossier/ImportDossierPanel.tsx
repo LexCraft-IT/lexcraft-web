@@ -171,7 +171,7 @@ function ImportBody({ check, busy, setBusy, onClose, onOpen, showToast }: Omit<P
       </div>
 
       <div className={cn('space-y-2 bg-slate-50 p-4 dark:bg-slate-800/50', CARD_RADIUS)}>
-        <h3 className="break-words font-sans text-lg font-medium text-slate-900 dark:text-slate-50">{dossier.title}</h3>
+        <h3 className="break-words font-serif text-lg font-medium text-slate-900 dark:text-slate-50">{dossier.title}</h3>
         {dossier.description && <p className="break-words text-sm text-slate-700 dark:text-slate-300">{dossier.description}</p>}
         {/* The same line as a dossier's card (LC88). */}
         <p className="text-sm text-slate-600 dark:text-slate-400">{countsLine(dossier.items)}</p>

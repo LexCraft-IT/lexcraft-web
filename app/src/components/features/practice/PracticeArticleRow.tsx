@@ -100,7 +100,7 @@ export function PracticeArticleRow({
     + (historicalLabel ? `, ${historicalLabel.charAt(0).toLowerCase()}${historicalLabel.slice(1)}` : '');
 
   // A bound row's text still coming, or failed (LC54): said in its place, never an empty reader.
-  const reader = textState ? <RowTextStatus state={textState} onRetry={() => retryRowText(practiceId, actId, article)} /> : (
+  const reader = textState ? <RowTextStatus state={textState} reason={article.error} onRetry={() => retryRowText(practiceId, actId, article)} /> : (
     <ArticleTabContent
       data={article}
       onCrossReferenceNavigate={onCrossReference}
@@ -122,7 +122,7 @@ export function PracticeArticleRow({
           <p className="mb-2 flex flex-wrap items-center gap-2 text-sm">
             <NotInDossier />
             {dossier.add && (
-              <Button type="button" variant="quiet" onClick={dossier.add} className="px-2 text-sm">
+              <Button type="button" variant="quiet" onClick={dossier.add} className="px-2">
                 Aggiungi alla pratica
               </Button>
             )}
@@ -138,7 +138,7 @@ export function PracticeArticleRow({
               aria-pressed={dossier.important}
               onClick={dossier.toggleImportant}
               icon={<Star size={14} aria-hidden className={dossier.important ? 'fill-amber-400 text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'} />}
-              className="gap-1.5 px-2 text-sm hover:bg-amber-50 dark:hover:bg-amber-900/20"
+              className="gap-1.5 px-2 hover:bg-amber-50 dark:hover:bg-amber-900/20"
             >
               Importante
             </Button>
@@ -168,7 +168,7 @@ export function PracticeArticleRow({
       header={(
         <>
           <span className="min-w-0 flex-1 truncate text-sm md:text-[15px]">
-            <span className="font-medium text-slate-900 dark:text-white">{articleLabel(norma)}</span>
+            <span className="font-medium text-slate-900 dark:text-slate-50">{articleLabel(norma)}</span>
             {rubrica && (
               <span className="text-slate-500 dark:text-slate-400">
                 {' · '}

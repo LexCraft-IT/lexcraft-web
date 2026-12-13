@@ -6,6 +6,7 @@
  */
 import { useEffect, useState } from 'react';
 import { legalFetch } from '../../../services/legalFetch';
+import { useArticlePartsSwitch } from '../../../store/articlePartsSwitch';
 import type { ParsedCitation } from '../../../utils/citationParser';
 
 const PAUSE_MS = 250;
@@ -13,7 +14,10 @@ const SHOWN_CHARS = 700;
 
 export function ArticlePeek({ citation, label }: { citation: ParsedCitation; label: string }) {
   const [text, setText] = useState<string | null>(null);
-  const key = [citation.act_type, citation.act_number, citation.date, citation.article, citation.annex].join('|');
+  // The part of a split article the comma is in (G-387), as Enter opens it.
+  const showParts = useArticlePartsSwitch();
+  const comma = showParts ? citation.comma : undefined;
+  const key = [citation.act_type, citation.act_number, citation.date, citation.article, citation.annex, comma].join('|');
 
   useEffect(() => {
     setText(null);
@@ -24,6 +28,7 @@ export function ArticlePeek({ citation, label }: { citation: ParsedCitation; lab
       if (citation.act_number) body.act_number = citation.act_number;
       if (citation.date) body.date = citation.date;
       if (citation.annex) body.annex = citation.annex;
+      if (comma) body.comma = comma;
       legalFetch('/fetch_article_text', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: abort.signal })
         .then((response) => (response.ok ? response.json() : null))
         .then((data) => {

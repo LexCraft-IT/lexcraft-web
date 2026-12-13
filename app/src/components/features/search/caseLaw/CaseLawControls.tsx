@@ -82,11 +82,11 @@ export function CaseLawControls({ filters, onChange, counts }: CaseLawControlsPr
           </div>
         </div>
         <Button
-          type="button"
+          type="button" size="sm"
           variant="secondary"
           onClick={() => onChange({ ...filters, order: order === 'desc' ? 'asc' : 'desc' })}
           icon={<OrderIcon size={14} aria-hidden="true" />}
-          className="gap-1.5 px-2 text-xs"
+          className="gap-1.5 px-2"
         >
           {order === 'desc' ? 'Dal più recente' : 'Dal meno recente'}
         </Button>

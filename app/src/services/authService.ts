@@ -11,13 +11,44 @@ import type {
   UserResponse,
   ChangePasswordRequest,
   RegisterResponse,
+  VerifyEmailResponse,
 } from '../types/api';
 
 /**
- * Register a new user (returns pending approval status)
+ * Sign up (spec 2026-12-13-auth-self-service-design): the server mails a confirmation link. Its answer is the same
+ * whether or not the address already has an account; a username already in use is a 400 `username_taken`.
  */
 export const register = async (data: UserRegisterRequest): Promise<RegisterResponse> => {
   return post<RegisterResponse>('/auth/register', data);
+};
+
+/** Another confirmation link, to an address not confirmed yet. The same answer for any address. */
+export const resendVerification = async (email: string): Promise<RegisterResponse> => {
+  return post<RegisterResponse>('/auth/resend-verification', { email });
+};
+
+/** A link to choose a new password. The same answer for any address. */
+export const forgotPassword = async (email: string): Promise<RegisterResponse> => {
+  return post<RegisterResponse>('/auth/forgot-password', { email });
+};
+
+/** The new password, from the reset link's token. Every session of the account ends; none is opened. */
+export const resetPassword = async (token: string, newPassword: string): Promise<{ message: string }> => {
+  return post<{ message: string }>('/auth/reset-password', { token, new_password: newPassword });
+};
+
+/**
+ * The click on the confirmation link, with the password chosen at sign-up (the server checks it: whoever registered
+ * the address first with a password of their own must not share the account). Unless the account waits for an
+ * administrator, the server opens a session (its cookie) and answers with the user, as a sign-in does.
+ */
+export const verifyEmail = async (token: string, password: string): Promise<VerifyEmailResponse> => {
+  const response = await post<VerifyEmailResponse>('/auth/verify-email', { token, password });
+  if (response.user) {
+    signedIn = true;
+    currentUserRequest = Promise.resolve(response.user);
+  }
+  return response;
 };
 
 /**
@@ -55,6 +86,22 @@ export const logout = async (): Promise<void> => {
       // storage refused: nothing more can be kept
     }
   }
+  window.location.href = '/login';
+};
+
+/**
+ * «Esci da tutti i dispositivi»: the server ends every web session of the account, this one included, and clears the
+ * cookie. Unlike `logout`, a failure is thrown and nothing changes here: the other devices would still be signed in, and
+ * the reader must know. `leaveAfterLogoutAll` follows, once what this browser holds of the person has been set aside.
+ */
+export const logoutAll = async (): Promise<void> => {
+  await post('/auth/logout-all');
+};
+
+/** The way out after `logoutAll`: no session in memory, no page to come back to, the sign-in page. */
+export const leaveAfterLogoutAll = (): void => {
+  forgetSession();
+  forgetReturnTo();
   window.location.href = '/login';
 };
 

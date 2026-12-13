@@ -1,0 +1,196 @@
+import { useState } from 'react';
+import { AlertCircle, Copy, ExternalLink, FolderPlus, Link2, RotateCw } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Button } from '../../ui/Button';
+import { SkeletonText } from '../../ui/Skeleton';
+import { Toast, type ToastProps } from '../../ui/Toast';
+import { TOUCH_TARGET_RESPONSIVE } from '../../../constants/interactions';
+import { ConnectOnlinePanel } from '../../../features/onlineAccess/ConnectOnlinePanel';
+import { ONLINE_SIGN_IN_FONTE } from '../../../services/localOnline';
+import type { FetchMeasureAnswer, MeasureDocument, MeasureReference } from '../../../types/measures';
+import { httpsUrl } from '../../../utils/decisionLinks';
+import {
+  AUTHORITY_NAMES, foundHeading, measureAddress, measureDay, measureHeading, measureNotFoundMessage, measureUnreachableMessage,
+} from '../../../utils/measureDisplay';
+import { TextParagraphs } from '../studia/TextParagraphs';
+import { AddToDossierPopover } from '../dossier/AddToDossierPopover';
+import { provvedimentoFromMeasure } from '../../../utils/measureItem';
+
+export interface MeasureViewProps {
+  /** null while the measure is being fetched */
+  answer: FetchMeasureAnswer | null;
+  reference: MeasureReference;
+  onRetry: () => void;
+}
+
+function Alert({ children }: { children: React.ReactNode }) {
+  return (
+    <div role="alert" className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-200">
+      <AlertCircle size={17} className="mt-0.5 shrink-0" aria-hidden />
+      <div>{children}</div>
+    </div>
+  );
+}
+
+const LINK = `inline-flex items-center text-primary-600 hover:underline dark:text-primary-400 ${TOUCH_TARGET_RESPONSIVE}`;
+const DETAIL = 'text-sm text-slate-600 dark:text-slate-400';
+
+/** What the source says about a found measure, as short lines: its kind, its days, its own title. */
+function details(found: MeasureDocument): string[] {
+  const { attributi } = found;
+  const lines: string[] = [];
+  if (attributi.titolo) lines.push(attributi.titolo);
+  if (attributi.tipologia) lines.push(attributi.tipologia);
+  const day = measureDay(attributi.data ?? found.identita?.data);
+  if (day) lines.push(`Data del documento: ${day}`);
+  const published = measureDay(attributi.data_pubblicazione);
+  if (published) lines.push(`Pubblicato nel Bollettino il ${published}`);
+  return lines;
+}
+
+function Found({ found, onToast }: { found: MeasureDocument; onToast: (message: string, type: ToastProps['type']) => void }) {
+  const sourceUrl = httpsUrl(found.fonte.url);
+  const heading = foundHeading(found);
+  const address = measureAddress(found.autorita, found.identita, found.attributi);
+  // Only a measure with an identity is kept (a document with no day is read, never stored: design §4).
+  const item = provvedimentoFromMeasure(found);
+  const [adding, setAdding] = useState(false);
+  const copy = async (text: string, done: string, what: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      onToast(done, 'success');
+    } catch (error) {
+      // no clipboard (a page that is not secure, an old browser), or the browser refused
+      console.error(`copying the ${what} failed`, error);
+      onToast('Copia non riuscita', 'error');
+    }
+  };
+  return (
+    // The page's title (`MeasurePage`) is the citation; here, what the source says about the measure.
+    <article className="space-y-5">
+      <div className="space-y-1">
+        {details(found).map((line, index) => <p key={index} className={DETAIL}>{line}</p>)}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="secondary" size="sm" icon={<Copy size={16} />} className={TOUCH_TARGET_RESPONSIVE}
+          onClick={() => { void copy(heading, 'Citazione copiata', 'citation'); }}>
+          Copia citazione
+        </Button>
+        {address && (
+          <Button variant="secondary" size="sm" icon={<Link2 size={16} />} className={TOUCH_TARGET_RESPONSIVE}
+            onClick={() => { void copy(window.location.origin + address, 'Collegamento copiato', 'link'); }}>
+            Copia collegamento
+          </Button>
+        )}
+        {item && (
+          <Button variant="secondary" size="sm" icon={<FolderPlus size={16} />} className={TOUCH_TARGET_RESPONSIVE}
+            aria-expanded={adding} onClick={() => setAdding(true)}>
+            Aggiungi alla pratica
+          </Button>
+        )}
+        {sourceUrl && (
+          <a href={sourceUrl} target="_blank" rel="noopener noreferrer"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-md px-3 text-sm text-primary-600 hover:underline focus-visible:outline-none md:min-h-0 dark:text-primary-400">
+            <ExternalLink size={16} aria-hidden /> Apri sulla fonte
+          </a>
+        )}
+      </div>
+      {/* «Aggiungi alla pratica» opens under the commands, in the page (L-73); the item keeps the identity and the citation computed from it, never the text. */}
+      {item && (
+        <AddToDossierPopover
+          isOpen={adding}
+          onClose={() => setAdding(false)}
+          provvedimento={item}
+          onAdded={(_dossierId, title) => onToast(`Aggiunto a «${title}»`, 'success')}
+          onDuplicate={(title) => onToast(`Già presente in «${title}»`, 'info')}
+        />
+      )}
+      {!found.identita && (
+        <p className={DETAIL}>Questo documento non ha un numero né una data che lo identifichino: si legge qui, ma non si può aggiungere a una pratica.</p>
+      )}
+      {found.intestazione && (
+        // The lines the portal writes above the measure: they change when the authority links a new page, so they are
+        // not the measure's text (design 2026-12-12 §4).
+        <details className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
+          <summary className="cursor-pointer text-sm font-medium text-slate-700 dark:text-slate-300">Intestazione della pagina</summary>
+          <div className="mt-2 space-y-2 text-sm text-slate-600 dark:text-slate-400">
+            <TextParagraphs body={found.intestazione} />
+          </div>
+        </details>
+      )}
+      {found.testo.testo.trim() ? (
+        <div className="max-w-measure space-y-4 font-serif text-lg leading-relaxed text-slate-900 dark:text-slate-100">
+          <TextParagraphs body={found.testo.testo} />
+        </div>
+      ) : (
+        <Alert>La fonte non mostra il testo di questo documento: aprilo sul sito dell’autorità.</Alert>
+      )}
+      <footer className="border-t border-slate-200 pt-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+        Fonte: {found.fonte.nome ?? AUTHORITY_NAMES[found.autorita]}
+      </footer>
+    </article>
+  );
+}
+
+/** The body of a measure's page: every answer of `/fetch_measure`, in Italian. */
+export function MeasureView({ answer, reference, onRetry }: MeasureViewProps) {
+  const [toast, setToast] = useState<{ message: string; type: ToastProps['type'] } | null>(null);
+  const retry = (
+    <div className="mt-2">
+      <Button variant="secondary" size="sm" icon={<RotateCw size={16} />} className={TOUCH_TARGET_RESPONSIVE} onClick={onRetry}>
+        Riprova
+      </Button>
+    </div>
+  );
+
+  let body: React.ReactNode;
+  if (!answer) {
+    // the status is announced on its own: inside an aria-busy container it would not be
+    body = (
+      <div>
+        <p className="sr-only" role="status">Caricamento del provvedimento…</p>
+        <SkeletonText lines={8} />
+      </div>
+    );
+  } else if (answer.esito === 'trovata') {
+    body = <Found found={answer} onToast={(message, type) => setToast({ message, type })} />;
+  } else if (answer.esito === 'ambigua') {
+    body = (
+      <section className="space-y-3">
+        <Alert>Con questi estremi esistono più provvedimenti: scegli quello citato.</Alert>
+        <ul className="space-y-2">
+          {answer.candidati.map((c, i) => {
+            const address = measureAddress(reference.autorita, c.identita, c.attributi);
+            const label = measureHeading(reference.autorita, c.identita, c.attributi);
+            return (
+              <li key={address ?? i}>
+                {address ? <Link to={address} className={LINK}>{label}</Link> : <span>{label}</span>}
+                {c.attributi.titolo && <p className={DETAIL}>{c.attributi.titolo}</p>}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    );
+  } else if (answer.esito === 'non_trovata') {
+    body = <Alert><p>{measureNotFoundMessage(answer, reference)}</p></Alert>;
+  } else if (answer.esito === 'fonte_non_raggiungibile' && answer.fonte === ONLINE_SIGN_IN_FONTE) {
+    // The desktop app, not signed in to LexCraft online (G-659): the panel that signs in, then reads again.
+    body = <ConnectOnlinePanel className="p-3" onConnected={onRetry} />;
+  } else if (answer.esito === 'fonte_non_raggiungibile') {
+    body = <Alert><p>{measureUnreachableMessage(answer.fonte)}</p>{retry}</Alert>;
+  } else if (answer.esito === 'errore_interno') {
+    body = <Alert><p>Errore imprevisto: non è stato possibile caricare il provvedimento.</p>{retry}</Alert>;
+  } else {
+    // richiesta_non_valida: the route refused the request; its reasons
+    const reasons = Object.values(answer.errori ?? {});
+    body = <Alert><p>L’indirizzo non indica un provvedimento leggibile{reasons.length > 0 ? `: ${reasons.join('; ')}` : ''}.</p></Alert>;
+  }
+
+  return (
+    <div className="space-y-4">
+      {body}
+      {toast && <Toast message={toast.message} type={toast.type} isVisible onClose={() => setToast(null)} />}
+    </div>
+  );
+}

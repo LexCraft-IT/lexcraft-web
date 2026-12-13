@@ -29,3 +29,50 @@ describe('WorkRegisterRecord after the row changed under an open form', () => {
     expect(onSave).toHaveBeenCalledWith({ counterparty: 'Beta bis' });
   });
 });
+
+describe('WorkRegisterRecord: euro fields', () => {
+  const money: RecordField[] = [{ key: 'valueCents', label: 'Valore (€)', kind: 'cents' }];
+  const open = async (values: Record<string, unknown>) => {
+    const onSave = vi.fn(async () => false);
+    render(<WorkRegisterRecord model="WorkPractice" fields={money} values={values} version={1} onSave={onSave} busy={false} error={null} editLabel="Modifica i dati" idPrefix="m" />);
+    await userEvent.click(screen.getByRole('button', { name: 'Modifica i dati' }));
+    return { onSave, input: screen.getByLabelText(/Valore/) as HTMLInputElement };
+  };
+
+  it('reads «1.250» as 1.250,00 euro, «1250,50» and «1.250,50» as written', async () => {
+    for (const [typed, cents] of [['1.250', 125000], ['1250,50', 125050], ['1.250,50', 125050]] as const) {
+      const { onSave, input } = await open({ valueCents: null });
+      expect(input).toHaveAttribute('inputmode', 'decimal');
+      await userEvent.type(input, typed);
+      await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
+      expect(onSave).toHaveBeenCalledWith({ valueCents: cents });
+      document.body.innerHTML = '';
+    }
+  });
+
+  it('refuses what is not an amount, with a message, and sends nothing', async () => {
+    const { onSave, input } = await open({ valueCents: null });
+    await userEvent.type(input, 'abc');
+    await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.getByText(/Scrivi l’importo in euro/)).toBeInTheDocument();
+  });
+
+  it('rereads a saved value identically, keeps zero, and empty means no value', async () => {
+    const saved = await open({ valueCents: 850000 });
+    expect(saved.input).toHaveValue('8500,00');
+    await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
+    expect(saved.onSave).not.toHaveBeenCalled(); // nothing changed
+    document.body.innerHTML = '';
+    const zero = await open({ valueCents: 850000 });
+    await userEvent.clear(zero.input);
+    await userEvent.type(zero.input, '0');
+    await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
+    expect(zero.onSave).toHaveBeenCalledWith({ valueCents: 0 });
+    document.body.innerHTML = '';
+    const empty = await open({ valueCents: 850000 });
+    await userEvent.clear(empty.input);
+    await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
+    expect(empty.onSave).toHaveBeenCalledWith({ valueCents: null });
+  });
+});

@@ -6,7 +6,7 @@ import { workService } from '../../../services/workService';
 import { formatDateForDisplay } from '../../../utils/dateUtils';
 import type { CreateEventInput, EventType, WorkEvent, WorkProceeding, WorkRule } from '../../../types/work';
 import { BADGE, BADGE_TONE } from './workStyles';
-import { FormButtons, MUTED, SECTION, WriteError, WorkInput } from './WorkRegisterParts';
+import { FormButtons, MUTED, ReadError, SECTION, WriteError, WorkInput } from './WorkRegisterParts';
 import { useWorkRead, useWorkWrite } from './WorkRegisterRead';
 import { EVENT_TYPE_LABEL } from './workLabels';
 
@@ -16,13 +16,15 @@ import { EVENT_TYPE_LABEL } from './workLabels';
  * server (`/rules/:code/preview`, on the proceeding's court and summer suspension) and shown before saving, with the
  * Saturday note and «Regola non convalidata» when the rule is not validated. Nothing is saved until «Salva».
  */
-export function WorkEventNew({ proceeding, practiceEvents, onClose, onCreated }: {
+export function WorkEventNew({ proceeding, practiceEvents, onClose, onCreated, initialTitle = '' }: {
+  /** What was typed before: the quick add's words, carried into the window. */
+  initialTitle?: string;
   proceeding: WorkProceeding;
   practiceEvents: WorkEvent[];
   onClose: () => void;
   onCreated: (event: WorkEvent) => void;
 }) {
-  const [title, setTitle] = useState('');
+  const [title, setTitle] = useState(initialTitle);
   const [type, setType] = useState<EventType>('hearing');
   const [how, setHow] = useState<'hand' | 'rule'>('hand');
   const [date, setDate] = useState('');
@@ -52,8 +54,16 @@ export function WorkEventNew({ proceeding, practiceEvents, onClose, onCreated }:
     ready ? `${rule}|${origin}` : 'none',
   );
 
+  const [problem, setProblem] = useState<string | null>(null);
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    const missing = !title.trim() ? 'Il titolo è obbligatorio.'
+      : how === 'hand' && !date ? 'Scrivi il giorno.'
+      : how === 'rule' && (!origin || !rule) ? 'Scegli l’evento di partenza e la regola.'
+      : how === 'rule' && ready && preview.data?.ok === false ? preview.data.refused
+      : null;
+    setProblem(missing);
+    if (missing) return;
     const base = { proceeding: proceeding.code, title: title.trim(), type };
     const input: CreateEventInput = how === 'hand' ? { ...base, date, ...(time ? { time } : {}) } : { ...base, origin, rule };
     const created = await run(() => workService.createEvent(input), 'Non riesco a creare l’evento. Riprova.');
@@ -61,7 +71,7 @@ export function WorkEventNew({ proceeding, practiceEvents, onClose, onCreated }:
   };
   const answer = preview.data;
   return (
-    <form onSubmit={submit} className={cn('grid gap-3', SECTION)} aria-label={`Nuovo evento in ${proceeding.code}`}>
+    <form onSubmit={submit} className={cn('grid gap-3', SECTION)} aria-label={`Nuovo evento in ${proceeding.code}`} noValidate>
       <div className="grid gap-3 sm:grid-cols-2">
         <WorkInput label="Titolo" required value={title} onChange={(e) => setTitle(e.target.value)} />
         <Select size="lg" label="Tipo" value={type} onChange={(e) => setType(e.target.value as EventType)}>
@@ -78,6 +88,7 @@ export function WorkEventNew({ proceeding, practiceEvents, onClose, onCreated }:
             <input type="radio" name={`how-${proceeding.code}`} checked={how === 'rule'} onChange={() => setHow('rule')} /> Calcolata da un altro evento
           </label>
         </div>
+        {how === 'rule' && rules.failed && <ReadError what="le regole" onRetry={rules.retry} />}
         {how === 'hand' ? (
           <div className="grid gap-3 sm:grid-cols-2">
             <WorkInput type="date" label="Giorno" required value={date} onChange={(e) => setDate(e.target.value)} />
@@ -109,6 +120,7 @@ export function WorkEventNew({ proceeding, practiceEvents, onClose, onCreated }:
           {ready && preview.failed && <p className={MUTED}>Non riesco a calcolare la data ora.</p>}
         </div>
       </fieldset>
+      {problem && <p role="alert" className="text-sm font-medium text-red-600 dark:text-red-400">{problem}</p>}
       <WriteError message={error} />
       <FormButtons busy={busy} onCancel={onClose} />
     </form>

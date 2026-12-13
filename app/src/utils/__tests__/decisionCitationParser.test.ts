@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { parseDecisionCitation } from '../decisionCitationParser';
+import { namesCourtOnly, parseDecisionCitation } from '../decisionCitationParser';
 
 // The words and what they read as live in the convention's golden file (decision_citations), which
 // the Python API's /parse_decision asserts too (tests/test_decision_citation.py): the two parsers
@@ -49,5 +49,15 @@ describe('parseDecisionCitation', () => {
     const start = performance.now();
     expect(parseDecisionCitation(hostile, { now: NOW })).toBeNull();
     expect(performance.now() - start).toBeLessThan(500);
+  });
+});
+
+// The owners' walkthrough of 12 December 2026: a court's name alone was searched as a topic («la prende come tema»).
+describe('namesCourtOnly', () => {
+  it.each(['corte costituzionale', 'consiglio di stato', 'Cass. civ.', 'sent n. 42 corte cost.', 'TAR', 'corte di giustizia'])('%s: a court, a citation unfinished', (input) => {
+    expect(namesCourtOnly(input)).toBe(true);
+  });
+  it.each(['ricorso al tar', 'liquidazione giudiziale', 'danno da cassazione della sentenza', 'cc 2043', 'consiglio di stato e appalti'])('%s: not', (input) => {
+    expect(namesCourtOnly(input)).toBe(false);
   });
 });

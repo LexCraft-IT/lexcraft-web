@@ -89,7 +89,7 @@ export function ForumSuggestionsView({
           receivedSuggestions.length === 0 ? (
             <div className="text-center py-12">
               <Inbox size={48} className="mx-auto text-slate-300 dark:text-slate-600 mb-4" />
-              <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-2">
+              <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-50 mb-2">
                 Nessun suggerimento ricevuto
               </h3>
               <p className="text-slate-600 dark:text-slate-400">
@@ -116,7 +116,7 @@ export function ForumSuggestionsView({
                             da @{suggestion.suggester.username}
                           </span>
                         </div>
-                        <p className="text-sm font-medium text-slate-900 dark:text-white mb-1">
+                        <p className="text-sm font-medium text-slate-900 dark:text-slate-50 mb-1">
                           per "{suggestion.sharedEnvironment?.title}"
                         </p>
                         {suggestion.message && (
@@ -135,7 +135,7 @@ export function ForumSuggestionsView({
           sentSuggestions.length === 0 ? (
             <div className="text-center py-12">
               <Send size={48} className="mx-auto text-slate-300 dark:text-slate-600 mb-4" />
-              <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-2">
+              <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-50 mb-2">
                 Nessun suggerimento inviato
               </h3>
               <p className="text-slate-600 dark:text-slate-400">
@@ -161,7 +161,7 @@ export function ForumSuggestionsView({
                         <div className="flex items-center gap-2 mb-1">
                           <StatusBreakdownChip counts={counts} aggregate={aggregateStatus} />
                         </div>
-                        <p className="text-sm font-medium text-slate-900 dark:text-white mb-1">
+                        <p className="text-sm font-medium text-slate-900 dark:text-slate-50 mb-1">
                           a "{suggestion.sharedEnvironment?.title}" di @{suggestion.sharedEnvironment?.user.username}
                         </p>
                         {suggestion.message && (

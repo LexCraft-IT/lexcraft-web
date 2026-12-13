@@ -1,0 +1,55 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+
+vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ isAdmin: false, canUseDevMode: false, devMode: false, setDevMode: vi.fn(), isAuthenticated: true }) }));
+vi.mock('../../../features/connections/ConnectedAppsSection', () => ({ ConnectedAppsSection: () => null }));
+vi.mock('./SessionsSection', () => ({ SessionsSection: () => null }));
+vi.mock('../../../features/merlt/privacy/MerltDataSection', () => ({ MerltDataSection: () => null }));
+vi.mock('../../../services/accountService', () => ({ accountService: {} }));
+
+// Whether the page runs inside the desktop app (the hook's own test covers how that is told).
+let inApp = false;
+vi.mock('../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => inApp, useDesktopAppAnswer: () => inApp, _resetInDesktopAppForTests: () => {} }));
+vi.mock('../../../services/localMcp', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../services/localMcp')>()),
+  listMcpConnections: () => Promise.resolve({ available: true, connections: [], pending: [] }),
+}));
+
+import { SettingsPage } from './SettingsPage';
+import { workStore } from '../work/workStore';
+import { resetNotifications } from '../../ui/notifications/notifications';
+
+function draw() {
+  render(
+    <MemoryRouter initialEntries={['/impostazioni']}>
+      <Routes><Route path="/impostazioni" element={<SettingsPage />} /></Routes>
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(() => {
+  workStore.setState({ gate: { state: 'absent' } });
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+});
+afterEach(() => resetNotifications());
+
+describe('Impostazioni — «App AI collegate» (the desktop app only)', () => {
+  it('outside the app (the web): no entry in the index, no part on the page', async () => {
+    inApp = false;
+    draw();
+    await screen.findByRole('heading', { name: 'Tema' });
+    expect(within(screen.getByRole('navigation', { name: 'Parti delle impostazioni' })).queryByRole('link', { name: 'App AI collegate' })).toBeNull();
+    expect(document.getElementById('app-ai-locali')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'App AI collegate' })).toBeNull();
+  });
+
+  it('in the app: an entry in the index and the part on the page', async () => {
+    inApp = true;
+    draw();
+    const link = await within(screen.getByRole('navigation', { name: 'Parti delle impostazioni' })).findByRole('link', { name: 'App AI collegate' });
+    expect(link).toHaveAttribute('href', '#app-ai-locali');
+    expect(await screen.findByRole('heading', { name: 'App AI collegate' })).toBeInTheDocument();
+    expect(document.getElementById('app-ai-locali')).not.toBeNull();
+  });
+});

@@ -208,7 +208,7 @@ export function CaseLawRow({
             // Spike (scrivania): a trial layout draws it as an icon, so its name is its tooltip too.
             title="Aggiungi alla pratica"
             icon={<FolderPlus size={14} aria-hidden />}
-            className="gap-1 px-2 text-sm"
+            className="gap-1 px-2"
           >
             Aggiungi alla pratica
           </Button>

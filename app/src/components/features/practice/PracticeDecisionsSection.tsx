@@ -63,7 +63,7 @@ export function PracticeDecisionsSection({ practiceId, layout }: { practiceId: s
       <h3
         id={headingId}
         className={cn(
-          'flex items-center gap-2 border-b font-sans font-medium leading-tight text-slate-900 dark:text-white',
+          'flex items-center gap-2 border-b font-serif font-medium leading-tight text-slate-900 dark:text-slate-50',
           'border-slate-200 dark:border-slate-800',
           isIndex ? 'py-1.5 text-[17px]' : 'py-2 text-[22px]',
         )}
@@ -136,7 +136,7 @@ function PracticeDecisionRow({ practiceId, entry }: { practiceId: string; entry:
       corpusItem={corpusItem}
       header={(
         <span className="min-w-0 flex-1 truncate text-sm md:text-[15px]">
-          <span className="font-medium text-slate-900 dark:text-white">{entry.label}</span>
+          <span className="font-medium text-slate-900 dark:text-slate-50">{entry.label}</span>
           {deposit && <span className="text-slate-500 dark:text-slate-400">{' · '}<span>{deposit}</span></span>}
         </span>
       )}

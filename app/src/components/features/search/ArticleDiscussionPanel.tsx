@@ -1,13 +1,19 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, ChevronUp, LocateFixed, PenLine, Plus, Send, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, LocateFixed, MessagesSquare, PenLine, Plus, Send, X } from 'lucide-react';
+import { Link, useInRouterContext } from 'react-router-dom';
+import { buttonClassName } from '../../ui/buttonStyles';
 import { Z_INDEX } from '../../../constants/zIndex';
 import type { ArticleDiscussionThread, ThreadPassage } from '../../../types';
 import { articleDiscussionService, type DiscussionAnchor } from '../../../services/articleDiscussionService';
 import { ONLINE_SECTION_NOTE, isOnlineSection } from '../../../services/api';
 import { GlosseReconnect } from '../../../features/onlineAccess/GlosseReconnect';
+import type { ReportReason } from '../../../types/moderation';
+import { getErrorMessage } from '../../../utils/errors';
+import { forumWriteFailure } from '../../../utils/forumWriteFailure';
 import { cn } from '../../../lib/utils';
 import { useAuth } from '../../../hooks/useAuth';
+import { useDesktopAppAnswer, useInDesktopApp } from '../../../hooks/useInDesktopApp';
 import { ReplyForm, ReportButton, VoteButton } from './discussionControls';
 import { AlignedGlosses, type GlossAlignment } from './AlignedGlosses';
 import { voteFailure } from './voteFailure';
@@ -135,6 +141,8 @@ export function ArticleDiscussionPanel({
   const [error, setError] = useState<string | null>(null);
   // The desktop app (local mode): the glosse live online only, and the panel says so quietly instead of failing.
   const [onlineOnly, setOnlineOnly] = useState(false);
+  // In the desktop app the glosse are read where the sign-in reaches them, never written: the writes are online-only (G-677).
+  const readOnly = useInDesktopApp();
   const [notice, setNotice] = useState<string | null>(null);
   const [sort, setSort] = useState<'recent' | 'active' | 'popular'>('recent');
   const [composerOpen, setComposerOpen] = useState(false);
@@ -143,6 +151,7 @@ export function ArticleDiscussionPanel({
   const [materia, setMateria] = useState<Materia | ''>('');
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const inRouter = useInRouterContext();
   const [releasing, setReleasing] = useState<Set<string>>(new Set());
 
   // Focus tracking state (derive during render when focusThreadId prop changes)
@@ -195,8 +204,11 @@ export function ArticleDiscussionPanel({
     onRetryPassageLoad?.();
   }, [load, onRetryPassageLoad]);
 
-  // Fetch only while the panel is shown; the margin at once, for the button's count, and once.
-  const fetching = isMargin || isOpen;
+  // Fetch only while the panel is shown; the margin at once, for the button's count, and once. Not in the desktop app,
+  // where the margin waits to be opened too (G-679, D4): a list at every article shown would tell the online server, with
+  // the account, each article read; nor before the page knows where it runs.
+  const inAppAnswer = useDesktopAppAnswer();
+  const fetching = isOpen || (isMargin && inAppAnswer === false);
   useEffect(() => { if (fetching) void load(); }, [fetching, load]);
   const [total, setTotal] = useState<number | null>(null);
   const reportCount = useRef(onCountChange);
@@ -334,8 +346,8 @@ export function ArticleDiscussionPanel({
         onFocusThread?.(newThread.id);
       }
       if (isMargin) published.current = newThread.id;
-    } catch {
-      setError('Impossibile pubblicare la glossa.');
+    } catch (failure) {
+      setError(forumWriteFailure(failure, 'Impossibile pubblicare la glossa.'));
     }
   };
 
@@ -354,18 +366,20 @@ export function ArticleDiscussionPanel({
       setThreads(prev => prev.map(thread => thread.id === threadId ? { ...thread, comments: [...thread.comments, comment], updatedAt: comment.createdAt } : thread));
       setReplyingTo(null);
       return true;
-    } catch {
-      setError('Impossibile pubblicare la risposta.');
+    } catch (failure) {
+      setError(forumWriteFailure(failure, 'Impossibile pubblicare la risposta.'));
       return false;
     }
   };
 
-  const reportThread = async (threadId: string) => {
+  const reportThread = async (threadId: string, reason: ReportReason, details?: string) => {
     try {
-      await articleDiscussionService.report(threadId, 'segnalazione');
+      await articleDiscussionService.report(threadId, reason, details);
       setNotice('Segnalazione inviata ai moderatori.');
-    } catch {
-      setError('Impossibile inviare la segnalazione. Riprova.');
+      return true;
+    } catch (failure) {
+      setError(getErrorMessage(failure) || 'Impossibile inviare la segnalazione. Riprova.');
+      return false;
     }
   };
 
@@ -429,10 +443,11 @@ export function ArticleDiscussionPanel({
         <form onSubmit={createThread} ref={composerRef} className="mb-4 rounded-lg border border-primary-200 dark:border-primary-900/50 bg-primary-50/50 dark:bg-primary-950/20 p-4 space-y-3">
           {draft && (
             <div className="rounded-lg border border-primary-300 dark:border-primary-800 bg-white/70 dark:bg-slate-900/70 p-2.5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-primary-600 dark:text-primary-400">
+              <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-50">
                 Glossa sul passo
-              </span>
-              <p className="mt-1 line-clamp-4 text-xs italic text-slate-700 dark:text-slate-300">
+              </h4>
+              {/* The words in the app's type, on a rule, not the text's italic; marked in the text too while this is open. */}
+              <p className="mt-1 line-clamp-4 border-l-2 border-primary-300 pl-2 text-[13px] text-slate-700 dark:border-primary-700 dark:text-slate-300">
                 «{draft.passage.quote}»
               </p>
             </div>
@@ -533,7 +548,7 @@ export function ArticleDiscussionPanel({
             const quoteWithheld = withholdDetachedPassage && isPassage && !isLocated && !isPrivileged && !thread.passageReleased;
             // Unknown = not located and not detached (loading, failed, not in the list, no text).
             const isUnknown = isPassage && !isLocated && !isDetached;
-            const canRelease = withholdDetachedPassage && isPassage && !isLocated && isAdmin;
+            const canRelease = withholdDetachedPassage && isPassage && !isLocated && isAdmin && !readOnly;
             const shownQuote = passage && !quoteWithheld ? truncateQuote(passage.quote) : null;
 
             const headingText =
@@ -563,7 +578,7 @@ export function ArticleDiscussionPanel({
                     className="flex min-w-0 flex-1 items-start gap-2 text-left"
                   >
                     <span className="min-w-0 flex-1">
-                      <h4 className={cn('font-semibold text-slate-900 dark:text-white', isMargin && 'text-sm')}>
+                      <h4 className={cn('font-semibold text-slate-900 dark:text-slate-50', isMargin && 'text-sm')}>
                         {headingText}
                       </h4>
                       {passage && thread.title.trim() && shownQuote !== null && (
@@ -577,7 +592,7 @@ export function ArticleDiscussionPanel({
                     </span>
                     {isExpanded ? <ChevronUp size={16} className="mt-1 shrink-0 text-slate-400" /> : <ChevronDown size={16} className="mt-1 shrink-0 text-slate-400" />}
                   </button>
-                  <VoteButton voted={thread.userVoted} count={thread.voteCount} label="Vota glossa" own={thread.isOwner} onVote={() => void voteThread(thread)} />
+                  <VoteButton voted={thread.userVoted} count={thread.voteCount} label="Vota glossa" own={thread.isOwner || readOnly} onVote={() => void voteThread(thread)} />
                 </div>
 
                 {(isDetached || (withholdDetachedPassage && isUnknown)) && (
@@ -619,7 +634,7 @@ export function ArticleDiscussionPanel({
                         size="lg"
                         onClick={() => void setPassageReleased(thread.id, !thread.passageReleased)}
                         loading={releasing.has(thread.id)}
-                        className="mt-2 border-amber-300 bg-transparent px-3 text-xs font-semibold text-amber-900 hover:border-amber-400 hover:bg-amber-100 hover:text-amber-950 dark:border-amber-800 dark:text-amber-200 dark:hover:bg-amber-900/30"
+                        className="mt-2 border-amber-300 bg-transparent px-3 font-semibold text-amber-900 hover:border-amber-400 hover:bg-amber-100 hover:text-amber-950 dark:border-amber-800 dark:text-amber-200 dark:hover:bg-amber-900/30"
                       >
                         {thread.passageReleased ? 'Nascondi di nuovo' : 'Mostra a tutti'}
                       </Button>
@@ -643,25 +658,34 @@ export function ArticleDiscussionPanel({
                         <div key={comment.id} className="rounded-lg bg-slate-50 dark:bg-slate-800/60 p-3">
                           <div className="flex justify-between gap-2">
                             <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">{comment.user.username}</span>
-                            <VoteButton voted={comment.userVoted} count={comment.voteCount} label={`Vota la risposta di ${comment.user.username}`} own={comment.isOwner} onVote={() => void voteComment(thread.id, comment.id)} />
+                            <VoteButton voted={comment.userVoted} count={comment.voteCount} label={`Vota la risposta di ${comment.user.username}`} own={comment.isOwner || readOnly} onVote={() => void voteComment(thread.id, comment.id)} />
                           </div>
                           <p className="mt-1 whitespace-pre-wrap text-sm text-slate-700 dark:text-slate-300">{comment.body}</p>
                         </div>
                       ))}
                     </div>
-                    <div className={cn('mt-3 flex items-center gap-4 md:gap-2', isMargin && 'flex-wrap gap-y-2')}>
-                      <Button type="button" variant="link" onClick={() => setReplyingTo(replyingTo === thread.id ? null : thread.id)}>
-                        Rispondi
-                      </Button>
+                    <div className={"mt-3 flex flex-wrap items-center gap-4 gap-y-2 md:gap-2"}>
+                      {!readOnly && (
+                        <Button type="button" variant="link" onClick={() => setReplyingTo(replyingTo === thread.id ? null : thread.id)}>
+                          Rispondi
+                        </Button>
+                      )}
+                      {/* The same discussion in the Forum's Community, where it is read and answered at length. */}
+                      {inRouter && (
+                        <Link to={`/forum/community/${encodeURIComponent(thread.id)}`} className={cn(buttonClassName('link'), 'gap-1')}>
+                          <MessagesSquare size={12} aria-hidden />
+                          Apri nella Community
+                        </Link>
+                      )}
                       {/* Never on one's own gloss (LC114): the server knows the author (`isOwner`). */}
-                      {!thread.isOwner && <ReportButton label="Segnala la glossa" inline={isMargin} onReport={() => void reportThread(thread.id)} />}
+                      {!readOnly && !thread.isOwner && <ReportButton label="Segnala la glossa" onReport={(reason, details) => reportThread(thread.id, reason, details)} />}
                       {isLocated && onGoToPassage && (
                         <Button type="button" variant="link" onClick={() => onGoToPassage(thread.id)} icon={<LocateFixed size={12} aria-hidden />} className="ml-auto gap-1">
                           Vai al passo
                         </Button>
                       )}
                     </div>
-                    {replyingTo === thread.id && (
+                    {!readOnly && replyingTo === thread.id && (
                       <ReplyForm onSend={replyBody => addReply(thread.id, replyBody)} />
                     )}
                   </div>
@@ -703,7 +727,7 @@ export function ArticleDiscussionPanel({
           <h3 id={marginHeadingId} className="sr-only">Glosse</h3>
         ) : (
           <div data-gloss-row="" className="flex items-center justify-between gap-2">
-            <h3 id={marginHeadingId} className="font-sans font-medium text-lg leading-tight text-slate-900 dark:text-white">Glosse</h3>
+            <h3 id={marginHeadingId} className="font-serif text-lg leading-tight text-slate-900 dark:text-slate-50">Glosse</h3>
             <IconButton size="sm" onClick={onClose} aria-label="Chiudi glosse" icon={<X aria-hidden />} className="-mr-2" />
           </div>
         )}
@@ -727,20 +751,22 @@ export function ArticleDiscussionPanel({
         <p data-gloss-row="" className="text-xs text-slate-500 dark:text-slate-400">
           Le glosse sono pubbliche nel Forum: per un appunto privato usa una nota.
         </p>
-        <div data-gloss-row="" hidden={onlineOnly}>
-          {composerOpen ? composer : (
-            // Closed until asked for: one line (Luca, 17-11: less in the way).
-            // bare-button: the composer's closed line, drawn as the field it opens into.
-            <button
-              ref={writeLineRef}
-              type="button"
-              onClick={() => setComposerOpen(true)}
-              className="flex min-h-11 w-full items-center gap-2 rounded-md border border-slate-200 px-3 text-left text-sm text-slate-500 hover:border-slate-300 hover:text-slate-800 focus-visible:outline-none md:min-h-9 dark:border-slate-700 dark:text-slate-400 dark:hover:border-slate-600 dark:hover:text-slate-200"
-            >
-              <PenLine size={14} aria-hidden /> Scrivi una glossa…
-            </button>
-          )}
-        </div>
+        {!readOnly && (
+          <div data-gloss-row="" hidden={onlineOnly}>
+            {composerOpen ? composer : (
+              // Closed until asked for: one line (Luca, 17-11: less in the way).
+              // bare-button: the composer's closed line, drawn as the field it opens into.
+              <button
+                ref={writeLineRef}
+                type="button"
+                onClick={() => setComposerOpen(true)}
+                className="flex min-h-11 w-full items-center gap-2 rounded-md border border-slate-200 px-3 text-left text-sm text-slate-500 hover:border-slate-300 hover:text-slate-800 focus-visible:outline-none md:min-h-9 dark:border-slate-700 dark:text-slate-400 dark:hover:border-slate-600 dark:hover:text-slate-200"
+              >
+                <PenLine size={14} aria-hidden /> Scrivi una glossa…
+              </button>
+            )}
+          </div>
+        )}
         {statuses}
         {isLoading ? (
           <p data-gloss-row="" className="text-sm text-slate-400">Caricamento glosse…</p>
@@ -786,7 +812,7 @@ export function ArticleDiscussionPanel({
       <div className="mb-4 grid gap-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h3 id="article-discussions-title" className="inline font-sans font-medium text-xl leading-tight text-slate-900 dark:text-white">{heading}</h3>
+            <h3 id="article-discussions-title" className="inline font-serif text-xl leading-tight text-slate-900 dark:text-slate-50">{heading}</h3>
             {label && <span className="ml-2 text-xs text-slate-500 dark:text-slate-400">{label}</span>}
           </div>
           <IconButton onClick={onClose} aria-label="Chiudi glosse" icon={<X aria-hidden />} className="-mr-2 -mt-1" />
@@ -799,7 +825,7 @@ export function ArticleDiscussionPanel({
               <option value="popular">Più votate</option>
             </Select>
           </div>
-          {!onlineOnly && (
+          {!onlineOnly && !readOnly && (
             <Button type="button" onClick={() => setComposerOpen(value => !value)} icon={<Plus size={14} aria-hidden />}>
               Nuova glossa
             </Button>
@@ -807,10 +833,10 @@ export function ArticleDiscussionPanel({
         </div>
       </div>
 
-      {composerOpen && composer}
+      {composerOpen && !readOnly && composer}
 
       {statuses}
-      {isLoading ? <p className="text-sm text-slate-400">Caricamento glosse…</p> : threads.length === 0 && (onlineOnly || passageLoadError || passageThreadsLoading) ? null : threads.length === 0 ? <p className="rounded-lg border border-dashed border-slate-200 dark:border-slate-700 p-6 text-center text-sm text-slate-500">Nessuna glossa ancora. Puoi essere il primo a porre una domanda.</p> : (
+      {isLoading ? <p className="text-sm text-slate-400">Caricamento glosse…</p> : threads.length === 0 && (onlineOnly || passageLoadError || passageThreadsLoading) ? null : threads.length === 0 ? <p className="rounded-lg border border-dashed border-slate-200 dark:border-slate-700 p-6 text-center text-sm text-slate-500">{readOnly ? 'Nessuna glossa ancora.' : 'Nessuna glossa ancora. Puoi essere il primo a porre una domanda.'}</p> : (
         <div className="space-y-3">
           {threads.map(renderThread)}
         </div>

@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { sidebarWidthStore, useDesktopSidebar, SIDEBAR_RAIL_WIDTH, SIDEBAR_WIDE_WIDTH } from './sidebarWidth';
+import {
+  clampSidebarWidth,
+  sidebarWidthStore,
+  useDesktopSidebar,
+  SIDEBAR_MAX_WIDTH,
+  SIDEBAR_MIN_WIDTH,
+  SIDEBAR_RAIL_WIDTH,
+  SIDEBAR_WIDE_WIDTH,
+} from './sidebarWidth';
 
 /** A `matchMedia` that answers `xl` as told, and lets the test fire a change. */
 function stubViewport(wide: boolean) {
@@ -22,7 +30,7 @@ function stubViewport(wide: boolean) {
 
 beforeEach(() => {
   window.localStorage.removeItem('visualex-sidebar');
-  sidebarWidthStore.setState({ collapsed: false });
+  sidebarWidthStore.setState({ collapsed: false, width: SIDEBAR_WIDE_WIDTH, dragging: false });
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -47,7 +55,7 @@ describe('the desktop sidebar\'s width (Gymnasium spec §4)', () => {
     const { result } = renderHook(() => useDesktopSidebar());
     act(() => result.current.toggle?.());
     expect(result.current.layout).toBe('rail');
-    expect(JSON.parse(window.localStorage.getItem('visualex-sidebar') ?? '{}').state).toEqual({ collapsed: true });
+    expect(JSON.parse(window.localStorage.getItem('visualex-sidebar') ?? '{}').state).toEqual({ collapsed: true, width: SIDEBAR_WIDE_WIDTH });
     act(() => result.current.toggle?.());
     expect(result.current.layout).toBe('wide');
   });
@@ -59,6 +67,43 @@ describe('the desktop sidebar\'s width (Gymnasium spec §4)', () => {
     expect(result.current.layout).toBe('rail');
     act(() => resize(true));
     expect(result.current.layout).toBe('wide');
+  });
+
+  it('is as wide as the user drew it, kept with the choice to narrow it, and the rail is the rail whatever the width', () => {
+    stubViewport(true);
+    const { result } = renderHook(() => useDesktopSidebar());
+    expect(result.current.resizable).toBe(true);
+    act(() => sidebarWidthStore.getState().setWidth(300));
+    expect(result.current).toMatchObject({ layout: 'wide', width: 300 });
+    expect(JSON.parse(window.localStorage.getItem('visualex-sidebar') ?? '{}').state).toEqual({ collapsed: false, width: 300 });
+    // «Riduci» narrows it at any width, and widening gives the drawn width back.
+    act(() => result.current.toggle?.());
+    expect(result.current).toMatchObject({ layout: 'rail', width: SIDEBAR_RAIL_WIDTH });
+    act(() => result.current.toggle?.());
+    expect(result.current).toMatchObject({ layout: 'wide', width: 300 });
+    // Setting a width from the rail opens it.
+    act(() => sidebarWidthStore.getState().collapse());
+    act(() => sidebarWidthStore.getState().setWidth(260));
+    expect(result.current).toMatchObject({ layout: 'wide', width: 260 });
+  });
+
+  it('keeps its width between the narrowest and the widest bar, and the default for a value that is not a number', () => {
+    expect(clampSidebarWidth(10)).toBe(SIDEBAR_MIN_WIDTH);
+    expect(clampSidebarWidth(9999)).toBe(SIDEBAR_MAX_WIDTH);
+    expect(clampSidebarWidth(250.4)).toBe(250);
+    expect(clampSidebarWidth('wide')).toBe(SIDEBAR_WIDE_WIDTH);
+    expect(clampSidebarWidth(Number.NaN)).toBe(SIDEBAR_WIDE_WIDTH);
+    stubViewport(true);
+    // A width edited by hand in the browser's storage is drawn clamped.
+    sidebarWidthStore.setState({ width: 5000 });
+    const { result } = renderHook(() => useDesktopSidebar());
+    expect(result.current.width).toBe(SIDEBAR_MAX_WIDTH);
+  });
+
+  it('offers no handle below xl, where the bar is the rail', () => {
+    stubViewport(false);
+    const { result } = renderHook(() => useDesktopSidebar());
+    expect(result.current.resizable).toBe(false);
   });
 
   it('keeps the choice for the session when the browser refuses to store it', () => {

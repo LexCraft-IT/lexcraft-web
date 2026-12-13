@@ -24,7 +24,10 @@ export const BADGE_TONE = {
 export const ROW_LINK = cn(buttonClassName('quiet', 'lg'), 'min-w-11 px-2');
 
 /** One row of a list of events. */
-export const EVENT_ROW = cn('flex flex-wrap items-start gap-x-3 gap-y-1 border-b border-slate-200 py-2 dark:border-slate-800');
+// The hover is the whole row's (Luca 4-12: a pill over the title alone stopped at the date); the title's own button keeps none.
+export const EVENT_ROW = cn('flex flex-wrap items-start gap-x-3 gap-y-1 rounded-md border-b border-slate-200 px-1 py-2 transition-colors hover:bg-ink-100/70 dark:border-slate-800 dark:hover:bg-ink-800/50');
+/** The title's button inside `EVENT_ROW`: no ground of its own, the row has it. */
+export const EVENT_ROW_BUTTON = 'rounded-md hover:bg-transparent active:bg-transparent dark:hover:bg-transparent dark:active:bg-transparent';
 
 /** The code of a practice, a proceeding or an event: the body font (the planner never uses monospace), tabular figures, so a column of them lines up. */
 export const CODE_TEXT = 'font-sans text-xs tabular-nums text-slate-600 dark:text-slate-400';

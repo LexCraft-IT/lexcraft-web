@@ -59,7 +59,7 @@ export function AnnexSwitchDialog({
       }
     >
       <p className="text-slate-600 dark:text-slate-300 text-base leading-relaxed mb-6">
-        L'<span className="font-bold text-slate-900 dark:text-white">Articolo {articleNumber}</span> si trova
+        L'<span className="font-bold text-slate-900 dark:text-slate-50">Articolo {articleNumber}</span> si trova
         nell'<span className="font-bold text-primary-600 dark:text-primary-400">{annexLabel}</span>.
       </p>
 

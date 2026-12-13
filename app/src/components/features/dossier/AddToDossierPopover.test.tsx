@@ -171,13 +171,13 @@ describe('AddToDossierPopover with a decision', () => {
 
   it('LC61: the new practice\'s name field has a label', () => {
     renderPopover();
-    fireEvent.click(screen.getByRole('button', { name: /Nuova pratica/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Crea nuova pratica/ }));
     expect(screen.getByRole('textbox', { name: 'Nome della nuova pratica' })).toBeInTheDocument();
   });
 
   it('LC61: every control is 44 px to the touch on a phone', () => {
     renderPopover();
-    fireEvent.click(screen.getByRole('button', { name: /Nuova pratica/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Crea nuova pratica/ }));
     const controls = [
       screen.getByRole('button', { name: 'Chiudi' }),
       screen.getByRole('button', { name: /Pratica recente/ }),
@@ -227,9 +227,22 @@ describe('AddToDossierPopover in the page (LC125, L-73)', () => {
   it('Esc in the new practice\'s name closes the name, not the space', () => {
     render(<Host onAdded={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Aggiungi alla pratica' }));
-    fireEvent.click(screen.getByRole('button', { name: /Nuova pratica/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Crea nuova pratica/ }));
     fireEvent.keyDown(screen.getByRole('textbox', { name: 'Nome della nuova pratica' }), { key: 'Escape' });
     expect(screen.queryByRole('textbox', { name: 'Nome della nuova pratica' })).toBeNull();
     expect(screen.getByRole('region', { name: 'Aggiungi alla pratica' })).toBeInTheDocument();
+  });
+  it('with no pratica at all the name field is already there, and creating adds the text at once', async () => {
+    appStore.setState({ dossiers: [] });
+    const onAdded = vi.fn();
+    render(<Host onAdded={onAdded} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi alla pratica' }));
+    const field = screen.getByRole('textbox', { name: 'Nome della nuova pratica' });
+    // Open from the start, the field does not take the focus: the focus stays on the space.
+    expect(field).not.toHaveFocus();
+    fireEvent.change(field, { target: { value: 'Prima pratica' } });
+    fireEvent.submit(screen.getByRole('form', { name: /crea una pratica/i }));
+    await vi.waitFor(() => expect(onAdded).toHaveBeenCalledWith('srv-new', 'Prima pratica'));
+    expect(appStore.getState().dossiers.find((d) => d.id === 'srv-new')!.items).toHaveLength(1);
   });
 });

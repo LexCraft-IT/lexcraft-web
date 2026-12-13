@@ -57,7 +57,7 @@ export function PracticeEmpty() {
 }
 
 /** The inline progress of a search streaming into this practice: a thin bar under its header. The
- *  floating status of the search panel announces it; this one is for the eye alone. */
+ *  search panel's status announces it to a screen reader and the search field shows it with «Annulla»; this one is for the eye alone. */
 export function PracticeStreamingBar({ streaming, practiceId }: { streaming: PracticeStreaming | null; practiceId: string }) {
   if (!streaming || streaming.practiceId !== practiceId) return null;
   const share = streaming.total ? Math.min(100, (streaming.loaded / streaming.total) * 100) : null;
@@ -112,7 +112,7 @@ export function PracticeNameInput({ initial, onDone, className }: {
       }}
       onBlur={() => finish(value)}
       className={cn(
-        'min-w-0 rounded-md border border-primary-300 bg-card px-2 py-1 text-slate-900 dark:border-primary-700 dark:bg-slate-900 dark:text-white focus-visible:outline-none ',
+        'min-w-0 rounded-md border border-primary-300 bg-card px-2 py-1 text-slate-900 dark:border-primary-700 dark:bg-slate-900 dark:text-slate-50 focus-visible:outline-none ',
         className,
       )}
     />

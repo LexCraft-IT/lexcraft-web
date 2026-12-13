@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { COMMUNITY_PAGE } from '../../../features/sections/pageNames';
 import { PageFrame } from '../../layout/PageFrame';
@@ -7,11 +7,18 @@ import type { CommunityFeedItem, CommunityThread } from '../../../types/communit
 import type { Materia } from '../../../types/studia';
 import { MATERIA_LABEL, anchorLabel } from '../studia/studiaLabels';
 import { AcceptedMark, AuthorName, COMMUNITY_PATH, CommunityThreadView } from './CommunityThreadView';
+import { useOwnForumProfile } from '../../../hooks/useOwnForumProfile';
+import { buttonClassName } from '../../ui/buttonStyles';
+import { ForumIdentityContext } from './forumIdentity';
+import { OWN_PROFILE_PATH } from './forumProfileLabels';
+import { CommunityNotifications } from './CommunityNotifications';
 import { subjectHue } from '../studia/progress/tokens';
 import { FOCUS_RING } from '../../../constants/interactions';
 import { cn } from '../../../lib/utils';
 import { ViewSlide } from '../../layout/ViewSlide';
 import { Button } from '../../ui/Button';
+import { OnlineSectionNote } from '../../ui/OnlineSectionNote';
+import { ONLINE_SECTION_NOTES, isOnlineSection } from '../../../services/api';
 
 /** The Community's two views: the list, then a discussion opened from it. */
 const COMMUNITY_VIEWS = ['list', 'thread'] as const;
@@ -38,14 +45,20 @@ function rowTitle(item: CommunityFeedItem) {
  */
 export function ForumCommunityPage() {
   const { threadId } = useParams<{ threadId: string }>();
+  // Whether the profiles are on (`forum_identity`) and what one may do: off, or unknown, the page is as without them.
+  const { own, on } = useOwnForumProfile();
   const [materia, setMateria] = useState<Materia | ''>('');
   const [items, setItems] = useState<CommunityFeedItem[]>([]);
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  // The desktop app (local mode): the feed lives online only. Said once, quietly, and asked for no more.
+  const [onlineOnly, setOnlineOnly] = useState(false);
+  const feedOnlineOnly = useRef(false);
 
   const load = useCallback(async (next: number) => {
+    if (feedOnlineOnly.current) return;
     setLoading(true);
     setFailed(false);
     try {
@@ -53,8 +66,11 @@ export function ForumCommunityPage() {
       setItems(prev => (next === 1 ? answer.data : [...prev, ...answer.data.filter(item => !prev.some(p => p.id === item.id))]));
       setPage(answer.pagination.page);
       setPages(answer.pagination.pages);
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      if (isOnlineSection(error)) {
+        feedOnlineOnly.current = true;
+        setOnlineOnly(true);
+      } else setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -91,8 +107,29 @@ export function ForumCommunityPage() {
     if (threadId) navigate(COMMUNITY_PATH);
   };
 
+  // No feed to filter or list: the note alone. A discussion opened by its address still reads (the app reads them).
+  if (onlineOnly && !threadId) {
+    return (
+      <PageFrame title={COMMUNITY_PAGE} kicker="forum" line="Le discussioni della comunità su norme e sentenze">
+        <OnlineSectionNote text={ONLINE_SECTION_NOTES.community} />
+      </PageFrame>
+    );
+  }
+
   return (
-    <PageFrame title={COMMUNITY_PAGE} kicker="forum" line="Le discussioni della comunità su norme e sentenze">
+    <ForumIdentityContext.Provider value={on}>
+    <PageFrame
+      title={COMMUNITY_PAGE}
+      kicker="forum"
+      line="Le discussioni della comunità su norme e sentenze"
+      action={on ? <Link to={OWN_PROFILE_PATH} className={buttonClassName('secondary')}>Il tuo profilo</Link> : undefined}
+    >
+      {on && own && !own.canWrite && (
+        <p className="text-sm text-slate-700 dark:text-slate-300">
+          {own.nameWithdrawn ? 'Il nome del tuo profilo è stato ritirato: per ora non puoi scrivere. ' : 'Per rispondere e commentare serve un profilo: il nome vero o uno pseudonimo, e la qualifica. '}
+          <Link to={OWN_PROFILE_PATH} className={buttonClassName('link')}>{own.nameWithdrawn ? 'Leggi perché' : 'Completa il profilo'}</Link>
+        </p>
+      )}
       {/* LC24, after Reddit's (Luca, 15 November): the list of discussions in the middle, each with its «utile» on the
           left, and the communities by subject beside it from lg; a discussion opens on a page of its own (the path
           says «Community › …»). On a phone the communities are a row of words over the list. */}
@@ -107,6 +144,8 @@ export function ForumCommunityPage() {
               <CommunityThreadView key={threadId} threadId={threadId} onChanged={onChanged} onDeleted={onDeleted} />
             </section>
           ) : (
+            <>
+            <CommunityNotifications />
             <section aria-labelledby="community-feed-heading">
               <h2 id="community-feed-heading" className="sr-only">Discussioni</h2>
               {firstLoad && <p role="status" className="text-sm text-slate-600 dark:text-slate-400">Caricamento delle discussioni…</p>}
@@ -133,6 +172,7 @@ export function ForumCommunityPage() {
                 </Button>
               )}
             </section>
+            </>
           )}
           </ViewSlide>
         </div>
@@ -146,6 +186,7 @@ export function ForumCommunityPage() {
         </aside>
       </div>
     </PageFrame>
+    </ForumIdentityContext.Provider>
   );
 }
 
@@ -204,10 +245,10 @@ function FeedRow({ item }: { item: CommunityFeedItem }) {
                 {MATERIA_LABEL[item.materia]}
               </span>
             )}
-            {item.user.username && <AuthorName name={item.user.username} />}
+            {item.user.username && <AuthorName name={item.user.username} author={item.user} plain />}
             <span>su {sourceLabel(item)}</span>
           </span>
-          <span className="mt-1 block font-sans font-medium text-[19px] leading-snug text-slate-900 dark:text-slate-50">{rowTitle(item)}</span>
+          <span className="mt-1 block font-serif text-[19px] leading-snug text-slate-900 dark:text-slate-50">{rowTitle(item)}</span>
           {!item.deleted && item.excerpt && <span className="mt-1 line-clamp-2 block text-sm text-slate-700 dark:text-slate-300">{item.excerpt}</span>}
           <span className="mt-2 flex flex-wrap items-center gap-3 text-[13px] text-slate-600 dark:text-slate-400">
             <span>{count(item.replyCount, 'risposta', 'risposte')}</span>

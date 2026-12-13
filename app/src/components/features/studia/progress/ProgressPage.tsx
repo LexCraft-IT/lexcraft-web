@@ -4,6 +4,8 @@ import { Button } from '../../../ui/Button';
 import { buttonClassName } from '../../../ui/buttonStyles';
 import { useIsDesktop } from '../../../../hooks/useIsDesktop';
 import { cn } from '../../../../lib/utils';
+import { ONLINE_SECTION_NOTES } from '../../../../services/api';
+import { OnlineSectionNote } from '../../../ui/OnlineSectionNote';
 import { CARD_GRID_COLUMNS } from '../../../layout/frame';
 import type { Materia, Progressi } from '../../../../types/studia';
 import { MATERIA_LABEL } from '../studiaLabels';
@@ -125,6 +127,9 @@ export function ProgressPage() {
   // Before the first answer, or for a subject not answered yet: a place at the final size, or the unread line.
   const scoped = (draw: (data: Progressi) => ReactNode, skeleton: ReactNode) =>
     scope.data ? draw(scope.data) : scopeBusy ? skeleton : <p className={cn('text-sm', MUTED_TEXT)}>{UNREAD}</p>;
+
+  // The desktop app (local mode): Learn lives online only. One note for the page, not a failed block each.
+  if (day.onlineSection || narrowed.onlineSection) return <OnlineSectionNote text={ONLINE_SECTION_NOTES.learn} />;
 
   return (
     <section aria-labelledby="studia-progressi-pagina" className="space-y-6 pb-8">

@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ isAdmin: false, canUseDevMode: false, devMode: false, setDevMode: vi.fn() }) }));
 vi.mock('../../../features/connections/ConnectedAppsSection', () => ({ ConnectedAppsSection: () => null }));
+vi.mock('./SessionsSection', () => ({ SessionsSection: () => null }));
 vi.mock('../../../features/merlt/privacy/MerltDataSection', () => ({ MerltDataSection: () => null }));
 vi.mock('../../../services/accountService', () => ({ accountService: {} }));
 // The layout's content area is the scroller in a browser; jsdom computes no overflow from the classes.
@@ -11,6 +12,7 @@ const scrollParent = vi.hoisted(() => vi.fn());
 vi.mock('../../../utils/scrollParent', () => ({ scrollParentOf: scrollParent }));
 
 import { SettingsPage } from './SettingsPage';
+import { workStore } from '../work/workStore';
 import { appStore } from '../../../store/useAppStore';
 import type { SettingsSection } from '../../../types';
 
@@ -34,6 +36,8 @@ function open(section: SettingsSection | null = null) {
 const field = (region: HTMLElement, colour: string) => within(region).getByRole('textbox', { name: colour });
 
 beforeEach(() => {
+  // Work is not under test here: the gate is answered (the web's), so the page asks nothing of the network.
+  workStore.setState({ gate: { state: 'absent' } });
   // The version box asks /version when the page opens; it is not under test.
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
 });

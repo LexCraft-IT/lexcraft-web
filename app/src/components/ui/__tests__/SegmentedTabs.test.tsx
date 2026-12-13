@@ -104,12 +104,13 @@ describe('the motion of SegmentedTabs', () => {
     expect(view.style.animationTimingFunction).toBe(`cubic-bezier(${ease.out.join(', ')})`);
   });
   // Luca 3-12: la scheda attiva crema in scuro stride; tono caldo scuro come nel prototipo v4.1 (LC19 stays for the
-  // primary buttons, the switches and the ticked boxes): a raised warm dark mark (`dark:bg-border`, #3a362f) with light ink text.
+  // primary buttons, the switches and the ticked boxes): a raised warm dark mark with light ink text. Luca 4-12: that dark was too dark beside the sidebar's current page, so the mark
+  // takes the sidebar's own token (`dark:bg-primary-900/25`).
   it('marks the chosen tab in a raised warm dark in the dark, with light text, not cream', () => {
     render(<Harness />);
     const chosen = screen.getByRole('tab', { name: 'UNO' });
     expect(chosen).toHaveClass('dark:text-ink-50');
-    expect(chosen.querySelector('[data-segmented-mark]')).toHaveClass('dark:bg-border');
+    expect(chosen.querySelector('[data-segmented-mark]')).toHaveClass('dark:bg-primary-900/25');
     expect(chosen.querySelector('[data-segmented-mark]')).not.toHaveClass('dark:bg-toga-400');
     expect(screen.getByRole('tab', { name: 'DUE' })).not.toHaveClass('dark:text-ink-50');
   });

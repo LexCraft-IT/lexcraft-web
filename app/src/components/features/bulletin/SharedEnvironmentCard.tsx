@@ -119,7 +119,7 @@ export function SharedEnvironmentCard({
       <div className="flex flex-1 flex-col p-4 pl-5">
         {/* The title, the badges of the state, the «⋯» menu. */}
         <div className="flex items-start gap-2">
-          <h3 id={titleId} className="min-w-0 flex-1 break-words font-sans text-lg font-medium leading-snug text-slate-900 line-clamp-2 dark:text-slate-50">
+          <h3 id={titleId} className="min-w-0 flex-1 break-words font-serif text-lg font-medium leading-snug text-slate-900 line-clamp-2 dark:text-slate-50">
             {environment.title}
           </h3>
           <div className="flex shrink-0 items-center gap-1">

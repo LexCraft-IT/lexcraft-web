@@ -57,7 +57,7 @@ export function ReaderSpace({ open, onClose, title, line, icon, id, busy = false
         <div className="flex min-w-0 items-center gap-2 pt-1.5">
           {icon}
           <div className="min-w-0">
-            <h2 id={headingId} className="text-sm font-semibold text-slate-900 dark:text-white">{title}</h2>
+            <h2 id={headingId} className="text-sm font-semibold text-slate-900 dark:text-slate-50">{title}</h2>
             {line && <p className="text-xs text-slate-600 dark:text-slate-400">{line}</p>}
           </div>
         </div>

@@ -87,13 +87,13 @@ export function ProfileCard({ profile }: ProfileCardProps) {
           <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
             <div>
               <dt className="text-slate-600 dark:text-slate-400">Contributi</dt>
-              <dd className="font-semibold text-slate-900 dark:text-white">
+              <dd className="font-semibold text-slate-900 dark:text-slate-50">
                 {profile.data.totalContributions}
               </dd>
             </div>
             <div>
               <dt className="text-slate-600 dark:text-slate-400">Livello di autorevolezza</dt>
-              <dd className="font-semibold text-slate-900 dark:text-white">
+              <dd className="font-semibold text-slate-900 dark:text-slate-50">
                 {profile.data.baselineQual}
               </dd>
             </div>

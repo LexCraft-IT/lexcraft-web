@@ -4,10 +4,12 @@ import { MemoryRouter, Route, Routes, useLocation, useOutlet } from 'react-route
 
 vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ isAdmin: false, canUseDevMode: false, devMode: false, setDevMode: vi.fn(), isAuthenticated: true }) }));
 vi.mock('../../../features/connections/ConnectedAppsSection', () => ({ ConnectedAppsSection: () => null }));
+vi.mock('./SessionsSection', () => ({ SessionsSection: () => null }));
 vi.mock('../../../features/merlt/privacy/MerltDataSection', () => ({ MerltDataSection: () => null }));
 vi.mock('../../../services/accountService', () => ({ accountService: {} }));
 
 import { SettingsPage } from './SettingsPage';
+import { workStore } from '../work/workStore';
 import { SETTINGS_PATH, useOpenSettings, useSettingsRequests } from './settingsRoute';
 import { PageSlide } from '../../ui/PageSlide';
 import { PageFade } from '../../layout/PageFade';
@@ -62,6 +64,8 @@ function reduceMotion(on: boolean) {
 
 const matchMedia = window.matchMedia;
 beforeEach(() => {
+  // Work is not under test here: the gate is answered (the web's), so the page asks nothing of the network.
+  workStore.setState({ gate: { state: 'absent' } });
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
   reduceMotion(false);
   calls = [];

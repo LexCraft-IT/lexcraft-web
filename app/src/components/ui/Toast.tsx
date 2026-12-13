@@ -3,7 +3,7 @@ import { useReducedMotion } from 'framer-motion';
 import { cn } from '../../lib/utils';
 import { NotificationCard } from './notifications/NotificationCard';
 import { startCountdown, type Countdown } from './notifications/countdown';
-import { closeNotification, notificationStore, notify, type NotificationEntry } from './notifications/notifications';
+import { closeNotification, notificationStore, notify, type NotificationEntry, type NotificationLink } from './notifications/notifications';
 
 export { NotificationHost } from './notifications/NotificationHost';
 
@@ -25,6 +25,8 @@ export interface ToastProps {
    * with 'assertive' so screen readers interrupt.
    */
   ariaLive?: 'polite' | 'assertive' | 'off';
+  /** The words of `message` that are a link (the practice's name). */
+  link?: NotificationLink;
   /** Extra classes for the toast drawn alone (no stack mounted): a band of `constants/zIndex.ts` (`Z_INDEX.toast`). */
   className?: string;
 }
@@ -35,7 +37,7 @@ export interface ToastProps {
  * or a fourth pushed it out. Where no stack is mounted (a component's test, a page outside the layout) it draws itself,
  * alone, at its edge. Its time runs only while the tab is on screen and nobody is on it.
  */
-export function Toast({ message, type, isVisible, onClose, duration = 3000, position = 'bottom', action, ariaLive, className }: ToastProps) {
+export function Toast({ message, type, isVisible, onClose, duration = 3000, position = 'bottom', action, link, ariaLive, className }: ToastProps) {
   const hosted = notificationStore((s) => s.hosts > 0);
   const onCloseRef = useRef(onClose);
   const actionRef = useRef(action);
@@ -44,6 +46,8 @@ export function Toast({ message, type, isVisible, onClose, duration = 3000, posi
     actionRef.current = action;
   });
   const actionLabel = action?.label;
+  const linkText = link?.text;
+  const linkTo = link?.to;
 
   useEffect(() => {
     if (!isVisible || !hosted) return;
@@ -53,19 +57,20 @@ export function Toast({ message, type, isVisible, onClose, duration = 3000, posi
       duration,
       position,
       ariaLive,
+      link: linkText && linkTo ? { text: linkText, to: linkTo } : undefined,
       action: actionLabel ? { label: actionLabel, onClick: () => actionRef.current?.onClick() } : undefined,
       // Taken back by this toast (hidden, or another message): its owner already knows.
       onClose: (reason) => reason !== 'external' && onCloseRef.current(),
     });
     return () => closeNotification(id, 'external');
-  }, [isVisible, hosted, message, type, duration, position, ariaLive, actionLabel]);
+  }, [isVisible, hosted, message, type, duration, position, ariaLive, actionLabel, linkText, linkTo]);
 
   if (hosted || !isVisible) return null;
-  return <StandaloneToast {...{ message, type, duration, position, action, ariaLive, className }} onClose={() => onCloseRef.current()} />;
+  return <StandaloneToast {...{ message, type, duration, position, action, link, ariaLive, className }} onClose={() => onCloseRef.current()} />;
 }
 
 /** A toast drawn alone, where no stack is mounted: the same card, at its edge, with its own time. */
-function StandaloneToast({ message, type, duration, position, action, ariaLive, className, onClose }: Omit<ToastProps, 'isVisible' | 'duration' | 'position'> & { duration: number; position: 'top' | 'bottom' }) {
+function StandaloneToast({ message, type, duration, position, action, link, ariaLive, className, onClose }: Omit<ToastProps, 'isVisible' | 'duration' | 'position'> & { duration: number; position: 'top' | 'bottom' }) {
   const still = useReducedMotion() ?? false;
   const countdown = useRef<Countdown | null>(null);
   const [clock, setClock] = useState({ remaining: duration, held: false });
@@ -81,7 +86,7 @@ function StandaloneToast({ message, type, duration, position, action, ariaLive, 
     return () => running.stop();
   }, [duration]);
 
-  const entry: NotificationEntry = { id: 0, type, message, position, duration, undoable: false, action, ariaLive, closing: null, clock };
+  const entry: NotificationEntry = { id: 0, type, message, position, duration, undoable: false, action, link, ariaLive, closing: null, clock };
   // On a phone the width less a 16 px gutter; from `md` at the right.
   const edge = position === 'top' ? 'top-4 inset-x-4 md:inset-x-auto md:right-4' : 'bottom-4 inset-x-4 md:inset-x-auto md:bottom-8 md:right-8';
   return (

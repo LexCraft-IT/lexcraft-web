@@ -130,12 +130,12 @@ export function DayBlock({
         <>
           <p role="alert" className={LARGE}>
             Non riesco a leggere i tuoi progressi.{' '}
-            <Button type="button" variant="link" onClick={onRetry} className="font-sans text-base">
+            <Button type="button" variant="link" onClick={onRetry} className="font-sans">
               Riprova
             </Button>
           </p>
           <p className={cn('max-w-prose text-sm', MUTED_TEXT)}>Puoi ripassare lo stesso: il ripasso legge le sue schede.</p>
-          <Button type="button" size="lg" onClick={onStart} className={PRIMARY}>
+          <Button type="button" size="lg" cta onClick={onStart} className={PRIMARY}>
             Inizia il ripasso
           </Button>
         </>
@@ -152,7 +152,7 @@ export function DayBlock({
             </Link>{' '}
             e scegli «+ Nuova scheda» sotto il testo, oppure accendi le schede della comunità: le missioni partono dalla prima scheda.
           </p>
-          <Button type="button" size="lg" aria-controls={settingsPanel} onClick={() => onOpenSettings('comunita')} className={PRIMARY}>
+          <Button type="button" size="lg" cta aria-controls={settingsPanel} onClick={() => onOpenSettings('comunita')} className={PRIMARY}>
             Accendi le schede della comunità
           </Button>
         </>
@@ -178,7 +178,7 @@ export function DayBlock({
           )}
 
           {state === 'todo' && (
-            <Button type="button" size="lg" onClick={onStart} className={PRIMARY}>
+            <Button type="button" size="lg" cta onClick={onStart} className={PRIMARY}>
               {met ? 'Continua il ripasso' : 'Inizia il ripasso'}
             </Button>
           )}

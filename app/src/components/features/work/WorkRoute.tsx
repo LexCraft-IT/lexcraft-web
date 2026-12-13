@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { Navigate } from 'react-router-dom';
-import { useWorkStatus } from './useWorkStatus';
+import { useWorkStatus, useWorkStatusFailed } from './useWorkStatus';
+import { ReadError } from './WorkRegisterParts';
+import { retryWorkStatus } from './workStore';
 
 /**
  * The gate of a Work view's address: drawn only while `GET /api/work/status` answered 200. While it is not known nothing
@@ -8,7 +10,8 @@ import { useWorkStatus } from './useWorkStatus';
  */
 export function WorkRoute({ children, absentTo = '/work/scadenziario' }: { children: ReactNode; absentTo?: string }) {
   const gate = useWorkStatus();
-  if (gate.state === 'unknown') return null;
+  const failed = useWorkStatusFailed();
+  if (gate.state === 'unknown') return failed ? <ReadError what="lo stato di Work" onRetry={() => void retryWorkStatus()} /> : null;
   if (gate.state === 'absent') return <Navigate to={absentTo} replace />;
   return <>{children}</>;
 }

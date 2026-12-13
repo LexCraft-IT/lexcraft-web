@@ -76,7 +76,7 @@ function SegmentedMark({ choice, small = false, className }: { choice: string; s
       layoutDependency={choice}
       data-segmented-mark
       aria-hidden
-      className={cn('absolute inset-0 bg-card dark:bg-border', className)}
+      className={cn('absolute inset-0 bg-card dark:bg-primary-900/25', className)}
       // The corners and the shadow in `style`, which Framer corrects as the mark stretches between tabs of different
       // widths; as classes they were squashed during the slide.
       style={small ? MARK_STYLE_SM : MARK_STYLE}

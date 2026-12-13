@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { Task } from '../../../types/tasks';
 import { completeForeverWithUndo, completeWithUndo, trashWithUndo, type Optimistic } from './taskActions';
 import { nestTasks } from './taskTree';
+import { useMissingSubtasks } from './useMissingSubtasks';
 import { TaskRow } from './TaskRow';
 import { useTaskSheet } from './TaskSheetScope';
 import { focusAwayFrom, moveBetweenRows } from './moveBetweenRows';
@@ -20,11 +21,19 @@ interface Props {
   subtasksOpen?: boolean;
   /** The day the list's block names («Prossimi giorni»): the rows do not repeat it. */
   dayShown?: string;
+  /**
+   * The list is of tasks chosen by their own day («Oggi», «Prossimi giorni», «Senza data»), which leaves out a subtask with
+   * no day of its own: the subtasks of its rows are read from their lists and shown under them all the same.
+   */
+  withSubtasks?: boolean;
 }
 
 /** A view's tasks as rows, subtasks one level under their parent, open or folded in place; a row opens the sheet. */
-export function TaskList({ tasks, today, optimistic, showDossier = true, label, subtasksOpen = false, dayShown }: Props) {
+export function TaskList({ tasks, today, optimistic: viewOptimistic, showDossier = true, label, subtasksOpen = false, dayShown, withSubtasks = false }: Props) {
   const sheet = useTaskSheet();
+  const nodes = useMemo(() => nestTasks(tasks), [tasks]);
+  const missing = useMissingSubtasks(useMemo(() => nodes.map((node) => node.task), [nodes]), withSubtasks);
+  const optimistic = missing.wrap(viewOptimistic);
   // The rows whose subtasks are the other way round from the list's default.
   const [flipped, setFlipped] = useState<ReadonlySet<string>>(new Set());
   const toggle = (id: string) =>
@@ -53,7 +62,9 @@ export function TaskList({ tasks, today, optimistic, showDossier = true, label, 
   return (
     // A container: each row lays itself out by the list's width, not the window's (`TaskRow`).
     <ul aria-label={label} onKeyDown={moveBetweenRows} className="@container grid min-w-0 grid-cols-1">
-      {nestTasks(tasks).map(({ task, children }) => {
+      {nodes.map(({ task, children: listed }) => {
+        // The subtasks the list does not carry (no day of their own) come after the ones it does, in their own order.
+        const children = [...listed, ...(missing.subtasks.get(task.id) ?? []).filter((child) => !listed.some((known) => known.id === child.id))];
         const open = subtasksOpen !== flipped.has(task.id);
         return (
           <TaskRow

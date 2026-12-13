@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useActHeadSlots } from '../practice/actHeadSlots';
 import { StatusLineEnd } from './statusLineEnd';
 import type { ArticleData } from '../../../types';
-import { ExternalLink, Zap, FolderPlus, Copy, Link2, MessageCircle, Share2, Download, MoreHorizontal, Clock, BookOpen, GitCompare, Search, StickyNote, Highlighter, Settings } from 'lucide-react';
+import { ExternalLink, Zap, FolderPlus, Copy, Link2, MessageCircle, Share2, Download, MoreHorizontal, Clock, Bookmark, BookmarkCheck, BookOpen, GitCompare, Search, StickyNote, Highlighter, Settings } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { Z_INDEX } from '../../../constants/zIndex';
 import { Button } from '../../ui/Button';
@@ -51,6 +51,10 @@ export interface ReadingToolbarProps {
     /** The discussions on the article (LC74): «Glosse 3» on its button; none, the word alone. */
     discussionCount?: number;
     isPinnedQuick: boolean;
+    /** The article is among the bookmarks. */
+    isBookmarked?: boolean;
+    /** «Aggiungi ai segnalibri» in «⋯»; absent, no entry. */
+    onToggleBookmark?: () => void;
     onToggleNotes: () => void;
     onToggleHighlightsPeek: () => void;
     onToggleDiscussion: () => void;
@@ -122,6 +126,8 @@ export function ReadingToolbar({
     isDiscussionOpen,
     discussionCount = 0,
     isPinnedQuick,
+    isBookmarked = false,
+    onToggleBookmark,
     onToggleNotes,
     onToggleHighlightsPeek,
     onToggleDiscussion,
@@ -171,6 +177,13 @@ export function ReadingToolbar({
     const statusEnd = useContext(StatusLineEnd);
     const meanings = useHighlightColorMeanings();
     const moreItems = (phone: boolean): MenuItem[] => [
+        ...(onToggleBookmark && !compact ? [{
+            label: isBookmarked ? 'Togli dai segnalibri' : 'Aggiungi ai segnalibri',
+            icon: isBookmarked ? BookmarkCheck : Bookmark,
+            onSelect: onToggleBookmark,
+            disabled: Boolean(lockedReason),
+            description: lockedReason,
+        }] : []),
         ...(compact ? [] : [{
             label: isPinnedQuick ? 'Togli dalle norme rapide' : 'Aggiungi alle norme rapide',
             icon: Zap,

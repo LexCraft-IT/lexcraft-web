@@ -11,6 +11,7 @@ import type { Ink } from '../../../utils/highlighterRules';
 import { registerInkTarget, type NoteKind } from '../../../utils/inkTargets';
 import { useInkOnRelease } from '../../../hooks/useInkOnRelease';
 import { useHighlighterInk } from '../../../hooks/useHighlighterInk';
+import { useInDesktopApp } from '../../../hooks/useInDesktopApp';
 import { Button } from '../../ui/Button';
 import { BlockSpace } from './BlockSpace';
 import { focusOn, useOneSpaceAtATime } from './textSpaces';
@@ -94,11 +95,14 @@ export function SelectionPopup({
   onCopy,
   onSearch,
   onReportCitation,
-  onDiscuss,
+  onDiscuss: onDiscussProp,
   onCreateCard,
   copyOnly = false,
   inPage = false,
 }: SelectionPopupProps) {
+  // In the desktop app the community is read-only (G-677): no «Discuti», and a gloss from the note tool stays a
+  // personal note.
+  const onDiscuss = useInDesktopApp() ? undefined : onDiscussProp;
   const [popup, setPopup] = useState<PopupState>({ visible: false, x: 0, y: 0, text: '', startOffset: -1, ink: { text: '', startOffset: -1 }, displayText: '', block: null, under: false, words: { top: 0, right: 0, bottom: 0, left: 0 }, below: 0, ordinal: -1 });
   // The highlighter's ink, chosen in the reading bar (H1, A4): a colour, or «Nessun colore», which takes highlights away.
   const ink = useHighlighterInk();
@@ -729,7 +733,7 @@ function SelectionIsland({ open, words, x, top, rootRef, paragraph, onClose, lin
       >
         <div className="flex items-start justify-between gap-3 border-b border-slate-200 py-2 pl-4 pr-2 font-sans dark:border-slate-700">
           <div className="min-w-0 pt-1.5">
-            <h2 id={headingId} className="text-sm font-semibold text-slate-900 dark:text-white">Testo selezionato</h2>
+            <h2 id={headingId} className="text-sm font-semibold text-slate-900 dark:text-slate-50">Testo selezionato</h2>
             <p className="text-xs text-slate-600 dark:text-slate-400">{line}</p>
           </div>
           <IconButton onClick={onClose} aria-label="Chiudi" icon={<X aria-hidden />} variant="quiet" className="shrink-0" />

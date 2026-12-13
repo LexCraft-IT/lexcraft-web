@@ -3,7 +3,7 @@ import type { ArticleData, Norma, NormaVisitata } from '../../types';
 import { buildItemKey, uniqueArticleIdFromNorma } from '../normaKeys';
 import {
   searchTableLabel,
-  addArticles, articleRowKey, articleWindowId, besideAfterOpen, besideRefFor, besideRefOfRow, decisionOrder, decisionRowKey, decisionWindowId, findPracticeArticle,
+  addArticles, articleRowKey, articleWindowId, besideAfterOpen, MAX_BESIDE, besideRefFor, besideRefOfRow, decisionOrder, decisionRowKey, decisionWindowId, findPracticeArticle,
   holdsSubject, mergeDecisionEntries, practiceArticleKey, practiceCountLine, practiceCounts, sameBesideSubject, sameDecision, sameEntry,
   subjectOfRef,
   type BesideRef, type Practice, type PracticeDecision,
@@ -160,11 +160,12 @@ describe('sameDecision', () => {
 
 describe('besideAfterOpen', () => {
   const win = (k: string): BesideRef => ({ id: k, kind: 'decision', decisionId: k });
-  const [A, B, C] = [win('a'), win('b'), win('c')];
-  it('appends up to two', () => expect(besideAfterOpen([A], B)).toEqual([A, B]));
-  it('replaces the oldest with a third', () => expect(besideAfterOpen([A, B], C)).toEqual([B, C]));
-  it('never replaces the window that asked', () => expect(besideAfterOpen([A, B], C, 'a')).toEqual([A, C]));
-  it('moves nothing when the subject is already beside', () => expect(besideAfterOpen([A, B], A)).toEqual([A, B]));
+  const full = Array.from({ length: MAX_BESIDE }, (_, i) => win(`w${i}`));
+  const extra = win('extra');
+  it('appends up to the most the row holds', () => expect(besideAfterOpen(full.slice(0, 2), win('b'))).toEqual([...full.slice(0, 2), win('b')]));
+  it('replaces the oldest once the row is full', () => expect(besideAfterOpen(full, extra)).toEqual([...full.slice(1), extra]));
+  it('never replaces the window that asked', () => expect(besideAfterOpen(full, extra, 'w0')).toEqual([full[0], ...full.slice(2), extra]));
+  it('moves nothing when the subject is already beside', () => expect(besideAfterOpen(full, full[0])).toEqual(full));
 });
 
 describe('the subjects of the windows and of the way back', () => {

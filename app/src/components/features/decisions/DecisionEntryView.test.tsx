@@ -178,7 +178,7 @@ describe('DecisionEntryView', () => {
     // the text is drawn before the effects run (under load the scheduler yields between them): click
     // until the citation links listen; a click before that does nothing
     await waitFor(() => {
-      fireEvent.click(container.querySelector('.citation-hover')!);
+      fireEvent.click(container.querySelector('.citation-hover')!, { metaKey: true });
       expect(s().searchTrigger).toMatchObject({ article: '2043', besideId: e.practiceId });
     });
     expect(s().readingBackStack).toEqual([{

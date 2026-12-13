@@ -77,41 +77,41 @@ export function ArchivedEnvironmentsSection({ onRecovered, onMessage, recovering
         {environments.map((env) => (
           <li key={env.id} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between">
             <span className="min-w-0">
-              <span className="block truncate text-sm font-medium text-slate-900 dark:text-white">{env.name}</span>
+              <span className="block truncate text-sm font-medium text-slate-900 dark:text-slate-50">{env.name}</span>
               <span className="block text-xs text-slate-500 dark:text-slate-400">
                 {env.dossiers.length} {env.dossiers.length === 1 ? 'dossier' : 'dossier'} · {env.annotations.length} {env.annotations.length === 1 ? 'nota' : 'note'} · {env.highlights.length} {env.highlights.length === 1 ? 'evidenziazione' : 'evidenziazioni'}
               </span>
             </span>
             <span className="flex flex-wrap gap-1">
               <Button
-                type="button"
+                type="button" size="sm"
                 variant="quiet"
                 onClick={() => setRecovering(env)}
                 aria-expanded={recovering?.id === env.id}
                 disabled={env.dossiers.length === 0}
                 aria-label={`Recupera i dossier di «${env.name}»`}
                 icon={<FolderPlus size={14} aria-hidden />}
-                className="gap-1 px-2 text-xs text-primary-700 hover:bg-primary-50 dark:text-primary-300 dark:hover:bg-slate-700"
+                className="gap-1 px-2 text-primary-700 hover:bg-primary-50 dark:text-primary-300 dark:hover:bg-slate-700"
               >
                 Recupera i dossier
               </Button>
               <Button
-                type="button"
+                type="button" size="sm"
                 variant="quiet"
                 onClick={() => void exportOne(env)}
                 aria-label={`Esporta «${env.name}» in JSON`}
                 icon={<Download size={14} aria-hidden />}
-                className="gap-1 px-2 text-xs"
+                className="gap-1 px-2"
               >
                 Esporta JSON
               </Button>
               <Button
-                type="button"
+                type="button" size="sm"
                 variant="quiet"
                 onClick={(event) => { setDeleteFrom(event.currentTarget); setDeleting(env); }}
                 aria-label={`Elimina «${env.name}»`}
                 icon={<Trash2 size={14} aria-hidden />}
-                className="gap-1 px-2 text-xs text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-900/20"
+                className="gap-1 px-2 text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-900/20"
               >
                 Elimina
               </Button>

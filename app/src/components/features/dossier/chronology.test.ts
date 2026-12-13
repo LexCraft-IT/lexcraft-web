@@ -76,6 +76,11 @@ describe('buildChronology', () => {
     expect(buildChronology(items).undatedNotes).toBe(1);
   });
 
+  it('places a judgment of the ECtHR at its day, which is in its identity', () => {
+    const edu = decision('edu', { corte: 'corte_edu', archivio: undefined, data: '2013-01-08' });
+    expect(buildChronology([edu]).years.map((y) => [y.year, y.entries.map((e) => e.id)])).toEqual([['2013', ['edu']]]);
+  });
+
   it('keeps a note about an article pointing at it', () => {
     const [entry] = buildChronology([{ ...note('a', '01/01/2020 x'), aboutItemId: 'art' } as DossierItem]).years[0].entries;
     expect(entry.aboutItemId).toBe('art');

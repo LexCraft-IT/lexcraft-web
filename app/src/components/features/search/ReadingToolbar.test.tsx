@@ -57,6 +57,15 @@ const entryNames = (menu: HTMLElement) =>
     within(menu).getAllByRole('menuitem').map((item) => item.querySelector('span > span')?.textContent ?? item.textContent);
 
 describe('ReadingToolbar — the status, in words', () => {
+    it('keeps the article among the bookmarks, or takes it off, from «⋯»', () => {
+        const onToggleBookmark = vi.fn();
+        const { container } = setup({ onToggleBookmark });
+        fireEvent.click(within(openMore(desktopRow(container))).getByRole('menuitem', { name: 'Aggiungi ai segnalibri' }));
+        expect(onToggleBookmark).toHaveBeenCalledTimes(1);
+        const saved = setup({ onToggleBookmark, isBookmarked: true });
+        expect(entryNames(openMore(phoneRow(saved.container)))).toContain('Togli dai segnalibri');
+    });
+
     it('shows the window the source stated and opens the date dialog from it', () => {
         const props = setup({ versionChip: HISTORICAL_CHIP });
         fireEvent.click(screen.getByRole('button', { name: HISTORICAL_CHIP.label }));

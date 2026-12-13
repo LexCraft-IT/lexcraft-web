@@ -44,8 +44,8 @@ describe('ScrollArea (Luca 3-12, L-94)', () => {
     const { container } = render(<ScrollArea ref={ref}><p>lungo</p></ScrollArea>);
     ref.current!.scrollTop = 300; // half of 600
     fireEvent.scroll(ref.current!);
-    // The rail is 400 px, the cursor 31: its travel is 369.
-    expect((container.querySelector('.sa-thumb') as HTMLElement).style.transform).toBe('translateY(184.5px)');
+    // The rail is 400 px, the cursor 31, 16 px of air at each end (Luca 4-12): its travel is 337.
+    expect((container.querySelector('.sa-thumb') as HTMLElement).style.transform).toBe('translateY(168.5px)');
   });
 
   it('shows the cursor while it scrolls and lets it go after the hold', () => {

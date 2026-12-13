@@ -37,7 +37,7 @@ export function useAddToDossier(target: DossierTarget | undefined): { open: () =
       isOpen={isOpen}
       onClose={() => setOpen(false)}
       {...target}
-      onAdded={(_id, title) => notify({ type: 'success', message: `${added} a «${title}»`, duration: 3000 })}
+      onAdded={(dossierId, title) => notify({ type: 'success', message: `${added} a «${title}»`, duration: 6000, link: { text: `«${title}»`, to: `/pratiche?dossier=${encodeURIComponent(dossierId)}` } })}
       onDuplicate={(title) => notify({ type: 'info', message: `Già presente in «${title}»`, duration: 3000 })}
     />
   ) : null;

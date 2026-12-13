@@ -1,4 +1,4 @@
-import type { CorsoInLista, CorsoPagina, EsamePagina, Mancanze, ModuloLezione, ModuloPagina } from '../../../../../types/corsi';
+import type { CorsoInLista, CorsoPagina, DomandaModulo, EsamePagina, Mancanze, ModuloLezione, ModuloPagina } from '../../../../../types/corsi';
 import type { TestoCorrente } from '../../../../../types/studia';
 
 /**
@@ -169,4 +169,22 @@ export function lesson(over: Partial<ModuloLezione> = {}): ModuloLezione {
     rispostaModello: null,
     ...over,
   };
+}
+
+const twoOptions = (): DomandaModulo['opzioni'] => [
+  { chiave: 'a', testo: 'Il termine di decadenza' },
+  { chiave: 'b', testo: 'Il termine di prescrizione' },
+];
+
+/** `lesson` with a quiz of two questions and an open question (a real quiz has six or more). */
+export function wholeLesson(over: Partial<ModuloLezione> = {}): ModuloLezione {
+  const base = { applicazione: false, competenze: ['C1'], risposta: null };
+  return lesson({
+    quiz: [
+      { ...base, id: 'q-1', tipo: 'QUIZ', ordine: 2, testo: 'Prima domanda del quiz?', opzioni: twoOptions() },
+      { ...base, id: 'q-2', tipo: 'QUIZ', ordine: 3, testo: 'Seconda domanda del quiz?', opzioni: twoOptions() },
+    ],
+    domandaAperta: { ...base, id: 'a-1', tipo: 'APERTA', ordine: 4, testo: 'Esponi il caso di Tizio.', opzioni: twoOptions() },
+    ...over,
+  });
 }

@@ -1,5 +1,7 @@
 import type { DossierSentenzaData } from './decisions';
 export type { DossierSentenzaData } from './decisions';
+import type { DossierProvvedimentoData } from './measures';
+export type { DossierProvvedimentoData } from './measures';
 
 export interface Norma {
     tipo_atto: string;
@@ -23,15 +25,21 @@ export interface NormaVisitata {
     versione?: string;
     data_versione?: string;
     allegato?: string;
+    /** One part of an article Normattiva splits, by its comma range («701-800»); absent for the first (`utils/articleParts`). */
+    parte?: string;
     urn?: string; // The specific URN for this article/version
 }
 
 export interface ArticleData {
     article_text?: string;
+    /** The text's fingerprint, when the core has citation spans to give for it (`utils/citationSpans.ts`). */
+    article_text_sha256?: string;
     url?: string;
     norma_data: NormaVisitata;
     error?: string;
     queue_position?: number;
+    /** The parts Normattiva divides the article into, `[]` for a whole one, null when its index could not be read (G-387). */
+    parti?: Array<{ progressivo: number; commi_dal: string; commi_al: string; url: string }> | null;
     /** What the source's own page says about the text it served; absent when it cannot be read. */
     validity?: ArticleValidity;
     /**
@@ -96,6 +104,10 @@ export interface SearchParams {
     version: 'vigente' | 'originale';
     version_date?: string;
     filters?: SearchFilters;
+    /** One part of a split article («701-800»), with a single article only. */
+    parte?: string;
+    /** A comma of the one article asked for («773»): the API opens the part that holds it. Never beside `parte`. */
+    comma?: string;
     annex?: string; // Optional annex number/letter (e.g., "1", "2", "A", "B")
     tabLabel?: string; // Optional custom label for the practice a search creates
     // Optional pre-existing practice id to land in (used by dossier "apri tutto" so
@@ -140,7 +152,8 @@ export interface ArticleTreeResponse {
 
 /** A part of the Impostazioni page, its anchor (`/impostazioni#colori`): the reader's gear opens «Significato dei colori». */
 export type SettingsSection = 'aspetto' | 'colori' | 'norme-rapide' | 'alias' | 'scorciatoie' | 'aiuto' | 'sviluppo'
-    | 'amministrazione' | 'dati' | 'merlt' | 'app-collegate' | 'segnala' | 'informazioni';
+    | 'amministrazione' | 'dati' | 'merlt' | 'app-collegate' | 'app-ai-locali' | 'sessioni' | 'segnala' | 'informazioni'
+    | 'work-regole' | 'work-festivita' | 'work-liste' | 'work-modelli' | 'work-modelli-documento' | 'work-studio' | 'work-excel';
 
 export interface AppSettings {
     /** `system` follows the device's light or dark (LC115). */
@@ -345,6 +358,8 @@ interface DossierItemBase {
 export type DossierItem =
     | (DossierItemBase & { type: 'norma'; data: DossierNormaData })
     | (DossierItemBase & { type: 'sentenza'; data: DossierSentenzaData })
+    // A measure of an independent authority (the Garante privacy, CONSOB): its identity and label, never its text.
+    | (DossierItemBase & { type: 'provvedimento'; data: DossierProvvedimentoData })
     | (DossierItemBase & { type: 'note'; data: string });
 
 export interface Bookmark {
@@ -353,6 +368,8 @@ export interface Bookmark {
     normaData: NormaVisitata;
     addedAt: string;
     tags: string[];
+    /** The folder it is in; null or absent for none. */
+    folderId?: string | null;
 }
 
 // QuickNorm - Favorite norms for quick access

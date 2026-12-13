@@ -17,27 +17,32 @@ import { plannerStore } from '../planner/plannerStore';
 import { sectionOfDossierKind, sectionStore } from '../../../features/sections/useSection';
 import { cn } from '../../../lib/utils';
 import { Button } from '../../ui/Button';
+import { TILE_STYLE, TILE_TITLE_STYLE } from '../../ui/tileStyles';
 import { useOpenSettings } from '../settings/settingsRoute';
 import { NormaChangesSection } from '../history/NormaChangesSection';
 import { RecentHistory } from '../history/RecentHistory';
 import { RassegneBlock } from '../rassegne/RassegneBlock';
+import { AuthoritiesBlock } from '../measures/AuthoritiesBlock';
 import { DeskDrop } from '../documents/DeskDrop';
+import { useShownHere } from '../../../hooks/useSurface';
 import { isAuthenticated } from '../../../services/authService';
 
 
 
 // LC21: no cascade (it was 40 ms a block): the desk is opened tens of times a day, its blocks are there at once.
 
-/** A block of the desk: the cards' lighter paper (`bg-card`, #faf8f4, no pure white) on the app's paper, a hairline and the cards' shadow (Pietra: cards `shadow-sm`). The blocks
+/** A block of the desk: the shared tile (`ui/Tile`: the cards' paper, hairline, corners, shadow, padding). The blocks
  *  drawn by other files bring their own top margin: none inside a tile. Empty (a block with nothing to show), not drawn. */
-const TILE = 'min-w-0 rounded-lg border border-slate-200 bg-card p-6 shadow-sm empty:hidden *:mt-0 max-md:p-4 max-md:*:mt-0 dark:border-slate-800 dark:bg-slate-900';
-const TILE_TITLE = 'mb-3 font-sans text-2xl font-medium text-slate-900 max-md:mb-2 max-md:text-xl dark:text-slate-50';
+const TILE = cn(TILE_STYLE, 'empty:hidden *:mt-0 max-md:*:mt-0');
+const TILE_TITLE = cn(TILE_TITLE_STYLE, 'mb-3 max-md:mb-2');
 
 const ROW =
   'group flex w-full min-h-[44px] items-center gap-4 border-t border-slate-200 py-3.5 max-md:py-2.5 text-left transition-colors hover:bg-slate-100/60 focus-visible:outline-none dark:border-slate-800 dark:hover:bg-slate-900/60';
 
 export function Scrivania() {
   const navigate = useNavigate();
+  // Where each function lives (`config/surfaces.ts`): the desk's tiles only where theirs has a place.
+  const shown = useShownHere();
   const { dossiers, quickNorms, selectQuickNorm, triggerSearch } = useAppStore(useShallow((s) => ({
     dossiers: s.dossiers,
     quickNorms: s.quickNorms,
@@ -88,7 +93,7 @@ export function Scrivania() {
 
           {/* On a phone the field is right above: no second way to it. */}
           <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3 max-md:hidden">
-            <Button type="button" size="lg" onClick={() => focusSearchFieldOrPalette()} className="text-sm font-semibold">
+            <Button type="button" size="lg" onClick={() => focusSearchFieldOrPalette()} className="font-semibold">
               Inizia una ricerca
             </Button>
             {/* A keyboard's shortcut: not on a touch screen. */}
@@ -103,19 +108,22 @@ export function Scrivania() {
             neighbour's height and left it white. Left the document and the reading, right the rest. */}
         <div className="mt-8 grid grid-cols-1 items-start gap-4 max-md:mt-6 md:grid-cols-2 lg:gap-5">
           <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
+          {shown('documentAnalysis') && (
           <div className={TILE}>
             <h2 className={TILE_TITLE}>Analizza un documento</h2>
             <DeskDrop />
           </div>
+          )}
           <div className={TILE}>
             <RecentHistory rowClassName={ROW} />
           </div>
           </div>
           <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
+          {shown('dossiers') && (
           <div className={TILE}>
             {(
               <section aria-labelledby="scrivania-riprendi">
-                <h2 id="scrivania-riprendi" className="mb-3 font-sans text-2xl font-medium text-slate-900 max-md:mb-2 max-md:text-xl dark:text-slate-50">Riprendi</h2>
+                <h2 id="scrivania-riprendi" className="mb-3 font-serif text-2xl font-medium text-slate-900 max-md:mb-2 max-md:text-xl dark:text-slate-50">Riprendi</h2>
                 {recent.length === 0 ? (
                   <p className="border-t border-slate-200 pt-4 text-[15px] leading-relaxed text-slate-500 dark:border-slate-800 dark:text-slate-400">
                     Nessuna pratica in corso. <Link to="/pratiche" className="underline underline-offset-4 hover:text-slate-900 dark:hover:text-slate-50">Vai a Pratiche</Link>
@@ -127,7 +135,7 @@ export function Scrivania() {
                       {/* bare-button: a row of the list that is a whole option, the dossier's name and its count. */}
                       <button className={cn(ROW, 'py-2 max-md:py-2')} onClick={() => navigate(`/pratiche?dossier=${d.id}`)}>
                         {/* One line (Luca 28-11): the name, then its kind and count at the right. */}
-                        <span title={d.title} className="min-w-0 flex-1 truncate font-sans font-medium text-[17px] text-slate-900 dark:text-slate-50">{d.title}</span>
+                        <span title={d.title} className="min-w-0 flex-1 truncate font-serif text-[17px] text-slate-900 dark:text-slate-50">{d.title}</span>
                         {/* Two fixed columns (Luca 28-11, «asimmetria»): the kind from its left edge, the count to its right one. */}
                         <span className="hidden w-32 shrink-0 truncate text-sm text-slate-500 sm:block dark:text-slate-400">{kindLabel(d.kind)}</span>
                         <span className="w-16 shrink-0 text-right text-sm tabular-nums text-slate-500 dark:text-slate-400">
@@ -143,11 +151,12 @@ export function Scrivania() {
             )}
 
           </div>
+          )}
           <div className={TILE}>
             <section id="tour-quick-norms" aria-labelledby="scrivania-frequenti">
               <div className="mb-3 flex items-baseline justify-between gap-4">
-                <h2 id="scrivania-frequenti" className="font-sans text-2xl font-medium text-slate-900 max-md:text-xl dark:text-slate-50">Ricerche frequenti</h2>
-                <Button type="button" variant="quiet" onClick={() => openSettings('norme-rapide')} icon={<Plus aria-hidden="true" size={14} />} className="gap-1.5 px-2 text-sm">
+                <h2 id="scrivania-frequenti" className="font-serif text-2xl font-medium text-slate-900 max-md:text-xl dark:text-slate-50">Ricerche frequenti</h2>
+                <Button type="button" variant="quiet" onClick={() => openSettings('norme-rapide')} icon={<Plus aria-hidden="true" size={14} />} className="gap-1.5 px-2">
                   Gestisci
                 </Button>
               </div>
@@ -167,7 +176,7 @@ export function Scrivania() {
                           triggerSearch(qn.searchParams);
                         }}
                       >
-                        <span title={qn.label} className="min-w-0 flex-1 truncate font-sans font-medium text-[19px] text-slate-900 max-md:text-[17px] dark:text-slate-50">{qn.label}</span>
+                        <span title={qn.label} className="min-w-0 flex-1 truncate font-serif text-[19px] text-slate-900 max-md:text-[17px] dark:text-slate-50">{qn.label}</span>
                         <span className="hidden shrink-0 text-sm text-slate-500 sm:block dark:text-slate-400">{qn.searchParams.act_type}</span>
                         <ArrowUpRight aria-hidden="true" size={16} className="shrink-0 text-slate-400 transition-colors group-hover:text-primary-600" />
                       </button>
@@ -179,6 +188,8 @@ export function Scrivania() {
           </div>
           {/* Luca 26-11: the reviews of the Massimario searched from the desk, not only from their page. */}
           {isAuthenticated() && <div className={TILE}><RassegneBlock /></div>}
+          {/* The authorities' measures (design 2026-12-12 §6.2): a door to their page. */}
+          {isAuthenticated() && <div className={TILE}><AuthoritiesBlock /></div>}
           {/* Per user, as the history: nothing to read without a login. */}
           {isAuthenticated() && (
             <div className={TILE}>
