@@ -45,7 +45,6 @@ const EXCEPTIONS: Record<string, Counts & { why: string }> = {
 
   'components/features/practice/RowDossierPanels.tsx': { bare: 1, why: TEXTAREA },
   'components/features/planner/TaskSheet.tsx': { bare: 1, why: OPUS_FIELD },
-  'components/features/search/ArticleDiscussionPanel.tsx': { bare: 1, why: TEXTAREA },
   'components/features/search/NoteEditBox.tsx': { bare: 1, why: TEXTAREA },
   'components/features/search/discussionControls.tsx': { bare: 1, why: TEXTAREA },
   'components/features/studia/VoteBar.tsx': { bare: 1, why: TEXTAREA },
@@ -67,7 +66,6 @@ const EXCEPTIONS: Record<string, Counts & { why: string }> = {
   'components/layout/Sidebar.tsx': { bare: 15, why: NO_AREA },
   'components/layout/TopBar.tsx': { bare: 1, why: NO_AREA },
   'features/connections/AiWaysDiagram.tsx': { bare: 1, why: NO_AREA },
-  'features/connections/ConnectAiAppPage.tsx': { duration: 1, why: NO_AREA },
   'features/connections/ConnectedAppsSection.tsx': { bare: 1, why: NO_AREA },
   'features/connections/CopyableCode.tsx': { bare: 1, duration: 1, why: NO_AREA },
   'features/deadlines/DeadlineCard.tsx': { bare: 2, why: NO_AREA },
@@ -120,6 +118,8 @@ const PILLS: Record<string, number> = {
   'components/features/search/ReadingBackControl.tsx': 1,
   'components/features/search/SearchLoadingChip.tsx': 1,
   'components/features/search/caseLaw/CaseLawControls.tsx': 1,
+  // the topic window's sources, toggles drawn as the year chips beside them (T175)
+  'components/features/decisions/DecisionSearchTabView.tsx': 1,
   'components/features/search/caseLaw/CaseLawRow.tsx': 1,
   'components/features/settings/AliasSection.tsx': 1,
   'components/features/studia/ArticleCardsPeek.tsx': 1,

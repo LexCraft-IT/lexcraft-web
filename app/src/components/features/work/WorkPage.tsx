@@ -19,7 +19,7 @@ const TABS = [
 ];
 
 /** The pages with a title of their own and no Quadro/Registro/Atti among them: the tabs are not drawn there. */
-const NO_TABS: string[] = [WORK_PATH.rubrica, WORK_PATH.hours, WORK_PATH.toBill, WORK_PATH.fees];
+const NO_TABS: string[] = [WORK_PATH.rubrica, WORK_PATH.accounts];
 
 /** The views in the tabs' order (the segment after `/work/`): a view further along slides in from the right (`ViewSlide`). */
 const VIEW_ORDER = TABS.map((tab) => tab.to.split('/')[2] ?? '');

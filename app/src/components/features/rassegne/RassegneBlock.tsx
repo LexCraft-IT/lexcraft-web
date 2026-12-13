@@ -8,7 +8,10 @@ import { useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { useAppStore } from '../../../store/useAppStore';
-import { searchRassegne } from '../../../services/rassegneService';
+import { RassegneError, searchRassegne } from '../../../services/rassegneService';
+import { ProblemNotice } from '../../../features/problems/ProblemNotice';
+import { problemFromError, type SourceProblem } from '../../../utils/sourceProblem';
+import { RASSEGNE_NOT_LOADED } from './rassegneProblems';
 import { buttonClassName } from '../../ui/buttonStyles';
 import { Button } from '../../ui/Button';
 import { Input } from '../../ui/Input';
@@ -24,6 +27,8 @@ type State =
   | { kind: 'idle' }
   | { kind: 'loading' }
   | { kind: 'error'; text: string }
+  /** The search did not answer, or there is nothing to search: what, why, what to do (T172). */
+  | { kind: 'problem'; problem: SourceProblem }
   | { kind: 'ready'; q: string; total: number; items: RassegnaRisultato[] };
 
 export function RassegneBlock() {
@@ -33,8 +38,8 @@ export function RassegneBlock() {
   const navigate = useNavigate();
   const triggerSearch = useAppStore((s) => s.triggerSearch);
 
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
+  const submit = (event?: FormEvent) => {
+    event?.preventDefault();
     const words = searchWords(text);
     if (words.kind === 'too_many') return setState({ kind: 'error', text: `Al massimo ${MAX_WORDS} parole e ${MAX_QUERY_CHARS} caratteri.` });
     if (words.kind !== 'words') return setState({ kind: 'error', text: 'Scrivi parole di almeno due lettere o cifre.' });
@@ -43,11 +48,13 @@ export function RassegneBlock() {
     searchRassegne({ q: words.q }).then(
       (data) => {
         if (id !== request.current) return;
-        if (data.volumi === 0) return setState({ kind: 'error', text: 'Le rassegne non sono ancora caricate su questa installazione.' });
+        if (data.volumi === 0) return setState({ kind: 'problem', problem: RASSEGNE_NOT_LOADED });
         rememberSearch({ text, q: words.q, archivio: null, total: data.total, archivi: data.archivi, items: data.items, next: data.next_cursor });
         setState({ kind: 'ready', q: words.q, total: data.total, items: data.items });
       },
-      () => { if (id === request.current) setState({ kind: 'error', text: 'Le rassegne non rispondono al momento.' }); },
+      (err: unknown) => {
+        if (id === request.current) setState({ kind: 'problem', problem: err instanceof RassegneError ? err.problem : problemFromError(err) });
+      },
     );
   };
 
@@ -78,6 +85,7 @@ export function RassegneBlock() {
       </form>
       {state.kind === 'loading' && <p role="status" className="mt-3 text-sm text-slate-500 dark:text-slate-400">Cerco nei volumi…</p>}
       {state.kind === 'error' && <p role="status" className="mt-3 text-sm text-slate-600 dark:text-slate-300">{state.text}</p>}
+      {state.kind === 'problem' && <ProblemNotice className="mt-3" problem={state.problem} onRetry={() => submit()} />}
       {state.kind === 'ready' && (
         <div className="mt-3">
           {state.total === 0 ? (

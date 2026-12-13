@@ -8,14 +8,14 @@ import { useWorkRead } from '../WorkRegisterRead';
 import { money } from './addebitiFormat';
 import { useAddebitiWrite } from './useAddebitiWrite';
 import { useMorePages } from './useMorePages';
-import { WorkAccountsSummary } from './WorkAccountsSummary';
 import { WorkCollectionForm } from './WorkCollectionForm';
 import { CollectionLine } from './WorkCollectionLine';
 import { WorkFeeDocumentCard } from './WorkFeeDocumentCard';
 
 /**
- * The practice's «Addebiti e incassi»: its accounts, the proforma and the invoices (draft, «Prendi le voci», emit,
- * reopen), and the collections, advances included. Mounted by `WorkPracticeSection` for the section `addebiti`.
+ * The practice's «Parcelle e incassi»: the proforma and the invoices (draft, «Prendi le voci», emit, reopen), and the
+ * collections, advances included. Mounted by `WorkContabilitaSection` (the tab «Contabilità», T169), which shows the
+ * practice's figures and rate above it.
  * `practice` is the practice's code. Amounts are cents on the wire and euros here.
  */
 export function WorkAddebitiSection({ practice }: { practice: string }) {
@@ -56,19 +56,7 @@ export function WorkAddebitiSection({ practice }: { practice: string }) {
 
   return (
     <section aria-labelledby="work-addebiti" className="grid gap-4">
-      <h3 id="work-addebiti" tabIndex={-1} data-focus-fallback className="text-base font-semibold text-ink-900 dark:text-ink-50">Addebiti e incassi</h3>
-
-      {accounts.failed && <ReadError what="i conti della pratica" onRetry={accounts.retry} />}
-      {!data && !accounts.failed && <ReadSkeleton rows={2} />}
-      {data && (
-        <>
-          <WorkAccountsSummary accounts={data.accounts} label="Conti della pratica" />
-          <p className={cn('text-xs', MUTED)}>
-            {data.rateCents !== null ? `Tariffa della pratica: ${money(data.rateCents)} l’ora.` : data.responsibleRateCents !== null ? `La pratica non ha una tariffa. Quella del responsabile (${money(data.responsibleRateCents)} l’ora) vale solo per le ore del responsabile.` : 'Nessuna tariffa scritta sulla pratica.'}
-            {data.quote.amountCents !== null && ` Preventivo: ${money(data.quote.amountCents)}.`}
-          </p>
-        </>
-      )}
+      <h3 id="work-addebiti" tabIndex={-1} data-focus-fallback className="text-base font-semibold text-ink-900 dark:text-ink-50">Parcelle e incassi</h3>
 
       <div className="flex flex-wrap gap-2">
         <Button size="lg" loading={make.busy} onClick={() => prepare('proforma')}>{draftOf('proforma') ? 'Prendi le voci nel proforma in bozza' : 'Prepara il proforma dalle voci'}</Button>

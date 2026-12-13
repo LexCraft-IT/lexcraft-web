@@ -280,6 +280,26 @@ const COMMA_CLAUSE_PATTERN = /\s*,?\s*(?:comma|co\.|c\.)\s*\d+(?:\s*,?\s*(?:lett
 // Il numero prima di «comma» è un ordinale: in "l. 296/2006 comma 773" il 2006 resta l'anno.
 const STRAY_COMMA_CLAUSE = /\b(?:comma|co\.)\s*\d+(?:\s*,?\s*(?:lett\.?|lettera)\s*[a-z]\b\)?)?|\b\d{1,3}\s+comma\b(?!\s*\d)/gi;
 
+// «par. 1», «paragrafo 2», «§ 1», «lett. f)», «par. 1 lett. f)»: the paragraph and the letter of an article of the Union's
+// acts («art. 6 GDPR par. 1 lett. f)»). They qualify the article and name no act: left in, the 1 read as the act's
+// number («art. 6 n. 1», the GDPR lost). The search opens the article, so they are dropped, as the clause of a comma is
+// (`COMMA_CLAUSE_PATTERN`) — the words to ask the server about are cleaned the same way (`readNormQuery`).
+// No leading `\s*`, and no two adjacent `\s*`: a long run of spaces would be scanned from each of its positions, a quadratic time.
+// The letter as the matcher reads it («f)», «aa)», «b-bis)»); «lett» is a word of its own, never the head of «letto».
+const PART_LETTER = '(?:lett\\.\\s*|(?:lett|lettera)\\s+)[a-z]{1,2}(?:-[a-z]+)?(?:\\)|(?![a-z0-9.-]))';
+const PART_CLAUSE = new RegExp(
+  `(?<=^|[\\s,])(?:(?:par\\.?|paragrafo|§)\\s*\\d+(?:-?[a-z]+)?(?:(?:\\s*,)?\\s*${PART_LETTER})?|${PART_LETTER})(?:\\s*,(?!\\s*\\d))?`,
+  'gi',
+);
+
+/** The text of a citation without the paragraph and the letter it names (`PART_CLAUSE`). */
+export function withoutPartClauses(input: string): string {
+  const cleaned = input.replace(PART_CLAUSE, ' ');
+  if (cleaned === input) return input.trim();
+  // «art. 6, par. 1, lett. f), GDPR»: the comma that led to the clause goes with it (as `normalizeInput` drops a comma before no digit).
+  return cleaned.replace(/,(?!\s*\d)/g, '').replace(/\s+/g, ' ').trim();
+}
+
 // Il comma che la citazione nomina: «comma 773», «co. 4-bis», «1° comma», o «c. 773» subito dopo l'articolo («c.» altrove è
 // un codice). Serve a un articolo che Normattiva divide in parti: l'API apre la parte che lo contiene (G-387). Le stesse
 // forme di `nl_parser` nell'API; più commi («commi 3 e 4») non ne nominano uno.
@@ -632,7 +652,7 @@ export function parseLegalCitation(input: string, customAliases: CustomAlias[] =
   // A regional law shares the State's words: never read as a State law or a regulation of the Union (G-577).
   if (citesRegionalLaw(input)) return null;
 
-  const { annex, remaining: withoutAnnex } = extractAnnex(input);
+  const { annex, remaining: withoutAnnex } = extractAnnex(withoutPartClauses(input));
   const normalized = normalizeInput(withoutAnnex);
 
   // Step 1: Estrai tipo atto (controlla prima alias utente, poi sistema)

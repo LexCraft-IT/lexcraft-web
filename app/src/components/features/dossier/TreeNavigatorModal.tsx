@@ -13,6 +13,8 @@ import { legalFetch } from '../../../services/legalFetch';
 import { Expand } from '../../ui/Expand';
 import { CARD_RADIUS, CONTROL_BORDER } from '../../ui/controlStyles';
 import { cn } from '../../../lib/utils';
+import { problemFromAnswer, problemFromError, problemFromResponse, SourceProblemError, type SourceProblem } from '../../../utils/sourceProblem';
+import { ProblemNotice } from '../../../features/problems/ProblemNotice';
 
 
 interface ActIdentity { tipo_atto: string; data: string; numero_atto: string }
@@ -63,7 +65,7 @@ function TreeNavigatorForm({ onClose, onImport, initialAct, headingId }: Omit<Pr
   // without searching again must not relabel the articles of the tree shown.
   const [resolvedAct, setResolvedAct] = useState<ActIdentity | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<SourceProblem | null>(null);
   const [tree, setTree] = useState<TreeEntry[]>([]);
   const [selectedArticles, setSelectedArticles] = useState<Set<string>>(new Set());
 
@@ -101,8 +103,9 @@ function TreeNavigatorForm({ onClose, onImport, initialAct, headingId }: Omit<Pr
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ urn: urnToUse, link: false, details: false }),
       });
+      if (!treeRes.ok) throw new SourceProblemError(await problemFromResponse(treeRes));
       const treeResponse = await treeRes.json();
-      if (treeResponse.error) throw new Error(treeResponse.error);
+      if (treeResponse.error) throw new SourceProblemError(problemFromAnswer(treeRes.status, treeResponse));
 
       // /fetch_tree returns { articles: [{allegato, numero}] } (no `tree` key);
       // flatten to deduped article-id strings via the shared util.
@@ -117,7 +120,7 @@ function TreeNavigatorForm({ onClose, onImport, initialAct, headingId }: Omit<Pr
       setResolvedAct(identity);
     } catch (err) {
       if (search !== searchRef.current) return;
-      setError(err instanceof Error ? err.message : 'Errore nel recupero della struttura');
+      setError(problemFromError(err));
     } finally {
       if (search === searchRef.current) setLoading(false);
     }
@@ -206,11 +209,7 @@ function TreeNavigatorForm({ onClose, onImport, initialAct, headingId }: Omit<Pr
             </p>
           )}
 
-          {error && (
-            <div className="p-3 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-md text-sm">
-              {error}
-            </div>
-          )}
+          {error && <ProblemNotice problem={error} onRetry={() => void fetchTree()} />}
 
           {tree.length > 0 && (
             <div className="space-y-2">

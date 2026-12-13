@@ -166,8 +166,8 @@ function RecheckForm({ event, act, finish }: { event: WorkEvent; act: Write; fin
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const input = close ? { version: event.version, close: true as const } : { version: event.version, recheckOn: date };
-    if (await act.run(() => workService.recheckEvent(event.code, input), 'Non riesco ad aggiornare il monitoraggio. Riprova.')) {
-      finish({ text: close ? 'Monitoraggio chiuso.' : 'Nuova data di controllo registrata.' });
+    if (await act.run(() => workService.recheckEvent(event.code, input), 'Non riesco ad aggiornare la verifica. Riprova.')) {
+      finish({ text: close ? 'Verifica chiusa.' : 'Nuova data di controllo registrata.' });
     }
   };
   return (
@@ -175,7 +175,7 @@ function RecheckForm({ event, act, finish }: { event: WorkEvent; act: Write; fin
       <fieldset className="flex flex-wrap gap-x-4">
         <legend className={FIELD_LABEL}>Che cosa fai</legend>
         <label className="flex min-h-11 items-center gap-2 text-sm"><input type="radio" name="recheck" checked={!close} onChange={() => setClose(false)} /> Guardo di nuovo il</label>
-        <label className="flex min-h-11 items-center gap-2 text-sm"><input type="radio" name="recheck" checked={close} onChange={() => setClose(true)} /> Chiudo il monitoraggio</label>
+        <label className="flex min-h-11 items-center gap-2 text-sm"><input type="radio" name="recheck" checked={close} onChange={() => setClose(true)} /> Chiudo la verifica</label>
       </fieldset>
       {!close && <WorkInput type="date" label="Nuova data di controllo" required value={date} onChange={(e) => setDate(e.target.value)} />}
       <WriteError message={act.error} />

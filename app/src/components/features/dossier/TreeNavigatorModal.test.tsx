@@ -11,7 +11,7 @@ import { TreeNavigatorModal } from './TreeNavigatorModal';
 beforeEach(() => {
   vi.clearAllMocks();
   resolveAct.mockResolvedValue({ urn: 'urn:l247', norma: { tipo_atto: 'legge', numero_atto: '247', data: '2012-12-31' } });
-  legalFetch.mockResolvedValue({ json: async () => ({ articles: ['1', '3'] }) });
+  legalFetch.mockResolvedValue({ ok: true, status: 200, json: async () => ({ articles: ['1', '3'] }) });
 });
 
 describe('TreeNavigatorModal', () => {
@@ -125,10 +125,10 @@ describe('TreeNavigatorModal — a second search', () => {
     await screen.findByText('Art. 3');
     fireEvent.click(screen.getByText('Art. 3'));
     resolveAct.mockResolvedValueOnce({ urn: 'urn:l49', norma: { tipo_atto: 'legge', numero_atto: '49', data: '2023-04-21' } });
-    legalFetch.mockResolvedValueOnce({ json: async () => ({ error: 'non trovato' }) });
+    legalFetch.mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ error: 'non trovato' }) });
     fireEvent.change(screen.getByLabelText('Numero'), { target: { value: '49' } });
     fireEvent.click(screen.getByRole('button', { name: /Cerca articoli/ }));
-    await screen.findByText('non trovato');
+    await screen.findByText('Testo non disponibile');
     expect(screen.queryByText('Art. 3')).toBeNull();
     expect(screen.getByRole('button', { name: /Importa/ })).toBeDisabled();
   });

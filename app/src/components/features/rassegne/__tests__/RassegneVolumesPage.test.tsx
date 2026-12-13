@@ -137,7 +137,7 @@ describe('«Volumi»: the volumes by year', () => {
   it('says when no store is built, and when the API has no such route yet', async () => {
     fetchRassegneVolumi.mockResolvedValueOnce({ volumi: [] });
     const first = open('/rassegne/volumi');
-    expect(await screen.findByText('Le rassegne non sono ancora caricate su questa installazione.')).toBeInTheDocument();
+    expect(await screen.findByText('Rassegne non ancora caricate')).toBeInTheDocument();
     first.unmount();
     clearRassegneCache();
     fetchRassegneVolumi.mockRejectedValueOnce(new RassegneError(404));

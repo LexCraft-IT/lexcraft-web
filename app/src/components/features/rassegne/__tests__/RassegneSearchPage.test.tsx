@@ -6,6 +6,7 @@ import { RassegneSearchPage } from '../RassegneSearchPage';
 import { clearRassegneCache } from '../useRassegne';
 import { rememberSearch } from '../searchMemory';
 import { RassegneError } from '../../../../services/rassegneService';
+import { problemFromAnswer } from '../../../../utils/sourceProblem';
 import type { RassegnaRisultato, RassegneSearchResponse } from '../types';
 
 const searchRassegne = vi.fn();
@@ -148,7 +149,7 @@ describe('RassegneSearchPage', () => {
 
     searchRassegne.mockResolvedValueOnce(answer([], { archivi: [], volumi: 0 }));
     await search('danno');
-    expect(await screen.findByText('Le rassegne non sono ancora caricate su questa installazione.')).toBeInTheDocument();
+    expect(await screen.findByText('Rassegne non ancora caricate')).toBeInTheDocument();
 
     searchRassegne.mockRejectedValueOnce(new RassegneError(503));
     await search('danno');
@@ -161,6 +162,16 @@ describe('RassegneSearchPage', () => {
     await user.click(screen.getByRole('button', { name: 'Riprova' }));
     expect(await screen.findByText('1 passo')).toBeInTheDocument();
     expect(searchRassegne).toHaveBeenLastCalledWith({ q: 'danno' });
+  });
+
+  it('in the desktop app without the sources, says the app’s own reason, not «non disponibili» (T172)', async () => {
+    const detail = 'LexCraft online non è ancora raggiungibile da questa app: per leggere le fonti scegli «sul computer» (menu Impostazioni → Fonti).';
+    searchRassegne.mockRejectedValueOnce(new RassegneError(503, problemFromAnswer(503, { code: 'online_unavailable', detail })));
+    render(<MemoryRouter><RassegneSearchPage /></MemoryRouter>);
+    await search('danno');
+    expect(await screen.findByText('Fonti non collegate')).toBeInTheDocument();
+    expect(screen.getByText(detail)).toBeInTheDocument();
+    expect(screen.queryByText('Le rassegne non sono disponibili al momento.')).toBeNull();
   });
 
   it('filters by archive with the counts of both, and loads more passages handing over the focus', async () => {

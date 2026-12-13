@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { AnnexSwitchDialog } from '../../ui/AnnexSwitchDialog';
 import { PDFViewer } from '../../ui/PDFViewer';
 import type { SearchParams, ArticleData, Norma } from '../../../types';
-import { SearchX, X, Info } from 'lucide-react';
+import { X, Info } from 'lucide-react';
 import { addToHistory } from '../../../services/historyService';
 import { isAuthenticated } from '../../../services/authService';
 import { useSearchParams } from 'react-router-dom';
@@ -12,8 +12,8 @@ import { useShallow } from 'zustand/react/shallow';
 import { cn } from '../../../lib/utils';
 import { useAutoSwitch } from '../../../hooks/useAutoSwitch';
 import { Z_INDEX } from '../../../constants/zIndex';
-import { getErrorMessage } from '../../../utils/errors';
-import { responseErrorMessage } from '../../../utils/responseError';
+import { problemFromError, problemFromResponse, SourceProblemError, type SourceProblem } from '../../../utils/sourceProblem';
+import { ProblemNotice } from '../../../features/problems/ProblemNotice';
 import { isArticleInParts, startLongArticleWait } from '../../../utils/longArticleWait';
 import { buildNormaKey, uniqueArticleIdFromNorma } from '../../../utils/normaKeys';
 import { ReadingBackControl } from './ReadingBackControl';
@@ -23,7 +23,8 @@ import { isTypedSearch } from '../../../hooks/useSearchActions';
 import { Scrivania } from './Scrivania';
 import { IconButton } from '../../ui/IconButton';
 import { deriveVersionInfo } from '../../../utils/versionDisplay';
-import { parseSearchDeepLink, SEARCH_PARAM } from '../../../utils/deepLinks';
+import { articleDeepLinkValue, parseSearchDeepLink, SEARCH_PARAM } from '../../../utils/deepLinks';
+import { forgetReadingAddress, readingAddressShown } from '../../../hooks/useReadingAddress';
 import { legalFetch } from '../../../services/legalFetch';
 import { setSearchLoading } from '../../../utils/searchLoading';
 import { isOnlineSignInResponse } from '../../../services/localOnline';
@@ -74,9 +75,24 @@ const calculateExpectedArticles = (article: string): number => {
   return 1;
 };
 
+/**
+ * The article a reading address names, shown again when the active practice holds it (F5: «indietro» to an article read
+ * before): its row revealed, its act's tab chosen. False when the practice does not hold it.
+ */
+function revealHeldArticle(value: string): boolean {
+  const { practices, activePracticeId, revealPracticeRow } = appStore.getState();
+  const practice = practices.find((p) => p.id === activePracticeId);
+  for (const act of practice?.acts ?? []) {
+    const article = act.articles.find((a) => articleDeepLinkValue(a.norma_data) === value);
+    if (article) return revealPracticeRow(practice!.id, act.id, practiceArticleKey(article));
+  }
+  return false;
+}
+
 export function SearchPanel() {
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // What went wrong with the last search, in `sourceProblem`'s words, and the search to run again from its «Riprova».
+  const [problem, setProblem] = useState<{ problem: SourceProblem; params?: SearchParams } | null>(null);
   const [partialErrors, setPartialErrors] = useState<string[]>([]);
   // The desktop app is not signed in to LexCraft online (G-659): the search that failed for it, to run again once it is.
   // `attempt` is the panel's key: a search refused again gets a fresh panel, even if both renders were batched.
@@ -131,6 +147,24 @@ export function SearchPanel() {
   // way per R1.
   const expectedTotalRef = useRef<number>(0);
   const deepLinkFocusRef = useRef<string | null>(null);
+  // Leaving the search page, what was shown is not on screen any more: coming back to its address («indietro»
+  // included) reads it again instead of taking it for the article on screen.
+  useEffect(() => () => forgetReadingAddress(), []);
+  // Whether the search page reads anything (F5): with no act and no decision on the active practice, the address of an
+  // article read before is dropped, so a reload does not bring back a reading that was closed.
+  const reading = useAppStore((s) => {
+    const practice = s.practices.find((p) => p.id === s.activePracticeId);
+    return !!practice && (practice.acts.length > 0 || practice.decisions.length > 0);
+  });
+  useEffect(() => {
+    if (reading || readingAddressShown() === null) return;
+    forgetReadingAddress();
+    if (searchParams.get(SEARCH_PARAM)) {
+      const next = new URLSearchParams(searchParams);
+      next.delete(SEARCH_PARAM);
+      setSearchParams(next, { replace: true });
+    }
+  }, [reading, searchParams, setSearchParams]);
   // Search filters drop streamed articles client-side. Count what they drop
   // and what got through, so a search the filters emptied says so instead of
   // looking like a search that returned nothing.
@@ -276,7 +310,7 @@ export function SearchPanel() {
     streamAbortRef.current = controller;
 
     setIsLoading(true);
-    setError(null);
+    setProblem(null);
     setSignInNeeded(null);
     setPartialErrors([]);
     filteredOutRef.current = 0;
@@ -339,7 +373,7 @@ export function SearchPanel() {
         return;
       }
       // The API says why in Italian (a range whose index cannot be read, an article not in the act).
-      if (!response.ok) throw new Error(await responseErrorMessage(response, 'Errore nella richiesta'));
+      if (!response.ok) throw new SourceProblemError(await problemFromResponse(response, params));
 
       // Stream results - articles appear as they're fetched
       if (!response.body) return;
@@ -406,16 +440,22 @@ export function SearchPanel() {
       // If any NDJSON lines were malformed, let the user know something was
       // dropped instead of silently showing a partial result (M-2).
       if (parseFailures > 0) {
-        setError(
-          `Errore durante lo streaming: ${parseFailures} ${parseFailures === 1 ? 'articolo non è stato elaborato' : 'articoli non sono stati elaborati'}.`
-        );
+        setProblem({ params, problem: {
+          kind: 'source_down',
+          title: 'Risultato incompleto',
+          reason: `${parseFailures} ${parseFailures === 1 ? 'articolo non è arrivato leggibile' : 'articoli non sono arrivati leggibili'}. Riprova la ricerca.`,
+          retry: true,
+        } });
       }
 
       if (filteredOutRef.current > 0 && acceptedRef.current === 0) {
         const dropped = filteredOutRef.current;
-        setError(
-          `Nessun articolo corrisponde ai filtri impostati: ${dropped} ${dropped === 1 ? 'articolo escluso' : 'articoli esclusi'}. Allenta i filtri nella ricerca (⌘K) e riprova.`
-        );
+        setProblem({ problem: {
+          kind: 'not_found',
+          title: 'Nessun articolo corrisponde ai filtri',
+          reason: `${dropped} ${dropped === 1 ? 'articolo escluso' : 'articoli esclusi'}. Allenta i filtri nella ricerca (⌘K) e riprova.`,
+          retry: false,
+        } });
       }
 
       // Save to search history (fire and forget - don't block on this).
@@ -455,7 +495,7 @@ export function SearchPanel() {
         }
         return;
       }
-      setError(getErrorMessage(err) || "Si è verificato un errore.");
+      setProblem({ problem: problemFromError(err), params });
     } finally {
       ended();
       // Only clear transient UI state if this controller is still the active one.
@@ -512,22 +552,30 @@ export function SearchPanel() {
     }
   }, [resultsBuffer, isLoading, customTabLabel]);
 
+  // The reading's address (F5): the article on screen wrote it (nothing to do), or a reload, a shared link or «indietro»
+  // asks for an article — shown again when the active practice holds it, else searched. The address stays: it is the
+  // reading's, and the article, once on screen, keeps it. Run when the value changes, never because `handleSearch` did
+  // (it would search again); StrictMode's second mount runs it again, after its unmount stopped the first search.
+  const addressValue = searchParams.get(SEARCH_PARAM);
+  const handleSearchRef = useRef(handleSearch);
+  // Before the effect below, which reads it: effects run in their order.
+  useEffect(() => { handleSearchRef.current = handleSearch; }, [handleSearch]);
   useEffect(() => {
-    const deepLinkValue = searchParams.get(SEARCH_PARAM);
-    if (deepLinkValue) {
-      const deepLink = parseSearchDeepLink(deepLinkValue);
-      if (deepLink) {
-        deepLinkFocusRef.current = deepLink.articleId || null;
-        handleSearch(deepLink.params);
-      } else {
-        console.error('Invalid norma deep link');
-      }
-      const next = new URLSearchParams(searchParams);
+    if (!addressValue || addressValue === readingAddressShown()) return;
+    const deepLink = parseSearchDeepLink(addressValue);
+    if (!deepLink) {
+      console.error('Invalid norma deep link');
+      const next = new URLSearchParams(window.location.search);
       next.delete(SEARCH_PARAM);
       setSearchParams(next, { replace: true });
       return;
     }
+    if (revealHeldArticle(addressValue)) return;
+    deepLinkFocusRef.current = deepLink.articleId || null;
+    handleSearchRef.current(deepLink.params);
+  }, [addressValue, setSearchParams]);
 
+  useEffect(() => {
     const shareValue = searchParams.get('share');
     if (shareValue) {
       try {
@@ -621,7 +669,7 @@ export function SearchPanel() {
     } catch (e) {
       console.error(e);
       setPdfState({ isOpen: false, url: null, isLoading: false });
-      setError("Impossibile caricare il PDF.");
+      setProblem({ problem: { kind: 'source_down', title: 'Il PDF non si apre', reason: 'Normattiva non ha restituito il PDF dell’atto. Riprova tra poco.', retry: false } });
     }
   };
 
@@ -716,7 +764,7 @@ export function SearchPanel() {
 
       {/* Error display */}
       <AnimatePresence>
-        {partialErrors.length > 0 && !error && (
+        {partialErrors.length > 0 && !problem && (
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -753,27 +801,20 @@ export function SearchPanel() {
             <ConnectOnlinePanel key={signInNeeded.attempt} onConnected={() => void handleSearch(signInNeeded.params)} />
           </motion.div>
         )}
-        {error && (
+        {problem && (
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
             transition={{ duration: dur.pop, ease: ease.out }}
             className={cn('fixed bottom-24 right-4 w-full max-w-md px-4 md:bottom-40', Z_INDEX.toast)}
-            role="alert"
-            aria-live="assertive"
-            aria-atomic="true"
           >
-            <div className="bg-card dark:bg-slate-900 border border-red-200 dark:border-red-900/30 p-4 rounded-lg shadow-sm flex items-start gap-4">
-              <div className="flex-shrink-0 w-10 h-10 rounded-md bg-red-50 dark:bg-red-900/20 flex items-center justify-center text-red-500">
-                <SearchX size={20} />
-              </div>
-              <div className="flex-1 min-w-0 pt-0.5">
-                <h4 className="text-sm font-bold text-slate-900 dark:text-slate-50 mb-1">Errore di Ricerca</h4>
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-relaxed">{error}</p>
-              </div>
-              <IconButton size="sm" onClick={() => setError(null)} aria-label="Chiudi l’errore" icon={<X aria-hidden />} className="shrink-0" />
-            </div>
+            <ProblemNotice
+              layout="toast"
+              problem={problem.problem}
+              onDismiss={() => setProblem(null)}
+              onRetry={problem.params ? () => { const again = problem.params!; setProblem(null); void handleSearch(again); } : undefined}
+            />
           </motion.div>
         )}
       </AnimatePresence>

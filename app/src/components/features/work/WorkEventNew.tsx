@@ -4,6 +4,7 @@ import { Select } from '../../ui/Select';
 import { FIELD_LABEL } from '../../ui/controlStyles';
 import { workService } from '../../../services/workService';
 import { formatDateForDisplay } from '../../../utils/dateUtils';
+import { ruleGroups, ruleLabel } from './ruleGroups';
 import type { CreateEventInput, EventType, WorkEvent, WorkProceeding, WorkRule } from '../../../types/work';
 import { BADGE, BADGE_TONE } from './workStyles';
 import { FormButtons, MUTED, ReadError, SECTION, WriteError, WorkInput } from './WorkRegisterParts';
@@ -102,7 +103,11 @@ export function WorkEventNew({ proceeding, practiceEvents, onClose, onCreated, i
             </Select>
             <Select size="lg" label="Regola" required value={rule} onChange={(e) => setRule(e.target.value)}>
               <option value="">—</option>
-              {(rules.data ?? []).map((r) => <option key={r.code} value={r.code}>{r.code} · {r.description}{r.validated ? '' : ' (non convalidata)'}</option>)}
+              {ruleGroups(rules.data ?? [], start?.type ?? null).map((group) => (
+                <optgroup key={group.label} label={group.label}>
+                  {group.rules.map((r) => <option key={r.code} value={r.code}>{ruleLabel(r, rules.data ?? [])}</option>)}
+                </optgroup>
+              ))}
             </Select>
           </div>
         )}

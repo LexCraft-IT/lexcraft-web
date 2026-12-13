@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { namesCourtOnly, parseDecisionCitation } from '../decisionCitationParser';
+import { namesCourtOnly, namesEduCaseWithoutApplication, parseDecisionCitation } from '../decisionCitationParser';
 
 // The words and what they read as live in the convention's golden file (decision_citations), which
 // the Python API's /parse_decision asserts too (tests/test_decision_citation.py): the two parsers
@@ -59,5 +59,54 @@ describe('namesCourtOnly', () => {
   });
   it.each(['ricorso al tar', 'liquidazione giudiziale', 'danno da cassazione della sentenza', 'cc 2043', 'consiglio di stato e appalti'])('%s: not', (input) => {
     expect(namesCourtOnly(input)).toBe(false);
+  });
+});
+
+// The usual citation of a judgment of the Strasbourg Court names its parties, not its application. The core finds a
+// judgment by the application only (`hudoc.find_query`), so the palette asks for it instead of searching a topic.
+describe('namesEduCaseWithoutApplication', () => {
+  it.each([
+    'CEDU Contrada c. Italia',
+    'CEDU, Contrada c. Italia (n. 3), 14 aprile 2015',
+    'Corte EDU, 14 aprile 2015, Contrada c. Italia (n. 3)',
+    'Corte europea dei diritti dell’uomo, Scoppola c. Italia (n. 2)',
+    'Contrada c. Italia (n. 3)',
+    'cedu torreggiani e altri c. italia',
+  ])('%s: a case with no application', (input) => {
+    expect(namesEduCaseWithoutApplication(input)).toBe(true);
+    // never read as a decision by the citation parser: the words are asked about, not opened
+    expect(parseDecisionCitation(input)).toBeNull();
+  });
+
+  it.each([
+    'CEDU, art. 8',
+    'CEDU',
+    'Corte EDU, 8 gennaio 2013, Torreggiani e altri c. Italia, ric. n. 43517/09',
+    'CEDU Contrada c. Italia, ric. n. 66655/13',
+    'Trib. Milano, Rossi c. Bianchi',
+    'Rossi c. Bianchi',
+    'danno da cassazione della sentenza',
+    'art. 6 GDPR',
+  ])('%s: not', (input) => {
+    expect(namesEduCaseWithoutApplication(input)).toBe(false);
+  });
+});
+
+// Only an explicit head of the Strasbourg Court makes the Union's cases «Commissione c. Italia» or «CGUE …» its own.
+describe('namesEduCaseWithoutApplication — the Union is not Strasbourg', () => {
+  it.each([
+    'Commissione c. Italia',
+    'Commissione europea c. Italia',
+    'CGUE Rossi c. Italia',
+    'CGCE, Rossi c. Italia',
+    'Trib. UE, Rossi c. Italia',
+    'Corte giust. Rossi c. Italia',
+  ])('%s: not', (input) => {
+    expect(namesEduCaseWithoutApplication(input)).toBe(false);
+  });
+
+  it('keeps the explicit head of the Court', () => {
+    expect(namesEduCaseWithoutApplication('CEDU Commissione c. Italia')).toBe(true);
+    expect(namesEduCaseWithoutApplication('Corte EDU, Contrada c. Italia')).toBe(true);
   });
 });

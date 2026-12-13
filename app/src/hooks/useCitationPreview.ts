@@ -7,6 +7,7 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 import type { ArticleData } from '../types';
 import type { ParsedCitationData } from '../utils/citationMatcher';
 import { legalFetch } from '../services/legalFetch';
+import { problemFromAnswer, problemFromError, problemFromResponse, SourceProblemError, type SourceProblem } from '../utils/sourceProblem';
 
 interface CachedArticle {
   data: ArticleData;
@@ -16,7 +17,8 @@ interface CachedArticle {
 interface CitationPreviewState {
   isVisible: boolean;
   isLoading: boolean;
-  error: string | null;
+  /** Why the cited article did not come (T172, F18): the preview says it, and offers no «Apri accanto». */
+  error: SourceProblem | null;
   citation: ParsedCitationData | null;
   article: ArticleData | null;
   position: { top: number; left: number };
@@ -174,10 +176,8 @@ export function useCitationPreview(options: UseCitationPreviewOptions = {}) {
         signal: fetchAbortRef.current.signal,
       });
 
-      console.log('[CitationPreview] Response status:', response.status);
-
       if (!response.ok) {
-        throw new Error('Errore nel caricamento');
+        throw new SourceProblemError(await problemFromResponse(response, citation));
       }
 
       const data = await response.json();
@@ -187,20 +187,24 @@ export function useCitationPreview(options: UseCitationPreviewOptions = {}) {
         const article = data[0];
 
         // Check if the response contains an error
+        // An article that failed inside the answer: «non presente» is an article not in its act; any other text may be
+        // an exception's, never shown (T172).
         if (article.error) {
-          throw new Error(article.error);
+          throw new SourceProblemError(/non presente/i.test(String(article.error))
+            ? problemFromAnswer(404, { error: String(article.error) }, citation)
+            : problemFromAnswer(200, { error: String(article.error) }));
         }
 
         // Verify we have article text
         if (!article.article_text) {
-          throw new Error('Articolo non trovato');
+          throw new SourceProblemError({ kind: 'not_found', title: 'Articolo non disponibile', reason: 'La fonte non ha restituito il testo di questo articolo.', retry: false });
         }
 
         addToCache(cacheKey, article);
         return article;
       }
 
-      throw new Error('Articolo non trovato');
+      throw new SourceProblemError({ kind: 'not_found', title: 'Articolo non disponibile', reason: 'La fonte non ha restituito il testo di questo articolo.', retry: false });
     } catch (error) {
       // AbortError is expected when user moves mouse away - return special symbol
       if ((error as Error).name === 'AbortError') {
@@ -286,7 +290,7 @@ export function useCitationPreview(options: UseCitationPreviewOptions = {}) {
         setState(prev => ({
           ...prev,
           isLoading: false,
-          error: (error as Error).message || 'Errore nel caricamento',
+          error: problemFromError(error),
         }));
       }
     }, debounceMs);

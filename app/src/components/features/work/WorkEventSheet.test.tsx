@@ -182,7 +182,7 @@ describe('WorkEventSheet: the actions', () => {
   it('closes a check or gives it a new date', async () => {
     const dialog = await openEvent(fx.eventCheck, { 'POST /work/events/E-0005/recheck': { data: fx.eventCheck } });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Ricontrolla' }));
-    await userEvent.click(within(dialog).getByLabelText('Chiudo il monitoraggio'));
+    await userEvent.click(within(dialog).getByLabelText('Chiudo la verifica'));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Salva' }));
     await waitFor(() => expect(body('POST', '/work/events/E-0005/recheck')).toEqual({ version: 1, close: true }));
   });

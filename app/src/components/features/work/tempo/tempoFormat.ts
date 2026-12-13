@@ -30,8 +30,11 @@ export function centsToField(cents: number | null | undefined): string {
   return cents === null || cents === undefined ? '' : (cents / 100).toFixed(2).replace('.', ',');
 }
 
-/** Where an entry stands, in words (the colour never carries it alone). An expense to bill is «Anticipata». */
-export function billingLabel(entry: Pick<WorkEntry, 'billing' | 'kind'>): string {
-  const labels: Record<EntryBilling, string> = { not_billable: 'Non fatturabile', to_bill: entry.kind === 'expense' ? 'Anticipata' : 'Da fatturare', drafted: 'In bozza', billed: 'Fatturato' };
-  return labels[entry.billing];
+/**
+ * Where an entry stands, in words (the colour never carries it alone): one name for one state, time or expense alike
+ * (T169, K4: «Anticipata» said the same state as «Da fatturare»).
+ */
+export const BILLING_LABEL: Record<EntryBilling, string> = { not_billable: 'Non fatturabile', to_bill: 'Da fatturare', drafted: 'In bozza', billed: 'Fatturato' };
+export function billingLabel(entry: Pick<WorkEntry, 'billing'>): string {
+  return BILLING_LABEL[entry.billing];
 }

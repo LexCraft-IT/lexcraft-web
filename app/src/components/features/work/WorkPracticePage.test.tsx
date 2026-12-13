@@ -8,6 +8,7 @@ import type { WorkSection } from './workLabels';
 import { closeWorkEvent, resetWork, workStore } from './workStore';
 import { fakeWorkApi } from './__fixtures__/fakeWorkApi';
 import * as fx from './__fixtures__';
+import { plannerStore } from '../planner/plannerStore';
 
 let api: ReturnType<typeof fakeWorkApi>;
 
@@ -32,11 +33,11 @@ const reads = () => api.work().filter((r) => r === 'GET /work/views/practice/P-0
 const body = (method: string, url: string) => JSON.parse(api.sent.find((c) => c.method === method.toLowerCase() && c.url === url)?.data as string);
 
 // What the dossier's page does with the practice: finds it by its dossier, then draws the status and one section.
-function Sections({ section }: { section: WorkSection }) {
+function Sections({ section }: { section: WorkSection | 'diario' }) {
   const { card } = useDossierWork(fx.practiceActive.dossierId);
   return card ? <><WorkPracticeStatus card={card} /><WorkPracticeSection card={card} section={section} /></> : null;
 }
-function renderCard(section: WorkSection = 'quadro') {
+function renderCard(section: WorkSection | 'diario' = 'quadro') {
   render(<MemoryRouter><Sections section={section} /></MemoryRouter>);
 }
 
@@ -62,14 +63,14 @@ describe('WorkPracticePage', () => {
     expect(await screen.findByText('/pratiche?dossier=dos-0001&vista=quadro')).toBeInTheDocument();
   });
 
-  it('keeps the section the old address named: «scheda=attivita» is now «Compiti»', async () => {
+  it('keeps the section the old address named: «scheda=attivita» is now «Quadro», where the tasks are (W2)', async () => {
     api = fakeWorkApi(routes);
     renderAddress('/work/registro/P-001?scheda=procedimenti');
     expect(await screen.findByText('/pratiche?dossier=dos-0001&vista=procedimenti')).toBeInTheDocument();
     api.restore();
     api = fakeWorkApi(routes);
     renderAddress('/work/registro/P-001?scheda=attivita');
-    expect(await screen.findByText('/pratiche?dossier=dos-0001&vista=compiti')).toBeInTheDocument();
+    expect(await screen.findByText('/pratiche?dossier=dos-0001&vista=quadro')).toBeInTheDocument();
   });
 
   it('shows the status, the proceeding with its events, the next event and the diary', async () => {
@@ -179,7 +180,7 @@ describe('WorkPracticePage', () => {
     const form = screen.getByRole('form', { name: 'Nuovo evento in P-001-A' });
     await userEvent.click(within(form).getByLabelText('Calcolata da un altro evento'));
     await userEvent.selectOptions(within(form).getByLabelText('Evento di partenza'), 'E-0001');
-    await userEvent.selectOptions((await within(form).findByRole('option', { name: /MEM183-1/ })).closest('select') as HTMLSelectElement, 'MEM183-1');
+    await userEvent.selectOptions((await within(form).findByRole('option', { name: /^Memoria ex art. 183, sesto comma, n. 1/ })).closest('select') as HTMLSelectElement, 'MEM183-1');
     await within(form).findByText('17/04/2027');
     expect(api.sent.find((c) => c.url === '/work/rules/MEM183-1/preview')?.params).toMatchObject({ origin: '2027-03-18', time: '21:30', pec: 'true' });
   });
@@ -196,7 +197,7 @@ describe('WorkPracticePage', () => {
     await userEvent.type(within(form).getByLabelText('Titolo'), 'Memoria di replica');
     await userEvent.click(within(form).getByLabelText('Calcolata da un altro evento'));
     await userEvent.selectOptions(within(form).getByLabelText('Evento di partenza'), 'E-0001');
-    await userEvent.selectOptions(await within(form).findByRole('option', { name: /MEM183-2/ }).then((o) => o.closest('select') as HTMLSelectElement), 'MEM183-2');
+    await userEvent.selectOptions(await within(form).findByRole('option', { name: /^Memoria di replica: venti giorni dalla prima memoria. — Esempio normativo \(non convalidata\)$/ }).then((o) => o.closest('select') as HTMLSelectElement), 'MEM183-2');
     expect(await within(form).findByText('27/04/2027')).toBeInTheDocument();
     expect(within(form).getByText(/La data si è spostata per un sabato/)).toBeInTheDocument();
     expect(within(form).getByText('Regola non convalidata: la data è indicativa.')).toBeInTheDocument();
@@ -217,6 +218,10 @@ describe('WorkPracticePage', () => {
     await userEvent.type(within(form).getByLabelText('Giorno'), '2027-05-10');
     await userEvent.click(within(form).getByRole('button', { name: 'Salva' }));
     await waitFor(() => expect(body('POST', '/work/events')).toEqual({ proceeding: 'P-001-A', title: 'Udienza di prova', type: 'hearing', date: '2027-05-10' }));
+    // W11: the form closes and says so; the event's sheet does not open over the page on its own.
+    await waitFor(() => expect(plannerStore.getState().notice?.message).toMatch(/^Evento aggiunto: /));
+    expect(workStore.getState().eventCode).toBeNull();
+    expect(screen.queryByRole('form', { name: 'Nuovo evento in P-001-A' })).toBeNull();
   });
 
   it('adds a note to the diary', async () => {
@@ -227,3 +232,4 @@ describe('WorkPracticePage', () => {
     await waitFor(() => expect(body('POST', '/work/diary')).toEqual({ practice: 'P-001', text: 'Sentito il cliente.', kind: 'note' }));
   });
 });
+

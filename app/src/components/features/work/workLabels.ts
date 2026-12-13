@@ -1,7 +1,8 @@
 import type { EventChannel, EventMode, EventStatus, EventType, PracticeStatus, ProceedingStatus, QuoteStatus, WorkArea, WorkListName } from '../../../types/work';
 
 /** The words of the closed lists, in Italian: one place, so every view says «Depositato» the same way. */
-export const EVENT_TYPE_LABEL: Record<EventType, string> = { hearing: 'Udienza', deadline: 'Scadenza', check: 'Monitoraggio' };
+/** One vocabulary with «Nuovo impegno» (W5, `IMPEGNO_KIND_LABEL`): it said «Scadenza» and «Monitoraggio» for the same things. */
+export const EVENT_TYPE_LABEL: Record<EventType, string> = { hearing: 'Udienza', deadline: 'Termine', check: 'Verifica' };
 
 export const EVENT_STATUS_LABEL: Record<EventStatus, string> = {
   to_do: 'Da fare',
@@ -52,11 +53,8 @@ export const WORK_PATH = {
   acts: '/work/depositi',
   /** The address book of the subjects. */
   rubrica: '/work/rubrica',
-  /** The hours by day. */
-  hours: '/work/ore',
-  /** What is ready to bill, and what was issued and collected. */
-  toBill: '/work/da-fatturare',
-  fees: '/work/compensi',
+  /** Time, fees, documents and collections in one window (T169): its tabs are `?scheda=`. */
+  accounts: '/work/contabilita',
   /** «Avvisi» are the band at the top of the Agenda; this opens the whole list under it. */
   alarms: '/work/scadenziario?avvisi=tutti',
   /** Rules and lists are Impostazioni's «Work» part (it was a tab of Work: `/work/impostazioni` redirects here). */
@@ -69,15 +67,30 @@ export const WORK_PATH = {
   area: (area: WorkArea) => `/work/prossimi?area=${area}`,
 } as const;
 
-/** The tabs Work adds to its dossier's page (`?vista=`), the practice's own sections. */
+/**
+ * The tabs Work adds to its dossier's page (`?vista=`), the practice's own sections. W2 (the memo of 12 December, point
+ * 15: no repetition on screen): the dossier's «Compiti» are in «Quadro» and the diary in «Cronologia», each once, so
+ * neither is a tab of its own where the dossier has a practice (`WORK_FOLDED_VIEWS` leads their old addresses there).
+ */
 export const WORK_SECTIONS = [
   { id: 'quadro', label: 'Quadro' },
   { id: 'procedimenti', label: 'Procedimenti' },
-  { id: 'diario', label: 'Diario' },
   // The spaces of the areas built after the contract moved (each is a folder of `work/`, mounted by `WorkPracticeSection`).
   { id: 'parti', label: 'Parti' },
-  { id: 'tempo', label: 'Tempo e spese' },
-  { id: 'addebiti', label: 'Addebiti e incassi' },
+  // «Tempo e spese» and «Addebiti e incassi» are one tab since T169: the practice's accounts in one place.
+  { id: 'contabilita', label: 'Contabilità' },
   { id: 'documenti', label: 'Documenti' },
 ] as const;
 export type WorkSection = (typeof WORK_SECTIONS)[number]['id'];
+
+/** The old `?vista=` of the two tabs «Contabilità» took in (T169): an address kept from before still opens it. */
+const WORK_SECTION_MOVED: Record<string, WorkSection> = { tempo: 'contabilita', addebiti: 'contabilita' };
+
+/** The section of Work a `?vista=` names, the moved ones included; null when it names none. */
+export function workSectionOf(vista: string | null): WorkSection | null {
+  if (!vista) return null;
+  return WORK_SECTIONS.find((section) => section.id === vista)?.id ?? WORK_SECTION_MOVED[vista] ?? null;
+}
+
+/** The views that live inside another where the dossier has a practice (W2): an old `?vista=` lands where they are. */
+export const WORK_FOLDED_VIEWS = { compiti: 'quadro', diario: 'cronologia' } as const;
