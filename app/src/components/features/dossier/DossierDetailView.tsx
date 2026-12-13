@@ -123,29 +123,40 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
     if (scroller && stuckAt !== null && scroller.scrollTop > stuckAt) scroller.scrollTop = stuckAt;
   };
   // `?vista=atti` opens on the acts; `?vista=lettura` (LC54), the reading, is «Fonti» now (LC86); `?vista=compiti`, and
-  // Work's sections (`quadro`, `procedimenti`, `diario`), are where the old practice's address leads.
-  // `?vista=diario` (the diary is in «Cronologia» since W2) is read as «Cronologia».
+  // Work's sections (`quadro`, `procedimenti`), are where the old practice's address leads; `?vista=diario` (the diary is
+  // in «Cronologia» since W2) is read as «Cronologia».
   const [askedView, setView] = useState<DossierView>(() => {
     const vista = new URLSearchParams(window.location.search).get('vista');
-    if (vista === 'diario') return 'cronologia';
+    if (vista === 'diario') return WORK_FOLDED_VIEWS.diario;
     return vista === 'atti' || vista === 'compiti' || vista === 'cronologia' || WORK_SECTIONS.some((section) => section.id === vista) ? (vista as DossierView) : 'fonti';
   });
-  // W2: with a practice the dossier's «Compiti» are in «Quadro», not a tab: asked for (an old address), «Quadro» is shown.
-  const asked: DossierView = askedView === 'compiti' && work.card ? WORK_FOLDED_VIEWS.compiti : askedView;
+  // W2: with a practice the dossier's «Compiti» are in «Quadro», not a tab: asked for (an old address), «Quadro» is
+  // shown, and waited for while the practice is read, as Work's sections are; with none, «Compiti» as before.
+  const asked: DossierView = askedView === 'compiti' && (work.card || work.pending) ? WORK_FOLDED_VIEWS.compiti : askedView;
   // A section of Work waits for its practice (and shows no tab where there is none). While the practice is still being
   // read the page stays on the section the address asked for, empty, so it opens already there — never «Fonti» first
-  // and then a change; once the read says there is no practice, «Fonti».
+  // and then a change; once the read says there is no practice, «Fonti» (or «Compiti», when that was asked).
   const workSection = WORK_SECTIONS.find((section) => section.id === asked)?.id;
-  const view: DossierView = workSection && !work.card && !work.pending ? 'fonti' : asked;
+  const studio = dossier.kind === 'studio';
+  const view: DossierView =
+    workSection && !work.card && !work.pending ? (askedView === 'compiti' ? 'compiti' : 'fonti')
+    // A study dossier has no «Cronologia» (an address left from a practice: `DossierPage` keeps the query).
+    : asked === 'cronologia' && studio ? 'fonti'
+    : asked;
   // Where the dossier's tasks are drawn: their own tab, or «Quadro» with a practice (W2).
   const tasksView: DossierView = work.card ? WORK_FOLDED_VIEWS.compiti : 'compiti';
+  // The tabs, in their order (one list for the row and the entrance's direction). W2: with a practice one row and nothing
+  // twice — the sources and the acts, then the practice (Quadro with its tasks, the proceedings, the chronology with the
+  // diary), then its parties, money and documents; without, the dossier's four.
+  const workTabs = !!work.card || (!!workSection && work.pending);
+  const chronologyTab: DossierView[] = studio ? [] : ['cronologia'];
+  const tabOrder: ReadonlyArray<DossierView> = workTabs
+    ? ['fonti', 'atti', 'quadro', 'procedimenti', ...chronologyTab, ...WORK_SECTIONS.map((section) => section.id).filter((id) => id !== 'quadro' && id !== 'procedimenti')]
+    : ['fonti', 'atti', 'compiti', ...chronologyTab];
   // Work's tabs come once its card is read: the chosen one is looked for again then.
   const tabStrip = useChosenTabInView<HTMLDivElement>(`${view}|${work.card ? 'work' : ''}`);
   // The panel's entrance at each change of tab: the one `SegmentedTabs` plays (`panelEntrance`), the way the choice moved.
   // The panels stay mounted and hidden, so the animation starts as the shown one stops being `hidden`; none on the first drawing.
-  const tabOrder: ReadonlyArray<DossierView> = work.card
-    ? ['fonti', 'atti', 'quadro', 'procedimenti', 'cronologia', ...WORK_SECTIONS.filter((section) => section.id !== 'quadro' && section.id !== 'procedimenti').map((section) => section.id)]
-    : ['fonti', 'atti', 'compiti', 'cronologia', ...WORK_SECTIONS.map((section) => section.id)];
   const [shownView, setShownView] = useState({ value: view, direction: 0, changed: false });
   if (shownView.value !== view) {
     setShownView({ value: view, direction: Math.sign(tabOrder.indexOf(view) - tabOrder.indexOf(shownView.value)), changed: true });
@@ -630,19 +641,14 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
             or the two sticky heads overlap and the tabs vanish under it. */}
         <div ref={tabStrip} className={cn('-mx-2 mb-6 px-2 py-2', view !== 'fonti' && 'sticky-veil sticky top-0 z-10')}>
         <SegmentedTabs
-          tabs={(() => {
-            const fonti = { id: 'fonti' as const, label: 'Fonti', extra: <span className="relative text-xs tabular-nums text-slate-500 dark:text-slate-400">{dossier.items.length}</span> };
-            const atti = { id: 'atti' as const, label: 'Atti', extra: attiCount === null ? undefined : <span className="relative text-xs tabular-nums text-slate-500 dark:text-slate-400">{attiCount}</span> };
+          tabs={tabOrder.map((id) => {
+            if (id === 'fonti') return { id, label: 'Fonti', extra: <span className="relative text-xs tabular-nums text-slate-500 dark:text-slate-400">{dossier.items.length}</span> };
+            if (id === 'atti') return { id, label: 'Atti', extra: attiCount === null ? undefined : <span className="relative text-xs tabular-nums text-slate-500 dark:text-slate-400">{attiCount}</span> };
+            if (id === 'compiti') return { id, label: 'Compiti' };
             // LC137: the facts by date, in a pratica di lavoro only (as its deadlines); with a practice, its diary too (W2).
-            const cronologia = dossier.kind !== 'studio' ? [{ id: 'cronologia' as const, label: 'Cronologia' }] : [];
-            // Work's sections, where the dossier has a practice (the desktop app).
-            const sections = work.card || (workSection && work.pending) ? WORK_SECTIONS.map((section) => ({ id: section.id, label: section.label })) : [];
-            if (sections.length === 0) return [fonti, atti, { id: 'compiti' as const, label: 'Compiti' }, ...cronologia];
-            // W2: one row, no repetition — the sources and the acts, then the practice (Quadro with its tasks, the
-            // proceedings, the chronology with the diary), then its parties, money and documents.
-            const [quadro, procedimenti, ...rest] = sections;
-            return [fonti, atti, quadro, procedimenti, ...cronologia, ...rest];
-          })()}
+            if (id === 'cronologia') return { id, label: 'Cronologia' };
+            return { id, label: WORK_SECTIONS.find((section) => section.id === id)?.label ?? id };
+          })}
           value={view}
           onChange={chooseView}
           label="Viste della pratica"
@@ -662,7 +668,7 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
           </div>
         )}
         {/* The dossier's tasks and «Termini»: their own tab, or under «Quadro»'s events with a practice (W2). Kept mounted. */}
-        <div hidden={view !== tasksView} className={cn(tasksView === 'compiti' && entrance('compiti'), work.card && 'mt-5')} style={tasksView === 'compiti' ? entranceStyle : undefined}>
+        <div hidden={view !== tasksView} className={cn(entrance(tasksView), work.card && 'mt-5')} style={entranceStyle}>
           <DossierTasksPanel dossierId={dossier.id} />
           {dossier.kind !== 'studio' && <DeadlineCard dossierId={dossier.id} />}
         </div>
@@ -672,7 +678,7 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
             {work.card && view === 'cronologia' && (
               <div className="mb-8"><Suspense fallback={null}><WorkPracticeSection card={work.card} section="diario" /></Suspense></div>
             )}
-            {work.card && <h3 className="mb-3 text-base font-semibold text-ink-900 dark:text-ink-50">Le date delle fonti e delle note</h3>}
+            {work.card && <h2 className="mb-3 text-base font-semibold text-ink-900 dark:text-ink-50">Le date delle fonti e delle note</h2>}
             <DossierChronology
               items={dossier.items}
               onOpen={(entry) => {

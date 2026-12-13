@@ -138,6 +138,24 @@ describe('DossierDetailView and Work: three states', () => {
     expect(screen.getByRole('heading', { name: 'Le date delle fonti e delle note' })).toBeInTheDocument();
   });
 
+  it('a study dossier opened with an address left from a practice («?vista=diario») opens on «Fonti»', async () => {
+    window.history.replaceState({}, '', '/pratiche?vista=diario');
+    workStore.setState({ gate: { state: 'present', status: fx.status } });
+    api = fakeWorkApi(routes);
+    renderView({ ...lavoro('studio-1'), kind: 'studio' });
+    await waitFor(() => expect(screen.getByRole('tab', { name: /^Fonti/ })).toHaveAttribute('aria-selected', 'true'));
+    expect(tabs()).toEqual(['Fonti', 'Atti', 'Compiti']);
+  });
+
+  it('«?vista=compiti» on a dossier with no practice stays on «Compiti»', async () => {
+    window.history.replaceState({}, '', '/pratiche?vista=compiti');
+    workStore.setState({ gate: { state: 'present', status: fx.status } });
+    api = fakeWorkApi(routes);
+    renderView(lavoro('senza-pratica'));
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Compiti' })).toHaveAttribute('aria-selected', 'true'));
+    expect(tabs()).toEqual(['Fonti', 'Atti', 'Compiti', 'Cronologia']);
+  });
+
   it('the old «?vista=compiti» opens «Quadro», where the tasks are (W2)', async () => {
     window.history.replaceState({}, '', '/pratiche?vista=compiti');
     workStore.setState({ gate: { state: 'present', status: fx.status } });
