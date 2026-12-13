@@ -4058,3 +4058,7 @@ meant to stay split; add new features as new files, not inside the shells:
     «Prossimi giorni» with it — slides up with no scrollbar to bring it back (seen in a headless pass at 390 and 1366
     px, 21 October 2026). To bring a block under a sticky row, scroll the scroller alone (`scrollParentOf`, then
     `scrollTo` with the row's `top` and height subtracted), as `UpcomingView` does.
+35. **`Expand` opens on a change from closed to open, never on a second run of its effect.** StrictMode runs the
+    effect twice at mount; a space drawn open (the case law's rows, `<Expand open>`) took the second run for an
+    opening, took the focus and called `scrollIntoView`, which scrolled the panel and the page by ~95 px each time an
+    article opened (F10, collaudo T166). The effect compares `open` with the value its last run saw.

@@ -219,8 +219,10 @@ describe('Expand', () => {
     const scroll = vi.fn();
     Element.prototype.scrollIntoView = scroll;
     try {
-      render(<StrictMode><button type="button">Fuori</button><Expand open><p>Righe</p></Expand></StrictMode>);
+      // The focus is where the reader left it before the space is drawn: it must stay there.
+      const { rerender: draw } = render(<StrictMode><button type="button">Fuori</button></StrictMode>);
       screen.getByRole('button', { name: 'Fuori' }).focus();
+      draw(<StrictMode><button type="button">Fuori</button><Expand open><p>Righe</p></Expand></StrictMode>);
       expect(scroll).not.toHaveBeenCalled();
       expect(heights()).toHaveLength(0);
       expect(screen.getByRole('button', { name: 'Fuori' })).toHaveFocus();
