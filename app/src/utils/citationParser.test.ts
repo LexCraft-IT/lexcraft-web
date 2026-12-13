@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { FULL_ACT_NAMES, extractArticleRefs, formatParsedCitation, isSearchReady, parseLegalCitation, toApiArticleNumber } from './citationParser';
+import { FULL_ACT_NAMES, extractArticleRefs, formatParsedCitation, isSearchReady, parseLegalCitation, toApiArticleNumber, withoutPartClauses } from './citationParser';
 import type { CustomAlias } from '../types';
 
 describe('formatParsedCitation — date shown in a citation', () => {
@@ -395,5 +395,36 @@ describe('a code and a bare number: the number is the article', () => {
   it('a numbered act keeps its number and year', () => {
     expect(parseLegalCitation('l. 241/1990')).toMatchObject({ act_number: '241', date: '1990' });
     expect(parseLegalCitation('legge 241 1990')?.article).toBeUndefined();
+  });
+});
+
+describe('the paragraph and the letter of an article (the palette, «art. 6 GDPR par. 1 lett. f)»)', () => {
+  it('are not the number of the act', () => {
+    for (const typed of ['art. 6 c.c. par. 1', 'art. 6 c.c. par. 1 lett. f)', 'art. 6 cc paragrafo 1, lettera f)', 'art. 6, par. 1, lett. f), c.c.']) {
+      const parsed = parseLegalCitation(typed);
+      expect(parsed, typed).toMatchObject({ act_type: 'codice civile', article: '6' });
+      expect(parsed?.act_number, typed).toBeUndefined();
+    }
+  });
+
+  it('leave the EU act as the typed number and year give it', () => {
+    expect(parseLegalCitation('art. 6 reg. (UE) 2016/679 par. 1 lett. f)')).toMatchObject({
+      act_type: 'Regolamento UE', act_number: '679', date: '2016', article: '6',
+    });
+  });
+
+  it('do not eat the comma or the abbreviation that follows', () => {
+    expect(parseLegalCitation('art. 5 comma 1 lett. b) c.p.c.')).toMatchObject({ act_type: 'codice di procedura civile', article: '5', comma: '1' });
+    expect(parseLegalCitation('art. 6 lett. c.c.')?.act_type).toBe('codice civile');
+  });
+});
+
+describe('the paragraph clause in linear time', () => {
+  it('reads long runs of spaces and repeated clauses quickly', () => {
+    for (const text of [`art. 6 par. 1${' '.repeat(100_000)}x`, `art. 6${' '.repeat(100_000)}par. 1`, `${'par. 1 '.repeat(15_000)}x`, `${'par '.repeat(25_000)}x`, `${'lett. '.repeat(15_000)}x`, `art. 6 par. 1,${' '.repeat(100_000)}lett`]) {
+      const began = performance.now();
+      withoutPartClauses(text);
+      expect(performance.now() - began, text.slice(0, 20)).toBeLessThan(2000);
+    }
   });
 });
