@@ -1,6 +1,6 @@
 import type { WorkEntriesPage, WorkEntry, WorkHours } from '../../../../types/work';
 import type { FakeWorkRoutes } from './fakeWorkApi';
-import { anna } from './index';
+import { anna, organisation } from './index';
 
 /**
  * Time and expenses on practice P-001: an hour of work at the practice's rate (to bill), and an expense already on an
@@ -8,13 +8,13 @@ import { anna } from './index';
  */
 const at = '2027-03-05T09:00:00.000Z';
 const entryBase: WorkEntry = {
-  id: '9e1f2a3b-0000-4000-8000-000000000001', version: 1, kind: 'time', practice: { code: 'P-001' }, proceeding: { code: 'P-001-A' }, event: null,
+  id: '9e1f2a3b-0000-4000-8000-000000000001', version: 1, kind: 'time', expenseKind: null, practice: { code: 'P-001' }, proceeding: { code: 'P-001-A' }, event: null,
   date: '2027-03-05', minutes: 90, amountCents: null, rateCents: null, appliedRateCents: 15000, valueCents: 22500, member: anna,
   description: 'Studio della memoria avversaria', billable: true, billing: 'to_bill', feeDocument: null, createdAt: at, updatedAt: at,
 };
 export const entryTime: WorkEntry = entryBase;
 export const entryExpense: WorkEntry = {
-  ...entryBase, id: '9e1f2a3b-0000-4000-8000-000000000002', kind: 'expense', minutes: null, amountCents: 4500, appliedRateCents: null, valueCents: 4500,
+  ...entryBase, id: '9e1f2a3b-0000-4000-8000-000000000002', kind: 'expense', expenseKind: 'exempt', minutes: null, amountCents: 4500, appliedRateCents: null, valueCents: 4500,
   description: 'Contributo unificato', billing: 'billed', feeDocument: { id: 'a01f2a3b-0000-4000-8000-000000000001', number: 'P-001/1', kind: 'proforma', state: 'issued' },
 };
 /** A time with no rate anywhere: it counts its minutes and nothing in euros (`valueCents` null). */
@@ -37,4 +37,5 @@ export const tempoRoutes: FakeWorkRoutes = {
   [`POST /work/entries/${entryTime.id}/restore`]: { data: entryTime },
   [`PATCH /work/entries/${entryExpense.id}`]: { status: 409, data: { detail: 'La voce è su un documento emesso: si riapre prima il documento.', error: 'entry_billed' } },
   'GET /work/views/hours': { data: hours },
+  'GET /work/org': { data: organisation },
 };
