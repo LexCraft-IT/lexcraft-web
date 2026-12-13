@@ -93,6 +93,7 @@ import { TextAtDateDialog } from './TextAtDateDialog';
 import { formatNormCitation, unversionedCitation, withCitation } from '../../../utils/citation';
 import { copyNormLink, linkPinDay, normLink, normLinkToast } from '../../../utils/normattivaLink';
 import { formatDateForDisplay, todayInRome } from '../../../utils/dateUtils';
+import { euDatesLines } from '../../../utils/euActDates';
 import {
     READ_ONLY_REASON,
     buildTextAtDateParams,
@@ -300,6 +301,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     // off. A past text is a reading: notes, highlights and discussions are keyed
     // by article, not by version, so they would attach to the wrong words.
     const display = useMemo(() => describeVersion(data.validity, norma_data, data.upcoming), [data.validity, norma_data, data.upcoming]);
+    const euLines = useMemo(() => (data.eu_dates ? euDatesLines(data.eu_dates, todayInRome()) : []), [data.eu_dates]);
     const readOnly = display.readOnly;
     // The study cards anchor to the text in force only.
     const cardsHistorical = readOnly || !!versionInfo?.isHistorical;
@@ -1154,7 +1156,14 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                         <div {...tabPanelProps(tabsId, 'notes', activeTab)}>{notesSpace}</div>
                         <div {...tabPanelProps(tabsId, 'vigenza', activeTab)}>
                             <div data-spike-vigenza="" className="flex flex-col items-start gap-2 text-sm text-slate-600 dark:text-slate-400">
-                                {display.chip ? <VersionStatusChip chip={display.chip} onClick={() => openSpace('date')} /> : <p>La fonte non indica la vigenza di questo testo.</p>}
+                                {display.chip ? <VersionStatusChip chip={display.chip} onClick={() => openSpace('date')} />
+                                    // An EU act: its dates as EUR-Lex lists them (CELLAR, collaudo F20), not a text's window.
+                                    : euLines.length > 0 ? (
+                                        <ul data-eu-dates="" aria-label="Date dell’atto (EUR-Lex)" className="space-y-1">
+                                            {euLines.map((line) => <li key={line} className="flex items-start gap-1.5"><Clock size={14} aria-hidden className="mt-0.5 shrink-0" />{line}</li>)}
+                                        </ul>
+                                    )
+                                    : <p>La fonte non indica la vigenza di questo testo.</p>}
                                 {namedAnnex(norma_data) && <p>Allegato {namedAnnex(norma_data)}</p>}
                                 {space !== 'date' && (
                                     <Button type="button" variant="quiet" onClick={() => openSpace('date')} icon={<Clock size={14} aria-hidden />} className="gap-1.5 px-2">
