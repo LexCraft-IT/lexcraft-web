@@ -12,7 +12,10 @@ import { Button } from '../../ui/Button';
 import { CARD_RADIUS } from '../../ui/controlStyles';
 import { SegmentedTabs } from '../../ui/SegmentedTabs';
 import { dossierRecency } from '../dossier/dossierUtils';
-import { kindLabel } from '../dossier/dossierKinds';
+import { countsParts } from '../dossier/dossierLayout';
+import { usePracticeIndex } from '../work/practiceIndex';
+import { PracticeNextEvent } from '../work/PracticeListLines';
+import { WorkCode } from '../work/WorkCode';
 import { AgendaFilters } from '../work/AgendaFilters';
 import { WorkEventList, WorkReadError } from '../work/WorkAgendaLoad';
 import { workStore } from '../work/workStore';
@@ -146,10 +149,15 @@ const NEXT_ROW = cn(
 
 /**
  * An empty «Scadenziario» (LC83): one line — the field is right above it — then «Riprendi», the dossiers last worked
- * on (the Corpus desk's, by `dossierRecency`: created or last added to, not opened), one row each.
+ * on (the Corpus desk's, by `dossierRecency`: created or last added to, not opened), one row each. W6: a row says what
+ * the dossier holds of use — a Work practice its code and next event, another its sources —, never «Pratica di lavoro
+ * · 0 voci» for a practice full of events (every dossier here is of the section's kind: its name said nothing).
  */
 function TodayEmpty() {
   const dossiers = useAppStore((s) => s.dossiers);
+  const gate = workStore((s) => s.gate);
+  const { byDossier: practices, eventsRead } = usePracticeIndex(gate.state === 'present');
+  const today = gate.state === 'present' ? gate.status.today : '';
   // In Learn the pratiche di studio, in Work the others (LC130): the ones whose new tasks this list shows.
   const section = useTaskSection();
   const recent = [...dossiers]
@@ -163,17 +171,25 @@ function TodayEmpty() {
         <section aria-labelledby="opus-today-riprendi">
           <h3 id="opus-today-riprendi" className="mb-1 text-sm font-medium text-slate-700 dark:text-slate-300">Riprendi</h3>
           <ul className="border-b border-slate-200 dark:border-slate-800">
-            {recent.map((d) => (
-              <li key={d.id}>
-                <Link to={`/pratiche?dossier=${encodeURIComponent(d.id)}`} className={NEXT_ROW}>
-                  <span title={d.title} className="min-w-0 flex-1 truncate text-slate-900 dark:text-slate-50">{d.title}</span>
-                  <span className="shrink-0 text-slate-600 dark:text-slate-400">
-                    {kindLabel(d.kind)} · {d.items.length === 1 ? '1 voce' : `${d.items.length} voci`}
-                  </span>
-                  <ChevronRight size={16} aria-hidden className="shrink-0 text-slate-500" />
-                </Link>
-              </li>
-            ))}
+            {recent.map((d) => {
+              const practice = practices.get(d.id);
+              return (
+                <li key={d.id}>
+                  <Link to={`/pratiche?dossier=${encodeURIComponent(d.id)}`} className={cn(NEXT_ROW, 'flex-wrap gap-y-0 py-1.5')}>
+                    <span className="flex min-w-0 flex-1 basis-56 items-baseline gap-2">
+                      {practice && <span className="shrink-0"><WorkCode code={practice.practice.code} /></span>}
+                      <span title={d.title} className="truncate text-slate-900 dark:text-slate-50">{d.title}</span>
+                    </span>
+                    {practice ? (
+                      <PracticeNextEvent entry={practice} today={today} eventsRead={eventsRead} className="min-w-0 shrink flex-nowrap" />
+                    ) : (
+                      <span className="shrink-0 text-slate-600 dark:text-slate-400">{countsParts(d.items).join(' · ')}</span>
+                    )}
+                    <ChevronRight size={16} aria-hidden className="shrink-0 text-slate-500" />
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}

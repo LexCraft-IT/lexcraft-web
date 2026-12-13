@@ -24,6 +24,7 @@ import { belongsTo } from './taskDraft';
 import { inSection, newTaskOrigin } from './taskSection';
 import { appStore } from '../../../store/useAppStore';
 import { resetNotifications } from '../../ui/notifications/notifications';
+import { resetWork, workStore } from '../work/workStore';
 
 const TODAY = '2026-10-20';
 
@@ -60,6 +61,9 @@ function renderPlanner(path: string) {
 }
 
 beforeEach(() => {
+  // Work's gate known and absent: the planner's page reads `/api/work/status` otherwise, which no test answers.
+  resetWork();
+  workStore.setState({ gate: { state: 'absent' } });
   Object.values(service).forEach((fn) => fn.mockReset());
   study.session.mockReset().mockResolvedValue({ conteggi: { dovute: 0, nuove: 0 }, cards: [] });
   plannerStore.setState({ version: 0, todayCount: null, today: null, notice: null, quickAdd: null, folded: {} });
