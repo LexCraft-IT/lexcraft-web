@@ -215,6 +215,24 @@ describe('Expand', () => {
     }
   });
 
+  it('drawn open under StrictMode, it neither takes the focus nor scrolls: its second run is no opening (F10)', () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    try {
+      render(<StrictMode><button type="button">Fuori</button><Expand open><p>Righe</p></Expand></StrictMode>);
+      screen.getByRole('button', { name: 'Fuori' }).focus();
+      expect(scroll).not.toHaveBeenCalled();
+      expect(heights()).toHaveLength(0);
+      expect(screen.getByRole('button', { name: 'Fuori' })).toHaveFocus();
+      // A real opening still comes into view.
+      const { rerender } = render(<StrictMode><Expand open={false}><p>Altre</p></Expand></StrictMode>);
+      rerender(<StrictMode><Expand open><p>Altre</p></Expand></StrictMode>);
+      expect(scroll).toHaveBeenCalledTimes(1);
+    } finally {
+      Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+    }
+  });
+
   it('takes the times it is given: ⌘K\'s band its island\'s (LC132)', () => {
     const timing = { open: SEARCH_OPEN, close: SEARCH_CLOSE };
     const { rerender } = render(<Expand open={false} timing={timing}><p>Righe</p></Expand>);
