@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, render as renderPage, renderHook } from '@testing-library/react';
 import { BrowserRouter, MemoryRouter, useLocation } from 'react-router-dom';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 
 const account = vi.hoisted(() => ({ devMode: false }));
 vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ devMode: account.devMode }) }));
@@ -161,15 +161,17 @@ describe('useSection on the web, choosing «Ricerca» from Learn', () => {
     surface.value = 'web';
     window.history.replaceState(null, '', '/learn/ripasso');
     sectionStore.setState({ section: 'gymnasium', dossierKind: 'studio' });
-    let choose: ReturnType<typeof useSection>['chooseSection'] = () => {};
+    const probe: { choose: ReturnType<typeof useSection>['chooseSection'] } = { choose: () => {} };
     function Probe() {
       const { section, chooseSection } = useSection();
-      choose = chooseSection;
+      useEffect(() => {
+        probe.choose = chooseSection;
+      });
       return <span data-testid="where">{`${useLocation().pathname}|${section}`}</span>;
     }
     const page = renderPage(<BrowserRouter><Probe /></BrowserRouter>);
     expect(page.getByTestId('where').textContent).toBe('/learn/ripasso|gymnasium');
-    await act(async () => { choose('opus', { still: true }); });
+    await act(async () => { probe.choose('opus', { still: true }); });
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 50)); });
     expect(page.getByTestId('where').textContent).toBe('/|opus');
     expect(sectionStore.getState().section).toBe('opus');
