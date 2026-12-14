@@ -68,23 +68,29 @@ export const WORK_PATH = {
 } as const;
 
 /**
- * The tabs Work adds to its dossier's page (`?vista=`), the practice's own sections. W2 (the memo of 12 December, point
- * 15: no repetition on screen): the dossier's «Compiti» are in «Quadro» and the diary in «Cronologia», each once, so
- * neither is a tab of its own where the dossier has a practice (`WORK_FOLDED_VIEWS` leads their old addresses there).
+ * The tabs Work adds to its dossier's page (`?vista=`), the practice's own sections. R9 (G-816) and G-792: a practice
+ * has seven tabs in the order of the work — «Quadro», «Procedimenti», «Atti», «Documenti», «Fonti», «Diario»,
+ * «Contabilità» —, four of them Work's (here) and three the dossier's («Atti», «Fonti», and its chronology, which with
+ * a practice is «Diario»). «Atti» and «Documenti» stay two (Guglielmo, 14 Dec 2026: «Atti sono il prodotto, documenti
+ * sono il materiale»). What was a tab and is one no longer lives inside another: the dossier's «Compiti» and the
+ * practice's «Parti» in «Quadro», the diary in «Diario» (W2: nothing twice on screen); their old addresses still lead
+ * there (`WORK_SECTION_MOVED`, `WORK_FOLDED_VIEWS`).
  */
 export const WORK_SECTIONS = [
   { id: 'quadro', label: 'Quadro' },
   { id: 'procedimenti', label: 'Procedimenti' },
-  // The spaces of the areas built after the contract moved (each is a folder of `work/`, mounted by `WorkPracticeSection`).
-  { id: 'parti', label: 'Parti' },
+  // The practice's documents: the material (the acts, the product, are the dossier's own tab).
+  { id: 'documenti', label: 'Documenti' },
   // «Tempo e spese» and «Addebiti e incassi» are one tab since T169: the practice's accounts in one place.
   { id: 'contabilita', label: 'Contabilità' },
-  { id: 'documenti', label: 'Documenti' },
 ] as const;
 export type WorkSection = (typeof WORK_SECTIONS)[number]['id'];
 
-/** The old `?vista=` of the two tabs «Contabilità» took in (T169): an address kept from before still opens it. */
-const WORK_SECTION_MOVED: Record<string, WorkSection> = { tempo: 'contabilita', addebiti: 'contabilita' };
+/**
+ * The old `?vista=` of the tabs another took in: «Tempo e spese» and «Addebiti e incassi» are «Contabilità» (T169),
+ * «Parti» is in «Quadro» (R9). An address kept from before still opens where they are.
+ */
+const WORK_SECTION_MOVED: Record<string, WorkSection> = { tempo: 'contabilita', addebiti: 'contabilita', parti: 'quadro' };
 
 /** The section of Work a `?vista=` names, the moved ones included; null when it names none. */
 export function workSectionOf(vista: string | null): WorkSection | null {
@@ -92,5 +98,5 @@ export function workSectionOf(vista: string | null): WorkSection | null {
   return WORK_SECTIONS.find((section) => section.id === vista)?.id ?? WORK_SECTION_MOVED[vista] ?? null;
 }
 
-/** The views that live inside another where the dossier has a practice (W2): an old `?vista=` lands where they are. */
+/** The dossier's views that live inside another where it has a practice (W2): an old `?vista=` lands where they are. */
 export const WORK_FOLDED_VIEWS = { compiti: 'quadro', diario: 'cronologia' } as const;

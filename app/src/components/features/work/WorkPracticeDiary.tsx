@@ -7,6 +7,7 @@ import { formatDateForDisplay } from '../../../utils/dateUtils';
 import { memberName, type DiaryKind, type WorkCardDiaryEntry } from '../../../types/work';
 import { MUTED, ReadError, ReadSkeleton, WriteError } from './WorkRegisterParts';
 import { useWorkRead, useWorkWrite } from './WorkRegisterRead';
+import { QUADRO_HEADING } from './workStyles';
 
 /** Who wrote a diary entry: a member, or a name written in the workbook. */
 const diaryAuthor = (entry: Pick<WorkCardDiaryEntry, 'author' | 'authorText'>): string | null => memberName(entry.author) ?? entry.authorText ?? null;
@@ -25,7 +26,7 @@ export function WorkPracticeDiary({ practice }: { practice: string }) {
   };
   return (
     <section aria-labelledby="work-diary" className="grid gap-3">
-      <h3 id="work-diary" className="text-base font-semibold text-ink-900 dark:text-ink-50">Diario</h3>
+      <h3 id="work-diary" className={QUADRO_HEADING}>Diario</h3>
       <form onSubmit={submit} className="grid gap-2" aria-label="Nuova voce del diario">
         <Textarea aria-label="Testo della voce" rows={2} value={text} onChange={(e) => setText(e.target.value)} />
         <div className="flex flex-wrap items-end gap-2">

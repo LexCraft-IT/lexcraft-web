@@ -1,8 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { WorkPracticePage, WorkPracticeSection, WorkPracticeStatus } from './WorkPracticePage';
+import { WorkPracticePage, WorkPracticeSection } from './WorkPracticePage';
+import { PracticeHead } from './PracticeHead';
+import { practiceAccounts } from './__fixtures__/addebiti';
 import { useDossierWork } from './useDossierWork';
 import type { WorkSection } from './workLabels';
 import { closeWorkEvent, resetWork, workStore } from './workStore';
@@ -28,14 +30,18 @@ const routes = {
   'GET /work/diary': { data: { entries: fx.diary } },
   'GET /work/members': { data: { members: fx.members } },
   'GET /work/rules': { data: { rules: fx.rules } },
+  // What the head and the Quadro read beside the card.
+  'GET /work/practices/P-001/parties': { data: fx.parties },
+  'GET /work/practices/P-001/accounts': { data: practiceAccounts },
+  'GET /work/documents': { data: { documents: [], nextCursor: null } },
 };
 const reads = () => api.work().filter((r) => r === 'GET /work/views/practice/P-001').length;
 const body = (method: string, url: string) => JSON.parse(api.sent.find((c) => c.method === method.toLowerCase() && c.url === url)?.data as string);
 
-// What the dossier's page does with the practice: finds it by its dossier, then draws the status and one section.
+// What the dossier's page does with the practice: finds it by its dossier, then draws its head and one section.
 function Sections({ section }: { section: WorkSection | 'diario' }) {
   const { card } = useDossierWork(fx.practiceActive.dossierId);
-  return card ? <><WorkPracticeStatus card={card} /><WorkPracticeSection card={card} section={section} /></> : null;
+  return card ? <><PracticeHead card={card} /><WorkPracticeSection card={card} section={section} /></> : null;
 }
 function renderCard(section: WorkSection | 'diario' = 'quadro') {
   render(<MemoryRouter><Sections section={section} /></MemoryRouter>);
@@ -73,13 +79,15 @@ describe('WorkPracticePage', () => {
     expect(await screen.findByText('/pratiche?dossier=dos-0001&vista=quadro')).toBeInTheDocument();
   });
 
-  it('shows the status, the proceeding with its events, the next event and the diary', async () => {
+  it('shows the head with the next term — the expired one, said once — over the Quadro', async () => {
     api = fakeWorkApi(routes);
     renderCard();
     await screen.findByRole('button', { name: 'Modifica i dati della pratica' });
-    // The alarm is about another event: it must not read as the next event's state.
-    expect(screen.getByText('Un evento è scaduto da 5 giorni')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /18\/03\/2027 · Prima udienza/ })).toBeInTheDocument();
+    const head = screen.getByLabelText('La pratica in breve');
+    // The earliest open event is the payment that expired five days ago: the head says it, and no alarm says it twice.
+    expect(within(head).getByRole('button', { name: 'Pagamento del contributo unificato, ven 5 mar' })).toBeInTheDocument();
+    expect(within(head).getByText('scaduto da 5 giorni')).toBeInTheDocument();
+    expect(screen.queryByText(/Un evento è scaduto/)).toBeNull();
   });
 
   it('shows the proceeding with its events', async () => {
@@ -137,14 +145,63 @@ describe('WorkPracticePage', () => {
     expect(screen.getByRole('button', { name: 'Salva' })).toBeInTheDocument();
   });
 
-  it('keeps the events already past out of «Prossimi eventi»', async () => {
+  it('the Quadro lists the practice\'s terms and hearings by day, the expired one where its day puts it (W12)', async () => {
     api = fakeWorkApi(routes);
     renderCard();
-    const look = await screen.findByRole('region', { name: 'Da guardare subito' });
-    expect(within(look).getAllByRole('listitem').map((li) => li.getAttribute('data-event'))).toEqual(['E-0006']);
-    const next = screen.getByRole('region', { name: 'Prossimi eventi' });
-    expect(within(next).queryByText(/Pagamento del contributo unificato/)).toBeNull();
-    expect(within(next).getAllByRole('listitem').length).toBeGreaterThan(0);
+    const terms = await screen.findByRole('region', { name: 'Termini e udienze' });
+    const rows = within(terms).getAllByRole('listitem');
+    expect(rows.map((li) => li.getAttribute('data-event'))).toEqual(['E-0006', 'E-0001', 'E-0002', 'E-0003']);
+    expect(within(rows[0]).getByText('scaduto da 5 giorni')).toHaveAttribute('data-term', 'overdue');
+    // A hearing says its time under its day; a term a rule computed says the rule's norm, an unvalidated rule says so.
+    expect(rows[1]).toHaveTextContent('gio 18 marore 9:30');
+    expect(await within(rows[2]).findByText('Esempio normativo · perentorio')).toBeInTheDocument();
+    expect(rows[3]).toHaveTextContent('regola non validata');
+    expect(rows[3]).toHaveTextContent('La data si è spostata per un sabato');
+    // Its words open the event's sheet.
+    await userEvent.click(within(rows[1]).getByRole('button', { name: 'Prima udienza' }));
+    expect(workStore.getState().eventCode).toBe('E-0001');
+  });
+
+  it('the Quadro keeps the latest closed events in sight, struck through with «fatto», and says where the older ones are', async () => {
+    const closed = (code: string, day: string | null) => ({ ...fx.eventFiled, code, date: day, effectiveDate: day, doneDate: day });
+    // Four closed with a day and one closed with none, which is never one of the latest.
+    api = fakeWorkApi({ ...routes, 'GET /work/views/practice/P-001': { data: { ...fx.practiceCard, events: [closed('E-0100', null), closed('E-0101', '2027-01-10'), closed('E-0102', '2027-01-20'), closed('E-0103', '2027-02-01'), closed('E-0104', '2027-02-10'), fx.eventHearing] } } });
+    renderCard();
+    const terms = await screen.findByRole('region', { name: 'Termini e udienze' });
+    expect(within(terms).getAllByRole('listitem').map((li) => li.getAttribute('data-event'))).toEqual(['E-0102', 'E-0103', 'E-0104', 'E-0001']);
+    expect(within(terms).getAllByText('fatto')).toHaveLength(3);
+    // How it was closed is said when it is not plainly «done».
+    expect(within(terms).getAllByText('depositato')).toHaveLength(3);
+    expect(within(terms).getByText('Altri 2 eventi chiusi sono in «Procedimenti».')).toBeInTheDocument();
+  });
+
+  it('the Quadro has the parties, the latest documents and the accounts in a sentence, each leading to its tab', async () => {
+    const document = { id: 'd-1', version: 1, practice: { code: 'P-001' }, proceeding: null, event: null, name: 'Memoria.docx', folder: '', type: 'word' as const, date: '2027-03-08', currentVersion: 2, size: 1000, hasFile: true, preview: null, createdAt: '2027-03-08T10:00:00.000Z', updatedAt: '2027-03-08T10:00:00.000Z' };
+    api = fakeWorkApi({ ...routes, 'GET /work/documents': { data: { documents: [document], nextCursor: null } } });
+    const onSection = vi.fn();
+    function Quadro() {
+      const { card } = useDossierWork(fx.practiceActive.dossierId);
+      return card ? <WorkPracticeSection card={card} section="quadro" onSection={onSection} tasks={<p>I compiti del dossier</p>} /> : null;
+    }
+    render(<MemoryRouter><Quadro /></MemoryRouter>);
+    expect(await screen.findByRole('list', { name: 'Parti della pratica' })).toBeInTheDocument();
+    expect(screen.getByText('I compiti del dossier')).toBeInTheDocument();
+    const documents = screen.getByRole('region', { name: 'Ultimi documenti' });
+    expect(await within(documents).findByText('Memoria.docx')).toBeInTheDocument();
+    expect(within(documents).getByText('versione 2 · 8 mar')).toBeInTheDocument();
+    await userEvent.click(within(documents).getByRole('button', { name: 'Tutti i documenti' }));
+    expect(onSection).toHaveBeenLastCalledWith('documenti');
+    const accounts = screen.getByRole('region', { name: 'Tempo e spese' });
+    await within(accounts).findByText(/registrate/);
+    await userEvent.click(within(accounts).getByRole('button', { name: 'Contabilità' }));
+    expect(onSection).toHaveBeenLastCalledWith('contabilita');
+  });
+
+  it('«Nuovo evento» opens the Agenda\'s window on an event, this practice already chosen', async () => {
+    api = fakeWorkApi(routes);
+    renderCard();
+    await userEvent.click(await screen.findByRole('button', { name: 'Nuovo evento' }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
 
   it('edits a proceeding with its own version', async () => {

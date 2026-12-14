@@ -960,6 +960,11 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   check, `aria-pressed`, an optional `count` after its words, 44 px on a phone and 28 from md; a row of them is
   `FILTER_CHIP_ROW` in a `role="group"` with a name. One at a time or several is the caller's rule. Not a choice in a
   form (that is `SegmentedTabs` without a panel) and not a tab.
+  `PageTabs` (`ui/PageTabs.tsx`, rifinitura 2 §4.3) are the tabs of a page: words on a line and a rule that slides under
+  the chosen one (`--dur-panel`; drawn in place on the first drawing, on a resize and under reduced motion), a `count`
+  after a tab's words, in red with `alert` while it is not zero. A `tablist` over the caller's one `tabpanel`
+  (`pageTabId` names a tab as `SegmentedTabs` does), the arrows, Home and End as there. For the sections of one thing
+  that has many (a practice, the documents); a choice in a form or among the views of a list stays `SegmentedTabs`.
   `Modal` is portaled to `document.body`, so a dialog opened inside a reading window
   (transformed, stacked) is not confined to it; each open `Modal`, `WireConfirm` and `CompareView` is on a module-level
   stack (`ui/dialogStack.ts`) and only the top-most handles Tab (its focus trap, on `document`) and Esc, so a dialog opened
@@ -3090,11 +3095,38 @@ It is **grouped by act** (spec `docs/superpowers/specs/2026-10-04-dossier-per-at
   for it rather than drawing the cards first. With no dossier in the section no search, order or view is drawn over the
   empty list, which is the states' `EmptyState` with the empty folder's engraving; in the app its words say what a
   practice is and offer «Crea la prima pratica» and «Importa da un file».
-  A dossier's page with a Work practice (the desktop app, `useDossierWork`) has one row of tabs with nothing twice (W2,
-  the memo of 12 December, point 15): «Fonti», «Atti», «Quadro» (the practice's data and events, then the dossier's
-  «Compiti» and «Termini»), «Procedimenti», «Cronologia» (the practice's diary, then the dated facts of the sources and
-  notes), then Work's own sections (`WORK_SECTIONS`). An old `?vista=compiti` opens «Quadro», `?vista=diario`
-  «Cronologia» (`WORK_FOLDED_VIEWS`); without a practice «Compiti» is a tab as before.
+  **A dossier's page with a Work practice** (the desktop app, `useDossierWork`) is the practice's page (R9, G-816).
+  Over the name, in the `h1`, a label's line with its code and its state (`PracticeEyebrow`: «Attiva» in the green of a
+  term kept, the others plain; a pinned practice says «Tra i preferiti» there), so the title a screen reader hears is
+  code, state and name. Beside the title one full button, «Aggiungi» («Udienza o termine» first — the Agenda's window
+  open on an event —, then what goes into the dossier; a task is added from the Quadro's quick field alone, G-806: no
+  «Nuovo impegno» on the page), and «Altre azioni» with the rest (edit, pin, compare, the exports, «Pubblica nel Forum», the trash — the
+  practice's, never the dossier's); the Forum's state menu shows beside them only once the practice is published.
+  Under it **four boxes** (`work/PracticeHead`): «Cliente» with its role, «Autorità» with the section and the judge (a
+  party of the practice), «R.G.» with the rite — all from the open proceeding, else the first — and «Prossimo termine»,
+  the earliest open dated event, a past one included, with the norm of the rule that computed it and the event it is
+  counted from; its words open the event's sheet (`WorkEventSheet` is mounted there). A box with nothing to say says
+  what is missing. No line of facts («Pratica di lavoro · creata il…»). In the app, while the practice is read the
+  head keeps its place empty, never the dossier's row of buttons first; a status of Work that could not be read is not
+  waited for (`useDossierWork`: `pending` is false then), and the page is the dossier's. Then **seven tabs** in the
+  order of the work (`ui/PageTabs`: words on a line, a rule that slides under the chosen one, a count where it is a
+  number worth reading and only once it is read): «Quadro», «Procedimenti», «Atti», «Documenti», «Fonti», «Diario»,
+  «Contabilità». «Atti» (the dossier's: the acts written, the product) and «Documenti» (the practice's: the material)
+  stay two tabs (G-792, Guglielmo on 14 Dec 2026: «Atti sono il prodotto, documenti sono il materiale»). Nothing is
+  twice (W2): the dossier's «Compiti» and the practice's «Parti» are in «Quadro», the practice's diary over the dated
+  facts of the sources in «Diario» (the view's id stays `cronologia`). Old addresses lead where things are:
+  `?vista=compiti` and `?vista=parti` open «Quadro», `?vista=diario` «Diario», `?vista=tempo|addebiti` «Contabilità»
+  (`WORK_SECTION_MOVED`,
+  `WORK_FOLDED_VIEWS`). With no `vista` the page opens on its first tab: «Quadro» in the desktop app, «Fonti» on the
+  web. **«Quadro»** (`work/PracticeQuadro`) is two columns, one where the page is narrow (a container query): the
+  practice's terms and hearings by day (W12: no longer by number under their proceeding) — the latest three dated
+  closed ones struck through with «fatto» and every open one with its `TermChip`, the norm of its rule and the core's marks,
+  its words opening the event's sheet; «Nuovo evento» is the Agenda's window open on an event —, the dossier's tasks
+  («Da fare»: `DossierTasksPanel quadro`, mounted by the dossier's page and handed in, so a task being written
+  survives a change of tab: the Quadro stays mounted, hidden) and the practice's own data; beside them the parties
+  (`WorkPartiSection`: a row's order, «Modifica» and «Togli dalla pratica» are in its «⋯»), the latest three documents
+  and the time and money in one sentence, each leading to its tab. Without a practice the page is the dossier's as it
+  was: «Fonti», «Atti», «Compiti», «Cronologia» in `SegmentedTabs`, the line of facts and the row of buttons.
 - **Rows** (`DossierArticleRow`): the expand toggle lives on a header-scoped
   sub-div, never wrapping the reader or the action buttons (see gotcha 22); the
   star and the removal are 44 px at every width (S7c). The accessible name carries the server's

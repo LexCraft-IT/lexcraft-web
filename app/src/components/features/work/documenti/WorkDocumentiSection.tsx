@@ -15,6 +15,7 @@ import { MUTED, ReadError, ReadSkeleton, WriteError } from '../WorkRegisterParts
 import { useWorkRead, useWorkWrite, workFailure } from '../WorkRegisterRead';
 import { offerUndo } from '../WorkRegisterTrash';
 import { workChanged } from '../workStore';
+import { QUADRO_HEADING } from '../workStyles';
 import { DocumentoRow, DocumentoTrashedRow } from './DocumentoRow';
 import { folderText, howMany } from './documentiText';
 import { refusedFile } from './refusedFile';
@@ -104,7 +105,7 @@ export function WorkDocumentiSection({ practice }: { practice: string }) {
     <section aria-labelledby="documenti-heading" className="grid gap-3">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h3 id="documenti-heading" tabIndex={-1} data-focus-fallback className="text-base font-semibold text-ink-900 dark:text-ink-50">{trashed ? 'Cestino dei documenti' : 'Documenti'}</h3>
+          <h3 id="documenti-heading" tabIndex={-1} data-focus-fallback className={QUADRO_HEADING}>{trashed ? 'Cestino dei documenti' : 'Documenti'}</h3>
           {summary.data && !trashed && summary.data.count > 0 && (
             <p className={cn('text-sm', MUTED)}>{howMany(summary.data.count)} · {weight(summary.data.bytes)} con tutte le versioni</p>
           )}
