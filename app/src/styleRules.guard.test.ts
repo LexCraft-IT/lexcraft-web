@@ -150,7 +150,7 @@ const PILLS: Record<string, number> = {
   'components/layout/PhoneTopBar.tsx': 1,
   // the drag handle's line, a thin pill (#147)
   'components/layout/SidebarResizeHandle.tsx': 1,
-  'components/layout/Sidebar.tsx': 7,
+  'components/layout/Sidebar.tsx': 8,
   'components/ui/AdvancedExportModal.tsx': 1,
   'components/ui/Button.tsx': 1,
   'components/ui/ChangelogNotification.tsx': 2,

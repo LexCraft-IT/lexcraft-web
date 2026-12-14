@@ -214,6 +214,12 @@ const noHeight = () => null;
 
 /** What a topic's row, line and status say (C6): the topic window searches every court that reads words, not one. */
 /** Where a topic is searched, as its page says it (`DecisionSearchTabView`'s sources). */
+/** The words that find the doors of «Fonti» (G-790), and each row's cmdk value. */
+const RASSEGNE_DOOR_WORDS = 'massimario rassegne';
+const MEASURES_DOOR_WORDS = 'prassi autorità autorita provvedimenti';
+/** «Prassi e autorità»'s page (`App.tsx`). */
+const MEASURES_PAGE = '/provvedimenti';
+
 const TOPIC_SOURCES = 'Le parole come sono scritte: Cassazione, Corte costituzionale, giustizia amministrativa, Corte EDU, Garante, CONSOB e rassegne del Massimario';
 const topicSearchLabel = (topic: string) => `Cerca «${topic}» nella giurisprudenza di tutte le corti`;
 
@@ -422,6 +428,11 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
   // Where each function lives (`config/surfaces.ts`): the Cronologia's door only where it has a place.
   const shownHere = useShownHere();
   const showHistoryDoor = !!onOpenHistory && shownHere('history') && (!typed || queryMatches(inputValue, 'cronologia letto di recente'));
+  // The doors to the reviews of the Massimario and to «Prassi e autorità» (G-790, Guglielmo 14/12): they have no entry in
+  // the bar, so they open from here, at rest and by typing their names. Not by «garante» or «consob», which start a
+  // measure's citation.
+  const showRassegneDoor = !!onOpenRassegne && (!typed || queryMatches(inputValue, RASSEGNE_DOOR_WORDS));
+  const showMeasuresDoor = !!onOpenMeasure && (!typed || queryMatches(inputValue, MEASURES_DOOR_WORDS));
 
   // Reset on close
   useEffect(() => {
@@ -495,6 +506,16 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
     done();
     onOpenHistory?.();
   }, [done, onOpenHistory]);
+
+  const handleOpenRassegnePage = useCallback(() => {
+    done();
+    onOpenRassegne?.();
+  }, [done, onOpenRassegne]);
+
+  const handleOpenMeasuresPage = useCallback(() => {
+    done();
+    onOpenMeasure?.(MEASURES_PAGE);
+  }, [done, onOpenMeasure]);
 
   const handleOpenAliasManager = useCallback(() => {
     done();
@@ -1302,6 +1323,23 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
         </Command.Group>
       )}
 
+      {(showRassegneDoor || showMeasuresDoor) && (
+        <Command.Group heading="Fonti" className={GROUP_WITH_HEADING} {...atCascade(4)}>
+          {showRassegneDoor && (
+            <PaletteRow value={RASSEGNE_DOOR_WORDS} onSelect={handleOpenRassegnePage}>
+              <BookOpen size={14} aria-hidden className={ROW_ICON} />
+              <span className="min-w-0 flex-1 truncate">Rassegne del Massimario</span>
+            </PaletteRow>
+          )}
+          {showMeasuresDoor && (
+            <PaletteRow value={MEASURES_DOOR_WORDS} onSelect={handleOpenMeasuresPage}>
+              <Landmark size={14} aria-hidden className={ROW_ICON} />
+              <span className="min-w-0 flex-1 truncate">Prassi e autorità</span>
+            </PaletteRow>
+          )}
+        </Command.Group>
+      )}
+
       {/* Presets — only while the user is typing, under their own heading. */}
       {visiblePresets.length > 0 && (
         <Command.Group heading="In dotazione · non devi crearli" className={GROUP_WITH_HEADING}>
@@ -1328,7 +1366,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
   // ── The body of each step ───────────────────────────────────────────────────────────────────────
   // «A portata di mano» has rows: something saved at rest, or a match while typing.
   const atHandHasRows = typed
-    ? visibleQuickNorms.length > 0 || visibleAliases.length > 0 || showAliasDoor || showHistoryDoor || visiblePresets.length > 0
+    ? visibleQuickNorms.length > 0 || visibleAliases.length > 0 || showAliasDoor || showHistoryDoor || showRassegneDoor || showMeasuresDoor || visiblePresets.length > 0
     : quickNorms.length > 0 || hasAliases;
   // «Sentenza» locked with words typed: a favourite norm or an alias would be the first row, and Enter would open a norm.
   const atHandShown = !(kind === 'sentenza' && typed);

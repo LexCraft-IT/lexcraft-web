@@ -25,8 +25,8 @@ const SOURCES: ReadonlyArray<{ id: SourceId; name: string; short: string; limits
   { id: 'corte_costituzionale', name: 'Corte costituzionale', short: 'Corte cost.', limits: 'dati aperti, dal 1956' },
   // core #899 (G-737): the portal's own search, the Consiglio di Stato, the C.G.A.R.S. and every TAR
   { id: 'giustizia_amministrativa', name: 'Giustizia amministrativa', short: 'Giust. amm.', limits: 'Consiglio di Stato e TAR, dal portale; non filtra per anni' },
-  // core #910: HUDOC's own search, in the Court's two languages
-  { id: 'corte_edu', name: 'Corte europea dei diritti dell’uomo', short: 'Corte EDU', limits: 'HUDOC, sentenze in inglese e francese: scrivi le parole in una di queste lingue' },
+  // core #910, #937: HUDOC's own search, in the Court's two languages and the Italian translations
+  { id: 'corte_edu', name: 'Corte europea dei diritti dell’uomo', short: 'Corte EDU', limits: 'HUDOC: cerca in inglese, francese e italiano; in italiano circa metà delle sentenze contro l’Italia dal 2015' },
   { id: 'garante_privacy', name: 'Garante privacy', short: 'Garante', limits: 'provvedimenti dal sito del Garante' },
   { id: 'consob', name: 'CONSOB', short: 'CONSOB', limits: 'Bollettino della CONSOB' },
   { id: 'rassegne', name: 'Rassegne del Massimario', short: 'Rassegne', limits: 'passi con tutte le parole, per anno della rassegna' },
@@ -228,7 +228,7 @@ export function DecisionSearchTabView({ tabId, query, hostTitle }: {
             <li>Prova parole più generali o meno parole: ogni parola deve comparire nel testo.</li>
             {(filters.range.from !== undefined || filters.range.to !== undefined) && <li>Togli gli anni, o allargali.</li>}
             <li>Con la maschera di ricerca puoi chiedere una frase esatta o escludere una parola.</li>
-            <li>La Corte EDU cerca nei testi in inglese e in francese.</li>
+            <li>La Corte EDU cerca nei testi in inglese, in francese e nelle traduzioni italiane.</li>
           </ul>
         </div>
       )}

@@ -10,7 +10,7 @@ import { useInDesktopApp } from '../../hooks/useInDesktopApp';
  * origin it offers «Apri nel browser», which asks the app to open the same page of LexCraft online in the system
  * browser (spec 2026-12-13-search-two-views §3.3; the app joins the path to its origin, which the page never learns).
  */
-export function OnlineSectionNote({ text, className, webPath }: { text: string; className?: string; webPath?: string }) {
+export function OnlineSectionNote({ text, className, webPath, actionLabel = 'Apri nel browser' }: { text: string; className?: string; webPath?: string; /** The button's words: «Vedi tutta la discussione» under the app's glosse (G-804). */ actionLabel?: string }) {
   // Asked only inside the desktop app (the web online has no app to open a browser).
   const inApp = useInDesktopApp();
   const [online, setOnline] = useState(false);
@@ -45,7 +45,7 @@ export function OnlineSectionNote({ text, className, webPath }: { text: string; 
       </p>
       {inApp && online && (
         <Button type="button" variant="secondary" size="sm" onClick={open}>
-          Apri nel browser
+          {actionLabel}
         </Button>
       )}
     </div>
