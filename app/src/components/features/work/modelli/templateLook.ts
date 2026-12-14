@@ -1,4 +1,6 @@
+import { cn } from '../../../../lib/utils';
 import type { TemplateParagraph } from '../../../../types/workTemplates';
+import { SHEET_TEXT } from '../editor/sheet';
 
 /** How a template's paragraphs look on the page: in the editor and in the preview alike. The Word file has its own styles. */
 export const STYLES: ReadonlyArray<{ id: TemplateParagraph['style']; label: string }> = [
@@ -23,7 +25,7 @@ export const PARAGRAPH_CLASS: Record<TemplateParagraph['style'], string> = {
   quote: 'my-2 px-8 italic',
   signature: 'mb-2 mt-4 text-right',
 };
-/** The sheet a template is written and shown on. */
-export const SHEET = 'bg-white font-serif text-base leading-relaxed text-stone-900';
+/** The sheet a template is shown on where it is only read: the editor's paper and letters (`editor/sheet`), white in the dark too. */
+export const SHEET = cn('bg-white text-stone-900', SHEET_TEXT);
 
 export const NOT_APPROVED = 'Da approvare: non ancora riletto da un avvocato di LexCraft.';
