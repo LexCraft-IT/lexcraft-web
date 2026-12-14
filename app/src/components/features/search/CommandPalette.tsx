@@ -897,7 +897,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
               className={cn(
                 'min-h-9 rounded-full px-[11px] text-[12.5px] font-medium leading-none transition-[background-color,color,box-shadow] duration-(--dur-press) md:min-h-[26px]',
                 pressed ? 'bg-card font-semibold text-ink-900 shadow-xs dark:text-ink-50'
-                  : shown ? 'text-ink-900 shadow-[inset_0_0_0_1px_var(--color-ink-300)] dark:text-ink-50 dark:shadow-[inset_0_0_0_1px_var(--color-ink-700)]'
+                  : shown ? 'text-ink-900 ring-1 ring-inset ring-ink-300 dark:text-ink-50 dark:ring-ink-700'
                   : 'text-ink-600 hover:text-ink-900 dark:text-ink-400 dark:hover:text-ink-50',
               )}
             >
@@ -1589,7 +1589,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
               ? 'min(40rem, calc(100dvh - 12rem))'
               : `calc(${shownHeight ? `${shownHeight}px` : '100dvh'} - 3.5rem - env(safe-area-inset-top))` }}
             className={cn('mx-auto flex w-full flex-col', isDesktop
-              ? 'max-h-[var(--palette-max-h)] max-w-[46rem] overflow-hidden rounded-[18px] border border-ink-300 bg-card shadow-xl dark:border-ink-700'
+              ? 'max-h-[var(--palette-max-h)] max-w-[46rem] overflow-hidden rounded-[18px] border border-ink-300 bg-card shadow-lg dark:border-ink-700'
               : 'h-[var(--palette-max-h)] max-w-3xl')}
           >
             <div className="shrink-0">

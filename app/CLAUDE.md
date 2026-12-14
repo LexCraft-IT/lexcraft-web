@@ -786,7 +786,7 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   choice (Esc, a click outside, ✕) at its first step gives its words back to the field
   (`returnWordsToSearchField`); a choice empties it. No practice is closed.
   **Rifinitura 2** (T184, G-808…G-818; where it differs, it wins over the paragraph below): from `md` the lists are a
-  sheet over the page, 46 rem wide, radius 18 px, `shadow-xl`, under the bars on a veil (`data-palette-veil`, the page's
+  sheet over the page, 46 rem wide, radius 18 px, `shadow-lg`, under the bars on a veil (`data-palette-veil`, the page's
   ground at 55 % with a 2 px blur) that closes it at a press — it no longer pushes the page down (L-75 reversed); on a
   phone the band stays in the flow. What the box reads is a line of an index (`PaletteEntry`, `paletteEntryParts`): what
   it is in small capitals, the name in EB Garamond with the rubrica in italics, a line of particulars (testo vigente, or
