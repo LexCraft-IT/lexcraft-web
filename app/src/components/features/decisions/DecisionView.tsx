@@ -12,6 +12,7 @@ import {
   describeNotice,
   formatDecisionCitation,
   formatDecisionHeading,
+  formatDecisionShort,
   httpsUrl,
   notFoundMessage,
 } from '../../../utils/decisionLinks';
@@ -23,6 +24,7 @@ import { sentenzaFromDecision } from '../dossier/dossierUtils';
 import { useHostDossier } from '../practice/readingHost';
 import { addToThisDossier } from '../practice/inDossier';
 import { DecisionDownloads } from './DecisionDownloads';
+import { HomonymChoice } from './HomonymChoice';
 import { DecisionAnchorsWithoutText } from './DecisionAnchorsWithoutText';
 import { DecisionTextView } from './DecisionTextView';
 import { DecisionCardContext } from './decisionCardContext';
@@ -253,7 +255,6 @@ export function DecisionView({
   answer, reference, onRetry, onChooseCandidate, onOpenPalette, actions, textSlot, noTextSlot, title,
 }: DecisionViewProps) {
   const [toast, setToast] = useState<{ message: string; type: ToastProps['type'] } | null>(null);
-  const linkClass = `inline-flex items-center text-primary-600 hover:underline dark:text-primary-400 ${TOUCH_TARGET_RESPONSIVE}`;
 
   const retry = (
     <div className="mt-2">
@@ -285,18 +286,7 @@ export function DecisionView({
     );
   } else if (answer.esito === 'ambigua') {
     body = (
-      <section className="space-y-3">
-        <Alert>Con questi estremi esistono più decisioni: scegli quella citata.</Alert>
-        <ul className="space-y-2">
-          {answer.candidati.map((c) => (
-            <li key={decisionPath(c.identita)}>
-              <DecisionChoice identity={c.identita} onChoose={onChooseCandidate} className={linkClass}>
-                {formatDecisionHeading(c.identita, c.attributi)}
-              </DecisionChoice>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <HomonymChoice title={formatDecisionShort(answer.candidati[0].identita)} candidates={answer.candidati} onChoose={onChooseCandidate} />
     );
   } else if (answer.esito === 'non_trovata') {
     body = (

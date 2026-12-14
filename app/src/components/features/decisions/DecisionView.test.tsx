@@ -284,7 +284,8 @@ describe('DecisionView', () => {
     expect(screen.getByRole('button', { name: 'Cerca nella barra di ricerca' })).toHaveClass(...target);
     refused.unmount();
     view(AMBIGUOUS);
-    for (const link of screen.getAllByRole('link')) expect(link).toHaveClass(...target);
+    // rifinitura 2: a choice's line is a 44 px target at every width
+    for (const link of screen.getAllByRole('link')) expect(link).toHaveClass('min-h-11');
   });
 
   it('draws its links readable on the dark page', () => {
@@ -293,7 +294,7 @@ describe('DecisionView', () => {
     expect(screen.getByRole('link', { name: /Apri sulla fonte/ })).toHaveClass(...buttonClassName('secondary', 'sm').split(/\s+/).filter(Boolean));
     consulta.unmount();
     view(AMBIGUOUS);
-    for (const link of screen.getAllByRole('link')) expect(link).toHaveClass('text-primary-600', 'dark:text-primary-400');
+    for (const link of screen.getAllByRole('link')) expect(link.querySelector('.font-serif')).toHaveClass('text-ink-900', 'dark:text-ink-50');
   });
 });
 
@@ -402,7 +403,9 @@ describe('DecisionView, a judgment of the ECtHR', () => {
     const links = screen.getAllByRole('link');
     expect(links.map((a) => a.getAttribute('href'))).toEqual([
       '/sentenze/corte-edu/30814/2006?data=2009-11-03', '/sentenze/corte-edu/30814/2006?data=2011-03-18']);
-    expect(links[1]).toHaveTextContent('Grande Camera · Sentenza · pronunciata il 18 marzo 2011 · ricorso n. 30814/06');
+    // rifinitura 2: what the two share is said once above, each line says what tells it apart
+    expect(links[1]).toHaveTextContent('Grande Camera · pronunciata il 18 marzo 2011');
+    expect(screen.getByText(/Due decisioni hanno questi estremi/)).toBeInTheDocument();
     fireEvent.click(links[1]);
     expect(onChooseCandidate).toHaveBeenCalledWith({ corte: 'corte_edu', numero: 30814, anno: 2006, data: '2011-03-18' });
   });
