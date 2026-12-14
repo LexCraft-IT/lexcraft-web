@@ -785,6 +785,15 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   Everything else is the palette's: what the box reads, the first row, Enter, the steps. The palette closing with no
   choice (Esc, a click outside, ✕) at its first step gives its words back to the field
   (`returnWordsToSearchField`); a choice empties it. No practice is closed.
+  **Rifinitura 2** (T184, G-808…G-818; where it differs, it wins over the paragraph below): from `md` the lists are a
+  sheet over the page, 46 rem wide, radius 18 px, `shadow-lg`, under the bars on a veil (`data-palette-veil`, the page's
+  ground at 55 % with a 2 px blur) that closes it at a press — it no longer pushes the page down (L-75 reversed); on a
+  phone the band stays in the flow. What the box reads is a line of an index (`PaletteEntry`, `paletteEntryParts`): what
+  it is in small capitals, the name in EB Garamond with the rubrica in italics, a line of particulars (testo vigente, or
+  «dichiarato illegittimo»), the article's first lines under a rule (`useArticlePeek`, on a phone too; Normattiva's note
+  calls dropped in the preview only, C7b), then the action and ↵; under a norm, «Le decisioni che citano …» opens the
+  decisions by norm. A topic's row names where it searches. «Cerca come» is a segmented choice on the stone with
+  «Automatico: letta come …» at its right; «Filtri avanzati», its state and the keys share one line at the foot.
   **The palette's look** (`CommandPalette`, the search menu's brief O1, 20 Oct 2026): on a computer a panel that
   drops from the field's form (`SEARCH_FIELD_FORM_ID` in `utils/searchFieldControl.ts`; floating-ui puts its top on
   the field's, as wide as the field, so it covers it, as tall as what it holds up to 640 px — Bill: one row is not a
