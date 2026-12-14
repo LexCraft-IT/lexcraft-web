@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as fx from './__fixtures__';
 import { impegniRange } from './__fixtures__/impegni';
-import { dueByPractice, passesFilter, proceedingLine, proceedingOf, type PracticeDeadline } from './practiceDeadlines';
+import { dueByPractice, overdueTasksByPractice, passesFilter, proceedingLine, proceedingOf, type PracticeDeadline } from './practiceDeadlines';
 
 const task = impegniRange.tasks[0];
 
@@ -45,6 +45,40 @@ describe('dueByPractice — what each practice waits for first (R8)', () => {
   });
 });
 
+describe('overdueTasksByPractice — nothing expired stays out of sight', () => {
+  const past = (id: string, day: string) => ({ ...task, id, day, planned_date: day, due_date: day });
+
+  it('a practice that waits for an event keeps the event, and its expired tasks are counted beside it with the oldest day', () => {
+    const tasks = [past('t1', '2027-03-08'), past('t2', '2027-03-01'), { ...task, id: 't3' }];
+    const due = dueByPractice([fx.eventHearing], tasks, []);
+    expect(due.get('P-001')?.kind).toBe('hearing');
+    // The task planned on the 12th is not past (today is the 10th).
+    expect(overdueTasksByPractice(tasks, fx.TODAY, due).get('P-001')).toEqual({ count: 2, day: '2027-03-01' });
+  });
+
+  it('a task counts on its deadline: planned yesterday and due in a month has expired nothing', () => {
+    const plannedPast = { ...task, day: '2027-03-09', planned_date: '2027-03-09', due_date: '2027-04-09' };
+    expect(overdueTasksByPractice([plannedPast], fx.TODAY, dueByPractice([fx.eventHearing], [plannedPast], [])).has('P-001')).toBe(false);
+  });
+
+  it('where the row\'s own term is the expired task, that one is not counted twice', () => {
+    const one = [past('t1', '2027-03-08')];
+    expect(overdueTasksByPractice(one, fx.TODAY, dueByPractice([], one, [])).has('P-001')).toBe(false);
+    // The row says the task of the 1st; the sign is about the other, of the 8th: its day, not the row's again.
+    const two = [past('t1', '2027-03-08'), past('t2', '2027-03-01')];
+    expect(overdueTasksByPractice(two, fx.TODAY, dueByPractice([], two, [])).get('P-001')).toEqual({ count: 1, day: '2027-03-08' });
+    // Two tasks on the row's own day: one is the row's, the other still counts.
+    const twins = [past('t1', '2027-03-01'), past('t2', '2027-03-01'), past('t3', '2027-03-05')];
+    expect(overdueTasksByPractice(twins, fx.TODAY, dueByPractice([], twins, [])).get('P-001')).toEqual({ count: 2, day: '2027-03-01' });
+  });
+
+  it('never the task that is an event, one an event made, a closed one, or one of no practice; nothing while today is not known', () => {
+    const others = [{ ...past('a', '2027-03-01'), is_event_task: true }, { ...past('b', '2027-03-01'), work_event_id: 'evt-1' }, { ...past('c', '2027-03-01'), completed_at: '2027-03-02T10:00:00.000Z' }, { ...past('d', '2027-03-01'), practice: null }];
+    expect(overdueTasksByPractice(others, fx.TODAY, new Map()).size).toBe(0);
+    expect(overdueTasksByPractice([past('t1', '2027-03-01')], '', new Map()).size).toBe(0);
+  });
+});
+
 describe('a practice\'s proceeding on its row', () => {
   it('is its open one, else its first; never another practice\'s or a trashed one', () => {
     const closedFirst = { ...fx.proceedingCivil, code: 'P-001-B', status: 'closed' as const };
@@ -64,10 +98,11 @@ describe('a practice\'s proceeding on its row', () => {
 });
 
 describe('passesFilter — the filters of the list', () => {
-  const entry = (day: string | null, status: PracticeDeadline['practice']['status'] = 'active'): PracticeDeadline => ({
+  const entry = (day: string | null, status: PracticeDeadline['practice']['status'] = 'active', expiredTasks = 0): PracticeDeadline => ({
     practice: { ...fx.practiceActive, status },
     proceeding: null,
     due: day ? { day, time: null, title: 'Termine', kind: 'deadline', reference: null } : null,
+    overdueTasks: expiredTasks > 0 ? { count: expiredTasks, day: '2027-03-01' } : null,
   });
 
   it('«Scadute» keeps the past, «Questa settimana» today and the seven days after, «Senza eventi» who waits for nothing', () => {
@@ -82,6 +117,14 @@ describe('passesFilter — the filters of the list', () => {
       expect([passesFilter(entry(day), 'overdue', fx.TODAY), passesFilter(entry(day), 'week', fx.TODAY), passesFilter(entry(day), 'none', fx.TODAY)]).toEqual([overdue, week, none]);
       expect(passesFilter(entry(day), 'all', fx.TODAY)).toBe(true);
     }
+  });
+
+  it('a practice with an expired task is in «Scadute», whatever its term; it is not one «Senza eventi»', () => {
+    // Its hearing is in eight days: the row stays on the hearing, the filter still finds it.
+    expect(passesFilter(entry('2027-03-18', 'active', 1), 'overdue', fx.TODAY)).toBe(true);
+    expect(passesFilter(entry('2027-03-18', 'active', 1), 'week', fx.TODAY)).toBe(false);
+    expect(passesFilter(entry('2027-03-12', 'active', 1), 'week', fx.TODAY)).toBe(true);
+    expect(passesFilter(entry(null, 'active', 1), 'none', fx.TODAY)).toBe(false);
   });
 
   it('a dossier with no practice waits for nothing; a closed practice is only in «Tutte»', () => {
