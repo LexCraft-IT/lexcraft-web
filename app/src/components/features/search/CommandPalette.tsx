@@ -215,8 +215,8 @@ const noHeight = () => null;
 /** What a topic's row, line and status say (C6): the topic window searches every court that reads words, not one. */
 /** Where a topic is searched, as its page says it (`DecisionSearchTabView`'s sources). */
 /** The words that find the doors of «Fonti» (G-790), and each row's cmdk value. */
-const RASSEGNE_DOOR_WORDS = 'massimario rassegne del massimario';
-const MEASURES_DOOR_WORDS = 'prassi e autorità autorita provvedimenti';
+const RASSEGNE_DOOR_WORDS = 'massimario rassegne';
+const MEASURES_DOOR_WORDS = 'prassi autorità autorita provvedimenti';
 /** «Prassi e autorità»'s page (`App.tsx`). */
 const MEASURES_PAGE = '/provvedimenti';
 

@@ -5,6 +5,9 @@ import type { ReactNode } from 'react';
 
 const account = vi.hoisted(() => ({ devMode: false }));
 vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ devMode: account.devMode }) }));
+// The surface (`useSurface`): not known, as before the local server answers, unless a test says the app.
+const surface = vi.hoisted(() => ({ value: undefined as 'web' | 'app' | undefined }));
+vi.mock('../../hooks/useSurface', () => ({ useSurface: () => surface.value }));
 
 import { homeOn, sectionForPath, sectionsOn } from './sections';
 import { sectionOfDossierKind, sectionStore, useSection } from './useSection';
@@ -15,6 +18,7 @@ function render(path: string) {
 }
 
 beforeEach(() => {
+  surface.value = undefined;
   account.devMode = false;
   sectionStore.setState({ section: 'opus', dossierKind: 'lavoro' });
   vi.unstubAllEnvs();
@@ -128,5 +132,24 @@ describe('the app is Work alone (G-788, G-789)', () => {
   it('keeps the web\'s sections, with «Ricerca» for Work (G-775)', () => {
     expect(sectionsOn('web').map((section) => [section.id, section.name])).toEqual([['opus', 'Ricerca'], ['gymnasium', 'Learn'], ['academia', 'Labs'], ['forum', 'Forum']]);
     expect(sectionsOn('web')[0].home).toBe('/');
+  });
+});
+
+// G-788: the app is Work alone, so the section it keeps is Work's: a page of Learn or of the Forum does not make it the
+// last one, and one kept from before goes back to Work (the Scrivania and a task added without a practice read it).
+describe('useSection in the desktop app', () => {
+  it('keeps Work on a page of Learn, and takes a section kept from before back to Work', () => {
+    surface.value = 'app';
+    sectionStore.setState({ section: 'forum', dossierKind: 'lavoro' });
+    const { result } = render('/learn/ripasso');
+    expect(result.current.section).toBe('opus');
+    expect(sectionStore.getState().section).toBe('opus');
+    expect(sectionStore.getState().dossierKind).toBe('lavoro');
+  });
+
+  it('on the web a page of Learn still makes it the last section', () => {
+    surface.value = 'web';
+    render('/learn/ripasso');
+    expect(sectionStore.getState().section).toBe('gymnasium');
   });
 });

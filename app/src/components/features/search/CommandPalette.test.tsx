@@ -1175,6 +1175,12 @@ describe('CommandPalette — Fonti', () => {
     expect(screen.queryByRole('option', { name: 'Rassegne del Massimario' })).toBeNull();
     fireEvent.change(field, { target: { value: 'garante' } });
     expect(screen.queryByRole('option', { name: 'Prassi e autorità' })).toBeNull();
+    // Not by the small words of their names, which start many a citation.
+    for (const value of ['e', 'del']) {
+      fireEvent.change(field, { target: { value } });
+      expect(screen.queryByRole('option', { name: 'Prassi e autorità' }), value).toBeNull();
+      expect(screen.queryByRole('option', { name: 'Rassegne del Massimario' }), value).toBeNull();
+    }
   });
 
   it('draws neither where nothing opens them', () => {

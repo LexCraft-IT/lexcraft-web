@@ -361,6 +361,7 @@ function WebLink({ label, path, icon: Icon, layout, onOpened }: { label: string;
   const words = layout !== 'rail';
   const name = `${label}, si apre nel browser`;
   return (
+    // bare-button: a row of the bar drawn as its entries (icon, word, the arrow out), as the narrow/widen control.
     <button
       ref={setEl}
       type="button"

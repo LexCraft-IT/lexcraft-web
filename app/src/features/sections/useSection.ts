@@ -100,13 +100,20 @@ export function useSection() {
   const setSection = sectionStore((s) => s.setSection);
   const fromPath = sectionForPath(pathname);
   // Work, or «Ricerca» where Work is not (the web, G-775).
-  const surface = useSurface() ?? 'web';
+  const known = useSurface();
+  const surface = known ?? 'web';
   const all = sectionsOn(surface);
 
-  // A page of one section makes it the last one, so the Corpus pages after it keep it.
+  // A page of one section makes it the last one, so the Corpus pages after it keep it. Not in the app, which is Work
+  // alone (G-788): there the last section is Work's, and one kept from before (Learn, the Forum) goes back to it, or the
+  // pages that read it (the Scrivania's practices, a task added without a practice) would act for a section not there.
   useEffect(() => {
+    if (known === 'app') {
+      if (stored !== 'opus') setSection('opus');
+      return;
+    }
     if (fromPath) setSection(fromPath);
-  }, [fromPath, setSection]);
+  }, [known, fromPath, stored, setSection]);
 
   // The change this instance started stops when it goes: its wait for the new title (two timers and an observer)
   // would otherwise outlive it, and in a test outlive the page itself. The phone's drawer stays mounted when it
