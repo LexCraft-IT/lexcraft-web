@@ -44,7 +44,9 @@ describe('CaseLawRow', () => {
 
   it('shows the exact date when known, else the year', () => {
     show(<CaseLawRow label="A" date="2026-09-01" year={2026} />);
-    expect(screen.getByText('1 settembre 2026')).toHaveAttribute('datetime', '2026-09-01');
+    // Rifinitura 2: an index's date column, short; the whole date is its title.
+    expect(screen.getByText('1 set. 2026')).toHaveAttribute('datetime', '2026-09-01');
+    expect(screen.getByText('1 set. 2026')).toHaveAttribute('title', '1 settembre 2026');
     show(<CaseLawRow label="B" year={2019} />);
     expect(screen.getByText('2019').tagName).toBe('TIME');
     show(<CaseLawRow label="C" />);
@@ -54,6 +56,8 @@ describe('CaseLawRow', () => {
   it('takes the date as the caller words it', () => {
     show(<CaseLawRow label="A" date="2026-09-01" whenLabel="Ordinanza depositata il 1 settembre 2026" />);
     expect(screen.getByText('Ordinanza depositata il 1 settembre 2026')).toBeInTheDocument();
+    // the kind of decision beside the name, in an index's words
+    expect(screen.getByText('ordinanza')).toBeInTheDocument();
   });
 
   it('shows the badges and the footer', () => {
@@ -62,11 +66,10 @@ describe('CaseLawRow', () => {
     expect(screen.getByText('Fonte: X')).toBeInTheDocument();
   });
 
-  it('colours the chip by court, one key for every source', () => {
-    show(<CaseLawRow label="Cass. civ." /> );
-    show(<CaseLawRow label="Corte cost." />);
-    expect(screen.getByText('Cass. civ.')).toHaveClass('bg-[oklch(93.5%_0.032_262)]');
-    expect(screen.getByText('Corte cost.')).toHaveClass('bg-purple-100');
+  it('names the decision in EB Garamond, in ink: the court is in the name, not in a colour (rifinitura 2)', () => {
+    show(<CaseLawRow label="Cass. civ." />);
+    expect(screen.getByText('Cass. civ.')).toHaveClass('font-serif');
+    expect(screen.getByText('Cass. civ.').className).not.toMatch(/bg-/);
   });
 });
 
