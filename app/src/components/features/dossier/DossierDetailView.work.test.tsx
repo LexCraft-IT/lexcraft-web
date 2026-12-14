@@ -121,7 +121,7 @@ describe('DossierDetailView and Work: three states', () => {
     expect(api.sent.some((c) => c.method === 'delete')).toBe(false);
   });
 
-  it('Work present, dossier with a practice: the code and state over the name, the practice in four boxes, six tabs, one full button and the rest in «Altre azioni» (R9)', async () => {
+  it('Work present, dossier with a practice: the code and state over the name, the practice in four boxes, seven tabs, one full button and the rest in «Altre azioni» (R9, G-792)', async () => {
     workStore.setState({ gate: { state: 'present', status: fx.status } });
     api = fakeWorkApi({ ...routes, 'DELETE /work/practices/P-001': { data: { code: 'P-001', version: 4 } } });
     renderView(lavoro(fx.practiceActive.dossierId));
@@ -137,12 +137,13 @@ describe('DossierDetailView and Work: three states', () => {
     expect(screen.queryByText(/Un evento è scaduto/)).toBeNull();
     // No line of facts («Pratica di lavoro · creata il…») over the boxes.
     expect(screen.queryByText(/creata il/)).toBeNull();
-    // Six tabs in the order of the work, each with what it holds where that is a number: the tasks and the parties are
-    // in «Quadro», the acts with the documents, the diary in «Diario».
-    expect(tabs()).toEqual(['Quadro', 'Procedimenti', 'Atti e documenti', 'Fonti', 'Diario', 'Contabilità']);
+    // Seven tabs in the order of the work, each with what it holds where that is a number: the tasks and the parties
+    // are in «Quadro», the diary in «Diario»; the acts (the product) and the documents (the material) stay two.
+    expect(tabs()).toEqual(['Quadro', 'Procedimenti', 'Atti', 'Documenti', 'Fonti', 'Diario', 'Contabilità']);
     expect(screen.getByRole('tablist', { name: 'Sezioni della pratica' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /^Procedimenti/ })).toHaveTextContent('Procedimenti, 1');
-    await waitFor(() => expect(screen.getByRole('tab', { name: /^Atti e documenti/ })).toHaveTextContent('Atti e documenti, 3'));
+    await waitFor(() => expect(screen.getByRole('tab', { name: /^Documenti/ })).toHaveTextContent('Documenti, 3'));
+    expect(screen.getByRole('tab', { name: /^Atti/ })).toHaveTextContent('Atti, 0');
     expect(screen.getByRole('tab', { name: /^Fonti/ })).toHaveTextContent('Fonti, 0');
     // On the web's surface a page opens on «Fonti»; «Quadro» is a click away.
     expect(screen.getByRole('tab', { name: /^Fonti/ })).toHaveAttribute('aria-selected', 'true');
@@ -172,8 +173,10 @@ describe('DossierDetailView and Work: three states', () => {
     workStore.setState({ gate: { state: 'present', status: fx.status } });
     api = fakeWorkApi(routes);
     renderView(lavoro(fx.practiceActive.dossierId));
-    // Never «Fonti» first and then a change; nor the dossier's row of buttons first and the practice's head after.
+    // Never «Fonti» first and then a change; nor the dossier's row of buttons first and the practice's head after; nor
+    // the dossier's four tabs first: while the practice is read the row is already the practice's.
     expect(screen.queryByRole('tab', { name: /^Fonti/, selected: true })).toBeNull();
+    expect(tabs()).toEqual(['Quadro', 'Procedimenti', 'Atti', 'Documenti', 'Fonti', 'Diario', 'Contabilità']);
     expect(screen.queryByRole('button', { name: 'Esporta' })).toBeNull();
     expect(screen.queryByText(/creata il/)).toBeNull();
     await waitFor(() => expect(screen.getByRole('tab', { name: 'Quadro' })).toHaveAttribute('aria-selected', 'true'));
@@ -212,24 +215,27 @@ describe('DossierDetailView and Work: three states', () => {
     await waitFor(() => expect(screen.getByRole('tab', { name: 'Quadro' })).toHaveAttribute('aria-selected', 'true'));
   });
 
-  it('the «Atti e documenti» count waits for both counts: half a count would read as the whole', async () => {
+  it('a count that could not be read is not drawn: «Documenti» says no number, never a zero', async () => {
     workStore.setState({ gate: { state: 'present', status: fx.status } });
     api = fakeWorkApi({ ...routes, 'GET /work/practices/P-001/documents/summary': { status: 500, data: { detail: 'boom' } } });
     renderView(lavoro(fx.practiceActive.dossierId));
     await screen.findByLabelText('La pratica in breve');
     await waitFor(() => expect(api.work()).toContain('GET /work/practices/P-001/documents/summary'));
-    expect(screen.getByRole('tab', { name: /^Atti e documenti/ }).querySelector('[data-tab-count]')).toBeNull();
+    expect(screen.getByRole('tab', { name: /^Documenti/ }).querySelector('[data-tab-count]')).toBeNull();
+    expect(screen.getByRole('tab', { name: /^Atti/ })).toHaveTextContent('Atti, 0');
   });
 
-  it('«Aggiungi» offers an impegno first, then what goes into the dossier', async () => {
+  it('«Aggiungi» offers a hearing or a term first, then what goes into the dossier; a task is the Quadro\'s quick field alone (G-806)', async () => {
     workStore.setState({ gate: { state: 'present', status: fx.status } });
     api = fakeWorkApi(routes);
     renderView(lavoro(fx.practiceActive.dossierId));
     await screen.findByLabelText('La pratica in breve');
     await userEvent.click(screen.getByRole('button', { name: 'Aggiungi' }));
-    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Impegno: udienza, termine o compito', 'Articoli da una norma', 'Nota', 'Cerca un articolo']);
-    await userEvent.click(screen.getByRole('menuitem', { name: /^Impegno/ }));
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Udienza o termine', 'Articoli da una norma', 'Nota', 'Cerca un articolo']);
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Udienza o termine' }));
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    // No «Nuovo impegno» anywhere on the page.
+    expect(screen.queryByRole('button', { name: 'Nuovo impegno' })).toBeNull();
   });
 
   it('opens on the section the address asks for; the old «diario» is «Diario», with the practice\'s diary first (W2)', async () => {
@@ -243,7 +249,7 @@ describe('DossierDetailView and Work: three states', () => {
     expect(screen.getByRole('heading', { name: 'Le date delle fonti e delle note' })).toBeInTheDocument();
   });
 
-  it('the old «?vista=parti» opens «Quadro», where the parties are; «?vista=atti» opens «Atti e documenti», the acts under the documents (R9)', async () => {
+  it('the old «?vista=parti» opens «Quadro», where the parties are; «Atti» and «Documenti» are two tabs, each its own (G-792)', async () => {
     window.history.replaceState({}, '', '/pratiche?vista=parti');
     workStore.setState({ gate: { state: 'present', status: fx.status } });
     api = fakeWorkApi(routes);
@@ -256,14 +262,16 @@ describe('DossierDetailView and Work: three states', () => {
     window.history.replaceState({}, '', '/pratiche?vista=atti');
     api = fakeWorkApi(routes);
     renderView(lavoro(fx.practiceActive.dossierId));
-    await waitFor(() => expect(screen.getByRole('tab', { name: /^Atti e documenti/ })).toHaveAttribute('aria-selected', 'true'));
-    expect(screen.queryByRole('tab', { name: /^Atti$/ })).toBeNull();
+    await screen.findByLabelText('La pratica in breve');
+    expect(screen.getByRole('tab', { name: /^Atti/ })).toHaveAttribute('aria-selected', 'true');
     const panel = screen.getByRole('tabpanel');
-    // The practice's documents first, then the dossier's acts under their own heading.
-    const documents = await within(panel).findByRole('heading', { name: 'Documenti' });
-    const acts = within(panel).getByRole('heading', { name: 'Atti' });
-    expect(documents.compareDocumentPosition(acts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // «Atti» shows the dossier's acts and nothing of the practice's documents…
     expect(within(panel).getByTestId('atti').closest('[hidden]')).toBeNull();
+    expect(within(panel).queryByRole('heading', { name: 'Documenti' })).toBeNull();
+    // …and «Documenti» the practice's documents, the acts hidden.
+    await userEvent.click(screen.getByRole('tab', { name: /^Documenti/ }));
+    expect(await within(panel).findByRole('heading', { name: 'Documenti' })).toBeInTheDocument();
+    expect(within(panel).getByTestId('atti').closest('[hidden]')).not.toBeNull();
   });
 
   it('a study dossier opened with an address left from a practice («?vista=diario») opens on «Fonti»', async () => {

@@ -79,7 +79,19 @@ export function PracticeDeadlineList({ dossiers, practices, today, ready, label 
                       </>
                     )}
                   </span>
-                  {!closed && <TermChip day={due?.day} today={today} className="max-md:col-start-2 max-md:justify-self-start md:justify-self-end" />}
+                  {!closed && (
+                    <span className="flex flex-col items-start gap-1 max-md:col-start-2 md:items-end">
+                      <TermChip day={due?.day} today={today} />
+                      {/* What the row's own term does not say: a task of the practice that expired (nothing expired stays out of sight). */}
+                      {entry.overdueTasks && (
+                        <TermChip
+                          day={entry.overdueTasks.day}
+                          today={today}
+                          term={{ text: entry.overdueTasks.count === 1 ? 'un compito scaduto' : `${entry.overdueTasks.count} compiti scaduti`, tone: 'overdue', daysLeft: null }}
+                        />
+                      )}
+                    </span>
+                  )}
                 </>
               ) : null}
             </Link>

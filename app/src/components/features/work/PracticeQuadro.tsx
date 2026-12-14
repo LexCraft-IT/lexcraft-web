@@ -65,7 +65,7 @@ function LatestDocuments({ practice, onAll }: { practice: string; onAll?: () => 
       {read.failed && !read.data ? (
         <ReadError what="i documenti" onRetry={read.retry} />
       ) : read.data && documents.length === 0 ? (
-        <p className={cn('text-sm', MUTED)}>Nessun documento: si caricano in «Atti e documenti».</p>
+        <p className={cn('text-sm', MUTED)}>Nessun documento: si caricano in «Documenti».</p>
       ) : (
         <ul className={QUADRO_LIST}>
           {documents.map((document) => (

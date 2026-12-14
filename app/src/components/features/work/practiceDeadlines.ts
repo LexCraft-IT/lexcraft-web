@@ -16,6 +16,12 @@ export interface PracticeDue {
   reference: string | null;
 }
 
+/** The practice's tasks whose day is past, beside what its row waits for: how many, and the day of the oldest. */
+export interface OverdueTasks {
+  count: number;
+  day: string;
+}
+
 /** A practice as the list by deadline draws it (R8). */
 export interface PracticeDeadline {
   practice: WorkPractice;
@@ -23,6 +29,8 @@ export interface PracticeDeadline {
   proceeding: WorkProceeding | null;
   /** Its earliest open dated event, a past one included (an expired term is the first thing to see); with no event, its earliest dated task. */
   due: PracticeDue | null;
+  /** Its expired tasks that the row's own term does not say: the row shows them as one more red sign. */
+  overdueTasks: OverdueTasks | null;
 }
 
 export type DeadlineFilter = 'all' | 'overdue' | 'week' | 'none';
@@ -50,12 +58,44 @@ export function dueByPractice(events: readonly WorkEvent[], tasks: readonly Work
   }
   const withEvent = new Set(due.keys());
   for (const task of tasks) {
-    const day = task.due_date ?? task.planned_date ?? task.day;
-    if (task.practice === null || day === null || withEvent.has(task.practice)) continue;
-    if (task.is_event_task || task.work_event_id !== null || task.completed_at !== null || task.deleted_at !== null) continue;
+    const day = taskDay(task);
+    if (task.practice === null || day === null || withEvent.has(task.practice) || !isOwnTask(task)) continue;
     offer(task.practice, { day, time: task.due_date !== null ? task.due_time : task.planned_time, title: task.title, kind: 'task', reference: null });
   }
   return due;
+}
+
+/** The day a plain task counts on: its deadline, else its planned day (the core's own `day` as the last word). */
+const taskDay = (task: WorkRangeTask): string | null => task.due_date ?? task.planned_date ?? task.day;
+/** A plain open task: not the task that IS an event, nor one an event made (those are the event's). */
+const isOwnTask = (task: WorkRangeTask): boolean => !task.is_event_task && task.work_event_id === null && task.completed_at === null && task.deleted_at === null;
+
+/**
+ * Per practice, its expired tasks that its row does not already say (G-815, Guglielmo on 14 Dec 2026: the row stays on
+ * its next hearing or term, and «niente di scaduto resta nascosto fuori dall'Agenda»): a practice that waits for an
+ * event keeps that event on its row, and a task whose day is past is one more red sign beside it. Where the row's own
+ * term IS a task (a practice with no event) and it is past, the row is red already: that one task is not counted twice.
+ */
+export function overdueTasksByPractice(tasks: readonly WorkRangeTask[], today: string, due: ReadonlyMap<string, PracticeDue>): Map<string, OverdueTasks> {
+  const found = new Map<string, OverdueTasks>();
+  if (!today) return found;
+  // Each practice's expired days, one per task.
+  const days = new Map<string, string[]>();
+  for (const task of tasks) {
+    const day = taskDay(task);
+    if (task.practice === null || day === null || day >= today || !isOwnTask(task)) continue;
+    days.set(task.practice, [...(days.get(task.practice) ?? []), day]);
+  }
+  for (const [practice, expired] of days) {
+    const own = due.get(practice);
+    // The row's own term is one of them: that one leaves, count and day, so the sign's day is of a task not yet said.
+    if (own?.kind === 'task' && own.day < today) {
+      const at = expired.indexOf(own.day);
+      if (at >= 0) expired.splice(at, 1);
+    }
+    if (expired.length > 0) found.set(practice, { count: expired.length, day: expired.reduce((oldest, day) => (day < oldest ? day : oldest)) });
+  }
+  return found;
 }
 
 /** A practice's proceeding for its row: the first open one, else the first. */
@@ -74,15 +114,19 @@ export function proceedingLine(proceeding: WorkProceeding | null): string[] {
   return [proceeding.subject?.trim().replace(/\.$/, ''), where, docket ? `R.G. ${docket}` : null].filter((part): part is string => Boolean(part));
 }
 
-/** Whether a practice passes a filter of the list: «Scadute», «Questa settimana» (today and the seven days after), «Senza eventi». */
+/**
+ * Whether a practice passes a filter of the list: «Scadute» (its term is past, or it has an expired task), «Questa
+ * settimana» (its term is today or in the seven days after), «Senza eventi» (it waits for nothing and nothing expired).
+ */
 export function passesFilter(entry: PracticeDeadline | undefined, filter: DeadlineFilter, today: string): boolean {
   if (filter === 'all') return true;
   // A closed practice waits for nothing and misses nothing: it is only in «Tutte».
   if (entry?.practice.status === 'closed') return false;
   const left = termOf(entry?.due?.day, today).daysLeft;
-  if (filter === 'none') return left === null;
-  if (left === null) return false;
-  return filter === 'overdue' ? left < 0 : left >= 0 && left <= TERM_NEAR_DAYS;
+  const expiredTasks = entry?.overdueTasks?.count ?? 0;
+  if (filter === 'none') return left === null && expiredTasks === 0;
+  if (filter === 'overdue') return (left !== null && left < 0) || expiredTasks > 0;
+  return left !== null && left >= 0 && left <= TERM_NEAR_DAYS;
 }
 
 /**
@@ -110,12 +154,19 @@ export function usePracticeDeadlines(present: boolean, today: string) {
   );
   const byDossier = useMemo(() => {
     const due = dueByPractice(events.data ?? [], tasks.data ?? [], rules.data ?? []);
+    const overdue = overdueTasksByPractice(tasks.data ?? [], today, due);
     const map = new Map<string, PracticeDeadline>();
     for (const practice of practices.data ?? []) {
-      map.set(practice.dossierId, { practice, proceeding: proceedingOf(practice.code, proceedings.data ?? []), due: due.get(practice.code) ?? null });
+      map.set(practice.dossierId, {
+        practice,
+        proceeding: proceedingOf(practice.code, proceedings.data ?? []),
+        due: due.get(practice.code) ?? null,
+        // A closed practice waits for nothing and misses nothing.
+        overdueTasks: practice.status === 'closed' ? null : (overdue.get(practice.code) ?? null),
+      });
     }
     return map;
-  }, [practices.data, events.data, proceedings.data, rules.data, tasks.data]);
+  }, [practices.data, events.data, proceedings.data, rules.data, tasks.data, today]);
   const retry = () => {
     practices.retry();
     events.retry();

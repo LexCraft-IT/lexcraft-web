@@ -775,6 +775,27 @@ describe('DossierListView — one «Nuova pratica», and the practices by deadli
     expect(asked?.params).toEqual({ from: '2026-09-11', to: '2027-09-06' });
   });
 
+  it('nothing expired stays out of sight: a practice that waits for a hearing also shows its expired task, in red', async () => {
+    const expired = { ...impegniRange.tasks[0], title: 'Sentire il perito', day: '2027-03-08', planned_date: '2027-03-08', due_date: '2027-03-08' };
+    work({ 'GET /work/events': { data: { events: [fx.eventHearing] } }, 'GET /work/impegni': { data: { ...impegniRange, tasks: [expired] } } });
+    appStore.setState({ dossiers: [fornitura] });
+    renderList();
+    const row = await screen.findByRole('link', { name: /Fornitura Alfa/ });
+    // The row stays on its next hearing, with its own count…
+    expect(within(row).getByText(/Prima udienza/)).toBeInTheDocument();
+    expect(within(row).getByText('tra 8 giorni')).toHaveAttribute('data-term', 'later');
+    expect(row.querySelector('[data-day-block]')).toHaveAttribute('data-day-block', 'later');
+    // …and one more sign says the task that expired, with its day as the title.
+    const sign = within(row).getByText('un compito scaduto');
+    expect(sign).toHaveAttribute('data-term', 'overdue');
+    expect(sign).toHaveAttribute('title', 'lunedì 8 marzo 2027');
+    // It is found by «Scadute», and the page's sentence counts it.
+    expect(screen.getByRole('button', { name: /^Scadute/ })).toHaveTextContent('Scadute, 1');
+    expect(screen.getByText('1 pratica aperta: 1 compito scaduto.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Scadute/ }));
+    expect(names()).toEqual(['Fornitura Alfa']);
+  });
+
   it('a read of the tasks that fails is said too: a practice that waits for a task never reads «nessun termine»', async () => {
     work({ 'GET /work/events': { data: { events: [] } }, 'GET /work/impegni': { status: 500, data: { detail: 'boom' } } });
     appStore.setState({ dossiers: [fornitura] });
