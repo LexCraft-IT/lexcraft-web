@@ -201,6 +201,10 @@
   --container-frame-full: 150rem;
   --container-measure: 70ch;
   --container-reading: 35rem;
+  /* `beside:`, 1100 px (R4, G-811; G-740): from here «A margine» stands beside a source's text and the reading bar's
+     tools say their word; below it the voices go under the text, closed. `MARGIN_BESIDE_QUERY` is the same number
+     for the scripts (`theme.test.ts` keeps the two equal). */
+  --breakpoint-beside: 68.75rem;
 }
 
 /* `dur` of `lib/motion.ts`, for CSS (LC98): `duration-(--dur-pop)`, `var(--dur-press)`. Out of `@theme`, which would

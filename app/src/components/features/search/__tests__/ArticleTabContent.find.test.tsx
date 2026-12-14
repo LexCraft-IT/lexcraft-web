@@ -166,7 +166,7 @@ describe('ArticleTabContent — «Cerca nel testo» opens the find window', () =
     showInTab(article({ article_text: ACCENTED.text }));
     // each of the two words is on the page, outside the text root
     expect(screen.getByText('Giurisprudenza')).toBeInTheDocument();
-    expect(document.body.textContent).toContain('Alla pratica');
+    expect(document.body.textContent).toContain('Al dossier');
     toggleFind();
     for (const word of ['Giurisprudenza', 'dossier']) {
       typeQuery(word);
@@ -228,7 +228,7 @@ describe('ArticleTabContent — «Cerca nel testo» opens the find window', () =
 
   it('leaves the other tools where they are', () => {
     show(article());
-    for (const name of [/^Note/, /^Evidenziazioni/, 'Alla pratica', 'Altre azioni sull’articolo']) {
+    for (const name of [/^Note/, /^Evidenziazioni/, 'Al dossier', 'Altre azioni sull’articolo']) {
       expect(screen.getAllByRole('button', { name }).length).toBeGreaterThan(0);
     }
   });

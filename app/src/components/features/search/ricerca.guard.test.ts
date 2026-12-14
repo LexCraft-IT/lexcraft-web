@@ -29,8 +29,9 @@ const CONFIRMATIONS: string[] = [];
  * Luca's choice (LC142, option A, L-74's «strictly necessary»): `SelectionPopup`'s island, where the paragraph goes on
  * far below the selected words; under the paragraph otherwise.
  */
-// The open article's bar and row portal their tools into the act's head (`actHeadSlots`, Luca 28-11): in the page, no window.
-const ALLOWED = ['search/CommandPalette.tsx', 'search/ArticleTabContent.tsx', 'search/BlockSpace.tsx', 'practice/usePracticeSaveActions.tsx', 'search/ReadingToolbar.tsx', 'practice/PracticeRowShell.tsx'];
+// The open article's bar portals its tools into the act's head (`actHeadSlots`, Luca 28-11), and a window's article
+// draws «A margine» in the row's shared place (`windowPanel`): in the page, no window.
+const ALLOWED = ['search/CommandPalette.tsx', 'search/ArticleTabContent.tsx', 'search/BlockSpace.tsx', 'practice/usePracticeSaveActions.tsx', 'search/ReadingToolbar.tsx'];
 const STYLED = files.filter((name) => !UNSTYLED.includes(name));
 
 // LC113: the search and the reader speak the common components' language, as Pratiche (LC106), Opus (LC110) and Learn

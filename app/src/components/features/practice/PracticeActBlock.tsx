@@ -2,7 +2,7 @@ import { useVariante } from '../../../spike/variante';
 import { ActHeadSlotsContext, type ActHeadSlots } from './actHeadSlots';
 import { ActCommandBar } from './ActCommandBar';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { BookOpen, ChevronDown, FileDown, FolderMinus, GitBranch, GripVertical, Loader2, MoreHorizontal, Plus, Trash2 } from 'lucide-react';
+import { BookOpen, ChevronDown, FileDown, FolderMinus, GitBranch, GripVertical, Loader2, MoreHorizontal, Plus, Quote, Trash2 } from 'lucide-react';
 import { useSortable } from '@dnd-kit/sortable';
 import { DRAG_ROLE_DESCRIPTION } from './dragAnnouncements';
 import { CSS } from '@dnd-kit/utilities';
@@ -10,7 +10,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { cn } from '../../../lib/utils';
 import { useAppStore } from '../../../store/useAppStore';
 import type { ArticleData, Norma } from '../../../types';
-import { MenuButton } from '../../ui/MenuButton';
+import { MenuButton, type MenuItem } from '../../ui/MenuButton';
 import { Button } from '../../ui/Button';
 import { buttonClassName } from '../../ui/buttonStyles';
 import { useSimpleReading } from './simpleReading';
@@ -18,7 +18,8 @@ import { removePracticeActWithUndo } from './practiceUndo';
 import { articleItemIds, removeFromDossierAndTable, useActItemIds } from './inDossier';
 import { Z_INDEX } from '../../../constants/zIndex';
 import { HIDDEN_SCROLLBAR } from '../../../constants/interactions';
-import { RecitalsCommand } from '../recitals/RecitalsCommand';
+import { RECITALS_LABEL, RecitalsCommand, RecitalsOpener } from '../recitals/RecitalsCommand';
+import { hasRecitals } from '../../../utils/sources/recital';
 import { TreeViewPanel } from '../search/TreeViewPanel';
 import { AnnexSuggestion } from '../search/AnnexSuggestion';
 import { ArticleNavigation } from '../workspace/ArticleNavigation';
@@ -236,7 +237,8 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
   const [statusSlot, setStatusSlot] = useState<HTMLElement | null>(null);
   const [headStatusSlot, setHeadStatusSlot] = useState<HTMLElement | null>(null);
   const [toolsSlot, setToolsSlot] = useState<HTMLElement | null>(null);
-  const [cmdsSlot, setCmdsSlot] = useState<HTMLElement | null>(null);
+  // The way to the act's recitals, for the entry of «Altre azioni» (`RecitalsOpener` holds it while the act has them).
+  const openRecitals = useRef<(() => void) | null>(null);
 
   // Study Mode's tools write notes keyed by the article, not the version: never on a past text (gotcha 32).
   const isLocked = (article: ArticleData | undefined) =>
@@ -418,21 +420,25 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
       setStatusSlot={setStatusSlot}
       head={actHeadLine}
       setToolsSlot={setToolsSlot}
-      onViewPdf={act.norma.urn ? () => onViewPdf(act.norma.urn as string) : undefined}
-      commands={<RecitalsCommand act={act.norma} compact="sm" />}
-      end={{ icon: <Trash2 aria-hidden />, label: "Rimuovi l'atto", title: "Rimuovi l'atto", onClick: () => removePracticeActWithUndo(practiceId, act.id) }}
       structure={structurePanel}
     >
       {barInner}
     </ActCommandBar>
   );
+  // The act's own commands (R5, G-812): out of the bar, entries of the open article's «Altre azioni» after its own.
+  const actItems: MenuItem[] = [
+    ...(hasRecitals(act.norma) ? [{ label: RECITALS_LABEL, icon: Quote, onSelect: () => openRecitals.current?.(), separatorBefore: true }] : []),
+    ...(act.norma.urn ? [{ label: 'Esporta PDF della norma', icon: FileDown, onSelect: () => onViewPdf(act.norma.urn as string), separatorBefore: !hasRecitals(act.norma) }] : []),
+    { label: "Rimuovi l'atto", icon: Trash2, danger: true, separatorBefore: !hasRecitals(act.norma) && !act.norma.urn, onSelect: () => removePracticeActWithUndo(practiceId, act.id) },
+  ];
 
   // Not memoised: `bancoBar` is a new element every render, so a memo would be new every render too.
   const headSlots: ActHeadSlots | null = banco
-    ? { status: statusSlot, headStatus: headStatusSlot, tools: toolsSlot, cmds: cmdsSlot, setCmds: setCmdsSlot, bar: hostedBar ? bancoBar : null, hostBar: setHostedBar }
+    ? { status: statusSlot, headStatus: headStatusSlot, tools: toolsSlot, actItems, bar: hostedBar ? bancoBar : null, hostBar: setHostedBar }
     : null;
   return (
     <ActHeadSlotsContext.Provider value={headSlots}>
+    {banco && <RecitalsOpener act={act.norma} openRef={openRecitals} />}
     <section
       ref={setNodeRef}
       style={{

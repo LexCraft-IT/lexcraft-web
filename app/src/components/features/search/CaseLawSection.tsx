@@ -21,6 +21,7 @@ import { CaseLawReaderContext } from './caseLaw/caseLawReaderContext';
 import { narrowingCount, NO_FILTERS, type CaseLawFilters } from './caseLaw/caseLawFilter';
 import { mergeYearCounts, type YearCount } from './caseLaw/caseLawYears';
 import { isGenericRubric } from './caseLaw/genericRubrics';
+import { caseLawLeftOpen, rememberCaseLawOpen } from './caseLaw/caseLawOpen';
 
 interface CaseLawSectionProps {
   /** Spike (scrivania): drawn in a panel beside the text, behind its tab: no heading of its own, always open,
@@ -37,26 +38,12 @@ interface CaseLawSectionProps {
   tabId?: string;
   /** The way back to the article, recorded when a decision is opened from here. */
   backEntry?: ReadingBackEntry;
-}
-
-const storageKey = (tabId: string) => `visualex:case-law-open:${tabId}`;
-
-function readOpen(tabId: string | undefined): boolean {
-  if (!tabId) return false;
-  try {
-    return window.sessionStorage.getItem(storageKey(tabId)) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function writeOpen(tabId: string | undefined, open: boolean): void {
-  if (!tabId) return;
-  try {
-    window.sessionStorage.setItem(storageKey(tabId), open ? '1' : '0');
-  } catch {
-    // storage may be unavailable: the section just does not remember
-  }
+  /**
+   * Open or closed by the page that draws it (the margin's «Giurisprudenza» opens the index under the text, R4): given,
+   * the section follows it and says every change through `onOpenChange`; absent, it keeps its own state.
+   */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 /**
@@ -73,10 +60,11 @@ function writeOpen(tabId: string | undefined, open: boolean): void {
  * can search both archives only from a request sent without one (Task 15), so each opening of
  * the section starts from the route's own choice.
  */
-export function CaseLawSection({ norma, topic, articleUrn, tabId, backEntry, embedded = false }: CaseLawSectionProps) {
+export function CaseLawSection({ norma, topic, articleUrn, tabId, backEntry, embedded = false, open: givenOpen, onOpenChange }: CaseLawSectionProps) {
   const panelId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(() => readOpen(tabId));
+  const [ownOpen, setOpen] = useState(() => caseLawLeftOpen(tabId));
+  const open = givenOpen ?? ownOpen;
   // Asked as the section opens (G-739: «Sì, con la cache della sessione»): no «Cerca nell'archivio» to press first.
   const [temaShown, setTemaShown] = useState(false);
   const desktop = useIsDesktop();
@@ -126,7 +114,8 @@ export function CaseLawSection({ norma, topic, articleUrn, tabId, backEntry, emb
   const toggle = () => {
     const next = !open;
     setOpen(next);
-    writeOpen(tabId, next);
+    rememberCaseLawOpen(tabId, next);
+    onOpenChange?.(next);
   };
 
   // A generic rubric («Definizioni», «Oggetto»…) alone would find every act's decisions: no link for it.
@@ -268,7 +257,8 @@ export function CaseLawSection({ norma, topic, articleUrn, tabId, backEntry, emb
   }
 
   return (
-    <div data-spike-caselaw="" data-open={open || undefined} className="mt-8 border-t border-slate-200 pt-4 dark:border-slate-800">
+    // Opened by the page (the margin's voice), closed it is not drawn: its heading would be a second «Giurisprudenza».
+    <div data-spike-caselaw="" data-open={open || undefined} hidden={givenOpen === false} className="mt-8 border-t border-slate-200 pt-4 dark:border-slate-800">
       {/* A section's label, as the rest of the app writes it (R3): plain, `text-sm font-semibold`. */}
       <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200">
         {/* bare-button: the section's heading, the accordion's whole row (its name and the chevron at the far end). */}

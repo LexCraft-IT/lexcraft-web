@@ -1,19 +1,22 @@
-import { useState, useMemo, useEffect, useLayoutEffect, useRef, useCallback, useId, type ReactElement } from 'react';
+import { useState, useMemo, useEffect, useLayoutEffect, useRef, useCallback, useId } from 'react';
 import { useActHeadSlots } from '../practice/actHeadSlots';
 import { useWindowPanel } from '../practice/windowPanel';
 import { createPortal } from 'react-dom';
 import { revealAnnotation } from '../../../utils/revealAnnotation';
 import { usePanelClosed, useVariante } from '../../../spike/variante';
-import { MarginTabs, tabPanelProps } from '../../../spike/MarginTabs';
 import { InTab } from '../../../spike/inTab';
-import { useWideEnough } from '../../../spike/useWideEnough';
-import { useIsDesktop } from '../../../hooks/useIsDesktop';
+import { useIsDesktop, useMediaQuery } from '../../../hooks/useIsDesktop';
+import { MARGIN_BESIDE_QUERY } from '../../../constants/readingPage';
+import { MarginVoice } from './MarginVoice';
+import { useMarginVoices } from './useMarginVoices';
+import { useMarginShortcut } from './useMarginShortcut';
+import { crossActReferences } from '../../../utils/crossActReferences';
+import { caseLawLeftOpen, rememberCaseLawOpen } from './caseLaw/caseLawOpen';
 import { cn } from '../../../lib/utils';
 import type { ArticleData } from '../../../types';
 import { CaseLawSection } from './CaseLawSection';
-import { Clock, ExternalLink, PanelRightOpen, X } from 'lucide-react';
+import { Clock, ExternalLink, Search } from 'lucide-react';
 import { Button } from '../../ui/Button';
-import { IconButton } from '../../ui/IconButton';
 import { AskMerltEntry } from './AskMerltEntry';
 import { useAppStore } from '../../../store/useAppStore';
 import { useHostDossier, useReadingSearch } from '../practice/readingHost';
@@ -30,7 +33,8 @@ import { LostGlossesList, LostProposalsList } from './LostProposalsList';
 import { useShallow } from 'zustand/react/shallow';
 import { AddToDossierPopover } from '../dossier/AddToDossierPopover';
 import { ArticleCardsRow, type ArticleCardsHandle } from '../studia/ArticleCardsRow';
-import { offersNewCard } from '../studia/articleCardsOffer';
+import { cardsUrnOf, offersNewCard } from '../studia/articleCardsOffer';
+import { useFeaturePresence } from '../../../hooks/useSurface';
 import { Toast } from '../../ui/Toast';
 import { CopyModal, type CopyOptions } from '../../ui/CopyModal';
 import { AdvancedExportModal } from '../../ui/AdvancedExportModal';
@@ -51,6 +55,7 @@ import { useInlineNoteAnchors } from '../../../hooks/useInlineNoteAnchors';
 import { useNoteOpener, useSignTarget } from '../../../hooks/useSignTarget';
 import { useArticleMarkers } from '../../../hooks/useArticleMarkers';
 import { ReadingToolbar } from './ReadingToolbar';
+import type { MenuItem } from '../../ui/MenuButton';
 import { VersionStatusChip } from './VersionStatusChip';
 import { namedAnnex } from '../../../utils/sources';
 import { NotesPeekPanel } from './NotesPeekPanel';
@@ -153,28 +158,14 @@ interface ArticleTabContentProps {
     dossierItemId?: string;
     /** The row around the text offers the add itself (LC61): the bar's «Alla pratica» would be a second command. */
     dossierCommandInRow?: boolean;
+    /** The commands of the row the article is read in (beside, off the table): entries of the bar's «Altre azioni» (R5). */
+    rowItems?: MenuItem[];
 }
 
-// Spike (scrivania), variant B: the panel's tabs that are a choice of the reader («Glosse» follows the glosses' own state).
-type PanelTab = 'caselaw' | 'notes' | 'highlights' | 'vigenza';
-const TAB_KEY = 'spike.tab';
-function storedTab(): PanelTab {
-    try {
-        const value = window.sessionStorage.getItem(TAB_KEY);
-        return value === 'notes' || value === 'vigenza' ? value : 'caselaw';
-    } catch {
-        return 'caselaw';
-    }
-}
-function storeTab(tab: PanelTab): void {
-    try {
-        window.sessionStorage.setItem(TAB_KEY, tab);
-    } catch {
-        // a tab without storage starts each article on the case law
-    }
-}
+/** How many references and update notes a voice of the margin lists before «Tutti»: the column stays a glance. */
+const VOICE_LIST = 7;
 
-export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyMode, readingOrigin, tabId, findHostId, variant = 'row', dossierItemId, dossierCommandInRow }: ArticleTabContentProps) {
+export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyMode, readingOrigin, tabId, findHostId, variant = 'row', dossierItemId, dossierCommandInRow, rowItems }: ArticleTabContentProps) {
     const isBeside = variant === 'beside';
     const { article_text, norma_data, url, versionInfo } = data;
     // Flattened to scalars so the citation listener effect below depends on
@@ -813,32 +804,67 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     // The glosses at the margin (LC74): beside the text where the card can widen, in the notes' column where that is
     // already there, else under the text. One margin per article, opened on its own.
     const articleRootRef = useRef<HTMLDivElement>(null);
-    // Spike (scrivania), variant B: what explains the text (case law, notes, highlights, glosses) in one panel beside it,
-    // behind tabs. On a computer, in the table's own reader (not a window, not the phone's reader), and only where the
-    // reader holds the text at its measure (42rem), the gap (1.5) and a panel of 19rem: narrower, the article is A's,
-    // with its buttons in the bar and its sections under the text. `scrivania.css` draws the grid on the same flag.
+    // «A margine» (R4, G-811): what explains the text — its case law, the norms it cites, glosses, notes, the update
+    // notes, the study cards, its version — is one column of voices (`MarginVoice`). In the table's own reader it stands
+    // beside the text from 1100 px of window (`MARGIN_BESIDE_QUERY`), where the reader can close it with its switch or
+    // ⌘.; below that it comes under the text, its voices closed (G-740). A window beside has no room of its own: the
+    // row's shared place (`windowPanel`), drawn there by the active window only. The phone's full-screen reader (a
+    // window with no such place) has none, and keeps its spaces under the bar.
     const variante = useVariante();
     const desktop = useIsDesktop();
-    const roomForPanel = useWideEnough(articleRootRef, 62.5);
+    const wide = useMediaQuery(MARGIN_BESIDE_QUERY);
+    // «Lettura pulita»: the act's one row of commands is this article's first line (`actHeadSlots`), and its sheet is
+    // the page that has room for the margin beside the text. A reader in a narrower place (a row of a dossier's
+    // «Fonti») keeps the margin under the text. Known at the first draw: a place measured after it would open every
+    // voice a moment later, and move the page with them.
+    const headSlots = useActHeadSlots();
     const [panelClosed, setPanelClosed] = usePanelClosed();
-    // A window beside has no room of its own for the panel: the row's shared one (`windowPanel`), drawn into its place by
-    // the active window only. The reader's close button and the closed state are the single reading's.
     const windowPanel = useWindowPanel();
     const panelHost = isBeside && variante === 'b' && desktop ? windowPanel?.host ?? null : null;
     const activeWindow = panelHost !== null && windowPanel?.activeId === (readingOrigin?.tabId ?? tabId);
-    const panelPossible = variante === 'b' && desktop && (isBeside ? panelHost !== null : roomForPanel);
-    const marginPanel = panelPossible && (isBeside || !panelClosed);
-    const tabsId = useId();
-    // «Lettura pulita»: the act's one row of commands is this article's first line (`actHeadSlots`).
-    const headSlots = useActHeadSlots();
+    // Where the margin is drawn: the «lettura pulita»'s sheet, a phone's reader, a window with the row's shared place.
+    // A dossier's reading on a computer keeps its own page (the bar's lists, the glosses beside the words): not yet.
+    const marginPanel = variante === 'b' && (isBeside ? panelHost !== null : headSlots !== null || !desktop);
+    // Beside the text and the reader's to close: the sheet on a wide window.
+    const marginBeside = marginPanel && !isBeside && desktop && wide && headSlots !== null;
+    // In sight beside the text (or in a window's shared place): there a note is written, and a sign's notes are read,
+    // in the margin. Under the text the margin is a screen away: the note's editor and the block's sheet stay where
+    // the words are, as they were.
+    const marginAtSide = marginBeside || (isBeside && marginPanel);
+    const voices = useMarginVoices(isBeside || marginBeside);
+    const toggleVoice = voices.toggle;
+    /** A voice asked for from elsewhere (a sign in the text, a tool, an entry of «⋯»): open, in view, its column there. */
+    const revealVoice = useCallback((id: string) => {
+        toggleVoice(id, true);
+        if (marginBeside) setPanelClosed(false);
+        requestAnimationFrame(() => {
+            (panelHost ?? articleRootRef.current)?.querySelector<HTMLElement>(`[data-margin-voice="${id}"]`)?.scrollIntoView({ block: 'nearest' });
+        });
+        // `setPanelClosed` only sets the shared state: the one of this render is as good as any.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [toggleVoice, marginBeside, panelHost]);
+    /** The column closed and opened again (the bar's switch, ⌘.). Closed with the focus inside it (a note being
+     *  written, which stays), the focus goes to the switch: never to the page. */
+    const toggleMargin = () => {
+        const root = articleRootRef.current;
+        const inside = !panelClosed && !!root?.querySelector('aside[data-panel]')?.contains(document.activeElement);
+        setPanelClosed(!panelClosed);
+        if (inside) root?.querySelector<HTMLElement>('[data-margin-switch]')?.focus({ preventScroll: true });
+    };
+    useMarginShortcut(marginBeside, toggleMargin);
+    // «Giurisprudenza»: the voice says what there is and opens the whole index under the text, in the text's column.
+    // Opened or closed from either place, it is remembered for the host, as the section remembers itself.
+    const [caseLawOpen, setCaseLawOpenState] = useState(() => caseLawLeftOpen(originTabId ?? tabId));
+    const setCaseLawOpen = useCallback((open: boolean) => {
+        setCaseLawOpenState(open);
+        rememberCaseLawOpen(originTabId ?? tabId, open);
+    }, [originTabId, tabId]);
     const hostBar = headSlots?.hostBar;
     useLayoutEffect(() => {
         if (!hostBar) return undefined;
         hostBar(true);
         return () => hostBar(false);
     }, [hostBar]);
-    // The tab chosen stays for the next article read in this browser tab: who works in the notes finds the notes.
-    const [tab, setTab] = useState<PanelTab>(storedTab);
     // A day the article did not exist on: its notice stands where the text was, and the row that was read may have gone
     // with the command pressed (a practice's row replaced by the answer). The focus the page was left with goes to the
     // notice, never to BODY (LC139).
@@ -923,38 +949,30 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         return text && !isNotice(text) ? text : null;
     }, [display.textVisible, data.validity?.state, article_text, structure]);
 
-    // A past text takes no notes and no highlights: their tabs are locked, the case law stays.
-    const chosenTab: PanelTab = readOnly && tab !== 'vigenza' ? 'caselaw' : tab;
-    // A gloss opened from the text (a sign, «Discuti») takes the panel; closed, the tab that was there comes back.
-    const activeTab = discussion.open && glossesEnabled ? 'glosses' : chosenTab;
-    const pickTab = (id: string) => {
-        if (id !== 'glosses' && discussion.open) discussion.toggle();
-        if (id === 'glosses') {
-            if (!discussion.open) discussion.toggle();
-            return;
-        }
-        setTab(id as PanelTab);
-        storeTab(id as PanelTab);
-    };
-    // Luca 27-11: with the panel beside, a passage with notes (and no gloss or thread) pressed in the text opens them in
-    // the panel's «Note», the first one in view and focused, not in a box over the text that repeats the margin.
-    const notesToPanel = Boolean(marginPanel && sheetOpen && openGroup && openGroup.notes.length > 0
+    // A gloss opened from the text (a sign, «Discuti», the tool) brings its voice: open, in view, the column there.
+    const glossesOpen = discussion.open && glossesEnabled;
+    useEffect(() => {
+        if (glossesOpen && marginPanel) revealVoice('glosses');
+    }, [glossesOpen, marginPanel, revealVoice]);
+    // Luca 27-11: with «A margine», a passage with notes (and no gloss or thread) pressed in the text opens them in
+    // the margin's «Le tue note», the first one in view and focused, not in a box over the text that repeats the margin.
+    const notesToPanel = Boolean(marginAtSide && sheetOpen && openGroup && openGroup.notes.length > 0
         && openGroup.threads.length === 0 && openGroup.glosses.length === 0);
     const firstNoteId = notesToPanel ? openGroup?.notes[0]?.id : undefined;
     useEffect(() => {
         if (!firstNoteId) return;
         closeBlock();
-        setTab('notes');
+        revealVoice('notes');
         requestAnimationFrame(() => {
             const card = (panelHost ?? articleRootRef.current)?.querySelector<HTMLElement>(`[data-panel] [data-note-id="${CSS.escape(firstNoteId)}"]`);
             card?.scrollIntoView({ block: 'nearest' });
             card?.focus({ preventScroll: true });
         });
-    }, [firstNoteId, closeBlock, panelHost]);
+    }, [firstNoteId, closeBlock, panelHost, revealVoice]);
     // A block that holds glosses only (no note, no highlight): its sign does not open a box over the text, it opens the gloss in
-    // the panel's «Glosse», the whole discussion expanded and its words lit, with «Apri nella Community» in it. A block that
+    // the margin's «Glosse», the whole discussion expanded and its words lit, with «Apri nella Community» in it. A block that
     // also holds notes or highlights keeps its sheet, which lists everything of it.
-    const threadsToPanel = Boolean(marginPanel && glossesEnabled && sheetOpen && openGroup && openGroup.threads.length > 0
+    const threadsToPanel = Boolean(marginAtSide && glossesEnabled && sheetOpen && openGroup && openGroup.threads.length > 0
         && openGroup.notes.length === 0 && openGroup.highlights.length === 0 && openGroup.glosses.length === 0);
     const firstThreadId = threadsToPanel ? openGroup?.threads[0]?.id : undefined;
     useEffect(() => {
@@ -966,13 +984,16 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         requestAnimationFrame(() => document.getElementById(`article-thread-${firstThreadId}`)?.scrollIntoView({ block: 'nearest' }));
         // eslint-disable-next-line react-hooks/exhaustive-deps -- see above
     }, [firstThreadId, closeBlock]);
-    const notesOpen = marginPanel ? activeTab === 'notes' : space === 'notes';
-    const highlightsOpen = marginPanel ? activeTab === 'highlights' : space === 'highlights';
+    // In the margin the notes are a voice, drawn even while it is closed (a note half written stays): «on screen» is the
+    // voice open and its column there.
+    const notesOpen = marginPanel ? voices.isOpen('notes') && !(marginBeside && panelClosed) : space === 'notes';
+    // The highlights' own space (show or hide them, export): under the bar, wherever the reader is.
+    const highlightsOpen = space === 'highlights';
     // The words a note or a gloss is being written on stay marked while its editor is on screen (the selection is gone): the
-    // gloss's while the discussion is open, the note's while «Note» is shown or the margin's composer is open; a tab turned
-    // away, a space closed, and the mark goes with the editor it belonged to.
+    // gloss's while the discussion is open, the note's while «Note» is shown or the margin's composer is open; a voice
+    // closed, a space closed, and the mark goes with the editor it belonged to.
     const gloss = discussion.open ? discussion.panelProps.draft?.passage : undefined;
-    const noteShown = notesOpen || (!marginPanel && composerRect != null);
+    const noteShown = notesOpen || (!marginAtSide && composerRect != null);
     useComposingMark(
         textRootRef,
         plainArticle,
@@ -981,10 +1002,13 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     );
     const notesSpace = (
         <NotesPeekPanel
-            isOpen={notesOpen}
+            isOpen={marginPanel || notesOpen}
+            emptyText={marginPanel ? 'Nessuna. Seleziona un passo e premi Nota: la vedi solo tu.' : undefined}
             annotations={allPanelAnnotations}
             articleLabel={shortNorm(norma_data)}
-            noteAnchor={noteAnchor}
+            // Under the text the voice writes free notes only: a note on a passage is written where its words are
+            // (`AnnotationMargin`'s editor), and one passage never has two editors.
+            noteAnchor={marginPanel && !marginAtSide ? null : noteAnchor}
             onClose={() => closeSpace('notes')}
             onAddNote={handleAddNote}
             onUpdateNote={updateAnnotation}
@@ -992,8 +1016,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
             onClearAnchor={clearAnchor}
             onOpenStudyMode={readOnly || isBeside ? undefined : onOpenStudyMode}
             onExportTxt={handleExportNotesTxt}
-            // In the panel a note started from the text is written in the «Note» tab: its field takes the caret.
-            focusOnAnchor={marginPanel}
+            // Beside the text a note started from the text is written in «Le tue note»: its field takes the caret.
+            focusOnAnchor={marginAtSide}
             onGoToNote={marginPanel ? (id) => { if (contentRef.current) revealAnnotation(contentRef.current, { kind: 'note', id }); } : undefined}
         />
     );
@@ -1008,7 +1032,10 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         />
     );
     // «Giurisprudenza»: the Massimario's reviews, the Cassazione asked as it opens and the rubric's topic in it. It stays
-    // on a past text. Under the text, or the panel's first tab.
+    // on a past text. The whole index is under the text, in the text's column: with «A margine» its voice opens it. A
+    // window beside is too narrow for an index under its text: there the index is the voice itself, in the row's shared
+    // place, which follows the window read.
+    const caseLawInVoice = marginPanel && isBeside;
     const caseLaw = (
         <CaseLawSection
             norma={norma_data}
@@ -1016,9 +1043,51 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
             articleUrn={norma_data.urn}
             tabId={originTabId ?? tabId}
             backEntry={decisionBackEntry}
-            embedded={marginPanel}
+            embedded={caseLawInVoice}
+            open={marginPanel && !isBeside ? caseLawOpen : undefined}
+            onOpenChange={(open) => {
+                setCaseLawOpen(open);
+                // Closed from its own heading, the section is no longer drawn: the focus goes to the voice that opens
+                // it, never to the page.
+                if (!open && marginPanel && !isBeside) {
+                    // The column closed by the reader: its switch. Else the voice's own command, the voice opened if
+                    // the reader had closed it meanwhile (as a rule it is open: the command that opened the index is in it).
+                    const hidden = marginBeside && panelClosed;
+                    if (!hidden && !voices.isOpen('caselaw')) toggleVoice('caselaw', true);
+                    const target = hidden ? '[data-margin-switch]' : '[data-margin-voice="caselaw"] [data-voice-action]';
+                    requestAnimationFrame(() => articleRootRef.current?.querySelector<HTMLElement>(target)?.focus({ preventScroll: true }));
+                }
+            }}
         />
     );
+    const openCaseLaw = () => {
+        setCaseLawOpen(true);
+        requestAnimationFrame(() => articleRootRef.current?.querySelector<HTMLElement>('[data-spike-caselaw] button')?.focus());
+    };
+    // «Rinvii ad altri atti»: the norms of other acts the text cites, read with the matcher that draws its links.
+    const references = useMemo(() => crossActReferences(markedHtml, norma_data), [markedHtml, norma_data]);
+    const [allReferences, setAllReferences] = useState(false);
+    /** The reference's first link in the text: in view, and lit for a moment (`vlx-flash`, as «Vai al passo»). */
+    const goToReference = (key: string) => {
+        const link = contentRef.current?.querySelector<HTMLElement>(`.citation-hover[data-cache-key="${CSS.escape(key)}"]`);
+        if (!link) return;
+        link.scrollIntoView({ block: 'center' });
+        link.classList.add('vlx-flash');
+        window.setTimeout(() => link.classList.remove('vlx-flash'), 1600);
+    };
+    // «Aggiornamenti»: Normattiva's notes, each by its call and its first words; whole, they are at the foot of the text.
+    const updateNotes = useMemo(() => Object.keys(structure.notes).map((id) => ({
+        id,
+        words: getUpdateNoteParagraphs(article_text || '', structure.notes[id]).join(' ').replace(/\s+/g, ' ').trim(),
+    })), [structure, article_text]);
+    const goToUpdateNote = (id: string) => {
+        const root = contentRef.current;
+        // Folded, the notes open by their own command (`useArticleTextInteractions` holds the fold).
+        if (!updatesOpen) root?.querySelector<HTMLElement>('.vlx-updates-toggle')?.click();
+        requestAnimationFrame(() => {
+            root?.querySelector<HTMLElement>(`.vlx-update-head[data-note-head="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'center' });
+        });
+    };
 
     // «Testo alla data»: a space under the bar; beside the text it is the content of the panel's «Vigenza» (`ReaderSpace` in a tab).
     const textAtDate = (
@@ -1032,14 +1101,14 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         />
     );
     const sourceLink = url ? (
-        // 44 px to tap on a phone (M1), the words as they were: the row's padding goes into the link there. Beside the text it
-        // is the panel's «Vigenza» (Luca 28-11).
+        // 44 px to tap on a phone (M1), the words as they were: the row's padding goes into the link there. With «A margine»
+        // it is in its «Vigenza» (Luca 28-11).
         <div data-spike-source="" className={cn('mt-4 border-t border-slate-100 md:pt-3 dark:border-slate-800', marginPanel && 'mt-2 border-t-0 md:pt-0')}>
             <a
                 href={url}
                 target="_blank"
                 rel="noreferrer"
-                // In the panel's «Vigenza» at the size and on the edge of the lines above it (collaudo F28).
+                // In the margin's «Vigenza» at the size and on the edge of the lines above it (collaudo F28).
                 className={cn('inline-flex min-h-[44px] items-center text-primary-600 dark:text-primary-400 hover:underline md:min-h-0',
                     marginPanel ? 'gap-1.5 text-sm' : 'gap-1 text-xs font-medium')}
             >
@@ -1049,6 +1118,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
             </a>
         </div>
     ) : null;
+    // Learn is the web's (G-776): in the app the margin has no study cards.
+    const learnHere = useFeaturePresence()('learn') === 'full';
     const cardsRow = (!isBeside || panelHost !== null) && (
         <ArticleCardsRow
             ref={cardsRowRef}
@@ -1059,20 +1130,138 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         />
     );
 
-    // The panel stands in the article's own column, or, in a window, in the row's shared place.
-    const inPanelPlace = (panel: ReactElement) => (panelHost ? createPortal(panel, panelHost) : panel);
+    // «A margine»: the voices, one under the other. Each says how much it holds; empty, how it is filled.
+    const voice = (id: string) => ({ id, open: voices.isOpen(id), onToggle: (open: boolean) => toggleVoice(id, open) });
+    const VOICE_LINK = 'text-left font-serif text-base leading-5 text-slate-900 underline decoration-slate-300 underline-offset-[3px] hover:decoration-current dark:text-slate-50 dark:decoration-slate-700';
+    const margin = marginPanel && (
+        <InTab.Provider value>
+            <aside
+                data-panel=""
+                data-margin={isBeside ? 'window' : marginBeside ? 'beside' : 'below'}
+                aria-label="A margine dell’articolo"
+                // Closed by the reader, it is drawn again by the bar's switch: its voices keep what they hold.
+                hidden={marginBeside && panelClosed}
+                className={cn(
+                    'min-w-0 font-sans',
+                    // Pinned under the bar and scrolling on its own: the text stays in sight while a voice is read.
+                    marginBeside && 'sticky top-14 max-h-[calc(100dvh-9.5rem)] overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin] animate-in fade-in duration-(--dur-panel)',
+                    !marginBeside && !isBeside && 'mt-7 border-t border-slate-300 dark:border-slate-700',
+                )}
+            >
+                <MarginVoice {...voice('caselaw')} title="Giurisprudenza">
+                    {caseLawInVoice ? caseLaw : caseLawOpen ? (
+                        <>
+                            <p>L’indice è aperto sotto il testo, con i filtri.</p>
+                            <Button type="button" variant="link" onClick={() => setCaseLawOpen(false)} className="mt-1.5">Chiudi l’indice</Button>
+                        </>
+                    ) : (
+                        <>
+                            <p>
+                                {isEuropeanAct(norma_data.tipo_atto)
+                                    ? 'Le decisioni della Corte di giustizia dell’Unione europea che citano l’articolo.'
+                                    : 'Le decisioni della Cassazione che citano l’articolo e le rassegne del Massimario.'}
+                            </p>
+                            <Button type="button" variant="secondary" size="sm" data-voice-action="" onClick={openCaseLaw} icon={<Search size={14} aria-hidden />} className="mt-2.5">
+                                Cerca le decisioni
+                            </Button>
+                        </>
+                    )}
+                </MarginVoice>
+                {references.length > 0 && (
+                    <MarginVoice {...voice('references')} title="Rinvii ad altri atti" count={references.length}>
+                        <ul>
+                            {(allReferences ? references : references.slice(0, VOICE_LIST)).map((reference) => (
+                                <li key={reference.key} className="flex items-baseline gap-2 py-1">
+                                    {/* bare-button: a norm the text cites, a line of the list: it goes to its words in the text. */}
+                                    <button type="button" onClick={() => goToReference(reference.key)} title="Vai al passo che lo cita" className={cn('min-w-0', VOICE_LINK)}>
+                                        {reference.label}
+                                    </button>
+                                    {reference.count > 1 && (
+                                        <span className="ml-auto whitespace-nowrap text-xs tabular-nums text-slate-500 dark:text-slate-400">{reference.count} volte</span>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                        {references.length > VOICE_LIST && !allReferences && (
+                            <Button type="button" variant="link" onClick={() => setAllReferences(true)} className="mt-1.5">Tutti i {references.length}</Button>
+                        )}
+                    </MarginVoice>
+                )}
+                {glossesEnabled ? (
+                    <MarginVoice {...voice('glosses')} title="Glosse" count={glossCount}>
+                        {/* Closed, the discussions say how they open; open, they are drawn here (`ArticleDiscussionPanel`). */}
+                        {!glossesOpen && (glossCount > 0
+                            ? <Button type="button" variant="link" onClick={discussion.toggle}>Leggi le glosse</Button>
+                            : <p>Nessuna. Seleziona un passo e premi <strong className="font-semibold text-slate-900 dark:text-slate-50">Glossa</strong>: è pubblica, nel Forum.</p>)}
+                        <div ref={glossMargin.setBelowSlot} data-spike-gloss-slot="" />
+                    </MarginVoice>
+                ) : readOnly && (
+                    <MarginVoice {...voice('glosses')} title="Glosse e note">
+                        <p>Su un testo storico non si scrive: glosse e note stanno sul testo attuale.</p>
+                    </MarginVoice>
+                )}
+                {!readOnly && (
+                    <MarginVoice {...voice('notes')} title="Le tue note" count={allPanelAnnotations.length}>
+                        {notesSpace}
+                    </MarginVoice>
+                )}
+                {updateNotes.length > 0 && (
+                    <MarginVoice {...voice('updates')} title="Aggiornamenti" count={updateNotes.length}>
+                        <ul>
+                            {updateNotes.slice(0, VOICE_LIST).map((note) => (
+                                <li key={note.id} className="flex items-baseline gap-2 py-1">
+                                    {/* bare-button: an update note's call, a line of the list: it goes to the note at the foot of the text. */}
+                                    <button type="button" onClick={() => goToUpdateNote(note.id)} title="Vai alla nota" className={cn('shrink-0 tabular-nums', VOICE_LINK)}>
+                                        {note.id}
+                                    </button>
+                                    <span className="min-w-0 truncate italic">{note.words}</span>
+                                </li>
+                            ))}
+                        </ul>
+                        <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">Le note di Normattiva, per intero in fondo al testo.</p>
+                    </MarginVoice>
+                )}
+                {cardsRow && learnHere && cardsUrnOf(norma_data) !== undefined && (
+                    <MarginVoice {...voice('cards')} title="Schede di studio">
+                        {cardsRow}
+                    </MarginVoice>
+                )}
+                <MarginVoice {...voice('vigenza')} title="Vigenza">
+                    <div data-spike-vigenza="" className="flex flex-col items-start gap-2">
+                        {display.chip ? <VersionStatusChip chip={display.chip} onClick={() => openSpace('date')} />
+                            // An EU act: its dates as EUR-Lex lists them (CELLAR, collaudo F20), not a text's window.
+                            : euLines.length > 0 ? (
+                                <ul data-eu-dates="" aria-label="Date dell’atto (EUR-Lex)" className="space-y-1">
+                                    {euLines.map((line) => <li key={line} className="flex items-start gap-1.5"><Clock size={14} aria-hidden className="mt-0.5 shrink-0" />{line}</li>)}
+                                </ul>
+                            )
+                            : <p>La fonte non indica la vigenza di questo testo.</p>}
+                        {namedAnnex(norma_data) && <p>Allegato {namedAnnex(norma_data)}</p>}
+                        {space !== 'date' && (
+                            // On the status's edge, as the source's link under it (collaudo F28): one column, one size.
+                            <Button type="button" variant="quiet" onClick={() => openSpace('date')} icon={<Clock size={14} aria-hidden />} className="gap-1.5 px-0 font-normal hover:bg-transparent hover:underline">
+                                Testo alla data…
+                            </Button>
+                        )}
+                    </div>
+                    {textAtDate}
+                    {sourceLink}
+                </MarginVoice>
+            </aside>
+        </InTab.Provider>
+    );
 
     return (
         <div
             ref={articleRootRef}
             data-article-root=""
-            // The panel closed by the reader (`usePanelClosed`): the «lettura pulita» reopens it from the act's head.
-            data-panel-closed={panelPossible && panelClosed ? '' : undefined}
+            // «A margine» closed by the reader (`usePanelClosed`): the bar's switch and ⌘. bring it back.
+            data-panel-closed={marginBeside && panelClosed ? '' : undefined}
             data-glosses-beside={glossBeside ? '' : undefined}
             className={cn('relative', glossBeside && 'flex items-start gap-6')}
         >
             {/* The article; beside its margin, at the width it had closed: the text does not move (LC74). */}
-            <div className="min-w-0" data-spike-grid={marginPanel && !isBeside ? '' : undefined} style={glossBeside && glossMargin.textWidth !== null ? { width: glossMargin.textWidth, flex: 'none' } : undefined}>
+            <div className="min-w-0" style={glossBeside && glossMargin.textWidth !== null ? { width: glossMargin.textWidth, flex: 'none' } : undefined}>
             <ReadingToolbar
                 normaData={norma_data}
                 versionChip={display.chip}
@@ -1080,13 +1269,14 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 copyLockedReason={display.copyBlockedReason}
                 url={url}
                 articleText={article_text || ''}
-                isNotesPeekOpen={space === 'notes'}
+                isNotesPeekOpen={!marginPanel && space === 'notes'}
                 notesCount={readOnly ? 0 : allPanelAnnotations.length}
                 isHighlightsPeekOpen={space === 'highlights'}
                 highlightsCount={readOnly ? 0 : allPanelHighlights.length}
                 isDiscussionOpen={discussion.open}
                 discussionCount={glossesEnabled ? glossCount : 0}
-                onToggleNotes={() => toggleSpace('notes')}
+                // With «A margine» the notes are its voice: a phone's «⋯» goes there.
+                onToggleNotes={marginPanel ? () => revealVoice('notes') : () => toggleSpace('notes')}
                 onToggleHighlightsPeek={() => toggleSpace('highlights')}
                 onToggleDiscussion={discussion.toggle}
                 isPinnedQuick={isPinnedQuick}
@@ -1097,6 +1287,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 onOpenStudyMode={isBeside ? undefined : onOpenStudyMode}
                 compact={isBeside}
                 marginInTabs={marginPanel}
+                rowItems={rowItems}
+                margin={marginBeside ? { shown: !panelClosed, onToggle: toggleMargin } : undefined}
                 onOpenCopyModal={() => openSpace('copy')}
                 onOpenDossier={hostDossier
                     ? () => addToThisDossier(hostDossier.id, { norma: norma_data }, showToast)
@@ -1108,7 +1300,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 onShareLink={handleShareLink}
                 onCopyLink={handleCopyLink}
                 onOpenAdvancedExport={() => openSpace('export')}
-                onOpenVersionInput={() => openSpace('date')}
+                // «Testo alla data…» opens in the margin's «Vigenza», where the text's version is said.
+                onOpenVersionInput={() => { openSpace('date'); if (marginPanel) revealVoice('vigenza'); }}
                 onCompare={handleCompare}
                 find={display.textVisible ? {
                     isOpen: isFindOpen,
@@ -1119,67 +1312,6 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
             />
 
             {headSlots?.bar}
-
-            {/* Spike (scrivania), variant B: the panel «A margine», after the bar in the page (the keyboard meets its tabs
-                before the text) and beside the text on screen (`scrivania.css`). */}
-            {panelPossible && panelClosed && !isBeside && (
-                <div data-panel-reopen="" className="flex justify-end">
-                    <Button type="button" variant="quiet" onClick={() => setPanelClosed(false)} icon={<PanelRightOpen aria-hidden size={16} />} className="gap-1.5">
-                        Giurisprudenza e note
-                    </Button>
-                </div>
-            )}
-            {marginPanel && (!isBeside || activeWindow) && inPanelPlace(
-                <InTab.Provider value>
-                    <aside data-panel="" aria-label="A margine dell’articolo">
-                        {!isBeside && <IconButton size="sm" onClick={() => setPanelClosed(true)} aria-label="Chiudi il pannello a margine" icon={<X aria-hidden />} className="absolute right-0 top-0.5 z-[3]" />}
-                        <MarginTabs
-                            idBase={tabsId}
-                            label="A margine dell’articolo"
-                            active={activeTab}
-                            onPick={pickTab}
-                            // No «Evidenziazioni» (Luca 27-11): the highlights are on the text; their export is Copia/Esporta's.
-                            tabs={[
-                                { id: 'caselaw', label: 'Giurisprudenza' },
-                                { id: 'notes', label: 'Note', count: readOnly ? 0 : allPanelAnnotations.length, lockedReason: readOnly ? READ_ONLY_REASON : undefined },
-                                ...(glossesEnabled ? [{ id: 'glosses', label: 'Glosse', count: glossCount }] : []),
-                                // The text's status in detail and the way to another date (Luca 28-11); the act's heading line says it in short (F11).
-                                { id: 'vigenza', label: 'Vigenza' },
-                                { id: 'cards', label: 'Schede' },
-                            ]}
-                        />
-                        <div {...tabPanelProps(tabsId, 'caselaw', activeTab)}>{caseLaw}</div>
-                        <div {...tabPanelProps(tabsId, 'notes', activeTab)}>{notesSpace}</div>
-                        <div {...tabPanelProps(tabsId, 'vigenza', activeTab)}>
-                            <div data-spike-vigenza="" className="flex flex-col items-start gap-2 text-sm text-slate-600 dark:text-slate-400">
-                                {display.chip ? <VersionStatusChip chip={display.chip} onClick={() => openSpace('date')} />
-                                    // An EU act: its dates as EUR-Lex lists them (CELLAR, collaudo F20), not a text's window.
-                                    : euLines.length > 0 ? (
-                                        <ul data-eu-dates="" aria-label="Date dell’atto (EUR-Lex)" className="space-y-1">
-                                            {euLines.map((line) => <li key={line} className="flex items-start gap-1.5"><Clock size={14} aria-hidden className="mt-0.5 shrink-0" />{line}</li>)}
-                                        </ul>
-                                    )
-                                    : <p>La fonte non indica la vigenza di questo testo.</p>}
-                                {namedAnnex(norma_data) && <p>Allegato {namedAnnex(norma_data)}</p>}
-                                {space !== 'date' && (
-                                    // On the status's edge, as the source's link under it (collaudo F28): one column, one size.
-                                    <Button type="button" variant="quiet" onClick={() => openSpace('date')} icon={<Clock size={14} aria-hidden />} className="gap-1.5 px-0 font-normal hover:bg-transparent hover:underline">
-                                        Testo alla data…
-                                    </Button>
-                                )}
-                            </div>
-                            {textAtDate}
-                            {sourceLink}
-                        </div>
-                        <div {...tabPanelProps(tabsId, 'cards', activeTab)}>{cardsRow}</div>
-                        {glossesEnabled && (
-                            <div {...tabPanelProps(tabsId, 'glosses', activeTab)}>
-                                <div ref={glossMargin.setBelowSlot} data-spike-gloss-slot="" />
-                            </div>
-                        )}
-                    </aside>
-                </InTab.Provider>,
-            )}
 
             {/* «Aggiungi alla pratica» and the toolbar's other spaces open under it, where the reader is reading (LC125, LC139, L-73). */}
             <AddToDossierPopover
@@ -1211,7 +1343,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
             {!marginPanel && textAtDate}
 
             {!marginPanel && notesSpace}
-            {!marginPanel && highlightsSpace}
+            {highlightsSpace}
 
             {devMode && canContribute && missedCitation && (
                 <MissedCitationReporter
@@ -1222,6 +1354,10 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 />
             )}
 
+            {/* The page (R4): the text's column and, beside it on a wide window, «A margine»; narrower, the margin comes
+                after the column, under the text. The text keeps its measure whether the margin is there or closed. */}
+            <div data-reading-page="" className={cn(marginBeside && !panelClosed && 'grid grid-cols-[minmax(0,var(--container-reading))_17rem] items-start justify-start gap-x-11')}>
+            <div data-reading-column="" className="min-w-0">
             {display.banner && (
                 <div ref={stateRef} tabIndex={-1} className="outline-none">
                     <VersionBanner
@@ -1250,8 +1386,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                     onUpdateNote={updateAnnotation}
                     onRemoveNote={removeAnnotation}
                     // A note being written: beside the text where it has room, else in a sheet from the bottom.
-                    // Spike (scrivania): with the panel a new note is written in its «Note» tab, never in a sheet over the page.
-                    draft={!marginPanel && composerRect && noteAnchor ? { text: noteAnchor.anchorText, startOffset: noteAnchor.startOffset } : null}
+                    // With the margin beside the text a new note is written in its «Le tue note», never in a sheet over the page.
+                    draft={!marginAtSide && composerRect && noteAnchor ? { text: noteAnchor.anchorText, startOffset: noteAnchor.startOffset } : null}
                     onSaveDraft={commitComposer}
                     onCancelDraft={closeComposer}
                     threads={shownThreads}
@@ -1276,12 +1412,12 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                         onPopupAddNote={(text, startOffset, rect) => {
                             if (marginRef.current?.keepDraft()) return;
                             handlePopupAddNote(text, startOffset, rect);
-                            if (marginPanel) pickTab('notes');
+                            if (marginAtSide) revealVoice('notes');
                         }}
                         onPopupCopy={handlePopupCopy}
                         onPopupDiscuss={readOnly ? undefined : discussion.popupDiscuss}
                         onPopupReportCitation={devMode && canContribute && !readOnly ? handlePopupReportCitation : undefined}
-                        onPopupCreateCard={(!isBeside || panelHost !== null) && offersNewCard(norma_data, cardsHistorical)
+                        onPopupCreateCard={(!isBeside || panelHost !== null) && (learnHere || !marginPanel) && offersNewCard(norma_data, cardsHistorical)
                             ? (text) => cardsRowRef.current?.createFromPassage(text)
                             : undefined}
                         updatesOpen={updatesOpen}
@@ -1393,7 +1529,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 />
             )}
 
-            {/* Spike (scrivania): one wrapper for what follows the text, so a trial layout can place it. */}
+            {/* What follows the text: without «A margine», the study cards and the source too. */}
             <div data-spike-context="">
             {!marginPanel && cardsRow}
 
@@ -1414,10 +1550,16 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 />
             )}
 
-            {!marginPanel && caseLaw}
+            {!caseLawInVoice && caseLaw}
 
             {!marginPanel && sourceLink}
             </div>
+            </div>
+            {/* In the reader's own page, after the text's column (beside it, or under it); a window draws it in the
+                row's shared place, the active one only. */}
+            {!isBeside && margin}
+            </div>
+            {isBeside && activeWindow && margin && panelHost && createPortal(margin, panelHost)}
 
             {toastMessage && (
                 <Toast
