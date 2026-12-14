@@ -1148,3 +1148,37 @@ describe('CommandPalette — Cronologia', () => {
     expect(onOpenHistory).toHaveBeenCalledTimes(1);
   });
 });
+
+// G-790 (Guglielmo 14/12): the reviews of the Massimario and «Prassi e autorità» have no entry in the bar; ⌘K opens them.
+describe('CommandPalette — Fonti', () => {
+  it('offers both pages at rest and opens each', () => {
+    const onOpenRassegne = vi.fn();
+    const onOpenMeasure = vi.fn();
+    render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} onOpenRassegne={onOpenRassegne} onOpenMeasure={onOpenMeasure} />);
+    expect(screen.getByRole('group', { name: 'Fonti' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('option', { name: 'Rassegne del Massimario' }));
+    // The page itself, no passage.
+    expect(onOpenRassegne).toHaveBeenCalledWith();
+    fireEvent.click(screen.getByRole('option', { name: 'Prassi e autorità' }));
+    expect(onOpenMeasure).toHaveBeenCalledWith('/provvedimenti');
+  });
+
+  it('finds each by its name, and not by a word that starts a measure\'s citation', () => {
+    const props = { isOpen: true, onClose: vi.fn(), onSearch: vi.fn(), onOpenRassegne: vi.fn(), onOpenMeasure: vi.fn() };
+    render(<CommandPalette {...props} />);
+    const field = screen.getByRole('combobox');
+    fireEvent.change(field, { target: { value: 'massimario' } });
+    expect(screen.getByRole('option', { name: 'Rassegne del Massimario' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Prassi e autorità' })).toBeNull();
+    fireEvent.change(field, { target: { value: 'prassi' } });
+    expect(screen.getByRole('option', { name: 'Prassi e autorità' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Rassegne del Massimario' })).toBeNull();
+    fireEvent.change(field, { target: { value: 'garante' } });
+    expect(screen.queryByRole('option', { name: 'Prassi e autorità' })).toBeNull();
+  });
+
+  it('draws neither where nothing opens them', () => {
+    render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} />);
+    expect(screen.queryByRole('group', { name: 'Fonti' })).toBeNull();
+  });
+});

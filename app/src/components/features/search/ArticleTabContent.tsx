@@ -79,7 +79,7 @@ import type { Annotation, DossierItem, Highlight } from '../../../types';
 import { buildItemKey, uniqueArticleIdFromNorma } from '../../../utils/normaKeys';
 import { citeNorm, shortNorm } from '../../../utils/sources';
 import { downloadTxt, highlightsTxt, notesTxt, slugify } from '../../../utils/annotationExport';
-import { buildSearchDeepLink, searchParamsOfArticle } from '../../../utils/deepLinks';
+import { articleDeepLinkValue, buildSearchDeepLink, searchParamsOfArticle } from '../../../utils/deepLinks';
 import { notificationService } from '../../../services/notificationService';
 import { isAuthenticated } from '../../../services/authService';
 import { useDiscussionWiring } from '../../../hooks/useDiscussionWiring';
@@ -1364,6 +1364,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                     anchor={discussionAnchor}
                     label={`Art. ${discussionAnchor.articleLabel ?? discussionAnchor.articleId}`}
                     articleUrn={norma_data.urn}
+                    // G-804: the same article read on the web, where its whole discussion is.
+                    webPath={`/?norma=${articleDeepLinkValue(norma_data)}`}
                     {...discussion.panelProps}
                     isOpen={glossMargin.shown}
                     onClose={closeGlossMargin}

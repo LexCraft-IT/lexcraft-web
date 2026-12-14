@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 const account = vi.hoisted(() => ({ devMode: false }));
 vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ devMode: account.devMode }) }));
 
-import { sectionForPath } from './sections';
+import { homeOn, sectionForPath, sectionsOn } from './sections';
 import { sectionOfDossierKind, sectionStore, useSection } from './useSection';
 
 function render(path: string) {
@@ -110,5 +110,23 @@ describe('useSection', () => {
     act(() => result.current.chooseSection('opus'));
     // On the web Work's place is «Ricerca» (G-775), whose home is the search; in the app Opus opens on its Agenda (P1b).
     expect(result.current.pathname).toBe('/');
+  });
+});
+
+describe('the app is Work alone (G-788, G-789)', () => {
+  it('has Work as its only section, opening on «Pratiche»', () => {
+    const sections = sectionsOn('app');
+    expect(sections.map((section) => section.id)).toEqual(['opus']);
+    expect(sections[0]).toMatchObject({ name: 'Work', home: '/pratiche', homeName: 'Pratiche' });
+  });
+
+  it('leads home to the practices in the app and to the search on the web', () => {
+    expect(homeOn('app')).toBe('/pratiche');
+    expect(homeOn('web')).toBe('/');
+  });
+
+  it('keeps the web\'s sections, with «Ricerca» for Work (G-775)', () => {
+    expect(sectionsOn('web').map((section) => [section.id, section.name])).toEqual([['opus', 'Ricerca'], ['gymnasium', 'Learn'], ['academia', 'Labs'], ['forum', 'Forum']]);
+    expect(sectionsOn('web')[0].home).toBe('/');
   });
 });
