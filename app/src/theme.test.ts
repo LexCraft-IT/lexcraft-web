@@ -97,20 +97,30 @@ describe('the page frame (W2, U1)', () => {
 });
 
 describe('the reading measure (U1)', () => {
-  it('is one value in the theme, 70 characters, read as `max-w-measure` and by the reading surface', async () => {
+  it('is one value in the theme, 70 characters, read as `max-w-measure`', async () => {
     const css = await compile(['max-w-measure']);
     expect(css).toMatch(/--container-measure:\s*70ch/);
     expect(css).toMatch(/\.max-w-measure\s*\{\s*max-width:\s*var\(--container-measure\)/);
-    expect(css).toMatch(/\.vlx-art\s*\{[^}]*max-width:\s*var\(--container-measure\)/);
+    // No other measure in characters is left in the stylesheet.
+    expect([...readFileSync(CSS_PATH, 'utf8').matchAll(/\b(\d+)ch\b/g)].map((m) => m[1]).filter((n) => n !== '70')).toEqual([]);
   }, 30000);
 
-  it('writes the token\'s number in the signs\' container query, which cannot read a variable', () => {
+  // R1 (G-808): a source's text is 560 px wide, 64 characters of EB Garamond at 20 px to a line, where 70ch gave 75.
+  it('gives a source\'s text its own column, 35rem of text, read as `max-w-reading` and by the reading surface', async () => {
+    const css = await compile(['max-w-reading']);
+    expect(css).toMatch(/--container-reading:\s*35rem/);
+    expect(css).toMatch(/\.max-w-reading\s*\{\s*max-width:\s*var\(--container-reading\)/);
+    // Of the content box: the article's root carries a padding (`md:px-4`) the measure must not eat.
+    expect(css).toMatch(/\.vlx-art\s*\{[^}]*box-sizing:\s*content-box;[^}]*max-width:\s*var\(--container-reading\)/);
+  }, 30000);
+
+  it('writes the token\'s number in the frame\'s container queries, which cannot read a variable', () => {
     const source = readFileSync(CSS_PATH, 'utf8');
-    const measure = source.match(/--container-measure:\s*(\d+)ch/)?.[1];
-    expect(measure).toBe('70');
-    expect(source).toContain(`@container vlx-frame (min-width: calc(${measure}ch + 14rem))`);
-    // No other measure in characters is left in the stylesheet.
-    expect([...source.matchAll(/\b(\d+)ch\b/g)].map((m) => m[1]).filter((n) => n !== measure)).toEqual([]);
+    const reading = source.match(/--container-reading:\s*(\d+)rem/)?.[1];
+    expect(reading).toBe('35');
+    // The signs in the margin, and the rubrica at the size of a page's title.
+    expect(source).toContain(`@container vlx-frame (min-width: calc(${reading}rem + 14rem))`);
+    expect(source).toContain(`@container vlx-frame (min-width: ${reading}rem)`);
   });
 });
 
@@ -118,7 +128,7 @@ describe('the reading surface', () => {
   it('compiles the sign rules and the container query that moves them to the margin', async () => {
     const css = await compile(['block']);
     // Room for a sign with notes, the states' shapes and discussions (~7rem) on each side of the column at the reading measure.
-    expect(css).toMatch(/@container\s+vlx-frame\s*\(min-width:\s*calc\(70ch \+ 14rem\)\)/);
+    expect(css).toMatch(/@container\s+vlx-frame\s*\(min-width:\s*calc\(35rem \+ 14rem\)\)/);
     expect(css).toContain('.vlx-sign-threads');
     expect(css).toContain('.vlx-thread-focus');
     expect(css).toContain('.vlx-flash');
