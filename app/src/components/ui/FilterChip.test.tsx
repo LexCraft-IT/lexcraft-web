@@ -1,3 +1,4 @@
+import { createRef } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { FilterChip } from './FilterChip';
@@ -19,7 +20,23 @@ describe('FilterChip', () => {
 
   it('says its count after its words', () => {
     render(<FilterChip pressed={false} count={3}>Questa settimana</FilterChip>);
-    expect(screen.getByRole('button', { name: 'Questa settimana , 3' })).toBeInTheDocument();
+    // The comma is for a screen reader; how a name joins its parts is the reader's, so only the order is asked.
+    expect(screen.getByRole('button', { name: /^Questa settimana\s*,\s*3$/ })).toBeInTheDocument();
+  });
+
+  it('draws no count when none is given', () => {
+    render(<FilterChip pressed={false}>Tutte</FilterChip>);
+    expect(screen.getByRole('button').querySelector('[data-filter-count]')).toBeNull();
+    expect(screen.getByRole('button')).toHaveTextContent(/^Tutte$/);
+  });
+
+  it('hands its button to a ref, and keeps `type` and `aria-pressed` its own whatever is spread in', () => {
+    const ref = createRef<HTMLButtonElement>();
+    const loose = { type: 'submit', 'aria-pressed': true } as unknown as Record<string, never>;
+    render(<FilterChip ref={ref} pressed={false} {...loose}>Tutte</FilterChip>);
+    expect(ref.current).toBe(screen.getByRole('button'));
+    expect(ref.current).toHaveAttribute('type', 'button');
+    expect(ref.current).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('a count of zero is still said', () => {
