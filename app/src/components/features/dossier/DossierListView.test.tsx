@@ -760,6 +760,43 @@ describe('DossierListView — one «Nuova pratica», and the practices by deadli
     expect(screen.getByRole('button', { name: 'Riprova' })).toBeInTheDocument();
   });
 
+  it('a practice with no event waits for its dated task, asked for the 180 days before and after today', async () => {
+    const draft = { ...impegniRange.tasks[0], title: 'Bozza del parere', day: '2027-03-12', planned_date: '2027-03-12', due_date: '2027-03-09' };
+    work({ 'GET /work/events': { data: { events: [] } }, 'GET /work/impegni': { data: { ...impegniRange, tasks: [draft] } } });
+    appStore.setState({ dossiers: [fornitura] });
+    renderList();
+    const row = await screen.findByRole('link', { name: /Fornitura Alfa/ });
+    // On its deadline, not on its planned day: it expired yesterday.
+    expect(within(row).getByText(/Bozza del parere/)).toBeInTheDocument();
+    expect(within(row).getByText('scaduto da 1 giorno')).toHaveAttribute('data-term', 'overdue');
+    expect(screen.getByText('1 pratica aperta: 1 termine scaduto.')).toBeInTheDocument();
+    const asked = api!.sent.find((request) => request.url === '/work/impegni');
+    expect(asked?.params).toEqual({ from: '2026-09-11', to: '2027-09-06' });
+  });
+
+  it('a read of the tasks that fails is said too: a practice that waits for a task never reads «nessun termine»', async () => {
+    work({ 'GET /work/events': { data: { events: [] } }, 'GET /work/impegni': { status: 500, data: { detail: 'boom' } } });
+    appStore.setState({ dossiers: [fornitura] });
+    renderList();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Non riesco a leggere le scadenze delle pratiche.');
+    const row = screen.getByRole('link', { name: /Fornitura Alfa/ });
+    expect(row.querySelector('[data-term]')).toBeNull();
+    expect(row).not.toHaveTextContent('Nessun evento in arrivo');
+    expect(screen.queryByText(/pratica aperta/)).toBeNull();
+    // Until the terms are read only «Tutte» answers: a filter would keep by what is not known.
+    expect(screen.getByRole('button', { name: /^Tutte/ })).toBeEnabled();
+    for (const name of [/^Scadute/, /^Questa settimana/, /^Senza eventi/]) expect(screen.getByRole('button', { name })).toBeDisabled();
+  });
+
+  it('«Nome» and «Più recenti» do not put the pinned first: a row shows no pin', async () => {
+    four();
+    appStore.setState({ dossiers: appStore.getState().dossiers.map((d) => (d.id === 'd1' ? { ...d, isPinned: true } : d)) });
+    renderList();
+    await screen.findByRole('link', { name: /Zeta/ });
+    fireEvent.click(screen.getByRole('radio', { name: 'Nome' }));
+    expect(names()).toEqual(['Alfa', 'Chiusa', 'Mike', 'Zeta']);
+  });
+
   it('online nothing of Work is read, from a gate not known yet', async () => {
     here.inApp = false;
     workStore.setState({ gate: { state: 'unknown' } });

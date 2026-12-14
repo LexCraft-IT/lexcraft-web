@@ -34,11 +34,14 @@ function valueOf(d: Dossier, key: SortKey): number | string | null {
   }
 }
 
-/** Pinned first, as before; then the chosen order, a missing value last in either direction. */
-export function sortDossiers(list: Dossier[], key: SortKey, dir: SortDir): Dossier[] {
+/**
+ * Pinned first, as before; then the chosen order, a missing value last in either direction. `pinnedFirst: false` for
+ * a list whose rows do not show the pin (the practices by deadline): there the order is only the one chosen.
+ */
+export function sortDossiers(list: Dossier[], key: SortKey, dir: SortDir, pinnedFirst = true): Dossier[] {
   const sign = dir === 'asc' ? 1 : -1;
   return [...list].sort((a, b) => {
-    if (!!a.isPinned !== !!b.isPinned) return a.isPinned ? -1 : 1;
+    if (pinnedFirst && !!a.isPinned !== !!b.isPinned) return a.isPinned ? -1 : 1;
     const x = valueOf(a, key);
     const y = valueOf(b, key);
     if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;

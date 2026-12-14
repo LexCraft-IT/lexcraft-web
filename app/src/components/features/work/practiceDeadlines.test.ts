@@ -19,19 +19,29 @@ describe('dueByPractice — what each practice waits for first (R8)', () => {
     expect(dueByPractice([fx.eventComputed], [], []).get('P-001')).toMatchObject({ day: '2027-04-17', reference: null });
   });
 
-  it('counts a dated task of the practice, on the core\'s day; not the task that is an event, nor one an event made', () => {
-    expect(dueByPractice([fx.eventHearing], [task], []).get('P-001')).toMatchObject({ day: '2027-03-12', title: 'Preparare la bozza della memoria', kind: 'task' });
+  it('hearings, terms and checks come first: a task, even a nearer one, speaks only for a practice with no open dated event', () => {
+    // The task is planned on the 12th, the hearing is on the 18th: the hearing is what the practice waits for.
+    expect(dueByPractice([fx.eventHearing], [task], []).get('P-001')).toMatchObject({ day: '2027-03-18', kind: 'hearing', time: '09:30' });
+    expect(dueByPractice([], [task], []).get('P-001')).toEqual({ day: '2027-03-12', time: null, title: 'Preparare la bozza della memoria', kind: 'task', reference: null });
+    // A task counts on its deadline, not on the day it is planned: planned yesterday and due in a month has expired
+    // nothing; due yesterday and planned in five days has.
+    const plannedPast = { ...task, day: '2027-03-09', planned_date: '2027-03-09', planned_time: '10:00', due_date: '2027-04-09', due_time: '18:00' };
+    expect(dueByPractice([], [plannedPast], []).get('P-001')).toMatchObject({ day: '2027-04-09', time: '18:00' });
+    const duePast = { ...task, day: '2027-03-15', planned_date: '2027-03-15', due_date: '2027-03-09' };
+    expect(dueByPractice([], [duePast], []).get('P-001')).toMatchObject({ day: '2027-03-09', time: null });
+    // A closed or undated event is no event to wait for: the task speaks.
+    expect(dueByPractice([fx.eventFiled, fx.eventNoDate], [task], []).get('P-001')?.kind).toBe('task');
+  });
+
+  it('of the tasks, the earliest; never the task that is an event, one an event made, one of no practice or with no day', () => {
+    const later = { ...task, id: 't-later', title: 'Dopo', day: '2027-03-20', planned_date: '2027-03-20' };
+    expect(dueByPractice([], [later, task], []).get('P-001')?.title).toBe('Preparare la bozza della memoria');
     const own = { ...task, is_event_task: true };
     const made = { ...task, work_event_id: 'evt-0001' };
     const loose = { ...task, practice: null };
-    const undated = { ...task, day: null };
-    expect(dueByPractice([fx.eventHearing], [own, made, loose, undated], []).get('P-001')).toMatchObject({ day: '2027-03-18', kind: 'hearing', time: '09:30' });
-  });
-
-  it('on the same day the event comes before the task', () => {
-    const sameDay = { ...task, day: '2027-03-18', planned_date: '2027-03-18' };
-    expect(dueByPractice([fx.eventHearing], [sameDay], []).get('P-001')?.kind).toBe('hearing');
-    expect(dueByPractice([], [sameDay], []).get('P-001')?.kind).toBe('task');
+    const undated = { ...task, day: null, planned_date: null, due_date: null };
+    const done = { ...task, completed_at: '2027-03-09T10:00:00.000Z' };
+    expect(dueByPractice([], [own, made, loose, undated, done], []).has('P-001')).toBe(false);
   });
 });
 

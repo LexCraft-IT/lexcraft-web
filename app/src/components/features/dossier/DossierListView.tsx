@@ -227,12 +227,14 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
     if (!workPresent) return sortDossiers(listedDossiers, sortBy, sortDir);
     const kept = listedDossiers.filter((d) => passesFilter(practiceOf.get(d.id), deadlineFilter, today));
     if (order === 'due') return sortByDue(kept, dueOf, isClosed);
-    return order === 'name' ? sortDossiers(kept, 'name', 'asc') : sortDossiers(kept, 'updated', 'desc');
+    // No «pinned first»: a row of this list does not show the pin, so the order is only the one chosen.
+    return order === 'name' ? sortDossiers(kept, 'name', 'asc', false) : sortDossiers(kept, 'updated', 'desc', false);
     // `dueOf` and `isClosed` read `practiceOf`, which is listed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listedDossiers, workPresent, sortBy, sortDir, deadlineFilter, order, practiceOf, today]);
 
-  // The page's sentence (R8): the open practices and what expires, of the whole section; said once the events are read.
+  // The page's sentence (R8): the section's dossiers whose practice is not closed (one that is no practice is a row
+  // of the list too) and what expires, whatever is searched; said once the terms are read.
   const summary = useMemo(() => {
     if (!workPresent || !deadlines.ready || sectionDossiers.length === 0) return undefined;
     const open = sectionDossiers.filter((d) => practiceOf.get(d.id)?.practice.status !== 'closed');
@@ -426,7 +428,8 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
           </div>
           <div id="tour-dossier-filters" role="group" aria-label="Filtra le pratiche" className={FILTER_CHIP_ROW}>
             {DEADLINE_FILTERS.map(({ id, label }) => (
-              <FilterChip key={id} pressed={deadlineFilter === id} count={deadlines.ready ? filterCounts[id] : undefined} onClick={() => setDeadlineFilter(id)}>
+              // Until the terms are read a filter would keep by what is not known: only «Tutte» answers.
+              <FilterChip key={id} pressed={deadlineFilter === id} count={deadlines.ready ? filterCounts[id] : undefined} disabled={!deadlines.ready && id !== 'all'} onClick={() => setDeadlineFilter(id)}>
                 {label}
               </FilterChip>
             ))}

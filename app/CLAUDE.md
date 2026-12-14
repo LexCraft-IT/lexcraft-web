@@ -3040,19 +3040,24 @@ It is **grouped by act** (spec `docs/superpowers/specs/2026-10-04-dossier-per-at
   practice makes the dossier and opens. **Where Work is (the gate says `present`) «Pratiche» is one list by deadline**
   (R8, G-815; W7), `work/PracticeDeadlineList`: no cards, no table, no choice between them. A row is a link to the
   practice's «Quadro» and says the day it waits for in a block (`DayBlock`), its name in the reader's serif over its
-  line (code, state when not «Attiva», the matter, court and R.G. of its open proceeding, else its parties), the thing
+  line (code, state when not «Attiva», the matter, court and R.G. of its open proceeding — else of its first —, else its
+  parties), the thing
   to do with its day and, for a term a rule computed, the rule's norm (`WorkRule.reference`), and how far it is
-  (`TermChip`). What it waits for is its earliest open dated event **or dated plain task, a past one included**
-  (`dueByPractice` in `work/practiceDeadlines.ts`; not `nextByPractice`, the earliest *not past*, which the Agenda's
-  «Riprendi» still reads): an expired term opens the list. Five reads (`usePracticeDeadlines`: practices, events,
-  proceedings, rules, the dated tasks of the 180 days around today); the list waits for the first two and never says
-  «nessun termine» of what is not read; if they fail it says so with «Riprova» and the rows say nothing of a term. Over
+  (`TermChip`). What it waits for is its earliest open dated event, **a past one included**; with no such event (an
+  out-of-court matter), its earliest dated plain task, on its deadline, else on its planned day (`dueByPractice` in
+  `work/practiceDeadlines.ts`; not `nextByPractice`, the earliest *not past*, which the Agenda's «Riprendi» still
+  reads): hearings, terms and checks are what expires, and an expired term opens the list. Five reads
+  (`usePracticeDeadlines`: practices, events, the dated tasks of the 180 days before and after today, proceedings,
+  rules); the list waits for the first three and never says «nessun termine» of what is not read; if one of them fails
+  it says so with «Riprova», the rows say nothing of a term and only «Tutte» of the filters answers. Over
   it: the search («Nome, cliente o R.G.», also the code, the parties, the court), the filters that count (`ui/FilterChip`:
   «Tutte», «Scadute», «Questa settimana» — today and the seven days after —, «Senza eventi»; a closed practice is only in
   «Tutte»), «Filtra per categoria» when there are categories, and the order, three (`PRACTICE_ORDERS`: «Per scadenza»
-  by default, «Più recenti», «Nome»; remembered in `lexcraft.pratiche.ordine`). The page's sentence under the title
-  counts the open practices and what expires («5 pratiche aperte: 1 termine scaduto, 2 scadenze entro sette giorni.»).
-  A dossier of the app that is no practice keeps a row, with what it holds and no term. **A term has three tones**
+  by default, «Più recenti», «Nome», none of them with the pinned first: a row shows no pin; remembered in
+  `lexcraft.pratiche.ordine`). The page's sentence under the title counts the section's dossiers whose practice is not
+  closed and what expires («5 pratiche aperte: 1 termine scaduto, 2 scadenze entro sette giorni.»). A dossier of the
+  app that is no practice keeps a row, with what it holds and no term. A row has no «⋯»: «Modifica» and the trash are
+  on the practice's page (a practice's dossier is not deleted from a list: the core answers 409). **A term has three tones**
   (R10, G-817; `work/term.ts`, `work/TermChip.tsx`): red once past, amber from today to seven days on
   (`TERM_NEAR_DAYS`), plain beyond; «scaduto da 3 giorni», «oggi», «domani», «tra 23 giorni», «nessun termine», a term
   kept «fatto»; the inks are the highlighters' (`--hl-*`), in the dark the state colours over a veil of them. The planner's
