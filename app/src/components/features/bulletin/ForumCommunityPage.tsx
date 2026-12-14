@@ -5,7 +5,8 @@ import { PageFrame } from '../../layout/PageFrame';
 import { articleDiscussionService } from '../../../services/articleDiscussionService';
 import type { CommunityFeedItem, CommunityThread } from '../../../types/community';
 import type { Materia } from '../../../types/studia';
-import { MATERIA_LABEL, anchorLabel } from '../studia/studiaLabels';
+import { MATERIA_LABEL } from '../studia/studiaLabels';
+import { count, rowTitle, sourceLabel } from './feedLabels';
 import { AcceptedMark, AuthorName, COMMUNITY_PATH, CommunityThreadView } from './CommunityThreadView';
 import { useOwnForumProfile } from '../../../hooks/useOwnForumProfile';
 import { buttonClassName } from '../../ui/buttonStyles';
@@ -22,20 +23,6 @@ import { ONLINE_SECTION_NOTES, isOnlineSection } from '../../../services/api';
 
 /** The Community's two views: the list, then a discussion opened from it. */
 const COMMUNITY_VIEWS = ['list', 'thread'] as const;
-
-const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
-/** The source as it is cited, as the discussion's own link says it (`CommunityTarget`): «art. 2056 c.c.», «Cass. civ., n. …». */
-function sourceLabel(item: CommunityFeedItem): string {
-  if (item.target.kind === 'decision') return item.decisionLabel ?? 'una sentenza';
-  return (item.articleUrn && anchorLabel({ urn: item.articleUrn })) || item.articleLabel || `art. ${item.articleId}`;
-}
-
-function rowTitle(item: CommunityFeedItem) {
-  if (item.deleted) return 'Discussione cancellata dall’autore';
-  if (item.title) return item.title;
-  return item.passage?.quote ? `«${item.passage.quote}»` : 'Discussione su un passo';
-}
 
 /**
  * The Forum's «Community» (`/forum/community`, one discussion at `/forum/community/:threadId`): the feed of every

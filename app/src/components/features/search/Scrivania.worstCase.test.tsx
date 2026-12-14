@@ -92,7 +92,8 @@ describe('the Scrivania with the worst realistic data', () => {
     cleanup();
     sectionStore.setState({ section: 'forum' });
     renderPage();
-    expect(within(screen.getByRole('region', { name: 'Riprendi' })).getByText(/Nessuna pratica in corso/)).toBeInTheDocument();
+    // rifinitura 2 (R7): on the web, with Learn's and the Forum's rooms first, an empty «Riprendi» is not drawn
+    expect(screen.queryByRole('region', { name: 'Riprendi' })).toBeNull();
     sectionStore.setState({ section: 'opus' });
   });
 
@@ -109,10 +110,13 @@ describe('the Scrivania with the worst realistic data', () => {
     sectionStore.setState({ section: 'opus' });
   });
 
-  it('with an empty account shows «Riprendi» empty and says how to add a frequent search', () => {
+  it('with an empty account leaves out an empty «Riprendi» on the web and says how to add a frequent search', () => {
     appStore.setState({ dossiers: [], quickNorms: [] });
     renderPage();
-    expect(within(screen.getByRole('region', { name: 'Riprendi' })).getByText(/Nessuna pratica in corso/)).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Riprendi' })).toBeNull();
+    // the house of the web: the review of today and the discussions first (R7)
+    expect(screen.getByRole('region', { name: 'Learn: il ripasso di oggi' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Forum: le discussioni' })).toBeInTheDocument();
     expect(screen.getByText(/aggiungile da «Gestisci»/)).toBeInTheDocument();
   });
 
