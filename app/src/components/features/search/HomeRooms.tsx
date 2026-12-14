@@ -22,7 +22,7 @@ const ROOM = 'flex min-w-0 flex-col rounded-[18px] border border-ink-300 bg-card
 const EYEBROW = 'font-sans text-[11px]/4 font-semibold uppercase tracking-[0.08em] text-ink-500 dark:text-ink-400';
 const TITLE = 'mb-2 mt-1.5 text-balance font-serif text-[28px]/[1.14] font-medium tracking-[-0.01em] text-ink-900 max-md:text-2xl dark:text-ink-50';
 const FOOT = 'mt-auto flex flex-wrap items-center gap-x-3.5 gap-y-1.5 pt-4 text-[12.5px] text-ink-500 dark:text-ink-400';
-const LINK = 'text-ink-900 underline decoration-ink-300 decoration-1 underline-offset-[3px] hover:decoration-current dark:text-ink-50 dark:decoration-ink-600';
+const UNDERLINED = 'text-ink-900 underline decoration-ink-300 decoration-1 underline-offset-[3px] hover:decoration-current dark:text-ink-50 dark:decoration-ink-600';
 const DAYS = ['L', 'M', 'M', 'G', 'V', 'S', 'D'];
 
 type Read<T> = { state: 'loading' } | { state: 'ready'; value: T } | { state: 'failed' };
@@ -78,7 +78,7 @@ function LearnRoom() {
         <Link to={due > 0 ? '/learn/ripasso' : '/learn'} className={buttonClassName('primary', 'lg')}>
           {due > 0 ? 'Ripassa ora' : 'Vai a Learn'}
         </Link>
-        <Link to="/learn/schede" className={LINK}>Le mie schede</Link>
+        <Link to="/learn/schede" className={UNDERLINED}>Le mie schede</Link>
       </div>
       {progress && (
         <div className={FOOT}>
@@ -88,9 +88,9 @@ function LearnRoom() {
                 key={i}
                 aria-hidden
                 className={cn(
-                  'grid size-5 place-items-center rounded-full border text-[9.5px] font-semibold not-italic',
+                  'grid size-5 place-items-center rounded-full border text-[11px] font-semibold not-italic',
                   d.done ? 'border-ink-900 bg-ink-900 text-ink-50 dark:border-ink-50 dark:bg-ink-50 dark:text-ink-900' : 'border-ink-300 text-ink-500 dark:border-ink-700 dark:text-ink-400',
-                  d.today && !d.done && 'border-ink-900 text-ink-900 shadow-[0_0_0_2px_var(--color-card),0_0_0_3px_var(--color-ink-900)] dark:border-ink-50 dark:text-ink-50',
+                  d.today && !d.done && 'border-ink-900 text-ink-900 outline outline-1 outline-offset-2 outline-ink-900 dark:border-ink-50 dark:text-ink-50 dark:outline-ink-50',
                 )}
               >
                 {d.day}
@@ -146,8 +146,8 @@ function ForumRoom() {
       {feed && total === 0 && <p className="text-pretty">Nascono sotto un articolo o una sentenza, dal pannello delle glosse.</p>}
       {feed && feed.data.length > 0 && <div className="mt-1">{feed.data.slice(0, 3).map((item) => <DiscussionRow key={item.id} item={item} />)}</div>}
       <div className={FOOT}>
-        <Link to={COMMUNITY_PATH} className={LINK}>Tutte le discussioni</Link>
-        <Link to="/forum" className={LINK}>Dossier pubblici</Link>
+        <Link to={COMMUNITY_PATH} className={UNDERLINED}>Tutte le discussioni</Link>
+        <Link to="/forum" className={UNDERLINED}>Dossier pubblici</Link>
         {total > 0 && <span className="ml-auto max-sm:hidden">Nascono sotto un articolo, dalle glosse</span>}
       </div>
     </section>
