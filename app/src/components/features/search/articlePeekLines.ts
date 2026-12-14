@@ -10,6 +10,13 @@ export interface PeekLine {
 }
 
 /**
+ * Normattiva's note calls at the end of a comma («… per l'anno successivo. (129a) (140a) … ((348))»): they point to
+ * the update notes, which the preview does not show, so it drops them (C7b). In the preview only: the reader keeps
+ * them, and `article_text` is never touched (root rule 23).
+ */
+const NOTE_CALLS_AT_END = /(?:\s*\(\(?\d{1,4}[a-z]?\)\)?)+\s*$/;
+
+/**
  * The lines the preview draws (C7): one per block the reading surface draws (`parseArticleStructure`), so a list whose
  * items the source glues to the words before them («condizioni:a)l'interessato…b)…», EUR-Lex) is drawn as a list, as
  * in the reader. No letter or sign changes (root rule 23): a line is its block's text, its runs of spaces made one
@@ -22,7 +29,7 @@ export function peekLines(raw: string, limit = SHOWN_CHARS): PeekLine[] {
   for (const block of parseArticleStructure(raw).blocks) {
     if (block.kind.startsWith('update')) break;
     if (block.kind === 'heading') continue;
-    const words = raw.slice(block.start, block.end).replace(/\s+/g, ' ').trim();
+    const words = raw.slice(block.start, block.end).replace(/\s+/g, ' ').trim().replace(NOTE_CALLS_AT_END, '');
     if (!words) continue;
     if (shown >= limit) {
       // more of the body after a line that ended at the limit: said with «…» on that line

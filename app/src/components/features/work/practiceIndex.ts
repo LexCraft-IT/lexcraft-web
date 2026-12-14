@@ -48,7 +48,7 @@ export function usePracticeIndex(present: boolean) {
 }
 
 /** «Cliente contro Controparte», the client left out when it is the title already; nothing when neither is known. */
-export function practiceParties(entry: DossierPractice, title: string): string {
+export function practiceParties(entry: Pick<DossierPractice, 'practice'>, title: string): string {
   const { client, counterparty } = entry.practice.parties;
   const who = client && client.trim() !== title.trim() ? client : '';
   if (who && counterparty) return `${who} contro ${counterparty}`;

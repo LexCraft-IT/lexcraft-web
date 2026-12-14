@@ -1,9 +1,7 @@
 import { useCallback, useId, useMemo, useState, type FormEvent } from 'react';
-import { Check } from 'lucide-react';
 import { Button } from '../../ui/Button';
+import { FilterChip, FILTER_CHIP_ROW } from '../../ui/FilterChip';
 import { Input } from '../../ui/Input';
-import { cn } from '../../../lib/utils';
-import { FOCUS_RING, TOUCH_TARGET_RESPONSIVE } from '../../../constants/interactions';
 import type { DecisionSearchQuery } from '../../../types/decisions';
 import { MASK_MAX_CHARS, maskHasWords, maskLimitError, readExpertSyntax, writeExpertSyntax, type SearchMask } from '../../../utils/searchMask';
 import { searchWords } from '../rassegne/rassegnaFilters';
@@ -99,6 +97,9 @@ export function DecisionSearchTabView({ tabId, query, hostTitle }: {
   const shown = SOURCES.filter((source) => sources[source.id] && (source.id === 'cassazione' || byWords));
   const settled = shown.length > 0 && shown.every((source) => typeof totals[source.id] === 'number');
   const nothing = byWords && settled && shown.every((source) => totals[source.id] === 0);
+  // the courts' decisions, which the frontispiece counts; the authorities' measures and the reviews' passages are said in their groups
+  const shownTotal = shown.filter((source) => COURT_IDS.has(source.id)).reduce((sum, source) => sum + (totals[source.id] ?? 0), 0);
+  const unit = (id: SourceId) => (id === 'rassegne' ? 'passi' : COURT_IDS.has(id) ? 'decisioni' : 'provvedimenti');
 
   const applyForm = (event: FormEvent) => {
     event.preventDefault();
@@ -135,52 +136,42 @@ export function DecisionSearchTabView({ tabId, query, hostTitle }: {
 
   return (
     <div className="space-y-3">
-      <header className="space-y-1">
-        {/* A window's title bar already says «Tema: …»: twice read as the same title repeated (the owners'
-            walkthrough, 12/12). The phone's reader is titled «Ricerca per tema» only, so it keeps this one. */}
-        {hostTitle !== heading && <h4 className="text-lg font-semibold text-slate-900 dark:text-slate-100">{heading}</h4>}
-        {query.tema && !topicOnly && !mask && query.normaLabel && (
-          <p className="text-sm text-slate-600 dark:text-slate-300">e {query.normaLabel}</p>
-        )}
-        {mask && <p className="text-sm text-slate-600 dark:text-slate-300">Maschera: {writeExpertSyntax(mask)}</p>}
-        <p className="text-xs text-slate-500 dark:text-slate-400">Le parole come sono scritte.</p>
+      {/* Rifinitura 2: the page of a theme has a frontispiece, as every page of a source: «Tema» over the words, the
+          total under them. The window's bar keeps its own small title (the frame), the page says what it is. */}
+      <header className="mb-3.5">
+        <p className="font-sans text-[11px]/4 font-semibold uppercase tracking-[0.08em] text-ink-500 dark:text-ink-400">
+          {query.tema ? 'Tema' : 'Sentenze'}
+        </p>
+        <h4 className="mb-[0.5em] text-balance font-serif text-[27px]/[1.16] font-medium tracking-[-0.012em] text-ink-900 sm:text-[34px]/[1.14] dark:text-ink-50">
+          {query.tema ?? query.normaLabel ?? 'Sentenze'}
+        </h4>
+        {hostTitle !== heading && <span className="sr-only">{heading}</span>}
+        <p className="-mt-2 font-sans text-[13.5px]/5 text-ink-600 dark:text-ink-400">
+          {[
+            !byWords ? (query.normaLabel ? `Le decisioni che citano ${query.normaLabel}` : null)
+              : settled ? `${shownTotal.toLocaleString('it-IT')} ${shownTotal === 1 ? 'decisione' : 'decisioni'} con queste parole, come sono scritte`
+              : 'Le parole come sono scritte',
+            byWords && query.tema && !topicOnly && !mask && query.normaLabel ? `e ${query.normaLabel}` : null,
+            mask ? `maschera: ${writeExpertSyntax(mask)}` : null,
+          ].filter(Boolean).join(' · ')}.
+        </p>
       </header>
 
-      {/* C5: the sources as toggles that look like toggles, a tick when on, the count each answered */}
-      <div role="group" aria-label="Dove cercare" className="flex flex-wrap items-center gap-1.5">
+      {/* C5, rifinitura 2: the sources as the common switch among filters (FilterChip), the count each answered */}
+      <div role="group" aria-label="Dove cercare" className={FILTER_CHIP_ROW}>
         {SOURCES.map((source) => {
           const on = sources[source.id];
           const total = totals[source.id];
           return (
-            // bare-button: a source's toggle, as the year chips of the same filters (the app has no common chip yet).
-            <button
+            <FilterChip
               key={source.id}
-              type="button"
-              aria-pressed={on}
+              pressed={on}
               title={source.name}
+              count={on && typeof total === 'number' ? total : undefined}
               onClick={() => setSources((was) => ({ ...was, [source.id]: !was[source.id] }))}
-              className={cn(
-                'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs',
-                TOUCH_TARGET_RESPONSIVE, FOCUS_RING,
-                on
-                  ? 'border-slate-400 bg-card text-slate-900 dark:border-slate-500 dark:text-slate-100'
-                  : 'border-dashed border-slate-300 bg-transparent text-slate-500 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-400 dark:hover:bg-slate-800',
-              )}
             >
-              <span
-                aria-hidden
-                className={cn(
-                  'grid size-3.5 place-items-center rounded-sm border',
-                  on ? 'border-ink-900 bg-ink-900 text-ink-50 dark:border-ink-100 dark:bg-ink-100 dark:text-ink-900' : 'border-slate-400 dark:border-slate-500',
-                )}
-              >
-                {on && <Check size={10} strokeWidth={3} />}
-              </span>
               {source.short}
-              {on && typeof total === 'number' && (
-                <span className="tabular-nums text-slate-500 dark:text-slate-400">{total.toLocaleString('it-IT')}</span>
-              )}
-            </button>
+            </FilterChip>
           );
         })}
       </div>
@@ -250,17 +241,23 @@ export function DecisionSearchTabView({ tabId, query, hostTitle }: {
             const asked: DecisionSearchQuery = source.id === 'cassazione'
               ? { ...words, ...withArticle }
               : { ...words, corte: source.id as CourtId };
-            list = <DecisionResultList query={asked} besideId={tabId} yearsSource={`tema-${source.id}`} onTotal={totalSetters[source.id]} />;
+            list = <DecisionResultList query={asked} besideId={tabId} yearsSource={`tema-${source.id}`} onTotal={totalSetters[source.id]} yearHeads />;
           } else if (source.id === 'rassegne') {
             list = <RassegneTopicList words={reviewWords} wordsProblem={reviewProblem} besideId={tabId} onTotal={totalSetters.rassegne} />;
           } else {
             list = <MeasuresTopicList autorita={source.id as 'garante_privacy' | 'consob'} words={plainWords} onTotal={totalSetters[source.id]} />;
           }
           return (
-            <section key={source.id} aria-labelledby={`${formId}-${source.id}`} className="space-y-2 border-t border-slate-200 pt-3 dark:border-slate-700">
-              <h5 id={`${formId}-${source.id}`} className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                {source.name} <span className="font-normal text-slate-500 dark:text-slate-400">· {source.limits}</span>
-              </h5>
+            <section key={source.id} aria-labelledby={`${formId}-${source.id}`} className="mt-[18px] space-y-2">
+              {/* Rifinitura 2: a group's head, as an index's: the court in small capitals, what it holds beside it. */}
+              <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 border-b border-ink-300 pb-[7px] dark:border-ink-700">
+                <h5 id={`${formId}-${source.id}`} className="font-sans text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-900 dark:text-ink-50">
+                  {source.name}
+                  <span className="font-normal normal-case tracking-normal text-xs text-ink-500 dark:text-ink-400">
+                    {' · '}{[typeof totals[source.id] === 'number' ? `${totals[source.id]!.toLocaleString('it-IT')} ${unit(source.id)}` : null, source.limits].filter(Boolean).join(' · ')}
+                  </span>
+                </h5>
+              </div>
               {maskLoose && !COURT_IDS.has(source.id) && (
                 <p className="text-xs text-slate-500 dark:text-slate-400">Qui la maschera vale solo per le parole da trovare, in qualunque ordine: le parole escluse non si applicano.</p>
               )}

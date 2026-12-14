@@ -124,7 +124,7 @@ describe('Layout — ⌘K opens the palette on every page', () => {
     at('/learn');
     pressCmdK();
     await user.type(screen.getByPlaceholderText(PALETTE_BOX), 'danno da vacanza rovinata');
-    const line = await screen.findByText('Cerca «danno da vacanza rovinata» nella giurisprudenza di tutte le corti');
+    const line = await screen.findByRole('option', { name: 'Cerca «danno da vacanza rovinata» nella giurisprudenza di tutte le corti' });
     await user.click(line);
     expect(openTopicSearch).toHaveBeenCalledWith({ tema: 'danno da vacanza rovinata' }, 'Tema: danno da vacanza rovinata');
     expect(await screen.findByText('Pagina di ricerca')).toBeInTheDocument();
