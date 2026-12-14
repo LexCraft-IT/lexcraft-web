@@ -26,6 +26,7 @@ import { NormaChangesSection } from './NormaChangesSection';
 import {
   actHeadingOf, clearAllWithUndo, HISTORY_PUT_BACK_EVENT, historyLabel, isRowShown, kindOf, removeRowsWithUndo, searchParamsOf, timeOf,
 } from './historyRows';
+import { useDossierWords } from '../../../hooks/useDossierWords';
 
 /** What the server sends at once (`GET /history`'s default); «Mostra i giorni precedenti» reads the next as many. */
 const PAGE = 100;
@@ -58,6 +59,8 @@ function toNorma(item: SearchHistoryItem): NormaVisitata {
 }
 
 export function HistoryView() {
+  // A read source goes to a dossier on the web, to a practice in the app (`constants/dossierWords.ts`).
+  const words = useDossierWords();
   const [history, setHistory] = useState<SearchHistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [more, setMore] = useState(false);
@@ -168,7 +171,7 @@ export function HistoryView() {
     const identity = item.decision_key ? identityFromKey(item.decision_key) : null;
     if (identity) addToDossier(dossierId, { ...identity, etichetta: historyLabel(item) }, 'sentenza');
     else addToDossier(dossierId, toNorma(item), 'norma');
-    showFeedback('Aggiunto alla pratica');
+    showFeedback(words.added);
   };
 
   const createAndAdd = async (item: SearchHistoryItem) => {
@@ -179,9 +182,9 @@ export function HistoryView() {
     const id = await createDossier(title);
     if (id) {
       addTo(item, id);
-      showFeedback(`Creata «${title}» con la voce`);
+      showFeedback(words.createdWith(title));
     } else {
-      showFeedback('Non riesco a creare la pratica. Riprova.', 'error');
+      showFeedback(words.cannotCreate, 'error');
     }
   };
 
@@ -201,15 +204,15 @@ export function HistoryView() {
         ariaLabel: `Aggiungi a ${dossier.title}`,
         icon: FolderPlus,
         separatorBefore: i === 0 && !item.decision_key,
-        sectionHeading: i === 0 ? 'Aggiungi a una pratica' : undefined,
+        sectionHeading: i === 0 ? words.addToOne : undefined,
         onSelect: () => addTo(item, dossier.id),
       })) : []),
       ...(canAdd ? [{
-        label: 'Nuova pratica…',
-        ariaLabel: 'Aggiungi a una nuova pratica…',
+        label: words.newOne,
+        ariaLabel: words.addToNew,
         icon: Plus,
         separatorBefore: dossiers.length === 0 && !item.decision_key,
-        sectionHeading: dossiers.length === 0 ? 'Aggiungi a una pratica' : undefined,
+        sectionHeading: dossiers.length === 0 ? words.addToOne : undefined,
         onSelect: () => { setNewDossierFor(item.id); setNewDossierTitle(''); },
       }] : []),
       { label: 'Togli dalla cronologia', icon: Trash2, danger: true, separatorBefore: canAdd, onSelect: () => remove([item], 'Tolta dalla cronologia') },
@@ -317,8 +320,8 @@ export function HistoryView() {
                         >
                           <Input
                             type="text"
-                            aria-label="Nome della nuova pratica"
-                            placeholder="Nome della nuova pratica"
+                            aria-label={words.newName}
+                            placeholder={words.newName}
                             autoFocus
                             maxLength={120}
                             value={newDossierTitle}

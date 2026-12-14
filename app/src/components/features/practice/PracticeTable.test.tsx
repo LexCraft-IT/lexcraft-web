@@ -220,7 +220,7 @@ describe('PracticeTable: «Aggiungi a un dossier…» (spec §7; LC60: no «Salv
     fireEvent.click(screen.getByRole('button', { name: 'Azioni su l. 8 marzo 2017, n. 24' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Aggiungi a un dossier…' }));
     fireEvent.click(within(screen.getByRole('dialog', { name: 'Aggiungi a un dossier' })).getByRole('button', { name: /Esistente/ }));
-    expect(await screen.findByText('Salvato nella pratica «Esistente»: 2 articoli')).toBeInTheDocument();
+    expect(await screen.findByText('Salvato nel dossier «Esistente»: 2 articoli')).toBeInTheDocument();
     expect(dossierService.create).not.toHaveBeenCalled();
   });
 
@@ -238,7 +238,7 @@ describe('PracticeTable: «Aggiungi a un dossier…» (spec §7; LC60: no «Salv
     fireEvent.click(screen.getByRole('button', { name: 'Azioni su l. 8 marzo 2017, n. 24' }));
     expect(screen.getByRole('menuitem', { name: 'Aggiungi a un dossier…' })).toBeDisabled();
     await act(async () => { finish({ id: 'srv-i', item_type: 'norm', title: 't', content: {}, position: 0, status: 'unread', created_at: '2026-10-12T00:00:00Z' }); });
-    const message = await screen.findByText(/^Salvato nella pratica «Esistente»/);
+    const message = await screen.findByText(/^Salvato nel dossier «Esistente»/);
     const toast = message.closest('[role="alert"]') as HTMLElement;
     expect(toast.closest('[data-testid="practice-table"]')).toBeNull();
     expect(toast.className).toContain(Z_INDEX.toast);

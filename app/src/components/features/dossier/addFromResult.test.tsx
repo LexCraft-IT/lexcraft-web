@@ -70,18 +70,18 @@ describe('«Aggiungi al dossier» on a row of the Ricerca (LC59)', () => {
   it('says in words the one dossier that holds it, and still lets it be added to another', () => {
     appStore.setState({ dossiers: [dossier('a', 'Sinistro Rossi', [normaItem(NORMA)]), dossier('b', 'Studio GDPR')] });
     render(row({ norma: NORMA }));
-    expect(screen.getByText('Nella pratica «Sinistro Rossi»')).toBeInTheDocument();
+    expect(screen.getByText('Nel dossier «Sinistro Rossi»')).toBeInTheDocument();
     // The toggle's name replaces its content: the mark's words are in it.
-    expect(screen.getByRole('button', { name: 'Espandi art. 2043 c.c., nella pratica «Sinistro Rossi»' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Espandi art. 2043 c.c., nel dossier «Sinistro Rossi»' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Aggiungi al dossier art. 2043 c.c.' }));
     fireEvent.click(within(screen.getByRole('region', { name: 'Aggiungi al dossier' })).getByRole('button', { name: /Studio GDPR/ }));
-    expect(screen.getByText('In 2 pratiche')).toBeInTheDocument();
+    expect(screen.getByText('In 2 dossier')).toBeInTheDocument();
   });
 
   it('counts the dossiers that hold a decision', () => {
     appStore.setState({ dossiers: [dossier('a', 'Sinistro Rossi', [sentenzaItem(SENTENZA)]), dossier('b', 'Studio GDPR', [sentenzaItem(SENTENZA)])] });
     render(row({ sentenza: SENTENZA }, 'Cass. civ., n. 24908/2026'));
-    expect(screen.getByText('In 2 pratiche')).toBeInTheDocument();
+    expect(screen.getByText('In 2 dossier')).toBeInTheDocument();
   });
 
   it('a past text is not the text in force: the mark agrees with the popover', () => {
@@ -135,7 +135,7 @@ describe('«Aggiungi al dossier» on a hit of case law (LC59)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Aggiungi al dossier Cass. civ., n. 24908/2026' }));
     fireEvent.click(within(screen.getByRole('region', { name: 'Aggiungi al dossier' })).getByRole('button', { name: /Sinistro Rossi/ }));
     expect(appStore.getState().dossiers.find((d) => d.id === 'a')!.items[0]).toMatchObject({ type: 'sentenza' });
-    expect(screen.getByText('Nella pratica «Sinistro Rossi»')).toBeInTheDocument();
+    expect(screen.getByText('Nel dossier «Sinistro Rossi»')).toBeInTheDocument();
   });
 
   it('a row with nothing to add draws no command', () => {

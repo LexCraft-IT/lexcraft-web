@@ -20,14 +20,18 @@ describe('useDossierWords (G-775; R5, G-812)', () => {
   });
 
   it('every word of one surface names its own place and never the other', () => {
-    for (const word of Object.values(DOSSIER_WORDS.web)) {
-      expect(word).toMatch(/dossier/i);
-      expect(word).not.toMatch(/pratic/i);
+    // A word that takes a name or a count is said with one. «Creato «X»…» names the place by its gender alone.
+    const said = (word: string | ((given: never) => string)) => (typeof word === 'function' ? word('X' as never) : word);
+    for (const [key, word] of Object.entries(DOSSIER_WORDS.web)) {
+      if (key !== 'createdWith') expect(said(word)).toMatch(/dossier/i);
+      expect(said(word)).not.toMatch(/pratic/i);
     }
-    for (const word of Object.values(DOSSIER_WORDS.app)) {
-      expect(word).toMatch(/pratic/i);
-      expect(word).not.toMatch(/dossier/i);
+    for (const [key, word] of Object.entries(DOSSIER_WORDS.app)) {
+      if (key !== 'createdWith') expect(said(word)).toMatch(/pratic/i);
+      expect(said(word)).not.toMatch(/dossier/i);
     }
+    expect(DOSSIER_WORDS.web.createdWith('X')).toBe('Creato «X» con la voce');
+    expect(DOSSIER_WORDS.app.createdWith('X')).toBe('Creata «X» con la voce');
     expect(Object.keys(DOSSIER_WORDS.app)).toEqual(Object.keys(DOSSIER_WORDS.web));
   });
 

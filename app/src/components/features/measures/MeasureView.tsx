@@ -121,7 +121,7 @@ function Found({ found, onToast }: { found: MeasureDocument; onToast: (message: 
         />
       )}
       {!found.identita && (
-        <p className={DETAIL}>Questo documento non ha un numero né una data che lo identifichino: si legge qui, ma non si può aggiungere a una pratica.</p>
+        <p className={DETAIL}>Questo documento non ha un numero né una data che lo identifichino: si legge qui, ma non si può aggiungere {words.toOne}.</p>
       )}
       {found.intestazione && (
         // The lines the portal writes above the measure: they change when the authority links a new page, so they are

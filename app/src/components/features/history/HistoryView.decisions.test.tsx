@@ -129,7 +129,7 @@ describe('HistoryView (L-87, L-84)', () => {
     mount();
     fireEvent.click(await screen.findByRole('button', { name: 'Altre azioni su art. 3 l. 241/1990' }));
     expect(within(screen.getByRole('menu')).getAllByRole('menuitem').map((i) => i.getAttribute('aria-label') ?? i.textContent)).toEqual([
-      'Aggiungi alle ricerche frequenti', 'Aggiungi a Pratica Rossi', 'Aggiungi a una nuova pratica…', 'Togli dalla cronologia',
+      'Aggiungi alle ricerche frequenti', 'Aggiungi a Pratica Rossi', 'Aggiungi a un nuovo dossier…', 'Togli dalla cronologia',
     ]);
   });
 
@@ -138,8 +138,8 @@ describe('HistoryView (L-87, L-84)', () => {
     appStore.setState({ dossiers: [] } as never);
     mount();
     fireEvent.click(await screen.findByRole('button', { name: 'Altre azioni su art. 3 l. 241/1990' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Aggiungi a una nuova pratica…' }));
-    const field = screen.getByRole('textbox', { name: 'Nome della nuova pratica' });
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Aggiungi a un nuovo dossier…' }));
+    const field = screen.getByRole('textbox', { name: 'Nome del nuovo dossier' });
     expect(field.closest('[data-history-row]')).not.toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();
   });
