@@ -694,6 +694,23 @@ describe('ReadingToolbar — with «A margine», six tools (R5, G-812)', () => {
         expect(within(row).queryByRole('button', { name: 'Colore dell’evidenziatore' })).toBeNull();
     });
 
+    it('opens the highlights\' space (show, hide, export) from «Altre azioni»: the bar has no button for it', () => {
+        const onToggleHighlightsPeek = vi.fn();
+        const { container } = setup({ marginInTabs: true, highlightsCount: 3, onToggleHighlightsPeek });
+        const menu = openMore(desktopRow(container));
+        expect(entryNames(menu)).toContain('Evidenziazioni');
+        fireEvent.click(within(menu).getByRole('menuitem', { name: 'Evidenziazioni' }));
+        expect(onToggleHighlightsPeek).toHaveBeenCalledTimes(1);
+    });
+
+    it('says «Chiudi le evidenziazioni» while that space is open, and switches the entry off on a text that takes none', () => {
+        const open = setup({ marginInTabs: true, isHighlightsPeekOpen: true });
+        expect(entryNames(openMore(desktopRow(open.container)))).toContain('Chiudi le evidenziazioni');
+        const past = setup({ marginInTabs: true, lockedReason: READ_ONLY_REASON });
+        const entry = within(openMore(desktopRow(past.container))).getByRole('menuitem', { name: /Evidenziazioni/ });
+        expect(entry).toBeDisabled();
+    });
+
     it('lists the row\'s commands after the article\'s own in «Altre azioni»', () => {
         const beside = vi.fn();
         const { container } = setup({ marginInTabs: true, rowItems: [{ label: 'Apri accanto', onSelect: beside, separatorBefore: true }, { label: 'Togli dal tavolo', onSelect: vi.fn(), danger: true }] });

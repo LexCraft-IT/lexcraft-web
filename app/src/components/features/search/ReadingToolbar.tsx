@@ -234,6 +234,8 @@ export function ReadingToolbar({
             { label: 'Esporta…', icon: Download, onSelect: onOpenAdvancedExport, disabled: Boolean(exportLockedReason), description: exportLockedReason },
             { label: 'Testo alla data…', icon: Clock, onSelect: onOpenVersionInput },
             { label: 'Confronta con…', icon: GitCompare, onSelect: onCompare },
+            // With «A margine» the bar has no «Evidenziazioni» (R5): its space (show or hide them, export) opens from here.
+            ...(marginInTabs && !phone ? [{ label: isHighlightsPeekOpen ? 'Chiudi le evidenziazioni' : 'Evidenziazioni', icon: Highlighter, onSelect: onToggleHighlightsPeek, disabled: Boolean(lockedReason), description: lockedReason }] : []),
             // Luca 26-11: with the B panel, the meanings' gear leaves the bar for «⋯» (a setting, not a tool).
             ...(marginInTabs && !phone && !lockedReason ? [{ label: 'Significati dei colori…', icon: Settings, onSelect: () => openSettings('colori') }] : []),
         ]),

@@ -691,7 +691,9 @@ html[data-variante="b"] [data-article-stepper] [aria-expanded="true"] [data-inde
  * The page (R1, R4; G-808, G-811): under the bar, the text's column and «A margine». The sheet's inset is the page's
  * gutter: 32 px, and 64 px from 1100 px of window, where a printed comma number («1.», «2-bis.») hangs in it, outside
  * the text's left edge — the text keeps one edge. The number is the text's own marker, moved: no character is added,
- * dropped or changed (rule 23).
+ * dropped or changed (rule 23). Only in an article whose numbers all fit the gutter: one with a longer number
+ * («1-quater.», marked `data-marker-long` by the renderer) keeps them all in the text, as a narrower page does — a
+ * number hung past the sheet's edge would be cut, and some hung and some not would read as two kinds of comma.
  */
 @media (min-width: 1024px) {
   html[data-variante="b"] [data-layout="overview"] section.practice-act [data-reading-page] {
@@ -720,14 +722,14 @@ html[data-variante="b"] [data-article-stepper] [aria-expanded="true"] [data-inde
   html[data-variante="b"] [data-layout="overview"] section.practice-act [data-reading-page] {
     padding: 1.875rem 1.75rem 2.75rem var(--banco-inset);
   }
-  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-reading-page] .vlx-art {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-reading-page] .vlx-art:not(:has([data-marker-long])) {
     --vlx-hang: 0em;
   }
-  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-reading-page] .vlx-art .vlx-comma.vlx-has-marker {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-reading-page] .vlx-art:not(:has([data-marker-long])) .vlx-comma.vlx-has-marker {
     position: relative;
   }
   /* level with the comma's first line (the text's 1.5 of leading, in the number's own smaller size) */
-  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-reading-page] .vlx-art .vlx-comma.vlx-has-marker .vlx-marker {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-reading-page] .vlx-art:not(:has([data-marker-long])) .vlx-comma.vlx-has-marker .vlx-marker {
     position: absolute;
     right: 100%;
     top: 0;

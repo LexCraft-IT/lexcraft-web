@@ -11,7 +11,7 @@ import { MarginVoice } from './MarginVoice';
 import { useMarginVoices } from './useMarginVoices';
 import { useMarginShortcut } from './useMarginShortcut';
 import { crossActReferences } from '../../../utils/crossActReferences';
-import { caseLawLeftOpen } from './caseLaw/caseLawOpen';
+import { caseLawLeftOpen, rememberCaseLawOpen } from './caseLaw/caseLawOpen';
 import { cn } from '../../../lib/utils';
 import type { ArticleData } from '../../../types';
 import { CaseLawSection } from './CaseLawSection';
@@ -822,9 +822,15 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     const windowPanel = useWindowPanel();
     const panelHost = isBeside && variante === 'b' && desktop ? windowPanel?.host ?? null : null;
     const activeWindow = panelHost !== null && windowPanel?.activeId === (readingOrigin?.tabId ?? tabId);
-    const marginPanel = variante === 'b' && (isBeside ? panelHost !== null : true);
-    // Beside the text and the reader's to close: the table's own reader on a wide window.
+    // Where the margin is drawn: the «lettura pulita»'s sheet, a phone's reader, a window with the row's shared place.
+    // A dossier's reading on a computer keeps its own page (the bar's lists, the glosses beside the words): not yet.
+    const marginPanel = variante === 'b' && (isBeside ? panelHost !== null : headSlots !== null || !desktop);
+    // Beside the text and the reader's to close: the sheet on a wide window.
     const marginBeside = marginPanel && !isBeside && desktop && wide && headSlots !== null;
+    // In sight beside the text (or in a window's shared place): there a note is written, and a sign's notes are read,
+    // in the margin. Under the text the margin is a screen away: the note's editor and the block's sheet stay where
+    // the words are, as they were.
+    const marginAtSide = marginBeside || (isBeside && marginPanel);
     const voices = useMarginVoices(isBeside || marginBeside);
     const toggleVoice = voices.toggle;
     /** A voice asked for from elsewhere (a sign in the text, a tool, an entry of «⋯»): open, in view, its column there. */
@@ -837,9 +843,22 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         // `setPanelClosed` only sets the shared state: the one of this render is as good as any.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [toggleVoice, marginBeside, panelHost]);
-    useMarginShortcut(marginBeside, () => setPanelClosed(!panelClosed));
+    /** The column closed and opened again (the bar's switch, ⌘.). Closed with the focus inside it (a note being
+     *  written, which stays), the focus goes to the switch: never to the page. */
+    const toggleMargin = () => {
+        const root = articleRootRef.current;
+        const inside = !panelClosed && !!root?.querySelector('aside[data-panel]')?.contains(document.activeElement);
+        setPanelClosed(!panelClosed);
+        if (inside) root?.querySelector<HTMLElement>('[data-margin-switch]')?.focus({ preventScroll: true });
+    };
+    useMarginShortcut(marginBeside, toggleMargin);
     // «Giurisprudenza»: the voice says what there is and opens the whole index under the text, in the text's column.
-    const [caseLawOpen, setCaseLawOpen] = useState(() => caseLawLeftOpen(originTabId ?? tabId));
+    // Opened or closed from either place, it is remembered for the host, as the section remembers itself.
+    const [caseLawOpen, setCaseLawOpenState] = useState(() => caseLawLeftOpen(originTabId ?? tabId));
+    const setCaseLawOpen = useCallback((open: boolean) => {
+        setCaseLawOpenState(open);
+        rememberCaseLawOpen(originTabId ?? tabId, open);
+    }, [originTabId, tabId]);
     const hostBar = headSlots?.hostBar;
     useLayoutEffect(() => {
         if (!hostBar) return undefined;
@@ -937,7 +956,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     }, [glossesOpen, marginPanel, revealVoice]);
     // Luca 27-11: with «A margine», a passage with notes (and no gloss or thread) pressed in the text opens them in
     // the margin's «Le tue note», the first one in view and focused, not in a box over the text that repeats the margin.
-    const notesToPanel = Boolean(marginPanel && sheetOpen && openGroup && openGroup.notes.length > 0
+    const notesToPanel = Boolean(marginAtSide && sheetOpen && openGroup && openGroup.notes.length > 0
         && openGroup.threads.length === 0 && openGroup.glosses.length === 0);
     const firstNoteId = notesToPanel ? openGroup?.notes[0]?.id : undefined;
     useEffect(() => {
@@ -953,7 +972,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     // A block that holds glosses only (no note, no highlight): its sign does not open a box over the text, it opens the gloss in
     // the margin's «Glosse», the whole discussion expanded and its words lit, with «Apri nella Community» in it. A block that
     // also holds notes or highlights keeps its sheet, which lists everything of it.
-    const threadsToPanel = Boolean(marginPanel && glossesEnabled && sheetOpen && openGroup && openGroup.threads.length > 0
+    const threadsToPanel = Boolean(marginAtSide && glossesEnabled && sheetOpen && openGroup && openGroup.threads.length > 0
         && openGroup.notes.length === 0 && openGroup.highlights.length === 0 && openGroup.glosses.length === 0);
     const firstThreadId = threadsToPanel ? openGroup?.threads[0]?.id : undefined;
     useEffect(() => {
@@ -974,7 +993,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     // gloss's while the discussion is open, the note's while «Note» is shown or the margin's composer is open; a voice
     // closed, a space closed, and the mark goes with the editor it belonged to.
     const gloss = discussion.open ? discussion.panelProps.draft?.passage : undefined;
-    const noteShown = notesOpen || (!marginPanel && composerRect != null);
+    const noteShown = notesOpen || (!marginAtSide && composerRect != null);
     useComposingMark(
         textRootRef,
         plainArticle,
@@ -987,7 +1006,9 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
             emptyText={marginPanel ? 'Nessuna. Seleziona un passo e premi Nota: la vedi solo tu.' : undefined}
             annotations={allPanelAnnotations}
             articleLabel={shortNorm(norma_data)}
-            noteAnchor={noteAnchor}
+            // Under the text the voice writes free notes only: a note on a passage is written where its words are
+            // (`AnnotationMargin`'s editor), and one passage never has two editors.
+            noteAnchor={marginPanel && !marginAtSide ? null : noteAnchor}
             onClose={() => closeSpace('notes')}
             onAddNote={handleAddNote}
             onUpdateNote={updateAnnotation}
@@ -995,8 +1016,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
             onClearAnchor={clearAnchor}
             onOpenStudyMode={readOnly || isBeside ? undefined : onOpenStudyMode}
             onExportTxt={handleExportNotesTxt}
-            // In the margin a note started from the text is written in «Le tue note»: its field takes the caret.
-            focusOnAnchor={marginPanel}
+            // Beside the text a note started from the text is written in «Le tue note»: its field takes the caret.
+            focusOnAnchor={marginAtSide}
             onGoToNote={marginPanel ? (id) => { if (contentRef.current) revealAnnotation(contentRef.current, { kind: 'note', id }); } : undefined}
         />
     );
@@ -1024,7 +1045,15 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
             backEntry={decisionBackEntry}
             embedded={caseLawInVoice}
             open={marginPanel && !isBeside ? caseLawOpen : undefined}
-            onOpenChange={setCaseLawOpen}
+            onOpenChange={(open) => {
+                setCaseLawOpen(open);
+                // Closed from its own heading, the section is no longer drawn: the focus goes to the voice that opens
+                // it, never to the page.
+                if (!open && marginPanel && !isBeside) {
+                    toggleVoice('caselaw', true);
+                    requestAnimationFrame(() => (articleRootRef.current?.querySelector<HTMLElement>('[data-margin-voice="caselaw"] [data-voice-action]'))?.focus({ preventScroll: true }));
+                }
+            }}
         />
     );
     const openCaseLaw = () => {
@@ -1128,7 +1157,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                                     ? 'Le decisioni della Corte di giustizia dell’Unione europea che citano l’articolo.'
                                     : 'Le decisioni della Cassazione che citano l’articolo e le rassegne del Massimario.'}
                             </p>
-                            <Button type="button" variant="secondary" size="sm" onClick={openCaseLaw} icon={<Search size={14} aria-hidden />} className="mt-2.5">
+                            <Button type="button" variant="secondary" size="sm" data-voice-action="" onClick={openCaseLaw} icon={<Search size={14} aria-hidden />} className="mt-2.5">
                                 Cerca le decisioni
                             </Button>
                         </>
@@ -1255,7 +1284,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 compact={isBeside}
                 marginInTabs={marginPanel}
                 rowItems={rowItems}
-                margin={marginBeside ? { shown: !panelClosed, onToggle: () => setPanelClosed(!panelClosed) } : undefined}
+                margin={marginBeside ? { shown: !panelClosed, onToggle: toggleMargin } : undefined}
                 onOpenCopyModal={() => openSpace('copy')}
                 onOpenDossier={hostDossier
                     ? () => addToThisDossier(hostDossier.id, { norma: norma_data }, showToast)
@@ -1323,7 +1352,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
 
             {/* The page (R4): the text's column and, beside it on a wide window, «A margine»; narrower, the margin comes
                 after the column, under the text. The text keeps its measure whether the margin is there or closed. */}
-            <div data-reading-page="" className={cn(marginBeside && !panelClosed && 'grid grid-cols-[minmax(0,1fr)_17rem] items-start gap-x-11')}>
+            <div data-reading-page="" className={cn(marginBeside && !panelClosed && 'grid grid-cols-[minmax(0,var(--container-reading))_17rem] items-start justify-start gap-x-11')}>
             <div data-reading-column="" className="min-w-0">
             {display.banner && (
                 <div ref={stateRef} tabIndex={-1} className="outline-none">
@@ -1353,8 +1382,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                     onUpdateNote={updateAnnotation}
                     onRemoveNote={removeAnnotation}
                     // A note being written: beside the text where it has room, else in a sheet from the bottom.
-                    // Spike (scrivania): with the panel a new note is written in its «Note» tab, never in a sheet over the page.
-                    draft={!marginPanel && composerRect && noteAnchor ? { text: noteAnchor.anchorText, startOffset: noteAnchor.startOffset } : null}
+                    // With the margin beside the text a new note is written in its «Le tue note», never in a sheet over the page.
+                    draft={!marginAtSide && composerRect && noteAnchor ? { text: noteAnchor.anchorText, startOffset: noteAnchor.startOffset } : null}
                     onSaveDraft={commitComposer}
                     onCancelDraft={closeComposer}
                     threads={shownThreads}
@@ -1379,7 +1408,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                         onPopupAddNote={(text, startOffset, rect) => {
                             if (marginRef.current?.keepDraft()) return;
                             handlePopupAddNote(text, startOffset, rect);
-                            if (marginPanel) revealVoice('notes');
+                            if (marginAtSide) revealVoice('notes');
                         }}
                         onPopupCopy={handlePopupCopy}
                         onPopupDiscuss={readOnly ? undefined : discussion.popupDiscuss}

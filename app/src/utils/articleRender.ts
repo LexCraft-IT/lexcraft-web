@@ -269,7 +269,7 @@ function renderBlocks(
         seq: -1,
       });
     }
-    parts.push(`<div class="${blockClass(block)}"${blockAttributes(block)}>`);
+    parts.push(`<div class="${blockClass(block)}"${blockAttributes(block, raw)}>`);
     parts.push(renderSpan(raw, block.start, block.end, blockMarks, false));
     // After renderSpan has closed every mark, so a sign is never inside one.
     if (groups) parts.push(signHtml(index, groups[index]));
@@ -341,8 +341,19 @@ function coversText(structure: ArticleStructure, length: number): boolean {
 
 const blockClass = (b: StructureBlock): string => `vlx-b vlx-${b.kind}${b.marker ? ' vlx-has-marker' : ''}`;
 
-const blockAttributes = (b: StructureBlock): string =>
-  (b.level ? ` data-level="${b.level}"` : '') + (b.noteId ? ` data-note-head="${escapeAttr(b.noteId)}"` : '');
+/**
+ * A comma's printed number past this many characters does not fit the page's gutter: «10-bis.» does (about 42 px at
+ * the number's size, in 52), «1-quater.» and «2-quinquies.» do not. Counted on the number alone: its marker also
+ * holds the space after it and, in a comma a later act inserted, the «((» before it.
+ */
+const GUTTER_MARKER = 7;
+
+const blockAttributes = (b: StructureBlock, raw: string): string =>
+  (b.level ? ` data-level="${b.level}"` : '') + (b.noteId ? ` data-note-head="${escapeAttr(b.noteId)}"` : '')
+  // Said to the stylesheet, which hangs the commi's numbers in the gutter only in an article where every one fits
+  // (`spike/banco.css`): an attribute, no text (rule 23).
+  + (b.kind === 'comma' && b.marker && raw.slice(b.marker.start, b.marker.end).replace(/[\s(]/g, '').length > GUTTER_MARKER
+    ? ' data-marker-long=""' : '');
 
 const byNesting = (x: Mark, y: Mark): number =>
   RANK[x.kind] - RANK[y.kind] || x.start - y.start || y.end - x.end || x.seq - y.seq;

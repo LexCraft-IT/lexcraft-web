@@ -1433,28 +1433,40 @@ tabs (`MarginVoice`: a heading that holds its toggle, its count beside the title
 with the matcher that draws its links, each once with how often; a reference inside the act being read is left out
 until the core tells the two apart, F1), «Glosse», «Le tue note», «Aggiornamenti» (Normattiva's notes by their call and
 first words; whole, at the foot of the text), «Schede di studio» (only where Learn is: `useFeaturePresence('learn')`,
-G-776) and «Vigenza» (the version, «Testo alla data…», the source). `ArticleTabContent` draws it for every reader of its
-own (`marginPanel`): **beside the text**, 17rem at 2.75rem from it, pinned under the bar and scrolling on its own, in
-the «lettura pulita»'s sheet from 1100 px of window (`MARGIN_BESIDE_QUERY`, Tailwind's `beside:`, `--breakpoint-beside`;
-`theme.test.ts` keeps them equal) — there every voice is open, and the reader closes the column with the bar's switch
-or ⌘. (`useMarginShortcut`; `usePanelClosed`, for every text read in the tab) —; **under the text**, its voices closed,
-everywhere else (a narrower window, a phone, a row of a dossier's «Fonti»). Whether it is beside is known at the first
-draw (the window's width and the host, never a measure taken after it: that opened every voice a moment later and moved
-the page). What the reader opens or closes holds for the session, each place on its own (`useMarginVoices`). A window
-beside draws the same voices in the row's shared place (`windowPanel`); the phone's full-screen reader has none and
-keeps its spaces under the bar. The whole index of the case law is `CaseLawSection` under the text, in the text's
-column: the voice opens it («Cerca le decisioni») and says when it is open (`open`, `onOpenChange`; closed by the page,
-the section is not drawn). A voice asked for from elsewhere (a sign in the text, a tool, «Testo alla data…», a phone's
-«⋯») is opened and brought into view (`revealVoice`); a voice never takes the focus or moves the page by itself.
+G-776) and «Vigenza» (the version, «Testo alla data…», the source). `ArticleTabContent` draws it (`marginPanel`) in the
+«lettura pulita»'s sheet, in a phone's reader and, for a window beside, in the row's shared place (`windowPanel`); a
+dossier's reading on a computer keeps its own page for now (the bar's «Note» and «Evidenziazioni», the glosses beside
+the words, the sections under the text), and so does the phone's full-screen reader. **Beside the text**, 17rem at
+2.75rem from the text's column (which is the reading measure, never wider: the notes' own column and the margin never
+stand together), pinned under the bar and scrolling on its own, in the sheet from 1100 px of window
+(`MARGIN_BESIDE_QUERY`, Tailwind's `beside:`, `--breakpoint-beside`; `theme.test.ts` keeps them equal) — there every
+voice is open, and the reader closes the column with the bar's switch or ⌘. (`useMarginShortcut`; `usePanelClosed`, for
+every text read in the tab; closed with the focus inside it, the focus goes to the switch) —; **under the text**, its
+voices closed, in a narrower sheet and on a phone. Whether it is beside is known at the first draw (the window's width
+and the host, never a measure taken after it: that opened every voice a moment later and moved the page). What the
+reader opens or closes holds for the session, each place on its own (`useMarginVoices`). Only where the margin is in
+sight beside the text (`marginAtSide`: the sheet's column, a window's shared place) is a note on a passage written in
+«Le tue note» and a sign's notes or glosses read there; under the text the margin is a screen away, so the note's
+editor (`AnnotationMargin`, its sheet on a phone) and the block's sheet stay where the words are, and the voice writes
+free notes only. The whole index of the case law is `CaseLawSection` under the text, in the text's column: the voice
+opens it («Cerca le decisioni») and says when it is open (`open`, `onOpenChange`; closed by the page the section is not
+drawn, and closed from its own heading the focus goes back to the voice); opened or closed from either place it is
+remembered for the host (`caseLaw/caseLawOpen.ts`); in a window, too narrow for an index under its text, the index is
+the voice itself. A voice asked for from elsewhere (a sign in the text, a tool, «Testo alla data…», a phone's «⋯») is
+opened and brought into view (`revealVoice`); a voice never takes the focus or moves the page by itself.
 **The bar** with «A margine» is six tools (`ReadingToolbar`, `marginInTabs`): «Evidenzia» with its arrow, «Nota»,
 «Glossa» — their word from `beside`, icons below it and in a window (`data-tool-word`); on a text that takes no mark
 they stay in their place, off, and say why (F22) —, then the dossier («Al dossier» on the web, «Alla pratica» in the
-app: `useSurface`), «Altre azioni» and the margin's switch. Nothing else stands on the line: the row's commands («Apri
+app: `constants/dossierWords.ts` by `useSurface`, the one file `pratiche.guard.test.ts` lets say the web's word),
+«Altre azioni» — which also holds «Evidenziazioni», the way to their space under the bar now that the bar has no button
+for it — and the margin's switch. Nothing else stands on the line: the row's commands («Apri
 accanto», «Togli dal tavolo»: `rowItems`, from `PracticeArticleRow`, whose row has no header in the «lettura pulita»)
 and the act's («Considerando dell’atto», «Esporta PDF della norma», «Rimuovi l'atto»: `ActHeadSlots.actItems`) are
 entries of «Altre azioni» after the article's own; a window keeps its «Chiudi la finestra» in sight. **The sheet's
 gutter** is its inset (`--banco-inset`: 32 px, 64 px from 1100 px), and from 1100 px a printed comma number hangs in
-it, outside the text's left edge (`spike/banco.css`: the text's own marker, moved; no character added, rule 23).
+it, outside the text's left edge (`spike/banco.css`: the text's own marker, moved; no character added, rule 23) — in an
+article whose numbers all fit it: the renderer marks a comma whose number does not («1-quater.»: `data-marker-long`,
+`GUTTER_MARKER` in `articleRender.ts`), and such an article keeps every number in the text.
 
 **«Considerando»** (`/considerando?tipo=…&anno=…&numero=…&n=26`, `components/features/recitals/RecitalsPage`; the reading
 alone of the core's spec `2026-11-17-eu-recitals-design.md`): the recitals of a regulation or a directive of the Union,
@@ -2647,7 +2659,8 @@ A comma over `DIFF_WORD_CAP` words that would have been «modificato» is «risc
 confronto parola per parola» (`tooLong`). One scroll replaces the old synchronised scrolling (the rows are the
 alignment).
 
-**Notes**: a space under the toolbar (`NotesPeekPanel`; LC139, L-73: it was a popover, a sheet on a phone) for
+**Notes**: a space under the toolbar (`NotesPeekPanel`; LC139, L-73: it was a popover, a sheet on a phone; with «A
+margine» the same panel is its voice «Le tue note») for
 browsing and free notes; the notes beside the text (`AnnotationMargin`: a card per anchored note, read, edited and removed there,
 and the editor of a new one — the selection bar's «Nota», the note tool —, a sheet from the bottom with no room); a
 click on a wavy underline goes to its card; the block's sheet from a sign, for everything one block holds. Deliberately
@@ -2655,7 +2668,7 @@ distinct entry points — don't collapse them.
 
 **Highlights**: created, removed and recoloured from the selection — `SelectionPopup`'s «Evidenzia» and H, or the
 highlighter (`HighlighterButton`, its tool and its menu, A4) —, always through `useHighlightInk`'s rules. The toolbar's
-«Evidenziazioni» button opens `HighlightsActionsPicker`, a space under the toolbar (LC139) that toggles visibility and
+«Evidenziazioni» button (with «A margine», the entry of «Altre azioni») opens `HighlightsActionsPicker`, a space under the toolbar (LC139) that toggles visibility and
 exports to `.txt` — it is not a second creator (that was tried and rolled back). The toolbar's spaces (LC125, LC139,
 L-73) open one at a time under it (`space` in `ArticleTabContent`, the decision's two likewise): «Aggiungi alla
 pratica», «Note», «Evidenziazioni», «Copia» (`ui/CopyModal`), «Esporta…» (`AdvancedExportModal inPage`; Study Mode,
