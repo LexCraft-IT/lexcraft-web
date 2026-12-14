@@ -37,7 +37,10 @@ export const refOf = (member: WorkMember): MemberRef => ({ id: member.id, name: 
 export const anna = refOf(memberAnna);
 export const carlo = refOf(memberCarlo);
 export const luca = refOf(memberLuca);
-export const organisation: WorkOrganisation = { id: 'org-0001', name: 'Studio Esempio', version: 1, self: memberAnna.id, selfUnclaimed: false };
+export const organisation: WorkOrganisation = {
+  id: 'org-0001', name: 'Studio Esempio', version: 1, self: memberAnna.id, selfUnclaimed: false,
+  taxRegime: 'ordinary', generalExpensesBp: 1500, cpaBp: 400, vatBp: 2200, withholdingBp: 2000, billingMode: 'hourly', timeTracking: true,
+};
 
 export const practiceActive: WorkPractice = {
   code: 'P-001', dossierId: 'dos-0001', parties: { client: 'Società Alfa Esempio S.r.l.', counterparty: 'Beta Fittizia S.p.A.' },

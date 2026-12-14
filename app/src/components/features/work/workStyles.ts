@@ -31,3 +31,10 @@ export const EVENT_ROW_BUTTON = 'rounded-md hover:bg-transparent active:bg-trans
 
 /** The code of a practice, a proceeding or an event: the body font (the planner never uses monospace), tabular figures, so a column of them lines up. */
 export const CODE_TEXT = 'font-sans text-xs tabular-nums text-slate-600 dark:text-slate-400';
+
+/** A block's heading on a practice's page (R9) — the Quadro's blocks, «Documenti» and «Atti» in their tab: the reader's serif at 22 px. */
+export const QUADRO_HEADING = 'font-serif text-[22px]/7 font-medium text-ink-900 dark:text-ink-50';
+/** A list of the Quadro: a firmer rule over it, a thin one under each row (the row's own). */
+export const QUADRO_LIST = 'border-t border-ink-300 dark:border-ink-700';
+/** The second voice of a Quadro's row: 13 px, quiet. */
+export const QUADRO_SECOND = 'text-[13px]/[18px] text-ink-500 dark:text-ink-400';

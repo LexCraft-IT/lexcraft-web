@@ -87,11 +87,12 @@ const ORDER_LIST_LABEL: Record<PracticeOrder, string> = {
   name: 'Pratiche, in ordine di nome',
 };
 
-/** «5 pratiche aperte: 1 termine scaduto, 2 scadenze entro sette giorni.»: the list in one sentence, under the title. */
-function deadlineSummary(open: number, overdue: number, near: number): string {
+/** «5 pratiche aperte: 1 termine scaduto, 1 compito scaduto, 2 scadenze entro sette giorni.»: the list in one sentence, under the title. */
+function deadlineSummary(open: number, overdue: number, near: number, expiredTasks: number): string {
   const practices = `${open} ${open === 1 ? 'pratica aperta' : 'pratiche aperte'}`;
   const parts = [
     overdue > 0 ? `${overdue} ${overdue === 1 ? 'termine scaduto' : 'termini scaduti'}` : '',
+    expiredTasks > 0 ? `${expiredTasks} ${expiredTasks === 1 ? 'compito scaduto' : 'compiti scaduti'}` : '',
     near > 0 ? `${near} ${near === 1 ? 'scadenza' : 'scadenze'} entro sette giorni` : '',
   ].filter(Boolean);
   return parts.length > 0 ? `${practices}: ${parts.join(', ')}.` : `${practices}, nessuna scadenza entro sette giorni.`;
@@ -238,7 +239,8 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
     if (!workPresent || !deadlines.ready || sectionDossiers.length === 0) return undefined;
     const open = sectionDossiers.filter((d) => practiceOf.get(d.id)?.practice.status !== 'closed');
     const left = open.map((d) => termOf(practiceOf.get(d.id)?.due?.day, today).daysLeft).filter((n): n is number => n !== null);
-    return deadlineSummary(open.length, left.filter((n) => n < 0).length, left.filter((n) => n >= 0 && n <= TERM_NEAR_DAYS).length);
+    const expiredTasks = open.reduce((sum, d) => sum + (practiceOf.get(d.id)?.overdueTasks?.count ?? 0), 0);
+    return deadlineSummary(open.length, left.filter((n) => n < 0).length, left.filter((n) => n >= 0 && n <= TERM_NEAR_DAYS).length, expiredTasks);
   }, [workPresent, deadlines.ready, sectionDossiers, practiceOf, today]);
   // Nothing in the section and nothing asked: no search, order or view over an empty list.
   const nothingYet = sectionDossiers.length === 0 && !searchQuery && !selectedCategory;

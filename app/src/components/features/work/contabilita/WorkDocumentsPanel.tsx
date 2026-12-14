@@ -92,7 +92,7 @@ function DocumentRow({ doc }: { doc: WorkFeeDocument }) {
         </span>
       </span>
       <span className={cn(BADGE, tone)}>{STATE_LABEL[doc.state]}</span>
-      <span className="font-semibold tabular-nums">{money(doc.amountCents)}</span>
+      <span className="font-semibold tabular-nums">{money(doc.totalCents)}</span>
       {doc.outstandingCents > 0 && <span className="text-sm tabular-nums">da incassare {money(doc.outstandingCents)}</span>}
       {link && <Link to={link} className="inline-flex min-h-11 items-center text-sm font-medium text-ink-700 underline-offset-2 hover:underline dark:text-ink-200">Apri nella pratica<span className="sr-only"> {doc.practice.code}</span></Link>}
     </li>

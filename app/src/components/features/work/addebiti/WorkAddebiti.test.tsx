@@ -74,10 +74,10 @@ describe('Parcelle e incassi', () => {
     expect(api.work().filter((r) => r.startsWith('POST')).length).toBe(1);
   });
 
-  it('«Registra un acconto» sends cents, on the practice', async () => {
+  it('«Registra un fondo spese» sends cents, on the practice, with no document (T169: not a fee)', async () => {
     api = fakeWorkApi(addebitiRoutes);
     render(<MemoryRouter><WorkAddebitiSection practice="P-001" /></MemoryRouter>);
-    await userEvent.click(await screen.findByRole('button', { name: 'Registra un acconto' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Registra un fondo spese' }));
     await userEvent.type(screen.getByLabelText('Importo in euro'), '250,50');
     await userEvent.click(screen.getByRole('button', { name: 'Registra' }));
     await waitFor(() => expect(api?.sent.some((c) => c.method === 'post' && c.url === '/work/collections')).toBe(true));
@@ -227,7 +227,7 @@ describe('editing a document (W21)', () => {
     render(<MemoryRouter><WorkAddebitiSection practice="P-001" /></MemoryRouter>);
     await userEvent.click(await screen.findByRole('button', { name: 'Modifica' }));
     const form = await screen.findByRole('form', { name: /Modifica/ });
-    await userEvent.click(within(form).getByRole('checkbox', { name: /segue le voci/ }));
+    await userEvent.click(within(form).getByRole('checkbox', { name: /segue le ore/ }));
     await userEvent.click(within(form).getByRole('button', { name: 'Salva' }));
     expect(await within(form).findByText(/viene scartato/)).toBeInTheDocument();
     expect(patches()).toHaveLength(0);
@@ -237,14 +237,13 @@ describe('editing a document (W21)', () => {
   });
 });
 
-describe('voci and amount that differ (W38)', () => {
-  it('is a warning to read, not a muted aside', async () => {
+describe('a document issued before the lines (T169)', () => {
+  // The fee is the lawyer's own amount and the expenses are lines of their own: the old warning «le voci valgono…» (W38)
+  // compared two things that are no longer the same. A document issued before says it has one amount.
+  it('says it has one amount, its total', async () => {
     api = fakeWorkApi(addebitiRoutes);
     render(<MemoryRouter><WorkAddebitiSection practice="P-001" /></MemoryRouter>);
     await userEvent.click(await screen.findByRole('button', { name: /P-001\/1/ }));
-    const note = await screen.findByRole('note');
-    expect(note).toHaveTextContent(/Attenzione: le voci valgono 45,00/);
-    expect(note).toHaveTextContent(/1\.000,00/);
-    expect(note.className).not.toContain('text-xs');
+    expect(await screen.findByText(/Emesso prima del prospetto: un solo importo/)).toHaveTextContent('1.000,00');
   });
 });
