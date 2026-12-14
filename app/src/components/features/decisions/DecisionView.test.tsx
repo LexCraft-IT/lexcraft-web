@@ -395,6 +395,12 @@ describe('DecisionView, a judgment of the ECtHR', () => {
     expect(other.container.querySelector('[lang]')).toBeNull();
   });
 
+  it('says a lone candidate for what it is, not «1 decisioni hanno questi estremi»', () => {
+    view({ esito: 'ambigua', candidati: [{ identita: { corte: 'cassazione', sezione_tipo: 'civile', numero: 1, anno: 2024 }, attributi: { tipo: 'ordinanza' } }] } as never);
+    expect(screen.getByText(/c’è solo questa decisione/)).toBeInTheDocument();
+    expect(screen.queryByText(/hanno questi estremi/)).toBeNull();
+  });
+
   it('offers the judgments of an application to choose from, each with its day', () => {
     const { onChooseCandidate } = view({ esito: 'ambigua', candidati: [
       { identita: { ...EDU, numero: 30814, anno: 2006, data: '2009-11-03' }, attributi: { tipo: 'sentenza', sezione: 'II', parti: 'Alfa c. Italia' } },

@@ -13,16 +13,21 @@ export function HomonymChoice({ title, candidates, onChoose }: {
   candidates: ReadonlyArray<{ identita: DecisionIdentity; attributi: DecisionAttributes }>;
   onChoose: (identity: DecisionIdentity) => void;
 }) {
+  const single = candidates.length === 1;
   const { common, differing, ecli } = splitHomonyms(candidates.map((c) => formatDecisionHeading(c.identita, c.attributi)));
   return (
     <section aria-label="Decisioni con questi estremi">
       <header className="mb-[18px]">
-        {common.length > 0 && (
+        {common.length > 0 && !single && (
           <p className="font-sans text-[11px]/4 font-semibold uppercase tracking-[0.08em] text-ink-500 dark:text-ink-400">{common.slice(0, 2).join(' · ')}</p>
         )}
         <h3 className="mb-[0.5em] text-balance font-serif text-[27px]/[1.16] font-medium tracking-[-0.012em] text-ink-900 sm:text-[34px]/[1.14] dark:text-ink-50">{title}</h3>
         <p className="-mt-2 font-sans text-[13.5px]/5 text-ink-600 dark:text-ink-400">
-          {howManyWord(candidates.length)} decisioni hanno questi estremi. Scegli quella citata.
+          {/* One candidate (the core's D2: no judgment with this number that year, another kind of decision has it):
+              not the same estremi, so it is said as what there is. */}
+          {candidates.length === 1
+            ? 'Con questo numero e quest’anno c’è solo questa decisione: controlla che sia quella citata.'
+            : `${howManyWord(candidates.length)} decisioni hanno questi estremi. Scegli quella citata.`}
         </p>
       </header>
       <ul className="border-t border-ink-300 dark:border-ink-700">
@@ -40,7 +45,7 @@ export function HomonymChoice({ title, candidates, onChoose }: {
               <span aria-hidden className="text-right font-sans text-xs font-semibold text-ink-500 dark:text-ink-400">{String.fromCharCode(65 + i)}</span>
               <span className="min-w-0">
                 <span className="font-serif text-xl/6 font-medium text-ink-900 group-hover:underline group-hover:decoration-ink-300 group-hover:underline-offset-[3px] dark:text-ink-50">
-                  {differing[i].join(' · ') || formatDecisionHeading(c.identita, c.attributi)}
+                  {(single ? formatDecisionHeading(c.identita, c.attributi).split(' · ').filter((part) => !part.startsWith('ECLI')).slice(1).join(' · ') : differing[i].join(' · ')) || formatDecisionHeading(c.identita, c.attributi)}
                 </span>
                 {ecli[i] && <span className="mt-0.5 block font-mono text-xs tracking-[0.01em] text-ink-500 dark:text-ink-400">{ecli[i]}</span>}
               </span>
@@ -49,7 +54,6 @@ export function HomonymChoice({ title, candidates, onChoose }: {
           </li>
         ))}
       </ul>
-      <p className="mt-1.5 font-sans text-xs/[17px] text-ink-500 dark:text-ink-400">Non sai quale? Aprile tutte: restano affiancate sul tavolo.</p>
     </section>
   );
 }
