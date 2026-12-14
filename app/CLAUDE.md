@@ -1461,7 +1461,9 @@ words begin; on a phone the enumerators share the numbers' column) —, the rubr
 frame holds the measure, 27 px in a narrower column), a note's call «(119)» in the apex, Normattiva's `((…))` under a
 dotted rule in the yellow highlighter's ink, and the update notes as footnotes (a short rule, the notes small, each
 «AGGIORNAMENTO (119)» collapsed to its call drawn from `data-note-head`, the source's line of dashes not drawn:
-collapsed and hidden, never removed). The contract is
+collapsed and hidden, never removed; «Cerca nel testo» passes over words collapsed to nothing as over hidden ones,
+`collectSearchableText`). Study Mode's shades of these (`.vlx-art.vlx-art--study …`) stand before the rules they
+answer and outweigh them by their two classes; the dark theme's own answers are `:where(.dark)`. The contract is
 gotcha 23: the rendered text nodes spell `article_text` minus `\n` — any new
 label goes in CSS (`content: attr(...)`), never in a text node.
 `articleRender.test.ts` enforces it on 27 real texts

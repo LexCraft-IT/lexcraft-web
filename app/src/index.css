@@ -619,24 +619,26 @@
 }
 
 /* Its sepia theme would turn the slate greys below into grey stains on
-   cream: in Study Mode the quiet parts are a shade of the theme's own ink. */
-.vlx-art--study .vlx-paren,
-.vlx-art--study .vlx-notice,
-.vlx-art--study .vlx-ref-missing,
-.vlx-art--study .vlx-update-head,
-.vlx-art--study .vlx-update-para,
-.vlx-art--study .vlx-heading {
+   cream: in Study Mode the quiet parts are a shade of the theme's own ink. Both classes in the selector: these rules
+   stand before the ones they answer, and with one class each the later rule won and the greys stayed (`theme.test.ts`
+   keeps both; the dark theme's own answers below are written `:where(.dark)`, so they never outweigh these). */
+.vlx-art.vlx-art--study .vlx-paren,
+.vlx-art.vlx-art--study .vlx-notice,
+.vlx-art.vlx-art--study .vlx-ref-missing,
+.vlx-art.vlx-art--study .vlx-update-head,
+.vlx-art.vlx-art--study .vlx-update-para,
+.vlx-art.vlx-art--study .vlx-heading,
+.vlx-art.vlx-art--study .vlx-mod .vlx-paren,
+.vlx-art.vlx-art--study .vlx-ref {
   color: color-mix(in srgb, currentColor 62%, transparent);
 }
 
-/* The same for a changed passage's rule and brackets, and for a note's call and the rule under it. */
-.vlx-art--study .vlx-mod {
+/* The same for the rule under a changed passage and the one under a note's call. */
+.vlx-art.vlx-art--study .vlx-mod {
   border-bottom-color: color-mix(in srgb, currentColor 45%, transparent);
 }
 
-.vlx-art--study .vlx-mod .vlx-paren,
-.vlx-art--study .vlx-ref {
-  color: color-mix(in srgb, currentColor 62%, transparent);
+.vlx-art.vlx-art--study .vlx-ref {
   text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
 }
 
@@ -717,10 +719,9 @@
   @apply text-slate-900 dark:text-slate-50;
 }
 
-/* Its brackets are the source's own characters (rule 23): there, but quiet beside the title's words. */
+/* Its brackets are the source's own characters (rule 23): there, in the text's own weight beside the title's words. */
 .vlx-art .vlx-rubrica .vlx-paren {
   font-weight: 400;
-  @apply text-slate-300 dark:text-slate-700;
 }
 
 /* A query cannot read a variable: 35rem is `--container-reading` (`theme.test.ts` keeps the two equal). */
@@ -802,7 +803,7 @@
   border-bottom: 1.5px dotted hsl(var(--hl-yellow-fg) / 0.55);
 }
 
-.dark .vlx-art .vlx-mod {
+:where(.dark) .vlx-art .vlx-mod {
   border-bottom-color: hsl(var(--warning) / 0.55);
 }
 
@@ -818,7 +819,7 @@
   color: hsl(var(--hl-yellow-fg) / 0.7);
 }
 
-.dark .vlx-art .vlx-mod .vlx-paren {
+:where(.dark) .vlx-art .vlx-mod .vlx-paren {
   color: hsl(var(--warning) / 0.7);
 }
 
@@ -947,20 +948,20 @@
 }
 
 /* «AGGIORNAMENTO (129a)»: the note's call alone, hanging before its first words. The source's words are collapsed, not
-   removed (`font-size: 0` keeps them in the text nodes and in a copy, as the comparison's brackets); the call is drawn
-   from the block's own attribute (rule 23). A head the parser gave no call keeps its words. */
+   removed (`font-size: 0` keeps them in the text nodes and in a copy, as the comparison's brackets; «Cerca nel testo»
+   passes over them, `findInText.ts`); the call is drawn from the block's own attribute (rule 23). Its distances are
+   in rem and px: an em of this element is zero. */
 .vlx-art .vlx-update-head[data-note-head] {
   float: left;
-  margin: 0 0.6em 0 0;
+  margin: 3px 0.5rem 0 0;
   font-size: 0;
   letter-spacing: 0;
-  @apply text-slate-600 dark:text-slate-400;
 }
 
 .vlx-art .vlx-update-head[data-note-head]::before {
   content: attr(data-note-head);
   font-size: 0.6875rem;
-  line-height: calc(0.8 * 1.45 * 1.25rem);
+  line-height: 1rem;
   font-variant-numeric: lining-nums tabular-nums;
 }
 
@@ -1026,7 +1027,7 @@
    shrink-to-fit ancestor: keep it inside block-level parents. */
 .vlx-frame {
   container: vlx-frame / inline-size;
-  /* The query measures in this font, close to the column's (1.1875rem, 1.25rem from `md`): its 70ch is about the reading measure. */
+  /* Its queries are in rem, as the reading measure they follow (`--container-reading`). */
   font-size: 1.125rem;
   @apply font-serif;
 }
@@ -1249,11 +1250,11 @@
   }
 }
 
-/* Room for the column at the reading measure plus a sign on each side (with notes, the
+/* Room for the column at the reading measure, the 2rem of its root's padding, and a sign on each side (with notes, the
    shapes and discussions a sign is ~7rem): every sign moves to the right margin, level with
    its block's first line, all at the same x. A query cannot read a variable: 35rem is
    `--container-reading`, and theme.test.ts keeps the two equal. */
-@container vlx-frame (min-width: calc(35rem + 14rem)) {
+@container vlx-frame (min-width: calc(35rem + 2rem + 14rem)) {
   .vlx-art .vlx-b,
   .vlx-decision .vlx-dec-para {
     position: relative;
@@ -1387,10 +1388,11 @@
     position: relative;
   }
 
+  /* In the apex the call is about 22 × 13 px: 46 × 45 with its reach. */
   .vlx-art .vlx-ref::after {
     content: '';
     position: absolute;
-    inset: -12px -6px;
+    inset: -16px -12px;
   }
 }
 
