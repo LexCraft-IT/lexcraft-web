@@ -13,6 +13,7 @@ import { useAddToDossier, useHeldInLabel } from '../../dossier/addFromResult';
 import { HeldInMark } from '../../dossier/HeldInMark';
 import type { DossierSentenzaData } from '../../../../types';
 import { useCaseLawReader } from './caseLawReaderContext';
+import { useDossierWords } from '../../../../hooks/useDossierWords';
 
 /** Where the browser cannot measure (nothing is laid out yet), a text longer than this is cut. */
 const UNMEASURED_LONG_TEXT = 240;
@@ -126,6 +127,7 @@ export function CaseLawRow({
   const target = useMemo(() => (dossierItem ? { sentenza: dossierItem } : undefined), [dossierItem]);
   const heldIn = useHeldInLabel(target);
   const adding = useAddToDossier(target);
+  const words = useDossierWords();
   // Spike (scrivania), variant B: the name's preview opens under the row, in the page.
   const inlinePreview = useVariante() === 'b';
   // In the panel's tab the name opens the decision there (Luca 28-11), with «Indietro»; its source is the icon's link.
@@ -263,8 +265,8 @@ export function CaseLawRow({
           onClick={adding.open}
           aria-expanded={adding.isOpen}
           aria-controls={adding.id}
-          aria-label={estremi ? `Aggiungi alla pratica ${estremi}` : undefined}
-          title="Aggiungi alla pratica"
+          aria-label={estremi ? `${words.add} ${estremi}` : undefined}
+          title={words.add}
           icon={<FolderPlus size={14} aria-hidden />}
           className={cn(
             '-mt-[3px] self-start gap-1 px-2 transition-opacity duration-(--dur-press)',
@@ -272,7 +274,7 @@ export function CaseLawRow({
             adding.isOpen && '[@media(hover:hover)]:opacity-100',
           )}
         >
-          <span className="max-sm:sr-only">Alla pratica</span>
+          <span className="max-sm:sr-only">{words.to}</span>
         </Button>
       ) : <span aria-hidden />}
     </li>

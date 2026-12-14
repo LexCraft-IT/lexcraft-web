@@ -1466,7 +1466,10 @@ opened and brought into view (`revealVoice`); a voice never takes the focus or m
 **The bar** with «A margine» is six tools (`ReadingToolbar`, `marginInTabs`): «Evidenzia» with its arrow, «Nota»,
 «Glossa» — their word from `beside`, icons below it and in a window (`data-tool-word`); on a text that takes no mark
 they stay in their place, off, and say why (F22) —, then the dossier («Al dossier» on the web, «Alla pratica» in the
-app: `constants/dossierWords.ts` by `useSurface`, the one file `pratiche.guard.test.ts` lets say the web's word),
+app: `constants/dossierWords.ts` by `useDossierWords`, the one file `pratiche.guard.test.ts` lets say the web's word;
+the same words for every command that puts a source read on the page somewhere, and for the choice it opens — the
+table's «Aggiungi a un dossier…» and its window, a row's and a decision's «Aggiungi al dossier», the space with its
+search, its empty lines and the new one's name: a command and the space it opens never say two words),
 «Altre azioni» — which also holds «Evidenziazioni», the way to their space under the bar now that the bar has no button
 for it — and the margin's switch. Nothing else stands on the line: the row's commands («Apri
 accanto», «Togli dal tavolo»: `rowItems`, from `PracticeArticleRow`, whose row has no header in the «lettura pulita»)

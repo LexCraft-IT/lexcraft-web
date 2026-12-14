@@ -23,8 +23,7 @@ import { namedAnnex } from '../../../utils/sources';
 import { EUROPEAN_LINK_NOTE, normLinkActionLabel } from '../../../utils/normattivaLink';
 import { isEuropeanAct } from '../../../utils/versionDisplay';
 import { useOpenSettings } from '../settings/settingsRoute';
-import { useSurface } from '../../../hooks/useSurface';
-import { DOSSIER_WORDS } from '../../../constants/dossierWords';
+import { useDossierWords } from '../../../hooks/useDossierWords';
 
 export interface ReadingToolbarProps {
     normaData: ArticleData['norma_data'];
@@ -191,7 +190,7 @@ export function ReadingToolbar({
     const statusEnd = useContext(StatusLineEnd);
     const meanings = useHighlightColorMeanings();
     // On the web a source goes to a dossier di studio; the practices are the app's (G-775). Unknown, the web's way.
-    const { to: dossierWord, addArticle: dossierHint } = DOSSIER_WORDS[useSurface() ?? 'web'];
+    const { to: dossierWord, addArticle: dossierHint } = useDossierWords();
     const moreItems = (phone: boolean): MenuItem[] => [
         ...(onToggleBookmark && !compact ? [{
             label: isBookmarked ? 'Togli dai segnalibri' : 'Aggiungi ai segnalibri',
