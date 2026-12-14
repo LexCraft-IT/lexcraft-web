@@ -1582,14 +1582,15 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
           )}
         </AnimatePresence>
       )}
-      <Expand open={isOpen} keepMounted={prepared} followContent={false} timing={SEARCH_TIMING} initialFocusRef={boxRef} role="region" aria-label="Menu di ricerca" data-palette-band="" className={isDesktop ? 'absolute inset-x-0 top-0' : undefined}>
+      <Expand open={isOpen} keepMounted={prepared} followContent={false} timing={SEARCH_TIMING} initialFocusRef={boxRef} role="region" aria-label="Menu di ricerca" data-palette-band="" className={isDesktop ? 'pointer-events-none absolute inset-x-0 top-0' : undefined}>
         <div className={cn(isDesktop ? 'px-6 pb-6 pt-2' : 'border-b border-slate-200 dark:border-slate-800', overBar && 'pt-[calc(3.5rem+env(safe-area-inset-top))]')}>
           <div
             style={{ ['--palette-max-h' as string]: isDesktop
               ? 'min(40rem, calc(100dvh - 12rem))'
               : `calc(${shownHeight ? `${shownHeight}px` : '100dvh'} - 3.5rem - env(safe-area-inset-top))` }}
             className={cn('mx-auto flex w-full flex-col', isDesktop
-              ? 'max-h-[var(--palette-max-h)] max-w-[46rem] overflow-hidden rounded-[18px] border border-ink-300 bg-card shadow-lg dark:border-ink-700'
+              // the band takes no press around the sheet: there it is the veil's, which closes it
+              ? 'pointer-events-auto max-h-[var(--palette-max-h)] max-w-[46rem] overflow-hidden rounded-[18px] border border-ink-300 bg-card shadow-lg dark:border-ink-700'
               : 'h-[var(--palette-max-h)] max-w-3xl')}
           >
             <div className="shrink-0">

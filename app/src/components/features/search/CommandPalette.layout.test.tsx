@@ -108,6 +108,9 @@ describe('CommandPalette — where it opens (rifinitura 2: a sheet over the page
     render(<CommandPalette isOpen onClose={onClose} onSearch={vi.fn()} />);
     fireEvent.pointerDown(document.querySelector('[data-palette-veil]')!);
     expect(onClose).toHaveBeenCalled();
+    // beside the sheet the band lets the press through to the veil; the sheet takes its own
+    expect(band()).toHaveClass('pointer-events-none');
+    expect(band().querySelector('.max-w-\\[46rem\\]')).toHaveClass('pointer-events-auto');
   });
 
   it('on a phone stays in the flow, with no veil', () => {
