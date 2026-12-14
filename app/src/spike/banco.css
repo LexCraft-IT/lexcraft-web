@@ -119,19 +119,10 @@
     height: 2rem;
   }
 
-  /* the article: no inset of the row's own; its commands (Aggiungi alla pratica, Apri accanto, Togli) on one 48 px line */
+  /* the article: no inset of the row's own, and no line of its own (its commands are entries of the bar's «Altre azioni») */
   html[data-variante="b"] [data-layout="overview"] section.practice-act [data-practice-row] {
     padding: 0;
     border-radius: 0;
-  }
-  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-practice-row] > div:first-child {
-    min-height: 3rem;
-    padding: 0 0.75rem 0 var(--banco-inset);
-    border-radius: 0;
-  }
-  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-practice-row] > div:first-child button:not([role="menuitem"]):not([role="menuitemradio"]):not([role="menuitemcheckbox"]) {
-    min-height: 0;
-    height: 2rem;
   }
   /* the article's root has no inset of its own: the bar runs from edge to edge, the page under it brings the gutter */
   html[data-variante="b"] [data-layout="overview"] section.practice-act [data-article-root] {
