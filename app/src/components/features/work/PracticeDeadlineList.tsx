@@ -26,9 +26,8 @@ interface Props {
 const ROW = cn(
   'grid grid-cols-[3.1rem_minmax(0,1fr)] items-start gap-x-3 gap-y-1.5 border-b border-ink-200 py-3.5 dark:border-ink-800',
   'md:grid-cols-[4.4rem_minmax(0,1.3fr)_minmax(0,1fr)_9.5rem] md:items-center md:gap-x-5 md:pr-2',
-  // The pointer's veil comes in from the left edge, so the day's block is never boxed by it.
-  'transition-colors duration-(--dur-press) ease-out',
-  'hover:bg-linear-to-r hover:from-transparent hover:via-ink-200/60 hover:via-8% hover:to-ink-200/60 dark:hover:via-ink-800/60 dark:hover:to-ink-800/60',
+  // The pointer's veil, flat as Pietra's paper (no gradient: `pietra.guard.test.ts`).
+  'transition-colors duration-(--dur-press) ease-out hover:bg-ink-200/60 dark:hover:bg-ink-800/60',
 );
 const SECOND = 'text-[13px]/[18px] text-ink-500 dark:text-ink-400';
 
