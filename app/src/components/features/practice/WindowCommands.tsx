@@ -8,7 +8,6 @@ import { articleNumberId } from '../../../utils/articleParts';
 import { structureTitle } from '../../../utils/actTree';
 import { actHeading } from '../../../utils/sources';
 import { besideRefFor, findPracticeArticle, practiceArticleKey, type BesideRef, type PracticeAct } from '../../../utils/practice';
-import { RecitalsCommand } from '../recitals/RecitalsCommand';
 import { TreeViewPanel } from '../search/TreeViewPanel';
 import { ArticleNavigation } from '../workspace/ArticleNavigation';
 import { ActCommandBar } from './ActCommandBar';
@@ -22,16 +21,16 @@ export interface WindowCommandsProps {
   title: string;
   setStatusSlot: (el: HTMLElement | null) => void;
   setToolsSlot: (el: HTMLElement | null) => void;
-  onViewPdf?: (urn: string) => void;
 }
 
 /**
- * A window's one row of commands (the single reading's, `ActCommandBar`): the act's article stepper, the PDF and «Chiudi la
- * finestra», with the open article's tools drawn in it. The stepper changes this window's article, in its place — the
+ * A window's one row of commands (the single reading's, `ActCommandBar`): the act's article stepper and «Chiudi la
+ * finestra», with the open article's tools drawn in it (the act's PDF and recitals are entries of their «Altre azioni»:
+ * `ReadingWindow`). The stepper changes this window's article, in its place — the
  * other window stays as it is — and the structure it opens is this window's own. No chips «Aperti»: the windows are the
  * articles open, and a window is too narrow to share its line with them.
  */
-export function WindowCommands({ practiceId, besideRef, act, article, title, setStatusSlot, setToolsSlot, onViewPdf }: WindowCommandsProps) {
+export function WindowCommands({ practiceId, besideRef, act, article, title, setStatusSlot, setToolsSlot }: WindowCommandsProps) {
   const addArticlesToPractice = useAppStore((s) => s.addArticlesToPractice);
   const replaceBeside = useAppStore((s) => s.replaceBeside);
   const [structureOpen, setStructureOpen] = useState(false);
@@ -71,8 +70,6 @@ export function WindowCommands({ practiceId, besideRef, act, article, title, set
       windowHeader
       setStatusSlot={setStatusSlot}
       setToolsSlot={setToolsSlot}
-      onViewPdf={act.norma.urn && onViewPdf ? () => onViewPdf(act.norma.urn as string) : undefined}
-      commands={<RecitalsCommand act={act.norma} compact="sm" />}
       end={{
         icon: <X aria-hidden />,
         label: `Chiudi la finestra ${title}`,

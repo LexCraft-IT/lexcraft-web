@@ -1423,9 +1423,38 @@ made on one surface stop appearing on the other.
 **The act's heading line** (F11, collaudo T166): in the «lettura pulita» (a computer's search) the act has no head of its
 own, so one line over its row of commands (`ActCommandBar`'s `head`, `[data-act-head-line]`) says the act's estremi
 (`actIdentity`, only when they carry a date or a number and differ from the tab's name: a bare «c.c.» says nothing) and
-the open article's version, drawn there by its toolbar (`ActHeadSlots.headStatus`) while the panel is beside the text.
+the open article's version, drawn there by its toolbar (`ActHeadSlots.headStatus`).
 The version's day is written in words at every width («In vigore dal 17 luglio 2024»): the phone's figures («17/7/2024»,
 LC70) read as a second format and are gone.
+
+**The article's page** (refinement 2, R4 and R5; G-811, G-812, G-740). **«A margine»** is one column of voices, never
+tabs (`MarginVoice`: a heading that holds its toggle, its count beside the title, its body kept while closed):
+«Giurisprudenza», «Rinvii ad altri atti» (`utils/crossActReferences.ts`: the norms of other acts the text cites, read
+with the matcher that draws its links, each once with how often; a reference inside the act being read is left out
+until the core tells the two apart, F1), «Glosse», «Le tue note», «Aggiornamenti» (Normattiva's notes by their call and
+first words; whole, at the foot of the text), «Schede di studio» (only where Learn is: `useFeaturePresence('learn')`,
+G-776) and «Vigenza» (the version, «Testo alla data…», the source). `ArticleTabContent` draws it for every reader of its
+own (`marginPanel`): **beside the text**, 17rem at 2.75rem from it, pinned under the bar and scrolling on its own, in
+the «lettura pulita»'s sheet from 1100 px of window (`MARGIN_BESIDE_QUERY`, Tailwind's `beside:`, `--breakpoint-beside`;
+`theme.test.ts` keeps them equal) — there every voice is open, and the reader closes the column with the bar's switch
+or ⌘. (`useMarginShortcut`; `usePanelClosed`, for every text read in the tab) —; **under the text**, its voices closed,
+everywhere else (a narrower window, a phone, a row of a dossier's «Fonti»). Whether it is beside is known at the first
+draw (the window's width and the host, never a measure taken after it: that opened every voice a moment later and moved
+the page). What the reader opens or closes holds for the session, each place on its own (`useMarginVoices`). A window
+beside draws the same voices in the row's shared place (`windowPanel`); the phone's full-screen reader has none and
+keeps its spaces under the bar. The whole index of the case law is `CaseLawSection` under the text, in the text's
+column: the voice opens it («Cerca le decisioni») and says when it is open (`open`, `onOpenChange`; closed by the page,
+the section is not drawn). A voice asked for from elsewhere (a sign in the text, a tool, «Testo alla data…», a phone's
+«⋯») is opened and brought into view (`revealVoice`); a voice never takes the focus or moves the page by itself.
+**The bar** with «A margine» is six tools (`ReadingToolbar`, `marginInTabs`): «Evidenzia» with its arrow, «Nota»,
+«Glossa» — their word from `beside`, icons below it and in a window (`data-tool-word`); on a text that takes no mark
+they stay in their place, off, and say why (F22) —, then the dossier («Al dossier» on the web, «Alla pratica» in the
+app: `useSurface`), «Altre azioni» and the margin's switch. Nothing else stands on the line: the row's commands («Apri
+accanto», «Togli dal tavolo»: `rowItems`, from `PracticeArticleRow`, whose row has no header in the «lettura pulita»)
+and the act's («Considerando dell’atto», «Esporta PDF della norma», «Rimuovi l'atto»: `ActHeadSlots.actItems`) are
+entries of «Altre azioni» after the article's own; a window keeps its «Chiudi la finestra» in sight. **The sheet's
+gutter** is its inset (`--banco-inset`: 32 px, 64 px from 1100 px), and from 1100 px a printed comma number hangs in
+it, outside the text's left edge (`spike/banco.css`: the text's own marker, moved; no character added, rule 23).
 
 **«Considerando»** (`/considerando?tipo=…&anno=…&numero=…&n=26`, `components/features/recitals/RecitalsPage`; the reading
 alone of the core's spec `2026-11-17-eu-recitals-design.md`): the recitals of a regulation or a directive of the Union,

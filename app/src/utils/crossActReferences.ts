@@ -1,0 +1,45 @@
+import { extractCitations, formatCitationLabel, htmlBeforeNotes, type ParsedCitationData } from './citationMatcher';
+
+/** The act being read, as the citation matcher takes it (a subset of `NormaVisitata`). */
+interface ActBeingRead {
+  tipo_atto: string;
+  numero_atto?: string;
+  data?: string;
+}
+
+export interface CrossActReference {
+  /** The citation's own key (`data-cache-key` on its links in the text): one entry a norm, however often it is cited. */
+  key: string;
+  /** The norm as the source convention names it: «art. 2635 c.c.». */
+  label: string;
+  citation: ParsedCitationData;
+  /** How many times the text cites it. */
+  count: number;
+}
+
+const same = (a: string | undefined, b: string | undefined) => (a ?? '').trim().toLowerCase() === (b ?? '').trim().toLowerCase();
+
+/** Whether a citation points into the act being read: its type, and its number where both say one. */
+function inSameAct(citation: ParsedCitationData, act: ActBeingRead): boolean {
+  if (!same(citation.act_type, act.tipo_atto)) return false;
+  return !citation.act_number || !act.numero_atto || same(citation.act_number, act.numero_atto);
+}
+
+/**
+ * «Rinvii ad altri atti» (R4): the norms of other acts an article's text cites, each once with how often, in the order
+ * the text meets them. Read from the rendered text with the same matcher that draws its links (`wrapCitationsInHtml`),
+ * so the list names exactly what the text links, and each entry finds its links by `key`. The update notes are left
+ * out (they cite the acts that changed the text, not what the text refers to), and so are the references inside the
+ * act being read: a bare «articolo 6» is read on that act whatever follows it (F1), and until the core tells the two
+ * apart only what names another act is certain.
+ */
+export function crossActReferences(html: string, act: ActBeingRead): CrossActReference[] {
+  const found = new Map<string, CrossActReference>();
+  for (const { parsed, cacheKey } of extractCitations(htmlBeforeNotes(html), act)) {
+    if (inSameAct(parsed, act)) continue;
+    const entry = found.get(cacheKey);
+    if (entry) entry.count += 1;
+    else found.set(cacheKey, { key: cacheKey, label: formatCitationLabel(parsed), citation: parsed, count: 1 });
+  }
+  return [...found.values()];
+}

@@ -11,6 +11,7 @@ import { FOCUS_BUTTON_CLEARANCE } from './components/layout/PageFrame';
 import { CARD_GRID_COLUMNS, FULL_PAGE_FRAME, PAGE_FRAME } from './components/layout/frame';
 import { OVERVIEW_GRID } from './components/features/practice/besideLayout';
 import { PLACE_CHANGE, dur } from './lib/motion';
+import { MARGIN_BESIDE_QUERY, MARGIN_BESIDE_REM } from './constants/readingPage';
 
 /**
  * Tailwind failures are silent: a class whose token the theme never declares
@@ -122,6 +123,23 @@ describe('the reading measure (U1)', () => {
     expect(source).toContain(`@container vlx-frame (min-width: calc(${reading}rem + 2rem + 14rem))`);
     expect(source).toContain(`@container vlx-frame (min-width: ${reading}rem)`);
   });
+});
+
+// R4 (G-811, G-740): «A margine» stands beside a source's text from 1100 px of window, under it below. One number for
+// the classes (`beside:`), for the scripts (`MARGIN_BESIDE_QUERY`) and for the sheet's stylesheet (its gutter).
+describe('where «A margine» stands beside the text', () => {
+  it('is one width: the theme\'s `beside:`, the scripts\' query and the sheet\'s media query', async () => {
+    const css = await compile(['beside:inline']);
+    expect(css).toMatch(new RegExp(`--breakpoint-beside:\\s*${MARGIN_BESIDE_REM}rem`));
+    expect(css).toMatch(new RegExp(`@media \\(width >= ${MARGIN_BESIDE_REM}rem\\)\\s*\\{\\s*display: inline`));
+    expect(MARGIN_BESIDE_QUERY).toBe(`(min-width: ${MARGIN_BESIDE_REM}rem)`);
+    expect(MARGIN_BESIDE_REM * 16).toBe(1100);
+    const sheet = readFileSync(resolve(process.cwd(), 'src/spike/banco.css'), 'utf8');
+    // The gutter and the commi's hanging numbers come where the margin does: no other width of the sheet's own.
+    const widths = [...sheet.matchAll(/@media \(min-width: ([\d.]+)rem\)/g)].map((m) => m[1]);
+    expect(widths.length).toBeGreaterThan(1);
+    expect([...new Set(widths)]).toEqual([String(MARGIN_BESIDE_REM)]);
+  }, 30000);
 });
 
 describe('the reading surface', () => {
