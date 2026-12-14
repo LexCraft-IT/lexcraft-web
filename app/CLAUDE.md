@@ -3065,7 +3065,10 @@ It is **grouped by act** (spec `docs/superpowers/specs/2026-10-04-dossier-per-at
   (`TermChip`). What it waits for is its earliest open dated event, **a past one included**; with no such event (an
   out-of-court matter), its earliest dated plain task, on its deadline, else on its planned day (`dueByPractice` in
   `work/practiceDeadlines.ts`; not `nextByPractice`, the earliest *not past*, which the Agenda's «Riprendi» still
-  reads): hearings, terms and checks are what expires, and an expired term opens the list. Five reads
+  reads): hearings, terms and checks are what expires, and an expired term opens the list. **Nothing expired stays out
+  of sight** (Guglielmo, 14 Dec 2026): a practice that waits for an event keeps the event on its row, and its tasks
+  whose day is past are one more red sign beside the term («un compito scaduto», `overdueTasksByPractice`); such a
+  practice is in «Scadute», and the page's sentence counts those tasks. Five reads
   (`usePracticeDeadlines`: practices, events, the dated tasks of the 180 days before and after today, proceedings,
   rules); the list waits for the first three and never says «nessun termine» of what is not read; if one of them fails
   it says so with «Riprova», the rows say nothing of a term and only «Tutte» of the filters answers. Over
@@ -3074,7 +3077,7 @@ It is **grouped by act** (spec `docs/superpowers/specs/2026-10-04-dossier-per-at
   «Tutte»), «Filtra per categoria» when there are categories, and the order, three (`PRACTICE_ORDERS`: «Per scadenza»
   by default, «Più recenti», «Nome», none of them with the pinned first: a row shows no pin; remembered in
   `lexcraft.pratiche.ordine`). The page's sentence under the title counts the section's dossiers whose practice is not
-  closed and what expires («5 pratiche aperte: 1 termine scaduto, 2 scadenze entro sette giorni.»). A dossier of the
+  closed and what expires («5 pratiche aperte: 1 termine scaduto, 1 compito scaduto, 2 scadenze entro sette giorni.»). A dossier of the
   app that is no practice keeps a row, with what it holds and no term. A row has no «⋯»: «Modifica» and the trash are
   on the practice's page (a practice's dossier is not deleted from a list: the core answers 409). **A term has three tones**
   (R10, G-817; `work/term.ts`, `work/TermChip.tsx`): red once past, amber from today to seven days on
