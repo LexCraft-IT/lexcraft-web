@@ -79,17 +79,21 @@ const isOwnTask = (task: WorkRangeTask): boolean => !task.is_event_task && task.
 export function overdueTasksByPractice(tasks: readonly WorkRangeTask[], today: string, due: ReadonlyMap<string, PracticeDue>): Map<string, OverdueTasks> {
   const found = new Map<string, OverdueTasks>();
   if (!today) return found;
+  // Each practice's expired days, one per task.
+  const days = new Map<string, string[]>();
   for (const task of tasks) {
     const day = taskDay(task);
     if (task.practice === null || day === null || day >= today || !isOwnTask(task)) continue;
-    const seen = found.get(task.practice);
-    found.set(task.practice, { count: (seen?.count ?? 0) + 1, day: seen && seen.day < day ? seen.day : day });
+    days.set(task.practice, [...(days.get(task.practice) ?? []), day]);
   }
-  for (const [practice, overdue] of found) {
+  for (const [practice, expired] of days) {
     const own = due.get(practice);
-    if (own?.kind !== 'task' || own.day >= today) continue;
-    if (overdue.count === 1) found.delete(practice);
-    else found.set(practice, { ...overdue, count: overdue.count - 1 });
+    // The row's own term is one of them: that one leaves, count and day, so the sign's day is of a task not yet said.
+    if (own?.kind === 'task' && own.day < today) {
+      const at = expired.indexOf(own.day);
+      if (at >= 0) expired.splice(at, 1);
+    }
+    if (expired.length > 0) found.set(practice, { count: expired.length, day: expired.reduce((oldest, day) => (day < oldest ? day : oldest)) });
   }
   return found;
 }

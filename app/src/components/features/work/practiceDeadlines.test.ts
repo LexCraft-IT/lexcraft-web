@@ -64,8 +64,12 @@ describe('overdueTasksByPractice — nothing expired stays out of sight', () => 
   it('where the row\'s own term is the expired task, that one is not counted twice', () => {
     const one = [past('t1', '2027-03-08')];
     expect(overdueTasksByPractice(one, fx.TODAY, dueByPractice([], one, [])).has('P-001')).toBe(false);
+    // The row says the task of the 1st; the sign is about the other, of the 8th: its day, not the row's again.
     const two = [past('t1', '2027-03-08'), past('t2', '2027-03-01')];
-    expect(overdueTasksByPractice(two, fx.TODAY, dueByPractice([], two, [])).get('P-001')).toEqual({ count: 1, day: '2027-03-01' });
+    expect(overdueTasksByPractice(two, fx.TODAY, dueByPractice([], two, [])).get('P-001')).toEqual({ count: 1, day: '2027-03-08' });
+    // Two tasks on the row's own day: one is the row's, the other still counts.
+    const twins = [past('t1', '2027-03-01'), past('t2', '2027-03-01'), past('t3', '2027-03-05')];
+    expect(overdueTasksByPractice(twins, fx.TODAY, dueByPractice([], twins, [])).get('P-001')).toEqual({ count: 2, day: '2027-03-01' });
   });
 
   it('never the task that is an event, one an event made, a closed one, or one of no practice; nothing while today is not known', () => {
