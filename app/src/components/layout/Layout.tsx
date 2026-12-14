@@ -525,12 +525,11 @@ export function Layout() {
           </div>
         )}
 
-        {/* Rifinitura 2: without the network, a strip that says what still works. */}
-        <OfflineStrip />
-
         {/* The search (⌘K): its field grows in the bar above, its lists are a band here, under the bars, that pushes the
             page down (L-75: nothing over the content). */}
         <GlobalSearch />
+        {/* Rifinitura 2: without the network, a strip under the bars that says what still works. */}
+        <OfflineStrip />
 
         {/* The section's scene in the empty bottom right of a short page (Luca 16-11): under everything, from lg. */}
         {lgUp && !settings.focusMode && <SectionBackdrop section={activeSection.id} pathname={pathname} scroller={scroller} />}
