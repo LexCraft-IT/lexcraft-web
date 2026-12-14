@@ -7,7 +7,7 @@ const env = vi.hoisted(() => ({
   desktop: true,
   lines: [] as unknown[],
   /** The stream's lines for a request, or 'fail' for a refused one; else `lines`. */
-  stream: null as null | ((params: Record<string, unknown>) => unknown[] | 'fail' | { status: number; error: string }),
+  stream: null as null | ((params: Record<string, unknown>) => unknown[] | 'fail' | { status: number; error: string; [field: string]: string | number }),
   /** Every request's params, in order. */
   requests: [] as Array<Record<string, unknown>>,
   /** `/fetch_tree`'s answer (the annex auto-switch reads it); null answers 500. */
@@ -66,7 +66,7 @@ vi.mock('../../../services/legalFetch', () => ({
     env.requests.push(params);
     const lines = env.stream ? env.stream(params) : env.lines;
     if (lines === 'fail') return new Response('', { status: 500 });
-    if (!Array.isArray(lines)) return new Response(JSON.stringify({ error: lines.error }), { status: lines.status });
+    if (!Array.isArray(lines)) { const { status, ...body } = lines; return new Response(JSON.stringify(body), { status }); }
     if (env.hold) {
       const encoder = new TextEncoder();
       env.held = { signal: init?.signal };
@@ -273,9 +273,23 @@ describe('SearchPanel with the practices: the annex auto-switch (spec §5.2)', (
     env.stream = () => ({ status: 404, error: 'Articolo 20433 non presente in codice civile 1942-03-16, n. 262' });
     panel();
     act(() => { s().triggerSearch(params('20433')); });
-    expect(await screen.findByText('art. 20433 c.c. non esiste')).toBeInTheDocument();
+    expect(await screen.findByText('Il codice civile non ha un art. 20433')).toBeInTheDocument();
     expect(screen.queryByText(/1942-03-16/)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Riprova' })).toBeNull();
+  });
+
+  it('offers the nearest article and the way back to the search (rifinitura 2, C1)', async () => {
+    s().createPractice('P');
+    env.stream = (request) => (request.article === '20433'
+      ? { status: 404, code: 'article_not_in_act', error: 'x', last_article: '2969', nearest_article: '2043' }
+      : [ccArticle(String(request.article))]);
+    panel();
+    act(() => { s().triggerSearch(params('20433')); });
+    expect(await screen.findByText('L’ultimo articolo è il 2969. Controlla il numero.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Correggi la ricerca' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Apri l’art. 2043' }));
+    await waitFor(() => expect(env.requests.some((r) => r.article === '2043')).toBe(true));
+    await waitFor(() => expect(screen.queryByText('Il codice civile non ha un art. 20433')).toBeNull());
   });
 
   it('a failed annex search leaves the act as it was before, not empty', async () => {

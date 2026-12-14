@@ -22,6 +22,9 @@ import { searchRequestBody } from '../../../utils/searchRequest';
 import { isTypedSearch } from '../../../hooks/useSearchActions';
 import { Scrivania } from './Scrivania';
 import { IconButton } from '../../ui/IconButton';
+import { Button } from '../../ui/Button';
+import { focusSearchFieldOrPalette } from '../../../utils/searchFieldControl';
+import { labelFromParams } from '../../../utils/sources';
 import { deriveVersionInfo } from '../../../utils/versionDisplay';
 import { articleDeepLinkValue, parseSearchDeepLink, SEARCH_PARAM } from '../../../utils/deepLinks';
 import { forgetReadingAddress, readingAddressShown } from '../../../hooks/useReadingAddress';
@@ -87,6 +90,15 @@ function revealHeldArticle(value: string): boolean {
     if (article) return revealPracticeRow(practice!.id, act.id, practiceArticleKey(article));
   }
   return false;
+}
+
+/** The words a search asked, as a citation («art. 20433 c.c.»), or '' when they do not make one. */
+function labelOrEmpty(params: SearchParams): string {
+  try {
+    return labelFromParams(params);
+  } catch {
+    return '';
+  }
 }
 
 export function SearchPanel() {
@@ -803,17 +815,38 @@ export function SearchPanel() {
         )}
         {problem && (
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 20 }}
-            transition={{ duration: dur.pop, ease: ease.out }}
-            className={cn('fixed bottom-24 right-4 w-full max-w-md px-4 md:bottom-40', Z_INDEX.toast)}
+            exit={{ opacity: 0, y: 10 }}
+            transition={{ duration: dur.panel, ease: ease.out }}
+            // Rifinitura 2 (4.4): at the window's bottom right, 24 px in; on a phone across, 16 px in.
+            className={cn('fixed inset-x-4 bottom-4 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[min(26rem,calc(100vw-2rem))]', Z_INDEX.toast)}
           >
             <ProblemNotice
               layout="toast"
               problem={problem.problem}
               onDismiss={() => setProblem(null)}
               onRetry={problem.params ? () => { const again = problem.params!; setProblem(null); void handleSearch(again); } : undefined}
+              action={problem.problem.kind === 'article_not_in_act' && problem.params ? (
+                <>
+                  {problem.problem.nearestArticle && (
+                    <Button type="button" size="sm" variant="link" onClick={() => {
+                      const near = { ...problem.params!, article: problem.problem.nearestArticle! };
+                      setProblem(null);
+                      void handleSearch(near);
+                    }}>
+                      Apri l’art. {problem.problem.nearestArticle}
+                    </Button>
+                  )}
+                  <Button type="button" size="sm" variant="link" onClick={() => {
+                    const words = labelOrEmpty(problem.params!);
+                    setProblem(null);
+                    focusSearchFieldOrPalette(words || undefined);
+                  }}>
+                    Correggi la ricerca
+                  </Button>
+                </>
+              ) : undefined}
             />
           </motion.div>
         )}
