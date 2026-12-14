@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Select } from '../../../ui/Select';
 import { workService } from '../../../../services/workService';
-import type { EntryInput, EntryKind, UpdateEntryInput, WorkEntry, WorkProceeding } from '../../../../types/work';
+import type { EntryInput, EntryKind, ExpenseKind, UpdateEntryInput, WorkEntry, WorkProceeding } from '../../../../types/work';
 import { todayInRome } from '../../../../utils/dateUtils';
 import { cn } from '../../../../lib/utils';
 import { choosableMembers, memberLabel, useWorkMembers } from '../useWorkMembers';
@@ -11,9 +11,11 @@ import { centsToField, duration, eurosToCents } from './tempoFormat';
 import { changedFields } from '../changedFields';
 
 /**
- * «Registra un tempo» / «Aggiungi una spesa» on a practice, and the change of an entry. A time has hours and minutes
- * (sent as minutes), a rate of its own that may stay empty (the practice's or the member's applies); an expense has an
- * amount in euros (sent in cents). `kind` never changes after creation. A refusal is shown in the server's words.
+ * «Registra un tempo» / «Aggiungi una spesa» / «Aggiungi un compenso» on a practice, and the change of an entry. A time
+ * has hours and minutes (sent as minutes), a rate of its own that may stay empty (the practice's or the member's
+ * applies); an expense has an amount in euros (sent in cents) and its kind, advanced for the client or taxable (core spec
+ * 2026-12-13 §2.2); a fixed fee (§2.1) has an amount, for an act, a phase or the practice. `kind` never changes after
+ * creation. A refusal is shown in the server's words.
  */
 export function WorkEntryForm({ practice, kind, entry, proceedings, today, onClose, onSaved }: {
   practice: string;
@@ -37,6 +39,7 @@ export function WorkEntryForm({ practice, kind, entry, proceedings, today, onClo
   const [proceeding, setProceeding] = useState(entry?.proceeding?.code ?? '');
   const [description, setDescription] = useState(entry?.description ?? '');
   const [billable, setBillable] = useState(entry?.billable ?? true);
+  const [expenseKind, setExpenseKind] = useState<ExpenseKind>(entry?.expenseKind ?? 'exempt');
   const [problem, setProblem] = useState<string | null>(null);
   const isTime = kind === 'time';
   const who = memberId || self?.id || '';
@@ -50,7 +53,7 @@ export function WorkEntryForm({ practice, kind, entry, proceedings, today, onClo
     const text = description.trim();
     if (!text) return setProblem('Scrivi che cosa è stato fatto.');
     const base = { date, description: text, billable, proceeding: proceeding || null, memberId: who || null };
-    let fields: Partial<Pick<EntryInput, 'minutes' | 'amountCents' | 'rateCents'>>;
+    let fields: Partial<Pick<EntryInput, 'minutes' | 'amountCents' | 'rateCents' | 'expenseKind'>>;
     if (isTime) {
       if (!whole.test(hours) || !whole.test(mins)) return setProblem('Ore e minuti sono numeri interi: per 1 ora e 50 scrivi 1 e 50.');
       if (Number(mins || 0) > 59) return setProblem('I minuti sono al massimo 59: il resto va nelle ore.');
@@ -63,14 +66,16 @@ export function WorkEntryForm({ practice, kind, entry, proceedings, today, onClo
     } else {
       const cents = eurosToCents(amount);
       if (cents === null || cents < 1) return setProblem('L’importo è in euro e maggiore di zero, per esempio 45 o 45,50.');
-      fields = { amountCents: cents };
+      fields = kind === 'expense' ? { amountCents: cents, expenseKind } : { amountCents: cents };
     }
     const before: typeof base & typeof fields | null = opened
       ? {
         date: opened.date, description: opened.description, billable: opened.billable, proceeding: opened.proceeding?.code ?? null,
         // An entry that names nobody shows the session's member: not a change until one is chosen.
         memberId: opened.member?.id ?? (memberId ? null : base.memberId),
-        ...(isTime ? { minutes: opened.minutes ?? undefined, rateCents: opened.rateCents } : { amountCents: opened.amountCents ?? undefined }),
+        ...(isTime
+          ? { minutes: opened.minutes ?? undefined, rateCents: opened.rateCents }
+          : { amountCents: opened.amountCents ?? undefined, ...(kind === 'expense' ? { expenseKind: opened.expenseKind ?? 'exempt' } : {}) }),
       }
       : null;
     const saved = await run(
@@ -82,13 +87,14 @@ export function WorkEntryForm({ practice, kind, entry, proceedings, today, onClo
     if (saved) onSaved();
   };
 
-  const title = entry ? (isTime ? 'Modifica il tempo' : 'Modifica la spesa') : (isTime ? 'Registra un tempo' : 'Aggiungi una spesa');
+  const TITLES: Record<EntryKind, [string, string]> = { time: ['Registra un tempo', 'Modifica il tempo'], expense: ['Aggiungi una spesa', 'Modifica la spesa'], fee: ['Aggiungi un compenso', 'Modifica il compenso'] };
+  const title = TITLES[kind][entry ? 1 : 0];
   return (
     <form onSubmit={submit} aria-label={title} className={cn('grid gap-3', PANEL)}>
       <h4 className="text-base font-semibold text-ink-900 dark:text-ink-50">{title}</h4>
       <div className="grid gap-3 sm:grid-cols-2">
         <WorkInput type="date" label="Giorno" required value={date} onChange={(e) => setDate(e.target.value)} />
-        <Select size="lg" label={isTime ? 'Chi ha lavorato' : 'Chi ha pagato'} value={who} onChange={(e) => setMemberId(e.target.value)}>
+        <Select size="lg" label={kind === 'expense' ? 'Chi ha pagato' : 'Chi ha lavorato'} value={who} onChange={(e) => setMemberId(e.target.value)}>
           {choosableMembers(members, entry?.member?.id).map((m) => <option key={m.id} value={m.id}>{memberLabel(m)}</option>)}
         </Select>
       </div>
@@ -104,9 +110,24 @@ export function WorkEntryForm({ practice, kind, entry, proceedings, today, onClo
         </p>
         </>
       ) : (
-        <WorkInput inputMode="decimal" label="Importo (€)" required value={amount} onChange={(e) => setAmount(e.target.value)} />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <WorkInput inputMode="decimal" label={kind === 'fee' ? 'Compenso (€)' : 'Importo (€)'} required value={amount} onChange={(e) => setAmount(e.target.value)} />
+          {kind === 'expense' && (
+            <Select size="lg" label="Tipo di spesa" value={expenseKind} onChange={(e) => setExpenseKind(e.target.value as ExpenseKind)}>
+              <option value="exempt">Anticipata per il cliente (contributo unificato, marca, notifica)</option>
+              <option value="taxable">Imponibile (trasferta, copie, costi dello studio)</option>
+            </Select>
+          )}
+        </div>
       )}
-      <WorkInput label="Descrizione" required maxLength={500} value={description} onChange={(e) => setDescription(e.target.value)} />
+      {kind === 'expense' && (
+        <p className={cn('text-xs', MUTED)}>
+          {expenseKind === 'exempt'
+            ? 'Anticipata in nome e per conto del cliente: fuori IVA, CPA e ritenuta (art. 15 d.P.R. 633/1972).'
+            : 'Riaddebitata come parte del compenso: su di essa si calcolano CPA, IVA e ritenuta.'}
+        </p>
+      )}
+      <WorkInput label={kind === 'fee' ? 'Per che cosa (atto, fase, forfait)' : 'Descrizione'} required maxLength={500} value={description} onChange={(e) => setDescription(e.target.value)} />
       {proceedings.length > 0 && (
         <Select size="lg" label="Procedimento (facoltativo)" value={proceeding} onChange={(e) => setProceeding(e.target.value)}>
           <option value="">Nessuno</option>

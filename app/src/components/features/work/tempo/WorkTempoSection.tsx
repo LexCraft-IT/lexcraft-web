@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Clock, Receipt } from 'lucide-react';
+import { Clock, Receipt, Stamp } from 'lucide-react';
 import { Button } from '../../../ui/Button';
 import { workService } from '../../../../services/workService';
 import type { EntryKind, WorkEntry } from '../../../../types/work';
@@ -29,6 +29,9 @@ export function WorkTempoSection({ practice }: { practice: string }) {
   const write = useWorkWrite();
   const read = useWorkRead(() => workService.entries({ practice, trashed }), `entries|${practice}|${trashed}`);
   const proceedings = useWorkRead(() => workService.listProceedings({ practice }), `entries-proceedings|${practice}`);
+  // «Registro le ore: no» in the firm's settings (core spec 2026-12-13 §2.4): no new time is offered; the old stays.
+  const org = useWorkRead(() => workService.org(), 'org');
+  const hoursOn = org.data?.timeTracking !== false;
 
   // A fresh first page (after a write, or a change of view) starts the list again: the pages after it are not its own.
   const [firstPage, setFirstPage] = useState(read.data);
@@ -74,7 +77,8 @@ export function WorkTempoSection({ practice }: { practice: string }) {
         <h3 id="tempo-heading" tabIndex={-1} data-focus-fallback className="text-base font-semibold text-ink-900 dark:text-ink-50">Ore e spese</h3>
         {!trashed && (
           <div className="flex flex-wrap gap-2">
-            <Button size="lg" variant="secondary" icon={<Clock size={16} aria-hidden />} onClick={() => setEditing({ kind: 'time' })}>Registra un tempo</Button>
+            {hoursOn && <Button size="lg" variant="secondary" icon={<Clock size={16} aria-hidden />} onClick={() => setEditing({ kind: 'time' })}>Registra un tempo</Button>}
+            <Button size="lg" variant="secondary" icon={<Stamp size={16} aria-hidden />} onClick={() => setEditing({ kind: 'fee' })}>Aggiungi un compenso</Button>
             <Button size="lg" variant="secondary" icon={<Receipt size={16} aria-hidden />} onClick={() => setEditing({ kind: 'expense' })}>Aggiungi una spesa</Button>
           </div>
         )}

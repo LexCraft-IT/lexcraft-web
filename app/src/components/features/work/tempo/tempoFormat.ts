@@ -38,3 +38,10 @@ export const BILLING_LABEL: Record<EntryBilling, string> = { not_billable: 'Non 
 export function billingLabel(entry: Pick<WorkEntry, 'billing'>): string {
   return BILLING_LABEL[entry.billing];
 }
+
+/** What kind of entry it is, in words: time, a fixed fee, an expense advanced for the client or a taxable one. */
+export function entryKindLabel(entry: Pick<WorkEntry, 'kind' | 'expenseKind'>): string {
+  if (entry.kind === 'time') return 'Tempo';
+  if (entry.kind === 'fee') return 'Compenso';
+  return entry.expenseKind === 'taxable' ? 'Spesa imponibile' : 'Spesa anticipata';
+}
