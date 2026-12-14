@@ -539,8 +539,11 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   frame widens through `:has()` (`FULL_PAGE_FRAME`): no route list. No page writes a cap of its own inside the frame
   (`PageFrame.test.tsx` refuses `max-w-3xl` and up on the section pages; `frame.test.ts` the search page's
   `ReaderLayout`, deleted, and the practice's `max-w-4xl`). **The reading measure** is one value, `--container-measure`
-  (70ch: `max-w-measure`, and `.vlx-art`'s `max-width`), on every long text — articles and decisions, a review's
-  passage, a card, a lesson, a course's paragraphs, the document analysed; `max-w-prose` stays only on a short line
+  (70ch: `max-w-measure`), on every long text — a review's
+  passage, a card, a lesson, a course's paragraphs, the document analysed; **a source's text** (an article, a decision:
+  `.vlx-art`) has its own, `--container-reading` (35rem, `max-w-reading`; R1, G-808: 560 px of text, about 64
+  characters of EB Garamond at 20 px to a line where 70ch gave 75), of the content box, so the text keeps it whatever
+  padding its root carries; `max-w-prose` stays only on a short line
   (the sentence under a title, a notice, an empty state); `frame.test.ts` refuses a measure in characters written by
   hand (the sign-in page's display line aside). The columns that fill the room past two measures (about 1500 px) come
   page by page (spec `2026-11-05-u1-frame-and-full-screen-design.md` §7): a list of cards on a wide frame becomes a grid
@@ -1456,8 +1459,15 @@ AGGIORNAMENTO notes, as raw ranges that partition `article_text`;
 emits one `div.vlx-b.vlx-{kind}` per block, cutting the text at every block and
 mark edge and nesting marks with a stack, so the HTML is always well-formed and
 escaped. Styles are the `.vlx-*` rules in `index.css` (READING SURFACE): the
-reading measure (`--container-measure`, 70ch, U1), centred in a wider row, commi
-divided by space, hanging numbers and items. The contract is
+source's measure (`--container-reading`, 35rem of text, R1), centred in a wider row, commi
+divided by space, hanging numbers and items — a list starts at its comma's edge (under a numbered comma, where its
+words begin; on a phone the enumerators share the numbers' column) —, the rubrica as the page's title (34 px where the
+frame holds the measure, 27 px in a narrower column), a note's call «(119)» in the apex, Normattiva's `((…))` under a
+dotted rule in the yellow highlighter's ink, and the update notes as footnotes (a short rule, the notes small, each
+«AGGIORNAMENTO (119)» collapsed to its call drawn from `data-note-head`, the source's line of dashes not drawn:
+collapsed and hidden, never removed; «Cerca nel testo» passes over words collapsed to nothing as over hidden ones,
+`collectSearchableText`). Study Mode's shades of these (`.vlx-art.vlx-art--study …`) stand before the rules they
+answer and outweigh them by their two classes; the dark theme's own answers are `:where(.dark)`. The contract is
 gotcha 23: the rendered text nodes spell `article_text` minus `\n` — any new
 label goes in CSS (`content: attr(...)`), never in a text node.
 `articleRender.test.ts` enforces it on 27 real texts
@@ -1671,7 +1681,7 @@ highlighted passage was «inutile»): the colour is in the text, and a highlight
 sign the keyboard reaches (`data-highlights-only`, hidden from sight until it has the focus, index.css): Tab, then Enter or Shift+Enter,
 is the keyboard's way to the block's sheet and each highlight's «Rimuovi». The sign sits inline after the block's text, or
 in the right margin when the `vlx-frame` size container (a wrapper around the
-text in `ArticleBody`) has room for the 70ch column plus a sign (the query
+text in `ArticleBody`) has room for the column at the source's measure plus a sign (the query
 writes the measure's number: it cannot read a variable). **No popover** (A4 §6, the owner: «nessun riquadro»): its press
 (`useArticleTextInteractions`, `openBlock`) goes to the block's first card beside the text (`useSignTarget`, below
 «The notes beside the text»), where the column is shown and the block has one there — the block is closed again, so
