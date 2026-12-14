@@ -617,8 +617,8 @@ describe('the interaction constants', () => {
     expect(rule('.dark')).toMatch(/--focus-line:\s*var\(--color-ink-400\)/);
     // Every focused element has its ring variables cleared: no `ring-*` utility shows.
     expect(rule(':focus,')).toMatch(/--tw-ring-shadow:\s*0 0 #0000[^}]*--tw-ring-offset-shadow:\s*0 0 #0000/);
-    // Not a field: 1.5 px, offset 1 px, only for :focus-visible.
-    expect(rule(':focus-visible:not(input')).toMatch(/outline:\s*1\.5px solid var\(--focus-line\)[^}]*outline-offset:\s*1px/);
+    // Not a field: 2 px, offset 2 px (rifinitura 2), only for :focus-visible.
+    expect(rule(':focus-visible:not(input')).toMatch(/outline:\s*2px solid var\(--focus-line\)[^}]*outline-offset:\s*2px/);
     // A field: no outline, no shadow, the border one step darker, for :focus and :focus-visible alike.
     const field = rule(':is(input, textarea, select):is(:focus, :focus-visible)');
     expect(field).toMatch(/outline:\s*none/);
