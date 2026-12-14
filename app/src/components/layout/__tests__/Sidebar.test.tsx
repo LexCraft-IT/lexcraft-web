@@ -118,6 +118,11 @@ describe('Sidebar — the phone\'s drawer (LC98)', () => {
 });
 
 describe('Sidebar navigation (MERL-T single entry)', () => {
+  // Academia is the web's: the desktop app is Work alone (G-788).
+  beforeEach(() => {
+    here.inApp = false;
+  });
+
   it('development mode on → Academia holds "Assistente" (hub) plus "Grafo" (the deliberation surface)', () => {
     // Slice 3 D1 had a single entry; Slice 4 Decision A (absorb) made /labs/grafo
     // the Q&A surface and points the sidebar at it too, the hub stays /labs.
@@ -130,8 +135,10 @@ describe('Sidebar navigation (MERL-T single entry)', () => {
   });
 
   it('development mode off → no MERL-T entry at all, flag on or not', () => {
+    // In the app, Work's entries with the practices first (G-789).
+    here.inApp = true;
     renderSidebar('/');
-    expect(navHrefs()).toEqual(['/', '/work/scadenziario', '/pratiche']);
+    expect(navHrefs()).toEqual(['/pratiche', '/', '/work/scadenziario']);
   });
 
   it('flag off → no MERL-T entry at all, even in the development mode', () => {

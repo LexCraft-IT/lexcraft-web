@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 
 const account = vi.hoisted(() => ({ isAdmin: false, devMode: false, isValidator: false }));
@@ -10,6 +10,14 @@ vi.mock('../../hooks/useAuth', () => ({
 // The surface the page runs on (`useSurface` over this hook): the web, as under every test, unless a test says the app.
 const surfaceAnswer = vi.hoisted(() => ({ inApp: false as boolean | undefined }));
 vi.mock('../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => surfaceAnswer.inApp === true, useDesktopAppAnswer: () => surfaceAnswer.inApp, _resetInDesktopAppForTests: () => {} }));
+// The local server's word on LexCraft online (`/local/online`), and the request to open a page in the browser: the
+// foot of the app's bar draws Learn and the Forum only where an online origin is there (G-788).
+const online = vi.hoisted(() => ({ getOnlineState: vi.fn(), openOnWeb: vi.fn() }));
+vi.mock('../../services/localOnline', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../services/localOnline')>()),
+  getOnlineState: online.getOnlineState,
+  openOnWeb: online.openOnWeb,
+}));
 vi.mock('../../hooks/useForumNotifications', () => ({
   useForumNotifications: () => ({ count: { total: 3, normaChanges: notices.normaChanges, pendingReports: notices.pendingReports, community: notices.community }, markRead: vi.fn(), refetch: vi.fn() }),
 }));
@@ -25,9 +33,11 @@ import * as workFx from '../features/work/__fixtures__';
 import { pathShownOn } from '../../config/surfaces';
 import type { SectionId } from '../../features/sections/sections';
 
-/** Work's entries (Luca 27-11: every section opens on Ricerca, Attività, its dossiers; no «Atti» since LC53), then the desktop app's
- *  two tools; no «Analizza documento» since Luca 28-11 (it is on the Scrivania). The planner's other two views are tabs of Work's page. */
-const OPUS_HREFS = ['/', '/work/scadenziario', '/pratiche'];
+/** Work's entries in the app (Luca 27-11: no «Atti» since LC53; no «Analizza documento» since Luca 28-11, it is on the Scrivania).
+ *  «Pratiche» is the first (G-789, Guglielmo 14/12), then Ricerca and Agenda. The planner's other two views are tabs of Work's page. */
+const OPUS_HREFS = ['/pratiche', '/', '/work/scadenziario'];
+/** What Work is on the web: «Ricerca», its search alone (G-775). */
+const WEB_OPUS_HREFS = ['/'];
 import type { ServiceHealthState } from '../../services/healthService';
 
 /** `Layout`'s one probe of the services, handed to the sidebar (S1). */
@@ -73,10 +83,16 @@ function cleanupAndRender(path: string, before: () => void) {
 const openUserMenu = () => fireEvent.click(screen.getByRole('button', { name: /Menu utente/ }));
 
 beforeEach(() => {
-  // Work's entries are the app's (G-775): the tests of Work's bar run there; the web's say so.
+  // Work's entries are the app's (G-775): the tests of Work's bar run there; the tests of the sections, the switcher and
+  // the tabs, which the app has not (G-788), say the web.
   surfaceAnswer.inApp = true;
+  // The app's online origin, by default none: the foot of the bar draws no link to the browser unless a test says it is there.
+  online.getOnlineState.mockReset().mockResolvedValue(null);
+  online.openOnWeb.mockReset().mockResolvedValue(undefined);
   // The web's answer, known: the sidebar's gate must not send a real request that fails after the test has ended.
   workStore.setState({ gate: { state: 'absent' } });
+  // No count of tasks left by a test before.
+  plannerStore.setState({ todayCount: null });
   account.isAdmin = false;
   account.devMode = false;
   account.isValidator = false;
@@ -89,6 +105,8 @@ beforeEach(() => {
 
 describe('Sidebar — accessible names', () => {
   it('names every link', () => {
+    // The Forum's entries are the web's: the app is Work alone (G-788).
+    surfaceAnswer.inApp = false;
     renderSidebar('/forum');
     for (const name of [/Ricerca/, /Attività/, /Dossier/]) {
       expect(screen.getByRole('link', { name })).toBeInTheDocument();
@@ -131,17 +149,24 @@ describe('Sidebar — accessible names', () => {
   });
 
   it('folds the notification count into the link name', () => {
+    surfaceAnswer.inApp = false;
     renderSidebar('/forum');
     // A badge announced on its own says "3" without saying 3 of what.
     expect(screen.getByRole('link', { name: /Dossier pubblici, 3 notifiche/ })).toBeInTheDocument();
   });
 
-  it('has the section switcher and the user menu as its only buttons, with no system buttons beside them', () => {
+  it('has the section switcher and the user menu as its only buttons on the web, with no system buttons beside them', () => {
+    surfaceAnswer.inApp = false;
     renderSidebar();
     expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([
-      'Sezione: Work, cambia sezione, nuove attività nel Forum',
+      'Sezione: Ricerca, cambia sezione, nuove attività nel Forum',
       'Menu utente',
     ]);
+  });
+
+  it('has the user menu as its only button in the app, which has no switcher (G-788)', () => {
+    renderSidebar();
+    expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Menu utente']);
   });
 
   it('leaves nothing unnamed', () => {
@@ -179,26 +204,30 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
   });
 
   it('opens every section on Ricerca, its own Attività and its dossiers, with no Corpus block over them (Luca 27-11)', () => {
-    // Work in the app (G-775), Learn on the web (G-776), the Forum on both.
-    for (const [path, tasks, inApp] of [['/', '/work/scadenziario', true], ['/learn/ripasso', '/learn/attivita/scadenziario', false], ['/forum', '/forum/attivita/scadenziario', false]] as const) {
+    // Work in the app (G-775), where «Pratiche» comes first (G-789); Learn and the Forum on the web (G-776, G-788).
+    for (const [path, first, inApp] of [
+      ['/', ['/pratiche', '/', '/work/scadenziario'], true],
+      ['/learn/ripasso', ['/', '/learn/attivita/scadenziario', '/pratiche'], false],
+      ['/forum', ['/', '/forum/attivita/scadenziario', '/forum'], false],
+    ] as const) {
       surfaceAnswer.inApp = inApp;
       const { unmount } = render(
         <MemoryRouter initialEntries={[path]}>
           <Sidebar theme="light" isOpen serviceHealth={serviceHealth} {...handlers} />
         </MemoryRouter>,
       );
-      expect(hrefs().slice(0, 3), path).toEqual(['/', tasks, path === '/forum' ? '/forum' : '/pratiche']);
+      expect(hrefs().slice(0, 3), path).toEqual(first);
       expect(screen.queryByRole('link', { name: /^Rassegne/ }), path).toBeNull();
       unmount();
     }
   });
 
-  it('Work: exactly Ricerca, Agenda, Pratiche; the desktop app\'s tools are not on the web (Luca 28-11)', () => {
+  it('Work: exactly Pratiche, Ricerca, Agenda, in the app, «Pratiche» first (G-789); the app\'s tools are not on the web (Luca 28-11)', () => {
     renderSidebar('/');
     expect(hrefs()).toEqual(OPUS_HREFS);
     const opus = screen.getByRole('group', { name: 'Work' });
     const names = within(opus).getAllByRole('link').map((a) => a.getAttribute('aria-label'));
-    expect(names).toEqual(['Ricerca', 'Agenda', 'Pratiche']);
+    expect(names).toEqual(['Pratiche', 'Ricerca', 'Agenda']);
     expect(screen.queryByRole('link', { name: /Pseudonimizzatore|Grafo delle pratiche/ })).toBeNull();
     // Work's way to the search is its own «Ricerca», once.
     expect(screen.getAllByRole('link', { name: 'Ricerca' })).toHaveLength(1);
@@ -277,13 +306,14 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
   });
 
   it('No section has «Analizza documento»: it is on the Scrivania (Luca 28-11)', () => {
-    for (const path of ['/', '/learn/ripasso', '/forum']) {
+    for (const [path, inApp] of [['/', true], ['/learn/ripasso', false], ['/forum', false], ['/learn/ripasso', true]] as const) {
+      surfaceAnswer.inApp = inApp;
       const { unmount } = render(
         <MemoryRouter initialEntries={[path]}>
           <Sidebar theme="light" isOpen layout="wide" serviceHealth={serviceHealth} {...handlers} />
         </MemoryRouter>,
       );
-      expect(screen.queryByRole('link', { name: /Analizza documento/ }), path).toBeNull();
+      expect(screen.queryByRole('link', { name: /Analizza documento/ }), `${path} (app: ${inApp})`).toBeNull();
       unmount();
     }
   });
@@ -334,8 +364,10 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
     renderSidebar('/rassegne');
     expect(screen.getByRole('link', { name: 'Ricerca' })).toHaveAttribute('aria-current', 'true');
     cleanup();
-    // `/documents` is the Scrivania's review of a document (Luca 28-11): «Ricerca» is lit there, in every section.
-    for (const section of ['opus', 'forum'] as const) {
+    // `/documents` is the Scrivania's review of a document (Luca 28-11): «Ricerca» is lit there, in every section (the
+    // app has Work alone, G-788: the Forum's is the web's).
+    for (const [section, inApp] of [['opus', true], ['forum', false]] as const) {
+      surfaceAnswer.inApp = inApp;
       sectionStore.setState({ section });
       renderSidebar('/documents');
       expect(screen.getByRole('link', { name: 'Ricerca' }), section).toHaveAttribute('aria-current', 'true');
@@ -350,6 +382,8 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
     renderSidebar('/work/prossimi');
     expect(screen.getByRole('link', { name: 'Agenda' })).toHaveAttribute('aria-current', 'true');
     cleanup();
+    // Learn is the web's (G-776, G-788).
+    surfaceAnswer.inApp = false;
     sectionStore.setState({ section: 'gymnasium' });
     renderSidebar('/learn/schede/42');
     expect(screen.getByRole('link', { name: 'Le mie schede' })).toHaveAttribute('aria-current', 'true');
@@ -373,7 +407,8 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
   });
 
   it('draws no lone rule over any section\'s entries: the Corpus block is gone (Luca 27-11)', () => {
-    for (const [path, name] of [['/work/scadenziario', 'Work'], ['/forum', 'Forum']]) {
+    for (const [path, name, inApp] of [['/work/scadenziario', 'Work', true], ['/forum', 'Forum', false]] as const) {
+      surfaceAnswer.inApp = inApp;
       renderSidebar(path);
       expect(screen.getByRole('group', { name }), path).not.toHaveClass('border-t');
       cleanup();
@@ -422,12 +457,16 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
   });
 
   it('keeps the section on a Corpus page after it', () => {
+    // The web's: in the app the section is Work's alone (G-788).
+    surfaceAnswer.inApp = false;
     sectionStore.setState({ section: 'gymnasium' });
     renderSidebar('/pratiche');
     expect(screen.getByRole('group', { name: 'Learn' })).toBeInTheDocument();
   });
 
   it('Forum: Ricerca, its own Attività, «Dossier pubblici» with its count, and «Community»; «Forum» is the group, written once', () => {
+    // The Forum is the web's: the app opens it in the browser (G-788).
+    surfaceAnswer.inApp = false;
     renderSidebar('/forum');
     expect(hrefs()).toEqual(['/', '/forum/attivita/scadenziario', '/forum', '/forum/community']);
     const forum = screen.getByRole('group', { name: 'Forum' });
@@ -438,6 +477,7 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
   });
 
   it('Forum: the Community\'s notifications are counted on «Community», not on «Dossier pubblici»', () => {
+    surfaceAnswer.inApp = false;
     notices.community = 2;
     renderSidebar('/forum');
     expect(screen.getByRole('link', { name: 'Dossier pubblici, 1 notifiche' })).toBeInTheDocument();
@@ -446,6 +486,7 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
   });
 
   it('Forum: «Moderazione» for whoever the server counts the reports for, with none waiting too', () => {
+    surfaceAnswer.inApp = false;
     notices.pendingReports = 2;
     renderSidebar('/forum/moderazione');
     expect(screen.getByRole('link', { name: 'Moderazione, 2 contributi da decidere' })).toHaveAttribute('aria-current', 'page');
@@ -456,6 +497,7 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
   });
 
   it('marks only «Community» on its page: «Dossier pubblici» is active on its own address, not under it', () => {
+    surfaceAnswer.inApp = false;
     renderSidebar('/forum/community');
     expect(screen.getByRole('group', { name: 'Forum' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Community' })).toHaveAttribute('aria-current', 'page');
@@ -463,6 +505,8 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
   });
 
   it('Academia: «Assistente» and «Grafo», with the development mode only (S12)', () => {
+    // Labs is the web's: the app is Work alone (G-788).
+    surfaceAnswer.inApp = false;
     account.devMode = true;
     renderSidebar('/labs');
     expect(hrefs()).toEqual(['/', '/labs', '/labs/grafo']);
@@ -476,11 +520,12 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
     expect(screen.getByRole('link', { name: 'Grafo' })).toHaveAttribute('aria-current', 'page');
     // Without the mode the section is not offered: a stored Academia falls back to Opus.
     cleanupAndRender('/', () => { account.devMode = false; sectionStore.setState({ section: 'academia' }); });
-    expect(hrefs()).toEqual(OPUS_HREFS);
+    expect(hrefs()).toEqual(WEB_OPUS_HREFS);
     expect(screen.queryByRole('link', { name: /^(Grafo|Assistente)$/ })).toBeNull();
   });
 
   it('Academia follows the MERL-T flags: only «Assistente» with the graph off, nothing with MERL-T off', () => {
+    surfaceAnswer.inApp = false;
     account.devMode = true;
     vi.stubEnv('VITE_FEATURE_MERLT_GRAPH', 'false');
     renderSidebar('/labs');
@@ -490,10 +535,12 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
   });
 
   it('offers no Gymnasium when VITE_FEATURE_STUDIA is off', () => {
+    // On the web, where a stored section can still be chosen (G-788).
+    surfaceAnswer.inApp = false;
     vi.stubEnv('VITE_FEATURE_STUDIA', 'false');
     sectionStore.setState({ section: 'gymnasium' });
     renderSidebar('/');
-    expect(hrefs()).toEqual(OPUS_HREFS);
+    expect(hrefs()).toEqual(WEB_OPUS_HREFS);
   });
 
   it("is the same list in the phone's copy, closed off-canvas or open (spec D8)", () => {
@@ -504,6 +551,8 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
   });
 
   it("closes the phone's menu when a section is chosen", () => {
+    // The switcher is the web's (G-788).
+    surfaceAnswer.inApp = false;
     renderSidebar('/');
     fireEvent.click(screen.getByRole('button', { name: /^Sezione:/ }));
     fireEvent.click(screen.getByRole('menuitemradio', { name: /Forum/ }));
@@ -515,8 +564,9 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
   // Papiniano's pass on #457: from Work to Learn the column glided in from 41 px above. framer-motion's `LayoutGroup`
   // reads its `id` once, so every section shared the first one's and the columns of two sections were one shape.
   it('draws a new section\'s entries afresh, so its column appears in place instead of gliding from the old one', () => {
+    surfaceAnswer.inApp = false;
     renderSidebar('/');
-    const work = screen.getByRole('group', { name: 'Work' });
+    const work = screen.getByRole('group', { name: 'Ricerca' });
     fireEvent.click(screen.getByRole('button', { name: /^Sezione:/ }));
     fireEvent.click(screen.getByRole('menuitemradio', { name: /Forum/ }));
     expect(screen.getByRole('group', { name: 'Forum' })).not.toBe(work);
@@ -528,6 +578,7 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
     const animate = vi.fn(() => ({ cancel: vi.fn(), reverse: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn() }));
     Element.prototype.animate = animate as unknown as typeof Element.prototype.animate;
     try {
+      surfaceAnswer.inApp = false;
       renderSidebar('/');
       fireEvent.click(screen.getByRole('button', { name: /^Sezione:/ }));
       fireEvent.click(screen.getByRole('menuitemradio', { name: /Forum/ }));
@@ -1030,6 +1081,8 @@ describe('Sidebar — the words', () => {
   }
 
   it.each(['wide', 'drawer'] as const)('writes each entry beside its icon (%s), with the same names and ids', (layout) => {
+    // The Forum and its tabs are the web's (G-788).
+    surfaceAnswer.inApp = false;
     renderLayout(layout, '/forum');
     expect(screen.getByRole('link', { name: 'Ricerca' })).toHaveTextContent('Ricerca');
     expect(screen.getByRole('link', { name: 'Attività' })).toHaveTextContent(/^Attività$/);
@@ -1040,7 +1093,7 @@ describe('Sidebar — the words', () => {
     expect(screen.getByRole('link', { name: 'Community' })).toHaveTextContent(/^Community$/);
     // The sections are a row of tabs (LC21); the active one says it goes to its home (S6). No switcher menu.
     const tabs = screen.getByRole('group', { name: 'Sezioni' });
-    expect(within(tabs).getAllByRole('button').map((b) => b.textContent)).toEqual(['Work', 'Learn', 'Forum']);
+    expect(within(tabs).getAllByRole('button').map((b) => b.textContent)).toEqual(['Ricerca', 'Forum', 'Learn']);
     const current = within(tabs).getByRole('button', { name: 'Vai a Forum: Dossier pubblici' });
     expect(current).toHaveAttribute('aria-current', 'true');
     expect(within(tabs).getAllByRole('button').filter((b) => b.hasAttribute('aria-current'))).toEqual([current]);
@@ -1058,6 +1111,8 @@ describe('Sidebar — the words', () => {
     renderLayout('wide', '/pratiche');
     expect(within(screen.getByRole('group', { name: 'Work' })).queryByText('Work')).toBeNull();
     cleanup();
+    // Learn and the Forum are the web's (G-788).
+    surfaceAnswer.inApp = false;
     renderLayout('wide', '/forum');
     expect(within(screen.getByRole('group', { name: 'Forum' })).queryByText('Forum')).toBeNull();
     cleanup();
@@ -1072,6 +1127,7 @@ describe('Sidebar — the words', () => {
   });
 
   it('labels the Forum\'s two areas in the rail, on hover and on keyboard focus', () => {
+    surfaceAnswer.inApp = false;
     renderLayout('rail', '/forum');
     const shared = screen.getByRole('link', { name: 'Dossier pubblici, 3 notifiche' });
     expect(shared.textContent).toBe('3');
@@ -1089,6 +1145,7 @@ describe('Sidebar — the words', () => {
   });
 
   it('draws its 11 px texts, the headings and the shortcut, in the colour that keeps AA (theme.test.ts)', () => {
+    surfaceAnswer.inApp = false;
     renderLayout('wide', '/learn/ripasso');
     expect(within(screen.getByRole('group', { name: 'Contribuisci' })).getByText('Contribuisci')).toHaveClass('text-[11px]', ...SIDEBAR_SMALL_TEXT.split(' '));
     const shortcut = screen.getByRole('link', { name: 'Ricerca' }).querySelector('kbd') as HTMLElement;
@@ -1096,11 +1153,12 @@ describe('Sidebar — the words', () => {
   });
 
   it('offers Labs as a fourth tab in the development mode only, and a tab goes to its section\'s home', () => {
+    surfaceAnswer.inApp = false;
     account.devMode = true;
-    renderLayout('drawer', '/work/scadenziario');
+    renderLayout('drawer', '/');
     const tabs = screen.getByRole('group', { name: 'Sezioni' });
-    expect(within(tabs).getAllByRole('button').map((b) => b.textContent)).toEqual(['Work', 'Learn', 'Forum', 'Labs']);
-    expect(within(tabs).getByRole('button', { name: 'Vai a Work: Agenda' })).toHaveAttribute('aria-current', 'true');
+    expect(within(tabs).getAllByRole('button').map((b) => b.textContent)).toEqual(['Ricerca', 'Forum', 'Learn', 'Labs']);
+    expect(within(tabs).getByRole('button', { name: 'Vai a Ricerca: Ricerca' })).toHaveAttribute('aria-current', 'true');
     // 44 px in the drawer, a touch target.
     expect(within(tabs).getByRole('button', { name: 'Labs' })).toHaveClass('h-11');
     fireEvent.click(within(tabs).getByRole('button', { name: 'Learn' }));
@@ -1109,6 +1167,7 @@ describe('Sidebar — the words', () => {
   });
 
   it('keeps the one switcher button in the rail, which four words would not fit', () => {
+    surfaceAnswer.inApp = false;
     renderLayout('rail', '/forum');
     expect(screen.queryByRole('group', { name: 'Sezioni' })).toBeNull();
     expect(screen.getByRole('button', { name: /^Sezione: Forum, cambia sezione/ })).toBeInTheDocument();
@@ -1141,6 +1200,7 @@ describe('Sidebar — the words', () => {
   });
 
   it('shows the palette\'s shortcut beside «Ricerca» on the desktop, as the keyboard writes it, not in the phone\'s drawer', () => {
+    surfaceAnswer.inApp = false;
     renderLayout('wide', '/forum');
     // Read once when the module loads, from `navigator.platform`: «⌘K» on a Mac, «Ctrl K» elsewhere.
     expect(screen.getByRole('link', { name: 'Ricerca' })).toHaveTextContent(/^Ricerca(⌘K|Ctrl K)$/);
@@ -1167,6 +1227,8 @@ describe('Sidebar — the words', () => {
   });
 
   it.each(['wide', 'drawer'] as const)('heads the bar with the LexCraft logo (%s), a link home and its first Tab stop (LC16)', (layout) => {
+    // The web's logo leads to the search; the app's to its practices (G-789).
+    surfaceAnswer.inApp = false;
     renderLayout(layout, '/forum');
     const home = screen.getAllByRole('link')[0];
     expect(home).toHaveAccessibleName('LexCraft');
@@ -1180,6 +1242,7 @@ describe('Sidebar — the words', () => {
   });
 
   it('in the rail keeps only the column, the same link, centred over the icons and still', () => {
+    surfaceAnswer.inApp = false;
     renderLayout('rail', '/forum');
     const home = screen.getAllByRole('link')[0];
     expect(home).toHaveAccessibleName('LexCraft');
@@ -1300,7 +1363,144 @@ describe('Sidebar — the web, the community’s space (G-775)', () => {
   it('keeps Learn’s study dossiers off the app (G-776), and its practices on', () => {
     cleanupAndRender('/learn/ripasso', () => { surfaceAnswer.inApp = true; });
     expect(screen.queryByRole('link', { name: /Dossier di studio/ })).toBeNull();
+    cleanupAndRender('/learn/ripasso', () => { surfaceAnswer.inApp = false; });
+    expect(screen.getByRole('link', { name: /Dossier di studio/ })).toBeInTheDocument();
     cleanupAndRender('/', () => { surfaceAnswer.inApp = true; sectionStore.setState({ section: 'opus' }); });
     expect(screen.getByRole('link', { name: 'Pratiche' })).toHaveAttribute('href', '/pratiche');
+  });
+});
+
+// Guglielmo, 14/12: the desktop app is Work alone. No switcher, no tabs: a page of Learn or of the Forum, reached by an
+// address, keeps Work's bar (G-788). Its logo leads to its practices, which come first (G-789); the web changes nothing.
+describe('Sidebar — the desktop app is Work alone (G-788, G-789)', () => {
+  /** Lets the sidebar's one question to `/local/online` be answered, and what it sets be drawn. */
+  const settled = () => act(async () => { await Promise.resolve(); });
+
+  it.each(['/learn/ripasso', '/forum'])('draws no switcher and no tabs on %s, and shows Work\'s entries', (path) => {
+    for (const layout of ['wide', 'rail', 'drawer'] as const) {
+      render(
+        <MemoryRouter initialEntries={[path]}>
+          <Sidebar theme="light" isOpen layout={layout} serviceHealth={serviceHealth} {...handlers} />
+        </MemoryRouter>,
+      );
+      expect(screen.queryByRole('group', { name: 'Sezioni' }), layout).toBeNull();
+      expect(screen.queryByRole('button', { name: /^Sezione:/ }), layout).toBeNull();
+      expect(document.getElementById('tour-section-switcher'), layout).toBeNull();
+      expect(hrefs(), layout).toEqual(OPUS_HREFS);
+      expect(within(screen.getByRole('group', { name: 'Work' })).getAllByRole('link').map((a) => a.getAttribute('aria-label')), layout).toEqual(['Pratiche', 'Ricerca', 'Agenda']);
+      // None of Learn's or the Forum's entries.
+      expect(screen.queryByRole('link', { name: /^(Oggi|Progressi|Le mie schede|Community|Dossier pubblici)/ }), layout).toBeNull();
+      cleanup();
+    }
+  });
+
+  it('keeps the section on Work whatever a stored section says', () => {
+    sectionStore.setState({ section: 'forum' });
+    renderSidebar('/forum');
+    expect(hrefs()).toEqual(OPUS_HREFS);
+  });
+
+  it.each(['rail', 'wide', 'drawer'] as const)('leads the logo to the practices in the app (%s), and to the search on the web (G-789)', (layout) => {
+    render(
+      <MemoryRouter initialEntries={['/learn/ripasso']}>
+        <Sidebar theme="light" isOpen layout={layout} serviceHealth={serviceHealth} {...handlers} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('link', { name: 'LexCraft' })).toHaveAttribute('href', '/pratiche');
+    cleanup();
+    surfaceAnswer.inApp = false;
+    render(
+      <MemoryRouter initialEntries={['/learn/ripasso']}>
+        <Sidebar theme="light" isOpen layout={layout} serviceHealth={serviceHealth} {...handlers} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('link', { name: 'LexCraft' })).toHaveAttribute('href', '/');
+  });
+
+  it('puts «Pratiche» first among the app\'s entries, and keeps it first with Work\'s gestionale there', () => {
+    renderSidebar('/pratiche');
+    expect(hrefs()[0]).toBe('/pratiche');
+    expect(within(screen.getByRole('group', { name: 'Work' })).getAllByRole('link')[0]).toHaveAccessibleName('Pratiche');
+    cleanupAndRender('/pratiche', () => { workStore.setState({ gate: { state: 'present', status: workFx.status } }); });
+    expect(hrefs().slice(0, 2)).toEqual(['/pratiche', '/work/quadro']);
+    expect(document.getElementById('tour-nav-dossier')).toBe(screen.getAllByRole('link', { name: 'Pratiche' })[0]);
+  });
+
+  describe('Learn and the Forum, at the foot of the bar, open in the browser', () => {
+    const NAMES = ['Learn, si apre nel browser', 'Forum, si apre nel browser'];
+    const answers = (available: boolean) => online.getOnlineState.mockResolvedValue({ available, signedIn: false, glosse: false });
+
+    it.each(['rail', 'wide', 'drawer'] as const)('draws both in the app (%s) when the local server says an online origin is there', async (layout) => {
+      answers(true);
+      render(
+        <MemoryRouter initialEntries={['/']}>
+          <Sidebar theme="light" isOpen layout={layout} serviceHealth={serviceHealth} {...handlers} />
+        </MemoryRouter>,
+      );
+      for (const name of NAMES) expect(await screen.findByRole('button', { name })).toBeInTheDocument();
+      // They are buttons, not links: they leave the app, so no address of the app's own.
+      expect(hrefs()).toEqual(OPUS_HREFS);
+      // At the foot, over the user's own controls.
+      const group = screen.getByRole('group', { name: 'Sul web di LexCraft' });
+      expect(group.compareDocumentPosition(screen.getByRole('button', { name: /^Menu utente/ })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(document.getElementById('tour-sidebar')).not.toContainElement(group);
+    });
+
+    it('draws neither when the local server says no online origin is configured, or has no answer, or fails', async () => {
+      for (const answer of [() => answers(false), () => online.getOnlineState.mockResolvedValue(null), () => online.getOnlineState.mockRejectedValue(new Error('down'))]) {
+        cleanup();
+        online.getOnlineState.mockReset();
+        answer();
+        renderSidebar('/');
+        await waitFor(() => expect(online.getOnlineState).toHaveBeenCalledTimes(1));
+        await settled();
+        for (const name of NAMES) expect(screen.queryByRole('button', { name })).toBeNull();
+        expect(screen.queryByRole('group', { name: 'Sul web di LexCraft' })).toBeNull();
+      }
+    });
+
+    it('draws neither on the web, which does not even ask: Learn and the Forum are its own tabs', async () => {
+      surfaceAnswer.inApp = false;
+      answers(true);
+      renderSidebar('/');
+      await settled();
+      expect(online.getOnlineState).not.toHaveBeenCalled();
+      for (const name of NAMES) expect(screen.queryByRole('button', { name })).toBeNull();
+      // The rail's one button, the web's switcher.
+      expect(screen.getByRole('button', { name: /^Sezione:/ })).toBeInTheDocument();
+    });
+
+    it('opens Learn on the web in the browser, and says so; the window stays where it is', async () => {
+      answers(true);
+      renderSidebar('/pratiche');
+      fireEvent.click(await screen.findByRole('button', { name: 'Learn, si apre nel browser' }));
+      expect(online.openOnWeb).toHaveBeenCalledTimes(1);
+      expect(online.openOnWeb).toHaveBeenCalledWith('/learn');
+      await waitFor(() => expect(within(screen.getByRole('group', { name: 'Sul web di LexCraft' })).getByRole('status')).toHaveTextContent('Learn si apre nel browser.'));
+      expect(screen.getByTestId('where')).toHaveTextContent('/pratiche');
+    });
+
+    it('opens the Forum on the web in the browser', async () => {
+      answers(true);
+      renderSidebar('/pratiche');
+      fireEvent.click(await screen.findByRole('button', { name: 'Forum, si apre nel browser' }));
+      expect(online.openOnWeb).toHaveBeenCalledWith('/forum');
+      expect(online.openOnWeb).toHaveBeenCalledTimes(1);
+    });
+
+    it('says when the browser could not be opened', async () => {
+      answers(true);
+      online.openOnWeb.mockRejectedValue(new Error('no'));
+      renderSidebar('/pratiche');
+      fireEvent.click(await screen.findByRole('button', { name: 'Learn, si apre nel browser' }));
+      await waitFor(() => expect(within(screen.getByRole('group', { name: 'Sul web di LexCraft' })).getByRole('status')).toHaveTextContent('Non riesco ad aprire il browser'));
+    });
+
+    it('leaves nothing unnamed once they are there', async () => {
+      answers(true);
+      renderSidebar('/');
+      await screen.findByRole('button', { name: NAMES[0] });
+      for (const el of [...screen.getAllByRole('link'), ...screen.getAllByRole('button')]) expect(el).toHaveAccessibleName();
+    });
   });
 });
