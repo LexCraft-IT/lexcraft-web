@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { Button } from '../../ui/Button';
 import { cn } from '../../../lib/utils';
 import { FOCUS_RING } from '../../../constants/interactions';
@@ -6,10 +6,10 @@ import { workDocumentsService } from '../../../services/workDocumentsService';
 import { workService } from '../../../services/workService';
 import type { WorkEvent, WorkPracticeCard } from '../../../types/work';
 import { TaskDialog } from '../planner/TaskDialog';
-import { hoursText, money } from './addebiti/addebitiFormat';
 import { WorkPartiSection } from './parti';
 import { termDay, termTime } from './term';
 import { TermChip } from './TermChip';
+import { accountsSentence } from './quadroAccounts';
 import { PRACTICE_FIELDS } from './WorkRegisterFields';
 import { MUTED, ReadError } from './WorkRegisterParts';
 import { WorkRegisterRecord } from './WorkRegisterRecord';
@@ -42,9 +42,11 @@ const byDay = (a: WorkEvent, b: WorkEvent) => (a.effectiveDate ?? '9999').locale
  * of the rule that computed it and the core's own marks, and how far it is; its words open the event's sheet.
  */
 function PracticeTimeline({ events, today, references }: { events: WorkEvent[]; today: string; references: ReadonlyMap<string, string | null> }) {
-  const closed = events.filter((event) => !event.open).sort(byDay);
-  const shown = [...closed.slice(-CLOSED_SHOWN), ...events.filter((event) => event.open)].sort(byDay);
-  const older = closed.length - Math.min(closed.length, CLOSED_SHOWN);
+  // A closed event with no day is not one of the latest: it is among the older ones, in «Procedimenti».
+  const closed = events.filter((event) => !event.open);
+  const dated = closed.filter((event) => event.effectiveDate !== null).sort(byDay);
+  const shown = [...dated.slice(-CLOSED_SHOWN), ...events.filter((event) => event.open)].sort(byDay);
+  const older = closed.length - Math.min(dated.length, CLOSED_SHOWN);
   if (shown.length === 0) return <p className={cn('text-sm', MUTED)}>Nessun evento: aggiungi un’udienza o un termine, e i termini che ne dipendono si calcolano da soli.</p>;
   return (
     <>
@@ -137,17 +139,10 @@ function AccountsLine({ practice, onAll }: { practice: string; onAll?: () => voi
         <ReadError what="i conti della pratica" onRetry={read.retry} />
       ) : accounts && (
         <p className="text-sm/5 text-ink-600 dark:text-ink-400">
-          {accounts.minutes === 0 && accounts.expensesCents === 0 ? (
-            'Niente ancora registrato.'
-          ) : (
-            <>
-              <b className="font-semibold tabular-nums text-ink-900 dark:text-ink-50">{hoursText(accounts.minutes)}</b> registrate
-              {accounts.expensesCents > 0 && <>, <b className="font-semibold tabular-nums text-ink-900 dark:text-ink-50">{money(accounts.expensesCents)}</b> di spese</>}.
-            </>
-          )}{' '}
-          {accounts.issuedCents > 0
-            ? `Fatturato ${money(accounts.issuedCents)}, incassato ${money(accounts.collectedCents)}.`
-            : accounts.minutes > 0 || accounts.expensesCents > 0 ? 'Niente ancora fatturato.' : ''}
+          {accountsSentence(accounts).map((part, index) => (
+            // The sentence's parts never change places: their position is their key.
+            typeof part === 'string' ? <Fragment key={index}>{part}</Fragment> : <b key={index} className="font-semibold tabular-nums text-ink-900 dark:text-ink-50">{part.figure}</b>
+          ))}
         </p>
       )}
     </QuadroBlock>

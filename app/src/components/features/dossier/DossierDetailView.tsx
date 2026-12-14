@@ -78,6 +78,7 @@ import { sectionOfDossierKind } from '../../../features/sections/useSection';
 import { HEADER_BUTTON, HEADER_ICON_BUTTON } from './dossierStyles';
 import { QUADRO_HEADING } from '../work/workStyles';
 import { buttonClassName } from '../../ui/buttonStyles';
+import { PILL_RADIUS } from '../../ui/controlStyles';
 import { TaskDialog } from '../planner/TaskDialog';
 import { Button } from '../../ui/Button';
 import { BackLink } from '../../ui/BackLink';
@@ -136,13 +137,16 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
   // in «Cronologia» since W2) is read as «Cronologia». With no `vista` the page opens on its first tab: «Quadro» in the
   // desktop app, where a dossier is a practice (R9), «Fonti» on the web.
   const inApp = useInDesktopApp();
-  const [askedView, setView] = useState<DossierView>(() => {
+  // Null until a tab is chosen or the address names one: the first tab is worked out at each render, so the surface's
+  // answer arriving after the first draw still opens a practice on «Quadro».
+  const [chosenView, setView] = useState<DossierView | null>(() => {
     const vista = new URLSearchParams(window.location.search).get('vista');
+    if (vista === null) return null;
     if (vista === 'diario') return WORK_FOLDED_VIEWS.diario;
-    if (vista === null && inApp) return 'quadro';
     // `?vista=tempo|addebiti`, the two tabs «Contabilità» took in (T169), open it; `?vista=parti` opens «Quadro» (R9).
     return vista === 'atti' || vista === 'compiti' || vista === 'cronologia' ? vista : workSectionOf(vista) ?? 'fonti';
   });
+  const askedView: DossierView = chosenView ?? (inApp ? 'quadro' : 'fonti');
   // W2, R9: with a practice the dossier's «Compiti» are in «Quadro» and its «Atti» in «Atti e documenti», not tabs:
   // asked for (an old address), the tab that holds them is shown. «Compiti» is waited for while the practice is read,
   // as Work's sections are; with no practice, «Compiti» and «Atti» as before.
@@ -586,7 +590,7 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
   const tagList = dossier.tags && dossier.tags.length > 0 && (
     <ul aria-label="Etichette" className="flex flex-wrap gap-1.5">
       {dossier.tags.map((tag) => (
-        <li key={tag} className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+        <li key={tag} className={cn(PILL_RADIUS, 'bg-slate-100 px-2 py-0.5 text-xs text-slate-700 dark:bg-slate-800 dark:text-slate-300')}>
           {tagLabel(tag)}
         </li>
       ))}
@@ -658,7 +662,7 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
         {work.card ? (
           // R9: the practice in four boxes — client, authority, R.G., next term — in the place of a line of facts.
           <div className="mb-6 grid gap-3">
-            <Suspense fallback={null}><PracticeHead card={work.card} /></Suspense>
+            <Suspense fallback={<div aria-hidden className="h-32" />}><PracticeHead card={work.card} /></Suspense>
             <WriteError message={work.trashError} />
             {tagList}
             {dossier.sourceSuggestionId && <AttributionChip author={dossier.originalAuthor} />}
@@ -744,7 +748,8 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
               if (id === 'fonti') return { id, label: 'Fonti', count: dossier.items.length };
               if (id === 'cronologia') return { id, label: 'Diario' };
               if (id === 'procedimenti') return { id, label: 'Procedimenti', count: work.card?.proceedings.length };
-              if (id === 'documenti') return { id, label: 'Atti e documenti', count: attiCount === null && work.documents === null ? undefined : (attiCount ?? 0) + (work.documents ?? 0) };
+              // The acts and the documents together, once both are counted: half a count would read as the whole.
+              if (id === 'documenti') return { id, label: 'Atti e documenti', count: attiCount === null || work.documents === null ? undefined : attiCount + work.documents };
               return { id, label: WORK_SECTIONS.find((section) => section.id === id)?.label ?? id };
             })}
             value={view}
@@ -789,7 +794,8 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
           </div>
         )}
         {/* Without a practice the dossier's tasks and «Termini» are their own tab. Kept mounted. */}
-        {!work.card && (
+        {/* Not while a practice is read in the app: the panel would mount here and again inside the Quadro. */}
+        {!work.card && !awaitingPractice && (
           <div hidden={view !== 'compiti'} className={entrance('compiti')} style={entranceStyle}>
             {dossierTasks}
           </div>

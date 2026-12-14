@@ -3083,7 +3083,8 @@ It is **grouped by act** (spec `docs/superpowers/specs/2026-10-04-dossier-per-at
   practice is and offer «Crea la prima pratica» and «Importa da un file».
   **A dossier's page with a Work practice** (the desktop app, `useDossierWork`) is the practice's page (R9, G-816).
   Over the name, in the `h1`, a label's line with its code and its state (`PracticeEyebrow`: «Attiva» in the green of a
-  term kept, the others plain). Beside the title one full button, «Aggiungi» (an impegno first, then what goes into the
+  term kept, the others plain; a pinned practice says «Tra i preferiti» there), so the title a screen reader hears is
+  code, state and name. Beside the title one full button, «Aggiungi» (an impegno first, then what goes into the
   dossier), and «Altre azioni» with the rest (edit, pin, compare, the exports, «Pubblica nel Forum», the trash — the
   practice's, never the dossier's); the Forum's state menu shows beside them only once the practice is published.
   Under it **four boxes** (`work/PracticeHead`): «Cliente» with its role, «Autorità» with the section and the judge (a
@@ -3091,7 +3092,8 @@ It is **grouped by act** (spec `docs/superpowers/specs/2026-10-04-dossier-per-at
   the earliest open dated event, a past one included, with the norm of the rule that computed it and the event it is
   counted from; its words open the event's sheet (`WorkEventSheet` is mounted there). A box with nothing to say says
   what is missing. No line of facts («Pratica di lavoro · creata il…»). In the app, while the practice is read the
-  head keeps its place empty, never the dossier's row of buttons first. Then **six tabs** in the order of the work
+  head keeps its place empty, never the dossier's row of buttons first; a status of Work that could not be read is not
+  waited for (`useDossierWork`: `pending` is false then), and the page is the dossier's. Then **six tabs** in the order of the work
   (`ui/PageTabs`: words on a line, a rule that slides under the chosen one, a count where it is a number worth
   reading): «Quadro», «Procedimenti», «Atti e documenti», «Fonti», «Diario», «Contabilità». Nothing is twice (W2): the
   dossier's «Compiti» and the practice's «Parti» are in «Quadro», the dossier's «Atti» under the practice's documents
@@ -3100,8 +3102,8 @@ It is **grouped by act** (spec `docs/superpowers/specs/2026-10-04-dossier-per-at
   «Atti e documenti», `?vista=diario` «Diario», `?vista=tempo|addebiti` «Contabilità» (`WORK_SECTION_MOVED`,
   `WORK_FOLDED_VIEWS`). With no `vista` the page opens on its first tab: «Quadro» in the desktop app, «Fonti» on the
   web. **«Quadro»** (`work/PracticeQuadro`) is two columns, one where the page is narrow (a container query): the
-  practice's terms and hearings by day (W12: no longer by number under their proceeding) — the latest three closed
-  ones struck through with «fatto», then every open one with its `TermChip`, the norm of its rule and the core's marks,
+  practice's terms and hearings by day (W12: no longer by number under their proceeding) — the latest three dated
+  closed ones struck through with «fatto» and every open one with its `TermChip`, the norm of its rule and the core's marks,
   its words opening the event's sheet; «Nuovo evento» is the Agenda's window open on an event —, the dossier's tasks
   («Da fare»: `DossierTasksPanel quadro`, mounted by the dossier's page and handed in, so a task being written
   survives a change of tab: the Quadro stays mounted, hidden) and the practice's own data; beside them the parties

@@ -163,15 +163,16 @@ describe('WorkPracticePage', () => {
   });
 
   it('the Quadro keeps the latest closed events in sight, struck through with «fatto», and says where the older ones are', async () => {
-    const closed = (code: string, day: string) => ({ ...fx.eventFiled, code, date: day, effectiveDate: day, doneDate: day });
-    api = fakeWorkApi({ ...routes, 'GET /work/views/practice/P-001': { data: { ...fx.practiceCard, events: [closed('E-0101', '2027-01-10'), closed('E-0102', '2027-01-20'), closed('E-0103', '2027-02-01'), closed('E-0104', '2027-02-10'), fx.eventHearing] } } });
+    const closed = (code: string, day: string | null) => ({ ...fx.eventFiled, code, date: day, effectiveDate: day, doneDate: day });
+    // Four closed with a day and one closed with none, which is never one of the latest.
+    api = fakeWorkApi({ ...routes, 'GET /work/views/practice/P-001': { data: { ...fx.practiceCard, events: [closed('E-0100', null), closed('E-0101', '2027-01-10'), closed('E-0102', '2027-01-20'), closed('E-0103', '2027-02-01'), closed('E-0104', '2027-02-10'), fx.eventHearing] } } });
     renderCard();
     const terms = await screen.findByRole('region', { name: 'Termini e udienze' });
     expect(within(terms).getAllByRole('listitem').map((li) => li.getAttribute('data-event'))).toEqual(['E-0102', 'E-0103', 'E-0104', 'E-0001']);
     expect(within(terms).getAllByText('fatto')).toHaveLength(3);
     // How it was closed is said when it is not plainly «done».
     expect(within(terms).getAllByText('depositato')).toHaveLength(3);
-    expect(within(terms).getByText('Un altro evento chiuso è in «Procedimenti».')).toBeInTheDocument();
+    expect(within(terms).getByText('Altri 2 eventi chiusi sono in «Procedimenti».')).toBeInTheDocument();
   });
 
   it('the Quadro has the parties, the latest documents and the accounts in a sentence, each leading to its tab', async () => {

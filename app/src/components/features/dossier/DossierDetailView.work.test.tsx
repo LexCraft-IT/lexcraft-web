@@ -8,7 +8,16 @@ vi.mock('../../../services/assistantService', () => ({ assistantService: { featu
 vi.mock('../../../services/taskService', () => ({ taskService: { list: async () => ({ today: '2027-03-10', tasks: [], truncated: false }) } }));
 vi.mock('../../../services/dossierService', () => ({ dossierService: { getSnapshots: vi.fn(async () => []), writesInFlight: vi.fn(() => 0) } }));
 vi.mock('./DossierReadingView', () => ({ DossierReadingView: () => <div data-testid="lettura" /> }));
-vi.mock('../atti/DossierAttiPanel', () => ({ DossierAttiPanel: () => <div data-testid="atti" /> }));
+vi.mock('../atti/DossierAttiPanel', async () => {
+  const { useEffect } = await import('react');
+  return {
+    // As the real panel: it says how many files it lists.
+    DossierAttiPanel: ({ onCount }: { onCount?: (count: number) => void }) => {
+      useEffect(() => onCount?.(0), [onCount]);
+      return <div data-testid="atti" />;
+    },
+  };
+});
 // The surface: the web unless a test says the desktop app (where a dossier opens on its practice's «Quadro»).
 const here = vi.hoisted(() => ({ inApp: false }));
 vi.mock('../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => here.inApp, useDesktopAppAnswer: () => here.inApp, desktopAppAnswer: () => Promise.resolve(here.inApp), _resetInDesktopAppForTests: () => {} }));
@@ -175,6 +184,41 @@ describe('DossierDetailView and Work: three states', () => {
     renderView(lavoro('dos-0099'));
     await waitFor(() => expect(screen.getByRole('tab', { name: /^Fonti/ })).toHaveAttribute('aria-selected', 'true'));
     expect(tabs()).toEqual(['Fonti', 'Atti', 'Compiti', 'Cronologia']);
+  });
+
+  it('in the app a status of Work that could not be read is not waited for: the page is the dossier\'s, on «Fonti»', async () => {
+    here.inApp = true;
+    workStore.setState({ gate: { state: 'unknown' }, statusFailed: true });
+    // The status keeps failing: the gate stays `unknown`.
+    api = fakeWorkApi({ 'GET /work/status': { status: 500, data: { detail: 'boom' } } });
+    renderView(lavoro(fx.practiceActive.dossierId));
+    await waitFor(() => expect(screen.getByRole('tab', { name: /^Fonti/ })).toHaveAttribute('aria-selected', 'true'));
+    expect(tabs()).toEqual(['Fonti', 'Atti', 'Compiti', 'Cronologia']);
+    // The dossier's own head: its line of facts and its buttons, no empty place held for a practice that is not coming.
+    expect(document.querySelector('[data-practice-head-pending]')).toBeNull();
+    for (const name of ['Modifica', 'Confronta versioni', 'Preferiti']) expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    expect(screen.getByText(/creata il/)).toBeInTheDocument();
+  });
+
+  it('the surface\'s answer arriving after the first draw still opens a practice on «Quadro»', async () => {
+    workStore.setState({ gate: { state: 'present', status: fx.status } });
+    api = fakeWorkApi(routes);
+    const dossier = lavoro(fx.practiceActive.dossierId);
+    appStore.setState({ dossiers: [dossier], pendingDossierItemIds: {}, pendingDossierOrders: {} });
+    const page = () => <MemoryRouter><DossierDetailView dossier={dossier} onBack={() => {}} showToast={() => {}} /></MemoryRouter>;
+    const { rerender } = render(page());
+    here.inApp = true;
+    rerender(page());
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Quadro' })).toHaveAttribute('aria-selected', 'true'));
+  });
+
+  it('the «Atti e documenti» count waits for both counts: half a count would read as the whole', async () => {
+    workStore.setState({ gate: { state: 'present', status: fx.status } });
+    api = fakeWorkApi({ ...routes, 'GET /work/practices/P-001/documents/summary': { status: 500, data: { detail: 'boom' } } });
+    renderView(lavoro(fx.practiceActive.dossierId));
+    await screen.findByLabelText('La pratica in breve');
+    await waitFor(() => expect(api.work()).toContain('GET /work/practices/P-001/documents/summary'));
+    expect(screen.getByRole('tab', { name: /^Atti e documenti/ }).querySelector('[data-tab-count]')).toBeNull();
   });
 
   it('«Aggiungi» offers an impegno first, then what goes into the dossier', async () => {
