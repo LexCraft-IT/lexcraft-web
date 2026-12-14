@@ -1050,8 +1050,12 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 // Closed from its own heading, the section is no longer drawn: the focus goes to the voice that opens
                 // it, never to the page.
                 if (!open && marginPanel && !isBeside) {
-                    toggleVoice('caselaw', true);
-                    requestAnimationFrame(() => (articleRootRef.current?.querySelector<HTMLElement>('[data-margin-voice="caselaw"] [data-voice-action]'))?.focus({ preventScroll: true }));
+                    // The column closed by the reader: its switch. Else the voice's own command, the voice opened if
+                    // the reader had closed it meanwhile (as a rule it is open: the command that opened the index is in it).
+                    const hidden = marginBeside && panelClosed;
+                    if (!hidden && !voices.isOpen('caselaw')) toggleVoice('caselaw', true);
+                    const target = hidden ? '[data-margin-switch]' : '[data-margin-voice="caselaw"] [data-voice-action]';
+                    requestAnimationFrame(() => articleRootRef.current?.querySelector<HTMLElement>(target)?.focus({ preventScroll: true }));
                 }
             }}
         />
