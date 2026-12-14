@@ -231,8 +231,8 @@ function FeedRow({ item }: { item: CommunityFeedItem }) {
         to={`${COMMUNITY_PATH}/${encodeURIComponent(item.id)}`}
         // The title first for a screen reader, then what the row says around it.
         aria-label={`${rowTitle(item)}: ${[item.materia && MATERIA_LABEL[item.materia], item.user.username && `di ${item.user.username}`, `su ${sourceLabel(item)}`, count(item.replyCount, 'risposta', 'risposte'), count(item.voteCount, 'voto utile', 'voti utili'), item.acceptedCommentId && 'risposta accettata'].filter(Boolean).join(', ')}`}
-        // Rifinitura 2: a line of an index, as the rest of the site's: no tile, a tint that fades in from the left.
-        className={cn('flex gap-4 py-3.5 pr-2 transition-colors duration-(--dur-press) hover:bg-[linear-gradient(90deg,transparent,color-mix(in_oklab,var(--color-ink-200)_60%,transparent)_8%,color-mix(in_oklab,var(--color-ink-200)_60%,transparent))] dark:hover:bg-[linear-gradient(90deg,transparent,color-mix(in_oklab,var(--color-ink-800)_60%,transparent)_8%,color-mix(in_oklab,var(--color-ink-800)_60%,transparent))]', FOCUS_RING)}
+        // Rifinitura 2: a line of an index, as the rest of the site's: no tile, a flat tint under the pointer.
+        className={cn('flex gap-4 py-3.5 pr-2 transition-colors duration-(--dur-press) hover:bg-ink-200/60 dark:hover:bg-ink-800/60', FOCUS_RING)}
       >
         <span aria-hidden className="flex w-[3.4rem] shrink-0 flex-col items-center pt-0.5 text-slate-600 dark:text-slate-400">
           <span className="font-serif text-[25px] leading-none text-slate-900 tabular-nums dark:text-slate-50">{item.voteCount}</span>
