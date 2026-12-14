@@ -3,7 +3,8 @@ import { useSimpleReading } from './simpleReading';
 import { retryRowText, useRowText } from './useRowText';
 import { RowTextStatus } from './RowTextStatus';
 import { Button } from '../../ui/Button';
-import { Star, Zap } from 'lucide-react';
+import { PanelRightOpen, Star, X, Zap } from 'lucide-react';
+import type { MenuItem } from '../../ui/MenuButton';
 import { useAppStore } from '../../../store/useAppStore';
 import type { ArticleData } from '../../../types';
 import { ArticleTabContent } from '../search/ArticleTabContent';
@@ -99,6 +100,13 @@ export function PracticeArticleRow({
   const named = shortNorm(norma)
     + (historicalLabel ? `, ${historicalLabel.charAt(0).toLowerCase()}${historicalLabel.slice(1)}` : '');
 
+  // «Lettura pulita» (R5, G-812): one article at a time has no row of its own, so its commands — beside, off the
+  // table — are entries of the reading bar's «Altre azioni», and the bar's own «Al dossier» is the add.
+  const rowItems = useMemo<MenuItem[] | undefined>(() => (solo && !simple ? [
+    { label: 'Apri accanto', icon: PanelRightOpen, onSelect: beside.onOpen, separatorBefore: true },
+    { label: 'Togli dal tavolo', icon: X, danger: true, onSelect: () => removePracticeArticle(practiceId, actId, articleKey) },
+  ] : undefined), [solo, simple, beside, removePracticeArticle, practiceId, actId, articleKey]);
+
   // A bound row's text still coming, or failed (LC54): said in its place, never an empty reader.
   const reader = textState ? <RowTextStatus state={textState} reason={article.error} onRetry={() => retryRowText(practiceId, actId, article)} /> : (
     <ArticleTabContent
@@ -107,8 +115,10 @@ export function PracticeArticleRow({
       onOpenStudyMode={onOpenStudyMode}
       readingOrigin={readingOrigin}
       dossierItemId={dossier?.itemId}
-      // The row's header (or, in Lettura semplice of a dossier, the line over the text) has the add (LC61).
-      dossierCommandInRow={!simple || dossier !== undefined}
+      // The row's header (or, in Lettura semplice of a dossier, the line over the text) has the add (LC61); a row with
+      // no header leaves it to the bar.
+      dossierCommandInRow={!solo && (!simple || dossier !== undefined)}
+      rowItems={rowItems}
     />
   );
 

@@ -8,6 +8,9 @@ import { appStore } from '../../../store/useAppStore';
 // Impostazioni is a page (LC84): the gear opens it at «Significato dei colori» (`#colori`).
 const openSettings = vi.hoisted(() => vi.fn());
 vi.mock('../settings/settingsRoute', () => ({ useOpenSettings: () => openSettings }));
+// The surface the bar is drawn on: the web unless a test says the app (the dossier's word is the surface's, R5).
+const surface = vi.hoisted(() => ({ value: 'web' as 'web' | 'app' }));
+vi.mock('../../../hooks/useSurface', () => ({ useSurface: () => surface.value }));
 
 function setup(over: Partial<ReadingToolbarProps> = {}) {
     const props: ReadingToolbarProps = {
@@ -117,25 +120,25 @@ describe('ReadingToolbar — one line beside the text', () => {
 });
 
 describe('ReadingToolbar — three tools in words, the rest behind «⋯» (R3)', () => {
-    it('on a computer: «Note», «Evidenziazioni», the highlighter, the note tool, «Alla pratica» and «⋯»', () => {
+    it('on a computer: «Note», «Evidenziazioni», the highlighter, the note tool, «Al dossier» and «⋯»', () => {
         const { container } = setup({ notesCount: 2, highlightsCount: 3 });
         const names = within(desktopRow(container)).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent);
         expect(names).toEqual([
             'Note, 2', 'Evidenziazioni, 3', 'Evidenziatore (giallo)', 'Colore dell’evidenziatore', 'Cambia il significato dei colori',
-            'Strumento nota (nota personale)', 'Strumento nota (glossa)', 'Alla pratica', 'Glosse', 'Altre azioni sull’articolo',
+            'Strumento nota (nota personale)', 'Strumento nota (glossa)', 'Al dossier', 'Glosse', 'Altre azioni sull’articolo',
         ]);
         // The count is seen beside the word.
         expect(within(desktopRow(container)).getByRole('button', { name: 'Note, 2' })).toHaveTextContent('Note2');
     });
 
-    it('on a phone: the highlighter\'s toggle, «Alla pratica» (icons, named) and «⋯», 44 px each', () => {
+    it('on a phone: the highlighter\'s toggle, «Al dossier» (icons, named) and «⋯», 44 px each', () => {
         const { container } = setup();
         const buttons = within(phoneRow(container)).getAllByRole('button');
         expect(buttons[0]).toHaveTextContent('');
         // Close together, the last one's target reaching into the page's margin: the status keeps one line at 320 (R3b).
         expect(phoneRow(container)).toHaveClass('-mr-3');
         expect(phoneRow(container)).not.toHaveClass('gap-1');
-        expect(buttons.map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Evidenziatore (giallo)', 'Alla pratica', 'Glosse', 'Altre azioni sull’articolo']);
+        expect(buttons.map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Evidenziatore (giallo)', 'Al dossier', 'Glosse', 'Altre azioni sull’articolo']);
         buttons.forEach((b) => expect(b).toHaveClass('min-h-11', 'min-w-11'));
     });
 
@@ -145,7 +148,7 @@ describe('ReadingToolbar — three tools in words, the rest behind «⋯» (R3)'
             const { container } = setup();
             const buttons = within(phoneRow(container)).getAllByRole('button');
             expect(buttons.map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual([
-                'Evidenziatore (giallo)', 'Strumento nota (nota personale)', 'Alla pratica', 'Glosse', 'Altre azioni sull’articolo',
+                'Evidenziatore (giallo)', 'Strumento nota (nota personale)', 'Al dossier', 'Glosse', 'Altre azioni sull’articolo',
             ]);
             fireEvent.click(within(phoneRow(container)).getByRole('button', { name: 'Strumento nota (nota personale)' }));
             expect(appStore.getState().readingTool).toBeNull();
@@ -226,7 +229,7 @@ describe('ReadingToolbar — three tools in words, the rest behind «⋯» (R3)'
         const row = desktopRow(props.container);
         fireEvent.click(within(row).getByRole('button', { name: 'Note' }));
         fireEvent.click(within(row).getByRole('button', { name: 'Evidenziazioni' }));
-        fireEvent.click(within(row).getByRole('button', { name: 'Alla pratica' }));
+        fireEvent.click(within(row).getByRole('button', { name: 'Al dossier' }));
         expect(props.onToggleNotes).toHaveBeenCalledTimes(1);
         expect(props.onToggleHighlightsPeek).toHaveBeenCalledTimes(1);
         expect(props.onOpenDossier).toHaveBeenCalledTimes(1);
@@ -293,7 +296,7 @@ describe('ReadingToolbar — a past text is a reading', () => {
 
     it('leaves the reading tools alone', () => {
         const { container } = setup({ lockedReason: READ_ONLY_REASON });
-        screen.getAllByRole('button', { name: 'Alla pratica' }).forEach((button) => expect(button).toBeEnabled());
+        screen.getAllByRole('button', { name: 'Al dossier' }).forEach((button) => expect(button).toBeEnabled());
         const menu = openMore(desktopRow(container));
         for (const name of ['Copia', 'Condividi link', 'Testo alla data…', 'Confronta con…']) {
             expect(within(menu).getByRole('menuitem', { name })).toBeEnabled();
@@ -317,7 +320,7 @@ describe('ReadingToolbar — there is no article to copy or save', () => {
     it('switches off copying and the dossier', () => {
         const reason = 'Non disponibile: l’articolo non esisteva a quella data';
         const { container } = setup({ copyLockedReason: reason });
-        screen.getAllByRole('button', { name: 'Alla pratica' }).forEach((button) => {
+        screen.getAllByRole('button', { name: 'Al dossier' }).forEach((button) => {
             expect(button).toBeDisabled();
             expect(button.title).toContain(reason);
         });
@@ -566,7 +569,7 @@ describe('ReadingToolbar — the tabs\' ground under the pointer (LC72)', () => 
     it('is on every command of the bar, on a computer and on a phone', () => {
         const { container } = setup();
         const desktop = within(desktopRow(container)).getAllByRole('button');
-        // Note, Evidenziazioni, the highlighter, its inks, its meanings, the note tool, its kind, «Alla pratica», «Glosse», «⋯».
+        // Note, Evidenziazioni, the highlighter, its inks, its meanings, the note tool, its kind, «Al dossier», «Glosse», «⋯».
         expect(desktop).toHaveLength(10);
         for (const button of desktop) expect(button, button.getAttribute('aria-label') ?? button.textContent ?? '').toHaveClass('vlx-hover-tile');
         for (const button of within(phoneRow(container)).getAllByRole('button')) expect(button).toHaveClass('vlx-hover-tile');
@@ -629,5 +632,93 @@ describe('ReadingToolbar — the selector on the status line (LC70)', () => {
         const { container } = bar(null);
         expect(container.querySelector('[data-status-line]')).toBeNull();
         expect(container.firstElementChild).toHaveClass('border-b');
+    });
+});
+
+describe('ReadingToolbar — with «A margine», six tools (R5, G-812)', () => {
+    afterEach(() => { surface.value = 'web'; });
+    const names = (row: HTMLElement) => within(row).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent);
+
+    it('on a computer: «Evidenzia» with its arrow, «Nota», «Glossa», the dossier, «Altre azioni» and the margin\'s switch', () => {
+        const { container } = setup({ marginInTabs: true, notesCount: 2, highlightsCount: 3, margin: { shown: true, onToggle: vi.fn() } });
+        // No «Note», «Evidenziazioni» or «Glosse» (they are voices of the margin) and no gear (the colours' meanings are an entry of «⋯»).
+        expect(names(desktopRow(container))).toEqual([
+            'Evidenziatore (giallo)', 'Colore dell’evidenziatore', 'Strumento nota (nota personale)', 'Strumento nota (glossa)',
+            'Al dossier', 'Altre azioni sull’articolo', 'A margine',
+        ]);
+    });
+
+    it('shows the tools\' words beside their icons, the names staying whole for a screen reader', () => {
+        const { container } = setup({ marginInTabs: true });
+        const words = [...desktopRow(container).querySelectorAll('[data-tool-word]')];
+        expect(words.map((w) => w.textContent)).toEqual(['Evidenzia', 'Nota', 'Glossa', 'Al dossier']);
+        // The words come where the bar has room for them (`beside`), and are not read twice.
+        for (const word of words) {
+            expect(word).toHaveClass('hidden', 'beside:inline');
+            expect(word).toHaveAttribute('aria-hidden', 'true');
+        }
+    });
+
+    it('says «Alla pratica» in the app, «Al dossier» on the web', () => {
+        surface.value = 'app';
+        const { container } = setup({ marginInTabs: true });
+        expect(within(desktopRow(container)).getByRole('button', { name: 'Alla pratica' })).toHaveAttribute('title', 'Aggiungi l’articolo a una pratica');
+        expect(within(phoneRow(container)).getByRole('button', { name: 'Alla pratica' })).toBeInTheDocument();
+    });
+
+    it('the switch says whether the margin is there and turns it', () => {
+        const onToggle = vi.fn();
+        const { container } = setup({ marginInTabs: true, margin: { shown: false, onToggle } });
+        const button = within(desktopRow(container)).getByRole('button', { name: 'A margine' });
+        expect(button).toHaveAttribute('aria-pressed', 'false');
+        expect(button).toHaveAttribute('title', 'Mostra «A margine» (⌘.)');
+        fireEvent.click(button);
+        expect(onToggle).toHaveBeenCalledTimes(1);
+    });
+
+    it('has no switch where the margin is not beside the text', () => {
+        const { container } = setup({ marginInTabs: true });
+        expect(within(desktopRow(container)).queryByRole('button', { name: 'A margine' })).toBeNull();
+    });
+
+    it('on a text that takes no mark the three tools stay in their place, off, and say why (F22)', () => {
+        const { container } = setup({ marginInTabs: true, lockedReason: READ_ONLY_REASON });
+        const row = desktopRow(container);
+        for (const name of ['Evidenziatore', 'Strumento nota (nota personale)', 'Strumento nota (glossa)']) {
+            const tool = within(row).getByRole('button', { name });
+            expect(tool).toBeDisabled();
+            expect(tool.getAttribute('title')).toContain(READ_ONLY_REASON);
+        }
+        // Off, they are icons: no word, and no inks to choose.
+        expect([...row.querySelectorAll('[data-tool-word]')].map((w) => w.textContent)).toEqual(['Al dossier']);
+        expect(within(row).queryByRole('button', { name: 'Colore dell’evidenziatore' })).toBeNull();
+    });
+
+    it('opens the highlights\' space (show, hide, export) from «Altre azioni»: the bar has no button for it', () => {
+        const onToggleHighlightsPeek = vi.fn();
+        const { container } = setup({ marginInTabs: true, highlightsCount: 3, onToggleHighlightsPeek });
+        const menu = openMore(desktopRow(container));
+        expect(entryNames(menu)).toContain('Evidenziazioni');
+        fireEvent.click(within(menu).getByRole('menuitem', { name: 'Evidenziazioni' }));
+        expect(onToggleHighlightsPeek).toHaveBeenCalledTimes(1);
+    });
+
+    it('says «Chiudi le evidenziazioni» while that space is open, and switches the entry off on a text that takes none', () => {
+        const open = setup({ marginInTabs: true, isHighlightsPeekOpen: true });
+        expect(entryNames(openMore(desktopRow(open.container)))).toContain('Chiudi le evidenziazioni');
+        const past = setup({ marginInTabs: true, lockedReason: READ_ONLY_REASON });
+        const entry = within(openMore(desktopRow(past.container))).getByRole('menuitem', { name: /Evidenziazioni/ });
+        expect(entry).toBeDisabled();
+    });
+
+    it('lists the row\'s commands after the article\'s own in «Altre azioni»', () => {
+        const beside = vi.fn();
+        const { container } = setup({ marginInTabs: true, rowItems: [{ label: 'Apri accanto', onSelect: beside, separatorBefore: true }, { label: 'Togli dal tavolo', onSelect: vi.fn(), danger: true }] });
+        const menu = openMore(desktopRow(container));
+        expect(entryNames(menu).slice(-3)).toEqual(['Significati dei colori…', 'Apri accanto', 'Togli dal tavolo']);
+        fireEvent.click(within(menu).getByRole('menuitem', { name: 'Apri accanto' }));
+        expect(beside).toHaveBeenCalledTimes(1);
+        // A phone's «⋯» is the article's alone: its row has its own commands there.
+        expect(entryNames(openMore(phoneRow(container)))).not.toContain('Apri accanto');
     });
 });

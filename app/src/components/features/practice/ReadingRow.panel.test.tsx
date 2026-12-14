@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The real reader on the «lettura pulita»: the windows beside share one panel, drawn by the active window's article.
-vi.mock('../../../hooks/useIsDesktop', () => ({ useIsDesktop: () => true, isDesktopViewport: () => true }));
+vi.mock('../../../hooks/useIsDesktop', () => ({ useIsDesktop: () => true, isDesktopViewport: () => true, useMediaQuery: () => true }));
 vi.mock('../../../spike/variante', async (importOriginal) => ({ ...(await importOriginal<object>()), useVariante: () => 'b' }));
 vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ isAdmin: false }) }));
 vi.mock('../../../services/legalFetch', () => ({ legalFetch: vi.fn() }));
@@ -73,7 +73,7 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('«Apri accanto»: one panel for the windows beside (ramo banco)', () => {
-  it('draws one panel with the five tabs, after the windows, and none inside them', () => {
+  it('draws one panel with the margin\'s voices, after the windows, and none inside them', () => {
     setup();
     render(row());
     expect(windows()).toHaveLength(2);
@@ -81,8 +81,10 @@ describe('«Apri accanto»: one panel for the windows beside (ramo banco)', () =
     expect(panels).toHaveLength(1);
     expect(panel()).toContainElement(panels[0] as HTMLElement);
     for (const win of windows()) expect(win.querySelector('[data-panel]')).toBeNull();
-    const tabs = within(panel()).getAllByRole('tab').map((t) => t.textContent);
-    expect(tabs).toEqual(expect.arrayContaining(['Giurisprudenza', 'Note', 'Vigenza', 'Schede']));
+    // «A margine» is a column of voices, each a heading with its toggle (R4): no tabs.
+    expect(within(panel()).queryByRole('tab')).toBeNull();
+    const voices = within(panel()).getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
+    expect(voices).toEqual(expect.arrayContaining(['Giurisprudenza', 'Le tue note0', 'Schede di studio', 'Vigenza']));
     // The case law and the official source are the panel's: nothing under the windows' texts.
     for (const win of windows()) {
       expect(within(win).queryByTestId('caselaw')).toBeNull();

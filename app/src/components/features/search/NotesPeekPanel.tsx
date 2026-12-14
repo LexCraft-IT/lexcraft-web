@@ -138,7 +138,7 @@ function PeekBody({
     );
     const list = (
             <div ref={listRef} tabIndex={-1} data-spike-notes-list="" className="max-h-[50vh] space-y-3 overflow-y-auto py-1 outline-none">
-                {visibleNotes.length === 0 && (
+                {visibleNotes.length === 0 && !(inTab && annotations.length === 0) && (
                     <p className="text-sm text-slate-500 dark:text-slate-400 italic text-center py-6">
                         {annotations.length === 0
                             ? emptyText
@@ -236,8 +236,11 @@ function PeekBody({
                 {!inTab && studyButton}
             </div>
     );
-    // Spike (scrivania): in a tab the field comes first, where the eye is when the tab is chosen.
-    return inTab ? <>{composer}{hasImported && head}{list}</> : <>{head}{list}{composer}</>;
+    // In the margin (R4) the field comes first, where the eye is when the voice is read; with no note yet, the line
+    // that says how one is written stands before it, in the margin's own voice (no emptiness drawn large).
+    return inTab
+        ? <>{annotations.length === 0 && <p data-notes-empty="" className="mb-2">{emptyText}</p>}{composer}{hasImported && head}{list}</>
+        : <>{head}{list}{composer}</>;
 }
 
 // ───────────────────────── SUBCOMPONENTS ─────────────────────────
