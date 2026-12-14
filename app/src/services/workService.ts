@@ -15,7 +15,7 @@ import type {
   UpdateFeeDocumentInput, UpdateImpegnoInput, WorkCollection, WorkCollectionsPage, WorkEntriesPage, WorkEntry,
   WorkErrorName, WorkExcelExportAnswer, WorkExcelExportInput, WorkExcelImportAnswer, WorkExcelPreview, WorkExcelStatus, WorkFeeDocumentDetail, WorkFeeDocumentsPage,
   WorkFees, WorkHours, WorkImpegno, WorkImpegniRange, WorkPracticeAccounts, WorkTaskAssignee, WorkTaskAssignees,
-  WorkToBill, WorkUndatedImpegni, WorkScope,
+  WorkToBill, WorkUndatedImpegni, WorkScope, WorkBalances, OrganisationAccountsInput,
 } from '../types/work';
 
 /**
@@ -160,6 +160,8 @@ export const workService = {
   toBillView: (query: { scope?: WorkScope; member?: string } = {}) => call(apiClient.get<WorkToBill>(`${base}/views/to-bill`, { params: query })),
   /** The totals and the last `months` calendar months (1 to 12, the core's default 4). */
   feesView: (query: { scope?: WorkScope; months?: number } = {}) => call(apiClient.get<WorkFees>(`${base}/views/fees`, { params: query })),
+  /** What each recipient was asked and paid (core spec 2026-12-13 §4). */
+  balancesView: (query: { scope?: WorkScope } = {}) => call(apiClient.get<WorkBalances>(`${base}/views/balances`, { params: query })),
 
   // Rules
   async listRules(trashed = false): Promise<WorkRule[]> {
@@ -195,6 +197,8 @@ export const workService = {
   // The firm: organisation, members, groups
   org: () => call(apiClient.get<WorkOrganisation>(`${base}/org`)),
   renameOrg: (name: string, version: number) => call(apiClient.patch<WorkOrganisation>(`${base}/org`, { name, version })),
+  /** The firm's accounting (core spec 2026-12-13 §3.1): any of the settings, with the version read. */
+  updateOrgAccounts: (input: OrganisationAccountsInput & { version: number }) => call(apiClient.patch<WorkOrganisation>(`${base}/org`, input)),
   async members(state?: MemberState): Promise<WorkMember[]> {
     return (await call(apiClient.get<{ members: WorkMember[] }>(`${base}/members`, { params: { state } }))).members;
   },
@@ -261,7 +265,8 @@ export const workService = {
   /** «Prendi le voci»: the draft takes every entry of its practice that is to bill. */
   takeEntries: (id: string, version: number) => call(apiClient.post<WorkFeeDocumentDetail>(`${base}/fee-documents/${code(id)}/take`, { version })),
   /** With something missing nothing is written and a `WorkConflictError` (`code: 'fee_document_incomplete'`) says what, in `missing`. */
-  issueFeeDocument: (id: string, input: { version: number; issuedOn: string }) => call(apiClient.post<WorkFeeDocumentDetail>(`${base}/fee-documents/${code(id)}/issue`, input)),
+  /** `totalCents` and `netCents`: the figures the page showed; the core refuses (409 `fee_document_changed`) if they moved. */
+  issueFeeDocument: (id: string, input: { version: number; issuedOn: string; totalCents?: number; netCents?: number }) => call(apiClient.post<WorkFeeDocumentDetail>(`${base}/fee-documents/${code(id)}/issue`, input)),
   /** 409 `fee_document_collected` (a collection is on it) or `proforma_invoiced` (an invoice follows it). */
   reopenFeeDocument: (id: string, version: number) => call(apiClient.post<WorkFeeDocumentDetail>(`${base}/fee-documents/${code(id)}/reopen`, { version })),
   trashFeeDocument: (id: string, version: number) => call(apiClient.delete<unknown>(`${base}/fee-documents/${code(id)}`, { params: { version } })),

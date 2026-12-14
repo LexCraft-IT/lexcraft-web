@@ -11,7 +11,7 @@ import { MUTED, ReadError, ReadSkeleton, WorkInput } from '../WorkRegisterParts'
 import { memberLabel } from '../useWorkMembers';
 import { BADGE, BADGE_TONE } from '../workStyles';
 import { useMorePages } from '../addebiti/useMorePages';
-import { billingLabel, duration, euro } from '../tempo/tempoFormat';
+import { billingLabel, duration, entryKindLabel, euro } from '../tempo/tempoFormat';
 
 const MAX_DAYS = 62;
 const dayMs = 86_400_000;
@@ -130,7 +130,7 @@ function EntryLine({ entry }: { entry: WorkEntry }) {
       <span className={cn('tabular-nums', MUTED)}>{formatDateForDisplay(entry.date)}</span>
       <span className="min-w-0 flex-1 basis-48 break-words font-medium text-ink-900 dark:text-ink-50">{entry.description}</span>
       <PracticeLink code={entry.practice.code} className="inline-flex min-h-11 items-center" />
-      <span className={MUTED}>{isTime ? 'Tempo' : 'Spesa'}</span>
+      <span className={MUTED}>{entryKindLabel(entry)}</span>
       <span className="tabular-nums">{isTime ? duration(entry.minutes ?? 0) : euro(entry.amountCents ?? 0)}</span>
       {isTime && <span className={cn('tabular-nums', entry.valueCents === null && BADGE_TONE.warn)}>{entry.valueCents === null ? 'Senza tariffa' : euro(entry.valueCents)}</span>}
       {memberLabel(entry.member) && <span className={MUTED}>{memberLabel(entry.member)}</span>}

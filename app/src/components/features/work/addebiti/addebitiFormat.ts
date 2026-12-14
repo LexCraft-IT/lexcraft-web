@@ -69,3 +69,8 @@ export function monthText(month: string): string {
 
 /** The document as a sentence: «Proforma P-001/2». */
 export const documentName = (doc: { kind: FeeDocumentKind; number: string }) => `${KIND_LABEL[doc.kind]} ${doc.number}`;
+
+/** A percentage in basis points, as the page says it: «15%», «4%», «22,5%». */
+export function percentText(bp: number): string {
+  return `${new Intl.NumberFormat('it-IT', { maximumFractionDigits: 2 }).format(bp / 100)}%`;
+}

@@ -51,7 +51,7 @@ export function WorkCollectionForm({ feeDocumentId, practice, collection, sugges
     if (written) onClose();
   };
   return (
-    <form onSubmit={submit} className="grid gap-3" aria-label={collection ? 'Correggi l’incasso' : feeDocumentId ? 'Registra l’incasso' : 'Registra un acconto'}>
+    <form onSubmit={submit} className="grid gap-3" aria-label={collection ? 'Correggi l’incasso' : feeDocumentId ? 'Registra l’incasso' : 'Registra un fondo spese'}>
       <div className="grid gap-3 sm:grid-cols-2">
         <WorkInput type="date" label="Giorno" required value={date} onChange={(e) => setDate(e.target.value)} />
         <WorkInput label="Importo in euro" required inputMode="decimal" value={amount} onChange={(e) => { setAmount(e.target.value); setOver(null); }} error={invalid ?? undefined} />
