@@ -25,6 +25,8 @@ export const FILTER_CHIP_ROW = 'flex flex-wrap items-center gap-1.5';
  */
 export const FilterChip = forwardRef<HTMLButtonElement, FilterChipProps>(({ pressed, count, children, className, ...props }, ref) => (
   <button
+    // The caller's attributes first: `type` and `aria-pressed` are the chip's own, whatever is spread in.
+    {...props}
     ref={ref}
     type="button"
     aria-pressed={pressed}
@@ -37,12 +39,11 @@ export const FilterChip = forwardRef<HTMLButtonElement, FilterChipProps>(({ pres
       DISABLED,
       className,
     )}
-    {...props}
   >
     {pressed && <Check size={12} strokeWidth={2.5} aria-hidden data-filter-check />}
     {children}
     {count !== undefined && (
-      <span className="text-[11px] tabular-nums opacity-70">
+      <span data-filter-count className="text-[11px] tabular-nums opacity-80">
         <span className="sr-only">, </span>
         {/* «12.345», as an Italian count is written */}
         {count.toLocaleString('it-IT')}
