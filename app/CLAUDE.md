@@ -944,6 +944,10 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   Home and End move the choice and the focus (not with Alt, Cmd or Ctrl). The older
   `SegmentedControl` (a choice in a form: the card's kind, a relation's end) slides a pill too, without the keyboard,
   reduced motion or a row's own `LayoutGroup`: U1 folds it in.
+  `FilterChip` (`ui/FilterChip.tsx`, rifinitura 2 §4.2) is the switch among filters: off an outline, on ink with a
+  check, `aria-pressed`, an optional `count` after its words, 44 px on a phone and 28 from md; a row of them is
+  `FILTER_CHIP_ROW` in a `role="group"` with a name. One at a time or several is the caller's rule. Not a choice in a
+  form (that is `SegmentedTabs` without a panel) and not a tab.
   `Modal` is portaled to `document.body`, so a dialog opened inside a reading window
   (transformed, stacked) is not confined to it; each open `Modal`, `WireConfirm` and `CompareView` is on a module-level
   stack (`ui/dialogStack.ts`) and only the top-most handles Tab (its focus trap, on `document`) and Esc, so a dialog opened
