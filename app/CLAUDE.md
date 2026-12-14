@@ -3037,9 +3037,29 @@ It is **grouped by act** (spec `docs/superpowers/specs/2026-10-04-dossier-per-at
   `DossierModal` is create-only and opens on its form («Nuovo dossier», the name field focused; B7), and the list
   opens the dossier it made (`onCreated`, W8). In the desktop app «Nuova pratica» of «Pratiche» is not it: it is the
   register's `WorkRegisterNew` (client, counterparty, name, code), the one way a practice begins there (W1); its
-  practice makes the dossier and opens. The list's cards and rows (`usePracticeIndex`, `PracticeListLines`) say a
-  practice's code, state, parties and next event, the rows' «Prossimo evento» taking the count's place (W7); a
-  dossier with no practice says none of them, and on the web nothing of Work is read.
+  practice makes the dossier and opens. **Where Work is (the gate says `present`) «Pratiche» is one list by deadline**
+  (R8, G-815; W7), `work/PracticeDeadlineList`: no cards, no table, no choice between them. A row is a link to the
+  practice's «Quadro» and says the day it waits for in a block (`DayBlock`), its name in the reader's serif over its
+  line (code, state when not «Attiva», the matter, court and R.G. of its open proceeding, else its parties), the thing
+  to do with its day and, for a term a rule computed, the rule's norm (`WorkRule.reference`), and how far it is
+  (`TermChip`). What it waits for is its earliest open dated event **or dated plain task, a past one included**
+  (`dueByPractice` in `work/practiceDeadlines.ts`; not `nextByPractice`, the earliest *not past*, which the Agenda's
+  «Riprendi» still reads): an expired term opens the list. Five reads (`usePracticeDeadlines`: practices, events,
+  proceedings, rules, the dated tasks of the 180 days around today); the list waits for the first two and never says
+  «nessun termine» of what is not read; if they fail it says so with «Riprova» and the rows say nothing of a term. Over
+  it: the search («Nome, cliente o R.G.», also the code, the parties, the court), the filters that count (`ui/FilterChip`:
+  «Tutte», «Scadute», «Questa settimana» — today and the seven days after —, «Senza eventi»; a closed practice is only in
+  «Tutte»), «Filtra per categoria» when there are categories, and the order, three (`PRACTICE_ORDERS`: «Per scadenza»
+  by default, «Più recenti», «Nome»; remembered in `lexcraft.pratiche.ordine`). The page's sentence under the title
+  counts the open practices and what expires («5 pratiche aperte: 1 termine scaduto, 2 scadenze entro sette giorni.»).
+  A dossier of the app that is no practice keeps a row, with what it holds and no term. **A term has three tones**
+  (R10, G-817; `work/term.ts`, `work/TermChip.tsx`): red once past, amber from today to seven days on
+  (`TERM_NEAR_DAYS`), plain beyond; «scaduto da 3 giorni», «oggi», «domani», «tra 23 giorni», «nessun termine», a term
+  kept «fatto»; the inks are the highlighters' (`--hl-*`), in the dark the state colours over a veil of them. The planner's
+  own count (`countdown`, «mancano 3 giorni») stays the tasks'. The cards and the table (`DossierRows`) are the study
+  dossiers', on the web, where nothing of Work is read; in the app, while Work's status is on its way, the list waits
+  for it rather than drawing the cards first. With no dossier in the section no search, order or view is drawn over the
+  empty list, and in the app its words say what a practice is and offer «Crea la prima pratica» and «Importa da un file».
   A dossier's page with a Work practice (the desktop app, `useDossierWork`) has one row of tabs with nothing twice (W2,
   the memo of 12 December, point 15): «Fonti», «Atti», «Quadro» (the practice's data and events, then the dossier's
   «Compiti» and «Termini»), «Procedimenti», «Cronologia» (the practice's diary, then the dated facts of the sources and

@@ -155,7 +155,8 @@ describe('DossierPage: the import in the page (LC107, L-73)', () => {
     appStore.setState({ dossiers: [], importDossier: vi.fn() } as never);
     render(<MemoryRouter initialEntries={[link([note])]}><DossierPage /></MemoryRouter>);
     const region = await screen.findByRole('region', { name: 'Importa una pratica' });
-    expect(region.compareDocumentPosition(screen.getByRole('textbox', { name: 'Cerca nelle pratiche' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Over the list: here an empty one, whose words follow (no search is drawn over an empty list, R8).
+    expect(region.compareDocumentPosition(screen.getByRole('heading', { level: 2, name: /^Nessuna pratica/ })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.keyDown(within(region).getByRole('button', { name: 'Importa' }), { key: 'Escape' });
     expect(screen.queryByRole('region', { name: 'Importa una pratica' })).toBeNull();

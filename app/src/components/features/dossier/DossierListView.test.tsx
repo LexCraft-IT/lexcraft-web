@@ -11,6 +11,7 @@ import { CARD_GRID_COLUMNS } from '../../layout/frame';
 import { resetWork, workStore } from '../work/workStore';
 import { fakeWorkApi } from '../work/__fixtures__/fakeWorkApi';
 import * as fx from '../work/__fixtures__';
+import { impegniRange } from '../work/__fixtures__/impegni';
 
 // The surface: the app, where the practices (dossiers di lavoro) are (G-775); a test of the web's study dossiers says so.
 const here = vi.hoisted(() => ({ inApp: true }));
@@ -41,6 +42,7 @@ const dossier = (data: NormaVisitata[]): Dossier => ({
 beforeEach(() => {
   viewport.desktop = false;
   localStorage.removeItem('lexcraft.pratiche.vista');
+  localStorage.removeItem('lexcraft.pratiche.ordine');
   appStore.setState({ practices: [], activePracticeId: null, searchTrigger: null, searchQueue: [], isLoadingData: false });
   sectionStore.setState({ section: 'opus', dossierKind: 'lavoro' });
 });
@@ -514,7 +516,7 @@ describe('DossierListView — cards and the empty list (S7c)', () => {
     sectionStore.setState({ section: 'opus', dossierKind: 'lavoro' });
     render(<MemoryRouter><DossierListView onSelect={() => {}} showToast={() => {}} /></MemoryRouter>);
     expect(screen.getByRole('status')).toHaveTextContent('Apro le pratiche…');
-    expect(screen.queryByRole('heading', { name: 'Nessuna pratica di lavoro' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Nessuna pratica, per ora' })).toBeNull();
     // LC120: the cards' place in the list's own grid, not a list that turns into a grid when they come.
     const placeholder = document.querySelector('[data-skeleton-card]')!;
     expect(placeholder.parentElement).toHaveClass('grid', 'gap-4', 'md:gap-6', CARD_GRID_COLUMNS);
@@ -526,41 +528,83 @@ describe('DossierListView — cards and the empty list (S7c)', () => {
   });
 
   // LC21: the line art is gone (no drawing over an empty list); the words and the two ways to begin stay.
-  it('composes the empty list: the empty folder’s engraving, what a dossier is for and the way to begin', () => {
+  // R8: in the app the words say what a practice is, and the second way to begin is the import.
+  it('composes the empty list: the empty folder’s engraving, what a practice is and the two ways to begin', () => {
     appStore.setState({ dossiers: [], practices: [], activePracticeId: null, searchTrigger: null, searchQueue: [] });
     sectionStore.setState({ section: 'opus', dossierKind: 'lavoro' });
     render(<MemoryRouter><DossierListView onSelect={() => {}} showToast={() => {}} /></MemoryRouter>);
-    const empty = screen.getByRole('region', { name: 'Nessuna pratica di lavoro' });
+    const empty = screen.getByRole('region', { name: 'Nessuna pratica, per ora' });
     expect(empty).toHaveClass('mx-auto', 'items-center', 'text-center');
     // LC35: the empty folder's engraving over the heading, decorative; the other pictures are the buttons' icons.
     expect(empty.firstElementChild).toHaveAttribute('data-illustration', 'dossier-vuoti');
     expect(empty.firstElementChild).toHaveAttribute('aria-hidden', 'true');
-    expect(empty.children[1]).toBe(screen.getByRole('heading', { name: 'Nessuna pratica di lavoro' }));
+    expect(empty.children[1]).toBe(screen.getByRole('heading', { name: 'Nessuna pratica, per ora' }));
+    expect(within(empty).getByText(/Una pratica tiene insieme cliente, procedimento, termini, documenti e fonti\./)).toBeInTheDocument();
     expect(empty.innerHTML).not.toContain('--vlx-section-');
     for (const svg of empty.querySelectorAll('svg')) expect(svg.closest('button')).not.toBeNull();
-    expect(within(empty).getByRole('button', { name: 'Crea la tua prima pratica' })).toHaveClass('min-h-11', 'bg-toga-600');
+    expect(within(empty).getByRole('button', { name: 'Crea la prima pratica' })).toHaveClass('min-h-11', 'bg-toga-600');
+    expect(within(empty).getByRole('button', { name: 'Importa da un file' })).toBeInTheDocument();
+    // Nothing to search yet: no search, order or view over an empty list.
+    expect(screen.queryByRole('textbox', { name: 'Cerca nelle pratiche' })).toBeNull();
+    expect(screen.queryByRole('radiogroup', { name: 'Vista delle pratiche' })).toBeNull();
+  });
+
+  it('on the web the empty list keeps its own words and its one way to begin', () => {
+    here.inApp = false;
+    appStore.setState({ dossiers: [], practices: [], activePracticeId: null, searchTrigger: null, searchQueue: [] });
+    sectionStore.setState({ section: 'gymnasium', dossierKind: 'studio' });
+    render(<MemoryRouter><DossierListView onSelect={() => {}} showToast={() => {}} /></MemoryRouter>);
+    const empty = screen.getByRole('region', { name: 'Nessuna pratica di studio' });
+    expect(within(empty).getByRole('button', { name: 'Crea la tua prima pratica' })).toBeInTheDocument();
+    expect(within(empty).queryByRole('button', { name: 'Importa da un file' })).toBeNull();
   });
 });
 
-describe('DossierListView — one «Nuova pratica», and a practice told from a dossier (W1, W7, W8)', () => {
+describe('DossierListView — one «Nuova pratica», and the practices by deadline (W1, W8, R8)', () => {
   let api: ReturnType<typeof fakeWorkApi> | undefined;
   afterEach(() => api?.restore());
 
-  const work = () => {
+  const work = (routes: Parameters<typeof fakeWorkApi>[0] = {}, hold?: Promise<void>) => {
     workStore.setState({ gate: { state: 'present', status: fx.status } });
     api = fakeWorkApi({
       'GET /work/practices': { data: { practices: [fx.practiceActive] } },
       'GET /work/events': { data: { events: fx.eventList } },
-    });
+      'GET /work/proceedings': { data: { proceedings: fx.proceedingList } },
+      'GET /work/rules': { data: { rules: fx.rules } },
+      'GET /work/impegni': { data: { ...impegniRange, tasks: [] } },
+      ...routes,
+    }, hold);
   };
   const fornitura: Dossier = { id: fx.practiceActive.dossierId, title: 'Fornitura Alfa', createdAt: '2027-01-12T09:00:00.000Z', kind: 'lavoro', items: [] };
-  const sola: Dossier = { id: 'd-sola', title: 'Ricerca sola', createdAt: '2027-01-12T09:00:00.000Z', kind: 'lavoro', items: [] };
+  const sola: Dossier = { id: 'd-sola', title: 'Ricerca sola', createdAt: '2027-01-12T09:00:00.000Z', kind: 'lavoro', items: [{ id: 'i1', type: 'norma', data: CIVIL, addedAt: '2027-01-12T09:00:00.000Z' }] };
+  const renderList = () => render(<MemoryRouter><DossierListView onSelect={() => {}} showToast={() => {}} /></MemoryRouter>);
+  const names = () => within(screen.getByRole('list', { name: /^Pratiche, / })).getAllByRole('link').map((row) => row.querySelector('[data-practice-name]')!.textContent);
+
+  // Four practices: an expired term, a check in two days with a later term, nothing to wait for, a closed one.
+  const practice = (code: string, dossierId: string, status: typeof fx.practiceActive.status = 'active') => ({ ...fx.practiceActive, code, dossierId, status });
+  const four = () => {
+    work({
+      'GET /work/practices': { data: { practices: [practice('P-001', 'd1'), practice('P-002', 'd2'), practice('P-003', 'd3'), practice('P-004', 'd4', 'closed')] } },
+      'GET /work/events': { data: { events: [
+        { ...fx.eventOverdue, practice: 'P-001' },
+        { ...fx.eventComputed, code: 'E-0020', practice: 'P-002' },
+        { ...fx.eventCheck, code: 'E-0021', practice: 'P-002' },
+        { ...fx.eventHearing, code: 'E-0022', practice: 'P-004' },
+      ] } },
+      'GET /work/proceedings': { data: { proceedings: [] } },
+    });
+    const dossierOf = (id: string, title: string, createdAt: string): Dossier => ({ id, title, createdAt, kind: 'lavoro', items: [] });
+    appStore.setState({ dossiers: [
+      dossierOf('d1', 'Zeta', '2027-01-01T09:00:00.000Z'), dossierOf('d2', 'Alfa', '2027-01-02T09:00:00.000Z'),
+      dossierOf('d3', 'Mike', '2027-01-04T09:00:00.000Z'), dossierOf('d4', 'Chiusa', '2027-01-03T09:00:00.000Z'),
+    ] });
+  };
 
   it('in the app «Nuova pratica» is the register\'s form: client, counterparty, name, code', () => {
     work();
     appStore.setState({ dossiers: [] });
-    render(<MemoryRouter><DossierListView onSelect={() => {}} showToast={() => {}} /></MemoryRouter>);
-    fireEvent.click(screen.getByRole('button', { name: 'Crea la tua prima pratica' }));
+    renderList();
+    fireEvent.click(screen.getByRole('button', { name: 'Crea la prima pratica' }));
     const dialog = screen.getByRole('dialog', { name: 'Nuova pratica' });
     expect(within(dialog).getByLabelText('Cliente')).toBeInTheDocument();
     expect(within(dialog).getByLabelText('Controparte')).toBeInTheDocument();
@@ -579,32 +623,141 @@ describe('DossierListView — one «Nuova pratica», and a practice told from a 
     await waitFor(() => expect(onSelect).toHaveBeenCalledWith('new-id'));
   });
 
-  it('a practice\'s card says its code, state, parties and next event; a dossier with no practice none of them', async () => {
+  it('a practice is a row that says what expires: the day, the matter, the thing to do, how far it is; a dossier with no practice says what it holds', async () => {
     work();
     appStore.setState({ dossiers: [fornitura, sola] });
-    render(<MemoryRouter><DossierListView onSelect={() => {}} showToast={() => {}} /></MemoryRouter>);
-    const card = screen.getByRole('button', { name: 'Apri la pratica Fornitura Alfa' });
-    expect(await within(card).findByText('P-001')).toBeInTheDocument();
-    expect(within(card).getByText('Attiva')).toBeInTheDocument();
-    expect(within(card).getByText('Società Alfa Esempio S.r.l. contro Beta Fittizia S.p.A.')).toBeInTheDocument();
-    // The earliest open event not past: the check in two days (the overdue payment is the Agenda's, not «next»).
-    expect(await within(card).findByText('12/03/2027 · Controllo della riserva del giudice')).toBeInTheDocument();
-    expect(within(card).getByText('mancano 2 giorni')).toBeInTheDocument();
-    const other = screen.getByRole('button', { name: 'Apri la pratica Ricerca sola' });
+    renderList();
+    const row = await screen.findByRole('link', { name: /Fornitura Alfa/ });
+    // One view: no cards, no table, no choice between them.
+    expect(screen.queryByRole('radiogroup', { name: 'Vista delle pratiche' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Apri la pratica / })).toBeNull();
+    expect(row).toHaveAttribute('href', '/pratiche?dossier=dos-0001&vista=quadro');
+    expect(within(row).getByText('Fornitura Alfa')).toHaveClass('font-serif');
+    expect(within(row).getByText('P-001').parentElement).toHaveTextContent('P-001 · Contratto di fornitura di esempio · Tribunale di Esempiopoli, Sezione II · R.G. 1234/2027');
+    // The earliest open event with a date, a past one included: the expired payment, not the check in two days.
+    expect(within(row).getByText(/Pagamento del contributo unificato/)).toBeInTheDocument();
+    expect(within(row).getByText('ven 5 mar')).toBeInTheDocument();
+    const term = within(row).getByText('scaduto da 5 giorni');
+    expect(term).toHaveAttribute('data-term', 'overdue');
+    expect(term).toHaveAttribute('title', 'venerdì 5 marzo 2027');
+    expect(row.querySelector('[data-day-block]')).toHaveAttribute('data-day-block', 'overdue');
+    expect(row.querySelector('[data-day-block]')).toHaveTextContent('5mar');
+    // A dossier that is no practice: its row opens it, says what it holds and nothing of a term.
+    const other = screen.getByRole('link', { name: /Ricerca sola/ });
+    expect(other).toHaveAttribute('href', '/pratiche?dossier=d-sola');
+    expect(other).toHaveTextContent('1 fonte · 1 articolo');
+    expect(other.querySelector('[data-term]')).toBeNull();
     expect(within(other).queryByText(/^P-\d/)).toBeNull();
-    expect(within(other).queryByText('Nessun evento in arrivo')).toBeNull();
+    // The page says the list in one sentence.
+    expect(screen.getByText('2 pratiche aperte: 1 termine scaduto.')).toBeInTheDocument();
   });
 
-  it('the list says the code before the name and the next event in place of the count', async () => {
+  it('a term a rule computed names the rule\'s norm; a practice with nothing to wait for says so', async () => {
+    work({
+      'GET /work/practices': { data: { practices: [practice('P-001', 'd1'), practice('P-002', 'd2')] } },
+      'GET /work/events': { data: { events: [{ ...fx.eventComputed, practice: 'P-001' }] } },
+    });
+    appStore.setState({ dossiers: [{ ...fornitura, id: 'd1' }, { ...sola, id: 'd2', items: [] }] });
+    renderList();
+    const row = await screen.findByRole('link', { name: /Fornitura Alfa/ });
+    expect(within(row).getByText('sab 17 apr · Esempio normativo')).toBeInTheDocument();
+    expect(within(row).getByText('tra 38 giorni')).toHaveAttribute('data-term', 'later');
+    const none = screen.getByRole('link', { name: /Ricerca sola/ });
+    expect(none).toHaveTextContent('Nessun evento in arrivo');
+    expect(none).toHaveTextContent('Aggiungi un procedimento o un compito');
+    expect(within(none).getByText('nessun termine')).toHaveAttribute('data-term', 'none');
+    expect(none.querySelector('[data-day-block]')).toHaveAttribute('data-day-block', 'none');
+    expect(screen.getByText('2 pratiche aperte, nessuna scadenza entro sette giorni.')).toBeInTheDocument();
+  });
+
+  it('lists by deadline unless another of the three orders is chosen, and remembers the choice', async () => {
+    four();
+    const { unmount } = renderList();
+    await screen.findByRole('link', { name: /Zeta/ });
+    // The expired term first, then the nearest, then who waits for nothing, the closed one last.
+    expect(screen.getByRole('list', { name: 'Pratiche, dalla scadenza più vicina' })).toBeInTheDocument();
+    expect(names()).toEqual(['Zeta', 'Alfa', 'Mike', 'Chiusa']);
+    const order = screen.getByRole('radiogroup', { name: 'Ordina le pratiche' });
+    expect(within(order).getAllByRole('radio').map((radio) => radio.textContent)).toEqual(['Per scadenza', 'Più recenti', 'Nome']);
+    expect(within(order).getByRole('radio', { name: 'Per scadenza' })).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(within(order).getByRole('radio', { name: 'Nome' }));
+    expect(names()).toEqual(['Alfa', 'Chiusa', 'Mike', 'Zeta']);
+    expect(screen.getByRole('list', { name: 'Pratiche, in ordine di nome' })).toBeInTheDocument();
+    fireEvent.click(within(order).getByRole('radio', { name: 'Più recenti' }));
+    expect(names()).toEqual(['Mike', 'Chiusa', 'Alfa', 'Zeta']);
+    unmount();
+    renderList();
+    await screen.findByRole('link', { name: /Zeta/ });
+    expect(screen.getByRole('radio', { name: 'Più recenti' })).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('filters that count: «Scadute», «Questa settimana», «Senza eventi»; a closed practice is in none of them', async () => {
+    four();
+    renderList();
+    await screen.findByRole('link', { name: /Zeta/ });
+    const filters = screen.getByRole('group', { name: 'Filtra le pratiche' });
+    expect(within(filters).getAllByRole('button').map((chip) => chip.textContent)).toEqual(['Tutte, 4', 'Scadute, 1', 'Questa settimana, 1', 'Senza eventi, 1']);
+    expect(within(filters).getByRole('button', { name: /^Tutte/ })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(within(filters).getByRole('button', { name: /^Scadute/ }));
+    expect(names()).toEqual(['Zeta']);
+    expect(within(filters).getByRole('button', { name: /^Tutte/ })).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(within(filters).getByRole('button', { name: /^Questa settimana/ }));
+    expect(names()).toEqual(['Alfa']);
+    fireEvent.click(within(filters).getByRole('button', { name: /^Senza eventi/ }));
+    expect(names()).toEqual(['Mike']);
+    // The closed practice says it is closed, with no term.
+    fireEvent.click(within(filters).getByRole('button', { name: /^Tutte/ }));
+    const closed = screen.getByRole('link', { name: /Chiusa/ });
+    expect(closed).toHaveTextContent('Pratica chiusa');
+    expect(closed.querySelector('[data-term]')).toBeNull();
+    expect(screen.getByText('3 pratiche aperte: 1 termine scaduto, 1 scadenza entro sette giorni.')).toBeInTheDocument();
+  });
+
+  it('a filter that keeps nothing says so, and the filters stay to go back', async () => {
+    work({ 'GET /work/events': { data: { events: [fx.eventHearing] } } });
+    appStore.setState({ dossiers: [fornitura] });
+    renderList();
+    await screen.findByRole('link', { name: /Fornitura Alfa/ });
+    fireEvent.click(screen.getByRole('button', { name: /^Scadute/ }));
+    expect(screen.getByText('Nessun risultato')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Tutte/ })).toBeInTheDocument();
+  });
+
+  it('finds a practice by its client, its code and its R.G.', async () => {
     work();
-    viewport.desktop = true;
     appStore.setState({ dossiers: [fornitura, sola] });
-    render(<MemoryRouter><DossierListView onSelect={() => {}} showToast={() => {}} /></MemoryRouter>);
-    fireEvent.click(screen.getByRole('radio', { name: 'Lista' }));
-    expect(await screen.findByRole('columnheader', { name: 'Prossimo evento' })).toBeInTheDocument();
-    const row = screen.getByRole('row', { name: 'Apri la pratica Fornitura Alfa' });
-    expect(await within(row).findByText('P-001')).toBeInTheDocument();
-    expect(await within(row).findByText('12/03/2027 · Controllo della riserva del giudice')).toBeInTheDocument();
+    renderList();
+    await screen.findByRole('link', { name: /Fornitura Alfa/ });
+    const field = screen.getByRole('textbox', { name: 'Cerca nelle pratiche' });
+    expect(field).toHaveAttribute('placeholder', 'Nome, cliente o R.G.');
+    for (const query of ['1234/2027', 'beta fittizia', 'p-001']) {
+      fireEvent.change(field, { target: { value: query } });
+      expect(names()).toEqual(['Fornitura Alfa']);
+    }
+    fireEvent.change(field, { target: { value: 'ricerca' } });
+    expect(names()).toEqual(['Ricerca sola']);
+  });
+
+  it('waits for the events: no row says «nessun termine» of what is not read yet', async () => {
+    let release = () => {};
+    work({}, new Promise<void>((resolve) => { release = resolve; }));
+    appStore.setState({ dossiers: [fornitura] });
+    renderList();
+    expect(screen.getByRole('status')).toHaveTextContent('Apro le pratiche…');
+    expect(screen.queryByRole('link', { name: /Fornitura Alfa/ })).toBeNull();
+    await act(async () => { release(); });
+    expect(await screen.findByRole('link', { name: /Fornitura Alfa/ })).toBeInTheDocument();
+  });
+
+  it('a read of the events that fails says so with «Riprova», and the rows say nothing of a term', async () => {
+    work({ 'GET /work/events': { status: 500, data: { detail: 'boom' } } });
+    appStore.setState({ dossiers: [fornitura] });
+    renderList();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Non riesco a leggere le scadenze delle pratiche.');
+    const row = screen.getByRole('link', { name: /Fornitura Alfa/ });
+    expect(row.querySelector('[data-term]')).toBeNull();
+    expect(row).not.toHaveTextContent('Nessun evento in arrivo');
+    expect(screen.getByRole('button', { name: 'Riprova' })).toBeInTheDocument();
   });
 
   it('online nothing of Work is read, from a gate not known yet', async () => {
@@ -612,15 +765,24 @@ describe('DossierListView — one «Nuova pratica», and a practice told from a 
     workStore.setState({ gate: { state: 'unknown' } });
     api = fakeWorkApi({});
     appStore.setState({ dossiers: [sola] });
-    render(<MemoryRouter><DossierListView onSelect={() => {}} showToast={() => {}} /></MemoryRouter>);
+    renderList();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(api.work()).toEqual([]);
+  });
+
+  it('in the app the list waits for Work\'s status: never the cards first and the list after', () => {
+    workStore.setState({ gate: { state: 'unknown' } });
+    api = fakeWorkApi({}, new Promise<void>(() => {}));
+    appStore.setState({ dossiers: [sola] });
+    renderList();
+    expect(screen.getByRole('status')).toHaveTextContent('Apro le pratiche…');
+    expect(screen.queryByRole('button', { name: 'Apri la pratica Ricerca sola' })).toBeNull();
   });
 
   it('in the app the key «n» opens the register\'s form too', () => {
     work();
     appStore.setState({ dossiers: [sola] });
-    render(<MemoryRouter><DossierListView onSelect={() => {}} showToast={() => {}} /></MemoryRouter>);
+    renderList();
     fireEvent.keyDown(window, { key: 'n' });
     expect(within(screen.getByRole('dialog', { name: 'Nuova pratica' })).getByLabelText('Cliente')).toBeInTheDocument();
   });

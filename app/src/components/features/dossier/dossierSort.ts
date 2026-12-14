@@ -68,3 +68,41 @@ export function readListPrefs(): ListPrefs {
 export function writeListPrefs(prefs: ListPrefs): void {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs)); } catch { /* storage blocked: the choice lasts the visit */ }
 }
+
+/** The orders of the list by deadline (R8, G-815): what expires first, the last touched, the name. */
+export type PracticeOrder = 'due' | 'updated' | 'name';
+export const PRACTICE_ORDERS: { id: PracticeOrder; label: string }[] = [
+  { id: 'due', label: 'Per scadenza' },
+  { id: 'updated', label: 'Più recenti' },
+  { id: 'name', label: 'Nome' },
+];
+
+/**
+ * By the day each one waits for, the earliest first, so a term already past opens the list; then those that wait for
+ * nothing, by name; the closed ones last. No «pinned first» here: the day is the order.
+ */
+export function sortByDue(list: Dossier[], dueOf: (d: Dossier) => string | null, closed: (d: Dossier) => boolean): Dossier[] {
+  const rank = (d: Dossier) => (closed(d) ? 2 : dueOf(d) === null ? 1 : 0);
+  return [...list].sort((a, b) => {
+    if (rank(a) !== rank(b)) return rank(a) - rank(b);
+    const x = dueOf(a);
+    const y = dueOf(b);
+    if (rank(a) === 0 && x !== y) return (x as string) < (y as string) ? -1 : 1;
+    return a.title.localeCompare(b.title, 'it');
+  });
+}
+
+const ORDER_KEY = 'lexcraft.pratiche.ordine';
+
+export function readPracticeOrder(): PracticeOrder {
+  try {
+    const raw = localStorage.getItem(ORDER_KEY);
+    return PRACTICE_ORDERS.some((o) => o.id === raw) ? (raw as PracticeOrder) : 'due';
+  } catch {
+    return 'due';
+  }
+}
+
+export function writePracticeOrder(order: PracticeOrder): void {
+  try { localStorage.setItem(ORDER_KEY, order); } catch { /* storage blocked: the choice lasts the visit */ }
+}
