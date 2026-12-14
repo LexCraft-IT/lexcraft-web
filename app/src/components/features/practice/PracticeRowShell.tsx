@@ -13,6 +13,7 @@ import { buttonClassName } from '../../ui/buttonStyles';
 import { rowDossierItems, type RowDossier } from './inDossier';
 import { RowMovePicker, RowNoteComposer } from './RowDossierPanels';
 import { useFontiTools } from './fontiTools';
+import { useDossierWords } from '../../../hooks/useDossierWords';
 
 
 /** A row that can be read beside the table: in a window on the desktop (spec §4.2, T5), in the
@@ -92,6 +93,8 @@ export function PracticeRowShell({
   const [panel, setPanel] = useState<'note' | 'move' | null>(null);
   const heldIn = useHeldInLabel(corpus);
   const adding = useAddToDossier(corpus);
+  // The command that opens the choice says the choice's own words (a dossier on the web, a practice in the app).
+  const words = useDossierWords();
   // The toggle's name replaces its content: it carries the mark's words, and the star's (LC58).
   const name = (outside
     ? `${shownName}, non nella pratica`
@@ -188,9 +191,9 @@ export function PracticeRowShell({
           </Button>
         )}
         {corpus && (
-          <Button type="button" variant="quiet" onClick={adding.open} aria-expanded={adding.isOpen} aria-controls={adding.id} aria-label={`Aggiungi alla pratica ${removeName}`} title="Aggiungi alla pratica" icon={<FolderPlus size={14} aria-hidden />} className={cn(ROW_COMMAND, 'hidden md:inline-flex')}>
+          <Button type="button" variant="quiet" onClick={adding.open} aria-expanded={adding.isOpen} aria-controls={adding.id} aria-label={`${words.add} ${removeName}`} title={words.add} icon={<FolderPlus size={14} aria-hidden />} className={cn(ROW_COMMAND, 'hidden md:inline-flex')}>
             {/* Icon only in a narrow column: the row's name is never the one cut. */}
-            <span className="hidden @[40rem]:inline">Aggiungi alla pratica</span>
+            <span className="hidden @[40rem]:inline">{words.add}</span>
           </Button>
         )}
         {beside && (folded ? (
@@ -233,7 +236,7 @@ export function PracticeRowShell({
                 className="md:hidden"
                 triggerClassName={ROW_MENU}
                 items={[
-                  { label: 'Aggiungi alla pratica', icon: FolderPlus, onSelect: adding.open },
+                  { label: words.add, icon: FolderPlus, onSelect: adding.open },
                   { label: 'Togli dal tavolo', icon: X, danger: true, onSelect: onRemove },
                 ]}
               >

@@ -39,7 +39,7 @@ describe('AddPassageToPratica', () => {
   it('puts the passage in the pratica chosen as a note, and says where with a link to it', async () => {
     addNoteToDossier.mockResolvedValue(true);
     render(<MemoryRouter><AddPassageToPratica passo={PASSO} /></MemoryRouter>);
-    await userEvent.click(screen.getByRole('button', { name: 'Aggiungi alla pratica' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Aggiungi al dossier' }));
     await userEvent.click(await screen.findByRole('button', { name: /Rossi c\. ASL/ }));
     expect(addNoteToDossier).toHaveBeenCalledWith('d1', passageNote(PASSO));
     expect(addToDossier).not.toHaveBeenCalled(); // a note, never an entry of a new kind
@@ -53,7 +53,7 @@ describe('AddPassageToPratica', () => {
   it('says nothing of its own when the note was not saved: the store already said so', async () => {
     addNoteToDossier.mockResolvedValue(false);
     render(<MemoryRouter><AddPassageToPratica passo={PASSO} /></MemoryRouter>);
-    await userEvent.click(screen.getByRole('button', { name: 'Aggiungi alla pratica' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Aggiungi al dossier' }));
     await userEvent.click(await screen.findByRole('button', { name: /Rossi c\. ASL/ }));
     await waitFor(() => expect(addNoteToDossier).toHaveBeenCalled());
     expect(notify).not.toHaveBeenCalled();

@@ -156,12 +156,12 @@ describe('ArticleTabContent: «Al dossier» opens a space under the bar (LC125, 
     const command = commands[commands.length - 1];
     command.focus();
     fireEvent.click(command);
-    const space = screen.getByRole('region', { name: 'Aggiungi alla pratica' });
+    const space = screen.getByRole('region', { name: 'Aggiungi al dossier' });
     for (const each of commands) {
       expect(each).toHaveAttribute('aria-expanded', 'true');
       expect(each).toHaveAttribute('aria-controls', space.id);
     }
-    expect(screen.queryByRole('dialog', { name: 'Aggiungi alla pratica' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Aggiungi al dossier' })).toBeNull();
     expect(space).toHaveFocus();
     fireEvent.keyDown(space, { key: 'Escape' });
     expect(command).toHaveAttribute('aria-expanded', 'false');

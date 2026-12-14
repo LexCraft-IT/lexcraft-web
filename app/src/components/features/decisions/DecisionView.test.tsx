@@ -134,11 +134,11 @@ describe('DecisionView', () => {
   it('adds the decision to a dossier, labelled as lawyers cite it, and tells how it went', async () => {
     view(FOUND);
     expect(screen.queryByTestId('popover')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi alla pratica' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi al dossier' }));
     expect(screen.getByTestId('popover')).toHaveTextContent('Cass. pen., sez. VII, sent. dep. 12 marzo 2024, n. 99999');
     fireEvent.click(screen.getByRole('button', { name: 'Scegli Pratica' }));
     expect(await screen.findByText('Aggiunta a «Pratica»')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi alla pratica' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi al dossier' }));
     fireEvent.click(screen.getByRole('button', { name: 'Scegli doppia' }));
     expect(await screen.findByText('Già presente in «Pratica»')).toBeInTheDocument();
   });
@@ -273,7 +273,7 @@ describe('DecisionView', () => {
   it('keeps 44px touch targets on mobile on its buttons and on the links to choose from', () => {
     const target = ['min-h-[44px]', 'md:min-h-0'];
     const found = view(FOUND);
-    for (const name of ['Copia citazione', 'Copia collegamento', 'Aggiungi alla pratica']) {
+    for (const name of ['Copia citazione', 'Copia collegamento', 'Aggiungi al dossier']) {
       expect(screen.getByRole('button', { name })).toHaveClass(...target);
     }
     found.unmount();
@@ -310,7 +310,7 @@ describe('DecisionView in a dossier\'s «Lettura» (LC55)', () => {
         <DecisionView answer={FOUND} reference={REF} {...handlers} />
       </ReadingHostContext.Provider>,
     );
-    expect(screen.queryByRole('button', { name: 'Aggiungi alla pratica' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Aggiungi al dossier' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Aggiungi a questa pratica' }));
     expect(screen.queryByTestId('popover')).toBeNull();
     expect(addToDossier).toHaveBeenCalledWith('dos-1', expect.objectContaining({ corte: 'cassazione', numero: 99999, anno: 2024 }), 'sentenza');
@@ -337,7 +337,7 @@ describe('DecisionView in a dossier\'s «Lettura» (LC55)', () => {
     expect(screen.getByRole('button', { name: 'Aggiungi a questa pratica' })).not.toHaveClass('text-xs/5');
     hosted.unmount();
     render(<DecisionView answer={FOUND} reference={REF} {...handlers} />);
-    expect(screen.getByRole('button', { name: 'Aggiungi alla pratica' })).toHaveClass('text-xs/5');
+    expect(screen.getByRole('button', { name: 'Aggiungi al dossier' })).toHaveClass('text-xs/5');
   });
 });
 
@@ -381,7 +381,7 @@ describe('DecisionView, a judgment of the ECtHR', () => {
 
   it('keeps it in a dossier under the label with the case\'s name, or with none when the source gave none that is plain', () => {
     view(JUDGMENT, { reference: EDU });
-    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi alla pratica' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi al dossier' }));
     expect(screen.getByTestId('popover')).toHaveTextContent('Corte EDU, sez. II, sent. 8 gennaio 2013, Alfa e altri c. Italia, ric. n. 43517/09 e altri');
   });
 

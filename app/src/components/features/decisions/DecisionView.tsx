@@ -32,6 +32,7 @@ import { useVariante } from '../../../spike/variante';
 import { useIsDesktop } from '../../../hooks/useIsDesktop';
 import { ConnectOnlinePanel } from '../../../features/onlineAccess/ConnectOnlinePanel';
 import { ONLINE_SIGN_IN_FONTE } from '../../../services/localOnline';
+import { useDossierWords } from '../../../hooks/useDossierWords';
 
 export interface DecisionViewProps {
   /** null while the decision is being fetched */
@@ -100,6 +101,7 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
   // bases, so this is defence in depth.
   const sourceUrl = httpsUrl(answer.fonte.url);
   const [adding, setAdding] = useState(false);
+  const words = useDossierWords();
   // In a dossier's «Lettura» (LC55): «Aggiungi a questo dossier», no choice of dossier.
   const hostDossier = useHostDossier();
   // Spike (scrivania), variant B: with a reading surface to draw it, the card is the first tab of the panel beside the text.
@@ -176,7 +178,7 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
             ? addToThisDossier(hostDossier.id, { sentenza: sentenzaFromDecision(answer.identita, answer.attributi) }, onToast, 'Aggiunta')
             : setAdding(true))}
         >
-          {hostDossier ? 'Aggiungi a questa pratica' : 'Aggiungi alla pratica'}
+          {hostDossier ? 'Aggiungi a questa pratica' : words.add}
         </Button>
         <DecisionDownloads answer={answer} identity={answer.identita} />
         {/* The source's own copy last, for every court (collaudo F25): «PDF originale della Corte» where the court gives
