@@ -15,6 +15,11 @@ afterEach(() => api?.restore());
 const renderSection = () => render(<MemoryRouter><WorkPartiSection practice="P-001" /></MemoryRouter>);
 const body = (method: string, url: string) => JSON.parse(api!.sent.find((c) => c.method === method.toLowerCase() && c.url === url)?.data as string);
 const PARTIES = '/work/practices/P-001/parties';
+/** A row's «⋯», then one of its actions. */
+const act = async (party: RegExp, action: string) => {
+  await userEvent.click(await screen.findByRole('button', { name: party }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: action }));
+};
 
 describe('Parti', () => {
   it('lists the parties in order, with role and side in words', async () => {
@@ -93,14 +98,14 @@ describe('Parti', () => {
   it('writes the whole order when a party moves', async () => {
     api = fakeWorkApi(rubricaRoutes);
     renderSection();
-    await userEvent.click(await screen.findByRole('button', { name: `Sposta giù ${partyClient.subject.name}` }));
+    await act(/^Azioni su Società Alfa/, 'Sposta giù');
     await waitFor(() => expect(body('PUT', `${PARTIES}/order`)).toEqual({ ids: [partyCounterparty.id, partyClient.id] }));
   });
 
   it('changes the role with the version, and the side that was the old role’s own follows the new one', async () => {
     api = fakeWorkApi({ ...rubricaRoutes, [`PATCH /work/parties/${partyCounterparty.id}`]: { data: partyCounterparty } });
     renderSection();
-    await userEvent.click(await screen.findByRole('button', { name: /Modifica Beta Fittizia/ }));
+    await act(/^Azioni su Beta Fittizia/, 'Modifica');
     await userEvent.selectOptions(screen.getByLabelText('Ruolo'), 'third_party');
     await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
     await waitFor(() => expect(body('PATCH', `/work/parties/${partyCounterparty.id}`)).toEqual({ role: 'third_party', side: 'neutral', version: 1 }));
@@ -109,7 +114,7 @@ describe('Parti', () => {
   it('takes a party off the practice after asking', async () => {
     api = fakeWorkApi({ ...rubricaRoutes, [`DELETE /work/parties/${partyClient.id}`]: { data: {} } });
     renderSection();
-    await userEvent.click(await screen.findByRole('button', { name: /Togli Società Alfa/ }));
+    await act(/^Azioni su Società Alfa/, 'Togli dalla pratica');
     await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Togli' }));
     await waitFor(() => expect(api!.sent.find((c) => c.method === 'delete')?.params).toEqual({ version: 1 }));
   });

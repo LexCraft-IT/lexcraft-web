@@ -48,7 +48,7 @@ export function WorkDaFatturarePanel({ scope }: { scope: WorkScope }) {
                     <span className={cn('block text-xs', MUTED)}>{row.members.length > 0 ? row.members.map((m) => memberName(m) ?? 'senza nome').join(', ') : 'Nessun membro indicato'}</span>
                     {row.drafts.length > 0 && <span className={cn('block text-xs', MUTED)}>In bozza: {row.drafts.map((d) => d.number).join(', ')}</span>}
                   </span>
-                  <span className="text-sm tabular-nums">{hoursText(row.minutes)} · {money(row.timeCents)}</span>
+                  <span className="text-sm tabular-nums">Lavoro {money(row.timeCents)}{row.minutes > 0 ? ` (${hoursText(row.minutes)} di ore)` : ''}</span>
                   <span className="text-sm tabular-nums">Spese {money(row.expensesCents)}</span>
                   <span className="font-semibold tabular-nums">{money(row.totalCents)}</span>
                   {row.unratedMinutes > 0 && <span className={cn(BADGE, BADGE_TONE.warn)}>{hoursText(row.unratedMinutes)} senza tariffa</span>}

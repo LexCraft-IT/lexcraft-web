@@ -6,7 +6,7 @@ import type { WorkEntry } from '../../../../types/work';
 import { memberLabel } from '../useWorkMembers';
 import { BADGE, BADGE_TONE } from '../workStyles';
 import { MUTED } from '../WorkRegisterParts';
-import { billingLabel, duration, euro } from './tempoFormat';
+import { billingLabel, duration, entryKindLabel, euro } from './tempoFormat';
 
 const DOCUMENT_KIND = { proforma: 'Proforma', invoice: 'Parcella' } as const;
 
@@ -30,7 +30,7 @@ export function WorkEntryRow({ entry, trashed, busy, onEdit, onTrash, onRestore 
         <span className={cn('text-sm tabular-nums', MUTED)}>{formatDateForDisplay(entry.date)}</span>
       </div>
       <div className={cn('flex flex-wrap items-center gap-x-3 gap-y-1 text-sm', MUTED)}>
-        <span>{isTime ? 'Tempo' : 'Spesa'}</span>
+        <span>{entryKindLabel(entry)}</span>
         <span className="tabular-nums">{isTime ? duration(entry.minutes ?? 0) : euro(entry.amountCents ?? 0)}</span>
         {isTime && <span className={cn('tabular-nums', entry.valueCents === null && BADGE_TONE.warn)}>{worth}{entry.rateCents !== null ? ' · tariffa della voce' : ''}</span>}
         {memberLabel(entry.member) && <span>{memberLabel(entry.member)}</span>}

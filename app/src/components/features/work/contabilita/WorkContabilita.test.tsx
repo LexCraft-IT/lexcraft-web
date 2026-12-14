@@ -26,8 +26,7 @@ describe('the window «Contabilità» (T169)', () => {
     at('/work/contabilita');
     expect(screen.getByRole('tab', { name: 'Riepilogo' })).toHaveAttribute('aria-selected', 'true');
     expect(await screen.findByRole('group', { name: 'Totali della contabilità' })).toHaveTextContent('Da incassare');
-    expect(screen.getByRole('table', { name: /mese per mese/ })).toBeInTheDocument();
-    expect(screen.getAllByRole('row')).toHaveLength(5);
+    expect(within(screen.getByRole('table', { name: /mese per mese/ })).getAllByRole('row')).toHaveLength(5);
   });
 
   it('«Da fatturare» lists the practices and adds to the proforma in draft', async () => {
@@ -127,5 +126,107 @@ describe('the practice’s tab «Contabilità» (T169)', () => {
     expect(workSectionOf('quadro')).toBe('quadro');
     expect(workSectionOf('nessuna')).toBeNull();
     expect(workSectionOf(null)).toBeNull();
+  });
+});
+
+describe('a document\'s lines, advances and the firm\'s accounting (T169, core #927)', () => {
+  it('the Riepilogo has each client\'s balance and the money in with no document', async () => {
+    api = fakeWorkApi(routes());
+    at('/work/contabilita');
+    const table = await screen.findByRole('table', { name: 'Saldo dei clienti' });
+    expect(table).toHaveTextContent('600,00');
+    expect(screen.getByText(/Incassato senza documento/)).toHaveTextContent('50,00');
+  });
+
+  it('a draft shows its lines, the withholding is a switch on it, and the issue sends the figures shown', async () => {
+    const { WorkFeeDocumentCard } = await import('../addebiti/WorkFeeDocumentCard');
+    const { feeDraftDetail: detail } = await import('../__fixtures__/addebiti');
+    const ready = { ...detail, recipient: { id: 's-1', name: 'Mario Rossi' }, reason: 'Compenso', missing: [] };
+    api = fakeWorkApi(routes({ [`GET /work/fee-documents/${feeDraft.id}`]: { data: ready }, [`PATCH /work/fee-documents/${feeDraft.id}`]: { data: { ...ready, withholding: true, version: 2 } }, [`POST /work/fee-documents/${feeDraft.id}/issue`]: { data: { ...ready, status: 'issued' } } }));
+    render(<MemoryRouter><ul><WorkFeeDocumentCard doc={ready} defaultOpen /></ul></MemoryRouter>);
+    const lines = await screen.findByRole('table', { name: /Prospetto di/ });
+    expect(lines).toHaveTextContent('Spese generali 15%');
+    expect(lines).toHaveTextContent('CPA 4%');
+    expect(lines).toHaveTextContent('Totale documento');
+    expect(lines).toHaveTextContent('328,30');
+    expect(screen.getByText(/la fattura elettronica la emette il tuo programma/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('checkbox', { name: /trattiene la ritenuta/ }));
+    await waitFor(() => expect(api?.work()).toContain(`PATCH /work/fee-documents/${feeDraft.id}`));
+    expect(JSON.parse(api.sent.find((c) => c.method === 'patch')!.data as string)).toEqual({ withholding: true, version: ready.version });
+    await userEvent.click(screen.getByRole('button', { name: 'Emetti' }));
+    await userEvent.click(within(screen.getByRole('form', { name: /Emetti/ })).getByRole('button', { name: 'Emetti' }));
+    await waitFor(() => expect(api?.work()).toContain(`POST /work/fee-documents/${feeDraft.id}/issue`));
+    expect(JSON.parse(api.sent.find((c) => c.url?.endsWith('/issue'))!.data as string)).toMatchObject({ totalCents: 32830, netCents: 32830 });
+  });
+
+  it('«Registra un acconto» asks what the client pays and makes the advance\'s parcella', async () => {
+    const { WorkAdvanceForm } = await import('../addebiti/WorkAdvanceForm');
+    api = fakeWorkApi(routes());
+    render(<MemoryRouter><WorkAdvanceForm practice="P-001" onClose={() => undefined} /></MemoryRouter>);
+    await userEvent.type(screen.getByLabelText(/Quanto paga il cliente/), '500');
+    await userEvent.click(screen.getByRole('checkbox', { name: /trattiene la ritenuta/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Prepara la parcella d’acconto/ }));
+    await waitFor(() => expect(api?.work()).toContain('POST /work/fee-documents'));
+    expect(JSON.parse(api.sent.find((c) => c.method === 'post')!.data as string)).toEqual({ practice: 'P-001', kind: 'invoice', advance: true, advanceNetCents: 50000, withholding: true, reason: 'Acconto' });
+  });
+
+  it('a fixed fee and an expense\'s kind are written from the practice\'s tab', async () => {
+    const { WorkTempoSection } = await import('../tempo');
+    api = fakeWorkApi(routes());
+    render(<MemoryRouter><WorkTempoSection practice="P-001" /></MemoryRouter>);
+    await userEvent.click(await screen.findByRole('button', { name: 'Aggiungi un compenso' }));
+    const form = screen.getByRole('form', { name: 'Aggiungi un compenso' });
+    await userEvent.type(within(form).getByLabelText('Compenso (€)'), '800');
+    await userEvent.type(within(form).getByLabelText(/Per che cosa/), 'Atto di citazione');
+    await userEvent.click(within(form).getByRole('button', { name: 'Salva' }));
+    await waitFor(() => expect(api?.work()).toContain('POST /work/entries'));
+    expect(JSON.parse(api.sent.find((c) => c.method === 'post')!.data as string)).toMatchObject({ kind: 'fee', amountCents: 80000, description: 'Atto di citazione' });
+    await userEvent.click(screen.getByRole('button', { name: 'Aggiungi una spesa' }));
+    const expense = screen.getByRole('form', { name: 'Aggiungi una spesa' });
+    expect(within(expense).getByLabelText('Tipo di spesa')).toHaveValue('exempt');
+  });
+
+  it('the firm\'s accounting is set in «Studio»: the regime and the percentages', async () => {
+    const { StudioAccounts } = await import('../studio/StudioAccounts');
+    const { organisation } = await import('../__fixtures__');
+    api = fakeWorkApi(routes({ 'PATCH /work/org': { data: { ...organisation, taxRegime: 'flat_rate', generalExpensesBp: 1000, version: 2 } } }));
+    render(<MemoryRouter><StudioAccounts org={organisation} /></MemoryRouter>);
+    await userEvent.selectOptions(screen.getByLabelText('Regime fiscale'), 'flat_rate');
+    const general = screen.getByLabelText('Spese generali (%)');
+    await userEvent.clear(general);
+    await userEvent.type(general, '10');
+    await userEvent.click(screen.getByRole('button', { name: 'Salva le impostazioni' }));
+    await waitFor(() => expect(api?.work()).toContain('PATCH /work/org'));
+    expect(JSON.parse(api.sent.find((c) => c.method === 'patch')!.data as string)).toEqual({ taxRegime: 'flat_rate', generalExpensesBp: 1000, version: organisation.version });
+  });
+});
+
+describe('the breakdown in the flat-rate regime and with an advance deducted (review of #180)', () => {
+  it('flat rate: no VAT line, no withholding switch, the l. 190/2014 note', async () => {
+    const { WorkDocumentLines } = await import('../addebiti/WorkDocumentLines');
+    const { feeDraft: base } = await import('../__fixtures__/addebiti');
+    const flat = {
+      ...base, regime: 'flat_rate' as const,
+      lines: { ...base.lines, vatBaseCents: 0, vatCents: 0, cpaCents: 1035, stampCents: 200, totalCents: 27110, netCents: 27110 },
+    };
+    render(<WorkDocumentLines doc={flat} />);
+    const table = screen.getByRole('table', { name: /Prospetto/ });
+    expect(table).not.toHaveTextContent('IVA');
+    expect(table).toHaveTextContent('Imposta di bollo');
+    expect(screen.getByText(/art\. 1, co\. 58, l\. 190\/2014/)).toBeInTheDocument();
+  });
+
+  it('a deducted advance is a line of its own, named by its document, taken off the fee', async () => {
+    const { WorkDocumentLines } = await import('../addebiti/WorkDocumentLines');
+    const { feeDraft: base } = await import('../__fixtures__/addebiti');
+    const deducting = {
+      ...base,
+      lines: { ...base.lines, grossFeeCents: 100000, advancesCents: 40000, feeCents: 60000 },
+      deductions: [{ advance: { id: 'adv-1', number: 'P-001/03', kind: 'invoice' as const, state: 'collected' as const }, cents: 40000 }],
+    };
+    render(<WorkDocumentLines doc={deducting} />);
+    const table = screen.getByRole('table', { name: /Prospetto/ });
+    expect(table).toHaveTextContent('A dedurre: acconto Parcella P-001/03');
+    expect(table).toHaveTextContent('− 400,00');
   });
 });

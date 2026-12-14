@@ -5,6 +5,7 @@ import { useWorkRead } from '../WorkRegisterRead';
 import { SubHeading } from '../WorkSettingsKit';
 import { StudioGroups } from './StudioGroups';
 import { StudioMembers } from './StudioMembers';
+import { StudioAccounts } from './StudioAccounts';
 import { StudioOrg } from './StudioOrg';
 
 /**
@@ -46,6 +47,7 @@ export function WorkStudioPanel() {
       ) : (
         <>
           <StudioOrg org={org.data} />
+          <StudioAccounts org={org.data} />
           <StudioMembers org={org.data} members={members.data} />
           <StudioGroups groups={groups.data} members={members.data} />
         </>

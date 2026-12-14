@@ -7,7 +7,7 @@ import { hoursText, money } from './addebitiFormat';
 /** The totals, each named as the core defines it (spec §6): Tempi, Spese, Da fatturare, Fatturato, Incassato, Da incassare. */
 export function WorkAccountsSummary({ accounts, label }: { accounts: WorkAccounts; label: string }) {
   const cells: Array<[string, string]> = [
-    ['Tempi', money(accounts.timeCents)],
+    ['Lavoro (ore e compensi)', money(accounts.timeCents)],
     ['Spese', money(accounts.expensesCents)],
     ['Da fatturare', money(accounts.toBillCents)],
     ['Fatturato', money(accounts.issuedCents)],
