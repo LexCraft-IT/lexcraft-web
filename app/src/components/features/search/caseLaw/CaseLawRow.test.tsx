@@ -158,3 +158,11 @@ describe('CaseLawRow — in «A margine»', () => {
     expect(screen.queryByRole('button', { name: /Aggiungi alla pratica/ })).toBeNull();
   });
 });
+
+describe('CaseLawRow — the day said once', () => {
+  it('keeps the caller\'s date words for a screen reader when the day column already shows the day', () => {
+    show(<CaseLawRow label="A" date="2024-12-05" whenLabel="Depositata il 5 dicembre 2024" />);
+    expect(screen.getByText('5 dic. 2024')).toBeInTheDocument();
+    expect(screen.getByText('Depositata il 5 dicembre 2024')).toHaveClass('sr-only');
+  });
+});

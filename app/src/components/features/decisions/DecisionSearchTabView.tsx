@@ -148,8 +148,10 @@ export function DecisionSearchTabView({ tabId, query, hostTitle }: {
         {hostTitle !== heading && <span className="sr-only">{heading}</span>}
         <p className="-mt-2 font-sans text-[13.5px]/5 text-ink-600 dark:text-ink-400">
           {[
-            settled && byWords ? `${shownTotal.toLocaleString('it-IT')} ${shownTotal === 1 ? 'decisione' : 'decisioni'} con queste parole, come sono scritte` : 'Le parole come sono scritte',
-            query.tema && !topicOnly && !mask && query.normaLabel ? `e ${query.normaLabel}` : null,
+            !byWords ? (query.normaLabel ? `Le decisioni che citano ${query.normaLabel}` : null)
+              : settled ? `${shownTotal.toLocaleString('it-IT')} ${shownTotal === 1 ? 'decisione' : 'decisioni'} con queste parole, come sono scritte`
+              : 'Le parole come sono scritte',
+            byWords && query.tema && !topicOnly && !mask && query.normaLabel ? `e ${query.normaLabel}` : null,
             mask ? `maschera: ${writeExpertSyntax(mask)}` : null,
           ].filter(Boolean).join(' · ')}.
         </p>

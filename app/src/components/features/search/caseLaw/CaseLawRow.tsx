@@ -221,8 +221,9 @@ export function CaseLawRow({
           <span data-spike-casemeta="" className="contents">
             {kind && <span className="whitespace-nowrap text-xs text-ink-500 dark:text-ink-400">{kind}</span>}
             {detail && <span className="font-mono text-xs text-ink-500 dark:text-ink-400">{detail}</span>}
-            {whenLabel && !kind && <span className="text-xs text-ink-500 dark:text-ink-400">{whenLabel}</span>}
-            {whenLabel && kind && <span className="sr-only">{whenLabel}</span>}
+            {/* the caller's date words: said beside the name only when the day column cannot hold them */}
+            {whenLabel && !kind && !shownDay && <span className="text-xs text-ink-500 dark:text-ink-400">{whenLabel}</span>}
+            {whenLabel && (kind || shownDay) && <span className="sr-only">{whenLabel}</span>}
             {badges?.map((badge) => (
               <span key={badge} className="rounded-full bg-ink-100 px-2 py-0.5 text-xs text-ink-600 dark:bg-ink-800 dark:text-ink-300">
                 {badge}
