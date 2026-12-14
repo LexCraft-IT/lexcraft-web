@@ -168,8 +168,7 @@ export function CaseLawRow({
       className={cn(
         'group/caserow relative grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 pb-[11px] pt-2.5',
         'sm:grid-cols-[6.6rem_minmax(0,1fr)_auto]',
-        'hover:bg-[linear-gradient(90deg,transparent,color-mix(in_oklab,var(--color-ink-200)_60%,transparent)_12%,color-mix(in_oklab,var(--color-ink-200)_60%,transparent)_88%,transparent)]',
-        'dark:hover:bg-[linear-gradient(90deg,transparent,color-mix(in_oklab,var(--color-ink-800)_60%,transparent)_12%,color-mix(in_oklab,var(--color-ink-800)_60%,transparent)_88%,transparent)]',
+        'transition-colors duration-(--dur-press) hover:bg-ink-200/60 dark:hover:bg-ink-800/60',
       )}
     >
       {shownDay ? (
