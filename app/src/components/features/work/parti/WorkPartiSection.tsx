@@ -1,13 +1,17 @@
 import { useState } from 'react';
-import { ArrowDown, ArrowUp, Plus } from 'lucide-react';
+import { ArrowDown, ArrowUp, MoreHorizontal, Pencil, X } from 'lucide-react';
 import { Button } from '../../../ui/Button';
 import { ConfirmDialog } from '../../../ui/ConfirmDialog';
+import { MenuButton } from '../../../ui/MenuButton';
+import { buttonClassName } from '../../../ui/buttonStyles';
+import { cn } from '../../../../lib/utils';
 import { workService } from '../../../../services/workService';
 import type { PartyConflict, WorkParty } from '../../../../types/work';
 import { PracticeLink } from '../PracticeLink';
 import { MUTED, ReadError, ReadSkeleton, WriteError } from '../WorkRegisterParts';
 import { useWorkRead, useWorkWrite } from '../WorkRegisterRead';
 import { CONFLICT_BY, PARTY_ROLE_LABEL, SIDE_LABEL, roleText } from '../rubrica/rubricaLabels';
+import { QUADRO_HEADING, QUADRO_LIST, QUADRO_SECOND } from '../workStyles';
 import { PartyAdd, PartyEdit } from './PartyForm';
 
 /** Who a conflict is about, by the subject the core names. */
@@ -15,9 +19,11 @@ const conflictName = (conflict: PartyConflict, parties: WorkParty[]): string | n
   parties.find((p) => p.subject.id === conflict.subjectId)?.subject.name ?? null;
 
 /**
- * The practice's «Parti»: who is in it, with role, side and order, and the warning of conflict (a warning, never a
- * block). `practice` is the practice's code. A subject already in the practice with the same role is refused by the
- * core (`party_exists`), in its own words.
+ * The practice's «Parti», a block of its «Quadro» (R9): who is in it, with role, side and order, and the warning of
+ * conflict (a warning, never a block). `practice` is the practice's code. A row is a name over its role; what is done
+ * to it — its place in the order, «Modifica», «Togli dalla pratica» — is in the row's «⋯», so the block fits the
+ * Quadro's narrow column. A subject already in the practice with the same role is refused by the core
+ * (`party_exists`), in its own words.
  */
 export function WorkPartiSection({ practice }: { practice: string }) {
   const { data, failed, loading, retry } = useWorkRead(() => workService.parties(practice), `parties:${practice}`);
@@ -41,7 +47,10 @@ export function WorkPartiSection({ practice }: { practice: string }) {
 
   return (
     <section aria-labelledby="work-parti" className="grid gap-3">
-      <h3 id="work-parti" tabIndex={-1} data-focus-fallback className="text-base font-semibold text-ink-900 dark:text-ink-50">Parti</h3>
+      <div className="flex items-baseline justify-between gap-2.5">
+        <h3 id="work-parti" tabIndex={-1} data-focus-fallback className={QUADRO_HEADING}>Parti</h3>
+        {data && !adding && <Button variant="link" onClick={() => setAdding(true)}>Aggiungi<span className="sr-only"> una parte</span></Button>}
+      </div>
       {loading && <ReadSkeleton />}
       {failed && !data && <ReadError what="le parti" onRetry={retry} />}
       {data && data.conflicts.length > 0 && (
@@ -64,24 +73,32 @@ export function WorkPartiSection({ practice }: { practice: string }) {
       )}
       {data && items.length === 0 && !adding && <p className={`text-sm ${MUTED}`}>Nessuna parte: aggiungi il cliente e la controparte.</p>}
       {items.length > 0 && (
-        <ol aria-label="Parti della pratica" className="divide-y divide-slate-200 dark:divide-slate-800">
+        <ol aria-label="Parti della pratica" className={QUADRO_LIST}>
           {items.map((party, index) => (
-            <li key={party.id} className="py-2">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <div className="min-w-0 flex-1 basis-56">
-                  <p className="break-words text-sm font-medium text-ink-900 dark:text-ink-50">{party.subject.name}</p>
-                  <p className={`text-xs ${MUTED}`}>
+            <li key={party.id} className="border-b border-ink-200 py-1 dark:border-ink-800">
+              <div className="flex items-center gap-x-2">
+                <div className="min-w-0 flex-1 py-1">
+                  <p className="break-words text-sm text-ink-900 dark:text-ink-50">{party.subject.name}</p>
+                  <p className={QUADRO_SECOND}>
                     {PARTY_ROLE_LABEL[party.role]} · {SIDE_LABEL[party.side]}
                     {party.label ? ` · ${party.label}` : ''}
                     {party.proceeding ? ` · procedimento ${party.proceeding}` : ''}
                   </p>
                 </div>
-                <div className="flex flex-wrap gap-1">
-                  <Button size="lg" variant="quiet" className="min-w-11 px-0" aria-label={`Sposta su ${party.subject.name}`} disabled={busy || index === 0} onClick={() => move(index, -1)} icon={<ArrowUp size={16} aria-hidden />}>{''}</Button>
-                  <Button size="lg" variant="quiet" className="min-w-11 px-0" aria-label={`Sposta giù ${party.subject.name}`} disabled={busy || index === items.length - 1} onClick={() => move(index, 1)} icon={<ArrowDown size={16} aria-hidden />}>{''}</Button>
-                  <Button size="lg" variant="quiet" disabled={busy} aria-expanded={editing === party.id} onClick={() => setEditing(editing === party.id ? null : party.id)}>Modifica<span className="sr-only"> {party.subject.name}</span></Button>
-                  <Button size="lg" variant="quiet" disabled={busy} onClick={(e) => setAsking({ party, origin: e.currentTarget })}>Togli<span className="sr-only"> {party.subject.name}</span></Button>
-                </div>
+                <MenuButton
+                  label={`Azioni su ${party.subject.name}`}
+                  align="right"
+                  triggerClassName={cn(buttonClassName('quiet', 'lg'), 'min-w-11 px-0')}
+                  items={[
+                    { label: 'Sposta su', icon: ArrowUp, disabled: busy || index === 0, onSelect: () => void move(index, -1) },
+                    { label: 'Sposta giù', icon: ArrowDown, disabled: busy || index === items.length - 1, onSelect: () => void move(index, 1) },
+                    { label: 'Modifica', icon: Pencil, disabled: busy, onSelect: () => setEditing(editing === party.id ? null : party.id) },
+                    // The confirmation grows from the row's «⋯», which has the focus back by then.
+                    { label: 'Togli dalla pratica', icon: X, danger: true, separatorBefore: true, disabled: busy, onSelect: (_event, trigger) => { if (trigger) setAsking({ party, origin: trigger }); } },
+                  ]}
+                >
+                  <MoreHorizontal size={18} aria-hidden />
+                </MenuButton>
               </div>
               {editing === party.id && <PartyEdit party={party} onClose={() => setEditing(null)} />}
             </li>
@@ -89,11 +106,7 @@ export function WorkPartiSection({ practice }: { practice: string }) {
         </ol>
       )}
       <WriteError message={error} />
-      {adding ? (
-        <PartyAdd practice={practice} onClose={() => setAdding(false)} />
-      ) : (
-        data && <div><Button size="lg" variant="secondary" icon={<Plus size={16} aria-hidden />} onClick={() => setAdding(true)}>Aggiungi una parte</Button></div>
-      )}
+      {adding && <PartyAdd practice={practice} onClose={() => setAdding(false)} />}
       <ConfirmDialog
         open={asking !== null}
         origin={asking?.origin ?? null}

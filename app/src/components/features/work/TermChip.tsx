@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Check } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { CONTROL_RADIUS, PILL_RADIUS } from '../../ui/controlStyles';
@@ -17,6 +18,14 @@ const TONE: Record<TermTone, string> = {
 };
 
 const CHIP = cn('inline-flex min-h-[22px] items-center gap-1.5 whitespace-nowrap px-2.5 font-sans text-xs font-semibold leading-none tabular-nums', PILL_RADIUS);
+
+/**
+ * A small label in one of the term's tones, for what is said beside a term in the same voice: a practice's state
+ * («Attiva» in the green of a term kept). The words say it; the tone only repeats it.
+ */
+export function ToneChip({ tone, children, className }: { tone: TermTone; children: ReactNode; className?: string }) {
+  return <span data-tone={tone} className={cn(CHIP, TONE[tone], className)}>{children}</span>;
+}
 
 /**
  * How far a term is, said in days: «scaduto da 3 giorni», «oggi», «domani», «tra 23 giorni», «nessun termine»; a term

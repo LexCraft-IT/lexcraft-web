@@ -14,6 +14,10 @@ import {
   Plus,
   History,
   ArrowLeftRight,
+  MoreHorizontal,
+  ChevronDown,
+  CalendarPlus,
+  Upload,
 } from 'lucide-react';
 import { AttributionChip } from '../bulletin/AttributionChip';
 import { useNavigate } from 'react-router-dom';
@@ -48,6 +52,8 @@ import { removeFromDossierAndTable } from '../practice/inDossier';
 import { DossierTasksPanel } from '../planner/DossierTasksPanel';
 import { DeadlineCard } from '../../../features/deadlines/DeadlineCard';
 import { SegmentedTabs } from '../../ui/SegmentedTabs';
+import { PageTabs } from '../../ui/PageTabs';
+import { useInDesktopApp } from '../../../hooks/useInDesktopApp';
 import { useChosenTabInView } from '../../ui/useChosenTabInView';
 import { scrollParentOf } from '../practice/practiceView';
 import { DossierChronology } from './DossierChronology';
@@ -70,15 +76,18 @@ import { cn } from '../../../lib/utils';
 import { PageFrame } from '../../layout/PageFrame';
 import { sectionOfDossierKind } from '../../../features/sections/useSection';
 import { HEADER_BUTTON, HEADER_ICON_BUTTON } from './dossierStyles';
+import { QUADRO_HEADING } from '../work/workStyles';
+import { buttonClassName } from '../../ui/buttonStyles';
+import { TaskDialog } from '../planner/TaskDialog';
 import { Button } from '../../ui/Button';
 import { BackLink } from '../../ui/BackLink';
-import { WorkCode } from '../work/WorkCode';
 import { WORK_FOLDED_VIEWS, WORK_SECTIONS, workSectionOf, type WorkSection } from '../work/workLabels';
 import { WriteError } from '../work/WorkRegisterParts';
 import { useDossierWork } from '../work/useDossierWork';
 
 // Work's pieces of the page (the desktop app's): loaded only once there is a practice to draw, so the web never fetches them.
-const WorkPracticeStatus = lazy(() => import('../work/WorkPracticePage').then(m => ({ default: m.WorkPracticeStatus })));
+const PracticeHead = lazy(() => import('../work/PracticeHead').then(m => ({ default: m.PracticeHead })));
+const PracticeEyebrow = lazy(() => import('../work/PracticeHead').then(m => ({ default: m.PracticeEyebrow })));
 const WorkPracticeSection = lazy(() => import('../work/WorkPracticePage').then(m => ({ default: m.WorkPracticeSection })));
 
 type ToastType = 'success' | 'error' | 'info';
@@ -124,16 +133,23 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
   };
   // `?vista=atti` opens on the acts; `?vista=lettura` (LC54), the reading, is «Fonti» now (LC86); `?vista=compiti`, and
   // Work's sections (`quadro`, `procedimenti`), are where the old practice's address leads; `?vista=diario` (the diary is
-  // in «Cronologia» since W2) is read as «Cronologia».
+  // in «Cronologia» since W2) is read as «Cronologia». With no `vista` the page opens on its first tab: «Quadro» in the
+  // desktop app, where a dossier is a practice (R9), «Fonti» on the web.
+  const inApp = useInDesktopApp();
   const [askedView, setView] = useState<DossierView>(() => {
     const vista = new URLSearchParams(window.location.search).get('vista');
     if (vista === 'diario') return WORK_FOLDED_VIEWS.diario;
-    // `?vista=tempo|addebiti`, the two tabs «Contabilità» took in (T169), open it.
+    if (vista === null && inApp) return 'quadro';
+    // `?vista=tempo|addebiti`, the two tabs «Contabilità» took in (T169), open it; `?vista=parti` opens «Quadro» (R9).
     return vista === 'atti' || vista === 'compiti' || vista === 'cronologia' ? vista : workSectionOf(vista) ?? 'fonti';
   });
-  // W2: with a practice the dossier's «Compiti» are in «Quadro», not a tab: asked for (an old address), «Quadro» is
-  // shown, and waited for while the practice is read, as Work's sections are; with none, «Compiti» as before.
-  const asked: DossierView = askedView === 'compiti' && (work.card || work.pending) ? WORK_FOLDED_VIEWS.compiti : askedView;
+  // W2, R9: with a practice the dossier's «Compiti» are in «Quadro» and its «Atti» in «Atti e documenti», not tabs:
+  // asked for (an old address), the tab that holds them is shown. «Compiti» is waited for while the practice is read,
+  // as Work's sections are; with no practice, «Compiti» and «Atti» as before.
+  const asked: DossierView =
+    askedView === 'compiti' && (work.card || work.pending) ? WORK_FOLDED_VIEWS.compiti
+    : askedView === 'atti' && work.card ? WORK_FOLDED_VIEWS.atti
+    : askedView;
   // A section of Work waits for its practice (and shows no tab where there is none). While the practice is still being
   // read the page stays on the section the address asked for, empty, so it opens already there — never «Fonti» first
   // and then a change; once the read says there is no practice, «Fonti» (or «Compiti», when that was asked).
@@ -144,15 +160,16 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
     // A study dossier has no «Cronologia» (an address left from a practice: `DossierPage` keeps the query).
     : asked === 'cronologia' && studio ? 'fonti'
     : asked;
-  // Where the dossier's tasks are drawn: their own tab, or «Quadro» with a practice (W2).
-  const tasksView: DossierView = work.card ? WORK_FOLDED_VIEWS.compiti : 'compiti';
-  // The tabs, in their order (one list for the row and the entrance's direction). W2: with a practice one row and nothing
-  // twice — the sources and the acts, then the practice (Quadro with its tasks, the proceedings, the chronology with the
-  // diary), then its parties, money and documents; without, the dossier's four.
+  // The tabs, in their order (one list for the row and the entrance's direction). R9: a practice has six, in the order
+  // of the work — «Quadro» (its terms, tasks and parties), «Procedimenti», «Atti e documenti», «Fonti», «Diario» (its
+  // diary, then the dated facts of its sources), «Contabilità»; a dossier with no practice has its own four.
   const workTabs = !!work.card || (!!workSection && work.pending);
+  // In the desktop app, while the practice is read the head keeps its place empty: never the dossier's line of facts and
+  // its row of buttons first and the practice's head after. On the web the dossier's head is drawn at once.
+  const awaitingPractice = inApp && !work.card && work.pending;
   const chronologyTab: DossierView[] = studio ? [] : ['cronologia'];
   const tabOrder: ReadonlyArray<DossierView> = workTabs
-    ? ['fonti', 'atti', 'quadro', 'procedimenti', ...chronologyTab, ...WORK_SECTIONS.map((section) => section.id).filter((id) => id !== 'quadro' && id !== 'procedimenti')]
+    ? ['quadro', 'procedimenti', 'documenti', 'fonti', ...chronologyTab, 'contabilita']
     : ['fonti', 'atti', 'compiti', ...chronologyTab];
   // Work's tabs come once its card is read: the chosen one is looked for again then.
   const tabStrip = useChosenTabInView<HTMLDivElement>(`${view}|${work.card ? 'work' : ''}`);
@@ -181,6 +198,8 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
   const [pdfProgress, setPdfProgress] = useState<{ done: number; total: number } | null>(null);
   const [pdfDialogOpen, setPdfDialogOpen] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  // «Aggiungi» → «Impegno», with a practice: the Agenda's own window, this practice already chosen.
+  const [addingImpegno, setAddingImpegno] = useState(false);
 
   // D7b: the flag again as the page mounts (it may have been switched since the app started); no polling.
   useEffect(() => { void loadAssistantFeatures(); }, []);
@@ -509,6 +528,71 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
     </div>
   );
 
+  // R9: a practice's head has one full button, «Aggiungi», and the rest in «Altre azioni» — seven controls in a row said
+  // nothing of which is the main one. The Forum's state menu shows beside them only once the practice is published.
+  const practiceActions = work.card && (
+    <>
+      {dossier.published && (
+        <DossierForumActions dossier={dossier} showToast={showToast} buttonClassName={HEADER_BUTTON} onPublish={() => setPublishing(true)} publishOpen={publishing} />
+      )}
+      <MenuButton
+        label="Aggiungi"
+        align="right"
+        triggerClassName={cn(buttonClassName('primary'), 'min-w-11 whitespace-nowrap')}
+        items={[
+          { label: 'Impegno: udienza, termine o compito', icon: CalendarPlus, onSelect: () => setAddingImpegno(true) },
+          { label: 'Articoli da una norma', icon: TreeDeciduous, separatorBefore: true, onSelect: () => setTreeNavigatorAct(null) },
+          { label: 'Nota', icon: StickyNote, onSelect: () => setNoteTarget({ heading: 'Aggiungi una nota alla pratica' }) },
+          { label: 'Cerca un articolo', icon: Search, onSelect: () => navigate('/') },
+        ]}
+      >
+        <Plus size={16} aria-hidden />
+        Aggiungi
+        <ChevronDown size={14} aria-hidden />
+      </MenuButton>
+      <MenuButton
+        label="Altre azioni sulla pratica"
+        align="right"
+        triggerClassName={HEADER_ICON_BUTTON}
+        items={[
+          { label: 'Modifica', icon: Edit2, onSelect: () => setEditing(true) },
+          { label: dossier.isPinned ? 'Togli dai preferiti' : 'Aggiungi ai preferiti', icon: Star, onSelect: () => toggleDossierPin(dossier.id) },
+          { label: 'Confronta versioni', icon: ArrowLeftRight, onSelect: () => setComparing(true) },
+          { label: 'Esporta in PDF', icon: Download, separatorBefore: true, onSelect: () => setPdfDialogOpen(true), disabled: !!pdfProgress },
+          { label: 'Copia link di condivisione', icon: Share2, onSelect: () => void copyShareLink() },
+          { label: 'Esporta in JSON', icon: FileJson, onSelect: exportDossierJSON },
+          { label: snapshotBusy ? 'Salvo lo snapshot…' : 'Salva snapshot', icon: History, onSelect: () => void handleCreateSnapshot(), disabled: snapshotBusy },
+          ...(dossier.published ? [] : [{
+            label: 'Pubblica nel Forum', icon: Upload, onSelect: () => setPublishing(true),
+            disabled: dossier.forumBlocked === true || dossier.items.length === 0,
+          }]),
+          // With a Work practice the dossier is not deleted (the core answers 409): the trash takes the practice.
+          { label: 'Sposta nel cestino', icon: Trash2, danger: true, separatorBefore: true, disabled: work.trashBusy, onSelect: () => void work.trash() },
+        ]}
+      >
+        <MoreHorizontal size={18} aria-hidden />
+      </MenuButton>
+    </>
+  );
+
+  // The dossier's tasks and its «Termini»: a tab of their own, or inside «Quadro» with a practice.
+  const dossierTasks = (
+    <>
+      <DossierTasksPanel dossierId={dossier.id} quadro={!!work.card} />
+      {dossier.kind !== 'studio' && <DeadlineCard dossierId={dossier.id} />}
+    </>
+  );
+
+  const tagList = dossier.tags && dossier.tags.length > 0 && (
+    <ul aria-label="Etichette" className="flex flex-wrap gap-1.5">
+      {dossier.tags.map((tag) => (
+        <li key={tag} className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+          {tagLabel(tag)}
+        </li>
+      ))}
+    </ul>
+  );
+
   const emptyDossier = (
     <div className="bg-slate-50 dark:bg-slate-800/50 rounded-lg border-2 border-dashed border-slate-200 dark:border-slate-700">
       <EmptyState
@@ -552,31 +636,41 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
         width={windowsBeside ? 'full' : 'work'}
         // A name of one long word (a file's, an address) wraps too, as a task's title does: never a page wider than a phone.
         title={work.card ? (
-          // The practice's code in front, small, as Work's card had it; the breadcrumb ends with both.
-          <span className="[overflow-wrap:anywhere]" data-bar-leaf={`${work.card.practice.code} ${dossier.title}`}>
-            <span className="mr-2 align-middle text-sm"><WorkCode code={work.card.practice.code} /></span>{dossier.title}
+          // R9: over the name, the practice's code and state in a label's small capitals; the breadcrumb ends with code and name.
+          <span className="block [overflow-wrap:anywhere]" data-bar-leaf={`${work.card.practice.code} ${dossier.title}`}>
+            <Suspense fallback={null}>
+              <PracticeEyebrow card={work.card}>
+                {dossier.isPinned && (
+                  <span className="inline-flex items-center gap-1 normal-case tracking-normal text-amber-800 dark:text-amber-300">
+                    <Star size={12} aria-hidden className="fill-current" /> Tra i preferiti
+                  </span>
+                )}
+              </PracticeEyebrow>
+            </Suspense>
+            {dossier.title}
           </span>
         ) : <span className="[overflow-wrap:anywhere]">{dossier.title}</span>}
         kicker={sectionOfDossierKind(dossier.kind)}
         line={dossier.description || undefined}
+        action={practiceActions || undefined}
       >
         <div>
+        {work.card ? (
+          // R9: the practice in four boxes — client, authority, R.G., next term — in the place of a line of facts.
+          <div className="mb-6 grid gap-3">
+            <Suspense fallback={null}><PracticeHead card={work.card} /></Suspense>
+            <WriteError message={work.trashError} />
+            {tagList}
+            {dossier.sourceSuggestionId && <AttributionChip author={dossier.originalAuthor} />}
+            {addingImpegno && (
+              <TaskDialog section="work" defaults={{ dossierId: dossier.id }} practice={work.card.practice.code} onClose={() => setAddingImpegno(false)} />
+            )}
+          </div>
+        ) : awaitingPractice ? (
+          <div aria-hidden data-practice-head-pending className="mb-6 h-32" />
+        ) : (
         <div className="-mt-3 mb-6 space-y-2 border-b border-slate-200 pb-4 dark:border-slate-800">
-          {work.card && (
-            <>
-              <Suspense fallback={null}><WorkPracticeStatus card={work.card} /></Suspense>
-              <WriteError message={work.trashError} />
-            </>
-          )}
-          {dossier.tags && dossier.tags.length > 0 && (
-            <ul aria-label="Etichette" className="flex flex-wrap gap-1.5">
-              {dossier.tags.map((tag) => (
-                <li key={tag} className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                  {tagLabel(tag)}
-                </li>
-              ))}
-            </ul>
-          )}
+          {tagList}
           <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-slate-600 dark:text-slate-400">
             {dossier.isPinned && (
               <span className="inline-flex items-center gap-1 text-amber-800 dark:text-amber-300">
@@ -589,6 +683,7 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
           </p>
           <div className="pt-2">{actions}</div>
         </div>
+        )}
 
         {/* «Modifica» opens here, under the header, in the page (LC107, L-73). */}
         <EditDossierPanel dossier={editing ? dossier : null} onClose={() => setEditing(false)} onSave={handleUpdateDossier} className="mb-6" />
@@ -641,45 +736,71 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
         {/* In «Fonti» the act's own head sticks at the top while reading (#529, Papiniano): the tabs scroll away there,
             or the two sticky heads overlap and the tabs vanish under it. */}
         <div ref={tabStrip} className={cn('-mx-2 mb-6 px-2 py-2', view !== 'fonti' && 'sticky-veil sticky top-0 z-10')}>
+        {workTabs ? (
+          // R9: a practice's six tabs, words on a line with a rule under the chosen one (`PageTabs`); each says how many
+          // things it holds where that is a number worth reading.
+          <PageTabs
+            tabs={tabOrder.map((id) => {
+              if (id === 'fonti') return { id, label: 'Fonti', count: dossier.items.length };
+              if (id === 'cronologia') return { id, label: 'Diario' };
+              if (id === 'procedimenti') return { id, label: 'Procedimenti', count: work.card?.proceedings.length };
+              if (id === 'documenti') return { id, label: 'Atti e documenti', count: attiCount === null && work.documents === null ? undefined : (attiCount ?? 0) + (work.documents ?? 0) };
+              return { id, label: WORK_SECTIONS.find((section) => section.id === id)?.label ?? id };
+            })}
+            value={view}
+            onChange={chooseView}
+            label="Sezioni della pratica"
+            panelId={VIEW_PANEL}
+          />
+        ) : (
         <SegmentedTabs
           tabs={tabOrder.map((id) => {
             if (id === 'fonti') return { id, label: 'Fonti', extra: <span className="relative text-xs tabular-nums text-slate-500 dark:text-slate-400">{dossier.items.length}</span> };
             if (id === 'atti') return { id, label: 'Atti', extra: attiCount === null ? undefined : <span className="relative text-xs tabular-nums text-slate-500 dark:text-slate-400">{attiCount}</span> };
             if (id === 'compiti') return { id, label: 'Compiti' };
-            // LC137: the facts by date, in a pratica di lavoro only (as its deadlines); with a practice, its diary too (W2).
-            if (id === 'cronologia') return { id, label: 'Cronologia' };
-            return { id, label: WORK_SECTIONS.find((section) => section.id === id)?.label ?? id };
+            // LC137: the facts by date, in a pratica di lavoro only (as its deadlines).
+            return { id, label: 'Cronologia' };
           })}
           value={view}
           onChange={chooseView}
           label="Viste della pratica"
           panelId={VIEW_PANEL}
-          // With Work's tabs the row is wider than a phone: the row scrolls, not the page.
           className="w-fit max-w-full overflow-x-auto"
           // The tabs whole on a 390 px phone (LC54): less padding below `sm`.
           tabClassName="gap-1.5 px-2.5 font-sans sm:gap-2 sm:px-4"
           // LC113 (the consultant on #640 and #660): segments of 44 px on a phone (the track 48) and 32 in a track of 36 from md, 4 px corners, as Learn's period (#657).
           size="sm"
         />
+        )}
         </div>
         <div id={VIEW_PANEL} role="tabpanel" aria-labelledby={`${VIEW_PANEL}-tab-${view}`} className="-mx-2 min-h-[calc(100dvh-8rem)] overflow-x-clip px-2">
-        {work.card && workSection && (
+        {/* «Quadro» stays mounted once the practice is read, hidden under another tab: the dossier's tasks are in it
+            (W2, R9), and a task being written survives a change of tab. */}
+        {work.card && (
+          <div hidden={view !== 'quadro'} className={entrance('quadro')} style={entranceStyle}>
+            <Suspense fallback={null}>
+              <WorkPracticeSection card={work.card} section="quadro" onSection={chooseView} tasks={dossierTasks} />
+            </Suspense>
+          </div>
+        )}
+        {work.card && workSection && workSection !== 'quadro' && (
           <div key={workSection} className={entrance(workSection)} style={entranceStyle}>
             <Suspense fallback={null}><WorkPracticeSection card={work.card} section={workSection} /></Suspense>
           </div>
         )}
-        {/* The dossier's tasks and «Termini»: their own tab, or under «Quadro»'s events with a practice (W2). Kept mounted. */}
-        <div hidden={view !== tasksView} className={cn(entrance(tasksView), work.card && 'mt-5')} style={entranceStyle}>
-          <DossierTasksPanel dossierId={dossier.id} />
-          {dossier.kind !== 'studio' && <DeadlineCard dossierId={dossier.id} />}
-        </div>
+        {/* Without a practice the dossier's tasks and «Termini» are their own tab. Kept mounted. */}
+        {!work.card && (
+          <div hidden={view !== 'compiti'} className={entrance('compiti')} style={entranceStyle}>
+            {dossierTasks}
+          </div>
+        )}
         {dossier.kind !== 'studio' && (
           <div hidden={view !== 'cronologia'} className={entrance('cronologia')} style={entranceStyle}>
             {/* With a practice, its diary first (W2): what was done and decided, then the dated facts of its sources. */}
             {work.card && view === 'cronologia' && (
               <div className="mb-8"><Suspense fallback={null}><WorkPracticeSection card={work.card} section="diario" /></Suspense></div>
             )}
-            {work.card && <h2 className="mb-3 text-base font-semibold text-ink-900 dark:text-ink-50">Le date delle fonti e delle note</h2>}
+            {work.card && <h2 className={cn(QUADRO_HEADING, 'mb-3')}>Le date delle fonti e delle note</h2>}
             <DossierChronology
               items={dossier.items}
               onOpen={(entry) => {
@@ -690,7 +811,9 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
             />
           </div>
         )}
-        <div hidden={view !== 'atti'} className={entrance('atti')} style={entranceStyle}>
+        {/* The dossier's acts: their own tab, or under the practice's documents in «Atti e documenti» (R9). Kept mounted. */}
+        <div hidden={view !== 'atti' && view !== 'documenti'} className={cn(entrance(view === 'documenti' ? 'documenti' : 'atti'), view === 'documenti' && 'mt-8')} style={entranceStyle}>
+          {view === 'documenti' && <h2 className={cn(QUADRO_HEADING, 'mb-3')}>Atti</h2>}
           <DossierAttiPanel dossierId={dossier.id} onCount={setAttiCount} />
         </div>
         {/* «Fonti» (LC86): the reading — each act a block, each article a closed row that opens in place —, then the
