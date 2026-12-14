@@ -68,18 +68,19 @@ export const WORK_PATH = {
 } as const;
 
 /**
- * The tabs Work adds to its dossier's page (`?vista=`), the practice's own sections. R9 (G-816): a practice has six
- * tabs in the order of the work — «Quadro», «Procedimenti», «Atti e documenti», «Fonti», «Diario», «Contabilità» —,
- * four of them Work's (here) and two the dossier's («Fonti», and its chronology, which with a practice is «Diario»).
- * What was a tab and is one no longer lives inside another: the dossier's «Compiti» and the practice's «Parti» in
- * «Quadro», its «Atti» in «Atti e documenti», the diary in «Diario» (W2: nothing twice on screen); their old addresses
- * still lead there (`WORK_SECTION_MOVED`, `WORK_FOLDED_VIEWS`).
+ * The tabs Work adds to its dossier's page (`?vista=`), the practice's own sections. R9 (G-816) and G-792: a practice
+ * has seven tabs in the order of the work — «Quadro», «Procedimenti», «Atti», «Documenti», «Fonti», «Diario»,
+ * «Contabilità» —, four of them Work's (here) and three the dossier's («Atti», «Fonti», and its chronology, which with
+ * a practice is «Diario»). «Atti» and «Documenti» stay two (Guglielmo, 14 Dec 2026: «Atti sono il prodotto, documenti
+ * sono il materiale»). What was a tab and is one no longer lives inside another: the dossier's «Compiti» and the
+ * practice's «Parti» in «Quadro», the diary in «Diario» (W2: nothing twice on screen); their old addresses still lead
+ * there (`WORK_SECTION_MOVED`, `WORK_FOLDED_VIEWS`).
  */
 export const WORK_SECTIONS = [
   { id: 'quadro', label: 'Quadro' },
   { id: 'procedimenti', label: 'Procedimenti' },
-  // The practice's documents, with the dossier's acts under them.
-  { id: 'documenti', label: 'Atti e documenti' },
+  // The practice's documents: the material (the acts, the product, are the dossier's own tab).
+  { id: 'documenti', label: 'Documenti' },
   // «Tempo e spese» and «Addebiti e incassi» are one tab since T169: the practice's accounts in one place.
   { id: 'contabilita', label: 'Contabilità' },
 ] as const;
@@ -97,5 +98,5 @@ export function workSectionOf(vista: string | null): WorkSection | null {
   return WORK_SECTIONS.find((section) => section.id === vista)?.id ?? WORK_SECTION_MOVED[vista] ?? null;
 }
 
-/** The dossier's views that live inside another where it has a practice (W2, R9): an old `?vista=` lands where they are. */
-export const WORK_FOLDED_VIEWS = { compiti: 'quadro', diario: 'cronologia', atti: 'documenti' } as const;
+/** The dossier's views that live inside another where it has a practice (W2): an old `?vista=` lands where they are. */
+export const WORK_FOLDED_VIEWS = { compiti: 'quadro', diario: 'cronologia' } as const;
