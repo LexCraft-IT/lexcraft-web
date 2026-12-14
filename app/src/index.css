@@ -1902,8 +1902,9 @@
   --tw-ring-offset-shadow: 0 0 #0000;
 }
 :focus-visible:not(input, textarea, select) {
-  outline: 1.5px solid var(--focus-line);
-  outline-offset: 1px;
+  /* Rifinitura 2 (1, «il fuoco»): 2 px, 2 px off the control, so it reads on a tinted row too (it was 1.5 on 1). */
+  outline: 2px solid var(--focus-line);
+  outline-offset: 2px;
 }
 :focus:not(:focus-visible, input, textarea, select) { outline: none; }
 :is(input, textarea, select):is(:focus, :focus-visible):not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [aria-invalid="true"]),
@@ -2001,4 +2002,27 @@
   .sa-rail { display: none; }
   .sa-view { scrollbar-width: auto; }
   .sa-view::-webkit-scrollbar { display: revert; }
+}
+
+/* ═══ Rifinitura 2 · the states (T184, rif-cerca) ═══════════════════════════════════════════════════════════════════
+   What stands in while a page arrives (`ui/Skeleton`, `Bone`, `SourcePageSkeleton`): the page's own shape in grey, a
+   slow wave across it, flat under reduced motion. Pietra's ink-200 at two strengths, no new colour. */
+.vlx-bone {
+  background: linear-gradient(90deg,
+    color-mix(in oklab, var(--color-ink-200) 60%, transparent) 0%,
+    color-mix(in oklab, var(--color-ink-200) 90%, transparent) 40%,
+    color-mix(in oklab, var(--color-ink-200) 60%, transparent) 80%);
+  background-size: 220% 100%;
+  animation: vlx-bone-wave 1400ms ease-in-out infinite;
+}
+.dark .vlx-bone {
+  background-image: linear-gradient(90deg,
+    color-mix(in oklab, var(--color-ink-800) 60%, transparent) 0%,
+    color-mix(in oklab, var(--color-ink-800) 95%, transparent) 40%,
+    color-mix(in oklab, var(--color-ink-800) 60%, transparent) 80%);
+}
+@keyframes vlx-bone-wave { from { background-position: 120% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .vlx-bone { animation: none; background: color-mix(in oklab, var(--color-ink-200) 90%, transparent); }
+  .dark .vlx-bone { background: color-mix(in oklab, var(--color-ink-800) 95%, transparent); }
 }

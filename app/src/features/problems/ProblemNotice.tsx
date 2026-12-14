@@ -3,6 +3,7 @@ import { CloudOff, Hourglass, Info, Library, SearchX, WifiOff, X } from 'lucide-
 import { Button } from '../../components/ui/Button';
 import { IconButton } from '../../components/ui/IconButton';
 import { cn } from '../../lib/utils';
+import { STATE_BLOCK, STATE_TITLE } from './stateStyles';
 import { ConnectOnlinePanel } from '../onlineAccess/ConnectOnlinePanel';
 import type { SourceProblem, SourceProblemKind } from '../../utils/sourceProblem';
 
@@ -21,6 +22,8 @@ interface ProblemNoticeProps {
   onDismiss?: () => void;
   /** Another way on, beside «Riprova» (a link to the act's index, …). */
   action?: ReactNode;
+  /** A `block`'s place: centred on a page or a panel, `start` at the edge of a column of text (the reader). */
+  align?: 'center' | 'start';
   className?: string;
 }
 
@@ -42,56 +45,56 @@ const ICONS: Record<SourceProblemKind, typeof Info> = {
  * signs in (`ConnectOnlinePanel`) when there is a request to run again. Not red: a mistyped number or a source that
  * does not answer is not the reader's fault, and red keeps its meaning (Pietra).
  */
-export function ProblemNotice({ problem, layout = 'inline', onRetry, onDismiss, action, className }: ProblemNoticeProps) {
+export function ProblemNotice({ problem, layout = 'inline', align = 'center', onRetry, onDismiss, action, className }: ProblemNoticeProps) {
   if (problem.kind === 'sign_in' && onRetry) {
     return <ConnectOnlinePanel className={cn(layout === 'toast' ? 'w-full max-w-md p-4 shadow-md' : 'p-3', className)} onConnected={onRetry} />;
   }
   const Icon = ICONS[problem.kind];
+  const role = problem.kind === 'empty' ? 'status' : 'alert';
   const retry = problem.retry && onRetry ? (
-    <Button type="button" size="sm" variant={layout === 'inline' ? 'secondary' : 'primary'} onClick={onRetry}>
+    <Button type="button" size={layout === 'block' ? 'md' : 'sm'} variant={layout === 'inline' ? 'secondary' : 'primary'} onClick={onRetry}>
       Riprova
     </Button>
   ) : null;
-  const actions = retry || action ? <div className="flex flex-wrap items-center gap-2">{retry}{action}</div> : null;
+  const actions = retry || action ? <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2">{retry}{action}</div> : null;
 
   if (layout === 'block') {
+    // Rifinitura 2, «gli stati»: the empty place's voice (`EmptyState`): a title in EB Garamond, what to do under it,
+    // the one action. No icon: the words say it. `align="start"` inside a column of text (the reader), centred elsewhere.
     return (
-      <div role={problem.kind === 'empty' ? 'status' : 'alert'} data-problem={problem.kind} className={cn('px-4 py-12 text-center md:py-16', className)}>
-        <Icon aria-hidden size={28} className="mx-auto mb-4 text-slate-500 dark:text-slate-400" />
-        <h3 className="mb-2 font-serif text-[22px] font-normal leading-tight text-slate-900 dark:text-slate-50">{problem.title}</h3>
-        <p className="mx-auto mb-6 max-w-md text-sm text-slate-600 dark:text-slate-300">{problem.reason}</p>
-        {actions && <div className="flex justify-center">{actions}</div>}
+      <div
+        role={role}
+        data-problem={problem.kind}
+        className={cn(STATE_BLOCK, align === 'center' ? 'mx-auto justify-items-center px-4 py-12 text-center md:py-16' : 'justify-items-start py-1', className)}
+      >
+        <h3 className={STATE_TITLE}>{problem.title}</h3>
+        <p className="text-pretty">{problem.reason}</p>
+        {actions && <div className="mt-2.5">{actions}</div>}
       </div>
     );
   }
 
   const toast = layout === 'toast';
+  // Rifinitura 2 (C1, C2): one icon, no box around it; the title says what, the line says what to do.
   return (
     <div
-      role={problem.kind === 'empty' ? 'status' : 'alert'}
+      role={role}
       data-problem={problem.kind}
       className={cn(
-        'flex items-start gap-3',
-        toast && 'rounded-lg border border-slate-200 bg-card p-4 shadow-md dark:border-slate-800 dark:bg-slate-900',
+        'grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-0.5 font-sans text-[13px] leading-[19px] text-ink-600 dark:text-ink-400',
+        toast && 'w-full rounded-[14px] border border-ink-300 bg-card py-[13px] pl-3.5 pr-3 shadow-lg dark:border-ink-700',
         className,
       )}
     >
-      <div
-        className={cn(
-          'flex shrink-0 items-center justify-center rounded-md bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
-          toast ? 'size-10' : 'size-8',
-        )}
-      >
-        <Icon aria-hidden size={toast ? 20 : 16} />
+      <Icon aria-hidden size={18} className="mt-px text-ink-600 dark:text-ink-400" />
+      <div className="min-w-0">
+        <p className="font-semibold text-ink-900 dark:text-ink-50">{problem.title}</p>
+        <p className="text-pretty">{problem.reason}</p>
+        {actions && <div className="mt-1.5">{actions}</div>}
       </div>
-      <div className="min-w-0 flex-1 space-y-1">
-        <p className="text-sm font-semibold text-slate-900 dark:text-slate-50">{problem.title}</p>
-        <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">{problem.reason}</p>
-        {actions && <div className="pt-1">{actions}</div>}
-      </div>
-      {onDismiss && (
-        <IconButton size="sm" onClick={onDismiss} aria-label="Chiudi l’avviso" icon={<X aria-hidden />} className="shrink-0" />
-      )}
+      {onDismiss ? (
+        <IconButton size="sm" onClick={onDismiss} aria-label="Chiudi l’avviso" icon={<X aria-hidden />} className="-mr-0.5 -mt-1 shrink-0" />
+      ) : <span aria-hidden />}
     </div>
   );
 }

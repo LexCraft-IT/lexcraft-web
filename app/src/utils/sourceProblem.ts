@@ -42,6 +42,8 @@ export interface SourceProblem {
   reason: string;
   /** Whether the same request may succeed if asked again («Riprova»). */
   retry: boolean;
+  /** An article not in its act: the one a typo away, as the act writes it, when the core found one (C1). */
+  nearestArticle?: string;
 }
 
 /** What was asked, so the words can name it: an article as the search asks it. */
@@ -114,12 +116,25 @@ export function problemFromAnswer(status: number, body: unknown, asked?: AskedNo
   if (app && detail) return { kind: 'app', title: app.title, reason: detail, retry: app.retry };
 
   if (code === 'article_not_in_act' || (status === 404 && /non presente/i.test(error) && !code)) {
+    // C1 (rifinitura 2): the act named in full where it is a code («Il codice civile non ha un art. 20433»), the last
+    // article and the nearest one when the core says them (`last_article`, `nearest_article`, contract 2.1.0).
     const label = askedLabel(asked);
+    const act = asked?.act_type?.trim().toLowerCase() ?? '';
+    const article = asked?.article?.trim() ?? '';
+    const last = text(record.last_article);
+    const nearest = text(record.nearest_article);
+    const title = article && /^codice /.test(act) && !asked?.annex
+      ? `Il ${act} non ha un art. ${article}`
+      : article && act === 'costituzione' ? `La Costituzione non ha un art. ${article}`
+      : label ? `${label} non esiste` : 'Articolo non trovato';
     return {
       kind: 'article_not_in_act',
-      title: label ? `${label} non esiste` : 'Articolo non trovato',
-      reason: 'L’atto non ha un articolo con questo numero: controlla il numero e cerca di nuovo.',
+      title,
+      reason: last
+        ? `L’ultimo articolo è il ${last}. Controlla il numero.`
+        : 'L’atto non ha un articolo con questo numero: controlla il numero e cerca di nuovo.',
       retry: false,
+      ...(nearest ? { nearestArticle: nearest } : {}),
     };
   }
   if (status === 404) {

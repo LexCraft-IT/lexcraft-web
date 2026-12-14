@@ -27,6 +27,7 @@ import { cn } from '../../lib/utils';
 import { Z_INDEX } from '../../constants/zIndex';
 import { FindWindow } from '../features/search/FindWindow';
 import { GlobalSearch } from '../features/search/GlobalSearch';
+import { OfflineStrip } from '../../features/problems/OfflineStrip';
 import { SearchField } from '../features/search/SearchField';
 import { closeFindWindow, isWorkspaceCovered, toggleFindWindow } from '../../utils/findWindowControl';
 import { closeCompare, forgetCompareOpened, useCompare, useCompareOpened } from '../../hooks/useCompare';
@@ -523,6 +524,9 @@ export function Layout() {
             <div data-palette-slot="" className="absolute bottom-0 left-12 right-4 flex h-14 items-center empty:hidden md:right-[10.5rem]" />
           </div>
         )}
+
+        {/* Rifinitura 2: without the network, a strip that says what still works. */}
+        <OfflineStrip />
 
         {/* The search (⌘K): its field grows in the bar above, its lists are a band here, under the bars, that pushes the
             page down (L-75: nothing over the content). */}
