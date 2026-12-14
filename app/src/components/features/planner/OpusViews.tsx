@@ -20,6 +20,7 @@ import { AgendaFilters } from '../work/AgendaFilters';
 import { WorkEventList, WorkReadError } from '../work/WorkAgendaLoad';
 import { workStore } from '../work/workStore';
 import { useAgendaFilter, useWorkAgenda, withoutLinked } from '../work/useWorkAgenda';
+import { agendaSentence, dayTitle } from '../work/agendaWords';
 import { QuickAddField } from './QuickAddField';
 import { useUndatedImpegni } from '../work/impegni/useUndatedImpegni';
 import type { Optimistic } from './taskActions';
@@ -225,16 +226,18 @@ export function TodayView() {
   const titleOf = (id: string) => dossiers.find((d) => d.id === id)?.title ?? 'Pratica';
   // Work's Agenda: today's hearings and terms above the tasks; the tasks made from an event are that event's.
   const agenda = useWorkAgenda({ person: '', area: '' });
+  // A day's group: a title of the page in Work's Agenda («Oggi» with the day in full), the planner's short form elsewhere.
+  const workDay = (day: string, today: string) => (agenda.enabled ? { heading: dayTitle(day, today).title, second: dayTitle(day, today).second, title: true } : { heading: blockHeading(day, today) });
   const onToday = agenda.enabled ? agenda.events.filter((event) => event.open && event.effectiveDate === agenda.today) : [];
   const eventsToday = onToday.length > 0 && agenda.today !== null && (
-    <TaskGroup key="events" foldKey="today:events" heading="Udienze e termini di oggi" count={onToday.length}>
+    <TaskGroup key="events" foldKey="today:events" heading="Udienze e termini di oggi" title count={onToday.length}>
       <WorkEventList label="Udienze e termini di oggi" events={onToday} today={agenda.today} />
     </TaskGroup>
   );
   // A task entered with no date stays so: it is listed at the foot of Oggi, as «Senza data».
   const undated = useUndatedImpegni(agenda.enabled);
   const undatedGroup = (day: string, optimistic: Optimistic) => undated.tasks.length > 0 && (
-    <TaskGroup key="undated" foldKey="today:undated" heading="Senza data" count={undated.tasks.length}>
+    <TaskGroup key="undated" foldKey="today:undated" heading="Senza data" title={agenda.enabled} count={undated.tasks.length}>
       <TaskList label="Senza data" tasks={undated.tasks} today={day} optimistic={undated.wrap(optimistic)} subtasksOpen withSubtasks />
     </TaskGroup>
   );
@@ -242,6 +245,8 @@ export function TodayView() {
     <ViewFrame
       view="today"
       heading={agenda.enabled ? 'Oggi' : 'Scadenziario'}
+      // Work's Agenda says the day and what expires before its rows (rifinitura 2), once the week is read.
+      line={agenda.enabled && agenda.today && !agenda.loading && !agenda.failed ? agendaSentence(agenda.events, agenda.today) : undefined}
       defaults={(day) => ({ plannedDate: day })}
       select={agenda.enabled ? (tasks) => withoutLinked(tasks, agenda.linkedTaskIds) : undefined}
       more={onToday.length > 0 || undated.tasks.length > 0}
@@ -268,17 +273,17 @@ export function TodayView() {
           <>
             {eventsToday}
             {missedDeadline.length > 0 && (
-              <TaskGroup foldKey="today:missed" heading="Termini scaduti" count={missedDeadline.length}>
+              <TaskGroup foldKey="today:missed" heading="Termini scaduti" title={agenda.enabled} count={missedDeadline.length}>
                 <TaskList label="Termini scaduti" tasks={missedDeadline} today={day} optimistic={optimistic} subtasksOpen withSubtasks />
               </TaskGroup>
             )}
             {late.length > 0 && (
-              <TaskGroup foldKey="today:late" heading="In ritardo" count={late.length}>
+              <TaskGroup foldKey="today:late" heading="In ritardo" title={agenda.enabled} count={late.length}>
                 <TaskList label="In ritardo" tasks={late} today={day} optimistic={optimistic} subtasksOpen withSubtasks />
               </TaskGroup>
             )}
             {rest.length > 0 && (
-              <TaskGroup foldKey="today:today" heading={blockHeading(day, day)} count={rest.length}>
+              <TaskGroup foldKey="today:today" {...workDay(day, day)} count={rest.length}>
                 <TaskList label={dayHeading(day, day)} tasks={rest} today={day} optimistic={optimistic} subtasksOpen withSubtasks dayShown={day} />
               </TaskGroup>
             )}
@@ -301,6 +306,8 @@ export function UpcomingView() {
   // Work's Agenda («Settimana»): the week's events join the tasks, per day, filtered by person or area; online it is the tasks.
   const filter = useAgendaFilter();
   const agenda = useWorkAgenda(filter);
+  // A day's group: a title of the page in Work's Agenda («Oggi» with the day in full), the planner's short form elsewhere.
+  const workDay = (day: string, today: string) => (agenda.enabled ? { heading: dayTitle(day, today).title, second: dayTitle(day, today).second, title: true } : { heading: blockHeading(day, today) });
   const select = (day: string) => {
     setChosen(day);
     // The content scroller alone moves, so the block's heading stops just under the strip where it sticks (its `top`,
@@ -357,7 +364,7 @@ export function UpcomingView() {
         return (
           <>
             {urgent.length > 0 && (
-              <TaskGroup foldKey="upcoming:urgent" heading="Da guardare subito" count={urgent.length}>
+              <TaskGroup foldKey="upcoming:urgent" heading="Da guardare subito" title={agenda.enabled} count={urgent.length}>
                 <WorkEventList label="Date passate o mancanti" events={urgent} today={today} />
               </TaskGroup>
             )}
@@ -365,14 +372,14 @@ export function UpcomingView() {
               const listed = byDay.get(day) ?? [];
               const dayEvents = eventsOn(day);
               return (
-                <TaskGroup key={day} anchorId={`opus-day-${day}`} foldKey={`upcoming:${day}`} heading={blockHeading(day, today)} count={listed.length + dayEvents.length}>
+                <TaskGroup key={day} anchorId={`opus-day-${day}`} foldKey={`upcoming:${day}`} {...workDay(day, today)} count={listed.length + dayEvents.length}>
                   {dayEvents.length > 0 && <WorkEventList label={`Eventi: ${dayHeading(day, today)}`} events={dayEvents} today={today} />}
                   {listed.length > 0 && <TaskList label={dayHeading(day, today)} tasks={listed} today={today} optimistic={optimistic} subtasksOpen withSubtasks dayShown={day} />}
                 </TaskGroup>
               );
             })}
             {later.length > 0 && (
-              <TaskGroup foldKey="upcoming:later" heading="Più avanti" count={later.length}>
+              <TaskGroup foldKey="upcoming:later" heading="Più avanti" title={agenda.enabled} count={later.length}>
                 <WorkEventList label="Più avanti" events={later} today={today} />
               </TaskGroup>
             )}

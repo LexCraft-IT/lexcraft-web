@@ -154,8 +154,11 @@ describe('WorkPracticePage', () => {
     expect(within(rows[0]).getByText('scaduto da 5 giorni')).toHaveAttribute('data-term', 'overdue');
     // A hearing says its time under its day; a term a rule computed says the rule's norm, an unvalidated rule says so.
     expect(rows[1]).toHaveTextContent('gio 18 marore 9:30');
-    expect(await within(rows[2]).findByText('Esempio normativo · perentorio')).toBeInTheDocument();
-    expect(rows[3]).toHaveTextContent('regola non validata');
+    expect(await within(rows[2]).findByText('Esempio normativo')).toBeInTheDocument();
+    expect(rows[2]).toHaveTextContent('perentorio');
+    expect(rows[3]).toHaveTextContent('regola non convalidata');
+    // The practice is not named on its own page.
+    expect(within(terms).queryByRole('link')).toBeNull();
     expect(rows[3]).toHaveTextContent('La data si è spostata per un sabato');
     // Its words open the event's sheet.
     await userEvent.click(within(rows[1]).getByRole('button', { name: 'Prima udienza' }));
