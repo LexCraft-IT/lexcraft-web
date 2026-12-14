@@ -64,7 +64,7 @@ const COURTS = {
   cassazione: { authority: 'Cass.', source: 'Archivio della Cassazione', where: 'nell’archivio pubblico della Cassazione', none: 'Nessuna decisione negli ultimi cinque anni dell’archivio pubblico della Cassazione.', down: 'L’archivio della Cassazione non risponde in questo momento.' },
   corte_costituzionale: { authority: 'Corte cost.', source: 'Dati aperti della Corte costituzionale', where: 'tra le decisioni della Corte costituzionale', none: 'Nessuna decisione della Corte costituzionale con queste parole.', down: 'I dati della Corte costituzionale non rispondono in questo momento.' },
   giustizia_amministrativa: { authority: 'G.A.', source: 'giustizia-amministrativa.it', where: 'sul portale della giustizia amministrativa', none: 'Nessun provvedimento della giustizia amministrativa con queste parole.', down: 'Il portale della giustizia amministrativa non risponde in questo momento.' },
-  // core #910: HUDOC's own search, the judgments in English and French only (never a translation)
+  // core #910, #937: HUDOC's own search, in English, French and the Italian translations; the original judgment is shown
   corte_edu: { authority: 'Corte EDU', source: 'HUDOC', where: 'tra le sentenze della Corte EDU', none: 'Nessuna sentenza della Corte EDU con queste parole. HUDOC cerca in inglese, in francese e nelle traduzioni italiane, che non coprono tutte le sentenze: prova anche le parole in inglese o in francese.', down: 'HUDOC, l’archivio della Corte EDU, non risponde in questo momento.' },
 } as const;
 /** A row of the administrative courts names its own court (core #899): the list holds all three. */
