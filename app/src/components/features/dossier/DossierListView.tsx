@@ -46,7 +46,6 @@ import { useIsDesktop } from '../../../hooks/useIsDesktop';
 import { DOSSIER_PAGE } from '../../../features/sections/pageNames';
 import { PageFrame } from '../../layout/PageFrame';
 import { CARD_GRID_COLUMNS } from '../../layout/frame';
-import { Illustration } from '../../ui/Illustration';
 import { Arrive } from '../../ui/Arrive';
 import { DossierListSkeleton } from '../../ui/Skeleton';
 import { useInDesktopApp } from '../../../hooks/useInDesktopApp';
@@ -505,26 +504,27 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
               <EmptyState variant="dossier" title="Nessun risultato" description="Prova a modificare i filtri di ricerca." />
             </div>
           ) : (
-            // No dossier yet (S7c): what a dossier is for and the two ways to begin; no drawing since LC21.
-            <section aria-labelledby="dossier-list-empty" className="col-span-full mx-auto flex w-full max-w-lg flex-col items-center px-2 py-10 text-center md:py-16">
-              {/* LC35: the empty folder, an engraving. */}
-              <Illustration name="dossier-vuoti" className="mb-5 h-28 w-28" />
-              <h2 id="dossier-list-empty" className="font-serif text-[22px] font-normal leading-tight text-slate-900 dark:text-slate-50">
-                {practiceForm ? 'Nessuna pratica, per ora' : sectionKind ? `Nessuna ${kindLabel(sectionKind).toLowerCase()}` : 'Nessuna pratica creata'}
-              </h2>
-              {/* In the app (R8): what a practice is, and the two ways to begin. */}
-              <p className="mt-3 text-slate-700 dark:text-slate-300">
-                {practiceForm
+            // No dossier yet (S7c): the states' one voice (`EmptyState`, rifinitura 2) — the empty folder's engraving (LC35),
+            // what a dossier is for and the way to begin. In the app (R8) the words say what a practice is, and the
+            // import is the second way in.
+            <div className="col-span-full">
+              <EmptyState
+                variant="dossier"
+                art="dossier-vuoti"
+                title={practiceForm ? 'Nessuna pratica, per ora' : sectionKind ? `Nessuna ${kindLabel(sectionKind).toLowerCase()}` : 'Nessuna pratica creata'}
+                description={practiceForm
                   ? 'Una pratica tiene insieme cliente, procedimento, termini, documenti e fonti. Creala dal cliente: i termini si calcolano dall’udienza.'
                   : 'Qui compariranno le tue pratiche.'}
-              </p>
-              <div className="mt-8 flex w-full flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:items-center sm:gap-4">
-                <Button type="button" onClick={() => setIsModalOpen(true)} className="sm:whitespace-nowrap" icon={<FolderPlus size={16} aria-hidden />}>
-                  {practiceForm ? 'Crea la prima pratica' : 'Crea la tua prima pratica'}
-                </Button>
-                {practiceForm && <Button type="button" variant="link" onClick={triggerFileImport}>Importa da un file</Button>}
-              </div>
-            </section>
+                action={(
+                  <>
+                    <Button type="button" onClick={() => setIsModalOpen(true)} className="sm:whitespace-nowrap" icon={<FolderPlus size={16} aria-hidden />}>
+                      {practiceForm ? 'Crea la prima pratica' : 'Crea la tua prima pratica'}
+                    </Button>
+                    {practiceForm && <Button type="button" variant="link" onClick={triggerFileImport}>Importa da un file</Button>}
+                  </>
+                )}
+              />
+            </div>
           )
         ) : (
           filteredDossiers.map((dossier, idx) => {

@@ -533,8 +533,9 @@ describe('DossierListView — cards and the empty list (S7c)', () => {
     appStore.setState({ dossiers: [], practices: [], activePracticeId: null, searchTrigger: null, searchQueue: [] });
     sectionStore.setState({ section: 'opus', dossierKind: 'lavoro' });
     render(<MemoryRouter><DossierListView onSelect={() => {}} showToast={() => {}} /></MemoryRouter>);
-    const empty = screen.getByRole('region', { name: 'Nessuna pratica, per ora' });
-    expect(empty).toHaveClass('mx-auto', 'items-center', 'text-center');
+    // The states' one voice (`EmptyState`, rifinitura 2), centred.
+    const empty = screen.getByRole('heading', { name: 'Nessuna pratica, per ora' }).closest<HTMLElement>('[data-variant="dossier"]')!;
+    expect(empty).toHaveClass('mx-auto', 'justify-items-center', 'text-center');
     // LC35: the empty folder's engraving over the heading, decorative; the other pictures are the buttons' icons.
     expect(empty.firstElementChild).toHaveAttribute('data-illustration', 'dossier-vuoti');
     expect(empty.firstElementChild).toHaveAttribute('aria-hidden', 'true');
@@ -554,7 +555,7 @@ describe('DossierListView — cards and the empty list (S7c)', () => {
     appStore.setState({ dossiers: [], practices: [], activePracticeId: null, searchTrigger: null, searchQueue: [] });
     sectionStore.setState({ section: 'gymnasium', dossierKind: 'studio' });
     render(<MemoryRouter><DossierListView onSelect={() => {}} showToast={() => {}} /></MemoryRouter>);
-    const empty = screen.getByRole('region', { name: 'Nessuna pratica di studio' });
+    const empty = screen.getByRole('heading', { name: 'Nessuna pratica di studio' }).closest<HTMLElement>('[data-variant="dossier"]')!;
     expect(within(empty).getByRole('button', { name: 'Crea la tua prima pratica' })).toBeInTheDocument();
     expect(within(empty).queryByRole('button', { name: 'Importa da un file' })).toBeNull();
   });

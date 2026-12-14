@@ -3074,7 +3074,8 @@ It is **grouped by act** (spec `docs/superpowers/specs/2026-10-04-dossier-per-at
   own count (`countdown`, «mancano 3 giorni») stays the tasks'. The cards and the table (`DossierRows`) are the study
   dossiers', on the web, where nothing of Work is read; in the app, while Work's status is on its way, the list waits
   for it rather than drawing the cards first. With no dossier in the section no search, order or view is drawn over the
-  empty list, and in the app its words say what a practice is and offer «Crea la prima pratica» and «Importa da un file».
+  empty list, which is the states' `EmptyState` with the empty folder's engraving; in the app its words say what a
+  practice is and offer «Crea la prima pratica» and «Importa da un file».
   A dossier's page with a Work practice (the desktop app, `useDossierWork`) has one row of tabs with nothing twice (W2,
   the memo of 12 December, point 15): «Fonti», «Atti», «Quadro» (the practice's data and events, then the dossier's
   «Compiti» and «Termini»), «Procedimenti», «Cronologia» (the practice's diary, then the dated facts of the sources and
@@ -3599,7 +3600,7 @@ meant to stay split; add new features as new files, not inside the shells:
   wraps under the order; every button and menu of `features/dossier/` is a common one (`pratiche.guard.test.ts`: a
   bare `<button>` or `<select>` only with `bare-button: <reason>` on the line above); on a phone the title keeps its row with «⋯» — «Importa da file JSON», «Cestino (n)» — and «+», M1; the cards since S7c: an EB Garamond title, the
   counts in one line from `countsParts`, «Creato il …», the quick open and «⋯»
-  always there at 44 px; with no dossier, a composed empty state, words and two actions, no drawing since LC21;
+  always there at 44 px; with no dossier, the states' `EmptyState` with the empty folder's engraving, its words and the way to begin;
   «Modifica pratica» and «Importa una pratica» open in the page since LC107 (L-73; `EditDossierPanel`,
   `ImportDossierPanel` on `ui/Expand`): at the top of the list (a share link's `?import=` is read there) and under the
   dossier's header; an import the server cut short (its caps, a 409 in Italian, G-576) stays open and says how many
