@@ -713,6 +713,12 @@ export function formatCitationLabel(parsed: ParsedCitationData): string {
 /** Where `renderArticleHtml` opens the update notes. The text is escaped, so no text spells it. */
 const NOTES_OPEN = '<div class="vlx-updates">';
 
+/** The article's own words in its rendered text: what comes before the update notes (all of it, where there are none). */
+export function htmlBeforeNotes(html: string): string {
+  const at = html.indexOf(NOTES_OPEN);
+  return at < 0 ? html : html.slice(0, at);
+}
+
 /** `wrapCitationsInHtml` up to the update notes, whose citations the renderer has already drawn (`citationMarks`). */
 export function wrapCitationsBeforeNotes(html: string, defaultNorma?: NormaContext): string {
   const at = html.indexOf(NOTES_OPEN);

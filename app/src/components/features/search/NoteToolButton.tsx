@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { MessageCircle, MessageSquarePlus } from 'lucide-react';
+import { MessageSquarePlus, StickyNote } from 'lucide-react';
 import { useAppStore } from '../../../store/useAppStore';
 import type { NoteKind } from '../../../utils/inkTargets';
 import { cn } from '../../../lib/utils';
@@ -18,12 +18,19 @@ export interface NoteToolButtonProps {
    * «Nota personale». Without, the button is the toggle alone, and the tool writes personal notes.
    */
   gloss?: boolean;
+  /** Each kind's word beside its icon, «Nota» and «Glossa», where the bar has room for words (from `beside`; R5, G-812). */
+  labelled?: boolean;
+  /**
+   * Why it cannot be used now (a past text takes no note): the tools stay in their place, off, and their tooltip says
+   * why (F22: they used to go without a word).
+   */
+  lockedReason?: string;
 }
 
-/** The kinds as the menu and the button name them. */
-const KINDS: Record<NoteKind, { name: string; description: string }> = {
-  note: { name: 'Nota personale', description: 'La vedi solo tu, accanto al testo' },
-  gloss: { name: 'Glossa', description: 'Una discussione con i colleghi sul passo' },
+/** The kinds as the menu and the button name them, and each one's word in a bar that has words. */
+const KINDS: Record<NoteKind, { name: string; description: string; word: string }> = {
+  note: { name: 'Nota personale', description: 'La vedi solo tu, accanto al testo', word: 'Nota' },
+  gloss: { name: 'Glossa', description: 'Una discussione con i colleghi sul passo', word: 'Glossa' },
 };
 
 /**
@@ -35,7 +42,7 @@ const KINDS: Record<NoteKind, { name: string; description: string }> = {
  * composer); chosen with words selected, it opens that editor on them, else it turns the tool on with it. Its press
  * keeps the selection: it is read as the press starts. What it writes is the session's.
  */
-export function NoteToolButton({ triggerClassName, className, gloss = false }: NoteToolButtonProps) {
+export function NoteToolButton({ triggerClassName, className, gloss = false, labelled = false, lockedReason }: NoteToolButtonProps) {
   const on = useAppStore((s) => s.readingTool === 'note');
   const chosen = useAppStore((s) => s.noteToolKind);
   const setReadingTool = useAppStore((s) => s.setReadingTool);
@@ -65,19 +72,23 @@ export function NoteToolButton({ triggerClassName, className, gloss = false }: N
   };
   const toggle = (k: NoteKind) => {
     const label = `Strumento nota (${KINDS[k].name.toLowerCase()})`;
-    const pressed = on && kind === k;
-    const hint = pressed
-      ? `${label}: acceso. Premi per spegnerlo, o Esc`
-      : `${label}: ${KINDS[k].description.toLowerCase()}. Con del testo selezionato la apre su quelle parole; senza, accende lo strumento`;
-    const Icon = k === 'gloss' ? MessageCircle : MessageSquarePlus;
+    const pressed = on && kind === k && !lockedReason;
+    const hint = lockedReason
+      ? `${label}: ${lockedReason}`
+      : pressed
+        ? `${label}: acceso. Premi per spegnerlo, o Esc`
+        : `${label}: ${KINDS[k].description.toLowerCase()}. Con del testo selezionato la apre su quelle parole; senza, accende lo strumento`;
+    // The note's own sheet, as its lists and its marks draw it; the gloss is a comment one adds for the others.
+    const Icon = k === 'gloss' ? MessageSquarePlus : StickyNote;
     return (
       // bare-button: a tool of the reading bars, in the bar's own look (`triggerClassName`: `Button`'s quiet in the article's).
       <button
         key={k}
         type="button"
-        aria-pressed={pressed}
+        aria-pressed={lockedReason ? undefined : pressed}
         aria-label={label}
         title={hint}
+        disabled={Boolean(lockedReason)}
         onPointerDown={readAtPress}
         // The selection stays where it is: the button never takes it (nor the focus) from the text.
         onMouseDown={(event) => event.preventDefault()}
@@ -91,6 +102,8 @@ export function NoteToolButton({ triggerClassName, className, gloss = false }: N
         )}
       >
         <Icon size={16} aria-hidden />
+        {/* Its word, where the bar has room for words: the name stays the tool's whole one (`aria-label`). */}
+        {labelled && !lockedReason && <span aria-hidden data-tool-word="" className="hidden beside:inline">{KINDS[k].word}</span>}
       </button>
     );
   };
