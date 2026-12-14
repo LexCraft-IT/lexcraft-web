@@ -3,13 +3,15 @@ import { createPortal } from 'react-dom';
 import { MenuSurface } from '../ui/MenuSurface';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence, LayoutGroup, useReducedMotion } from 'framer-motion';
-import { Bookmark, Plug, Search, BellRing, Folder, FolderOpen, CalendarCheck, MessagesSquare, Clock, Moon, Sun, Settings, LogOut, Shield, Keyboard, Scale, Network, ScrollText, Bug, Repeat, ChartColumn, Layers, ClipboardCheck, PanelLeftClose, PanelLeftOpen, PenLine, Route, LayoutDashboard, BookUser, Banknote, ShieldCheck, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, Bookmark, GraduationCap, Plug, Search, Users, BellRing, Folder, FolderOpen, CalendarCheck, MessagesSquare, Clock, Moon, Sun, Settings, LogOut, Shield, Keyboard, Scale, Network, ScrollText, Bug, Repeat, ChartColumn, Layers, ClipboardCheck, PanelLeftClose, PanelLeftOpen, PenLine, Route, LayoutDashboard, BookUser, Banknote, ShieldCheck, type LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { isMerltEnabled } from '../../features/merlt/featureFlag';
 import { isMerltGraphEnabled } from '../../features/merlt/graph/featureFlag';
 import { SectionSwitcher } from '../../features/sections/SectionSwitcher';
 import { SectionTabs } from '../../features/sections/SectionTabs';
 import { useSection } from '../../features/sections/useSection';
+import { homeOn } from '../../features/sections/sections';
+import { getOnlineState, openOnWeb } from '../../services/localOnline';
 import { PALETTE_SHORTCUT, focusSearchField } from '../../utils/searchFieldControl';
 import { useAuth } from '../../hooks/useAuth';
 import { useForumNotifications } from '../../hooks/useForumNotifications';
@@ -322,6 +324,77 @@ function NavGroup({ name, heading, unnamed, layout, children }: { name: string; 
   );
 }
 
+/** The pages of LexCraft online the app's bar leads to (G-788): Learn and the Forum live on the web. */
+const WEB_LINKS: readonly { label: string; path: string; icon: LucideIcon }[] = [
+  { label: 'Learn', path: '/learn', icon: GraduationCap },
+  { label: 'Forum', path: '/forum', icon: Users },
+];
+
+/**
+ * Whether this app can open LexCraft online in the browser: a build with an online origin (`/local/online` says
+ * `available`). Asked once, in the app only; without an origin the links are not drawn, as they would lead nowhere.
+ */
+function useWebLinksAvailable(inApp: boolean): boolean {
+  const [available, setAvailable] = useState(false);
+  useEffect(() => {
+    if (!inApp) return undefined;
+    let live = true;
+    getOnlineState().then(
+      (state) => live && setAvailable(state?.available === true),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [inApp]);
+  return inApp && available;
+}
+
+/**
+ * A link of the app's bar to a page of LexCraft online (G-788, Guglielmo 14/12): Learn and the Forum, at the bar's foot.
+ * It asks the app to open the page in the system browser (`openOnWeb`); the window stays where it is. The arrow says it
+ * leaves the app, and so does the name.
+ */
+function WebLink({ label, path, icon: Icon, layout, onOpened }: { label: string; path: string; icon: LucideIcon; layout: SidebarLayout; onOpened: (said: string) => void }) {
+  const { shown, hide, handlers } = useSidebarLabel();
+  const [el, setEl] = useState<HTMLButtonElement | null>(null);
+  const words = layout !== 'rail';
+  const name = `${label}, si apre nel browser`;
+  return (
+    <button
+      ref={setEl}
+      type="button"
+      aria-label={name}
+      onClick={() => {
+        hide();
+        openOnWeb(path).then(
+          () => onOpened(`${label} si apre nel browser.`),
+          () => onOpened('Non riesco ad aprire il browser: riprova tra poco.'),
+        );
+      }}
+      {...(words ? {} : handlers)}
+      className={cn(
+        "flex shrink-0 items-center rounded-full text-sm transition-colors duration-(--dur-pop)",
+        words ? cn("w-full gap-3 pl-3 pr-2", layout === 'drawer' ? "h-11" : "h-9") : "h-11 w-11",
+        SIDEBAR_TOGGLE_TEXT,
+        "hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100",
+        "focus-visible:outline-none ",
+      )}
+    >
+      <span className={cn("grid shrink-0 place-items-center", words ? "h-5 w-5" : "h-11 w-11")}><Icon size={words ? 18 : 20} strokeWidth={words ? 1.5 : 1.75} aria-hidden /></span>
+      {words && (
+        <>
+          <span aria-hidden className="min-w-0 flex-1 truncate whitespace-nowrap text-left text-sm font-medium">{label}</span>
+          <ArrowUpRight size={14} strokeWidth={1.5} aria-hidden className={cn("shrink-0", SIDEBAR_SMALL_TEXT)} />
+        </>
+      )}
+      <AnimatePresence>
+        {!words && shown && <SidebarTooltip anchor={el} label={label} hint="si apre nel browser" onDismiss={hide} />}
+      </AnimatePresence>
+    </button>
+  );
+}
+
 /** The desktop's control that narrows the bar to its icons or widens it to its words. */
 function WidthToggle({ layout, onToggle }: { layout: SidebarLayout; onToggle: () => void }) {
   const { shown, hide, handlers } = useSidebarLabel();
@@ -369,6 +442,11 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
   const gestionale = useWorkStatus().state === 'present';
   // Where each function lives (`config/surfaces.ts`): the user menu's entries ask it; the entries' links ask it themselves.
   const shown = useShownHere();
+  // The desktop app is Work alone (G-788): no switcher, Learn and the Forum open in the browser from the bar's foot.
+  const surface = useSurface() ?? 'web';
+  const inApp = surface === 'app';
+  const webLinks = useWebLinksAvailable(inApp);
+  const [webLinkSaid, setWebLinkSaid] = useState('');
   const todayCount = plannerStore((s) => s.todayCount?.work) ?? 0;
   const studyTodayCount = plannerStore((s) => s.todayCount?.learn) ?? 0;
   const forumTodayCount = plannerStore((s) => s.todayCount?.forum) ?? 0;
@@ -510,7 +588,8 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
       {/* Luca, 15 November: the wordmark centred over the section tabs and a step larger (150 px), not flush left. */}
       <div className={cn("flex shrink-0 items-center justify-center px-2.5", layout === 'rail' ? "h-12" : "h-16", layout === 'drawer' && "box-content pt-[env(safe-area-inset-top)]")}>
         <Link
-          to="/"
+          // Home: the app's practices (G-789), the web's search.
+          to={homeOn(surface)}
           aria-label="LexCraft"
           onClick={closeMobile}
           className={cn(
@@ -554,11 +633,14 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
           side padding, so a 44 px control in the 64 px rail sits where it sits in the wide bar. */}
       {/* LC21: with words the sections are a row of tabs under the logo (the prototype of 12 November); the rail, which four
           words would not fit, keeps the one button and its menu. */}
-      <div id="tour-section-switcher" className={cn("flex items-center", words ? "px-3 pb-3 pt-1" : "px-2.5 pt-1.5 pb-2 lg:p-0 lg:px-2.5 lg:h-16 border-b border-slate-100 dark:border-slate-800/50")}>
-        {words
-          ? <SectionTabs forumCount={forumNotifications.total} onChoose={closeMobile} inDrawer={layout === 'drawer'} />
-          : <SectionSwitcher forumCount={forumNotifications.total} onChoose={closeMobile} withName={false} inDrawer={false} />}
-      </div>
+      {/* Not in the desktop app, which is Work alone (G-788). */}
+      {!inApp && (
+        <div id="tour-section-switcher" className={cn("flex items-center", words ? "px-3 pb-3 pt-1" : "px-2.5 pt-1.5 pb-2 lg:p-0 lg:px-2.5 lg:h-16 border-b border-slate-100 dark:border-slate-800/50")}>
+          {words
+            ? <SectionTabs forumCount={forumNotifications.total} onChoose={closeMobile} inDrawer={layout === 'drawer'} />
+            : <SectionSwitcher forumCount={forumNotifications.total} onChoose={closeMobile} withName={false} inDrawer={false} />}
+        </div>
+      )}
 
       {/* Navigation */}
       {/* The one part that scrolls when the window is low (sixteen icons were 935 px tall): its labels are
@@ -610,11 +692,11 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
               <>
                 {/* Scadenziario, Ricerca, Dossier, then the tools that are coming (D-315, LC47, LC48). «Prossimi
                     giorni» and «Lista d'ingresso» are tabs of Work's page (`OpusPage`), «Rassegne» a link of the search page (LC8). */}
+                {/* The practices first: the app's first page (G-789). On the web this section is «Ricerca», its search alone. */}
+                {shown('practices') && <NavItem to="/pratiche" icon={Folder} label="Pratiche" onClick={closeMobile} id="tour-nav-dossier" layout={layout} />}
                 {gestionale && <NavItem to="/work/quadro" activeOn={['/work/registro', '/work/depositi', '/work/impostazioni']} icon={LayoutDashboard} label="Quadro" onClick={closeMobile} layout={layout} />}
                 {searchEntry('Ricerca', ['/rassegne', '/documents', '/considerando', '/provvedimenti'])}
                 <NavItem to="/work/scadenziario" activeOn={['/work/prossimi', '/work/mese', '/work/ingresso', '/work/cestino']} icon={CalendarCheck} label="Agenda" onClick={closeMobile} badgeCount={todayCount} badgeLabel={todayCountLabel(todayCount)} layout={layout} />
-                {/* The practices are the app's (G-775): on the web this section is «Ricerca», its search alone. */}
-                {shown('practices') && <NavItem to="/pratiche" icon={Folder} label="Pratiche" onClick={closeMobile} id="tour-nav-dossier" layout={layout} />}
                 {/* The gestionale's other places (phase 0 of the Work UI plan): where the core answers `/api/work/status` only. */}
                 {gestionale && (
                   <>
@@ -660,6 +742,15 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
         "flex flex-col items-start gap-0.5 border-t border-slate-200 dark:border-slate-800", words ? "px-3 py-3" : "px-2.5 py-4",
         layout === 'drawer' && "pb-[max(1rem,env(safe-area-inset-bottom))]",
       )}>
+        {/* G-788: Learn and the Forum, links to the browser, over the user's own controls. */}
+        {webLinks && (
+          <div role="group" aria-label="Sul web di LexCraft" className={cn("flex w-full flex-col items-start", words ? "gap-0.5 pb-2" : "gap-3 pb-3 md:gap-2")}>
+            {WEB_LINKS.map((link) => (
+              <WebLink key={link.path} {...link} layout={layout} onOpened={setWebLinkSaid} />
+            ))}
+            <p role="status" className="sr-only">{webLinkSaid}</p>
+          </div>
+        )}
         <button
           ref={userButtonRef}
           // With words the button shows the username, so its name says it too (label in name, WCAG 2.5.3).

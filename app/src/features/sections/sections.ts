@@ -31,9 +31,21 @@ export const SECTIONS: readonly Section[] = [
  */
 const SEARCH_SECTION: Section = { id: 'opus', name: 'Ricerca', line: 'Norme e sentenze, con le glosse della comunità', icon: Search, home: '/', homeName: 'Ricerca' };
 
-/** The sections as a surface shows them (`config/surfaces.ts`): Work where its Agenda is, else «Ricerca». */
+/** Work in the desktop app, which opens on its practices (G-789, Guglielmo 14/12: «Pratiche»). */
+const APP_WORK_SECTION: Section = { ...SECTIONS[0], home: '/pratiche', homeName: 'Pratiche' };
+
+/**
+ * The sections as a surface shows them (`config/surfaces.ts`): Work where its Agenda is, else «Ricerca». The desktop
+ * app is Work alone (G-788, Guglielmo 14/12): no switcher, Learn and the Forum are links to the browser at the bar's foot.
+ */
 export function sectionsOn(surface: Surface): readonly Section[] {
+  if (surface === 'app') return [APP_WORK_SECTION];
   return shownOn('agenda', surface) ? SECTIONS : SECTIONS.map((section) => (section.id === 'opus' ? SEARCH_SECTION : section));
+}
+
+/** The first page of a surface: the app's practices (G-789), the web's search. The logo leads there. */
+export function homeOn(surface: Surface): string {
+  return surface === 'app' ? APP_WORK_SECTION.home : '/';
 }
 
 /**

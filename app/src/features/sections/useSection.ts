@@ -120,6 +120,7 @@ export function useSection() {
   );
 
   const sections = availableSections(devMode, all);
+  // In the app, Work alone (G-788): a page of Learn or of the Forum, reached by an address, keeps Work's bar.
   const wanted = fromPath ?? stored;
   const section = sections.some((s) => s.id === wanted) ? wanted : 'opus';
 
