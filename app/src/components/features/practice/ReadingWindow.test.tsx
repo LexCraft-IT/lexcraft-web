@@ -168,8 +168,8 @@ describe('ReadingWindow (spec §4.1)', () => {
     draw(practiceId, [ref]);
     const window_ = windowOf(ref);
     expect(titleOf(ref)).toHaveTextContent('Tema: danno non patrimoniale');
-    // the window's title names the search: the view under it draws no second heading
-    expect(within(window_).queryByRole('heading', { level: 4 })).toBeNull();
+    // rifinitura 2: the window's bar is the frame; the page under it is titled by the words, never «Tema: …» again
+    expect(within(window_).getByRole('heading', { level: 4 })).toHaveTextContent('danno non patrimoniale');
     // the title, then one heading per court's group (h5), never «Tema: …» twice
     expect(within(window_).getAllByRole('heading', { name: /Tema: danno non patrimoniale/ })).toHaveLength(1);
     // the four courts, the two authorities and the Massimario's reviews (T175, C5)

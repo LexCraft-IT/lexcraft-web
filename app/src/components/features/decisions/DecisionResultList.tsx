@@ -1,5 +1,5 @@
 // apps/web/src/components/features/decisions/DecisionResultList.tsx
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Fragment as Keyed, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { RotateCw } from 'lucide-react';
 import { DECISION_PAGE_SIZE } from '../../../services/decisionSearchService';
 import { searchDecisionsCached } from '../../../utils/decisionSearchCache';
@@ -40,6 +40,9 @@ interface DecisionResultListProps {
   /** Told the count the source answered (0: none), or null while it is asked or when it failed: the topic page's
    *  toggles show it beside each court. */
   onTotal?: (total: number | null) => void;
+  /** A year's line between the rows where the year changes (the topic's page, rifinitura 2): many decisions in the
+   *  order of their dates read in blocks. */
+  yearHeads?: boolean;
 }
 
 /** What the archive's counts of years are of: the query, the archive asked and the mode answered. */
@@ -179,7 +182,7 @@ type ArchiveChoice = DecisionArchive | 'entrambi';
  * count of the public archive (last five years), never of "all" decisions. The archive is the
  * list's own state: it starts from what the route chooses and is not kept in the tab's query.
  */
-export function DecisionResultList({ query, besideId, backEntry, yearRange, yearsSource = 'cassazione', onTotal }: DecisionResultListProps) {
+export function DecisionResultList({ query, besideId, backEntry, yearRange, yearsSource = 'cassazione', onTotal, yearHeads = false }: DecisionResultListProps) {
   const refusedNoteId = useId();
   const sectionFilters = useCaseLawFilters();
   const filters = useMemo(
@@ -387,9 +390,18 @@ export function DecisionResultList({ query, besideId, backEntry, yearRange, year
 
       {shownHits.length > 0 && (
         <ul className="divide-y divide-slate-200 dark:divide-slate-700">
-          {shownHits.map((hit) => (
-            <Row key={decisionPath(hit.identita)} hit={hit} besideId={besideId} backEntry={backEntry} court={court} />
-          ))}
+          {shownHits.map((hit, index) => {
+            const year = yearHeads ? yearsOfHit(hit)[0]?.year : undefined;
+            const head = year !== undefined && (index === 0 || yearsOfHit(shownHits[index - 1])[0]?.year !== year);
+            return (
+              <Keyed key={decisionPath(hit.identita)}>
+                {head && (
+                  <li aria-hidden className="!border-t-0 pb-0.5 pt-3.5 font-serif text-[15px] italic text-ink-500 dark:text-ink-400">{year}</li>
+                )}
+                <Row hit={hit} besideId={besideId} backEntry={backEntry} court={court} />
+              </Keyed>
+            );
+          })}
         </ul>
       )}
 

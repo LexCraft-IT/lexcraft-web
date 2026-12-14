@@ -5,7 +5,8 @@ import { PageFrame } from '../../layout/PageFrame';
 import { articleDiscussionService } from '../../../services/articleDiscussionService';
 import type { CommunityFeedItem, CommunityThread } from '../../../types/community';
 import type { Materia } from '../../../types/studia';
-import { MATERIA_LABEL, anchorLabel } from '../studia/studiaLabels';
+import { MATERIA_LABEL } from '../studia/studiaLabels';
+import { count, rowTitle, sourceLabel } from './feedLabels';
 import { AcceptedMark, AuthorName, COMMUNITY_PATH, CommunityThreadView } from './CommunityThreadView';
 import { useOwnForumProfile } from '../../../hooks/useOwnForumProfile';
 import { buttonClassName } from '../../ui/buttonStyles';
@@ -22,20 +23,6 @@ import { ONLINE_SECTION_NOTES, isOnlineSection } from '../../../services/api';
 
 /** The Community's two views: the list, then a discussion opened from it. */
 const COMMUNITY_VIEWS = ['list', 'thread'] as const;
-
-const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
-/** The source as it is cited, as the discussion's own link says it (`CommunityTarget`): «art. 2056 c.c.», «Cass. civ., n. …». */
-function sourceLabel(item: CommunityFeedItem): string {
-  if (item.target.kind === 'decision') return item.decisionLabel ?? 'una sentenza';
-  return (item.articleUrn && anchorLabel({ urn: item.articleUrn })) || item.articleLabel || `art. ${item.articleId}`;
-}
-
-function rowTitle(item: CommunityFeedItem) {
-  if (item.deleted) return 'Discussione cancellata dall’autore';
-  if (item.title) return item.title;
-  return item.passage?.quote ? `«${item.passage.quote}»` : 'Discussione su un passo';
-}
 
 /**
  * The Forum's «Community» (`/forum/community`, one discussion at `/forum/community/:threadId`): the feed of every
@@ -231,10 +218,11 @@ function FeedRow({ item }: { item: CommunityFeedItem }) {
         to={`${COMMUNITY_PATH}/${encodeURIComponent(item.id)}`}
         // The title first for a screen reader, then what the row says around it.
         aria-label={`${rowTitle(item)}: ${[item.materia && MATERIA_LABEL[item.materia], item.user.username && `di ${item.user.username}`, `su ${sourceLabel(item)}`, count(item.replyCount, 'risposta', 'risposte'), count(item.voteCount, 'voto utile', 'voti utili'), item.acceptedCommentId && 'risposta accettata'].filter(Boolean).join(', ')}`}
-        className={cn('flex gap-4 rounded-lg px-2 py-4 transition-colors hover:bg-slate-100 dark:hover:bg-slate-900', FOCUS_RING)}
+        // Rifinitura 2: a line of an index, as the rest of the site's: no tile, a flat tint under the pointer.
+        className={cn('flex gap-4 py-3.5 pr-2 transition-colors duration-(--dur-press) hover:bg-ink-200/60 dark:hover:bg-ink-800/60', FOCUS_RING)}
       >
-        <span aria-hidden className="flex w-10 shrink-0 flex-col items-center pt-0.5 text-slate-600 dark:text-slate-400">
-          <span className="font-serif text-xl leading-none text-slate-900 tabular-nums dark:text-slate-50">{item.voteCount}</span>
+        <span aria-hidden className="flex w-[3.4rem] shrink-0 flex-col items-center pt-0.5 text-slate-600 dark:text-slate-400">
+          <span className="font-serif text-[25px] leading-none text-slate-900 tabular-nums dark:text-slate-50">{item.voteCount}</span>
           <span className="mt-1 text-[11px]">{item.voteCount === 1 ? 'utile' : 'utili'}</span>
         </span>
         <span className="min-w-0 flex-1">
@@ -248,7 +236,7 @@ function FeedRow({ item }: { item: CommunityFeedItem }) {
             {item.user.username && <AuthorName name={item.user.username} author={item.user} plain />}
             <span>su {sourceLabel(item)}</span>
           </span>
-          <span className="mt-1 block font-serif text-[19px] leading-snug text-slate-900 dark:text-slate-50">{rowTitle(item)}</span>
+          <span className="mt-1 block font-serif text-xl/[25px] text-slate-900 dark:text-slate-50">{rowTitle(item)}</span>
           {!item.deleted && item.excerpt && <span className="mt-1 line-clamp-2 block text-sm text-slate-700 dark:text-slate-300">{item.excerpt}</span>}
           <span className="mt-2 flex flex-wrap items-center gap-3 text-[13px] text-slate-600 dark:text-slate-400">
             <span>{count(item.replyCount, 'risposta', 'risposte')}</span>

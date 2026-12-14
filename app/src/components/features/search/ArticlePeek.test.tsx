@@ -28,6 +28,16 @@ describe('peekLines', () => {
     ]);
   });
 
+  it('drops Normattiva’s note calls at the end of a comma, in the preview only (C7b)', () => {
+    const text = "Art. 1284. \n\n (Saggio degli interessi). \n\n Questo rimane invariato per l'anno successivo. (129a) (140a) (260a)(276) (327)(336a) ((348))\n\n Se le parti non ne hanno determinato la misura, il saggio è pari a quello previsto. (242) \n\n Nel caso di cui al comma 2 (1) si applica.";
+    expect(peekLines(text).map((l) => l.text)).toEqual([
+      '(Saggio degli interessi).',
+      "Questo rimane invariato per l'anno successivo.",
+      'Se le parti non ne hanno determinato la misura, il saggio è pari a quello previsto.',
+      'Nel caso di cui al comma 2 (1) si applica.',
+    ]);
+  });
+
   it('says with an ellipsis that the body goes on after a line that ends at the limit', () => {
     const rubric = '(Saggio degli interessi).';
     const lines = peekLines(CC_1284, rubric.length);

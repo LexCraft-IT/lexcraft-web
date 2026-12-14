@@ -67,7 +67,7 @@ describe('EuCaseLawBlock', () => {
     const link = (await screen.findByText('Corte giust. UE, C-97/23')).closest('a')!;
     expect(link).toHaveAttribute('href', '/sentenze/corte-giustizia-ue/97/2023');
     expect(link).not.toHaveAttribute('target');
-    expect(screen.getByText('5 dicembre 2024')).toHaveAttribute('datetime', '2024-12-05');
+    expect(screen.getByText('5 dic. 2024')).toHaveAttribute('datetime', '2024-12-05');
     expect(screen.getByText('ECLI:EU:C:2024:1000')).toBeInTheDocument();
     expect(screen.getAllByText('Sentenza')).toHaveLength(2);
     expect(screen.getByText('Trib. UE, T-12/20').closest('a')).toHaveAttribute('href', '/sentenze/tribunale-ue/12/2020');

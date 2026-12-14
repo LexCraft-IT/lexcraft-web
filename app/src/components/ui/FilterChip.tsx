@@ -45,7 +45,8 @@ export const FilterChip = forwardRef<HTMLButtonElement, FilterChipProps>(({ pres
     {count !== undefined && (
       <span data-filter-count className="text-[11px] tabular-nums opacity-80">
         <span className="sr-only">, </span>
-        {count}
+        {/* «12.345», as an Italian count is written */}
+        {count.toLocaleString('it-IT')}
       </span>
     )}
   </button>
