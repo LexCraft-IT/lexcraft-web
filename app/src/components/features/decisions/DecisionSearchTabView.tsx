@@ -228,7 +228,7 @@ export function DecisionSearchTabView({ tabId, query, hostTitle }: {
             <li>Prova parole più generali o meno parole: ogni parola deve comparire nel testo.</li>
             {(filters.range.from !== undefined || filters.range.to !== undefined) && <li>Togli gli anni, o allargali.</li>}
             <li>Con la maschera di ricerca puoi chiedere una frase esatta o escludere una parola.</li>
-            <li>La Corte EDU cerca nei testi in inglese e in francese.</li>
+            <li>La Corte EDU cerca nei testi in inglese, in francese e nelle traduzioni italiane.</li>
           </ul>
         </div>
       )}
