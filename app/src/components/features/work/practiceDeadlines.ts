@@ -3,7 +3,7 @@ import { workService } from '../../../services/workService';
 import { addDaysToIsoDate } from '../../../utils/dateUtils';
 import type { WorkEvent, WorkPractice, WorkProceeding, WorkRangeTask, WorkRule } from '../../../types/work';
 import { useWorkRead } from './WorkRegisterRead';
-import { readPracticesShared } from './workStore';
+import { readPracticesShared, readRulesShared } from './workStore';
 import { TERM_NEAR_DAYS, termOf } from './term';
 
 /** What a practice is waiting for first: a hearing, a term or a check; with none of them, a dated task. */
@@ -102,7 +102,7 @@ export function usePracticeDeadlines(present: boolean, today: string) {
   const practices = useWorkRead(async () => (present ? readPracticesShared() : []), `deadlines-practices:${present}`);
   const events = useWorkRead(async () => (present ? workService.listEvents() : []), `deadlines-events:${present}`);
   const proceedings = useWorkRead(async () => (present ? workService.listProceedings() : []), `deadlines-proceedings:${present}`);
-  const rules = useWorkRead(async () => (present ? workService.listRules() : []), `deadlines-rules:${present}`);
+  const rules = useWorkRead(async () => (present ? readRulesShared() : []), `deadlines-rules:${present}`);
   const ranged = present && today !== '';
   const tasks = useWorkRead(
     async () => (ranged ? (await workService.impegni({ from: addDaysToIsoDate(today, -TASK_DAYS), to: addDaysToIsoDate(today, TASK_DAYS) })).tasks : []),

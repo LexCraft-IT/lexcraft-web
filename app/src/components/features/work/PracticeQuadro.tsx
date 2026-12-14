@@ -1,22 +1,19 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import { Button } from '../../ui/Button';
 import { cn } from '../../../lib/utils';
-import { FOCUS_RING } from '../../../constants/interactions';
 import { workDocumentsService } from '../../../services/workDocumentsService';
 import { workService } from '../../../services/workService';
 import type { WorkEvent, WorkPracticeCard } from '../../../types/work';
 import { TaskDialog } from '../planner/TaskDialog';
 import { WorkPartiSection } from './parti';
-import { termDay, termTime } from './term';
-import { TermChip } from './TermChip';
+import { WorkEventRow } from './WorkEventRow';
 import { accountsSentence } from './quadroAccounts';
 import { PRACTICE_FIELDS } from './WorkRegisterFields';
 import { MUTED, ReadError } from './WorkRegisterParts';
 import { WorkRegisterRecord } from './WorkRegisterRecord';
 import { useWorkRead, useWorkWrite } from './WorkRegisterRead';
-import { EVENT_STATUS_LABEL, type WorkSection } from './workLabels';
+import type { WorkSection } from './workLabels';
 import { QUADRO_HEADING, QUADRO_LIST, QUADRO_SECOND } from './workStyles';
-import { openWorkEvent } from './workStore';
 
 /** A block of the Quadro: its name in the reader's serif, the one thing to do with it at its right. */
 function QuadroBlock({ id, title, action, children }: { id: string; title: string; action?: ReactNode; children: ReactNode }) {
@@ -37,11 +34,10 @@ const byDay = (a: WorkEvent, b: WorkEvent) => (a.effectiveDate ?? '9999').locale
 
 /**
  * The practice's terms and hearings in the order of their days (R9; W12: they were listed by number, under their
- * proceeding): the latest closed ones first, struck through with «fatto», then every open one — an expired term in red
- * where its day puts it, an event with no date last. A row says the day, the event in the reader's serif over the norm
- * of the rule that computed it and the core's own marks, and how far it is; its words open the event's sheet.
+ * proceeding): the latest closed ones and every open one — an expired term in red where its day puts it, an event with
+ * no date last —, each the common row of an event (`WorkEventRow`, without the practice: this is its page).
  */
-function PracticeTimeline({ events, today, references }: { events: WorkEvent[]; today: string; references: ReadonlyMap<string, string | null> }) {
+function PracticeTimeline({ events, today }: { events: WorkEvent[]; today: string }) {
   // A closed event with no day is not one of the latest: it is among the older ones, in «Procedimenti».
   const closed = events.filter((event) => !event.open);
   const dated = closed.filter((event) => event.effectiveDate !== null).sort(byDay);
@@ -51,50 +47,7 @@ function PracticeTimeline({ events, today, references }: { events: WorkEvent[]; 
   return (
     <>
       <ul aria-label="Termini e udienze della pratica" className={QUADRO_LIST}>
-        {shown.map((event) => {
-          const day = event.effectiveDate;
-          const time = termTime(event.time);
-          const computed = event.rule !== null && event.manualOverride === null;
-          // «Regola non validata» is said once, from `ruleValidated`.
-          const marks = event.marks.filter((mark) => mark.code !== 'rule-unvalidated').map((mark) => mark.text);
-          const under = [
-            computed ? (references.get(event.rule as string) ?? `regola ${event.rule}`) : null,
-            event.peremptory ? 'perentorio' : null,
-            event.ruleValidated === false ? 'regola non validata' : null,
-            ...marks,
-            // «fatto» is the chip's word: only another way of closing (filed, held, not due) is said here.
-            event.open || event.status === 'done' ? null : EVENT_STATUS_LABEL[event.status].toLowerCase(),
-          ].filter(Boolean).join(' · ');
-          return (
-            <li
-              key={event.code}
-              data-event={event.code}
-              className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3.5 gap-y-0.5 border-b border-ink-200 py-2.5 sm:grid-cols-[7.25rem_minmax(0,1fr)_auto] dark:border-ink-800"
-            >
-              {/* The day, with its year when it is not this one; a hearing's time under it from `sm`, beside it on a phone. */}
-              <time dateTime={day ?? undefined} className="text-[13px]/[18px] font-medium tabular-nums text-ink-600 dark:text-ink-400">
-                <span className="whitespace-nowrap">{day ? termDay(day, today) : 'senza data'}</span>
-                {time && <span className="whitespace-nowrap font-normal max-sm:before:content-[',_'] sm:block">ore {time}</span>}
-              </time>
-              <span className="min-w-0 max-sm:order-last max-sm:col-span-2">
-                {/* bare-button: the event's own name, in the list's serif; it opens the event's sheet. */}
-                <button
-                  type="button"
-                  onClick={() => openWorkEvent(event.code)}
-                  className={cn(
-                    'rounded-sm text-left font-serif text-lg/[23px] underline decoration-transparent underline-offset-4 transition-colors duration-(--dur-press) ease-out hover:decoration-ink-400',
-                    event.open ? 'text-ink-900 dark:text-ink-50' : 'text-ink-600 line-through decoration-ink-300 dark:text-ink-400 dark:decoration-ink-700',
-                    FOCUS_RING,
-                  )}
-                >
-                  {event.title}
-                </button>
-                {under && <small className={cn('block', QUADRO_SECOND)}>{under}</small>}
-              </span>
-              {event.open ? (day ? <TermChip day={day} today={today} /> : <span className={QUADRO_SECOND}>da fissare</span>) : <TermChip today={today} done />}
-            </li>
-          );
-        })}
+        {shown.map((event) => <WorkEventRow key={event.code} event={event} today={today} showPractice={false} />)}
       </ul>
       {older > 0 && <p className={cn('mt-2', QUADRO_SECOND)}>{older === 1 ? 'Un altro evento chiuso è' : `Altri ${older} eventi chiusi sono`} in «Procedimenti».</p>}
     </>
@@ -159,10 +112,6 @@ export function PracticeQuadro({ card, tasks, onSection }: { card: WorkPracticeC
   const [addingEvent, setAddingEvent] = useState(false);
   const save = useWorkWrite();
   const { practice, events, today } = card;
-  // The norm of each rule that computed a term here: asked only when a rule did.
-  const withRule = events.some((event) => event.rule !== null);
-  const rules = useWorkRead(async () => (withRule ? workService.listRules() : []), `quadro-rules:${withRule}`);
-  const references = new Map((rules.data ?? []).map((rule) => [rule.code, rule.reference]));
   const onSave = async (patch: Record<string, unknown>) =>
     (await save.run(() => workService.updatePractice(practice.code, { ...patch, version: practice.version }), 'Non riesco a salvare la pratica. Riprova.')) !== undefined;
 
@@ -176,7 +125,7 @@ export function PracticeQuadro({ card, tasks, onSection }: { card: WorkPracticeC
             // The same window as the Agenda's «Nuovo impegno», open on an event, with this practice already chosen.
             action={<Button variant="link" onClick={() => setAddingEvent(true)}>Nuovo evento</Button>}
           >
-            <PracticeTimeline events={events} today={today} references={references} />
+            <PracticeTimeline events={events} today={today} />
           </QuadroBlock>
           {addingEvent && <TaskDialog section="work" startKind="event" defaults={{ dossierId: practice.dossierId }} practice={practice.code} onClose={() => setAddingEvent(false)} />}
           {tasks}

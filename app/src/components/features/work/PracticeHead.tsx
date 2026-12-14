@@ -10,6 +10,7 @@ import { termDay, termTime, type TermTone } from './term';
 import { TermChip, ToneChip } from './TermChip';
 import { WorkCode } from './WorkCode';
 import { WorkEventSheet } from './WorkEventSheet';
+import { useRuleReference } from './useRuleReference';
 import { useWorkRead } from './WorkRegisterRead';
 import { PRACTICE_STATUS_LABEL } from './workLabels';
 import { openWorkEvent } from './workStore';
@@ -64,10 +65,8 @@ export function PracticeHead({ card }: { card: WorkPracticeCard }) {
   const computed = next !== null && next.rule !== null && next.manualOverride === null;
   // The judge is a party of the practice (core #836): read here for the authority's line; a failed read leaves it out.
   const parties = useWorkRead(() => workService.parties(practice.code), `head-parties:${practice.code}`);
-  // The norm of the rule that computed the term: asked only when a rule did.
-  const rules = useWorkRead(async () => (computed ? workService.listRules() : []), `head-rules:${computed ? next.rule : ''}`);
   const judge = parties.data?.items.find((party) => party.role === 'judge' && (party.proceeding === null || party.proceeding === proceeding?.code))?.subject.name;
-  const reference = computed ? rules.data?.find((rule) => rule.code === next.rule)?.reference : null;
+  const reference = useRuleReference(computed ? next.rule : null);
   const origin = computed ? events.find((event) => event.code === next.origin) : undefined;
   const countedFrom = origin?.effectiveDate
     ? `calcolato ${origin.type === 'hearing' ? 'dall’udienza' : `da «${origin.title}»`} del ${formatDateItalianLong(origin.effectiveDate)}`
