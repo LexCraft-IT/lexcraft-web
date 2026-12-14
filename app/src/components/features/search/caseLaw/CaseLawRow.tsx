@@ -50,6 +50,9 @@ interface CaseLawRowProps {
   footer?: ReactNode;
   /** The decision as a dossier keeps it (LC59): the row says «Aggiungi al dossier» and which dossiers hold it. */
   dossierItem?: DossierSentenzaData;
+  /** `index` (the default): a line of an index, the day in a column. `margin`: «A margine»'s 272 px column, the name
+   *  on a line of its own, «kind · day» under it, the passage at most three lines, no day column and no action. */
+  layout?: 'index' | 'margin';
 }
 
 /** Whether a text cut at three lines is longer than they hold. */
@@ -59,7 +62,7 @@ function overflowsCut(el: HTMLElement): boolean {
   return el.scrollHeight > el.clientHeight + 1;
 }
 
-function ClampedText({ children }: { children: ReactNode }) {
+function ClampedText({ children, small = false }: { children: ReactNode; small?: boolean }) {
   const textId = useId();
   const ref = useRef<HTMLParagraphElement>(null);
   const [expanded, setExpanded] = useState(false);
@@ -81,7 +84,7 @@ function ClampedText({ children }: { children: ReactNode }) {
       {/* Always open: «Mostra tutto» and «Mostra meno» change the text's height, which `Expand` follows on the
           island's timing instead of jumping (LC113). */}
       <Expand open>
-        <p ref={ref} id={textId} className={cn('mt-[3px] max-w-[46rem] text-pretty font-sans text-[13px]/[19px] text-ink-600 dark:text-ink-400', !expanded && 'line-clamp-3')}>
+        <p ref={ref} id={textId} className={cn('mt-[3px] max-w-[46rem] text-pretty font-sans text-ink-600 dark:text-ink-400', small ? 'text-[12.5px]/[18px]' : 'text-[13px]/[19px]', !expanded && 'line-clamp-3')}>
           {children}
         </p>
       </Expand>
@@ -118,7 +121,7 @@ const NAME = cn(
  * shown under the pointer or the keyboard (always on a touch screen). On a phone the day goes over the name.
  */
 export function CaseLawRow({
-  decision, label, detail, authority, date, year, whenLabel, source, badges, context, externalHref, externalNote, besideId, backEntry, children, footer, dossierItem,
+  decision, label, detail, authority, date, year, whenLabel, source, badges, context, externalHref, externalNote, besideId, backEntry, children, footer, dossierItem, layout = 'index',
 }: CaseLawRowProps) {
   const target = useMemo(() => (dossierItem ? { sentenza: dossierItem } : undefined), [dossierItem]);
   const heldIn = useHeldInLabel(target);
@@ -134,11 +137,36 @@ export function CaseLawRow({
   const shownDay = day || (year ? String(year) : '');
   const kind = kindFrom(whenLabel);
 
+  if (layout === 'margin') {
+    const nameText = estremi ?? '';
+    const nameClass = 'font-serif text-[16.5px]/[21px] text-ink-900 decoration-ink-300 decoration-1 underline-offset-[3px] hover:underline dark:text-ink-50 dark:decoration-ink-600';
+    return (
+      <li data-spike-caserow="" data-layout="margin" className="py-2.5">
+        {linked ? (
+          <DecisionLink to={linked} besideId={besideId} backEntry={backEntry} inlinePreview={inlinePreview} className={cn(nameClass, 'block')}>{nameText}</DecisionLink>
+        ) : read && estremi ? (
+          // bare-button: the name opens the decision in the panel's tab, as in the index's row.
+          <button type="button" onClick={() => read({ label: estremi, authority, decision: linked, date, when, detail, badges, source, externalHref, text: children })} className={cn(nameClass, 'block text-left')}>{nameText}</button>
+        ) : externalHref ? (
+          <a href={externalHref} target="_blank" rel="noopener noreferrer" className={cn(nameClass, 'block')}>{nameText}</a>
+        ) : (
+          <span className="block font-serif text-[16.5px]/[21px] text-ink-900 dark:text-ink-50">{nameText}</span>
+        )}
+        <p className="font-sans text-xs/[17px] text-ink-500 dark:text-ink-400">
+          {[kind, day || (year ? String(year) : '')].filter(Boolean).join(' · ') || when}
+        </p>
+        {context}
+        {children !== undefined && children !== null && <ClampedText small>{children}</ClampedText>}
+        {footer}
+      </li>
+    );
+  }
+
   return (
     <li
       data-spike-caserow=""
       className={cn(
-        'group/caserow relative grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 border-b border-ink-200 pb-[11px] pt-2.5 dark:border-ink-800',
+        'group/caserow relative grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 pb-[11px] pt-2.5',
         'sm:grid-cols-[6.6rem_minmax(0,1fr)_auto]',
         'hover:bg-[linear-gradient(90deg,transparent,color-mix(in_oklab,var(--color-ink-200)_60%,transparent)_12%,color-mix(in_oklab,var(--color-ink-200)_60%,transparent)_88%,transparent)]',
         'dark:hover:bg-[linear-gradient(90deg,transparent,color-mix(in_oklab,var(--color-ink-800)_60%,transparent)_12%,color-mix(in_oklab,var(--color-ink-800)_60%,transparent)_88%,transparent)]',

@@ -148,3 +148,13 @@ describe('CaseLawRow — the cut text', () => {
     }
   });
 });
+
+describe('CaseLawRow — in «A margine»', () => {
+  it('puts the name on a line of its own, «kind · day» under it, and no day column nor action', () => {
+    show(<CaseLawRow layout="margin" label="Cass. civ., n. 1/2026" date="2026-09-01" whenLabel="Ordinanza depositata il 1 settembre 2026">Un passo.</CaseLawRow>);
+    expect(screen.getByText('Cass. civ., n. 1/2026')).toHaveClass('font-serif');
+    expect(screen.getByText('ordinanza · 1 set. 2026')).toBeInTheDocument();
+    expect(screen.getByRole('listitem').querySelector('time')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Aggiungi alla pratica/ })).toBeNull();
+  });
+});
