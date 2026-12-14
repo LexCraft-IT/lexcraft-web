@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, renderHook } from '@testing-library/react';
-import { MemoryRouter, useLocation } from 'react-router-dom';
+import { act, render as renderPage, renderHook } from '@testing-library/react';
+import { BrowserRouter, MemoryRouter, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
 
 const account = vi.hoisted(() => ({ devMode: false }));
@@ -151,5 +151,29 @@ describe('useSection in the desktop app', () => {
     surface.value = 'web';
     render('/learn/ripasso');
     expect(sectionStore.getState().section).toBe('gymnasium');
+  });
+});
+
+// The review of T188: on the web the stored section is written before the address changes (the router's transition);
+// choosing «Ricerca» from Learn must end on Work's section at `/`, not on Learn's, written back from the old address.
+describe('useSection on the web, choosing «Ricerca» from Learn', () => {
+  it('leaves the stored section on Work and the address on the search', async () => {
+    surface.value = 'web';
+    window.history.replaceState(null, '', '/learn/ripasso');
+    sectionStore.setState({ section: 'gymnasium', dossierKind: 'studio' });
+    let choose: ReturnType<typeof useSection>['chooseSection'] = () => {};
+    function Probe() {
+      const { section, chooseSection } = useSection();
+      choose = chooseSection;
+      return <span data-testid="where">{`${useLocation().pathname}|${section}`}</span>;
+    }
+    const page = renderPage(<BrowserRouter><Probe /></BrowserRouter>);
+    expect(page.getByTestId('where').textContent).toBe('/learn/ripasso|gymnasium');
+    await act(async () => { choose('opus', { still: true }); });
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 50)); });
+    expect(page.getByTestId('where').textContent).toBe('/|opus');
+    expect(sectionStore.getState().section).toBe('opus');
+    page.unmount();
+    window.history.replaceState(null, '', '/');
   });
 });
