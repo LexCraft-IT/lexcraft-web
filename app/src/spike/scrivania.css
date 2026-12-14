@@ -267,7 +267,8 @@ html[data-variante="b"] [data-practice-row] .pb-3.pt-1 {
 /* ── The article and its panel ── */
 html[data-variante="b"] [data-spike-grid] {
   display: grid;
-  grid-template-columns: minmax(0, 42rem) minmax(19rem, 1fr);
+  /* The text's column: the reading measure (`--container-reading`) and the 2rem of its root's padding. */
+  grid-template-columns: minmax(0, calc(var(--container-reading) + 2rem)) minmax(19rem, 1fr);
   column-gap: 1.5rem;
   align-items: start;
 }
@@ -652,10 +653,11 @@ html.dark[data-variante="b"] [data-reading-window-body] {
 }
 
 @container spike-decision (min-width: 61rem) {
-  /* 42rem of text (70ch with the text root's 16 px each side), 1.5 of gap, at least 17.5 of panel. */
+  /* The text at the reading measure (`--container-reading`, with its root's 16 px each side), 1.5 of gap, at least
+     17.5 of panel. */
   html[data-variante="b"] [data-spike-decreader] {
     display: grid;
-    grid-template-columns: minmax(0, 42rem) minmax(17.5rem, 1fr);
+    grid-template-columns: minmax(0, calc(var(--container-reading) + 2rem)) minmax(17.5rem, 1fr);
     column-gap: 1.5rem;
     align-items: start;
   }
@@ -717,7 +719,7 @@ html.dark[data-variante="b"] [data-reading-window-body] {
     background: color-mix(in srgb, var(--color-white) 8%, transparent);
   }
   html[data-variante="b"] [data-spike-decision][data-card-in-panel] > footer {
-    max-width: 42rem;
+    max-width: calc(var(--container-reading) + 2rem);
   }
 }
 

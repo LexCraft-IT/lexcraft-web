@@ -97,20 +97,30 @@ describe('the page frame (W2, U1)', () => {
 });
 
 describe('the reading measure (U1)', () => {
-  it('is one value in the theme, 70 characters, read as `max-w-measure` and by the reading surface', async () => {
+  it('is one value in the theme, 70 characters, read as `max-w-measure`', async () => {
     const css = await compile(['max-w-measure']);
     expect(css).toMatch(/--container-measure:\s*70ch/);
     expect(css).toMatch(/\.max-w-measure\s*\{\s*max-width:\s*var\(--container-measure\)/);
-    expect(css).toMatch(/\.vlx-art\s*\{[^}]*max-width:\s*var\(--container-measure\)/);
+    // No other measure in characters is left in the stylesheet.
+    expect([...readFileSync(CSS_PATH, 'utf8').matchAll(/\b(\d+)ch\b/g)].map((m) => m[1]).filter((n) => n !== '70')).toEqual([]);
   }, 30000);
 
-  it('writes the token\'s number in the signs\' container query, which cannot read a variable', () => {
+  // R1 (G-808): a source's text is 560 px wide, 64 characters of EB Garamond at 20 px to a line, where 70ch gave 75.
+  it('gives a source\'s text its own column, 35rem of text, read as `max-w-reading` and by the reading surface', async () => {
+    const css = await compile(['max-w-reading']);
+    expect(css).toMatch(/--container-reading:\s*35rem/);
+    expect(css).toMatch(/\.max-w-reading\s*\{\s*max-width:\s*var\(--container-reading\)/);
+    // Of the content box: the article's root carries a padding (`md:px-4`) the measure must not eat.
+    expect(css).toMatch(/\.vlx-art\s*\{[^}]*box-sizing:\s*content-box;[^}]*max-width:\s*var\(--container-reading\)/);
+  }, 30000);
+
+  it('writes the token\'s number in the frame\'s container queries, which cannot read a variable', () => {
     const source = readFileSync(CSS_PATH, 'utf8');
-    const measure = source.match(/--container-measure:\s*(\d+)ch/)?.[1];
-    expect(measure).toBe('70');
-    expect(source).toContain(`@container vlx-frame (min-width: calc(${measure}ch + 14rem))`);
-    // No other measure in characters is left in the stylesheet.
-    expect([...source.matchAll(/\b(\d+)ch\b/g)].map((m) => m[1]).filter((n) => n !== measure)).toEqual([]);
+    const reading = source.match(/--container-reading:\s*(\d+)rem/)?.[1];
+    expect(reading).toBe('35');
+    // The signs in the margin (the measure, its root's padding, a sign a side), and the rubrica at the size of a page's title.
+    expect(source).toContain(`@container vlx-frame (min-width: calc(${reading}rem + 2rem + 14rem))`);
+    expect(source).toContain(`@container vlx-frame (min-width: ${reading}rem)`);
   });
 });
 
@@ -118,11 +128,34 @@ describe('the reading surface', () => {
   it('compiles the sign rules and the container query that moves them to the margin', async () => {
     const css = await compile(['block']);
     // Room for a sign with notes, the states' shapes and discussions (~7rem) on each side of the column at the reading measure.
-    expect(css).toMatch(/@container\s+vlx-frame\s*\(min-width:\s*calc\(70ch \+ 14rem\)\)/);
+    expect(css).toMatch(/@container\s+vlx-frame\s*\(min-width:\s*calc\(35rem \+ 2rem \+ 14rem\)\)/);
     expect(css).toContain('.vlx-sign-threads');
     expect(css).toContain('.vlx-thread-focus');
     expect(css).toContain('.vlx-flash');
   }, 30000);
+
+  // A rule slipped into the selector list of the focus ring (12 December) gave a note's call and the notes' toggle
+  // the clip of a sign with highlights only: with the keyboard's focus on them they were hidden.
+  it('clips out of sight only the sign of a block with highlights alone, never a control that has the focus', () => {
+    const source = readFileSync(CSS_PATH, 'utf8');
+    const clipped = [...source.matchAll(/([^{}]+)\{[^{}]*clip-path:\s*inset\(50%\)[^{}]*\}/g)]
+      .map((m) => m[1].replace(/\/\*[\s\S]*?\*\//g, '').trim())
+      .filter((selector) => selector.includes('.vlx-art'));
+    expect(clipped).toEqual(['.vlx-art .vlx-sign[data-highlights-only]:not(:focus-visible)']);
+    expect(source).toMatch(/\.vlx-art \.vlx-ref:focus-visible,\s*\.vlx-art \.vlx-updates-toggle:focus-visible,\s*\.vlx-art \.vlx-sign:focus-visible\s*\{\s*outline: none;/);
+  });
+
+  // Study Mode's papers (white, sepia, dark) are not the app's theme: its quiet parts are a shade of the paper's own ink.
+  // Their rules stand before the reading surface's own and must outweigh them, in the light theme and in the dark one.
+  it('lets Study Mode\'s shades outweigh the reading surface\'s greys', () => {
+    const source = readFileSync(CSS_PATH, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const selectors = [...source.matchAll(/([^{}]+)\{/g)].flatMap((m) => m[1].split(',').map((s) => s.trim()));
+    const study = selectors.filter((s) => /\.vlx-art--study\s+\./.test(s));
+    expect(study.length).toBeGreaterThan(8);
+    expect(study.filter((s) => !s.startsWith('.vlx-art.vlx-art--study '))).toEqual([]);
+    // The dark theme's answers to what Study Mode shades add no weight of their own.
+    expect(selectors.filter((s) => /^\.dark \.vlx-art \.vlx-(mod|ref|paren|update|heading|notice)/.test(s))).toEqual([]);
+  });
 
   it('gives the labels of a decision their colour in the light theme and in the dark one', async () => {
     // A `dark:` utility inside a `::before` rule is dropped by the compiler without a word (its
