@@ -9,6 +9,8 @@ import { createContext, useContext, type ReactNode } from 'react';
  */
 export interface ActHeadSlots {
   status: HTMLElement | null;
+  /** The act's heading line over the bar (F11): the article's version is drawn there while the panel is beside the text. */
+  headStatus: HTMLElement | null;
   tools: HTMLElement | null;
   cmds: HTMLElement | null;
   setCmds: (el: HTMLElement | null) => void;

@@ -2,25 +2,8 @@ import { cn } from '../../../lib/utils';
 import { formatDateForDisplay } from '../../../utils/dateUtils';
 import { countdown } from '../planner/taskDates';
 import type { DossierPractice } from './practiceIndex';
-import { WorkCode } from './WorkCode';
 import { MUTED } from './WorkRegisterParts';
-import { PRACTICE_STATUS_LABEL } from './workLabels';
-import { BADGE, BADGE_TONE, COUNT_PILL, DEADLINE_TONE } from './workStyles';
-
-/**
- * The practice's head on its dossier's card in «Pratiche» (W7): code, state and alarm over the title. A dossier with no
- * practice has no such line, so the two no longer look the same.
- */
-export function PracticeCardHead({ entry }: { entry: DossierPractice }) {
-  const { practice, alarm } = entry;
-  return (
-    <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-      <WorkCode code={practice.code} />
-      <span className={cn('text-xs', MUTED)}>{PRACTICE_STATUS_LABEL[practice.status]}</span>
-      {alarm && practice.status !== 'closed' && <span className={cn(BADGE, BADGE_TONE.alarm)}>Avviso</span>}
-    </span>
-  );
-}
+import { COUNT_PILL, DEADLINE_TONE } from './workStyles';
 
 /**
  * The practice's next open event with its count («11/03/2027 · Memoria integrativa n. 1», «mancano 88 giorni»), or

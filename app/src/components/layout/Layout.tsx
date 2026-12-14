@@ -27,6 +27,7 @@ import { cn } from '../../lib/utils';
 import { Z_INDEX } from '../../constants/zIndex';
 import { FindWindow } from '../features/search/FindWindow';
 import { GlobalSearch } from '../features/search/GlobalSearch';
+import { OfflineStrip } from '../../features/problems/OfflineStrip';
 import { SearchField } from '../features/search/SearchField';
 import { closeFindWindow, isWorkspaceCovered, toggleFindWindow } from '../../utils/findWindowControl';
 import { closeCompare, forgetCompareOpened, useCompare, useCompareOpened } from '../../hooks/useCompare';
@@ -524,9 +525,11 @@ export function Layout() {
           </div>
         )}
 
-        {/* The search (⌘K): its field grows in the bar above, its lists are a band here, under the bars, that pushes the
-            page down (L-75: nothing over the content). */}
+        {/* The search (⌘K): its field grows in the bar above; its lists hang from here, under the bars — on a computer a
+            sheet over the page on a veil (rifinitura 2, C8), on a phone a band in the flow. */}
         <GlobalSearch />
+        {/* Rifinitura 2: without the network, a strip under the bars that says what still works. */}
+        <OfflineStrip />
 
         {/* The section's scene in the empty bottom right of a short page (Luca 16-11): under everything, from lg. */}
         {lgUp && !settings.focusMode && <SectionBackdrop section={activeSection.id} pathname={pathname} scroller={scroller} />}

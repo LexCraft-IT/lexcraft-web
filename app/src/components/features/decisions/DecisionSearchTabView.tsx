@@ -1,17 +1,38 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useCallback, useId, useMemo, useState, type FormEvent } from 'react';
 import { Button } from '../../ui/Button';
+import { FilterChip, FILTER_CHIP_ROW } from '../../ui/FilterChip';
 import { Input } from '../../ui/Input';
 import type { DecisionSearchQuery } from '../../../types/decisions';
 import { MASK_MAX_CHARS, maskHasWords, maskLimitError, readExpertSyntax, writeExpertSyntax, type SearchMask } from '../../../utils/searchMask';
+import { searchWords } from '../rassegne/rassegnaFilters';
+import { CaseLawControls } from '../search/caseLaw/CaseLawControls';
+import { CaseLawFiltersContext } from '../search/caseLaw/caseLawFiltersContext';
+import { NO_FILTERS, type CaseLawFilters } from '../search/caseLaw/caseLawFilter';
+import { mergeYearCounts, type YearCount } from '../search/caseLaw/caseLawYears';
 import { DecisionResultList } from './DecisionResultList';
+import { MeasuresTopicList, RassegneTopicList } from './TopicSourceLists';
 
-/** The courts a topic searches by words (design 2026-12-12-case-law-search §B, core #898), each its own group (G-736). */
-const COURTS: ReadonlyArray<{ id: 'cassazione' | 'corte_costituzionale' | 'giustizia_amministrativa'; name: string; limits: string }> = [
-  { id: 'cassazione', name: 'Cassazione', limits: 'archivio pubblico, ultimi cinque anni' },
-  { id: 'corte_costituzionale', name: 'Corte costituzionale', limits: 'dati aperti, dal 1956' },
+type CourtId = 'cassazione' | 'corte_costituzionale' | 'giustizia_amministrativa' | 'corte_edu';
+type SourceId = CourtId | 'garante_privacy' | 'consob' | 'rassegne';
+
+/**
+ * What a topic searches by words (design 2026-12-12-case-law-search §B; collaudo T166, C5: «mancano Corte UE, Corte EDU,
+ * autorità»), each its own group (G-736), in this order: the courts, then the authorities (G-735: «come Autorità»), then
+ * the Massimario's reviews (inventory 17: one search for the reviews and the topic). `short` is the toggle's name.
+ */
+const SOURCES: ReadonlyArray<{ id: SourceId; name: string; short: string; limits: string }> = [
+  { id: 'cassazione', name: 'Cassazione', short: 'Cassazione', limits: 'archivio pubblico, ultimi cinque anni' },
+  { id: 'corte_costituzionale', name: 'Corte costituzionale', short: 'Corte cost.', limits: 'dati aperti, dal 1956' },
   // core #899 (G-737): the portal's own search, the Consiglio di Stato, the C.G.A.R.S. and every TAR
-  { id: 'giustizia_amministrativa', name: 'Giustizia amministrativa', limits: 'Consiglio di Stato e TAR, dal portale' },
+  { id: 'giustizia_amministrativa', name: 'Giustizia amministrativa', short: 'Giust. amm.', limits: 'Consiglio di Stato e TAR, dal portale; non filtra per anni' },
+  // core #910: HUDOC's own search, in the Court's two languages
+  { id: 'corte_edu', name: 'Corte europea dei diritti dell’uomo', short: 'Corte EDU', limits: 'HUDOC, sentenze in inglese e francese: scrivi le parole in una di queste lingue' },
+  { id: 'garante_privacy', name: 'Garante privacy', short: 'Garante', limits: 'provvedimenti dal sito del Garante' },
+  { id: 'consob', name: 'CONSOB', short: 'CONSOB', limits: 'Bollettino della CONSOB' },
+  { id: 'rassegne', name: 'Rassegne del Massimario', short: 'Rassegne', limits: 'passi con tutte le parole, per anno della rassegna' },
 ];
+const ALL_ON = Object.fromEntries(SOURCES.map((source) => [source.id, true])) as Record<SourceId, boolean>;
+const COURT_IDS: ReadonlySet<SourceId> = new Set(['cassazione', 'corte_costituzionale', 'giustizia_amministrativa', 'corte_edu']);
 
 /**
  * A decision search in its window (or the phone's reader): a topic, optionally narrowed to an article, searched in
@@ -31,7 +52,28 @@ export function DecisionSearchTabView({ tabId, query, hostTitle }: {
 }) {
   const formId = useId();
   const [topicOnly, setTopicOnly] = useState(false);
-  const [courts, setCourts] = useState<Record<string, boolean>>({ cassazione: true, corte_costituzionale: true, giustizia_amministrativa: true });
+  const [sources, setSources] = useState<Record<SourceId, boolean>>(ALL_ON);
+  // the page's one set of filters (years, word, order), read by every group as the article's panel reads them
+  const [filters, setFilters] = useState<CaseLawFilters>(NO_FILTERS);
+  const [reported, setReported] = useState<Record<string, YearCount[]>>({});
+  const reportYears = useCallback((source: string, years: YearCount[] | null) => {
+    setReported((previous) => {
+      if (years === null) {
+        if (!(source in previous)) return previous;
+        const rest = { ...previous };
+        delete rest[source];
+        return rest;
+      }
+      return previous[source] === years ? previous : { ...previous, [source]: years };
+    });
+  }, []);
+  const provided = useMemo(() => ({ filters, reportYears }), [filters, reportYears]);
+  const yearCounts = useMemo(() => mergeYearCounts(Object.values(reported), filters.order), [reported, filters.order]);
+  // each group's count, for its toggle and the page's empty state: null while asked or when it failed
+  const [totals, setTotals] = useState<Partial<Record<SourceId, number | null>>>({});
+  const totalSetters = useMemo(() => Object.fromEntries(SOURCES.map(({ id }) => [id, (n: number | null) => {
+    setTotals((was) => (was[id] === n ? was : { ...was, [id]: n }));
+  }])) as Record<SourceId, (n: number | null) => void>, []);
   const [maskOpen, setMaskOpen] = useState(false);
   const [draft, setDraft] = useState<SearchMask>({});
   const [syntax, setSyntax] = useState('');
@@ -45,6 +87,19 @@ export function DecisionSearchTabView({ tabId, query, hostTitle }: {
   const withArticle = !topicOnly && !mask && query.norma ? { norma: query.norma, normaLabel: query.normaLabel } : {};
   // An article narrows the Cassazione's search only: the Corte costituzionale is searched by words.
   const byWords = Boolean(mask || query.tema);
+  // The authorities and the reviews take words to find, none to exclude: a mask's «tutte» and «frase»
+  const plainWords = mask ? [mask.tutte, mask.frase].filter(Boolean).join(' ') : query.tema ?? '';
+  const reviewRead = searchWords(plainWords);
+  const reviewWords = reviewRead.kind === 'words' ? reviewRead.q : '';
+  const reviewProblem = reviewRead.kind === 'too_many' ? 'Troppe parole per le rassegne: al massimo otto.' : undefined;
+  // a mask's excluded words and its phrase's order reach the courts only: said beside the other sources
+  const maskLoose = Boolean(mask && (mask.nessuna || mask.frase));
+  const shown = SOURCES.filter((source) => sources[source.id] && (source.id === 'cassazione' || byWords));
+  const settled = shown.length > 0 && shown.every((source) => typeof totals[source.id] === 'number');
+  const nothing = byWords && settled && shown.every((source) => totals[source.id] === 0);
+  // the courts' decisions, which the frontispiece counts; the authorities' measures and the reviews' passages are said in their groups
+  const shownTotal = shown.filter((source) => COURT_IDS.has(source.id)).reduce((sum, source) => sum + (totals[source.id] ?? 0), 0);
+  const unit = (id: SourceId) => (id === 'rassegne' ? 'passi' : COURT_IDS.has(id) ? 'decisioni' : 'provvedimenti');
 
   const applyForm = (event: FormEvent) => {
     event.preventDefault();
@@ -81,32 +136,49 @@ export function DecisionSearchTabView({ tabId, query, hostTitle }: {
 
   return (
     <div className="space-y-3">
-      <header className="space-y-1">
-        {/* A window's title bar already says «Tema: …»: twice read as the same title repeated (the owners'
-            walkthrough, 12/12). The phone's reader is titled «Ricerca per tema» only, so it keeps this one. */}
-        {hostTitle !== heading && <h4 className="text-lg font-semibold text-slate-900 dark:text-slate-100">{heading}</h4>}
-        {query.tema && !topicOnly && !mask && query.normaLabel && (
-          <p className="text-sm text-slate-600 dark:text-slate-300">e {query.normaLabel}</p>
-        )}
-        {mask && <p className="text-sm text-slate-600 dark:text-slate-300">Maschera: {writeExpertSyntax(mask)}</p>}
-        <p className="text-xs text-slate-500 dark:text-slate-400">Le parole come sono scritte.</p>
+      {/* Rifinitura 2: the page of a theme has a frontispiece, as every page of a source: «Tema» over the words, the
+          total under them. The window's bar keeps its own small title (the frame), the page says what it is. */}
+      <header className="mb-3.5">
+        <p className="font-sans text-[11px]/4 font-semibold uppercase tracking-[0.08em] text-ink-500 dark:text-ink-400">
+          {query.tema ? 'Tema' : 'Sentenze'}
+        </p>
+        <h4 className="mb-[0.5em] text-balance font-serif text-[27px]/[1.16] font-medium tracking-[-0.012em] text-ink-900 sm:text-[34px]/[1.14] dark:text-ink-50">
+          {query.tema ?? query.normaLabel ?? 'Sentenze'}
+        </h4>
+        {hostTitle !== heading && <span className="sr-only">{heading}</span>}
+        <p className="-mt-2 font-sans text-[13.5px]/5 text-ink-600 dark:text-ink-400">
+          {[
+            !byWords ? (query.normaLabel ? `Le decisioni che citano ${query.normaLabel}` : null)
+              : settled ? `${shownTotal.toLocaleString('it-IT')} ${shownTotal === 1 ? 'decisione' : 'decisioni'} con queste parole, come sono scritte`
+              : 'Le parole come sono scritte',
+            byWords && query.tema && !topicOnly && !mask && query.normaLabel ? `e ${query.normaLabel}` : null,
+            mask ? `maschera: ${writeExpertSyntax(mask)}` : null,
+          ].filter(Boolean).join(' · ')}.
+        </p>
       </header>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div role="group" aria-label="Corti" className="flex flex-wrap items-center gap-2">
-          {COURTS.map((court) => (
-            <Button
-              key={court.id}
-              type="button"
-              size="sm"
-              variant={courts[court.id] ? 'primary' : 'secondary'}
-              aria-pressed={courts[court.id]}
-              onClick={() => setCourts((was) => ({ ...was, [court.id]: !was[court.id] }))}
+      {/* C5, rifinitura 2: the sources as the common switch among filters (FilterChip), the count each answered */}
+      <div role="group" aria-label="Dove cercare" className={FILTER_CHIP_ROW}>
+        {SOURCES.map((source) => {
+          const on = sources[source.id];
+          const total = totals[source.id];
+          return (
+            <FilterChip
+              key={source.id}
+              pressed={on}
+              title={source.name}
+              count={on && typeof total === 'number' ? total : undefined}
+              onClick={() => setSources((was) => ({ ...was, [source.id]: !was[source.id] }))}
             >
-              {court.name}
-            </Button>
-          ))}
-        </div>
+              {source.short}
+            </FilterChip>
+          );
+        })}
+      </div>
+
+      <CaseLawControls filters={filters} onChange={setFilters} counts={yearCounts} />
+
+      <div className="flex flex-wrap items-center gap-2">
         {canWiden && !mask && (
           <Button variant={topicOnly ? 'primary' : 'secondary'} size="sm" aria-pressed={topicOnly} onClick={() => setTopicOnly((v) => !v)}>
             Solo il tema
@@ -148,23 +220,61 @@ export function DecisionSearchTabView({ tabId, query, hostTitle }: {
         </div>
       )}
 
-      {COURTS.filter((court) => courts[court.id]).map((court) => {
-        // the other courts only by words: an article alone is the Cassazione's search
-        if (court.id !== 'cassazione' && !byWords) return null;
-        const shown: DecisionSearchQuery = court.id === 'cassazione'
-          ? { ...words, ...withArticle }
-          : { ...words, corte: court.id };
-        return (
-          <section key={court.id} aria-labelledby={`${formId}-${court.id}`} className="space-y-2 border-t border-slate-200 pt-3 dark:border-slate-700">
-            <h5 id={`${formId}-${court.id}`} className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-              {court.name} <span className="font-normal text-slate-500 dark:text-slate-400">· {court.limits}</span>
-            </h5>
-            <DecisionResultList query={shown} besideId={tabId} yearsSource={`tema-${court.id}`} />
-          </section>
-        );
-      })}
-      {COURTS.every((court) => !courts[court.id]) && (
-        <p className="text-sm text-slate-600 dark:text-slate-300">Scegli almeno una corte.</p>
+      {nothing && (
+        // C5: an empty search says what to try, not only that it found nothing
+        <div role="status" className="rounded-md border border-slate-200 p-3 text-sm text-slate-700 dark:border-slate-700 dark:text-slate-200">
+          <p className="font-medium">Nessun risultato in nessuna fonte.</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5 text-slate-600 dark:text-slate-300">
+            <li>Prova parole più generali o meno parole: ogni parola deve comparire nel testo.</li>
+            {(filters.range.from !== undefined || filters.range.to !== undefined) && <li>Togli gli anni, o allargali.</li>}
+            <li>Con la maschera di ricerca puoi chiedere una frase esatta o escludere una parola.</li>
+            <li>La Corte EDU cerca nei testi in inglese e in francese.</li>
+          </ul>
+        </div>
+      )}
+
+      <CaseLawFiltersContext.Provider value={provided}>
+        {shown.map((source) => {
+          let list;
+          if (COURT_IDS.has(source.id)) {
+            // the other courts only by words: an article alone is the Cassazione's search
+            const asked: DecisionSearchQuery = source.id === 'cassazione'
+              ? { ...words, ...withArticle }
+              : { ...words, corte: source.id as CourtId };
+            list = <DecisionResultList query={asked} besideId={tabId} yearsSource={`tema-${source.id}`} onTotal={totalSetters[source.id]} yearHeads />;
+          } else if (source.id === 'rassegne') {
+            list = <RassegneTopicList words={reviewWords} wordsProblem={reviewProblem} besideId={tabId} onTotal={totalSetters.rassegne} />;
+          } else {
+            list = <MeasuresTopicList autorita={source.id as 'garante_privacy' | 'consob'} words={plainWords} onTotal={totalSetters[source.id]} />;
+          }
+          return (
+            <section key={source.id} aria-labelledby={`${formId}-${source.id}`} className="mt-[18px] space-y-2">
+              {/* Rifinitura 2: a group's head, as an index's: the court in small capitals, what it holds beside it. */}
+              <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 border-b border-ink-300 pb-[7px] dark:border-ink-700">
+                <h5 id={`${formId}-${source.id}`} className="font-sans text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-900 dark:text-ink-50">
+                  {source.name}
+                  <span className="font-normal normal-case tracking-normal text-xs text-ink-500 dark:text-ink-400">
+                    {' · '}{[typeof totals[source.id] === 'number' ? `${totals[source.id]!.toLocaleString('it-IT')} ${unit(source.id)}` : null, source.limits].filter(Boolean).join(' · ')}
+                  </span>
+                </h5>
+              </div>
+              {maskLoose && !COURT_IDS.has(source.id) && (
+                <p className="text-xs text-slate-500 dark:text-slate-400">Qui la maschera vale solo per le parole da trovare, in qualunque ordine: le parole escluse non si applicano.</p>
+              )}
+              {list}
+            </section>
+          );
+        })}
+      </CaseLawFiltersContext.Provider>
+      {SOURCES.every((source) => !sources[source.id]) && (
+        <p className="text-sm text-slate-600 dark:text-slate-300">Scegli almeno una fonte.</p>
+      )}
+      {byWords && (
+        // the Court of Justice has no search by words (design §E): said, so its absence is not read as «nothing found»
+        <p className="border-t border-slate-200 pt-3 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
+          Corte di giustizia UE: non si cerca per parole. Scrivi il numero della causa nella ricerca (es. C-311/18), o
+          apri un articolo di un atto dell’Unione: la sua giurisprudenza elenca le sentenze che lo citano.
+        </p>
       )}
     </div>
   );

@@ -539,8 +539,11 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   frame widens through `:has()` (`FULL_PAGE_FRAME`): no route list. No page writes a cap of its own inside the frame
   (`PageFrame.test.tsx` refuses `max-w-3xl` and up on the section pages; `frame.test.ts` the search page's
   `ReaderLayout`, deleted, and the practice's `max-w-4xl`). **The reading measure** is one value, `--container-measure`
-  (70ch: `max-w-measure`, and `.vlx-art`'s `max-width`), on every long text — articles and decisions, a review's
-  passage, a card, a lesson, a course's paragraphs, the document analysed; `max-w-prose` stays only on a short line
+  (70ch: `max-w-measure`), on every long text — a review's
+  passage, a card, a lesson, a course's paragraphs, the document analysed; **a source's text** (an article, a decision:
+  `.vlx-art`) has its own, `--container-reading` (35rem, `max-w-reading`; R1, G-808: 560 px of text, about 64
+  characters of EB Garamond at 20 px to a line where 70ch gave 75), of the content box, so the text keeps it whatever
+  padding its root carries; `max-w-prose` stays only on a short line
   (the sentence under a title, a notice, an empty state); `frame.test.ts` refuses a measure in characters written by
   hand (the sign-in page's display line aside). The columns that fill the room past two measures (about 1500 px) come
   page by page (spec `2026-11-05-u1-frame-and-full-screen-design.md` §7): a list of cards on a wide frame becomes a grid
@@ -782,6 +785,15 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   Everything else is the palette's: what the box reads, the first row, Enter, the steps. The palette closing with no
   choice (Esc, a click outside, ✕) at its first step gives its words back to the field
   (`returnWordsToSearchField`); a choice empties it. No practice is closed.
+  **Rifinitura 2** (T184, G-808…G-818; where it differs, it wins over the paragraph below): from `md` the lists are a
+  sheet over the page, 46 rem wide, radius 18 px, `shadow-lg`, under the bars on a veil (`data-palette-veil`, the page's
+  ground at 55 % with a 2 px blur) that closes it at a press — it no longer pushes the page down (L-75 reversed); on a
+  phone the band stays in the flow. What the box reads is a line of an index (`PaletteEntry`, `paletteEntryParts`): what
+  it is in small capitals, the name in EB Garamond with the rubrica in italics, a line of particulars (testo vigente, or
+  «dichiarato illegittimo»), the article's first lines under a rule (`useArticlePeek`, on a phone too; Normattiva's note
+  calls dropped in the preview only, C7b), then the action and ↵; under a norm, «Le decisioni che citano …» opens the
+  decisions by norm. A topic's row names where it searches. «Cerca come» is a segmented choice on the stone with
+  «Automatico: letta come …» at its right; «Filtri avanzati», its state and the keys share one line at the foot.
   **The palette's look** (`CommandPalette`, the search menu's brief O1, 20 Oct 2026): on a computer a panel that
   drops from the field's form (`SEARCH_FIELD_FORM_ID` in `utils/searchFieldControl.ts`; floating-ui puts its top on
   the field's, as wide as the field, so it covers it, as tall as what it holds up to 640 px — Bill: one row is not a
@@ -944,6 +956,10 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   Home and End move the choice and the focus (not with Alt, Cmd or Ctrl). The older
   `SegmentedControl` (a choice in a form: the card's kind, a relation's end) slides a pill too, without the keyboard,
   reduced motion or a row's own `LayoutGroup`: U1 folds it in.
+  `FilterChip` (`ui/FilterChip.tsx`, rifinitura 2 §4.2) is the switch among filters: off an outline, on ink with a
+  check, `aria-pressed`, an optional `count` after its words, 44 px on a phone and 28 from md; a row of them is
+  `FILTER_CHIP_ROW` in a `role="group"` with a name. One at a time or several is the caller's rule. Not a choice in a
+  form (that is `SegmentedTabs` without a panel) and not a tab.
   `Modal` is portaled to `document.body`, so a dialog opened inside a reading window
   (transformed, stacked) is not confined to it; each open `Modal`, `WireConfirm` and `CompareView` is on a module-level
   stack (`ui/dialogStack.ts`) and only the top-most handles Tab (its focus trap, on `document`) and Esc, so a dialog opened
@@ -1415,6 +1431,13 @@ the window is pointed at this very text (`useFindWindowScopedTo(…, exact)`), e
 uses the same two functions, and they must stay byte-identical or annotations
 made on one surface stop appearing on the other.
 
+**The act's heading line** (F11, collaudo T166): in the «lettura pulita» (a computer's search) the act has no head of its
+own, so one line over its row of commands (`ActCommandBar`'s `head`, `[data-act-head-line]`) says the act's estremi
+(`actIdentity`, only when they carry a date or a number and differ from the tab's name: a bare «c.c.» says nothing) and
+the open article's version, drawn there by its toolbar (`ActHeadSlots.headStatus`) while the panel is beside the text.
+The version's day is written in words at every width («In vigore dal 17 luglio 2024»): the phone's figures («17/7/2024»,
+LC70) read as a second format and are gone.
+
 **«Considerando»** (`/considerando?tipo=…&anno=…&numero=…&n=26`, `components/features/recitals/RecitalsPage`; the reading
 alone of the core's spec `2026-11-17-eu-recitals-design.md`): the recitals of a regulation or a directive of the Union,
 opened from the act's commands (`RecitalsCommand`, which asks the router only for such an act: the practice's parts draw
@@ -1447,8 +1470,15 @@ AGGIORNAMENTO notes, as raw ranges that partition `article_text`;
 emits one `div.vlx-b.vlx-{kind}` per block, cutting the text at every block and
 mark edge and nesting marks with a stack, so the HTML is always well-formed and
 escaped. Styles are the `.vlx-*` rules in `index.css` (READING SURFACE): the
-reading measure (`--container-measure`, 70ch, U1), centred in a wider row, commi
-divided by space, hanging numbers and items. The contract is
+source's measure (`--container-reading`, 35rem of text, R1), centred in a wider row, commi
+divided by space, hanging numbers and items — a list starts at its comma's edge (under a numbered comma, where its
+words begin; on a phone the enumerators share the numbers' column) —, the rubrica as the page's title (34 px where the
+frame holds the measure, 27 px in a narrower column), a note's call «(119)» in the apex, Normattiva's `((…))` under a
+dotted rule in the yellow highlighter's ink, and the update notes as footnotes (a short rule, the notes small, each
+«AGGIORNAMENTO (119)» collapsed to its call drawn from `data-note-head`, the source's line of dashes not drawn:
+collapsed and hidden, never removed; «Cerca nel testo» passes over words collapsed to nothing as over hidden ones,
+`collectSearchableText`). Study Mode's shades of these (`.vlx-art.vlx-art--study …`) stand before the rules they
+answer and outweigh them by their two classes; the dark theme's own answers are `:where(.dark)`. The contract is
 gotcha 23: the rendered text nodes spell `article_text` minus `\n` — any new
 label goes in CSS (`content: attr(...)`), never in a text node.
 `articleRender.test.ts` enforces it on 27 real texts
@@ -1662,7 +1692,7 @@ highlighted passage was «inutile»): the colour is in the text, and a highlight
 sign the keyboard reaches (`data-highlights-only`, hidden from sight until it has the focus, index.css): Tab, then Enter or Shift+Enter,
 is the keyboard's way to the block's sheet and each highlight's «Rimuovi». The sign sits inline after the block's text, or
 in the right margin when the `vlx-frame` size container (a wrapper around the
-text in `ArticleBody`) has room for the 70ch column plus a sign (the query
+text in `ArticleBody`) has room for the column at the source's measure plus a sign (the query
 writes the measure's number: it cannot read a variable). **No popover** (A4 §6, the owner: «nessun riquadro»): its press
 (`useArticleTextInteractions`, `openBlock`) goes to the block's first card beside the text (`useSignTarget`, below
 «The notes beside the text»), where the column is shown and the block has one there — the block is closed again, so
@@ -2479,7 +2509,8 @@ decision's in the lists' `DecisionPreviewDialog` —, whose «Apri accanto» («
 records the way back from the surface's origin, then opens it (`useCitationLinks`' `openShown` for a norm;
 `openDecision(reference, { fromLink: true, besideId: <host> })` for a decision, the reference rebuilt from the path with
 `decisionReferenceOfPath`; the practice's window rule and the phone's full-screen reader are the store's).
-⌘/Ctrl-click opens at once. Nothing happens on hover or focus. The preview (`ui/PreviewFrame`,
+⌘/Ctrl-click opens at once. Nothing happens on hover or focus. At rest a citation is underlined thin in the text's own ink, faint (F17, collaudo T166: a link that opens on a
+click says so); the pointer and the primary's rule on hover (`index.css`, «CITATION HOVER»). The preview (`ui/PreviewFrame`,
 `calculatePreviewPosition`) shows the decision's heading and first lines from `fetchDecisionCached` (one request per
 decision for the session), «Con questi estremi esistono N decisioni» for an ambiguous reference.
 **A selection made with the pointer in an article's or a decision's text** takes whole words and every citation it
@@ -3027,9 +3058,35 @@ It is **grouped by act** (spec `docs/superpowers/specs/2026-10-04-dossier-per-at
   `DossierModal` is create-only and opens on its form («Nuovo dossier», the name field focused; B7), and the list
   opens the dossier it made (`onCreated`, W8). In the desktop app «Nuova pratica» of «Pratiche» is not it: it is the
   register's `WorkRegisterNew` (client, counterparty, name, code), the one way a practice begins there (W1); its
-  practice makes the dossier and opens. The list's cards and rows (`usePracticeIndex`, `PracticeListLines`) say a
-  practice's code, state, parties and next event, the rows' «Prossimo evento» taking the count's place (W7); a
-  dossier with no practice says none of them, and on the web nothing of Work is read.
+  practice makes the dossier and opens. **Where Work is (the gate says `present`) «Pratiche» is one list by deadline**
+  (R8, G-815; W7), `work/PracticeDeadlineList`: no cards, no table, no choice between them. A row is a link to the
+  practice's «Quadro» and says the day it waits for in a block (`DayBlock`), its name in the reader's serif over its
+  line (code, state when not «Attiva», the matter, court and R.G. of its open proceeding — else of its first —, else its
+  parties), the thing
+  to do with its day and, for a term a rule computed, the rule's norm (`WorkRule.reference`), and how far it is
+  (`TermChip`). What it waits for is its earliest open dated event, **a past one included**; with no such event (an
+  out-of-court matter), its earliest dated plain task, on its deadline, else on its planned day (`dueByPractice` in
+  `work/practiceDeadlines.ts`; not `nextByPractice`, the earliest *not past*, which the Agenda's «Riprendi» still
+  reads): hearings, terms and checks are what expires, and an expired term opens the list. Five reads
+  (`usePracticeDeadlines`: practices, events, the dated tasks of the 180 days before and after today, proceedings,
+  rules); the list waits for the first three and never says «nessun termine» of what is not read; if one of them fails
+  it says so with «Riprova», the rows say nothing of a term and only «Tutte» of the filters answers. Over
+  it: the search («Nome, cliente o R.G.», also the code, the parties, the court), the filters that count (`ui/FilterChip`:
+  «Tutte», «Scadute», «Questa settimana» — today and the seven days after —, «Senza eventi»; a closed practice is only in
+  «Tutte»), «Filtra per categoria» when there are categories, and the order, three (`PRACTICE_ORDERS`: «Per scadenza»
+  by default, «Più recenti», «Nome», none of them with the pinned first: a row shows no pin; remembered in
+  `lexcraft.pratiche.ordine`). The page's sentence under the title counts the section's dossiers whose practice is not
+  closed and what expires («5 pratiche aperte: 1 termine scaduto, 2 scadenze entro sette giorni.»). A dossier of the
+  app that is no practice keeps a row, with what it holds and no term. A row has no «⋯»: «Modifica» and the trash are
+  on the practice's page (a practice's dossier is not deleted from a list: the core answers 409). **A term has three tones**
+  (R10, G-817; `work/term.ts`, `work/TermChip.tsx`): red once past, amber from today to seven days on
+  (`TERM_NEAR_DAYS`), plain beyond; «scaduto da 3 giorni», «oggi», «domani», «tra 23 giorni», «nessun termine», a term
+  kept «fatto»; the inks are the highlighters' (`--hl-*`), in the dark the state colours over a veil of them. The planner's
+  own count (`countdown`, «mancano 3 giorni») stays the tasks'. The cards and the table (`DossierRows`) are the study
+  dossiers', on the web, where nothing of Work is read; in the app, while Work's status is on its way, the list waits
+  for it rather than drawing the cards first. With no dossier in the section no search, order or view is drawn over the
+  empty list, which is the states' `EmptyState` with the empty folder's engraving; in the app its words say what a
+  practice is and offer «Crea la prima pratica» and «Importa da un file».
   A dossier's page with a Work practice (the desktop app, `useDossierWork`) has one row of tabs with nothing twice (W2,
   the memo of 12 December, point 15): «Fonti», «Atti», «Quadro» (the practice's data and events, then the dossier's
   «Compiti» and «Termini»), «Procedimenti», «Cronologia» (the practice's diary, then the dated facts of the sources and
@@ -3554,7 +3611,7 @@ meant to stay split; add new features as new files, not inside the shells:
   wraps under the order; every button and menu of `features/dossier/` is a common one (`pratiche.guard.test.ts`: a
   bare `<button>` or `<select>` only with `bare-button: <reason>` on the line above); on a phone the title keeps its row with «⋯» — «Importa da file JSON», «Cestino (n)» — and «+», M1; the cards since S7c: an EB Garamond title, the
   counts in one line from `countsParts`, «Creato il …», the quick open and «⋯»
-  always there at 44 px; with no dossier, a composed empty state, words and two actions, no drawing since LC21;
+  always there at 44 px; with no dossier, the states' `EmptyState` with the empty folder's engraving, its words and the way to begin;
   «Modifica pratica» and «Importa una pratica» open in the page since LC107 (L-73; `EditDossierPanel`,
   `ImportDossierPanel` on `ui/Expand`): at the top of the list (a share link's `?import=` is read there) and under the
   dossier's header; an import the server cut short (its caps, a 409 in Italian, G-576) stays open and says how many

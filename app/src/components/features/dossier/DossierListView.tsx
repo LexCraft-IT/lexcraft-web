@@ -36,21 +36,26 @@ import { Card } from '../../ui/Card';
 import { buttonClassName } from '../../ui/buttonStyles';
 import { FOCUS_RING } from '../studia/progress/tokens';
 import { DossierRows } from './DossierRows';
-import { SORT_OPTIONS, DEFAULT_DIR, sortDossiers, readListPrefs, writeListPrefs, type ListMode, type ListPrefs, type SortKey, type SortDir } from './dossierSort';
+import {
+  SORT_OPTIONS, DEFAULT_DIR, PRACTICE_ORDERS, sortDossiers, sortByDue, readListPrefs, writeListPrefs, readPracticeOrder, writePracticeOrder,
+  type ListMode, type ListPrefs, type PracticeOrder, type SortKey, type SortDir,
+} from './dossierSort';
 import { deleteDossierWithUndo } from './deleteDossierWithUndo';
 import { hasTagCategory, tagCategories, tagLabel } from '../../../utils/tagLabel';
 import { useIsDesktop } from '../../../hooks/useIsDesktop';
 import { DOSSIER_PAGE } from '../../../features/sections/pageNames';
 import { PageFrame } from '../../layout/PageFrame';
 import { CARD_GRID_COLUMNS } from '../../layout/frame';
-import { Illustration } from '../../ui/Illustration';
 import { Arrive } from '../../ui/Arrive';
 import { DossierListSkeleton } from '../../ui/Skeleton';
 import { useInDesktopApp } from '../../../hooks/useInDesktopApp';
-import { useWorkStatus } from '../work/useWorkStatus';
+import { useWorkStatus, useWorkStatusFailed } from '../work/useWorkStatus';
 import { WorkRegisterNew } from '../work/WorkRegisterNew';
-import { practiceParties, usePracticeIndex } from '../work/practiceIndex';
-import { PracticeCardHead, PracticeNextEvent } from '../work/PracticeListLines';
+import { passesFilter, usePracticeDeadlines, type DeadlineFilter } from '../work/practiceDeadlines';
+import { PracticeDeadlineList } from '../work/PracticeDeadlineList';
+import { termOf, TERM_NEAR_DAYS } from '../work/term';
+import { ReadError } from '../work/WorkRegisterParts';
+import { FilterChip, FILTER_CHIP_ROW } from '../../ui/FilterChip';
 
 type ToastType = 'success' | 'error' | 'info' | 'warning';
 
@@ -69,6 +74,29 @@ const VIEW_CHOICES: { id: ListMode; label: string }[] = [
   { id: 'lista', label: 'Lista' },
 ];
 
+/** The filters of the list by deadline (R8): each says how many practices it keeps. */
+const DEADLINE_FILTERS: { id: DeadlineFilter; label: string }[] = [
+  { id: 'all', label: 'Tutte' },
+  { id: 'overdue', label: 'Scadute' },
+  { id: 'week', label: 'Questa settimana' },
+  { id: 'none', label: 'Senza eventi' },
+];
+const ORDER_LIST_LABEL: Record<PracticeOrder, string> = {
+  due: 'Pratiche, dalla scadenza più vicina',
+  updated: 'Pratiche, dalla più recente',
+  name: 'Pratiche, in ordine di nome',
+};
+
+/** «5 pratiche aperte: 1 termine scaduto, 2 scadenze entro sette giorni.»: the list in one sentence, under the title. */
+function deadlineSummary(open: number, overdue: number, near: number): string {
+  const practices = `${open} ${open === 1 ? 'pratica aperta' : 'pratiche aperte'}`;
+  const parts = [
+    overdue > 0 ? `${overdue} ${overdue === 1 ? 'termine scaduto' : 'termini scaduti'}` : '',
+    near > 0 ? `${near} ${near === 1 ? 'scadenza' : 'scadenze'} entro sette giorni` : '',
+  ].filter(Boolean);
+  return parts.length > 0 ? `${practices}: ${parts.join(', ')}.` : `${practices}, nessuna scadenza entro sette giorni.`;
+}
+
 export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTrash, onTrashChanged }: Props) {
   const { dossiers, updateDossier } = useAppStore();
   const isLoadingData = useAppStore((s) => s.isLoadingData);
@@ -81,9 +109,17 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
   const workGate = useWorkStatus(inApp);
   const workPresent = workGate.state === 'present';
   const practiceForm = inApp || workPresent;
-  // W7: a dossier that is a Work practice says so in the list (code, state, parties, next event).
-  const { byDossier: practices, eventsRead } = usePracticeIndex(workPresent);
+  // In the app, while Work's status is on its way the list waits for it: never the cards first and the list after.
+  const workStatusFailed = useWorkStatusFailed();
+  const gatePending = inApp && workGate.state === 'unknown' && !workStatusFailed;
   const today = workGate.state === 'present' ? workGate.status.today : '';
+  // R8 (G-815): where Work is, the practices are one list that says what expires — the day, the thing to do, how far
+  // it is —, by deadline unless another of its three orders is chosen. The cards and the table stay the study
+  // dossiers' (the web), where nothing of Work is read.
+  const deadlines = usePracticeDeadlines(workPresent, today);
+  const [order, setOrder] = useState<PracticeOrder>(readPracticeOrder);
+  const chooseOrder = (next: PracticeOrder) => { setOrder(next); writePracticeOrder(next); };
+  const [deadlineFilter, setDeadlineFilter] = useState<DeadlineFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
   // The category chosen in the menu: its key (the tag folded to lower case), one at a time.
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
@@ -132,14 +168,32 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
   const selectedCategory = categories.find((c) => c.key === selectedTag) ?? null;
   if (selectedTag !== null && selectedCategory === null) setSelectedTag(null);
 
-  const filteredDossiers = useMemo(() => {
+  // The section's dossiers, whatever is searched: what the page's sentence and an empty list speak of.
+  const sectionDossiers = useMemo(
+    () => (sectionKind ? dossiers.filter((d) => (d.kind ?? 'lavoro') === sectionKind) : dossiers),
+    [dossiers, sectionKind],
+  );
+  const practiceOf = deadlines.byDossier;
+  const dueOf = (d: Dossier) => (practiceOf.get(d.id)?.practice.status === 'closed' ? null : (practiceOf.get(d.id)?.due?.day ?? null));
+  const isClosed = (d: Dossier) => practiceOf.get(d.id)?.practice.status === 'closed';
+
+  const listedDossiers = useMemo(() => {
     let result = [...dossiers];
 
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
+      // A practice is also found by its code, its parties and its proceeding's court and R.G. (R8: «Nome, cliente o R.G.»).
+      const ofPractice = (d: Dossier) => {
+        const entry = practiceOf.get(d.id);
+        if (!entry) return false;
+        const { practice, proceeding } = entry;
+        return [practice.code, practice.parties.client, practice.parties.counterparty, proceeding?.docketNumber, proceeding?.court, proceeding?.subject]
+          .some((value) => value?.toLowerCase().includes(q));
+      };
       result = result.filter((d) =>
         d.title.toLowerCase().includes(q) ||
         d.description?.toLowerCase().includes(q) ||
+        ofPractice(d) ||
         d.items.some((item) => {
           if (item.type === 'norma') {
             return item.data.tipo_atto?.toLowerCase().includes(q) ||
@@ -160,10 +214,34 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
       result = result.filter((d) => (d.kind ?? 'lavoro') === sectionKind);
     }
 
-    result = sortDossiers(result, sortBy, sortDir);
-
     return result;
-  }, [dossiers, searchQuery, selectedCategory, sectionKind, sortBy, sortDir]);
+  }, [dossiers, searchQuery, selectedCategory, sectionKind, practiceOf]);
+
+  // How many practices each filter keeps, of those the search and the category list.
+  const filterCounts = useMemo(() => Object.fromEntries(
+    DEADLINE_FILTERS.map(({ id }) => [id, listedDossiers.filter((d) => passesFilter(practiceOf.get(d.id), id, today)).length]),
+  ) as Record<DeadlineFilter, number>, [listedDossiers, practiceOf, today]);
+
+  const filteredDossiers = useMemo(() => {
+    if (!workPresent) return sortDossiers(listedDossiers, sortBy, sortDir);
+    const kept = listedDossiers.filter((d) => passesFilter(practiceOf.get(d.id), deadlineFilter, today));
+    if (order === 'due') return sortByDue(kept, dueOf, isClosed);
+    // No «pinned first»: a row of this list does not show the pin, so the order is only the one chosen.
+    return order === 'name' ? sortDossiers(kept, 'name', 'asc', false) : sortDossiers(kept, 'updated', 'desc', false);
+    // `dueOf` and `isClosed` read `practiceOf`, which is listed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listedDossiers, workPresent, sortBy, sortDir, deadlineFilter, order, practiceOf, today]);
+
+  // The page's sentence (R8): the section's dossiers whose practice is not closed (one that is no practice is a row
+  // of the list too) and what expires, whatever is searched; said once the terms are read.
+  const summary = useMemo(() => {
+    if (!workPresent || !deadlines.ready || sectionDossiers.length === 0) return undefined;
+    const open = sectionDossiers.filter((d) => practiceOf.get(d.id)?.practice.status !== 'closed');
+    const left = open.map((d) => termOf(practiceOf.get(d.id)?.due?.day, today).daysLeft).filter((n): n is number => n !== null);
+    return deadlineSummary(open.length, left.filter((n) => n < 0).length, left.filter((n) => n >= 0 && n <= TERM_NEAR_DAYS).length);
+  }, [workPresent, deadlines.ready, sectionDossiers, practiceOf, today]);
+  // Nothing in the section and nothing asked: no search, order or view over an empty list.
+  const nothingYet = sectionDossiers.length === 0 && !searchQuery && !selectedCategory;
 
   const handleUpdateDossier = (title: string, description: string, tags: string[], kind: DossierKind) => {
     if (editingDossier) {
@@ -231,12 +309,28 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
     }
   };
 
+  // «Filtra per categoria», one category at a time; absent when no dossier of the section has one.
+  const categoryMenu = categories.length > 0 && (
+    <Select
+      id={workPresent ? undefined : 'tour-dossier-filters'}
+      value={selectedCategory?.key ?? ''}
+      onChange={(e) => setSelectedTag(e.target.value || null)}
+      aria-label="Filtra per categoria"
+    >
+      <option value="">{isDesktop ? 'Tutte le categorie' : 'Tutte'}</option>
+      {categories.map((category) => (
+        <option key={category.key} value={category.key}>{category.label}</option>
+      ))}
+    </Select>
+  );
+
   return (
     <PageFrame
       // The page's name (L-37), its section's phrase over it: the kind listed is the section's, Gymnasium's study
       // dossiers, Opus's work ones (every dossier with Gymnasium off).
       title={DOSSIER_PAGE}
       kicker={sectionOfDossierKind(sectionKind)}
+      line={summary}
       // The same element from one kind to the other: the switcher's focus lands on it for Opus and for Gymnasium.
       section={sectionOfDossierKind(sectionKind)}
       // On a phone the title keeps its row with «⋯» (Importa, Cestino) and «+» beside it (M1); from md the three buttons.
@@ -314,8 +408,37 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
         showToast={showToast}
       />
 
-      {/* The search, then the two menus: one row on a computer; on a phone the search on its own row and the
-          menus side by side under it, half each (D1). */}
+      {/* Nothing to search yet: no search, order or view over an empty list. */}
+      {nothingYet || gatePending ? null : workPresent ? (
+        // R8: the search, the filters that count, the order. One row on a computer, the order at its right edge; on a
+        // phone each on its own row.
+        <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:gap-x-2.5 md:gap-y-2">
+          <div id="tour-dossier-search" className="min-w-0 md:max-w-[17rem] md:flex-1 md:basis-48">
+            <Input
+              ref={searchInputRef}
+              type="text"
+              icon={<Search size={16} aria-hidden />}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Nome, cliente o R.G."
+              aria-label="Cerca nelle pratiche"
+              aria-keyshortcuts="/"
+            />
+          </div>
+          <div id="tour-dossier-filters" role="group" aria-label="Filtra le pratiche" className={FILTER_CHIP_ROW}>
+            {DEADLINE_FILTERS.map(({ id, label }) => (
+              // Until the terms are read a filter would keep by what is not known: only «Tutte» answers.
+              <FilterChip key={id} pressed={deadlineFilter === id} count={deadlines.ready ? filterCounts[id] : undefined} disabled={!deadlines.ready && id !== 'all'} onClick={() => setDeadlineFilter(id)}>
+                {label}
+              </FilterChip>
+            ))}
+          </div>
+          {categoryMenu && <div className="min-w-[8rem] md:w-[13rem] md:flex-none">{categoryMenu}</div>}
+          <SegmentedTabs id="tour-dossier-sort" label="Ordina le pratiche" tabs={PRACTICE_ORDERS} value={order} onChange={chooseOrder} size="sm" className="w-fit max-w-full shrink-0 md:ml-auto" />
+        </div>
+      ) : (
+      // The search, then the two menus: one row on a computer; on a phone the search on its own row and the menus side
+      // by side under it, half each (D1).
       <div className="flex flex-col md:flex-row gap-3 md:gap-4">
         <div id="tour-dossier-search" className="flex-1 min-w-0 md:min-w-[14rem]">
           <Input
@@ -340,34 +463,29 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
               {SORT_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
             </Select>
           </div>
-          {categories.length > 0 && (
-            <div className="min-w-[8rem] flex-1 md:max-w-[16rem] md:flex-none">
-              <Select
-                id="tour-dossier-filters"
-                value={selectedCategory?.key ?? ''}
-                onChange={(e) => setSelectedTag(e.target.value || null)}
-                aria-label="Filtra per categoria"
-              >
-                <option value="">{isDesktop ? 'Tutte le categorie' : 'Tutte'}</option>
-                {categories.map((category) => (
-                  <option key={category.key} value={category.key}>{category.label}</option>
-                ))}
-              </Select>
-            </div>
-          )}
+          {categoryMenu && <div className="min-w-[8rem] flex-1 md:max-w-[16rem] md:flex-none">{categoryMenu}</div>}
           <SegmentedTabs label="Vista delle pratiche" tabs={VIEW_CHOICES} value={mode} onChange={(m) => updatePrefs({ mode: m })} size="sm" className="shrink-0" />
         </div>
       </div>
+      )}
 
       {/* A grid of cards of at least 20rem (U1 §7), as many as the frame holds: one on a phone, two at 768 px, three at
           1366 px with the sidebar, four at 1920, seven at 2560 in full screen. */}
       {/* Read again after «Riprova»: not empty yet, only not read. The cards' own grid held meanwhile, and their entrance
           (LC98, LC120). */}
       <Arrive
-        loading={isLoadingData && filteredDossiers.length === 0 && !searchQuery && !selectedCategory}
+        loading={(isLoadingData && filteredDossiers.length === 0 && !searchQuery && !selectedCategory)
+          || gatePending
+          // The list by deadline waits for its practices and events: a row never says «nessun termine» of what is not read.
+          || (workPresent && sectionDossiers.length > 0 && !deadlines.ready && !deadlines.failed)}
         placeholder={<><p role="status" className="sr-only">Apro le pratiche…</p><DossierListSkeleton /></>}
       >
-      {mode === 'lista' && filteredDossiers.length > 0 ? (
+      {workPresent && filteredDossiers.length > 0 ? (
+        <div className="grid gap-3">
+          {deadlines.failed && <ReadError what="le scadenze delle pratiche" onRetry={deadlines.retry} />}
+          <PracticeDeadlineList dossiers={filteredDossiers} practices={practiceOf} today={today} ready={deadlines.ready} label={ORDER_LIST_LABEL[order]} />
+        </div>
+      ) : mode === 'lista' && filteredDossiers.length > 0 ? (
         <DossierRows
           dossiers={filteredDossiers}
           isDesktop={isDesktop}
@@ -377,42 +495,42 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
           onSelect={onSelect}
           onEdit={setEditingDossier}
           onTrashChanged={onTrashChanged}
-          practices={practices}
-          today={today}
-          eventsRead={eventsRead}
         />
       ) : (
       <div className={cn('grid gap-4 md:gap-6', CARD_GRID_COLUMNS)}>
         {filteredDossiers.length === 0 ? (
-          searchQuery || selectedCategory ? (
+          searchQuery || selectedCategory || (workPresent && deadlineFilter !== 'all') ? (
             <div className="col-span-full">
               <EmptyState variant="dossier" title="Nessun risultato" description="Prova a modificare i filtri di ricerca." />
             </div>
           ) : (
-            // No dossier yet (S7c): what a dossier is for and the two ways to begin; no drawing since LC21.
-            <section aria-labelledby="dossier-list-empty" className="col-span-full mx-auto flex w-full max-w-lg flex-col items-center px-2 py-10 text-center md:py-16">
-              {/* LC35: the empty folder, an engraving. */}
-              <Illustration name="dossier-vuoti" className="mb-5 h-28 w-28" />
-              <h2 id="dossier-list-empty" className="font-serif text-[22px] font-normal leading-tight text-slate-900 dark:text-slate-50">
-                {sectionKind ? `Nessuna ${kindLabel(sectionKind).toLowerCase()}` : 'Nessuna pratica creata'}
-              </h2>
-              <p className="mt-3 text-slate-700 dark:text-slate-300">
-                Qui compariranno le tue pratiche.
-              </p>
-              <div className="mt-8 flex w-full flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:items-center">
-                <Button type="button" onClick={() => setIsModalOpen(true)} className="sm:whitespace-nowrap" icon={<FolderPlus size={16} aria-hidden />}>
-                  Crea la tua prima pratica
-                </Button>
-              </div>
-            </section>
+            // No dossier yet (S7c): the states' one voice (`EmptyState`, rifinitura 2) — the empty folder's engraving (LC35),
+            // what a dossier is for and the way to begin. In the app (R8) the words say what a practice is, and the
+            // import is the second way in.
+            <div className="col-span-full">
+              <EmptyState
+                variant="dossier"
+                art="dossier-vuoti"
+                title={practiceForm ? 'Nessuna pratica, per ora' : sectionKind ? `Nessuna ${kindLabel(sectionKind).toLowerCase()}` : 'Nessuna pratica creata'}
+                description={practiceForm
+                  ? 'Una pratica tiene insieme cliente, procedimento, termini, documenti e fonti. Creala dal cliente: i termini si calcolano dall’udienza.'
+                  : 'Qui compariranno le tue pratiche.'}
+                action={(
+                  <>
+                    <Button type="button" onClick={() => setIsModalOpen(true)} className="sm:whitespace-nowrap" icon={<FolderPlus size={16} aria-hidden />}>
+                      {practiceForm ? 'Crea la prima pratica' : 'Crea la tua prima pratica'}
+                    </Button>
+                    {practiceForm && <Button type="button" variant="link" onClick={triggerFileImport}>Importa da un file</Button>}
+                  </>
+                )}
+              />
+            </div>
           )
         ) : (
           filteredDossiers.map((dossier, idx) => {
             const counts = computeItemCounts(dossier.items);
             // The acts it holds, named as the dossier names them (spec §10).
             const acts = actsSummary(layoutDossier(dossier.items));
-            const practice = practices.get(dossier.id);
-            const parties = practice ? practiceParties(practice, dossier.title) : '';
             return (
               // A card (S7c): the name in the reader's serif and its two actions, the description, the acts it holds, what
               // it holds in one line, the date; 44 px controls, always there, as the planner's.
@@ -441,7 +559,6 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
                   FOCUS_RING,
                 )}
               >
-                {practice && <PracticeCardHead entry={practice} />}
                 <div className="flex items-start gap-2">
                   <h2 className="min-w-0 flex-1 break-words pt-2 font-serif text-lg font-medium leading-snug tracking-tight text-slate-900 line-clamp-2 md:text-xl dark:text-slate-50">
                     {dossier.title}
@@ -480,7 +597,6 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
                     {dossier.sourceSuggestionId && <AttributionChip author={dossier.originalAuthor} />}
                   </div>
                 )}
-                {parties && <p className="mt-1 break-words text-sm text-slate-700 dark:text-slate-300">{parties}</p>}
                 {/* No placeholder for a missing description: an empty line says nothing (spec §5.3.3). */}
                 {dossier.description && (
                   <p className="mt-2 line-clamp-2 break-words text-sm text-slate-600 dark:text-slate-400">{dossier.description}</p>
@@ -500,7 +616,6 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
                 {acts && <p className="mt-3 line-clamp-2 text-sm text-slate-800 dark:text-slate-200">{acts}</p>}
                 {/* What it holds, in one line, and the date, at the card's foot. */}
                 <div className="mt-auto pt-3">
-                  {practice && <PracticeNextEvent entry={practice} today={today} eventsRead={eventsRead} className="mb-2" />}
                   <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-slate-600 dark:text-slate-400">
                     {countsParts(dossier.items).map((part, index) => (
                       // «·» and its spaces are in the text, for a screen reader and a copy; the line's gap draws them.

@@ -64,8 +64,11 @@ export function fetchRassegne(query: RassegneQuery): Promise<RassegneResponse> {
  * only, so the words never sit in an address.
  */
 export function searchRassegne(query: RassegneSearchQuery): Promise<RassegneSearchResponse> {
-  const body: Record<string, string> = { q: query.q };
+  const body: Record<string, string | number> = { q: query.q };
   if (query.archivio) body.archivio = query.archivio;
+  if (query.anno_dal !== undefined) body.anno_dal = query.anno_dal;
+  if (query.anno_al !== undefined) body.anno_al = query.anno_al;
+  if (query.ordine) body.ordine = query.ordine;
   if (query.cursor) body.cursor = query.cursor;
   return post<RassegneSearchResponse>('/search_rassegne', body);
 }

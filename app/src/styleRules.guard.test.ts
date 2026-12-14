@@ -111,9 +111,12 @@ const PILLS: Record<string, number> = {
   'components/features/rassegne/RassegneSearchPage.tsx': 1,
   'components/features/search/ArticleBody.tsx': 1,
   'components/features/search/CaseLawSection.tsx': 1,
-  'components/features/search/CommandPalette.tsx': 1,
+  // rifinitura 2: the «Cerca come» choice (its ground and its segments) and «Filtri avanzati» are pills
+  'components/features/search/CommandPalette.tsx': 4,
   'components/features/search/GlossCard.tsx': 1,
   'components/features/search/HighlightMeaningsSection.tsx': 1,
+  // rifinitura 2 (R7): the week's days and a discussion's subject are circles
+  'components/features/search/HomeRooms.tsx': 2,
   'components/features/search/NotesHighlightsButtons.tsx': 2,
   'components/features/search/ReadingBackControl.tsx': 1,
   'components/features/search/SearchLoadingChip.tsx': 1,

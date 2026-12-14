@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+import * as fx from './__fixtures__';
+import { impegniRange } from './__fixtures__/impegni';
+import { dueByPractice, passesFilter, proceedingLine, proceedingOf, type PracticeDeadline } from './practiceDeadlines';
+
+const task = impegniRange.tasks[0];
+
+describe('dueByPractice — what each practice waits for first (R8)', () => {
+  it('is the earliest open event with a date, a past one included; closed and undated events never count', () => {
+    const due = dueByPractice([fx.eventHearing, fx.eventCheck, fx.eventOverdue, fx.eventNoDate, fx.eventFiled], [], []);
+    expect(due.get('P-001')).toEqual({ day: '2027-03-05', time: null, title: 'Pagamento del contributo unificato', kind: 'deadline', reference: null });
+    expect(dueByPractice([fx.eventFiled, fx.eventHeld, fx.eventNoDate], [], []).has('P-001')).toBe(false);
+  });
+
+  it('names the norm of the rule that computed a term, and none once the date is written over it', () => {
+    expect(dueByPractice([fx.eventComputed], [], fx.rules).get('P-001')?.reference).toBe('Esempio normativo');
+    expect(dueByPractice([fx.eventOverride], [], fx.rules).get('P-001')?.reference).toBeNull();
+    // The rules not read: the term is there, with no norm.
+    expect(dueByPractice([fx.eventComputed], [], []).get('P-001')).toMatchObject({ day: '2027-04-17', reference: null });
+  });
+
+  it('hearings, terms and checks come first: a task, even a nearer one, speaks only for a practice with no open dated event', () => {
+    // The task is planned on the 12th, the hearing is on the 18th: the hearing is what the practice waits for.
+    expect(dueByPractice([fx.eventHearing], [task], []).get('P-001')).toMatchObject({ day: '2027-03-18', kind: 'hearing', time: '09:30' });
+    expect(dueByPractice([], [task], []).get('P-001')).toEqual({ day: '2027-03-12', time: null, title: 'Preparare la bozza della memoria', kind: 'task', reference: null });
+    // A task counts on its deadline, not on the day it is planned: planned yesterday and due in a month has expired
+    // nothing; due yesterday and planned in five days has.
+    const plannedPast = { ...task, day: '2027-03-09', planned_date: '2027-03-09', planned_time: '10:00', due_date: '2027-04-09', due_time: '18:00' };
+    expect(dueByPractice([], [plannedPast], []).get('P-001')).toMatchObject({ day: '2027-04-09', time: '18:00' });
+    const duePast = { ...task, day: '2027-03-15', planned_date: '2027-03-15', due_date: '2027-03-09' };
+    expect(dueByPractice([], [duePast], []).get('P-001')).toMatchObject({ day: '2027-03-09', time: null });
+    // A closed or undated event is no event to wait for: the task speaks.
+    expect(dueByPractice([fx.eventFiled, fx.eventNoDate], [task], []).get('P-001')?.kind).toBe('task');
+  });
+
+  it('of the tasks, the earliest; never the task that is an event, one an event made, one of no practice or with no day', () => {
+    const later = { ...task, id: 't-later', title: 'Dopo', day: '2027-03-20', planned_date: '2027-03-20' };
+    expect(dueByPractice([], [later, task], []).get('P-001')?.title).toBe('Preparare la bozza della memoria');
+    const own = { ...task, is_event_task: true };
+    const made = { ...task, work_event_id: 'evt-0001' };
+    const loose = { ...task, practice: null };
+    const undated = { ...task, day: null, planned_date: null, due_date: null };
+    const done = { ...task, completed_at: '2027-03-09T10:00:00.000Z' };
+    expect(dueByPractice([], [own, made, loose, undated, done], []).has('P-001')).toBe(false);
+  });
+});
+
+describe('a practice\'s proceeding on its row', () => {
+  it('is its open one, else its first; never another practice\'s or a trashed one', () => {
+    const closedFirst = { ...fx.proceedingCivil, code: 'P-001-B', status: 'closed' as const };
+    expect(proceedingOf('P-001', [closedFirst, fx.proceedingCivil, fx.proceedingClosed])?.code).toBe('P-001-A');
+    expect(proceedingOf('P-002', fx.proceedingList)?.code).toBe('P-002-A');
+    expect(proceedingOf('P-001', [{ ...fx.proceedingCivil, deletedAt: '2027-03-01T00:00:00.000Z' }])).toBeNull();
+    expect(proceedingOf('P-009', fx.proceedingList)).toBeNull();
+  });
+
+  it('says the matter, the court with its section and the R.G., whatever is known', () => {
+    expect(proceedingLine(fx.proceedingCivil)).toEqual(['Contratto di fornitura di esempio', 'Tribunale di Esempiopoli, Sezione II', 'R.G. 1234/2027']);
+    expect(proceedingLine({ ...fx.proceedingCivil, section: 'XIII civile' })[1]).toBe('Tribunale di Esempiopoli, sez. XIII civile');
+    // No court: the type stands for it (an out-of-court matter); nothing known, nothing said.
+    expect(proceedingLine({ ...fx.proceedingCivil, subject: null, court: null, section: null, docketNumber: null, type: 'Stragiudiziale' })).toEqual(['Stragiudiziale']);
+    expect(proceedingLine(null)).toEqual([]);
+  });
+});
+
+describe('passesFilter — the filters of the list', () => {
+  const entry = (day: string | null, status: PracticeDeadline['practice']['status'] = 'active'): PracticeDeadline => ({
+    practice: { ...fx.practiceActive, status },
+    proceeding: null,
+    due: day ? { day, time: null, title: 'Termine', kind: 'deadline', reference: null } : null,
+  });
+
+  it('«Scadute» keeps the past, «Questa settimana» today and the seven days after, «Senza eventi» who waits for nothing', () => {
+    const rows: Array<[string | null, boolean, boolean, boolean]> = [
+      ['2027-03-09', true, false, false],
+      [fx.TODAY, false, true, false],
+      ['2027-03-17', false, true, false],
+      ['2027-03-18', false, false, false],
+      [null, false, false, true],
+    ];
+    for (const [day, overdue, week, none] of rows) {
+      expect([passesFilter(entry(day), 'overdue', fx.TODAY), passesFilter(entry(day), 'week', fx.TODAY), passesFilter(entry(day), 'none', fx.TODAY)]).toEqual([overdue, week, none]);
+      expect(passesFilter(entry(day), 'all', fx.TODAY)).toBe(true);
+    }
+  });
+
+  it('a dossier with no practice waits for nothing; a closed practice is only in «Tutte»', () => {
+    expect(passesFilter(undefined, 'none', fx.TODAY)).toBe(true);
+    expect(passesFilter(entry('2027-03-09', 'closed'), 'overdue', fx.TODAY)).toBe(false);
+    expect(passesFilter(entry(null, 'closed'), 'none', fx.TODAY)).toBe(false);
+    expect(passesFilter(entry(null, 'closed'), 'all', fx.TODAY)).toBe(true);
+  });
+});
