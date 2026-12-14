@@ -66,7 +66,7 @@ function AccountsForm({ org, saved, setSaved, write }: { org: WorkOrganisation; 
 
   return (
     <section className="grid gap-3" aria-labelledby="studio-accounts-h">
-      <SubHeading id="studio-accounts-h" hint="Da dove partono le righe di ogni proforma e parcella. Un documento può cambiare le sue; uno emesso tiene quelle con cui è stato emesso.">
+      <SubHeading id="studio-accounts-h" hint="Da dove partono le righe di ogni proforma e parcella. Un documento emesso tiene quelle con cui è stato emesso.">
         Contabilità dello studio
       </SubHeading>
       <form onSubmit={save} className="grid gap-3">
