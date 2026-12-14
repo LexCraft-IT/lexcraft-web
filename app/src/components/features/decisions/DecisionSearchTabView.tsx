@@ -1,9 +1,7 @@
 import { useCallback, useId, useMemo, useState, type FormEvent } from 'react';
-import { Check } from 'lucide-react';
 import { Button } from '../../ui/Button';
+import { FilterChip, FILTER_CHIP_ROW } from '../../ui/FilterChip';
 import { Input } from '../../ui/Input';
-import { cn } from '../../../lib/utils';
-import { FOCUS_RING, TOUCH_TARGET_RESPONSIVE } from '../../../constants/interactions';
 import type { DecisionSearchQuery } from '../../../types/decisions';
 import { MASK_MAX_CHARS, maskHasWords, maskLimitError, readExpertSyntax, writeExpertSyntax, type SearchMask } from '../../../utils/searchMask';
 import { searchWords } from '../rassegne/rassegnaFilters';
@@ -157,41 +155,21 @@ export function DecisionSearchTabView({ tabId, query, hostTitle }: {
         </p>
       </header>
 
-      {/* C5: the sources as toggles that look like toggles, a tick when on, the count each answered */}
-      <div role="group" aria-label="Dove cercare" className="flex flex-wrap items-center gap-1.5">
+      {/* C5, rifinitura 2: the sources as the common switch among filters (FilterChip), the count each answered */}
+      <div role="group" aria-label="Dove cercare" className={FILTER_CHIP_ROW}>
         {SOURCES.map((source) => {
           const on = sources[source.id];
           const total = totals[source.id];
           return (
-            // bare-button: a source's toggle, as the year chips of the same filters (the app has no common chip yet).
-            <button
+            <FilterChip
               key={source.id}
-              type="button"
-              aria-pressed={on}
+              pressed={on}
               title={source.name}
+              count={on && typeof total === 'number' ? total : undefined}
               onClick={() => setSources((was) => ({ ...was, [source.id]: !was[source.id] }))}
-              className={cn(
-                'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs',
-                TOUCH_TARGET_RESPONSIVE, FOCUS_RING,
-                on
-                  ? 'border-slate-400 bg-card text-slate-900 dark:border-slate-500 dark:text-slate-100'
-                  : 'border-dashed border-slate-300 bg-transparent text-slate-500 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-400 dark:hover:bg-slate-800',
-              )}
             >
-              <span
-                aria-hidden
-                className={cn(
-                  'grid size-3.5 place-items-center rounded-sm border',
-                  on ? 'border-ink-900 bg-ink-900 text-ink-50 dark:border-ink-100 dark:bg-ink-100 dark:text-ink-900' : 'border-slate-400 dark:border-slate-500',
-                )}
-              >
-                {on && <Check size={10} strokeWidth={3} />}
-              </span>
               {source.short}
-              {on && typeof total === 'number' && (
-                <span className="tabular-nums text-slate-500 dark:text-slate-400">{total.toLocaleString('it-IT')}</span>
-              )}
-            </button>
+            </FilterChip>
           );
         })}
       </div>

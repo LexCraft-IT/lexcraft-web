@@ -130,7 +130,7 @@ describe('DecisionSearchTabView', () => {
   it('shows each source\'s count on its toggle, and says what to try when every one finds nothing', async () => {
     render(<Wrapper><DecisionSearchTabView tabId="t" query={{ tema: 'perdita di chance' }} /></Wrapper>);
     expect(await screen.findByText('Nessun risultato in nessuna fonte.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Cassazione/ })).toHaveTextContent('Cassazione0');
+    expect(screen.getByRole('button', { name: /^Cassazione/ })).toHaveTextContent(/^Cassazione.*0$/);
   });
 
   it('sends the years chosen to every source that takes them', async () => {
