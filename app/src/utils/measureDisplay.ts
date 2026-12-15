@@ -59,8 +59,9 @@ const CONSOB_KIND_TITLE: Record<ConsobKind, string> = {
  */
 export function measureFront(found: MeasureDocument): { over: string; title: string; after: string[] } {
   const { autorita, identita, attributi } = found;
-  const kind = autorita === 'consob' ? (identita?.tipo ? CONSOB_KIND_TITLE[identita.tipo] : 'Documento') : 'Provvedimento';
-  const title = identita?.numero ? `${kind} n. ${identita.numero}` : (attributi.titolo ?? AUTHORITY_NAMES[autorita]);
+  const kind = autorita === 'consob' && identita?.tipo ? CONSOB_KIND_TITLE[identita.tipo] : 'Provvedimento';
+  // With no number, the source's own title; with none, the kind (the authority is over it already).
+  const title = identita?.numero ? `${kind} n. ${identita.numero}` : (attributi.titolo ?? kind);
   const day = measureDay(attributi.data ?? identita?.data);
   const docweb = attributi.docweb ?? identita?.docweb;
   const after = [

@@ -25,6 +25,7 @@ function Reading({ reference }: { reference: MeasureReference }) {
   const title = front ? (
     <>
       <span data-measure-authority className="mb-1 block font-sans text-xs font-semibold uppercase not-italic tracking-wide text-slate-500 md:text-xs md:tracking-wide dark:text-slate-400">{front.over}</span>
+      {/* a space between the two, for what reads the title as text (the bar's «… › Provvedimento › …») */}{' '}
       {front.title}
     </>
   ) : 'Provvedimento';

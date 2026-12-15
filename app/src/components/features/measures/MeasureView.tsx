@@ -24,7 +24,7 @@ function sourceOf(raw: string | null | undefined): string | undefined {
   }
 }
 import {
-  AUTHORITY_NAMES, foundHeading, measureAddress, measureDay, measureHeading, saysDay, measureNotFoundMessage, measureUnreachableMessage,
+  AUTHORITY_NAMES, foundHeading, measureAddress, measureDay, measureHeading, measureNotFoundMessage, measureUnreachableMessage,
 } from '../../../utils/measureDisplay';
 import { TextParagraphs } from '../studia/TextParagraphs';
 import { AddToDossierPopover } from '../dossier/AddToDossierPopover';
@@ -56,9 +56,7 @@ function details(found: MeasureDocument): string[] {
   const lines: string[] = [];
   if (attributi.titolo) lines.push(attributi.titolo);
   if (attributi.tipologia) lines.push(attributi.tipologia);
-  const day = measureDay(attributi.data ?? found.identita?.data);
-  // the source's own title most often says the day already («Provvedimento del 30 marzo 2023»): not said twice
-  if (day && !saysDay(attributi.titolo, attributi.data ?? found.identita?.data)) lines.push(`Data del documento: ${day}`);
+  // The day is the frontispiece's (`measureFront`, under the title): not said again here.
   const published = measureDay(attributi.data_pubblicazione);
   if (published) lines.push(`Pubblicato nel Bollettino il ${published}`);
   return lines;
@@ -84,7 +82,7 @@ function Found({ found, onToast }: { found: MeasureDocument; onToast: (message: 
     }
   };
   return (
-    // The page's title (`MeasurePage`) is the citation; here, what the source says about the measure.
+    // The page's title (`MeasurePage`) is the frontispiece; here, what the source says about the measure.
     <article className="space-y-5">
       <div className="space-y-1">
         {details(found).map((line, index) => <p key={index} className={DETAIL}>{line}</p>)}

@@ -36,7 +36,8 @@ describe('MeasureView', () => {
     view(FOUND);
     expect(screen.getByText('Ordinanza ingiunzione nei confronti di X')).toBeTruthy();
     expect(screen.getByText('Prescrizioni del Garante')).toBeTruthy();
-    expect(screen.getByText('Data del documento: 30 marzo 2023')).toBeTruthy();
+    // The day is the frontispiece's (`MeasurePage`), not said again in the details.
+    expect(screen.queryByText(/Data del documento/)).toBeNull();
     // the lines above the text sit in a fold of their own, never among the paragraphs
     const fold = screen.getByText('Intestazione della pagina').closest('details')!;
     expect(fold.textContent).toContain('VEDI ANCHE');
