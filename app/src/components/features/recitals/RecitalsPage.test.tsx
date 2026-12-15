@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import gdpr from './__fixtures__/gdpr.json';
 
@@ -91,7 +91,8 @@ describe('the recitals\' page', () => {
   it('opens on the recital its address names', async () => {
     open(recitalsPath(GDPR, '19'));
     await screen.findByRole('heading', { name: 'Considerando 19' });
-    expect(document.querySelector('[data-recital="19"]')).toHaveFocus();
+    // The focus follows the list's drawing, in an effect: waited for, not assumed on the same tick (it raced in CI).
+    await waitFor(() => expect(document.querySelector('[data-recital="19"]')).toHaveFocus());
   });
 
   it('keeps the recitals that hold a word, accents or not', async () => {
