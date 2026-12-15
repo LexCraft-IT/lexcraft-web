@@ -3471,6 +3471,8 @@ Duplicating any of these is a defect, not a shortcut.
   an optional article to focus, which `SearchPanel` focuses even inside a
   range). `SearchPanel` still reads the older `?share=`. `articleDeepLinkValue(norma_data)` is an article's value
   (`searchParamsOfArticle` + `encodeSearchDeepLink`), the same as its «Condividi link».
+  `?voce=glosse` beside it asks that article's glosses open (`articleGlossesPath`, the app's «Vedi tutta la
+  discussione», T188): read once by the article the address names (`addressAsksGlosses`), then taken off the address.
 - `hooks/useReadingAddress.ts` — **the reading's address** (F5, collaudo T166): the article an act shows on the search
   page (`PracticeActBlock`, when it is the one act drawn: in the tabs or alone) is written into the address as
   `/?norma=…`; the first in place (`replace`), each next one a step of its own (`push`), so a reload opens it again,

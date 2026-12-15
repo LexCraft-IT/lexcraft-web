@@ -58,4 +58,22 @@ export function parseSearchDeepLink(value: string): { params: SearchParams; arti
   }
 }
 
+/**
+ * The voice of «A margine» a link asks to find open (T188): `?norma=…&voce=glosse` — «Vedi tutta la discussione» from
+ * the app opens the web on the article with its glosses in view. Read by the article the address names, once.
+ */
+export const VOICE_PARAM = 'voce';
+export const GLOSSES_VOICE = 'glosse';
+
+/** The address of an article read, with its glosses open: the app's «Vedi tutta la discussione». */
+export function articleGlossesPath(normaData: NormaVisitata): string {
+  return `/?${SEARCH_PARAM}=${articleDeepLinkValue(normaData)}&${VOICE_PARAM}=${GLOSSES_VOICE}`;
+}
+
+/** Whether the page's address asks this article's glosses open. */
+export function addressAsksGlosses(search: string, normaData: NormaVisitata): boolean {
+  const params = new URLSearchParams(search);
+  return params.get(VOICE_PARAM) === GLOSSES_VOICE && params.get(SEARCH_PARAM) === articleDeepLinkValue(normaData);
+}
+
 export { SEARCH_PARAM };
