@@ -34,7 +34,8 @@ export interface DecisionReadingToolbarProps {
    *  and scoped to this tab. Without `onToggleFind` (a reading place with no tab, the dossier: the find window has no
    *  text of it to search) no button is drawn. */
   isFindOpen?: boolean;
-  onToggleFind?: (wasPressed: boolean) => void;
+  /** `opener`: what opened it when it is not the find button (a phone's «⋯»), where the focus goes back. */
+  onToggleFind?: (wasPressed: boolean, opener?: HTMLElement | null) => void;
   findButtonRef?: Ref<HTMLButtonElement>;
   /** «Passaggi chiave» (`KeyPassagesMenu`), first in the bar when the decision has any. */
   keyPassages?: ReactNode;
@@ -117,7 +118,7 @@ export function DecisionReadingToolbar({
             { label: notesCount ? `Le tue note (${notesCount})` : 'Le tue note', icon: StickyNote, onSelect: onToggleNotes },
             { label: highlightsCount ? `Evidenziazioni (${highlightsCount})` : 'Evidenziazioni', icon: Highlighter, onSelect: onToggleHighlights },
             { label: 'Glosse sulla decisione', icon: MessageSquare, onSelect: onToggleDiscussion },
-            ...(onToggleFind ? [{ label: 'Cerca nel testo', icon: Search, onSelect: () => onToggleFind(isFindOpen) }] : []),
+            ...(onToggleFind ? [{ label: 'Cerca nel testo', icon: Search, onSelect: (_e: unknown, trigger: HTMLButtonElement | null) => onToggleFind(isFindOpen, trigger) }] : []),
           ]}>
             <MoreHorizontal size={18} aria-hidden />
           </MenuButton>

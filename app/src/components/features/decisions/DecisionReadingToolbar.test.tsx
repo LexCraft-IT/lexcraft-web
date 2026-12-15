@@ -77,5 +77,10 @@ describe('DecisionReadingToolbar', () => {
     expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Le tue note (2)', 'Evidenziazioni', 'Glosse sulla decisione', 'Cerca nel testo']);
     fireEvent.click(screen.getByRole('menuitem', { name: 'Le tue note (2)' }));
     expect(props.onToggleNotes).toHaveBeenCalled();
+    // the find opened from the menu gives the focus back to the menu, not to the find button a phone hides
+    const trigger = screen.getByRole('button', { name: 'Altro sulla decisione' });
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Cerca nel testo' }));
+    expect(props.onToggleFind).toHaveBeenCalledWith(false, trigger);
   });
 });
