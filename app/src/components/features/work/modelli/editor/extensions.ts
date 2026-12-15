@@ -36,9 +36,10 @@ const StyledParagraph = Paragraph.extend({
   },
 });
 
+// Drawn on the sheet, which is white in both themes (`editor/sheet.ts`): no dark variant.
 const CHIP = 'rounded border px-1 py-0.5 text-[0.9em]';
-export const FIELD_CHIP = `${CHIP} border-primary-300 bg-primary-50 text-primary-900 dark:border-primary-700 dark:bg-primary-950 dark:text-primary-100`;
-export const ASK_CHIP = `${CHIP} border-amber-400 bg-amber-50 text-amber-950 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100`;
+export const FIELD_CHIP = `${CHIP} border-primary-300 bg-primary-50 text-primary-900`;
+export const ASK_CHIP = `${CHIP} border-amber-400 bg-amber-50 text-amber-950`;
 
 const fieldNode = (fields: readonly TemplateFieldInfo[]) => {
   const label = (name: string) => fields.find((field) => field.name === name)?.label ?? name;
@@ -83,7 +84,7 @@ const PageBreak = Node.create({
   group: 'block',
   atom: true,
   parseHTML: () => [{ tag: 'div[data-page-break]' }],
-  renderHTML: () => ['div', { 'data-page-break': '', class: 'my-4 border-t border-dashed border-slate-400 text-center text-xs text-slate-600 dark:text-slate-400' }, 'Nuova pagina'],
+  renderHTML: () => ['div', { 'data-page-break': '', class: 'my-4 border-t border-dashed border-slate-400 text-center text-xs text-slate-600' }, 'Nuova pagina'],
 });
 
 /** Three levels of list, as the core's schema: Tab does not go deeper. */

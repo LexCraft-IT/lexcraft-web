@@ -1259,7 +1259,16 @@ checks the files; «termine calcolato» comes with wave 2 and its warning), and 
   documento» with the letterhead, and «Nuovo da modello» in the practice's «Documenti»: `workTemplatesService.ts`,
   `types/workTemplates.ts`; the editor is Tiptap, loaded only when it opens, with the core's own nodes and no other
   (`editor/extensions.ts`), and `editor/templateJson.ts` turns its document into the core's tree: a new node goes in both
-  and in the core's `body.ts`), `documenti/` (the practice's
+  and in the core's `body.ts`; it writes on the editor's sheet with the editor's bar, below), `editor/` (the look of a
+  document being written, rifinitura 2, R11, G-794, G-819: `sheet.ts` the window, the table and the white sheet — white
+  in the dark too, with the document's black and Times, the only values not Pietra's; `EditorBar` the short bar, the few
+  commands of every day in view as data (`commands`), the rest behind «⋯» (`more`, `onAllCommands` for the engine's own),
+  the state of the saving in the caller's words (`status`, `statusTone`) and the counter at its right end;
+  `CharacterCounter` and `characterCount.ts` the count against the limit of D.M. 110/2023 — characters without spaces of
+  the limit the server gives (`Editing.limit`, core spec 2026-12-14-work-document-editor §7), drawing nothing until both
+  are there, amber from nine tenths, red over it with art. 5, the limit only a reference with no value of the case; it
+  never blocks. The bar and the counter draw, the caller acts: the templates' editor and the documents' (`documenti/editor/`)
+  import them), `documenti/` (the practice's
   «Documenti»: its own client and types, `workDocumentsService.ts` and `types/workDocuments.ts`; the files travel through
   `legalFetch`; a Word file's preview is the core's HTML in a frame with an empty `sandbox` and a policy that fetches
   nothing, an image is drawn only from bytes whose signature says it is one). An area's session works in its folder
