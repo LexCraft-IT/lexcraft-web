@@ -23,11 +23,11 @@ describe('useDossierWords (G-775; R5, G-812)', () => {
     // A word that takes a name or a count is said with one. «Creato «X»…» names the place by its gender alone.
     const said = (word: string | ((given: never) => string)) => (typeof word === 'function' ? word('X' as never) : word);
     for (const [key, word] of Object.entries(DOSSIER_WORDS.web)) {
-      if (key !== 'createdWith') expect(said(word)).toMatch(/dossier/i);
+      if (key !== 'createdWith' && key !== 'it') expect(said(word)).toMatch(/dossier/i);
       expect(said(word)).not.toMatch(/pratic/i);
     }
     for (const [key, word] of Object.entries(DOSSIER_WORDS.app)) {
-      if (key !== 'createdWith') expect(said(word)).toMatch(/pratic/i);
+      if (key !== 'createdWith' && key !== 'it') expect(said(word)).toMatch(/pratic/i);
       expect(said(word)).not.toMatch(/dossier/i);
     }
     expect(DOSSIER_WORDS.web.createdWith('X')).toBe('Creato «X» con la voce');

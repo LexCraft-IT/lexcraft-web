@@ -77,7 +77,7 @@ describe('SearchPanel on a phone — with the practices (spec §8, P5)', () => {
     expect(screen.queryByTestId('practice-phone-view')).toBeNull();
     expect(appStore.getState().practices.find((p) => p.id === practiceId)?.beside).toEqual(refs);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Pratica' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ricerca' }));
     expect(await screen.findByTestId('practice-phone-view')).toBeInTheDocument();
     expect(appStore.getState().phoneReader).toBeNull();
   });

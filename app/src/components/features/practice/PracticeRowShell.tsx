@@ -223,7 +223,7 @@ export function PracticeRowShell({
           <MenuButton
             label={`Azioni su ${removeName}`}
             triggerClassName={ROW_MENU}
-            items={rowDossierItems(dossier, onRemove, { note: dossier.addNote && (() => setPanel('note')), move: () => setPanel('move') })}
+            items={rowDossierItems(dossier, onRemove, words, { note: dossier.addNote && (() => setPanel('note')), move: () => setPanel('move') })}
           >
             <MoreHorizontal size={16} aria-hidden />
           </MenuButton>

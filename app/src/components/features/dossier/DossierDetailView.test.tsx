@@ -204,7 +204,7 @@ describe('DossierDetailView — notes about an article', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Aggiungi' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Nota' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Testo della nota' }), { target: { value: 'Nuova nota' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi alla pratica' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi al dossier' }));
     await waitFor(() => expect(dossierService.addNote).toHaveBeenCalledWith('d1', { text: 'Nuova nota' }));
     await waitFor(() => expect(appStore.getState().dossiers[0].items.some((i) => i.id === 'srv-note')).toBe(true));
   });
@@ -307,7 +307,7 @@ describe('DossierDetailView — «Esporta → PDF»', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     open(dossier);
     fireEvent.click(screen.getByRole('button', { name: /Scarica PDF/ }));
-    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Impossibile creare il PDF della pratica', 'error'));
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Impossibile creare il PDF del dossier', 'error'));
     expect(screen.getByRole('region', { name: 'Esporta in PDF' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Scarica PDF/ })).toBeEnabled();
     error.mockRestore();
@@ -335,7 +335,7 @@ describe('DossierDetailView — an import from the act\'s index (K1a)', () => {
   it('more than a hundred ask no question, and write nothing until the notification is gone', async () => {
     const addToDossier = await importing(150);
     expect(screen.queryByRole('alertdialog')).toBeNull();
-    await waitFor(() => expect(toast?.message).toBe('150 articoli verranno importati nella pratica'));
+    await waitFor(() => expect(toast?.message).toBe('150 articoli verranno importati nel dossier'));
     expect(addToDossier).not.toHaveBeenCalled();
     await act(async () => { toast?.onDismiss(); });
     await waitFor(() => expect(addToDossier).toHaveBeenCalledTimes(150));
@@ -354,7 +354,7 @@ describe('DossierDetailView — an import from the act\'s index (K1a)', () => {
     appStore.setState({ dossiers: [] });
     await act(async () => { toast?.onDismiss(); });
     expect(addToDossier).not.toHaveBeenCalled();
-    expect(appStore.getState().lastSyncError?.message).toBe('Nessun articolo importato: la pratica «Ricorso Rossi» non c’è più.');
+    expect(appStore.getState().lastSyncError?.message).toBe('Nessun articolo importato: il dossier «Ricorso Rossi» non c’è più.');
   });
 
   it('asks before leaving the page while an import waits, and no more once it is written', async () => {
@@ -446,7 +446,7 @@ describe('DossierDetailView — one «Fonti» for the sources and the reading (L
 
   it('offers four views in order: Fonti, Atti, Compiti, Cronologia; the narrow padding keeps them whole on a phone', () => {
     renderView();
-    const tabs = within(screen.getByRole('tablist', { name: 'Viste della pratica' })).getAllByRole('tab');
+    const tabs = within(screen.getByRole('tablist', { name: 'Viste del dossier' })).getAllByRole('tab');
     expect(tabs.map((t) => t.textContent?.replace(/\d+/g, '').trim())).toEqual(['Fonti', 'Atti', 'Compiti', 'Cronologia']);
     for (const tab of tabs) expect(tab).toHaveClass('px-2.5', 'sm:px-4');
   });
@@ -474,7 +474,7 @@ describe('DossierDetailView — one «Fonti» for the sources and the reading (L
 
   it('lets the tabs scroll away in «Fonti», where the act\'s head sticks (#529), and keeps them at the top in the others', () => {
     renderView();
-    const bar = () => screen.getByRole('tablist', { name: 'Viste della pratica' }).closest('div.-mx-2');
+    const bar = () => screen.getByRole('tablist', { name: 'Viste del dossier' }).closest('div.-mx-2');
     expect(bar()).not.toHaveClass('sticky');
     fireEvent.click(screen.getByRole('tab', { name: 'Compiti' }));
     expect(bar()).toHaveClass('sticky');
@@ -490,7 +490,7 @@ describe('DossierDetailView — one «Fonti» for the sources and the reading (L
 
   it.each([
     ['Aggiungi', 'Articoli da una norma', 'Importa articoli da norma'],
-    ['Aggiungi', 'Nota', 'Aggiungi una nota alla pratica'],
+    ['Aggiungi', 'Nota', 'Aggiungi una nota al dossier'],
     ['Esporta', 'PDF', 'Esporta in PDF'],
   ])('opens «%s → %s» under the header, in the page, and Esc gives the focus back to its menu (LC125)', (menu, item, name) => {
     renderView();
@@ -506,7 +506,7 @@ describe('DossierDetailView — one «Fonti» for the sources and the reading (L
     const region = screen.getByRole('region', { name });
     expect(region).toHaveFocus();
     expect(trigger.compareDocumentPosition(region) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(region.compareDocumentPosition(screen.getByRole('tablist', { name: 'Viste della pratica' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(region.compareDocumentPosition(screen.getByRole('tablist', { name: 'Viste del dossier' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.keyDown(region, { key: 'Escape' });
     expect(screen.queryByRole('region', { name })).toBeNull();
     expect(trigger).toHaveFocus();
@@ -521,7 +521,7 @@ describe('DossierDetailView — one «Fonti» for the sources and the reading (L
     const region = screen.getByRole('region', { name: 'Pubblica nel Forum' });
     expect(region).toHaveFocus();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
-    expect(region.compareDocumentPosition(screen.getByRole('tablist', { name: 'Viste della pratica' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(region.compareDocumentPosition(screen.getByRole('tablist', { name: 'Viste del dossier' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.keyDown(region, { key: 'Escape' });
     expect(screen.queryByRole('region', { name: 'Pubblica nel Forum' })).toBeNull();
     expect(command).toHaveFocus();
@@ -538,7 +538,7 @@ describe('DossierDetailView — one «Fonti» for the sources and the reading (L
     expect(screen.queryByRole('dialog')).toBeNull();
     // Under the header's actions, before the dossier's views.
     expect(more.compareDocumentPosition(region) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(region.compareDocumentPosition(screen.getByRole('tablist', { name: 'Viste della pratica' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(region.compareDocumentPosition(screen.getByRole('tablist', { name: 'Viste del dossier' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByRole('textbox', { name: 'Titolo' })).toHaveValue(dossier.title);
     fireEvent.keyDown(region, { key: 'Escape' });
     expect(screen.queryByRole('region', { name: 'Modifica pratica' })).toBeNull();
@@ -564,7 +564,7 @@ describe('DossierDetailView — one «Fonti» for the sources and the reading (L
 
   it('an empty dossier says so, with its two ways to fill it', () => {
     renderView({ ...dossier, items: [] });
-    expect(screen.getByText('Pratica vuota')).toBeInTheDocument();
+    expect(screen.getByText('Dossier vuoto')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Cerca articoli' })).toBeInTheDocument();
     expect(screen.queryByTestId('lettura')).toBeNull();
   });

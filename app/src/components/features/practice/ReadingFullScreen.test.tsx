@@ -116,7 +116,7 @@ describe('ReadingFullScreen (spec §8, T19)', () => {
     expect(within(reader()).queryByText(/Nuova scheda/)).not.toBeInTheDocument();
     expect(within(reader()).getByRole('button', { name: 'Giurisprudenza' })).toHaveAttribute('aria-expanded', 'false');
     // a 44 px target (the search page's field above it clears the layout's menu button)
-    const back = within(reader()).getByRole('button', { name: 'Pratica' });
+    const back = within(reader()).getByRole('button', { name: 'Ricerca' });
     expect(back).toHaveClass('min-h-11');
 
     fireEvent.click(back);
@@ -166,7 +166,7 @@ describe('ReadingFullScreen (spec §8, T19)', () => {
     draw();
     act(() => { s().removePracticeArticle(practiceId, articleRef.kind === 'article' ? articleRef.actId : '', articleRef.kind === 'article' ? articleRef.articleKey : ''); });
     expect(within(reader()).getByText('Questo testo non è più sul tavolo.')).toBeInTheDocument();
-    fireEvent.click(within(reader()).getByRole('button', { name: 'Pratica' }));
+    fireEvent.click(within(reader()).getByRole('button', { name: 'Ricerca' }));
     expect(s().phoneReader).toBeNull();
   });
 
