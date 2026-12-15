@@ -91,6 +91,8 @@ export const FEATURES = {
   labs: { name: 'Labs', web: 'full', app: 'full', paths: ['/labs'] },
   /** Two tabs, LexCraft (web) and LexCraft (app) (T170): each surface opens its own, the app's works in the app. */
   connectAiApp: { name: 'Collega un’app AI', web: 'full', app: 'full', paths: ['/collega-app'] },
+  /** «Scarica l’app» (T198): the casa, the user menu and the norms read without an account, on the web; never in the app. */
+  downloadApp: { name: 'Scarica l’app', web: 'full', app: 'absent', paths: [] },
   settings: { name: 'Impostazioni', web: 'full', app: 'full', paths: ['/impostazioni'] },
   admin: { name: 'Amministrazione', web: 'full', app: 'full', paths: ['/admin'] },
 } as const satisfies Record<string, FeatureRow>;

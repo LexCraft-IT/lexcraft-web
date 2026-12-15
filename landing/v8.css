@@ -868,3 +868,16 @@ html.annota-js .nota:not(.is-fatta) { clip-path: inset(0 100% 100% 0); }
 html.annota-js .nota:not(.is-fatta) :is(.nota__segno, .nota__citazione, .nota__testo) { opacity: 0; }
 .cs-perche__titolo .nota, .sez-ia__testa .nota { margin-top: var(--s-4); }
 @media (max-width: 639px) { .nota { font-size: 15px; } .nota__citazione { font-size: 15px; } }
+
+/* Scarica l'app (sezione #scarica, T198, dalla bozza #72) */
+.sez-download .download__intro { max-width: 62ch; margin: 0 0 var(--s-5); }
+.sez-download .download__scelte { margin-bottom: var(--s-3); }
+.download__versione { margin: 0 0 var(--s-6); color: var(--c-grigio); }
+.download__colonne { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
+.download__col { padding: var(--s-5); }
+.download__col h3 { margin: 0 0 var(--s-3); }
+.download__col ol { margin: 0; padding-left: 1.3em; list-style: decimal; display: grid; gap: var(--s-2); }
+.download__col code { font-size: .9em; }
+.download__apri-h { margin: var(--s-7) 0 var(--s-3); }
+.download__perche { max-width: 62ch; margin: 0 0 var(--s-5); }
+@media (max-width: 899px) { .download__colonne { grid-template-columns: 1fr; } }

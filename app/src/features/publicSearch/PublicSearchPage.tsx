@@ -10,6 +10,7 @@ import { Input } from '../../components/ui/Input';
 import { ArticleReadOnly } from '../../components/features/studia/ArticleReadOnly';
 import { citationSearchParams, useSearchQuery } from '../../hooks/useSearchQuery';
 import { ANONYMOUS_LIMIT_WORDS } from '../../services/api';
+import { DownloadAppTile } from '../../components/features/download/DownloadApp';
 import type { NormaVisitata, SearchFilters } from '../../types';
 
 const ALL_SOURCES: SearchFilters = { source: 'all', onlyHistorical: false };
@@ -127,6 +128,9 @@ export function PublicSearchPage() {
           {ANONYMOUS_LIMIT_WORDS.invite} <Link to="/login" className="underline underline-offset-4">Accedi</Link> o{' '}
           <Link to="/register" className="underline underline-offset-4">registrati</Link>.
         </p>
+
+        {/* T198: read without an account the surface stays unknown (`/local/online` answers 401): the web's. */}
+        <DownloadAppTile className="mt-4" unknownIsWeb />
       </main>
     </div>
   );
