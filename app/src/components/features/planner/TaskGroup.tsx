@@ -50,6 +50,7 @@ export function TaskGroup({ anchorId, foldKey, heading, second, title = false, c
             <ChevronDown size={16} aria-hidden className={cn('shrink-0 text-slate-500 transition-transform motion-reduce:transition-none', folded && '-rotate-90')} />
             <span className="min-w-0 [overflow-wrap:anywhere]">
               {heading}
+              {second && ' '}
               {second && <span data-group-second className="ml-2.5 font-sans text-[13px] font-normal text-slate-600 dark:text-slate-400">{second}</span>}
               <span className={COUNT}>
                 <span className="sr-only">, </span>

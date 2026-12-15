@@ -17,17 +17,18 @@ describe('dayTitle — a day as its group\'s title', () => {
 describe('agendaSentence — the day and what expires', () => {
   it('says the day in full, the terms past and the ones within seven days', () => {
     // The fixture's week: a payment five days late, a check in two days, a hearing in eight, a term in thirty-eight.
-    expect(agendaSentence(fx.weekView.events, fx.TODAY)).toBe('Mercoledì 10 marzo 2027. 1 termine scaduto, 1 scadenza entro sette giorni.');
+    expect(agendaSentence(fx.weekView.events, fx.TODAY)).toBe('Mercoledì 10 marzo 2027. Udienze e termini: 1 scaduto, 1 entro sette giorni.');
     expect(agendaSentence([fx.eventOverdue, { ...fx.eventOverdue, code: 'E-9' }, fx.eventCheck, { ...fx.eventCheck, code: 'E-8', effectiveDate: fx.TODAY }], fx.TODAY))
-      .toBe('Mercoledì 10 marzo 2027. 2 termini scaduti, 2 scadenze entro sette giorni.');
+      .toBe('Mercoledì 10 marzo 2027. Udienze e termini: 2 scaduti, 2 entro sette giorni.');
   });
 
   it('with nothing near says so; a closed event and one with no date are neither', () => {
-    expect(agendaSentence([fx.eventComputed, fx.eventFiled, fx.eventNoDate], fx.TODAY)).toBe('Mercoledì 10 marzo 2027. Nessuna scadenza entro sette giorni.');
-    expect(agendaSentence([], fx.TODAY)).toBe('Mercoledì 10 marzo 2027. Nessuna scadenza entro sette giorni.');
+    expect(agendaSentence([fx.eventComputed, fx.eventFiled, fx.eventNoDate], fx.TODAY)).toBe('Mercoledì 10 marzo 2027. Nessuna udienza o termine entro sette giorni.');
+    expect(agendaSentence([], fx.TODAY)).toBe('Mercoledì 10 marzo 2027. Nessuna udienza o termine entro sette giorni.');
   });
 
-  it('only what is near starts the second sentence with a capital', () => {
-    expect(agendaSentence([fx.eventCheck], fx.TODAY)).toBe('Mercoledì 10 marzo 2027. 1 scadenza entro sette giorni.');
+  it('says only what there is', () => {
+    expect(agendaSentence([fx.eventCheck], fx.TODAY)).toBe('Mercoledì 10 marzo 2027. Udienze e termini: 1 entro sette giorni.');
+    expect(agendaSentence([fx.eventOverdue], fx.TODAY)).toBe('Mercoledì 10 marzo 2027. Udienze e termini: 1 scaduto.');
   });
 });

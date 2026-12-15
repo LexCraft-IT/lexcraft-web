@@ -1208,7 +1208,16 @@ checks the files; «termine calcolato» comes with wave 2 and its warning), and 
   from it (`Task.workEventId`, which `/api/tasks` does not send: the web learns it from `event.openTasks`) as «N compiti
   collegati», and the task lists leave them out (`withoutLinked`): a deadline and its task are one thing, not two. «Scadenziario»
   lists today's open events above its tasks; «Settimana» puts each day's events above its tasks, «Da guardare subito» (overdue or
-  undated events) first. «Per persona» and «Per area» (`AgendaFilters`, in the address: `?persona=` a member's id, `?area=`) filter the
+  undated events) first. **The days are the page's titles** (rifinitura 2, R10; `work/agendaWords.ts`): with Work a day's
+  group is headed «Oggi» or «Domani» with the day in full beside it («mercoledì 10 marzo»), any other day by its weekday
+  with its date (`dayTitle`; `TaskGroup` `title` and `second`), and «Scadenziario» opens with one sentence: the day in full
+  and the open hearings and terms that expire, «Udienze e termini: 1 scaduto, 2 entro sette giorni» (`agendaSentence`; it
+  names what it counts, since the tasks below are not in it). Online the planner's short headings («Oggi · lun 14», `blockHeading`) stay. **An event is
+  one row everywhere** (`WorkEventRow`: the Agenda, the practice's Quadro and Procedimenti): the day and the hearing's time,
+  the title opening its sheet, a quiet line (code and kind, the practice unless `showPractice={false}`, the norm of the
+  rule that computed the date — `useRuleReference`, the rules read once, `readRulesShared` — or «regola <code>»,
+  «perentorio», «regola non convalidata», the core's marks, «N compiti collegati», the priority, who answers for it), then
+  its `TermChip`, «da fissare» with no date, «fatto» once closed. «Per persona» and «Per area» (`AgendaFilters`, in the address: `?persona=` a member's id, `?area=`) filter the
   events; with one on, the tasks are not listed (they have neither). A person is a member of the firm (`useWorkMembers`, `GET
   /work/members`): the events he answers for, his own or his practice's (`answering`, the core's rule). No name of a person is
   written as text anywhere in Work (core #830, #836): a practice's, an event's and an impegno's responsible are members chosen

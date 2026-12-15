@@ -22,17 +22,18 @@ export function dayTitle(day: string, today: string): { title: string; second: s
 }
 
 /**
- * The Agenda's sentence over «Oggi»: the day in full, then what expires among the open events the week's view carries —
- * the ones past, and the ones from today to seven days on (R10's «near»). «Lunedì 14 dicembre 2026. 1 termine scaduto, 2
- * scadenze entro sette giorni.» The same words as the practices' list; an event with no date is neither.
+ * The Agenda's sentence over «Oggi»: the day in full, then the open hearings and terms the week's view carries — the ones
+ * past, and the ones from today to seven days on (R10's «near»). «Lunedì 14 dicembre 2026. Udienze e termini: 1 scaduto,
+ * 2 entro sette giorni.» It names what it counts: the tasks below («Termini scaduti» of the planner, a task past its due
+ * day) are not in it, so it never says «nothing» of them. An event with no date is neither.
+ *
+ * `/views/week` carries the events of the core's windows (`hearingDays`, `otherDays`: 14 and 30 days, never under seven
+ * today): if they ever went under seven, this would count fewer than there are.
  */
 export function agendaSentence(events: readonly WorkEvent[], today: string): string {
   const left = events.filter((event) => event.open && event.effectiveDate !== null).map((event) => daysBetween(today, event.effectiveDate as string));
   const overdue = left.filter((n) => n < 0).length;
   const near = left.filter((n) => n >= 0 && n <= TERM_NEAR_DAYS).length;
-  const parts = [
-    overdue > 0 ? `${overdue} ${overdue === 1 ? 'termine scaduto' : 'termini scaduti'}` : '',
-    near > 0 ? `${near} ${near === 1 ? 'scadenza' : 'scadenze'} entro sette giorni` : '',
-  ].filter(Boolean);
-  return `${capitalise(full.format(utcDay(today)))}. ${parts.length > 0 ? `${capitalise(parts.join(', '))}.` : 'Nessuna scadenza entro sette giorni.'}`;
+  const parts = [overdue > 0 ? `${overdue} ${overdue === 1 ? 'scaduto' : 'scaduti'}` : '', near > 0 ? `${near} entro sette giorni` : ''].filter(Boolean);
+  return `${capitalise(full.format(utcDay(today)))}. ${parts.length > 0 ? `Udienze e termini: ${parts.join(', ')}.` : 'Nessuna udienza o termine entro sette giorni.'}`;
 }
