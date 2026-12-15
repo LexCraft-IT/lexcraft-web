@@ -615,9 +615,6 @@ html[data-variante="b"] [data-article-stepper] [aria-expanded="true"] [data-inde
     padding: 0 0.5rem 0 0.75rem;
     border-radius: 0;
   }
-  html[data-variante="b"] [data-act-head-line] {
-    padding: 0.25rem 1rem 0 var(--banco-inset);
-  }
   html[data-variante="b"] [data-head-tools] > [data-spike-tools] {
     display: flex;
     align-items: center;

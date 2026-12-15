@@ -400,25 +400,14 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
   // articles' chips, the article's tools (drawn here by its bar), the PDF and the removal — and under it the structure. The
   // open article's column hosts it as its first line (`actHeadSlots`), so the panel's tabs start at its height.
   const [hostedBar, setHostedBar] = useState(false);
-  // The act's heading line (F11, collaudo T166: on a computer the «lettura pulita» had no estremi and no version, a phone
-  // had both): the act's estremi, unless the tab's name says them already, and the open article's version, drawn here
-  // by its bar (`headStatus`) while the panel is beside the text.
+  // The act's name and estremi (F11, collaudo T166), for the frontispiece of the article that hosts the bar (R1): over
+  // its rubrica, with the version its bar draws there (`headStatus`) while the panel is beside the text.
   // Estremi say a date or a number; a bare «c.c.» (a code whose decree the source did not name) adds nothing to the tab.
   const identityText = actIdentity(act.norma);
   const identity = /\d/.test(identityText) && identityText !== heading ? identityText : '';
-  // No estremi and no version (a bare code, the panel closed): the line is hidden, not 4 px of nothing.
-  const actHeadLine = banco && (
-    <div data-act-head-line="" className="flex min-w-0 flex-wrap items-center gap-x-2 pt-1 text-sm text-slate-600 dark:text-slate-400 [&:not(:has(>[title])):has(>[data-head-line-status]:empty)]:hidden">
-      {identity && <span className="min-w-0 truncate" title={identity}>{identity}</span>}
-      {/* The dot only between two things: not while the version's place is empty (a text with no version, the panel closed). */}
-      {identity && <span aria-hidden className="text-slate-400 dark:text-slate-600 [&:has(+[data-head-line-status]:empty)]:hidden">·</span>}
-      <span ref={setHeadStatusSlot} data-head-line-status="" className="-m-[3px] flex min-w-0 items-center p-[3px]" />
-    </div>
-  );
   const bancoBar = banco && (
     <ActCommandBar
       setStatusSlot={setStatusSlot}
-      head={actHeadLine}
       setToolsSlot={setToolsSlot}
       structure={structurePanel}
     >
@@ -434,7 +423,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
 
   // Not memoised: `bancoBar` is a new element every render, so a memo would be new every render too.
   const headSlots: ActHeadSlots | null = banco
-    ? { status: statusSlot, headStatus: headStatusSlot, tools: toolsSlot, actItems, bar: hostedBar ? bancoBar : null, hostBar: setHostedBar }
+    ? { status: statusSlot, headStatus: headStatusSlot, setHeadStatus: setHeadStatusSlot, front: { act: heading, identity }, tools: toolsSlot, actItems, bar: hostedBar ? bancoBar : null, hostBar: setHostedBar }
     : null;
   return (
     <ActHeadSlotsContext.Provider value={headSlots}>
