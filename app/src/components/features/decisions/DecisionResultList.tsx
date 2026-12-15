@@ -112,7 +112,8 @@ const labelOfHit = (hit: DecisionSearchHit): string => formatDecisionShort({ ...
 const textOfHit = (hit: DecisionSearchHit): string =>
   [labelOfHit(hit), formatDecisionDeposit(hit.attributi) ?? '', hit.frammento?.testo ?? ''].join(' ');
 
-function Row({ hit, besideId, backEntry, court = 'cassazione' }: { hit: DecisionSearchHit; besideId?: string; backEntry?: ReadingBackEntry; court?: Court }) {
+/** A hit as a line of the index, or of a margin's short list (`layout="margin"`, R3: the first three beside the text). */
+export function DecisionHitRow({ hit, besideId, backEntry, court = 'cassazione', layout }: { hit: DecisionSearchHit; besideId?: string; backEntry?: ReadingBackEntry; court?: Court; layout?: 'index' | 'margin' }) {
   const { identita, attributi } = hit;
   // A judgment of the ECtHR is delivered, not deposited: its day and the case's name (core #910)
   const delivered = court === 'corte_edu' && attributi.data_decisione
@@ -134,6 +135,7 @@ function Row({ hit, besideId, backEntry, court = 'cassazione' }: { hit: Decision
       besideId={besideId}
       backEntry={backEntry}
       dossierItem={sentenzaFromDecision(identita, attributi)}
+      layout={layout}
     >
       {hit.frammento && <Fragment {...hit.frammento} />}
     </CaseLawRow>
@@ -398,7 +400,7 @@ export function DecisionResultList({ query, besideId, backEntry, yearRange, year
                 {head && (
                   <li aria-hidden className="!border-t-0 pb-0.5 pt-3.5 font-serif text-[15px] italic text-ink-500 dark:text-ink-400">{year}</li>
                 )}
-                <Row hit={hit} besideId={besideId} backEntry={backEntry} court={court} />
+                <DecisionHitRow hit={hit} besideId={besideId} backEntry={backEntry} court={court} />
               </Keyed>
             );
           })}

@@ -1467,7 +1467,10 @@ sight beside the text (`marginAtSide`: the sheet's column, a window's shared pla
 «Le tue note» and a sign's notes or glosses read there; under the text the margin is a screen away, so the note's
 editor (`AnnotationMargin`, its sheet on a phone) and the block's sheet stay where the words are, and the voice writes
 free notes only. The whole index of the case law is `CaseLawSection` under the text, in the text's column: the voice
-opens it («Cerca le decisioni») and says when it is open (`open`, `onOpenChange`; closed by the page the section is not
+opens it («Cerca le decisioni»; for an act of the Republic, after a second of reading and once a session for each article, the
+first three decisions of the Cassazione and «Tutte le N» take the command's place, R3 G-810: `caseLaw/CaseLawPreview.tsx`,
+the index's own cached first page, a voice closed or out of sight asking nothing, the answer kept for the page load
+(`caseLawPreviewMemory.ts`, forgotten at logout); none found or the court not answering, the command again) and says when it is open (`open`, `onOpenChange`; closed by the page the section is not
 drawn, and closed from its own heading the focus goes back to the voice); opened or closed from either place it is
 remembered for the host (`caseLaw/caseLawOpen.ts`); in a window, too narrow for an index under its text, the index is
 the voice itself. A voice asked for from elsewhere (a sign in the text, a tool, «Testo alla data…», a phone's «⋯») is
