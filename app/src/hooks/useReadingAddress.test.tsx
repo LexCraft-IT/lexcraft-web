@@ -28,6 +28,14 @@ describe('the reading address (F5)', () => {
     expect(window.history.length).toBe(start + 1);
   });
 
+  it('a voice asked for the article the address named is not carried to the next one (T188)', () => {
+    window.history.replaceState(null, '', '/?norma=AAA&voce=glosse');
+    const view = render(draw('AAA'));
+    view.rerender(draw('BBB'));
+    expect(norma()).toBe('BBB');
+    expect(new URLSearchParams(window.location.search).get('voce')).toBeNull();
+  });
+
   it('writes nothing when off, with no article, or away from the search page', () => {
     const view = render(draw('AAA', false));
     expect(norma()).toBeNull();

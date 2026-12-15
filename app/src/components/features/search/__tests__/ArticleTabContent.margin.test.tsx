@@ -48,6 +48,7 @@ const phoneRow = (container: HTMLElement) => container.querySelector<HTMLElement
 
 beforeEach(() => {
   desktop.value = true;
+  window.history.replaceState(null, '', '/');
   window.sessionStorage.clear();
   appStore.setState({
     highlights: [], annotations: [], bookmarks: [], dossiers: [],
@@ -108,7 +109,6 @@ describe('ArticleTabContent — an address that asks the glosses (T188)', () => 
     await vi.waitFor(() => expect(voice()).toHaveAttribute('aria-expanded', 'true'));
     expect(new URLSearchParams(window.location.search).get('voce')).toBeNull();
     expect(new URLSearchParams(window.location.search).get('norma')).not.toBeNull();
-    window.history.replaceState(null, '', '/');
   });
 
   it('another article\'s request is not this one\'s', () => {
@@ -117,7 +117,6 @@ describe('ArticleTabContent — an address that asks the glosses (T188)', () => 
     show();
     expect(document.querySelector('[data-margin-voice="glosses"] h3 button')).toHaveAttribute('aria-expanded', 'false');
     expect(new URLSearchParams(window.location.search).get('voce')).toBe('glosse');
-    window.history.replaceState(null, '', '/');
   });
 });
 
