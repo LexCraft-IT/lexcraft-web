@@ -157,9 +157,9 @@ function ActRecitals({ act, wanted, onBack }: { act: RecitalAct; wanted: string 
             {shown.length === 0 ? (
               <p className={QUIET}>Nessun considerando contiene queste parole.</p>
             ) : (
-              // The page of a source (R6): a column at the reading measure, a rule between two recitals, the number in the
+              // The page of a source (R6): the text at the reading measure (the list wider by the number's inset and the copy's room), a rule between two recitals, the number in the
               // margin on a computer «(47)», the page's own inset (as an article's comma numbers) — on a phone a small line over the text —, the copy at the right on hover.
-              <ol ref={listRef} className="flex max-w-reading list-none flex-col">
+              <ol ref={listRef} className="flex max-w-reading list-none flex-col md:max-w-[calc(var(--container-reading)+6rem)]">
                 {shown.map((recital) => (
                   <li
                     key={recital.number}
@@ -174,7 +174,7 @@ function ActRecitals({ act, wanted, onBack }: { act: RecitalAct; wanted: string 
                     )}
                   >
                     {/* the number in the margin, for the eye: the heading says it whole */}
-                    <span aria-hidden className="absolute left-0 top-[1.1rem] hidden w-10 text-right font-serif text-[17px] tabular-nums text-slate-400 md:block dark:text-slate-500">
+                    <span aria-hidden className="absolute left-0 top-[1.1rem] hidden w-10 select-none text-right font-serif text-[17px] tabular-nums text-slate-400 md:block dark:text-slate-500">
                       ({recital.number})
                     </span>
                     <div className="flex items-center justify-between gap-2 md:absolute md:right-0 md:top-3">
@@ -187,7 +187,7 @@ function ActRecitals({ act, wanted, onBack }: { act: RecitalAct; wanted: string 
                         aria-label={`Copia la citazione del considerando ${recital.number}`}
                         title="Copia la citazione"
                         icon={<Copy aria-hidden />}
-                        className="md:opacity-0 md:transition-opacity md:group-hover/recital:opacity-100 md:group-focus-within/recital:opacity-100"
+                        className="md:transition-opacity md:[@media(hover:hover)]:opacity-0 md:group-hover/recital:opacity-100 md:group-focus-within/recital:opacity-100"
                       />
                     </div>
                     {/* The recital's text as it is, a paragraph a line: no character added, dropped or changed. */}
