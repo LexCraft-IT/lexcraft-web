@@ -100,7 +100,7 @@ export function AiWaysDiagram() {
               <li
                 key={way.id}
                 className={cn(
-                  'flex items-center gap-2 rounded-lg border bg-white px-3 py-2 text-sm dark:bg-slate-900',
+                  'flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm dark:bg-slate-900',
                   way.soon ? 'border-dashed border-slate-300 text-slate-500 dark:border-slate-600 dark:text-slate-400' : 'border-slate-300 text-slate-900 dark:border-slate-600 dark:text-slate-50',
                 )}
               >

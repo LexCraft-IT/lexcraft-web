@@ -25,20 +25,21 @@ const open = () => {
 };
 
 describe('EditDossierPanel — the kind', () => {
-  it('starts from the dossier\'s kind and saves the one chosen', () => {
+  it('keeps the dossier\'s kind: each surface keeps one (G-775, G-776), so there is nothing to choose', () => {
     const onSave = vi.fn();
     render(<Harness onSave={onSave} value={dossier({ kind: 'studio' })} />);
     open();
-    expect(screen.getByRole('radio', { name: /Di studio/ })).toBeChecked();
-    fireEvent.click(screen.getByRole('radio', { name: /Di lavoro/ }));
+    expect(screen.queryByRole('radio')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Salva' }));
-    expect(onSave).toHaveBeenCalledWith('GDPR', '', [], 'lavoro');
+    expect(onSave).toHaveBeenCalledWith('GDPR', '', [], 'studio');
   });
 
   it('reads a dossier with no kind as di lavoro', () => {
-    render(<Harness />);
+    const onSave = vi.fn();
+    render(<Harness onSave={onSave} />);
     open();
-    expect(screen.getByRole('radio', { name: /Di lavoro/ })).toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: 'Salva' }));
+    expect(onSave).toHaveBeenCalledWith('GDPR', '', [], 'lavoro');
   });
 });
 

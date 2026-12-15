@@ -71,7 +71,9 @@ export function DecisionAnswerBody({
   useEffect(() => {
     const panel = panelRef.current;
     if (focusRequested && panel && panel.getClientRects().length > 0 && takeFocusRequest(focusId)) {
-      (panel.querySelector<HTMLElement>('[data-decision-heading]') ?? panel)?.focus();
+      const heading = panel.querySelector<HTMLElement>('[data-decision-heading]');
+      // Spike (scrivania): a heading in a tab that is not the one chosen cannot take the focus: the reading place does.
+      (heading && heading.getClientRects().length > 0 ? heading : panel).focus();
     }
   }, [focusRequested, takeFocusRequest, focusId]);
 

@@ -399,3 +399,30 @@ describe('isNotice', () => {
     expect(isNotice('DEFINIZIONI')).toBe(false);
   });
 });
+
+describe('parseArticleStructure — annex heading before the first article', () => {
+  const raw = [
+    'CODICE CIVILE',
+    'Art. 1.',
+    '(Capacità giuridica)',
+    'La capacità giuridica si acquista dal momento della nascita.',
+    'I diritti che la legge riconosce a favore del concepito sono subordinati all\'evento della nascita.',
+  ].join('\n');
+
+  it('hides the capitals line, reads heading and rubric, leaves the commi alone', () => {
+    const s = parseArticleStructure(raw);
+    expect(decorations(raw, s, 'hidden')).toEqual(['CODICE CIVILE\n']);
+    expect(kinds(s)).toEqual(['heading', 'rubrica', 'comma', 'comma']);
+    expect(getRubricText(raw, s)).toBe('Capacità giuridica');
+    const commi = ofKind(s, 'comma');
+    expect(text(raw, commi[0])).toBe('La capacità giuridica si acquista dal momento della nascita.');
+    expect(commi[0].start).toBe(raw.indexOf('La capacità'));
+  });
+
+  it('also skips LIBRO and TITOLO lines', () => {
+    const r = 'LIBRO PRIMO\n\nTITOLO I\n\nArt. 1.\n(Capacità giuridica)\nTesto.';
+    const s = parseArticleStructure(r);
+    expect(getRubricText(r, s)).toBe('Capacità giuridica');
+    expect(decorations(r, s, 'hidden').length).toBe(1);
+  });
+});

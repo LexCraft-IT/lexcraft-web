@@ -13,6 +13,7 @@ import { trashService } from '../../../services/trashService';
 import { appStore } from '../../../store/useAppStore';
 import { useSavePracticeAsDossier } from './useSavePracticeAsDossier';
 import { searchesIntoOnePractice } from '../dossier/openInPractice';
+import { besideRefFor, practiceArticleKey, practiceCounts } from '../../../utils/practice';
 import { computeNormaGroups } from '../dossier/dossierUtils';
 import type { Dossier, DossierSentenzaData } from '../../../types';
 import { CC_BARE, CC_RD, L24, L241, article } from '../../../utils/__fixtures__/savedWorkspaces';
@@ -63,7 +64,7 @@ describe('useSavePracticeAsDossier (spec §7)', () => {
     expect(svc.reorderItems).toHaveBeenCalledTimes(1);
     expect(svc.reorderItems.mock.calls[0][1]).toHaveLength(6);
     expect(s().dossiers[0].items).toHaveLength(6);
-    expect(result.current.notice?.message).toBe('Salvato nella pratica «Responsabilità medica»: 4 articoli, 2 sentenze');
+    expect(result.current.notice?.message).toBe('Salvato nel dossier «Responsabilità medica»: 4 articoli, 2 sentenze');
     expect(result.current.notice?.type).toBe('success');
     // the practice is not linked and not touched
     expect(s().practices).toHaveLength(1);
@@ -77,6 +78,57 @@ describe('useSavePracticeAsDossier (spec §7)', () => {
     const items = s().dossiers[0].items;
     expect(items).toHaveLength(2);
     expect(items.some((i) => i.type === 'norma' && i.data.data_versione === '2017-03-08')).toBe(true);
+  });
+
+  describe('an article open in several parts (l. 296/2006, art. 1)', () => {
+    const L296 = { tipo_atto: 'legge', numero_atto: '296', data: '2006-12-27' };
+    const first = article(L296, '1');
+    const eighth = article(L296, '1', { parte: '701-800' });
+    const table = () => {
+      const id = s().createPractice('P');
+      s().addArticlesToPractice(id, L296, [first], { reveal: 'first' });
+      s().addArticlesToPractice(id, L296, [eighth], { reveal: 'first' });
+      const { id: actId } = s().practices[0].acts[0];
+      return { id, actId };
+    };
+    const saved = async (id: string) => {
+      const { result } = renderHook(() => useSavePracticeAsDossier());
+      await act(async () => { await result.current.saveAsNew(id); });
+      return { notice: result.current.notice?.message, parts: s().dossiers[0].items.map((i) => i.type === 'norma' && `${i.data.numero_articolo}/${i.data.parte ?? ''}`) };
+    };
+
+    it('only the part being read is saved, and the search counts one article', async () => {
+      const { id } = table();
+      expect(practiceCounts(s().practices[0])).toMatchObject({ acts: 1, articles: 1 });
+      const { notice, parts } = await saved(id);
+      expect(parts).toEqual(['1/701-800']);
+      expect(notice).toBe('Salvato nel dossier «P»: 1 articolo');
+    });
+
+    it('the first part, read again, is the one saved', async () => {
+      const { id, actId } = table();
+      s().revealPracticeRow(id, actId, practiceArticleKey(first));
+      expect((await saved(id)).parts).toEqual(['1/']);
+    });
+
+    it('parts read beside each other are all saved', async () => {
+      const { id, actId } = table();
+      for (const part of [first, eighth]) s().openBeside(id, besideRefFor({ kind: 'article', actId, articleKey: practiceArticleKey(part) }));
+      expect((await saved(id)).parts).toEqual(['1/', '1/701-800']);
+    });
+
+    it('the act\'s other articles are saved too', async () => {
+      const { id } = table();
+      s().addArticlesToPractice(id, L296, [article(L296, '2'), article(L296, '3')]);
+      expect(practiceCounts(s().practices[0]).articles).toBe(3);
+      expect((await saved(id)).parts).toEqual(['1/701-800', '2/', '3/']);
+    });
+
+    it('with no row open, nothing says which part is meant: all of them', async () => {
+      const { id } = table();
+      appStore.setState({ practiceRows: {} });
+      expect((await saved(id)).parts).toEqual(['1/', '1/701-800']);
+    });
   });
 
   it('a refused dossier adds nothing, keeps the practice and shows the sync error', async () => {
@@ -129,7 +181,7 @@ describe('useSavePracticeAsDossier (spec §7)', () => {
     await act(async () => { await result.current.saveAsNew(id); });
     expect(svc.addItem).toHaveBeenCalledTimes(1);
     expect(result.current.notice?.message).toBe(
-      'Salvato nella pratica «P»: 1 articolo. 1 sentenza non identificata non è stata salvata',
+      'Salvato nel dossier «P»: 1 articolo. 1 sentenza non identificata non è stata salvata',
     );
   });
 
@@ -157,7 +209,7 @@ describe('useSavePracticeAsDossier (spec §7)', () => {
     expect(svc.create).not.toHaveBeenCalled();
     expect(svc.addItem).toHaveBeenCalledTimes(4);
     expect(svc.reorderItems).not.toHaveBeenCalled();
-    expect(result.current.notice?.message).toBe('Salvato nella pratica «Esistente»: 3 articoli, 1 sentenza. 2 già presenti');
+    expect(result.current.notice?.message).toBe('Salvato nel dossier «Esistente»: 3 articoli, 1 sentenza. 2 già presenti');
   });
 
   it('an existing dossier refusing every add: the message says nothing was saved, not «in parte»', async () => {
@@ -168,7 +220,7 @@ describe('useSavePracticeAsDossier (spec §7)', () => {
     const { result } = renderHook(() => useSavePracticeAsDossier());
     await act(async () => { await result.current.addToExisting(id, 'd1'); });
     expect(svc.delete).not.toHaveBeenCalled();
-    expect(result.current.notice).toEqual({ message: 'Nessun elemento è stato salvato nella pratica «Esistente»', type: 'error' });
+    expect(result.current.notice).toEqual({ message: 'Nessun elemento è stato salvato nel dossier «Esistente»', type: 'error' });
     expect(s().lastSyncError?.message).toContain('2 elementi non sono stati salvati');
   });
 
@@ -187,7 +239,7 @@ describe('useSavePracticeAsDossier (spec §7)', () => {
     const { result } = renderHook(() => useSavePracticeAsDossier());
     await act(async () => { await result.current.addToExisting(id, 'd1'); });
     expect(svc.addItem).not.toHaveBeenCalled();
-    expect(result.current.notice?.message).toBe('La pratica «Esistente» ha già tutto: 1 già presente');
+    expect(result.current.notice?.message).toBe('Il dossier «Esistente» ha già tutto: 1 già presente');
 
     await act(async () => { await result.current.saveAsNew(id); });
     expect(svc.addItem).toHaveBeenCalledTimes(1);
@@ -220,7 +272,7 @@ describe('useSavePracticeAsDossier (spec §7)', () => {
     const { result } = renderHook(() => useSavePracticeAsDossier());
     await act(async () => { await result.current.addToExisting(id, 'd1'); });
     expect(svc.addItem).not.toHaveBeenCalled();
-    expect(result.current.notice?.message).toBe('La pratica «Esistente» ha già tutto: 1 già presente');
+    expect(result.current.notice?.message).toBe('Il dossier «Esistente» ha già tutto: 1 già presente');
   });
 });
 
@@ -255,6 +307,6 @@ describe('«Apri tutto» of a dossier, then «Salva come dossier» (spec §5.1, 
       expect.objectContaining({ corte: 'cassazione', archivio: 'civile', numero: 28994, anno: 2019, sezione: '3', tipo: 'sentenza', data_deposito: '2019-11-11' }),
       expect.objectContaining({ corte: 'corte_costituzionale', numero: 1, anno: 2020 }),
     ]));
-    expect(result.current.notice?.message).toBe('Salvato nella pratica «Ricorso Rossi»: 2 sentenze');
+    expect(result.current.notice?.message).toBe('Salvato nel dossier «Ricorso Rossi»: 2 sentenze');
   });
 });

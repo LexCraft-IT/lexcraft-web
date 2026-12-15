@@ -3,6 +3,7 @@ import { Folder, Search } from 'lucide-react';
 import { useAppStore } from '../../../store/useAppStore';
 import { Modal } from '../../ui/Modal';
 import { dossierRecency } from '../dossier/dossierUtils';
+import { useDossierWords } from '../../../hooks/useDossierWords';
 
 export interface PracticeDossierPickerProps {
   isOpen: boolean;
@@ -20,6 +21,7 @@ export interface PracticeDossierPickerProps {
 export function PracticeDossierPicker({ isOpen, onPick, onClose }: PracticeDossierPickerProps) {
   const dossiers = useAppStore((s) => s.dossiers);
   const [query, setQuery] = useState('');
+  const words = useDossierWords();
   // One ref, so the Modal's focus effect never re-runs while the dialog is open: the search when
   // there is one, else the first dossier.
   const focusRef = useRef<HTMLElement | null>(null);
@@ -42,7 +44,7 @@ export function PracticeDossierPicker({ isOpen, onPick, onClose }: PracticeDossi
       isOpen={isOpen}
       onClose={close}
       size="sm"
-      title="Aggiungi a una pratica"
+      title={words.addToOne}
       icon={<Folder size={18} />}
       variant="info"
       initialFocusRef={focusRef}
@@ -57,9 +59,9 @@ export function PracticeDossierPicker({ isOpen, onPick, onClose }: PracticeDossi
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Cerca una pratica…"
-              aria-label="Cerca una pratica"
-              className="w-full rounded-md border border-slate-300 bg-white py-1.5 pl-8 pr-2.5 text-sm text-slate-900 placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              placeholder={`${words.search}…`}
+              aria-label={words.search}
+              className="w-full rounded-md border border-slate-300 bg-card py-1.5 pl-8 pr-2.5 text-sm text-slate-900 placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             />
           </div>
         </div>
@@ -67,7 +69,7 @@ export function PracticeDossierPicker({ isOpen, onPick, onClose }: PracticeDossi
       <div className="min-h-[80px] space-y-1 px-2 py-2">
         {visible.length === 0 ? (
           <p className="py-6 text-center text-sm italic text-slate-500 dark:text-slate-400">
-            {dossiers.length === 0 ? 'Nessuna pratica presente.' : 'Nessuna pratica corrisponde alla ricerca.'}
+            {dossiers.length === 0 ? words.none : words.noMatch}
           </p>
         ) : (
           visible.map((d, index) => (

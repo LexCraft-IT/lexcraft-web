@@ -20,8 +20,10 @@ import { useDialogFocus } from '../../ui/useDialogFocus';
 import { FOCUS_RING } from '../../../constants/interactions';
 import type { ArticleData } from '../../../types';
 import { legalFetch } from '../../../services/legalFetch';
+import { ConnectOnlinePanel } from '../../../features/onlineAccess/ConnectOnlinePanel';
+import { isOnlineSignInResponse } from '../../../services/localOnline';
 import { shortNorm } from '../../../utils/sources';
-import { spring } from '../../../lib/motion';
+import { dur, ease, spring } from '../../../lib/motion';
 
 // A past text must not be listed, compared or diffed under the label of the text in force.
 function versionSuffixOf(article: ArticleData): string {
@@ -53,6 +55,10 @@ function ArticleSelectorPanel({ side }: ArticleSelectorPanelProps) {
   const [searchResults, setSearchResults] = useState<AvailableArticle[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
+  // The desktop app is not signed in to LexCraft online (G-659): the panel that signs in stands for the error.
+  // (a number: each refusal is a fresh panel, the key, even if two renders were batched)
+  const [signInNeeded, setSignInNeeded] = useState(0);
+  const [signInShown, setSignInShown] = useState(false);
   const [activeTab, setActiveTab] = useState<'available' | 'search'>('available');
 
   // Version selection for temporal comparison
@@ -115,6 +121,7 @@ function ArticleSelectorPanel({ side }: ArticleSelectorPanelProps) {
 
     setIsSearching(true);
     setSearchError(null);
+    setSignInShown(false);
     setSearchResults([]);
 
     try {
@@ -150,6 +157,12 @@ function ArticleSelectorPanel({ side }: ArticleSelectorPanelProps) {
         body: JSON.stringify(requestBody),
       });
 
+      // The desktop app, not signed in to LexCraft online (G-659): the panel that signs in, then searches again.
+      if (!response.ok && await isOnlineSignInResponse(response)) {
+        setSignInNeeded((n) => n + 1);
+        setSignInShown(true);
+        return;
+      }
       if (!response.ok) {
         throw new Error('Articolo non trovato');
       }
@@ -202,7 +215,7 @@ function ArticleSelectorPanel({ side }: ArticleSelectorPanelProps) {
       "min-h-[400px] overflow-hidden"
     )}>
       {/* Header */}
-      <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
+      <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-700 bg-card dark:bg-slate-800">
         <h3 className="font-semibold text-sm text-slate-700 dark:text-slate-300 mb-3">
           {side === 'left' ? 'Seleziona primo articolo' : 'Seleziona secondo articolo'}
         </h3>
@@ -214,7 +227,7 @@ function ArticleSelectorPanel({ side }: ArticleSelectorPanelProps) {
             className={cn(
               "flex-1 flex items-center justify-center gap-2 px-3 py-1.5 text-xs font-medium rounded-md transition-colors",
               activeTab === 'available'
-                ? "bg-white text-slate-900 shadow-sm dark:bg-toga-400 dark:hover:bg-toga-300 dark:text-ink-950"
+                ? "bg-card text-slate-900 shadow-sm dark:bg-toga-400 dark:hover:bg-toga-300 dark:text-ink-950"
                 : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
             )}
           >
@@ -226,7 +239,7 @@ function ArticleSelectorPanel({ side }: ArticleSelectorPanelProps) {
             className={cn(
               "flex-1 flex items-center justify-center gap-2 px-3 py-1.5 text-xs font-medium rounded-md transition-colors",
               activeTab === 'search'
-                ? "bg-white text-slate-900 shadow-sm dark:bg-toga-400 dark:hover:bg-toga-300 dark:text-ink-950"
+                ? "bg-card text-slate-900 shadow-sm dark:bg-toga-400 dark:hover:bg-toga-300 dark:text-ink-950"
                 : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
             )}
           >
@@ -286,7 +299,7 @@ function ArticleSelectorPanel({ side }: ArticleSelectorPanelProps) {
                   onChange={(e) => setSearchQuery(e.target.value)}
                   onKeyDown={handleKeyDown}
                   placeholder="es. art 2043 cc, legge 241/1990 art 1…"
-                  className="w-full pl-9 pr-4 py-2.5 text-sm border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 focus:border-primary-500 outline-none"
+                  className="w-full pl-9 pr-4 py-2.5 text-sm border border-slate-200 dark:border-slate-700 rounded-lg bg-card dark:bg-slate-800 focus:border-primary-500 outline-none"
                   autoFocus
                 />
                 {isSearching && (
@@ -341,7 +354,7 @@ function ArticleSelectorPanel({ side }: ArticleSelectorPanelProps) {
                     "flex-1 px-3 py-2 text-xs font-bold rounded-lg transition-[color,background-color,border-color,box-shadow]",
                     version === 'vigente'
                       ? "bg-primary-500 text-white shadow-sm dark:bg-toga-400 dark:hover:bg-toga-300 dark:text-ink-950"
-                      : "bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600"
+                      : "bg-card dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600"
                   )}
                 >
                   Vigente
@@ -352,7 +365,7 @@ function ArticleSelectorPanel({ side }: ArticleSelectorPanelProps) {
                     "flex-1 px-3 py-2 text-xs font-bold rounded-lg transition-[color,background-color,border-color,box-shadow]",
                     version === 'originale'
                       ? "bg-amber-500 text-white shadow-sm"
-                      : "bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600"
+                      : "bg-card dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600"
                   )}
                 >
                   Originale
@@ -363,7 +376,7 @@ function ArticleSelectorPanel({ side }: ArticleSelectorPanelProps) {
                     "flex-1 px-3 py-2 text-xs font-bold rounded-lg transition-[color,background-color,border-color,box-shadow] flex items-center justify-center gap-1",
                     version === 'data'
                       ? "bg-primary-500 text-white shadow-sm dark:bg-toga-400 dark:hover:bg-toga-300 dark:text-ink-950"
-                      : "bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600"
+                      : "bg-card dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600"
                   )}
                 >
                   <Calendar size={12} />
@@ -380,7 +393,7 @@ function ArticleSelectorPanel({ side }: ArticleSelectorPanelProps) {
                     value={versionDate}
                     onChange={(e) => setVersionDate(e.target.value)}
                     placeholder="es. 01/01/2020 o 2020"
-                    className="flex-1 px-3 py-2 text-sm border border-primary-200 dark:border-primary-800 rounded-lg bg-white dark:bg-slate-700 focus:border-primary-500 outline-none"
+                    className="flex-1 px-3 py-2 text-sm border border-primary-200 dark:border-primary-800 rounded-lg bg-card dark:bg-slate-700 focus:border-primary-500 outline-none"
                   />
                 </div>
               )}
@@ -397,16 +410,19 @@ function ArticleSelectorPanel({ side }: ArticleSelectorPanelProps) {
               <div className="bg-slate-100 dark:bg-slate-800 rounded-lg p-3 space-y-2">
                 <p className="text-xs font-medium text-slate-600 dark:text-slate-400">Esempi di ricerca:</p>
                 <div className="space-y-1 text-xs text-slate-500 dark:text-slate-400">
-                  <p>• <code className="bg-white dark:bg-slate-700 px-1 rounded">art 2043 cc</code> - Codice Civile</p>
-                  <p>• <code className="bg-white dark:bg-slate-700 px-1 rounded">legge 241/1990 art 1</code> - Legge specifica</p>
-                  <p>• <code className="bg-white dark:bg-slate-700 px-1 rounded">art 1 cost</code> - Costituzione</p>
-                  <p>• <code className="bg-white dark:bg-slate-700 px-1 rounded">d.lgs 50/2016 art 36</code> - Decreto legislativo</p>
+                  <p>• <code className="bg-card dark:bg-slate-700 px-1 rounded">art 2043 cc</code> - Codice Civile</p>
+                  <p>• <code className="bg-card dark:bg-slate-700 px-1 rounded">legge 241/1990 art 1</code> - Legge specifica</p>
+                  <p>• <code className="bg-card dark:bg-slate-700 px-1 rounded">art 1 cost</code> - Costituzione</p>
+                  <p>• <code className="bg-card dark:bg-slate-700 px-1 rounded">d.lgs 50/2016 art 36</code> - Decreto legislativo</p>
                 </div>
                 <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-2 pt-2 border-t border-slate-200 dark:border-slate-700">
-                  Premi <kbd className="px-1 py-0.5 bg-white dark:bg-slate-700 rounded text-[11px] font-bold">Enter</kbd> per cercare
+                  Premi <kbd className="px-1 py-0.5 bg-card dark:bg-slate-700 rounded text-[11px] font-bold">Enter</kbd> per cercare
                 </p>
               </div>
             )}
+
+            {/* The desktop app, not signed in to LexCraft online (G-659) */}
+            {signInShown && <ConnectOnlinePanel key={signInNeeded} className="p-3" onConnected={() => void handleSearch()} />}
 
             {/* Search error */}
             {searchError && (
@@ -427,7 +443,7 @@ function ArticleSelectorPanel({ side }: ArticleSelectorPanelProps) {
                   <button
                     key={item.id}
                     onClick={() => handleSelectArticle(item)}
-                    className="w-full flex items-center gap-3 p-3 text-left rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-primary-300 dark:hover:border-primary-700 transition-colors group"
+                    className="w-full flex items-center gap-3 p-3 text-left rounded-lg bg-card dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-primary-300 dark:hover:border-primary-700 transition-colors group"
                   >
                     <div className="w-10 h-10 rounded-lg bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold text-sm shrink-0">
                       {item.article.norma_data.numero_articolo}
@@ -473,7 +489,7 @@ function SingleArticle({ article, side, onRemove }: { article: CompareArticle; s
   const { updatesOpen, notePopover } = useCompareNotes(scrollRef, article.label, article.label, { [side]: text });
   const tail = tailRange(text);
   return (
-    <div className="flex-1 flex flex-col min-w-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl m-2">
+    <div className="flex-1 flex flex-col min-w-0 bg-card dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl m-2">
       <ArticleHeader article={article} side={side} onRemove={onRemove} className="border-b border-slate-100 dark:border-slate-800 rounded-t-xl" />
       <div ref={scrollRef} className={cn('vlx-compare flex-1 overflow-y-auto', updatesOpen && 'vlx-updates-open')}>
         <TextCell side={side} text={text} cell={{ range: { start: 0, end: tail?.start ?? text.raw.length }, changes: [] }} className="md:px-6" />
@@ -537,6 +553,7 @@ export function CompareView() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
+        transition={{ duration: dur.pop, ease: ease.out }}
         // Covers the workspace: Cmd/Ctrl+F is left to the browser (`isWorkspaceCovered`).
         data-find-overlay=""
         className={cn(
@@ -556,7 +573,7 @@ export function CompareView() {
           exit={{ opacity: 0, y: 20, scale: 0.98 }}
           transition={spring.snappy}
           className={cn(
-            "bg-white dark:bg-slate-900 shadow-lg overflow-hidden flex flex-col",
+            "bg-card dark:bg-slate-900 shadow-lg overflow-hidden flex flex-col",
             fullscreen
               ? "fixed inset-0 rounded-none"
               : "fixed inset-4 md:inset-8 lg:inset-12 rounded-2xl"
@@ -584,7 +601,7 @@ export function CompareView() {
                 </div>
               )}
               <div className="min-w-0">
-                <h2 id={titleId} className="font-bold text-base md:text-lg text-slate-900 dark:text-white truncate">
+                <h2 id={titleId} className="font-bold text-base md:text-lg text-slate-900 dark:text-slate-50 truncate">
                   Confronta articoli
                 </h2>
                 {isDesktop && (

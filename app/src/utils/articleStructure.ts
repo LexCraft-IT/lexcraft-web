@@ -300,13 +300,36 @@ function withRemainder(raw: string, consumedEnd: number, unitEnd: number, rest: 
   return line ? [{ start: line.start, end: unitEnd }, ...rest] : rest;
 }
 
+/**
+ * Normattiva puts the annex heading in front of the first article of an act
+ * ("CODICE CIVILE\nArt. 1."), and LIBRO/TITOLO/CAPO lines can precede it too.
+ * Up to a few all-capitals lines directly before an "Art. N" line are hidden
+ * (still in `raw`, so offsets don't move) and the heading is read from there.
+ */
+function skipPreamble(raw: string, units: TextRange[], decorations: InlineDecoration[]): TextRange[] {
+  const lines = units.flatMap((u) => splitLines(raw, u.start, u.end)).filter((l) => !isBlank(raw, l));
+  const k = lines.findIndex((l) => HEADING_RE.test(raw.slice(l.start, l.end)));
+  if (k < 1 || k > 4) return units;
+  const caps = (l: TextRange) => {
+    const t = raw.slice(l.start, l.end);
+    return t.length <= 80 && /\p{Lu}/u.test(t) && !/\p{Ll}/u.test(t) && !HEADING_RE.test(t);
+  };
+  if (!lines.slice(0, k).every(caps)) return units;
+  const at = lines[k].start;
+  decorations.push({ kind: 'hidden', start: lines[0].start, end: at });
+  return units
+    .filter((u) => u.end > at)
+    .map((u) => (u.start < at ? { start: at, end: u.end } : u));
+}
+
 function readHeader(
   raw: string,
-  units: TextRange[],
+  allUnits: TextRange[],
   blankMode: boolean,
   segments: Segment[],
   decorations: InlineDecoration[],
 ): TextRange[] {
+  const units = skipPreamble(raw, allUnits, decorations);
   const first = units[0];
   if (!first) return units;
   const headLine = firstContentLine(raw, first.start, first.end);

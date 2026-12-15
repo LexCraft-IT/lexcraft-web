@@ -214,7 +214,7 @@ export function CandidateCard({
           )}
         </div>
         {isRelation ? (
-          <span className="flex min-w-0 flex-wrap items-center justify-end gap-1 text-sm font-medium text-slate-900 dark:text-white">
+          <span className="flex min-w-0 flex-wrap items-center justify-end gap-1 text-sm font-medium text-slate-900 dark:text-slate-50">
             <span className="truncate">{sourceText || 'n.d.'}</span>
             <ArrowRight size={12} className="shrink-0 text-slate-400" aria-hidden="true" />
             <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-normal text-slate-600 dark:bg-slate-800 dark:text-slate-300">
@@ -224,7 +224,7 @@ export function CandidateCard({
             <span className="truncate">{targetText || 'n.d.'}</span>
           </span>
         ) : (
-          <span className="font-medium text-slate-900 dark:text-white">{candidate.entity_text}</span>
+          <span className="font-medium text-slate-900 dark:text-slate-50">{candidate.entity_text}</span>
         )}
       </div>
 

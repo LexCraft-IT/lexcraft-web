@@ -54,8 +54,9 @@ export function parseLabels(text: string): string[] {
   const labels: string[] = [];
   for (const part of text.split(',')) {
     const label = part.trim().replace(/\s+/g, ' ');
-    if (label && !seen.has(label)) {
-      seen.add(label);
+    // «Udienza» and «udienza» are one label: the first spelling is kept.
+    if (label && !seen.has(label.toLowerCase())) {
+      seen.add(label.toLowerCase());
       labels.push(label);
     }
   }

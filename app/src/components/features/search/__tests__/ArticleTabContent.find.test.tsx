@@ -22,7 +22,7 @@ vi.mock('../../../../services/articleDiscussionService', () => ({
 }));
 // The cards row reads the study cards of the article; they are not under test.
 vi.mock('../../../../services/studiaService', () => ({ studiaService: { forArticle: () => Promise.resolve([]) } }));
-vi.mock('../../../../services/authService', () => ({ isAuthenticated: () => true }));
+vi.mock('../../../../services/authService', () => ({ isSessionKnown: () => true, isAuthenticated: () => true }));
 vi.mock('../../../../services/notificationService', () => ({ notificationService: { checkNorma } }));
 vi.mock('../../../../features/merlt/useMerltFeatures', () => ({
   useMerltFeatures: () => ({ canContribute: false, qaAskable: true, consentLevel: 'basic', merltEnabled: true }),
@@ -166,7 +166,7 @@ describe('ArticleTabContent — «Cerca nel testo» opens the find window', () =
     showInTab(article({ article_text: ACCENTED.text }));
     // each of the two words is on the page, outside the text root
     expect(screen.getByText('Giurisprudenza')).toBeInTheDocument();
-    expect(document.body.textContent).toContain('Alla pratica');
+    expect(document.body.textContent).toContain('Al dossier');
     toggleFind();
     for (const word of ['Giurisprudenza', 'dossier']) {
       typeQuery(word);
@@ -228,7 +228,7 @@ describe('ArticleTabContent — «Cerca nel testo» opens the find window', () =
 
   it('leaves the other tools where they are', () => {
     show(article());
-    for (const name of [/^Note/, /^Evidenziazioni/, 'Alla pratica', 'Altre azioni sull’articolo']) {
+    for (const name of [/^Note/, /^Evidenziazioni/, 'Al dossier', 'Altre azioni sull’articolo']) {
       expect(screen.getAllByRole('button', { name }).length).toBeGreaterThan(0);
     }
   });

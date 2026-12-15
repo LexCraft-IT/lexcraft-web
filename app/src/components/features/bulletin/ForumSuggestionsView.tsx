@@ -73,13 +73,13 @@ export function ForumSuggestionsView({
             {[...Array(3)].map((_, i) => (
               <div
                 key={i}
-                className="bg-white dark:bg-slate-800 rounded-[8px] border border-slate-200 dark:border-slate-700 p-4 animate-pulse"
+                className="bg-card dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 p-4 animate-pulse"
               >
                 <div className="flex items-start gap-4">
                   <div className="w-10 h-10 bg-slate-100 dark:bg-slate-700 rounded-full" />
                   <div className="flex-1 space-y-2">
-                    <div className="h-4 bg-slate-100 dark:bg-slate-700 rounded w-1/3" />
-                    <div className="h-3 bg-slate-100 dark:bg-slate-700 rounded w-2/3" />
+                    <div className="h-4 bg-slate-100 dark:bg-slate-700 rounded-sm w-1/3" />
+                    <div className="h-3 bg-slate-100 dark:bg-slate-700 rounded-sm w-2/3" />
                   </div>
                 </div>
               </div>
@@ -89,7 +89,7 @@ export function ForumSuggestionsView({
           receivedSuggestions.length === 0 ? (
             <div className="text-center py-12">
               <Inbox size={48} className="mx-auto text-slate-300 dark:text-slate-600 mb-4" />
-              <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-2">
+              <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-50 mb-2">
                 Nessun suggerimento ricevuto
               </h3>
               <p className="text-slate-600 dark:text-slate-400">
@@ -106,7 +106,7 @@ export function ForumSuggestionsView({
                     key={suggestion.id}
                     type="button"
                     onClick={() => onOpenReview(suggestion)}
-                    className="w-full text-left bg-white dark:bg-slate-800 rounded-[8px] border border-slate-200 dark:border-slate-700 hover:border-primary-400 dark:hover:border-primary-600 p-4 transition-colors focus-visible:outline-none "
+                    className="w-full text-left bg-card dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-primary-400 dark:hover:border-primary-600 p-4 transition-colors focus-visible:outline-none "
                   >
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex-1 min-w-0">
@@ -116,7 +116,7 @@ export function ForumSuggestionsView({
                             da @{suggestion.suggester.username}
                           </span>
                         </div>
-                        <p className="text-sm font-medium text-slate-900 dark:text-white mb-1">
+                        <p className="text-sm font-medium text-slate-900 dark:text-slate-50 mb-1">
                           per "{suggestion.sharedEnvironment?.title}"
                         </p>
                         {suggestion.message && (
@@ -135,7 +135,7 @@ export function ForumSuggestionsView({
           sentSuggestions.length === 0 ? (
             <div className="text-center py-12">
               <Send size={48} className="mx-auto text-slate-300 dark:text-slate-600 mb-4" />
-              <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-2">
+              <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-50 mb-2">
                 Nessun suggerimento inviato
               </h3>
               <p className="text-slate-600 dark:text-slate-400">
@@ -154,14 +154,14 @@ export function ForumSuggestionsView({
                     type="button"
                     onClick={() => canEdit && onOpenEdit(suggestion)}
                     disabled={!canEdit}
-                    className="w-full text-left bg-white dark:bg-slate-800 rounded-[8px] border border-slate-200 dark:border-slate-700 p-4 transition-colors disabled:cursor-default enabled:hover:border-primary-400 dark:enabled:hover:border-primary-600 focus-visible:outline-none "
+                    className="w-full text-left bg-card dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 p-4 transition-colors disabled:cursor-default enabled:hover:border-primary-400 dark:enabled:hover:border-primary-600 focus-visible:outline-none "
                   >
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-1">
                           <StatusBreakdownChip counts={counts} aggregate={aggregateStatus} />
                         </div>
-                        <p className="text-sm font-medium text-slate-900 dark:text-white mb-1">
+                        <p className="text-sm font-medium text-slate-900 dark:text-slate-50 mb-1">
                           a "{suggestion.sharedEnvironment?.title}" di @{suggestion.sharedEnvironment?.user.username}
                         </p>
                         {suggestion.message && (

@@ -1,14 +1,19 @@
+import { SectionBackdrop } from './SectionBackdrop';
 import { useState, useEffect, useRef, lazy, Suspense, Component, type ReactNode } from 'react';
 import { useLocation, useNavigate, useOutlet } from 'react-router-dom';
+import { useStickyVeil } from '../../hooks/useStickyVeil';
+import { ScrollArea } from '../ui/ScrollArea';
 import { AtLocation } from './AtLocation';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Sidebar } from './Sidebar';
 import { logoSweepDue, markLogoSweep } from '../ui/logoSweep';
 import { RoutePage } from './RouteBoundary';
+import { SurfaceGate } from './SurfaceGate';
 import { useDesktopSidebar } from './sidebarWidth';
+import { SidebarResizeHandle } from './SidebarResizeHandle';
 import { Bug, Maximize2, Minimize2 } from 'lucide-react';
 import { Button } from '../ui/Button';
-import { useAppStore } from '../../store/useAppStore';
+import { appStore, useAppStore } from '../../store/useAppStore';
 import { useShallow } from 'zustand/react/shallow';
 import { CorpusPracticesDialog } from '../features/practice/CorpusPracticesDialog';
 import { ChangelogNotification } from '../ui/ChangelogNotification';
@@ -22,8 +27,9 @@ import { cn } from '../../lib/utils';
 import { Z_INDEX } from '../../constants/zIndex';
 import { FindWindow } from '../features/search/FindWindow';
 import { GlobalSearch } from '../features/search/GlobalSearch';
+import { OfflineStrip } from '../../features/problems/OfflineStrip';
 import { SearchField } from '../features/search/SearchField';
-import { closeFindWindow, isWorkspaceCovered, openFindWindow } from '../../utils/findWindowControl';
+import { closeFindWindow, isWorkspaceCovered, toggleFindWindow } from '../../utils/findWindowControl';
 import { closeCompare, forgetCompareOpened, useCompare, useCompareOpened } from '../../hooks/useCompare';
 import { useTour } from '../../hooks/useTour';
 import { useResolvedTheme } from '../../hooks/useResolvedTheme';
@@ -34,7 +40,8 @@ import { useServiceHealth } from '../../hooks/useServiceHealth';
 import { serviceHealthLabel, serviceHealthNeedsNotice } from '../../utils/serviceHealth';
 import { PluginSlot } from '../../plugins/PluginSlot';
 import { REPEAT_OPEN, ease, spring } from '../../lib/motion';
-import { SECTIONS, sectionForPath } from '../../features/sections/sections';
+import { sectionForPath, sectionsOn } from '../../features/sections/sections';
+import { useSurface } from '../../hooks/useSurface';
 import { sectionStore } from '../../features/sections/useSection';
 import { MenuToggle, PhoneTopBar } from './PhoneTopBar';
 import { TopBar } from './TopBar';
@@ -145,10 +152,13 @@ export function Layout() {
   const inLesson = /^\/learn\/ripasso\/sessione(\/|$)/.test(pathname);
   const showPhoneBar = !onSearchPage && !settings.focusMode && !inLesson;
   const storedSection = sectionStore((s) => s.section);
-  const activeSection = SECTIONS.find((s) => s.id === (sectionForPath(pathname) ?? storedSection)) ?? SECTIONS[0];
+  // The sections as this surface names them: on the web Work's place is «Ricerca» (G-775).
+  const surfaceSections = sectionsOn(useSurface() ?? 'web');
+  const activeSection = surfaceSections.find((s) => s.id === (sectionForPath(pathname) ?? storedSection)) ?? surfaceSections[0];
   const sectionName = activeSection.name;
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const [phoneBarElement, setPhoneBarElement] = useState<HTMLElement | null>(null);
+  useStickyVeil(scroller, pathname);
   const phoneBar = useHideOnScroll(scroller, { enabled: showPhoneBar && !sidebarOpen, resetKey: pathname, bar: phoneBarElement });
   // The bar's name (G8, as iOS's large titles): nothing in the middle while the page's own title is in sight under the
   // bar — it says the name already —, the page's name once the title has scrolled out (`PhoneTopBar` fades it in). A
@@ -283,8 +293,11 @@ export function Layout() {
 
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        // The search page's field grows into the menu with its words; elsewhere the menu opens empty (R2).
-        openSearchMenu();
+        // ⌘K toggles (Luca 27-11): open, it closes the menu; closed, the search page's field grows into the menu with its
+        // words, elsewhere the menu opens empty (R2).
+        const store = appStore.getState();
+        if (store.commandPaletteOpen) store.closeCommandPalette();
+        else openSearchMenu();
       }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b') {
         e.preventDefault();
@@ -304,13 +317,13 @@ export function Layout() {
         e.preventDefault();
         toggleSearchPanel();
       }
-      // Cmd/Ctrl+F opens the floating find window (spec §13.1), or focuses its field when it is open.
+      // Cmd/Ctrl+F opens the floating find window (spec §13.1), and closes it when it is open, as Cmd/Ctrl+K does the palette.
       // Off the search page, and under an overlay that covers the workspace (a modal dialog, the
       // discussion panel, Study Mode, the palette, CompareView, the PDF viewer), the browser's own find is left alone.
       if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'f'
         && onSearchPage && !isWorkspaceCovered()) {
         e.preventDefault();
-        openFindWindow();
+        toggleFindWindow();
       }
       // Open keyboard shortcuts with '?' (Shift + /)
       if (e.key === '?' && !isTyping) {
@@ -354,7 +367,7 @@ export function Layout() {
         aria-pressed={settings.focusMode}
         aria-keyshortcuts={FULL_SCREEN_KEYS}
         title={settings.focusMode ? `Esci dal tutto schermo (${FULL_SCREEN_SHORTCUT})` : `Tutto schermo (${FULL_SCREEN_SHORTCUT})`}
-        className="grid h-8 w-8 place-items-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+        className="grid h-8 w-8 place-items-center rounded-full text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
       >
         {settings.focusMode ? <Minimize2 size={16} aria-hidden /> : <Maximize2 size={16} aria-hidden />}
       </button>
@@ -363,7 +376,7 @@ export function Layout() {
 
   return (
     <div
-      className="h-app overflow-hidden flex bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-300"
+      className="h-app overflow-hidden flex text-slate-900 dark:text-slate-100 transition-colors duration-300"
       style={{ ['--sidebar-width' as string]: `${desktopSidebarWidth}px` }}
     >
       {/* Mobile Overlay */}
@@ -386,8 +399,10 @@ export function Layout() {
           width: desktopSidebarWidth,
           opacity: sidebarVisible && !settings.focusMode ? 1 : 0,
         }}
-        transition={reduceMotion ? { duration: 0 } : spring.snappy}
-        className="hidden lg:block flex-shrink-0 h-full"
+        // Under the pointer's drag the column follows it at once; the spring is for a toggle and a key.
+        transition={reduceMotion || desktopSidebar.dragging ? { duration: 0 } : spring.snappy}
+        // `relative`: the drag handle sits over the bar's right edge.
+        className="relative hidden lg:block flex-shrink-0 h-full"
       >
         {sidebarVisible && !settings.focusMode && (
           <Sidebar
@@ -403,6 +418,9 @@ export function Layout() {
             serviceHealth={serviceHealth}
             logoSweep={logoSweep}
           />
+        )}
+        {desktopSidebarWidth > 0 && desktopSidebar.resizable && (
+          <SidebarResizeHandle width={desktopSidebar.width} collapsed={desktopSidebar.layout === 'rail'} />
         )}
       </motion.div>
 
@@ -454,13 +472,13 @@ export function Layout() {
           aria-keyshortcuts={FULL_SCREEN_KEYS}
           className={cn(
             // 44 px, the touch target (it was 42: a 20 px icon in 10 px of padding and a 1 px border).
-            'hidden md:grid place-items-center h-11 w-11 fixed top-4 right-4 z-50 rounded-xl transition-colors',
+            'hidden md:grid place-items-center h-11 w-11 fixed top-4 right-4 z-50 rounded-full transition-colors',
             // Between md and lg it sits inside the bar's right end, centred on its 56 px.
             !settings.focusMode && 'max-lg:right-1 max-lg:top-[calc(env(safe-area-inset-top)+0.375rem)]',
             'shadow-sm border',
             settings.focusMode
               ? 'bg-primary-600 dark:bg-toga-400 dark:hover:bg-toga-300 dark:text-ink-950 text-white border-transparent hover:bg-primary-700'
-              : 'bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-300 hover:text-slate-800 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-700'
+              : 'bg-card dark:bg-slate-900 text-slate-500 dark:text-slate-300 hover:text-slate-800 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-700'
           )}
           title={settings.focusMode ? `Esci dal tutto schermo (${FULL_SCREEN_SHORTCUT})` : `Tutto schermo (${FULL_SCREEN_SHORTCUT})`}
         >
@@ -496,7 +514,7 @@ export function Layout() {
               'relative flex h-[var(--search-bar-height)] flex-shrink-0 items-center justify-center gap-1 border-b', Z_INDEX.dropdown,
               '[&:has([data-palette-slot]:not(:empty))>[data-bar-action]]:invisible',
               // LC21: the page's own ground, as the top bar of the other pages: no white band over the stone.
-              'border-slate-200 bg-slate-50/90 pl-1 pr-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl md:pr-[10.5rem] lg:pl-8 lg:pr-[17rem] lg:pt-0 dark:border-slate-800 dark:bg-slate-950/90',
+              'border-slate-200 pl-1 pr-4 pt-[env(safe-area-inset-top)] md:pr-[10.5rem] lg:pl-8 lg:pr-[17rem] lg:pt-0 dark:border-slate-800',
             )}
           >
             <MenuToggle {...menuToggle} />
@@ -507,20 +525,24 @@ export function Layout() {
           </div>
         )}
 
-        {/* The search (⌘K): its field grows in the bar above, its lists are a band here, under the bars, that pushes the
-            page down (L-75: nothing over the content). */}
+        {/* The search (⌘K): its field grows in the bar above; its lists hang from here, under the bars — on a computer a
+            sheet over the page on a veil (rifinitura 2, C8), on a phone a band in the flow. */}
         <GlobalSearch />
+        {/* Rifinitura 2: without the network, a strip under the bars that says what still works. */}
+        <OfflineStrip />
+
+        {/* The section's scene in the empty bottom right of a short page (Luca 16-11): under everything, from lg. */}
+        {lgUp && !settings.focusMode && <SectionBackdrop section={activeSection.id} pathname={pathname} scroller={scroller} />}
 
         {/* Content Area. `vlx-page`: the one part a section change's View Transition animates (index.css, T1); the
             sidebar, the floating buttons and the search bar stay still. */}
-        <div
+        <ScrollArea
           ref={setScroller}
-          className={cn(
-            'vlx-page flex-1 overflow-y-auto w-full h-full',
-            // A page that grows past the window («Oggi», «Progressi», «Collega un'app AI», as it loads) drew its 8 px bar
-            // and moved the centred column 4 px to the left: the room is kept. Not on the search page, whose practice row
-            // is the scroller's height (`h-app-row`) and would only lose 8 px to an empty gutter.
-            !onSearchPage && '[scrollbar-gutter:stable]',
+          label="Scorrimento della pagina"
+          reserve
+          className="flex-1 w-full h-full"
+          viewClassName={cn(
+            'vlx-page w-full h-full',
             // What the keyboard's focus or an anchor scrolls to stops under the phone's bar, not behind it (WCAG 2.4.11).
             showPhoneBar && 'max-lg:scroll-pt-[calc(3.5rem+env(safe-area-inset-top)+0.5rem)]',
           )}
@@ -549,7 +571,8 @@ export function Layout() {
                 {/* Every other change of page fades in here, the one layer for all (LC126). */}
                 <PageFade pageKey={pageKeyOf(pathname)}>
                   <RoutePage>
-                    {outlet}
+                    {/* Where each function lives (`config/surfaces.ts`): an address absent on this surface leads away. */}
+                    <SurfaceGate>{outlet}</SurfaceGate>
                   </RoutePage>
                 </PageFade>
               </AtLocation>
@@ -558,7 +581,7 @@ export function Layout() {
           {/* LC85: while notifications show at the bottom, the page can scroll its last rows above them. Not on the
               search page, whose practice columns are the scroller's height and scroll on their own. */}
           {!onSearchPage && notificationRoom > 0 && <div aria-hidden data-notification-room="" style={{ height: notificationRoom }} />}
-        </div>
+        </ScrollArea>
       </main>
 
       {/* LC60: the Corpus's practices a browser kept become pratiche, once, by the user's choice. */}

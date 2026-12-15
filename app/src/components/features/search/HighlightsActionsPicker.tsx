@@ -1,4 +1,7 @@
-import { Eye, EyeOff, Download, Highlighter } from 'lucide-react';
+import { useContext } from 'react';
+import { Eye, EyeOff, Download, Highlighter, MoreHorizontal } from 'lucide-react';
+import { MenuButton } from '../../ui/MenuButton';
+import { InTab } from '../../../spike/inTab';
 import { Button } from '../../ui/Button';
 import { ReaderSpace } from './ReaderSpace';
 
@@ -27,6 +30,29 @@ export function HighlightsActionsPicker({
     onExportTxt,
 }: HighlightsActionsPickerProps) {
     const empty = highlightsCount === 0;
+    const inTab = useContext(InTab);
+    // Luca 27-11: in the B panel no two buttons over the list: what the tab says, and its actions in a «⋯».
+    if (inTab) {
+        return (
+            <div className="flex items-center gap-2">
+                <p className={empty ? 'flex-1 py-6 text-center text-sm italic text-slate-500 dark:text-slate-400' : 'flex-1 text-sm text-slate-600 dark:text-slate-400'}>
+                    {empty ? 'Nessuna evidenziazione su questo articolo.' : highlightsCount === 1 ? '1 evidenziazione' : `${highlightsCount} evidenziazioni`}
+                </p>
+                {!empty && (
+                    <MenuButton
+                        label="Altre azioni sulle evidenziazioni"
+                        triggerClassName="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                        items={[
+                            { label: highlightsHidden ? 'Mostra nel testo' : 'Nascondi nel testo', icon: highlightsHidden ? Eye : EyeOff, onSelect: () => onToggleVisibility() },
+                            { label: 'Esporta in .txt', icon: Download, onSelect: () => onExportTxt() },
+                        ]}
+                    >
+                        <MoreHorizontal size={16} aria-hidden />
+                    </MenuButton>
+                )}
+            </div>
+        );
+    }
     return (
         <ReaderSpace
             open={isOpen}

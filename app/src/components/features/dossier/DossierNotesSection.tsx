@@ -60,7 +60,7 @@ function NoteRow({ note, onRemove, rowRef }: { note: NoteItem; onRemove: () => v
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           // The note's colour (a functional one): the words and the line under them.
-          className="-my-3 text-[13px] text-amber-800 decoration-amber-400 hover:text-amber-900 dark:text-amber-300 dark:decoration-amber-700 dark:hover:text-amber-200"
+          className="-my-3 text-amber-800 decoration-amber-400 hover:text-amber-900 dark:text-amber-300 dark:decoration-amber-700 dark:hover:text-amber-200"
         >
           {open ? 'Mostra meno' : 'Mostra tutto'}
         </Button>

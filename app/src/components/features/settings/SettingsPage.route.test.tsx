@@ -4,10 +4,12 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
 vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ isAdmin: false, canUseDevMode: false, devMode: false, setDevMode: vi.fn(), isAuthenticated: true }) }));
 vi.mock('../../../features/connections/ConnectedAppsSection', () => ({ ConnectedAppsSection: () => null }));
+vi.mock('./SessionsSection', () => ({ SessionsSection: () => null }));
 vi.mock('../../../features/merlt/privacy/MerltDataSection', () => ({ MerltDataSection: () => null }));
 vi.mock('../../../services/accountService', () => ({ accountService: {} }));
 
 import { SettingsPage } from './SettingsPage';
+import { workStore } from '../work/workStore';
 import { useOpenSettings, useSettingsRequests } from './settingsRoute';
 import type { SettingsSection } from '../../../types';
 import { resetNotifications } from '../../ui/notifications/notifications';
@@ -42,6 +44,8 @@ const where = () => screen.getByTestId('where');
 const enter = () => fireEvent.click(screen.getByRole('button', { name: 'Apri le impostazioni' }));
 
 beforeEach(() => {
+  // Work is not under test here: the gate is answered (the web's), so the page asks nothing of the network.
+  workStore.setState({ gate: { state: 'absent' } });
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
 });
 // The aliases deleted below leave their «Annulla» (10 s) and «Ripristinato» counting down in the notifications' store: one
@@ -69,7 +73,7 @@ describe('Impostazioni — a page with its parts (LC84)', () => {
     expect(groups.map((list) => within(list).getAllByRole('link').map((link) => link.textContent))).toEqual([
       ['Aspetto', 'Significato dei colori'],
       ['Norme rapide', 'Alias'],
-      ['Applicazioni collegate', 'Dati e privacy'],
+      ['Dispositivi e sessioni', 'Applicazioni collegate', 'Dati e privacy'],
       ['Dicci cosa ti serve', 'Scorciatoie da tastiera', 'Aiuto', 'Informazioni'],
     ]);
     const order = within(index).getAllByRole('link').map((link) => link.getAttribute('href')!.slice(1));

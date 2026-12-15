@@ -14,7 +14,7 @@ vi.mock('../../../services/articleDiscussionService', () => ({
   },
 }));
 vi.mock('../../../services/studiaService', () => ({ studiaService: { forArticle: () => Promise.resolve([]) } }));
-vi.mock('../../../services/authService', () => ({ isAuthenticated: () => true }));
+vi.mock('../../../services/authService', () => ({ isSessionKnown: () => true, isAuthenticated: () => true }));
 vi.mock('../../../services/notificationService', () => ({ notificationService: { checkNorma: vi.fn().mockResolvedValue({ changed: false }) } }));
 vi.mock('../../../services/decisionService', () => ({ fetchDecision: (...a: unknown[]) => fetchDecision(...a) }));
 vi.mock('../../../services/historyService', () => ({ addDecisionToHistory: vi.fn().mockResolvedValue({}) }));
@@ -24,6 +24,10 @@ vi.mock('../../../features/merlt/useMerltFeatures', () => ({
 }));
 vi.mock('../../../plugins/PluginSlot', () => ({ PluginSlot: () => null }));
 vi.mock('../dossier/AddToDossierPopover', () => ({ AddToDossierPopover: () => null }));
+vi.mock('../decisions/TopicSourceLists', () => ({
+  MeasuresTopicList: () => <div data-testid="measures-list" />,
+  RassegneTopicList: ({ besideId }: { besideId?: string }) => <div data-testid="topic-list" data-beside={besideId} />,
+}));
 vi.mock('../decisions/DecisionResultList', () => ({
   DecisionResultList: ({ besideId }: { besideId?: string }) => <div data-testid="topic-list" data-beside={besideId} />,
 }));
@@ -160,12 +164,18 @@ describe('ReadingWindow (spec §4.1)', () => {
 
   it('a topic window draws the search, its decisions opening beside the window', () => {
     const { practiceId } = practiceWithTwoWindows();
-    const ref: BesideRef = { id: 'topic:1', kind: 'decision-search', query: { tema: 'danno non patrimoniale' }, label: 'Danno' };
+    const ref: BesideRef = { id: 'topic:1', kind: 'decision-search', query: { tema: 'danno non patrimoniale' }, label: 'Tema: danno non patrimoniale' };
     draw(practiceId, [ref]);
     const window_ = windowOf(ref);
-    expect(titleOf(ref)).toHaveTextContent('Danno');
-    expect(within(window_).getByRole('heading', { level: 4 })).toHaveTextContent('Tema: danno non patrimoniale');
-    expect(within(window_).getByTestId('topic-list')).toHaveAttribute('data-beside', 'topic:1');
+    expect(titleOf(ref)).toHaveTextContent('Tema: danno non patrimoniale');
+    // rifinitura 2: the window's bar is the frame; the page under it is titled by the words, never «Tema: …» again
+    expect(within(window_).getByRole('heading', { level: 4 })).toHaveTextContent('danno non patrimoniale');
+    // the title, then one heading per court's group (h5), never «Tema: …» twice
+    expect(within(window_).getAllByRole('heading', { name: /Tema: danno non patrimoniale/ })).toHaveLength(1);
+    // the four courts, the two authorities and the Massimario's reviews (T175, C5)
+    expect(within(window_).getAllByRole('heading', { level: 5 })).toHaveLength(7);
+    // one list per court (G-736), each beside the window
+    for (const list of within(window_).getAllByTestId('topic-list')) expect(list).toHaveAttribute('data-beside', 'topic:1');
   });
 
   it('a subject the practice no longer holds says so, and can still be closed', () => {
@@ -180,7 +190,7 @@ describe('ReadingWindow (spec §4.1)', () => {
     const { practiceId, articleRef } = practiceWithTwoWindows();
     draw(practiceId, [articleRef]);
     expect(windowOf(articleRef).querySelector('[data-reading-window-body]')).toHaveClass(
-      'overflow-y-auto', 'pb-[calc(var(--practice-bar-height,3.75rem)+2.25rem)]',
+      'overflow-y-scroll', 'pb-[calc(var(--practice-bar-height,3.75rem)+2.25rem)]',
     );
   });
 });

@@ -6,7 +6,7 @@ let authLoading = false;
 let authError: string | null = null;
 vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ login, loading: authLoading, error: authError }) }));
 const register = vi.fn();
-vi.mock('../../../services/authService', () => ({ register: (...args: unknown[]) => register(...args) }));
+vi.mock('../../../services/authService', () => ({ isSessionKnown: () => true, register: (...args: unknown[]) => register(...args), resendVerification: vi.fn() }));
 
 import { renderAuth } from './renderAuth';
 
@@ -132,7 +132,7 @@ describe('AuthPage: two tabs on one page', () => {
   // LC116: the app's one row of tabs, small (44 px on a phone, 36 from md), its mark under the chosen tab.
   it('draws the tabs with the common row, its mark under the chosen one', () => {
     renderAuth('/login');
-    expect(tab('Accedi')).toHaveClass('min-h-11', 'md:min-h-8', 'rounded-md');
+    expect(tab('Accedi')).toHaveClass('min-h-11', 'md:min-h-8', 'rounded-full');
     expect(tab('Accedi').querySelector('[data-segmented-mark]')).not.toBeNull();
     fireEvent.click(tab('Registrati'));
     expect(tab('Accedi').querySelector('[data-segmented-mark]')).toBeNull();
@@ -216,7 +216,7 @@ describe('AuthPage: two tabs on one page', () => {
     fireEvent.change(p.getByLabelText('Password'), { target: { value: 'Segreta123' } });
     fireEvent.change(p.getByLabelText('Conferma password'), { target: { value: 'Segreta123' } });
     fireEvent.click(p.getByRole('button', { name: 'Crea account' }));
-    await screen.findByRole('heading', { name: 'Registrazione completata' });
+    await screen.findByRole('heading', { name: 'Controlla la posta' });
     fireEvent.click(within(panel()).getByRole('button', { name: 'Torna ad Accedi' }));
     expect(within(panel()).getByLabelText('Email')).toHaveValue('');
     expect(within(panel()).getByLabelText(/^password$/i)).toHaveValue('');
@@ -255,7 +255,7 @@ describe('AuthPage: two tabs on one page', () => {
     fireEvent.keyDown(tab('Registrati'), { key: 'Home' });
     expect(address()).toHaveTextContent('/register');
     await act(async () => finish());
-    expect(await screen.findByRole('heading', { name: 'Registrazione completata' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Controlla la posta' })).toBeInTheDocument();
     expect(tab('Accedi')).not.toHaveAttribute('aria-disabled');
   });
 
@@ -351,7 +351,7 @@ describe('AuthPage: two tabs on one page', () => {
   /** The forms' heights as a browser would give them: «Registrati» showing its confirmation is short. */
   const layOut = () => {
     const shown = () => document.querySelector('[role="tabpanel"]:not([aria-hidden])')!;
-    const heightOfPanel = (el: Element) => (el.id === 'auth-panel-login' ? 300 : el.querySelector('h2')?.textContent === 'Registrazione completata' ? 300 : 560);
+    const heightOfPanel = (el: Element) => (el.id === 'auth-panel-login' ? 300 : el.querySelector('h2')?.textContent === 'Controlla la posta' ? 300 : 560);
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
       let height = 0;
       if (this.id === 'auth-panel-login' || this.id === 'auth-panel-register') height = heightOfPanel(this);
@@ -370,7 +370,7 @@ describe('AuthPage: two tabs on one page', () => {
     fireEvent.change(p.getByLabelText('Password'), { target: { value: 'Segreta123' } });
     fireEvent.change(p.getByLabelText('Conferma password'), { target: { value: 'Segreta123' } });
     fireEvent.click(p.getByRole('button', { name: 'Crea account' }));
-    await screen.findByRole('heading', { name: 'Registrazione completata' });
+    await screen.findByRole('heading', { name: 'Controlla la posta' });
     const frame = document.getElementById('auth-panel-login')!.parentElement!;
     fireEvent.click(within(panel()).getByRole('button', { name: 'Torna ad Accedi' }));
     heightEnds(frame);

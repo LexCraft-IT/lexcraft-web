@@ -5,9 +5,11 @@ import { MemoryRouter } from 'react-router-dom';
 const auth = vi.fn();
 vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => auth() }));
 vi.mock('../../../features/connections/ConnectedAppsSection', () => ({ ConnectedAppsSection: () => null }));
+vi.mock('./SessionsSection', () => ({ SessionsSection: () => null }));
 vi.mock('../../../services/accountService', () => ({ accountService: {} }));
 
 import { SettingsPage } from './SettingsPage';
+import { workStore } from '../work/workStore';
 
 const setDevMode = vi.fn();
 
@@ -20,6 +22,8 @@ function open() {
 }
 
 beforeEach(() => {
+  // Work is not under test here: the gate is answered (the web's), so the page asks nothing of the network.
+  workStore.setState({ gate: { state: 'absent' } });
   setDevMode.mockReset().mockResolvedValue(undefined);
   // The version box asks /version when the page opens; it is not under test.
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));

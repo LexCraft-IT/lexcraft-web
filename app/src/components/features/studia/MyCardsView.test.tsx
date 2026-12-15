@@ -252,6 +252,25 @@ describe('«Le mie schede», the list', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: 'Riprova' }));
     expect(await screen.findAllByRole('link')).toHaveLength(5);
   });
+
+  it('in the desktop app (an online section) says so quietly in place of the list: no error, no filters, no «Nuova scheda» (G-677)', async () => {
+    list.mockRejectedValue({ status: 503, message: 'Sezione online: …', data: { code: 'online_section' } });
+    renderView();
+    expect(await screen.findByText('Learn si usa sul web di LexCraft.')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Learn si usa sul web di LexCraft.');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Non riesco a leggere le schede/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Riprova' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '+ Nuova scheda' })).not.toBeInTheDocument();
+    expect(list).toHaveBeenCalledTimes(1);
+  });
+
+  it('a failure that is not an online section (a 500) still says «Non riesco a leggere le schede»', async () => {
+    list.mockRejectedValueOnce({ status: 500, message: 'boom', data: { detail: 'boom' } });
+    renderView();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Non riesco a leggere le schede. Riprova.');
+    expect(screen.queryByText('Learn si usa sul web di LexCraft.')).not.toBeInTheDocument();
+  });
 });
 
 describe('«Le mie schede», the filters', () => {

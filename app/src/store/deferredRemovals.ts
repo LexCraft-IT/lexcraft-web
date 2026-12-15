@@ -7,8 +7,7 @@ import {
   UNDO_MS,
   withdrawShortcutUndo,
 } from '../components/ui/notifications/notifications';
-import { getFreshAccessToken } from '../services/api';
-import { getAccessToken } from '../services/authService';
+import { webClientHeaders } from '../services/api';
 
 // As `apiClient`'s base: the exit's removal is a plain `fetch`.
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
@@ -98,22 +97,33 @@ export function afterSaving(key: string, then: (saved: RemovalTarget<unknown> | 
   else then(undefined);
 }
 
+/**
+ * The removals sent as the page goes or at sign-out (`keepalive`), still on their way. The sign-out waits for them
+ * (`removalsSettled`): sent after the session ended, a removal would be refused and its item would come back.
+ */
+const exitSends = new Set<Promise<unknown>>();
+
+/** Resolves once the removals on their way have an answer, or after `timeoutMs`, whichever comes first. */
+export function removalsSettled(timeoutMs = 2000): Promise<void> {
+  if (exitSends.size === 0) return Promise.resolve();
+  return Promise.race([
+    Promise.allSettled([...exitSends]).then(() => undefined),
+    new Promise<void>((resolve) => setTimeout(resolve, timeoutMs)),
+  ]);
+}
+
 /** The removal itself: by `apiClient`, or as the page goes by a `keepalive` fetch; refused, the item is put back. */
 function deleteNow<T>(what: RemovalTarget<T>, onExit: boolean, putBack: (item: T) => void, onRefused: (error: unknown) => void) {
   const sentIn = session;
   if (onExit) {
-    const token = getAccessToken();
-    void fetch(`${API_BASE_URL}${what.path}`, {
+    // The session cookie goes by itself (A.1); the web's header is what the server's guard asks of a removal.
+    const sending: Promise<unknown> = fetch(`${API_BASE_URL}${what.path}`, {
       method: 'DELETE',
       keepalive: true,
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    })
-      .then((response) => {
-        // The token ran out while the removal waited (a highlight's waits for the next gesture, A4) and the page lived
-        // on (a desktop's change of tab): it goes again by `apiClient`, which refreshes the token first.
-        if (response.status === 401 && sentIn === session) deleteNow(what, false, putBack, onRefused);
-      })
-      .catch(() => {});
+      headers: webClientHeaders(),
+    }).catch(() => {});
+    exitSends.add(sending);
+    void sending.finally(() => exitSends.delete(sending));
     return;
   }
   inFlight.add(what.key);
@@ -155,8 +165,7 @@ export interface DeferredRemoval<T> extends RemovalTarget<T> {
 /**
  * A removal behind «Annulla» (the D7b bin's pattern, `assistantProposals.removeProposal`): the caller has taken the
  * item off the screen; the notification offers «Annulla» for `UNDO_MS`; the removal is sent when the notification
- * closes, or at once as the page goes or is hidden (a `keepalive` fetch with a token refreshed now, since that fetch
- * cannot refresh it). «Annulla» puts it back and sends nothing, then says «Ripristinato»; a refused removal puts it back
+ * closes, or at once as the page goes or is hidden (a `keepalive` fetch, which carries the session cookie). «Annulla» puts it back and sends nothing, then says «Ripristinato»; a refused removal puts it back
  * and says why; one the server no longer has (404) is a removal done. An item still being created is removed under the
  * id the server gives it, or not at all if its creation failed. At logout nothing is sent: `clearUserData` drops every
  * notification (`dropped`), which forgets what it held.
@@ -195,7 +204,6 @@ export interface DeferredRemovals<T> extends HeldRemovals<T> {
  * offered (a notification, the shortcut) once they are sent or a part refused takes the gesture back.
  */
 function holdRemovals<T>({ targets, putBack, onRefused, onUndo, ready }: HeldRemovals<T>, close: () => void) {
-  if (targets.length > 0) void getFreshAccessToken().catch(() => null);
   const madeIn = session;
   let settled = false;
   // Each removed item, retargeted once a creation still out is answered; null when it never reached the server.
@@ -332,10 +340,6 @@ export function removeManyWithUndo<T>({ message, ...held }: DeferredRemovals<T>)
   });
 }
 
-/** How often a gesture's held removals check the token, and how long before its expiry it is refreshed. */
-const TOKEN_CHECK_MS = 60_000;
-const TOKEN_MARGIN_S = 120;
-
 export interface HeldGesture<T> extends HeldRemovals<T> {
   /** What the gesture did («Evidenziazione rimossa»): said to a screen reader as it is done, never shown. */
   message: string;
@@ -350,31 +354,17 @@ export interface HeldGesture<T> extends HeldRemovals<T> {
  * (`offerShortcutUndo`). Its removals are held until the next gesture takes its place, so a highlight taken from the
  * Forum and put back is the same row with its first author (gotcha 21), never one created again without it; they are
  * sent as the page goes or is hidden too (as `removeWithUndo`'s, and the shortcut's undo goes with them), and at logout,
- * before the token goes (`settleShortcutUndo`).
+ * before the session ends (`settleShortcutUndo`).
  */
 export function holdGesture<T>({ message, onScreen, ...held }: HeldGesture<T>): void {
   let offer: number | null = null;
-  // While its removals wait, the token is kept fresh: the page going sends them by a `keepalive` fetch, which cannot
-  // refresh it, and a gesture may wait longer than a token lives.
-  let keeper = 0;
-  const done = () => window.clearInterval(keeper);
   const removals = holdRemovals(held, () => {
-    done();
     if (offer !== null) withdrawShortcutUndo(offer);
   });
-  if (held.targets.length > 0) {
-    keeper = window.setInterval(() => {
-      if (!removals.waiting()) done();
-      else void getFreshAccessToken(TOKEN_MARGIN_S).catch(() => null);
-    }, TOKEN_CHECK_MS);
-  }
   offer = offerShortcutUndo({
     message,
     ready: onScreen,
-    undo: () => {
-      done();
-      return removals.undo();
-    },
+    undo: () => removals.undo(),
     settle: (asThePageGoes) => removals.send(asThePageGoes),
   });
   announce(message);

@@ -6,6 +6,7 @@ import type { StudyModeTheme } from './StudyMode';
 import { spring } from '../../../../lib/motion';
 import { HighlighterButton } from '../../search/HighlighterButton';
 import { NoteToolButton } from '../../search/NoteToolButton';
+import { articleNumberLabel } from '../../../../utils/articleParts';
 import { useMediaQuery } from '../../../../hooks/useIsDesktop';
 
 interface StudyModeHeaderProps {
@@ -120,7 +121,7 @@ export function StudyModeHeader({
                   "text-xs truncate hidden sm:block font-medium",
                   theme === 'dark' ? 'text-slate-400' : theme === 'sepia' ? 'text-[#8b7355]' : 'text-slate-500'
                 )}>
-                  Art. {article.norma_data.numero_articolo}
+                  Art. {articleNumberLabel(article.norma_data)}
                 </p>
               </div>
             </div>

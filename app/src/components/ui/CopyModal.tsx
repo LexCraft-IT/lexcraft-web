@@ -152,14 +152,14 @@ function CheckboxRow({ checked, onChange, disabled = false, label, description }
             'w-5 h-5 rounded border-2 flex items-center justify-center transition-colors',
             checked
               ? 'bg-primary-600 border-primary-600 dark:bg-toga-400 dark:border-toga-400'
-              : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-600'
+              : 'bg-card dark:bg-slate-900 border-slate-300 dark:border-slate-600'
           )}
         >
           {checked && <Check size={14} className="text-white dark:text-ink-950" />}
         </div>
       </div>
       <div className="flex-1">
-        <span className="font-medium text-slate-900 dark:text-white text-sm">{label}</span>
+        <span className="font-medium text-slate-900 dark:text-slate-50 text-sm">{label}</span>
         <p className="text-xs text-slate-500 mt-0.5">{description}</p>
       </div>
     </label>
@@ -185,7 +185,7 @@ function RadioRow({ name, checked, onChange, label }: RadioRowProps) {
       >
         {checked && <div className="w-2.5 h-2.5 bg-primary-600 dark:bg-primary-400 rounded-full" />}
       </div>
-      <span className="text-sm font-medium text-slate-900 dark:text-white">{label}</span>
+      <span className="text-sm font-medium text-slate-900 dark:text-slate-50">{label}</span>
     </label>
   );
 }

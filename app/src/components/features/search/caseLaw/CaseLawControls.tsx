@@ -52,7 +52,7 @@ export function CaseLawControls({ filters, onChange, counts }: CaseLawControlsPr
   const OrderIcon = order === 'desc' ? ArrowDownWideNarrow : ArrowUpNarrowWide;
 
   return (
-    <div className="space-y-3 rounded-[8px] border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
+    <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
       <div className="flex flex-wrap items-center gap-2">
         <div role="group" aria-label="Anni" className="flex items-center gap-1.5">
           <div className="w-20">
@@ -82,11 +82,11 @@ export function CaseLawControls({ filters, onChange, counts }: CaseLawControlsPr
           </div>
         </div>
         <Button
-          type="button"
+          type="button" size="sm"
           variant="secondary"
           onClick={() => onChange({ ...filters, order: order === 'desc' ? 'asc' : 'desc' })}
           icon={<OrderIcon size={14} aria-hidden="true" />}
-          className="gap-1.5 px-2 text-xs"
+          className="gap-1.5 px-2"
         >
           {order === 'desc' ? 'Dal più recente' : 'Dal meno recente'}
         </Button>
@@ -118,7 +118,7 @@ export function CaseLawControls({ filters, onChange, counts }: CaseLawControlsPr
                   TOUCH_TARGET_RESPONSIVE,
                   pressed
                     ? 'border-primary-600 bg-primary-600 dark:bg-toga-400 dark:hover:bg-toga-300 dark:text-ink-950 dark:border-toga-400 text-white'
-                    : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800',
+                    : 'border-slate-300 bg-card text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800',
                 )}
               >
                 {approx ? `${year} (circa ${n.toLocaleString('it-IT')})` : `${year} (${n})`}

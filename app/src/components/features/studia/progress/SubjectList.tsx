@@ -133,7 +133,7 @@ export function SubjectList({ materie, loading, reloading, selected, onSelect, p
                           <span className="sr-only">{`, ${formatCount(dovute)} da ripassare oggi`}</span>
                         </span>
                       ) : (
-                        percorso.status === 'loading' && <span aria-hidden className="h-4 w-12 rounded bg-slate-100 motion-safe:animate-pulse dark:bg-slate-800/60" />
+                        percorso.status === 'loading' && <span aria-hidden className="h-4 w-12 rounded-sm bg-slate-100 motion-safe:animate-pulse dark:bg-slate-800/60" />
                       )}
                       {/* Its consolidated share: the words are the screen reader's, the bar the eye's. */}
                       <span aria-hidden className="block h-1.5 w-12 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">

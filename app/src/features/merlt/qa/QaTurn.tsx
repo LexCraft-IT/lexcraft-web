@@ -344,7 +344,7 @@ export function QaTurn({
                     }
                   }}
                   placeholder="Domanda di approfondimento…"
-                  className="flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-sm focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-sm focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-50"
                 />
                 <button
                   type="button"

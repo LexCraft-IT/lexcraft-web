@@ -108,7 +108,7 @@ interface Session {
 
 /**
  * The floating find window (spec §13.1): one for the whole app, mounted in the layout. Closed it
- * renders nothing; `openFindWindow` (Cmd/Ctrl+F, a reading toolbar's magnifier) opens it.
+ * renders nothing; `toggleFindWindow` (Cmd/Ctrl+F) and `openFindWindow` (a reading toolbar's magnifier) open it.
  */
 export function FindWindow() {
   const [session, setSession] = useState<Session | null>(null);
@@ -120,9 +120,10 @@ export function FindWindow() {
   useEffect(
     () =>
       subscribeFindWindow((command) => {
-        if (command.type === 'close') {
-          // Closed from outside (the magnifier pressed again): focus goes back to the magnifier when it
-          // was inside the window, or nowhere.
+        // The shortcut on an open window closes it, as on the palette; on a closed one it opens it.
+        if (command.type === 'close' || (command.type === 'toggle' && sessionRef.current !== null)) {
+          // Closed from outside (the magnifier pressed again, the shortcut): focus goes back to where the window was opened
+          // from when it was inside the window, or nowhere.
           const target = sessionRef.current?.request.returnFocus;
           const active = document.activeElement;
           const lost = !active || active === document.body || !!active.closest('[data-testid="find-window"]');
@@ -131,8 +132,10 @@ export function FindWindow() {
           return;
         }
         const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-        const { type: _type, ...request } = command;
+        // Only an `open` names a practice or a text; a toggle that opens is a bare request.
+        const { type: _type, ...named } = command;
         void _type;
+        const request: FindWindowRequest = named;
         setSession((previous) => {
           const scoped = request.tabId !== undefined;
           const returnFocus = request.returnFocus ?? previous?.request.returnFocus ?? (previous ? null : active);
@@ -285,9 +288,9 @@ function FindWindowBody({ session, onClose }: { session: Session; onClose: () =>
       onKeyDown={onKeyDown}
       style={isDesktop ? { left: place.x, top: place.y, width: WIDTH } : undefined}
       className={cn(
-        'fixed border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900',
+        'fixed border border-slate-200 bg-card shadow-lg dark:border-slate-700 dark:bg-slate-900',
         Z_INDEX.findWindow,
-        isDesktop ? 'rounded-[8px]' : 'inset-x-0 top-0 w-full border-x-0 border-t-0',
+        isDesktop ? 'rounded-xl' : 'inset-x-0 top-0 w-full border-x-0 border-t-0',
       )}
     >
       <div className="flex flex-wrap items-center gap-1 px-1.5 pt-1.5">
@@ -340,7 +343,7 @@ function FindWindowBody({ session, onClose }: { session: Session; onClose: () =>
               className={cn(
                 'px-2',
                 scope === value
-                  ? 'bg-white text-primary-600 shadow-sm dark:bg-toga-400 dark:hover:bg-toga-300 dark:text-ink-950'
+                  ? 'bg-card text-primary-600 shadow-sm dark:bg-toga-400 dark:hover:bg-toga-300 dark:text-ink-950'
                   : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200',
               )}
             >

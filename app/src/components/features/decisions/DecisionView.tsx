@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AlertCircle, Copy, ExternalLink, FolderPlus, Link2, RotateCw, Search } from 'lucide-react';
 import { Button } from '../../ui/Button';
+import { buttonClassName } from '../../ui/buttonStyles';
 import { SkeletonText } from '../../ui/Skeleton';
 import { Toast, type ToastProps } from '../../ui/Toast';
 import { TOUCH_TARGET_RESPONSIVE } from '../../../constants/interactions';
@@ -11,17 +12,27 @@ import {
   describeNotice,
   formatDecisionCitation,
   formatDecisionHeading,
+  formatDecisionShort,
   httpsUrl,
   notFoundMessage,
 } from '../../../utils/decisionLinks';
 import { hasDecisionText } from '../../../utils/decisionText';
+import { eduLanguageName, isEduCourt } from '../../../utils/eduCourt';
+import { formatDateItalianLong, withPreposition } from '../../../utils/dateUtils';
 import { AddToDossierPopover } from '../dossier/AddToDossierPopover';
 import { sentenzaFromDecision } from '../dossier/dossierUtils';
 import { useHostDossier } from '../practice/readingHost';
 import { addToThisDossier } from '../practice/inDossier';
 import { DecisionDownloads } from './DecisionDownloads';
+import { HomonymChoice } from './HomonymChoice';
 import { DecisionAnchorsWithoutText } from './DecisionAnchorsWithoutText';
 import { DecisionTextView } from './DecisionTextView';
+import { DecisionCardContext } from './decisionCardContext';
+import { useVariante } from '../../../spike/variante';
+import { useIsDesktop } from '../../../hooks/useIsDesktop';
+import { ConnectOnlinePanel } from '../../../features/onlineAccess/ConnectOnlinePanel';
+import { ONLINE_SIGN_IN_FONTE } from '../../../services/localOnline';
+import { useDossierWords } from '../../../hooks/useDossierWords';
 
 export interface DecisionViewProps {
   /** null while the decision is being fetched */
@@ -45,7 +56,7 @@ export interface DecisionViewProps {
 
 function Alert({ children }: { children: React.ReactNode }) {
   return (
-    <div role="alert" className="flex items-start gap-2 rounded-[8px] border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-200">
+    <div role="alert" className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-200">
       <AlertCircle size={17} className="mt-0.5 shrink-0" aria-hidden />
       <div>{children}</div>
     </div>
@@ -90,8 +101,16 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
   // bases, so this is defence in depth.
   const sourceUrl = httpsUrl(answer.fonte.url);
   const [adding, setAdding] = useState(false);
+  const words = useDossierWords();
   // In a dossier's «Lettura» (LC55): «Aggiungi a questo dossier», no choice of dossier.
   const hostDossier = useHostDossier();
+  // Spike (scrivania), variant B: with a reading surface to draw it, the card is the first tab of the panel beside the text.
+  const variante = useVariante();
+  const desktop = useIsDesktop();
+  const hasText = hasDecisionText(answer.testo);
+  // the ECtHR's text is English or French: said in Italian above it, and told to the browser around it
+  const originalLanguage = isEduCourt(answer.identita.corte) ? eduLanguageName(answer.attributi.lingua_testo) : null;
+  const cardInPanel = variante === 'b' && desktop && hasText && textSlot !== undefined;
 
   const copy = async (text: string, done: string, what: string) => {
     try {
@@ -104,8 +123,8 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
     }
   };
 
-  return (
-    <article className="space-y-5">
+  const card = (
+      <div data-spike-dechead="" className="space-y-5">
       {/* h4: the practice's name is an h3 and the acts' titles are h4 too; a line of details where the host's row names
           the decision (`title`). Focusable by script, so an entry that takes over from one merged into it can put the
           reader's focus on the decision. */}
@@ -115,7 +134,7 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
         data-decision-heading
         className={cn(
           'rounded focus:outline-none ',
-          title === 'line' ? 'text-sm text-slate-600 dark:text-slate-400' : 'text-xl font-semibold text-slate-900 dark:text-white',
+          title === 'line' ? 'text-sm text-slate-600 dark:text-slate-400' : 'text-xl font-semibold text-slate-900 dark:text-slate-50',
         )}
       >
         {formatDecisionHeading(answer.identita, answer.attributi)}
@@ -123,7 +142,13 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
       {answer.avvisi.map((notice, i) => (
         <Alert key={i}>{describeNotice(notice, answer.attributi)}</Alert>
       ))}
-      <div className="flex flex-wrap gap-2">
+      {/* The ECtHR: the Court's own text, in one of its two official languages; no translation is shown. */}
+      {originalLanguage && hasText && (
+        <p data-decision-language className="text-sm text-slate-600 dark:text-slate-400">
+          Testo originale in {originalLanguage}. La Corte pubblica le sentenze in inglese o in francese: qui non sono riprodotte traduzioni.
+        </p>
+      )}
+      <div data-spike-decactions="" className="flex flex-wrap gap-2">
         <Button
           variant="secondary"
           size="sm"
@@ -144,28 +169,30 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
         </Button>
         <Button
           variant="secondary"
-          size="sm"
+          // 14 px in a dossier's «Lettura», as its rows' commands (the tests of 16-11): `md`; 12 elsewhere: `sm`.
+          size={hostDossier ? 'md' : 'sm'}
           icon={<FolderPlus size={16} />}
-          // 14 px in a dossier's «Lettura», as its rows' commands (the tests of 16-11); 12 elsewhere.
-          className={cn(TOUCH_TARGET_RESPONSIVE, hostDossier && 'text-sm/5')}
+          className={TOUCH_TARGET_RESPONSIVE}
           aria-expanded={hostDossier ? undefined : adding}
           onClick={() => (hostDossier
             ? addToThisDossier(hostDossier.id, { sentenza: sentenzaFromDecision(answer.identita, answer.attributi) }, onToast, 'Aggiunta')
             : setAdding(true))}
         >
-          {hostDossier ? 'Aggiungi a questa pratica' : 'Aggiungi alla pratica'}
+          {hostDossier ? 'Aggiungi a questa pratica' : words.add}
         </Button>
+        <DecisionDownloads answer={answer} identity={answer.identita} />
+        {/* The source's own copy last, for every court (collaudo F25): «PDF originale della Corte» where the court gives
+            one (in `DecisionDownloads`), «Apri sulla fonte» where it has a page; drawn as the commands beside it. */}
         {sourceUrl && (
           <a
             href={sourceUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-md px-3 text-sm text-primary-600 hover:underline focus-visible:outline-none md:min-h-0 dark:text-primary-400"
+            className={buttonClassName('secondary', 'sm')}
           >
             <ExternalLink size={16} aria-hidden /> Apri sulla fonte
           </a>
         )}
-        <DecisionDownloads answer={answer} identity={answer.identita} />
         {actions}
       </div>
       {/* «Aggiungi alla pratica» opens under the commands, in the page (LC125, L-73). The item keeps the identity and
@@ -177,10 +204,24 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
         onAdded={(_dossierId, title) => onToast(`Aggiunta a «${title}»`, 'success')}
         onDuplicate={(title) => onToast(`Già presente in «${title}»`, 'info')}
       />
+      </div>
+  );
+
+  return (
+    <article data-spike-decision="" data-card-in-panel={cardInPanel ? '' : undefined} className="space-y-5">
+      {/* Spike (scrivania): the heading and the commands are one value (`card`), so a trial layout can place them. */}
+      {!cardInPanel && card}
       {/* Found without its text: the notice above says so, no empty block is drawn, and the reader's
           notes and highlights on it are listed instead of dropped. */}
-      {hasDecisionText(answer.testo)
-        ? (textSlot ?? <DecisionTextView testo={answer.testo} />)
+      {hasText
+        ? (
+          <DecisionCardContext.Provider value={cardInPanel ? card : null}>
+            {originalLanguage
+              // an element around the text, no character of it (root rule 23): the language for a screen reader
+              ? <div lang={answer.attributi.lingua_testo}>{textSlot ?? <DecisionTextView testo={answer.testo} />}</div>
+              : textSlot ?? <DecisionTextView testo={answer.testo} />}
+          </DecisionCardContext.Provider>
+        )
         : (
           <>
             {noTextSlot}
@@ -191,6 +232,8 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
           2026): fonte.licenza stays in the data and goes into that footer. */}
       <footer className="border-t border-slate-200 pt-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
         Fonte: {answer.fonte.nome}
+        {/* the Court asks that the source be acknowledged so (its «Copyright and Disclaimer») */}
+        {isEduCourt(answer.identita.corte) && ' · © ECHR-CEDH'}
       </footer>
     </article>
   );
@@ -214,7 +257,6 @@ export function DecisionView({
   answer, reference, onRetry, onChooseCandidate, onOpenPalette, actions, textSlot, noTextSlot, title,
 }: DecisionViewProps) {
   const [toast, setToast] = useState<{ message: string; type: ToastProps['type'] } | null>(null);
-  const linkClass = `inline-flex items-center text-primary-600 hover:underline dark:text-primary-400 ${TOUCH_TARGET_RESPONSIVE}`;
 
   const retry = (
     <div className="mt-2">
@@ -246,24 +288,21 @@ export function DecisionView({
     );
   } else if (answer.esito === 'ambigua') {
     body = (
-      <section className="space-y-3">
-        <Alert>Con questi estremi esistono più decisioni: scegli quella citata.</Alert>
-        <ul className="space-y-2">
-          {answer.candidati.map((c) => (
-            <li key={decisionPath(c.identita)}>
-              <DecisionChoice identity={c.identita} onChoose={onChooseCandidate} className={linkClass}>
-                {formatDecisionHeading(c.identita, c.attributi)}
-              </DecisionChoice>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <HomonymChoice title={formatDecisionShort(answer.candidati[0].identita)} candidates={answer.candidati} onChoose={onChooseCandidate} />
     );
   } else if (answer.esito === 'non_trovata') {
     body = (
       <Alert>
         <p>{notFoundMessage(answer, reference)}</p>
-        {answer.suggerimento && (
+        {answer.suggerimento && isEduCourt(answer.suggerimento.corte) && answer.suggerimento.data && (
+          <p className="mt-1">
+            Su questo ricorso la Corte ha pronunciato una sola sentenza, in un'altra data:{' '}
+            <DecisionChoice identity={answer.suggerimento} onChoose={onChooseCandidate} className="font-medium underline">
+              sentenza {withPreposition('del', formatDateItalianLong(answer.suggerimento.data))}
+            </DecisionChoice>.
+          </p>
+        )}
+        {answer.suggerimento && !isEduCourt(answer.suggerimento.corte) && (
           <p className="mt-1">
             Per le decisioni penali il numero segue l'anno di deposito: prova{' '}
             <DecisionChoice identity={answer.suggerimento} onChoose={onChooseCandidate} className="font-medium underline">
@@ -273,6 +312,9 @@ export function DecisionView({
         )}
       </Alert>
     );
+  } else if (answer.esito === 'fonte_non_raggiungibile' && answer.fonte === ONLINE_SIGN_IN_FONTE) {
+    // The desktop app, not signed in to LexCraft online (G-659): the panel that signs in, then reads again.
+    body = <ConnectOnlinePanel className="p-3" onConnected={onRetry} />;
   } else if (answer.esito === 'fonte_non_raggiungibile') {
     // Our own failures (the limit of requests, the network, an answer that was not the route's) are
     // told apart from a source that is silent, and never blamed on it (`unreachableMessage`). A source

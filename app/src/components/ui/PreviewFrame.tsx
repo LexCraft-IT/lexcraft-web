@@ -11,6 +11,7 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { dur, ease } from '../../lib/motion';
 import { Z_INDEX } from '../../constants/zIndex';
 
 interface PreviewFrameProps {
@@ -51,7 +52,7 @@ export function PreviewFrame({ visible, position, title, badge, onClose, onMouse
           initial={{ opacity: 0, scale: 0.95, y: -4 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: -4 }}
-          transition={{ duration: 0.15, ease: 'easeOut' }}
+          transition={{ duration: dur.pop, ease: ease.out }}
           className={cn('fixed w-[400px] max-w-[calc(100vw-24px)]', Z_INDEX.citationPreview)}
           style={{ top: position.top, left: position.left }}
           onMouseEnter={onMouseEnter}
@@ -63,7 +64,7 @@ export function PreviewFrame({ visible, position, title, badge, onClose, onMouse
           data-floating-tool
           aria-live={dialog ? undefined : 'polite'}
         >
-          <div className="bg-white dark:bg-slate-900 rounded-xl shadow-md border border-slate-200 dark:border-slate-700 overflow-hidden">
+          <div className="bg-card dark:bg-slate-900 rounded-xl shadow-md border border-slate-200 dark:border-slate-700 overflow-hidden">
             {/* Header */}
             <div className="flex items-center justify-between px-4 py-2.5 bg-primary-50 dark:bg-primary-900/30 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2 min-w-0">

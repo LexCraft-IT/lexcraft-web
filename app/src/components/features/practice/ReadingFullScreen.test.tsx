@@ -14,7 +14,7 @@ vi.mock('../../../services/articleDiscussionService', () => ({
   },
 }));
 vi.mock('../../../services/studiaService', () => ({ studiaService: { forArticle: () => Promise.resolve([]) } }));
-vi.mock('../../../services/authService', () => ({ isAuthenticated: () => true }));
+vi.mock('../../../services/authService', () => ({ isSessionKnown: () => true, isAuthenticated: () => true }));
 vi.mock('../../../services/notificationService', () => ({ notificationService: { checkNorma: vi.fn().mockResolvedValue({ changed: false }) } }));
 vi.mock('../../../services/decisionService', () => ({ fetchDecision: (...a: unknown[]) => fetchDecision(...a) }));
 vi.mock('../../../services/historyService', () => ({ addDecisionToHistory: vi.fn().mockResolvedValue({}) }));
@@ -156,7 +156,8 @@ describe('ReadingFullScreen (spec §8, T19)', () => {
     // the header says what it is; the view's own heading carries the topic, once
     expect(reader()).toHaveAccessibleName('Ricerca per tema');
     expect(within(reader()).getAllByText(/Tema: danno non patrimoniale/)).toHaveLength(1);
-    expect(within(reader()).getByTestId('topic-list')).toHaveAttribute('data-beside', 'topic:1');
+    // one list per court (G-736), each beside the reader's subject
+    for (const list of within(reader()).getAllByTestId('topic-list')) expect(list).toHaveAttribute('data-beside', 'topic:1');
   });
 
   it('a subject the practice no longer holds says so, and «Pratica» still returns', () => {
@@ -173,7 +174,7 @@ describe('ReadingFullScreen (spec §8, T19)', () => {
     const { practiceId, articleRef } = practiceWithTwoWindows();
     s().openPhoneReader(practiceId, articleRef);
     draw();
-    expect(reader().querySelector('[data-reading-window-body]')).toHaveClass('overflow-y-auto', 'pb-28');
+    expect(reader().querySelector('[data-reading-window-body]')).toHaveClass('overflow-y-scroll', 'pb-28');
     // the page never scrolls: the reader is as tall as the content area
     expect(reader()).toHaveClass('h-app-row');
   });

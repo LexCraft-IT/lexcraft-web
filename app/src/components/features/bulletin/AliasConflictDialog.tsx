@@ -39,7 +39,7 @@ export function AliasConflictDialog({ suggestedTrigger, busy = false, onChoose, 
   return (
     <div className="space-y-2">
       <p className="text-sm text-slate-600 dark:text-slate-400">
-        Hai già un alias con trigger <code className="font-mono bg-slate-100 dark:bg-slate-800 px-1 rounded-[4px]">{suggestedTrigger}</code>. Come vuoi procedere?
+        Hai già un alias con trigger <code className="font-mono bg-slate-100 dark:bg-slate-800 px-1 rounded-sm">{suggestedTrigger}</code>. Come vuoi procedere?
       </p>
 
       <div className={`${box} flex flex-wrap items-center justify-between gap-2`}>

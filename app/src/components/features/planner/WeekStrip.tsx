@@ -12,18 +12,20 @@ interface Props {
   counts: ReadonlyMap<string, number>;
   /** A day chosen in the strip: the view scrolls to its block. */
   onSelect: (day: string) => void;
+  /** What each number counts, singular and plural: the tasks (default), or Work's «impegni» (tasks and events). */
+  unit?: readonly [string, string];
 }
 
 /**
  * The days of «Prossimi giorni» (P2c, LC83): one low row from today, no day gone by — each day «mar 17» on one
  * line, its count of tasks under it where the dot was, today in ink, the chosen day underlined. It stays under the bar
- * at the top while the days scroll; from `md` under the page's header, 3.09375 rem tall: the title's line (`PAGE_TITLE`, 1.875 rem at
+ * at the top while the days scroll; from `md` under the page's header, 3.13 rem tall: the title's line (`PAGE_TITLE`, 34 px at 1.12, rifinitura 2; it was 1.875 rem at
  * `leading-tight`), taller than the 36 px tabs (LC110), and 12 px of padding (`OpusPage`).
  */
-export function WeekStrip({ today, days, selected, counts, onSelect }: Props) {
+export function WeekStrip({ today, days, selected, counts, onSelect, unit = ['compito', 'compiti'] }: Props) {
   return (
     // `data-week-strip`: the view scrolls a day's block to just under it (`UpcomingView`).
-    <div data-week-strip className={cn('sticky top-[var(--phone-bar-offset,0px)] md:top-[calc(var(--phone-bar-offset,0px)+3.09375rem)] -mx-1 bg-slate-50 px-1 transition-[top] duration-(--dur-pop) ease-out motion-reduce:transition-none dark:bg-slate-950', Z_INDEX.sticky)}>
+    <div data-week-strip className={cn('sticky-veil sticky top-[var(--phone-bar-offset,0px)] md:top-[calc(var(--phone-bar-offset,0px)+3.13rem)] -mx-1 px-1 transition-[top] duration-(--dur-pop) ease-out motion-reduce:transition-none', Z_INDEX.sticky)}>
       <ol aria-label={`Giorni da ${longDay(days[0], today)} a ${longDay(days[days.length - 1], today)}`} className="grid grid-cols-7 border-b border-slate-200 dark:border-slate-800">
         {days.map((day) => {
           const { weekday, date } = stripDay(day);
@@ -37,7 +39,7 @@ export function WeekStrip({ today, days, selected, counts, onSelect }: Props) {
                 type="button"
                 aria-pressed={chosen}
                 aria-current={isToday ? 'date' : undefined}
-                aria-label={`${longDay(day, today)}${isToday ? ', oggi' : ''}${count > 0 ? `, ${count === 1 ? '1 compito' : `${count} compiti`}` : ''}`}
+                aria-label={`${longDay(day, today)}${isToday ? ', oggi' : ''}${count > 0 ? `, ${count === 1 ? `1 ${unit[0]}` : `${count} ${unit[1]}`}` : ''}`}
                 onClick={() => onSelect(day)}
                 className={cn(
                   'relative flex min-h-[44px] w-full flex-col items-center justify-center rounded-t-md px-0.5 text-xs leading-tight text-slate-700 hover:bg-slate-100 sm:text-sm dark:text-slate-300 dark:hover:bg-slate-800',

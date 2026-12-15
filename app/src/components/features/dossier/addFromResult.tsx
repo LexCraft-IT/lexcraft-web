@@ -4,6 +4,7 @@ import type { DossierSentenzaData, NormaVisitata } from '../../../types';
 import { notify } from '../../ui/notifications/notifications';
 import { AddToDossierPopover } from './AddToDossierPopover';
 import { dossierContainsArticle, dossierContainsDecision } from './dossierUtils';
+import { useDossierWords } from '../../../hooks/useDossierWords';
 
 /** What a result of the Ricerca adds to a dossier: an article or a decision. */
 export type DossierTarget = { norma: NormaVisitata } | { sentenza: DossierSentenzaData };
@@ -14,12 +15,13 @@ export type DossierTarget = { norma: NormaVisitata } | { sentenza: DossierSenten
  */
 export function useHeldInLabel(target: DossierTarget | undefined): string | null {
   const dossiers = useAppStore((s) => s.dossiers);
+  const words = useDossierWords();
   return useMemo(() => {
     if (!target) return null;
     const held = dossiers.filter((d) => ('norma' in target ? dossierContainsArticle(d, target.norma) : dossierContainsDecision(d, target.sentenza)));
     if (held.length === 0) return null;
-    return held.length === 1 ? `Nella pratica «${held[0].title}»` : `In ${held.length} pratiche`;
-  }, [dossiers, target]);
+    return held.length === 1 ? words.heldInOne(held[0].title) : words.heldInMany(held.length);
+  }, [dossiers, target, words]);
 }
 
 /**
@@ -37,7 +39,7 @@ export function useAddToDossier(target: DossierTarget | undefined): { open: () =
       isOpen={isOpen}
       onClose={() => setOpen(false)}
       {...target}
-      onAdded={(_id, title) => notify({ type: 'success', message: `${added} a «${title}»`, duration: 3000 })}
+      onAdded={(dossierId, title) => notify({ type: 'success', message: `${added} a «${title}»`, duration: 6000, link: { text: `«${title}»`, to: `/pratiche?dossier=${encodeURIComponent(dossierId)}` } })}
       onDuplicate={(title) => notify({ type: 'info', message: `Già presente in «${title}»`, duration: 3000 })}
     />
   ) : null;

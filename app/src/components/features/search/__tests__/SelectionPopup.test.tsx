@@ -5,6 +5,10 @@ import { SelectionPopup } from '../SelectionPopup';
 import { appStore } from '../../../../store/useAppStore';
 import { readInkSelection } from '../../../../utils/inkTargets';
 
+// Whether the page runs in the desktop app (G-677): the web unless a test says otherwise.
+const desktopApp = vi.hoisted(() => ({ inApp: false }));
+vi.mock('../../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => desktopApp.inApp }));
+
 const TEXT = "Si applica l'art. 2043 c.c. ai danni ingiusti.";
 const RECT = { x: 40, y: 120, width: 90, height: 18 };
 
@@ -94,6 +98,18 @@ describe('SelectionPopup: "Segnala come citazione"', () => {
 });
 
 describe('SelectionPopup: "Discuti con i colleghi"', () => {
+  it('does not offer the action in the desktop app, where the community is read-only (G-677)', async () => {
+    desktopApp.inApp = true;
+    try {
+      render(<Harness onDiscuss={vi.fn<DiscussFn>()} />);
+      await selectText('art. 2043 c.c.');
+      expect(screen.queryByRole('button', { name: /discuti con i colleghi/i })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /aggiungi nota/i })).toBeInTheDocument();
+    } finally {
+      desktopApp.inApp = false;
+    }
+  });
+
   it('does not offer the action when onDiscuss is not passed', async () => {
     render(<Harness />);
     await selectText('art. 2043 c.c.');
@@ -318,7 +334,7 @@ describe('SelectionPopup: the note tool (A4 §6)', () => {
     fireEvent.mouseUp(screen.getByTestId('container'), { button: 0 });
   };
 
-  it('on, every selection opens the editor of a note on its words exactly as selected, with no bar', async () => {
+  it('on, every selection opens the editor of a note on its words, taken whole as the highlighter takes them, with no bar', async () => {
     appStore.setState({ readingTool: 'note' });
     const onAddNote = vi.fn();
     const onHighlight = vi.fn();
@@ -326,7 +342,7 @@ describe('SelectionPopup: the note tool (A4 §6)', () => {
     // No highlighter's cursor: the pressed button is the state.
     expect(screen.getByTestId('container')).not.toHaveClass('vlx-inking');
     release('anni ingiust');
-    await waitFor(() => expect(onAddNote).toHaveBeenCalledExactlyOnceWith('anni ingiust', TEXT.indexOf('anni ingiust'), expect.objectContaining({ width: RECT.width })));
+    await waitFor(() => expect(onAddNote).toHaveBeenCalledExactlyOnceWith('danni ingiusti', TEXT.indexOf('danni'), expect.objectContaining({ width: RECT.width })));
     expect(onHighlight).not.toHaveBeenCalled();
     expect(window.getSelection()!.isCollapsed).toBe(true);
     await new Promise((r) => setTimeout(r, 30));
@@ -370,7 +386,7 @@ describe('SelectionPopup: the note tool (A4 §6)', () => {
 });
 
 describe('SelectionPopup: whole words for the highlighter (A4, 5 November 2026)', () => {
-  it('a selection that cuts words is highlighted whole, by «Evidenzia», H and the button; a note keeps the words selected', async () => {
+  it('a selection that cuts words is highlighted whole, by «Evidenzia», H and the button; a note and a gloss take the same words', async () => {
     const onHighlight = vi.fn();
     const onAddNote = vi.fn();
     render(<Harness onHighlight={onHighlight} onAddNote={onAddNote} />);
@@ -385,7 +401,41 @@ describe('SelectionPopup: whole words for the highlighter (A4, 5 November 2026)'
     expect(onHighlight).toHaveBeenLastCalledWith('danni ingiusti', 'red', TEXT.indexOf('danni'));
     await selectText('anni ingiu');
     fireEvent.click(screen.getByTitle(/aggiungi nota/i));
-    expect(onAddNote).toHaveBeenCalledWith('anni ingiu', TEXT.indexOf('anni'), RECT);
+    expect(onAddNote).toHaveBeenCalledWith('danni ingiusti', TEXT.indexOf('danni'), RECT);
+  });
+
+  it('a note and a gloss anchor «sufruttuario gli intere» as «usufruttuario gli interessi»', async () => {
+    const SENTENCE = "all'usufruttuario gli interessi";
+    const onAddNote = vi.fn();
+    const onDiscuss = vi.fn();
+    function Own() {
+      const ref = useRef<HTMLDivElement>(null);
+      return (
+        <div ref={ref} data-testid="container">
+          <SelectionPopup containerRef={ref} onHighlight={vi.fn()} onAddNote={onAddNote} onDiscuss={onDiscuss} onCopy={vi.fn()} />
+          <p>{SENTENCE}</p>
+        </div>
+      );
+    }
+    render(<Own />);
+    const select = async () => {
+      const node = screen.getByText(SENTENCE).firstChild as Text;
+      const start = SENTENCE.indexOf('sufruttuario');
+      const range = document.createRange();
+      range.setStart(node, start);
+      range.setEnd(node, SENTENCE.indexOf('intere') + 'intere'.length);
+      window.getSelection()!.removeAllRanges();
+      window.getSelection()!.addRange(range);
+      fireEvent.mouseUp(screen.getByTestId('container'));
+      await waitFor(() => expect(screen.getByTitle(/aggiungi nota/i)).toBeInTheDocument());
+      await act(async () => {});
+    };
+    await select();
+    fireEvent.click(screen.getByTitle(/aggiungi nota/i));
+    expect(onAddNote).toHaveBeenCalledWith('usufruttuario gli interessi', SENTENCE.indexOf('usufruttuario'), expect.anything());
+    await select();
+    fireEvent.click(screen.getByRole('button', { name: /discuti con i colleghi/i }));
+    expect(onDiscuss).toHaveBeenCalledWith('usufruttuario gli interessi', SENTENCE.indexOf('usufruttuario'));
   });
 
   it('H held down highlights once: its repeats, before the bar is gone, do nothing (the owner\'s duplicates)', async () => {

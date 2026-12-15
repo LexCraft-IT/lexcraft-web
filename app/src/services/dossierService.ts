@@ -7,7 +7,7 @@ export type DossierItemStatus = 'unread' | 'reading' | 'important' | 'done';
 
 export interface DossierItemApi {
   id: string;
-  item_type: 'norm' | 'note' | 'section' | 'sentenza';
+  item_type: 'norm' | 'note' | 'section' | 'sentenza' | 'provvedimento';
   title: string;
   // The server's names for a norm and its act; null for anything else.
   citation?: string | null;
@@ -66,7 +66,7 @@ export interface DossierUpdate {
 }
 
 export interface DossierItemCreate {
-  itemType: 'norm' | 'note' | 'section' | 'sentenza';
+  itemType: 'norm' | 'note' | 'section' | 'sentenza' | 'provvedimento';
   title: string;
   content?: unknown;
   position?: number;

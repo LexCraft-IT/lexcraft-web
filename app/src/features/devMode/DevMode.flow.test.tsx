@@ -7,6 +7,7 @@ vi.mock('../../hooks/useForumNotifications', () => ({
   useForumNotifications: () => ({ count: { total: 0, normaChanges: 0 }, markRead: vi.fn(), refetch: vi.fn() }),
 }));
 vi.mock('../connections/ConnectedAppsSection', () => ({ ConnectedAppsSection: () => null }));
+vi.mock('../../components/features/settings/SessionsSection', () => ({ SessionsSection: () => null }));
 vi.mock('../../services/accountService', () => ({ accountService: {} }));
 
 import { get, post, put } from '../../services/api';
@@ -24,7 +25,7 @@ const user = (on: boolean) => ({
 beforeEach(async () => {
   appStore.setState({ isDataLoaded: true });
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
-  vi.mocked(post).mockResolvedValueOnce({ access_token: 'a', refresh_token: 'r' });
+  vi.mocked(post).mockResolvedValueOnce({ user: user(false) });
   await authService.login({ email: 'a@test.local', password: 'x' });
   vi.mocked(get).mockReset().mockResolvedValue(user(false));
   vi.mocked(put).mockReset();
@@ -54,8 +55,8 @@ describe('the development mode, end to end in the web', () => {
     const grafo = await screen.findByRole('link', { name: 'Grafo' });
     expect(put).toHaveBeenCalledWith('/auth/dev-mode', { enabled: true });
     expect(screen.getByRole('switch', { name: 'Modalità sviluppo' })).toHaveAttribute('aria-checked', 'true');
-    // No reload: /auth/me was asked once.
-    expect(get).toHaveBeenCalledTimes(1);
+    // No reload: the sign-in's answer is the user (A.1), so /auth/me is never asked.
+    expect(vi.mocked(get).mock.calls.filter(([url]) => url === '/auth/me')).toEqual([]);
 
     // The page that redirected a moment ago opens.
     fireEvent.click(grafo);

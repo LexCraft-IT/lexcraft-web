@@ -13,7 +13,7 @@ vi.mock('../../../../services/articleDiscussionService', () => ({
   },
 }));
 vi.mock('../../../../services/studiaService', () => ({ studiaService: { forArticle: () => Promise.resolve([]) } }));
-vi.mock('../../../../services/authService', () => ({ isAuthenticated: () => true }));
+vi.mock('../../../../services/authService', () => ({ isSessionKnown: () => true, isAuthenticated: () => true }));
 vi.mock('../../../../services/notificationService', () => ({ notificationService: { checkNorma: vi.fn().mockResolvedValue({ changed: false }) } }));
 // «Chiedi a MERL-T» would be offered: the window must not draw it.
 vi.mock('../../../../features/merlt/useMerltFeatures', () => ({
@@ -116,7 +116,7 @@ describe('ArticleTabContent variant="beside" — the compact bar (T12)', () => {
     const { container } = show('beside');
     expect(labels(desktopRow(container))).toEqual([
       'Note', 'Evidenziazioni', 'Evidenziatore (giallo)', 'Colore dell’evidenziatore', 'Cambia il significato dei colori',
-      'Strumento nota (nota personale)', 'Tipo di nota', 'Glosse', 'Altre azioni sull’articolo',
+      'Strumento nota (nota personale)', 'Strumento nota (glossa)', 'Glosse', 'Altre azioni sull’articolo',
     ]);
     expect(entries(openMore(desktopRow(container)))).toEqual(['Cerca nel testo', 'Copia']);
   });
@@ -170,7 +170,7 @@ describe('ArticleTabContent variant="row" — everything as today', () => {
     devMode.mockReturnValue(true);
     const { container } = show('row', article(), vi.fn());
     const desktop = labels(desktopRow(container));
-    expect(desktop).toEqual(expect.arrayContaining(['Note', 'Alla pratica', 'Altre azioni sull’articolo']));
+    expect(desktop).toEqual(expect.arrayContaining(['Note', 'Al dossier', 'Altre azioni sull’articolo']));
     expect(entries(openMore(desktopRow(container)))).toEqual(expect.arrayContaining(['Aggiungi alle norme rapide', 'Esporta…', 'Testo alla data…']));
     // Study Mode: the act's «Studio» on a computer; the phone's «⋯» has it too.
     const phone = container.querySelector('div.flex.md\\:hidden') as HTMLElement;

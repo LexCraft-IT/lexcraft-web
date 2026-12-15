@@ -32,7 +32,7 @@ export function SuggestionItemCard({ item, actions, footer }: SuggestionItemCard
   const Icon = meta.icon;
 
   return (
-    <div className="rounded-[8px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-3">
+    <div className="rounded-lg shadow-sm border border-slate-200 dark:border-slate-700 bg-card dark:bg-slate-800 p-3">
       <div className="flex items-start gap-3">
         <div className={`mt-0.5 ${meta.colorClass}`}>
           <Icon size={16} />
@@ -144,7 +144,7 @@ function ItemPreview({ item }: { item: SuggestionItem }) {
       return (
         <div>
           <p className="text-sm text-slate-900 dark:text-slate-100">
-            <code className="font-mono text-xs px-1 py-0.5 bg-slate-100 dark:bg-slate-700 rounded">{trigger}</code>
+            <code className="font-mono text-xs px-1 py-0.5 bg-slate-100 dark:bg-slate-700 rounded-sm">{trigger}</code>
             {' → '}{expand}
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400">{aliasType}</p>

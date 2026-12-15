@@ -298,7 +298,7 @@ function ValidationSection({
 }) {
   return (
     <section data-testid={testId}>
-      <h2 className="mb-2 font-semibold text-slate-900 dark:text-white">
+      <h2 className="mb-2 font-semibold text-slate-900 dark:text-slate-50">
         {title} <span className="text-sm font-normal text-slate-400">({items.length})</span>
       </h2>
       {items.length === 0 ? (

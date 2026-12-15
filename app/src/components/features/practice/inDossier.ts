@@ -1,3 +1,4 @@
+import type { AiReviewCounts } from '../../../utils/aiReview';
 import { FolderInput, FolderMinus, FolderPlus, Star, StickyNote, X } from 'lucide-react';
 import { useContext, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
@@ -91,6 +92,9 @@ export interface RowDossier {
   toggleImportant: () => void;
   /** The dossier's notes about the entry read (LC86: the closed row's sign). */
   notes: number;
+  /** What the applications wrote on the entry read and where it stands (D7b, D8; the server's `assistant_notes`): the row's
+   *  light. Null when there is nothing, or the feature is off. */
+  aiReview: AiReviewCounts | null;
   /** A note about the entry read, through the dossier's notes route; false when it was not saved. Articles only: the
    *  server takes a note about an article of the dossier, never about a decision. */
   addNote?: (text: string) => Promise<boolean>;
@@ -106,6 +110,9 @@ function useRowDossier(find: (d: Dossier | undefined) => string[], add: ((dossie
   const notes = useAppStore((s) => (ids.length > 0 && host !== undefined
     ? s.dossiers.find((d) => d.id === host.id)?.items.filter((i) => i.type === 'note' && i.aboutItemId === ids[0]).length ?? 0
     : 0));
+  const aiReview = useAppStore((s) => (ids.length > 0 && host !== undefined
+    ? s.dossiers.find((d) => d.id === host.id)?.items.find((i) => i.id === ids[0])?.assistantNotes ?? null
+    : null));
   if (!host) return undefined;
   return {
     inDossier: ids.length > 0,
@@ -116,6 +123,7 @@ function useRowDossier(find: (d: Dossier | undefined) => string[], add: ((dossie
     remove: () => removeFromDossierAndTable(host.id, ids, removed, host.onTrashChanged),
     toggleImportant: () => appStore.getState().updateDossierItemStatus(host.id, ids[0], important ? 'unread' : 'important'),
     notes,
+    aiReview,
     ...(notesAbout ? {
       addNote: async (text: string) => {
         const saved = await appStore.getState().addNoteToDossier(host.id, text, ids[0]);

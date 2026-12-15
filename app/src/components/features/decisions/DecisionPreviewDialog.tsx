@@ -5,10 +5,10 @@
  * estremi, holding the focus; on a phone a bottom sheet.
  */
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, PanelRightOpen } from 'lucide-react';
 import { useDecisionPreview } from '../../../hooks/useDecisionPreview';
 import { useIsDesktop } from '../../../hooks/useIsDesktop';
-import { formatDecisionShort } from '../../../utils/decisionLinks';
+import { formatDecisionShort, httpsUrl } from '../../../utils/decisionLinks';
 import { DecisionPreviewContent } from '../../ui/DecisionPreviewPopup';
 import { PreviewFrame } from '../../ui/PreviewFrame';
 import { Sheet } from '../../ui/Sheet';
@@ -111,9 +111,27 @@ export function DecisionPreviewDialog({ preview, anchorRef, onOpen, openLabel }:
       onClick={handleOpen}
       className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-primary-600 dark:bg-toga-400 dark:hover:bg-toga-300 dark:text-ink-950 px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-primary-700 focus-visible:outline-none md:min-h-0"
     >
-      <ExternalLink size={14} aria-hidden />
+      {/* Spike (scrivania): it opens inside the app, so not the icon of a link that leaves it. */}
+      <PanelRightOpen size={14} aria-hidden />
       {openLabel}
     </button>
+  );
+  // Spike (scrivania), the owner's requirement of 23-11: the decision's page at its source, beside the way to open it here.
+  const sourceUrl = answer?.esito === 'trovata' ? httpsUrl(answer.fonte.url) : null;
+  const actions = (
+    <div className="flex flex-col gap-1">
+      {openButton}
+      {sourceUrl && (
+        <a
+          href={sourceUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md px-4 text-sm text-primary-700 hover:underline focus-visible:outline-none md:min-h-9 dark:text-primary-300"
+        >
+          <ExternalLink size={14} aria-hidden /> Apri sulla fonte
+        </a>
+      )}
+    </div>
   );
   const content = <DecisionPreviewContent isLoading={isLoading} error={error} reference={reference} answer={answer} />;
 
@@ -122,7 +140,7 @@ export function DecisionPreviewDialog({ preview, anchorRef, onOpen, openLabel }:
     return (
       <Sheet title={formatDecisionShort(reference)} onClose={hidePreview} initialFocusRef={openRef} closeOnEscape closeOnBackdrop>
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">{content}</div>
-        <div className="shrink-0 border-t border-slate-100 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:border-slate-800">{openButton}</div>
+        <div className="shrink-0 border-t border-slate-100 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:border-slate-800">{actions}</div>
       </Sheet>
     );
   }
@@ -132,7 +150,7 @@ export function DecisionPreviewDialog({ preview, anchorRef, onOpen, openLabel }:
       position={position}
       title={formatDecisionShort(reference)}
       onClose={hidePreview}
-      footer={openButton}
+      footer={actions}
       dialog={{ label, frameRef }}
     >
       {content}

@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { MoreHorizontal, Upload } from 'lucide-react';
+import { Upload } from 'lucide-react';
 import { todayInRome } from '../../../utils/dateUtils';
-import { MenuButton } from '../../ui/MenuButton';
+import { IconButton } from '../../ui/IconButton';
+import { Tooltip } from '../../ui/Tooltip';
 import { BLOCK_HEADING, TILE } from '../studia/progress/tokens';
 import { cn } from '../../../lib/utils';
 import { QuickAddField } from './QuickAddField';
@@ -9,15 +10,17 @@ import { TaskList } from './TaskList';
 import { TaskSheetScope } from './TaskSheetScope';
 import { TodoistImport } from './TodoistImport';
 import { MENU_TRIGGER } from './plannerStyles';
+import { QUADRO_HEADING } from '../work/workStyles';
 import { TaskListSkeleton, TaskViewError, TruncatedNote } from './TaskViewStates';
 import { useTaskView } from './useTaskView';
 
 /**
  * «Compiti» on a dossier's page (the planner's row 13): the dossier's open tasks, with the quick add, the dossier
- * already chosen. The rows do not repeat the dossier's name. Nothing here touches the dossier's entries. Its «⋯» holds
- * «Importa da Todoist (CSV)», which opens a space under the heading (LC80).
+ * already chosen. The rows do not repeat the dossier's name. Nothing here touches the dossier's entries. Its icon button is
+ * «Importa da Todoist (CSV)», which opens a space under the heading (LC80). `quadro`: the panel is a block of a
+ * practice's «Quadro» (R9) — no box of its own, the Quadro's heading, and it is «Da fare».
  */
-export function DossierTasksPanel({ dossierId }: { dossierId: string }) {
+export function DossierTasksPanel({ dossierId, quadro = false }: { dossierId: string; quadro?: boolean }) {
   const state = useTaskView('dossier', dossierId);
   const today = state.answer?.today ?? todayInRome();
   const tasks = state.answer?.tasks ?? [];
@@ -25,10 +28,10 @@ export function DossierTasksPanel({ dossierId }: { dossierId: string }) {
   const [importingFor, setImportingFor] = useState<string | null>(null);
   const importId = `todoist-import-${dossierId}`;
   return (
-    <section aria-labelledby="dossier-tasks-heading" className={cn(TILE, 'mb-6 min-w-0 space-y-3 p-3 md:p-4')}>
+    <section aria-labelledby="dossier-tasks-heading" className={cn('min-w-0 space-y-3', quadro ? '' : cn(TILE, 'mb-6 p-3 md:p-4'))}>
       <div className="flex items-center justify-between gap-2">
-        <h3 id="dossier-tasks-heading" tabIndex={-1} data-focus-fallback className={cn(BLOCK_HEADING, 'focus-visible:outline-none')}>
-          Compiti
+        <h3 id="dossier-tasks-heading" tabIndex={-1} data-focus-fallback className={cn(quadro ? QUADRO_HEADING : BLOCK_HEADING, 'focus-visible:outline-none')}>
+          {quadro ? 'Da fare' : 'Compiti'}
           {tasks.length > 0 && (
             <span className="ml-2 font-sans text-sm font-normal text-slate-600 dark:text-slate-400">
               <span className="sr-only">, </span>
@@ -37,13 +40,17 @@ export function DossierTasksPanel({ dossierId }: { dossierId: string }) {
             </span>
           )}
         </h3>
-        <MenuButton
-          label="Altre azioni sui compiti"
-          triggerClassName={MENU_TRIGGER}
-          items={[{ label: 'Importa da Todoist (CSV)', icon: Upload, onSelect: () => setImportingFor(dossierId) }]}
-        >
-          <MoreHorizontal size={18} aria-hidden />
-        </MenuButton>
+        {/* One command: an icon button, not a «⋯» menu. */}
+        <Tooltip content="Importa da Todoist (CSV)">
+          <IconButton
+            aria-label="Importa da Todoist (CSV)"
+            aria-expanded={importingFor === dossierId}
+            aria-controls={importId}
+            icon={<Upload aria-hidden />}
+            onClick={() => setImportingFor(importingFor === dossierId ? null : dossierId)}
+            className={MENU_TRIGGER}
+          />
+        </Tooltip>
       </div>
       {/* Keyed on the dossier, so another dossier opens them fresh; each its own key, siblings as they are. */}
       <TodoistImport key={`import-${dossierId}`} id={importId} open={importingFor === dossierId} onClose={() => setImportingFor(null)} dossierId={dossierId} today={today} />

@@ -1,4 +1,5 @@
 import type { ArticleData, ArticleUpcoming, ArticleValidity, NormaVisitata, SearchParams, ValidityState } from '../types';
+import { partOf } from './articleParts';
 import { addDaysToIsoDate, formatDateForCitation, formatDateForDisplay, parseItalianDate, todayInRome, withPreposition } from './dateUtils';
 
 /**
@@ -104,13 +105,13 @@ export interface VersionChip {
   /** `upcoming`: the text in force today, which a later text will repeal or change (G-355). */
   tone: ValidityState | 'upcoming';
   label: string;
-  /** The same words with the day in figures («In vigore dal 19/4/1942»), for a phone's status line (LC70). */
-  short?: string;
   title: string;
 }
 
 export type BannerAction = 'go_current' | 'copy_citation' | 'copy_link' | 'open_next_day' | 'pick_date';
-export type BannerKind = 'historical' | 'not_yet' | 'unreliable' | 'current_in_window' | 'upcoming';
+/** `struck_down` / `struck_in_part`: what the Corte costituzionale declared (F2, `utils/sourceStatus.ts`). */
+export type BannerKind = 'historical' | 'not_yet' | 'unreliable' | 'current_in_window' | 'upcoming' | 'struck_down' | 'struck_in_part'
+  | 'related_rulings';
 
 export interface VersionBanner {
   kind: BannerKind;
@@ -160,12 +161,6 @@ export interface VersionDisplay {
   updateNotesOpen: boolean;
 }
 
-/** «In vigore dal 19/4/1942»: the day in figures, no leading zeros; undefined when the day is not an ISO one. */
-function shortFrom(isoDate: string | null | undefined): string | undefined {
-  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate ?? '');
-  return day ? `In vigore ${withPreposition('dal', `${Number(day[3])}/${Number(day[2])}/${day[1]}`)}` : undefined;
-}
-
 function chipFor(validity: ArticleValidity, requestedDay?: string): VersionChip {
   // The days in full, as a lawyer writes them (R3): «dal 1° gennaio 2005», «dall'8 agosto».
   const from = validity.valid_from ? withPreposition('dal', formatDateForCitation(validity.valid_from)) : '';
@@ -174,7 +169,7 @@ function chipFor(validity: ArticleValidity, requestedDay?: string): VersionChip 
   const title = `${SOURCE_NOTE}${version}`;
   switch (validity.state) {
     case 'current':
-      return { tone: 'current', label: from ? `In vigore ${from}` : 'In vigore', short: shortFrom(validity.valid_from), title };
+      return { tone: 'current', label: from ? `In vigore ${from}` : 'In vigore', title };
     case 'historical':
       return {
         tone: 'historical',
@@ -368,6 +363,7 @@ export function buildTextAtDateParams(norma: NormaVisitata, choice: TextAtDateCh
     version: choice.kind === 'original' ? 'originale' : 'vigente',
     ...(choice.kind === 'date' ? { version_date: choice.date } : {}),
     ...(norma.allegato ? { annex: norma.allegato } : {}),
+    ...(partOf(norma.parte) ? { parte: partOf(norma.parte) } : {}),
   };
 }
 

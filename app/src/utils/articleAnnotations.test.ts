@@ -7,7 +7,6 @@ import {
   highlightsWithoutSign,
   resolveAnchors,
   signAriaLabel,
-  signColors,
   retiredSectionLabel,
 } from './articleAnnotations';
 import { parseArticleStructure } from './articleStructure';
@@ -166,12 +165,7 @@ describe('groupAnnotationsByBlock', () => {
   });
 });
 
-describe('signColors and signAriaLabel', () => {
-  it('lists each colour once, in order, and reads an unknown colour as yellow', () => {
-    const odd = { ...hl('o', 'x', 0), color: 'purple' } as unknown as Highlight;
-    expect(signColors([hl('a', 'x', 0, 'green'), hl('b', 'x', 0), hl('c', 'x', 0, 'green'), odd])).toEqual(['green', 'yellow']);
-  });
-
+describe('signAriaLabel', () => {
   it('names what the sign holds, in Italian', () => {
     expect(signAriaLabel(1, 0)).toBe('1 nota in questo passo');
     expect(signAriaLabel(2, 1)).toBe('2 note e 1 evidenziazione in questo passo');

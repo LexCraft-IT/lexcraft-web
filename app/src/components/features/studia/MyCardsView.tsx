@@ -4,6 +4,7 @@ import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom
 import { cn } from '../../../lib/utils';
 import { Z_INDEX } from '../../../constants/zIndex';
 import { useIsDesktop } from '../../../hooks/useIsDesktop';
+import { ONLINE_SECTION_NOTES } from '../../../services/api';
 import { studiaService } from '../../../services/studiaService';
 import { appStore, useAppStore } from '../../../store/useAppStore';
 import { invalidateArticleCards } from '../../../utils/articleCardsCache';
@@ -11,6 +12,7 @@ import type { AncoraScheda, Scheda } from '../../../types/studia';
 import { showUndoToast } from '../../../hooks/useUndoableAction';
 import { trashService } from '../../../services/trashService';
 import { Button } from '../../ui/Button';
+import { OnlineSectionNote } from '../../ui/OnlineSectionNote';
 import { Toast } from '../../ui/Toast';
 import { CardDetail, type CardDetailProps } from './CardDetail';
 import { CardFilters } from './CardFilters';
@@ -190,7 +192,7 @@ export function MyCardsView() {
     }),
     [filterState, q],
   );
-  const { cards, groups, loadMore, hasMore, loading, settled, error, refresh } = useMyCards(filters);
+  const { cards, groups, loadMore, hasMore, loading, settled, error, onlineOnly, refresh } = useMyCards(filters);
   const filtered = Boolean(q) || Object.values(filterState).some(Boolean);
 
   const [knownActs, setKnownActs] = useState<ReadonlyMap<string, string>>(new Map());
@@ -351,6 +353,9 @@ export function MyCardsView() {
     </Button>
   );
 
+  // The desktop app (local mode): Learn lives online only. The note alone: no filters, no «+ Nuova scheda».
+  if (onlineOnly) return <OnlineSectionNote text={ONLINE_SECTION_NOTES.learn} />;
+
   return (
     <section className="space-y-4 pb-8">
       {newCard && (actionSlot ? createPortal(newCard, actionSlot) : <div className="flex justify-end">{newCard}</div>)}
@@ -372,7 +377,7 @@ export function MyCardsView() {
               {loading && cards.length === 0 && !error && <p className={cn('text-sm', MUTED_TEXT)}>Carico le schede…</p>}
               {!loading && !error && cards.length === 0 &&
                 (filtered ? (
-                  <div className="grid justify-items-center gap-1 rounded-[8px] border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-700 dark:border-slate-700 dark:text-slate-200">
+                  <div className="grid justify-items-center gap-1 rounded-lg border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-700 dark:border-slate-700 dark:text-slate-200">
                     <p>Nessuna scheda con questi filtri.</p>
                     <Button type="button" variant="link" onClick={resetFilters}>
                       Azzera i filtri

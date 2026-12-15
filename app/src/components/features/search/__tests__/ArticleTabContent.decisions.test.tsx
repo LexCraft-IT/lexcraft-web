@@ -11,7 +11,7 @@ vi.mock('../../../../services/articleDiscussionService', () => ({
   },
 }));
 vi.mock('../../../../services/studiaService', () => ({ studiaService: { forArticle: () => Promise.resolve([]) } }));
-vi.mock('../../../../services/authService', () => ({ isAuthenticated: () => true }));
+vi.mock('../../../../services/authService', () => ({ isSessionKnown: () => true, isAuthenticated: () => true }));
 vi.mock('../../../../services/notificationService', () => ({ notificationService: { checkNorma: () => Promise.resolve({ changed: false }) } }));
 vi.mock('../../../../features/merlt/useMerltFeatures', () => ({
   useMerltFeatures: () => ({ canContribute: false, qaAskable: true, consentLevel: 'basic', merltEnabled: true }),
@@ -52,7 +52,7 @@ describe('ArticleTabContent: the decisions its update notes cite', () => {
     let text = '';
     for (let n = walker.nextNode(); n; n = walker.nextNode()) text += n.nodeValue;
     expect(text).toContain('Corte Costituzionale, con sentenza 18-25 luglio 1997, n. 272');
-    fireEvent.click(cites[0]);
+    fireEvent.click(cites[0], { metaKey: true });
     expect(pushReadingBack).toHaveBeenCalledExactlyOnceWith(
       { tabId: 'p-1', blockId: 'act-1', articleId: '640', label: 'art. 640 c.p.' },
     );

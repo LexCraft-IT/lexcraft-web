@@ -99,7 +99,7 @@ function ConnectionLine({ connections }: { connections: Connections }) {
     );
   }
   return (
-    <div role="note" className="grid grid-cols-1 gap-2 rounded-[8px] bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
+    <div role="note" className="grid grid-cols-1 gap-2 rounded-lg bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
       <p>
         {apps.length === 1 ? 'La tua app collegata non ha' : 'Le tue app collegate non hanno'} il permesso di creare percorsi
         di studio. I permessi si scelgono quando colleghi un’app, da «Collega un’app AI»: un collegamento fatto prima che

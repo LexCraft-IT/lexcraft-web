@@ -1,10 +1,9 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import apiClient from '../../../services/api';
 import type { EnvironmentSuggestion, SuggestionItem } from '../../../types';
-import { loadStudyPacks } from '../../../utils/studyPacks';
 import { appStore } from '../../../store/useAppStore';
 
 const service = vi.hoisted(() => ({
@@ -36,10 +35,6 @@ vi.mock('../dossier/PublishDossierDialog', () => ({
 }));
 
 import { BulletinBoardPage } from './BulletinBoardPage';
-
-beforeAll(async () => {
-  await loadStudyPacks();
-});
 
 const item = (id: string, itemType: SuggestionItem['itemType'], payload: unknown): SuggestionItem =>
   ({ id, itemType, payload, status: 'pending', createdAt: '' });

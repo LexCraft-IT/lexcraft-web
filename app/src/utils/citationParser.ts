@@ -18,6 +18,7 @@ export interface ParsedCitation {
   act_number?: string;
   date?: string;
   article?: string;
+  comma?: string; // il comma citato («773», «4-bis»), uno solo e con un solo articolo
   annex?: string; // l'allegato, come lo scrive la convenzione: "(Allegato A)", "(All. A)"
   confidence: number; // 0-1 quanto siamo sicuri del parsing
   fromAlias?: boolean; // true se risolto da alias utente
@@ -276,7 +277,43 @@ const COMMA_CLAUSE_PATTERN = /\s*,?\s*(?:comma|co\.|c\.)\s*\d+(?:\s*,?\s*(?:lett
 // La stessa clausola altrove, dopo l'atto ("art. 24 Cost., comma 2", "art. 3
 // Cost. 1° comma"): lasciata lì, il "2" diventava il numero dell'atto e la
 // Costituzione con un numero si rifiuta. Senza "c.", che altrove è un codice.
-const STRAY_COMMA_CLAUSE = /\b(?:comma|co\.)\s*\d+(?:\s*,?\s*(?:lett\.?|lettera)\s*[a-z]\b\)?)?|\b\d+\s+comma\b/gi;
+// Il numero prima di «comma» è un ordinale: in "l. 296/2006 comma 773" il 2006 resta l'anno.
+const STRAY_COMMA_CLAUSE = /\b(?:comma|co\.)\s*\d+(?:\s*,?\s*(?:lett\.?|lettera)\s*[a-z]\b\)?)?|\b\d{1,3}\s+comma\b(?!\s*\d)/gi;
+
+// «par. 1», «paragrafo 2», «§ 1», «lett. f)», «par. 1 lett. f)»: the paragraph and the letter of an article of the Union's
+// acts («art. 6 GDPR par. 1 lett. f)»). They qualify the article and name no act: left in, the 1 read as the act's
+// number («art. 6 n. 1», the GDPR lost). The search opens the article, so they are dropped, as the clause of a comma is
+// (`COMMA_CLAUSE_PATTERN`) — the words to ask the server about are cleaned the same way (`readNormQuery`).
+// No leading `\s*`, and no two adjacent `\s*`: a long run of spaces would be scanned from each of its positions, a quadratic time.
+// The letter as the matcher reads it («f)», «aa)», «b-bis)»); «lett» is a word of its own, never the head of «letto».
+const PART_LETTER = '(?:lett\\.\\s*|(?:lett|lettera)\\s+)[a-z]{1,2}(?:-[a-z]+)?(?:\\)|(?![a-z0-9.-]))';
+const PART_CLAUSE = new RegExp(
+  `(?<=^|[\\s,])(?:(?:par\\.?|paragrafo|§)\\s*\\d+(?:-?[a-z]+)?(?:(?:\\s*,)?\\s*${PART_LETTER})?|${PART_LETTER})(?:\\s*,(?!\\s*\\d))?`,
+  'gi',
+);
+
+/** The text of a citation without the paragraph and the letter it names (`PART_CLAUSE`). */
+export function withoutPartClauses(input: string): string {
+  const cleaned = input.replace(PART_CLAUSE, ' ');
+  if (cleaned === input) return input.trim();
+  // «art. 6, par. 1, lett. f), GDPR»: the comma that led to the clause goes with it (as `normalizeInput` drops a comma before no digit).
+  return cleaned.replace(/,(?!\s*\d)/g, '').replace(/\s+/g, ' ').trim();
+}
+
+// Il comma che la citazione nomina: «comma 773», «co. 4-bis», «1° comma», o «c. 773» subito dopo l'articolo («c.» altrove è
+// un codice). Serve a un articolo che Normattiva divide in parti: l'API apre la parte che lo contiene (G-387). Le stesse
+// forme di `nl_parser` nell'API; più commi («commi 3 e 4») non ne nominano uno.
+const COMMA_NUMBER = `(\\d{1,5}(?:\\s*-?\\s*${ARTICLE_SUFFIX_SOURCE})?)(?!\\d)`;
+const NAMED_COMMA = new RegExp(`\\b(?:comma|co\\.)\\s*${COMMA_NUMBER}`, 'i');
+const SHORT_COMMA = new RegExp(`\\bart(?:icolo|\\.)?\\s*${ARTICLE_ITEM}\\s*,?\\s*c\\.\\s*${COMMA_NUMBER}`, 'i');
+const ORDINAL_COMMA = /\b(\d{1,3})\s*[°º]\s*comma\b/i;
+
+export function extractComma(input: string): string | undefined {
+  // Gli spazi ridotti a uno: una fila di spazi incollata costerebbe un tempo quadratico ai pattern.
+  const text = input.replace(/\s+/g, ' ');
+  const named = NAMED_COMMA.exec(text) ?? SHORT_COMMA.exec(text) ?? ORDINAL_COMMA.exec(text);
+  return named ? toApiArticleNumber(named[1].toLowerCase()) : undefined;
+}
 
 /**
  * Date complete, da riconoscere PRIMA della coppia numero/anno: in
@@ -615,7 +652,7 @@ export function parseLegalCitation(input: string, customAliases: CustomAlias[] =
   // A regional law shares the State's words: never read as a State law or a regulation of the Union (G-577).
   if (citesRegionalLaw(input)) return null;
 
-  const { annex, remaining: withoutAnnex } = extractAnnex(input);
+  const { annex, remaining: withoutAnnex } = extractAnnex(withoutPartClauses(input));
   const normalized = normalizeInput(withoutAnnex);
 
   // Step 1: Estrai tipo atto (controlla prima alias utente, poi sistema)
@@ -646,6 +683,18 @@ export function parseLegalCitation(input: string, customAliases: CustomAlias[] =
     article = extractStandaloneArticle(afterArticle, true);
   }
 
+  // An act with no number of its own (a code, the Constitution) followed by a bare number: the number can only be the
+  // article («cc 2043», «2043 cc», «cp 575»), never a year or an act number (the owners' walkthrough, 12 December
+  // 2026: «se io inverto cc e 2043 non lo piglia»). Only one number, and none an alias gave.
+  if (actType && !article && !fromAlias && !isNumberedActType(actType) && Boolean(actNumber) !== Boolean(date)) {
+    const lone = (actNumber ?? date ?? '').trim();
+    if (/^\d{1,5}$/.test(lone)) {
+      article = lone;
+      actNumber = undefined;
+      date = undefined;
+    }
+  }
+
   // Se non abbiamo estratto nulla di significativo, ritorna null
   if (!actType && !article) {
     return null;
@@ -658,12 +707,16 @@ export function parseLegalCitation(input: string, customAliases: CustomAlias[] =
     return null;
   }
 
+  // Un elenco o un intervallo di articoli non ha un comma solo.
+  const comma = article && !/,|^\d+-\d+$/.test(article) ? extractComma(input) : undefined;
+
   const parsed: ParsedCitation = {
     act_type: actType,
     act_number: actNumber,
     date: date,
     article: article,
     ...(shownAnnex ? { annex: shownAnnex } : {}),
+    ...(comma ? { comma } : {}),
     confidence: 0,
     fromAlias,
     aliasId,

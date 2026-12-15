@@ -5,11 +5,22 @@ import { LexCraftLogo } from '../../components/ui/LexCraftLogo';
 import { Illustration, type IllustrationName } from '../../components/ui/Illustration';
 import { focusSearchFieldOrPalette, PALETTE_SHORTCUT } from '../../utils/searchFieldControl';
 import { closeWelcomeGuide, useWelcomeGuideOpen } from './welcomeGuideStore';
+import { useShownHere } from '../../hooks/useSurface';
 
-const SECTIONS: { name: string; line: string; plate: IllustrationName }[] = [
+type GuideSection = { name: string; line: string; plate: IllustrationName };
+
+/** The app's three: the work, Learn and the Forum. */
+const APP_SECTIONS: GuideSection[] = [
   { name: 'Work', line: 'Cerchi le norme, le tieni nelle pratiche, scrivi gli atti.', plate: 'dossier-vuoti' },
   { name: 'Learn', line: 'Ripassi ogni giorno le schede, materia per materia.', plate: 'learn-ripasso' },
   { name: 'Forum', line: 'Discuti norme e sentenze, pubblichi le fonti delle tue pratiche.', plate: 'forum-vuoto' },
+];
+
+/** The web's, the community's space (G-775): the search, the Forum, Learn; the practices are the app's. */
+const WEB_SECTIONS: GuideSection[] = [
+  { name: 'Ricerca', line: 'Cerchi norme e sentenze e leggi le glosse della comunità.', plate: 'dossier-vuoti' },
+  { name: 'Forum', line: 'Discuti norme e sentenze, scrivi glosse, leggi i dossier pubblici.', plate: 'forum-vuoto' },
+  { name: 'Learn', line: 'Ripassi ogni giorno le schede, materia per materia.', plate: 'learn-ripasso' },
 ];
 
 const EXAMPLES = ['Art. 2043 c.c.', 'Art. 5 GDPR', 'Art. 1 Costituzione'];
@@ -23,6 +34,8 @@ const TITLE_ID = 'welcome-guide-title';
  */
 export function WelcomeGuide() {
   const open = useWelcomeGuideOpen();
+  // Where each function lives (`config/surfaces.ts`): the sections named are this surface's.
+  const SECTIONS = useShownHere()('agenda') ? APP_SECTIONS : WEB_SECTIONS;
   const [page, setPage] = useState<0 | 1>(0);
   const title = useRef<HTMLHeadingElement>(null);
 
@@ -94,7 +107,7 @@ export function WelcomeGuide() {
             </div>
             <p className="mt-6 text-sm text-slate-600 dark:text-slate-400 [@media(pointer:coarse)]:hidden">
               Da qualunque pagina,{' '}
-              <kbd className="rounded border border-slate-300 px-1.5 py-0.5 font-mono text-xs dark:border-slate-700">{PALETTE_SHORTCUT}</kbd>{' '}
+              <kbd className="rounded-sm border border-slate-300 px-1.5 py-0.5 font-mono text-xs dark:border-slate-700">{PALETTE_SHORTCUT}</kbd>{' '}
               apre la ricerca.
             </p>
           </>

@@ -72,7 +72,7 @@ export function AcceptTextDialog({ text, onAccept, onCancel, busy = false }: Acc
           type="checkbox"
           checked={ticked}
           onChange={(e) => setTickedFor(e.target.checked ? text.id : null)}
-          className="mt-0.5 h-5 w-5 shrink-0 rounded border-slate-300 text-primary-600 focus-visible:outline-none "
+          className="mt-0.5 h-5 w-5 shrink-0 rounded-sm border-slate-300 text-primary-600 focus-visible:outline-none "
         />
         <label htmlFor={checkboxId} className="text-sm font-medium text-slate-800 dark:text-slate-100">
           {text.conferma}

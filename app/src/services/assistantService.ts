@@ -1,5 +1,4 @@
-import { apiClient, getFreshAccessToken } from './api';
-import { getAccessToken } from './authService';
+import { apiClient, webClientHeaders } from './api';
 import type { AiReviewState, Proposal } from '../types';
 import type { DossierItemApi } from './dossierService';
 
@@ -19,11 +18,17 @@ const proposal = (dossierId: string, itemId: string, proposalId: string) =>
 export const assistantService = {
   /**
    * Whether the server has the features on: answers in every case. `lingoCourses` is Gymnasium's «Percorsi» (spec
-   * 2026-10-23 §10.10), read here so that the app asks once.
+   * 2026-10-23 §10.10), `lingoTraces` its exam traces and `articleParts` whether the reader opens the parts of a split
+   * article (G-387), read here so that the app asks once.
    */
-  async features(): Promise<{ assistantPassages: boolean; lingoCourses: boolean }> {
-    const response = await apiClient.get<{ assistantPassages?: boolean; lingoCourses?: boolean }>('/features');
-    return { assistantPassages: response.data?.assistantPassages === true, lingoCourses: response.data?.lingoCourses === true };
+  async features(): Promise<{ assistantPassages: boolean; lingoCourses: boolean; lingoTraces: boolean; articleParts: boolean }> {
+    const response = await apiClient.get<{ assistantPassages?: boolean; lingoCourses?: boolean; lingoTraces?: boolean; articleParts?: boolean }>('/features');
+    return {
+      assistantPassages: response.data?.assistantPassages === true,
+      lingoCourses: response.data?.lingoCourses === true,
+      lingoTraces: response.data?.lingoTraces === true,
+      articleParts: response.data?.articleParts === true,
+    };
   },
 
   async listProposals(dossierId: string, itemId: string): Promise<Proposal[]> {
@@ -61,17 +66,12 @@ export const assistantService = {
    * The same removal as the page goes (`pagehide`): a `keepalive` fetch, which the browser carries out after the page
    * is gone, where an ordinary request is often cancelled. Nothing waits for its answer.
    */
-  /** Refreshes the session's token now if it is about to expire: the exit's removal cannot refresh it. */
-  async refreshForExit(): Promise<void> {
-    await getFreshAccessToken().catch(() => null);
-  },
-
   removeProposalOnExit(dossierId: string, itemId: string, proposalId: string): void {
-    const token = getAccessToken();
+    // The session cookie goes by itself (A.1); the web's header is what the server's guard asks of a removal.
     void fetch(`${API_BASE_URL}${proposal(dossierId, itemId, proposalId)}`, {
       method: 'DELETE',
       keepalive: true,
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      headers: webClientHeaders(),
     }).catch(() => {});
   },
 

@@ -10,6 +10,7 @@ import { belongsTo } from './taskDraft';
 import type { TaskView } from '../../../types/tasks';
 import { sectionForPath } from '../../../features/sections/sections';
 import { sectionStore } from '../../../features/sections/useSection';
+import { useShownHere } from '../../../hooks/useSurface';
 import { TASK_BASE, type TaskSection } from './taskSection';
 
 const PAGE_VIEWS: Readonly<Record<string, TaskView>> = { scadenziario: 'today', prossimi: 'upcoming', ingresso: 'inbox' };
@@ -59,7 +60,11 @@ export function PlannerHost({ enabled }: { enabled: boolean }) {
   const openDossierId = pathname === '/pratiche' ? new URLSearchParams(search).get('dossier') : null;
   // Learn's pages, or a common page (a dossier, the search) reached from Learn: a task with no dossier is Learn's (LC130).
   const lastSection = sectionStore((s) => s.section);
-  const section: TaskSection = (sectionForPath(pathname) ?? lastSection) === 'gymnasium' ? 'learn' : 'work';
+  // Work's tasks only where Work's Agenda is (`config/surfaces.ts`): on the web a task with no dossier is the Forum's
+  // from the Forum, else Learn's (G-775).
+  const agendaHere = useShownHere()('agenda');
+  const where = sectionForPath(pathname) ?? lastSection;
+  const section: TaskSection = where === 'gymnasium' ? 'learn' : agendaHere ? 'work' : where === 'forum' ? 'forum' : 'learn';
 
   useEffect(() => {
     if (!enabled) return;
@@ -107,7 +112,8 @@ export function PlannerHost({ enabled }: { enabled: boolean }) {
     <>
       {quickAdd && (
         <TaskDialog
-          defaults={{ ...(quickAdd.dossierId ? { dossierId: quickAdd.dossierId } : {}), ...(forToday ? { plannedDate: today } : {}) }}
+          startKind={quickAdd.kind}
+          defaults={{ ...(quickAdd.dossierId ? { dossierId: quickAdd.dossierId } : {}), ...(forToday ? { plannedDate: today } : {}), ...(quickAdd.title ? { title: quickAdd.title } : {}) }}
           section={section}
           onClose={() => plannerStore.getState().closeQuickAdd()}
           onCreated={(task) => {

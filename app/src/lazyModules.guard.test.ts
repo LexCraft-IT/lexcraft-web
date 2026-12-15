@@ -30,10 +30,6 @@ describe('what every page loads leaves out the tours, the study packs and the co
     expect(offenders(staticImport('driver\\.js(?:/[^\'"]*)?'))).toEqual([]);
   });
 
-  it('the study packs\' data comes only when the band asks for it (loadStudyPacks)', () => {
-    expect(offenders(staticImport('[./]*(?:\\.\\./)*data/exampleEnvironments(?:\\.ts)?'))).toEqual([]);
-  });
-
   it('the comparison comes only when it first opens (Layout\'s lazy import)', () => {
     const inCompare = (file: string) => file.startsWith(join('components', 'features', 'compare') + '/');
     // Any module of the folder, by any path (with `allowImportingTsExtensions`, `.tsx` too): CompareBody and the rest

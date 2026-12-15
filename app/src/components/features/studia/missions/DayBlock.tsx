@@ -112,7 +112,7 @@ export function DayBlock({
       <DayLine day={day} subject={subject} />
       {/* The date's place while the day's read travels — also when a subject's read answers first: on a phone two lines
           with a subject («mercoledì 21 ottobre · Diritto processuale penale»), one without (P1). */}
-      {!day && !dayFailed && <div aria-hidden className={cn('h-5 w-40 rounded bg-slate-100 motion-safe:animate-pulse dark:bg-slate-800', subject && 'max-md:h-10')} />}
+      {!day && !dayFailed && <div aria-hidden className={cn('h-5 w-40 rounded-sm bg-slate-100 motion-safe:animate-pulse dark:bg-slate-800', subject && 'max-md:h-10')} />}
 
       {state === 'loading' && (
         // The final size, so nothing jumps when the read answers (P1: on a phone the block grew 91 px, CLS 0.63): the large
@@ -121,7 +121,7 @@ export function DayBlock({
         <>
           <p className="sr-only">Carico i tuoi progressi…</p>
           <div aria-hidden className="h-[75px] w-3/4 rounded-md bg-slate-100 motion-safe:animate-pulse min-[390px]:h-[38px] md:h-11 dark:bg-slate-800" />
-          <div aria-hidden className="h-10 w-56 max-w-full rounded bg-slate-100 motion-safe:animate-pulse md:h-5 dark:bg-slate-800" />
+          <div aria-hidden className="h-10 w-56 max-w-full rounded-sm bg-slate-100 motion-safe:animate-pulse md:h-5 dark:bg-slate-800" />
           <div aria-hidden className="mt-1 h-11 w-full rounded-md bg-slate-100 motion-safe:animate-pulse md:w-64 dark:bg-slate-800" />
         </>
       )}
@@ -130,12 +130,12 @@ export function DayBlock({
         <>
           <p role="alert" className={LARGE}>
             Non riesco a leggere i tuoi progressi.{' '}
-            <Button type="button" variant="link" onClick={onRetry} className="font-sans text-base">
+            <Button type="button" variant="link" onClick={onRetry} className="font-sans">
               Riprova
             </Button>
           </p>
           <p className={cn('max-w-prose text-sm', MUTED_TEXT)}>Puoi ripassare lo stesso: il ripasso legge le sue schede.</p>
-          <Button type="button" size="lg" onClick={onStart} className={PRIMARY}>
+          <Button type="button" size="lg" cta onClick={onStart} className={PRIMARY}>
             Inizia il ripasso
           </Button>
         </>
@@ -152,7 +152,7 @@ export function DayBlock({
             </Link>{' '}
             e scegli «+ Nuova scheda» sotto il testo, oppure accendi le schede della comunità: le missioni partono dalla prima scheda.
           </p>
-          <Button type="button" size="lg" aria-controls={settingsPanel} onClick={() => onOpenSettings('comunita')} className={PRIMARY}>
+          <Button type="button" size="lg" cta aria-controls={settingsPanel} onClick={() => onOpenSettings('comunita')} className={PRIMARY}>
             Accendi le schede della comunità
           </Button>
         </>
@@ -178,7 +178,7 @@ export function DayBlock({
           )}
 
           {state === 'todo' && (
-            <Button type="button" size="lg" onClick={onStart} className={PRIMARY}>
+            <Button type="button" size="lg" cta onClick={onStart} className={PRIMARY}>
               {met ? 'Continua il ripasso' : 'Inizia il ripasso'}
             </Button>
           )}

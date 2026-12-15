@@ -22,7 +22,7 @@ export interface NormLink {
 }
 
 type LinkedNorma = Pick<NormaVisitata, 'tipo_atto' | 'numero_articolo'>
-  & Partial<Pick<NormaVisitata, 'tipo_atto_reale' | 'numero_atto' | 'data' | 'allegato' | 'urn'>>;
+  & Partial<Pick<NormaVisitata, 'tipo_atto_reale' | 'numero_atto' | 'data' | 'allegato' | 'urn' | 'parte'>>;
 
 // Only the two sources' own pages: a dossier can be imported or shared, and its stored norm
 // must not put another address (a `javascript:` one) under a citation pasted into a filing.

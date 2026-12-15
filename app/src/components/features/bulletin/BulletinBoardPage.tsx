@@ -31,6 +31,8 @@ import type { Environment, SharedEnvironment, EnvironmentCategory, SharedEnviron
 import { PUBLIC_DOSSIERS_PAGE } from '../../../features/sections/pageNames';
 import { PageFrame } from '../../layout/PageFrame';
 import { getErrorMessage } from '../../../utils/errors';
+import { ONLINE_SECTION_NOTES, isOnlineSection } from '../../../services/api';
+import { OnlineSectionNote } from '../../ui/OnlineSectionNote';
 
 /** A 409 for an alias whose trigger the user already has. The client (`services/api.ts`) rejects with `{ status, message,
  * data }`; an axios error's `response` is read too. */
@@ -88,6 +90,10 @@ export function BulletinBoardPage() {
   const [editingSuggestion, setEditingSuggestion] = useState<EnvironmentSuggestion | null>(null);
   const [aliasConflict, setAliasConflict] = useState<AliasConflict | null>(null);
 
+  // The desktop app (local mode): the public dossiers live online only. The page says so quietly, once, in place of its
+  // tabs, and reads nothing more.
+  const [onlineOnly, setOnlineOnly] = useState(false);
+
   // Toast
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info'; action?: { label: string; onClick: () => void } } | null>(null);
 
@@ -123,7 +129,10 @@ export function BulletinBoardPage() {
   }, []);
 
   // Fetch environments
+  const lastRead = useRef(0);
   const fetchEnvironments = useCallback(async (page = 1) => {
+    // Only the latest read lands: a quick change of order never lets an older answer overwrite the cards.
+    const mine = ++lastRead.current;
     setLoading(true);
     try {
       const response: SharedEnvironmentListResponse = await sharedEnvironmentService.list({
@@ -133,6 +142,7 @@ export function BulletinBoardPage() {
         sort,
         search: searchQuery || undefined,
       });
+      if (mine !== lastRead.current) return;
       setEnvironments(response.data);
       setPagination({
         page: response.pagination.page,
@@ -140,10 +150,15 @@ export function BulletinBoardPage() {
         total: response.pagination.total,
       });
     } catch (error: unknown) {
+      if (mine !== lastRead.current) return;
+      if (isOnlineSection(error)) {
+        setOnlineOnly(true);
+        return;
+      }
       const message = error instanceof Error ? error.message : 'Errore nel caricamento dei dossier pubblici';
       showToast(message, 'error');
     } finally {
-      setLoading(false);
+      if (mine === lastRead.current) setLoading(false);
     }
   }, [category, sort, searchQuery]);
 
@@ -161,6 +176,10 @@ export function BulletinBoardPage() {
       const data = await sharedEnvironmentService.getMyShared();
       setMyEnvironments(data);
     } catch (error: unknown) {
+      if (isOnlineSection(error)) {
+        setOnlineOnly(true);
+        return;
+      }
       const message = error instanceof Error ? error.message : 'Errore nel caricamento';
       showToast(message, 'error');
     } finally {
@@ -181,6 +200,10 @@ export function BulletinBoardPage() {
       setSentSuggestions(sent);
       setPendingCount(count);
     } catch (error: unknown) {
+      if (isOnlineSection(error)) {
+        setOnlineOnly(true);
+        return;
+      }
       const message = error instanceof Error ? error.message : 'Errore nel caricamento';
       showToast(message, 'error');
     } finally {
@@ -506,6 +529,14 @@ export function BulletinBoardPage() {
     fetchEnvironments(1);
   };
 
+  if (onlineOnly) {
+    return (
+      <PageFrame title={PUBLIC_DOSSIERS_PAGE} kicker="forum" line="I dossier di studio pubblicati dalla comunità" section="forum">
+        <OnlineSectionNote text={ONLINE_SECTION_NOTES.forum} />
+      </PageFrame>
+    );
+  }
+
   return (
     <PageFrame
       title={PUBLIC_DOSSIERS_PAGE}
@@ -563,8 +594,6 @@ export function BulletinBoardPage() {
             onImport={handleImportClick}
             onReport={handleReport}
             onSuggest={handleSuggest}
-            onPacksAdded={handleStudyDossiersAdded}
-            onPacksError={(message) => showToast(message, 'error')}
             onResetFilters={() => {
               setSearchQuery('');
               setCategory('all');

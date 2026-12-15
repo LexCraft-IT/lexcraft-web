@@ -54,6 +54,12 @@ vi.mock('../components/features/planner/OpusViews', () => ({
   TaskTrashView: () => <h2>Cestino</h2>,
 }));
 vi.mock('../components/features/bulletin/BulletinBoardPage', () => ({ BulletinBoardPage: () => <div data-testid="forum" /> }));
+// The Forum's profiles, off as in production.
+vi.mock('../services/forumProfileService', () => ({ forumProfileService: { own: () => Promise.resolve({ required: false }) } }));
+// The Community's notifications, over its list (`CommunityNotifications`).
+vi.mock('../services/notificationService', () => ({
+  notificationService: { getCommunityNotifications: () => Promise.resolve({ data: [], unread: 0, pagination: { page: 1, limit: 20, total: 0, pages: 0 } }) },
+}));
 vi.mock('../services/articleDiscussionService', () => ({
   articleDiscussionService: {
     feed: vi.fn().mockResolvedValue({ data: [], pagination: { page: 1, limit: 20, total: 0, pages: 0 } }),
@@ -170,7 +176,7 @@ describe('App routing', () => {
     const backLink = screen.getByRole('link', { name: 'Torna alla ricerca' });
     expect(backLink).toHaveAttribute('href', '/');
     // A button's look, 44 px at every width (Q1): `Button`'s primary, large.
-    expect(backLink).toHaveClass('min-h-11', 'bg-toga-600', 'rounded-md');
+    expect(backLink).toHaveClass('min-h-11', 'bg-toga-600', 'rounded-full');
     expect(backLink.className).not.toMatch(/md:min-h-(8|9)\b/);
   });
 

@@ -83,7 +83,7 @@ async function openAll() {
     </MemoryRouter>,
   );
   await userEvent.click(screen.getByRole('button', { name: 'Giurisprudenza' }));
-  await userEvent.click(screen.getByRole('button', { name: 'Cerca nell’archivio della Cassazione' }));
+    // the Cassazione is asked as the section opens (G-739)
   await screen.findByText('Cass. civ., n. 24908/2026');
   await userEvent.click(await screen.findByRole('button', { name: /Nelle rassegne della Cassazione/ }));
   await screen.findByText('Passo sul risarcimento.');
@@ -137,15 +137,15 @@ describe('CaseLawSection — one control for every source', () => {
     expect(vi.mocked(searchDecisions)).toHaveBeenLastCalledWith(expect.anything(), 1, 'indice', { dal: 2020, al: 2026 });
   });
 
-  it('a range set before the Cassazione is searched asks nothing until the button is pressed', async () => {
+  // G-739: the Cassazione is asked as the section opens; a range set then asks again for it.
+  it('asks the Cassazione as the section opens, and again for a range set afterwards', async () => {
     render(<MemoryRouter><CaseLawSection norma={NORMA} articleUrn={NORMA.urn} tabId="tab-1" /></MemoryRouter>);
+    expect(vi.mocked(searchDecisions)).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: 'Giurisprudenza' }));
+    await waitFor(() => expect(vi.mocked(searchDecisions)).toHaveBeenCalledTimes(1));
     await userEvent.type(screen.getByRole('textbox', { name: 'Dall’anno' }), '2019');
     await userEvent.type(screen.getByRole('textbox', { name: 'All’anno' }), '2019');
-    expect(vi.mocked(searchDecisions)).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole('button', { name: 'Cerca nell’archivio della Cassazione' }));
-    expect(await screen.findByText('Cass. civ., n. 500/2019')).toBeInTheDocument();
-    expect(vi.mocked(searchDecisions)).toHaveBeenCalledExactlyOnceWith(expect.anything(), 1, 'indice', { dal: 2019, al: 2019 });
+    await waitFor(() => expect(vi.mocked(searchDecisions)).toHaveBeenLastCalledWith(expect.anything(), 1, 'indice', { dal: 2019, al: 2019 }));
   });
 
   it('counts the Cassazione\'s years from the archive, «circa» in index mode and exact in the text', async () => {
@@ -293,16 +293,27 @@ describe('CaseLawSection — on an act of the Union', () => {
 
 describe('CaseLawSection — one press, one request', () => {
   // The development server runs every effect twice (StrictMode): the search is asked for once all the same
-  it.each([false, true])('asks the archive once for a range set before the button, strict mode %s', async (strict) => {
+  it.each([false, true])('asks the archive once as the section opens, strict mode %s', async (strict) => {
     const ui = <MemoryRouter><CaseLawSection norma={NORMA} articleUrn={NORMA.urn} tabId="tab-1" /></MemoryRouter>;
     render(strict ? <StrictMode>{ui}</StrictMode> : ui);
     await userEvent.click(screen.getByRole('button', { name: 'Giurisprudenza' }));
-    await userEvent.type(screen.getByRole('textbox', { name: 'Dall’anno' }), '2024');
-    await userEvent.type(screen.getByRole('textbox', { name: 'All’anno' }), '2024');
-    await userEvent.click(screen.getByRole('button', { name: 'Cerca nell’archivio della Cassazione' }));
     await screen.findByText(/nell’archivio pubblico della Cassazione/);
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(vi.mocked(searchDecisions)).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(searchDecisions)).toHaveBeenCalledWith(expect.anything(), 1, 'indice', { dal: 2024, al: 2024 });
+  });
+});
+
+describe('CaseLawSection — another article', () => {
+  // The review of #145: the list stayed mounted across articles and kept the archive chosen for the one before.
+  it('an archive chosen for one article is not carried to the next', async () => {
+    const view = render(<MemoryRouter><CaseLawSection norma={NORMA} articleUrn={NORMA.urn} tabId="tab-1" /></MemoryRouter>);
+    await userEvent.click(screen.getByRole('button', { name: 'Giurisprudenza' }));
+    await waitFor(() => expect(vi.mocked(searchDecisions)).toHaveBeenCalledTimes(1));
+    await userEvent.click(within(screen.getByRole('group', { name: 'Archivio' })).getByRole('button', { name: 'Penale' }));
+    await waitFor(() => expect(vi.mocked(searchDecisions)).toHaveBeenLastCalledWith(expect.objectContaining({ archivio: 'penale' }), 1, 'indice'));
+    const other = { ...NORMA, numero_articolo: '2044', urn: NORMA.urn!.replace('2043', '2044') };
+    view.rerender(<MemoryRouter><CaseLawSection norma={other} articleUrn={other.urn} tabId="tab-1" /></MemoryRouter>);
+    await waitFor(() => expect(vi.mocked(searchDecisions)).toHaveBeenLastCalledWith(
+      expect.objectContaining({ norma: expect.objectContaining({ numero_articolo: '2044' }), archivio: undefined }), 1, 'indice'));
   });
 });

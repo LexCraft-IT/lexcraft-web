@@ -31,7 +31,7 @@ export function TodayExam() {
               <span className="break-words text-sm font-semibold text-slate-900 dark:text-slate-50">{corso.titolo}</span>
               <span className={cn('break-words text-sm', MUTED_TEXT)}>Hai finito i moduli: l’esame finale ti aspetta.</span>
             </span>
-            <Link to={examPath(corso.id, esameId)} aria-label={`${label(started)} di «${corso.titolo}»`} className={buttonClassName('primary', 'lg')}>
+            <Link to={examPath(corso.id, esameId)} aria-label={`${label(started)} di «${corso.titolo}»`} className={buttonClassName('primary', 'lg', true)}>
               {label(started)}
             </Link>
           </li>

@@ -3,9 +3,11 @@ import { useSearchParams } from 'react-router-dom';
 import { AlertTriangle, Link2, ShieldAlert } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import { Input } from '../../components/ui/Input';
 import { CARD_RADIUS } from '../../components/ui/controlStyles';
 import { cn } from '../../lib/utils';
 import { getErrorMessage } from '../../utils/errors';
+import { ONLINE_PRIVACY_SENTENCE } from '../../services/localOnline';
 import { connectionsService, type AuthorizationRequestView } from './connectionsService';
 
 type PageState =
@@ -38,6 +40,8 @@ export function ConnectPage() {
   const requestId = params.get('request');
   const [state, setState] = useState<PageState>({ status: 'loading' });
   const [allowDelete, setAllowDelete] = useState(false);
+  /** The computer's name as the lawyer leaves it (G-679, D5): the app's neutral one to start with. */
+  const [deviceName, setDeviceName] = useState('');
 
   useEffect(() => {
     if (!requestId) {
@@ -49,7 +53,9 @@ export function ConnectPage() {
       .getRequest(requestId)
       .then((request) => {
         if (cancelled) return;
-        setAllowDelete(Boolean(request.deletion?.granted));
+        // The app on a computer never asks to delete: nothing of the deletion box carries over to it.
+        setAllowDelete(request.client.kind !== 'desktop' && Boolean(request.deletion?.granted));
+        setDeviceName(request.client.name ?? '');
         setState({ status: 'ready', request });
       })
       .catch((error: unknown) => {
@@ -65,7 +71,12 @@ export function ConnectPage() {
     if (state.status !== 'ready' || !requestId) return;
     setState({ status: 'deciding', request: state.request });
     try {
-      const { redirectTo } = await connectionsService.decide(requestId, approve, approve && allowDelete);
+      // A new name only for the app on a computer, only when approving, and only when the lawyer changed it.
+      const renamed = deviceName.trim();
+      const newName = approve && state.request.client.kind === 'desktop' && renamed && renamed !== (state.request.client.name ?? '') ? renamed : undefined;
+      const { redirectTo } = newName
+        ? await connectionsService.decide(requestId, approve, approve && allowDelete, newName)
+        : await connectionsService.decide(requestId, approve, approve && allowDelete);
       if (!isWebAddress(redirectTo)) throw new Error('Indirizzo di ritorno non valido.');
       setState({ status: 'redirecting' });
       window.location.assign(redirectTo);
@@ -74,12 +85,15 @@ export function ConnectPage() {
     }
   };
 
+  // The desktop app on one computer (G-659): one screen of its own, without the AI application's warnings.
+  const desktop = (state.status === 'ready' || state.status === 'deciding') && state.request.client.kind === 'desktop';
+
   return (
     <main className="min-h-svh flex items-center justify-center bg-slate-50 dark:bg-slate-900 px-4 py-10">
       {/* `Card`'s box (LC116): a region named by its heading, as the `section` it was. */}
       <Card role="region" aria-labelledby="connect-title" className="w-full max-w-lg p-6 shadow-sm">
-        <h1 id="connect-title" className="flex items-center gap-2 text-lg font-semibold text-slate-900 dark:text-white">
-          <Link2 size={20} aria-hidden /> Collegare un’applicazione a LexCraft
+        <h1 id="connect-title" className="flex items-center gap-2 text-lg font-semibold text-slate-900 dark:text-slate-50">
+          <Link2 size={20} aria-hidden /> {desktop ? 'Collega questo computer a LexCraft' : 'Collegare un’applicazione a LexCraft'}
         </h1>
 
         {state.status === 'loading' && <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">Caricamento della richiesta…</p>}
@@ -97,11 +111,56 @@ export function ConnectPage() {
           </p>
         )}
 
-        {(state.status === 'ready' || state.status === 'deciding') && (
+        {desktop && (state.status === 'ready' || state.status === 'deciding') && (
+          <div className="mt-4 space-y-4">
+            <Input
+              label="Nome di questo computer"
+              value={deviceName}
+              maxLength={80}
+              placeholder="LexCraft — Mac"
+              helperText="Lo vedrai in Impostazioni → Applicazioni collegate. Evita il tuo nome o quello dello studio."
+              onChange={(event) => setDeviceName(event.target.value)}
+              disabled={state.status === 'deciding'}
+            />
+
+            <div>
+              <p className="text-sm font-medium text-slate-700 dark:text-slate-200">L’app potrà:</p>
+              <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-slate-600 dark:text-slate-300">
+                {state.request.scopes.map((scope) => (
+                  <li key={scope.scope}>{scope.label}</li>
+                ))}
+              </ul>
+            </div>
+
+            <p
+              role="note"
+              aria-label="Dati personali"
+              className={cn('flex items-start gap-2 bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950/30 dark:text-amber-300', CARD_RADIUS)}
+            >
+              <ShieldAlert size={16} className="mt-0.5 shrink-0" aria-hidden />
+              <span>{ONLINE_PRIVACY_SENTENCE}</span>
+            </p>
+
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Vai avanti solo se hai appena premuto «Collega» nell’app. Puoi togliere il collegamento in qualsiasi momento da Impostazioni → Applicazioni collegate.
+            </p>
+
+            <div className="flex justify-end gap-2">
+              <Button variant="ghost" onClick={() => void decide(false)} disabled={state.status === 'deciding'}>
+                Annulla
+              </Button>
+              <Button onClick={() => void decide(true)} loading={state.status === 'deciding'} disabled={state.status === 'deciding'}>
+                Collega
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {!desktop && (state.status === 'ready' || state.status === 'deciding') && (
           <div className="mt-4 space-y-4">
             <div>
               <p className="text-sm text-slate-500 dark:text-slate-400">L’applicazione</p>
-              <p className="text-base font-semibold text-slate-900 dark:text-white break-words">
+              <p className="text-base font-semibold text-slate-900 dark:text-slate-50 break-words">
                 {state.request.client.name ?? 'Applicazione senza nome'}
               </p>
               <p className="text-sm text-slate-600 dark:text-slate-300">

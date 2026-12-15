@@ -1,0 +1,142 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { MeasureView } from './MeasureView';
+import type { FetchMeasureAnswer, MeasureReference } from '../../../types/measures';
+
+const REF: MeasureReference = { autorita: 'garante_privacy', numero: '112', anno: 2023 };
+
+const FOUND: FetchMeasureAnswer = {
+  esito: 'trovata',
+  autorita: 'garante_privacy',
+  identita: { autorita: 'garante_privacy', numero: '112', data: '2023-03-30' },
+  attributi: { titolo: 'Ordinanza ingiunzione nei confronti di X', tipologia: 'Prescrizioni del Garante', docweb: 9870832, data: '2023-03-30' },
+  testo: { testo: 'Registro dei provvedimenti n. 112 del 30 marzo 2023\n\nIL GARANTE\nPREMESSO che…\n\nTutto il resto.' },
+  intestazione: 'VEDI ANCHE\n[doc. web n. 9870832]',
+  fonte: { nome: 'Garante per la protezione dei dati personali', url: 'https://www.garanteprivacy.it/web/guest/home/docweb/-/docweb-display/docweb/9870832' },
+};
+
+function view(answer: FetchMeasureAnswer | null, reference: MeasureReference = REF) {
+  const onRetry = vi.fn();
+  const utils = render(<MemoryRouter><MeasureView answer={answer} reference={reference} onRetry={onRetry} /></MemoryRouter>);
+  return { ...utils, onRetry };
+}
+
+beforeEach(() => {
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn().mockResolvedValue(undefined) }, configurable: true });
+});
+
+describe('MeasureView', () => {
+  it('says it is loading while there is no answer', () => {
+    view(null);
+    expect(screen.getByRole('status').textContent).toContain('Caricamento del provvedimento');
+  });
+
+  it('shows what the source says, the page\'s lines apart, the text as plain paragraphs and the source', () => {
+    view(FOUND);
+    expect(screen.getByText('Ordinanza ingiunzione nei confronti di X')).toBeTruthy();
+    expect(screen.getByText('Prescrizioni del Garante')).toBeTruthy();
+    expect(screen.getByText('Data del documento: 30 marzo 2023')).toBeTruthy();
+    // the lines above the text sit in a fold of their own, never among the paragraphs
+    const fold = screen.getByText('Intestazione della pagina').closest('details')!;
+    expect(fold.textContent).toContain('VEDI ANCHE');
+    const paragraphs = [...document.querySelectorAll('article p')].filter((p) => !fold.contains(p)).map((p) => p.textContent);
+    expect(paragraphs).toContain('Registro dei provvedimenti n. 112 del 30 marzo 2023');
+    expect(paragraphs).toContain('IL GARANTE\nPREMESSO che…');
+    expect(screen.getByText('Fonte: Garante per la protezione dei dati personali')).toBeTruthy();
+    const link = screen.getByRole('link', { name: /Apri sulla fonte/ });
+    expect(link.getAttribute('href')).toContain('garanteprivacy.it');
+    expect(link.getAttribute('rel')).toContain('noopener');
+  });
+
+  it('does not say the day twice when the source\'s title says it', () => {
+    view({ ...FOUND, attributi: { ...FOUND.attributi, titolo: 'Provvedimento del 30 marzo 2023' } } as FetchMeasureAnswer);
+    expect(screen.getByText('Provvedimento del 30 marzo 2023')).toBeTruthy();
+    expect(screen.queryByText(/Data del documento/)).toBeNull();
+  });
+
+  it('never draws a link to a source that is not https', () => {
+    view({ ...FOUND, fonte: { nome: 'Garante', url: 'javascript:alert(1)' } } as FetchMeasureAnswer);
+    expect(screen.queryByRole('link', { name: /Apri sulla fonte/ })).toBeNull();
+  });
+
+  it('never draws a link to a site other than the two authorities\'', () => {
+    view({ ...FOUND, fonte: { nome: 'Garante', url: 'https://www.garanteprivacy.it.example.org/x' } } as FetchMeasureAnswer);
+    expect(screen.queryByRole('link', { name: /Apri sulla fonte/ })).toBeNull();
+  });
+
+  it('copies the citation with the web document number, and the link by its identity', async () => {
+    view(FOUND);
+    fireEvent.click(screen.getByRole('button', { name: /Copia citazione/ }));
+    await screen.findByText('Citazione copiata');
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith('Garante privacy, provv. 30 marzo 2023, n. 112 [doc. web n. 9870832]');
+    fireEvent.click(screen.getByRole('button', { name: /Copia collegamento/ }));
+    await screen.findByText('Collegamento copiato');
+    expect(navigator.clipboard.writeText).toHaveBeenLastCalledWith(`${window.location.origin}/provvedimenti/garante-privacy/2023-03-30/112`);
+  });
+
+  it('a document with no identity is read, and says it cannot be added to a practice', () => {
+    view({
+      esito: 'trovata', autorita: 'garante_privacy', identita: null,
+      attributi: { titolo: 'FAQ sul cookie wall' }, testo: { testo: 'Domanda\n\nRisposta' },
+      fonte: { nome: 'Garante per la protezione dei dati personali' },
+    });
+    expect(screen.getByText(/non ha un numero né una data/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Copia collegamento/ })).toBeNull();
+  });
+
+  it('offers «Aggiungi al dossier» only for a measure that has an identity', () => {
+    const { unmount } = view(FOUND);
+    expect(screen.getByRole('button', { name: /Aggiungi al dossier/ })).toBeTruthy();
+    unmount();
+    view({ esito: 'trovata', autorita: 'garante_privacy', identita: null, attributi: {}, testo: { testo: 'x' }, fonte: {} });
+    expect(screen.queryByRole('button', { name: /Aggiungi al dossier/ })).toBeNull();
+  });
+
+  it('a measure found without text says so', () => {
+    view({ ...FOUND, testo: { testo: '  ' } } as FetchMeasureAnswer);
+    expect(screen.getByRole('alert').textContent).toContain('non mostra il testo');
+  });
+
+  it('lists the candidates of an ambiguous reference, each as a link to its page', () => {
+    view({
+      esito: 'ambigua',
+      candidati: [
+        { identita: { autorita: 'garante_privacy', numero: '112', data: '2023-03-30' }, attributi: { docweb: 1 } },
+        { identita: null, attributi: { docweb: 2, titolo: 'Senza numero' } },
+      ],
+    });
+    expect(screen.getByRole('alert').textContent).toContain('più provvedimenti');
+    expect(screen.getByRole('link', { name: 'Garante privacy, provv. 30 marzo 2023, n. 112 [doc. web n. 1]' }).getAttribute('href'))
+      .toBe('/provvedimenti/garante-privacy/2023-03-30/112');
+    expect(screen.getByRole('link', { name: 'Garante privacy: Senza numero' }).getAttribute('href'))
+      .toBe('/provvedimenti/garante-privacy/doc-web/2');
+  });
+
+  it.each([
+    ['inesistente', /Nessun provvedimento n\. 112 del 2023 .*controlla il numero/],
+    ['non_disponibile', /esiste, ma la fonte non ne mostra il testo/],
+    ['non_verificabile', /non esclude che esista/],
+  ] as const)('not found (%s) says why, and never that it does not exist unless the source says so', (motivo, words) => {
+    view({ esito: 'non_trovata', motivo });
+    expect(screen.getByRole('alert').textContent).toMatch(words);
+  });
+
+  it('blames our own failures on no authority, and offers «Riprova»', () => {
+    const { onRetry, unmount } = view({ esito: 'fonte_non_raggiungibile', fonte: 'quota' });
+    expect(screen.getByRole('alert').textContent).toContain('limite di richieste');
+    fireEvent.click(screen.getByRole('button', { name: 'Riprova' }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    unmount();
+    view({ esito: 'fonte_non_raggiungibile', fonte: 'garante_privacy' });
+    expect(screen.getByRole('alert').textContent).toContain('Il sito dell’autorità non risponde');
+  });
+
+  it('an unexpected error and a refused request have their own words', () => {
+    const { unmount } = view({ esito: 'errore_interno' });
+    expect(screen.getByRole('alert').textContent).toContain('Errore imprevisto');
+    unmount();
+    view({ esito: 'richiesta_non_valida', errori: { numero: 'numero non valido' } });
+    expect(screen.getByRole('alert').textContent).toContain('numero non valido');
+  });
+});

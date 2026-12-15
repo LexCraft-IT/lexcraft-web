@@ -1,4 +1,5 @@
 import type { DossierItem, NormaVisitata } from '../../../types';
+import { articleNumberLabel, partRank } from '../../../utils/articleParts';
 import { normalizeArticleId } from '../../../utils/treeUtils';
 import { requestIsHistorical, versionKey } from '../../../utils/versionDisplay';
 import { assertNever, computeNormaGroups, type NormaGroup } from './dossierUtils';
@@ -13,6 +14,7 @@ import { assertNever, computeNormaGroups, type NormaGroup } from './dossierUtils
 type NormaItem = Extract<DossierItem, { type: 'norma' }>;
 type NoteItem = Extract<DossierItem, { type: 'note' }>;
 export type SentenzaItem = Extract<DossierItem, { type: 'sentenza' }>;
+export type ProvvedimentoItem = Extract<DossierItem, { type: 'provvedimento' }>;
 
 export interface ActBlock {
   key: string;
@@ -34,6 +36,8 @@ export interface DossierLayout {
   acts: ActBlock[];
   /** «Giurisprudenza»: every `sentenza` item, in stored order, never among the notes. */
   decisions: SentenzaItem[];
+  /** «Prassi e autorità»: every `provvedimento` item (a measure of an authority), in stored order. */
+  measures: ProvvedimentoItem[];
 }
 
 // Acts cited by their own name, and their heading. Keys are `tipo_atto` in lower
@@ -108,6 +112,8 @@ export function compareArticles(a: NormaVisitata, b: NormaVisitata): number {
   if (na !== nb) return na - nb;
   if (oa !== ob) return oa - ob;
   if (ra !== rb) return ra.localeCompare(rb, 'it', { numeric: true });
+  const parts = partRank(a.parte) - partRank(b.parte);
+  if (parts !== 0) return parts;
   // The text in force first, then past texts by the day asked for.
   const pastA = requestIsHistorical(a);
   const pastB = requestIsHistorical(b);
@@ -120,7 +126,7 @@ export function compareArticles(a: NormaVisitata, b: NormaVisitata): number {
 
 /** "art. 3", or "All. A, art. 1" for an article of an annex. */
 export function articleLabel(norma: NormaVisitata): string {
-  const article = `art. ${norma.numero_articolo}`;
+  const article = `art. ${articleNumberLabel(norma)}`;
   const annex = shownAnnex(norma);
   return annex ? `All. ${annex}, ${article}` : article;
 }
@@ -129,7 +135,8 @@ export function articleLabel(norma: NormaVisitata): string {
 export function foldedArticleList(block: ActBlock): string {
   const labels = block.articles.map((i) => {
     const annex = shownAnnex(i.data);
-    return annex ? `All. ${annex} art. ${i.data.numero_articolo}` : i.data.numero_articolo;
+    const number = articleNumberLabel(i.data);
+    return annex ? `All. ${annex} art. ${number}` : number;
   });
   const unique = labels.filter((label, index) => labels.indexOf(label) === index);
   return `${unique.length === 1 ? 'art.' : 'artt.'} ${unique.join(', ')}`;
@@ -143,6 +150,7 @@ export function layoutDossier(items: DossierItem[]): DossierLayout {
   const notes: NoteItem[] = [];
   const attached = new Map<string, NoteItem[]>();
   const decisions: SentenzaItem[] = [];
+  const measures: ProvvedimentoItem[] = [];
   const byKey = new Map<string, NormaItem[]>();
   const articleIds = new Set(items.filter((i) => i.type === 'norma').map((i) => i.id));
   for (const item of items) {
@@ -155,6 +163,9 @@ export function layoutDossier(items: DossierItem[]): DossierLayout {
       }
       case 'sentenza':
         decisions.push(item);
+        break;
+      case 'provvedimento':
+        measures.push(item);
         break;
       case 'note': {
         // A note about an article still in the dossier sits with it; otherwise it is a free note.
@@ -183,7 +194,7 @@ export function layoutDossier(items: DossierItem[]): DossierLayout {
       groups: computeNormaGroups(sorted),
     };
   });
-  return { notes, attached, acts, decisions };
+  return { notes, attached, acts, decisions, measures };
 }
 
 /**
@@ -198,6 +209,7 @@ export function dossierItemOrder(items: DossierItem[], layout: DossierLayout, ac
     ...layout.notes.map((i) => i.id),
     ...actKeys.flatMap((key) => blocks.get(key)?.articles.map((i) => i.id) ?? []),
     ...layout.decisions.map((i) => i.id),
+    ...layout.measures.map((i) => i.id),
   ];
   const placed = new Set(ordered);
   return [...ordered, ...items.filter((i) => !placed.has(i.id)).map((i) => i.id)];
@@ -220,12 +232,17 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 export function countsParts(items: DossierItem[]): string[] {
   const layout = layoutDossier(items);
   const notes = items.filter((item) => item.type === 'note').length;
+  // A dossier of decisions or measures alone does not open with «0 fonti · 0 articoli», beside a tab «Fonti 1».
+  const actsToo = layout.acts.length > 0 || (layout.decisions.length === 0 && layout.measures.length === 0);
   return [
     // «Fonte», not «atto»: an «atto» is now the user's own document (Atti, D-315).
-    plural(layout.acts.length, 'fonte', 'fonti'),
-    plural(layout.acts.reduce((n, act) => n + act.articles.length, 0), 'articolo', 'articoli'),
+    ...(actsToo ? [
+      plural(layout.acts.length, 'fonte', 'fonti'),
+      plural(layout.acts.reduce((n, act) => n + act.articles.length, 0), 'articolo', 'articoli'),
+    ] : []),
     ...(notes > 0 ? [plural(notes, 'nota', 'note')] : []),
     ...(layout.decisions.length > 0 ? [plural(layout.decisions.length, 'sentenza', 'sentenze')] : []),
+    ...(layout.measures.length > 0 ? [plural(layout.measures.length, 'provvedimento', 'provvedimenti')] : []),
   ];
 }
 

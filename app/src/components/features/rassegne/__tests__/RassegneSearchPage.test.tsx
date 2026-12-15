@@ -6,6 +6,7 @@ import { RassegneSearchPage } from '../RassegneSearchPage';
 import { clearRassegneCache } from '../useRassegne';
 import { rememberSearch } from '../searchMemory';
 import { RassegneError } from '../../../../services/rassegneService';
+import { problemFromAnswer } from '../../../../utils/sourceProblem';
 import type { RassegnaRisultato, RassegneSearchResponse } from '../types';
 
 const searchRassegne = vi.fn();
@@ -101,6 +102,18 @@ describe('RassegneSearchPage', () => {
     expect(within(item).getByText('legge n. 241 del 1990')).toBeInTheDocument();
   });
 
+  it('offers the two views of the page, and each passage its place in the volume, with no word in the address', async () => {
+    searchRassegne.mockResolvedValue(answer([passo('massimario|2924|1|0', 2024, 'Il danno da perdita di chance è risarcibile.')]));
+    render(<MemoryRouter initialEntries={['/rassegne']}><RassegneSearchPage /></MemoryRouter>);
+    const views = screen.getByRole('navigation', { name: 'Viste delle rassegne' });
+    expect(within(views).getByRole('link', { name: 'Cerca' })).toHaveAttribute('aria-current', 'page');
+    expect(within(views).getByRole('link', { name: 'Volumi' })).toHaveAttribute('href', '/rassegne/volumi');
+    await search('perdita chance');
+    const item = (await screen.findAllByRole('listitem'))[0];
+    // the volume and the section of the passage; the passage itself travels as the navigation's state
+    expect(within(item).getByRole('link', { name: 'Apri nel volume' })).toHaveAttribute('href', '/rassegne/volumi/2924/1');
+  });
+
   it('opens a long passage on the lines around the first word found, and shows it whole on request', async () => {
     const testo = `${'premessa '.repeat(40)}qui la clausola penale conta.`;
     searchRassegne.mockResolvedValue(answer([passo('a', 2024, testo)]));
@@ -136,7 +149,7 @@ describe('RassegneSearchPage', () => {
 
     searchRassegne.mockResolvedValueOnce(answer([], { archivi: [], volumi: 0 }));
     await search('danno');
-    expect(await screen.findByText('Le rassegne non sono ancora caricate su questa installazione.')).toBeInTheDocument();
+    expect(await screen.findByText('Rassegne non ancora caricate')).toBeInTheDocument();
 
     searchRassegne.mockRejectedValueOnce(new RassegneError(503));
     await search('danno');
@@ -149,6 +162,16 @@ describe('RassegneSearchPage', () => {
     await user.click(screen.getByRole('button', { name: 'Riprova' }));
     expect(await screen.findByText('1 passo')).toBeInTheDocument();
     expect(searchRassegne).toHaveBeenLastCalledWith({ q: 'danno' });
+  });
+
+  it('in the desktop app without the sources, says the app’s own reason, not «non disponibili» (T172)', async () => {
+    const detail = 'LexCraft online non è ancora raggiungibile da questa app: per leggere le fonti scegli «sul computer» (menu Impostazioni → Fonti).';
+    searchRassegne.mockRejectedValueOnce(new RassegneError(503, problemFromAnswer(503, { code: 'online_unavailable', detail })));
+    render(<MemoryRouter><RassegneSearchPage /></MemoryRouter>);
+    await search('danno');
+    expect(await screen.findByText('Fonti non collegate')).toBeInTheDocument();
+    expect(screen.getByText(detail)).toBeInTheDocument();
+    expect(screen.queryByText('Le rassegne non sono disponibili al momento.')).toBeNull();
   });
 
   it('filters by archive with the counts of both, and loads more passages handing over the focus', async () => {
@@ -237,6 +260,6 @@ describe('RassegneSearchPage', () => {
     render(<MemoryRouter><RassegneSearchPage /></MemoryRouter>);
     await search('danno');
     const item = (await screen.findAllByRole('listitem'))[0];
-    expect(within(item).getByRole('button', { name: 'Aggiungi alla pratica' })).toBeInTheDocument();
+    expect(within(item).getByRole('button', { name: 'Aggiungi al dossier' })).toBeInTheDocument();
   });
 });

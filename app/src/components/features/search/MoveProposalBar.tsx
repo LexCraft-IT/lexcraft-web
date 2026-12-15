@@ -308,7 +308,7 @@ export function MoveProposalBar({
             aria-label={label}
             aria-describedby={`${titleId} ${helpId}`}
             className={cn(
-                'fixed inset-x-0 bottom-0 select-none border-t border-slate-200 bg-white px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-lg focus:outline-none md:inset-x-auto md:bottom-4 md:left-1/2 md:w-[min(36rem,calc(100vw-2rem))] md:-translate-x-1/2 md:rounded-[8px] md:border dark:border-slate-700 dark:bg-slate-900',
+                'fixed inset-x-0 bottom-0 select-none border-t border-slate-200 bg-card px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-lg focus:outline-none md:inset-x-auto md:bottom-4 md:left-1/2 md:w-[min(36rem,calc(100vw-2rem))] md:-translate-x-1/2 md:rounded-lg md:border dark:border-slate-700 dark:bg-slate-900',
                 Z_INDEX.floating,
             )}
         >
@@ -331,12 +331,12 @@ export function MoveProposalBar({
                     {(['start', 'end'] as const).map((which) => (
                         <Button
                             key={which}
-                            type="button"
+                            type="button" size="sm"
                             variant="secondary"
                             aria-pressed={edge === which}
                             onClick={() => chooseEdge(which)}
                             className={cn(
-                                'px-3 text-xs',
+                                'px-3',
                                 edge === which && 'border-primary-500 bg-primary-50 text-primary-700 hover:border-primary-500 hover:bg-primary-50 dark:border-toga-400 dark:bg-toga-400 dark:text-ink-950 dark:hover:bg-toga-300',
                             )}
                         >

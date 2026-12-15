@@ -1,5 +1,8 @@
+import { useVariante } from '../../../spike/variante';
+import { ActHeadSlotsContext, type ActHeadSlots } from './actHeadSlots';
+import { ActCommandBar } from './ActCommandBar';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { BookOpen, ChevronDown, FileDown, FolderMinus, GitBranch, GripVertical, Loader2, MoreHorizontal, Plus, Trash2 } from 'lucide-react';
+import { BookOpen, ChevronDown, FileDown, FolderMinus, GitBranch, GripVertical, Loader2, MoreHorizontal, Plus, Quote, Trash2 } from 'lucide-react';
 import { useSortable } from '@dnd-kit/sortable';
 import { DRAG_ROLE_DESCRIPTION } from './dragAnnouncements';
 import { CSS } from '@dnd-kit/utilities';
@@ -7,7 +10,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { cn } from '../../../lib/utils';
 import { useAppStore } from '../../../store/useAppStore';
 import type { ArticleData, Norma } from '../../../types';
-import { MenuButton } from '../../ui/MenuButton';
+import { MenuButton, type MenuItem } from '../../ui/MenuButton';
 import { Button } from '../../ui/Button';
 import { buttonClassName } from '../../ui/buttonStyles';
 import { useSimpleReading } from './simpleReading';
@@ -15,11 +18,13 @@ import { removePracticeActWithUndo } from './practiceUndo';
 import { articleItemIds, removeFromDossierAndTable, useActItemIds } from './inDossier';
 import { Z_INDEX } from '../../../constants/zIndex';
 import { HIDDEN_SCROLLBAR } from '../../../constants/interactions';
+import { RECITALS_LABEL, RecitalsCommand, RecitalsOpener } from '../recitals/RecitalsCommand';
+import { hasRecitals } from '../../../utils/sources/recital';
 import { TreeViewPanel } from '../search/TreeViewPanel';
 import { AnnexSuggestion } from '../search/AnnexSuggestion';
 import { ArticleNavigation } from '../workspace/ArticleNavigation';
 import { LazyStudyMode as StudyMode } from '../workspace/LazyStudyMode';
-import { articleLabel, layoutDossier, shownAnnex } from '../dossier/dossierLayout';
+import { articleLabel, layoutDossier } from '../dossier/dossierLayout';
 import { getRubricText, parseArticleStructure } from '../../../utils/articleStructure';
 import { matchesQuery, useFontiTools } from './fontiTools';
 import { useActDetails } from '../dossier/useActDetails';
@@ -27,15 +32,19 @@ import { PracticeArticleRow } from './PracticeArticleRow';
 import { PracticeArticleEntry } from './PracticeIndexEntry';
 import type { PracticeLayout } from './PracticeColumn';
 import { PRACTICE_VT, practiceTransitionName } from './practiceSwitch';
+import { articleChips } from './chipLabels';
 import { useAnnexNavigation } from '../../../hooks/useAnnexNavigation';
 import { useIsDesktop } from '../../../hooks/useIsDesktop';
 import { useTour } from '../../../hooks/useTour';
-import { formatNormaMeta } from '../../../utils/normaMeta';
+import { useReadingAddress } from '../../../hooks/useReadingAddress';
+import { articleDeepLinkValue } from '../../../utils/deepLinks';
+import { articleNumberId } from '../../../utils/articleParts';
+import { actIdentity, formatNormaMeta } from '../../../utils/normaMeta';
 import { actHeading } from '../../../utils/sources';
-import { READ_ONLY_REASON, describeVersion, historicalItemLabel } from '../../../utils/versionDisplay';
+import { READ_ONLY_REASON, describeVersion } from '../../../utils/versionDisplay';
 import { filterLoadedIdsForAnnex, getUniqueArticleId } from '../../../utils/articleIds';
 import { structureTitle } from '../../../utils/actTree';
-import { findPracticeArticle, isBoundPractice, practiceArticleKey, type PracticeAct } from '../../../utils/practice';
+import { countArticles, findPracticeArticle, isBoundPractice, practiceArticleKey, type PracticeAct } from '../../../utils/practice';
 
 export interface PracticeActBlockProps {
   practiceId: string;
@@ -44,6 +53,8 @@ export interface PracticeActBlockProps {
   onCrossReference: (articleNumber: string, normaData: ArticleData['norma_data']) => void;
   /** The phone's section, the overview's panel or the index's entry (U2, `PracticeColumn`). */
   layout: PracticeLayout;
+  /** A5: the act is one of the search's tabs, which already name it: its head says only the act's reference. */
+  inTabs?: boolean;
 }
 
 /**
@@ -55,14 +66,6 @@ const ACT_TOOL = 'vlx-hover-tile min-w-11 gap-1.5 px-2 md:min-w-0 disabled:point
 /** The act's «⋯»: `IconButton`'s square on the same quiet look. */
 const ACT_MENU = cn(buttonClassName('quiet'), 'vlx-hover-tile min-w-11 px-0 md:min-w-9');
 
-/** A row's chip in the act's index: «2043», «All. A 1», «5 · testo al 29/12/2007». */
-function chipLabel(article: ArticleData): string {
-  const annex = shownAnnex(article.norma_data);
-  const number = annex ? `All. ${annex} ${article.norma_data.numero_articolo}` : article.norma_data.numero_articolo;
-  const past = historicalItemLabel(article.norma_data);
-  return past ? `${number} · ${past.charAt(0).toLowerCase()}${past.slice(1)}` : number;
-}
-
 /**
  * One act on the practice's table (spec §3.2), shaped like the dossier's `DossierActBlock`: the
  * heading with its tools (Studio, Struttura, PDF, «⋯»), an index of the act's rows on top, then the
@@ -71,7 +74,7 @@ function chipLabel(article: ArticleData): string {
  * opening beside. The structure (LC77) opens in the block, between its heading and its rows: on a computer when the store
  * names this act (`structureWindow.blockId`), on a phone when toggled here or named by the store.
  */
-export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference, layout }: PracticeActBlockProps) {
+export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference, layout, inTabs = false }: PracticeActBlockProps) {
   const {
     toggleActCollapse, revealPracticeArticle, revealPracticeRow, addArticlesToPractice,
     openStructureWindow, closeStructureWindow,
@@ -95,7 +98,6 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
   const isPanel = layout === 'overview';
   // Studio, Struttura and PDF as buttons beside the title: the overview's panel; on a phone and in the index they are
   // entries of «⋯».
-  const toolsShown = isDesktop && !isIndex;
   // The act's tour, on the practice's first act and once the table's own tour has been seen (when it
   // is done it hands over to this one, `PracticeTable`). Asked once: `tryStartTour` is new each render.
   const isFirstAct = useAppStore((s) => s.practices.find((p) => p.id === practiceId)?.acts[0]?.id === act.id);
@@ -109,6 +111,11 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
   // dossier» (to the trash, with «Annulla»; the rows stay on the table): a removal from the table alone would come back
   // with the next re-sync.
   const { dossier: hostDossier, ids: dossierIds } = useActItemIds(act);
+  const variante = useVariante();
+  // A5, step 3 (Guglielmo and Luca, 26-11: «sì mi piace»): in a search's overview the act's head keeps its name and its
+  // «⋯»; Modalità studio, Struttura and PDF are entries of that menu, the arrows go down to the chips «Aperti». A
+  // dossier's tables keep the commands in the head, as before.
+  const toolsShown = isDesktop && !isIndex && !(variante === 'b' && isPanel && !hostDossier);
   // In a dossier's «Fonti» (LC86) a closed row has no text yet: its rubric comes from the act's index, read once per
   // act as the old list read it (`useActDetails`).
   const heldDossier = useAppStore((s) => (hostDossier ? s.dossiers.find((d) => d.id === hostDossier.id) : undefined));
@@ -136,7 +143,9 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
   useEffect(() => { report?.(act.id, shownKey ? shownKey.split('|') : []); }, [report, act.id, shownKey]);
   useEffect(() => () => report?.(act.id, []), [report, act.id]);
   const hiddenByFilter = query !== '' && shownArticles.length === 0;
-  const folded = act.isCollapsed || hiddenByFilter;
+  // An act in the tabs has no fold of its own (its heading is the tab): a fold kept from before does not hide it.
+  // In the tabs, or in «lettura pulita», the act has no fold of its own: a fold kept from before does not hide it.
+  const folded = (act.isCollapsed && !inTabs && !(isDesktop && isPanel && !simple && !hostDossier && variante === 'b')) || hiddenByFilter;
   // An act the filter closed opens on its heading as any other: the filter goes, and the act opens.
   const toggleAct = () => {
     if (!hiddenByFilter) {
@@ -188,6 +197,49 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
   const active = activeKey ? byKey.get(activeKey) : undefined;
   const current = query ? (active && shownArticles.includes(active) ? active : shownArticles[0]) : (active || act.articles[0]);
   const studyArticle = (studyKey && byKey.get(studyKey)) || current;
+  // The reading's address (F5): the article this act shows, when it is the one act drawn on the search page.
+  const addressed = !hostDossier && !bound && !isIndex && (inTabs || alone);
+  useReadingAddress(addressed && current ? articleDeepLinkValue(current.norma_data) : null, addressed);
+  const oneAtATime = isDesktop && isPanel && !simple && !query && !hostDossier && act.articles.length > 1;
+  // Many articles open (Luca 27-11): the chips scroll sideways; the one read is brought into their view, by the row's own
+  // scroll (not `scrollIntoView`, which would move the page too).
+  const chipsRef = useRef<HTMLUListElement>(null);
+  // Said to the stylesheet: each edge fades only while chips are out of view on that side.
+  const markFades = useCallback(() => {
+    const list = chipsRef.current;
+    if (!list) return;
+    list.dataset.fadeStart = String(list.scrollLeft > 0);
+    list.dataset.fadeEnd = String(list.scrollLeft + list.clientWidth < list.scrollWidth - 1);
+  }, []);
+  useEffect(() => {
+    const list = chipsRef.current;
+    if (!list) return undefined;
+    markFades();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(markFades);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [act.articles.length, markFades]);
+  useEffect(() => {
+    const list = chipsRef.current;
+    const chip = list?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (!list || !chip || list.scrollWidth <= list.clientWidth) return;
+    const left = chip.offsetLeft - list.offsetLeft;
+    if (left < list.scrollLeft || left + chip.offsetWidth > list.scrollLeft + list.clientWidth) {
+      list.scrollLeft = left - (list.clientWidth - chip.offsetWidth) / 2;
+    }
+  }, [activeKey]);
+  // «Lettura pulita» (Luca 26-11): in a search's overview with variant B, a name is said once — the tab names the act,
+  // the chip and the text's own heading name the article —, and the act's arrows read «Vai a…».
+  // Luca 27-11: the «lettura semplice» too (one act, one article): one look for every sheet of the search.
+  const banco = isDesktop && isPanel && !hostDossier && variante === 'b';
+  // The head's places for the open article's bar and row (`actHeadSlots`), in the «lettura pulita» only.
+  const [statusSlot, setStatusSlot] = useState<HTMLElement | null>(null);
+  const [headStatusSlot, setHeadStatusSlot] = useState<HTMLElement | null>(null);
+  const [toolsSlot, setToolsSlot] = useState<HTMLElement | null>(null);
+  // The way to the act's recitals, for the entry of «Altre azioni» (`RecitalsOpener` holds it while the act has them).
+  const openRecitals = useRef<(() => void) | null>(null);
+
   // Study Mode's tools write notes keyed by the article, not the version: never on a past text (gotcha 32).
   const isLocked = (article: ArticleData | undefined) =>
     !article || describeVersion(article.validity, article.norma_data).readOnly;
@@ -249,12 +301,15 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
   const showNavigation = (allArticleIds && allArticleIds.length > 1) || act.articles.length > 1;
   // Where the selector stands (LC70, Luca): with one article at the end of its status line, the rule under both; with
   // more, on a computer, at the right of the act's heading; on a phone with more, first in the index's line.
-  const navigation = (className: string) => (
+  const navigation = (className: string, jumpLabel?: string, framed?: boolean) => (
     <ArticleNavigation
       className={className}
+      jumpLabel={jumpLabel}
+      framed={framed}
+      index={framed && act.norma.urn ? { open: structureOpen, id: structureId, onToggle: toggleStructure } : undefined}
       allArticleIds={allArticleIds}
       loadedArticleIds={filterLoadedIdsForAnnex(loadedArticleIds, currentAnnex)}
-      activeArticleId={current?.norma_data.numero_articolo || null}
+      activeArticleId={current ? articleNumberId(current.norma_data) || null : null}
       loadingArticleId={loadingArticle}
       onNavigate={(number) => {
         revealPracticeArticle(practiceId, act.id, currentAnnex ? `all${currentAnnex}:${number}` : number);
@@ -268,12 +323,122 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
       Caricamento…
     </span>
   );
-  const navInHead = showNavigation && !simple && toolsShown;
-  const statusEnd = simple && (showNavigation || loadingArticle)
-    ? <>{loadingStatus}{showNavigation && navigation('-mr-3 shrink-0 md:-mr-1')}</>
+  // Spike (scrivania), variant B: the selector in the act's heading with one article too (the bar shares the reader's
+  // width with the panel beside the text); the loading stays at the end of the status line.
+  const navInHead = showNavigation && toolsShown && (!simple || variante === 'b');
+  const statusEnd = simple && !banco && ((showNavigation && !navInHead) || loadingArticle)
+    ? <>{loadingStatus}{showNavigation && !navInHead && navigation('-mr-3 shrink-0 md:-mr-1')}</>
     : undefined;
 
+  // The articles' bar (the chips «Aperti», the loading, the arrows): under the head, or in it for an act in the tabs.
+  const barInner = (
+    <>
+              {showNavigation && !navInHead && navigation(banco ? 'shrink-0' : '-ml-3 shrink-0 md:-ml-1', undefined, banco)}
+              {/* A compact index, with more than one article: one alone says nothing it does not say below (R3). */}
+              {/* Not in a dossier's «Fonti» (LC86): its rows are right below, the chips would repeat them. */}
+              {/* In «lettura pulita» the chips are there with one article too (Luca 27-11): every act's line reads the same. */}
+              {/* No «Aperti» in the «lettura pulita» (Luca 28-11): the articles are gone through with the stepper and chosen
+                  in the structure its number opens, where the open ones are marked. */}
+              {oneAtATime && !banco && <span data-banco-label="" className="shrink-0 text-xs text-slate-500 dark:text-slate-400">Aperti</span>}
+              {act.articles.length > 1 && !hostDossier && (
+                <ul ref={chipsRef} onScroll={markFades} aria-label={`Articoli sul tavolo di ${heading}`} className={cn('practice-act-index flex min-w-0 flex-1 items-center gap-1 overflow-x-auto md:flex-wrap md:overflow-visible', HIDDEN_SCROLLBAR)}>
+                  {articleChips(act.articles).map(({ key, label, full }) => {
+                    return (
+                      <li key={key} className="shrink-0">
+                        {/* bare-button: a chip of the act's index, the current one marked (`aria-current`). */}
+                        <button
+                          type="button"
+                          onClick={() => revealPracticeRow(practiceId, act.id, key)}
+                          aria-current={key === activeKey ? 'true' : undefined}
+                          aria-label={full}
+                          title={full}
+                          className={cn(
+                            'min-h-[44px] rounded-md px-2 font-medium transition-colors md:min-h-0 md:py-0.5',
+                            // 14 px in a dossier's «Lettura» (LC55); the Corpus keeps its 12.
+                            hostDossier ? 'text-sm' : 'text-xs',
+                            // Inset: the row scrolls sideways on a phone and would clip a ring drawn outside the chip.
+                            'focus-visible:outline-none ',
+                            key === activeKey
+                              ? 'bg-slate-200/70 text-slate-900 dark:bg-slate-800 dark:text-slate-50'
+                              : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800',
+                          )}
+                        >
+                          {label}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {loadingStatus}
+              {/* The act's article stepper after the chips: one outlined box, ‹ Art. N › (Luca 27-11: «Vai a…» did not read as one). */}
+              {/* The open article's tools, drawn here by its bar (`actHeadSlots`), before the stepper: one line (Luca 28-11). */}
+              {/* No switch for the panel: on the web it is always beside the text (Luca 28-11). */}
+    </>
+  );
+  // A5, «lettura pulita»: an act in the tabs has one line over its text — its reference, the chips, «Vai a…», «⋯».
+  const structurePanel = (
+    <TreeViewPanel
+        id={structureId}
+        isOpen={structureOpen}
+        onClose={isDesktop ? closeStructureWindow : closeDrawer}
+        treeData={treeData || []}
+        urn={act.norma.urn || ''}
+        title={structureTitle(heading)}
+        quiet={banco}
+        loadedArticles={loadedArticleIds}
+        activeArticle={current ? getUniqueArticleId(current) : undefined}
+        onArticleSelect={(articleNumber, targetAnnex) => openArticle(articleNumber, targetAnnex)}
+        annexes={treeMetadata?.annexes}
+        currentAnnex={currentAnnex}
+        rubriche={rubriche}
+        abrogati={abrogati}
+        rubricheParts={rubricheParts}
+    />
+  );
+  // «Lettura pulita» (Luca 28-11): the one row of commands over the text, in the act's place of a head — the stepper, the open
+  // articles' chips, the article's tools (drawn here by its bar), the PDF and the removal — and under it the structure. The
+  // open article's column hosts it as its first line (`actHeadSlots`), so the panel's tabs start at its height.
+  const [hostedBar, setHostedBar] = useState(false);
+  // The act's heading line (F11, collaudo T166: on a computer the «lettura pulita» had no estremi and no version, a phone
+  // had both): the act's estremi, unless the tab's name says them already, and the open article's version, drawn here
+  // by its bar (`headStatus`) while the panel is beside the text.
+  // Estremi say a date or a number; a bare «c.c.» (a code whose decree the source did not name) adds nothing to the tab.
+  const identityText = actIdentity(act.norma);
+  const identity = /\d/.test(identityText) && identityText !== heading ? identityText : '';
+  // No estremi and no version (a bare code, the panel closed): the line is hidden, not 4 px of nothing.
+  const actHeadLine = banco && (
+    <div data-act-head-line="" className="flex min-w-0 flex-wrap items-center gap-x-2 pt-1 text-sm text-slate-600 dark:text-slate-400 [&:not(:has(>[title])):has(>[data-head-line-status]:empty)]:hidden">
+      {identity && <span className="min-w-0 truncate" title={identity}>{identity}</span>}
+      {/* The dot only between two things: not while the version's place is empty (a text with no version, the panel closed). */}
+      {identity && <span aria-hidden className="text-slate-400 dark:text-slate-600 [&:has(+[data-head-line-status]:empty)]:hidden">·</span>}
+      <span ref={setHeadStatusSlot} data-head-line-status="" className="-m-[3px] flex min-w-0 items-center p-[3px]" />
+    </div>
+  );
+  const bancoBar = banco && (
+    <ActCommandBar
+      setStatusSlot={setStatusSlot}
+      head={actHeadLine}
+      setToolsSlot={setToolsSlot}
+      structure={structurePanel}
+    >
+      {barInner}
+    </ActCommandBar>
+  );
+  // The act's own commands (R5, G-812): out of the bar, entries of the open article's «Altre azioni» after its own.
+  const actItems: MenuItem[] = [
+    ...(hasRecitals(act.norma) ? [{ label: RECITALS_LABEL, icon: Quote, onSelect: () => openRecitals.current?.(), separatorBefore: true }] : []),
+    ...(act.norma.urn ? [{ label: 'Esporta PDF della norma', icon: FileDown, onSelect: () => onViewPdf(act.norma.urn as string), separatorBefore: !hasRecitals(act.norma) }] : []),
+    { label: "Rimuovi l'atto", icon: Trash2, danger: true, separatorBefore: !hasRecitals(act.norma) && !act.norma.urn, onSelect: () => removePracticeActWithUndo(practiceId, act.id) },
+  ];
+
+  // Not memoised: `bancoBar` is a new element every render, so a memo would be new every render too.
+  const headSlots: ActHeadSlots | null = banco
+    ? { status: statusSlot, headStatus: headStatusSlot, tools: toolsSlot, actItems, bar: hostedBar ? bancoBar : null, hostBar: setHostedBar }
+    : null;
   return (
+    <ActHeadSlotsContext.Provider value={headSlots}>
+    {banco && <RecitalsOpener act={act.norma} openRef={openRecitals} />}
     <section
       ref={setNodeRef}
       style={{
@@ -292,11 +457,12 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
       data-act-id={act.id}
       // A section of the page (R3: one level of paper, the practice's): its title and a hairline. In the overview's grid
       // a panel (U2): a hairline box on the page's own ground, no shadow.
-      className={cn('practice-act', isPanel && 'rounded-[8px] border border-slate-200 px-3 pb-2 dark:border-slate-800', layout !== 'phone' && PRACTICE_VT)}
+      className={cn('practice-act', isPanel && 'rounded-lg border border-slate-200 px-3 pb-2 dark:border-slate-800', layout !== 'phone' && PRACTICE_VT)}
     >
       {/* The sticky-row convention: opaque — the page's own ground —, over the rows it heads (and over an open
           row's sticky toolbar, which slides up under it as the row ends). */}
-      <header
+      {/* «Lettura pulita» (Luca 28-11): no head line of its own; its commands are the one row over the text (`bancoBar`). */}
+      {!banco && <header
         ref={headerRef}
         // Pinned at the top of its column from `md`: the find window opens under it (`ReadingRow`).
         data-pinned-head
@@ -320,7 +486,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
           aria-label={`Sposta ${heading}`}
           // Lettura semplice (LC28): one act, nothing to reorder.
           // 44 px to grab on a computer too (LC86); its reach goes into the panel's margin, the grip where it was.
-          className={cn(plain ? 'hidden' : 'hidden md:flex', 'min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-slate-300 hover:text-slate-500 md:-my-2 md:-ml-3 md:-mr-2 focus-visible:outline-none dark:text-slate-600')}
+          className={cn(plain || inTabs ? 'hidden' : 'hidden md:flex', 'min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-slate-300 hover:text-slate-500 md:-my-2 md:-ml-3 md:-mr-2 focus-visible:outline-none dark:text-slate-600')}
         >
           <GripVertical size={18} aria-hidden />
         </button>
@@ -344,7 +510,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
               }}
               // The act's title, in the reader's serif (R3): 22 px; 17 px in the index, a heading among its entries.
               className={cn(
-                'flex min-h-[44px] min-w-0 cursor-pointer items-center gap-2 rounded-md font-serif font-medium leading-tight text-slate-900 md:min-h-0 dark:text-white focus-visible:outline-none ',
+                'flex min-h-[44px] min-w-0 cursor-pointer items-center gap-2 rounded-md font-serif font-medium leading-tight text-slate-900 md:min-h-0 dark:text-slate-50 focus-visible:outline-none ',
                 isIndex ? 'text-[17px]' : 'text-[22px]',
               )}
             >
@@ -363,8 +529,8 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
           {/* On a phone only what the count does not say: the act's articles are its rows and its index, just below. The
               index says neither: its entries are the articles. */}
           {!isIndex && (
-            <p className={cn(plain ? 'ml-0' : 'ml-6', 'truncate text-sm text-slate-600 dark:text-slate-400', !formatNormaMeta(act.norma) && 'hidden md:block')}>
-              {formatNormaMeta(act.norma, act.articles.length)}
+            <p className={cn(plain || inTabs ? 'ml-0' : 'ml-6', 'truncate text-sm text-slate-600 dark:text-slate-400', !formatNormaMeta(act.norma) && 'hidden md:block')}>
+              {formatNormaMeta(act.norma, countArticles(act.articles))}
             </p>
           )}
         </div>
@@ -414,7 +580,9 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
                 </Button>
               </>
             )}
+            <RecitalsCommand act={act.norma} className={ACT_TOOL} />
           </div>}
+          {!toolsShown && <RecitalsCommand act={act.norma} compact={isDesktop ? 'sm' : 'lg'} className="shrink-0" />}
           <MenuButton
             label={`Azioni su ${heading}`}
             triggerClassName={ACT_MENU}
@@ -428,6 +596,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
                   description: current && studyLocked ? READ_ONLY_REASON : undefined,
                 },
                 ...(act.norma.urn ? [
+                  // In the «lettura pulita» the structure is a button of the head (Luca 28-11), not an entry here.
                   { label: 'Struttura della norma', icon: GitBranch, onSelect: toggleStructure },
                   { label: 'Esporta PDF della norma', icon: FileDown, onSelect: () => onViewPdf(act.norma.urn as string) },
                 ] : []),
@@ -445,26 +614,13 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
             <MoreHorizontal size={18} aria-hidden />
           </MenuButton>
         </div>
-      </header>
+      </header>}
+
+      {!hostedBar && bancoBar}
 
       {/* The index (LC77): in the card, under its heading, pushing the rows down; it does not close on a pick. Outside
           the folded part: a folded act still opens its structure. */}
-      <TreeViewPanel
-        id={structureId}
-        isOpen={structureOpen}
-        onClose={isDesktop ? closeStructureWindow : closeDrawer}
-        treeData={treeData || []}
-        urn={act.norma.urn || ''}
-        title={structureTitle(heading)}
-        loadedArticles={loadedArticleIds}
-        activeArticle={current ? getUniqueArticleId(current) : undefined}
-        onArticleSelect={(articleNumber, targetAnnex) => openArticle(articleNumber, targetAnnex)}
-        annexes={treeMetadata?.annexes}
-        currentAnnex={currentAnnex}
-        rubriche={rubriche}
-        abrogati={abrogati}
-        rubricheParts={rubricheParts}
-      />
+      {!banco && structurePanel}
 
       {!folded && isIndex && (
         <div className="py-1">
@@ -493,43 +649,11 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
         <div className="py-1">
           {/* The index on top (D3): one chip per row, then the act's arrows. */}
           {/* Lettura semplice (LC70): no line of its own; the selector and the loading are in the status line. */}
-          {!simple && ((act.articles.length > 1 && !hostDossier) || loadingArticle || (showNavigation && !navInHead)) && (
+          {!simple && !banco && ((act.articles.length > 1 && !hostDossier) || loadingArticle || (showNavigation && !navInHead)) && (
             // On a phone one row: the chips scroll sideways beside the arrows (R3: two rows of chips came before the text).
             // The arrows first, the left arrow's glyph on the text's edge (LC68: no empty half row before them).
-            <div className="flex items-center gap-x-3 gap-y-1 py-1 md:flex-wrap md:py-1.5">
-              {showNavigation && !navInHead && navigation('-ml-3 shrink-0 md:-ml-1')}
-              {/* A compact index, with more than one article: one alone says nothing it does not say below (R3). */}
-              {/* Not in a dossier's «Fonti» (LC86): its rows are right below, the chips would repeat them. */}
-              {act.articles.length > 1 && !hostDossier && (
-                <ul aria-label={`Articoli sul tavolo di ${heading}`} className={cn('practice-act-index flex min-w-0 flex-1 items-center gap-1 overflow-x-auto md:flex-wrap md:overflow-visible', HIDDEN_SCROLLBAR)}>
-                  {act.articles.map((article) => {
-                    const key = practiceArticleKey(article);
-                    return (
-                      <li key={key} className="shrink-0">
-                        {/* bare-button: a chip of the act's index, the current one marked (`aria-current`). */}
-                        <button
-                          type="button"
-                          onClick={() => revealPracticeRow(practiceId, act.id, key)}
-                          aria-current={key === activeKey ? 'true' : undefined}
-                          className={cn(
-                            'min-h-[44px] rounded-md px-2 font-medium transition-colors md:min-h-0 md:py-0.5',
-                            // 14 px in a dossier's «Lettura» (LC55); the Corpus keeps its 12.
-                            hostDossier ? 'text-sm' : 'text-xs',
-                            // Inset: the row scrolls sideways on a phone and would clip a ring drawn outside the chip.
-                            'focus-visible:outline-none ',
-                            key === activeKey
-                              ? 'bg-slate-200/70 text-slate-900 dark:bg-slate-800 dark:text-white'
-                              : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800',
-                          )}
-                        >
-                          {chipLabel(article)}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-              {loadingStatus}
+            <div data-banco-bar="" className="flex items-center gap-x-3 gap-y-1 py-1 md:flex-wrap md:py-1.5">
+              {barInner}
             </div>
           )}
 
@@ -544,7 +668,9 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
             </div>
           )}
 
-          {shownArticles.map((article) => {
+          {/* A5 (Luca 26-11): in a search's overview, an act with several articles reads one at a time, the one chosen in
+              the chips above (the last opened); the others wait in the chips, not stacked under it. */}
+          {shownArticles.filter((article) => !oneAtATime || article === current).map((article) => {
             const key = practiceArticleKey(article);
             const { numero_articolo: numero, allegato } = article.norma_data;
             return (
@@ -557,6 +683,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
                 onOpenStudyMode={() => openStudy(article)}
                 statusEnd={statusEnd}
                 rubrica={rubricaOf(article.norma_data)}
+                solo={banco}
                 annexSuggestion={annexes && openKeys.includes(key) ? (
                   <AnnexSuggestion
                     className="mb-3"
@@ -597,5 +724,6 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
         />
       )}
     </section>
+    </ActHeadSlotsContext.Provider>
   );
 }

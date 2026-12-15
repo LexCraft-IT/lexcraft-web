@@ -177,7 +177,7 @@ export function ContribPage() {
       {(job.status === 'completed' || (jobId === null && documentId != null)) && (
         <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="font-semibold text-slate-900 dark:text-white">Candidati estratti</h2>
+            <h2 className="font-semibold text-slate-900 dark:text-slate-50">Candidati estratti</h2>
             <Button variant="ghost" size="sm" onClick={reset}>Carica un altro</Button>
           </div>
           {candidatesError && (

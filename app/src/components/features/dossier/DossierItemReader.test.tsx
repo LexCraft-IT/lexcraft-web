@@ -13,7 +13,7 @@ import { DossierItemReader } from './DossierItemReader';
 import { appStore } from '../../../store/useAppStore';
 import { buildItemKey, uniqueArticleIdFromNorma } from '../../../utils/normaKeys';
 import { fixtureText } from '../../../utils/__fixtures__/articleTexts';
-import type { Highlight, NormaVisitata, Proposal } from '../../../types';
+import type { Annotation, Highlight, NormaVisitata, Proposal } from '../../../types';
 import { assistantService } from '../../../services/assistantService';
 import { assistantProposalsStore } from '../../../store/assistantProposals';
 import { CurrentDossierContext } from './currentDossier';
@@ -33,6 +33,17 @@ const highlight: Highlight = {
   startOffset: PLAIN.indexOf('risarcimento del danno'),
 };
 
+// A note beside the highlight: a block draws a sign only for more than the reader's plain highlights (the owners, 12 Dec 2026).
+const note: Annotation = {
+  id: 'n1',
+  normaKey: buildItemKey(norma),
+  articleId: uniqueArticleIdFromNorma(norma),
+  text: 'Vedi Cass. 2020',
+  createdAt: '2026-09-25',
+  anchorText: 'prestazioni corrispettive',
+  startOffset: PLAIN.indexOf('prestazioni corrispettive'),
+};
+
 describe('DossierItemReader — annotations on the text', () => {
   beforeEach(() => {
     vi.mocked(fetchArticleForNorma).mockResolvedValue({ article_text: RAW, norma_data: norma });
@@ -40,7 +51,7 @@ describe('DossierItemReader — annotations on the text', () => {
 
   it('marks the annotated comma with a sign that opens its annotations, where a highlight is removed', async () => {
     const removeHighlight = vi.fn();
-    appStore.setState({ highlights: [highlight], annotations: [], removeHighlight });
+    appStore.setState({ highlights: [highlight], annotations: [note], removeHighlight });
     const { container } = render(<DossierItemReader norma={norma} onOpenOnDashboard={() => {}} showToast={() => {}} />);
     const sign = await waitFor(() => {
       const found = container.querySelector<HTMLElement>('.vlx-sign[data-block="2"]');
@@ -49,7 +60,8 @@ describe('DossierItemReader — annotations on the text', () => {
     });
     fireEvent.click(sign);
     const dialog = await screen.findByRole('region', { name: /Annotazioni · Nei contratti/ });
-    fireEvent.click(within(dialog).getByRole('button', { name: /Rimuovi/ }));
+    // The note's «Rimuovi» comes first, the highlight's after it.
+    fireEvent.click(within(dialog).getAllByRole('button', { name: /Rimuovi/ }).at(-1)!);
     expect(removeHighlight).toHaveBeenCalledWith('h1');
   });
 

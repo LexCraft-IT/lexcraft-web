@@ -27,10 +27,18 @@ describe('the pages loaded with their route (P1)', () => {
   it('knows the code each address waits for', () => {
     expect(pageCodeFor('/pratiche')).toBe(PAGE_CODE.dossier);
     expect(pageCodeFor('/history')).toBe(PAGE_CODE.history);
+    expect(pageCodeFor('/segnalibri')).toBe(PAGE_CODE.bookmarks);
     expect(pageCodeFor('/forum')).toBe(PAGE_CODE.forum);
     expect(pageCodeFor('/forum/community')).toBe(PAGE_CODE.community);
+    expect(pageCodeFor('/forum/moderazione')).toBe(PAGE_CODE.moderation);
+    expect(pageCodeFor('/forum/profilo')).toBe(PAGE_CODE.forumProfile);
+    expect(pageCodeFor('/forum/profili/p1')).toBe(PAGE_CODE.forumPublicProfile);
     expect(pageCodeFor('/documents')).toBe(PAGE_CODE.documents);
     expect(pageCodeFor('/rassegne')).toBe(PAGE_CODE.rassegne);
+    expect(pageCodeFor('/rassegne/volumi')).toBe(PAGE_CODE.rassegneVolumes);
+    expect(pageCodeFor('/rassegne/volumi/96/20839')).toBe(PAGE_CODE.rassegneVolumes);
+    expect(pageCodeFor('/provvedimenti')).toBe(PAGE_CODE.measures);
+    expect(pageCodeFor('/provvedimenti/consob/delibera/2025-07-02/23623')).toBe(PAGE_CODE.measures);
     expect(pageCodeFor('/crediti')).toBe(PAGE_CODE.credits);
     expect(pageCodeFor('/collega-app')).toBe(PAGE_CODE.connectAiApp);
     expect(pageCodeFor('/work/scadenziario')).toBe(PAGE_CODE.opus);
@@ -50,9 +58,12 @@ describe('the pages loaded with their route (P1)', () => {
 
   it('are imported statically nowhere, so none comes back into the first chunk', () => {
     const pages = new Set([
-      'components/features/dossier/DossierPage', 'components/features/history/HistoryView',
-      'components/features/bulletin/BulletinBoardPage', 'components/features/bulletin/ForumCommunityPage',
-      'components/features/documents/DocumentReviewPage', 'components/features/rassegne/RassegneSearchPage', 'pages/CreditsPage', 'features/connections/ConnectAiAppPage',
+      'components/features/dossier/DossierPage', 'components/features/history/HistoryView', 'components/features/bookmarks/BookmarksPage',
+      'components/features/bulletin/BulletinBoardPage', 'components/features/bulletin/ForumCommunityPage', 'components/features/bulletin/ForumModerationPage',
+      'components/features/bulletin/ForumProfilePage', 'components/features/bulletin/ForumPublicProfilePage',
+      'components/features/documents/DocumentReviewPage', 'components/features/rassegne/RassegneSearchPage',
+      // the two pages are the entry's own re-exports, so only the entry is refused
+      'components/features/measures/MeasurePages', 'pages/CreditsPage', 'features/connections/ConnectAiAppPage',
       'components/features/planner/OpusPage', 'components/features/planner/OpusViews',
       'components/features/studia/ReviewHome',
       // A folder's index that would re-export one of them (the connections had one, with «Collega un'app AI»).

@@ -9,8 +9,8 @@ export const FOCUS_RING = 'focus:outline-none';
 /** Standard disabled state */
 export const DISABLED = 'disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none';
 
-/** Standard active (pressed) state, on buttons only */
-export const ACTIVE = 'active:scale-[0.97]';
+/** Standard active (pressed) state, on buttons only: it sinks 1 px («Pietra 2»); a raised button also drops its shadow (`active:shadow-none`). */
+export const ACTIVE = 'active:translate-y-px';
 
 /**
  * Hover lift, for a fine pointer only and never on a row or a list item (motion on something seen

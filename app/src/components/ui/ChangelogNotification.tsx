@@ -84,7 +84,7 @@ export function ChangelogNotification({ inBar = false }: { inBar?: boolean } = {
               'fixed z-[60] flex items-center gap-3 py-2 pl-4 pr-2 border w-max max-w-[calc(100vw-2rem)] md:max-w-md', CARD_RADIUS,
               'left-1/2 -translate-x-1/2 md:left-auto md:translate-x-0 md:right-8',
               FOOT_STACK_BOTTOM,
-              'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800',
+              'bg-card dark:bg-slate-900 border-slate-200 dark:border-slate-800',
               'text-slate-900 dark:text-slate-100 shadow-lg'
             )}
             style={footRoom > 0 ? ({ '--foot-bar': `${footRoom}px` } as CSSProperties) : undefined}

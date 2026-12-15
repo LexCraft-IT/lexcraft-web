@@ -5,6 +5,7 @@ import { Button } from '../../ui/Button';
 import type { SearchParams } from '../../../types';
 import { articleLink } from './articleLink';
 import { AddPassageToPratica } from './AddPassageToPratica';
+import { OpenInVolume } from './OpenInVolume';
 import { provenance } from './rassegnaFilters';
 import { anchorWord, excerptStart, findWords, type Span } from './searchExcerpt';
 import type { RassegnaRisultato } from './types';
@@ -43,7 +44,8 @@ interface Props {
 /**
  * One passage found by the page «Rassegne» (spec 2026-11-01-rassegne-search-page §3): where it sits,
  * the lines around the first word found with the words marked, the whole passage on request, the
- * articles it cites as links that open them, the source's credit. Draws an `<li>` (focusable, so
+ * articles it cites as links that open them, the source's credit, «Apri nel volume» (its chapter in the view
+ * «Volumi», at this passage). Draws an `<li>` (focusable, so
  * «Altri passi» can hand the focus to the first it brought): the caller owns the `<ul>`.
  */
 export const RassegnaResult = forwardRef<HTMLLIElement, Props>(function RassegnaResult({ passo, q, onOpenArticle, opened = false }, ref) {
@@ -91,6 +93,7 @@ export const RassegnaResult = forwardRef<HTMLLIElement, Props>(function Rassegna
           Apri sul portale del Massimario
         </a>
       </p>
+      <OpenInVolume passo={passo} className="mr-5" />
       <AddPassageToPratica passo={passo} />
     </li>
   );

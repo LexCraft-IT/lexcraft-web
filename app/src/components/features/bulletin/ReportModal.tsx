@@ -103,7 +103,7 @@ function ReportForm({ environmentId, onClose, onReported, setBusy }: ReportModal
               className="mt-0.5 w-4 h-4 text-primary-600 "
             />
             <span>
-              <span className="block font-medium text-slate-900 dark:text-white">{option.label}</span>
+              <span className="block font-medium text-slate-900 dark:text-slate-50">{option.label}</span>
               <span className="block text-sm text-slate-500 dark:text-slate-400">{option.description}</span>
             </span>
           </label>

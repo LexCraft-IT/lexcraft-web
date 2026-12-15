@@ -46,7 +46,7 @@ export function SubjectProgress({ materie, selected, onSelect }: SubjectProgress
               aria-pressed={on}
               onClick={() => onSelect(on ? undefined : row.materia)}
               className={cn(
-                'grid h-full w-full content-start gap-2 rounded-[8px] text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/60',
+                'grid h-full w-full content-start gap-2 rounded-lg text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/60',
                 SUBJECT_CARD_HEIGHT,
                 FOCUS_RING,
                 // The chosen one's border is twice as thick and its padding a pixel less, so nothing moves.

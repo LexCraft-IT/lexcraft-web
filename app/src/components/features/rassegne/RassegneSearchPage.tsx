@@ -3,7 +3,7 @@
  * (spec 2026-11-01-rassegne-search-page, G-404). A field, the passages found newest review first,
  * the articles each cites opening in the reader as a search would. The words go in a POST's body
  * (`searchRassegne`), never in the address; the last search is kept in memory for the way back from
- * an article (`searchMemory`).
+ * an article (`searchMemory`). Its other view, «Volumi» (`RassegneViews`), reads the volumes as books.
  */
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -16,9 +16,13 @@ import { FOCUS_RING, TOUCH_TARGET_RESPONSIVE } from '../../../constants/interact
 import { useAppStore } from '../../../store/useAppStore';
 import type { SearchParams } from '../../../types';
 import { RassegneError, searchRassegne } from '../../../services/rassegneService';
+import { ProblemNotice } from '../../../features/problems/ProblemNotice';
+import { problemFromError, type SourceProblem } from '../../../utils/sourceProblem';
+import { RASSEGNE_NOT_LOADED } from './rassegneProblems';
 import { MAX_QUERY_CHARS, MAX_WORDS, searchWords } from './rassegnaFilters';
 import { failureOf } from './useRassegne';
 import { RassegnaResult } from './RassegnaResult';
+import { RassegneViews } from './RassegneViews';
 import { rememberedSearch, rememberSearch, type RememberedSearch } from './searchMemory';
 
 type Archivio = 'civile' | 'penale';
@@ -29,7 +33,7 @@ type View =
   /** `refreshing`: another archive is being asked; the list stays, so the focus stays on the filter */
   | { kind: 'ready'; search: RememberedSearch; more: 'idle' | 'loading' | 'failed'; refreshing?: boolean }
   | { kind: 'no_store' }
-  | { kind: 'error'; busy: boolean };
+  | { kind: 'error'; busy: boolean; problem?: SourceProblem };
 
 const NOTICE = 'text-sm text-slate-600 dark:text-slate-400';
 const UNAVAILABLE = 'Le rassegne non sono disponibili al momento.';
@@ -100,7 +104,7 @@ function SearchPage({ chosen }: { chosen: string | null }) {
       if (keepList && prev.kind === 'ready') {
         return { kind: 'ready', search: { ...prev.search, archivio: asked.archivio }, more: 'idle', refreshing: true };
       }
-      return prev.kind === 'error' ? { kind: 'error', busy: true } : { kind: 'loading' };
+      return prev.kind === 'error' ? { kind: 'error', busy: true, problem: prev.problem } : { kind: 'loading' };
     });
     searchRassegne({ q: asked.q, ...(asked.archivio ? { archivio: asked.archivio } : {}) }).then(
       (data) => {
@@ -120,7 +124,7 @@ function SearchPage({ chosen }: { chosen: string | null }) {
         if (id !== request.current) return;
         console.error('[rassegne] search failed', { error: failureOf(err) });
         setLastError(err instanceof RassegneError ? err.status : undefined);
-        setView({ kind: 'error', busy: false });
+        setView({ kind: 'error', busy: false, problem: err instanceof RassegneError ? err.problem : problemFromError(err) });
       },
     );
   }, []);
@@ -185,6 +189,7 @@ function SearchPage({ chosen }: { chosen: string | null }) {
     // A `reading` page (U1): the field, the archives and the passages in one column at the reading measure.
     <PageFrame title="Rassegne" line="Cerca una o più parole in tutte le rassegne del Massimario della Cassazione." width="reading">
       <div className="flex flex-col gap-5">
+        <RassegneViews />
         <form role="search" onSubmit={submit} className="flex flex-col gap-1.5">
           <div className="flex items-end gap-2">
             <div className="min-w-0 flex-1">
@@ -221,8 +226,12 @@ function SearchPage({ chosen }: { chosen: string | null }) {
             </p>
           )}
           {view.kind === 'loading' && <p className={NOTICE}>Cerco nelle rassegne…</p>}
-          {view.kind === 'no_store' && <p className={NOTICE}>Le rassegne non sono ancora caricate su questa installazione.</p>}
-          {view.kind === 'error' && (
+          {view.kind === 'no_store' && <ProblemNotice problem={RASSEGNE_NOT_LOADED} />}
+          {/* The desktop app answered for itself (not connected, no network): its words, and its way on (T172). */}
+          {view.kind === 'error' && (view.problem?.kind === 'sign_in' || view.problem?.kind === 'app') && (
+            <ProblemNotice problem={view.problem} onRetry={retry} />
+          )}
+          {view.kind === 'error' && !(view.problem?.kind === 'sign_in' || view.problem?.kind === 'app') && (
             <div className="flex flex-wrap items-center gap-3">
               <p className={NOTICE}>{lastError === 429 ? TOO_MANY : UNAVAILABLE}</p>
               <Button variant="secondary" loading={view.busy} onClick={retry}>Riprova</Button>

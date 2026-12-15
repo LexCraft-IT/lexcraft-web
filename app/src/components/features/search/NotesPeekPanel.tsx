@@ -1,5 +1,6 @@
-import { useState, useMemo, useRef } from 'react';
-import { StickyNote, X, BookOpen, Download } from 'lucide-react';
+import { useContext, useEffect, useState, useMemo, useRef } from 'react';
+import { StickyNote, X, BookOpen, Download, MoreHorizontal } from 'lucide-react';
+import { MenuButton } from '../../ui/MenuButton';
 import type { Annotation } from '../../../types';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
@@ -7,6 +8,8 @@ import { Textarea } from '../../ui/Textarea';
 import { NoteCard } from './NoteCard';
 import { ReaderSpace } from './ReaderSpace';
 import { useNoteEditing } from '../../../hooks/useNoteEditing';
+import { InTab } from '../../../spike/inTab';
+import { cn } from '../../../lib/utils';
 
 export interface NotesPeekPanelProps {
     isOpen: boolean;
@@ -22,6 +25,10 @@ export interface NotesPeekPanelProps {
     onExportTxt: () => void;
     /** What the list says when there are no notes (default: the article's sentence). */
     emptyText?: string;
+    /** Spike (scrivania): a note started from the text (a selection, the note tool) is written here: the field takes the caret. */
+    focusOnAnchor?: boolean;
+    /** Spike (scrivania): «Vai al passo» on a note anchored to the text (the block's space has it today): shows its words. */
+    onGoToNote?: (id: string) => void;
 }
 
 /**
@@ -30,12 +37,14 @@ export interface NotesPeekPanelProps {
  * field; Esc and «Chiudi» close it and the focus goes back to the toolbar's button.
  */
 export function NotesPeekPanel({ isOpen, onClose, articleLabel, annotations, ...rest }: NotesPeekPanelProps) {
+    // Spike (scrivania): in a tab the tab itself says how many notes there are.
+    const inTab = useContext(InTab);
     return (
         <ReaderSpace
             open={isOpen}
             onClose={onClose}
             title={`Note su ${articleLabel}`}
-            line={annotations.length > 0 ? `${annotations.length} ${annotations.length === 1 ? 'nota' : 'note'}` : undefined}
+            line={!inTab && annotations.length > 0 ? `${annotations.length} ${annotations.length === 1 ? 'nota' : 'note'}` : undefined}
             icon={<StickyNote size={16} aria-hidden className="shrink-0 text-amber-500" />}
             className="max-w-xl"
         >
@@ -57,7 +66,10 @@ function PeekBody({
     onOpenStudyMode,
     onExportTxt,
     emptyText = 'Nessuna nota su questo articolo.',
+    focusOnAnchor = false,
+    onGoToNote,
 }: BodyProps) {
+    const inTab = useContext(InTab);
     const { editingId, editingText, setEditingText, startEdit, commitEdit, cancelEdit } = useNoteEditing(annotations, onUpdateNote);
     const [composerText, setComposerText] = useState('');
     // A button pressed that goes (a note removed) or turns off («Salva», the field emptied) would drop the focus to the
@@ -69,6 +81,9 @@ function PeekBody({
         listRef.current?.focus();
     };
     const [ownerFilter, setOwnerFilter] = useState<'all' | 'own' | 'imported'>('all');
+    useEffect(() => {
+        if (focusOnAnchor && noteAnchor) composerRef.current?.focus({ preventScroll: true });
+    }, [focusOnAnchor, noteAnchor]);
 
     const visibleNotes = useMemo(() => {
         if (ownerFilter === 'own') return annotations.filter((n) => !n.sourceSuggestionId);
@@ -88,22 +103,42 @@ function PeekBody({
 
     const hasImported = annotations.some((n) => !!n.sourceSuggestionId);
 
-    return (
-        <>
-            <div className="mb-2 flex flex-wrap items-center gap-1">
+    const studyButton = onOpenStudyMode && (
+        <Button variant="quiet" size="sm" className={inTab ? undefined : 'w-full'} onClick={() => { onOpenStudyMode(); onClose(); }}>
+            <BookOpen size={14} aria-hidden /> Apri in Modalità Studio
+        </Button>
+    );
+    // Luca 26-11: in the B panel the export and Study Mode are a «⋯» beside «Salva», not two buttons under the notes.
+    const notesMenu = (
+        <MenuButton
+                        label="Altre azioni sulle note"
+                        triggerClassName="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                        items={[
+                            { label: 'Esporta in .txt', icon: Download, onSelect: () => onExportTxt(), disabled: annotations.length === 0 },
+                            ...(onOpenStudyMode ? [{ label: 'Apri in Modalità Studio', icon: BookOpen, onSelect: () => { onOpenStudyMode(); onClose(); } }] : []),
+                        ]}
+                    >
+                        <MoreHorizontal size={16} aria-hidden />
+                    </MenuButton>
+    );
+    const head = (
+            <div data-spike-notes-head="" className="mb-2 flex flex-wrap items-center gap-1">
                 {hasImported && (['all', 'own', 'imported'] as const).map((key) => (
                     <Button key={key} size="sm" variant={ownerFilter === key ? 'primary' : 'quiet'} aria-pressed={ownerFilter === key} onClick={() => setOwnerFilter(key)}>
                         {key === 'all' ? 'Tutte' : key === 'own' ? 'Mie' : 'Importate'}
                     </Button>
                 ))}
-                <Button size="sm" variant="quiet" className="ml-auto" onClick={onExportTxt} disabled={annotations.length === 0}>
-                    <Download size={14} aria-hidden />
-                    Esporta in .txt
-                </Button>
+                {!inTab && (
+                    <Button size="sm" variant="quiet" className="ml-auto" onClick={onExportTxt} disabled={annotations.length === 0}>
+                        <Download size={14} aria-hidden />
+                        Esporta in .txt
+                    </Button>
+                )}
             </div>
-
-            <div ref={listRef} tabIndex={-1} className="max-h-[50vh] space-y-3 overflow-y-auto py-1 outline-none">
-                {visibleNotes.length === 0 && (
+    );
+    const list = (
+            <div ref={listRef} tabIndex={-1} data-spike-notes-list="" className="max-h-[50vh] space-y-3 overflow-y-auto py-1 outline-none">
+                {visibleNotes.length === 0 && !(inTab && annotations.length === 0) && (
                     <p className="text-sm text-slate-500 dark:text-slate-400 italic text-center py-6">
                         {annotations.length === 0
                             ? emptyText
@@ -115,6 +150,7 @@ function PeekBody({
                     <NoteGroup
                         label="Ancorate al testo"
                         notes={anchoredNotes}
+                        onGoTo={onGoToNote}
                         editingId={editingId}
                         editingText={editingText}
                         onStartEdit={startEdit}
@@ -139,19 +175,32 @@ function PeekBody({
                     />
                 )}
             </div>
-
-            <div className="mt-2 space-y-2 border-t border-slate-200 pt-3 dark:border-slate-800">
+    );
+    const composer = (
+            <div
+                data-spike-notes-composer=""
+                className={cn(
+                    // A note on words of the text has a surface of its own, as the margin's card (`NoteDraftCard`): the words and
+                    // their heading are not taken for the text beside it. A free note keeps the plain composer.
+                    noteAnchor && 'space-y-2 rounded-lg border border-amber-300 bg-card p-3 shadow-sm dark:border-amber-700 dark:bg-slate-900',
+                    !noteAnchor && (inTab ? 'space-y-2' : 'mt-2 space-y-2 border-t border-slate-200 pt-3 dark:border-slate-800'),
+                )}
+            >
                 {noteAnchor && (
-                    <div className="flex items-center gap-2 px-2.5 py-1.5 bg-amber-100/70 dark:bg-amber-900/30 rounded-md text-xs border border-amber-300/60 dark:border-amber-800/40">
-                        <StickyNote size={12} className="text-amber-600 dark:text-amber-400 shrink-0" />
-                        <span className="italic flex-1 truncate text-amber-800 dark:text-amber-300">
-                            Ancorata a: &ldquo;{noteAnchor.anchorText}&rdquo;
-                        </span>
-                        <IconButton size="sm" variant="quiet" onClick={onClearAnchor} title="Rimuovi ancoraggio" aria-label="Rimuovi ancoraggio" icon={<X aria-hidden />} />
+                    <div>
+                        <div className="flex items-center gap-2">
+                            <StickyNote size={14} aria-hidden className="shrink-0 text-amber-500" />
+                            <h4 className="flex-1 text-sm font-semibold text-slate-900 dark:text-slate-50">Nuova nota sul passo</h4>
+                            <IconButton size="sm" variant="quiet" onClick={onClearAnchor} title="Rimuovi ancoraggio" aria-label="Rimuovi ancoraggio" icon={<X aria-hidden />} />
+                        </div>
+                        {/* The words, in the app's type and not the text's serif italic; marked in the text too while this is open. */}
+                        <p className="mt-1 line-clamp-3 border-l-2 border-amber-400 pl-2 text-[13px] text-slate-700 dark:text-slate-300">
+                            &ldquo;{noteAnchor.anchorText}&rdquo;
+                        </p>
                     </div>
                 )}
 
-                <div className="flex items-end gap-2">
+                <div className={inTab ? 'space-y-2' : 'flex items-end gap-2'}>
                     <div className="min-w-0 flex-1">
                     <Textarea
                         ref={composerRef}
@@ -169,19 +218,29 @@ function PeekBody({
                         className="resize-none"
                     />
                     </div>
-                    <Button variant="primary" onClick={submitComposer} disabled={!composerText.trim()}>
-                        Salva
-                    </Button>
+                    {inTab ? (
+                        <div className="flex items-center gap-2">
+                            <span className="text-xs text-slate-500 dark:text-slate-400">⌘↵ per salvare</span>
+                            <span className="ml-auto">{notesMenu}</span>
+                            <Button variant="primary" size="sm" onClick={submitComposer} disabled={!composerText.trim()}>
+                                Salva
+                            </Button>
+                        </div>
+                    ) : (
+                        <Button variant="primary" onClick={submitComposer} disabled={!composerText.trim()}>
+                            Salva
+                        </Button>
+                    )}
                 </div>
 
-                {onOpenStudyMode && (
-                    <Button variant="quiet" size="sm" className="w-full" onClick={() => { onOpenStudyMode(); onClose(); }}>
-                        <BookOpen size={14} aria-hidden /> Apri in Modalità Studio
-                    </Button>
-                )}
+                {!inTab && studyButton}
             </div>
-        </>
     );
+    // In the margin (R4) the field comes first, where the eye is when the voice is read; with no note yet, the line
+    // that says how one is written stands before it, in the margin's own voice (no emptiness drawn large).
+    return inTab
+        ? <>{annotations.length === 0 && <p data-notes-empty="" className="mb-2">{emptyText}</p>}{composer}{hasImported && head}{list}</>
+        : <>{head}{list}{composer}</>;
 }
 
 // ───────────────────────── SUBCOMPONENTS ─────────────────────────
@@ -196,9 +255,10 @@ interface NoteGroupProps {
     onCommitEdit: () => void;
     onCancelEdit: () => void;
     onRemove: (id: string) => void;
+    onGoTo?: (id: string) => void;
 }
 
-function NoteGroup({ label, notes, editingId, editingText, onStartEdit, onChangeEdit, onCommitEdit, onCancelEdit, onRemove }: NoteGroupProps) {
+function NoteGroup({ label, notes, editingId, editingText, onStartEdit, onChangeEdit, onCommitEdit, onCancelEdit, onRemove, onGoTo }: NoteGroupProps) {
     return (
         <div className="space-y-2">
             <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
@@ -215,6 +275,7 @@ function NoteGroup({ label, notes, editingId, editingText, onStartEdit, onChange
                     onCommitEdit={onCommitEdit}
                     onCancelEdit={onCancelEdit}
                     onRemove={() => onRemove(note.id)}
+                    onGoTo={onGoTo ? () => onGoTo(note.id) : undefined}
                 />
             ))}
         </div>

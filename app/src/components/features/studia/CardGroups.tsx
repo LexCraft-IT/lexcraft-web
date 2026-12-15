@@ -40,7 +40,7 @@ function CardTile({ card, selected }: { card: Scheda; selected: boolean }) {
         to={`/learn/schede/${encodeURIComponent(card.id)}`}
         aria-current={selected ? 'true' : undefined}
         className={cn(
-          'flex h-full min-h-[44px] flex-col gap-2 rounded-[8px] border p-3.5 transition-colors',
+          'flex h-full min-h-[44px] flex-col gap-2 rounded-lg border p-3.5 transition-colors',
           FOCUS_RING,
           selected
             ? cn('border-2 bg-primary-50 dark:bg-primary-900/30', INK_BORDER)

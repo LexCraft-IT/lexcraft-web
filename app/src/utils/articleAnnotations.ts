@@ -11,7 +11,6 @@
  */
 import type { AiReviewState, Annotation, Highlight, HighlightProposal, ArticleDiscussionPassageSummary } from '../types';
 import type { ArticleStructure, StructureBlock } from './articleStructure';
-import { HIGHLIGHT_COLORS, type HighlightColor } from './highlightColors';
 import { aiReviewSummary, type AiReviewCounts } from './aiReview';
 import { GLOSS_WORDS } from '../constants/glossWords';
 
@@ -247,25 +246,15 @@ export function retiredSectionLabel(articleId: string): string | null {
 }
 
 /**
- * The highlights no block's sign shows: those of another section of the
+ * The highlights no block of the text holds: those of another section of the
  * article (the Brocardi Ratio and Spiegazione, no longer shown) and those whose text is no
  * longer where they were saved. They need a place of their own to be removed
- * from (LooseHighlightsList), since the signs cannot reach them.
+ * from (LooseHighlightsList), since the text cannot reach them.
  */
 export function highlightsWithoutSign(highlights: readonly Highlight[], groups: readonly BlockAnnotations[]): Highlight[] {
   const shown = new Set<Highlight>();
   for (const group of groups) for (const h of group.highlights) shown.add(h);
   return highlights.filter((h) => !shown.has(h));
-}
-
-/** The sign's dots: each highlight colour once, in order of appearance. */
-export function signColors(highlights: readonly Highlight[]): HighlightColor[] {
-  const out: HighlightColor[] = [];
-  for (const h of highlights) {
-    const color: HighlightColor = (HIGHLIGHT_COLORS as readonly string[]).includes(h.color) ? h.color : 'yellow';
-    if (!out.includes(color)) out.push(color);
-  }
-  return out;
 }
 
 /** A passage an application proposed (D7b), validated or not. */
