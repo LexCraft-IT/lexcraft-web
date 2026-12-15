@@ -157,21 +157,29 @@ function ActRecitals({ act, wanted, onBack }: { act: RecitalAct; wanted: string 
             {shown.length === 0 ? (
               <p className={QUIET}>Nessun considerando contiene queste parole.</p>
             ) : (
-              <ol ref={listRef} className="flex list-none flex-col">
+              // The page of a source (R6): a column at the reading measure, a rule between two recitals, the number in the
+              // margin on a computer «(47)», the page's own inset (as an article's comma numbers) — on a phone a small line over the text —, the copy at the right on hover.
+              <ol ref={listRef} className="flex max-w-reading list-none flex-col">
                 {shown.map((recital) => (
                   <li
                     key={recital.number}
                     data-recital={recital.number}
                     tabIndex={-1}
                     aria-labelledby={`considerando-${recital.number}`}
+                    data-opened={recital.number === opened ? '' : undefined}
                     className={cn(
-                      'scroll-mt-6 rounded-md border-b border-slate-200 px-2 py-4 outline-none dark:border-slate-800',
-                      recital.number === opened && 'bg-slate-200/70 dark:bg-slate-800',
+                      'group/recital relative scroll-mt-6 border-b border-slate-200 py-4 outline-none md:pl-14 dark:border-slate-800',
+                      // the recital asked for: a thin line at its left, not a filled box
+                      recital.number === opened && 'before:absolute before:-left-3 before:top-4 md:before:left-11 before:bottom-4 before:w-0.5 before:bg-slate-800 dark:before:bg-slate-200',
                     )}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <h2 id={`considerando-${recital.number}`} className="text-base font-semibold text-slate-900 dark:text-slate-50">
-                        {recitalUnitLabel(recital.number)}
+                    {/* the number in the margin, for the eye: the heading says it whole */}
+                    <span aria-hidden className="absolute left-0 top-[1.1rem] hidden w-10 text-right font-serif text-[17px] tabular-nums text-slate-400 md:block dark:text-slate-500">
+                      ({recital.number})
+                    </span>
+                    <div className="flex items-center justify-between gap-2 md:absolute md:right-0 md:top-3">
+                      <h2 id={`considerando-${recital.number}`} className="text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400">
+                        <span className="md:sr-only">{recitalUnitLabel(recital.number)}</span>
                       </h2>
                       <IconButton
                         size="sm"
@@ -179,10 +187,11 @@ function ActRecitals({ act, wanted, onBack }: { act: RecitalAct; wanted: string 
                         aria-label={`Copia la citazione del considerando ${recital.number}`}
                         title="Copia la citazione"
                         icon={<Copy aria-hidden />}
+                        className="md:opacity-0 md:transition-opacity md:group-hover/recital:opacity-100 md:group-focus-within/recital:opacity-100"
                       />
                     </div>
                     {/* The recital's text as it is, a paragraph a line: no character added, dropped or changed. */}
-                    <div data-recital-text="" className="space-y-2 font-serif text-[17px] leading-relaxed text-slate-800 dark:text-slate-200">
+                    <div data-recital-text="" className="space-y-2 font-serif text-[19px] leading-relaxed text-slate-800 md:pr-10 md:text-xl md:leading-normal dark:text-slate-200">
                       {recital.text.split('\n').map((line, i) => <p key={i}>{line}</p>)}
                     </div>
                   </li>
