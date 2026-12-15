@@ -5,6 +5,7 @@ import {
   describeNotice,
   formatDecisionCitation,
   formatDecisionDeposit,
+  decisionHeadingParts,
   formatDecisionHeading,
   formatDecisionShort,
   httpsUrl,
@@ -343,5 +344,17 @@ describe('formatDecisionDeposit', () => {
     expect(formatDecisionDeposit({ tipo: 'sentenza' })).toBe('Sentenza');
     expect(formatDecisionDeposit({ data_deposito: '2026-09-08' })).toBe("Depositata l'8 settembre 2026");
     expect(formatDecisionDeposit({})).toBeNull();
+  });
+});
+
+describe('decisionHeadingParts (R6: the frontispiece)', () => {
+  it('splits the heading into the court, its section, the title and what follows; the line is the heading', () => {
+    const civ = { corte: 'cassazione', archivio: 'civile', numero: 31310, anno: 2024 } as const;
+    const parts = decisionHeadingParts(civ, { sezione: 'U', tipo: 'sentenza', data_deposito: '2024-12-06' });
+    expect(parts).toMatchObject({ court: 'Corte di cassazione', section: 'Sezioni Unite civili', title: 'Sentenza n. 31310/2024' });
+    expect(parts.after).toEqual(['depositata il 6 dicembre 2024']);
+    expect(parts.line.join(' · ')).toBe(formatDecisionHeading(civ, { sezione: 'U', tipo: 'sentenza', data_deposito: '2024-12-06' }));
+    const cost = { corte: 'corte_costituzionale', numero: 242, anno: 2019 } as const;
+    expect(decisionHeadingParts(cost, { tipo: 'sentenza' })).toMatchObject({ section: null, title: 'Sentenza n. 242/2019', after: [] });
   });
 });

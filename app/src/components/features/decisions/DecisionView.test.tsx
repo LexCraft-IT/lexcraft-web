@@ -72,7 +72,7 @@ describe('DecisionView', () => {
     // The frontispiece (R6): the court and its section over the title, the title the decision's own name.
     expect(screen.getByText('Corte di cassazione')).toBeInTheDocument();
     expect(screen.getByText('Sez. VII penale')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 4, name: 'Sentenza n. 99999/2024' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 4, name: 'Sentenza n. 99999/2024' })).toHaveAccessibleDescription(/Corte di cassazione.*Sez\. VII penale/);
     expect(screen.getByText(/la Sez\. VII indicata è quella penale/)).toBeInTheDocument();
     expect(screen.getByText(/Fonte: Corte di cassazione/)).toBeInTheDocument();
   });

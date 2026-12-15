@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { AlertCircle, Copy, ExternalLink, FolderPlus, Link2, RotateCw, Search } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { buttonClassName } from '../../ui/buttonStyles';
@@ -99,6 +99,8 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
   title?: 'heading' | 'line';
 }) {
   const heading = decisionHeadingParts(answer.identita, answer.attributi);
+  // The court's line describes the title: focused after a choice, the decision is said with its court and section.
+  const courtId = useId();
   // The source's own page, only ever over https: the address comes from our server, built on fixed
   // bases, so this is defence in depth.
   const sourceUrl = httpsUrl(answer.fonte.url);
@@ -139,13 +141,13 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
         // in large, what follows it (the days, the parties, the ECLI) under a rule. The whole citation stays in the
         // window's frame and in «Copia citazione».
         <header data-decision-front="" className="space-y-1.5">
-          <p data-decision-court className="flex flex-wrap gap-x-2.5 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          <p id={courtId} data-decision-court className="flex flex-wrap gap-x-2.5 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
             <span>{heading.court}</span>
             {heading.section && <span className="font-medium normal-case tracking-normal">{heading.section}</span>}
           </p>
           {/* h4: the practice's name is an h3 and the acts' titles are h4 too. Focusable by script, so an entry that
               takes over from one merged into it can put the reader's focus on the decision. */}
-          <h4 tabIndex={-1} data-decision-heading className={cn('rounded focus:outline-none', PAGE_TITLE)}>
+          <h4 tabIndex={-1} data-decision-heading aria-describedby={courtId} className={cn('rounded focus:outline-none', PAGE_TITLE)}>
             {heading.title}
           </h4>
           {heading.after.length > 0 && (
@@ -268,9 +270,10 @@ function unreachableMessage(fonte: string): string {
   return 'La fonte non risponde in questo momento.';
 }
 
-/** The body of a decision, wherever it is drawn: a row, a window or the phone's reader. */
 /** «depositata il …» opening a line: «Depositata il …». */
 const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** The body of a decision, wherever it is drawn: a row, a window or the phone's reader. */
 
 export function DecisionView({
   answer, reference, onRetry, onChooseCandidate, onOpenPalette, actions, textSlot, noTextSlot, title,
