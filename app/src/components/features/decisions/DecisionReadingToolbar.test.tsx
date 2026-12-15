@@ -53,11 +53,15 @@ describe('DecisionReadingToolbar', () => {
       </div>,
     );
     const group = screen.getByRole('group', { name: 'Parti della decisione' });
-    const scrolled = vi.fn();
+    // The window moves (no scroller in jsdom), never the part by scrollIntoView (gotcha 34).
     const target = container.querySelector<HTMLElement>('section[data-label="Motivazione"]')!;
-    target.scrollIntoView = scrolled;
+    const intoView = vi.fn();
+    target.scrollIntoView = intoView;
+    const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => {});
     fireEvent.click(within(group).getByRole('button', { name: 'Motivazione' }));
-    expect(scrolled).toHaveBeenCalledWith({ block: 'start' });
+    expect(scrollBy).toHaveBeenCalledTimes(1);
+    expect(intoView).not.toHaveBeenCalled();
+    scrollBy.mockRestore();
     unmount();
     render(<DecisionReadingToolbar {...props} parts={['Motivazione']} />);
     expect(screen.queryByRole('group', { name: 'Parti della decisione' })).toBeNull();

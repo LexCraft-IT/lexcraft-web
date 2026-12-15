@@ -36,3 +36,18 @@ export function scrollToMiddle(el: HTMLElement, behavior: ScrollBehavior = 'auto
   const offset = Math.max(0, (scroller.clientHeight - at.height) / 2);
   scroller.scrollTo({ top: Math.max(0, scroller.scrollTop + at.top - box.top - offset), behavior });
 }
+
+/**
+ * Brings an element to the top of the scroller it reads in, under a bar pinned there (`below`, px: the bar's height and
+ * its own `top`), moving that scroller alone (gotcha 34). With no scroller, the window, by the same measure.
+ */
+export function scrollToTopUnder(el: HTMLElement, below: number, behavior: ScrollBehavior = 'auto'): void {
+  const scroller = overflowingParentOf(el);
+  const at = el.getBoundingClientRect();
+  if (!scroller) {
+    window.scrollBy({ top: at.top - below, behavior });
+    return;
+  }
+  const box = scroller.getBoundingClientRect();
+  scroller.scrollTo({ top: Math.max(0, scroller.scrollTop + at.top - box.top - below), behavior });
+}

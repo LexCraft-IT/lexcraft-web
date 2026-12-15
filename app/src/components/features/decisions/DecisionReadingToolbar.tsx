@@ -1,6 +1,7 @@
 import type { ReactNode, Ref } from 'react';
 import { cn } from '../../../lib/utils';
 import { Button } from '../../ui/Button';
+import { scrollToTopUnder } from '../../../utils/scrollParent';
 import { Z_INDEX } from '../../../constants/zIndex';
 import { NotesHighlightsButtons } from '../search/NotesHighlightsButtons';
 import { HighlighterButton } from '../search/HighlighterButton';
@@ -57,7 +58,12 @@ export function DecisionReadingToolbar({
   const jump = (bar: HTMLElement, label: string) => {
     const text = bar.closest('[data-spike-dectext]');
     const part = [...(text?.querySelectorAll<HTMLElement>('section.vlx-dec-block') ?? [])].find((s) => s.dataset.label === label);
-    part?.scrollIntoView({ block: 'start' });
+    if (!part) return;
+    // Under the bar, which is pinned at the top of the same column: its height and its own `top`, and a little air.
+    const pinnedTop = parseFloat(getComputedStyle(bar.closest<HTMLElement>('[data-pinned-head]') ?? bar).top) || 0;
+    const head = bar.closest<HTMLElement>('[data-pinned-head]')?.getBoundingClientRect().height ?? 0;
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? true;
+    scrollToTopUnder(part, pinnedTop + head + 8, still ? 'auto' : 'smooth');
   };
   return (
     <div data-pinned-head data-spike-toolbar="decision" className={cn('glass-toolbar sticky top-0 mb-4 flex flex-wrap items-center justify-end gap-1 rounded-t-lg border border-b-2 border-slate-200/50 bg-white/80 p-2 backdrop-blur-md dark:border-slate-800/50 dark:bg-slate-900/80', Z_INDEX.sticky)}>
@@ -65,7 +71,7 @@ export function DecisionReadingToolbar({
         // The parts first, the tools pushed to the end: one line, as the article's bar.
         <div data-decision-parts="" role="group" aria-label="Parti della decisione" className="mr-auto flex items-center gap-1">
           {parts.map((label) => (
-            <Button key={label} type="button" variant="quiet" size="sm" className="px-2" onClick={(e) => jump(e.currentTarget, label)}>
+            <Button key={label} type="button" variant="quiet" size="sm" className="h-8 px-2" onClick={(e) => jump(e.currentTarget, label)}>
               {label}
             </Button>
           ))}
@@ -88,8 +94,9 @@ export function DecisionReadingToolbar({
       <span data-spike-pens="" className="contents">
         {/* The highlighter (H1, A4), as in the article's bar. */}
         {/* No padding in height: its icon and the ink's bar under it fill the 32 px. */}
-        {/* With «A margine» beside it, the article's words: «Evidenzia», «Nota», «Glossa» (R5), no meanings' gear. */}
-        <HighlighterButton triggerClassName={cn(TOOL, 'py-0')} meaningsGear={!marginInTabs} labelled={marginInTabs} />
+        {/* With «A margine» beside it, the article's words: «Evidenzia», «Nota», «Glossa» (R5). The meanings' gear stays: the
+            decision's bar has no «⋯» to hold «Significati dei colori…». */}
+        <HighlighterButton triggerClassName={cn(TOOL, 'py-0')} labelled={marginInTabs} />
         <NoteToolButton gloss triggerClassName={TOOL} labelled={marginInTabs} />
       </span>
       {!marginInTabs && <DiscussionButton isOpen={isDiscussionOpen} onToggle={onToggleDiscussion} name="Glosse sulla decisione" />}
