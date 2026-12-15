@@ -875,7 +875,7 @@ html.annota-js .nota:not(.is-fatta) :is(.nota__segno, .nota__citazione, .nota__t
 .download__versione { margin: 0 0 var(--s-6); color: var(--c-grigio); }
 .download__colonne { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
 .download__col { padding: var(--s-5); }
-.download__col h3 { margin: 0 0 var(--s-3); }
+.download__col h4 { margin: 0 0 var(--s-3); }
 .download__col ol { margin: 0; padding-left: 1.3em; list-style: decimal; display: grid; gap: var(--s-2); }
 .download__col code { font-size: .9em; }
 .download__apri-h { margin: var(--s-7) 0 var(--s-3); }

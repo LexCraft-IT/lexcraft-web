@@ -673,6 +673,21 @@ describe('Sidebar — the user menu (spec D2)', () => {
     expect(screen.queryByRole('menu', { name: 'Menu utente' })).toBeNull();
   });
 
+  it('offers «Scarica l’app» on the web, opening lexcraft.it’s download section in a new tab; never in the app (T198)', async () => {
+    renderSidebar();
+    openUserMenu();
+    expect(screen.queryByRole('menuitem', { name: 'Scarica l’app' })).toBeNull();
+    cleanup();
+    surfaceAnswer.inApp = false;
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    renderSidebar();
+    openUserMenu();
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Scarica l’app' }));
+    expect(open).toHaveBeenCalledWith('https://lexcraft.it/#scarica', '_blank', 'noopener,noreferrer');
+    expect(screen.queryByRole('menu', { name: 'Menu utente' })).toBeNull();
+    open.mockRestore();
+  });
+
   it('opens «Crediti», the public page of the sources, and closes the menu (and the phone\'s menu)', () => {
     renderSidebar();
     openUserMenu();
