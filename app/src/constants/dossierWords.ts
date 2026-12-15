@@ -82,7 +82,11 @@ export interface DossierWords {
   createYourFirst: string;
   openIt: string;
   editIt: string;
-  aOne: string;
+  /** A dossier di studio's kind, as a card and an empty list name it: «Dossier di studio», «Nessun dossier di studio». */
+  studyKind: string;
+  noneOfStudy: string;
+  /** Its participle: «creato», «creata». */
+  created: string;
   chosenGone: string;
   goneChoose: string;
   restoreIn: string;
@@ -157,7 +161,9 @@ export const DOSSIER_WORDS: Record<Surface, DossierWords> = {
     createYourFirst: 'Crea il tuo primo dossier',
     openIt: 'Apri il dossier',
     editIt: 'Modifica dossier',
-    aOne: 'un dossier',
+    studyKind: 'Dossier di studio',
+    noneOfStudy: 'Nessun dossier di studio',
+    created: 'creato',
     chosenGone: 'Il dossier scelto non esiste più: scegline un altro.',
     goneChoose: 'Il dossier non esiste più: scegli dove ripristinare.',
     restoreIn: 'Dossier in cui ripristinare',
@@ -223,7 +229,9 @@ export const DOSSIER_WORDS: Record<Surface, DossierWords> = {
     createYourFirst: 'Crea la tua prima pratica',
     openIt: 'Apri la pratica',
     editIt: 'Modifica pratica',
-    aOne: 'una pratica',
+    studyKind: 'Pratica di studio',
+    noneOfStudy: 'Nessuna pratica di studio',
+    created: 'creata',
     chosenGone: 'La pratica scelta non esiste più: scegline un’altra.',
     goneChoose: 'La pratica non esiste più: scegli dove ripristinare.',
     restoreIn: 'Pratica in cui ripristinare',

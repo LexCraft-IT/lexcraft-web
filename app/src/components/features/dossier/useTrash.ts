@@ -96,7 +96,8 @@ export function useTrash() {
       // is no reason to ask.
       const ownGone = entry.kind === 'DOSSIER_ITEMS' && !appStore.getState().dossiers.some((d) => d.id === entry.dossierId);
       if (status === 409 && !targetDossierId && ownGone) {
-        return { kind: 'needs-target', message: messageOf(err) || words.goneChoose };
+        // The meaning is certain here: the surface's own words, not the server's (which says «pratica»).
+        return { kind: 'needs-target', message: words.goneChoose };
       }
       console.error('Failed to restore a trash entry:', entry.id, err);
       // The server's 409s are Italian by contract; anything else gets ours.

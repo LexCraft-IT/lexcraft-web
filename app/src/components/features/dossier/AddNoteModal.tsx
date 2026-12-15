@@ -36,8 +36,11 @@ export function AddNoteModal({ open, className, ...form }: Props) {
   );
 }
 
-function NoteForm({ onClose, onSave, heading = 'Aggiungi una nota alla pratica', confirmLabel = 'Aggiungi alla pratica', headingId }: Omit<Props, 'open' | 'className'> & { headingId: string }) {
+function NoteForm({ onClose, onSave, heading, confirmLabel, headingId }: Omit<Props, 'open' | 'className'> & { headingId: string }) {
   const words = useDossierWords();
+  // Closing, the host passes none: the surface's own, never a word of the other one for a frame.
+  heading ??= `Aggiungi una nota ${words.toThe}`;
+  confirmLabel ??= words.add;
   const [text, setText] = useState('');
   const [saving, setSaving] = useState(false);
 

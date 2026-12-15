@@ -18,8 +18,8 @@ describe('AddNoteModal — saving', () => {
     const onClose = vi.fn();
     render(<AddNoteModal open onClose={onClose} onSave={async () => false} />);
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Una nota lunga e preziosa' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi alla pratica' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Aggiungi alla pratica' })).not.toBeDisabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi al dossier' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Aggiungi al dossier' })).not.toBeDisabled());
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByRole('textbox')).toHaveValue('Una nota lunga e preziosa');
   });
@@ -49,7 +49,7 @@ describe('AddNoteModal in the page (LC125, L-73)', () => {
     const command = screen.getByRole('button', { name: 'Nota' });
     command.focus();
     fireEvent.click(command);
-    const region = screen.getByRole('region', { name: 'Aggiungi una nota alla pratica' });
+    const region = screen.getByRole('region', { name: 'Aggiungi una nota al dossier' });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(region);
     fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape' });

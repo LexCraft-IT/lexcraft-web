@@ -52,7 +52,8 @@ describe('useTrash', () => {
   it('asks for a dossier when the entry’s own is gone', async () => {
     appStore.setState({ dossiers: [] });
     list.mockResolvedValue([entry()]);
-    restoreCall.mockRejectedValue({ status: 409, message: 'Il dossier non esiste più: scegli dove ripristinare.' });
+    // the server's own words say «pratica»: the web shows its own
+    restoreCall.mockRejectedValue({ status: 409, message: 'La pratica non esiste più: scegli dove ripristinare.' });
     const { result } = renderHook(() => useTrash());
     await waitFor(() => expect(result.current.entries).toHaveLength(1));
     let outcome;

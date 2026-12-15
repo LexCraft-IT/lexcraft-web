@@ -156,7 +156,7 @@ describe('DossierPage: the import in the page (LC107, L-73)', () => {
     render(<MemoryRouter initialEntries={[link([note])]}><DossierPage /></MemoryRouter>);
     const region = await screen.findByRole('region', { name: 'Importa un dossier' });
     // Over the list: here an empty one, whose words follow (no search is drawn over an empty list, R8).
-    expect(region.compareDocumentPosition(screen.getByRole('heading', { name: /^Nessuna pratica/ })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(region.compareDocumentPosition(screen.getByRole('heading', { name: /^Nessun dossier/ })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.keyDown(within(region).getByRole('button', { name: 'Importa' }), { key: 'Escape' });
     expect(screen.queryByRole('region', { name: 'Importa un dossier' })).toBeNull();

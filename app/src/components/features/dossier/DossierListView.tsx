@@ -516,7 +516,7 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
               <EmptyState
                 variant="dossier"
                 art="dossier-vuoti"
-                title={practiceForm ? words.noneYet : sectionKind ? `Nessuna ${kindLabel(sectionKind).toLowerCase()}` : words.noneCreated}
+                title={practiceForm ? words.noneYet : sectionKind === 'studio' ? words.noneOfStudy : sectionKind ? `Nessuna ${kindLabel(sectionKind).toLowerCase()}` : words.noneCreated}
                 description={practiceForm
                   ? 'Una pratica tiene insieme cliente, procedimento, termini, documenti e fonti. Creala dal cliente: i termini si calcolano dall’udienza.'
                   : words.yoursHere}
