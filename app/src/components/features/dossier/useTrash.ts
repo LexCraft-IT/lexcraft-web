@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { trashService, type TrashEntry } from '../../../services/trashService';
 import { appStore, useAppStore } from '../../../store/useAppStore';
 import { invalidateArticleCards } from '../../../utils/articleCardsCache';
+import { useDossierWords } from '../../../hooks/useDossierWords';
 
 /** What a restore came to: back, a dossier to choose (its own is gone), or refused, in Italian. */
 export type RestoreOutcome =
@@ -15,7 +16,6 @@ const messageOf = (err: unknown) => (err as { message?: string } | null)?.messag
 const isCourseKind = (kind: TrashEntry['kind']) => kind === 'LINGO_CORSO' || kind === 'LINGO_CORSO_MODULO';
 
 export const GONE_FROM_TRASH = 'Non è più nel cestino: forse è già stato ripristinato o è scaduto.';
-const TARGET_GONE = 'La pratica scelta non esiste più: scegline un’altra.';
 
 /**
  * With a dossier chosen, a 404 is the entry gone or that dossier gone: the trash, read again, tells
@@ -36,6 +36,8 @@ async function goneFromTrash(id: string): Promise<boolean> {
  * the dossier it went back to, so the page shows what the server has (gotcha 17).
  */
 export function useTrash() {
+  // The place restored to, in the surface's word (`constants/dossierWords.ts`).
+  const words = useDossierWords();
   const [entries, setEntries] = useState<TrashEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const refreshDossier = useAppStore((s) => s.refreshDossier);
@@ -88,19 +90,19 @@ export function useTrash() {
         drop(entry.id);
         return { kind: 'failed', message: GONE_FROM_TRASH };
       }
-      if (status === 404) return { kind: 'needs-target', message: TARGET_GONE };
+      if (status === 404) return { kind: 'needs-target', message: words.chosenGone };
       // Only when the entry's own dossier is really gone: the server answers 409
       // for ids taken again too (an entry restored meanwhile is a 404), and that
       // is no reason to ask.
       const ownGone = entry.kind === 'DOSSIER_ITEMS' && !appStore.getState().dossiers.some((d) => d.id === entry.dossierId);
       if (status === 409 && !targetDossierId && ownGone) {
-        return { kind: 'needs-target', message: messageOf(err) || 'La pratica non esiste più: scegli dove ripristinare.' };
+        return { kind: 'needs-target', message: messageOf(err) || words.goneChoose };
       }
       console.error('Failed to restore a trash entry:', entry.id, err);
       // The server's 409s are Italian by contract; anything else gets ours.
       return { kind: 'failed', message: status === 409 && messageOf(err) ? messageOf(err)! : 'Impossibile ripristinare. Riprova.' };
     }
-  }, [refreshDossier]);
+  }, [refreshDossier, words]);
 
   const purge = useCallback(async (entry: TrashEntry): Promise<boolean> => {
     try {

@@ -7,6 +7,7 @@ import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { IconButton } from '../../ui/IconButton';
 import { Input } from '../../ui/Input';
+import { useDossierWords } from '../../../hooks/useDossierWords';
 
 interface Props {
   dossierId: string;
@@ -32,6 +33,7 @@ interface Props {
 export function FontiToolbar({
   dossierId, active, query, onQuery, shown, total, selecting, onSelecting, selectedCount, onMove, onRemove, inputRef,
 }: Props) {
+  const words = useDossierWords();
   const [moving, setMoving] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const barId = useId();
@@ -73,7 +75,7 @@ export function FontiToolbar({
               }
             }}
             placeholder="Filtra le fonti… ( / )"
-            aria-label="Filtra le fonti della pratica"
+            aria-label={`Filtra le fonti ${words.of}`}
             aria-keyshortcuts="/"
             // Room on the right for «Svuota il filtro».
             className="pr-11"
@@ -126,7 +128,7 @@ export function FontiToolbar({
             className="whitespace-nowrap text-red-700 hover:text-red-800 dark:text-red-300 dark:hover:text-red-200"
             icon={<FolderMinus size={16} aria-hidden />}
           >
-            Togli dalla pratica
+            Togli {words.fromThe}
           </Button>
         </Card>
         <Expand id={moveId} open={selecting && moving} onClose={() => setMoving(false)}>

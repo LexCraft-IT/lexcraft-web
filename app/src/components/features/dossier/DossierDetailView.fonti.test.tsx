@@ -68,7 +68,7 @@ const rowOf = (act: typeof L24, numero: string) => {
   if (!held || !article) return null;
   return document.querySelector<HTMLElement>(`[data-practice-row="${articleRowKey(table.id, held.id, practiceArticleKey(article))}"]`);
 };
-const field = () => screen.getByRole('textbox', { name: 'Filtra le fonti della pratica' });
+const field = () => screen.getByRole('textbox', { name: 'Filtra le fonti del dossier' });
 const filter = (value: string) => fireEvent.change(field(), { target: { value } });
 const actToggle = (numero: string) => screen.getByRole('region', { name: new RegExp(`n\\. ${numero}$`) })
   .querySelector<HTMLElement>('h3 [role="button"]')!;
@@ -261,12 +261,12 @@ describe('«Seleziona» on «Fonti» (LC88)', () => {
     expect(screen.getByText('2 selezionati')).toHaveAttribute('role', 'status');
   });
 
-  it('«Togli dalla pratica» sends the ticked entries to the trash at once, no question, and «Annulla» puts them back', async () => {
+  it('«Togli dal dossier» sends the ticked entries to the trash at once, no question, and «Annulla» puts them back', async () => {
     renderPage();
     fireEvent.click(screen.getByRole('button', { name: 'Seleziona' }));
     tick(rowOf(L24, '5'));
     tick(rowOf(L49, '1'));
-    fireEvent.click(screen.getByRole('button', { name: 'Togli dalla pratica' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Togli dal dossier' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     await waitFor(() => expect(toast?.message).toBe('2 elementi rimossi'));
     expect(dossierService.trashItems).toHaveBeenCalledWith('dos-1', ['n24-5', 'n49-1']);
@@ -282,7 +282,7 @@ describe('«Seleziona» on «Fonti» (LC88)', () => {
     renderPage();
     fireEvent.click(screen.getByRole('button', { name: 'Seleziona' }));
     tick(rowOf(L24, '5'));
-    fireEvent.click(screen.getByRole('button', { name: 'Togli dalla pratica' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Togli dal dossier' }));
     await waitFor(() => expect(toast?.message).toBe('Elemento rimosso'));
     // still there, «Non nel dossier», while «Annulla» can put it back
     await waitFor(() => expect(within(rowOf(L24, '5')!).getByText('Non nel dossier')).toBeInTheDocument());

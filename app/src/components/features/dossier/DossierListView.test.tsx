@@ -556,7 +556,7 @@ describe('DossierListView — cards and the empty list (S7c)', () => {
     sectionStore.setState({ section: 'gymnasium', dossierKind: 'studio' });
     render(<MemoryRouter><DossierListView onSelect={() => {}} showToast={() => {}} /></MemoryRouter>);
     const empty = screen.getByRole('heading', { name: 'Nessuna pratica di studio' }).closest<HTMLElement>('[data-variant="dossier"]')!;
-    expect(within(empty).getByRole('button', { name: 'Crea la tua prima pratica' })).toBeInTheDocument();
+    expect(within(empty).getByRole('button', { name: 'Crea il tuo primo dossier' })).toBeInTheDocument();
     expect(within(empty).queryByRole('button', { name: 'Importa da un file' })).toBeNull();
   });
 });
@@ -618,7 +618,7 @@ describe('DossierListView — one «Nuova pratica», and the practices by deadli
     const onSelect = vi.fn();
     appStore.setState({ dossiers: [], createDossier: vi.fn().mockResolvedValue('new-id') });
     render(<MemoryRouter><DossierListView onSelect={onSelect} showToast={() => {}} /></MemoryRouter>);
-    fireEvent.click(screen.getByRole('button', { name: 'Crea la tua prima pratica' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Crea il tuo primo dossier' }));
     fireEvent.change(screen.getByPlaceholderText('Nome della pratica…'), { target: { value: 'GDPR' } });
     fireEvent.click(screen.getByRole('button', { name: 'Crea' }));
     await waitFor(() => expect(onSelect).toHaveBeenCalledWith('new-id'));

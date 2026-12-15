@@ -56,6 +56,8 @@ import { PracticeDeadlineList } from '../work/PracticeDeadlineList';
 import { termOf, TERM_NEAR_DAYS } from '../work/term';
 import { ReadError } from '../work/WorkRegisterParts';
 import { FilterChip, FILTER_CHIP_ROW } from '../../ui/FilterChip';
+import { useDossierWords } from '../../../hooks/useDossierWords';
+import type { DossierWords } from '../../../constants/dossierWords';
 
 type ToastType = 'success' | 'error' | 'info' | 'warning';
 
@@ -81,15 +83,15 @@ const DEADLINE_FILTERS: { id: DeadlineFilter; label: string }[] = [
   { id: 'week', label: 'Questa settimana' },
   { id: 'none', label: 'Senza eventi' },
 ];
-const ORDER_LIST_LABEL: Record<PracticeOrder, string> = {
-  due: 'Pratiche, dalla scadenza più vicina',
-  updated: 'Pratiche, dalla più recente',
-  name: 'Pratiche, in ordine di nome',
-};
+const orderListLabel = (w: DossierWords): Record<PracticeOrder, string> => ({
+  due: `${w.Plural}, dalla scadenza più vicina`,
+  updated: `${w.Plural}, ${w.fromRecent}`,
+  name: `${w.Plural}, in ordine di nome`,
+});
 
 /** «5 pratiche aperte: 1 termine scaduto, 1 compito scaduto, 2 scadenze entro sette giorni.»: the list in one sentence, under the title. */
-function deadlineSummary(open: number, overdue: number, near: number, expiredTasks: number): string {
-  const practices = `${open} ${open === 1 ? 'pratica aperta' : 'pratiche aperte'}`;
+function deadlineSummary(w: DossierWords, open: number, overdue: number, near: number, expiredTasks: number): string {
+  const practices = w.openCount(open);
   const parts = [
     overdue > 0 ? `${overdue} ${overdue === 1 ? 'termine scaduto' : 'termini scaduti'}` : '',
     expiredTasks > 0 ? `${expiredTasks} ${expiredTasks === 1 ? 'compito scaduto' : 'compiti scaduti'}` : '',
@@ -99,6 +101,7 @@ function deadlineSummary(open: number, overdue: number, near: number, expiredTas
 }
 
 export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTrash, onTrashChanged }: Props) {
+  const words = useDossierWords();
   const { dossiers, updateDossier } = useAppStore();
   const isLoadingData = useAppStore((s) => s.isLoadingData);
 
@@ -240,15 +243,15 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
     const open = sectionDossiers.filter((d) => practiceOf.get(d.id)?.practice.status !== 'closed');
     const left = open.map((d) => termOf(practiceOf.get(d.id)?.due?.day, today).daysLeft).filter((n): n is number => n !== null);
     const expiredTasks = open.reduce((sum, d) => sum + (practiceOf.get(d.id)?.overdueTasks?.count ?? 0), 0);
-    return deadlineSummary(open.length, left.filter((n) => n < 0).length, left.filter((n) => n >= 0 && n <= TERM_NEAR_DAYS).length, expiredTasks);
-  }, [workPresent, deadlines.ready, sectionDossiers, practiceOf, today]);
+    return deadlineSummary(words, open.length, left.filter((n) => n < 0).length, left.filter((n) => n >= 0 && n <= TERM_NEAR_DAYS).length, expiredTasks);
+  }, [workPresent, deadlines.ready, sectionDossiers, practiceOf, today, words]);
   // Nothing in the section and nothing asked: no search, order or view over an empty list.
   const nothingYet = sectionDossiers.length === 0 && !searchQuery && !selectedCategory;
 
   const handleUpdateDossier = (title: string, description: string, tags: string[], kind: DossierKind) => {
     if (editingDossier) {
       updateDossier(editingDossier.id, { title, description, tags, kind });
-      showToast('Pratica aggiornata', 'success');
+      showToast(words.updatedOne, 'success');
     }
   };
 
@@ -349,7 +352,7 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
             variant="secondary"
             onClick={triggerFileImport}
             title="Importa da file JSON (i)"
-            aria-label="Importa una pratica da file JSON"
+            aria-label={`${words.importOne} da file JSON`}
             aria-keyshortcuts="i"
             icon={<Upload size={16} aria-hidden />}
           >
@@ -360,17 +363,17 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
             type="button"
             onClick={() => setIsModalOpen(true)}
             className="dossier-create-button"
-            title="Nuova pratica (n)"
+            title={`${words.newTitle} (n)`}
             aria-keyshortcuts="n"
             icon={<FolderPlus size={16} aria-hidden />}
           >
-            Nuova pratica
+            {words.newTitle}
           </Button>
         </>
       ) : (
         <>
           <MenuButton
-            label="Altre azioni sulle pratiche"
+            label={`Altre azioni ${words.onMany}`}
             items={[
               { label: 'Importa da file JSON', icon: Upload, onSelect: triggerFileImport },
               ...(trashCount > 0 && onOpenTrash ? [{ label: `Cestino (${trashCount})`, icon: Trash2, onSelect: onOpenTrash }] : []),
@@ -384,7 +387,7 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
             variant="primary"
             size="lg"
             onClick={() => setIsModalOpen(true)}
-            aria-label="Nuova pratica"
+            aria-label={words.newTitle}
             className="dossier-create-button"
             icon={<Plus aria-hidden />}
           />
@@ -423,11 +426,11 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Nome, cliente o R.G."
-              aria-label="Cerca nelle pratiche"
+              aria-label={`Cerca ${words.inMany}`}
               aria-keyshortcuts="/"
             />
           </div>
-          <div id="tour-dossier-filters" role="group" aria-label="Filtra le pratiche" className={FILTER_CHIP_ROW}>
+          <div id="tour-dossier-filters" role="group" aria-label={`Filtra ${words.theMany}`} className={FILTER_CHIP_ROW}>
             {DEADLINE_FILTERS.map(({ id, label }) => (
               // Until the terms are read a filter would keep by what is not known: only «Tutte» answers.
               <FilterChip key={id} pressed={deadlineFilter === id} count={deadlines.ready ? filterCounts[id] : undefined} disabled={!deadlines.ready && id !== 'all'} onClick={() => setDeadlineFilter(id)}>
@@ -436,7 +439,7 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
             ))}
           </div>
           {categoryMenu && <div className="min-w-[8rem] md:w-[13rem] md:flex-none">{categoryMenu}</div>}
-          <SegmentedTabs id="tour-dossier-sort" label="Ordina le pratiche" tabs={PRACTICE_ORDERS} value={order} onChange={chooseOrder} size="sm" className="w-fit max-w-full shrink-0 md:ml-auto" />
+          <SegmentedTabs id="tour-dossier-sort" label={`Ordina ${words.theMany}`} tabs={PRACTICE_ORDERS} value={order} onChange={chooseOrder} size="sm" className="w-fit max-w-full shrink-0 md:ml-auto" />
         </div>
       ) : (
       // The search, then the two menus: one row on a computer; on a phone the search on its own row and the menus side
@@ -449,8 +452,8 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
             icon={<Search size={16} aria-hidden />}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cerca nelle pratiche…"
-            aria-label="Cerca nelle pratiche"
+            placeholder={`Cerca ${words.inMany}…`}
+            aria-label={`Cerca ${words.inMany}`}
             aria-keyshortcuts="/"
           />
         </div>
@@ -460,13 +463,13 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
               id="tour-dossier-sort"
               value={sortBy}
               onChange={(e) => { const key = e.target.value as SortKey; updatePrefs({ sort: key, dir: DEFAULT_DIR[key] }); }}
-              aria-label="Ordina le pratiche"
+              aria-label={`Ordina ${words.theMany}`}
             >
               {SORT_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
             </Select>
           </div>
           {categoryMenu && <div className="min-w-[8rem] flex-1 md:max-w-[16rem] md:flex-none">{categoryMenu}</div>}
-          <SegmentedTabs label="Vista delle pratiche" tabs={VIEW_CHOICES} value={mode} onChange={(m) => updatePrefs({ mode: m })} size="sm" className="shrink-0" />
+          <SegmentedTabs label={`Vista ${words.ofMany}`} tabs={VIEW_CHOICES} value={mode} onChange={(m) => updatePrefs({ mode: m })} size="sm" className="shrink-0" />
         </div>
       </div>
       )}
@@ -480,12 +483,12 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
           || gatePending
           // The list by deadline waits for its practices and events: a row never says «nessun termine» of what is not read.
           || (workPresent && sectionDossiers.length > 0 && !deadlines.ready && !deadlines.failed)}
-        placeholder={<><p role="status" className="sr-only">Apro le pratiche…</p><DossierListSkeleton /></>}
+        placeholder={<><p role="status" className="sr-only">Apro {words.theMany}…</p><DossierListSkeleton /></>}
       >
       {workPresent && filteredDossiers.length > 0 ? (
         <div className="grid gap-3">
-          {deadlines.failed && <ReadError what="le scadenze delle pratiche" onRetry={deadlines.retry} />}
-          <PracticeDeadlineList dossiers={filteredDossiers} practices={practiceOf} today={today} ready={deadlines.ready} label={ORDER_LIST_LABEL[order]} />
+          {deadlines.failed && <ReadError what={`le scadenze ${words.ofMany}`} onRetry={deadlines.retry} />}
+          <PracticeDeadlineList dossiers={filteredDossiers} practices={practiceOf} today={today} ready={deadlines.ready} label={orderListLabel(words)[order]} />
         </div>
       ) : mode === 'lista' && filteredDossiers.length > 0 ? (
         <DossierRows
@@ -513,14 +516,14 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
               <EmptyState
                 variant="dossier"
                 art="dossier-vuoti"
-                title={practiceForm ? 'Nessuna pratica, per ora' : sectionKind ? `Nessuna ${kindLabel(sectionKind).toLowerCase()}` : 'Nessuna pratica creata'}
+                title={practiceForm ? words.noneYet : sectionKind ? `Nessuna ${kindLabel(sectionKind).toLowerCase()}` : words.noneCreated}
                 description={practiceForm
                   ? 'Una pratica tiene insieme cliente, procedimento, termini, documenti e fonti. Creala dal cliente: i termini si calcolano dall’udienza.'
-                  : 'Qui compariranno le tue pratiche.'}
+                  : words.yoursHere}
                 action={(
                   <>
                     <Button type="button" onClick={() => setIsModalOpen(true)} className="sm:whitespace-nowrap" icon={<FolderPlus size={16} aria-hidden />}>
-                      {practiceForm ? 'Crea la prima pratica' : 'Crea la tua prima pratica'}
+                      {practiceForm ? words.createFirst : words.createYourFirst}
                     </Button>
                     {practiceForm && <Button type="button" variant="link" onClick={triggerFileImport}>Importa da un file</Button>}
                   </>
@@ -542,7 +545,7 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
                 id={idx === 0 ? 'tour-dossier-card' : undefined}
                 role="button"
                 tabIndex={0}
-                aria-label={`Apri la pratica ${dossier.title}`}
+                aria-label={`${words.openIt} ${dossier.title}`}
                 onClick={() => onSelect(dossier.id)}
                 onKeyDown={(e) => {
                   if (e.target !== e.currentTarget) return;

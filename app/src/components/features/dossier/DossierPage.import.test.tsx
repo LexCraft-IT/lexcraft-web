@@ -28,7 +28,7 @@ async function importWith(items: unknown[], outcome: unknown, url = link(items))
   const importDossier = vi.fn<(dossier: Dossier, options?: unknown) => Promise<unknown>>(async () => outcome);
   appStore.setState({ dossiers: [], importDossier } as never);
   render(<MemoryRouter initialEntries={[url]}><DossierPage /></MemoryRouter>);
-  const region = await screen.findByRole('region', { name: 'Importa una pratica' });
+  const region = await screen.findByRole('region', { name: 'Importa un dossier' });
   fireEvent.click(within(region).getByRole('button', { name: 'Importa' }));
   return { importDossier, region };
 }
@@ -44,13 +44,13 @@ describe('DossierPage: after an import', () => {
     const toast = await screen.findByText('Pratica importata');
     expect(toast).toHaveAttribute('data-type', 'success');
     expect(importDossier).toHaveBeenCalledOnce();
-    expect(screen.queryByRole('region', { name: 'Importa una pratica' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Importa un dossier' })).toBeNull();
   });
 
   it('says in the page what the check left out together with what the server refused', async () => {
     const { importDossier, region } = await importWith([note, badDecision], { id: 'srv', imported: 1, failed: 1 });
     await waitFor(() => expect(said(region)).toHaveTextContent('Pratica importata in parte: 1 voce importata, 2 scartate'));
-    expect(within(region).getByRole('button', { name: 'Apri la pratica' })).toBeInTheDocument();
+    expect(within(region).getByRole('button', { name: 'Apri il dossier' })).toBeInTheDocument();
     // the dossier sent to the store holds only what passed the check
     expect(vi.mocked(importDossier).mock.calls[0][0]).toMatchObject({ items: [{ id: 'n' }] });
     expect((vi.mocked(importDossier).mock.calls[0] as unknown as [{ items: unknown[] }])[0].items).toHaveLength(1);
@@ -60,7 +60,7 @@ describe('DossierPage: after an import', () => {
     const { region } = await importWith([badDecision], { id: 'srv', imported: 0, failed: 0 });
     await waitFor(() => expect(said(region)).toHaveTextContent('Pratica importata in parte: 0 voci importate, 1 scartata'));
     // The pressed «Importa» is gone: the focus is on what comes next.
-    expect(within(region).getByRole('button', { name: 'Apri la pratica' })).toHaveFocus();
+    expect(within(region).getByRole('button', { name: 'Apri il dossier' })).toHaveFocus();
   });
 
   it('does not close on Esc while the server works, so its outcome is still said', async () => {
@@ -68,11 +68,11 @@ describe('DossierPage: after an import', () => {
     const importDossier = vi.fn(() => new Promise((resolve) => { answer = resolve; }));
     appStore.setState({ dossiers: [], importDossier } as never);
     render(<MemoryRouter initialEntries={[link([note])]}><DossierPage /></MemoryRouter>);
-    const region = await screen.findByRole('region', { name: 'Importa una pratica' });
+    const region = await screen.findByRole('region', { name: 'Importa un dossier' });
     fireEvent.click(within(region).getByRole('button', { name: 'Importa' }));
-    expect(said(region)).toHaveTextContent('Importo la pratica: 0 voci entrate su 1…');
+    expect(said(region)).toHaveTextContent('Importo il dossier: 0 voci entrate su 1…');
     fireEvent.keyDown(region, { key: 'Escape' });
-    expect(screen.getByRole('region', { name: 'Importa una pratica' })).toBe(region);
+    expect(screen.getByRole('region', { name: 'Importa un dossier' })).toBe(region);
     answer({ id: 'srv', imported: 0, failed: 1 });
     await waitFor(() => expect(said(region)).toHaveTextContent('Pratica importata in parte: 0 voci importate, 1 scartata'));
   });
@@ -86,13 +86,13 @@ describe('DossierPage: after an import', () => {
   it('says the server\'s words when the dossier itself was refused at the cap', async () => {
     const words = 'Hai raggiunto il limite di 500 pratiche: eliminane qualcuna per crearne di nuove.';
     const { region } = await importWith([note], { refused: words });
-    await waitFor(() => expect(said(region)).toHaveTextContent(`Pratica non importata. ${words}`));
-    expect(within(region).queryByRole('button', { name: 'Apri la pratica' })).toBeNull();
+    await waitFor(() => expect(said(region)).toHaveTextContent(`Dossier non importato. ${words}`));
+    expect(within(region).queryByRole('button', { name: 'Apri il dossier' })).toBeNull();
   });
 
   it('says the server failed when the dossier itself could not be created', async () => {
     const { region } = await importWith([note], null);
-    await waitFor(() => expect(said(region)).toHaveTextContent('Impossibile importare la pratica: errore server'));
+    await waitFor(() => expect(said(region)).toHaveTextContent('Impossibile importare il dossier: errore server'));
   });
 });
 
@@ -100,7 +100,7 @@ describe('DossierPage: an import stopped by the server\'s write limit (429)', ()
   it('says why it stopped and «Riprendi» goes on from the items left, into the same dossier', async () => {
     const { importDossier, region } = await importWith([note, note, note], { id: 'srv', imported: 1, failed: 0, next: 1 });
     await waitFor(() => expect(said(region)).toHaveTextContent(
-      'Import interrotto, il server ha chiesto di rallentare: 1 voce entrata su 3, 2 non ancora importate. «Riprendi» continua dalle voci rimaste, nella stessa pratica.',
+      'Import interrotto, il server ha chiesto di rallentare: 1 voce entrata su 3, 2 non ancora importate. «Riprendi» continua dalle voci rimaste, nello stesso dossier.',
     ));
     const resume = within(region).getByRole('button', { name: 'Riprendi: 2 voci' });
     expect(resume).toHaveFocus();
@@ -118,7 +118,7 @@ describe('DossierPage: an import stopped by a lost connection', () => {
     const importDossier = vi.fn<(dossier: Dossier, options?: unknown) => Promise<unknown>>(() => new Promise((resolve) => { answer = resolve; }));
     appStore.setState({ dossiers: [], importDossier } as never);
     render(<MemoryRouter initialEntries={[link([note, note, note])]}><DossierPage /></MemoryRouter>);
-    const region = await screen.findByRole('region', { name: 'Importa una pratica' });
+    const region = await screen.findByRole('region', { name: 'Importa un dossier' });
     fireEvent.click(within(region).getByRole('button', { name: 'Importa' }));
     expect(within(region).getByText('Se lasci la pagina l’importazione si ferma.')).toBeInTheDocument();
     const leaving = new Event('beforeunload', { cancelable: true });
@@ -126,7 +126,7 @@ describe('DossierPage: an import stopped by a lost connection', () => {
     expect(leaving.defaultPrevented).toBe(true);
     answer({ id: 'srv', imported: 1, failed: 0, next: 1, stopped: 'network' });
     await waitFor(() => expect(said(region)).toHaveTextContent(
-      'Connessione persa: 1 voce entrata su 3, 2 non ancora importate. «Riprendi» continua dalle voci rimaste, nella stessa pratica.',
+      'Connessione persa: 1 voce entrata su 3, 2 non ancora importate. «Riprendi» continua dalle voci rimaste, nello stesso dossier.',
     ));
     expect(said(region)).not.toHaveTextContent('scartat');
     expect(within(region).getByRole('button', { name: 'Riprendi: 2 voci' })).toHaveFocus();
@@ -137,36 +137,36 @@ describe('DossierPage: an import stopped by a lost connection', () => {
 });
 
 describe('DossierPage: the import in the page (LC107, L-73)', () => {
-  it('says «Qualcuno ha condiviso una pratica con te» for a link only, not for a file the user chose', async () => {
+  it('says «Qualcuno ha condiviso un dossier con te» for a link only, not for a file the user chose', async () => {
     appStore.setState({ dossiers: [], importDossier: vi.fn() } as never);
     const { unmount } = render(<MemoryRouter initialEntries={[link([note])]}><DossierPage /></MemoryRouter>);
-    expect(await screen.findByText('Qualcuno ha condiviso una pratica con te')).toBeInTheDocument();
+    expect(await screen.findByText('Qualcuno ha condiviso un dossier con te')).toBeInTheDocument();
     unmount();
     const { container } = render(<MemoryRouter initialEntries={['/pratiche']}><DossierPage /></MemoryRouter>);
     const json = JSON.stringify({ title: 'Da file', items: [note] });
     const file = new File([json], 'pratica.json', { type: 'application/json' });
     Object.defineProperty(file, 'text', { value: async () => json });
     fireEvent.change(container.querySelector('input[type="file"]')!, { target: { files: [file] } });
-    await screen.findByRole('region', { name: 'Importa una pratica' });
-    expect(screen.queryByText('Qualcuno ha condiviso una pratica con te')).toBeNull();
+    await screen.findByRole('region', { name: 'Importa un dossier' });
+    expect(screen.queryByText('Qualcuno ha condiviso un dossier con te')).toBeNull();
   });
 
   it('opens at the top of the list, with no dialog, and Esc closes it', async () => {
     appStore.setState({ dossiers: [], importDossier: vi.fn() } as never);
     render(<MemoryRouter initialEntries={[link([note])]}><DossierPage /></MemoryRouter>);
-    const region = await screen.findByRole('region', { name: 'Importa una pratica' });
+    const region = await screen.findByRole('region', { name: 'Importa un dossier' });
     // Over the list: here an empty one, whose words follow (no search is drawn over an empty list, R8).
     expect(region.compareDocumentPosition(screen.getByRole('heading', { name: /^Nessuna pratica/ })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.keyDown(within(region).getByRole('button', { name: 'Importa' }), { key: 'Escape' });
-    expect(screen.queryByRole('region', { name: 'Importa una pratica' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Importa un dossier' })).toBeNull();
   });
 
   it('gives the focus back to the command that chose the file', async () => {
     appStore.setState({ dossiers: [], importDossier: vi.fn() } as never);
     const { container } = render(<MemoryRouter initialEntries={['/pratiche']}><DossierPage /></MemoryRouter>);
     // On a phone (jsdom's width) «Importa da file JSON» is in «⋯»: the menu gives the focus back to «⋯».
-    const more = screen.getByRole('button', { name: 'Altre azioni sulle pratiche' });
+    const more = screen.getByRole('button', { name: 'Altre azioni sui dossier' });
     fireEvent.click(more);
     fireEvent.click(screen.getByRole('menuitem', { name: 'Importa da file JSON' }));
     expect(more).toHaveFocus();
@@ -175,7 +175,7 @@ describe('DossierPage: the import in the page (LC107, L-73)', () => {
     // jsdom's File has no `text()`.
     Object.defineProperty(file, 'text', { value: async () => json });
     fireEvent.change(container.querySelector('input[type="file"]')!, { target: { files: [file] } });
-    const region = await screen.findByRole('region', { name: 'Importa una pratica' });
+    const region = await screen.findByRole('region', { name: 'Importa un dossier' });
     expect(region).toHaveFocus();
     fireEvent.keyDown(region, { key: 'Escape' });
     expect(more).toHaveFocus();

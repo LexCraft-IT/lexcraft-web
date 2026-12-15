@@ -5,6 +5,7 @@ import { PageFrame } from '../../layout/PageFrame';
 import { BackLink } from '../../ui/BackLink';
 import { TrashEntryRow } from './TrashEntryRow';
 import type { useTrash } from './useTrash';
+import { useDossierWords } from '../../../hooks/useDossierWords';
 
 interface Props {
   trash: ReturnType<typeof useTrash>;
@@ -18,6 +19,7 @@ interface Props {
  * study cards the user deleted in the app, each restored whole or emptied.
  */
 export function TrashPage({ trash, onBack, showToast }: Props) {
+  const words = useDossierWords();
   const dossiers = useAppStore((s) => s.dossiers);
   const { entries, error, restore, purge, reload } = trash;
   // Opening the trash reads it again: Claude may have deleted since the page loaded.
@@ -29,11 +31,11 @@ export function TrashPage({ trash, onBack, showToast }: Props) {
       {/* The section pages' frame (W2): its title is where the focus lands coming from the list (LC98, `ViewSlide`). */}
       <PageFrame
         title="Cestino"
-        line="Ciò che un’applicazione collegata ha eliminato resta qui 30 giorni, come ciò che elimini tu: le pratiche, le voci che togli da una pratica, le schede di studio."
+        line={words.trashLine}
       >
         {error && <p role="alert" className="mb-3 text-sm text-red-600 dark:text-red-400">{error}</p>}
         {entries && entries.length === 0 && !error && (
-          <EmptyState variant="generic" title="Il cestino è vuoto" description="Nessun elemento eliminato da un’applicazione collegata, nessuna pratica, voce o scheda di studio eliminati da te." />
+          <EmptyState variant="generic" title="Il cestino è vuoto" description={words.trashEmpty} />
         )}
         {entries && entries.length > 0 && (
           <ul className="space-y-2">

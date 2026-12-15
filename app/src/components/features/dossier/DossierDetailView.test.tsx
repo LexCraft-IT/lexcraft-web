@@ -533,7 +533,7 @@ describe('DossierDetailView — one «Fonti» for the sources and the reading (L
     // A click gives the button the focus, as a browser does (`fireEvent` alone does not).
     more.focus();
     fireEvent.click(more);
-    const region = screen.getByRole('region', { name: 'Modifica pratica' });
+    const region = screen.getByRole('region', { name: 'Modifica dossier' });
     expect(region).toHaveFocus();
     expect(screen.queryByRole('dialog')).toBeNull();
     // Under the header's actions, before the dossier's views.
@@ -541,7 +541,7 @@ describe('DossierDetailView — one «Fonti» for the sources and the reading (L
     expect(region.compareDocumentPosition(screen.getByRole('tablist', { name: 'Viste del dossier' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByRole('textbox', { name: 'Titolo' })).toHaveValue(dossier.title);
     fireEvent.keyDown(region, { key: 'Escape' });
-    expect(screen.queryByRole('region', { name: 'Modifica pratica' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Modifica dossier' })).toBeNull();
     expect(more).toHaveFocus();
   });
 
@@ -609,7 +609,7 @@ describe('DossierDetailView — «Cronologia» (LC137)', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     // One command per fact, the row itself, named by the fact; no repeated link under each.
     expect(screen.queryByRole('button', { name: 'Apri nella pratica' })).toBeNull();
-    expect(screen.getByRole('button', { name: '12 marzo 2025, Nota: Notifica della diffida — apri nella pratica' })).toHaveClass('min-h-11', 'w-[calc(100%+1rem)]');
+    expect(screen.getByRole('button', { name: '12 marzo 2025, Nota: Notifica della diffida — apri nel dossier' })).toHaveClass('min-h-11', 'w-[calc(100%+1rem)]');
     // The toggle says the order a press gives.
     fireEvent.click(screen.getByRole('button', { name: 'Dal più recente' }));
     expect(screen.getAllByRole('list', { name: /^\d{4} / }).map((r) => r.getAttribute('aria-labelledby'))).toEqual(['chronology-2025', 'chronology-2024', 'chronology-2023']);
@@ -619,13 +619,13 @@ describe('DossierDetailView — «Cronologia» (LC137)', () => {
 
   it('opens a note in «Fonti», clearing the filter, the focus on its row', () => {
     renderView(dated);
-    fireEvent.change(screen.getByLabelText('Filtra le fonti della pratica'), { target: { value: 'decorrenza' } });
+    fireEvent.change(screen.getByLabelText('Filtra le fonti del dossier'), { target: { value: 'decorrenza' } });
     fireEvent.click(screen.getByRole('tab', { name: 'Cronologia' }));
     fireEvent.click(screen.getByRole('button', { name: /^12 marzo 2025, Nota/ }));
     expect(screen.getByRole('tab', { name: /^Fonti/ })).toHaveAttribute('aria-selected', 'true');
     const note = document.querySelector('[data-dossier-entry="n2"]')!;
     expect(note).toBeVisible();
-    expect(screen.getByLabelText('Filtra le fonti della pratica')).toHaveValue('');
+    expect(screen.getByLabelText('Filtra le fonti del dossier')).toHaveValue('');
     expect(document.activeElement).toBe(note);
     // No ring on the row (LC146): the shared outline rule draws the keyboard's focus.
     expect(note.className).not.toMatch(/ring-/);

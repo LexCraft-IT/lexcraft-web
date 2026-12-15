@@ -6,6 +6,7 @@ import { Card } from '../../ui/Card';
 import { Button } from '../../ui/Button';
 import { buildChronology, type ChronologyEntry } from './chronology';
 import { ROW, ROW_LINE, ROW_TITLE, SECTION_COUNT, SECTION_HEADING } from './dossierStyles';
+import { useDossierWords } from '../../../hooks/useDossierWords';
 
 interface Props {
   items: DossierItem[];
@@ -18,6 +19,7 @@ const textOf = (entry: ChronologyEntry) => entry.text || 'Nota senza testo dopo 
 
 /** «Cronologia» (LC137): the dossier's dated facts by year, each row opening its entry in «Fonti». */
 export function DossierChronology({ items, onOpen }: Props) {
+  const words = useDossierWords();
   const [newestFirst, setNewestFirst] = useState(false);
   const { years, undatedNotes } = useMemo(() => buildChronology(items, newestFirst), [items, newestFirst]);
   const undatedCount = undatedNotes === 1 ? '1 nota senza data non compare' : `${undatedNotes} note senza data non compaiono`;
@@ -54,7 +56,7 @@ export function DossierChronology({ items, onOpen }: Props) {
                   {/* The row is the command (the consultant on #705): one per fact, no repeated link under each. */}
                   <Button
                     variant="quiet"
-                    aria-label={`${formatDateItalianLong(entry.date)}, ${SOURCE_LABEL[entry.source]}: ${textOf(entry)} — apri nella pratica`}
+                    aria-label={`${formatDateItalianLong(entry.date)}, ${SOURCE_LABEL[entry.source]}: ${textOf(entry)} — apri ${words.inThe}`}
                     className="-mx-2 h-auto w-[calc(100%+1rem)] flex-col items-start justify-start gap-0 px-2 py-1.5 text-left font-normal"
                     onClick={() => onOpen(entry)}
                   >
