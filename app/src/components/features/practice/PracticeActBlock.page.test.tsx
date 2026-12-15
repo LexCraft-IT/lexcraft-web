@@ -98,6 +98,15 @@ describe('The article\'s page in the act\'s sheet (R4, R5)', () => {
     expect(within(bar).queryByRole('button', { name: "Rimuovi l'atto" })).toBeNull();
   });
 
+  it('opens the page on its frontispiece, first in the column and out of the text\'s root (R1, rule 23)', () => {
+    const { container } = open(['2043']);
+    const front = container.querySelector<HTMLElement>('[data-article-front]')!;
+    expect(front).not.toBeNull();
+    expect(front.querySelector('[data-article-act]')).toHaveTextContent(/Codice civile/i);
+    expect(front.closest('.vlx-art')).toBeNull();
+    expect(container.querySelector('[data-reading-column]')!.firstElementChild).toBe(front);
+  });
+
   it('«Altre azioni» lists the article\'s own, then the act\'s', () => {
     const { container } = open(['2043']);
     fireEvent.click(within(tools(container)).getByRole('button', { name: 'Altre azioni sull’articolo' }));
