@@ -67,6 +67,19 @@ describe('EditorBar — the editor\'s short bar', () => {
     expect(names()).toBe('Grassetto');
   });
 
+  it('inside the open «⋯» menu Home, End and the arrows stay the menu\'s', async () => {
+    render(<EditorBar commands={commands()} more={[{ label: 'Annulla', onSelect: () => {} }, { label: 'Ripeti', onSelect: () => {} }]} onAllCommands={() => {}} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Altri comandi' }));
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    await userEvent.keyboard('{End}');
+    expect(document.activeElement).toHaveTextContent('Tutti i comandi…');
+    await userEvent.keyboard('{Home}');
+    expect(document.activeElement).toHaveTextContent('Annulla');
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    expect(document.activeElement?.getAttribute('role')).toMatch(/^menuitem/);
+  });
+
   it('says the state of the saving in the caller\'s words, outside the toolbar', () => {
     const { rerender } = render(<EditorBar commands={commands()} status="Salvato · cifrato sul computer · versione 4" />);
     const status = screen.getByRole('status');

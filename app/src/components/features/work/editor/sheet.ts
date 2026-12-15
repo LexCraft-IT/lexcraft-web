@@ -9,12 +9,15 @@ import { cn } from '../../../../lib/utils';
  * documents' (`documenti/editor`, whose engine draws its own page: it takes the table and `SHEET_ENGINE`).
  */
 
-/** The window: the bar on top, the table under it. A column, so the table scrolls and the bar stays. */
-export const EDITOR_WINDOW = 'flex min-h-0 flex-col overflow-hidden rounded-md border border-ink-300 bg-card shadow-md dark:border-ink-700';
+/**
+ * The window: the bar on top, the table under it. A column, so the table scrolls and the bar stays. Nothing clips it: the
+ * bar's «⋯» menu opens over the table and beyond the window on a phone; the table rounds its own lower corners.
+ */
+export const EDITOR_WINDOW = 'flex min-h-0 flex-col rounded-md border border-ink-300 bg-card shadow-md dark:border-ink-700';
 
 /** The table the sheet lies on: the page's ground, a tone darker, so the sheet stands out in both themes. It scrolls. */
 export const EDITOR_TABLE = cn(
-  'min-h-0 min-w-0 flex-1 overflow-y-auto px-2 pb-6 pt-2.5 md:px-6 md:pb-10 md:pt-[22px]',
+  'min-h-0 min-w-0 flex-1 overflow-y-auto rounded-b-md px-2 pb-6 pt-2.5 md:px-6 md:pb-10 md:pt-[22px]',
   'bg-[color-mix(in_oklab,hsl(var(--background))_70%,var(--color-ink-200))] dark:bg-[color-mix(in_oklab,hsl(var(--background))_80%,black)]',
 );
 

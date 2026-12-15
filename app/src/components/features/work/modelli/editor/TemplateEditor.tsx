@@ -77,10 +77,11 @@ function Toolbar({ editor, fields }: { editor: Editor; fields: readonly Template
         </div>
       ),
     },
-    { id: 'ask', label: 'Inserisci una domanda', icon: MessageCircleQuestion, words: true, pressed: ask !== null, title: 'Una domanda a chi usa il modello: la risposta entra nel testo', onRun: () => setAsk(ask ? null : { label: '', long: false }) },
+    { id: 'ask', label: 'Inserisci una domanda', icon: MessageCircleQuestion, words: true, expanded: ask !== null, title: 'Una domanda a chi usa il modello: la risposta entra nel testo', onRun: () => setAsk(ask ? null : { label: '', long: false }) },
   ];
   const more: MenuItem[] = [
-    { label: 'Elenco puntato', icon: List, checked: now.bullets, onSelect: () => run().toggleBulletList().run() },
+    // A switch, not one choice among many: its words say what it does now (a `checked` item would be a radio).
+    { label: now.bullets ? 'Togli l’elenco puntato' : 'Elenco puntato', icon: List, onSelect: () => run().toggleBulletList().run() },
     { label: 'Inserisci una tabella', icon: TableIcon, disabled: now.table, onSelect: () => run().insertTable({ rows: 2, cols: 2, withHeaderRow: true }).run() },
     { label: 'Nuova pagina', icon: SeparatorHorizontal, disabled: now.table, onSelect: () => run().insertContent({ type: 'pageBreak' }).run() },
     { label: 'Dello stile', ariaLabel: 'Allineamento dello stile', separatorBefore: true, sectionHeading: 'Allineamento', checked: now.align === '', onSelect: () => run().updateAttributes('paragraph', { align: null }).run() },

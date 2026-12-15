@@ -16,6 +16,8 @@ export interface EditorCommand {
   words?: boolean;
   /** A switch (bold, tracked changes): on or off. Left out for an action. */
   pressed?: boolean;
+  /** An action that opens something under the bar (a small form): open or not. Read as `aria-expanded`. */
+  expanded?: boolean;
   disabled?: boolean;
   /** A longer tooltip than the name. */
   title?: string;
@@ -44,7 +46,11 @@ export interface EditorBarProps {
    * `more` too, it is the menu's last item.
    */
   onAllCommands?: () => void;
-  /** The state of the saving, in the caller's words: «Salvato · versione 4», «Modifiche da salvare», «Non salvato: …». */
+  /**
+   * The state of the saving, in the caller's words: «Salvato · cifrato sul computer», «Modifiche da salvare», «Non salvato: …».
+   * It is a live region: a change of words is read aloud, so words that change at every save (a version's number) speak
+   * while the lawyer writes — keep those for the tooltip or the versions' panel.
+   */
   status?: string;
   /** How those words are drawn: a check for `saved`, red for `failed`. */
   statusTone?: 'saved' | 'unsaved' | 'failed';
@@ -58,11 +64,15 @@ export interface EditorBarProps {
 const ALL_COMMANDS = 'Tutti i comandi…';
 const RULE = 'mx-1.5 hidden h-5 w-px shrink-0 bg-ink-200 dark:bg-ink-800 md:block';
 
-/** Left and right walk the bar's buttons, Home and End reach its ends (WAI-ARIA toolbar); Tab still passes through each. */
+/**
+ * Left and right walk the bar's buttons, Home and End reach its ends (WAI-ARIA toolbar); Tab still passes through each.
+ * The «⋯» menu keeps its own keys: a key it handled, or one pressed inside it, is left alone, and its items are no stop.
+ */
 function walk(event: KeyboardEvent<HTMLDivElement>) {
   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) || event.altKey || event.ctrlKey || event.metaKey) return;
-  if (!(event.target instanceof HTMLButtonElement)) return; // a select or a field keeps its arrows
-  const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')];
+  if (event.defaultPrevented || !(event.target instanceof HTMLButtonElement)) return; // a select or a field keeps its arrows
+  if (event.target.closest('[role="menu"]')) return;
+  const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled):not([role^="menuitem"])')];
   const at = buttons.indexOf(event.target);
   if (at < 0) return;
   const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : (at + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
@@ -91,7 +101,7 @@ export function EditorBar({ label = 'Scrittura', lead, commands, more, onAllComm
             return command.words ? (
               <Button
                 key={command.id} type="button" size="sm" variant="quiet" icon={<Icon aria-hidden />} title={tip} aria-label={command.label}
-                aria-pressed={command.pressed} disabled={command.disabled} onClick={command.onRun}
+                aria-pressed={command.pressed} aria-expanded={command.expanded} disabled={command.disabled} onClick={command.onRun}
                 className={cn('max-md:min-w-11 max-md:px-0', command.pressed && 'bg-ink-100 text-ink-900 dark:bg-ink-800 dark:text-ink-50')}
               >
                 <span className="max-md:sr-only">{command.label}</span>
@@ -99,12 +109,12 @@ export function EditorBar({ label = 'Scrittura', lead, commands, more, onAllComm
             ) : (
               <IconButton
                 key={command.id} type="button" size="sm" icon={<Icon aria-hidden />} title={tip} aria-label={command.label}
-                aria-pressed={command.pressed} isActive={command.pressed === true} disabled={command.disabled} onClick={command.onRun}
+                aria-pressed={command.pressed} aria-expanded={command.expanded} isActive={command.pressed === true} disabled={command.disabled} onClick={command.onRun}
               />
             );
           })}
           {rest.length > 0 ? (
-            <MenuButton label="Altri comandi" title="Altri comandi" align="left" items={rest} triggerClassName={cn(buttonClassName('quiet', 'sm'), 'min-w-11 px-0 md:min-w-8')}>
+            <MenuButton label="Altri comandi" title="Altri comandi" align="left" placement="auto" items={rest} menuClassName="max-h-[min(28rem,60vh)]" triggerClassName={cn(buttonClassName('quiet', 'sm'), 'min-w-11 px-0 md:min-w-8')}>
               <Ellipsis size={16} aria-hidden />
             </MenuButton>
           ) : onAllCommands ? (

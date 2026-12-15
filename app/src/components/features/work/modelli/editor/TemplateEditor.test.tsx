@@ -74,9 +74,10 @@ describe('TemplateEditor — the sheet and the short bar (rifinitura 2, R11)', (
   it('«Inserisci una domanda» opens its small form under the commands, and says it is open', async () => {
     mount();
     const ask = screen.getByRole('button', { name: 'Inserisci una domanda' });
-    expect(ask).toHaveAttribute('aria-pressed', 'false');
+    expect(ask).toHaveAttribute('aria-expanded', 'false');
+    expect(ask).not.toHaveAttribute('aria-pressed');
     await userEvent.click(ask);
-    expect(ask).toHaveAttribute('aria-pressed', 'true');
+    expect(ask).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByLabelText('Che cosa chiedere a chi usa il modello')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Inserisci' })).toBeDisabled();
   });
