@@ -627,6 +627,16 @@ html[data-variante="b"] [data-spike-toolbar="decision"]:has([data-decision-parts
   font-size: 0.8125rem;
   font-weight: 500;
 }
+/* A decision's bar on a phone is one line (the tests of 15-12): the colours' meanings are a setting, kept for the
+   computer's bar and the Settings; the rest of what does not fit is in its «⋯». */
+@media (max-width: 767.98px) {
+  html[data-variante="b"] [data-spike-toolbar="decision"] [data-spike-pens] button[aria-label^="Cambia il significato"] {
+    display: none;
+  }
+  html[data-variante="b"] [data-spike-toolbar="decision"] [data-spike-pens] > [role="group"] + * {
+    border-left: 0;
+  }
+}
 /* In a window the panel ends where the body's own padding starts: the row's height less the window's header (44 px and
    its rule), the card's border, the body's padding above and the room under it (`ReadingWindow`). */
 html[data-variante="b"] [data-reading-window-body] {
@@ -738,7 +748,8 @@ html[data-variante="b"] [data-spike-passages] > button {
 
 /* Where the row of icons stays (the other variants, a narrow host): a tool with nothing in it yet is quiet, not
    switched off (3:1 at least). */
-html[data-stretta]:not(.dark) [data-spike-toolbar="decision"] > button.text-slate-400 {
+html[data-stretta]:not(.dark) [data-spike-toolbar="decision"] > button.text-slate-400,
+html[data-stretta]:not(.dark) [data-spike-toolbar="decision"] > span:not([data-spike-pens]) > button.text-slate-400 {
   color: var(--color-slate-500);
 }
 
