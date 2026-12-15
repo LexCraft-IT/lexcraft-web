@@ -36,7 +36,8 @@ describe('CaseLawPreview (R3, G-810)', () => {
     expect(screen.getByText('Cerca le decisioni')).toBeInTheDocument();
     expect(search).not.toHaveBeenCalled();
     await act(async () => { vi.advanceTimersByTime(PREVIEW_DELAY_MS); });
-    expect(search).toHaveBeenCalledWith({ norma: expect.anything() }, 1, 'indice');
+    // The index's own first page, argument for argument: its cache key, so opening the index asks nothing again.
+    expect(search).toHaveBeenCalledWith({ norma: { tipo_atto: 'codice civile', numero_articolo: '2043' } }, 1, 'indice');
     const list = screen.getByRole('list', { name: 'Le prime decisioni che citano l’articolo' });
     expect(list.querySelectorAll('li')).toHaveLength(3);
     fireEvent.click(screen.getByRole('button', { name: 'Tutte le 42' }));
@@ -62,6 +63,24 @@ describe('CaseLawPreview (R3, G-810)', () => {
     show();
     await act(async () => {});
     expect(screen.getByRole('list', { name: 'Le prime decisioni che citano l’articolo' })).toBeInTheDocument();
+  });
+
+  it('with none in the index the voice says so and keeps the command that opens it', async () => {
+    search.mockResolvedValue({ ...FOUND, totale: 0, decisioni: [] } as SearchDecisionsAnswer);
+    show();
+    await act(async () => { vi.advanceTimersByTime(PREVIEW_DELAY_MS); });
+    expect(screen.getByText('Nell’indice della Cassazione nessuna decisione cita l’articolo.')).toBeInTheDocument();
+    expect(screen.getByText('Cerca le decisioni')).toBeInTheDocument();
+  });
+
+  it('remounted (the index closed again), it draws the first three at once, never the command in between', async () => {
+    search.mockResolvedValue(FOUND);
+    const first = show();
+    await act(async () => { vi.advanceTimersByTime(PREVIEW_DELAY_MS); });
+    first.unmount();
+    show();
+    expect(screen.getByRole('list', { name: 'Le prime decisioni che citano l’articolo' })).toBeInTheDocument();
+    expect(screen.queryByText('Cerca le decisioni')).toBeNull();
   });
 
   it('the court not answering, the voice keeps its command', async () => {

@@ -1175,7 +1175,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                             <CaseLawPreview
                                 norma={norma_data}
                                 articleKey={norma_data.urn ?? itemKey}
-                                active={voices.isOpen('caselaw')}
+                                // the voice open and in sight: a closed column asks nothing
+                                active={voices.isOpen('caselaw') && !(marginBeside && panelClosed)}
                                 besideId={originTabId ?? tabId}
                                 backEntry={decisionBackEntry}
                                 onOpenAll={openCaseLaw}
