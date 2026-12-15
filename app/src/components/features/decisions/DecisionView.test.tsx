@@ -69,7 +69,10 @@ beforeEach(() => {
 describe('DecisionView', () => {
   it('shows the decision, its notice and its source', () => {
     view(FOUND);
-    expect(screen.getByText(/Sez\. VII penale · Sentenza n\. 99999\/2024/)).toBeInTheDocument();
+    // The frontispiece (R6): the court and its section over the title, the title the decision's own name.
+    expect(screen.getByText('Corte di cassazione')).toBeInTheDocument();
+    expect(screen.getByText('Sez. VII penale')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 4, name: 'Sentenza n. 99999/2024' })).toBeInTheDocument();
     expect(screen.getByText(/la Sez\. VII indicata è quella penale/)).toBeInTheDocument();
     expect(screen.getByText(/Fonte: Corte di cassazione/)).toBeInTheDocument();
   });
@@ -185,7 +188,8 @@ describe('DecisionView', () => {
 
   it('a decision without its text shows its particulars and why, and no text block', () => {
     const { container } = view(WITHHELD);
-    expect(screen.getByText(/Sez\. III civile · Ordinanza n\. 99999\/2024/)).toBeInTheDocument();
+    expect(screen.getByText('Sez. III civile')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 4, name: 'Ordinanza n. 99999/2024' })).toBeInTheDocument();
     expect(screen.getByText(
       'Testo non disponibile presso la fonte: la Corte di cassazione lo indica come in fase di oscuramento dei dati personali.',
     )).toBeInTheDocument();
@@ -359,8 +363,11 @@ describe('DecisionView, a judgment of the ECtHR', () => {
 
   it('names the judgment in Italian, says which language the text is in, and tells the browser', () => {
     const { container } = view(JUDGMENT, { reference: EDU });
-    expect(screen.getByRole('heading', { level: 4 })).toHaveTextContent(
-      "Corte europea dei diritti dell'uomo · Sez. II · Sentenza · pronunciata l'8 gennaio 2013 · Alfa e altri c. Italia · ricorsi riuniti, primo n. 43517/09 · ECLI:CE:ECHR:2013:0108JUD004351709");
+    // On the frontispiece the case's name is the title; the rest under it.
+    expect(screen.getByText("Corte europea dei diritti dell'uomo")).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 4 })).toHaveTextContent('Alfa e altri c. Italia');
+    expect(container.querySelector('[data-decision-state]')).toHaveTextContent(
+      "Sentenza · pronunciata l'8 gennaio 2013 · ricorsi riuniti, primo n. 43517/09 · ECLI:CE:ECHR:2013:0108JUD004351709");
     expect(container.querySelector('[data-decision-language]')).toHaveTextContent(
       'Testo originale in francese. La Corte pubblica le sentenze in inglese o in francese: qui non sono riprodotte traduzioni.');
     // an element around the text, with no character of its own (root rule 23)
