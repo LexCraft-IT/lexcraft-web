@@ -56,7 +56,7 @@ export function DocumentsPage() {
         {view === 'smistare' && (
           <PracticeDocuments
             line="Un documento senza cartella sta in «Da smistare», nella linguetta Documenti della sua pratica. Qui arriverà l’elenco di tutte le pratiche insieme."
-            action="Apri da smistare"
+            action="Apri i documenti"
           />
         )}
         {view === 'modelli' && <DocumentTemplatesPanel />}

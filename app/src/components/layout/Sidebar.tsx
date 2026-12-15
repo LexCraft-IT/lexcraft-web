@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { MenuSurface } from '../ui/MenuSurface';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence, LayoutGroup, useReducedMotion } from 'framer-motion';
-import { ArrowUpRight, Bookmark, GraduationCap, Plug, Search, Users, BellRing, Folder, FolderOpen, CalendarCheck, MessagesSquare, Clock, Moon, Sun, Settings, LogOut, Shield, Keyboard, Scale, Network, ScrollText, Bug, Repeat, ChartColumn, Layers, ClipboardCheck, PanelLeftClose, PanelLeftOpen, PenLine, Route, LayoutDashboard, BookUser, Banknote, ShieldCheck, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, FileText, Bookmark, GraduationCap, Plug, Search, Users, BellRing, Folder, FolderOpen, CalendarCheck, MessagesSquare, Clock, Moon, Sun, Settings, LogOut, Shield, Keyboard, Scale, Network, ScrollText, Bug, Repeat, ChartColumn, Layers, ClipboardCheck, PanelLeftClose, PanelLeftOpen, PenLine, Route, LayoutDashboard, BookUser, Banknote, ShieldCheck, type LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { isMerltEnabled } from '../../features/merlt/featureFlag';
 import { isMerltGraphEnabled } from '../../features/merlt/graph/featureFlag';
@@ -695,6 +695,8 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
                     giorni» and «Lista d'ingresso» are tabs of Work's page (`OpusPage`), «Rassegne» a link of the search page (LC8). */}
                 {/* The practices first: the app's first page (G-789). On the web this section is «Ricerca», its search alone. */}
                 {shown('practices') && <NavItem to="/pratiche" icon={Folder} label="Pratiche" onClick={closeMobile} id="tour-nav-dossier" layout={layout} />}
+                {/* The practices' material (rifinitura 2, G-792: not the acts'), the app's alone (`surfaces.ts`). */}
+                {shown('documents') && <NavItem to="/documents" icon={FileText} label="Documenti" onClick={closeMobile} layout={layout} />}
                 {gestionale && <NavItem to="/work/quadro" activeOn={['/work/registro', '/work/depositi', '/work/impostazioni']} icon={LayoutDashboard} label="Quadro" onClick={closeMobile} layout={layout} />}
                 {searchEntry('Ricerca', ['/rassegne', '/documents/analizza', '/considerando', '/provvedimenti'])}
                 <NavItem to="/work/scadenziario" activeOn={['/work/prossimi', '/work/mese', '/work/ingresso', '/work/cestino']} icon={CalendarCheck} label="Agenda" onClick={closeMobile} badgeCount={todayCount} badgeLabel={todayCountLabel(todayCount)} layout={layout} />

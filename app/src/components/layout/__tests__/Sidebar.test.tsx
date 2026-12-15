@@ -138,7 +138,7 @@ describe('Sidebar navigation (MERL-T single entry)', () => {
     // In the app, Work's entries with the practices first (G-789).
     here.inApp = true;
     renderSidebar('/');
-    expect(navHrefs()).toEqual(['/pratiche', '/', '/work/scadenziario']);
+    expect(navHrefs()).toEqual(['/pratiche', '/documents', '/', '/work/scadenziario']);
   });
 
   it('flag off → no MERL-T entry at all, even in the development mode', () => {

@@ -256,7 +256,7 @@ function App() {
           {/* The Forum's profile, behind the server's switch `forum_identity`: off, both go back to the Community. */}
           <Route path="forum/profilo" element={<ForumProfilePage />} />
           <Route path="forum/profili/:profileId" element={<ForumPublicProfilePage />} />
-          {/* In the app the documents' page (G-792: not the acts'), the analysis one of its tabs; online the analysis. */}
+          {/* The app's documents' page (G-792: not the acts'), the analysis one of its tabs; neither is the web's. */}
           <Route path="documents" element={<DocumentsRoute />} />
           <Route path="documents/analizza" element={<DocumentReviewPage />} />
           {/* «Prassi e autorità» and a measure's page: `/provvedimenti/garante-privacy/2023-03-30/112` (golden file, `measures`) */}
