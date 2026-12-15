@@ -85,7 +85,7 @@ import type { Annotation, DossierItem, Highlight } from '../../../types';
 import { buildItemKey, uniqueArticleIdFromNorma } from '../../../utils/normaKeys';
 import { citeNorm, shortNorm } from '../../../utils/sources';
 import { downloadTxt, highlightsTxt, notesTxt, slugify } from '../../../utils/annotationExport';
-import { articleDeepLinkValue, buildSearchDeepLink, searchParamsOfArticle } from '../../../utils/deepLinks';
+import { addressAsksGlosses, articleGlossesPath, buildSearchDeepLink, searchParamsOfArticle, VOICE_PARAM } from '../../../utils/deepLinks';
 import { notificationService } from '../../../services/notificationService';
 import { isAuthenticated } from '../../../services/authService';
 import { useDiscussionWiring } from '../../../hooks/useDiscussionWiring';
@@ -955,6 +955,20 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     useEffect(() => {
         if (glossesOpen && marginPanel) revealVoice('glosses');
     }, [glossesOpen, marginPanel, revealVoice]);
+    // An address that asks this article's glosses (`?voce=glosse`, the app's «Vedi tutta la discussione», T188): they
+    // open once, when the article is there to read; the reader closes them as any other time.
+    const [glossesAsked] = useState(() => typeof window !== 'undefined' && addressAsksGlosses(window.location.search, norma_data));
+    const glossesAskedDone = useRef(false);
+    const toggleDiscussion = discussion.toggle;
+    useEffect(() => {
+        if (!glossesAsked || glossesAskedDone.current || !glossesEnabled || !display.textVisible) return;
+        glossesAskedDone.current = true;
+        if (!discussion.open) toggleDiscussion();
+        // Asked once: the address keeps the article, not the request (a reload or «indietro» reopens the reading).
+        const url = new URL(window.location.href);
+        url.searchParams.delete(VOICE_PARAM);
+        window.history.replaceState(window.history.state, '', url);
+    }, [glossesAsked, glossesEnabled, display.textVisible, discussion.open, toggleDiscussion]);
     // Luca 27-11: with «A margine», a passage with notes (and no gloss or thread) pressed in the text opens them in
     // the margin's «Le tue note», the first one in view and focused, not in a box over the text that repeats the margin.
     const notesToPanel = Boolean(marginAtSide && sheetOpen && openGroup && openGroup.notes.length > 0
@@ -1534,7 +1548,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                     label={`Art. ${discussionAnchor.articleLabel ?? discussionAnchor.articleId}`}
                     articleUrn={norma_data.urn}
                     // G-804: the same article read on the web, where its whole discussion is.
-                    webPath={`/?norma=${articleDeepLinkValue(norma_data)}`}
+                    webPath={articleGlossesPath(norma_data)}
                     {...discussion.panelProps}
                     isOpen={glossMargin.shown}
                     onClose={closeGlossMargin}
