@@ -34,6 +34,7 @@ const ForumModerationPage = lazy(() => PAGE_CODE.moderation().then(m => ({ defau
 const ForumProfilePage = lazy(() => PAGE_CODE.forumProfile().then(m => ({ default: m.ForumProfilePage })));
 const ForumPublicProfilePage = lazy(() => PAGE_CODE.forumPublicProfile().then(m => ({ default: m.ForumPublicProfilePage })));
 const DocumentReviewPage = lazy(() => PAGE_CODE.documents().then(m => ({ default: m.DocumentReviewPage })));
+const DocumentsRoute = lazy(() => PAGE_CODE.documents().then(m => ({ default: m.DocumentsRoute })));
 const RassegneSearchPage = lazy(() => PAGE_CODE.rassegne().then(m => ({ default: m.RassegneSearchPage })));
 const RassegneVolumesPage = lazy(() => PAGE_CODE.rassegneVolumes().then(m => ({ default: m.RassegneVolumesPage })));
 const AuthoritiesPage = lazy(() => PAGE_CODE.measures().then(m => ({ default: m.AuthoritiesPage })));
@@ -255,7 +256,9 @@ function App() {
           {/* The Forum's profile, behind the server's switch `forum_identity`: off, both go back to the Community. */}
           <Route path="forum/profilo" element={<ForumProfilePage />} />
           <Route path="forum/profili/:profileId" element={<ForumPublicProfilePage />} />
-          <Route path="documents" element={<DocumentReviewPage />} />
+          {/* In the app the documents' page (G-792: not the acts'), the analysis one of its tabs; online the analysis. */}
+          <Route path="documents" element={<DocumentsRoute />} />
+          <Route path="documents/analizza" element={<DocumentReviewPage />} />
           {/* «Prassi e autorità» and a measure's page: `/provvedimenti/garante-privacy/2023-03-30/112` (golden file, `measures`) */}
           <Route path="provvedimenti" element={<AuthoritiesPage />} />
           <Route path="provvedimenti/*" element={<MeasurePage />} />

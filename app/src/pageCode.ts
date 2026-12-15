@@ -12,7 +12,7 @@ export const PAGE_CODE = {
   moderation: () => import('./components/features/bulletin/ForumModerationPage'),
   forumProfile: () => import('./components/features/bulletin/ForumProfilePage'),
   forumPublicProfile: () => import('./components/features/bulletin/ForumPublicProfilePage'),
-  documents: () => import('./components/features/documents/DocumentReviewPage'),
+  documents: () => import('./components/features/documents/DocumentsRoute'),
   rassegne: () => import('./components/features/rassegne/RassegneSearchPage'),
   rassegneVolumes: () => import('./components/features/rassegne/RassegneVolumesPage'),
   // «Prassi e autorità» and a measure's reading page, one wait.

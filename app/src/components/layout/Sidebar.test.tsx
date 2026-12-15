@@ -364,13 +364,16 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
     renderSidebar('/rassegne');
     expect(screen.getByRole('link', { name: 'Ricerca' })).toHaveAttribute('aria-current', 'true');
     cleanup();
-    // `/documents` is the Scrivania's review of a document (Luca 28-11): «Ricerca» is lit there, in every section (the
-    // app has Work alone, G-788: the Forum's is the web's).
+    // `/documents/analizza` is the Scrivania's review of a document (Luca 28-11): «Ricerca» is lit there, in every section
+    // (the app has Work alone, G-788: the Forum's is the web's). `/documents` itself is the app's «Documenti», not a search.
     for (const [section, inApp] of [['opus', true], ['forum', false]] as const) {
       surfaceAnswer.inApp = inApp;
       sectionStore.setState({ section });
-      renderSidebar('/documents');
+      renderSidebar('/documents/analizza');
       expect(screen.getByRole('link', { name: 'Ricerca' }), section).toHaveAttribute('aria-current', 'true');
+      cleanup();
+      renderSidebar('/documents');
+      expect(screen.getByRole('link', { name: 'Ricerca' }), section).not.toHaveAttribute('aria-current');
       cleanup();
     }
   });
