@@ -66,6 +66,48 @@ export interface DossierWords {
   notThere: string;
   /** «il dossier «X» non c’è più» */
   gone: (title: string) => string;
+  /** Whole phrases of the dossiers' list, trash, import and publication, where the gender reaches past one word. */
+  Plural: string;
+  fromRecent: string;
+  updatedOne: string;
+  importOne: string;
+  newTitle: string;
+  onMany: string;
+  inMany: string;
+  ofMany: string;
+  noneYet: string;
+  noneCreated: string;
+  yoursHere: string;
+  createFirst: string;
+  createYourFirst: string;
+  openIt: string;
+  editIt: string;
+  /** A dossier di studio's kind, as a card and an empty list name it: «Dossier di studio», «Nessun dossier di studio». */
+  studyKind: string;
+  noneOfStudy: string;
+  /** Its participle: «creato», «creata». */
+  created: string;
+  chosenGone: string;
+  goneChoose: string;
+  restoreIn: string;
+  chooseOne: string;
+  yourMany: string;
+  sharedWithYou: string;
+  notImported: string;
+  importing: string;
+  cannotImport: string;
+  sameOne: string;
+  publishWhat: string;
+  publishNotes: string;
+  publishFacts: string;
+  publishWithdraw: string;
+  publishName: string;
+  publishThis: string;
+  trashLine: string;
+  trashEmpty: string;
+  notesPlaceholder: string;
+  /** «1 dossier aperto», «3 pratiche aperte». */
+  openCount: (n: number) => string;
 }
 
 /**
@@ -104,6 +146,44 @@ export const DOSSIER_WORDS: Record<Surface, DossierWords> = {
     this: 'questo dossier', another: 'un altro dossier', noun: 'dossier', Noun: 'Dossier', plural: 'dossier', theMany: 'i dossier', goToList: 'Vai ai dossier',
     it: 'lo', empty: 'Dossier vuoto', notThere: 'Questo dossier non c’è o non è tuo.',
     gone: (title) => `il dossier «${title}» non c’è più`,
+    Plural: 'Dossier',
+    fromRecent: 'dal più recente',
+    updatedOne: 'Dossier aggiornato',
+    importOne: 'Importa un dossier',
+    newTitle: 'Nuovo dossier',
+    onMany: 'sui dossier',
+    inMany: 'nei dossier',
+    ofMany: 'dei dossier',
+    noneYet: 'Nessun dossier, per ora',
+    noneCreated: 'Nessun dossier creato',
+    yoursHere: 'Qui compariranno i tuoi dossier.',
+    createFirst: 'Crea il primo dossier',
+    createYourFirst: 'Crea il tuo primo dossier',
+    openIt: 'Apri il dossier',
+    editIt: 'Modifica dossier',
+    studyKind: 'Dossier di studio',
+    noneOfStudy: 'Nessun dossier di studio',
+    created: 'creato',
+    chosenGone: 'Il dossier scelto non esiste più: scegline un altro.',
+    goneChoose: 'Il dossier non esiste più: scegli dove ripristinare.',
+    restoreIn: 'Dossier in cui ripristinare',
+    chooseOne: 'Scegli un dossier…',
+    yourMany: 'i tuoi dossier',
+    sharedWithYou: 'Qualcuno ha condiviso un dossier con te',
+    notImported: 'Dossier non importato.',
+    importing: 'Importo il dossier',
+    cannotImport: 'Impossibile importare il dossier: errore server',
+    sameOne: 'nello stesso dossier',
+    publishWhat: 'Si pubblicano le fonti del dossier, non i suoi atti né le istruzioni per Claude; delle note e delle evidenziazioni, solo quelle che spunti qui sopra.',
+    publishNotes: 'Le note appartengono all’articolo, non al dossier: controlla anche quelle scritte per altri dossier.',
+    publishFacts: 'Non pubblicare dati personali dei clienti o di altre persone, né fatti di un dossier che le rendano riconoscibili.',
+    publishWithdraw: 'Se ritiri il dossier, chi l’ha già scaricato ne conserva la copia.',
+    publishName: 'È il nome che vedranno gli altri: non usare il nome di un dossier o di un cliente.',
+    publishThis: 'Stai per rendere pubblico questo dossier.',
+    trashLine: 'Ciò che un’applicazione collegata ha eliminato resta qui 30 giorni, come ciò che elimini tu: i dossier, le voci che togli da un dossier, le schede di studio.',
+    trashEmpty: 'Nessun elemento eliminato da un’applicazione collegata, nessun dossier, voce o scheda di studio eliminati da te.',
+    notesPlaceholder: 'Scrivi un appunto, una riflessione o un promemoria da allegare al dossier…',
+    openCount: (n) => `${n} ${n === 1 ? 'dossier aperto' : 'dossier aperti'}`,
   },
   app: {
     to: 'Alla pratica',
@@ -134,5 +214,43 @@ export const DOSSIER_WORDS: Record<Surface, DossierWords> = {
     this: 'questa pratica', another: "un'altra pratica", noun: 'pratica', Noun: 'Pratica', plural: 'pratiche', theMany: 'le pratiche', goToList: 'Vai alle pratiche',
     it: 'la', empty: 'Pratica vuota', notThere: 'Questa pratica non c’è o non è tua.',
     gone: (title) => `la pratica «${title}» non c’è più`,
+    Plural: 'Pratiche',
+    fromRecent: 'dalla più recente',
+    updatedOne: 'Pratica aggiornata',
+    importOne: 'Importa una pratica',
+    newTitle: 'Nuova pratica',
+    onMany: 'sulle pratiche',
+    inMany: 'nelle pratiche',
+    ofMany: 'delle pratiche',
+    noneYet: 'Nessuna pratica, per ora',
+    noneCreated: 'Nessuna pratica creata',
+    yoursHere: 'Qui compariranno le tue pratiche.',
+    createFirst: 'Crea la prima pratica',
+    createYourFirst: 'Crea la tua prima pratica',
+    openIt: 'Apri la pratica',
+    editIt: 'Modifica pratica',
+    studyKind: 'Pratica di studio',
+    noneOfStudy: 'Nessuna pratica di studio',
+    created: 'creata',
+    chosenGone: 'La pratica scelta non esiste più: scegline un’altra.',
+    goneChoose: 'La pratica non esiste più: scegli dove ripristinare.',
+    restoreIn: 'Pratica in cui ripristinare',
+    chooseOne: 'Scegli una pratica…',
+    yourMany: 'le tue pratiche',
+    sharedWithYou: 'Qualcuno ha condiviso una pratica con te',
+    notImported: 'Pratica non importata.',
+    importing: 'Importo la pratica',
+    cannotImport: 'Impossibile importare la pratica: errore server',
+    sameOne: 'nella stessa pratica',
+    publishWhat: 'Si pubblicano le fonti della pratica, non i suoi atti né le istruzioni per Claude; delle note e delle evidenziazioni, solo quelle che spunti qui sopra.',
+    publishNotes: 'Le note appartengono all’articolo, non alla pratica: controlla anche quelle scritte per altre pratiche.',
+    publishFacts: 'Non pubblicare dati personali dei clienti o di altre persone, né fatti di una pratica che le rendano riconoscibili.',
+    publishWithdraw: 'Se ritiri la pratica, chi l’ha già scaricata ne conserva la copia.',
+    publishName: 'È il nome che vedranno gli altri: non usare il nome di una pratica o di un cliente.',
+    publishThis: 'Stai per rendere pubblica questa pratica.',
+    trashLine: 'Ciò che un’applicazione collegata ha eliminato resta qui 30 giorni, come ciò che elimini tu: le pratiche, le voci che togli da una pratica, le schede di studio.',
+    trashEmpty: 'Nessun elemento eliminato da un’applicazione collegata, nessuna pratica, voce o scheda di studio eliminati da te.',
+    notesPlaceholder: 'Scrivi un appunto, una riflessione o un promemoria da allegare alla pratica…',
+    openCount: (n) => `${n} ${n === 1 ? 'pratica aperta' : 'pratiche aperte'}`,
   },
 };

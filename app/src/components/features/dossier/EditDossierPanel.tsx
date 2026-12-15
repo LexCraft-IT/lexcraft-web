@@ -7,6 +7,7 @@ import { Input } from '../../ui/Input';
 import { Textarea } from '../../ui/Textarea';
 import { CARD_RADIUS, CONTROL_BORDER } from '../../ui/controlStyles';
 import { cn } from '../../../lib/utils';
+import { useDossierWords } from '../../../hooks/useDossierWords';
 
 interface Props {
   /** The dossier being edited; null, closed. */
@@ -41,6 +42,7 @@ export function EditDossierPanel({ dossier, onClose, onSave, className }: Props)
 }
 
 function EditForm({ dossier, headingId, onClose, onSave }: Omit<Props, 'dossier' | 'className'> & { dossier: Dossier; headingId: string }) {
+  const words = useDossierWords();
   const [title, setTitle] = useState(dossier.title);
   const [description, setDescription] = useState(dossier.description ?? '');
   const [tagsInput, setTagsInput] = useState((dossier.tags ?? []).join(', '));
@@ -55,7 +57,7 @@ function EditForm({ dossier, headingId, onClose, onSave }: Omit<Props, 'dossier'
 
   return (
     <form onSubmit={handleSave} className="space-y-4 p-4 md:p-5">
-      <h2 id={headingId} className="text-base font-semibold text-slate-900 dark:text-slate-50">Modifica pratica</h2>
+      <h2 id={headingId} className="text-base font-semibold text-slate-900 dark:text-slate-50">{words.editIt}</h2>
       <Input label="Titolo" value={title} onChange={(e) => setTitle(e.target.value)} />
       <Textarea label="Descrizione" value={description} onChange={(e) => setDescription(e.target.value)} rows={3} className="resize-none" />
       <Input

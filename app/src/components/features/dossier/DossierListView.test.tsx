@@ -191,7 +191,7 @@ describe('DossierListView — dossiers di lavoro and di studio', () => {
     appStore.setState({ dossiers: [kinds[0]] });
     here.inApp = false;
     render(<MemoryRouter><DossierListView onSelect={() => {}} showToast={() => {}} /></MemoryRouter>);
-    expect(screen.getByText('Nessuna pratica di studio')).toBeInTheDocument();
+    expect(screen.getByText('Nessun dossier di studio')).toBeInTheDocument();
   });
 
   it('lists the surface\'s one kind without Gymnasium too (VITE_FEATURE_STUDIA off): the app its practices', () => {
@@ -555,8 +555,8 @@ describe('DossierListView — cards and the empty list (S7c)', () => {
     appStore.setState({ dossiers: [], practices: [], activePracticeId: null, searchTrigger: null, searchQueue: [] });
     sectionStore.setState({ section: 'gymnasium', dossierKind: 'studio' });
     render(<MemoryRouter><DossierListView onSelect={() => {}} showToast={() => {}} /></MemoryRouter>);
-    const empty = screen.getByRole('heading', { name: 'Nessuna pratica di studio' }).closest<HTMLElement>('[data-variant="dossier"]')!;
-    expect(within(empty).getByRole('button', { name: 'Crea la tua prima pratica' })).toBeInTheDocument();
+    const empty = screen.getByRole('heading', { name: 'Nessun dossier di studio' }).closest<HTMLElement>('[data-variant="dossier"]')!;
+    expect(within(empty).getByRole('button', { name: 'Crea il tuo primo dossier' })).toBeInTheDocument();
     expect(within(empty).queryByRole('button', { name: 'Importa da un file' })).toBeNull();
   });
 });
@@ -618,7 +618,7 @@ describe('DossierListView — one «Nuova pratica», and the practices by deadli
     const onSelect = vi.fn();
     appStore.setState({ dossiers: [], createDossier: vi.fn().mockResolvedValue('new-id') });
     render(<MemoryRouter><DossierListView onSelect={onSelect} showToast={() => {}} /></MemoryRouter>);
-    fireEvent.click(screen.getByRole('button', { name: 'Crea la tua prima pratica' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Crea il tuo primo dossier' }));
     fireEvent.change(screen.getByPlaceholderText('Nome della pratica…'), { target: { value: 'GDPR' } });
     fireEvent.click(screen.getByRole('button', { name: 'Crea' }));
     await waitFor(() => expect(onSelect).toHaveBeenCalledWith('new-id'));

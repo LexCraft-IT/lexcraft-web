@@ -685,7 +685,7 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
                 <span aria-hidden className="text-slate-400">·</span>
               </span>
             )}
-            <span>{kindLabel(dossier.kind)} · creata il {formatTimestampLong(dossier.createdAt)} · {dossierCounts}{snapshots.length > 0 ? ` · ${snapshots.length} snapshot` : ''}</span>
+            <span>{dossier.kind === 'studio' ? `${words.studyKind} · ${words.created}` : `${kindLabel(dossier.kind)} · creata`} il {formatTimestampLong(dossier.createdAt)} · {dossierCounts}{snapshots.length > 0 ? ` · ${snapshots.length} snapshot` : ''}</span>
             {dossier.sourceSuggestionId && <AttributionChip author={dossier.originalAuthor} />}
           </p>
           <div className="pt-2">{actions}</div>

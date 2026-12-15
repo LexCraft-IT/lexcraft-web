@@ -21,13 +21,13 @@ describe('TrashPage', () => {
   it('says what the user removes passes through it too: dossiers, entries of a dossier and study cards (question 181)', () => {
     render(<TrashPage trash={trash([])} onBack={() => {}} showToast={() => {}} />);
     const note = screen.getByText(/resta qui 30 giorni/);
-    expect(note).toHaveTextContent('come ciò che elimini tu: le pratiche, le voci che togli da una pratica, le schede di studio.');
+    expect(note).toHaveTextContent('come ciò che elimini tu: i dossier, le voci che togli da un dossier, le schede di studio.');
     expect(note).not.toHaveTextContent('non passano di qui');
-    expect(screen.getByText(/nessuna pratica, voce o scheda di studio eliminati da te/)).toBeInTheDocument();
+    expect(screen.getByText(/nessun dossier, voce o scheda di studio eliminati da te/)).toBeInTheDocument();
   });
   it('lists every entry', () => {
     render(<TrashPage trash={trash([entry])} onBack={() => {}} showToast={() => {}} />);
-    expect(screen.getByText('Pratica «Vecchia pratica»')).toBeInTheDocument();
+    expect(screen.getByText('Dossier «Vecchia pratica»')).toBeInTheDocument();
   });
   it('says when the trash is out of reach', () => {
     render(<TrashPage trash={trash(null, 'Il cestino non è raggiungibile in questo momento.')} onBack={() => {}} showToast={() => {}} />);
@@ -66,12 +66,12 @@ describe('TrashPage, «Elimina definitivamente» (LC85, Papiniano on #585)', () 
     const own = Element.prototype.getBoundingClientRect;
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
       // The row's 27 × 27 icon at the right (Papiniano's numbers), the card 384 × 200 in the middle.
-      if (this.getAttribute('aria-label') === 'Elimina definitivamente Pratica «Vecchia pratica»') return rect(1316, 246, 27, 27);
+      if (this.getAttribute('aria-label') === 'Elimina definitivamente Dossier «Vecchia pratica»') return rect(1316, 246, 27, 27);
       if (this.getAttribute('role') === 'alertdialog') return rect(528, 350, 384, 200);
       return own.call(this);
     });
     render(<Page start={start} />);
-    return screen.getByRole('button', { name: 'Elimina definitivamente Pratica «Vecchia pratica»' });
+    return screen.getByRole('button', { name: 'Elimina definitivamente Dossier «Vecchia pratica»' });
   }
 
   it('fades in, not grown out of the button (Luca 28-11), and gives it the focus back on «Annulla» even when its click focused nothing (a screen reader, Safari)', async () => {
@@ -93,8 +93,8 @@ describe('TrashPage, «Elimina definitivamente» (LC85, Papiniano on #585)', () 
     await act(async () => {
       fireEvent.click(within(dialog).getByRole('button', { name: 'Elimina definitivamente' }));
     });
-    await waitFor(() => expect(screen.queryByText('Pratica «Vecchia pratica»')).toBeNull());
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Ripristina Pratica «Altra pratica»' })).toHaveFocus());
+    await waitFor(() => expect(screen.queryByText('Dossier «Vecchia pratica»')).toBeNull());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Ripristina Dossier «Altra pratica»' })).toHaveFocus());
   });
 
   // LC106: the list sits inside `PageFrame`, a level deeper than the way back.
@@ -105,7 +105,7 @@ describe('TrashPage, «Elimina definitivamente» (LC85, Papiniano on #585)', () 
     await act(async () => {
       fireEvent.click(within(dialog).getByRole('button', { name: 'Elimina definitivamente' }));
     });
-    await waitFor(() => expect(screen.queryByText('Pratica «Vecchia pratica»')).toBeNull());
+    await waitFor(() => expect(screen.queryByText('Dossier «Vecchia pratica»')).toBeNull());
     await waitFor(() => expect(screen.getByRole('button', { name: 'Indietro' })).toHaveFocus());
   });
 });
@@ -130,10 +130,10 @@ describe('TrashPage, the controls and the restore (LC106)', () => {
       return <main><TrashPage trash={{ entries, error: null, reload: vi.fn(), restore, purge: vi.fn() }} onBack={() => {}} showToast={() => {}} /></main>;
     }
     render(<Page />);
-    const button = screen.getByRole('button', { name: 'Ripristina Pratica «Vecchia pratica»' });
+    const button = screen.getByRole('button', { name: 'Ripristina Dossier «Vecchia pratica»' });
     button.focus();
     await act(async () => { fireEvent.click(button); });
-    await waitFor(() => expect(screen.queryByText('Pratica «Vecchia pratica»')).toBeNull());
+    await waitFor(() => expect(screen.queryByText('Dossier «Vecchia pratica»')).toBeNull());
     await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Cestino' })).toHaveFocus());
   });
 });
