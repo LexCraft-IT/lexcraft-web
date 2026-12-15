@@ -188,7 +188,7 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
             ? addToThisDossier(hostDossier.id, { sentenza: sentenzaFromDecision(answer.identita, answer.attributi) }, onToast, 'Aggiunta')
             : setAdding(true))}
         >
-          {hostDossier ? 'Aggiungi a questa pratica' : words.add}
+          {hostDossier ? `Aggiungi a ${words.this}` : words.add}
         </Button>
         <MenuButton label="Altre azioni sulla decisione" title="Altre azioni" align="left" triggerClassName={cn(buttonClassName('secondary', 'sm'), TOUCH_TARGET_RESPONSIVE)} items={moreItems}>
           {/* A PDF being written or fetched: the menu is closed by then, so its trigger says it. */}

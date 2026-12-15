@@ -42,6 +42,30 @@ export interface DossierWords {
   inNamed: (title: string) => string;
   hasAll: (title: string) => string;
   cannotSave: string;
+  /** The place inside a sentence, by its article and preposition: «il dossier», «del dossier», «nel dossier», «al dossier»,
+   *  «dal dossier», «questo dossier», «un altro dossier»; the bare noun, its capital and its plural. */
+  the: string;
+  of: string;
+  on: string;
+  inThe: string;
+  toThe: string;
+  fromThe: string;
+  this: string;
+  another: string;
+  noun: string;
+  Noun: string;
+  plural: string;
+  /** The plural with its article, and the way back to the list: «i dossier», «Vai ai dossier». */
+  theMany: string;
+  goToList: string;
+  /** The pronoun that stands for it: «esportarlo», «esportarla». */
+  it: string;
+  /** Agreement with its gender: «vuoto», «vuota». */
+  empty: string;
+  /** «Questo dossier non c’è o non è tuo.» */
+  notThere: string;
+  /** «il dossier «X» non c’è più» */
+  gone: (title: string) => string;
 }
 
 /**
@@ -76,6 +100,10 @@ export const DOSSIER_WORDS: Record<Surface, DossierWords> = {
     inNamed: (title) => `nel dossier «${title}»`,
     hasAll: (title) => `Il dossier «${title}» ha già tutto`,
     cannotSave: 'Impossibile salvare come dossier: nessun elemento è stato salvato. Riprova.',
+    the: 'il dossier', of: 'del dossier', on: 'sul dossier', inThe: 'nel dossier', toThe: 'al dossier', fromThe: 'dal dossier',
+    this: 'questo dossier', another: 'un altro dossier', noun: 'dossier', Noun: 'Dossier', plural: 'dossier', theMany: 'i dossier', goToList: 'Vai ai dossier',
+    it: 'lo', empty: 'Dossier vuoto', notThere: 'Questo dossier non c’è o non è tuo.',
+    gone: (title) => `il dossier «${title}» non c’è più`,
   },
   app: {
     to: 'Alla pratica',
@@ -102,5 +130,9 @@ export const DOSSIER_WORDS: Record<Surface, DossierWords> = {
     inNamed: (title) => `nella pratica «${title}»`,
     hasAll: (title) => `La pratica «${title}» ha già tutto`,
     cannotSave: 'Impossibile salvare come pratica: nessun elemento è stato salvato. Riprova.',
+    the: 'la pratica', of: 'della pratica', on: 'sulla pratica', inThe: 'nella pratica', toThe: 'alla pratica', fromThe: 'dalla pratica',
+    this: 'questa pratica', another: "un'altra pratica", noun: 'pratica', Noun: 'Pratica', plural: 'pratiche', theMany: 'le pratiche', goToList: 'Vai alle pratiche',
+    it: 'la', empty: 'Pratica vuota', notThere: 'Questa pratica non c’è o non è tua.',
+    gone: (title) => `la pratica «${title}» non c’è più`,
   },
 };

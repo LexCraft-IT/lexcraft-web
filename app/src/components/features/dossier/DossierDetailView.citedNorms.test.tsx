@@ -124,13 +124,13 @@ describe('a norm a decision cites, in «Fonti» (D7d)', () => {
     expect(appStore.getState().dossiers[0].items).toHaveLength(2);
   });
 
-  it('not held, puts it on the table, open and marked «Non nella pratica», without adding it or asking with a dialog', async () => {
+  it('not held, puts it on the table, open and marked «Non nel dossier», without adding it or asking with a dialog', async () => {
     fetched.fetchArticleForNorma.mockResolvedValue({ norma_data: { tipo_atto: 'codice civile', numero_atto: '', data: '1942-03-16', numero_articolo: '2043' }, article_text: '' });
     const text = renderView();
     await act(async () => { fireEvent.click(within(text).getByRole('button', { name: 'art. 2043 c.c.' })); });
     expect(fetched.fetchArticleForNorma).toHaveBeenCalledWith(expect.objectContaining({ tipo_atto: 'codice civile', numero_articolo: '2043' }));
     await waitFor(() => expect(articleToggle('2043')).toHaveAttribute('aria-expanded', 'true'));
-    expect(articleToggle('2043')).toHaveAccessibleName(/non nella pratica/);
+    expect(articleToggle('2043')).toHaveAccessibleName(/non nel dossier/);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(appStore.getState().searchTrigger).toBeNull();
     expect(appStore.getState().dossiers[0].items).toHaveLength(2);

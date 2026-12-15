@@ -185,7 +185,7 @@ describe('a row\'s «⋯»: a note and a move, under the row (L-73)', () => {
     render(<Page />);
     fireEvent.click(within(screen.getByTestId('practice-decisions')).getByRole('button', { name: /^Azioni su/ }));
     expect(screen.queryByRole('menuitem', { name: 'Aggiungi una nota' })).toBeNull();
-    expect(screen.getByRole('menuitem', { name: "Sposta in un'altra pratica" })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: "Sposta in un altro dossier" })).toBeInTheDocument();
   });
 
   it('«Sposta in un\'altra pratica» lists the other dossiers under the row and moves the entry there', () => {
@@ -193,7 +193,7 @@ describe('a row\'s «⋯»: a note and a move, under the row (L-73)', () => {
     appStore.setState({ moveToDossier: move });
     render(<Page />);
     fireEvent.click(within(rowEl('5')).getByRole('button', { name: /^Azioni su/ }));
-    fireEvent.click(screen.getByRole('menuitem', { name: "Sposta in un'altra pratica" }));
+    fireEvent.click(screen.getByRole('menuitem', { name: "Sposta in un altro dossier" }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(within(rowEl('5')).queryByRole('button', { name: 'Ricorso Rossi' })).toBeNull();
     fireEvent.click(within(rowEl('5')).getByRole('button', { name: 'Ricorso Bianchi' }));
