@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { AlertCircle, Copy, ExternalLink, FolderPlus, Link2, RotateCw, Search } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { buttonClassName } from '../../ui/buttonStyles';
@@ -6,11 +6,13 @@ import { SkeletonText } from '../../ui/Skeleton';
 import { Toast, type ToastProps } from '../../ui/Toast';
 import { TOUCH_TARGET_RESPONSIVE } from '../../../constants/interactions';
 import { cn } from '../../../lib/utils';
+import { PAGE_TITLE } from '../../layout/PageFrame';
 import type { DecisionIdentity, DecisionReference, FetchDecisionAnswer, FoundDecision } from '../../../types/decisions';
 import {
   decisionPath,
   describeNotice,
   formatDecisionCitation,
+  decisionHeadingParts,
   formatDecisionHeading,
   formatDecisionShort,
   httpsUrl,
@@ -96,7 +98,9 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
   noTextSlot?: React.ReactNode;
   title?: 'heading' | 'line';
 }) {
-  const Title = title === 'line' ? 'p' : 'h4';
+  const heading = decisionHeadingParts(answer.identita, answer.attributi);
+  // The court's line describes the title: focused after a choice, the decision is said with its court and section.
+  const courtId = useId();
   // The source's own page, only ever over https: the address comes from our server, built on fixed
   // bases, so this is defence in depth.
   const sourceUrl = httpsUrl(answer.fonte.url);
@@ -128,17 +132,31 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
       {/* h4: the practice's name is an h3 and the acts' titles are h4 too; a line of details where the host's row names
           the decision (`title`). Focusable by script, so an entry that takes over from one merged into it can put the
           reader's focus on the decision. */}
-      <Title
-        // Only a heading is focused by script (`DecisionEntryView`); a line of details is not a stop.
-        tabIndex={title === 'line' ? undefined : -1}
-        data-decision-heading
-        className={cn(
-          'rounded focus:outline-none ',
-          title === 'line' ? 'text-sm text-slate-600 dark:text-slate-400' : 'text-xl font-semibold text-slate-900 dark:text-slate-50',
-        )}
-      >
-        {formatDecisionHeading(answer.identita, answer.attributi)}
-      </Title>
+      {title === 'line' ? (
+        <p data-decision-heading className="text-sm text-slate-600 dark:text-slate-400">
+          {formatDecisionHeading(answer.identita, answer.attributi)}
+        </p>
+      ) : (
+        // The frontispiece (R6, G-813), as an article's: the court and its section over the title, the decision's name
+        // in large, what follows it (the days, the parties, the ECLI) under a rule. The whole citation stays in the
+        // window's frame and in «Copia citazione».
+        <header data-decision-front="" className="space-y-1.5">
+          <p id={courtId} data-decision-court className="flex flex-wrap gap-x-2.5 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            <span>{heading.court}</span>
+            {heading.section && <span className="font-medium normal-case tracking-normal">{heading.section}</span>}
+          </p>
+          {/* h4: the practice's name is an h3 and the acts' titles are h4 too. Focusable by script, so an entry that
+              takes over from one merged into it can put the reader's focus on the decision. */}
+          <h4 tabIndex={-1} data-decision-heading aria-describedby={courtId} className={cn('rounded focus:outline-none', PAGE_TITLE)}>
+            {heading.title}
+          </h4>
+          {heading.after.length > 0 && (
+            <p data-decision-state className="border-t border-slate-200 pt-2 text-sm text-slate-600 dark:border-slate-800 dark:text-slate-400">
+              {capitalised(heading.after.join(' · '))}
+            </p>
+          )}
+        </header>
+      )}
       {answer.avvisi.map((notice, i) => (
         <Alert key={i}>{describeNotice(notice, answer.attributi)}</Alert>
       ))}
@@ -252,7 +270,11 @@ function unreachableMessage(fonte: string): string {
   return 'La fonte non risponde in questo momento.';
 }
 
+/** «depositata il …» opening a line: «Depositata il …». */
+const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
 /** The body of a decision, wherever it is drawn: a row, a window or the phone's reader. */
+
 export function DecisionView({
   answer, reference, onRetry, onChooseCandidate, onOpenPalette, actions, textSlot, noTextSlot, title,
 }: DecisionViewProps) {

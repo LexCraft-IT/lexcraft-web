@@ -255,6 +255,27 @@ function citationSection(raw: string | null | undefined): string | null {
 
 /** The identity line: "Corte di cassazione · Sez. III civile · Ordinanza n. 10787/2024 · depositata il …". */
 export function formatDecisionHeading(identity: DecisionIdentity, attrs: DecisionAttributes): string {
+  return decisionHeadingParts(identity, attrs).line.join(' · ');
+}
+
+/**
+ * The heading's parts, for a page that draws them as a frontispiece (R6, G-813): `court` and `section` over the title,
+ * `title` the decision's own name in large («Sentenza n. 31310/2024»), `after` what follows it (the days, the parties,
+ * the ECLI). `line` is the heading's one line, in its order (`formatDecisionHeading`).
+ */
+export interface DecisionHeadingParts {
+  court: string;
+  section: string | null;
+  title: string;
+  after: string[];
+  line: string[];
+}
+
+export function decisionHeadingParts(identity: DecisionIdentity, attrs: DecisionAttributes): DecisionHeadingParts {
+  const parts = (court: string, section: string | null, title: string, after: (string | null | undefined)[], line?: (string | null | undefined)[]): DecisionHeadingParts => {
+    const kept = after.filter((x): x is string => Boolean(x));
+    return { court, section, title, after: kept, line: (line ?? [court, section, title, ...kept]).filter((x): x is string => Boolean(x)) };
+  };
   if (isAdminCourt(identity.corte)) {
     // «Consiglio di Stato · Sez. VI · Sentenza n. 2270/2019 · depositata l'8 aprile 2019 · ECLI:…»
     const kind = (identity.provvedimento && Object.hasOwn(KIND_NAME, identity.provvedimento) ? KIND_NAME[identity.provvedimento] : null)
@@ -262,42 +283,44 @@ export function formatDecisionHeading(identity: DecisionIdentity, attrs: Decisio
     const masculine = kind.startsWith('Decreto');
     const deposited = attrs.data_deposito
       ? `${masculine ? 'depositato' : 'depositata'} ${withPreposition('il', formatDateItalianLong(attrs.data_deposito))}` : null;
-    return [adminCourtFullName(identity.corte, identity.sede), adminSectionName(attrs.sezione),
-      `${kind} n. ${identity.numero}/${identity.anno}`, deposited, attrs.ecli ?? null].filter(Boolean).join(' · ');
+    return parts(adminCourtFullName(identity.corte, identity.sede), adminSectionName(attrs.sezione),
+      `${kind} n. ${identity.numero}/${identity.anno}`, [deposited, attrs.ecli]);
   }
   if (isEuCourt(identity.corte)) {
     // «Corte di giustizia dell'Unione europea · Grande Sezione · Sentenza, cause riunite C-293/12 e
     // C-594/12 · pronunciata l'8 aprile 2014 · Alfa contro Beta · ECLI:…»
     const kind = attrs.tipo && Object.hasOwn(TIPO_TITLE, attrs.tipo) ? TIPO_TITLE[attrs.tipo] : 'Pronuncia';
     const delivered = attrs.data_decisione ? `pronunciata ${withPreposition('il', formatDateItalianLong(attrs.data_decisione))}` : null;
-    return [EU_COURT_FULL_NAME[identity.corte], euSectionName(attrs.sezione),
+    return parts(EU_COURT_FULL_NAME[identity.corte], euSectionName(attrs.sezione),
       `${kind}, ${euCasesPhrase(identity.corte, identity.numero, identity.anno, attrs.cause_riunite)}`,
-      delivered, attrs.parti ?? null, attrs.ecli ?? null].filter(Boolean).join(' · ');
+      [delivered, attrs.parti, attrs.ecli]);
   }
   if (isEduCourt(identity.corte)) {
     // «Corte europea dei diritti dell'uomo · Grande Camera · Sentenza · pronunciata il 23 febbraio 2017 ·
-    // de Tommaso c. Italia · ricorso n. 43395/09 · ECLI:…»
+    // de Tommaso c. Italia · ricorso n. 43395/09 · ECLI:…» — on a frontispiece the case's name is the title.
     const kind = attrs.tipo && Object.hasOwn(TIPO_TITLE, attrs.tipo) ? TIPO_TITLE[attrs.tipo] : 'Pronuncia';
     const day = attrs.data_decisione ?? identity.data;
     const delivered = day ? `pronunciata ${withPreposition('il', formatDateItalianLong(day))}` : null;
     const joined = (attrs.cause_riunite ?? []).length > 1;
-    return [EDU_COURT_FULL_NAME, eduSectionName(attrs.sezione), kind, delivered, eduCaseName(attrs.parti),
-      `${joined ? 'ricorsi riuniti, primo n.' : 'ricorso n.'} ${eduApplicationLabel(identity.numero, identity.anno)}`,
-      attrs.ecli ?? null].filter(Boolean).join(' · ');
+    const name = eduCaseName(attrs.parti);
+    const application = `${joined ? 'ricorsi riuniti, primo n.' : 'ricorso n.'} ${eduApplicationLabel(identity.numero, identity.anno)}`;
+    const section = eduSectionName(attrs.sezione);
+    return parts(EDU_COURT_FULL_NAME, section, name ?? kind, [name ? kind : null, delivered, application, attrs.ecli],
+      [EDU_COURT_FULL_NAME, section, kind, delivered, name, application, attrs.ecli]);
   }
   const tipo = (attrs.tipo && Object.hasOwn(TIPO_TITLE, attrs.tipo) ? TIPO_TITLE[attrs.tipo] : null) || (identity.corte === 'cassazione' ? 'Decisione' : 'Pronuncia');
   const number = `${tipo} n. ${identity.numero}/${identity.anno}`;
   const deposited = attrs.data_deposito ? `${attrs.tipo === 'decreto' ? 'depositato' : 'depositata'} ${withPreposition('il', formatDateItalianLong(attrs.data_deposito))}` : null;
   if (identity.corte === 'corte_costituzionale') {
     const decided = attrs.data_decisione ? `decisa ${withPreposition('il', formatDateItalianLong(attrs.data_decisione))}` : null;
-    return ['Corte costituzionale', number, decided, deposited, attrs.ecli ?? null].filter(Boolean).join(' · ');
+    return parts('Corte costituzionale', null, number, [decided, deposited, attrs.ecli]);
   }
   const archive = identity.archivio ?? '';
   let section: string | null = archive ? `archivio ${archive}` : null;
   if (attrs.sezione === 'U') section = `Sezioni Unite ${archive === 'penale' ? 'penali' : 'civili'}`;
   else if (attrs.sezione === 'L') section = sectionName('L');
   else if (attrs.sezione) section = `${sectionName(attrs.sezione)} ${archive}`.trim();
-  return ['Corte di cassazione', section, number, deposited].filter(Boolean).join(' · ');
+  return parts('Corte di cassazione', section, number, [deposited]);
 }
 
 /**

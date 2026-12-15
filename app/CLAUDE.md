@@ -3256,7 +3256,8 @@ Duplicating any of these is a defect, not a shortcut.
   (50 answers, least recently used out; a failure is not kept; `clearDecisionCache` at logout). `utils/workspaceOrigin.ts` — the id of the results area
   (`WORKSPACE_AREA_ID`) and its rectangle, which the find window and the row of windows are placed against.
 - `utils/decisionLinks.ts` — the addresses of court decisions (`decisionPath`,
-  `parseDecisionPath`, `decisionKey`, `identityFromKey` and `isDecisionKey`, which read a key back) and their names (`formatDecisionHeading`,
+  `parseDecisionPath`, `decisionKey`, `identityFromKey` and `isDecisionKey`, which read a key back) and their names (`formatDecisionHeading`, whose parts `decisionHeadingParts` gives to the decision's frontispiece — the
+  court and its section over the title «Sentenza n. 31310/2024», the days under a rule, R6 —,
   `formatDecisionCitation`, and `formatDecisionShort` — «Cass. civ., sez. un., n.
   31310/2024 · Rv. …», for chips and lists — both pinned to
   `conventions/sources/golden.json`). The courts of the Union (`corte_giustizia_ue`,
