@@ -6,7 +6,7 @@
 import { formatDateForCitation, formatDateItalianLong } from './dateUtils';
 import { citeMeasure, measurePath } from './measureLabels';
 import type {
-  FetchMeasureAnswer, MeasureAttributes, MeasureAuthority, MeasureDocument, MeasureIdentity, MeasureReference, MeasureSearchResult,
+  ConsobKind, FetchMeasureAnswer, MeasureAttributes, MeasureAuthority, MeasureDocument, MeasureIdentity, MeasureReference, MeasureSearchResult,
 } from '../types/measures';
 
 export const AUTHORITY_NAMES: Record<MeasureAuthority, string> = {
@@ -44,6 +44,30 @@ export function resultAddress(autorita: MeasureAuthority, result: MeasureSearchR
 /** The title of a measure found: its citation, or the source's own title for a document with no identity. */
 export function foundHeading(found: MeasureDocument): string {
   return measureHeading(found.autorita, found.identita, found.attributi);
+}
+
+const CONSOB_KIND_TITLE: Record<ConsobKind, string> = {
+  delibera: 'Delibera',
+  comunicazione: 'Comunicazione',
+  richiamo_attenzione: 'Richiamo di attenzione',
+};
+
+/**
+ * A found measure as a frontispiece (R6, the decisions' and the articles' page): the authority over the title, the
+ * measure's own name in large («Provvedimento n. 112»), its day and its web document under it. A measure with no
+ * number is titled by the source's own title, else by the authority.
+ */
+export function measureFront(found: MeasureDocument): { over: string; title: string; after: string[] } {
+  const { autorita, identita, attributi } = found;
+  const kind = autorita === 'consob' ? (identita?.tipo ? CONSOB_KIND_TITLE[identita.tipo] : 'Documento') : 'Provvedimento';
+  const title = identita?.numero ? `${kind} n. ${identita.numero}` : (attributi.titolo ?? AUTHORITY_NAMES[autorita]);
+  const day = measureDay(attributi.data ?? identita?.data);
+  const docweb = attributi.docweb ?? identita?.docweb;
+  const after = [
+    day && !(title === attributi.titolo && saysDay(attributi.titolo, attributi.data ?? identita?.data)) ? `del ${day}` : null,
+    autorita === 'garante_privacy' && typeof docweb === 'number' ? `doc. web n. ${docweb}` : null,
+  ].filter((x): x is string => Boolean(x));
+  return { over: AUTHORITY_NAMES[autorita], title, after };
 }
 
 /** The day of a measure as a lawyer writes it: «30 marzo 2023». */

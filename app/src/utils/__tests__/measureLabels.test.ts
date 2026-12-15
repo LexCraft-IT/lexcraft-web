@@ -1,4 +1,4 @@
-import { saysDay } from '../measureDisplay';
+import { saysDay, measureFront } from '../measureDisplay';
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -111,5 +111,18 @@ describe('saysDay', () => {
     expect(saysDay('Provvedimento del 11 marzo 2023', '2023-03-01')).toBe(false);
     expect(saysDay('Blocco del trattamento', '2023-03-30')).toBe(false);
     expect(saysDay(undefined, '2023-03-30')).toBe(false);
+  });
+});
+
+describe('measureFront (R6)', () => {
+  it('names a measure by its kind and number, the authority over it, its day and web document under it', () => {
+    const garante = { esito: 'trovata', autorita: 'garante_privacy', identita: { autorita: 'garante_privacy', numero: '112', data: '2023-03-30', docweb: 9870832 },
+      attributi: { data: '2023-03-30' }, testo: { testo: '' }, fonte: { nome: 'Garante' } } as const;
+    expect(measureFront(garante as never)).toEqual({ over: 'Garante privacy', title: 'Provvedimento n. 112', after: ['del 30 marzo 2023', 'doc. web n. 9870832'] });
+    const consob = { esito: 'trovata', autorita: 'consob', identita: { autorita: 'consob', tipo: 'richiamo_attenzione', numero: '1/24', data: '2024-03-01' },
+      attributi: {}, testo: { testo: '' }, fonte: { nome: 'Consob' } } as const;
+    expect(measureFront(consob as never).title).toBe('Richiamo di attenzione n. 1/24');
+    const bare = { esito: 'trovata', autorita: 'garante_privacy', identita: null, attributi: { titolo: 'Newsletter del 3 marzo 2023', data: '2023-03-03' }, testo: { testo: '' }, fonte: { nome: 'Garante' } } as const;
+    expect(measureFront(bare as never)).toEqual({ over: 'Garante privacy', title: 'Newsletter del 3 marzo 2023', after: [] });
   });
 });

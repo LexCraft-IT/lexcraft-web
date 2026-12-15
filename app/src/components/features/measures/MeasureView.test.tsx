@@ -67,10 +67,13 @@ describe('MeasureView', () => {
 
   it('copies the citation with the web document number, and the link by its identity', async () => {
     view(FOUND);
-    fireEvent.click(screen.getByRole('button', { name: /Copia citazione/ }));
+    // In «Altre azioni» (R6).
+    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni sul provvedimento' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Copia citazione' }));
     await screen.findByText('Citazione copiata');
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith('Garante privacy, provv. 30 marzo 2023, n. 112 [doc. web n. 9870832]');
-    fireEvent.click(screen.getByRole('button', { name: /Copia collegamento/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni sul provvedimento' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Copia collegamento' }));
     await screen.findByText('Collegamento copiato');
     expect(navigator.clipboard.writeText).toHaveBeenLastCalledWith(`${window.location.origin}/provvedimenti/garante-privacy/2023-03-30/112`);
   });

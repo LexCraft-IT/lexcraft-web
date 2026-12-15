@@ -9,7 +9,7 @@ import { PageFrame } from '../../layout/PageFrame';
 import { buttonClassName } from '../../ui/buttonStyles';
 import { parseMeasurePath } from '../../../utils/measureLabels';
 import type { MeasureReference } from '../../../types/measures';
-import { foundHeading } from '../../../utils/measureDisplay';
+import { measureFront } from '../../../utils/measureDisplay';
 import { MeasureView } from './MeasureView';
 import { useMeasureAnswer } from './useMeasureAnswer';
 
@@ -19,10 +19,23 @@ const BACK = (
 
 function Reading({ reference }: { reference: MeasureReference }) {
   const { answer, retry } = useMeasureAnswer(reference);
-  // The citation once the measure is found; the frame's name until then.
-  const title = answer?.esito === 'trovata' ? foundHeading(answer) : 'Provvedimento';
+  // Found, the measure opens on a frontispiece (R6): the authority small over its own name, its day and its web
+  // document under it, beside the way back. The whole citation is «Copia citazione»'s. Until then, the frame's name.
+  const front = answer?.esito === 'trovata' ? measureFront(answer) : null;
+  const title = front ? (
+    <>
+      <span data-measure-authority className="mb-1 block font-sans text-xs font-semibold uppercase not-italic tracking-wide text-slate-500 md:text-xs md:tracking-wide dark:text-slate-400">{front.over}</span>
+      {front.title}
+    </>
+  ) : 'Provvedimento';
+  const line = front && front.after.length > 0 ? (
+    <span className="flex flex-wrap items-center gap-x-3">
+      <span data-measure-state className="text-sm text-slate-600 dark:text-slate-400">{front.after.join(' · ')}</span>
+      {BACK}
+    </span>
+  ) : BACK;
   return (
-    <PageFrame title={title} width="reading" line={BACK}>
+    <PageFrame title={title} width="reading" line={line}>
       <MeasureView answer={answer} reference={reference} onRetry={retry} />
     </PageFrame>
   );

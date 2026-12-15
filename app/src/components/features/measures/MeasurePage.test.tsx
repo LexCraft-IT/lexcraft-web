@@ -26,7 +26,9 @@ describe('MeasurePage', () => {
     });
     page('/provvedimenti/consob/delibera/23623');
     expect(fetchMeasure).toHaveBeenCalledWith({ autorita: 'consob', tipo: 'delibera', numero: '23623' });
-    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Consob, delibera 2 luglio 2025, n. 23623');
+    // The frontispiece (R6): the authority small over the measure's own name, its day under it.
+    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('ConsobDelibera n. 23623');
+    expect(screen.getByText('del 2 luglio 2025')).toBeTruthy();
     expect(screen.getByText('Testo della delibera')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Prassi e autorità' }).getAttribute('href')).toBe('/provvedimenti');
   });
