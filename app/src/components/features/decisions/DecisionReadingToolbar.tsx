@@ -1,6 +1,8 @@
 import type { ReactNode, Ref } from 'react';
 import { cn } from '../../../lib/utils';
 import { Button } from '../../ui/Button';
+import { MenuButton } from '../../ui/MenuButton';
+import { Highlighter, MessageSquare, MoreHorizontal, Search, StickyNote } from 'lucide-react';
 import { scrollToTopUnder } from '../../../utils/scrollParent';
 import { Z_INDEX } from '../../../constants/zIndex';
 import { NotesHighlightsButtons } from '../search/NotesHighlightsButtons';
@@ -78,7 +80,10 @@ export function DecisionReadingToolbar({
         </div>
       )}
       {!marginInTabs && keyPassages}
+      {/* A phone has no room for them all on one line (the tests of 15-12): the spaces, the glosses and the find are
+          entries of a «⋯» there, the pens stay in sight. */}
       {!marginInTabs && (
+        <span className="hidden md:contents">
         <NotesHighlightsButtons
           notesCount={notesCount}
           highlightsCount={highlightsCount}
@@ -89,6 +94,7 @@ export function DecisionReadingToolbar({
           onToggleNotes={onToggleNotes}
           onToggleHighlights={onToggleHighlights}
         />
+        </span>
       )}
       {/* Spike (scrivania): the two pens in one group, as in the article's bar, so a trial layout draws them as one object. */}
       <span data-spike-pens="" className="contents">
@@ -99,8 +105,24 @@ export function DecisionReadingToolbar({
         <HighlighterButton triggerClassName={cn(TOOL, 'py-0')} labelled={marginInTabs} />
         <NoteToolButton gloss triggerClassName={TOOL} labelled={marginInTabs} />
       </span>
-      {!marginInTabs && <DiscussionButton isOpen={isDiscussionOpen} onToggle={onToggleDiscussion} name="Glosse sulla decisione" />}
-      {onToggleFind && <FindInTextButton ref={findButtonRef} isOpen={isFindOpen} onToggle={onToggleFind} labelled={marginInTabs} />}
+      {!marginInTabs && <span className="hidden md:contents"><DiscussionButton isOpen={isDiscussionOpen} onToggle={onToggleDiscussion} name="Glosse sulla decisione" /></span>}
+      {onToggleFind && (
+        <span className={marginInTabs ? 'contents' : 'hidden md:contents'}>
+          <FindInTextButton ref={findButtonRef} isOpen={isFindOpen} onToggle={onToggleFind} labelled={marginInTabs} />
+        </span>
+      )}
+      {!marginInTabs && (
+        <span className="contents md:hidden">
+          <MenuButton label="Altro sulla decisione" title="Note, evidenziazioni, glosse, cerca" triggerClassName={TOOL} items={[
+            { label: notesCount ? `Le tue note (${notesCount})` : 'Le tue note', icon: StickyNote, onSelect: onToggleNotes },
+            { label: highlightsCount ? `Evidenziazioni (${highlightsCount})` : 'Evidenziazioni', icon: Highlighter, onSelect: onToggleHighlights },
+            { label: 'Glosse sulla decisione', icon: MessageSquare, onSelect: onToggleDiscussion },
+            ...(onToggleFind ? [{ label: 'Cerca nel testo', icon: Search, onSelect: () => onToggleFind(isFindOpen) }] : []),
+          ]}>
+            <MoreHorizontal size={18} aria-hidden />
+          </MenuButton>
+        </span>
+      )}
     </div>
   );
 }
