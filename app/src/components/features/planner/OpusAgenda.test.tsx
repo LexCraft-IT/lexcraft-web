@@ -155,6 +155,25 @@ describe('Scadenziario, with Work', () => {
   });
 });
 
+describe('the days are the titles, with Work (rifinitura 2, R10)', () => {
+  beforeEach(() => {
+    api = fakeWorkApi(routes);
+    workStore.setState({ gate: { state: 'present', status: fx.status }, classes: fx.classes });
+  });
+
+  it('Oggi opens with the day in full and the hearings and terms that expire', async () => {
+    renderView(<TodayView />, '/work/scadenziario');
+    expect(await screen.findByText(/^Mercoledì 10 marzo 2027\. Udienze e termini: 1 scaduto, \d+ entro sette giorni\.$/)).toBeInTheDocument();
+  });
+
+  it('Settimana heads each day by its name, the date beside it and read with it', async () => {
+    renderView(<UpcomingView />);
+    const today = await screen.findByRole('region', { name: /^Oggi mercoledì 10 marzo/ });
+    expect(within(today).getByRole('heading', { level: 3 })).toHaveTextContent('Oggi mercoledì 10 marzo');
+    expect(screen.getByRole('region', { name: /^Venerdì 12 marzo/ })).toBeInTheDocument();
+  });
+});
+
 describe('a read of Work that fails is never an empty agenda', () => {
   /** Routes that answer 500 until `healthy.on` is set, then as `routes` do. */
   function flaky(paths: string[]) {
@@ -178,6 +197,8 @@ describe('a read of Work that fails is never an empty agenda', () => {
     renderView(<TodayView />, '/work/scadenziario');
     expect(await screen.findByRole('alert')).toHaveTextContent('Non riesco a leggere');
     expect(screen.queryByText('Nessun compito per oggi')).toBeNull();
+    // Nothing read, nothing said about the day's terms.
+    expect(screen.queryByText(/Udienze e termini:|Nessuna udienza o termine/)).toBeNull();
     healthy.on = true;
     await user.click(screen.getByRole('button', { name: 'Riprova' }));
     expect(await screen.findByRole('region', { name: /Udienze e termini di oggi/ })).toBeInTheDocument();
