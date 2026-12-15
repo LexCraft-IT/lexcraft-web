@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { AlertCircle, Copy, ExternalLink, FolderPlus, Link2, RotateCw, Search } from 'lucide-react';
+import { AlertCircle, Copy, ExternalLink, FolderPlus, Link2, MoreHorizontal, RotateCw, Search } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { buttonClassName } from '../../ui/buttonStyles';
 import { SkeletonText } from '../../ui/Skeleton';
@@ -25,7 +25,8 @@ import { AddToDossierPopover } from '../dossier/AddToDossierPopover';
 import { sentenzaFromDecision } from '../dossier/dossierUtils';
 import { useHostDossier } from '../practice/readingHost';
 import { addToThisDossier } from '../practice/inDossier';
-import { DecisionDownloads } from './DecisionDownloads';
+import { useDecisionDownloads } from './useDecisionDownloads';
+import { MenuButton, type MenuItem } from '../../ui/MenuButton';
 import { HomonymChoice } from './HomonymChoice';
 import { DecisionAnchorsWithoutText } from './DecisionAnchorsWithoutText';
 import { DecisionTextView } from './DecisionTextView';
@@ -127,6 +128,13 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
     }
   };
 
+  const downloads = useDecisionDownloads(answer, answer.identita);
+  const moreItems: MenuItem[] = [
+    { label: 'Copia citazione', icon: Copy, onSelect: () => { void copy(formatDecisionCitation(answer.identita, answer.attributi), 'Citazione copiata', 'citation'); } },
+    { label: 'Copia collegamento', icon: Link2, onSelect: () => { void copy(window.location.origin + decisionPath(answer.identita), 'Collegamento copiato', 'link'); } },
+    ...downloads.items.map((item, i) => (i === 0 ? { ...item, separatorBefore: true } : item)),
+  ];
+
   const card = (
       <div data-spike-dechead="" className="space-y-5">
       {/* h4: the practice's name is an h3 and the acts' titles are h4 too; a line of details where the host's row names
@@ -166,25 +174,9 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
           Testo originale in {originalLanguage}. La Corte pubblica le sentenze in inglese o in francese: qui non sono riprodotte traduzioni.
         </p>
       )}
-      <div data-spike-decactions="" className="flex flex-wrap gap-2">
-        <Button
-          variant="secondary"
-          size="sm"
-          icon={<Copy size={16} />}
-          className={TOUCH_TARGET_RESPONSIVE}
-          onClick={() => { void copy(formatDecisionCitation(answer.identita, answer.attributi), 'Citazione copiata', 'citation'); }}
-        >
-          Copia citazione
-        </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          icon={<Link2 size={16} />}
-          className={TOUCH_TARGET_RESPONSIVE}
-          onClick={() => { void copy(window.location.origin + decisionPath(answer.identita), 'Collegamento copiato', 'link'); }}
-        >
-          Copia collegamento
-        </Button>
+      {/* The commands (R6, as the article's bar): the dossier in words, the rest in «Altre azioni» — the citation, the
+          link, the downloads; the source's own copy, last, for every court (collaudo F25). */}
+      <div data-spike-decactions="" className="flex flex-wrap items-center gap-2">
         <Button
           variant="secondary"
           // 14 px in a dossier's «Lettura», as its rows' commands (the tests of 16-11): `md`; 12 elsewhere: `sm`.
@@ -198,21 +190,18 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
         >
           {hostDossier ? 'Aggiungi a questa pratica' : words.add}
         </Button>
-        <DecisionDownloads answer={answer} identity={answer.identita} />
-        {/* The source's own copy last, for every court (collaudo F25): «PDF originale della Corte» where the court gives
-            one (in `DecisionDownloads`), «Apri sulla fonte» where it has a page; drawn as the commands beside it. */}
+        <MenuButton label="Altre azioni sulla decisione" title="Altre azioni" align="left" triggerClassName={cn(buttonClassName('secondary', 'sm'), TOUCH_TARGET_RESPONSIVE)} items={moreItems}>
+          <MoreHorizontal size={16} aria-hidden />
+        </MenuButton>
+        {/* The source's own page stays a link (a new tab, a middle click), only ever over https (`httpsUrl`). */}
         {sourceUrl && (
-          <a
-            href={sourceUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={buttonClassName('secondary', 'sm')}
-          >
+          <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className={buttonClassName('secondary', 'sm')}>
             <ExternalLink size={16} aria-hidden /> Apri sulla fonte
           </a>
         )}
         {actions}
       </div>
+      {downloads.message && <p role="alert" className="text-sm text-amber-800 dark:text-amber-200">{downloads.message}</p>}
       {/* «Aggiungi alla pratica» opens under the commands, in the page (LC125, L-73). The item keeps the identity and
           the citation computed from what it keeps (source convention, Q9), never the text. */}
       <AddToDossierPopover

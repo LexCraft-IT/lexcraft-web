@@ -56,6 +56,12 @@ const AMBIGUOUS = {
   ],
 } satisfies FetchDecisionAnswer;
 
+/** «Altre azioni» (R6): the citation, the link and the downloads are its entries. */
+function more(name: string) {
+  fireEvent.click(screen.getByRole('button', { name: 'Altre azioni sulla decisione' }));
+  fireEvent.click(screen.getByRole('menuitem', { name }));
+}
+
 function view(answer: FetchDecisionAnswer | null, props: Partial<DecisionViewProps> = {}) {
   const handlers = { onRetry: vi.fn(), onChooseCandidate: vi.fn(), onOpenPalette: vi.fn() };
   const utils = render(<DecisionView answer={answer} reference={REF} {...handlers} {...props} />);
@@ -104,14 +110,14 @@ describe('DecisionView', () => {
 
   it('copies the citation as lawyers write it', async () => {
     view(FOUND);
-    fireEvent.click(screen.getByRole('button', { name: 'Copia citazione' }));
+    more('Copia citazione');
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith('Cass. pen., sez. VII, sent. dep. 12 marzo 2024, n. 99999');
     expect(await screen.findByText('Citazione copiata')).toBeInTheDocument();
   });
 
   it('copies a link to the decision on this site', async () => {
     view(FOUND);
-    fireEvent.click(screen.getByRole('button', { name: 'Copia collegamento' }));
+    more('Copia collegamento');
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith(`${window.location.origin}/sentenze/cassazione-penale/99999/2024`);
     expect(await screen.findByText('Collegamento copiato')).toBeInTheDocument();
   });
@@ -125,7 +131,7 @@ describe('DecisionView', () => {
     setUp();
     view(FOUND);
     for (const name of ['Copia citazione', 'Copia collegamento']) {
-      fireEvent.click(screen.getByRole('button', { name }));
+      more(name);
       expect(await screen.findByText('Copia non riuscita')).toBeInTheDocument();
     }
     expect(screen.queryByText('Citazione copiata')).toBeNull();
@@ -146,10 +152,19 @@ describe('DecisionView', () => {
     expect(await screen.findByText('Già presente in «Pratica»')).toBeInTheDocument();
   });
 
+  it('holds the copies and the downloads in «Altre azioni», the dossier in words beside it (R6)', () => {
+    view(FOUND);
+    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni sulla decisione' }));
+    expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual([
+      'Copia citazione', 'Copia collegamento', 'Scarica PDF', 'Scarica PDF con le mie evidenziazioni e note', 'PDF originale della Corte',
+    ]);
+    expect(screen.getByRole('button', { name: 'Aggiungi al dossier' })).toBeInTheDocument();
+  });
+
   it('draws the actions it is given beside its own', () => {
     view(FOUND, { actions: <button>Altra azione</button> });
     expect(screen.getByRole('button', { name: 'Altra azione' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Copia citazione' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Altre azioni sulla decisione' })).toBeInTheDocument();
   });
 
   it('draws the text slot in place of the plain text, only when the decision has a text', () => {
@@ -194,7 +209,10 @@ describe('DecisionView', () => {
       'Testo non disponibile presso la fonte: la Corte di cassazione lo indica come in fase di oscuramento dei dati personali.',
     )).toBeInTheDocument();
     expect(container.querySelector('.vlx-decision')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Copia citazione' })).toBeInTheDocument();
+    // Without a text, no PDF of ours: the menu keeps the copies and the court's own PDF.
+    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni sulla decisione' }));
+    expect(screen.getByRole('menuitem', { name: 'Copia citazione' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Scarica PDF' })).toBeNull();
   });
 
   it('quotes a cited section as text, never as markup', () => {
@@ -277,7 +295,7 @@ describe('DecisionView', () => {
   it('keeps 44px touch targets on mobile on its buttons and on the links to choose from', () => {
     const target = ['min-h-[44px]', 'md:min-h-0'];
     const found = view(FOUND);
-    for (const name of ['Copia citazione', 'Copia collegamento', 'Aggiungi al dossier']) {
+    for (const name of ['Altre azioni sulla decisione', 'Aggiungi al dossier']) {
       expect(screen.getByRole('button', { name })).toHaveClass(...target);
     }
     found.unmount();
@@ -380,9 +398,9 @@ describe('DecisionView, a judgment of the ECtHR', () => {
 
   it('copies the citation, which carries the case\'s name, and the link with the day', () => {
     view(JUDGMENT, { reference: EDU });
-    fireEvent.click(screen.getByRole('button', { name: 'Copia citazione' }));
+    more('Copia citazione');
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith('Corte EDU, sez. II, sent. 8 gennaio 2013, Alfa e altri c. Italia, ric. n. 43517/09 e altri');
-    fireEvent.click(screen.getByRole('button', { name: 'Copia collegamento' }));
+    more('Copia collegamento');
     expect(navigator.clipboard.writeText).toHaveBeenLastCalledWith(`${window.location.origin}/sentenze/corte-edu/43517/2009?data=2013-01-08`);
   });
 
