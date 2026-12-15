@@ -38,7 +38,7 @@ import type { DecisionAttributes, DecisionIdentity, DecisionText } from '../../.
 import { wrapCitationsInHtml, type ParsedCitationData } from '../../../utils/citationMatcher';
 import { wrapDecisionCitationsInHtml } from '../../../utils/decisionCitationMatcher';
 import { decisionKey, decisionPath, formatDecisionCitation, formatDecisionShort } from '../../../utils/decisionLinks';
-import { decisionProjection, decisionStructure, renderDecisionHtml, unmatchedAnchors } from '../../../utils/decisionRender';
+import { decisionProjection, decisionStructure, layoutDecision, renderDecisionHtml, unmatchedAnchors } from '../../../utils/decisionRender';
 import { downloadTxt, highlightsTxt, notesTxt, slugify } from '../../../utils/annotationExport';
 import { selectionAsRead } from '../../../utils/decisionText';
 import type { ReadingBackEntry } from '../../../utils/readingBackStack';
@@ -163,6 +163,8 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
 
   const plain = useMemo(() => decisionProjection(testo), [testo]);
   const structure = useMemo(() => decisionStructure(testo), [testo]);
+  // The parts the text shows (Epigrafe, Motivazione, Dispositivo): the bar's jumps (R6).
+  const parts = useMemo(() => layoutDecision(testo).filter((b) => b.paragraphs.length > 0).map((b) => b.label), [testo]);
 
   // Discussions: this surface is mounted for a decision whose identity was found, so it always
   // takes them. The anchor is one stable object (the panel reloads when its fields change).
@@ -487,6 +489,7 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
           findButtonRef={findButtonRef}
           keyPassages={panel ? undefined : <KeyPassagesMenu {...passagesProps} />}
           marginInTabs={panel}
+          parts={panel ? parts : undefined}
         />
         {shownPassage && passages[shownPassage.index] && (
           <KeyPassagePopover

@@ -607,6 +607,26 @@ html[data-variante="b"] [data-spike-decreader] [data-spike-toolbar="decision"] {
   padding-block: 0;
   gap: 0.5rem;
 }
+/* With the parts at its start (R6) the decision's bar is the article's: the pens are tools among the others, with their
+   words, no tray around them, no rule between them. */
+html[data-variante="b"] [data-spike-toolbar="decision"]:has([data-decision-parts]) [data-spike-pens] {
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+html[data-variante="b"] [data-spike-toolbar="decision"]:has([data-decision-parts]) [data-spike-pens] > [role="group"] + * {
+  margin-left: 0;
+  padding-left: 0;
+  border-left: 0;
+}
+html[data-variante="b"] [data-spike-toolbar="decision"]:has([data-decision-parts]) [data-spike-pens] button:not([role^="menuitem"]) {
+  gap: 0.375rem;
+  padding: 0 0.625rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
 /* In a window the panel ends where the body's own padding starts: the row's height less the window's header (44 px and
    its rule), the card's border, the body's padding above and the room under it (`ReadingWindow`). */
 html[data-variante="b"] [data-reading-window-body] {
