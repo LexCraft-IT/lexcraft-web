@@ -17,7 +17,7 @@ export function DownloadAppTile({ className, unknownIsWeb = false }: { className
     <Tile className={className}>
       <section aria-labelledby="scarica-app">
         <TileTitle id="scarica-app" className="mb-2">Scarica l’app</TileTitle>
-        <p className="max-w-[62ch] text-pretty text-[15px] leading-relaxed text-ink-600 dark:text-ink-400">
+        <p className="max-w-measure text-pretty text-[15px] leading-relaxed text-ink-600 dark:text-ink-400">
           Le pratiche si tengono nell’app sul tuo computer, in un file cifrato. Qui, online, ci sono le fonti, Learn e il Forum.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
