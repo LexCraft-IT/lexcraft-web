@@ -520,7 +520,7 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   `DecisionPreviewDialog` (with `useListDecisionPreview`, its own file), the preview a list opens on a decision (see «A
   decision in a list opens its preview» below);
   `DecisionTextView`: a court decision's text; `DecisionReadingSurface`: the same text with the
-  reader's marks and the norms it cites as links; `DecisionDownloads`: its two PDF buttons; `DecisionResultList`, the Cassazione's decisions for an
+  reader's marks and the norms it cites as links; `useDecisionDownloads`: its PDFs, as entries of its «Altre azioni» (with the copies; «Aggiungi al dossier» in words beside it, «Apri sulla fonte» a link, R6); `DecisionResultList`, the Cassazione's decisions for an
   article or a topic, `EuCaseLawBlock`, the Union's courts' decisions that cite an article of a regulation or a directive, and `DecisionSearchTabView`, a topic search's window (or the phone's reader); design `docs/superpowers/specs/2026-10-01-sentenze-design.md`).
 - `components/layout/` — `Layout`, `Sidebar`, `PageFrame`, `frame.ts`. **The frame** (U1, L-46 and L-47, 5 Nov 2026:
   one frame, one reading measure, the room left over to columns): `Layout`'s content area is the window less its
@@ -1436,12 +1436,63 @@ the window is pointed at this very text (`useFindWindowScopedTo(…, exact)`), e
 uses the same two functions, and they must stay byte-identical or annotations
 made on one surface stop appearing on the other.
 
-**The act's heading line** (F11, collaudo T166): in the «lettura pulita» (a computer's search) the act has no head of its
-own, so one line over its row of commands (`ActCommandBar`'s `head`, `[data-act-head-line]`) says the act's estremi
-(`actIdentity`, only when they carry a date or a number and differ from the tab's name: a bare «c.c.» says nothing) and
-the open article's version, drawn there by its toolbar (`ActHeadSlots.headStatus`) while the panel is beside the text.
+**The article's frontispiece** (R1, G-808; F11, collaudo T166): in the «lettura pulita» (a computer's search) the act has
+no head of its own. The article that hosts the act's row of commands opens its page on a frontispiece over the rubrica
+(`[data-article-front]`, out of the text's root: rule 23): the act's name small, with its estremi (`ActHeadSlots.front`;
+`actIdentity`, only when they carry a date or a number and differ from the name: a bare «c.c.» adds nothing), and under
+it the article's version, drawn there by its toolbar (`ActHeadSlots.headStatus`, the place the article gives with
+`setHeadStatus`). A window names its source in its frame and has none.
 The version's day is written in words at every width («In vigore dal 17 luglio 2024»): the phone's figures («17/7/2024»,
 LC70) read as a second format and are gone.
+
+**The article's page** (refinement 2, R4 and R5; G-811, G-812, G-740). **«A margine»** is one column of voices, never
+tabs (`MarginVoice`: a heading that holds its toggle, its count beside the title, its body kept while closed):
+«Giurisprudenza», «Rinvii ad altri atti» (`utils/crossActReferences.ts`: the norms of other acts the text cites, read
+with the matcher that draws its links, each once with how often; a reference inside the act being read is left out
+until the core tells the two apart, F1), «Glosse», «Le tue note», «Aggiornamenti» (Normattiva's notes by their call and
+first words; whole, at the foot of the text), «Schede di studio» (only where Learn is: `useFeaturePresence('learn')`,
+G-776) and «Vigenza» (the version, «Testo alla data…», the source). `ArticleTabContent` draws it (`marginPanel`) in the
+«lettura pulita»'s sheet, in a phone's reader and, for a window beside, in the row's shared place (`windowPanel`); a
+dossier's reading on a computer keeps its own page for now (the bar's «Note» and «Evidenziazioni», the glosses beside
+the words, the sections under the text), and so does the phone's full-screen reader. **Beside the text**, 17rem at
+2.75rem from the text's column (which is the reading measure, never wider: the notes' own column and the margin never
+stand together), pinned under the bar and scrolling on its own, in the sheet from 1100 px of window
+(`MARGIN_BESIDE_QUERY`, Tailwind's `beside:`, `--breakpoint-beside`; `theme.test.ts` keeps them equal) — there every
+voice is open, and the reader closes the column with the bar's switch or ⌘. (`useMarginShortcut`; `usePanelClosed`, for
+every text read in the tab; closed with the focus inside it, the focus goes to the switch) —; **under the text**, its
+voices closed, in a narrower sheet and on a phone. Whether it is beside is known at the first draw (the window's width
+and the host, never a measure taken after it: that opened every voice a moment later and moved the page). What the
+reader opens or closes holds for the session, each place on its own (`useMarginVoices`). Only where the margin is in
+sight beside the text (`marginAtSide`: the sheet's column, a window's shared place) is a note on a passage written in
+«Le tue note» and a sign's notes or glosses read there; under the text the margin is a screen away, so the note's
+editor (`AnnotationMargin`, its sheet on a phone) and the block's sheet stay where the words are, and the voice writes
+free notes only. The whole index of the case law is `CaseLawSection` under the text, in the text's column: the voice
+opens it («Cerca le decisioni»; for an act of the Republic, after a second of reading and once a session for each article, the
+first three decisions of the Cassazione and «Tutte le N» take the command's place, R3 G-810: `caseLaw/CaseLawPreview.tsx`,
+the index's own cached first page, a voice closed or out of sight asking nothing, the answer kept for the page load
+(`caseLawPreviewMemory.ts`, forgotten at logout); none found or the court not answering, the command again) and says when it is open (`open`, `onOpenChange`; closed by the page the section is not
+drawn, and closed from its own heading the focus goes back to the voice); opened or closed from either place it is
+remembered for the host (`caseLaw/caseLawOpen.ts`); in a window, too narrow for an index under its text, the index is
+the voice itself. A voice asked for from elsewhere (a sign in the text, a tool, «Testo alla data…», a phone's «⋯») is
+opened and brought into view (`revealVoice`); a voice never takes the focus or moves the page by itself.
+**The bar** with «A margine» is six tools (`ReadingToolbar`, `marginInTabs`): «Evidenzia» with its arrow, «Nota»,
+«Glossa» — their word from `beside`, icons below it and in a window (`data-tool-word`); on a text that takes no mark
+they stay in their place, off, and say why (F22) —, then the dossier («Al dossier» on the web, «Alla pratica» in the
+app: `constants/dossierWords.ts` by `useDossierWords`, the one file `pratiche.guard.test.ts` lets say the web's word;
+the same words for the commands that put a source somewhere, for the choice they open and for what they say after —
+the table's «Aggiungi a un dossier…», its window and the save's notices, a row's and a decision's «Aggiungi al
+dossier» with the mark «Nel dossier «X»» beside it, the space with its search, its empty lines and the new one's name,
+the history's menu: a command and the space it opens never say two words. Inside a dossier's own page the words are
+still «pratica» on both surfaces),
+«Altre azioni» — which also holds «Evidenziazioni», the way to their space under the bar now that the bar has no button
+for it — and the margin's switch. Nothing else stands on the line: the row's commands («Apri
+accanto», «Togli dal tavolo»: `rowItems`, from `PracticeArticleRow`, whose row has no header in the «lettura pulita»)
+and the act's («Considerando dell’atto», «Esporta PDF della norma», «Rimuovi l'atto»: `ActHeadSlots.actItems`) are
+entries of «Altre azioni» after the article's own; a window keeps its «Chiudi la finestra» in sight. **The sheet's
+gutter** is its inset (`--banco-inset`: 32 px, 64 px from 1100 px), and from 1100 px a printed comma number hangs in
+it, outside the text's left edge (`spike/banco.css`: the text's own marker, moved; no character added, rule 23) — in an
+article whose numbers all fit it: the renderer marks a comma whose number does not («1-quater.»: `data-marker-long`,
+`GUTTER_MARKER` in `articleRender.ts`), and such an article keeps every number in the text.
 
 **«Considerando»** (`/considerando?tipo=…&anno=…&numero=…&n=26`, `components/features/recitals/RecitalsPage`; the reading
 alone of the core's spec `2026-11-17-eu-recitals-design.md`): the recitals of a regulation or a directive of the Union,
@@ -2485,10 +2536,12 @@ entry always passes the surface. The personal files are not filtered
 either: the .txt export and the PDF «Con le mie evidenziazioni e note» list the anchors that no
 longer land (the PDF under «Non ritrovate nel testo attuale»), like the account export — the user's
 own data (decided by the owner, 8 Oct 2026).
-**Downloads** (`DecisionDownloads`, among `DecisionView`'s actions for a found decision):
+**Downloads** (`useDecisionDownloads`, entries of `DecisionView`'s «Altre azioni sulla decisione» for a found decision):
 «Scarica PDF» is a PDF of ours (`decisionPdf.ts`: `decisionPdfModel` is pure,
 `writeDecisionPdf` draws it with jsPDF through `utils/pdfWriter.ts`, the page layout the
-dossier's PDF shares; the button waits with the `Button` spinner while jsPDF loads), optionally «Con le mie evidenziazioni e note» (placed by `resolveAnchors`
+dossier's PDF shares; while jsPDF loads or the court's file comes, the menu’s trigger turns into a spinner and a live line
+says «Preparazione del PDF…»); «Scarica PDF con le mie evidenziazioni e note», an entry of its own, reads the reader's
+marks first (placed by `resolveAnchors`
 over the same projection; free notes follow the text; anchors that no longer land are listed under
 «Non ritrovate nel testo attuale», switchable with the `includeUnmatched` option of
 `decisionPdfModel`); «PDF originale della Corte», for the Cassazione only, is the court's own file
@@ -2634,7 +2687,8 @@ A comma over `DIFF_WORD_CAP` words that would have been «modificato» is «risc
 confronto parola per parola» (`tooLong`). One scroll replaces the old synchronised scrolling (the rows are the
 alignment).
 
-**Notes**: a space under the toolbar (`NotesPeekPanel`; LC139, L-73: it was a popover, a sheet on a phone) for
+**Notes**: a space under the toolbar (`NotesPeekPanel`; LC139, L-73: it was a popover, a sheet on a phone; with «A
+margine» the same panel is its voice «Le tue note») for
 browsing and free notes; the notes beside the text (`AnnotationMargin`: a card per anchored note, read, edited and removed there,
 and the editor of a new one — the selection bar's «Nota», the note tool —, a sheet from the bottom with no room); a
 click on a wavy underline goes to its card; the block's sheet from a sign, for everything one block holds. Deliberately
@@ -2642,7 +2696,7 @@ distinct entry points — don't collapse them.
 
 **Highlights**: created, removed and recoloured from the selection — `SelectionPopup`'s «Evidenzia» and H, or the
 highlighter (`HighlighterButton`, its tool and its menu, A4) —, always through `useHighlightInk`'s rules. The toolbar's
-«Evidenziazioni» button opens `HighlightsActionsPicker`, a space under the toolbar (LC139) that toggles visibility and
+«Evidenziazioni» button (with «A margine», the entry of «Altre azioni») opens `HighlightsActionsPicker`, a space under the toolbar (LC139) that toggles visibility and
 exports to `.txt` — it is not a second creator (that was tried and rolled back). The toolbar's spaces (LC125, LC139,
 L-73) open one at a time under it (`space` in `ArticleTabContent`, the decision's two likewise): «Aggiungi alla
 pratica», «Note», «Evidenziazioni», «Copia» (`ui/CopyModal`), «Esporta…» (`AdvancedExportModal inPage`; Study Mode,
@@ -3209,7 +3263,8 @@ Duplicating any of these is a defect, not a shortcut.
   (50 answers, least recently used out; a failure is not kept; `clearDecisionCache` at logout). `utils/workspaceOrigin.ts` — the id of the results area
   (`WORKSPACE_AREA_ID`) and its rectangle, which the find window and the row of windows are placed against.
 - `utils/decisionLinks.ts` — the addresses of court decisions (`decisionPath`,
-  `parseDecisionPath`, `decisionKey`, `identityFromKey` and `isDecisionKey`, which read a key back) and their names (`formatDecisionHeading`,
+  `parseDecisionPath`, `decisionKey`, `identityFromKey` and `isDecisionKey`, which read a key back) and their names (`formatDecisionHeading`, whose parts `decisionHeadingParts` gives to the decision's frontispiece — the
+  court and its section over the title «Sentenza n. 31310/2024», the days under a rule, R6 —,
   `formatDecisionCitation`, and `formatDecisionShort` — «Cass. civ., sez. un., n.
   31310/2024 · Rv. …», for chips and lists — both pinned to
   `conventions/sources/golden.json`). The courts of the Union (`corte_giustizia_ue`,
@@ -3416,6 +3471,8 @@ Duplicating any of these is a defect, not a shortcut.
   an optional article to focus, which `SearchPanel` focuses even inside a
   range). `SearchPanel` still reads the older `?share=`. `articleDeepLinkValue(norma_data)` is an article's value
   (`searchParamsOfArticle` + `encodeSearchDeepLink`), the same as its «Condividi link».
+  `?voce=glosse` beside it asks that article's glosses open (`articleGlossesPath`, the app's «Vedi tutta la
+  discussione», T188): read once by the article the address names (`addressAsksGlosses`), then taken off the address.
 - `hooks/useReadingAddress.ts` — **the reading's address** (F5, collaudo T166): the article an act shows on the search
   page (`PracticeActBlock`, when it is the one act drawn: in the tabs or alone) is written into the address as
   `/?norma=…`; the first in place (`replace`), each next one a step of its own (`push`), so a reload opens it again,

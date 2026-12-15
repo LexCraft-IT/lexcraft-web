@@ -140,7 +140,7 @@ describe('DossierDetailView and Work: three states', () => {
     // Seven tabs in the order of the work, each with what it holds where that is a number: the tasks and the parties
     // are in «Quadro», the diary in «Diario»; the acts (the product) and the documents (the material) stay two.
     expect(tabs()).toEqual(['Quadro', 'Procedimenti', 'Atti', 'Documenti', 'Fonti', 'Diario', 'Contabilità']);
-    expect(screen.getByRole('tablist', { name: 'Sezioni della pratica' })).toBeInTheDocument();
+    expect(screen.getByRole('tablist', { name: 'Sezioni del dossier' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /^Procedimenti/ })).toHaveTextContent('Procedimenti, 1');
     await waitFor(() => expect(screen.getByRole('tab', { name: /^Documenti/ })).toHaveTextContent('Documenti, 3'));
     expect(screen.getByRole('tab', { name: /^Atti/ })).toHaveTextContent('Atti, 0');
@@ -159,7 +159,7 @@ describe('DossierDetailView and Work: three states', () => {
     // One full button, «Aggiungi», and the rest in «Altre azioni»: the trash there is the practice's, not the dossier's.
     expect(screen.getByRole('button', { name: 'Aggiungi' })).toHaveClass('bg-toga-600');
     for (const name of ['Modifica', 'Confronta versioni', 'Preferiti', 'Sposta nel cestino', 'Esporta']) expect(screen.queryByRole('button', { name })).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Altre azioni sulla pratica' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Altre azioni sul dossier' }));
     expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
       'Modifica', 'Aggiungi ai preferiti', 'Confronta versioni', 'Esporta in PDF', 'Copia link di condivisione', 'Esporta in JSON', 'Salva snapshot', 'Pubblica nel Forum', 'Sposta nel cestino',
     ]);

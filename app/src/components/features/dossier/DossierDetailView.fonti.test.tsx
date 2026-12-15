@@ -284,8 +284,8 @@ describe('«Seleziona» on «Fonti» (LC88)', () => {
     tick(rowOf(L24, '5'));
     fireEvent.click(screen.getByRole('button', { name: 'Togli dalla pratica' }));
     await waitFor(() => expect(toast?.message).toBe('Elemento rimosso'));
-    // still there, «Non nella pratica», while «Annulla» can put it back
-    await waitFor(() => expect(within(rowOf(L24, '5')!).getByText('Non nella pratica')).toBeInTheDocument());
+    // still there, «Non nel dossier», while «Annulla» can put it back
+    await waitFor(() => expect(within(rowOf(L24, '5')!).getByText('Non nel dossier')).toBeInTheDocument());
     await act(async () => { toast?.onDismiss(); });
     await waitFor(() => expect(rowOf(L24, '5')).toBeNull());
     expect(rowOf(L24, '7')).not.toBeNull();

@@ -11,6 +11,9 @@ const src = __dirname; // apps/web/src
 /** Folders and files where «dossier» still reaches the screen on purpose, each with why. */
 const ALLOWED: Record<string, string> = {
   [join('components', 'features', 'bulletin')]: 'the Forum: «Dossier pubblici» stays until Luca decides (LC60)',
+  // G-775, and R5 of the refinement (G-812): the practices are the app's; on the web a source goes to a dossier di
+  // studio, and the command that puts it there says «Al dossier». The words of the two surfaces are written once, here.
+  [join('constants', 'dossierWords.ts')]: 'the web\'s words for a dossier di studio, beside the app\'s for a practice (G-775; R5, G-812)',
 };
 /** Lines that name the Forum's area or its published copies («dossier pubblicati»), and English for developers. */
 // Luca 27-11: Learn's entry is «Dossier di studio», as the Forum's is «Dossier pubblici»; Work keeps «Pratiche».

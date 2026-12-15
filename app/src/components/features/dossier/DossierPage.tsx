@@ -13,6 +13,7 @@ import { TrashPage } from './TrashPage';
 import { useTrash } from './useTrash';
 import { useDossierRefresh } from './useDossierRefresh';
 import { showSectionOfDossier } from '../../../features/sections/useSection';
+import { useDossierWords } from '../../../hooks/useDossierWords';
 
 type ToastState = { message: string; type: 'success' | 'error' | 'info' | 'warning' } | null;
 
@@ -21,9 +22,11 @@ const VIEWS = ['list', 'detail', 'trash'];
 
 /** A dossier asked by its address, while the dossiers are read: its title and first rows held in place. */
 function DossierOpening() {
+  // A dossier di studio on the web, a practice in the app (`constants/dossierWords.ts`).
+  const words = useDossierWords();
   return (
     <div className="grid gap-4 p-6">
-      <p role="status" className="sr-only">Apro la pratica…</p>
+      <p role="status" className="sr-only">Apro {words.the}…</p>
       <Skeleton className="h-9 w-2/3 max-w-md" />
       <Skeleton variant="text" className="w-1/3 max-w-xs" />
       <div className="grid gap-2 pt-2">
@@ -34,6 +37,8 @@ function DossierOpening() {
 }
 
 export function DossierPage() {
+  // A dossier di studio on the web, a practice in the app (`constants/dossierWords.ts`).
+  const words = useDossierWords();
   const { dossiers } = useAppStore();
   const [searchParams, setSearchParams] = useSearchParams();
   const [toast, setToast] = useState<ToastState>(null);
@@ -101,11 +106,11 @@ export function DossierPage() {
         ) : selectedDossierId || readError ? (
           <div className="flex flex-col items-start gap-3 p-6">
             <p className="text-[15px] text-slate-700 dark:text-slate-300">
-              {readError ? 'Non riesco a leggere le pratiche: riprova tra poco.' : 'Questa pratica non c’è o non è tua.'}
+              {readError ? `Non riesco a leggere ${words.theMany}: riprova tra poco.` : words.notThere}
             </p>
             <div className="flex gap-2">
               {readError && <Button onClick={() => void fetchUserData()}>Riprova</Button>}
-              {selectedDossierId && <Button variant="secondary" onClick={() => setSelectedDossierId(null)}>Vai alle pratiche</Button>}
+              {selectedDossierId && <Button variant="secondary" onClick={() => setSelectedDossierId(null)}>{words.goToList}</Button>}
             </div>
           </div>
         ) : (

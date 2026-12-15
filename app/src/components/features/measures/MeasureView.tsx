@@ -1,7 +1,10 @@
 import { useState } from 'react';
-import { AlertCircle, Copy, ExternalLink, FolderPlus, Link2, RotateCw } from 'lucide-react';
+import { AlertCircle, Copy, ExternalLink, FolderPlus, Link2, MoreHorizontal, RotateCw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '../../ui/Button';
+import { buttonClassName } from '../../ui/buttonStyles';
+import { MenuButton } from '../../ui/MenuButton';
+import { cn } from '../../../lib/utils';
 import { SkeletonText } from '../../ui/Skeleton';
 import { Toast, type ToastProps } from '../../ui/Toast';
 import { TOUCH_TARGET_RESPONSIVE } from '../../../constants/interactions';
@@ -21,11 +24,12 @@ function sourceOf(raw: string | null | undefined): string | undefined {
   }
 }
 import {
-  AUTHORITY_NAMES, foundHeading, measureAddress, measureDay, measureHeading, saysDay, measureNotFoundMessage, measureUnreachableMessage,
+  AUTHORITY_NAMES, foundHeading, measureAddress, measureDay, measureHeading, measureNotFoundMessage, measureUnreachableMessage,
 } from '../../../utils/measureDisplay';
 import { TextParagraphs } from '../studia/TextParagraphs';
 import { AddToDossierPopover } from '../dossier/AddToDossierPopover';
 import { provvedimentoFromMeasure } from '../../../utils/measureItem';
+import { useDossierWords } from '../../../hooks/useDossierWords';
 
 export interface MeasureViewProps {
   /** null while the measure is being fetched */
@@ -52,9 +56,7 @@ function details(found: MeasureDocument): string[] {
   const lines: string[] = [];
   if (attributi.titolo) lines.push(attributi.titolo);
   if (attributi.tipologia) lines.push(attributi.tipologia);
-  const day = measureDay(attributi.data ?? found.identita?.data);
-  // the source's own title most often says the day already («Provvedimento del 30 marzo 2023»): not said twice
-  if (day && !saysDay(attributi.titolo, attributi.data ?? found.identita?.data)) lines.push(`Data del documento: ${day}`);
+  // The day is the frontispiece's (`measureFront`, under the title): not said again here.
   const published = measureDay(attributi.data_pubblicazione);
   if (published) lines.push(`Pubblicato nel Bollettino il ${published}`);
   return lines;
@@ -68,6 +70,7 @@ function Found({ found, onToast }: { found: MeasureDocument; onToast: (message: 
   // Only a measure with an identity is kept (a document with no day is read, never stored: design §4).
   const item = provvedimentoFromMeasure(found);
   const [adding, setAdding] = useState(false);
+  const words = useDossierWords();
   const copy = async (text: string, done: string, what: string) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -79,28 +82,25 @@ function Found({ found, onToast }: { found: MeasureDocument; onToast: (message: 
     }
   };
   return (
-    // The page's title (`MeasurePage`) is the citation; here, what the source says about the measure.
+    // The page's title (`MeasurePage`) is the frontispiece; here, what the source says about the measure.
     <article className="space-y-5">
       <div className="space-y-1">
         {details(found).map((line, index) => <p key={index} className={DETAIL}>{line}</p>)}
       </div>
-      <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" size="sm" icon={<Copy size={16} />} className={TOUCH_TARGET_RESPONSIVE}
-          onClick={() => { void copy(heading, 'Citazione copiata', 'citation'); }}>
-          Copia citazione
-        </Button>
-        {address && (
-          <Button variant="secondary" size="sm" icon={<Link2 size={16} />} className={TOUCH_TARGET_RESPONSIVE}
-            onClick={() => { void copy(window.location.origin + address, 'Collegamento copiato', 'link'); }}>
-            Copia collegamento
-          </Button>
-        )}
+      {/* The commands (R6, as a decision's): the dossier in words, the copies in «Altre azioni», the source a link. */}
+      <div className="flex flex-wrap items-center gap-2">
         {item && (
           <Button variant="secondary" size="sm" icon={<FolderPlus size={16} />} className={TOUCH_TARGET_RESPONSIVE}
             aria-expanded={adding} onClick={() => setAdding(true)}>
-            Aggiungi alla pratica
+            {words.add}
           </Button>
         )}
+        <MenuButton label="Altre azioni sul provvedimento" title="Altre azioni" align="left" triggerClassName={cn(buttonClassName('secondary', 'sm'), TOUCH_TARGET_RESPONSIVE)} items={[
+          { label: 'Copia citazione', icon: Copy, onSelect: () => { void copy(heading, 'Citazione copiata', 'citation'); } },
+          ...(address ? [{ label: 'Copia collegamento', icon: Link2, onSelect: () => { void copy(window.location.origin + address, 'Collegamento copiato', 'link'); } }] : []),
+        ]}>
+          <MoreHorizontal size={16} aria-hidden />
+        </MenuButton>
         {sourceUrl && (
           <a href={sourceUrl} target="_blank" rel="noopener noreferrer"
             className="inline-flex min-h-[44px] items-center gap-2 rounded-md px-3 text-sm text-primary-600 hover:underline focus-visible:outline-none md:min-h-0 dark:text-primary-400">
@@ -119,7 +119,7 @@ function Found({ found, onToast }: { found: MeasureDocument; onToast: (message: 
         />
       )}
       {!found.identita && (
-        <p className={DETAIL}>Questo documento non ha un numero né una data che lo identifichino: si legge qui, ma non si può aggiungere a una pratica.</p>
+        <p className={DETAIL}>Questo documento non ha un numero né una data che lo identifichino: si legge qui, ma non si può aggiungere {words.toOne}.</p>
       )}
       {found.intestazione && (
         // The lines the portal writes above the measure: they change when the authority links a new page, so they are
@@ -132,7 +132,7 @@ function Found({ found, onToast }: { found: MeasureDocument; onToast: (message: 
         </details>
       )}
       {found.testo.testo.trim() ? (
-        <div className="max-w-measure space-y-4 font-serif text-lg leading-relaxed text-slate-900 dark:text-slate-100">
+        <div className="max-w-reading space-y-4 font-serif text-lg leading-relaxed text-slate-900 dark:text-slate-100">
           <TextParagraphs body={found.testo.testo} />
         </div>
       ) : (

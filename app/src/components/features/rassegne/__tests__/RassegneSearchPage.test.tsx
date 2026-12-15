@@ -260,6 +260,6 @@ describe('RassegneSearchPage', () => {
     render(<MemoryRouter><RassegneSearchPage /></MemoryRouter>);
     await search('danno');
     const item = (await screen.findAllByRole('listitem'))[0];
-    expect(within(item).getByRole('button', { name: 'Aggiungi alla pratica' })).toBeInTheDocument();
+    expect(within(item).getByRole('button', { name: 'Aggiungi al dossier' })).toBeInTheDocument();
   });
 });

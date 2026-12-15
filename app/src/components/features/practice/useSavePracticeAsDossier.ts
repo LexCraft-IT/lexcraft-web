@@ -5,6 +5,8 @@ import { dossierContainsDecision } from '../dossier/dossierUtils';
 import { discardEmptyDossier } from '../dossier/deleteDossierWithUndo';
 import { dossierHoldsArticle, practiceDossierItems } from './practiceDossierItems';
 import { isBoundPractice } from '../../../utils/practice';
+import { useDossierWords } from '../../../hooks/useDossierWords';
+import type { DossierWords } from '../../../constants/dossierWords';
 
 export interface SaveNotice {
   message: string;
@@ -61,10 +63,11 @@ export function usePracticeSaving(practiceId: string): boolean {
  */
 export function useSavePracticeAsDossier() {
   const [notice, setNotice] = useState<SaveNotice | null>(null);
+  const words = useDossierWords();
 
   const save = useCallback(async (practiceId: string, target: { dossierId: string } | null) => {
-    await savePracticeAsDossier(practiceId, target, setNotice);
-  }, []);
+    await savePracticeAsDossier(practiceId, target, words, setNotice);
+  }, [words]);
 
   return {
     notice,
@@ -82,17 +85,19 @@ export interface SaveOutcome {
 
 /**
  * The save itself, outside React (LC60: the riquadro of the Corpus's practices uses it too). One save at a time per
- * practice: a second one started meanwhile does nothing and is not `ok`.
+ * practice: a second one started meanwhile does nothing and is not `ok`. `words`: how the surface calls the place it
+ * saves to (`useDossierWords`), for what it says of the outcome.
  */
 export async function savePracticeAsDossier(
   practiceId: string,
   target: { dossierId: string } | null,
+  words: DossierWords,
   setNotice: (notice: SaveNotice | null) => void = () => {},
 ): Promise<SaveOutcome> {
   if (saving.has(practiceId)) return { ok: false };
   setSaving(practiceId, true);
   try {
-    return await saveOnce(practiceId, target, setNotice);
+    return await saveOnce(practiceId, target, words, setNotice);
   } finally {
     setSaving(practiceId, false);
   }
@@ -101,6 +106,7 @@ export async function savePracticeAsDossier(
 async function saveOnce(
   practiceId: string,
   target: { dossierId: string } | null,
+  words: DossierWords,
   setNotice: (notice: SaveNotice | null) => void,
 ): Promise<SaveOutcome> {
   const practice = appStore.getState().practices.find((p) => p.id === practiceId);
@@ -136,7 +142,7 @@ async function saveOnce(
       unidentifiedText,
     ].filter(Boolean);
     const message = target
-      ? `La pratica «${title}» ha già tutto${parts.length ? `: ${parts.join('. ')}` : ''}`
+      ? `${words.hasAll(title)}${parts.length ? `: ${parts.join('. ')}` : ''}`
       : `Non c’è nulla da salvare${unidentifiedText ? `. ${unidentifiedText}` : '.'}`;
     setNotice({ message, type: 'info' });
     return { ok: true, ...(target ? { dossierId: target.dossierId } : {}) };
@@ -166,14 +172,14 @@ async function saveOnce(
       // Nothing made it: no half-made dossier is left behind, nor in the trash (the user deleted nothing).
       void discardEmptyDossier(dossierId);
       dossierId = '';
-      appStore.getState().pushSyncError('Impossibile salvare come pratica: nessun elemento è stato salvato. Riprova.');
+      appStore.getState().pushSyncError(words.cannotSave);
     } else {
       appStore.getState().pushSyncError(
-        `Pratica «${title}»: ${plural(missing, 'elemento non è stato salvato', 'elementi non sono stati salvati')}. Riprova.`,
+        `${words.named(title)}: ${plural(missing, 'elemento non è stato salvato', 'elementi non sono stati salvati')}. Riprova.`,
       );
       setNotice(saved <= 0
-        ? { message: `Nessun elemento è stato salvato nella pratica «${title}»`, type: 'error' }
-        : { message: `Salvato solo in parte nella pratica «${title}»`, type: 'warning' });
+        ? { message: `Nessun elemento è stato salvato ${words.inNamed(title)}`, type: 'error' }
+        : { message: `Salvato solo in parte ${words.inNamed(title)}`, type: 'warning' });
     }
     return { ok: false, ...(dossierId ? { dossierId } : {}) };
   }
@@ -188,6 +194,6 @@ async function saveOnce(
     unidentifiedText,
     already > 0 ? `${already} già ${already === 1 ? 'presente' : 'presenti'}` : null,
   ].filter(Boolean);
-  setNotice({ message: [`Salvato nella pratica «${title}»: ${counts}`, ...extras].join('. '), type: 'success' });
+  setNotice({ message: [`Salvato ${words.inNamed(title)}: ${counts}`, ...extras].join('. '), type: 'success' });
   return { ok: true, dossierId };
 }

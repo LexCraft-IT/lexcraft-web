@@ -211,7 +211,7 @@ describe('«Volumi»: a chapter, whole', () => {
     expect(within(passages[0]).getByRole('link', { name: /1234\/2024/ })).toHaveAttribute('href', '/sentenze/cassazione-civile/1234/2024');
     expect(within(passages[0]).queryByRole('button', { name: 'legge n. 241 del 1990' })).toBeNull();
     expect(within(passages[0]).getByText('legge n. 241 del 1990')).toBeInTheDocument();
-    expect(within(passages[0]).getByRole('button', { name: 'Aggiungi alla pratica' })).toBeInTheDocument();
+    expect(within(passages[0]).getByRole('button', { name: 'Aggiungi al dossier' })).toBeInTheDocument();
     // the ways on: the index, the list, the next chapter (this is the volume's first)
     expect(screen.getByRole('link', { name: 'Indice del volume' })).toHaveAttribute('href', '/rassegne/volumi/9001');
     const near = screen.getByRole('navigation', { name: 'Capitoli vicini' });

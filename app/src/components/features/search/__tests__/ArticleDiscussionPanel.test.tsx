@@ -23,9 +23,11 @@ vi.mock('../../../../services/articleDiscussionService', () => ({
 // The desktop app's link to LexCraft online (G-659): absent unless a test says otherwise, as on the web online.
 const getOnlineState = vi.hoisted(() => vi.fn());
 const requestOnlineSignIn = vi.hoisted(() => vi.fn());
+const openOnWeb = vi.hoisted(() => vi.fn());
 vi.mock('../../../../services/localOnline', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../../../services/localOnline')>()),
   getOnlineState: (...args: unknown[]) => getOnlineState(...args),
+  openOnWeb: (...args: unknown[]) => openOnWeb(...args),
   requestOnlineSignIn: (...args: unknown[]) => requestOnlineSignIn(...args),
 }));
 
@@ -255,6 +257,27 @@ describe('ArticleDiscussionPanel', () => {
     expect(screen.getByText('Altre 4 glosse nella discussione completa, sul web di LexCraft.')).toBeInTheDocument();
     // no order to choose: the three are the most voted
     expect(screen.queryByRole('group', { name: 'Ordine delle glosse' })).not.toBeInTheDocument();
+  });
+
+  it('in the desktop app «Vedi tutta la discussione» opens the article\'s discussion in the browser (G-804)', async () => {
+    desktopApp.inApp = true;
+    getOnlineState.mockResolvedValue({ available: true, signedIn: true, glosse: true });
+    openOnWeb.mockResolvedValue(undefined);
+    const four = [1, 2, 3, 4].map((n) => ({ ...dummyThread, id: `t${n}`, title: `Glossa ${n}`, voteCount: 10 - n }));
+    vi.mocked(articleDiscussionService.list).mockResolvedValue({ data: four, pagination: { page: 1, limit: 20, total: 7, pages: 1 } });
+    render(<MemoryRouter><ArticleDiscussionPanel layout="margin" anchor={dummyAnchor} isOpen={true} onClose={vi.fn()} webPath="/?norma=abc" /></MemoryRouter>);
+    expect(await screen.findByText('Glossa 1')).toBeInTheDocument();
+    // The count stays, said once, and the way to the rest beside it.
+    expect(screen.getAllByText(/Altre 4 glosse nella discussione completa/)).toHaveLength(1);
+    fireEvent.click(await screen.findByRole('button', { name: 'Vedi tutta la discussione' }));
+    expect(openOnWeb).toHaveBeenCalledWith('/?norma=abc');
+    expect(await screen.findByText(/Si apre nel browser/)).toBeInTheDocument();
+  });
+
+  it('on the web there is no «Vedi tutta la discussione»: the discussion is there', async () => {
+    render(<MemoryRouter><ArticleDiscussionPanel layout="margin" anchor={dummyAnchor} isOpen={true} onClose={vi.fn()} webPath="/?norma=abc" /></MemoryRouter>);
+    await waitFor(() => expect(articleDiscussionService.list).toHaveBeenCalled());
+    expect(screen.queryByRole('button', { name: 'Vedi tutta la discussione' })).toBeNull();
   });
 
   it('in the desktop app the margin asks for the glosse only once it is opened (G-679, D4); on the web at once', async () => {

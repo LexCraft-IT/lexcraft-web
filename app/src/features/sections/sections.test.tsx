@@ -1,12 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, renderHook } from '@testing-library/react';
-import { MemoryRouter, useLocation } from 'react-router-dom';
-import type { ReactNode } from 'react';
+import { act, render as renderPage, renderHook } from '@testing-library/react';
+import { BrowserRouter, MemoryRouter, useLocation } from 'react-router-dom';
+import { useEffect, type ReactNode } from 'react';
 
 const account = vi.hoisted(() => ({ devMode: false }));
 vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ devMode: account.devMode }) }));
+// The surface (`useSurface`): not known, as before the local server answers, unless a test says the app.
+const surface = vi.hoisted(() => ({ value: undefined as 'web' | 'app' | undefined }));
+vi.mock('../../hooks/useSurface', () => ({ useSurface: () => surface.value }));
 
-import { sectionForPath } from './sections';
+import { homeOn, sectionForPath, sectionsOn } from './sections';
 import { sectionOfDossierKind, sectionStore, useSection } from './useSection';
 
 function render(path: string) {
@@ -15,6 +18,7 @@ function render(path: string) {
 }
 
 beforeEach(() => {
+  surface.value = undefined;
   account.devMode = false;
   sectionStore.setState({ section: 'opus', dossierKind: 'lavoro' });
   vi.unstubAllEnvs();
@@ -110,5 +114,68 @@ describe('useSection', () => {
     act(() => result.current.chooseSection('opus'));
     // On the web Work's place is «Ricerca» (G-775), whose home is the search; in the app Opus opens on its Agenda (P1b).
     expect(result.current.pathname).toBe('/');
+  });
+});
+
+describe('the app is Work alone (G-788, G-789)', () => {
+  it('has Work as its only section, opening on «Pratiche»', () => {
+    const sections = sectionsOn('app');
+    expect(sections.map((section) => section.id)).toEqual(['opus']);
+    expect(sections[0]).toMatchObject({ name: 'Work', home: '/pratiche', homeName: 'Pratiche' });
+  });
+
+  it('leads home to the practices in the app and to the search on the web', () => {
+    expect(homeOn('app')).toBe('/pratiche');
+    expect(homeOn('web')).toBe('/');
+  });
+
+  it('keeps the web\'s sections, with «Ricerca» for Work (G-775)', () => {
+    expect(sectionsOn('web').map((section) => [section.id, section.name])).toEqual([['opus', 'Ricerca'], ['gymnasium', 'Learn'], ['academia', 'Labs'], ['forum', 'Forum']]);
+    expect(sectionsOn('web')[0].home).toBe('/');
+  });
+});
+
+// G-788: the app is Work alone, so the section it keeps is Work's: a page of Learn or of the Forum does not make it the
+// last one, and one kept from before goes back to Work (the Scrivania and a task added without a practice read it).
+describe('useSection in the desktop app', () => {
+  it('keeps Work on a page of Learn, and takes a section kept from before back to Work', () => {
+    surface.value = 'app';
+    sectionStore.setState({ section: 'forum', dossierKind: 'lavoro' });
+    const { result } = render('/learn/ripasso');
+    expect(result.current.section).toBe('opus');
+    expect(sectionStore.getState().section).toBe('opus');
+    expect(sectionStore.getState().dossierKind).toBe('lavoro');
+  });
+
+  it('on the web a page of Learn still makes it the last section', () => {
+    surface.value = 'web';
+    render('/learn/ripasso');
+    expect(sectionStore.getState().section).toBe('gymnasium');
+  });
+});
+
+// The review of T188: on the web the stored section is written before the address changes (the router's transition);
+// choosing «Ricerca» from Learn must end on Work's section at `/`, not on Learn's, written back from the old address.
+describe('useSection on the web, choosing «Ricerca» from Learn', () => {
+  it('leaves the stored section on Work and the address on the search', async () => {
+    surface.value = 'web';
+    window.history.replaceState(null, '', '/learn/ripasso');
+    sectionStore.setState({ section: 'gymnasium', dossierKind: 'studio' });
+    const probe: { choose: ReturnType<typeof useSection>['chooseSection'] } = { choose: () => {} };
+    function Probe() {
+      const { section, chooseSection } = useSection();
+      useEffect(() => {
+        probe.choose = chooseSection;
+      });
+      return <span data-testid="where">{`${useLocation().pathname}|${section}`}</span>;
+    }
+    const page = renderPage(<BrowserRouter><Probe /></BrowserRouter>);
+    expect(page.getByTestId('where').textContent).toBe('/learn/ripasso|gymnasium');
+    await act(async () => { probe.choose('opus', { still: true }); });
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 50)); });
+    expect(page.getByTestId('where').textContent).toBe('/|opus');
+    expect(sectionStore.getState().section).toBe('opus');
+    page.unmount();
+    window.history.replaceState(null, '', '/');
   });
 });

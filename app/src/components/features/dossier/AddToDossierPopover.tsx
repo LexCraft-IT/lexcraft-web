@@ -12,6 +12,7 @@ import { Input } from '../../ui/Input';
 import { CARD_RADIUS, CONTROL_BORDER, CONTROL_RADIUS } from '../../ui/controlStyles';
 import { TOUCH_TARGET_RESPONSIVE } from '../../../constants/interactions';
 import type { Dossier, DossierProvvedimentoData, DossierSentenzaData, NormaVisitata } from '../../../types';
+import { useDossierWords } from '../../../hooks/useDossierWords';
 
 export interface AddToDossierPopoverProps {
     isOpen: boolean;
@@ -74,6 +75,8 @@ function PopoverBody({ norma, sentenza, provvedimento, onClose, onAdded, onDupli
     })));
     const sectionKind = useDossierKind();
     const [query, setQuery] = useState('');
+    // A dossier di studio on the web, a practice in the app (G-775): the words of the surface.
+    const words = useDossierWords();
     // With no pratica at all the name field is already there: the way to the first one is not a button to find.
     const [creating, setCreating] = useState(dossiers.length === 0);
     // The field takes the focus only when asked for (the button); open from the start, the focus stays on the space.
@@ -132,7 +135,7 @@ function PopoverBody({ norma, sentenza, provvedimento, onClose, onAdded, onDupli
                 <div className="flex items-center gap-2 min-w-0">
                     <Folder size={16} className="text-primary-500 shrink-0" />
                     <h3 id={headingId} className="text-sm font-semibold text-slate-900 dark:text-slate-50 truncate">
-                        Aggiungi alla pratica
+                        {words.add}
                     </h3>
                 </div>
                 {/* 44 px to the touch on a phone (LC61), as every control of the sheet. */}
@@ -146,8 +149,8 @@ function PopoverBody({ norma, sentenza, provvedimento, onClose, onAdded, onDupli
                         icon={<Search size={14} aria-hidden />}
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
-                        placeholder="Cerca una pratica…"
-                        aria-label="Cerca una pratica"
+                        placeholder={`${words.search}…`}
+                        aria-label={words.search}
                     />
                 </div>
             )}
@@ -155,7 +158,7 @@ function PopoverBody({ norma, sentenza, provvedimento, onClose, onAdded, onDupli
             <div className="max-h-72 overflow-y-auto px-2 py-2 space-y-1 min-h-[80px]">
                 {visible.length === 0 ? (
                     <p className="text-sm text-slate-500 dark:text-slate-400 italic text-center py-6">
-                        {dossiers.length === 0 ? 'Non hai ancora pratiche: dai un nome alla prima, la creo e ci aggiungo questo testo.' : 'Nessuna pratica corrisponde alla ricerca.'}
+                        {dossiers.length === 0 ? words.noneMakeFirst : words.noMatch}
                     </p>
                 ) : (
                     visible.map((d) => {
@@ -201,10 +204,10 @@ function PopoverBody({ norma, sentenza, provvedimento, onClose, onAdded, onDupli
                 {!creating ? (
                     // A place for a new one: the secondary look, its border dashed.
                     <Button type="button" variant="secondary" onClick={() => { setFocusField(true); setCreating(true); }} className="w-full border-dashed" icon={<FolderPlus size={16} aria-hidden />}>
-                        Crea nuova pratica…
+                        {words.createNew}
                     </Button>
                 ) : (
-                    <form aria-label="Crea una pratica" onSubmit={handleCreate} className="flex gap-2">
+                    <form aria-label={words.create} onSubmit={handleCreate} className="flex gap-2">
                         <div className="min-w-0 flex-1">
                             <Input
                                 type="text"
@@ -213,8 +216,8 @@ function PopoverBody({ norma, sentenza, provvedimento, onClose, onAdded, onDupli
                                 onChange={(e) => setNewTitle(e.target.value)}
                                 // Esc here leaves the name, not the space around it.
                                 onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); setCreating(false); } }}
-                                placeholder="Nome della pratica…"
-                                aria-label="Nome della nuova pratica"
+                                placeholder={words.nameHint}
+                                aria-label={words.newName}
                             />
                         </div>
                         <Button type="submit" disabled={busy || !newTitle.trim()}>

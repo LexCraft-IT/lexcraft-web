@@ -85,6 +85,7 @@ import { BackLink } from '../../ui/BackLink';
 import { WORK_FOLDED_VIEWS, WORK_SECTIONS, workSectionOf, type WorkSection } from '../work/workLabels';
 import { WriteError } from '../work/WorkRegisterParts';
 import { useDossierWork } from '../work/useDossierWork';
+import { useDossierWords } from '../../../hooks/useDossierWords';
 
 // Work's pieces of the page (the desktop app's): loaded only once there is a practice to draw, so the web never fetches them.
 const PracticeHead = lazy(() => import('../work/PracticeHead').then(m => ({ default: m.PracticeHead })));
@@ -105,6 +106,8 @@ interface Props {
 const BULK_IMPORT_WAIT = 100;
 
 export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) {
+  // A dossier di studio on the web, a practice in the app (`constants/dossierWords.ts`).
+  const words = useDossierWords();
   const {
     dossiers,
     updateDossier,
@@ -308,7 +311,7 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
     const target = dossiers.find((d) => d.id === targetDossierId);
     moveToDossier(dossier.id, targetDossierId, ids);
     clearSelection();
-    showToast(`${ids.length === 1 ? '1 elemento spostato' : `${ids.length} elementi spostati`} in «${target?.title ?? "un'altra pratica"}»`, 'success');
+    showToast(`${ids.length === 1 ? '1 elemento spostato' : `${ids.length} elementi spostati`} in «${target?.title ?? words.another}»`, 'success');
   };
 
   const exportDossierJSON = () => {
@@ -322,7 +325,7 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
       shareUrl = `${window.location.origin}/dossier?import=${encodeDossierShare(dossier)}`;
     } catch (e) {
       console.error('Failed to build share link:', e);
-      showToast('Impossibile creare il link di condivisione di questa pratica. Puoi esportarla in JSON.', 'error');
+      showToast(`Impossibile creare il link di condivisione di ${words.this}. Puoi esportar${words.it} in JSON.`, 'error');
       return;
     }
     try {
@@ -337,7 +340,7 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
   const handleAddNote = async (text: string): Promise<boolean> => {
     if (!noteTarget) return false;
     const saved = await addNoteToDossier(dossier.id, text, noteTarget.aboutItemId);
-    if (saved) showToast(noteTarget.aboutItemId ? "Nota aggiunta all'articolo" : 'Nota aggiunta alla pratica', 'success');
+    if (saved) showToast(noteTarget.aboutItemId ? "Nota aggiunta all'articolo" : `Nota aggiunta ${words.toThe}`, 'success');
     return saved;
   };
 
@@ -352,12 +355,12 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
       // The notification's time stops while the tab is hidden, so the import waits for the user to come back.
       const warn = (event: BeforeUnloadEvent) => event.preventDefault();
       window.addEventListener('beforeunload', warn);
-      void showUndoToast({ action: () => undefined, undo: () => {}, message: `${articles.length} articoli verranno importati nella pratica` }).then((stands) => {
+      void showUndoToast({ action: () => undefined, undo: () => {}, message: `${articles.length} articoli verranno importati ${words.inThe}` }).then((stands) => {
         window.removeEventListener('beforeunload', warn);
         if (!stands) return;
         // The dossier deleted meanwhile (it is in the trash): nothing to write into.
         if (!appStore.getState().dossiers.some((d) => d.id === dossier.id)) {
-          appStore.getState().pushSyncError(`Nessun articolo importato: la pratica «${dossier.title}» non c’è più.`);
+          appStore.getState().pushSyncError(`Nessun articolo importato: ${words.gone(dossier.title)}.`);
           return;
         }
         importArticles(articles, normInfo);
@@ -383,8 +386,8 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
     if (articles.length > 0) {
       showToast(
         articles.length === 1
-          ? '1 articolo importato nella pratica'
-          : `${articles.length} articoli importati nella pratica`,
+          ? `1 articolo importato ${words.inThe}`
+          : `${articles.length} articoli importati ${words.inThe}`,
         'success',
       );
     }
@@ -439,7 +442,7 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
       if (gaps.length > 0) showToast(`PDF salvato: ${gaps.join('; ')}`, 'info');
     } catch (err) {
       console.error('Failed to export the dossier PDF:', err);
-      showToast('Impossibile creare il PDF della pratica', 'error');
+      showToast(`Impossibile creare il PDF ${words.of}`, 'error');
     } finally {
       setPdfProgress(null);
     }
@@ -452,7 +455,7 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
       setSnapshots(previous => [snapshot, ...previous.filter(item => item.id !== snapshot.id)]);
       showToast(snapshot.unchanged ? 'Nessuna modifica: snapshot già aggiornato' : `Snapshot v${snapshot.version} salvato`, 'success');
     } catch {
-      showToast('Impossibile salvare lo snapshot della pratica', 'error');
+      showToast(`Impossibile salvare lo snapshot ${words.of}`, 'error');
     } finally {
       setSnapshotBusy(false);
     }
@@ -472,7 +475,7 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
         triggerClassName={HEADER_BUTTON}
         items={[
           { label: 'Articoli da una norma', icon: TreeDeciduous, onSelect: () => setTreeNavigatorAct(null) },
-          { label: 'Nota', icon: StickyNote, onSelect: () => setNoteTarget({ heading: 'Aggiungi una nota alla pratica' }) },
+          { label: 'Nota', icon: StickyNote, onSelect: () => setNoteTarget({ heading: `Aggiungi una nota ${words.toThe}` }) },
           { label: 'Cerca un articolo', icon: Search, onSelect: () => navigate('/') },
         ]}
       >
@@ -546,7 +549,7 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
           // G-806: a task is added from the Quadro's quick field alone; what is added here is an event.
           { label: 'Udienza o termine', icon: CalendarPlus, onSelect: () => setAddingImpegno(true) },
           { label: 'Articoli da una norma', icon: TreeDeciduous, separatorBefore: true, onSelect: () => setTreeNavigatorAct(null) },
-          { label: 'Nota', icon: StickyNote, onSelect: () => setNoteTarget({ heading: 'Aggiungi una nota alla pratica' }) },
+          { label: 'Nota', icon: StickyNote, onSelect: () => setNoteTarget({ heading: `Aggiungi una nota ${words.toThe}` }) },
           { label: 'Cerca un articolo', icon: Search, onSelect: () => navigate('/') },
         ]}
       >
@@ -555,7 +558,7 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
         <ChevronDown size={14} aria-hidden />
       </MenuButton>
       <MenuButton
-        label="Altre azioni sulla pratica"
+        label={`Altre azioni ${words.on}`}
         align="right"
         triggerClassName={HEADER_ICON_BUTTON}
         items={[
@@ -601,7 +604,7 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
     <div className="bg-slate-50 dark:bg-slate-800/50 rounded-lg border-2 border-dashed border-slate-200 dark:border-slate-700">
       <EmptyState
         variant="dossier"
-        title="Pratica vuota"
+        title={words.empty}
         description="Aggiungi articoli dai risultati di ricerca o importa da una norma."
         action={
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
@@ -703,7 +706,7 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
         <AddNoteModal
           open={noteTarget !== null}
           heading={noteTarget?.heading}
-          confirmLabel={noteTarget?.aboutItemId ? "Aggiungi all'articolo" : 'Aggiungi alla pratica'}
+          confirmLabel={noteTarget?.aboutItemId ? "Aggiungi all'articolo" : words.add}
           onClose={() => setNoteTarget(null)}
           onSave={handleAddNote}
           className="mb-6"
@@ -754,7 +757,7 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
             })}
             value={view}
             onChange={chooseView}
-            label="Sezioni della pratica"
+            label={`Sezioni ${words.of}`}
             panelId={VIEW_PANEL}
           />
         ) : (
@@ -768,7 +771,7 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
           })}
           value={view}
           onChange={chooseView}
-          label="Viste della pratica"
+          label={`Viste ${words.of}`}
           panelId={VIEW_PANEL}
           className="w-fit max-w-full overflow-x-auto"
           // The tabs whole on a 390 px phone (LC54): less padding below `sm`.

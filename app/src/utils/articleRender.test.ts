@@ -697,3 +697,26 @@ describe('a range and marked words (the comparison draws a comma at a time)', ()
     expect(parsed.textContent).toBe(privacy.replace(/\n/g, ''));
   });
 });
+
+// Refinement 2 (R1): on the wide page a comma's printed number hangs in the gutter, outside the text. A number that
+// does not fit it is said to the stylesheet, which then keeps every number of that article in the text.
+describe('a comma\'s printed number too long for the gutter', () => {
+  const law = (numbers: string[]) => `Art. 1\n\n(Rubrica)\n\n${numbers.map((n, i) => `${n} Testo del comma ${i + 1}.`).join('\n\n')}`;
+
+  it('marks the comma, with an attribute and no character', () => {
+    const raw = law(['1.', '1-bis.', '10-bis.', '1-quater.', '2-quinquies.']);
+    const div = mount(render(raw));
+    const commi = [...div.querySelectorAll('.vlx-comma.vlx-has-marker')];
+    // The marker holds the number and the space after it: the number alone is what is counted.
+    expect(commi.map((c) => c.querySelector('.vlx-marker')?.textContent?.trim())).toEqual(['1.', '1-bis.', '10-bis.', '1-quater.', '2-quinquies.']);
+    expect(commi.map((c) => c.hasAttribute('data-marker-long'))).toEqual([false, false, false, true, true]);
+    // Rule 23: the text nodes still spell the text.
+    expect(div.textContent).toBe(raw.replace(/\n/g, ''));
+  });
+
+  it('never marks an item of a list, whatever its enumerator', () => {
+    const div = mount(render('Art. 1\n\n1. Il comma dispone:\n\na-quinquies) la lettera;\n\nb) la seconda.'));
+    expect(div.querySelector('.vlx-item')).not.toBeNull();
+    expect(div.querySelector('.vlx-item[data-marker-long]')).toBeNull();
+  });
+});

@@ -64,8 +64,8 @@ const COURTS = {
   cassazione: { authority: 'Cass.', source: 'Archivio della Cassazione', where: 'nell’archivio pubblico della Cassazione', none: 'Nessuna decisione negli ultimi cinque anni dell’archivio pubblico della Cassazione.', down: 'L’archivio della Cassazione non risponde in questo momento.' },
   corte_costituzionale: { authority: 'Corte cost.', source: 'Dati aperti della Corte costituzionale', where: 'tra le decisioni della Corte costituzionale', none: 'Nessuna decisione della Corte costituzionale con queste parole.', down: 'I dati della Corte costituzionale non rispondono in questo momento.' },
   giustizia_amministrativa: { authority: 'G.A.', source: 'giustizia-amministrativa.it', where: 'sul portale della giustizia amministrativa', none: 'Nessun provvedimento della giustizia amministrativa con queste parole.', down: 'Il portale della giustizia amministrativa non risponde in questo momento.' },
-  // core #910: HUDOC's own search, the judgments in English and French only (never a translation)
-  corte_edu: { authority: 'Corte EDU', source: 'HUDOC', where: 'tra le sentenze della Corte EDU', none: 'Nessuna sentenza della Corte EDU con queste parole. HUDOC cerca nei testi in inglese e in francese: prova le parole in una di queste lingue.', down: 'HUDOC, l’archivio della Corte EDU, non risponde in questo momento.' },
+  // core #910, #937: HUDOC's own search, in English, French and the Italian translations; the original judgment is shown
+  corte_edu: { authority: 'Corte EDU', source: 'HUDOC', where: 'tra le sentenze della Corte EDU', none: 'Nessuna sentenza della Corte EDU con queste parole. HUDOC cerca in inglese, in francese e nelle traduzioni italiane, che non coprono tutte le sentenze: prova anche le parole in inglese o in francese.', down: 'HUDOC, l’archivio della Corte EDU, non risponde in questo momento.' },
 } as const;
 /** A row of the administrative courts names its own court (core #899): the list holds all three. */
 const ADMIN_AUTHORITY: Record<string, string> = { consiglio_di_stato: 'Cons. Stato', cgars: 'C.G.A.R.S.', tar: 'TAR' };
@@ -112,7 +112,8 @@ const labelOfHit = (hit: DecisionSearchHit): string => formatDecisionShort({ ...
 const textOfHit = (hit: DecisionSearchHit): string =>
   [labelOfHit(hit), formatDecisionDeposit(hit.attributi) ?? '', hit.frammento?.testo ?? ''].join(' ');
 
-function Row({ hit, besideId, backEntry, court = 'cassazione' }: { hit: DecisionSearchHit; besideId?: string; backEntry?: ReadingBackEntry; court?: Court }) {
+/** A hit as a line of the index, or of a margin's short list (`layout="margin"`, R3: the first three beside the text). */
+export function DecisionHitRow({ hit, besideId, backEntry, court = 'cassazione', layout }: { hit: DecisionSearchHit; besideId?: string; backEntry?: ReadingBackEntry; court?: Court; layout?: 'index' | 'margin' }) {
   const { identita, attributi } = hit;
   // A judgment of the ECtHR is delivered, not deposited: its day and the case's name (core #910)
   const delivered = court === 'corte_edu' && attributi.data_decisione
@@ -134,6 +135,7 @@ function Row({ hit, besideId, backEntry, court = 'cassazione' }: { hit: Decision
       besideId={besideId}
       backEntry={backEntry}
       dossierItem={sentenzaFromDecision(identita, attributi)}
+      layout={layout}
     >
       {hit.frammento && <Fragment {...hit.frammento} />}
     </CaseLawRow>
@@ -398,7 +400,7 @@ export function DecisionResultList({ query, besideId, backEntry, yearRange, year
                 {head && (
                   <li aria-hidden className="!border-t-0 pb-0.5 pt-3.5 font-serif text-[15px] italic text-ink-500 dark:text-ink-400">{year}</li>
                 )}
-                <Row hit={hit} besideId={besideId} backEntry={backEntry} court={court} />
+                <DecisionHitRow hit={hit} besideId={besideId} backEntry={backEntry} court={court} />
               </Keyed>
             );
           })}

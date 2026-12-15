@@ -125,7 +125,7 @@ describe('ArticleTabContent in a dossier\'s «Lettura»: «Note della pratica» 
 });
 
 describe('ArticleTabContent: one command to add to a practice (LC61)', () => {
-  const bar = () => screen.queryAllByRole('button', { name: /Aggiungi a questa pratica|Alla pratica/ });
+  const bar = () => screen.queryAllByRole('button', { name: /Aggiungi a questa pratica|Al dossier/ });
 
   it('an article already in the hosting dossier offers no «Aggiungi a questa pratica» in the bar', () => {
     lettura('a1');
@@ -138,7 +138,7 @@ describe('ArticleTabContent: one command to add to a practice (LC61)', () => {
     expect(bar().length).toBeGreaterThan(0);
   });
 
-  it('in a row that has its own add (the Ricerca), the bar has none; read alone, it keeps «Alla pratica»', () => {
+  it('in a row that has its own add (the Ricerca), the bar has none; read alone, it keeps «Al dossier»', () => {
     const { unmount } = render(<MemoryRouter><ArticleTabContent data={data} dossierCommandInRow /></MemoryRouter>);
     expect(bar()).toHaveLength(0);
     unmount();
@@ -147,21 +147,21 @@ describe('ArticleTabContent: one command to add to a practice (LC61)', () => {
   });
 });
 
-describe('ArticleTabContent: «Alla pratica» opens a space under the bar (LC125, L-73)', () => {
+describe('ArticleTabContent: «Al dossier» opens a space under the bar (LC125, L-73)', () => {
   it('says whether its space is open and which it is, as the other commands do', () => {
     appStore.setState({ dossiers: [{ id: 'dos-1', title: 'Ricorso Rossi', createdAt: '', items: [] }] });
     render(<MemoryRouter><ArticleTabContent data={data} /></MemoryRouter>);
-    const commands = screen.getAllByRole('button', { name: 'Alla pratica' });
+    const commands = screen.getAllByRole('button', { name: 'Al dossier' });
     for (const command of commands) expect(command).toHaveAttribute('aria-expanded', 'false');
     const command = commands[commands.length - 1];
     command.focus();
     fireEvent.click(command);
-    const space = screen.getByRole('region', { name: 'Aggiungi alla pratica' });
+    const space = screen.getByRole('region', { name: 'Aggiungi al dossier' });
     for (const each of commands) {
       expect(each).toHaveAttribute('aria-expanded', 'true');
       expect(each).toHaveAttribute('aria-controls', space.id);
     }
-    expect(screen.queryByRole('dialog', { name: 'Aggiungi alla pratica' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Aggiungi al dossier' })).toBeNull();
     expect(space).toHaveFocus();
     fireEvent.keyDown(space, { key: 'Escape' });
     expect(command).toHaveAttribute('aria-expanded', 'false');
