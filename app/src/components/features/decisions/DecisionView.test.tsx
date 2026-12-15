@@ -134,11 +134,11 @@ describe('DecisionView', () => {
   it('adds the decision to a dossier, labelled as lawyers cite it, and tells how it went', async () => {
     view(FOUND);
     expect(screen.queryByTestId('popover')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi alla pratica' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi al dossier' }));
     expect(screen.getByTestId('popover')).toHaveTextContent('Cass. pen., sez. VII, sent. dep. 12 marzo 2024, n. 99999');
     fireEvent.click(screen.getByRole('button', { name: 'Scegli Pratica' }));
     expect(await screen.findByText('Aggiunta a «Pratica»')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi alla pratica' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi al dossier' }));
     fireEvent.click(screen.getByRole('button', { name: 'Scegli doppia' }));
     expect(await screen.findByText('Già presente in «Pratica»')).toBeInTheDocument();
   });
@@ -273,7 +273,7 @@ describe('DecisionView', () => {
   it('keeps 44px touch targets on mobile on its buttons and on the links to choose from', () => {
     const target = ['min-h-[44px]', 'md:min-h-0'];
     const found = view(FOUND);
-    for (const name of ['Copia citazione', 'Copia collegamento', 'Aggiungi alla pratica']) {
+    for (const name of ['Copia citazione', 'Copia collegamento', 'Aggiungi al dossier']) {
       expect(screen.getByRole('button', { name })).toHaveClass(...target);
     }
     found.unmount();
@@ -284,7 +284,8 @@ describe('DecisionView', () => {
     expect(screen.getByRole('button', { name: 'Cerca nella barra di ricerca' })).toHaveClass(...target);
     refused.unmount();
     view(AMBIGUOUS);
-    for (const link of screen.getAllByRole('link')) expect(link).toHaveClass(...target);
+    // rifinitura 2: a choice's line is a 44 px target at every width
+    for (const link of screen.getAllByRole('link')) expect(link).toHaveClass('min-h-11');
   });
 
   it('draws its links readable on the dark page', () => {
@@ -293,7 +294,7 @@ describe('DecisionView', () => {
     expect(screen.getByRole('link', { name: /Apri sulla fonte/ })).toHaveClass(...buttonClassName('secondary', 'sm').split(/\s+/).filter(Boolean));
     consulta.unmount();
     view(AMBIGUOUS);
-    for (const link of screen.getAllByRole('link')) expect(link).toHaveClass('text-primary-600', 'dark:text-primary-400');
+    for (const link of screen.getAllByRole('link')) expect(link.querySelector('.font-serif')).toHaveClass('text-ink-900', 'dark:text-ink-50');
   });
 });
 
@@ -309,7 +310,7 @@ describe('DecisionView in a dossier\'s «Lettura» (LC55)', () => {
         <DecisionView answer={FOUND} reference={REF} {...handlers} />
       </ReadingHostContext.Provider>,
     );
-    expect(screen.queryByRole('button', { name: 'Aggiungi alla pratica' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Aggiungi al dossier' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Aggiungi a questa pratica' }));
     expect(screen.queryByTestId('popover')).toBeNull();
     expect(addToDossier).toHaveBeenCalledWith('dos-1', expect.objectContaining({ corte: 'cassazione', numero: 99999, anno: 2024 }), 'sentenza');
@@ -336,7 +337,7 @@ describe('DecisionView in a dossier\'s «Lettura» (LC55)', () => {
     expect(screen.getByRole('button', { name: 'Aggiungi a questa pratica' })).not.toHaveClass('text-xs/5');
     hosted.unmount();
     render(<DecisionView answer={FOUND} reference={REF} {...handlers} />);
-    expect(screen.getByRole('button', { name: 'Aggiungi alla pratica' })).toHaveClass('text-xs/5');
+    expect(screen.getByRole('button', { name: 'Aggiungi al dossier' })).toHaveClass('text-xs/5');
   });
 });
 
@@ -380,7 +381,7 @@ describe('DecisionView, a judgment of the ECtHR', () => {
 
   it('keeps it in a dossier under the label with the case\'s name, or with none when the source gave none that is plain', () => {
     view(JUDGMENT, { reference: EDU });
-    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi alla pratica' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi al dossier' }));
     expect(screen.getByTestId('popover')).toHaveTextContent('Corte EDU, sez. II, sent. 8 gennaio 2013, Alfa e altri c. Italia, ric. n. 43517/09 e altri');
   });
 
@@ -394,6 +395,12 @@ describe('DecisionView, a judgment of the ECtHR', () => {
     expect(other.container.querySelector('[lang]')).toBeNull();
   });
 
+  it('says a lone candidate for what it is, not «1 decisioni hanno questi estremi»', () => {
+    view({ esito: 'ambigua', candidati: [{ identita: { corte: 'cassazione', sezione_tipo: 'civile', numero: 1, anno: 2024 }, attributi: { tipo: 'ordinanza' } }] } as never);
+    expect(screen.getByText(/c’è solo questa decisione/)).toBeInTheDocument();
+    expect(screen.queryByText(/hanno questi estremi/)).toBeNull();
+  });
+
   it('offers the judgments of an application to choose from, each with its day', () => {
     const { onChooseCandidate } = view({ esito: 'ambigua', candidati: [
       { identita: { ...EDU, numero: 30814, anno: 2006, data: '2009-11-03' }, attributi: { tipo: 'sentenza', sezione: 'II', parti: 'Alfa c. Italia' } },
@@ -402,7 +409,9 @@ describe('DecisionView, a judgment of the ECtHR', () => {
     const links = screen.getAllByRole('link');
     expect(links.map((a) => a.getAttribute('href'))).toEqual([
       '/sentenze/corte-edu/30814/2006?data=2009-11-03', '/sentenze/corte-edu/30814/2006?data=2011-03-18']);
-    expect(links[1]).toHaveTextContent('Grande Camera · Sentenza · pronunciata il 18 marzo 2011 · ricorso n. 30814/06');
+    // rifinitura 2: what the two share is said once above, each line says what tells it apart
+    expect(links[1]).toHaveTextContent('Grande Camera · pronunciata il 18 marzo 2011');
+    expect(screen.getByText(/Due decisioni hanno questi estremi/)).toBeInTheDocument();
     fireEvent.click(links[1]);
     expect(onChooseCandidate).toHaveBeenCalledWith({ corte: 'corte_edu', numero: 30814, anno: 2006, data: '2011-03-18' });
   });

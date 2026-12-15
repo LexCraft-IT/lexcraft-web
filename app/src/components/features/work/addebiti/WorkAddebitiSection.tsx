@@ -11,6 +11,7 @@ import { useMorePages } from './useMorePages';
 import { WorkCollectionForm } from './WorkCollectionForm';
 import { CollectionLine } from './WorkCollectionLine';
 import { WorkFeeDocumentCard } from './WorkFeeDocumentCard';
+import { WorkAdvanceForm } from './WorkAdvanceForm';
 
 /**
  * The practice's «Parcelle e incassi»: the proforma and the invoices (draft, «Prendi le voci», emit, reopen), and the
@@ -23,6 +24,8 @@ export function WorkAddebitiSection({ practice }: { practice: string }) {
   const documents = useWorkRead(() => workService.feeDocuments({ practice }), `fees-${practice}`);
   const collections = useWorkRead(() => workService.collections({ practice }), `collections-${practice}`);
   const [advance, setAdvance] = useState(false);
+  /** A fondo spese for the costs advanced in the client's name (art. 15): money in, not a fee, billed with nothing. */
+  const [fund, setFund] = useState(false);
   const [showTrash, setShowTrash] = useState(false);
   /** The advance being corrected, by its id: the form reads the row of the list, so its version is the last read. */
   const [editing, setEditing] = useState<string | null>(null);
@@ -62,9 +65,11 @@ export function WorkAddebitiSection({ practice }: { practice: string }) {
         <Button size="lg" loading={make.busy} onClick={() => prepare('proforma')}>{draftOf('proforma') ? 'Prendi le voci nel proforma in bozza' : 'Prepara il proforma dalle voci'}</Button>
         <Button size="lg" variant="secondary" disabled={make.busy} onClick={() => prepare('invoice')}>{draftOf('invoice') ? 'Prendi le voci nella parcella in bozza' : 'Prepara la parcella dalle voci'}</Button>
         <Button size="lg" variant="secondary" onClick={() => setAdvance(!advance)} aria-expanded={advance}>Registra un acconto</Button>
+        <Button size="lg" variant="quiet" onClick={() => setFund(!fund)} aria-expanded={fund}>Registra un fondo spese</Button>
       </div>
       <WriteError message={make.error} />
-      {advance && <div className={PANEL}><WorkCollectionForm practice={practice} onClose={() => setAdvance(false)} /></div>}
+      {advance && <div className={PANEL}><WorkAdvanceForm practice={practice} onClose={() => setAdvance(false)} /></div>}
+      {fund && <div className={PANEL}><WorkCollectionForm practice={practice} onClose={() => setFund(false)} /></div>}
 
       <section aria-labelledby="work-addebiti-docs" className="grid">
         <h4 id="work-addebiti-docs" className="border-b border-slate-300 py-2 text-sm font-semibold dark:border-slate-700">Proforma e parcelle</h4>
@@ -89,7 +94,7 @@ export function WorkAddebitiSection({ practice }: { practice: string }) {
             {trashed.data.documents.map((doc) => (
               <li key={doc.id} className="flex flex-wrap items-center gap-x-3 border-t border-slate-200 py-1 text-sm dark:border-slate-800">
                 <span>{doc.kind === 'proforma' ? 'Proforma' : 'Parcella'} {doc.number}</span>
-                <span className="tabular-nums">{money(doc.amountCents)}</span>
+                <span className="tabular-nums">{money(doc.totalCents)}</span>
                 <Button size="lg" variant="quiet" className="ml-auto" disabled={make.busy} onClick={() => make.run(() => workService.restoreFeeDocument(doc.id, doc.version), 'Non riesco a ripristinare il documento.')}>
                   Ripristina<span className="sr-only"> {doc.number}</span>
                 </Button>

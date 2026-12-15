@@ -170,7 +170,7 @@ describe('ArticleTabContent variant="row" — everything as today', () => {
     devMode.mockReturnValue(true);
     const { container } = show('row', article(), vi.fn());
     const desktop = labels(desktopRow(container));
-    expect(desktop).toEqual(expect.arrayContaining(['Note', 'Alla pratica', 'Altre azioni sull’articolo']));
+    expect(desktop).toEqual(expect.arrayContaining(['Note', 'Al dossier', 'Altre azioni sull’articolo']));
     expect(entries(openMore(desktopRow(container)))).toEqual(expect.arrayContaining(['Aggiungi alle norme rapide', 'Esporta…', 'Testo alla data…']));
     // Study Mode: the act's «Studio» on a computer; the phone's «⋯» has it too.
     const phone = container.querySelector('div.flex.md\\:hidden') as HTMLElement;

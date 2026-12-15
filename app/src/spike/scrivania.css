@@ -240,9 +240,8 @@ html[data-stretta] [data-spike-decision] .vlx-art {
 /* ═══════════════════════════════════════════════════════════════════════════
    B · «Accanto»: what explains the text stands beside it, behind tabs
    ═══════════════════════════════════════════════════════════════════════════
-   The article's script decides whether the panel has room (`useWideEnough`: the reader at least 62.5rem wide) and
-   marks the article's column `data-spike-grid`: the stylesheet draws on that flag, so the two never disagree.
-   Narrower, the article is A's. */
+   The decision's heading and its tabs stand beside its text. An article's «A margine» is no longer here: it is a
+   column of voices its own reader draws (`ArticleTabContent`, `MarginVoice`; R4). */
 
 /* C's column of tools measures the act's panel and a window's body. */
 html[data-variante="c"] .practice-act {
@@ -262,35 +261,6 @@ html[data-variante="c"] [data-reading-window-body] {
 /* An open row's reader starts at the row's own left edge: its indentation is the panel's room on a 1366 px screen. */
 html[data-variante="b"] [data-practice-row] .pb-3.pt-1 {
   padding-inline: 0;
-}
-
-/* ── The article and its panel ── */
-html[data-variante="b"] [data-spike-grid] {
-  display: grid;
-  grid-template-columns: minmax(0, 42rem) minmax(19rem, 1fr);
-  column-gap: 1.5rem;
-  align-items: start;
-}
-html[data-variante="b"] [data-spike-grid] > * {
-  grid-column: 1;
-  min-width: 0;
-}
-/* Pinned at the bar's height and scrolling on its own: the norm stays in sight while its case law or its notes are read. */
-html[data-variante="b"] [data-spike-grid] > [data-panel] {
-  grid-column: 2;
-  grid-row: 1 / span 60;
-  position: sticky;
-  top: var(--reading-toolbar-top, 0px);
-  max-height: calc(100dvh - var(--search-bar-height, 3.25rem) - var(--reading-toolbar-top, 0px) - 0.75rem);
-  padding-right: 0.25rem;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-/* The bar and the tabs: the same height, so their rules are one line across the reader. */
-html[data-variante="b"] [data-spike-grid] > [data-spike-toolbar="article"] {
-  min-height: calc(2.25rem + 1px);
-  column-gap: 0.5rem;
-  margin-bottom: 0.375rem;
 }
 
 /* ── The tabs (the article's panel and the decision's) ── */
@@ -379,10 +349,6 @@ html.dark[data-variante="b"] [data-spike-tab-count] {
 }
 html[data-variante="b"] [data-panel] > [role="tabpanel"] {
   padding: 0.625rem 0 1rem;
-}
-/* The panel is a container: the tabs never squeeze in it, the row scrolls instead (Giro 3). */
-html[data-variante="b"] [data-spike-grid] > [data-panel] {
-  container: spike-panel / inline-size;
 }
 
 /* ── The case law in its tab ──
@@ -652,10 +618,11 @@ html.dark[data-variante="b"] [data-reading-window-body] {
 }
 
 @container spike-decision (min-width: 61rem) {
-  /* 42rem of text (70ch with the text root's 16 px each side), 1.5 of gap, at least 17.5 of panel. */
+  /* The text at the reading measure (`--container-reading`, with its root's 16 px each side), 1.5 of gap, at least
+     17.5 of panel. */
   html[data-variante="b"] [data-spike-decreader] {
     display: grid;
-    grid-template-columns: minmax(0, 42rem) minmax(17.5rem, 1fr);
+    grid-template-columns: minmax(0, calc(var(--container-reading) + 2rem)) minmax(17.5rem, 1fr);
     column-gap: 1.5rem;
     align-items: start;
   }
@@ -717,7 +684,7 @@ html.dark[data-variante="b"] [data-reading-window-body] {
     background: color-mix(in srgb, var(--color-white) 8%, transparent);
   }
   html[data-variante="b"] [data-spike-decision][data-card-in-panel] > footer {
-    max-width: 42rem;
+    max-width: calc(var(--container-reading) + 2rem);
   }
 }
 

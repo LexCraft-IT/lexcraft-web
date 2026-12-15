@@ -1,6 +1,4 @@
 import { useMemo, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
-import { createPortal } from 'react-dom';
-import { useActHeadSlots } from './actHeadSlots';
 import { ChevronDown, FolderPlus, MoreHorizontal, PanelRightOpen, Star, StickyNote, X } from 'lucide-react';
 import { useAddToDossier, useHeldInLabel, type DossierTarget } from '../dossier/addFromResult';
 import { HeldInMark } from '../dossier/HeldInMark';
@@ -15,6 +13,7 @@ import { buttonClassName } from '../../ui/buttonStyles';
 import { rowDossierItems, type RowDossier } from './inDossier';
 import { RowMovePicker, RowNoteComposer } from './RowDossierPanels';
 import { useFontiTools } from './fontiTools';
+import { useDossierWords } from '../../../hooks/useDossierWords';
 
 
 /** A row that can be read beside the table: in a window on the desktop (spec §4.2, T5), in the
@@ -51,7 +50,8 @@ export interface PracticeRowShellProps {
   corpusItem?: DossierTarget;
   /** Mounted only while the row is open (and not shown beside). */
   children: ReactNode;
-  /** A5: the header's words are not drawn (the text below carries its own heading); the toggle keeps its name. */
+  /** A5, «lettura pulita»: no header at all (the text below carries its own heading, and the row's commands are the
+   *  reading bar's: `PracticeArticleRow`). */
   quietHeader?: boolean;
 }
 
@@ -93,6 +93,8 @@ export function PracticeRowShell({
   const [panel, setPanel] = useState<'note' | 'move' | null>(null);
   const heldIn = useHeldInLabel(corpus);
   const adding = useAddToDossier(corpus);
+  // The command that opens the choice says the choice's own words (a dossier on the web, a practice in the app).
+  const words = useDossierWords();
   // The toggle's name replaces its content: it carries the mark's words, and the star's (LC58).
   const name = (outside
     ? `${shownName}, non nella pratica`
@@ -110,9 +112,6 @@ export function PracticeRowShell({
   // state, and comes back as it was when the window closes. Its header then points at the window.
   const folded = beside?.shown === true;
   const isOpen = open && !folded;
-  // In the «lettura pulita» the row's commands go to the act's head, in the tools' tray (`actHeadSlots`).
-  const slots = useActHeadSlots();
-  const toCmds = (node: ReactNode) => (quietHeader && slots?.cmds ? createPortal(node, slots.cmds) : node);
   return (
     <div
       data-practice-row={rowKey}
@@ -124,7 +123,9 @@ export function PracticeRowShell({
       // `@container`: a narrow column (the overview's decisions, a phone) keeps the row's name whole (LC59, #536).
       className="group @container scroll-mt-[calc(var(--practice-head,5rem)+0.5rem)] rounded-lg py-1 md:pl-2 md:pr-1"
     >
-      <div className="flex items-center gap-1 rounded-lg transition-colors hover:bg-slate-50 md:gap-2 dark:hover:bg-slate-800/60">
+      {/* A5, «lettura pulita»: one article at a time has no fold (it is always open, `PracticeArticleRow`) and no line of
+          its own: its commands are entries of the reading bar's «Altre azioni» (R5, G-812). */}
+      {!quietHeader && <div className="flex items-center gap-1 rounded-lg transition-colors hover:bg-slate-50 md:gap-2 dark:hover:bg-slate-800/60">
         {/* Outside the toggle (gotcha 22): its own control, 44 px to touch. */}
         {selectable && (
           <label className="-ml-2 flex min-h-[44px] min-w-[44px] flex-shrink-0 cursor-pointer items-center justify-center md:ml-0 md:min-h-0 md:min-w-0 md:p-1">
@@ -139,9 +140,8 @@ export function PracticeRowShell({
             />
           </label>
         )}
-        {/* The toggle wraps only text: the remove button stays outside it (gotcha 22). A5: one article at a time has no
-            fold (it is always open, `PracticeArticleRow`): its commands alone, at the right. */}
-        {quietHeader ? <span className="flex-1" /> : <div
+        {/* The toggle wraps only text: the remove button stays outside it (gotcha 22). */}
+        <div
           role="button"
           tabIndex={0}
           // Folded because a window shows the subject, the header does not expand: it goes to the window.
@@ -183,8 +183,7 @@ export function PracticeRowShell({
             </span>
           )}
           {outside && <NotInDossier />}
-        </div>}
-        {toCmds(<>
+        </div>
         {/* Beside the mark on a computer; a phone has it in «⋯», where the row's name needs the width. */}
         {outside && dossier.add && (
           <Button type="button" variant="quiet" onClick={dossier.add} aria-label={`Aggiungi alla pratica ${removeName}`} icon={<FolderPlus size={14} aria-hidden />} className={cn(ROW_COMMAND, 'hidden md:inline-flex')}>
@@ -192,9 +191,9 @@ export function PracticeRowShell({
           </Button>
         )}
         {corpus && (
-          <Button type="button" variant="quiet" onClick={adding.open} aria-expanded={adding.isOpen} aria-controls={adding.id} aria-label={`Aggiungi alla pratica ${removeName}`} title="Aggiungi alla pratica" icon={<FolderPlus size={14} aria-hidden />} className={cn(ROW_COMMAND, 'hidden md:inline-flex')}>
+          <Button type="button" variant="quiet" onClick={adding.open} aria-expanded={adding.isOpen} aria-controls={adding.id} aria-label={`${words.add} ${removeName}`} title={words.add} icon={<FolderPlus size={14} aria-hidden />} className={cn(ROW_COMMAND, 'hidden md:inline-flex')}>
             {/* Icon only in a narrow column: the row's name is never the one cut. */}
-            <span className="hidden @[40rem]:inline">Aggiungi alla pratica</span>
+            <span className="hidden @[40rem]:inline">{words.add}</span>
           </Button>
         )}
         {beside && (folded ? (
@@ -237,7 +236,7 @@ export function PracticeRowShell({
                 className="md:hidden"
                 triggerClassName={ROW_MENU}
                 items={[
-                  { label: 'Aggiungi alla pratica', icon: FolderPlus, onSelect: adding.open },
+                  { label: words.add, icon: FolderPlus, onSelect: adding.open },
                   { label: 'Togli dal tavolo', icon: X, danger: true, onSelect: onRemove },
                 ]}
               >
@@ -254,8 +253,7 @@ export function PracticeRowShell({
             />
           </>
         )}
-        </>)}
-      </div>
+      </div>}
       {/* «Aggiungi alla pratica» opens under the row's heading, in the page (LC125, L-73). */}
       {adding.popover}
       {/* The mark goes under the name, never beside it: the row's name is never the one cut (#536). */}

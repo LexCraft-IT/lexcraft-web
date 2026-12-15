@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { ScrollArea } from '../../ui/ScrollArea';
-import { X } from 'lucide-react';
+import { FileDown, Quote, X } from 'lucide-react';
 import { IconButton } from '../../ui/IconButton';
+import type { MenuItem } from '../../ui/MenuButton';
+import { RECITALS_LABEL, RecitalsOpener } from '../recitals/RecitalsCommand';
+import { hasRecitals } from '../../../utils/sources/recital';
 import { cn } from '../../../lib/utils';
 import { useAppStore } from '../../../store/useAppStore';
 import { useVariante } from '../../../spike/variante';
@@ -76,10 +79,16 @@ export function ReadingWindow({ practiceId, besideRef, onCrossReference, clearTo
   const active = banco && panel?.host != null && panel.activeId === besideRef.id;
   const [statusSlot, setStatusSlot] = useState<HTMLElement | null>(null);
   const [toolsSlot, setToolsSlot] = useState<HTMLElement | null>(null);
-  const [cmdsSlot, setCmdsSlot] = useState<HTMLElement | null>(null);
+  // The act's own commands (R5, G-812): entries of the article's «Altre azioni», as on the act's sheet.
+  const openRecitals = useRef<(() => void) | null>(null);
+  const norma = act?.norma;
+  const actItems = useMemo<MenuItem[]>(() => (norma ? [
+    ...(hasRecitals(norma) ? [{ label: RECITALS_LABEL, icon: Quote, onSelect: () => openRecitals.current?.(), separatorBefore: true }] : []),
+    ...(norma.urn && onViewPdf ? [{ label: 'Esporta PDF della norma', icon: FileDown, onSelect: () => onViewPdf(norma.urn as string), separatorBefore: !hasRecitals(norma) }] : []),
+  ] : []), [norma, onViewPdf]);
   const slots = useMemo<ActHeadSlots | null>(
-    () => (banco ? { status: statusSlot, headStatus: null, tools: toolsSlot, cmds: cmdsSlot, setCmds: setCmdsSlot, bar: null, hostBar: NO_HOST } : null),
-    [banco, statusSlot, toolsSlot, cmdsSlot],
+    () => (banco ? { status: statusSlot, headStatus: null, tools: toolsSlot, actItems, bar: null, hostBar: NO_HOST } : null),
+    [banco, statusSlot, toolsSlot, actItems],
   );
 
   const window_ = (
@@ -106,7 +115,6 @@ export function ReadingWindow({ practiceId, besideRef, onCrossReference, clearTo
           title={title}
           setStatusSlot={setStatusSlot}
           setToolsSlot={setToolsSlot}
-          onViewPdf={onViewPdf}
         />
       ) : (
         <header
@@ -142,6 +150,7 @@ export function ReadingWindow({ practiceId, besideRef, onCrossReference, clearTo
   // The sheet's rules (`banco.css`) are keyed on an overview's act: the window is one, for them.
   return (
     <ActHeadSlotsContext.Provider value={slots}>
+      {norma && <RecitalsOpener act={norma} openRef={openRecitals} />}
       <div data-layout="overview" data-banco-window="" className="h-full min-w-0">{window_}</div>
     </ActHeadSlotsContext.Provider>
   );

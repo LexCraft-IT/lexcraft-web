@@ -235,6 +235,17 @@ describe('DOM collection', () => {
     el.remove();
   });
 
+  // An update note's «AGGIORNAMENTO (119)» is collapsed to its call, drawn by the stylesheet: the reader sees no such
+  // word, and a match nobody can see would be counted and scrolled to.
+  it('skips text collapsed to nothing (font-size: 0), as text that is not displayed', () => {
+    const el = root('<div class="vlx-b" style="font-size:0">AGGIORNAMENTO (119)</div><div class="vlx-b">Il decreto ha disposto</div>');
+    const { nodes, text } = collectSearchableText(el);
+    expect(text).toBe('Il decreto ha disposto');
+    expect(findMatches(text, 'aggiornamento').matches).toEqual([]);
+    expect(rangesForMatches(nodes, findMatches(text, 'decreto').matches)[0].toString()).toBe('decreto');
+    el.remove();
+  });
+
   it('does not change the root', () => {
     const el = root('<p>Il danno <mark>ingiusto</mark></p>');
     const before = el.innerHTML;

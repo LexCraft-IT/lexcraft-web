@@ -26,6 +26,7 @@ import {
 import { TextParagraphs } from '../studia/TextParagraphs';
 import { AddToDossierPopover } from '../dossier/AddToDossierPopover';
 import { provvedimentoFromMeasure } from '../../../utils/measureItem';
+import { useDossierWords } from '../../../hooks/useDossierWords';
 
 export interface MeasureViewProps {
   /** null while the measure is being fetched */
@@ -68,6 +69,7 @@ function Found({ found, onToast }: { found: MeasureDocument; onToast: (message: 
   // Only a measure with an identity is kept (a document with no day is read, never stored: design §4).
   const item = provvedimentoFromMeasure(found);
   const [adding, setAdding] = useState(false);
+  const words = useDossierWords();
   const copy = async (text: string, done: string, what: string) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -98,7 +100,7 @@ function Found({ found, onToast }: { found: MeasureDocument; onToast: (message: 
         {item && (
           <Button variant="secondary" size="sm" icon={<FolderPlus size={16} />} className={TOUCH_TARGET_RESPONSIVE}
             aria-expanded={adding} onClick={() => setAdding(true)}>
-            Aggiungi alla pratica
+            {words.add}
           </Button>
         )}
         {sourceUrl && (
@@ -119,7 +121,7 @@ function Found({ found, onToast }: { found: MeasureDocument; onToast: (message: 
         />
       )}
       {!found.identita && (
-        <p className={DETAIL}>Questo documento non ha un numero né una data che lo identifichino: si legge qui, ma non si può aggiungere a una pratica.</p>
+        <p className={DETAIL}>Questo documento non ha un numero né una data che lo identifichino: si legge qui, ma non si può aggiungere {words.toOne}.</p>
       )}
       {found.intestazione && (
         // The lines the portal writes above the measure: they change when the authority links a new page, so they are

@@ -11,6 +11,7 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { notify } from '../../ui/notifications/notifications';
 import { dossierArticleKey, practiceDossierItems } from './practiceDossierItems';
 import { savePracticeAsDossier } from './useSavePracticeAsDossier';
+import { useDossierWords } from '../../../hooks/useDossierWords';
 
 /**
  * LC60 (spec «Ricerca e Dossier», §5): the Corpus's practices a browser kept become pratiche, once, by the user's
@@ -64,6 +65,8 @@ export function CorpusPracticesDialog() {
   const [confirming, setConfirming] = useState<'discard' | 'save' | null>(null);
   const [confirmFrom, setConfirmFrom] = useState<HTMLElement | null>(null);
   const [busy, setBusy] = useState(false);
+  // For what the save says when it fails (`savePracticeAsDossier`).
+  const words = useDossierWords();
   const [failed, setFailed] = useState(false);
   const navigate = useNavigate();
 
@@ -99,7 +102,7 @@ export function CorpusPracticesDialog() {
     for (const practice of ticked) {
       const earlier = madeFor.get(practice.id);
       const target = earlier && appStore.getState().dossiers.some((d) => d.id === earlier) ? { dossierId: earlier } : null;
-      const outcome = await savePracticeAsDossier(practice.id, target);
+      const outcome = await savePracticeAsDossier(practice.id, target, words);
       // The save stops waiting after a while: an item the server has not confirmed yet may still be refused, and the
       // collection is the only copy, so it leaves the browser only once every item is confirmed.
       const { dossiers, pendingDossierItemIds } = appStore.getState();

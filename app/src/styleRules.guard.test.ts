@@ -99,7 +99,6 @@ const PILLS: Record<string, number> = {
   'components/features/compare/compareParts.tsx': 1,
   'components/features/documents/CitationList.tsx': 1,
   'components/features/documents/DocumentRow.tsx': 2,
-  'components/features/dossier/DossierDetailView.tsx': 1,
   'components/features/dossier/DossierListView.tsx': 1,
   // the green dot of «Nella pratica»: a circle
   'components/features/dossier/HeldInMark.tsx': 1,
@@ -111,15 +110,16 @@ const PILLS: Record<string, number> = {
   'components/features/rassegne/RassegneSearchPage.tsx': 1,
   'components/features/search/ArticleBody.tsx': 1,
   'components/features/search/CaseLawSection.tsx': 1,
-  'components/features/search/CommandPalette.tsx': 1,
+  // rifinitura 2: the «Cerca come» choice (its ground and its segments) and «Filtri avanzati» are pills
+  'components/features/search/CommandPalette.tsx': 4,
   'components/features/search/GlossCard.tsx': 1,
   'components/features/search/HighlightMeaningsSection.tsx': 1,
+  // rifinitura 2 (R7): the week's days and a discussion's subject are circles
+  'components/features/search/HomeRooms.tsx': 2,
   'components/features/search/NotesHighlightsButtons.tsx': 2,
   'components/features/search/ReadingBackControl.tsx': 1,
   'components/features/search/SearchLoadingChip.tsx': 1,
   'components/features/search/caseLaw/CaseLawControls.tsx': 1,
-  // the topic window's sources, toggles drawn as the year chips beside them (T175)
-  'components/features/decisions/DecisionSearchTabView.tsx': 1,
   'components/features/search/caseLaw/CaseLawRow.tsx': 1,
   'components/features/settings/AliasSection.tsx': 1,
   'components/features/studia/ArticleCardsPeek.tsx': 1,
@@ -150,7 +150,7 @@ const PILLS: Record<string, number> = {
   'components/layout/PhoneTopBar.tsx': 1,
   // the drag handle's line, a thin pill (#147)
   'components/layout/SidebarResizeHandle.tsx': 1,
-  'components/layout/Sidebar.tsx': 7,
+  'components/layout/Sidebar.tsx': 8,
   'components/ui/AdvancedExportModal.tsx': 1,
   'components/ui/Button.tsx': 1,
   'components/ui/ChangelogNotification.tsx': 2,

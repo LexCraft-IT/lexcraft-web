@@ -87,6 +87,14 @@ export interface MemberRef {
 export interface WorkOrganisation {
   id: string;
   name: string;
+  /** The firm's accounting (core spec 2026-12-13-work-contabilita-design §2.4, §3.1); percentages in basis points. */
+  taxRegime: TaxRegime;
+  generalExpensesBp: number;
+  cpaBp: number;
+  vatBp: number;
+  withholdingBp: number;
+  billingMode: BillingMode;
+  timeTracking: boolean;
   version: number;
   self: string;
   /** The self member was made up by the members step and is still to be claimed. */
@@ -282,6 +290,8 @@ export interface WorkPractice {
   parties: { client: string | null; counterparty: string | null };
   /** What was agreed for this matter, an hour, in cents. */
   hourlyRateCents?: number | null;
+  /** How it is billed; null: as the firm bills. */
+  billingMode?: BillingMode | null;
   status: PracticeStatus;
   outcome: string | null;
   quoteStatus: QuoteStatus | null;
@@ -587,6 +597,7 @@ export interface PracticeFields {
   visibility: Visibility;
   groupId: string | null;
   hourlyRateCents: number | null;
+  billingMode: BillingMode | null;
   status: PracticeStatus;
   outcome: string | null;
   quoteStatus: QuoteStatus | null;
@@ -966,7 +977,12 @@ export interface WorkTaskAssignee {
 // --- Time, expenses and fee documents (core spec 2026-12-07) --------------------------------------------------------
 // Every amount is whole cents, every duration whole minutes, every day `YYYY-MM-DD`.
 
-export type EntryKind = 'time' | 'expense';
+/** `fee`: a fixed amount for an act, a phase or the practice (core spec 2026-12-13 §2.1). */
+export type EntryKind = 'time' | 'expense' | 'fee';
+/** An expense advanced in the client's name (art. 15 d.P.R. 633/1972), or taxable. */
+export type ExpenseKind = 'exempt' | 'taxable';
+export type BillingMode = 'hourly' | 'flat' | 'per_act';
+export type TaxRegime = 'ordinary' | 'flat_rate';
 export type EntryBilling = 'not_billable' | 'to_bill' | 'drafted' | 'billed';
 export type FeeDocumentKind = 'proforma' | 'invoice';
 /** Read, never stored: where a document stands from what was collected. */
@@ -991,6 +1007,8 @@ export interface WorkEntry {
   id: string;
   version: number;
   kind: EntryKind;
+  /** An expense's; null on time and fees. */
+  expenseKind: ExpenseKind | null;
   practice: CodeRef;
   proceeding: CodeRef | null;
   event: CodeRef | null;
@@ -1025,6 +1043,8 @@ export interface EntryInput {
   minutes?: number;
   amountCents?: number;
   rateCents?: number | null;
+  /** An expense's only; omitted on creation: `exempt`. */
+  expenseKind?: ExpenseKind;
   /** Omitted on creation: the session's member. */
   memberId?: string | null;
   description: string;
@@ -1076,10 +1096,31 @@ export interface WorkFeeDocument {
   invoicedOn: string | null;
   recipient: SubjectRef | null;
   reason: string | null;
+  /** The fee: the lawyer's own amount, or the value of its time and fixed fees. Its expenses are lines of their own. */
   amountCents: number;
   /** True when the lawyer wrote the amount; false when it follows the entries. Always true once issued. */
   amountSet: boolean;
   entriesCents: number;
+  /** The regime its lines follow; null on a document issued before the lines. */
+  regime: TaxRegime | null;
+  /** The percentages its lines follow (basis points): its own, or the firm's. */
+  rates: DocumentRates;
+  /** Its own percentages; null where it follows the firm. */
+  ownRates: { generalExpensesBp: number | null; cpaBp: number | null; vatBp: number | null; withholdingBp: number | null };
+  /** The client withholds: chosen on each document. */
+  withholding: boolean;
+  /** The stamp duty is charged when due. */
+  stamp: boolean;
+  lines: DocumentLines;
+  totalCents: number;
+  /** What the client pays: the total less the withholding. */
+  netCents: number;
+  advance: boolean;
+  /** An advance's: how much of its fee was deducted, and what is left. */
+  advanceSettledCents: number;
+  advanceLeftCents: number;
+  /** What it deducts, advance by advance. */
+  deductions: Array<{ advance: FeeDocumentRef; cents: number }>;
   entriesMinutes: number;
   entriesCount: number;
   issuedOn: string | null;
@@ -1117,8 +1158,52 @@ export interface FeeDocumentInput {
   invoiceNumber?: string | null;
   invoicedOn?: string | null;
   notes?: string | null;
+  withholding?: boolean;
+  stamp?: boolean;
+  generalExpensesBp?: number | null;
+  cpaBp?: number | null;
+  vatBp?: number | null;
+  withholdingBp?: number | null;
+  /** On creation only: an advance's document. */
+  advance?: boolean;
+  /** On creation only, an advance's: what the client pays. */
+  advanceNetCents?: number;
 }
-export type UpdateFeeDocumentInput = Partial<Omit<FeeDocumentInput, 'practice' | 'kind' | 'proformaId' | 'take'>> & { version: number };
+
+/** The percentages a document's lines follow, in basis points. */
+export interface DocumentRates {
+  generalExpensesBp: number;
+  cpaBp: number;
+  vatBp: number;
+  withholdingBp: number;
+}
+
+/** A document's lines (core spec 2026-12-13 §3.3), whole cents. */
+export interface DocumentLines {
+  grossFeeCents: number;
+  advancesCents: number;
+  feeCents: number;
+  generalExpensesCents: number;
+  taxableExpensesCents: number;
+  cpaCents: number;
+  vatBaseCents: number;
+  vatCents: number;
+  exemptExpensesCents: number;
+  stampCents: number;
+  totalCents: number;
+  withholdingCents: number;
+  netCents: number;
+}
+
+/** `PATCH /org`: the firm's accounting settings. */
+export type OrganisationAccountsInput = Partial<Pick<WorkOrganisation, 'taxRegime' | 'generalExpensesBp' | 'cpaBp' | 'vatBp' | 'withholdingBp' | 'billingMode' | 'timeTracking'>>;
+
+/** `GET /views/balances`: each recipient's net, collections and balance; the advances not yet billed. */
+export interface WorkBalances {
+  rows: Array<{ subject: SubjectRef; practices: CodeRef[]; netCents: number; collectedCents: number; balanceCents: number }>;
+  unbilledAdvancesCents: number;
+}
+export type UpdateFeeDocumentInput = Partial<Omit<FeeDocumentInput, 'practice' | 'kind' | 'proformaId' | 'take' | 'advance' | 'advanceNetCents'>> & { version: number };
 
 export interface FeeDocumentQuery {
   practice?: string;
@@ -1178,7 +1263,10 @@ export interface WorkCollectionsPage {
 /** The totals of one practice, or of all the practices of a scope. A proforma and its invoice count once. */
 export interface WorkAccounts {
   minutes: number;
+  /** What the billable work is worth: time and fixed fees. */
   timeCents: number;
+  /** Of `timeCents`, the fixed fees. */
+  feesCents: number;
   expensesCents: number;
   toBillMinutes: number;
   toBillCents: number;
@@ -1323,6 +1411,8 @@ export type WorkErrorName =
   | 'fee_document_issued'
   | 'fee_document_incomplete'
   | 'fee_document_collected'
+  | 'fee_document_changed'
+  | 'advance_settled'
   | 'proforma_invoiced'
   | 'self_member'
   | 'member_in_use'

@@ -19,13 +19,13 @@ interface Props {
 /**
  * The days of «Prossimi giorni» (P2c, LC83): one low row from today, no day gone by — each day «mar 17» on one
  * line, its count of tasks under it where the dot was, today in ink, the chosen day underlined. It stays under the bar
- * at the top while the days scroll; from `md` under the page's header, 3.09375 rem tall: the title's line (`PAGE_TITLE`, 1.875 rem at
+ * at the top while the days scroll; from `md` under the page's header, 3.13 rem tall: the title's line (`PAGE_TITLE`, 34 px at 1.12, rifinitura 2; it was 1.875 rem at
  * `leading-tight`), taller than the 36 px tabs (LC110), and 12 px of padding (`OpusPage`).
  */
 export function WeekStrip({ today, days, selected, counts, onSelect, unit = ['compito', 'compiti'] }: Props) {
   return (
     // `data-week-strip`: the view scrolls a day's block to just under it (`UpcomingView`).
-    <div data-week-strip className={cn('sticky-veil sticky top-[var(--phone-bar-offset,0px)] md:top-[calc(var(--phone-bar-offset,0px)+3.09375rem)] -mx-1 px-1 transition-[top] duration-(--dur-pop) ease-out motion-reduce:transition-none', Z_INDEX.sticky)}>
+    <div data-week-strip className={cn('sticky-veil sticky top-[var(--phone-bar-offset,0px)] md:top-[calc(var(--phone-bar-offset,0px)+3.13rem)] -mx-1 px-1 transition-[top] duration-(--dur-pop) ease-out motion-reduce:transition-none', Z_INDEX.sticky)}>
       <ol aria-label={`Giorni da ${longDay(days[0], today)} a ${longDay(days[days.length - 1], today)}`} className="grid grid-cols-7 border-b border-slate-200 dark:border-slate-800">
         {days.map((day) => {
           const { weekday, date } = stripDay(day);

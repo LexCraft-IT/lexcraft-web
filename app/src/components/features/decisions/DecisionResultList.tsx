@@ -1,5 +1,5 @@
 // apps/web/src/components/features/decisions/DecisionResultList.tsx
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Fragment as Keyed, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { RotateCw } from 'lucide-react';
 import { DECISION_PAGE_SIZE } from '../../../services/decisionSearchService';
 import { searchDecisionsCached } from '../../../utils/decisionSearchCache';
@@ -40,6 +40,9 @@ interface DecisionResultListProps {
   /** Told the count the source answered (0: none), or null while it is asked or when it failed: the topic page's
    *  toggles show it beside each court. */
   onTotal?: (total: number | null) => void;
+  /** A year's line between the rows where the year changes (the topic's page, rifinitura 2): many decisions in the
+   *  order of their dates read in blocks. */
+  yearHeads?: boolean;
 }
 
 /** What the archive's counts of years are of: the query, the archive asked and the mode answered. */
@@ -61,8 +64,8 @@ const COURTS = {
   cassazione: { authority: 'Cass.', source: 'Archivio della Cassazione', where: 'nell’archivio pubblico della Cassazione', none: 'Nessuna decisione negli ultimi cinque anni dell’archivio pubblico della Cassazione.', down: 'L’archivio della Cassazione non risponde in questo momento.' },
   corte_costituzionale: { authority: 'Corte cost.', source: 'Dati aperti della Corte costituzionale', where: 'tra le decisioni della Corte costituzionale', none: 'Nessuna decisione della Corte costituzionale con queste parole.', down: 'I dati della Corte costituzionale non rispondono in questo momento.' },
   giustizia_amministrativa: { authority: 'G.A.', source: 'giustizia-amministrativa.it', where: 'sul portale della giustizia amministrativa', none: 'Nessun provvedimento della giustizia amministrativa con queste parole.', down: 'Il portale della giustizia amministrativa non risponde in questo momento.' },
-  // core #910: HUDOC's own search, the judgments in English and French only (never a translation)
-  corte_edu: { authority: 'Corte EDU', source: 'HUDOC', where: 'tra le sentenze della Corte EDU', none: 'Nessuna sentenza della Corte EDU con queste parole. HUDOC cerca nei testi in inglese e in francese: prova le parole in una di queste lingue.', down: 'HUDOC, l’archivio della Corte EDU, non risponde in questo momento.' },
+  // core #910, #937: HUDOC's own search, in English, French and the Italian translations; the original judgment is shown
+  corte_edu: { authority: 'Corte EDU', source: 'HUDOC', where: 'tra le sentenze della Corte EDU', none: 'Nessuna sentenza della Corte EDU con queste parole. HUDOC cerca in inglese, in francese e nelle traduzioni italiane, che non coprono tutte le sentenze: prova anche le parole in inglese o in francese.', down: 'HUDOC, l’archivio della Corte EDU, non risponde in questo momento.' },
 } as const;
 /** A row of the administrative courts names its own court (core #899): the list holds all three. */
 const ADMIN_AUTHORITY: Record<string, string> = { consiglio_di_stato: 'Cons. Stato', cgars: 'C.G.A.R.S.', tar: 'TAR' };
@@ -179,7 +182,7 @@ type ArchiveChoice = DecisionArchive | 'entrambi';
  * count of the public archive (last five years), never of "all" decisions. The archive is the
  * list's own state: it starts from what the route chooses and is not kept in the tab's query.
  */
-export function DecisionResultList({ query, besideId, backEntry, yearRange, yearsSource = 'cassazione', onTotal }: DecisionResultListProps) {
+export function DecisionResultList({ query, besideId, backEntry, yearRange, yearsSource = 'cassazione', onTotal, yearHeads = false }: DecisionResultListProps) {
   const refusedNoteId = useId();
   const sectionFilters = useCaseLawFilters();
   const filters = useMemo(
@@ -387,9 +390,18 @@ export function DecisionResultList({ query, besideId, backEntry, yearRange, year
 
       {shownHits.length > 0 && (
         <ul className="divide-y divide-slate-200 dark:divide-slate-700">
-          {shownHits.map((hit) => (
-            <Row key={decisionPath(hit.identita)} hit={hit} besideId={besideId} backEntry={backEntry} court={court} />
-          ))}
+          {shownHits.map((hit, index) => {
+            const year = yearHeads ? yearsOfHit(hit)[0]?.year : undefined;
+            const head = year !== undefined && (index === 0 || yearsOfHit(shownHits[index - 1])[0]?.year !== year);
+            return (
+              <Keyed key={decisionPath(hit.identita)}>
+                {head && (
+                  <li aria-hidden className="!border-t-0 pb-0.5 pt-3.5 font-serif text-[15px] italic text-ink-500 dark:text-ink-400">{year}</li>
+                )}
+                <Row hit={hit} besideId={besideId} backEntry={backEntry} court={court} />
+              </Keyed>
+            );
+          })}
         </ul>
       )}
 

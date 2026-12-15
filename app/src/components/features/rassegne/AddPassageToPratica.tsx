@@ -6,6 +6,7 @@ import { notify } from '../../ui/notifications/notifications';
 import { AddToDossierPopover } from '../dossier/AddToDossierPopover';
 import { passageNote } from './passageNote';
 import type { RassegnePasso } from './types';
+import { useDossierWords } from '../../../hooks/useDossierWords';
 
 /**
  * «Aggiungi alla pratica» on a passage of the reviews (U3, D6): the reader's pratica picker, then the passage saved as
@@ -16,6 +17,7 @@ export function AddPassageToPratica({ passo, className }: { passo: RassegnePasso
   const navigate = useNavigate();
   const addNoteToDossier = useAppStore((s) => s.addNoteToDossier);
   const [open, setOpen] = useState(false);
+  const words = useDossierWords();
   const id = useId();
 
   const added = (id: string, title: string) => {
@@ -34,7 +36,7 @@ export function AddPassageToPratica({ passo, className }: { passo: RassegnePasso
   return (
     <>
       <Button variant="link" aria-expanded={open} aria-controls={id} onClick={() => setOpen(true)} className={className}>
-        Aggiungi alla pratica
+        {words.add}
       </Button>
       {/* Under the command, in the page (LC125, L-73). */}
       <AddToDossierPopover id={id} isOpen={open} onClose={() => setOpen(false)} onAdded={added} />

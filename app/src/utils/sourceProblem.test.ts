@@ -7,14 +7,26 @@ describe('problemFromAnswer', () => {
   it('names the article that is not in its act (C1)', () => {
     const problem = problemFromAnswer(404, { error: 'Articolo 20433 non presente in codice civile 1942-03-16, n. 262', code: 'article_not_in_act' }, CC_20433);
     expect(problem.kind).toBe('article_not_in_act');
-    expect(problem.title).toBe('art. 20433 c.c. non esiste');
+    expect(problem.title).toBe('Il codice civile non ha un art. 20433');
     expect(problem.reason).not.toMatch(/1942-03-16/);
     expect(problem.retry).toBe(false);
   });
 
   it('reads an older core, with no code, by its message', () => {
     expect(problemFromAnswer(404, { error: 'Articolo 2043 non presente in codice di procedura civile' }, { act_type: 'codice di procedura civile', article: '2043' }).title)
-      .toBe('art. 2043 c.p.c. non esiste');
+      .toBe('Il codice di procedura civile non ha un art. 2043');
+  });
+
+  it('says the last article and the nearest one when the core gives them (C1, contract 2.1.0)', () => {
+    const problem = problemFromAnswer(404, { code: 'article_not_in_act', error: 'x', last_article: '2969', nearest_article: '2043' }, CC_20433);
+    expect(problem.reason).toBe('L’ultimo articolo è il 2969. Controlla il numero.');
+    expect(problem.nearestArticle).toBe('2043');
+    expect(problemFromAnswer(404, { code: 'article_not_in_act' }, CC_20433)).not.toHaveProperty('nearestArticle');
+  });
+
+  it('names a numbered act by its citation, never with an article it cannot know', () => {
+    expect(problemFromAnswer(404, { code: 'article_not_in_act' }, { act_type: 'legge', act_number: '40', date: '2004-02-19', article: '99' }).title)
+      .toMatch(/non esiste$/);
   });
 
   it('says «Articolo non trovato» when it does not know what was asked', () => {
@@ -64,7 +76,7 @@ describe('problemFromAnswer', () => {
 describe('problemFromResponse', () => {
   it('reads the body from a copy, leaving the original readable', async () => {
     const response = new Response(JSON.stringify({ code: 'article_not_in_act', error: 'x' }), { status: 404 });
-    expect((await problemFromResponse(response, CC_20433)).title).toBe('art. 20433 c.c. non esiste');
+    expect((await problemFromResponse(response, CC_20433)).title).toBe('Il codice civile non ha un art. 20433');
     expect(await response.json()).toEqual({ code: 'article_not_in_act', error: 'x' });
   });
 

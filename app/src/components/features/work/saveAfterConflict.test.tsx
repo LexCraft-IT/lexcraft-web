@@ -120,7 +120,9 @@ describe('a save tried again after a conflict', () => {
       'GET /work/practices/P-001/parties': () => ({ data: { ...parties, items: [row.get()] } }),
       [`PATCH /work/parties/${partyCounterparty.id}`]: row.patch,
     }, <WorkPartiSection practice="P-001" />);
-    fireEvent.click(await screen.findByRole('button', { name: /^Modifica Beta/ }));
+    // «Modifica» is in the row's «⋯» (R9).
+    fireEvent.click(await screen.findByRole('button', { name: /^Azioni su Beta/ }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Modifica' }));
     const form = screen.getByRole('form', { name: /^Modifica la parte/ });
     type(form, /Dicitura/, 'custode');
     await saveTwice(form, row.bodies);

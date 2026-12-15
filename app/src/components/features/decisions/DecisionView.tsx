@@ -12,6 +12,7 @@ import {
   describeNotice,
   formatDecisionCitation,
   formatDecisionHeading,
+  formatDecisionShort,
   httpsUrl,
   notFoundMessage,
 } from '../../../utils/decisionLinks';
@@ -23,6 +24,7 @@ import { sentenzaFromDecision } from '../dossier/dossierUtils';
 import { useHostDossier } from '../practice/readingHost';
 import { addToThisDossier } from '../practice/inDossier';
 import { DecisionDownloads } from './DecisionDownloads';
+import { HomonymChoice } from './HomonymChoice';
 import { DecisionAnchorsWithoutText } from './DecisionAnchorsWithoutText';
 import { DecisionTextView } from './DecisionTextView';
 import { DecisionCardContext } from './decisionCardContext';
@@ -30,6 +32,7 @@ import { useVariante } from '../../../spike/variante';
 import { useIsDesktop } from '../../../hooks/useIsDesktop';
 import { ConnectOnlinePanel } from '../../../features/onlineAccess/ConnectOnlinePanel';
 import { ONLINE_SIGN_IN_FONTE } from '../../../services/localOnline';
+import { useDossierWords } from '../../../hooks/useDossierWords';
 
 export interface DecisionViewProps {
   /** null while the decision is being fetched */
@@ -98,6 +101,7 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
   // bases, so this is defence in depth.
   const sourceUrl = httpsUrl(answer.fonte.url);
   const [adding, setAdding] = useState(false);
+  const words = useDossierWords();
   // In a dossier's «Lettura» (LC55): «Aggiungi a questo dossier», no choice of dossier.
   const hostDossier = useHostDossier();
   // Spike (scrivania), variant B: with a reading surface to draw it, the card is the first tab of the panel beside the text.
@@ -174,7 +178,7 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
             ? addToThisDossier(hostDossier.id, { sentenza: sentenzaFromDecision(answer.identita, answer.attributi) }, onToast, 'Aggiunta')
             : setAdding(true))}
         >
-          {hostDossier ? 'Aggiungi a questa pratica' : 'Aggiungi alla pratica'}
+          {hostDossier ? 'Aggiungi a questa pratica' : words.add}
         </Button>
         <DecisionDownloads answer={answer} identity={answer.identita} />
         {/* The source's own copy last, for every court (collaudo F25): «PDF originale della Corte» where the court gives
@@ -253,7 +257,6 @@ export function DecisionView({
   answer, reference, onRetry, onChooseCandidate, onOpenPalette, actions, textSlot, noTextSlot, title,
 }: DecisionViewProps) {
   const [toast, setToast] = useState<{ message: string; type: ToastProps['type'] } | null>(null);
-  const linkClass = `inline-flex items-center text-primary-600 hover:underline dark:text-primary-400 ${TOUCH_TARGET_RESPONSIVE}`;
 
   const retry = (
     <div className="mt-2">
@@ -285,18 +288,7 @@ export function DecisionView({
     );
   } else if (answer.esito === 'ambigua') {
     body = (
-      <section className="space-y-3">
-        <Alert>Con questi estremi esistono più decisioni: scegli quella citata.</Alert>
-        <ul className="space-y-2">
-          {answer.candidati.map((c) => (
-            <li key={decisionPath(c.identita)}>
-              <DecisionChoice identity={c.identita} onChoose={onChooseCandidate} className={linkClass}>
-                {formatDecisionHeading(c.identita, c.attributi)}
-              </DecisionChoice>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <HomonymChoice title={formatDecisionShort(answer.candidati[0].identita)} candidates={answer.candidati} onChoose={onChooseCandidate} />
     );
   } else if (answer.esito === 'non_trovata') {
     body = (

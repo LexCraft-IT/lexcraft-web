@@ -6,7 +6,8 @@ import { buttonClassName } from '../../ui/buttonStyles';
 import { Z_INDEX } from '../../../constants/zIndex';
 import type { ArticleDiscussionThread, ThreadPassage } from '../../../types';
 import { articleDiscussionService, type DiscussionAnchor } from '../../../services/articleDiscussionService';
-import { ONLINE_SECTION_NOTE, isOnlineSection } from '../../../services/api';
+import { ONLINE_SECTION_NOTE, ONLINE_SECTION_NOTES, isOnlineSection } from '../../../services/api';
+import { OnlineSectionNote } from '../../ui/OnlineSectionNote';
 import { GlosseReconnect } from '../../../features/onlineAccess/GlosseReconnect';
 import type { ReportReason } from '../../../types/moderation';
 import { getErrorMessage } from '../../../utils/errors';
@@ -92,6 +93,9 @@ interface Props {
   /** Spike (scrivania): the margin is a tab's content (variant B): no heading repeating the tab, no «Chiudi», and
    *  the focus stays on the tab unless the composer was asked for. */
   inTab?: boolean;
+  /** The path of the same discussion on LexCraft online (`/?norma=…`): in the desktop app, under the three glosse,
+   *  «Vedi tutta la discussione» asks the app to open it in the browser (G-804). */
+  webPath?: string;
 }
 
 /** The replies to a thread, as the Forum counts them (`replyCount`): not the comments under them, nor an emptied one. */
@@ -132,6 +136,7 @@ export function ArticleDiscussionPanel({
   litThreadId = null,
   emptyNotice = 'Ancora nessuna glossa su quest’articolo',
   inTab = false,
+  webPath,
 }: Props) {
   const isMargin = layout === 'margin';
   const marginHeadingId = useId();
@@ -800,12 +805,22 @@ export function ArticleDiscussionPanel({
             {align && !topOnly ? (
               <AlignedGlosses threads={onPassages} {...align} litId={litThreadId} render={renderThread} />
             ) : onPassages.map(row)}
-            {more > 0 && (
+            {more > 0 && !webPath && (
               <p data-gloss-row="" className="text-sm text-slate-600 dark:text-slate-400">
                 {more === 1 ? 'Un’altra glossa' : `Altre ${more} glosse`} nella discussione completa, sul web di LexCraft.
               </p>
             )}
           </>
+        )}
+        {/* G-804: in the app, the whole discussion opens in the browser, where one replies, votes and reports. */}
+        {topOnly && webPath && !isLoading && !onlineOnly && (
+          <div data-gloss-row="">
+            <OnlineSectionNote
+              text={more > 0 ? `${more === 1 ? 'Un’altra glossa' : `Altre ${more} glosse`} nella discussione completa, sul web di LexCraft.` : ONLINE_SECTION_NOTES.communityWrite}
+              webPath={webPath}
+              actionLabel="Vedi tutta la discussione"
+            />
+          </div>
         )}
       </section>
     );

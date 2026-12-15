@@ -162,7 +162,7 @@ describe('CommandPalette — G-577: regional laws, dated names, ambiguous names'
       expect(screen.getByText(REFUSAL, { selector: 'p:not([role="status"])' })).toBeInTheDocument();
       expect(onSearch).not.toHaveBeenCalled();
       expect(fetch).not.toHaveBeenCalledWith('/parse_query', expect.anything());
-      expect(screen.queryByText(/nella giurisprudenza di tutte le corti/)).not.toBeInTheDocument();
+      expect(screen.queryByRole('option', { name: /nella giurisprudenza di tutte le corti/ })).not.toBeInTheDocument();
     });
 
   it('says the server\'s refusal of a regional law the client did not see', async () => {
@@ -216,7 +216,7 @@ describe('CommandPalette — G-577: regional laws, dated names, ambiguous names'
     await settle();
 
     await waitFor(() => expect(screen.getByText('art. 1, d.lgs. 3 aprile 2006, n. 152')).toBeInTheDocument());
-    expect(screen.queryByText(/nella giurisprudenza di tutte le corti/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /nella giurisprudenza di tutte le corti/ })).not.toBeInTheDocument();
     await user.click(screen.getByText('art. 1, d.lgs. 26 ottobre 1995, n. 504'));
     expect(onSearch).toHaveBeenCalledWith(expect.objectContaining({ act_type: 'decreto legislativo', act_number: '504', article: '1' }));
   });
@@ -599,16 +599,16 @@ describe('CommandPalette — a topic for the Cassazione', () => {
     const box = screen.getByPlaceholderText(/^Norma, sentenza o tema/);
     await user.type(box, 'perdita di chance');
     await settle();
-    expect(screen.getByText('Automatico: letta come tema')).toBeInTheDocument();
+    expect(screen.getByText((_, el) => el?.tagName === 'SPAN' && el.textContent === 'Automatico: letta come tema')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Sentenza' }));
     expect(screen.getByRole('button', { name: 'Sentenza' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.queryByText(/nella giurisprudenza di tutte le corti/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /nella giurisprudenza di tutte le corti/ })).not.toBeInTheDocument();
     expect(screen.getByText(/Non riconosco una sentenza/, { selector: 'p:not([role="status"])' })).toBeInTheDocument();
     await user.keyboard('{Enter}');
     expect(open).not.toHaveBeenCalled();
     // pressed again: automatic, the topic is back
     await user.click(screen.getByRole('button', { name: 'Sentenza' }));
-    expect(await screen.findByText('Cerca «perdita di chance» nella giurisprudenza di tutte le corti')).toBeInTheDocument();
+    expect(await screen.findByRole('option', { name: 'Cerca «perdita di chance» nella giurisprudenza di tutte le corti' })).toBeInTheDocument();
   });
 
   it('⌥2 presses «Sentenza» from the field, not with Ctrl (AltGr on Windows); «Norma» locked drops the topic', async () => {
@@ -624,7 +624,7 @@ describe('CommandPalette — a topic for the Cassazione', () => {
     expect(screen.getByRole('button', { name: 'Norma' })).toHaveAttribute('aria-pressed', 'true');
     await user.type(box, 'perdita di chance');
     await settle();
-    expect(screen.queryByText(/nella giurisprudenza di tutte le corti/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /nella giurisprudenza di tutte le corti/ })).not.toBeInTheDocument();
   });
 
   it('«Tema» pressed searches a norm\'s words as a topic; «Sentenza» lists the courts, which write their head', async () => {
@@ -634,7 +634,7 @@ describe('CommandPalette — a topic for the Cassazione', () => {
     await user.click(screen.getByRole('button', { name: 'Tema' }));
     await user.type(box, 'art. 2043 c.c.');
     await settle();
-    expect(screen.getByText('Cerca «art. 2043 c.c.» nella giurisprudenza di tutte le corti')).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Cerca «art. 2043 c.c.» nella giurisprudenza di tutte le corti' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Sentenza' }));
     await user.clear(box);
     expect(screen.getByText('Scegli la corte')).toBeInTheDocument();
@@ -648,7 +648,7 @@ describe('CommandPalette — a topic for the Cassazione', () => {
     render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} />);
     await user.type(screen.getByPlaceholderText(/^Norma, sentenza o tema/), words);
     await settle();
-    expect(screen.queryByText(/nella giurisprudenza di tutte le corti/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /nella giurisprudenza di tutte le corti/ })).not.toBeInTheDocument();
     expect(screen.getByText(/Per aprire una sentenza scrivi la corte, il numero e l’anno/, { selector: 'p:not([role="status"])' })).toBeInTheDocument();
     await user.keyboard('{Enter}');
     expect(open).not.toHaveBeenCalled();
@@ -672,7 +672,7 @@ describe('CommandPalette — a topic for the Cassazione', () => {
     render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} />);
     await user.type(screen.getByPlaceholderText(/^Norma, sentenza o tema/), 'sent n. 42 2026 corte costituzionale');
     await settle();
-    expect(screen.queryByText(/nella giurisprudenza di tutte le corti/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /nella giurisprudenza di tutte le corti/ })).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent(/^Sentenza: /);
   });
 
@@ -682,7 +682,7 @@ describe('CommandPalette — a topic for the Cassazione', () => {
     render(<CommandPalette isOpen onClose={onClose} onSearch={vi.fn()} />);
     await user.type(screen.getByPlaceholderText(/^Norma, sentenza o tema/), 'perdita di chance');
     await settle();
-    expect(await screen.findByText('Cerca «perdita di chance» nella giurisprudenza di tutte le corti')).toBeInTheDocument();
+    expect(await screen.findByRole('option', { name: 'Cerca «perdita di chance» nella giurisprudenza di tutte le corti' })).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Cerca «perdita di chance» nella giurisprudenza di tutte le corti.');
     await user.keyboard('{Enter}');
     expect(open).toHaveBeenCalledWith({ tema: 'perdita di chance' }, 'Tema: perdita di chance');
@@ -694,7 +694,7 @@ describe('CommandPalette — a topic for the Cassazione', () => {
     renderPalette();
     await user.type(screen.getByPlaceholderText(/^Norma, sentenza o tema/), 'art 2043 cc');
     await settle();
-    expect(screen.queryByText(/nella giurisprudenza di tutte le corti/)).toBeNull();
+    expect(screen.queryByRole('option', { name: /nella giurisprudenza di tutte le corti/ })).toBeNull();
   });
 
   it('is not offered for a decision, nor when the first word is a custom alias', async () => {
@@ -709,11 +709,11 @@ describe('CommandPalette — a topic for the Cassazione', () => {
     const box = screen.getByPlaceholderText(/^Norma, sentenza o tema/);
     await user.type(box, 'Cass. civ. 99999/2024');
     await settle();
-    expect(screen.queryByText(/nella giurisprudenza di tutte le corti/)).toBeNull();
+    expect(screen.queryByRole('option', { name: /nella giurisprudenza di tutte le corti/ })).toBeNull();
     await user.clear(box);
     await user.type(box, 'chance perduta');
     await settle();
-    expect(screen.queryByText(/nella giurisprudenza di tutte le corti/)).toBeNull();
+    expect(screen.queryByRole('option', { name: /nella giurisprudenza di tutte le corti/ })).toBeNull();
   });
 
   it('is not offered for a box with no letter or digit', async () => {
@@ -721,7 +721,7 @@ describe('CommandPalette — a topic for the Cassazione', () => {
     renderPalette();
     await user.type(screen.getByPlaceholderText(/^Norma, sentenza o tema/), '…');
     await settle();
-    expect(screen.queryByText(/nella giurisprudenza di tutte le corti/)).toBeNull();
+    expect(screen.queryByRole('option', { name: /nella giurisprudenza di tutte le corti/ })).toBeNull();
   });
 
   it('waits for the server to say it is not an act, then offers the line', async () => {
@@ -731,9 +731,9 @@ describe('CommandPalette — a topic for the Cassazione', () => {
     renderPalette();
     await user.type(screen.getByPlaceholderText(/^Norma, sentenza o tema/), 'perdita di chance');
     await settle();
-    expect(screen.queryByText(/nella giurisprudenza di tutte le corti/)).toBeNull();
+    expect(screen.queryByRole('option', { name: /nella giurisprudenza di tutte le corti/ })).toBeNull();
     await act(async () => { answer({ ok: true, status: 200, json: async () => ({ recognized: false }) }); });
-    expect(await screen.findByText('Cerca «perdita di chance» nella giurisprudenza di tutte le corti')).toBeInTheDocument();
+    expect(await screen.findByRole('option', { name: 'Cerca «perdita di chance» nella giurisprudenza di tutte le corti' })).toBeInTheDocument();
   });
 });
 
@@ -782,7 +782,7 @@ describe('CommandPalette — the reviews under a topic (U3)', () => {
     expect(rows[3]).toHaveTextContent('Tutti i passi');
     expect(rows[3]).toHaveTextContent('12');
     const options = screen.getAllByRole('option');
-    expect(options[0]).toHaveTextContent('nella giurisprudenza di tutte le corti');
+    expect(options[0]).toHaveAccessibleName(/nella giurisprudenza di tutte le corti/);
     expect(options[1]).toBe(rows[0]);
   });
 
@@ -1146,5 +1146,45 @@ describe('CommandPalette — Cronologia', () => {
     render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} onOpenHistory={onOpenHistory} />);
     fireEvent.click(screen.getByRole('option', { name: /Le norme e le sentenze che hai aperto/ }));
     expect(onOpenHistory).toHaveBeenCalledTimes(1);
+  });
+});
+
+// G-790 (Guglielmo 14/12): the reviews of the Massimario and «Prassi e autorità» have no entry in the bar; ⌘K opens them.
+describe('CommandPalette — Fonti', () => {
+  it('offers both pages at rest and opens each', () => {
+    const onOpenRassegne = vi.fn();
+    const onOpenMeasure = vi.fn();
+    render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} onOpenRassegne={onOpenRassegne} onOpenMeasure={onOpenMeasure} />);
+    expect(screen.getByRole('group', { name: 'Fonti' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('option', { name: 'Rassegne del Massimario' }));
+    // The page itself, no passage.
+    expect(onOpenRassegne).toHaveBeenCalledWith();
+    fireEvent.click(screen.getByRole('option', { name: 'Prassi e autorità' }));
+    expect(onOpenMeasure).toHaveBeenCalledWith('/provvedimenti');
+  });
+
+  it('finds each by its name, and not by a word that starts a measure\'s citation', () => {
+    const props = { isOpen: true, onClose: vi.fn(), onSearch: vi.fn(), onOpenRassegne: vi.fn(), onOpenMeasure: vi.fn() };
+    render(<CommandPalette {...props} />);
+    const field = screen.getByRole('combobox');
+    fireEvent.change(field, { target: { value: 'massimario' } });
+    expect(screen.getByRole('option', { name: 'Rassegne del Massimario' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Prassi e autorità' })).toBeNull();
+    fireEvent.change(field, { target: { value: 'prassi' } });
+    expect(screen.getByRole('option', { name: 'Prassi e autorità' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Rassegne del Massimario' })).toBeNull();
+    fireEvent.change(field, { target: { value: 'garante' } });
+    expect(screen.queryByRole('option', { name: 'Prassi e autorità' })).toBeNull();
+    // Not by the small words of their names, which start many a citation.
+    for (const value of ['e', 'del']) {
+      fireEvent.change(field, { target: { value } });
+      expect(screen.queryByRole('option', { name: 'Prassi e autorità' }), value).toBeNull();
+      expect(screen.queryByRole('option', { name: 'Rassegne del Massimario' }), value).toBeNull();
+    }
+  });
+
+  it('draws neither where nothing opens them', () => {
+    render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} />);
+    expect(screen.queryByRole('group', { name: 'Fonti' })).toBeNull();
   });
 });

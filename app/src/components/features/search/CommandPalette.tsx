@@ -2,8 +2,10 @@ import { useEffect, useEffectEvent, type CSSProperties, useLayoutEffect, useStat
 import { ScrollArea } from '../../ui/ScrollArea';
 import { Command, useCommandState } from 'cmdk';
 import { createPortal } from 'react-dom';
-import { ArticlePeek } from './ArticlePeek';
-import { motion, useReducedMotion } from 'framer-motion';
+import { PaletteEntry } from './PaletteEntry';
+import { ENTRY_ROW, articleEntryParts } from './paletteEntryParts';
+import { useArticlePeek } from './useArticlePeek';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { BookOpen, ChevronDown, Clock, ChevronRight, FileText, Gavel, Landmark, Library, List, Search, Settings2, SlidersHorizontal, Tag, X, Zap } from 'lucide-react';
 import type { SearchParams, CustomAlias, SearchFilters } from '../../../types';
 import { cn } from '../../../lib/utils';
@@ -144,8 +146,24 @@ const PALETTE_COURTS: ReadonlyArray<{ heading: string; courts: ReadonlyArray<rea
 ];
 const DECISION_MISSING = 'Non riconosco una sentenza: scrivi la corte, il numero e l’anno, es. Cass. civ. 10787/2024, Corte cost. n. 42/2026; o un provvedimento, es. Garante privacy, provv. n. 112/2023, delibera Consob n. 23623.';
 
-function PaletteRow({ ref, value, onSelect, className, cascade, children }: {
+/** A key, drawn as one. */
+function Key({ children }: { children: ReactNode }) {
+  return <kbd className="inline-block min-w-[18px] rounded border border-ink-300 px-1 text-center font-sans text-[11px]/4 font-semibold text-ink-600 dark:border-ink-700 dark:text-ink-400">{children}</kbd>;
+}
+
+/** An entry that knows whether it is the chosen row (its ↵), as the tint does: cmdk's own state, no prop to thread. */
+function ChosenEntry({ value, children }: { value: string; children: (chosen: boolean) => ReactNode }) {
+  const chosen = useCommandState((state) => state.value?.toLowerCase() === value.toLowerCase());
+  return <>{children(chosen)}</>;
+}
+
+/** An act of the Union: its case law is on the article's page, not in the Cassazione's search by norm. */
+const EU_ACT = /\b(ue|cee|ce|euratom)\b|trattato|carta dei diritti/i;
+
+function PaletteRow({ ref, value, onSelect, className, cascade, label, children }: {
   ref?: Ref<HTMLDivElement>;
+  /** The row's name for a screen reader, where its cells would read run together («Norma art. 2043 c.c. …»). */
+  label?: string;
   /** The row's place in the opening's cascade (`island-motion.css`); absent: it shows at once. */
   cascade?: number;
   value: string;
@@ -158,6 +176,7 @@ function PaletteRow({ ref, value, onSelect, className, cascade, children }: {
       ref={ref}
       value={value}
       onSelect={onSelect}
+      aria-label={label}
       className={cn(ROW, className)}
       data-cascade={cascade === undefined ? undefined : ''}
       style={cascade === undefined ? undefined : ({ '--cascade': cascade } as CSSProperties)}
@@ -194,6 +213,14 @@ const subscribeNothing = () => () => {};
 const noHeight = () => null;
 
 /** What a topic's row, line and status say (C6): the topic window searches every court that reads words, not one. */
+/** Where a topic is searched, as its page says it (`DecisionSearchTabView`'s sources). */
+/** The words that find the doors of «Fonti» (G-790), and each row's cmdk value. */
+const RASSEGNE_DOOR_WORDS = 'massimario rassegne';
+const MEASURES_DOOR_WORDS = 'prassi autorità autorita provvedimenti';
+/** «Prassi e autorità»'s page (`App.tsx`). */
+const MEASURES_PAGE = '/provvedimenti';
+
+const TOPIC_SOURCES = 'Le parole come sono scritte: Cassazione, Corte costituzionale, giustizia amministrativa, Corte EDU, Garante, CONSOB e rassegne del Massimario';
 const topicSearchLabel = (topic: string) => `Cerca «${topic}» nella giurisprudenza di tutte le corti`;
 
 /** A court named with no citation the palette can open («corte costituzionale», «sent n. 42 Corte cost.»). */
@@ -401,6 +428,11 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
   // Where each function lives (`config/surfaces.ts`): the Cronologia's door only where it has a place.
   const shownHere = useShownHere();
   const showHistoryDoor = !!onOpenHistory && shownHere('history') && (!typed || queryMatches(inputValue, 'cronologia letto di recente'));
+  // The doors to the reviews of the Massimario and to «Prassi e autorità» (G-790, Guglielmo 14/12): they have no entry in
+  // the bar, so they open from here, at rest and by typing their names. Not by «garante» or «consob», which start a
+  // measure's citation.
+  const showRassegneDoor = !!onOpenRassegne && (!typed || queryMatches(inputValue, RASSEGNE_DOOR_WORDS));
+  const showMeasuresDoor = !!onOpenMeasure && (!typed || queryMatches(inputValue, MEASURES_DOOR_WORDS));
 
   // Reset on close
   useEffect(() => {
@@ -474,6 +506,16 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
     done();
     onOpenHistory?.();
   }, [done, onOpenHistory]);
+
+  const handleOpenRassegnePage = useCallback(() => {
+    done();
+    onOpenRassegne?.();
+  }, [done, onOpenRassegne]);
+
+  const handleOpenMeasuresPage = useCallback(() => {
+    done();
+    onOpenMeasure?.(MEASURES_PAGE);
+  }, [done, onOpenMeasure]);
 
   const handleOpenAliasManager = useCallback(() => {
     done();
@@ -856,12 +898,12 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
     setWaitingFor(null);
     boxRef.current?.focus();
   };
+  // Rifinitura 2 (4.1, C8): a segmented choice, the chosen one a card on the stone; «Automatico» names the reading that
+  // won at the row's right end. On a phone the line goes under the choice (F14: «Tema» never clipped).
   const kindSelector = (
-    <div role="group" aria-label="Cerca come" className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 pb-2 text-xs" onKeyDown={keepKeys}>
-      <span className={cn('shrink-0', SUBTLE)}>Cerca come</span>
-      {/* F14: in a row that cannot grow the segments shrank and «Tema» was clipped at 390 px: they never shrink, the
-          line beside them wraps under instead. */}
-      <div className="inline-flex shrink-0 overflow-hidden rounded-md border border-slate-300 dark:border-slate-600">
+    <div role="group" aria-label="Cerca come" className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b border-ink-200 px-4 py-2.5 font-sans text-[12.5px] text-ink-600 dark:border-ink-800 dark:text-ink-400" onKeyDown={keepKeys}>
+      <span className="shrink-0">Cerca come</span>
+      <div className="inline-flex shrink-0 gap-0.5 rounded-full bg-ink-200/60 p-0.5 dark:bg-ink-800/60">
         {KIND_LABELS.map(([value, label], i) => {
           const pressed = kind === value;
           const shown = kind === 'auto' && won === value;
@@ -871,13 +913,13 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
               key={value}
               type="button"
               aria-pressed={pressed}
-              title={`${label} (⌥${i + 1})${pressed ? ': premi di nuovo per tornare automatico' : ''}`}
+              title={`${label} (⌥${i + 1})${pressed ? ': premi di nuovo per tornare automatico' : ': premi per bloccare la lettura'}`}
               onClick={() => pressKind(value)}
               className={cn(
-                'px-3 py-1 text-xs',
-                pressed ? 'bg-primary-600 text-white dark:bg-toga-400 dark:text-ink-950'
-                  : shown ? 'bg-slate-100 font-semibold text-slate-900 dark:bg-slate-800 dark:text-slate-100'
-                  : 'bg-card text-slate-700 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800',
+                'min-h-9 rounded-full px-[11px] text-[12.5px] font-medium leading-none transition-[background-color,color,box-shadow] duration-(--dur-press) md:min-h-[26px]',
+                pressed ? 'bg-card font-semibold text-ink-900 shadow-xs dark:text-ink-50'
+                  : shown ? 'text-ink-900 ring-1 ring-inset ring-ink-300 dark:text-ink-50 dark:ring-ink-700'
+                  : 'text-ink-600 hover:text-ink-900 dark:text-ink-400 dark:hover:text-ink-50',
               )}
             >
               {label}
@@ -886,8 +928,10 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
         })}
       </div>
       {/* No live region: the palette's status line already says the reading at each change. */}
-      <span className={SUBTLE}>
-        {kind === 'auto' ? (won ? `Automatico: letta come ${KIND_LABELS.find(([v]) => v === won)?.[1].toLowerCase()}` : 'Automatico') : 'Bloccato: premi di nuovo per tornare automatico'}
+      <span className="basis-full text-ink-500 md:ml-auto md:basis-auto dark:text-ink-400">
+        {kind === 'auto'
+          ? (won ? <>Automatico: letta come <b className="font-semibold text-ink-900 dark:text-ink-50">{KIND_LABELS.find(([v]) => v === won)?.[1].toLowerCase()}</b></> : 'Automatico')
+          : <>Bloccato su <b className="font-semibold text-ink-900 dark:text-ink-50">{KIND_LABELS.find(([v]) => v === kind)?.[1].toLowerCase()}</b></>}
       </span>
     </div>
   );
@@ -1061,11 +1105,12 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
   // to choose. Enter in the box runs the same thing.
   const readAs = step !== 'select_act' ? null
     : decisionRef
-      ? { icon: Gavel, text: formatDecisionShort(decisionRef), action: 'Apri la sentenza', run: handleOpenDecision }
+      ? { kind: 'Sentenza', icon: Gavel, text: formatDecisionShort(decisionRef), action: 'Apri la sentenza', run: handleOpenDecision }
       : measureRef
-        ? { icon: Landmark, text: measureReferenceLabel(measureRef), action: 'Apri il provvedimento', run: handleOpenMeasure }
+        ? { kind: 'Provvedimento', icon: Landmark, text: measureReferenceLabel(measureRef), action: 'Apri il provvedimento', run: handleOpenMeasure }
       : parsedCitation && citationPreview
         ? {
+            kind: parsedCitation.fromAlias ? 'Alias' : 'Norma',
             icon: parsedCitation.fromAlias ? Tag : FileText,
             text: `${parsedCitation.fromAlias ? 'tramite alias → ' : ''}${citationPreview}`,
             action: citationReady ? "Apri l'articolo" : 'Completa',
@@ -1074,18 +1119,39 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
         : null;
   // In the flow, never over it (L-73): the server's notice under the reading; for an ambiguous name («art. 1 tua») a
   // row per act, each opening as it is; for a regional law the API's sentence, with nothing to run (G-577).
-  const peekCitation = isDesktop && readAs && !decisionRef && citationReady && parsedCitation ? parsedCitation : null;
+  const peekCitation = readAs && !decisionRef && !measureRef && citationReady && parsedCitation ? parsedCitation : null;
+  const peek = useArticlePeek(peekCitation);
+  const peekParts = articleEntryParts(peek.text, peek.struck);
+  // «Le decisioni che citano art. 2043 c.c.»: the question that comes next, one row under the article (rifinitura 2).
+  // An Italian norm only: the Union's acts have their case law on the article's page.
+  const citingNorm = peekCitation && peekCitation.act_type && peekCitation.article && !EU_ACT.test(peekCitation.act_type)
+    ? { tipo_atto: peekCitation.act_type, numero_articolo: peekCitation.article, ...(peekCitation.act_number ? { numero_atto: peekCitation.act_number } : {}), ...(peekCitation.date ? { data: peekCitation.date } : {}) }
+    : null;
   const readAsRow = readAs ? (
-    <Command.Group className="shrink-0 pt-2">
-      {/* Luca 27-11: in the preview's own register — 14 px, a quiet icon, the action in grey, ↵ as a key at the end. */}
-      <PaletteRow value="lettura del campo" onSelect={readAs.run} className="min-h-10 gap-2.5 text-sm">
-        <readAs.icon size={16} aria-hidden className="shrink-0 text-ink-500 dark:text-ink-400" />
-        <span className="min-w-0 flex-1 truncate">
-          <span className="font-medium text-ink-900 dark:text-ink-50">{readAs.text}</span>
-          <span className="text-ink-500 dark:text-ink-400"> · {readAs.action}</span>
-        </span>
-        <kbd aria-hidden className="shrink-0 font-sans text-xs font-medium text-ink-500 dark:text-ink-400">↵</kbd>
+    <Command.Group className="shrink-0 pt-1">
+      {/* Rifinitura 2 (C8): a line of an index, «che cosa è, come si chiama, che cosa dice», then what Enter does. */}
+      <PaletteRow value="lettura del campo" onSelect={readAs.run} className={ENTRY_ROW} label={`${readAs.text} · ${readAs.action}`}>
+        <ChosenEntry value="lettura del campo">
+          {(chosen) => (
+            <PaletteEntry
+              kind={readAs.kind}
+              name={readAs.text}
+              rubrica={peekCitation ? peekParts.rubrica : undefined}
+              particulars={peekCitation ? peekParts.particulars : undefined}
+              passage={peekCitation ? peekParts.passage : undefined}
+              action={readAs.action}
+              chosen={chosen}
+            />
+          )}
+        </ChosenEntry>
       </PaletteRow>
+      {citingNorm && (
+        <PaletteRow value="decisioni che citano" label={`Le decisioni che citano ${citationPreview} · Cerca`} onSelect={() => { openTopicSearch({ norma: citingNorm, normaLabel: citationPreview ?? undefined }, `Giurisprudenza: ${citationPreview}`); done(); onShowSearch?.(); }} className={ENTRY_ROW}>
+          <ChosenEntry value="decisioni che citano">
+            {(chosen) => <PaletteEntry kind="Sentenze" plain name={`Le decisioni che citano ${citationPreview}`} action="Cerca" chosen={chosen} />}
+          </ChosenEntry>
+        </PaletteRow>
+      )}
       {notice && !decisionRef && <p className={QUIET_LINE}>{notice}</p>}
     </Command.Group>
   ) : step !== 'select_act' ? null
@@ -1257,6 +1323,23 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
         </Command.Group>
       )}
 
+      {(showRassegneDoor || showMeasuresDoor) && (
+        <Command.Group heading="Fonti" className={GROUP_WITH_HEADING} {...atCascade(4)}>
+          {showRassegneDoor && (
+            <PaletteRow value={RASSEGNE_DOOR_WORDS} onSelect={handleOpenRassegnePage}>
+              <BookOpen size={14} aria-hidden className={ROW_ICON} />
+              <span className="min-w-0 flex-1 truncate">Rassegne del Massimario</span>
+            </PaletteRow>
+          )}
+          {showMeasuresDoor && (
+            <PaletteRow value={MEASURES_DOOR_WORDS} onSelect={handleOpenMeasuresPage}>
+              <Landmark size={14} aria-hidden className={ROW_ICON} />
+              <span className="min-w-0 flex-1 truncate">Prassi e autorità</span>
+            </PaletteRow>
+          )}
+        </Command.Group>
+      )}
+
       {/* Presets — only while the user is typing, under their own heading. */}
       {visiblePresets.length > 0 && (
         <Command.Group heading="In dotazione · non devi crearli" className={GROUP_WITH_HEADING}>
@@ -1283,7 +1366,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
   // ── The body of each step ───────────────────────────────────────────────────────────────────────
   // «A portata di mano» has rows: something saved at rest, or a match while typing.
   const atHandHasRows = typed
-    ? visibleQuickNorms.length > 0 || visibleAliases.length > 0 || showAliasDoor || showHistoryDoor || visiblePresets.length > 0
+    ? visibleQuickNorms.length > 0 || visibleAliases.length > 0 || showAliasDoor || showHistoryDoor || showRassegneDoor || showMeasuresDoor || visiblePresets.length > 0
     : quickNorms.length > 0 || hasAliases;
   // «Sentenza» locked with words typed: a favourite norm or an alias would be the first row, and Enter would open a norm.
   const atHandShown = !(kind === 'sentenza' && typed);
@@ -1313,12 +1396,19 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
       {/* A topic, not a decision or a norm: its own line, over the two columns */}
       {topic && (
         <Command.Group className="shrink-0 pt-2">
-          <PaletteRow value={`cerca-sentenze ${topic}`} onSelect={handleSearchTopic}>
-            <Gavel size={14} aria-hidden className="shrink-0 text-emerald-700 dark:text-emerald-400" />
-            {/* two lines on a phone rather than «nella giurisp…» cut mid-word */}
-            <span className="min-w-0 flex-1 line-clamp-2 font-medium">
-              {topicSearchLabel(topic)}
-            </span>
+          <PaletteRow value={`cerca-sentenze ${topic}`} onSelect={handleSearchTopic} className={ENTRY_ROW} label={topicSearchLabel(topic)}>
+            {/* Rifinitura 2 (C6): the row says where it searches, as the page will */}
+            <ChosenEntry value={`cerca-sentenze ${topic}`}>
+              {(chosen) => (
+                <PaletteEntry
+                  kind="Tema"
+                  name={`«${topic}»`}
+                  particulars={TOPIC_SOURCES}
+                  action="Cerca nelle decisioni"
+                  chosen={chosen}
+                />
+              )}
+            </ChosenEntry>
           </PaletteRow>
         </Command.Group>
       )}
@@ -1346,18 +1436,15 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
         </Command.Group>
       )}
       {readAsRow ? (
-        // Luca 26-11: on a computer the article the field reads is previewed beside its row, where the band was empty.
-        <div className={cn(peekCitation ? 'grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-6 py-2' : 'contents')}>
-          <div className={cn(peekCitation ? 'flex min-h-0 flex-col' : 'contents')}>
-            {readAsRow}
-            {/* Under it, only what still matches (a favourite «Art. 2043 c.c.», an alias, an act), in one column. */}
-            <Column desktop={isDesktop} className={isDesktop ? 'flex-1' : undefined}>
-              {atHandHasRows && atHandShown && atHandColumn}
-              {actGroups.length > 0 && actColumn}
-            </Column>
-          </div>
-          {peekCitation && <ArticlePeek citation={peekCitation} label={citationPreview ?? ''} />}
-        </div>
+        // The row of what the box reads, with its preview in it (rifinitura 2: no second column beside), then only what
+        // still matches (a favourite «Art. 2043 c.c.», an alias, an act), in one column.
+        <>
+          {readAsRow}
+          <Column desktop={isDesktop} className={isDesktop ? 'flex-1' : undefined}>
+            {atHandHasRows && atHandShown && atHandColumn}
+            {actGroups.length > 0 && actColumn}
+          </Column>
+        </>
       ) : (
         <div className={cn(isDesktop ? 'grid min-h-0 flex-1 grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-2' : 'flex flex-col')}>
           {/* The order drawn is the keyboard's. On a computer the acts come first: the row chosen as the menu
@@ -1416,24 +1503,30 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
 
   // ── «Filtri avanzati» and the keys ──────────────────────────────────────────────────────────────
   const filtersBlock = (
-    <div className="shrink-0 border-t border-ink-100 dark:border-ink-800" onKeyDown={keepKeys}>
-      {/* bare-button: the filters' disclosure, a row the panel's width with what is set at its right end. */}
-      <button
-        type="button"
-        onClick={() => setShowAdvancedFilters(value => !value)}
-        aria-expanded={showAdvancedFilters}
-        aria-controls={showAdvancedFilters ? 'command-palette-filters' : undefined}
-        className={cn('flex w-full items-center justify-between gap-3 px-4 text-sm', 'min-h-[44px] md:min-h-10', FOCUS_RING)}
-      >
-        <span className="flex items-center gap-2 font-medium text-ink-800 dark:text-ink-100">
-          <SlidersHorizontal size={14} aria-hidden />
+    <div className="shrink-0 border-t border-ink-200 dark:border-ink-800" onKeyDown={keepKeys}>
+      {/* Rifinitura 2 (C8): filters and keys on one line at the foot, the filters' state in words beside them. */}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1.5 pl-1.5 pr-3 font-sans text-xs">
+        {/* bare-button: the filters' disclosure, its state in words beside it. */}
+        <button
+          type="button"
+          onClick={() => setShowAdvancedFilters(value => !value)}
+          aria-expanded={showAdvancedFilters}
+          aria-controls={showAdvancedFilters ? 'command-palette-filters' : undefined}
+          className={cn('inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-2.5 text-[13px] font-medium text-ink-900 hover:bg-ink-200/60 md:min-h-8 dark:text-ink-50 dark:hover:bg-ink-800/60', FOCUS_RING, showAdvancedFilters && 'bg-ink-200/90 dark:bg-ink-800/95')}
+        >
+          <SlidersHorizontal size={16} aria-hidden />
           Filtri avanzati
-        </span>
-        <span className={cn('flex items-center gap-1 text-xs', activeFilters > 0 ? 'font-medium text-toga-700 dark:text-toga-300' : SUBTLE)}>
-          {activeFiltersLabel(filters)}
           <ChevronDown size={14} aria-hidden className={cn('transition-[rotate] duration-(--dur-press) motion-reduce:transition-none', showAdvancedFilters && 'rotate-180')} />
+        </button>
+        <span className={cn('tabular-nums', activeFilters > 0 ? 'font-medium text-ink-900 dark:text-ink-50' : 'text-ink-500 dark:text-ink-400')}>
+          {activeFiltersLabel(filters)}
         </span>
-      </button>
+        {isDesktop && (
+          <span className="ml-auto inline-flex items-center gap-1 whitespace-pre text-ink-500 dark:text-ink-400">
+            <Key>↑</Key><Key>↓</Key> Scorri  <Key>↵</Key> Apri  <Key>Esc</Key> Chiudi
+          </span>
+        )}
+      </div>
       {showAdvancedFilters && (
         <div id="command-palette-filters" className="flex flex-wrap items-end gap-x-4 gap-y-3 px-4 pb-3 text-xs">
           <div className="w-40">
@@ -1463,15 +1556,6 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
     </div>
   );
 
-  // The keys, on a computer only: a phone has none of them.
-  const keysRow = isDesktop && (
-    <div className={cn('flex shrink-0 items-center gap-4 border-t border-ink-100 px-4 py-2 text-xs dark:border-ink-800', SUBTLE)}>
-      <span><kbd className="font-sans font-medium text-ink-800 dark:text-ink-100">↑↓</kbd> Naviga</span>
-      <span><kbd className="font-sans font-medium text-ink-800 dark:text-ink-100">↵</kbd> Seleziona</span>
-      <span><kbd className="font-sans font-medium text-ink-800 dark:text-ink-100">Esc</kbd> Chiudi</span>
-    </div>
-  );
-
   const content = (
     <Command
       id="command-menu-root"
@@ -1480,7 +1564,8 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
       value={chosenRow}
       onValueChange={setChosenRow}
       ref={bandRef}
-      className="shrink-0"
+      // On a computer it holds no room in the page: the sheet and its veil hang from here, over what follows.
+      className={cn('shrink-0', isDesktop && 'relative z-40')}
     >
       {/* One live region for the whole life of the palette, its text changing: a region that
           appears already holding its text is often not announced. */}
@@ -1515,14 +1600,36 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
         </IslandSurface>,
         place.slot,
       )}
-      {/* The band: under the bars, it grows and pushes the page down; no veil, nothing over the page (L-75). */}
-      <Expand open={isOpen} keepMounted={prepared} followContent={false} timing={SEARCH_TIMING} initialFocusRef={boxRef} role="region" aria-label="Menu di ricerca" data-palette-band="">
-        <div className={cn('border-b border-slate-200 dark:border-slate-800', overBar && 'pt-[calc(3.5rem+env(safe-area-inset-top))]')}>
+      {/* Rifinitura 2 (C8, G-808…G-818): on a computer a sheet over the page, under the bars, on a veil that keeps the
+          page in view and closes it at a click; it no longer pushes the page down (it reverses L-75). On a phone the
+          band stays in the flow, the page's width, as tall as the screen leaves. */}
+      {isDesktop && (
+        <AnimatePresence>
+          {isOpen && (
+            <motion.div
+              key="veil"
+              aria-hidden
+              data-palette-veil=""
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: still ? 0 : dur.pop, ease: ease.out }}
+              onPointerDown={onClose}
+              className="absolute inset-x-0 top-0 h-[100dvh] bg-[color-mix(in_oklab,hsl(var(--background))_55%,transparent)] backdrop-blur-[2px] backdrop-saturate-[0.9]"
+            />
+          )}
+        </AnimatePresence>
+      )}
+      <Expand open={isOpen} keepMounted={prepared} followContent={false} timing={SEARCH_TIMING} initialFocusRef={boxRef} role="region" aria-label="Menu di ricerca" data-palette-band="" className={isDesktop ? 'pointer-events-none absolute inset-x-0 top-0' : undefined}>
+        <div className={cn(isDesktop ? 'px-6 pb-6 pt-2' : 'border-b border-slate-200 dark:border-slate-800', overBar && 'pt-[calc(3.5rem+env(safe-area-inset-top))]')}>
           <div
             style={{ ['--palette-max-h' as string]: isDesktop
               ? 'min(40rem, calc(100dvh - 12rem))'
               : `calc(${shownHeight ? `${shownHeight}px` : '100dvh'} - 3.5rem - env(safe-area-inset-top))` }}
-            className={cn('mx-auto flex w-full flex-col', isDesktop ? 'max-h-[var(--palette-max-h)] max-w-6xl px-6' : 'h-[var(--palette-max-h)] max-w-3xl')}
+            className={cn('mx-auto flex w-full flex-col', isDesktop
+              // the band takes no press around the sheet: there it is the veil's, which closes it
+              ? 'pointer-events-auto max-h-[var(--palette-max-h)] max-w-[46rem] overflow-hidden rounded-[18px] border border-ink-300 bg-card shadow-lg dark:border-ink-700'
+              : 'h-[var(--palette-max-h)] max-w-3xl')}
           >
             <div className="shrink-0">
               {!inBar && fieldRow}
@@ -1533,7 +1640,6 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
               <>
                 {body}
                 {filtersBlock}
-                {keysRow}
               </>
             ) : (
               // On a phone the field stays at the top and the rest scrolls under it.
