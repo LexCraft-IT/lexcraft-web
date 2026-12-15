@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { DecisionReadingToolbar } from './DecisionReadingToolbar';
 
@@ -37,5 +37,33 @@ describe('DecisionReadingToolbar', () => {
       />,
     );
     expect(screen.getByRole('button', { name: 'Cambia il significato dei colori' })).toHaveClass('min-h-11', 'min-w-11', 'md:min-h-8');
+  });
+
+  it('starts with the parts of the text, each bringing its part to the top (R6); one part alone draws none', () => {
+    const props = {
+      notesCount: 0, highlightsCount: 0, isNotesOpen: false, isHighlightsOpen: false,
+      onToggleNotes: vi.fn(), onToggleHighlights: vi.fn(), onToggleDiscussion: vi.fn(), marginInTabs: true,
+    };
+    const { container, unmount } = render(
+      <div data-spike-dectext="">
+        <DecisionReadingToolbar {...props} parts={['Epigrafe', 'Motivazione', 'Dispositivo']} />
+        <section className="vlx-dec-block" data-label="Epigrafe" />
+        <section className="vlx-dec-block" data-label="Motivazione" />
+        <section className="vlx-dec-block" data-label="Dispositivo" />
+      </div>,
+    );
+    const group = screen.getByRole('group', { name: 'Parti della decisione' });
+    // The window moves (no scroller in jsdom), never the part by scrollIntoView (gotcha 34).
+    const target = container.querySelector<HTMLElement>('section[data-label="Motivazione"]')!;
+    const intoView = vi.fn();
+    target.scrollIntoView = intoView;
+    const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => {});
+    fireEvent.click(within(group).getByRole('button', { name: 'Motivazione' }));
+    expect(scrollBy).toHaveBeenCalledTimes(1);
+    expect(intoView).not.toHaveBeenCalled();
+    scrollBy.mockRestore();
+    unmount();
+    render(<DecisionReadingToolbar {...props} parts={['Motivazione']} />);
+    expect(screen.queryByRole('group', { name: 'Parti della decisione' })).toBeNull();
   });
 });
