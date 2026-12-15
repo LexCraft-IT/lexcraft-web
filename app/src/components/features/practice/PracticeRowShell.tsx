@@ -57,9 +57,10 @@ export interface PracticeRowShellProps {
 
 /** «Non nel dossier»: a small word, not an icon (§14). What is in the dossier says nothing: it is the rule. */
 export function NotInDossier() {
+  const words = useDossierWords();
   return (
     <span className="flex-shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-      Non nella pratica
+      Non {words.inThe}
     </span>
   );
 }
@@ -97,7 +98,7 @@ export function PracticeRowShell({
   const words = useDossierWords();
   // The toggle's name replaces its content: it carries the mark's words, and the star's (LC58).
   const name = (outside
-    ? `${shownName}, non nella pratica`
+    ? `${shownName}, non ${words.inThe}`
     : starred
       ? `${shownName}, importante`
       : heldIn ? `${shownName}, ${heldIn.charAt(0).toLowerCase()}${heldIn.slice(1)}` : shownName)
@@ -186,8 +187,8 @@ export function PracticeRowShell({
         </div>
         {/* Beside the mark on a computer; a phone has it in «⋯», where the row's name needs the width. */}
         {outside && dossier.add && (
-          <Button type="button" variant="quiet" onClick={dossier.add} aria-label={`Aggiungi alla pratica ${removeName}`} icon={<FolderPlus size={14} aria-hidden />} className={cn(ROW_COMMAND, 'hidden md:inline-flex')}>
-            Aggiungi alla pratica
+          <Button type="button" variant="quiet" onClick={dossier.add} aria-label={`${words.add} ${removeName}`} icon={<FolderPlus size={14} aria-hidden />} className={cn(ROW_COMMAND, 'hidden md:inline-flex')}>
+            {words.add}
           </Button>
         )}
         {corpus && (

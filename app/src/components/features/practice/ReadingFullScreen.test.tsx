@@ -6,6 +6,8 @@ import type { FetchDecisionAnswer } from '../../../types/decisions';
 
 const { fetchDecision } = vi.hoisted(() => ({ fetchDecision: vi.fn() }));
 
+const surface = vi.hoisted(() => ({ value: undefined as 'web' | 'app' | undefined }));
+vi.mock('../../../hooks/useSurface', async (importOriginal) => ({ ...(await importOriginal<object>()), useSurface: () => surface.value }));
 vi.mock('../../../services/articleDiscussionService', () => ({
   articleDiscussionService: {
     list: vi.fn().mockResolvedValue({ data: [], pagination: { page: 1, limit: 20, total: 0, pages: 1 } }),
@@ -124,6 +126,19 @@ describe('ReadingFullScreen (spec §8, T19)', () => {
     expect(screen.queryByTestId('reading-full-screen')).toBeNull();
     expect(s().practices[0].acts[0].articles).toHaveLength(1);
     expect(s().practices[0].beside).toEqual([]);
+  });
+
+  it('the way back says where it goes: «Dossier» over a dossier\'s table on the web, «Pratica» in the app', () => {
+    const { practiceId, articleRef } = practiceWithTwoWindows();
+    appStore.setState((st) => ({ practices: st.practices.map((p) => (p.id === practiceId ? { ...p, dossierId: 'd1' } : p)) }));
+    s().openPhoneReader(practiceId, articleRef);
+    const view = draw();
+    expect(within(reader()).getByRole('button', { name: 'Dossier' })).toBeInTheDocument();
+    view.unmount();
+    surface.value = 'app';
+    draw();
+    expect(within(reader()).getByRole('button', { name: 'Pratica' })).toBeInTheDocument();
+    surface.value = undefined;
   });
 
   it('keeps root rule 23: the text root spells article_text, and registers under the practice for the find window', async () => {
