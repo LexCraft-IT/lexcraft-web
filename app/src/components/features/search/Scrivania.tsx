@@ -27,6 +27,7 @@ import { DeskDrop } from '../documents/DeskDrop';
 import { useFeaturePresence, useShownHere } from '../../../hooks/useSurface';
 import { isStudiaEnabled } from '../../../features/studia/featureFlag';
 import { HomeRooms } from './HomeRooms';
+import { DownloadAppTile } from '../download/DownloadApp';
 import { isAuthenticated } from '../../../services/authService';
 
 
@@ -115,6 +116,9 @@ export function Scrivania() {
         </div>
 
         <HomeRooms learn={learnRoom} forum={forumRoom} />
+
+        {/* T198: on the web, the desktop app for the practices (never in the app: `config/surfaces.ts`, `downloadApp`). */}
+        <DownloadAppTile className={rooms ? 'mt-5 max-[900px]:mt-3.5' : 'mt-8 max-md:mt-6'} />
 
         {/* Luca 28-11: two columns that stack on their own, not a grid of rows — a row stretched a short tile to its long
             neighbour's height and left it white. Left the document and the reading, right the rest. */}
