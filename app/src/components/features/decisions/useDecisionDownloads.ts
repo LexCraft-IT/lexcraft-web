@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useShallow } from 'zustand/react/shallow';
+import { useEffect, useRef, useState } from 'react';
 import { Download, FileText } from 'lucide-react';
-import { appStore, useAppStore } from '../../../store/useAppStore';
+import { appStore } from '../../../store/useAppStore';
+import type { Annotation, Highlight } from '../../../types';
 import type { MenuItem } from '../../ui/MenuButton';
 import { fetchOriginalPdf } from '../../../services/decisionPdfService';
 import type { DecisionIdentity, FoundDecision } from '../../../types/decisions';
@@ -15,20 +15,13 @@ import { decisionFileName, decisionPdfModel, writeDecisionPdf } from './decision
 const NO_ARTICLE = '';
 
 /**
- * The decision's two downloads, among its actions: a PDF of ours (optionally with the reader's
- * highlights and notes) and, for the Cassazione, the court's own PDF through our route.
+ * The decision's downloads, as entries of its «Altre azioni» (R6): a PDF of ours, the same with the reader's highlights
+ * and notes, and, for the Cassazione, the court's own PDF through our route.
  */
 export function useDecisionDownloads(answer: FoundDecision, identity: DecisionIdentity) {
-  const { annotations, highlights, loadAnnotationsForArticle, loadHighlightsForArticle } = useAppStore(useShallow((s) => ({
-    annotations: s.annotations,
-    highlights: s.highlights,
-    loadAnnotationsForArticle: s.loadAnnotationsForArticle,
-    loadHighlightsForArticle: s.loadHighlightsForArticle,
-  })));
   const key = decisionKey(identity);
-  const [withMarks, setWithMarks] = useState(false);
   const [busy, setBusy] = useState(false);
-  // Ours waits for jsPDF the first time: the button says so with its spinner, its words as they are.
+  // Ours waits for jsPDF the first time: the menu's trigger says so with its spinner.
   const [writing, setWriting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   // A reader that leaves the decision while jsPDF loads cancels the download.
@@ -38,33 +31,22 @@ export function useDecisionDownloads(answer: FoundDecision, identity: DecisionId
     return () => { mounted.current = false; };
   }, []);
 
-  // The reading surface loads them; a host without it would otherwise export nothing.
-  useEffect(() => {
-    if (!withMarks) return;
-    loadHighlightsForArticle(key, NO_ARTICLE);
-    loadAnnotationsForArticle(key, NO_ARTICLE);
-  }, [withMarks, key, loadHighlightsForArticle, loadAnnotationsForArticle]);
-
-  const mine = useMemo(() => ({
-    highlights: highlights.filter((h) => h.normaKey === key && h.articleId === NO_ARTICLE),
-    notes: annotations.filter((a) => a.normaKey === key && a.articleId === NO_ARTICLE),
-  }), [annotations, highlights, key]);
-
-  const downloadOurs = async (marks: boolean = withMarks) => {
+  const downloadOurs = async (marks: boolean) => {
     setMessage(null);
     setWriting(true);
     try {
-      let annotationsOfMine = marks ? mine : undefined;
-      if (marks && !withMarks) {
-        // Asked from a menu, without the option's box: the reader's marks are read first, then taken from the store.
-        await Promise.all([loadHighlightsForArticle(key, NO_ARTICLE), loadAnnotationsForArticle(key, NO_ARTICLE)]);
-        const { highlights: h, annotations: a } = appStore.getState();
-        annotationsOfMine = {
-          highlights: h.filter((x) => x.normaKey === key && x.articleId === NO_ARTICLE),
-          notes: a.filter((x) => x.normaKey === key && x.articleId === NO_ARTICLE),
+      let annotations: { highlights: Highlight[]; notes: Annotation[] } | undefined;
+      if (marks) {
+        // The reader's marks read first (the reading surface may not have loaded them), then taken from the store.
+        const store = appStore.getState();
+        await Promise.all([store.loadHighlightsForArticle(key, NO_ARTICLE), store.loadAnnotationsForArticle(key, NO_ARTICLE)]);
+        const { highlights, annotations: notes } = appStore.getState();
+        annotations = {
+          highlights: highlights.filter((h) => h.normaKey === key && h.articleId === NO_ARTICLE),
+          notes: notes.filter((n) => n.normaKey === key && n.articleId === NO_ARTICLE),
         };
       }
-      const model = decisionPdfModel(answer, { consultedOn: todayInRome(), annotations: annotationsOfMine });
+      const model = decisionPdfModel(answer, { consultedOn: todayInRome(), annotations });
       const doc = await writeDecisionPdf(model);
       if (mounted.current) doc.save(model.fileName);
     } catch (error) {
@@ -106,5 +88,5 @@ export function useDecisionDownloads(answer: FoundDecision, identity: DecisionId
       ? [{ label: 'PDF originale della Corte', icon: FileText, disabled: busy, onSelect: () => { void downloadOriginal(); } }]
       : []),
   ];
-  return { items, message, withMarks, setWithMarks, busy, writing, downloadOurs, downloadOriginal };
+  return { items, message, busy, writing };
 }

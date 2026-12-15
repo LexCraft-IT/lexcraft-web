@@ -520,7 +520,7 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   `DecisionPreviewDialog` (with `useListDecisionPreview`, its own file), the preview a list opens on a decision (see «A
   decision in a list opens its preview» below);
   `DecisionTextView`: a court decision's text; `DecisionReadingSurface`: the same text with the
-  reader's marks and the norms it cites as links; `DecisionDownloads`: its two PDF buttons; `DecisionResultList`, the Cassazione's decisions for an
+  reader's marks and the norms it cites as links; `useDecisionDownloads`: its PDFs, as entries of its «Altre azioni» (with the copies; «Aggiungi al dossier» in words beside it, «Apri sulla fonte» a link, R6); `DecisionResultList`, the Cassazione's decisions for an
   article or a topic, `EuCaseLawBlock`, the Union's courts' decisions that cite an article of a regulation or a directive, and `DecisionSearchTabView`, a topic search's window (or the phone's reader); design `docs/superpowers/specs/2026-10-01-sentenze-design.md`).
 - `components/layout/` — `Layout`, `Sidebar`, `PageFrame`, `frame.ts`. **The frame** (U1, L-46 and L-47, 5 Nov 2026:
   one frame, one reading measure, the room left over to columns): `Layout`'s content area is the window less its
@@ -2531,10 +2531,12 @@ entry always passes the surface. The personal files are not filtered
 either: the .txt export and the PDF «Con le mie evidenziazioni e note» list the anchors that no
 longer land (the PDF under «Non ritrovate nel testo attuale»), like the account export — the user's
 own data (decided by the owner, 8 Oct 2026).
-**Downloads** (`DecisionDownloads`, among `DecisionView`'s actions for a found decision):
+**Downloads** (`useDecisionDownloads`, entries of `DecisionView`'s «Altre azioni sulla decisione» for a found decision):
 «Scarica PDF» is a PDF of ours (`decisionPdf.ts`: `decisionPdfModel` is pure,
 `writeDecisionPdf` draws it with jsPDF through `utils/pdfWriter.ts`, the page layout the
-dossier's PDF shares; the button waits with the `Button` spinner while jsPDF loads), optionally «Con le mie evidenziazioni e note» (placed by `resolveAnchors`
+dossier's PDF shares; while jsPDF loads or the court's file comes, the menu's trigger turns into a spinner and a status
+says «Preparazione del PDF…»); «Scarica PDF con le mie evidenziazioni e note», an entry of its own, reads the reader's
+marks first (placed by `resolveAnchors`
 over the same projection; free notes follow the text; anchors that no longer land are listed under
 «Non ritrovate nel testo attuale», switchable with the `includeUnmatched` option of
 `decisionPdfModel`); «PDF originale della Corte», for the Cassazione only, is the court's own file

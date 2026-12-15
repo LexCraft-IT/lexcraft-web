@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { AlertCircle, Copy, ExternalLink, FolderPlus, Link2, MoreHorizontal, RotateCw, Search } from 'lucide-react';
+import { AlertCircle, Copy, ExternalLink, FolderPlus, Link2, Loader2, MoreHorizontal, RotateCw, Search } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { buttonClassName } from '../../ui/buttonStyles';
 import { SkeletonText } from '../../ui/Skeleton';
@@ -191,11 +191,15 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
           {hostDossier ? 'Aggiungi a questa pratica' : words.add}
         </Button>
         <MenuButton label="Altre azioni sulla decisione" title="Altre azioni" align="left" triggerClassName={cn(buttonClassName('secondary', 'sm'), TOUCH_TARGET_RESPONSIVE)} items={moreItems}>
-          <MoreHorizontal size={16} aria-hidden />
+          {/* A PDF being written or fetched: the menu is closed by then, so its trigger says it. */}
+          {downloads.writing || downloads.busy
+            ? <Loader2 size={16} className="animate-spin" aria-hidden />
+            : <MoreHorizontal size={16} aria-hidden />}
         </MenuButton>
+        <span role="status" className="sr-only">{downloads.writing || downloads.busy ? 'Preparazione del PDF…' : ''}</span>
         {/* The source's own page stays a link (a new tab, a middle click), only ever over https (`httpsUrl`). */}
         {sourceUrl && (
-          <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className={buttonClassName('secondary', 'sm')}>
+          <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className={`${buttonClassName('secondary', 'sm')} ${TOUCH_TARGET_RESPONSIVE}`}>
             <ExternalLink size={16} aria-hidden /> Apri sulla fonte
           </a>
         )}

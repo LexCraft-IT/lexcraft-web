@@ -678,7 +678,8 @@ html.dark[data-variante="b"] [data-reading-window-body] {
     gap: 0;
     margin-top: 0.5rem;
   }
-  html[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] > :is(button, a, label) {
+  html[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] > :is(button, a),
+  html[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] > div > button[aria-haspopup="menu"] {
     justify-content: flex-start;
     height: auto;
     min-height: 2.25rem;
@@ -691,16 +692,12 @@ html.dark[data-variante="b"] [data-reading-window-body] {
     text-align: left;
     white-space: normal;
   }
-  /* «Con le mie evidenziazioni e note»: under «Scarica PDF», as its option. */
-  html[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] > label {
-    min-height: 2rem;
-    padding-left: 2rem;
-    font-size: 0.8125rem;
-  }
-  html[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] > :is(button, a):hover {
+  html[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] > :is(button, a):hover,
+  html[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] > div > button[aria-haspopup="menu"]:hover {
     background: color-mix(in srgb, var(--color-slate-900) 6%, transparent);
   }
-  html.dark[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] > :is(button, a):hover {
+  html.dark[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] > :is(button, a):hover,
+  html.dark[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] > div > button[aria-haspopup="menu"]:hover {
     background: color-mix(in srgb, var(--color-white) 8%, transparent);
   }
   html[data-variante="b"] [data-spike-decision][data-card-in-panel] > footer {

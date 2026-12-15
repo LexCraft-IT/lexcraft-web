@@ -37,7 +37,19 @@ vi.mock('../../../../utils/loadJsPdf', async (importOriginal) => {
 const fetchOriginalPdf = vi.fn();
 vi.mock('../../../../services/decisionPdfService', () => ({ fetchOriginalPdf: (...a: unknown[]) => fetchOriginalPdf(...a) }));
 
-import { DecisionDownloads } from '../DecisionDownloads';
+import { useDecisionDownloads } from '../useDecisionDownloads';
+
+/** The hook's entries drawn as buttons, its message and its wait: what «Altre azioni» shows of them. */
+function DecisionDownloads({ answer, identity }: { answer: FoundDecision; identity: FoundDecision['identita'] }) {
+  const { items, message, writing, busy } = useDecisionDownloads(answer, identity);
+  return (
+    <div aria-busy={writing || busy || undefined} data-testid="host">
+      {/* bare-button: a test's stand-in for a menu's entries. */}
+      {items.map((i) => <button key={i.label} type="button" disabled={i.disabled} onClick={(e) => i.onSelect(e, null)}>{i.label}</button>)}
+      {message && <p role="alert">{message}</p>}
+    </div>
+  );
+}
 
 const FOUND: FoundDecision = {
   esito: 'trovata', identita: { corte: 'cassazione', archivio: 'civile', numero: 99999, anno: 2024 },
@@ -58,31 +70,30 @@ beforeEach(() => {
   });
 });
 
-describe('DecisionDownloads', () => {
+describe('useDecisionDownloads: the decision\'s downloads as entries of «Altre azioni» (R6)', () => {
   it('«Scarica PDF» saves a file named by the model', async () => {
     render(<DecisionDownloads answer={FOUND} identity={FOUND.identita} />);
-    fireEvent.click(screen.getByRole('button', { name: /Scarica PDF/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Scarica PDF' }));
     // jsPDF comes on the first download: the save follows it.
     await waitFor(() => expect(save).toHaveBeenCalledWith('Cass_civ_sez_III_n_99999_2024.pdf'));
   });
 
-  it('shows the wait for jsPDF in the button, its words as they are, and gives it back once saved', async () => {
+  it('says it waits for jsPDF (the host shows a spinner) and gives the entries back once saved', async () => {
     render(<DecisionDownloads answer={FOUND} identity={FOUND.identita} />);
-    const button = screen.getByRole('button', { name: /Scarica PDF/ });
+    const button = screen.getByRole('button', { name: 'Scarica PDF' });
     fireEvent.click(button);
     expect(button).toBeDisabled();
-    expect(button).toHaveAttribute('aria-busy', 'true');
-    expect(button).toHaveTextContent('Scarica PDF');
+    expect(screen.getByTestId('host')).toHaveAttribute('aria-busy', 'true');
     await waitFor(() => expect(save).toHaveBeenCalled());
     await waitFor(() => expect(button).toBeEnabled());
-    expect(button).not.toHaveAttribute('aria-busy');
+    expect(screen.getByTestId('host')).not.toHaveAttribute('aria-busy');
   });
 
   it('when jsPDF cannot be loaded, says so as for a failed download and lets the user try again', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     failLoad.next = true;
     render(<DecisionDownloads answer={FOUND} identity={FOUND.identita} />);
-    const button = screen.getByRole('button', { name: /Scarica PDF/ });
+    const button = screen.getByRole('button', { name: 'Scarica PDF' });
     fireEvent.click(button);
     expect(await screen.findByText('Download non riuscito: riprova.')).toBeInTheDocument();
     expect(button).toBeEnabled();
@@ -96,7 +107,7 @@ describe('DecisionDownloads', () => {
     let open = () => {};
     failLoad.held = new Promise<void>((resolve) => { open = resolve; });
     const view = render(<DecisionDownloads answer={FOUND} identity={FOUND.identita} />);
-    fireEvent.click(screen.getByRole('button', { name: /Scarica PDF/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Scarica PDF' }));
     view.unmount();
     open();
     await failLoad.held;
@@ -106,18 +117,23 @@ describe('DecisionDownloads', () => {
     expect(save).not.toHaveBeenCalled();
   });
 
-  it('with the option, the decision\'s own highlights are in the PDF (and only those)', async () => {
+  it('«con le mie evidenziazioni e note» reads the marks first, then puts the decision\'s own in the PDF (and only those)', async () => {
     const mine = { id: 'h1', normaKey: KEY, articleId: '', rangeSerialized: '', text: 'Secondo', color: 'yellow', startOffset: 16 } as Highlight;
     const other = { ...mine, id: 'h2', normaKey: 'cassazione:civile:1:2024' } as Highlight;
-    appStore.setState({ highlights: [mine, other] });
+    // The loader brings them, as the server would: they are not in the store before the entry is chosen.
+    const loadHighlightsForArticle = vi.fn(async () => { appStore.setState({ highlights: [mine, other] }); });
+    const loadAnnotationsForArticle = vi.fn(async () => {});
+    appStore.setState({ loadHighlightsForArticle, loadAnnotationsForArticle });
     render(<DecisionDownloads answer={FOUND} identity={FOUND.identita} />);
-    fireEvent.click(screen.getByRole('button', { name: /Scarica PDF/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Scarica PDF' }));
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
     expect(rect).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByLabelText('Con le mie evidenziazioni e note'));
-    await waitFor(() => expect(screen.getByRole('button', { name: /Scarica PDF/ })).toBeEnabled());
-    fireEvent.click(screen.getByRole('button', { name: /Scarica PDF/ }));
+    expect(loadHighlightsForArticle).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Scarica PDF con le mie evidenziazioni e note' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Scarica PDF con le mie evidenziazioni e note' }));
     await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+    expect(loadHighlightsForArticle).toHaveBeenCalledWith(KEY, '');
+    expect(loadAnnotationsForArticle).toHaveBeenCalledWith(KEY, '');
     expect(rect).toHaveBeenCalledTimes(1);
   });
 
@@ -155,8 +171,8 @@ describe('DecisionDownloads', () => {
   it('offers no PDF of ours for a decision found without its text, but still the court\'s', () => {
     const bare = { ...FOUND, testo: {} } as FoundDecision;
     render(<DecisionDownloads answer={bare} identity={bare.identita} />);
-    expect(screen.queryByRole('button', { name: /Scarica PDF/ })).toBeNull();
-    expect(screen.queryByLabelText('Con le mie evidenziazioni e note')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Scarica PDF' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Scarica PDF con le mie evidenziazioni e note' })).toBeNull();
     expect(screen.getByRole('button', { name: /PDF originale della Corte/ })).toBeInTheDocument();
   });
 
