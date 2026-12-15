@@ -10,8 +10,12 @@ import type { MenuItem } from '../../ui/MenuButton';
  */
 export interface ActHeadSlots {
   status: HTMLElement | null;
-  /** The act's heading line over the bar (F11): the article's version is drawn there while the panel is beside the text. */
+  /** The page's frontispiece (R1, F11): the article's version is drawn there while the panel is beside the text. */
   headStatus: HTMLElement | null;
+  /** Set by the article that hosts the bar: the place of `headStatus` on its page, under the act's name. */
+  setHeadStatus: (el: HTMLElement | null) => void;
+  /** The act as the frontispiece names it: its name and, when they say more than the name, its estremi. */
+  front: { act: string; identity: string };
   tools: HTMLElement | null;
   /** The act's own commands, after the article's in its «Altre azioni». */
   actItems: MenuItem[];

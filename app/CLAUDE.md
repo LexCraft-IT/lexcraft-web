@@ -1436,10 +1436,12 @@ the window is pointed at this very text (`useFindWindowScopedTo(…, exact)`), e
 uses the same two functions, and they must stay byte-identical or annotations
 made on one surface stop appearing on the other.
 
-**The act's heading line** (F11, collaudo T166): in the «lettura pulita» (a computer's search) the act has no head of its
-own, so one line over its row of commands (`ActCommandBar`'s `head`, `[data-act-head-line]`) says the act's estremi
-(`actIdentity`, only when they carry a date or a number and differ from the tab's name: a bare «c.c.» says nothing) and
-the open article's version, drawn there by its toolbar (`ActHeadSlots.headStatus`).
+**The article's frontispiece** (R1, G-808; F11, collaudo T166): in the «lettura pulita» (a computer's search) the act has
+no head of its own. The article that hosts the act's row of commands opens its page on a frontispiece over the rubrica
+(`[data-article-front]`, out of the text's root: rule 23): the act's name small, with its estremi (`ActHeadSlots.front`;
+`actIdentity`, only when they carry a date or a number and differ from the name: a bare «c.c.» adds nothing), and under
+it the article's version, drawn there by its toolbar (`ActHeadSlots.headStatus`, the place the article gives with
+`setHeadStatus`). A window names its source in its frame and has none.
 The version's day is written in words at every width («In vigore dal 17 luglio 2024»): the phone's figures («17/7/2024»,
 LC70) read as a second format and are gone.
 

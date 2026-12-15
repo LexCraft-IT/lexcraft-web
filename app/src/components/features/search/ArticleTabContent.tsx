@@ -1376,6 +1376,19 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 />
             )}
 
+            {/* The frontispiece (R1, G-808): the act over the rubrica, then what text this is — the version its bar
+                draws here (`headStatus`). Only for the article that hosts the act's bar: the page's own words, out of
+                the text's root, so no character of the source moves (rule 23). */}
+            {display.textVisible && headSlots && headSlots.bar && (
+                <header data-article-front="" className="mb-3 max-w-reading space-y-1">
+                    <p data-article-act className="flex flex-wrap gap-x-2.5 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                        <span>{headSlots.front.act}</span>
+                        {headSlots.front.identity && <span className="font-medium normal-case tracking-normal">{headSlots.front.identity}</span>}
+                    </p>
+                    <div ref={headSlots.setHeadStatus} data-article-state="" className="-m-[3px] flex min-w-0 flex-wrap items-center p-[3px] text-sm text-slate-600 empty:hidden dark:text-slate-400" />
+                </header>
+            )}
+
             {display.textVisible && (
                 <AnnotationMargin
                     ref={marginRef}
