@@ -2534,7 +2534,7 @@ own data (decided by the owner, 8 Oct 2026).
 **Downloads** (`useDecisionDownloads`, entries of `DecisionView`'s «Altre azioni sulla decisione» for a found decision):
 «Scarica PDF» is a PDF of ours (`decisionPdf.ts`: `decisionPdfModel` is pure,
 `writeDecisionPdf` draws it with jsPDF through `utils/pdfWriter.ts`, the page layout the
-dossier's PDF shares; while jsPDF loads or the court's file comes, the menu's trigger turns into a spinner and a status
+dossier's PDF shares; while jsPDF loads or the court's file comes, the menu’s trigger turns into a spinner and a live line
 says «Preparazione del PDF…»); «Scarica PDF con le mie evidenziazioni e note», an entry of its own, reads the reader's
 marks first (placed by `resolveAnchors`
 over the same projection; free notes follow the text; anchors that no longer land are listed under

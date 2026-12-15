@@ -196,7 +196,7 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
             ? <Loader2 size={16} className="animate-spin" aria-hidden />
             : <MoreHorizontal size={16} aria-hidden />}
         </MenuButton>
-        <span role="status" className="sr-only">{downloads.writing || downloads.busy ? 'Preparazione del PDF…' : ''}</span>
+        <span aria-live="polite" className="sr-only">{downloads.writing || downloads.busy ? 'Preparazione del PDF…' : ''}</span>
         {/* The source's own page stays a link (a new tab, a middle click), only ever over https (`httpsUrl`). */}
         {sourceUrl && (
           <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className={`${buttonClassName('secondary', 'sm')} ${TOUCH_TARGET_RESPONSIVE}`}>
