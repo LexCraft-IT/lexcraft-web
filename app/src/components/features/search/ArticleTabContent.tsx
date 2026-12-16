@@ -1165,8 +1165,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 hidden={marginBeside && panelClosed}
                 className={cn(
                     'min-w-0 font-sans',
-                    // Pinned under the bar and scrolling on its own: the text stays in sight while a voice is read.
-                    marginBeside && 'sticky top-14 max-h-[calc(100dvh-9.5rem)] overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin] animate-in fade-in duration-(--dur-panel)',
+                    // It scrolls with the page, as a book's margin does: no scroll of its own, so no bar beside the voices.
+                    marginBeside && 'animate-in fade-in duration-(--dur-panel)',
                     !marginBeside && !isBeside && 'mt-7 border-t border-slate-300 dark:border-slate-700',
                 )}
             >

@@ -630,15 +630,6 @@ html[data-variante="b"] [data-spike-toolbar="decision"]:has([data-decision-parts
     border-left: 0;
   }
 }
-/* In a window the panel ends where the body's own padding starts: the row's height less the window's header (44 px and
-   its rule), the card's border, the body's padding above and the room under it (`ReadingWindow`). */
-html[data-variante="b"] [data-reading-window-body] {
-  --spike-panel-max: calc(100dvh - 4rem - var(--search-bar-height, 0px) - 2.75rem - 3px - 0.5rem - var(--practice-bar-height, 3.75rem) - 2.25rem);
-  --spike-panel-ground: var(--color-white);
-}
-html.dark[data-variante="b"] [data-reading-window-body] {
-  --spike-panel-ground: var(--color-slate-800);
-}
 
 @container spike-decision (min-width: 61rem) {
   /* The text at the reading measure (`--container-reading`, with its root's 16 px each side), 1.5 of gap, at least
@@ -657,18 +648,8 @@ html.dark[data-variante="b"] [data-reading-window-body] {
   html[data-variante="b"] [data-spike-decreader] > [data-spike-decpanel] {
     grid-column: 2;
     grid-row: 1;
-    position: sticky;
-    top: var(--reading-toolbar-top, 0px);
-    max-height: var(--spike-panel-max, calc(100dvh - var(--search-bar-height, 3.25rem) - var(--reading-toolbar-top, 0px) - 0.75rem));
+    /* it scrolls with the page, as the article's margin does: no scroll of its own, so no bar beside the voices */
     margin-bottom: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    /* its own scroll, as the text's column is long: a thin bar in the page's tones, never the system's wide one */
-    scrollbar-width: thin;
-    scrollbar-color: var(--color-slate-300) transparent;
-  }
-  html.dark[data-variante="b"] [data-spike-decreader] > [data-spike-decpanel] {
-    scrollbar-color: var(--color-slate-700) transparent;
   }
   /* The card: the decision's full name, then one command a line, 36 px, its words whole. */
   html[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] {
