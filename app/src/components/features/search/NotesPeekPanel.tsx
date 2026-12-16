@@ -101,7 +101,9 @@ function PeekBody({
         // A free note saved: the field closes (in the margin); a note on a passage closes with its anchor. Either way
         // the focus goes to the list, never to the page (Esc would no longer reach the space).
         setFreeNote(false);
-        requestAnimationFrame(() => (composerRef.current?.isConnected ? composerRef.current : listRef.current)?.focus());
+        // Outside the margin the field stays: the focus with it, at once («Salva» turns off with the field emptied).
+        if (!inTab) composerRef.current?.focus();
+        else requestAnimationFrame(() => (composerRef.current?.isConnected ? composerRef.current : listRef.current)?.focus());
     };
 
     const { anchoredNotes, freeNotes } = groupByAnchor(visibleNotes);
