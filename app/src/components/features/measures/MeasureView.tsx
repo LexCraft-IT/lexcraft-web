@@ -24,7 +24,7 @@ function sourceOf(raw: string | null | undefined): string | undefined {
   }
 }
 import {
-  AUTHORITY_NAMES, foundHeading, measureAddress, measureDay, measureHeading, measureNotFoundMessage, measureUnreachableMessage,
+  AUTHORITY_NAMES, foundHeading, measureAddress, measureDay, measureHeading, saysDay, measureNotFoundMessage, measureUnreachableMessage,
 } from '../../../utils/measureDisplay';
 import { TextParagraphs } from '../studia/TextParagraphs';
 import { AddToDossierPopover } from '../dossier/AddToDossierPopover';
@@ -50,11 +50,23 @@ function Alert({ children }: { children: React.ReactNode }) {
 const LINK = `inline-flex items-center text-primary-600 hover:underline dark:text-primary-400 ${TOUCH_TARGET_RESPONSIVE}`;
 const DETAIL = 'text-sm text-slate-600 dark:text-slate-400';
 
+/** A source's title that says nothing but its kind and the day («Provvedimento del 30 marzo 2023»): the frontispiece
+ *  says both. One that names its object («Ordinanza ingiunzione nei confronti di X - 30 marzo 2023») stays. */
+function onlyTheDay(title: string, iso: string | undefined): boolean {
+  const day = measureDay(iso);
+  if (!day || !saysDay(title, iso)) return false;
+  const [d, ...rest] = day.split(' ');
+  const tail = rest.join(' ').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const left = title.replace(new RegExp(`(?<!\\d)${d}°?\\s+${tail}`, 'i'), '').replace(/[\s,.\-–—]+/g, ' ').trim();
+  return /^(provvedimento|delibera|comunicazione|richiamo di attenzione|documento)?( del)?$/i.test(left);
+}
+
 /** What the source says about a found measure, as short lines: its kind, its days, its own title. */
 function details(found: MeasureDocument): string[] {
   const { attributi } = found;
   const lines: string[] = [];
-  if (attributi.titolo) lines.push(attributi.titolo);
+  // The source's own title, unless it only says the day the frontispiece says («Provvedimento del 30 marzo 2023»).
+  if (attributi.titolo && !onlyTheDay(attributi.titolo, attributi.data ?? found.identita?.data)) lines.push(attributi.titolo);
   if (attributi.tipologia) lines.push(attributi.tipologia);
   // The day is the frontispiece's (`measureFront`, under the title): not said again here.
   const published = measureDay(attributi.data_pubblicazione);

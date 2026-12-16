@@ -220,7 +220,8 @@ export function PracticeColumn({ practiceId, onViewPdf, onCrossReference, layout
                   {/* bare-button: a tab of the search's acts, its name in the reading type and its count. */}
                   <button type="button" aria-pressed={on} onClick={() => setChosenAct(act.id)} className="flex min-h-10 items-baseline gap-2 rounded-tl-md py-2 pl-4 pr-1 text-left">
                     <span className={cn('max-w-[18rem] truncate font-serif text-[17px]', on ? 'text-slate-900 dark:text-slate-50' : 'text-slate-600 dark:text-slate-400')}>{heading}</span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400">{count === 1 ? '1 articolo' : `${count} articoli`}</span>
+                    {/* One act: the table's heading says the count already («1 atto · 2 articoli»). */}
+                    {practice.acts.length > 1 && <span className="text-xs text-slate-500 dark:text-slate-400">{count === 1 ? '1 articolo' : `${count} articoli`}</span>}
                   </button>
                   <IconButton size="sm" aria-label={`Chiudi ${heading}`} icon={<X aria-hidden />} onClick={() => removePracticeActWithUndo(practiceId, act.id)} />
                 </div>

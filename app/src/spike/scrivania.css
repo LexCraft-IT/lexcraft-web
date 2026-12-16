@@ -663,6 +663,12 @@ html.dark[data-variante="b"] [data-reading-window-body] {
     margin-bottom: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
+    /* its own scroll, as the text's column is long: a thin bar in the page's tones, never the system's wide one */
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-slate-300) transparent;
+  }
+  html.dark[data-variante="b"] [data-spike-decreader] > [data-spike-decpanel] {
+    scrollbar-color: var(--color-slate-700) transparent;
   }
   /* The card: the decision's full name, then one command a line, 36 px, its words whole. */
   html[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] {
