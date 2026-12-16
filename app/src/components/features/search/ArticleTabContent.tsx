@@ -1172,7 +1172,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                     'min-w-0 font-sans',
                     // Pinned under the bar and scrolling on its own: the text stays in sight while a voice is read. Its scroll
                     // draws no bar (Guglielmo on 1.83.0); while more lies under its foot, the last lines fade (`useMoreBelow`).
-                    marginBeside && 'sticky top-14 max-h-[calc(100dvh-9.5rem)] overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden data-[more-below]:[mask-image:linear-gradient(to_bottom,black_calc(100%-3rem),transparent)] animate-in fade-in duration-(--dur-panel)',
+                    marginBeside && 'sticky top-14 max-h-[calc(100dvh-9.5rem)] overflow-y-auto overscroll-contain scroll-pb-12 pr-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden data-[more-below]:[mask-image:linear-gradient(to_bottom,black_calc(100%-3rem),transparent)] animate-in fade-in duration-(--dur-panel)',
                     !marginBeside && !isBeside && 'mt-7 border-t border-slate-300 dark:border-slate-700',
                 )}
             >

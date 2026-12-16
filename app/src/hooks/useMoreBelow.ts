@@ -12,7 +12,12 @@ export function useMoreBelow(element: HTMLElement | null): void {
     element.addEventListener('scroll', measure, { passive: true });
     const resized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
     resized?.observe(element);
-    const changed = new MutationObserver(measure);
+    // A voice opening grows inside a column already at its full height: its own size says so, the column's does not.
+    for (const child of element.children) resized?.observe(child);
+    const changed = new MutationObserver((records) => {
+      for (const record of records) record.addedNodes.forEach((node) => { if (node.parentNode === element && node instanceof Element) resized?.observe(node); });
+      measure();
+    });
     changed.observe(element, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'open', 'aria-expanded'] });
     return () => {
       element.removeEventListener('scroll', measure);

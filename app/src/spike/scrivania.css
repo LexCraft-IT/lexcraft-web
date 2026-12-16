@@ -662,6 +662,8 @@ html[data-variante="b"] [data-reading-window-body] {
     /* its own scroll, as the text's column is long, draws no bar (Guglielmo on 1.83.0): while more lies under its
        foot, the last lines fade (`useMoreBelow`) */
     scrollbar-width: none;
+    /* a control brought into view (Tab, a voice opened) stops above the fade */
+    scroll-padding-bottom: 3rem;
   }
   html[data-variante="b"] [data-spike-decreader] > [data-spike-decpanel]::-webkit-scrollbar {
     display: none;

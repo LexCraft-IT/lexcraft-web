@@ -246,6 +246,10 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
   // Beside the text the panel scrolls on its own with no bar: a fade at its foot says there is more.
   const [panelColumn, setPanelColumn] = useState<HTMLElement | null>(null);
   useMoreBelow(panelColumn);
+  const setPanel = useCallback((el: HTMLElement | null) => {
+    panelRef.current = el;
+    setPanelColumn(el);
+  }, []);
   const [glossCount, setGlossCount] = useState(0);
   const isNotesOpen = space === 'notes';
   const isHighlightsOpen = space === 'highlights';
@@ -460,7 +464,7 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
     >
       {panel && (
         <InTab.Provider value>
-          <aside ref={(el) => { panelRef.current = el; setPanelColumn(el); }} data-spike-decpanel="" aria-label="A margine della decisione">
+          <aside ref={setPanel} data-spike-decpanel="" aria-label="A margine della decisione">
             {/* The same voices for every court, in the order of a norm's margin: «Passaggi chiave» too where none was
                 found, saying so (collaudo F25). The glosses' voice is the discussion: open, it is open. */}
             <MarginVoice id="card" title="Estremi" open={!voices.isOpen('card-closed')} onToggle={(open) => toggleVoice('card-closed', !open)}>
