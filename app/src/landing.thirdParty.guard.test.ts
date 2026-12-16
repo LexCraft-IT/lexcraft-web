@@ -41,23 +41,33 @@ const EXCLUDED = readFileSync(join(LANDING, 'deploy-exclude.txt'), 'utf8')
   .filter((line) => line && !line.startsWith('#'));
 const all = walk(LANDING).map((path) => relative(LANDING, path));
 const excluded = (path: string) => EXCLUDED.some((pattern) => rsyncPattern(pattern)(path));
-const files = all.filter((path) => !excluded(path) && /\.(html|m?js|css)$/.test(path)).map((path) => join(LANDING, path));
+const files = all.filter((path) => !excluded(path) && /\.(html|m?js|css|svg)$/.test(path)).map((path) => join(LANDING, path));
 
 /** A load from another server: an absolute or protocol-relative address where the browser fetches, not where it links. */
 const REMOTE = String.raw`(?:https?:)?\/\/`;
+/** An attribute that loads, not one that only names (`data-src` is a page's own data, not a load). */
+const ATTR = String.raw`(?<![-\w])`;
 const LOADS: [string, RegExp][] = [
-  ['a script, picture or frame', new RegExp(String.raw`<(?:script|img|iframe|source|video|audio|embed|track|input)\b[^>]*\b(?:src|srcset)\s*=\s*["']?${REMOTE}`, 'i')],
-  ['a style sheet, font or icon', new RegExp(String.raw`<link\b(?=[^>]*\brel\s*=\s*["']?(?:stylesheet|preload|modulepreload|preconnect|dns-prefetch|prefetch|icon|apple-touch-icon|manifest))[^>]*\bhref\s*=\s*["']?${REMOTE}`, 'i')],
-  ['a CSS url()', new RegExp(String.raw`url\(\s*["']?${REMOTE}`, 'i')],
+  ['a script, picture or frame', new RegExp(String.raw`<(?:script|img|iframe|source|video|audio|embed|track|input|object)\b[^>]*${ATTR}(?:src|data|poster)\s*=\s*["']?${REMOTE}`, 'i')],
+  ['a srcset candidate', new RegExp(String.raw`${ATTR}(?:srcset|imagesrcset)\s*=\s*["'][^"']*${REMOTE}`, 'i')],
+  ['a style sheet, font or icon', new RegExp(String.raw`<link\b(?=[^>]*\brel\s*=\s*["']?[^"'>]*\b(?:stylesheet|preload|modulepreload|preconnect|dns-prefetch|prefetch|icon|apple-touch-icon|manifest))[^>]*\bhref\s*=\s*["']?${REMOTE}`, 'i')],
+  ['a base that makes every path remote', new RegExp(String.raw`<base\b[^>]*\bhref\s*=\s*["']?${REMOTE}`, 'i')],
+  ['a CSS url() or image-set()', new RegExp(String.raw`(?:url|image-set)\(\s*["']?${REMOTE}`, 'i')],
   ['a CSS @import', new RegExp(String.raw`@import\s+(?:url\()?\s*["']?${REMOTE}`, 'i')],
-  ['a module import', new RegExp(String.raw`\bimport\s*(?:\(\s*|[\w*{}\s,]+\s+from\s*)["'\`]${REMOTE}`, 'i')],
-  ['a fetch or a worker', new RegExp(String.raw`\b(?:fetch|Worker|SharedWorker|importScripts|EventSource|WebSocket)\s*\(\s*["'\`](?:https?:|wss?:)?\/\/`, 'i')],
-  ['an SVG <use> or <image> from elsewhere', new RegExp(String.raw`<(?:use|image)\b[^>]*\bhref\s*=\s*["']?${REMOTE}`, 'i')],
+  ['a module import or an import map', new RegExp(String.raw`(?:\bimport\s*(?:\(\s*|[\w*{}\s,]+\s+from\s*)["'\`]|"imports"\s*:\s*\{[^}]*["'])${REMOTE}`, 'i')],
+  ['a request', new RegExp(String.raw`\b(?:fetch|Worker|SharedWorker|importScripts|EventSource|WebSocket|sendBeacon|\.open)\s*\(\s*(?:["'\`][A-Z]+["'\`]\s*,\s*)?["'\`](?:https?:|wss?:)?\/\/`, 'i')],
+  ['a load set from a script', new RegExp(String.raw`(?:\.(?:src|srcset|data|poster)\s*=\s*|setAttribute\(\s*["'](?:src|srcset|data|poster)["']\s*,\s*)["'\`]${REMOTE}`, 'i')],
+  ['an SVG <use> or <image> from elsewhere', new RegExp(String.raw`<(?:use|image)\b[^>]*\b(?:xlink:)?href\s*=\s*["']?${REMOTE}`, 'i')],
+  ['a ping on a link', new RegExp(String.raw`<a\b[^>]*\bping\s*=\s*["']?${REMOTE}`, 'i')],
 ];
 
 /** Comments say what they like: an address in one loads nothing. */
 const withoutComments = (source: string) =>
-  source.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:"'`\\])\/\/[^\n]*/g, '$1');
+  source
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    // A line comment starts a line or follows a space, `;`, `{` or `}`: a `//` after `(`, `=` or a quote is an address.
+    .replace(/(^|[\s;{}])\/\/[^\n]*/gm, '$1');
 
 describe('the landing loads nothing from a third party (T196, the privacy notice)', () => {
   it('reads the published pages and their scripts and styles, and every line of the list still names a file', () => {
@@ -87,12 +97,38 @@ describe('the landing loads nothing from a third party (T196, the privacy notice
     expect(found).toEqual([]);
   });
 
-  it('would catch one', () => {
-    const page = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=X"><script src="//cdn.example/x.js"></script>';
-    expect(LOADS.filter(([, pattern]) => pattern.test(page)).map(([what]) => what)).toEqual([
-      'a script, picture or frame',
-      'a style sheet, font or icon',
-    ]);
-    expect(LOADS.some(([, pattern]) => pattern.test('<a href="https://github.com/LexCraft-IT">GitHub</a>'))).toBe(false);
+  it('would catch one, in every form a page or a script loads it', () => {
+    const caught = (source: string) => LOADS.some(([, pattern]) => pattern.test(withoutComments(source)));
+    for (const load of [
+      '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=X">',
+      '<link rel="preload" as="font" href="https://cdn.example/f.woff2">',
+      '<script src="//cdn.example/x.js"></script>',
+      '<script src=//cdn.example/x.js></script>',
+      '<img srcset="a.png 1x, https://cdn.example/b.png 2x">',
+      '<object data="https://cdn.example/x.svg"></object>',
+      '<video poster="https://cdn.example/p.jpg"></video>',
+      '<base href="https://cdn.example/">',
+      '@font-face { font-family: X; src: url(//fonts.gstatic.com/x.woff2); }',
+      '.a { background: image-set("https://cdn.example/a.png" 1x); }',
+      '<div style="background:url(https://cdn.example/a.png)"></div>',
+      "new Image().src = 'https://track.example/p.gif';",
+      "const s = document.createElement('script'); s.src = '//cdn.example/a.js';",
+      "el.setAttribute('src', 'https://cdn.example/a.js');",
+      "navigator.sendBeacon('https://track.example/b', data);",
+      "xhr.open('GET', 'https://api.example/x');",
+      '<script type="importmap">{ "imports": { "x": "https://cdn.example/x.js" } }</script>',
+      '<svg><use xlink:href="https://cdn.example/s.svg#i"/></svg>',
+    ]) {
+      expect(caught(load), load).toBe(true);
+    }
+    for (const link of [
+      '<a href="https://github.com/LexCraft-IT">GitHub</a>',
+      '<meta property="og:image" content="https://lexcraft.it/share.jpg">',
+      '<img data-src="https://cdn.example/a.png" src="img/a.png">',
+      '// a note that names https://example.org/ in a script',
+      'location.href = "https://app.lexcraft.it/";',
+    ]) {
+      expect(caught(link), link).toBe(false);
+    }
   });
 });

@@ -1,6 +1,8 @@
 # What is NOT copied to the host that serves lexcraft.it (T196). The copy follows this file:
-#   rsync -a --delete --exclude-from=landing/deploy-exclude.txt landing/ <host>:/srv/lexcraft/landing/
-# One rsync pattern per line: a pattern with a slash is read from landing/, «*» stays within a folder,
+#   rsync -a --delete --delete-excluded --exclude-from=landing/deploy-exclude.txt landing/ <host>:/srv/lexcraft/landing/
+# (--delete-excluded: what this list names is also removed from the host if it is already there).
+# One rsync pattern per line, matched against the end of a path under landing/ (so it may exclude more,
+# never less), «*» stays within a folder,
 # «**» crosses folders, a trailing «/» is a whole folder. Everything else is published, and the guard
 # app/src/landing.thirdParty.guard.test.ts reads all of it: nothing published loads from a third party.
 
