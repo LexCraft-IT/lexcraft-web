@@ -1,0 +1,22 @@
+# What is NOT copied to the host that serves lexcraft.it (T196). The copy follows this file:
+#   rsync -a --delete --exclude-from=landing/deploy-exclude.txt landing/ <host>:/srv/lexcraft/landing/
+# One rsync pattern per line: a pattern with a slash is read from landing/, «*» stays within a folder,
+# «**» crosses folders, a trailing «/» is a whole folder. Everything else is published, and the guard
+# app/src/landing.thirdParty.guard.test.ts reads all of it: nothing published loads from a third party.
+
+# The laboratories' own pages: they load Google Fonts and no published page links them.
+assets/components/_lab.html
+assets/components/index.html
+assets/ui/*.html
+assets/ui/_lab/
+assets/moments/*/demo-*.html
+assets/starter.html
+assets/motion/_hover-test.html
+assets/backgrounds/check.html
+
+# The developers' tools, run with Node on their own computer.
+assets/**.mjs
+assets/effects/README.md
+
+# This list itself.
+deploy-exclude.txt

@@ -8,10 +8,9 @@ import { describe, expect, it } from 'vitest';
  * hand that server the visitor's address, and the notice would no longer be true. Links to other sites (the app,
  * GitHub, LinkedIn) are not loads: they stay.
  *
- * Read: the pages served at the top (`landing/*.html`), the parts they put in (`landing/parti/`), and every script and
- * style sheet under `landing/`. Not read: the component and effect laboratories' own pages under `landing/assets/`
- * (`_lab.html`, `index.html`, demos), which no published page links and which are not to be copied to the host, and
- * the commands run with Node on a developer's computer (`check.mjs`).
+ * Read: every page, script and style sheet that is published, which is all of `landing/` but what
+ * `landing/deploy-exclude.txt` keeps off the host (the laboratories' own pages, the developers' Node tools). The copy
+ * to the host follows the same file (`rsync --exclude-from`), so what this guard reads is what the host serves.
  */
 const LANDING = resolve(process.cwd(), '../landing');
 
@@ -22,11 +21,27 @@ function walk(dir: string): string[] {
   });
 }
 
-const all = walk(LANDING);
-const isTopPage = (path: string) => /^[^/]+\.html$/.test(relative(LANDING, path)) || relative(LANDING, path).startsWith('parti/');
-/** A command run with Node on a developer's computer (`#!/usr/bin/env node`), not a script a page loads. */
-const isNodeTool = (path: string) => readFileSync(path, 'utf8').startsWith('#!/usr/bin/env node');
-const files = all.filter((path) => isTopPage(path) || (/\.(m?js|css)$/.test(path) && !isNodeTool(path)));
+/** One rsync pattern of the list, as a test on a path relative to `landing/`. */
+export function rsyncPattern(pattern: string): (path: string) => boolean {
+  const folder = pattern.endsWith('/');
+  const body = folder ? pattern.slice(0, -1) : pattern;
+  const source = body
+    .split(/(\*\*|\*|\?)/)
+    .map((part) => (part === '**' ? '.*' : part === '*' ? '[^/]*' : part === '?' ? '[^/]' : part.replace(/[.+^${}()|[\]\\]/g, '\\$&')))
+    .join('');
+  // A pattern with no slash matches a name at any depth; one with a slash is read from the root.
+  const anchored = body.includes('/') ? `^${source}` : `(?:^|/)${source}`;
+  const regex = new RegExp(folder ? `${anchored}/` : `${anchored}$`);
+  return (path) => regex.test(path);
+}
+
+const EXCLUDED = readFileSync(join(LANDING, 'deploy-exclude.txt'), 'utf8')
+  .split('\n')
+  .map((line) => line.trim())
+  .filter((line) => line && !line.startsWith('#'));
+const all = walk(LANDING).map((path) => relative(LANDING, path));
+const excluded = (path: string) => EXCLUDED.some((pattern) => rsyncPattern(pattern)(path));
+const files = all.filter((path) => !excluded(path) && /\.(html|m?js|css)$/.test(path)).map((path) => join(LANDING, path));
 
 /** A load from another server: an absolute or protocol-relative address where the browser fetches, not where it links. */
 const REMOTE = String.raw`(?:https?:)?\/\/`;
@@ -45,9 +60,19 @@ const withoutComments = (source: string) =>
   source.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:"'`\\])\/\/[^\n]*/g, '$1');
 
 describe('the landing loads nothing from a third party (T196, the privacy notice)', () => {
-  it('reads the published pages and their scripts and styles', () => {
+  it('reads the published pages and their scripts and styles, and every line of the list still names a file', () => {
     expect(files.some((path) => path.endsWith('index.html'))).toBe(true);
-    expect(files.some((path) => path.endsWith('.css'))).toBe(true);
+    expect(files.some((path) => path.includes('/assets/components/'))).toBe(true);
+    expect(EXCLUDED.filter((pattern) => !all.some(rsyncPattern(pattern)))).toEqual([]);
+  });
+
+  it('reads the list as rsync does', () => {
+    expect(rsyncPattern('assets/ui/*.html')('assets/ui/index.html')).toBe(true);
+    expect(rsyncPattern('assets/ui/*.html')('assets/ui/chat/fragment.html')).toBe(false);
+    expect(rsyncPattern('assets/ui/_lab/')('assets/ui/_lab/loops.html')).toBe(true);
+    expect(rsyncPattern('assets/**.mjs')('assets/components/fx-map/bake.mjs')).toBe(true);
+    expect(rsyncPattern('assets/moments/*/demo-*.html')('assets/moments/picture-develops/demo-film.html')).toBe(true);
+    expect(rsyncPattern('deploy-exclude.txt')('deploy-exclude.txt')).toBe(true);
   });
 
   it('has no script, font, style sheet, picture or request from another server', () => {
