@@ -324,11 +324,10 @@ describe('DecisionReadingSurface — notes and highlights', () => {
   });
 
   // A mark that outlives its editor reads as a selection nobody made: in the panel beside the text, a tab turned away takes it.
-  it('clears the mark of a note being written when its tab is turned away, and paints it again on coming back', async () => {
+  it('clears the mark of a note being written when its voice is closed, and paints it again when it opens (R6)', async () => {
     const g = globalThis as unknown as { CSS?: unknown; Highlight?: unknown };
     const saved = { css: g.CSS, highlight: g.Highlight };
     const registry = new Map<string, { ranges: Range[] }>();
-    // The panel's tabs use CSS.escape: keep it beside the registry.
     g.CSS = { escape: (v: string) => (saved.css as typeof CSS).escape(v), highlights: registry };
     g.Highlight = class { ranges: Range[]; constructor(...ranges: Range[]) { this.ranges = ranges; } };
     try {
@@ -339,16 +338,29 @@ describe('DecisionReadingSurface — notes and highlights', () => {
       );
       await selectText(container, 3, 10);
       fireEvent.click(await screen.findByTitle('Aggiungi nota (N)'));
-      if (!screen.queryByRole('tab', { name: /^Note/, selected: true })) fireEvent.click(screen.getByRole('tab', { name: /^Note/ }));
+      const notesVoice = () => container.querySelector('[data-margin-voice="notes"] h3 button')!;
+      await waitFor(() => expect(notesVoice()).toHaveAttribute('aria-expanded', 'true'));
       await waitFor(() => expect(registry.get('vlx-composing')?.ranges.map(String)).toEqual(['ricorso']));
-      fireEvent.click(screen.getByRole('tab', { name: /^Estremi/ }));
+      fireEvent.click(notesVoice());
       await waitFor(() => expect(registry.has('vlx-composing')).toBe(false));
-      fireEvent.click(screen.getByRole('tab', { name: /^Note/ }));
+      fireEvent.click(notesVoice());
       await waitFor(() => expect(registry.get('vlx-composing')?.ranges.map(String)).toEqual(['ricorso']));
     } finally {
       g.CSS = saved.css;
       g.Highlight = saved.highlight;
     }
+  });
+
+  it('draws «A margine» as voices, the same for every court: Estremi, Passaggi chiave, Le tue note, Glosse, Evidenziazioni (R6)', () => {
+    const { container } = render(
+      <DecisionCardContext.Provider value={<p>Estremi della decisione</p>}>
+        <DecisionReadingSurface identity={IDENTITY} testo={MOTIVAZIONE} attributi={{}} />
+      </DecisionCardContext.Provider>,
+    );
+    const ids = [...container.querySelectorAll('aside[data-spike-decpanel] [data-margin-voice]')].map((v) => v.getAttribute('data-margin-voice'));
+    expect(ids).toEqual(['card', 'passages', 'notes', 'glosses', 'highlights']);
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(screen.getByText('Estremi della decisione')).toBeInTheDocument();
   });
 
   it('draws the sign on an annotated paragraph and its popover lists the notes and highlights', async () => {
