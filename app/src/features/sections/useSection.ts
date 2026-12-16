@@ -6,7 +6,7 @@ import { guardedStorage } from '../../utils/guardedStorage';
 import { useDevMode } from '../devMode/useDevMode';
 import { isStudiaEnabled } from '../studia/featureFlag';
 import type { DossierKind } from '../../types';
-import { sectionForPath, sectionsOn, type Section, type SectionId } from './sections';
+import { firstSectionOn, sectionForPath, sectionsOn, type Section, type SectionId } from './sections';
 import { useSurface } from '../../hooks/useSurface';
 import { dossierKindShownOn } from '../../config/surfaces';
 import { playSectionTransition } from './sectionTransition';
@@ -114,7 +114,9 @@ export function useSection() {
   }, [known, fromPath, setSection]);
   useEffect(() => {
     if (known === 'app' && stored !== 'opus') setSection('opus');
-  }, [known, stored, setSection]);
+    // The web has no Work, and since T200 no «Ricerca» in its place: one kept from before goes to the web's first.
+    else if (known === 'web' && stored === 'opus' && !fromPath) setSection(firstSectionOn('web'));
+  }, [known, stored, fromPath, setSection]);
 
   // The change this instance started stops when it goes: its wait for the new title (two timers and an observer)
   // would otherwise outlive it, and in a test outlive the page itself. The phone's drawer stays mounted when it
@@ -130,7 +132,7 @@ export function useSection() {
   const sections = availableSections(devMode, all);
   // In the app, Work alone (G-788): a page of Learn or of the Forum, reached by an address, keeps Work's bar.
   const wanted = fromPath ?? stored;
-  const section = sections.some((s) => s.id === wanted) ? wanted : 'opus';
+  const section = sections.some((s) => s.id === wanted) ? wanted : (sections[0]?.id ?? firstSectionOn(surface));
 
   /** `still`: chosen in the phone's drawer, whose closing is the change. */
   const chooseSection = (id: SectionId, { still = false }: { still?: boolean } = {}) => {

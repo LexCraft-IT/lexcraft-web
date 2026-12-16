@@ -152,7 +152,7 @@ export function Layout() {
   const inLesson = /^\/learn\/ripasso\/sessione(\/|$)/.test(pathname);
   const showPhoneBar = !onSearchPage && !settings.focusMode && !inLesson;
   const storedSection = sectionStore((s) => s.section);
-  // The sections as this surface names them: on the web Work's place is «Ricerca» (G-775).
+  // The sections as this surface names them: on the web the Forum and Learn (T200), the first where the one kept is not there.
   const surfaceSections = sectionsOn(useSurface() ?? 'web');
   const activeSection = surfaceSections.find((s) => s.id === (sectionForPath(pathname) ?? storedSection)) ?? surfaceSections[0];
   const sectionName = activeSection.name;
