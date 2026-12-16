@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderArticleHtml, type RenderArticleInput } from './articleRender';
+import { renderArticleHtml, type RenderArticleInput, commaOrdinals } from './articleRender';
 import { parseArticleStructure } from './articleStructure';
 import { sanitizeHTML } from './sanitizeHtml';
 import { getSelectionAnchor, plainOffsetAt } from './selectionOffset';
@@ -718,5 +718,33 @@ describe('a comma\'s printed number too long for the gutter', () => {
     const div = mount(render('Art. 1\n\n1. Il comma dispone:\n\na-quinquies) la lettera;\n\nb) la seconda.'));
     expect(div.querySelector('.vlx-item')).not.toBeNull();
     expect(div.querySelector('.vlx-item[data-marker-long]')).toBeNull();
+  });
+});
+
+describe('commaOrdinals (R2, G-809): the core\'s commi in the gutter, all or none', () => {
+  const RAW = 'Art. 615-ter\n\n(Accesso abusivo).\n\n Chiunque si introduce è punito.\n\n La pena è della reclusione.';
+  const st = parseArticleStructure(RAW);
+  const at = (words: string) => RAW.indexOf(words);
+  const commi = [
+    { numero: '1', inizio: at('Chiunque'), inizio_proiezione: 0, testo: 'Chiunque si' },
+    { numero: '2', inizio: at('La pena'), inizio_proiezione: 0, testo: 'La pena è' },
+  ];
+  it('numbers every comma whose start and first words the core gave, on its block', () => {
+    const ord = commaOrdinals(RAW, st, commi)!;
+    expect([...ord.values()]).toEqual(['1', '2']);
+    const html = renderArticleHtml({ raw: RAW, structure: st, highlights: [], annotations: [], commi });
+    expect(html).toContain('data-comma="1"');
+    expect(html).toContain('data-comma="2"');
+  });
+  it('none when one start does not land, its words differ, or the article has one comma', () => {
+    expect(commaOrdinals(RAW, st, [commi[0], { ...commi[1], inizio: commi[1].inizio + 1 }])).toBeNull();
+    expect(commaOrdinals(RAW, st, [commi[0], { ...commi[1], testo: 'Altre parole' }])).toBeNull();
+    expect(commaOrdinals(RAW, st, [commi[0]])).toBeNull();
+    expect(commaOrdinals(RAW, st, undefined)).toBeNull();
+  });
+  it('adds no character to the text: the ordinal is an attribute (rule 23)', () => {
+    const plain = (html: string) => { const d = document.createElement('div'); d.innerHTML = html; return d.textContent; };
+    expect(plain(renderArticleHtml({ raw: RAW, structure: st, highlights: [], annotations: [], commi })))
+      .toBe(plain(renderArticleHtml({ raw: RAW, structure: st, highlights: [], annotations: [] })));
   });
 });

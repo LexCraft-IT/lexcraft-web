@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { Annotation, Highlight } from '../types';
+import type { Annotation, Highlight, ArticleComma } from '../types';
 import type { ArticleStructure } from '../utils/articleStructure';
 import type { GlossAnchor, LocatedThread } from '../utils/articleAnnotations';
 import { renderArticleHtml, type CitationMark } from '../utils/articleRender';
@@ -23,6 +23,8 @@ interface UseArticleMarkersInput {
   glosses?: readonly GlossAnchor[];
   /** The update notes' citations, when the core has read them (`utils/citationSpans.ts`). */
   citations?: readonly CitationMark[];
+  /** Where each comma begins, from the core (R2): the ordinals drawn in the gutter. */
+  commi?: readonly ArticleComma[];
 }
 
 /**
@@ -45,6 +47,7 @@ export function useArticleMarkers({
   focusedThreadId,
   glosses,
   citations,
+  commi,
 }: UseArticleMarkersInput): string {
   return useMemo(
     () =>
@@ -58,7 +61,8 @@ export function useArticleMarkers({
         focusedThreadId,
         glosses,
         citations,
+        commi,
       }),
-    [rawText, structure, highlights, annotations, signs, threads, focusedThreadId, glosses, citations],
+    [rawText, structure, highlights, annotations, signs, threads, focusedThreadId, glosses, citations, commi],
   );
 }

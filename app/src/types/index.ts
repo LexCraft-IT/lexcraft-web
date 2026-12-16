@@ -31,11 +31,25 @@ export interface NormaVisitata {
     urn?: string; // The specific URN for this article/version
 }
 
+/** One comma's start, as the core aligns it on `article_text` (R2). */
+export interface ArticleComma {
+    numero: string | null;
+    inizio: number;
+    inizio_proiezione: number;
+    testo: string;
+}
+
 export interface ArticleData {
     article_text?: string;
     /** The text's fingerprint, when the core has citation spans to give for it (`utils/citationSpans.ts`). */
     article_text_sha256?: string;
     url?: string;
+    /**
+     * Where each comma begins (contract 2.1.0, `contract/article-fields.json`; R2, G-809): all of them or none. `inizio`
+     * counts UTF-16 units in `article_text`; `testo` is its first characters, to check against; `numero` the number the
+     * act prints, or null where it prints none.
+     */
+    commi?: ArticleComma[];
     norma_data: NormaVisitata;
     error?: string;
     queue_position?: number;

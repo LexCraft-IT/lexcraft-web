@@ -19,7 +19,7 @@
  * is a `<br />`. The Brocardi sections used it; since they went (D-078) no
  * surface does, and it stays under its tests.
  */
-import type { Annotation, Highlight } from '../types';
+import type { Annotation, ArticleComma, Highlight } from '../types';
 import { HIGHLIGHT_STYLES } from './highlightColors';
 import { countAiReview } from './aiReview';
 import type { ArticleStructure, DecorationKind, StructureBlock, TextRange } from './articleStructure';
@@ -39,6 +39,8 @@ export interface RenderArticleInput {
   raw: string;
   /** Parsed structure; null renders flat. */
   structure: ArticleStructure | null;
+  /** Where each comma begins, from the core (R2): its ordinal drawn in the gutter where the act prints none. */
+  commi?: readonly ArticleComma[];
   highlights: Highlight[];
   annotations: Annotation[];
   /**
@@ -231,7 +233,7 @@ export function renderArticleHtml(input: RenderArticleInput): string {
   const groups = input.signs
     ? groupAnchorsByBlock(raw, structure, [...anchors, ...threadAnchors, ...resolveGlosses(plain, input.glosses ?? [])])
     : null;
-  return renderBlocks(raw, structure, marks, groups, input.only);
+  return renderBlocks(raw, structure, marks, groups, input.only, commaOrdinals(raw, structure, input.commi));
 }
 
 function renderBlocks(
@@ -240,6 +242,7 @@ function renderBlocks(
   marks: Mark[],
   groups: BlockAnnotations[] | null,
   only?: TextRange,
+  ordinals?: Map<number, string> | null,
 ): string {
   const parts: string[] = [];
   const tail = structure.updates;
@@ -269,7 +272,7 @@ function renderBlocks(
         seq: -1,
       });
     }
-    parts.push(`<div class="${blockClass(block)}"${blockAttributes(block, raw)}>`);
+    parts.push(`<div class="${blockClass(block)}"${blockAttributes(block, raw)}${ordinals?.has(block.start) ? ` data-comma="${ordinals.get(block.start)}"` : ''}>`);
     parts.push(renderSpan(raw, block.start, block.end, blockMarks, false));
     // After renderSpan has closed every mark, so a sign is never inside one.
     if (groups) parts.push(signHtml(index, groups[index]));
@@ -337,6 +340,27 @@ function coversText(structure: ArticleStructure, length: number): boolean {
   const { blocks } = structure;
   if (blocks.length === 0 || blocks[0].start !== 0 || blocks[blocks.length - 1].end !== length) return false;
   return blocks.every((b, i) => b.end > b.start && (i === 0 || b.start === blocks[i - 1].end));
+}
+
+/**
+ * The ordinal of each comma the act prints no number for (R2, G-809), by the block's start: only when the core said
+ * where every comma begins, each start is a comma block's own and its first words are the text's there — all or none
+ * (a misplaced number is worse than none). An article of one comma has none. Drawn by the stylesheet from `data-comma`:
+ * an attribute, no text (rule 23).
+ */
+export function commaOrdinals(raw: string, structure: ArticleStructure, commi: readonly ArticleComma[] | undefined): Map<number, string> | null {
+  if (!commi || commi.length < 2) return null;
+  const commas = structure.blocks.filter((b) => b.kind === 'comma');
+  // A block may begin with the spaces before its words; the core's start is its first word's.
+  const wordStart = (b: StructureBlock) => b.start + (/^\s*/.exec(raw.slice(b.start, b.end))?.[0].length ?? 0);
+  const byStart = new Map(commas.map((b) => [wordStart(b), b]));
+  const out = new Map<number, string>();
+  for (const [i, c] of commi.entries()) {
+    const block = byStart.get(c.inizio);
+    if (!block || !c.testo || raw.slice(c.inizio, c.inizio + c.testo.length) !== c.testo) return null;
+    if (!block.marker) out.set(block.start, c.numero ?? String(i + 1));
+  }
+  return out;
 }
 
 const blockClass = (b: StructureBlock): string => `vlx-b vlx-${b.kind}${b.marker ? ' vlx-has-marker' : ''}`;

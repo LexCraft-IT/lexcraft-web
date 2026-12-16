@@ -1524,7 +1524,10 @@ entries of «Altre azioni» after the article's own; a window keeps its «Chiudi
 gutter** is its inset (`--banco-inset`: 32 px, 64 px from 1100 px), and from 1100 px a printed comma number hangs in
 it, outside the text's left edge (`spike/banco.css`: the text's own marker, moved; no character added, rule 23) — in an
 article whose numbers all fit it: the renderer marks a comma whose number does not («1-quater.»: `data-marker-long`,
-`GUTTER_MARKER` in `articleRender.ts`), and such an article keeps every number in the text.
+`GUTTER_MARKER` in `articleRender.ts`), and such an article keeps every number in the text. The commi the act prints no number for get the core's ordinals in the same place (R2, G-809): `commaOrdinals`
+writes `data-comma` on a comma block only when the core's `commi` (contract 2.1.0) give every comma's start on a block's
+first word and its first characters match the text — all or none, never for an article of one comma — and the
+stylesheet draws it with `content` (`spike/banco.css`): no character of the text (rule 23).
 
 **«Considerando»** (`/considerando?tipo=…&anno=…&numero=…&n=26`, `components/features/recitals/RecitalsPage`; the reading
 alone of the core's spec `2026-11-17-eu-recitals-design.md`): the recitals of a regulation or a directive of the Union,
