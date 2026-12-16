@@ -2,36 +2,36 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-// «A margine» scrolls with the page, beside the article and beside the decision: a column with a scroll of its own drew
-// a bar along the voices (Guglielmo on 1.83.0, «non mi piace questa barra di scroll»). This refuses the margin's own
-// scroll and its pinning again, in the two places that drew them.
+// «A margine» stays pinned beside the text, beside the article and beside the decision: a mark's notes and glosses go to
+// it because it is in sight. Its own scroll drew a bar along the voices (Guglielmo on 1.83.0, «non mi piace questa barra
+// di scroll»): the scroll stays, keyboard and wheel alike, and draws no bar; a fade at its foot says there is more.
 const src = __dirname;
 
-function ruleBodies(css: string, selector: string): string[] {
-  const bodies: string[] = [];
-  let at = css.indexOf(selector);
-  while (at !== -1) {
-    const open = css.indexOf('{', at);
-    const close = css.indexOf('}', open);
-    // Only a rule whose selector ends here, not one that goes on to a descendant of the panel.
-    if (css.slice(at + selector.length, open).trim() === '') bodies.push(css.slice(open + 1, close));
-    at = css.indexOf(selector, at + selector.length);
-  }
-  return bodies;
-}
-
-describe('«A margine» has no scroll of its own', () => {
+describe('«A margine» scrolls on its own with no bar', () => {
   it('beside the article', () => {
     const source = readFileSync(join(src, 'components/features/search/ArticleTabContent.tsx'), 'utf8');
     const aside = source.slice(source.indexOf('aria-label="A margine dell’articolo"'), source.indexOf('<MarginVoice'));
-    expect(aside).toContain('marginBeside &&');
-    expect(aside).not.toMatch(/\b(sticky|overflow-y-auto|overflow-auto|max-h-)/);
+    const beside = aside.match(/marginBeside && '([^']*)'/)?.[1] ?? '';
+    expect(beside).toMatch(/\boverflow-y-auto\b/);
+    expect(beside).toContain('[scrollbar-width:none]');
+    expect(beside).toContain('[&::-webkit-scrollbar]:hidden');
+    expect(beside).toContain('data-[more-below]:[mask-image:');
+    expect(source).toMatch(/ref=\{setMarginColumn\}/);
+    expect(source).toMatch(/useMoreBelow\(marginColumn\)/);
   });
 
   it('beside the decision', () => {
     const css = readFileSync(join(src, 'spike/scrivania.css'), 'utf8');
-    const bodies = ruleBodies(css, '[data-spike-decreader] > [data-spike-decpanel]');
-    expect(bodies.length).toBeGreaterThan(0);
-    for (const body of bodies) expect(body).not.toMatch(/position:\s*sticky|overflow(-y)?:\s*(auto|scroll)|max-height|scrollbar-/);
+    const panel = '[data-spike-decreader] > [data-spike-decpanel]';
+    const rule = (selector: string) => {
+      const at = css.indexOf(`${selector} {`);
+      return at === -1 ? '' : css.slice(css.indexOf('{', at) + 1, css.indexOf('}', at));
+    };
+    expect(rule(`html[data-variante="b"] ${panel}`)).toMatch(/overflow-y:\s*auto/);
+    expect(rule(`html[data-variante="b"] ${panel}`)).toMatch(/scrollbar-width:\s*none/);
+    expect(rule(`html[data-variante="b"] ${panel}::-webkit-scrollbar`)).toMatch(/display:\s*none/);
+    expect(rule(`html[data-variante="b"] ${panel}[data-more-below]`)).toMatch(/mask-image:/);
+    // No other rule gives the panel a bar back.
+    expect(css).not.toMatch(/decpanel\][^{]*\{[^}]*scrollbar-(color|width:\s*(thin|auto))/);
   });
 });
