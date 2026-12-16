@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import { TextSlot } from './TextSlot';
@@ -8,11 +8,12 @@ const TEXT = '<div class="vlx-b vlx-rubrica">(Risarcimento per fatto illecito).<
   + '<div class="vlx-b vlx-comma">Qualunque fatto doloso o colposo.</div>';
 const afterRubrica = (root: HTMLElement) => root.querySelector('.vlx-rubrica');
 
-let redraw: (html: string) => void = () => {};
+// The test's handle on the reader's text: set from an effect, read by the test.
+const handle: { redraw: (html: string) => void } = { redraw: () => {} };
 function Reader({ after = afterRubrica }: { after?: (root: HTMLElement) => Element | null }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [html, setHtml] = useState(TEXT);
-  redraw = setHtml;
+  useEffect(() => { handle.redraw = setHtml; }, []);
   return (
     <>
       <div ref={rootRef} data-testid="root" dangerouslySetInnerHTML={{ __html: html }} />
@@ -49,7 +50,7 @@ describe('TextSlot', () => {
 
   it('is put back after its block when the text is drawn again', () => {
     render(<Reader />);
-    act(() => redraw(TEXT.replace('doloso', '<mark>doloso</mark>')));
+    act(() => handle.redraw(TEXT.replace('doloso', '<mark>doloso</mark>')));
     const slot = screen.getByRole('button', { name: 'In vigore dal 19 aprile 1942' }).parentElement as HTMLElement;
     expect(slot.isConnected).toBe(true);
     expect(slot.previousElementSibling).toHaveClass('vlx-rubrica');
@@ -58,10 +59,10 @@ describe('TextSlot', () => {
 
   it('draws nothing while its block is not in the text, and comes when it is', () => {
     render(<Reader />);
-    act(() => redraw('<div class="vlx-b vlx-comma">Qualunque fatto doloso o colposo.</div>'));
+    act(() => handle.redraw('<div class="vlx-b vlx-comma">Qualunque fatto doloso o colposo.</div>'));
     expect(screen.queryByRole('button', { name: 'In vigore dal 19 aprile 1942' })).toBeNull();
     expect(screen.getByTestId('root').querySelector('[data-reader-slot]')).toBeNull();
-    act(() => redraw(TEXT));
+    act(() => handle.redraw(TEXT));
     expect(screen.getByRole('button', { name: 'In vigore dal 19 aprile 1942' })).toBeInTheDocument();
   });
 
