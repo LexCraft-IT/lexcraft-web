@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '../../ui/Button';
 import { EmptyState } from '../../ui/EmptyState';
@@ -7,6 +6,7 @@ import type { WorkDocument } from '../../../types/workDocuments';
 import { factsOf, folderText } from '../work/documenti/documentiText';
 import { ReadError, ReadSkeleton } from '../work/WorkRegisterParts';
 import { useWorkRead } from '../work/WorkRegisterRead';
+import { useMorePages } from '../work/addebiti/useMorePages';
 import { usePracticeNames } from '../work/usePracticeNames';
 import { WORK_PATH } from '../work/workLabels';
 import { QUADRO_HEADING } from '../work/workStyles';
@@ -22,36 +22,21 @@ const dayText = (day: string) => new Intl.DateTimeFormat('it-IT', { day: 'numeri
 export function DocumentsAcross({ unsorted }: { unsorted: boolean }) {
   const key = unsorted ? 'documents-across-unsorted' : 'documents-across';
   const first = useWorkRead(() => workDocumentsService.list(unsorted ? { folder: '' } : {}), key);
-  const [more, setMore] = useState<{ key: string; documents: WorkDocument[]; next: string | null } | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [failed, setFailed] = useState(false);
+  // A fresh first page (a write elsewhere) starts the list again, and a page that comes back after that is dropped.
+  const pages = useMorePages(first.data, (page) => ({ rows: page.documents, next: page.nextCursor }), async (cursor) => {
+    const page = await workDocumentsService.list(unsorted ? { folder: '', cursor } : { cursor });
+    return { rows: page.documents, next: page.nextCursor };
+  });
   const { identity } = usePracticeNames();
-  // A new first page (another tab, a write elsewhere) starts the list again.
-  useEffect(() => { setMore(null); setFailed(false); }, [first.data]);
 
   if (first.failed) return <ReadError what="i documenti" onRetry={first.retry} />;
   if (first.loading || !first.data) return <ReadSkeleton rows={5} />;
-  const extra = more?.key === key ? more : null;
-  const documents = [...first.data.documents, ...(extra?.documents ?? [])];
-  const next = extra ? extra.next : first.data.nextCursor;
+  const documents = pages.rows;
   if (documents.length === 0) {
     return unsorted
       ? <EmptyState variant="generic" align="start" title="Niente da smistare" description="Ogni documento delle pratiche ha la sua cartella." />
       : <EmptyState variant="dossier" align="start" title="Nessun documento" description="I documenti si aggiungono dalla linguetta Documenti di una pratica." />;
   }
-  const showMore = async () => {
-    if (!next) return;
-    setLoading(true);
-    setFailed(false);
-    try {
-      const page = await workDocumentsService.list(unsorted ? { folder: '', cursor: next } : { cursor: next });
-      setMore({ key, documents: [...(extra?.documents ?? []), ...page.documents], next: page.nextCursor });
-    } catch {
-      setFailed(true);
-    } finally {
-      setLoading(false);
-    }
-  };
   // Grouped by practice, in the order the newest document of each comes.
   const groups = new Map<string, WorkDocument[]>();
   for (const document of documents) groups.set(document.practice.code, [...(groups.get(document.practice.code) ?? []), document]);
@@ -63,10 +48,10 @@ export function DocumentsAcross({ unsorted }: { unsorted: boolean }) {
         const heading = `documents-${code}`;
         return (
           <section key={code} aria-labelledby={heading} className="grid gap-2">
-            <h3 id={heading} className={QUADRO_HEADING}>
+            <h2 id={heading} className={QUADRO_HEADING}>
               {to ? <Link to={to} className="underline-offset-2 hover:underline">{name}</Link> : name}
               <span className="ml-2.5 font-sans text-[13px] font-normal text-ink-600 dark:text-ink-400">{code}</span>
-            </h3>
+            </h2>
             <ul className="divide-y divide-ink-200 border-y border-ink-200 dark:divide-ink-800 dark:border-ink-800">
               {list.map((document) => (
                 <li key={document.id} data-document-row className="grid gap-0.5 px-1 py-2.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-baseline sm:gap-4">
@@ -83,9 +68,9 @@ export function DocumentsAcross({ unsorted }: { unsorted: boolean }) {
           </section>
         );
       })}
-      {failed && <p role="alert" className="text-sm text-[hsl(var(--hl-red-fg))] dark:text-destructive">Non riesco a leggere gli altri documenti. Riprova.</p>}
-      {next && (
-        <Button type="button" size="lg" variant="secondary" loading={loading} onClick={() => void showMore()} className="justify-self-start">
+      {pages.failed && <p role="alert" className="text-sm text-[hsl(var(--hl-red-fg))] dark:text-destructive">Non riesco a leggere gli altri documenti. Riprova.</p>}
+      {pages.next && (
+        <Button type="button" size="lg" variant="secondary" loading={pages.loading} onClick={() => void pages.loadMore()} className="justify-self-start">
           Mostra altri documenti
         </Button>
       )}

@@ -81,8 +81,21 @@ describe('DocumentsPage — the app\'s «Documenti» (G-792: not the acts\')', (
     await screen.findByText('[PROVA] ricevuta.pdf');
     expect(screen.queryByText('[PROVA] lettera.pdf')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Mostra altri documenti' }));
-    expect(await screen.findByText('[PROVA] lettera.pdf')).toBeInTheDocument();
+    // The next page joins its practice's group: the group does not split.
+    expect(await within(screen.getByRole('region', { name: /P-001/ })).findByText('[PROVA] lettera.pdf')).toBeInTheDocument();
+    expect(screen.getAllByRole('region', { name: /P-001/ })).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'Mostra altri documenti' })).toBeNull();
+  });
+
+  it('says when the next page cannot be read, and keeps what it shows', async () => {
+    const paged = routes(true);
+    const firstPage = paged['GET /work/documents'] as (config: Parameters<Extract<FakeWorkRoutes[string], (...args: never[]) => unknown>>[0]) => unknown;
+    api = fakeWorkApi({ ...paged, 'GET /work/documents': (config) => ((config.params as { cursor?: string }).cursor ? { status: 500, data: {} } : firstPage(config) as { data: unknown }) });
+    mount();
+    await screen.findByText('[PROVA] ricevuta.pdf');
+    await userEvent.click(screen.getByRole('button', { name: 'Mostra altri documenti' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Non riesco a leggere gli altri documenti');
+    expect(screen.getByText('[PROVA] perizia.pdf')).toBeInTheDocument();
   });
 
   it('says when there is nothing to file, and when it cannot read', async () => {
