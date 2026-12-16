@@ -4,8 +4,9 @@ The web interface of LexCraft and the site of lexcraft.it.
 
 - `app/`: the React app (Vite, TypeScript): reader, workspace, dossier, forum, graph. lexcraft-core
   pins this repository as its submodule `apps/web` at one of its tags and builds the app into its
-  ingress image; the desktop app will reuse it. `app/CLAUDE.md` describes it.
-- `landing/`: the site of lexcraft.it, published by Vercel from `main`.
+  ingress image; the desktop app (lexcraft-app) pins it too and ships its build. `app/CLAUDE.md` describes it.
+- `landing/`: the site of lexcraft.it, copied to the host that serves it with `rsync`, leaving out what
+  `landing/deploy-exclude.txt` lists.
 - `conventions/`: the submodule lexcraft-contracts, which the app's tests read.
 
 ```bash
