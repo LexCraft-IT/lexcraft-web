@@ -115,6 +115,14 @@ describe('The article\'s page in the act\'s sheet (R4, R5)', () => {
     expect(container.querySelector('[data-article-front] [data-article-state]')).toBeNull();
   });
 
+  it('«Le tue note» shows its line and no field until one is asked (Guglielmo, 16 Dec)', () => {
+    const { container } = open(['2043']);
+    const voice = container.querySelector<HTMLElement>('[data-margin-voice="notes"]')!;
+    expect(within(voice).queryByRole('textbox')).toBeNull();
+    fireEvent.click(within(voice).getByRole('button', { name: 'Scrivi una nota' }));
+    expect(within(voice).getByRole('textbox')).toBeInTheDocument();
+  });
+
   it('«Altre azioni» lists the article\'s own, then the act\'s', () => {
     const { container } = open(['2043']);
     fireEvent.click(within(tools(container)).getByRole('button', { name: 'Altre azioni sull’articolo' }));
@@ -235,6 +243,7 @@ describe('The article\'s page in the act\'s sheet (R4, R5)', () => {
 
   it('closing the column while writing in it moves the focus to the switch; what was written stays', () => {
     const { container } = open(['2043']);
+    fireEvent.click(within(margin()).getByRole('button', { name: 'Scrivi una nota' }));
     const field = within(margin()).getByPlaceholderText('Aggiungi una nota…');
     fireEvent.change(field, { target: { value: 'una nota a metà' } });
     field.focus();

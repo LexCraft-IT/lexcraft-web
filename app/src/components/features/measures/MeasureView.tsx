@@ -24,7 +24,7 @@ function sourceOf(raw: string | null | undefined): string | undefined {
   }
 }
 import {
-  AUTHORITY_NAMES, foundHeading, measureAddress, measureDay, measureHeading, measureNotFoundMessage, measureUnreachableMessage,
+  AUTHORITY_NAMES, foundHeading, measureAddress, measureDay, measureHeading, saysDay, measureNotFoundMessage, measureUnreachableMessage,
 } from '../../../utils/measureDisplay';
 import { TextParagraphs } from '../studia/TextParagraphs';
 import { AddToDossierPopover } from '../dossier/AddToDossierPopover';
@@ -54,7 +54,8 @@ const DETAIL = 'text-sm text-slate-600 dark:text-slate-400';
 function details(found: MeasureDocument): string[] {
   const { attributi } = found;
   const lines: string[] = [];
-  if (attributi.titolo) lines.push(attributi.titolo);
+  // The source's own title, unless it only says the day the frontispiece says («Provvedimento del 30 marzo 2023»).
+  if (attributi.titolo && !saysDay(attributi.titolo, attributi.data ?? found.identita?.data)) lines.push(attributi.titolo);
   if (attributi.tipologia) lines.push(attributi.tipologia);
   // The day is the frontispiece's (`measureFront`, under the title): not said again here.
   const published = measureDay(attributi.data_pubblicazione);

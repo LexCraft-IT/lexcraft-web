@@ -29,6 +29,9 @@ export interface NotesPeekPanelProps {
     focusOnAnchor?: boolean;
     /** Spike (scrivania): «Vai al passo» on a note anchored to the text (the block's space has it today): shows its words. */
     onGoToNote?: (id: string) => void;
+    /** In the margin (R4): the field is shown only when asked — «Nota», a selection, «Scrivi una nota» — never by
+     *  default (Guglielmo, 16 Dec: an empty field with «Salva» always open). Outside the margin it always is. */
+    composerAsked?: boolean;
 }
 
 /**
@@ -68,10 +71,13 @@ function PeekBody({
     emptyText = 'Nessuna nota su questo articolo.',
     focusOnAnchor = false,
     onGoToNote,
+    composerAsked = false,
 }: BodyProps) {
     const inTab = useContext(InTab);
     const { editingId, editingText, setEditingText, startEdit, commitEdit, cancelEdit } = useNoteEditing(annotations, onUpdateNote);
     const [composerText, setComposerText] = useState('');
+    // «Scrivi una nota» in the margin: the field for a note on no passage, until it is saved or left empty.
+    const [freeNote, setFreeNote] = useState(false);
     // A button pressed that goes (a note removed) or turns off («Salva», the field emptied) would drop the focus to the
     // page, where Esc no longer reaches the space: it goes to the list, or stays in the field.
     const listRef = useRef<HTMLDivElement>(null);
@@ -238,8 +244,17 @@ function PeekBody({
     );
     // In the margin (R4) the field comes first, where the eye is when the voice is read; with no note yet, the line
     // that says how one is written stands before it, in the margin's own voice (no emptiness drawn large).
+    const composerShown = !inTab || composerAsked || noteAnchor !== null || freeNote || composerText.trim() !== '';
     return inTab
-        ? <>{annotations.length === 0 && <p data-notes-empty="" className="mb-2">{emptyText}</p>}{composer}{hasImported && head}{list}</>
+        ? <>
+            {annotations.length === 0 && <p data-notes-empty="" className="mb-2">{emptyText}</p>}
+            {composerShown ? composer : (
+                <Button type="button" variant="link" size="sm" data-notes-write="" onClick={() => { setFreeNote(true); requestAnimationFrame(() => composerRef.current?.focus({ preventScroll: true })); }} className="mb-1">
+                    Scrivi una nota
+                </Button>
+            )}
+            {hasImported && head}{list}
+        </>
         : <>{head}{list}{composer}</>;
 }
 

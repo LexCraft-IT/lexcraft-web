@@ -1025,6 +1025,9 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     const notesSpace = (
         <NotesPeekPanel
             isOpen={marginPanel || notesOpen}
+            // In the margin the field opens when asked (the bar's «Note», a selection, «Scrivi una nota»), never empty.
+            // (`notesOpen` is the voice's own state in the margin: open by default, not a request for the field.)
+            composerAsked={!marginPanel && notesOpen}
             emptyText={marginPanel ? 'Nessuna. Seleziona un passo e premi Nota: la vedi solo tu.' : undefined}
             annotations={allPanelAnnotations}
             articleLabel={shortNorm(norma_data)}
@@ -1253,7 +1256,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                                     <button type="button" onClick={() => goToUpdateNote(note.id)} title="Vai alla nota" className={cn('shrink-0 tabular-nums', VOICE_LINK)}>
                                         {note.id}
                                     </button>
-                                    <span className="min-w-0 truncate italic">{note.words}</span>
+                                    {/* Two whole lines: the act that changed it, read without opening the note (Guglielmo, 16 Dec). */}
+                                    <span className="line-clamp-2 min-w-0 italic" title={note.words}>{note.words}</span>
                                 </li>
                             ))}
                         </ul>
@@ -1395,7 +1399,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
 
             {/* The page (R4): the text's column and, beside it on a wide window, «A margine»; narrower, the margin comes
                 after the column, under the text. The text keeps its measure whether the margin is there or closed. */}
-            <div data-reading-page="" className={cn(marginBeside && !panelClosed && 'grid grid-cols-[minmax(0,var(--container-reading))_17rem] items-start justify-start gap-x-11')}>
+            <div data-reading-page="" className={cn(marginBeside && !panelClosed && 'grid grid-cols-[minmax(0,var(--container-reading))_17rem] items-start justify-between gap-x-11')}>
             <div data-reading-column="" className="min-w-0">
             {/* The frontispiece (R1, G-808): the act over the rubrica, then what text this is — the version its bar
                 draws here (`headStatus`) — under the rubrica when there is one (below); first on the page, over a historical text's notice too, and drawn on a day the

@@ -52,7 +52,8 @@ describe('MeasureView', () => {
 
   it('does not say the day twice when the source\'s title says it', () => {
     view({ ...FOUND, attributi: { ...FOUND.attributi, titolo: 'Provvedimento del 30 marzo 2023' } } as FetchMeasureAnswer);
-    expect(screen.getByText('Provvedimento del 30 marzo 2023')).toBeTruthy();
+    // The frontispiece says the day (`MeasurePage`): a title that only repeats it is not drawn again.
+    expect(screen.queryByText('Provvedimento del 30 marzo 2023')).toBeNull();
     expect(screen.queryByText(/Data del documento/)).toBeNull();
   });
 
