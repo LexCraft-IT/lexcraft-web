@@ -61,21 +61,25 @@ const LOADS: [string, RegExp][] = [
   ['a ping on a link', new RegExp(String.raw`<a\b[^>]*\bping\s*=\s*["']?${REMOTE}`, 'i')],
 ];
 
-/**
- * Comments say what they like: an address in one loads nothing. Taken out until nothing changes, so that removing one
- * cannot join two halves into a new one (`<!-<!---->-` is `<!--` once its inner comment goes).
- */
-function withoutComments(source: string): string {
-  let text = source;
-  for (let before = ''; before !== text; ) {
-    before = text;
-    text = text
-      .replace(/<!--[\s\S]*?-->/g, '')
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      // A line comment starts a line or follows a space, `;`, `{` or `}`: a `//` after `(`, `=` or a quote is an address.
-      .replace(/(^|[\s;{}])(?<!\(\s*)\/\/[^\n]*/gm, '$1');
+/** The text between `open` and `close` taken out, each pair once, by scanning: no pattern to sanitize. */
+function cut(text: string, open: string, close: string): string {
+  let out = '';
+  let at = 0;
+  for (let start = text.indexOf(open); start !== -1; start = text.indexOf(open, at)) {
+    const end = text.indexOf(close, start + open.length);
+    out += text.slice(at, start);
+    at = end === -1 ? text.length : end + close.length;
   }
-  return text;
+  return out + text.slice(at);
+}
+
+/** Comments say what they like: an address in one loads nothing. */
+function withoutComments(source: string): string {
+  return (
+    cut(cut(source, '<!--', '-->'), '/*', '*/')
+      // A line comment starts a line or follows a space, `;`, `{` or `}`: a `//` after `(`, `=` or a quote is an address.
+      .replace(/(^|[\s;{}])(?<!\(\s*)\/\/[^\n]*/gm, '$1')
+  );
 }
 
 describe('the landing loads nothing from a third party (T196, the privacy notice)', () => {
