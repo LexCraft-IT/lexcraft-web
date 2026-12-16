@@ -46,6 +46,7 @@ export interface ReadingWindowProps {
 
 /** The window's row of commands is drawn by the window itself, never hosted by the article's bar: a text still coming,
  *  failed or gone from the table must keep its «Chiudi la finestra». */
+const NO_FRONT = { act: '', identity: '' };
 const NO_HOST = () => undefined;
 
 /**
@@ -87,7 +88,8 @@ export function ReadingWindow({ practiceId, besideRef, onCrossReference, clearTo
     ...(norma.urn && onViewPdf ? [{ label: 'Esporta PDF della norma', icon: FileDown, onSelect: () => onViewPdf(norma.urn as string), separatorBefore: !hasRecitals(norma) }] : []),
   ] : []), [norma, onViewPdf]);
   const slots = useMemo<ActHeadSlots | null>(
-    () => (banco ? { status: statusSlot, headStatus: null, tools: toolsSlot, actItems, bar: null, hostBar: NO_HOST } : null),
+    // A window names its source in its frame: no frontispiece of the act (`front` unused, `bar` null).
+    () => (banco ? { status: statusSlot, headStatus: null, setHeadStatus: NO_HOST, front: NO_FRONT, tools: toolsSlot, actItems, bar: null, hostBar: NO_HOST } : null),
     [banco, statusSlot, toolsSlot, actItems],
   );
 

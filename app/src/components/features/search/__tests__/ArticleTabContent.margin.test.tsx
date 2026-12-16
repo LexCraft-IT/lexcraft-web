@@ -29,6 +29,7 @@ vi.mock('../CaseLawSection', () => ({
 
 import { ArticleTabContent } from '../ArticleTabContent';
 import { appStore } from '../../../../store/useAppStore';
+import { articleGlossesPath } from '../../../../utils/deepLinks';
 
 const NORMA: NormaVisitata = {
   tipo_atto: 'codice civile', data: '1942-03-16', numero_atto: '262', numero_articolo: '2043', allegato: '2',
@@ -47,6 +48,7 @@ const phoneRow = (container: HTMLElement) => container.querySelector<HTMLElement
 
 beforeEach(() => {
   desktop.value = true;
+  window.history.replaceState(null, '', '/');
   window.sessionStorage.clear();
   appStore.setState({
     highlights: [], annotations: [], bookmarks: [], dossiers: [],
@@ -97,3 +99,24 @@ describe('ArticleTabContent — where «A margine» is drawn (R4)', () => {
     expect(screen.getByRole('region', { name: /Evidenziazioni/ })).toBeInTheDocument();
   });
 });
+
+describe('ArticleTabContent — an address that asks the glosses (T188)', () => {
+  it('«?voce=glosse» on this article opens its glosses once, then leaves the address', async () => {
+    desktop.value = false;
+    window.history.replaceState(null, '', articleGlossesPath(NORMA));
+    show();
+    const voice = () => document.querySelector('[data-margin-voice="glosses"] h3 button');
+    await vi.waitFor(() => expect(voice()).toHaveAttribute('aria-expanded', 'true'));
+    expect(new URLSearchParams(window.location.search).get('voce')).toBeNull();
+    expect(new URLSearchParams(window.location.search).get('norma')).not.toBeNull();
+  });
+
+  it('another article\'s request is not this one\'s', () => {
+    desktop.value = false;
+    window.history.replaceState(null, '', articleGlossesPath({ ...NORMA, numero_articolo: '2044', urn: 'urn:x~art2044' }));
+    show();
+    expect(document.querySelector('[data-margin-voice="glosses"] h3 button')).toHaveAttribute('aria-expanded', 'false');
+    expect(new URLSearchParams(window.location.search).get('voce')).toBe('glosse');
+  });
+});
+

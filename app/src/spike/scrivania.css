@@ -583,16 +583,9 @@ html[data-variante="b"] [data-spike-decision][data-card-in-panel] {
   container: spike-decision / inline-size;
   max-width: 73.5rem; /* 42 of text + 1.5 + 30, the panel at its widest */
 }
-/* No room beside the text: the panel over it, in the page (the tabs, then the one thing chosen). */
+/* No room beside the text: the panel over it, in the page (its voices, R6). */
 html[data-variante="b"] [data-spike-decpanel] {
   margin-bottom: 0.5rem;
-}
-html[data-variante="b"] [data-spike-decpanel] > [role="tabpanel"] {
-  padding-top: 0.5rem;
-}
-/* Five tabs in the panel's width: a little less air than the article's four. */
-html[data-variante="b"] [data-spike-decpanel] [data-spike-tab] {
-  padding-inline: 0.5rem;
 }
 html[data-variante="b"] [data-spike-decpanel] [data-decision-heading] {
   overflow-wrap: anywhere; /* an ECLI has no place to break */
@@ -606,6 +599,36 @@ html[data-variante="b"] [data-spike-decreader] [data-spike-toolbar="decision"] {
   min-height: calc(2.25rem + 1px);
   padding-block: 0;
   gap: 0.5rem;
+}
+/* With the parts at its start (R6) the decision's bar is the article's: the pens are tools among the others, with their
+   words, no tray around them, no rule between them. */
+html[data-variante="b"] [data-spike-toolbar="decision"]:has([data-decision-parts]) [data-spike-pens] {
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+html[data-variante="b"] [data-spike-toolbar="decision"]:has([data-decision-parts]) [data-spike-pens] > [role="group"] + * {
+  margin-left: 0;
+  padding-left: 0;
+  border-left: 0;
+}
+html[data-variante="b"] [data-spike-toolbar="decision"]:has([data-decision-parts]) [data-spike-pens] button:not([role^="menuitem"]) {
+  gap: 0.375rem;
+  padding: 0 0.625rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+/* A decision's bar on a phone is one line (the tests of 15-12): the colours' meanings are a setting, kept for the
+   computer's bar and the Settings; the rest of what does not fit is in its «⋯». */
+@media (max-width: 767.98px) {
+  html[data-variante="b"] [data-spike-toolbar="decision"] [data-spike-pens] button[aria-label^="Cambia il significato"] {
+    display: none;
+  }
+  html[data-variante="b"] [data-spike-toolbar="decision"] [data-spike-pens] > [role="group"] + * {
+    border-left: 0;
+  }
 }
 /* In a window the panel ends where the body's own padding starts: the row's height less the window's header (44 px and
    its rule), the card's border, the body's padding above and the room under it (`ReadingWindow`). */
@@ -640,15 +663,12 @@ html.dark[data-variante="b"] [data-reading-window-body] {
     margin-bottom: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
+    /* its own scroll, as the text's column is long: a thin bar in the page's tones, never the system's wide one */
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-slate-300) transparent;
   }
-  html[data-variante="b"] [data-spike-decpanel] > [data-spike-tabs] {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    background: var(--spike-panel-ground, var(--color-slate-50));
-  }
-  html.dark[data-variante="b"] [data-spike-decpanel] > [data-spike-tabs] {
-    background: var(--spike-panel-ground, var(--color-slate-950));
+  html.dark[data-variante="b"] [data-spike-decreader] > [data-spike-decpanel] {
+    scrollbar-color: var(--color-slate-700) transparent;
   }
   /* The card: the decision's full name, then one command a line, 36 px, its words whole. */
   html[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] {
@@ -658,7 +678,8 @@ html.dark[data-variante="b"] [data-reading-window-body] {
     gap: 0;
     margin-top: 0.5rem;
   }
-  html[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] > :is(button, a, label) {
+  html[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] > :is(button, a),
+  html[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] > div > button[aria-haspopup="menu"] {
     justify-content: flex-start;
     height: auto;
     min-height: 2.25rem;
@@ -671,16 +692,12 @@ html.dark[data-variante="b"] [data-reading-window-body] {
     text-align: left;
     white-space: normal;
   }
-  /* «Con le mie evidenziazioni e note»: under «Scarica PDF», as its option. */
-  html[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] > label {
-    min-height: 2rem;
-    padding-left: 2rem;
-    font-size: 0.8125rem;
-  }
-  html[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] > :is(button, a):hover {
+  html[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] > :is(button, a):hover,
+  html[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] > div > button[aria-haspopup="menu"]:hover {
     background: color-mix(in srgb, var(--color-slate-900) 6%, transparent);
   }
-  html.dark[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] > :is(button, a):hover {
+  html.dark[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] > :is(button, a):hover,
+  html.dark[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] > div > button[aria-haspopup="menu"]:hover {
     background: color-mix(in srgb, var(--color-white) 8%, transparent);
   }
   html[data-variante="b"] [data-spike-decision][data-card-in-panel] > footer {
@@ -721,7 +738,8 @@ html[data-variante="b"] [data-spike-passages] > button {
 
 /* Where the row of icons stays (the other variants, a narrow host): a tool with nothing in it yet is quiet, not
    switched off (3:1 at least). */
-html[data-stretta]:not(.dark) [data-spike-toolbar="decision"] > button.text-slate-400 {
+html[data-stretta]:not(.dark) [data-spike-toolbar="decision"] > button.text-slate-400,
+html[data-stretta]:not(.dark) [data-spike-toolbar="decision"] > span:not([data-spike-pens]) > button.text-slate-400 {
   color: var(--color-slate-500);
 }
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useInRouterContext, useNavigate } from 'react-router-dom';
-import { SEARCH_PARAM } from '../utils/deepLinks';
+import { SEARCH_PARAM, VOICE_PARAM } from '../utils/deepLinks';
 
 /**
  * The reading's address (F5, collaudo T166): while an article is read on the search page, the address says which one
@@ -54,6 +54,8 @@ export function useReadingAddress(value: string | null, on: boolean): void {
     if (current === value) return;
     const search = new URLSearchParams(window.location.search);
     search.set(SEARCH_PARAM, value);
+    // A voice asked (`?voce=glosse`) was the article the address named: never carried to the next one.
+    search.delete(VOICE_PARAM);
     navigate({ pathname: '/', search: `?${search.toString()}`, hash: window.location.hash }, { replace: first || !current });
     // Only the article read moves the address (see above); `navigate` is stable.
     // eslint-disable-next-line react-hooks/exhaustive-deps

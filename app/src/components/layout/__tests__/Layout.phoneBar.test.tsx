@@ -245,6 +245,6 @@ describe('Layout — the phone bar\'s name, as iOS\'s large titles (G8)', () => 
 
   it('names at once a page with no title of its own', () => {
     const bar = at('/documents');
-    expect(name(bar)).toHaveTextContent(/^Analizza documento$/);
+    expect(name(bar)).toHaveTextContent(/^Documenti$/);
   });
 });

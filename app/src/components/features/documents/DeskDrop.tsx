@@ -19,6 +19,7 @@ import { Button } from '../../ui/Button';
 import { ClipboardPaste } from 'lucide-react';
 import { studyTable, studyTableNotice } from './studyTable';
 import { UPLOAD } from '../../../lib/motion';
+import { DOCUMENT_ANALYSIS_PATH } from './documentsPaths';
 
 /** As on `/documents`: a browser may send `dragover` only every 350 ms ± 200 while the pointer is still. */
 const DRAG_REST_MS = 400;
@@ -97,7 +98,7 @@ export function DeskDrop() {
         type: 'success',
         message: studyTableNotice(table),
         duration: 8000,
-        action: { label: 'Rivedi il documento', onClick: () => navigate('/documents', { state: { file, localOnly: true } }) },
+        action: { label: 'Rivedi il documento', onClick: () => navigate(DOCUMENT_ANALYSIS_PATH, { state: { file, localOnly: true } }) },
       });
     } catch (error) {
       if (signal.aborted) return;

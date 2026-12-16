@@ -61,6 +61,8 @@ import { namedAnnex } from '../../../utils/sources';
 import { NotesPeekPanel } from './NotesPeekPanel';
 import { HighlightsActionsPicker } from './HighlightsActionsPicker';
 import { ArticleBody } from './ArticleBody';
+import { TextSlot } from './TextSlot';
+import { CaseLawPreview } from './caseLaw/CaseLawPreview';
 import { closeFindWindow, openFindWindow } from '../../../utils/findWindowControl';
 import { useFindWindowScopedTo } from '../../../hooks/useFindWindowScopedTo';
 import { quickNormParamsOf } from '../../../utils/quickNormParams';
@@ -84,7 +86,7 @@ import type { Annotation, DossierItem, Highlight } from '../../../types';
 import { buildItemKey, uniqueArticleIdFromNorma } from '../../../utils/normaKeys';
 import { citeNorm, shortNorm } from '../../../utils/sources';
 import { downloadTxt, highlightsTxt, notesTxt, slugify } from '../../../utils/annotationExport';
-import { articleDeepLinkValue, buildSearchDeepLink, searchParamsOfArticle } from '../../../utils/deepLinks';
+import { addressAsksGlosses, articleGlossesPath, buildSearchDeepLink, searchParamsOfArticle, VOICE_PARAM } from '../../../utils/deepLinks';
 import { notificationService } from '../../../services/notificationService';
 import { isAuthenticated } from '../../../services/authService';
 import { useDiscussionWiring } from '../../../hooks/useDiscussionWiring';
@@ -164,6 +166,11 @@ interface ArticleTabContentProps {
 
 /** How many references and update notes a voice of the margin lists before «Tutti»: the column stays a glance. */
 const VOICE_LIST = 7;
+
+/** The state line of the frontispiece: what text this is (the version its bar draws there). */
+const STATE_LINE = '-m-[3px] flex min-w-0 flex-wrap items-center p-[3px] text-sm text-slate-600 empty:hidden dark:text-slate-400';
+/** The rubrica's block, after which the state line stands. */
+const rubricaBlock = (root: HTMLElement) => root.querySelector('.vlx-rubrica');
 
 export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyMode, readingOrigin, tabId, findHostId, variant = 'row', dossierItemId, dossierCommandInRow, rowItems }: ArticleTabContentProps) {
     const isBeside = variant === 'beside';
@@ -753,6 +760,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         focusedThreadId: readOnly ? null : focusedThreadId,
         glosses: glossAnchors,
         citations: noteCitations?.marks,
+        commi: data.commi,
     });
     // What each block's sign counts, for the popover it opens (the renderer
     // derives the signs from the same inputs, through the same module).
@@ -954,6 +962,20 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     useEffect(() => {
         if (glossesOpen && marginPanel) revealVoice('glosses');
     }, [glossesOpen, marginPanel, revealVoice]);
+    // An address that asks this article's glosses (`?voce=glosse`, the app's «Vedi tutta la discussione», T188): they
+    // open once, when the article is there to read; the reader closes them as any other time.
+    const [glossesAsked] = useState(() => typeof window !== 'undefined' && addressAsksGlosses(window.location.search, norma_data));
+    const glossesAskedDone = useRef(false);
+    const toggleDiscussion = discussion.toggle;
+    useEffect(() => {
+        if (!glossesAsked || glossesAskedDone.current || !glossesEnabled || !display.textVisible) return;
+        glossesAskedDone.current = true;
+        if (!discussion.open) toggleDiscussion();
+        // Asked once: the address keeps the article, not the request (a reload or «indietro» reopens the reading).
+        const url = new URL(window.location.href);
+        url.searchParams.delete(VOICE_PARAM);
+        window.history.replaceState(window.history.state, '', url);
+    }, [glossesAsked, glossesEnabled, display.textVisible, discussion.open, toggleDiscussion]);
     // Luca 27-11: with «A margine», a passage with notes (and no gloss or thread) pressed in the text opens them in
     // the margin's «Le tue note», the first one in view and focused, not in a box over the text that repeats the margin.
     const notesToPanel = Boolean(marginAtSide && sheetOpen && openGroup && openGroup.notes.length > 0
@@ -1154,18 +1176,35 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                             <p>L’indice è aperto sotto il testo, con i filtri.</p>
                             <Button type="button" variant="link" onClick={() => setCaseLawOpen(false)} className="mt-1.5">Chiudi l’indice</Button>
                         </>
-                    ) : (
-                        <>
-                            <p>
-                                {isEuropeanAct(norma_data.tipo_atto)
-                                    ? 'Le decisioni della Corte di giustizia dell’Unione europea che citano l’articolo.'
-                                    : 'Le decisioni della Cassazione che citano l’articolo e le rassegne del Massimario.'}
-                            </p>
-                            <Button type="button" variant="secondary" size="sm" data-voice-action="" onClick={openCaseLaw} icon={<Search size={14} aria-hidden />} className="mt-2.5">
-                                Cerca le decisioni
-                            </Button>
-                        </>
-                    )}
+                    ) : (() => {
+                        const searchFirst = (
+                            <>
+                                <p>
+                                    {isEuropeanAct(norma_data.tipo_atto)
+                                        ? 'Le decisioni della Corte di giustizia dell’Unione europea che citano l’articolo.'
+                                        : 'Le decisioni della Cassazione che citano l’articolo e le rassegne del Massimario.'}
+                                </p>
+                                <Button type="button" variant="secondary" size="sm" data-voice-action="" onClick={openCaseLaw} icon={<Search size={14} aria-hidden />} className="mt-2.5">
+                                    Cerca le decisioni
+                                </Button>
+                            </>
+                        );
+                        // R3 (G-810): the first three decisions of the Cassazione after a second of reading, beside
+                        // the text and on a past text alike; an act of the Union keeps the command (its courts' list
+                        // is another search).
+                        return isEuropeanAct(norma_data.tipo_atto) ? searchFirst : (
+                            <CaseLawPreview
+                                norma={norma_data}
+                                articleKey={norma_data.urn ?? itemKey}
+                                // the voice open and in sight: a closed column asks nothing
+                                active={voices.isOpen('caselaw') && !(marginBeside && panelClosed)}
+                                besideId={originTabId ?? tabId}
+                                backEntry={decisionBackEntry}
+                                onOpenAll={openCaseLaw}
+                                fallback={searchFirst}
+                            />
+                        );
+                    })()}
                 </MarginVoice>
                 {references.length > 0 && (
                     <MarginVoice {...voice('references')} title="Rinvii ad altri atti" count={references.length}>
@@ -1214,7 +1253,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                                     <button type="button" onClick={() => goToUpdateNote(note.id)} title="Vai alla nota" className={cn('shrink-0 tabular-nums', VOICE_LINK)}>
                                         {note.id}
                                     </button>
-                                    <span className="min-w-0 truncate italic">{note.words}</span>
+                                    {/* Two whole lines: the act that changed it, read without opening the note (Guglielmo, 16 Dec). */}
+                                    <span className="line-clamp-2 min-w-0 italic" title={note.words}>{note.words}</span>
                                 </li>
                             ))}
                         </ul>
@@ -1356,8 +1396,30 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
 
             {/* The page (R4): the text's column and, beside it on a wide window, «A margine»; narrower, the margin comes
                 after the column, under the text. The text keeps its measure whether the margin is there or closed. */}
-            <div data-reading-page="" className={cn(marginBeside && !panelClosed && 'grid grid-cols-[minmax(0,var(--container-reading))_17rem] items-start justify-start gap-x-11')}>
+            <div data-reading-page="" className={cn(marginBeside && !panelClosed && 'grid grid-cols-[minmax(0,var(--container-reading))_17rem] items-start justify-between gap-x-11')}>
             <div data-reading-column="" className="min-w-0">
+            {/* The frontispiece (R1, G-808): the act over the rubrica, then what text this is — the version its bar
+                draws here (`headStatus`) — under the rubrica when there is one (below); first on the page, over a historical text's notice too, and drawn on a day the
+                article did not exist, when the notice takes the text's place. Only for the article that hosts the act's bar: the page's own words, out of
+                the text's root, so no character of the source moves (rule 23). */}
+            {headSlots && headSlots.bar && (
+                <header data-article-front="" className="mb-3 max-w-reading space-y-1">
+                    <p data-article-act className="flex flex-wrap gap-x-2.5 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                        <span>{headSlots.front.act}</span>
+                        {headSlots.front.identity && <span className="font-medium normal-case tracking-normal">{headSlots.front.identity}</span>}
+                    </p>
+                    {/* Without a rubrica the state line stays here; with one, it stands under it (below). */}
+                    {!rubric && <div ref={headSlots.setHeadStatus} data-article-state="" className={STATE_LINE} />}
+                </header>
+            )}
+            {/* The state line under the rubrica (R1, G-808): a place of the page's own inside the text, between two blocks
+                (`TextSlot`, `data-reader-slot`: out of the offsets, the find and the copy), never a character of it. */}
+            {headSlots && headSlots.bar && rubric && (
+                <TextSlot rootRef={textRootRef} after={rubricaBlock} className="mb-5 select-none border-t border-slate-200 pt-2 font-sans text-base not-italic leading-normal [font-variant-numeric:normal] [text-wrap:wrap] dark:border-slate-800">
+                    <div ref={headSlots.setHeadStatus} data-article-state="" className={STATE_LINE} />
+                </TextSlot>
+            )}
+
             {display.banner && (
                 <div ref={stateRef} tabIndex={-1} className="outline-none">
                     <VersionBanner
@@ -1375,6 +1437,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                     onOpenPart={onCrossReferenceNavigate ? (id) => onCrossReferenceNavigate(id, norma_data) : undefined}
                 />
             )}
+
 
             {display.textVisible && (
                 <AnnotationMargin
@@ -1501,7 +1564,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                     label={`Art. ${discussionAnchor.articleLabel ?? discussionAnchor.articleId}`}
                     articleUrn={norma_data.urn}
                     // G-804: the same article read on the web, where its whole discussion is.
-                    webPath={`/?norma=${articleDeepLinkValue(norma_data)}`}
+                    webPath={articleGlossesPath(norma_data)}
                     {...discussion.panelProps}
                     isOpen={glossMargin.shown}
                     onClose={closeGlossMargin}

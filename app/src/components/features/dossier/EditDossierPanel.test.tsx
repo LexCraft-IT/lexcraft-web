@@ -47,7 +47,7 @@ describe('EditDossierPanel — in the page (LC107, L-73)', () => {
   it('opens in the flow, before what follows, with the focus on its space and no dialog', () => {
     render(<Harness />);
     open();
-    const region = screen.getByRole('region', { name: 'Modifica pratica' });
+    const region = screen.getByRole('region', { name: 'Modifica dossier' });
     expect(region).toHaveFocus();
     expect(region.compareDocumentPosition(screen.getByText('Le fonti')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -57,7 +57,7 @@ describe('EditDossierPanel — in the page (LC107, L-73)', () => {
     render(<Harness />);
     const command = open();
     fireEvent.keyDown(screen.getByRole('textbox', { name: 'Titolo' }), { key: 'Escape' });
-    expect(screen.queryByRole('region', { name: 'Modifica pratica' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Modifica dossier' })).toBeNull();
     expect(command).toHaveFocus();
   });
 

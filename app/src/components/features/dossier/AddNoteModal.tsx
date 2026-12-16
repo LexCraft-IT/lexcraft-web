@@ -5,6 +5,7 @@ import { Button } from '../../ui/Button';
 import { Expand } from '../../ui/Expand';
 import { Textarea } from '../../ui/Textarea';
 import { CARD_RADIUS, CONTROL_BORDER } from '../../ui/controlStyles';
+import { useDossierWords } from '../../../hooks/useDossierWords';
 
 interface Props {
   open: boolean;
@@ -35,7 +36,11 @@ export function AddNoteModal({ open, className, ...form }: Props) {
   );
 }
 
-function NoteForm({ onClose, onSave, heading = 'Aggiungi una nota alla pratica', confirmLabel = 'Aggiungi alla pratica', headingId }: Omit<Props, 'open' | 'className'> & { headingId: string }) {
+function NoteForm({ onClose, onSave, heading, confirmLabel, headingId }: Omit<Props, 'open' | 'className'> & { headingId: string }) {
+  const words = useDossierWords();
+  // Closing, the host passes none: the surface's own, never a word of the other one for a frame.
+  heading ??= `Aggiungi una nota ${words.toThe}`;
+  confirmLabel ??= words.add;
   const [text, setText] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -72,7 +77,7 @@ function NoteForm({ onClose, onSave, heading = 'Aggiungi una nota alla pratica',
           onChange={(e) => setText(e.target.value.slice(0, MAX_NOTE_LENGTH))}
           onKeyDown={handleKeyDown}
           rows={6}
-          placeholder="Scrivi un appunto, una riflessione o un promemoria da allegare alla pratica…"
+          placeholder={words.notesPlaceholder}
           className="min-h-32"
         />
         <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400">

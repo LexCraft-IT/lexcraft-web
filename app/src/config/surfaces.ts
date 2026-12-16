@@ -73,7 +73,8 @@ export const FEATURES = {
   pseudonymiser: { name: 'Pseudonimizzatore', web: 'absent', app: 'note', paths: ['/work/pseudonimizzatore'] },
   practiceGraph: { name: 'Grafo delle pratiche', web: 'absent', app: 'note', paths: ['/work/grafo-pratiche'] },
   /** Acts are uploaded, often a client's: the app's (G-775). */
-  documentAnalysis: { name: 'Analizza documento', web: 'absent', app: 'full', paths: ['/documents'] },
+  documents: { name: 'Documenti', web: 'absent', app: 'full', paths: ['/documents'] },
+  documentAnalysis: { name: 'Analizza documento', web: 'absent', app: 'full', paths: ['/documents/analizza'] },
   /** Learn: the web's alone (G-776); in the app its pages say it is used on the web. */
   learn: { name: 'Learn', web: 'full', app: 'note', paths: ['/learn'] },
   /** Learn's own to-do list (LC130), with Learn on the web. */
@@ -91,6 +92,8 @@ export const FEATURES = {
   labs: { name: 'Labs', web: 'full', app: 'full', paths: ['/labs'] },
   /** Two tabs, LexCraft (web) and LexCraft (app) (T170): each surface opens its own, the app's works in the app. */
   connectAiApp: { name: 'Collega un’app AI', web: 'full', app: 'full', paths: ['/collega-app'] },
+  /** «Scarica l’app» (T198): the casa, the user menu and the norms read without an account, on the web; never in the app. */
+  downloadApp: { name: 'Scarica l’app', web: 'full', app: 'absent', paths: [] },
   settings: { name: 'Impostazioni', web: 'full', app: 'full', paths: ['/impostazioni'] },
   admin: { name: 'Amministrazione', web: 'full', app: 'full', paths: ['/admin'] },
 } as const satisfies Record<string, FeatureRow>;

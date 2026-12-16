@@ -12,12 +12,13 @@ export const PAGE_CODE = {
   moderation: () => import('./components/features/bulletin/ForumModerationPage'),
   forumProfile: () => import('./components/features/bulletin/ForumProfilePage'),
   forumPublicProfile: () => import('./components/features/bulletin/ForumPublicProfilePage'),
-  documents: () => import('./components/features/documents/DocumentReviewPage'),
+  documents: () => import('./components/features/documents/DocumentsRoute'),
   rassegne: () => import('./components/features/rassegne/RassegneSearchPage'),
   rassegneVolumes: () => import('./components/features/rassegne/RassegneVolumesPage'),
   // «Prassi e autorità» and a measure's reading page, one wait.
   measures: () => import('./components/features/measures/MeasurePages'),
   credits: () => import('./pages/CreditsPage'),
+  privacy: () => import('./pages/PrivacyPage'),
   connectAiApp: () => import('./features/connections/ConnectAiAppPage'),
   // Opus's frame and its views together: one wait, not two in a row.
   opus: () => Promise.all([import('./components/features/planner/OpusPage'), import('./components/features/planner/OpusViews')]),
@@ -42,6 +43,7 @@ export function pageCodeFor(pathname: string): (() => Promise<unknown>) | null {
   if (under(pathname, '/rassegne')) return PAGE_CODE.rassegne;
   if (under(pathname, '/provvedimenti')) return PAGE_CODE.measures;
   if (under(pathname, '/crediti')) return PAGE_CODE.credits;
+  if (under(pathname, '/privacy')) return PAGE_CODE.privacy;
   if (under(pathname, '/collega-app')) return PAGE_CODE.connectAiApp;
   if (under(pathname, '/work')) return PAGE_CODE.opus;
   // Learn's planner is Work's page (LC130).

@@ -31,7 +31,7 @@ const CONFIRMATIONS: string[] = [];
  */
 // The open article's bar portals its tools into the act's head (`actHeadSlots`, Luca 28-11), and a window's article
 // draws «A margine» in the row's shared place (`windowPanel`): in the page, no window.
-const ALLOWED = ['search/CommandPalette.tsx', 'search/ArticleTabContent.tsx', 'search/BlockSpace.tsx', 'practice/usePracticeSaveActions.tsx', 'search/ReadingToolbar.tsx'];
+const ALLOWED = ['search/CommandPalette.tsx', 'search/ArticleTabContent.tsx', 'search/BlockSpace.tsx', 'search/TextSlot.tsx', 'practice/usePracticeSaveActions.tsx', 'search/ReadingToolbar.tsx'];
 const STYLED = files.filter((name) => !UNSTYLED.includes(name));
 
 // LC113: the search and the reader speak the common components' language, as Pratiche (LC106), Opus (LC110) and Learn

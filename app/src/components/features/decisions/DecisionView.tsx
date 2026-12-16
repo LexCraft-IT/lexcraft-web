@@ -1,16 +1,18 @@
-import { useState } from 'react';
-import { AlertCircle, Copy, ExternalLink, FolderPlus, Link2, RotateCw, Search } from 'lucide-react';
+import { useId, useState } from 'react';
+import { AlertCircle, Copy, ExternalLink, FolderPlus, Link2, Loader2, MoreHorizontal, RotateCw, Search } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { buttonClassName } from '../../ui/buttonStyles';
 import { SkeletonText } from '../../ui/Skeleton';
 import { Toast, type ToastProps } from '../../ui/Toast';
 import { TOUCH_TARGET_RESPONSIVE } from '../../../constants/interactions';
 import { cn } from '../../../lib/utils';
+import { PAGE_TITLE } from '../../layout/PageFrame';
 import type { DecisionIdentity, DecisionReference, FetchDecisionAnswer, FoundDecision } from '../../../types/decisions';
 import {
   decisionPath,
   describeNotice,
   formatDecisionCitation,
+  decisionHeadingParts,
   formatDecisionHeading,
   formatDecisionShort,
   httpsUrl,
@@ -23,7 +25,8 @@ import { AddToDossierPopover } from '../dossier/AddToDossierPopover';
 import { sentenzaFromDecision } from '../dossier/dossierUtils';
 import { useHostDossier } from '../practice/readingHost';
 import { addToThisDossier } from '../practice/inDossier';
-import { DecisionDownloads } from './DecisionDownloads';
+import { useDecisionDownloads } from './useDecisionDownloads';
+import { MenuButton, type MenuItem } from '../../ui/MenuButton';
 import { HomonymChoice } from './HomonymChoice';
 import { DecisionAnchorsWithoutText } from './DecisionAnchorsWithoutText';
 import { DecisionTextView } from './DecisionTextView';
@@ -96,7 +99,9 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
   noTextSlot?: React.ReactNode;
   title?: 'heading' | 'line';
 }) {
-  const Title = title === 'line' ? 'p' : 'h4';
+  const heading = decisionHeadingParts(answer.identita, answer.attributi);
+  // The court's line describes the title: focused after a choice, the decision is said with its court and section.
+  const courtId = useId();
   // The source's own page, only ever over https: the address comes from our server, built on fixed
   // bases, so this is defence in depth.
   const sourceUrl = httpsUrl(answer.fonte.url);
@@ -123,22 +128,43 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
     }
   };
 
+  const downloads = useDecisionDownloads(answer, answer.identita);
+  const moreItems: MenuItem[] = [
+    { label: 'Copia citazione', icon: Copy, onSelect: () => { void copy(formatDecisionCitation(answer.identita, answer.attributi), 'Citazione copiata', 'citation'); } },
+    { label: 'Copia collegamento', icon: Link2, onSelect: () => { void copy(window.location.origin + decisionPath(answer.identita), 'Collegamento copiato', 'link'); } },
+    ...downloads.items.map((item, i) => (i === 0 ? { ...item, separatorBefore: true } : item)),
+  ];
+
   const card = (
       <div data-spike-dechead="" className="space-y-5">
       {/* h4: the practice's name is an h3 and the acts' titles are h4 too; a line of details where the host's row names
           the decision (`title`). Focusable by script, so an entry that takes over from one merged into it can put the
           reader's focus on the decision. */}
-      <Title
-        // Only a heading is focused by script (`DecisionEntryView`); a line of details is not a stop.
-        tabIndex={title === 'line' ? undefined : -1}
-        data-decision-heading
-        className={cn(
-          'rounded focus:outline-none ',
-          title === 'line' ? 'text-sm text-slate-600 dark:text-slate-400' : 'text-xl font-semibold text-slate-900 dark:text-slate-50',
-        )}
-      >
-        {formatDecisionHeading(answer.identita, answer.attributi)}
-      </Title>
+      {title === 'line' ? (
+        <p data-decision-heading className="text-sm text-slate-600 dark:text-slate-400">
+          {formatDecisionHeading(answer.identita, answer.attributi)}
+        </p>
+      ) : (
+        // The frontispiece (R6, G-813), as an article's: the court and its section over the title, the decision's name
+        // in large, what follows it (the days, the parties, the ECLI) under a rule. The whole citation stays in the
+        // window's frame and in «Copia citazione».
+        <header data-decision-front="" className="space-y-1.5">
+          <p id={courtId} data-decision-court className="flex flex-wrap gap-x-2.5 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            <span>{heading.court}</span>
+            {heading.section && <span className="font-medium normal-case tracking-normal">{heading.section}</span>}
+          </p>
+          {/* h4: the practice's name is an h3 and the acts' titles are h4 too. Focusable by script, so an entry that
+              takes over from one merged into it can put the reader's focus on the decision. */}
+          <h4 tabIndex={-1} data-decision-heading aria-describedby={courtId} className={cn('rounded focus:outline-none', PAGE_TITLE)}>
+            {heading.title}
+          </h4>
+          {heading.after.length > 0 && (
+            <p data-decision-state className="border-t border-slate-200 pt-2 text-sm text-slate-600 dark:border-slate-800 dark:text-slate-400">
+              {capitalised(heading.after.join(' · '))}
+            </p>
+          )}
+        </header>
+      )}
       {answer.avvisi.map((notice, i) => (
         <Alert key={i}>{describeNotice(notice, answer.attributi)}</Alert>
       ))}
@@ -148,25 +174,9 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
           Testo originale in {originalLanguage}. La Corte pubblica le sentenze in inglese o in francese: qui non sono riprodotte traduzioni.
         </p>
       )}
-      <div data-spike-decactions="" className="flex flex-wrap gap-2">
-        <Button
-          variant="secondary"
-          size="sm"
-          icon={<Copy size={16} />}
-          className={TOUCH_TARGET_RESPONSIVE}
-          onClick={() => { void copy(formatDecisionCitation(answer.identita, answer.attributi), 'Citazione copiata', 'citation'); }}
-        >
-          Copia citazione
-        </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          icon={<Link2 size={16} />}
-          className={TOUCH_TARGET_RESPONSIVE}
-          onClick={() => { void copy(window.location.origin + decisionPath(answer.identita), 'Collegamento copiato', 'link'); }}
-        >
-          Copia collegamento
-        </Button>
+      {/* The commands (R6, as the article's bar): the dossier in words, the rest in «Altre azioni» — the citation, the
+          link, the downloads; the source's own copy, last, for every court (collaudo F25). */}
+      <div data-spike-decactions="" className="flex flex-wrap items-center gap-2">
         <Button
           variant="secondary"
           // 14 px in a dossier's «Lettura», as its rows' commands (the tests of 16-11): `md`; 12 elsewhere: `sm`.
@@ -178,23 +188,24 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
             ? addToThisDossier(hostDossier.id, { sentenza: sentenzaFromDecision(answer.identita, answer.attributi) }, onToast, 'Aggiunta')
             : setAdding(true))}
         >
-          {hostDossier ? 'Aggiungi a questa pratica' : words.add}
+          {hostDossier ? `Aggiungi a ${words.this}` : words.add}
         </Button>
-        <DecisionDownloads answer={answer} identity={answer.identita} />
-        {/* The source's own copy last, for every court (collaudo F25): «PDF originale della Corte» where the court gives
-            one (in `DecisionDownloads`), «Apri sulla fonte» where it has a page; drawn as the commands beside it. */}
+        <MenuButton label="Altre azioni sulla decisione" title="Altre azioni" align="left" triggerClassName={cn(buttonClassName('secondary', 'sm'), TOUCH_TARGET_RESPONSIVE)} items={moreItems}>
+          {/* A PDF being written or fetched: the menu is closed by then, so its trigger says it. */}
+          {downloads.writing || downloads.busy
+            ? <Loader2 size={16} className="animate-spin" aria-hidden />
+            : <MoreHorizontal size={16} aria-hidden />}
+        </MenuButton>
+        <span aria-live="polite" className="sr-only">{downloads.writing || downloads.busy ? 'Preparazione del PDF…' : ''}</span>
+        {/* The source's own page stays a link (a new tab, a middle click), only ever over https (`httpsUrl`). */}
         {sourceUrl && (
-          <a
-            href={sourceUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={buttonClassName('secondary', 'sm')}
-          >
+          <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className={`${buttonClassName('secondary', 'sm')} ${TOUCH_TARGET_RESPONSIVE}`}>
             <ExternalLink size={16} aria-hidden /> Apri sulla fonte
           </a>
         )}
         {actions}
       </div>
+      {downloads.message && <p role="alert" className="text-sm text-amber-800 dark:text-amber-200">{downloads.message}</p>}
       {/* «Aggiungi alla pratica» opens under the commands, in the page (LC125, L-73). The item keeps the identity and
           the citation computed from what it keeps (source convention, Q9), never the text. */}
       <AddToDossierPopover
@@ -252,7 +263,11 @@ function unreachableMessage(fonte: string): string {
   return 'La fonte non risponde in questo momento.';
 }
 
+/** «depositata il …» opening a line: «Depositata il …». */
+const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
 /** The body of a decision, wherever it is drawn: a row, a window or the phone's reader. */
+
 export function DecisionView({
   answer, reference, onRetry, onChooseCandidate, onOpenPalette, actions, textSlot, noTextSlot, title,
 }: DecisionViewProps) {

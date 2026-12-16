@@ -357,6 +357,12 @@ export function AuthPage() {
           >
             Crediti
           </Link>
+          <Link
+            to="/privacy"
+            className={`inline-flex min-h-[44px] items-center rounded-md px-2 hover:text-slate-900 hover:underline dark:hover:text-slate-100 ${FOCUS_RING}`}
+          >
+            Privacy
+          </Link>
         </footer>
       </div>
     </div>

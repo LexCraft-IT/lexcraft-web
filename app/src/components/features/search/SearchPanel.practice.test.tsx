@@ -159,7 +159,7 @@ describe.each([
       expect(screen.getByRole('heading', { name: 'Giurisprudenza (1)' })).toBeInTheDocument();
     } else {
       expect(screen.queryByRole('heading', { name: 'Giurisprudenza (1)' })).toBeNull();
-      fireEvent.click(screen.getByRole('button', { name: 'Pratica' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Ricerca' }));
       expect(screen.getByRole('heading', { name: 'Giurisprudenza (1)' })).toBeInTheDocument();
       expect(screen.queryByTestId('decision-reader')).toBeNull();
     }
@@ -385,7 +385,7 @@ describe('SearchPanel with the practices: the rest of the review (round 1)', () 
     expect(within(reader).getByTestId('topic-list')).toBeInTheDocument();
     expect(screen.queryByTestId('practice-column')).toBeNull();
     expect(s().practices[0].beside).toEqual([]);
-    fireEvent.click(screen.getByRole('button', { name: 'Pratica' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ricerca' }));
     expect(await screen.findByTestId('practice-column')).toBeInTheDocument();
     expect(s().phoneReader).toBeNull();
   });

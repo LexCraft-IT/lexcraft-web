@@ -14,6 +14,8 @@ import { dossierArticleKey } from './practiceDossierItems';
 import { ReadingHostContext, useHostDossier } from './readingHost';
 import { citedArticleOf } from '../dossier/citedNorm';
 import type { CitedNorms } from '../decisions/DecisionReadingSurface';
+import { useDossierWords } from '../../../hooks/useDossierWords';
+import type { DossierWords } from '../../../constants/dossierWords';
 
 /**
  * «Nel dossier» or not (LC55 c4), read from the dossier itself, never stored on the table: a row added here, removed
@@ -104,6 +106,7 @@ export interface RowDossier {
 
 function useRowDossier(find: (d: Dossier | undefined) => string[], add: ((dossierId: string) => void) | undefined, removed: string, added: string, notesAbout = false): RowDossier | undefined {
   const host = useHostDossier();
+  const words = useDossierWords();
   const ids = useAppStore(useShallow((s) => (host ? find(s.dossiers.find((d) => d.id === host.id)) : [])));
   const important = useAppStore((s) => ids.length > 0 && host !== undefined
     && s.dossiers.find((d) => d.id === host.id)?.items.find((i) => i.id === ids[0])?.status === 'important');
@@ -134,18 +137,19 @@ function useRowDossier(find: (d: Dossier | undefined) => string[], add: ((dossie
     moveTo: (targetId) => {
       const target = appStore.getState().dossiers.find((d) => d.id === targetId);
       appStore.getState().moveToDossier(host.id, targetId, ids);
-      host.showToast?.(`Spostato in «${target?.title ?? 'un\'altra pratica'}»`, 'success');
+      host.showToast?.(`Spostato in «${target?.title ?? words.another}»`, 'success');
     },
   };
 }
 
 /** An article row in a dossier's «Lettura»; undefined in the Corpus. Added as the reader's popover adds it: its own `norma_data`. */
 export function useArticleInDossier(norma: NormaVisitata): RowDossier | undefined {
+  const words = useDossierWords();
   return useRowDossier(
     (d) => articleItemIds(d, norma),
     (dossierId) => appStore.getState().addToDossier(dossierId, norma, 'norma'),
-    'Articolo tolto dalla pratica',
-    'Aggiunto alla pratica',
+    `Articolo tolto ${words.fromThe}`,
+    `Aggiunto ${words.toThe}`,
     true,
   );
 }
@@ -160,11 +164,12 @@ export function decisionEntrySentenza(entry: PracticeDecision): DossierSentenzaD
 
 /** A decision row in a dossier's «Lettura»; undefined in the Corpus. Added as «Salva come dossier» adds it. */
 export function useDecisionInDossier(entry: PracticeDecision): RowDossier | undefined {
+  const words = useDossierWords();
   return useRowDossier(
     (d) => decisionItemIds(d, entry),
     entry.identified ? (dossierId) => appStore.getState().addToDossier(dossierId, decisionEntrySentenza(entry)!, 'sentenza') : undefined,
-    'Sentenza tolta dalla pratica',
-    'Aggiunta alla pratica',
+    `Sentenza tolta ${words.fromThe}`,
+    `Aggiunta ${words.toThe}`,
   );
 }
 
@@ -214,18 +219,18 @@ export function useActItemIds(act: PracticeAct): { dossier: ReturnType<typeof us
 
 /** A row's «⋯» in a dossier's «Lettura», every command with its name: a row of the dossier takes the star or leaves it
  *  (never just the table, or the re-sync would bring it back); a row on the table only can join it or leave the table. */
-export function rowDossierItems(row: RowDossier, removeFromTable: () => void, panels?: { note?: () => void; move: () => void }): MenuItem[] {
+export function rowDossierItems(row: RowDossier, removeFromTable: () => void, words: DossierWords, panels?: { note?: () => void; move: () => void }): MenuItem[] {
   if (row.inDossier) {
     return [
       { label: row.important ? 'Rimuovi da importanti' : 'Segna come importante', icon: Star, onSelect: row.toggleImportant },
       // LC86: under the row, in the page (L-73), never a dialog over it.
       ...(panels?.note ? [{ label: 'Aggiungi una nota', icon: StickyNote, onSelect: panels.note }] : []),
-      ...(panels ? [{ label: "Sposta in un'altra pratica", icon: FolderInput, onSelect: panels.move }] : []),
-      { label: 'Togli dalla pratica', icon: FolderMinus, danger: true, separatorBefore: true, onSelect: row.remove },
+      ...(panels ? [{ label: `Sposta in ${words.another}`, icon: FolderInput, onSelect: panels.move }] : []),
+      { label: `Togli ${words.fromThe}`, icon: FolderMinus, danger: true, separatorBefore: true, onSelect: row.remove },
     ];
   }
   return [
-    ...(row.add ? [{ label: 'Aggiungi alla pratica', icon: FolderPlus, onSelect: row.add }] : []),
+    ...(row.add ? [{ label: words.add, icon: FolderPlus, onSelect: row.add }] : []),
     { label: 'Togli dal tavolo', icon: X, danger: true, onSelect: removeFromTable },
   ];
 }

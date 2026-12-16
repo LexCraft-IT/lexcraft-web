@@ -8,6 +8,7 @@ import { appStore } from '../store/useAppStore';
 import { resetAssistantProposals } from '../store/assistantProposals';
 import { clearDecisionCache } from '../utils/decisionFetchCache';
 import { clearDecisionSearchCache } from '../utils/decisionSearchCache';
+import { forgetCaseLawPreviews } from '../components/features/search/caseLaw/caseLawPreviewMemory';
 import { clearEuCaseLawCache } from '../utils/euCaseLawCache';
 import { clearArticleCardsCache } from '../utils/articleCardsCache';
 import { clearRassegneCache } from '../components/features/rassegne/useRassegne';
@@ -22,6 +23,7 @@ export function resetUserState(): void {
   appStore.getState().clearUserData();
   clearDecisionCache();
   clearDecisionSearchCache();
+  forgetCaseLawPreviews();
   clearEuCaseLawCache();
   clearRassegneCache();
   clearArticleCardsCache();

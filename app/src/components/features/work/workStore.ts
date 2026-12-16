@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { workService } from '../../../services/workService';
-import type { WorkFieldClass, WorkPractice, WorkStatus } from '../../../types/work';
+import type { WorkFieldClass, WorkPractice, WorkRule, WorkStatus } from '../../../types/work';
 
 /**
  * Work in three levels, as the gate and the views share it. The gate is whether `GET /api/work/status` answered 200
@@ -107,12 +107,30 @@ export function readPracticesShared(): Promise<WorkPractice[]> {
   return promise;
 }
 
+/**
+ * One read of the rules per version of Work's data, shared by every row that names the norm of the rule that computed
+ * its term (`useRuleReference`): a list of twenty events asks once, not twenty times. Forgotten at sign-out.
+ */
+let rulesRead: { version: number; promise: Promise<WorkRule[]> } | null = null;
+export function readRulesShared(): Promise<WorkRule[]> {
+  const { version } = workStore.getState();
+  if (rulesRead?.version === version) return rulesRead.promise;
+  const promise = workService.listRules();
+  rulesRead = { version, promise };
+  // A failed read is not kept: the next ask reads again.
+  promise.catch(() => {
+    if (rulesRead?.promise === promise) rulesRead = null;
+  });
+  return promise;
+}
+
 /** The session ended: nothing of Work stays. */
 export function resetWork(): void {
   epoch += 1;
   reading = null;
   readingClasses = null;
   practicesRead = null;
+  rulesRead = null;
   workStore.setState({ gate: { state: 'unknown' }, eventCode: null, classes: null, avvisiShown: [], statusFailed: false });
 }
 

@@ -98,6 +98,40 @@ describe('The article\'s page in the act\'s sheet (R4, R5)', () => {
     expect(within(bar).queryByRole('button', { name: "Rimuovi l'atto" })).toBeNull();
   });
 
+  it('opens the page on its frontispiece, first in the column and out of the text\'s root (R1, rule 23)', () => {
+    const { container } = open(['2043']);
+    const front = container.querySelector<HTMLElement>('[data-article-front]')!;
+    expect(front).not.toBeNull();
+    expect(front.querySelector('[data-article-act]')).toHaveTextContent(/Codice civile/i);
+    expect(front.closest('.vlx-art')).toBeNull();
+    expect(container.querySelector('[data-reading-column]')!.firstElementChild).toBe(front);
+  });
+
+  it('puts the state line under the rubrica, in a place of the page\'s own between two blocks (R1, rule 23)', async () => {
+    const { container } = open(['2043']);
+    await waitFor(() => expect(container.querySelector('[data-article-state]')?.closest('[data-reader-slot]')).not.toBeNull());
+    const slot = container.querySelector('[data-article-state]')!.closest('[data-reader-slot]')!;
+    expect(slot.previousElementSibling).toHaveClass('vlx-rubrica');
+    expect(container.querySelector('[data-article-front] [data-article-state]')).toBeNull();
+  });
+
+  it('«Le tue note» shows its line and no field until one is asked (Guglielmo, 16 Dec)', () => {
+    const { container } = open(['2043']);
+    const voice = container.querySelector<HTMLElement>('[data-margin-voice="notes"]')!;
+    expect(within(voice).queryByRole('textbox')).toBeNull();
+    fireEvent.click(within(voice).getByRole('button', { name: 'Scrivi una nota' }));
+    const field = within(voice).getByRole('textbox');
+    // left empty, it closes again
+    fireEvent.blur(field);
+    expect(within(voice).queryByRole('textbox')).toBeNull();
+    // saved, it closes too, and the way to write another comes back
+    fireEvent.click(within(voice).getByRole('button', { name: 'Scrivi una nota' }));
+    fireEvent.change(within(voice).getByRole('textbox'), { target: { value: 'Una nota libera' } });
+    fireEvent.keyDown(within(voice).getByRole('textbox'), { key: 'Enter', metaKey: true });
+    expect(within(voice).queryByRole('textbox')).toBeNull();
+    expect(within(voice).getByRole('button', { name: 'Scrivi una nota' })).toBeInTheDocument();
+  });
+
   it('«Altre azioni» lists the article\'s own, then the act\'s', () => {
     const { container } = open(['2043']);
     fireEvent.click(within(tools(container)).getByRole('button', { name: 'Altre azioni sull’articolo' }));
@@ -218,6 +252,7 @@ describe('The article\'s page in the act\'s sheet (R4, R5)', () => {
 
   it('closing the column while writing in it moves the focus to the switch; what was written stays', () => {
     const { container } = open(['2043']);
+    fireEvent.click(within(margin()).getByRole('button', { name: 'Scrivi una nota' }));
     const field = within(margin()).getByPlaceholderText('Aggiungi una nota…');
     fireEvent.change(field, { target: { value: 'una nota a metà' } });
     field.focus();

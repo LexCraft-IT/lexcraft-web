@@ -189,7 +189,7 @@ describe('PracticePhoneView: the full-screen reader and the practice list (spec 
     // one reading surface, not a hidden twin under the reader (gotcha 26)
     expect(screen.queryByTestId('practice-column')).toBeNull();
     expect(screen.queryByTestId('practice-phone-view')).toBeNull();
-    const back = within(reader).getByRole('button', { name: 'Pratica' });
+    const back = within(reader).getByRole('button', { name: 'Ricerca' });
     expect(back).toHaveClass('min-h-11');
     expect(reader).toHaveAccessibleName('art. 5, l. 8 marzo 2017, n. 24');
     // the desktop's windows are untouched
@@ -333,7 +333,7 @@ describe('PracticePhoneView: the full-screen reader and the practice list (spec 
     act(() => { s().openTopicSearch({ tema: 'danno' }, 'Tema: danno'); });
     const reader = screen.getByTestId('reading-full-screen');
     expect(reader).toHaveAccessibleName('Ricerca per tema');
-    expect(within(reader).getByRole('button', { name: 'Pratica' })).toBeInTheDocument();
+    expect(within(reader).getByRole('button', { name: 'Ricerca' })).toBeInTheDocument();
     expect(screen.queryByTestId('practice-topic-searches')).toBeNull();
     expect(s().practices[0].beside).toEqual([]);
 
@@ -344,7 +344,7 @@ describe('PracticePhoneView: the full-screen reader and the practice list (spec 
     expect(s().practices[0].beside).toEqual([]);
     expect(s().practices[0].decisions).toHaveLength(1); // the decision was already there: one entry
 
-    fireEvent.click(screen.getByRole('button', { name: 'Pratica' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ricerca' }));
     expect(screen.getByTestId('practice-column')).toBeInTheDocument();
   });
 

@@ -377,7 +377,14 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
 - `components/features/` — `search`, `workspace`, `dossier`,
   `bulletin` (the Forum, which absorbed «Ambienti»), `history`, `compare`, `settings`, `studia` (VisuaLex
   Gymnasium: the study cards, see `/learn` above and «Study cards under the article»),
-  `documents`
+  `documents` (in the desktop app `/documents` is **«Documenti»**, `DocumentsPage` through `DocumentsRoute`: rifinitura 2,
+  G-792 «Atti sono il prodotto, documenti sono il materiale», so it is not the acts' page. Four `PageTabs` in `?vista=`:
+  «Per pratica» and «Da smistare» list the files of every practice, grouped by practice, the newest first
+  (`DocumentsAcross`: `GET /work/documents` with no practice, `folder=` for the unsorted ones, «Mostra altri documenti»
+  for the next page), each leading to its practice's «Documenti» tab, «Modelli» is `DocumentTemplatesPanel`,
+  «Analizza un testo» leads to the analysis, now at `/documents/analizza` (`documentsPaths.ts`); online `DocumentsRoute`
+  draws the analysis only if the app's local server does not answer in time — neither page is the web's (`surfaces.ts`),
+  and the page is behind Work's gate (`WorkRoute`, absent → the analysis). «Ricerca» is lit on the analysis only)
   (`DocumentReviewPage`, «Analizza documento»: citations found in a TXT/Markdown/HTML/DOCX the
   user chooses or drops on the box, or pastes in «Oppure incolla il testo» (`PasteBox`, plain text, two million
   characters at most, read as a TXT file, titled «Testo incollato») — read in the browser (`documentFile.ts`), never
@@ -520,7 +527,7 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   `DecisionPreviewDialog` (with `useListDecisionPreview`, its own file), the preview a list opens on a decision (see «A
   decision in a list opens its preview» below);
   `DecisionTextView`: a court decision's text; `DecisionReadingSurface`: the same text with the
-  reader's marks and the norms it cites as links; `DecisionDownloads`: its two PDF buttons; `DecisionResultList`, the Cassazione's decisions for an
+  reader's marks and the norms it cites as links; `useDecisionDownloads`: its PDFs, as entries of its «Altre azioni» (with the copies; «Aggiungi al dossier» in words beside it, «Apri sulla fonte» a link, R6); `DecisionResultList`, the Cassazione's decisions for an
   article or a topic, `EuCaseLawBlock`, the Union's courts' decisions that cite an article of a regulation or a directive, and `DecisionSearchTabView`, a topic search's window (or the phone's reader); design `docs/superpowers/specs/2026-10-01-sentenze-design.md`).
 - `components/layout/` — `Layout`, `Sidebar`, `PageFrame`, `frame.ts`. **The frame** (U1, L-46 and L-47, 5 Nov 2026:
   one frame, one reading measure, the room left over to columns): `Layout`'s content area is the window less its
@@ -1208,7 +1215,16 @@ checks the files; «termine calcolato» comes with wave 2 and its warning), and 
   from it (`Task.workEventId`, which `/api/tasks` does not send: the web learns it from `event.openTasks`) as «N compiti
   collegati», and the task lists leave them out (`withoutLinked`): a deadline and its task are one thing, not two. «Scadenziario»
   lists today's open events above its tasks; «Settimana» puts each day's events above its tasks, «Da guardare subito» (overdue or
-  undated events) first. «Per persona» and «Per area» (`AgendaFilters`, in the address: `?persona=` a member's id, `?area=`) filter the
+  undated events) first. **The days are the page's titles** (rifinitura 2, R10; `work/agendaWords.ts`): with Work a day's
+  group is headed «Oggi» or «Domani» with the day in full beside it («mercoledì 10 marzo»), any other day by its weekday
+  with its date (`dayTitle`; `TaskGroup` `title` and `second`), and «Scadenziario» opens with one sentence: the day in full
+  and the open hearings and terms that expire, «Udienze e termini: 1 scaduto, 2 entro sette giorni» (`agendaSentence`; it
+  names what it counts, since the tasks below are not in it). Online the planner's short headings («Oggi · lun 14», `blockHeading`) stay. **An event is
+  one row everywhere** (`WorkEventRow`: the Agenda, the practice's Quadro and Procedimenti): the day and the hearing's time,
+  the title opening its sheet, a quiet line (code and kind, the practice unless `showPractice={false}`, the norm of the
+  rule that computed the date — `useRuleReference`, the rules read once, `readRulesShared` — or «regola <code>»,
+  «perentorio», «regola non convalidata», the core's marks, «N compiti collegati», the priority, who answers for it), then
+  its `TermChip`, «da fissare» with no date, «fatto» once closed. «Per persona» and «Per area» (`AgendaFilters`, in the address: `?persona=` a member's id, `?area=`) filter the
   events; with one on, the tasks are not listed (they have neither). A person is a member of the firm (`useWorkMembers`, `GET
   /work/members`): the events he answers for, his own or his practice's (`answering`, the core's rule). No name of a person is
   written as text anywhere in Work (core #830, #836): a practice's, an event's and an impegno's responsible are members chosen
@@ -1250,7 +1266,16 @@ checks the files; «termine calcolato» comes with wave 2 and its warning), and 
   documento» with the letterhead, and «Nuovo da modello» in the practice's «Documenti»: `workTemplatesService.ts`,
   `types/workTemplates.ts`; the editor is Tiptap, loaded only when it opens, with the core's own nodes and no other
   (`editor/extensions.ts`), and `editor/templateJson.ts` turns its document into the core's tree: a new node goes in both
-  and in the core's `body.ts`), `documenti/` (the practice's
+  and in the core's `body.ts`; it writes on the editor's sheet with the editor's bar, below), `editor/` (the look of a
+  document being written, rifinitura 2, R11, G-794, G-819: `sheet.ts` the window, the table and the white sheet — white
+  in the dark too, with the document's black and Times, the only values not Pietra's; `EditorBar` the short bar, the few
+  commands of every day in view as data (`commands`), the rest behind «⋯» (`more`, `onAllCommands` for the engine's own),
+  the state of the saving in the caller's words (`status`, `statusTone`) and the counter at its right end;
+  `CharacterCounter` and `characterCount.ts` the count against the limit of D.M. 110/2023 — characters without spaces of
+  the limit the server gives (`Editing.limit`, core spec 2026-12-14-work-document-editor §7), drawing nothing until both
+  are there, amber from nine tenths, red over it with art. 5, the limit only a reference with no value of the case; it
+  never blocks. The bar and the counter draw, the caller acts: the templates' editor and the documents' (`documenti/editor/`)
+  import them), `documenti/` (the practice's
   «Documenti»: its own client and types, `workDocumentsService.ts` and `types/workDocuments.ts`; the files travel through
   `legalFetch`; a Word file's preview is the core's HTML in a frame with an empty `sandbox` and a policy that fetches
   nothing, an image is drawn only from bytes whose signature says it is one). An area's session works in its folder
@@ -1436,12 +1461,21 @@ the window is pointed at this very text (`useFindWindowScopedTo(…, exact)`), e
 uses the same two functions, and they must stay byte-identical or annotations
 made on one surface stop appearing on the other.
 
-**The act's heading line** (F11, collaudo T166): in the «lettura pulita» (a computer's search) the act has no head of its
-own, so one line over its row of commands (`ActCommandBar`'s `head`, `[data-act-head-line]`) says the act's estremi
-(`actIdentity`, only when they carry a date or a number and differ from the tab's name: a bare «c.c.» says nothing) and
-the open article's version, drawn there by its toolbar (`ActHeadSlots.headStatus`).
+**The article's frontispiece** (R1, G-808; F11, collaudo T166): in the «lettura pulita» (a computer's search) the act has
+no head of its own. The article that hosts the act's row of commands opens its page on a frontispiece over the rubrica
+(`[data-article-front]`, out of the text's root: rule 23): the act's name small, with its estremi (`ActHeadSlots.front`;
+`actIdentity`, only when they carry a date or a number and differ from the name: a bare «c.c.» adds nothing), and under
+it the article's version, drawn there by its toolbar (`ActHeadSlots.headStatus`, the place the article gives with
+`setHeadStatus`): under the rubrica, over a rule, in a place of the page's own between two blocks of the text
+(`search/TextSlot.tsx`, `data-reader-slot`, put back after every redraw), or in the frontispiece when there is no
+rubrica. A window names its source in its frame and has none.
 The version's day is written in words at every width («In vigore dal 17 luglio 2024»): the phone's figures («17/7/2024»,
 LC70) read as a second format and are gone.
+
+**A decision's «A margine»** (R6) is the same column of voices (`DecisionReadingSurface`): Estremi, Passaggi chiave,
+Le tue note, Glosse, Evidenziazioni, the same for every court; closed but the Estremi (in a window it stands over the
+text) and remembered for the session; «Glosse» is the discussion (opened it opens and comes into view, closed it closes
+the discussion), and a note written from the text opens «Le tue note».
 
 **The article's page** (refinement 2, R4 and R5; G-811, G-812, G-740). **«A margine»** is one column of voices, never
 tabs (`MarginVoice`: a heading that holds its toggle, its count beside the title, its body kept while closed):
@@ -1465,7 +1499,10 @@ sight beside the text (`marginAtSide`: the sheet's column, a window's shared pla
 «Le tue note» and a sign's notes or glosses read there; under the text the margin is a screen away, so the note's
 editor (`AnnotationMargin`, its sheet on a phone) and the block's sheet stay where the words are, and the voice writes
 free notes only. The whole index of the case law is `CaseLawSection` under the text, in the text's column: the voice
-opens it («Cerca le decisioni») and says when it is open (`open`, `onOpenChange`; closed by the page the section is not
+opens it («Cerca le decisioni»; for an act of the Republic, after a second of reading and once a session for each article, the
+first three decisions of the Cassazione and «Tutte le N» take the command's place, R3 G-810: `caseLaw/CaseLawPreview.tsx`,
+the index's own cached first page, a voice closed or out of sight asking nothing, the answer kept for the page load
+(`caseLawPreviewMemory.ts`, forgotten at logout); none found or the court not answering, the command again) and says when it is open (`open`, `onOpenChange`; closed by the page the section is not
 drawn, and closed from its own heading the focus goes back to the voice); opened or closed from either place it is
 remembered for the host (`caseLaw/caseLawOpen.ts`); in a window, too narrow for an index under its text, the index is
 the voice itself. A voice asked for from elsewhere (a sign in the text, a tool, «Testo alla data…», a phone's «⋯») is
@@ -1487,7 +1524,10 @@ entries of «Altre azioni» after the article's own; a window keeps its «Chiudi
 gutter** is its inset (`--banco-inset`: 32 px, 64 px from 1100 px), and from 1100 px a printed comma number hangs in
 it, outside the text's left edge (`spike/banco.css`: the text's own marker, moved; no character added, rule 23) — in an
 article whose numbers all fit it: the renderer marks a comma whose number does not («1-quater.»: `data-marker-long`,
-`GUTTER_MARKER` in `articleRender.ts`), and such an article keeps every number in the text.
+`GUTTER_MARKER` in `articleRender.ts`), and such an article keeps every number in the text. The commi the act prints no number for get the core's ordinals in the same place (R2, G-809): `commaOrdinals`
+writes `data-comma` on a comma block only when the core's `commi` (contract 2.1.0) give every comma's start on a block's
+first word and its first characters match the text — all or none, never for an article of one comma — and the
+stylesheet draws it with `content` (`spike/banco.css`): no character of the text (rule 23).
 
 **«Considerando»** (`/considerando?tipo=…&anno=…&numero=…&n=26`, `components/features/recitals/RecitalsPage`; the reading
 alone of the core's spec `2026-11-17-eu-recitals-design.md`): the recitals of a regulation or a directive of the Union,
@@ -2531,10 +2571,12 @@ entry always passes the surface. The personal files are not filtered
 either: the .txt export and the PDF «Con le mie evidenziazioni e note» list the anchors that no
 longer land (the PDF under «Non ritrovate nel testo attuale»), like the account export — the user's
 own data (decided by the owner, 8 Oct 2026).
-**Downloads** (`DecisionDownloads`, among `DecisionView`'s actions for a found decision):
+**Downloads** (`useDecisionDownloads`, entries of `DecisionView`'s «Altre azioni sulla decisione» for a found decision):
 «Scarica PDF» is a PDF of ours (`decisionPdf.ts`: `decisionPdfModel` is pure,
 `writeDecisionPdf` draws it with jsPDF through `utils/pdfWriter.ts`, the page layout the
-dossier's PDF shares; the button waits with the `Button` spinner while jsPDF loads), optionally «Con le mie evidenziazioni e note» (placed by `resolveAnchors`
+dossier's PDF shares; while jsPDF loads or the court's file comes, the menu’s trigger turns into a spinner and a live line
+says «Preparazione del PDF…»); «Scarica PDF con le mie evidenziazioni e note», an entry of its own, reads the reader's
+marks first (placed by `resolveAnchors`
 over the same projection; free notes follow the text; anchors that no longer land are listed under
 «Non ritrovate nel testo attuale», switchable with the `includeUnmatched` option of
 `decisionPdfModel`); «PDF originale della Corte», for the Cassazione only, is the court's own file
@@ -3256,7 +3298,8 @@ Duplicating any of these is a defect, not a shortcut.
   (50 answers, least recently used out; a failure is not kept; `clearDecisionCache` at logout). `utils/workspaceOrigin.ts` — the id of the results area
   (`WORKSPACE_AREA_ID`) and its rectangle, which the find window and the row of windows are placed against.
 - `utils/decisionLinks.ts` — the addresses of court decisions (`decisionPath`,
-  `parseDecisionPath`, `decisionKey`, `identityFromKey` and `isDecisionKey`, which read a key back) and their names (`formatDecisionHeading`,
+  `parseDecisionPath`, `decisionKey`, `identityFromKey` and `isDecisionKey`, which read a key back) and their names (`formatDecisionHeading`, whose parts `decisionHeadingParts` gives to the decision's frontispiece — the
+  court and its section over the title «Sentenza n. 31310/2024», the days under a rule, R6 —,
   `formatDecisionCitation`, and `formatDecisionShort` — «Cass. civ., sez. un., n.
   31310/2024 · Rv. …», for chips and lists — both pinned to
   `conventions/sources/golden.json`). The courts of the Union (`corte_giustizia_ue`,
@@ -3463,6 +3506,8 @@ Duplicating any of these is a defect, not a shortcut.
   an optional article to focus, which `SearchPanel` focuses even inside a
   range). `SearchPanel` still reads the older `?share=`. `articleDeepLinkValue(norma_data)` is an article's value
   (`searchParamsOfArticle` + `encodeSearchDeepLink`), the same as its «Condividi link».
+  `?voce=glosse` beside it asks that article's glosses open (`articleGlossesPath`, the app's «Vedi tutta la
+  discussione», T188): read once by the article the address names (`addressAsksGlosses`), then taken off the address.
 - `hooks/useReadingAddress.ts` — **the reading's address** (F5, collaudo T166): the article an act shows on the search
   page (`PracticeActBlock`, when it is the one act drawn: in the tabs or alone) is written into the address as
   `/?norma=…`; the first in place (`replace`), each next one a step of its own (`push`), so a reload opens it again,

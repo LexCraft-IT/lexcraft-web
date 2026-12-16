@@ -181,6 +181,8 @@ const SECTION_PAGES = [
   'features/merlt/graph/page/GraphExplorerPage.tsx',
   // Public, outside the layout, in the same frame since M1: the title at the column's edge, the text narrow.
   'pages/CreditsPage.tsx',
+  // The privacy notice, public, in the credits' frame (T196).
+  'pages/PrivacyPage.tsx',
 ];
 
 describe('the section pages (W2)', () => {

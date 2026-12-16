@@ -8,6 +8,7 @@ import { Button } from '../../ui/Button';
 import { Expand } from '../../ui/Expand';
 import { CARD_RADIUS, CONTROL_BORDER, CONTROL_RADIUS } from '../../ui/controlStyles';
 import { cn } from '../../../lib/utils';
+import { useDossierWords } from '../../../hooks/useDossierWords';
 
 type ToastType = 'success' | 'error' | 'info' | 'warning';
 
@@ -54,6 +55,7 @@ const NO_ANSWER = 'La connessione non risponde';
  * dossier.
  */
 export function ImportDossierPanel({ check, onClose, onOpen, showToast, className }: Props) {
+  const dossierWords = useDossierWords();
   // The preview stays drawn while the space closes; a new check (the same file chosen again) starts afresh.
   const [shown, setShown] = useState(check);
   const [round, setRound] = useState(0);
@@ -69,7 +71,7 @@ export function ImportDossierPanel({ check, onClose, onOpen, showToast, classNam
       open={check !== null}
       onClose={busy ? undefined : onClose}
       role="region"
-      aria-label="Importa una pratica"
+      aria-label={dossierWords.importOne}
       className={cn('bg-card', CARD_RADIUS, CONTROL_BORDER, className)}
     >
       {shown && (
@@ -84,6 +86,7 @@ function ImportBody({ check, busy, setBusy, onClose, onOpen, showToast }: Omit<P
   busy: boolean;
   setBusy: (busy: boolean) => void;
 }) {
+  const dossierWords = useDossierWords();
   const importDossier = useAppStore((s) => s.importDossier);
   const { dossier, discarded, fromLink } = check;
   const total = dossier.items.length;
@@ -115,11 +118,11 @@ function ImportBody({ check, busy, setBusy, onClose, onOpen, showToast }: Omit<P
     setBusy(false);
     setProgress(null);
     if (!outcome) {
-      setResult({ message: 'Impossibile importare la pratica: errore server', type: 'error', dossierId: prior?.id });
+      setResult({ message: dossierWords.cannotImport, type: 'error', dossierId: prior?.id });
       return;
     }
     if ('refused' in outcome) {
-      setResult({ message: `Pratica non importata. ${outcome.refused}`, type: 'error' });
+      setResult({ message: `${dossierWords.notImported} ${outcome.refused}`, type: 'error' });
       return;
     }
     const sum: Tally = {
@@ -135,7 +138,7 @@ function ImportBody({ check, busy, setBusy, onClose, onOpen, showToast }: Omit<P
       const why = outcome.stopped === 'network' ? 'Connessione persa' : `Import interrotto, ${SLOW_DOWN.toLowerCase()}`;
       const notYet = total - sum.next;
       setResult({
-        message: `${why}: ${plural(sum.imported, 'voce entrata', 'voci entrate')} su ${total}, ${notYet} non ancora ${notYet === 1 ? 'importata' : 'importate'}. «Riprendi» continua dalle voci rimaste, nella stessa pratica.`,
+        message: `${why}: ${plural(sum.imported, 'voce entrata', 'voci entrate')} su ${total}, ${notYet} non ancora ${notYet === 1 ? 'importata' : 'importate'}. «Riprendi» continua dalle voci rimaste, ${dossierWords.sameOne}.`,
         type: 'warning',
         dossierId: sum.id,
         resumable: true,
@@ -156,7 +159,7 @@ function ImportBody({ check, busy, setBusy, onClose, onOpen, showToast }: Omit<P
   const entered = (tally?.imported ?? 0) + (progress?.done ?? 0);
   const running = progress?.waiting
     ? `${plural(entered, 'voce entrata', 'voci entrate')} su ${total}. ${progress.reason === 'network' ? NO_ANSWER : SLOW_DOWN}: aspetto e riprovo da solo.`
-    : `Importo la pratica: ${plural(entered, 'voce entrata', 'voci entrate')} su ${total}…`;
+    : `${dossierWords.importing}: ${plural(entered, 'voce entrata', 'voci entrate')} su ${total}…`;
   const left = total - (tally?.next ?? total);
 
   return (
@@ -164,10 +167,10 @@ function ImportBody({ check, busy, setBusy, onClose, onOpen, showToast }: Omit<P
       <div>
         <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-slate-50">
           <FolderInput size={18} aria-hidden className="text-slate-500 dark:text-slate-400" />
-          Importa una pratica
+          {dossierWords.importOne}
         </h2>
         {/* Only a link was shared by someone: a file is the user's own. */}
-        {fromLink && <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Qualcuno ha condiviso una pratica con te</p>}
+        {fromLink && <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{dossierWords.sharedWithYou}</p>}
       </div>
 
       <div className={cn('space-y-2 bg-slate-50 p-4 dark:bg-slate-800/50', CARD_RADIUS)}>
@@ -205,7 +208,7 @@ function ImportBody({ check, busy, setBusy, onClose, onOpen, showToast }: Omit<P
             <Button ref={result.dossierId ? undefined : nextRef} type="button" variant="quiet" onClick={onClose}>Chiudi</Button>
             {result.dossierId && (
               <Button ref={result.resumable ? undefined : nextRef} type="button" variant={result.resumable ? 'secondary' : 'primary'} onClick={() => onOpen(result.dossierId!)}>
-                Apri la pratica
+                {dossierWords.openIt}
               </Button>
             )}
             {result.resumable && (

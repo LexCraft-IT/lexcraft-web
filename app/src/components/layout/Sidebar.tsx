@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { MenuSurface } from '../ui/MenuSurface';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence, LayoutGroup, useReducedMotion } from 'framer-motion';
-import { ArrowUpRight, Bookmark, GraduationCap, Plug, Search, Users, BellRing, Folder, FolderOpen, CalendarCheck, MessagesSquare, Clock, Moon, Sun, Settings, LogOut, Shield, Keyboard, Scale, Network, ScrollText, Bug, Repeat, ChartColumn, Layers, ClipboardCheck, PanelLeftClose, PanelLeftOpen, PenLine, Route, LayoutDashboard, BookUser, Banknote, ShieldCheck, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, FileText, Bookmark, Download, GraduationCap, Plug, Search, Users, BellRing, Folder, FolderOpen, CalendarCheck, MessagesSquare, Clock, Moon, Sun, Settings, LogOut, Shield, Keyboard, Scale, Network, ScrollText, Bug, Repeat, ChartColumn, Layers, ClipboardCheck, PanelLeftClose, PanelLeftOpen, PenLine, Route, LayoutDashboard, BookUser, Banknote, ShieldCheck, LockKeyhole, type LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { isMerltEnabled } from '../../features/merlt/featureFlag';
 import { isMerltGraphEnabled } from '../../features/merlt/graph/featureFlag';
@@ -31,6 +31,7 @@ import { corpusPractices } from '../../utils/practice';
 import { todayCountLabel } from '../features/planner/taskDates';
 import { useWorkStatus } from '../features/work/useWorkStatus';
 import { useShownHere, useSurface } from '../../hooks/useSurface';
+import { APP_DOWNLOAD, useDownloadShownHere } from '../features/download/appDownload';
 import { pathShownOn } from '../../config/surfaces';
 import { useCoursesSwitch } from '../features/studia/corsi/coursesSwitch';
 import { useTracesSwitch } from '../features/studia/tracce/tracesSwitch';
@@ -443,6 +444,8 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
   const gestionale = useWorkStatus().state === 'present';
   // Where each function lives (`config/surfaces.ts`): the user menu's entries ask it; the entries' links ask it themselves.
   const shown = useShownHere();
+  // T198: «Scarica l’app» in the user menu, on the web only and once the surface is known.
+  const downloadShown = useDownloadShownHere();
   // The desktop app is Work alone (G-788): no switcher, Learn and the Forum open in the browser from the bar's foot.
   const surface = useSurface() ?? 'web';
   const inApp = surface === 'app';
@@ -669,7 +672,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
             {section === 'gymnasium' && (
               <>
                 {/* The three of every section (Luca 27-11): the search, Learn's own to-do list (LC130), the study dossiers. */}
-                {searchEntry('Ricerca', ['/rassegne', '/documents', '/considerando', '/provvedimenti'])}
+                {searchEntry('Ricerca', ['/rassegne', '/documents/analizza', '/considerando', '/provvedimenti'])}
                 <NavItem to="/learn/attivita/scadenziario" activeOn={['/learn/attivita']} icon={CalendarCheck} label="Attività" onClick={closeMobile} badgeCount={studyTodayCount} badgeLabel={todayCountLabel(studyTodayCount)} layout={layout} />
                 {shown('studyDossiers') && <NavItem to="/pratiche" icon={Folder} label="Dossier di studio" shortLabel="Dossier" onClick={closeMobile} id="tour-nav-dossier" layout={layout} />}
                 <div aria-hidden className={cn("h-px bg-slate-200 dark:bg-slate-700", layout === 'rail' ? "mx-auto w-6" : "my-1.5 w-full")} />
@@ -695,8 +698,10 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
                     giorni» and «Lista d'ingresso» are tabs of Work's page (`OpusPage`), «Rassegne» a link of the search page (LC8). */}
                 {/* The practices first: the app's first page (G-789). On the web this section is «Ricerca», its search alone. */}
                 {shown('practices') && <NavItem to="/pratiche" icon={Folder} label="Pratiche" onClick={closeMobile} id="tour-nav-dossier" layout={layout} />}
+                {/* The practices' material (rifinitura 2, G-792: not the acts'), the app's alone (`surfaces.ts`). */}
+                {shown('documents') && <NavItem to="/documents" icon={FileText} label="Documenti" onClick={closeMobile} layout={layout} />}
                 {gestionale && <NavItem to="/work/quadro" activeOn={['/work/registro', '/work/depositi', '/work/impostazioni']} icon={LayoutDashboard} label="Quadro" onClick={closeMobile} layout={layout} />}
-                {searchEntry('Ricerca', ['/rassegne', '/documents', '/considerando', '/provvedimenti'])}
+                {searchEntry('Ricerca', ['/rassegne', '/documents/analizza', '/considerando', '/provvedimenti'])}
                 <NavItem to="/work/scadenziario" activeOn={['/work/prossimi', '/work/mese', '/work/ingresso', '/work/cestino']} icon={CalendarCheck} label="Agenda" onClick={closeMobile} badgeCount={todayCount} badgeLabel={todayCountLabel(todayCount)} layout={layout} />
                 {/* The gestionale's other places (phase 0 of the Work UI plan): where the core answers `/api/work/status` only. */}
                 {gestionale && (
@@ -706,10 +711,10 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
                   </>
                 )}
                 {/* Luca 28-11: no Pseudonimizzatore and no Grafo delle pratiche on the web — they are the desktop app's (D-324);
-                    no «Analizza documento» — it is on the Scrivania, `/documents` stays as «Rivedi il documento»'s page. */}
+                    no «Analizza documento» — it is on the Scrivania, `/documents/analizza` stays as «Rivedi il documento»'s page. */}
               </>
             )}
-            {section === 'academia' && searchEntry('Ricerca', ['/rassegne', '/documents', '/considerando', '/provvedimenti'])}
+            {section === 'academia' && searchEntry('Ricerca', ['/rassegne', '/documents/analizza', '/considerando', '/provvedimenti'])}
             {section === 'academia' && showAssistant && (
               <>
                 <NavItem to="/labs" end activeOn={['/labs/contribuisci', '/labs/valida']} icon={Scale} label="Assistente" onClick={closeMobile} layout={layout} />
@@ -722,7 +727,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
               <>
                 {/* The three of every section (Luca 27-11): the search, the Forum's own to-do list (the «forum» tasks: what is
                     owed to the community), the public dossiers; then the Community. */}
-                {searchEntry('Ricerca', ['/rassegne', '/documents', '/considerando', '/provvedimenti'])}
+                {searchEntry('Ricerca', ['/rassegne', '/documents/analizza', '/considerando', '/provvedimenti'])}
                 <NavItem to="/forum/attivita/scadenziario" activeOn={['/forum/attivita']} icon={CalendarCheck} label="Attività" onClick={closeMobile} badgeCount={forumTodayCount} badgeLabel={todayCountLabel(forumTodayCount)} layout={layout} />
                 <NavItem to="/forum" end icon={FolderOpen} label="Dossier pubblici" onClick={closeMobile} badgeCount={forumNotifications.total - (forumNotifications.community ?? 0)} layout={layout} />
                 <div aria-hidden className={cn("h-px bg-slate-200 dark:bg-slate-700", layout === 'rail' ? "mx-auto w-6" : "my-1.5 w-full")} />
@@ -920,10 +925,27 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
                   <ScrollText size={16} />
                   Crediti
                 </button>
+                {/* bare-button: a row of the user menu, drawn as its neighbours («Crediti» above). */}
+                <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(() => navigate('/privacy'))} className={menuItemClass}>
+                  <LockKeyhole size={16} />
+                  Privacy
+                </button>
                 {shown('connectAiApp') && (
                 <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(() => navigate('/collega-app'))} className={menuItemClass}>
                   <Plug size={16} />
                   Collega un'app AI
+                </button>
+                )}
+                {downloadShown && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  tabIndex={-1}
+                  onClick={fromMenu(() => window.open(APP_DOWNLOAD.page, '_blank', 'noopener,noreferrer'))}
+                  className={menuItemClass}
+                >
+                  <Download size={16} />
+                  Scarica l’app
                 </button>
                 )}
                 <div role="separator" className="mx-3 my-1 h-px bg-slate-200 dark:bg-slate-700" />

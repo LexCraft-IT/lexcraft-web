@@ -56,6 +56,12 @@ const AMBIGUOUS = {
   ],
 } satisfies FetchDecisionAnswer;
 
+/** «Altre azioni» (R6): the citation, the link and the downloads are its entries. */
+function more(name: string) {
+  fireEvent.click(screen.getByRole('button', { name: 'Altre azioni sulla decisione' }));
+  fireEvent.click(screen.getByRole('menuitem', { name }));
+}
+
 function view(answer: FetchDecisionAnswer | null, props: Partial<DecisionViewProps> = {}) {
   const handlers = { onRetry: vi.fn(), onChooseCandidate: vi.fn(), onOpenPalette: vi.fn() };
   const utils = render(<DecisionView answer={answer} reference={REF} {...handlers} {...props} />);
@@ -69,7 +75,10 @@ beforeEach(() => {
 describe('DecisionView', () => {
   it('shows the decision, its notice and its source', () => {
     view(FOUND);
-    expect(screen.getByText(/Sez\. VII penale · Sentenza n\. 99999\/2024/)).toBeInTheDocument();
+    // The frontispiece (R6): the court and its section over the title, the title the decision's own name.
+    expect(screen.getByText('Corte di cassazione')).toBeInTheDocument();
+    expect(screen.getByText('Sez. VII penale')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 4, name: 'Sentenza n. 99999/2024' })).toHaveAccessibleDescription(/Corte di cassazione.*Sez\. VII penale/);
     expect(screen.getByText(/la Sez\. VII indicata è quella penale/)).toBeInTheDocument();
     expect(screen.getByText(/Fonte: Corte di cassazione/)).toBeInTheDocument();
   });
@@ -101,14 +110,14 @@ describe('DecisionView', () => {
 
   it('copies the citation as lawyers write it', async () => {
     view(FOUND);
-    fireEvent.click(screen.getByRole('button', { name: 'Copia citazione' }));
+    more('Copia citazione');
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith('Cass. pen., sez. VII, sent. dep. 12 marzo 2024, n. 99999');
     expect(await screen.findByText('Citazione copiata')).toBeInTheDocument();
   });
 
   it('copies a link to the decision on this site', async () => {
     view(FOUND);
-    fireEvent.click(screen.getByRole('button', { name: 'Copia collegamento' }));
+    more('Copia collegamento');
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith(`${window.location.origin}/sentenze/cassazione-penale/99999/2024`);
     expect(await screen.findByText('Collegamento copiato')).toBeInTheDocument();
   });
@@ -122,7 +131,7 @@ describe('DecisionView', () => {
     setUp();
     view(FOUND);
     for (const name of ['Copia citazione', 'Copia collegamento']) {
-      fireEvent.click(screen.getByRole('button', { name }));
+      more(name);
       expect(await screen.findByText('Copia non riuscita')).toBeInTheDocument();
     }
     expect(screen.queryByText('Citazione copiata')).toBeNull();
@@ -143,10 +152,19 @@ describe('DecisionView', () => {
     expect(await screen.findByText('Già presente in «Pratica»')).toBeInTheDocument();
   });
 
+  it('holds the copies and the downloads in «Altre azioni», the dossier in words beside it (R6)', () => {
+    view(FOUND);
+    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni sulla decisione' }));
+    expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual([
+      'Copia citazione', 'Copia collegamento', 'Scarica PDF', 'Scarica PDF con le mie evidenziazioni e note', 'PDF originale della Corte',
+    ]);
+    expect(screen.getByRole('button', { name: 'Aggiungi al dossier' })).toBeInTheDocument();
+  });
+
   it('draws the actions it is given beside its own', () => {
     view(FOUND, { actions: <button>Altra azione</button> });
     expect(screen.getByRole('button', { name: 'Altra azione' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Copia citazione' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Altre azioni sulla decisione' })).toBeInTheDocument();
   });
 
   it('draws the text slot in place of the plain text, only when the decision has a text', () => {
@@ -185,12 +203,16 @@ describe('DecisionView', () => {
 
   it('a decision without its text shows its particulars and why, and no text block', () => {
     const { container } = view(WITHHELD);
-    expect(screen.getByText(/Sez\. III civile · Ordinanza n\. 99999\/2024/)).toBeInTheDocument();
+    expect(screen.getByText('Sez. III civile')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 4, name: 'Ordinanza n. 99999/2024' })).toBeInTheDocument();
     expect(screen.getByText(
       'Testo non disponibile presso la fonte: la Corte di cassazione lo indica come in fase di oscuramento dei dati personali.',
     )).toBeInTheDocument();
     expect(container.querySelector('.vlx-decision')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Copia citazione' })).toBeInTheDocument();
+    // Without a text, no PDF of ours: the menu keeps the copies and the court's own PDF.
+    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni sulla decisione' }));
+    expect(screen.getByRole('menuitem', { name: 'Copia citazione' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Scarica PDF' })).toBeNull();
   });
 
   it('quotes a cited section as text, never as markup', () => {
@@ -273,7 +295,7 @@ describe('DecisionView', () => {
   it('keeps 44px touch targets on mobile on its buttons and on the links to choose from', () => {
     const target = ['min-h-[44px]', 'md:min-h-0'];
     const found = view(FOUND);
-    for (const name of ['Copia citazione', 'Copia collegamento', 'Aggiungi al dossier']) {
+    for (const name of ['Altre azioni sulla decisione', 'Aggiungi al dossier']) {
       expect(screen.getByRole('button', { name })).toHaveClass(...target);
     }
     found.unmount();
@@ -299,7 +321,7 @@ describe('DecisionView', () => {
 });
 
 describe('DecisionView in a dossier\'s «Lettura» (LC55)', () => {
-  it('«Aggiungi a questa pratica» adds to that dossier without the popover; a second time says it is there', async () => {
+  it('«Aggiungi a questo dossier» adds to that dossier without the popover; a second time says it is there', async () => {
     const { appStore } = await import('../../../store/useAppStore');
     const { ReadingHostContext } = await import('../practice/readingHost');
     const addToDossier = vi.fn();
@@ -311,19 +333,19 @@ describe('DecisionView in a dossier\'s «Lettura» (LC55)', () => {
       </ReadingHostContext.Provider>,
     );
     expect(screen.queryByRole('button', { name: 'Aggiungi al dossier' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi a questa pratica' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi a questo dossier' }));
     expect(screen.queryByTestId('popover')).toBeNull();
     expect(addToDossier).toHaveBeenCalledWith('dos-1', expect.objectContaining({ corte: 'cassazione', numero: 99999, anno: 2024 }), 'sentenza');
     expect(await screen.findByText('Aggiunta a «Ricorso Rossi»')).toBeInTheDocument();
     appStore.setState({
       dossiers: [{ id: 'dos-1', title: 'Ricorso Rossi', createdAt: '', items: [{ id: 's', addedAt: '', type: 'sentenza', data: { ...REF, etichetta: 'x' } }] }],
     } as never);
-    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi a questa pratica' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi a questo dossier' }));
     expect(addToDossier).toHaveBeenCalledTimes(1);
     expect(await screen.findByText('Già presente in «Ricorso Rossi»')).toBeInTheDocument();
   });
 
-  it('«Aggiungi a questa pratica» is 14 px there, as the rows\' commands (the tests of 16-11); the Corpus keeps 12', async () => {
+  it('«Aggiungi a questo dossier» is 14 px there, as the rows\' commands (the tests of 16-11); the Corpus keeps 12', async () => {
     const { appStore } = await import('../../../store/useAppStore');
     const { ReadingHostContext } = await import('../practice/readingHost');
     appStore.setState({ dossiers: [{ id: 'dos-1', title: 'Ricorso Rossi', createdAt: '', items: [] }] });
@@ -333,8 +355,8 @@ describe('DecisionView in a dossier\'s «Lettura» (LC55)', () => {
         <DecisionView answer={FOUND} reference={REF} {...handlers} />
       </ReadingHostContext.Provider>,
     );
-    expect(screen.getByRole('button', { name: 'Aggiungi a questa pratica' })).toHaveClass('text-sm/5');
-    expect(screen.getByRole('button', { name: 'Aggiungi a questa pratica' })).not.toHaveClass('text-xs/5');
+    expect(screen.getByRole('button', { name: 'Aggiungi a questo dossier' })).toHaveClass('text-sm/5');
+    expect(screen.getByRole('button', { name: 'Aggiungi a questo dossier' })).not.toHaveClass('text-xs/5');
     hosted.unmount();
     render(<DecisionView answer={FOUND} reference={REF} {...handlers} />);
     expect(screen.getByRole('button', { name: 'Aggiungi al dossier' })).toHaveClass('text-xs/5');
@@ -359,8 +381,11 @@ describe('DecisionView, a judgment of the ECtHR', () => {
 
   it('names the judgment in Italian, says which language the text is in, and tells the browser', () => {
     const { container } = view(JUDGMENT, { reference: EDU });
-    expect(screen.getByRole('heading', { level: 4 })).toHaveTextContent(
-      "Corte europea dei diritti dell'uomo · Sez. II · Sentenza · pronunciata l'8 gennaio 2013 · Alfa e altri c. Italia · ricorsi riuniti, primo n. 43517/09 · ECLI:CE:ECHR:2013:0108JUD004351709");
+    // On the frontispiece the case's name is the title; the rest under it.
+    expect(screen.getByText("Corte europea dei diritti dell'uomo")).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 4 })).toHaveTextContent('Alfa e altri c. Italia');
+    expect(container.querySelector('[data-decision-state]')).toHaveTextContent(
+      "Sentenza · pronunciata l'8 gennaio 2013 · ricorsi riuniti, primo n. 43517/09 · ECLI:CE:ECHR:2013:0108JUD004351709");
     expect(container.querySelector('[data-decision-language]')).toHaveTextContent(
       'Testo originale in francese. La Corte pubblica le sentenze in inglese o in francese: qui non sono riprodotte traduzioni.');
     // an element around the text, with no character of its own (root rule 23)
@@ -373,9 +398,9 @@ describe('DecisionView, a judgment of the ECtHR', () => {
 
   it('copies the citation, which carries the case\'s name, and the link with the day', () => {
     view(JUDGMENT, { reference: EDU });
-    fireEvent.click(screen.getByRole('button', { name: 'Copia citazione' }));
+    more('Copia citazione');
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith('Corte EDU, sez. II, sent. 8 gennaio 2013, Alfa e altri c. Italia, ric. n. 43517/09 e altri');
-    fireEvent.click(screen.getByRole('button', { name: 'Copia collegamento' }));
+    more('Copia collegamento');
     expect(navigator.clipboard.writeText).toHaveBeenLastCalledWith(`${window.location.origin}/sentenze/corte-edu/43517/2009?data=2013-01-08`);
   });
 
