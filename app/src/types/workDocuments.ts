@@ -52,7 +52,8 @@ export interface WorkDocumentsPage {
 
 /** `folder` is that folder and the ones inside it; the empty one is «Da smistare» alone. */
 export interface WorkDocumentQuery {
-  practice: string;
+  /** Left out: every practice's (the app's «Documenti»); `folder` then only the empty one, «Da smistare». */
+  practice?: string;
   folder?: string;
   trashed?: boolean;
   cursor?: string;
