@@ -57,6 +57,11 @@ describe('MeasureView', () => {
     expect(screen.queryByText(/Data del documento/)).toBeNull();
   });
 
+  it('keeps a source\'s title that names its object, the day in it or not', () => {
+    view({ ...FOUND, attributi: { ...FOUND.attributi, titolo: 'Ordinanza ingiunzione nei confronti di Alfa - 30 marzo 2023' } } as FetchMeasureAnswer);
+    expect(screen.getByText('Ordinanza ingiunzione nei confronti di Alfa - 30 marzo 2023')).toBeTruthy();
+  });
+
   it('never draws a link to a source that is not https', () => {
     view({ ...FOUND, fonte: { nome: 'Garante', url: 'javascript:alert(1)' } } as FetchMeasureAnswer);
     expect(screen.queryByRole('link', { name: /Apri sulla fonte/ })).toBeNull();

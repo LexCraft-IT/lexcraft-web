@@ -1025,9 +1025,6 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     const notesSpace = (
         <NotesPeekPanel
             isOpen={marginPanel || notesOpen}
-            // In the margin the field opens when asked (the bar's «Note», a selection, «Scrivi una nota»), never empty.
-            // (`notesOpen` is the voice's own state in the margin: open by default, not a request for the field.)
-            composerAsked={!marginPanel && notesOpen}
             emptyText={marginPanel ? 'Nessuna. Seleziona un passo e premi Nota: la vedi solo tu.' : undefined}
             annotations={allPanelAnnotations}
             articleLabel={shortNorm(norma_data)}

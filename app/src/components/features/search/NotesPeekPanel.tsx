@@ -29,9 +29,6 @@ export interface NotesPeekPanelProps {
     focusOnAnchor?: boolean;
     /** Spike (scrivania): «Vai al passo» on a note anchored to the text (the block's space has it today): shows its words. */
     onGoToNote?: (id: string) => void;
-    /** In the margin (R4): the field is shown only when asked — «Nota», a selection, «Scrivi una nota» — never by
-     *  default (Guglielmo, 16 Dec: an empty field with «Salva» always open). Outside the margin it always is. */
-    composerAsked?: boolean;
 }
 
 /**
@@ -71,7 +68,6 @@ function PeekBody({
     emptyText = 'Nessuna nota su questo articolo.',
     focusOnAnchor = false,
     onGoToNote,
-    composerAsked = false,
 }: BodyProps) {
     const inTab = useContext(InTab);
     const { editingId, editingText, setEditingText, startEdit, commitEdit, cancelEdit } = useNoteEditing(annotations, onUpdateNote);
@@ -102,7 +98,10 @@ function PeekBody({
         if (!trimmed) return;
         onAddNote(trimmed);
         setComposerText('');
-        composerRef.current?.focus();
+        // A free note saved: the field closes (in the margin); a note on a passage closes with its anchor. Either way
+        // the focus goes to the list, never to the page (Esc would no longer reach the space).
+        setFreeNote(false);
+        requestAnimationFrame(() => (composerRef.current?.isConnected ? composerRef.current : listRef.current)?.focus());
     };
 
     const { anchoredNotes, freeNotes } = groupByAnchor(visibleNotes);
@@ -213,6 +212,8 @@ function PeekBody({
                         aria-label={noteAnchor ? 'Nota ancorata' : 'Nuova nota'}
                         value={composerText}
                         onChange={(e) => setComposerText(e.target.value)}
+                        // «Scrivi una nota» left empty: the field closes again.
+                        onBlur={() => { if (!composerText.trim()) setFreeNote(false); }}
                         onKeyDown={(e) => {
                             if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
                                 e.preventDefault();
@@ -244,7 +245,9 @@ function PeekBody({
     );
     // In the margin (R4) the field comes first, where the eye is when the voice is read; with no note yet, the line
     // that says how one is written stands before it, in the margin's own voice (no emptiness drawn large).
-    const composerShown = !inTab || composerAsked || noteAnchor !== null || freeNote || composerText.trim() !== '';
+    // In the margin (R4) the field opens when asked — a selection or «Nota» (an anchor), «Scrivi una nota» — never empty
+    // by default (Guglielmo, 16 Dec); a note half written keeps it.
+    const composerShown = !inTab || noteAnchor !== null || freeNote || composerText.trim() !== '';
     return inTab
         ? <>
             {annotations.length === 0 && <p data-notes-empty="" className="mb-2">{emptyText}</p>}

@@ -120,7 +120,16 @@ describe('The article\'s page in the act\'s sheet (R4, R5)', () => {
     const voice = container.querySelector<HTMLElement>('[data-margin-voice="notes"]')!;
     expect(within(voice).queryByRole('textbox')).toBeNull();
     fireEvent.click(within(voice).getByRole('button', { name: 'Scrivi una nota' }));
-    expect(within(voice).getByRole('textbox')).toBeInTheDocument();
+    const field = within(voice).getByRole('textbox');
+    // left empty, it closes again
+    fireEvent.blur(field);
+    expect(within(voice).queryByRole('textbox')).toBeNull();
+    // saved, it closes too, and the way to write another comes back
+    fireEvent.click(within(voice).getByRole('button', { name: 'Scrivi una nota' }));
+    fireEvent.change(within(voice).getByRole('textbox'), { target: { value: 'Una nota libera' } });
+    fireEvent.keyDown(within(voice).getByRole('textbox'), { key: 'Enter', metaKey: true });
+    expect(within(voice).queryByRole('textbox')).toBeNull();
+    expect(within(voice).getByRole('button', { name: 'Scrivi una nota' })).toBeInTheDocument();
   });
 
   it('«Altre azioni» lists the article\'s own, then the act\'s', () => {
