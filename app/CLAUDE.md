@@ -379,8 +379,9 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   Gymnasium: the study cards, see `/learn` above and «Study cards under the article»),
   `documents` (in the desktop app `/documents` is **«Documenti»**, `DocumentsPage` through `DocumentsRoute`: rifinitura 2,
   G-792 «Atti sono il prodotto, documenti sono il materiale», so it is not the acts' page. Four `PageTabs` in `?vista=`:
-  «Per pratica» and «Da smistare» list the practices, each leading to its own «Documenti» tab — the core lists a
-  practice's documents only inside it, a list across practices is to come —, «Modelli» is `DocumentTemplatesPanel`,
+  «Per pratica» and «Da smistare» list the files of every practice, grouped by practice, the newest first
+  (`DocumentsAcross`: `GET /work/documents` with no practice, `folder=` for the unsorted ones, «Mostra altri documenti»
+  for the next page), each leading to its practice's «Documenti» tab, «Modelli» is `DocumentTemplatesPanel`,
   «Analizza un testo» leads to the analysis, now at `/documents/analizza` (`documentsPaths.ts`); online `DocumentsRoute`
   draws the analysis only if the app's local server does not answer in time — neither page is the web's (`surfaces.ts`),
   and the page is behind Work's gate (`WorkRoute`, absent → the analysis). «Ricerca» is lit on the analysis only)
