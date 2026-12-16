@@ -120,7 +120,8 @@ describe('PrivacyPage', () => {
     const card = container.querySelector('ul.md\\:hidden > li');
     expect(card?.querySelector('[data-card-title]')?.textContent).toBe('Account');
     expect([...(card?.querySelectorAll('dt') ?? [])].map((dt) => dt.textContent)).toEqual(['Quali dati', 'Perché', 'Base giuridica']);
-    expect(card?.querySelector('dl')?.className).not.toContain('anywhere');
+    expect(card?.querySelector('[data-card-title]')?.tagName).toBe('H3');
+    expect(card).toHaveClass('[overflow-wrap:break-word]');
   });
 
   it('has the sections a link points at, and goes to one by its anchor', () => {

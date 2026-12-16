@@ -65,12 +65,12 @@ function NoticeTable({ head, rows }: { head: string[]; rows: string[][] }) {
       </table>
       <ul className="mt-4 space-y-3 md:hidden">
         {rows.map((row, r) => (
-          <li key={r} className="rounded-xl border border-slate-200 bg-card p-4 dark:border-slate-800 dark:bg-slate-900">
+          <li key={r} className="rounded-xl border border-slate-200 bg-card p-4 [overflow-wrap:break-word] dark:border-slate-800 dark:bg-slate-900">
             {/* The first column names the card; the others are its labelled lines. */}
-            <p data-card-title="" className="font-medium text-slate-900 dark:text-slate-50">
+            <h3 data-card-title="" className="font-medium text-slate-900 dark:text-slate-50">
               <Text text={row[0]} />
-            </p>
-            <dl className="mt-2 space-y-2 text-[15px] leading-relaxed [overflow-wrap:break-word]">
+            </h3>
+            <dl className="mt-2 space-y-2 text-[15px] leading-relaxed">
               {row.slice(1).map((cell, i) => (
                 <div key={i + 1}>
                   <dt className="text-sm font-medium text-slate-600 dark:text-slate-400">{head[i + 1]}</dt>
