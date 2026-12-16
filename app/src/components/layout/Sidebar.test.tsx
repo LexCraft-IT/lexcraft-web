@@ -35,7 +35,7 @@ import type { SectionId } from '../../features/sections/sections';
 
 /** Work's entries in the app (Luca 27-11: no «Atti» since LC53; no «Analizza documento» since Luca 28-11, it is on the Scrivania).
  *  «Pratiche» is the first (G-789, Guglielmo 14/12), then Ricerca and Agenda. The planner's other two views are tabs of Work's page. */
-const OPUS_HREFS = ['/pratiche', '/', '/work/scadenziario'];
+const OPUS_HREFS = ['/pratiche', '/documents', '/', '/work/scadenziario'];
 /** What Work is on the web: «Ricerca», its search alone (G-775). */
 const WEB_OPUS_HREFS = ['/'];
 import type { ServiceHealthState } from '../../services/healthService';
@@ -206,7 +206,7 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
   it('opens every section on Ricerca, its own Attività and its dossiers, with no Corpus block over them (Luca 27-11)', () => {
     // Work in the app (G-775), where «Pratiche» comes first (G-789); Learn and the Forum on the web (G-776, G-788).
     for (const [path, first, inApp] of [
-      ['/', ['/pratiche', '/', '/work/scadenziario'], true],
+      ['/', ['/pratiche', '/documents', '/'], true],
       ['/learn/ripasso', ['/', '/learn/attivita/scadenziario', '/pratiche'], false],
       ['/forum', ['/', '/forum/attivita/scadenziario', '/forum'], false],
     ] as const) {
@@ -227,7 +227,7 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
     expect(hrefs()).toEqual(OPUS_HREFS);
     const opus = screen.getByRole('group', { name: 'Work' });
     const names = within(opus).getAllByRole('link').map((a) => a.getAttribute('aria-label'));
-    expect(names).toEqual(['Pratiche', 'Ricerca', 'Agenda']);
+    expect(names).toEqual(['Pratiche', 'Documenti', 'Ricerca', 'Agenda']);
     expect(screen.queryByRole('link', { name: /Pseudonimizzatore|Grafo delle pratiche/ })).toBeNull();
     // Work's way to the search is its own «Ricerca», once.
     expect(screen.getAllByRole('link', { name: 'Ricerca' })).toHaveLength(1);
@@ -364,13 +364,19 @@ describe('Sidebar — the entries of each section (sections spec S6)', () => {
     renderSidebar('/rassegne');
     expect(screen.getByRole('link', { name: 'Ricerca' })).toHaveAttribute('aria-current', 'true');
     cleanup();
-    // `/documents` is the Scrivania's review of a document (Luca 28-11): «Ricerca» is lit there, in every section (the
-    // app has Work alone, G-788: the Forum's is the web's).
+    // `/documents/analizza` is the Scrivania's review of a document (Luca 28-11): «Ricerca» is lit there, in every section
+    // (the app has Work alone, G-788: the Forum's is the web's). `/documents` itself is the app's «Documenti», not a search.
     for (const [section, inApp] of [['opus', true], ['forum', false]] as const) {
       surfaceAnswer.inApp = inApp;
       sectionStore.setState({ section });
-      renderSidebar('/documents');
+      renderSidebar('/documents/analizza');
       expect(screen.getByRole('link', { name: 'Ricerca' }), section).toHaveAttribute('aria-current', 'true');
+      cleanup();
+      renderSidebar('/documents');
+      expect(screen.getByRole('link', { name: 'Ricerca' }), section).not.toHaveAttribute('aria-current');
+      // «Documenti» is the app's entry, lit on its page; the web has none.
+      if (inApp) expect(screen.getByRole('link', { name: 'Documenti' })).toHaveAttribute('aria-current', 'page');
+      else expect(screen.queryByRole('link', { name: 'Documenti' })).toBeNull();
       cleanup();
     }
   });
@@ -1402,7 +1408,7 @@ describe('Sidebar — the desktop app is Work alone (G-788, G-789)', () => {
       expect(screen.queryByRole('button', { name: /^Sezione:/ }), layout).toBeNull();
       expect(document.getElementById('tour-section-switcher'), layout).toBeNull();
       expect(hrefs(), layout).toEqual(OPUS_HREFS);
-      expect(within(screen.getByRole('group', { name: 'Work' })).getAllByRole('link').map((a) => a.getAttribute('aria-label')), layout).toEqual(['Pratiche', 'Ricerca', 'Agenda']);
+      expect(within(screen.getByRole('group', { name: 'Work' })).getAllByRole('link').map((a) => a.getAttribute('aria-label')), layout).toEqual(['Pratiche', 'Documenti', 'Ricerca', 'Agenda']);
       // None of Learn's or the Forum's entries.
       expect(screen.queryByRole('link', { name: /^(Oggi|Progressi|Le mie schede|Community|Dossier pubblici)/ }), layout).toBeNull();
       cleanup();
@@ -1437,7 +1443,7 @@ describe('Sidebar — the desktop app is Work alone (G-788, G-789)', () => {
     expect(hrefs()[0]).toBe('/pratiche');
     expect(within(screen.getByRole('group', { name: 'Work' })).getAllByRole('link')[0]).toHaveAccessibleName('Pratiche');
     cleanupAndRender('/pratiche', () => { workStore.setState({ gate: { state: 'present', status: workFx.status } }); });
-    expect(hrefs().slice(0, 2)).toEqual(['/pratiche', '/work/quadro']);
+    expect(hrefs().slice(0, 3)).toEqual(['/pratiche', '/documents', '/work/quadro']);
     expect(document.getElementById('tour-nav-dossier')).toBe(screen.getAllByRole('link', { name: 'Pratiche' })[0]);
   });
 

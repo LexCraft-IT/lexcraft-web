@@ -61,7 +61,8 @@ describe('the pages loaded with their route (P1)', () => {
       'components/features/dossier/DossierPage', 'components/features/history/HistoryView', 'components/features/bookmarks/BookmarksPage',
       'components/features/bulletin/BulletinBoardPage', 'components/features/bulletin/ForumCommunityPage', 'components/features/bulletin/ForumModerationPage',
       'components/features/bulletin/ForumProfilePage', 'components/features/bulletin/ForumPublicProfilePage',
-      'components/features/documents/DocumentReviewPage', 'components/features/rassegne/RassegneSearchPage',
+      // `/documents` is an entry with the analysis re-exported (the app's «Documenti», the analysis at `/documents/analizza`).
+      'components/features/documents/DocumentsRoute', 'components/features/rassegne/RassegneSearchPage',
       // the two pages are the entry's own re-exports, so only the entry is refused
       'components/features/measures/MeasurePages', 'pages/CreditsPage', 'features/connections/ConnectAiAppPage',
       'components/features/planner/OpusPage', 'components/features/planner/OpusViews',

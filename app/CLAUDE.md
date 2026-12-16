@@ -377,7 +377,13 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
 - `components/features/` — `search`, `workspace`, `dossier`,
   `bulletin` (the Forum, which absorbed «Ambienti»), `history`, `compare`, `settings`, `studia` (VisuaLex
   Gymnasium: the study cards, see `/learn` above and «Study cards under the article»),
-  `documents`
+  `documents` (in the desktop app `/documents` is **«Documenti»**, `DocumentsPage` through `DocumentsRoute`: rifinitura 2,
+  G-792 «Atti sono il prodotto, documenti sono il materiale», so it is not the acts' page. Four `PageTabs` in `?vista=`:
+  «Per pratica» and «Da smistare» list the practices, each leading to its own «Documenti» tab — the core lists a
+  practice's documents only inside it, a list across practices is to come —, «Modelli» is `DocumentTemplatesPanel`,
+  «Analizza un testo» leads to the analysis, now at `/documents/analizza` (`documentsPaths.ts`); online `DocumentsRoute`
+  draws the analysis only if the app's local server does not answer in time — neither page is the web's (`surfaces.ts`),
+  and the page is behind Work's gate (`WorkRoute`, absent → the analysis). «Ricerca» is lit on the analysis only)
   (`DocumentReviewPage`, «Analizza documento»: citations found in a TXT/Markdown/HTML/DOCX the
   user chooses or drops on the box, or pastes in «Oppure incolla il testo» (`PasteBox`, plain text, two million
   characters at most, read as a TXT file, titled «Testo incollato») — read in the browser (`documentFile.ts`), never
