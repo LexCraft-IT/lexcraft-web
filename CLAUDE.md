@@ -9,7 +9,7 @@ lexcraft-core's.
 | Path | What |
 | --- | --- |
 | `app/` | the React app; lexcraft-core pins this repository as `apps/web` at a tag and builds `app/` into its ingress (G-603) |
-| `landing/` | the site of lexcraft.it; Vercel publishes `main` with Root Directory `landing`, so a push to `main` is a deploy |
+| `landing/` | the site of lexcraft.it; it is copied to the host that serves it with `rsync --exclude-from=landing/deploy-exclude.txt` (T196), so a push publishes nothing by itself; `app/src/landing.thirdParty.guard.test.ts` reads every page, script, style sheet and SVG that is copied |
 | `conventions/` | submodule: lexcraft-contracts (below) |
 
 ## Commands
