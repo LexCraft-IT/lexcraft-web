@@ -6,6 +6,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Check, MailCheck, X } from 'lucide-react';
 import { register } from '../../services/authService';
+import { Link } from 'react-router-dom';
 import { ResendLink } from './ResendLink';
 import { cn } from '../../lib/utils';
 import { getErrorMessage } from '../../utils/errors';
@@ -305,6 +306,14 @@ export function RegisterForm({ onBusy, onRegistered, onSwitch }: RegisterFormPro
           </div>
         </div>
 
+        {/* T196: a taking note of the notice, not a consent: the account rests on the terms of use (art. 6.1.b). */}
+        <p className="text-sm text-slate-600 dark:text-slate-400">
+          Registrandoti dichiari di aver letto l’
+          <Link to="/privacy" className="font-medium text-slate-800 underline underline-offset-2 hover:text-slate-900 dark:text-slate-200 dark:hover:text-slate-50">
+            informativa privacy
+          </Link>
+          .
+        </p>
         <Button type="submit" loading={loading} className="w-full">
           Crea account
         </Button>

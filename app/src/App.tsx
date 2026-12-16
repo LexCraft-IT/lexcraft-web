@@ -40,6 +40,7 @@ const RassegneVolumesPage = lazy(() => PAGE_CODE.rassegneVolumes().then(m => ({ 
 const AuthoritiesPage = lazy(() => PAGE_CODE.measures().then(m => ({ default: m.AuthoritiesPage })));
 const MeasurePage = lazy(() => PAGE_CODE.measures().then(m => ({ default: m.MeasurePage })));
 const CreditsPage = lazy(() => PAGE_CODE.credits().then(m => ({ default: m.CreditsPage })));
+const PrivacyPage = lazy(() => PAGE_CODE.privacy().then(m => ({ default: m.PrivacyPage })));
 const ConnectAiAppPage = lazy(() => PAGE_CODE.connectAiApp().then(m => ({ default: m.ConnectAiAppPage })));
 const OpusPage = lazy(() => PAGE_CODE.opus().then(([m]) => ({ default: m.OpusPage })));
 // Loaded with Opus's frame (`PAGE_CODE.opus`): by the time a view renders, its module is there.
@@ -180,6 +181,8 @@ function App() {
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         {/* The sources and their licences: public, so an attribution reads without an account. */}
         <Route path="/crediti" element={<PageBoundary><CreditsPage /></PageBoundary>} />
+        {/* The privacy notice (T196): public, so it reads before signing up. */}
+        <Route path="/privacy" element={<PageBoundary><PrivacyPage /></PageBoundary>} />
         {/* The OAuth consent page (MCP spike), outside the app layout: signed in, the page; not signed in, the sign-in
             form on the same page and the consent in place (G-659). */}
         <Route path="/connect" element={<ConnectGate />} />

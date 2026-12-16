@@ -925,6 +925,11 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
                   <ScrollText size={16} />
                   Crediti
                 </button>
+                {/* bare-button: a row of the user menu, drawn as its neighbours («Crediti» above). */}
+                <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(() => navigate('/privacy'))} className={menuItemClass}>
+                  <ShieldCheck size={16} />
+                  Privacy
+                </button>
                 {shown('connectAiApp') && (
                 <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(() => navigate('/collega-app'))} className={menuItemClass}>
                   <Plug size={16} />

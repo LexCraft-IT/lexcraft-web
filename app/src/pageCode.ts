@@ -18,6 +18,7 @@ export const PAGE_CODE = {
   // «Prassi e autorità» and a measure's reading page, one wait.
   measures: () => import('./components/features/measures/MeasurePages'),
   credits: () => import('./pages/CreditsPage'),
+  privacy: () => import('./pages/PrivacyPage'),
   connectAiApp: () => import('./features/connections/ConnectAiAppPage'),
   // Opus's frame and its views together: one wait, not two in a row.
   opus: () => Promise.all([import('./components/features/planner/OpusPage'), import('./components/features/planner/OpusViews')]),
