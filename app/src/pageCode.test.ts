@@ -40,6 +40,7 @@ describe('the pages loaded with their route (P1)', () => {
     expect(pageCodeFor('/provvedimenti')).toBe(PAGE_CODE.measures);
     expect(pageCodeFor('/provvedimenti/consob/delibera/2025-07-02/23623')).toBe(PAGE_CODE.measures);
     expect(pageCodeFor('/crediti')).toBe(PAGE_CODE.credits);
+    expect(pageCodeFor('/privacy')).toBe(PAGE_CODE.privacy);
     expect(pageCodeFor('/collega-app')).toBe(PAGE_CODE.connectAiApp);
     expect(pageCodeFor('/work/scadenziario')).toBe(PAGE_CODE.opus);
     expect(pageCodeFor('/learn/ripasso')).toBe(PAGE_CODE.learn);
@@ -64,7 +65,7 @@ describe('the pages loaded with their route (P1)', () => {
       // `/documents` is an entry with the analysis re-exported (the app's «Documenti», the analysis at `/documents/analizza`).
       'components/features/documents/DocumentsRoute', 'components/features/rassegne/RassegneSearchPage',
       // the two pages are the entry's own re-exports, so only the entry is refused
-      'components/features/measures/MeasurePages', 'pages/CreditsPage', 'features/connections/ConnectAiAppPage',
+      'components/features/measures/MeasurePages', 'pages/CreditsPage', 'pages/PrivacyPage', 'features/connections/ConnectAiAppPage',
       'components/features/planner/OpusPage', 'components/features/planner/OpusViews',
       'components/features/studia/ReviewHome',
       // A folder's index that would re-export one of them (the connections had one, with «Collega un'app AI»).

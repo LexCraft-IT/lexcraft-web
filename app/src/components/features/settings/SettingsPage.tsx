@@ -509,6 +509,13 @@ export function SettingsPage() {
                     <h3 className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-300">Dati e privacy</h3>
                     <div className={cn('space-y-3 p-3', CARD_RADIUS, CONTROL_BORDER)}>
                         <p className="text-xs text-slate-500">Esporta una copia dei tuoi dati oppure elimina definitivamente l’account. Password e token non vengono inclusi nell’export.</p>
+                        {/* T196: what is kept, why and for how long; in the desktop app, its own section. */}
+                        <p className="text-xs text-slate-500">
+                            Come trattiamo i tuoi dati:{' '}
+                            <Button type="button" variant="link" onClick={() => navigate(inDesktopApp ? '/privacy#sezione-9' : '/privacy')}>
+                                informativa privacy
+                            </Button>
+                        </p>
                         <Button type="button" variant="secondary" className="w-full" icon={<Download size={16} aria-hidden />} onClick={() => void handleExportAccount()} disabled={accountBusy}>Esporta i miei dati</Button>
                         {/* The desktop app's local profile has no Forum, no Learn and no password. */}
                         {!inDesktopApp && <RemoveContributions open={contributionsOpen} onOpenChange={setContributionsOpen} />}

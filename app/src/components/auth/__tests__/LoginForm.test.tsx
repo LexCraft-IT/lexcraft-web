@@ -46,6 +46,12 @@ describe('LoginForm', () => {
     expect(link).toHaveAttribute('href', '/crediti');
   });
 
+  it('links the privacy notice from its foot, readable before signing up (T196)', () => {
+    renderAuth('/login');
+    const link = within(screen.getByRole('contentinfo')).getByRole('link', { name: 'Privacy' });
+    expect(link).toHaveAttribute('href', '/privacy');
+  });
+
   it('puts the focus on the field an error names', () => {
     renderAuth('/login');
     fireEvent.change(form().getByLabelText(/email/i), { target: { value: 'a@b.it' } });
