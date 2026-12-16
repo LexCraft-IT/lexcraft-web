@@ -1470,6 +1470,11 @@ it the article's version, drawn there by its toolbar (`ActHeadSlots.headStatus`,
 The version's day is written in words at every width («In vigore dal 17 luglio 2024»): the phone's figures («17/7/2024»,
 LC70) read as a second format and are gone.
 
+**A decision's «A margine»** (R6) is the same column of voices (`DecisionReadingSurface`): Estremi, Passaggi chiave,
+Le tue note, Glosse, Evidenziazioni, the same for every court; closed but the Estremi (in a window it stands over the
+text) and remembered for the session; «Glosse» is the discussion (opened it opens and comes into view, closed it closes
+the discussion), and a note written from the text opens «Le tue note».
+
 **The article's page** (refinement 2, R4 and R5; G-811, G-812, G-740). **«A margine»** is one column of voices, never
 tabs (`MarginVoice`: a heading that holds its toggle, its count beside the title, its body kept while closed):
 «Giurisprudenza», «Rinvii ad altri atti» (`utils/crossActReferences.ts`: the norms of other acts the text cites, read

@@ -375,6 +375,13 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
     onToggleShown: () => (showKeyPassages ? hideKeyPassages() : updateSettings({ showKeyPassages: true })),
     onGoTo: goToPassage,
   };
+  // A gloss opened from the text (a sign, «Glossa») opens the glosses' voice, which comes into view (the voice does not
+  // move the page itself): only when it opens.
+  const discussionOpen = discussion.open;
+  useEffect(() => {
+    if (!panel || !discussionOpen) return;
+    requestAnimationFrame(() => panelRef.current?.querySelector('[data-margin-voice="glosses"]')?.scrollIntoView({ block: 'nearest' }));
+  }, [panel, discussionOpen]);
   // A space asked for from the text or the bar (a note being written, «Evidenziazioni») opens its voice.
   useEffect(() => {
     if (panel && space) toggleVoice(space, true);
@@ -461,7 +468,7 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
             <MarginVoice id="notes" title="Le tue note" count={decisionNotes.length} open={voices.isOpen('notes')} onToggle={(open) => toggleVoice('notes', open)}>
               {notesSpace}
             </MarginVoice>
-            <MarginVoice id="glosses" title="Glosse" count={glossCount} open={discussion.open} onToggle={(open) => { if (open !== discussion.open) discussion.toggle(); }}>
+            <MarginVoice id="glosses" title="Glosse" count={glossCount} open={discussion.open} onToggle={(open) => (open ? discussion.open || discussion.toggle() : discussion.panelProps.onClose())}>
               {glossesSpace}
             </MarginVoice>
             <MarginVoice id="highlights" title="Evidenziazioni" count={decisionHighlights.length} open={voices.isOpen('highlights')} onToggle={(open) => toggleVoice('highlights', open)}>

@@ -363,6 +363,25 @@ describe('DecisionReadingSurface — notes and highlights', () => {
     expect(screen.getByText('Estremi della decisione')).toBeInTheDocument();
   });
 
+  it('the glosses\' voice is the discussion: opened it comes into view, closed it closes the discussion (R6)', async () => {
+    const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
+    try {
+      const { container } = render(
+        <DecisionCardContext.Provider value={<p>Estremi della decisione</p>}>
+          <DecisionReadingSurface identity={IDENTITY} testo={MOTIVAZIONE} attributi={{}} />
+        </DecisionCardContext.Provider>,
+      );
+      const voice = () => container.querySelector('[data-margin-voice="glosses"] h3 button')!;
+      fireEvent.click(voice());
+      await waitFor(() => expect(voice()).toHaveAttribute('aria-expanded', 'true'));
+      await waitFor(() => expect(scrolled.mock.contexts.some((el) => (el as Element).getAttribute('data-margin-voice') === 'glosses')).toBe(true));
+      fireEvent.click(voice());
+      await waitFor(() => expect(voice()).toHaveAttribute('aria-expanded', 'false'));
+    } finally {
+      scrolled.mockRestore();
+    }
+  });
+
   it('draws the sign on an annotated paragraph and its popover lists the notes and highlights', async () => {
     seed([H], [N]);
     const { container } = render(<DecisionReadingSurface identity={IDENTITY} testo={MOTIVAZIONE} attributi={{}} />);

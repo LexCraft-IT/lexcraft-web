@@ -583,16 +583,9 @@ html[data-variante="b"] [data-spike-decision][data-card-in-panel] {
   container: spike-decision / inline-size;
   max-width: 73.5rem; /* 42 of text + 1.5 + 30, the panel at its widest */
 }
-/* No room beside the text: the panel over it, in the page (the tabs, then the one thing chosen). */
+/* No room beside the text: the panel over it, in the page (its voices, R6). */
 html[data-variante="b"] [data-spike-decpanel] {
   margin-bottom: 0.5rem;
-}
-html[data-variante="b"] [data-spike-decpanel] > [role="tabpanel"] {
-  padding-top: 0.5rem;
-}
-/* Five tabs in the panel's width: a little less air than the article's four. */
-html[data-variante="b"] [data-spike-decpanel] [data-spike-tab] {
-  padding-inline: 0.5rem;
 }
 html[data-variante="b"] [data-spike-decpanel] [data-decision-heading] {
   overflow-wrap: anywhere; /* an ECLI has no place to break */
@@ -670,15 +663,6 @@ html.dark[data-variante="b"] [data-reading-window-body] {
     margin-bottom: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-  }
-  html[data-variante="b"] [data-spike-decpanel] > [data-spike-tabs] {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    background: var(--spike-panel-ground, var(--color-slate-50));
-  }
-  html.dark[data-variante="b"] [data-spike-decpanel] > [data-spike-tabs] {
-    background: var(--spike-panel-ground, var(--color-slate-950));
   }
   /* The card: the decision's full name, then one command a line, 36 px, its words whole. */
   html[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] {
