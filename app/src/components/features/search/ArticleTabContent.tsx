@@ -10,6 +10,7 @@ import { MARGIN_BESIDE_QUERY } from '../../../constants/readingPage';
 import { MarginVoice } from './MarginVoice';
 import { useMarginVoices } from './useMarginVoices';
 import { useMarginShortcut } from './useMarginShortcut';
+import { useMoreBelow } from '../../../hooks/useMoreBelow';
 import { crossActReferences } from '../../../utils/crossActReferences';
 import { caseLawLeftOpen, rememberCaseLawOpen } from './caseLaw/caseLawOpen';
 import { cn } from '../../../lib/utils';
@@ -174,6 +175,9 @@ const rubricaBlock = (root: HTMLElement) => root.querySelector('.vlx-rubrica');
 
 export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyMode, readingOrigin, tabId, findHostId, variant = 'row', dossierItemId, dossierCommandInRow, rowItems }: ArticleTabContentProps) {
     const isBeside = variant === 'beside';
+    // «A margine» beside the text scrolls on its own with no bar: a fade at its foot says there is more.
+    const [marginColumn, setMarginColumn] = useState<HTMLElement | null>(null);
+    useMoreBelow(marginColumn);
     const { article_text, norma_data, url, versionInfo } = data;
     // Flattened to scalars so the citation listener effect below depends on
     // stable values: an inline `readingOrigin` object would change identity on
@@ -1158,6 +1162,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     const margin = marginPanel && (
         <InTab.Provider value>
             <aside
+                ref={setMarginColumn}
                 data-panel=""
                 data-margin={isBeside ? 'window' : marginBeside ? 'beside' : 'below'}
                 aria-label="A margine dell’articolo"
@@ -1165,8 +1170,9 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 hidden={marginBeside && panelClosed}
                 className={cn(
                     'min-w-0 font-sans',
-                    // Pinned under the bar and scrolling on its own: the text stays in sight while a voice is read.
-                    marginBeside && 'sticky top-14 max-h-[calc(100dvh-9.5rem)] overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin] animate-in fade-in duration-(--dur-panel)',
+                    // Pinned under the bar and scrolling on its own: the text stays in sight while a voice is read. Its scroll
+                    // draws no bar (Guglielmo on 1.83.0); while more lies under its foot, the last lines fade (`useMoreBelow`).
+                    marginBeside && 'sticky top-14 max-h-[calc(100dvh-9.5rem)] overflow-y-auto overscroll-contain scroll-pb-12 pr-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden data-[more-below]:[mask-image:linear-gradient(to_bottom,black_calc(100%-3rem),transparent)] animate-in fade-in duration-(--dur-panel)',
                     !marginBeside && !isBeside && 'mt-7 border-t border-slate-300 dark:border-slate-700',
                 )}
             >

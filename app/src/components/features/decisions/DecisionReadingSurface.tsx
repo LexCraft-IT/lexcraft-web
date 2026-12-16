@@ -6,6 +6,7 @@ import { useCitationPreview } from '../../../hooks/useCitationPreview';
 import { useCitationLinks } from '../../../hooks/useCitationLinks';
 import { useWholeWordSelection } from '../../../hooks/useWholeWordSelection';
 import { useDecisionLinks } from '../../../hooks/useDecisionLinks';
+import { useMoreBelow } from '../../../hooks/useMoreBelow';
 import { CitationPreviewPopup } from '../../ui/CitationPreviewPopup';
 import { DecisionPreviewDialog } from './DecisionPreviewDialog';
 import { Toast, type ToastProps } from '../../ui/Toast';
@@ -242,6 +243,13 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
   const voices = useMarginVoices(false);
   const toggleVoice = voices.toggle;
   const panelRef = useRef<HTMLElement>(null);
+  // Beside the text the panel scrolls on its own with no bar: a fade at its foot says there is more.
+  const [panelColumn, setPanelColumn] = useState<HTMLElement | null>(null);
+  useMoreBelow(panelColumn);
+  const setPanel = useCallback((el: HTMLElement | null) => {
+    panelRef.current = el;
+    setPanelColumn(el);
+  }, []);
   const [glossCount, setGlossCount] = useState(0);
   const isNotesOpen = space === 'notes';
   const isHighlightsOpen = space === 'highlights';
@@ -456,7 +464,7 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
     >
       {panel && (
         <InTab.Provider value>
-          <aside ref={panelRef} data-spike-decpanel="" aria-label="A margine della decisione">
+          <aside ref={setPanel} data-spike-decpanel="" aria-label="A margine della decisione">
             {/* The same voices for every court, in the order of a norm's margin: «Passaggi chiave» too where none was
                 found, saying so (collaudo F25). The glosses' voice is the discussion: open, it is open. */}
             <MarginVoice id="card" title="Estremi" open={!voices.isOpen('card-closed')} onToggle={(open) => toggleVoice('card-closed', !open)}>
