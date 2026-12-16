@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../../store/useAppStore';
 import { useReadingSearch } from '../practice/readingHost';
@@ -48,7 +48,8 @@ import { KeyPassagesMenu } from './KeyPassagesMenu';
 import { revealAnnotation } from '../../../utils/revealAnnotation';
 import { KeyPassagesList } from './KeyPassagesList';
 import { DecisionCardContext } from './decisionCardContext';
-import { MarginTabs, tabPanelProps } from '../../../spike/MarginTabs';
+import { MarginVoice } from '../search/MarginVoice';
+import { useMarginVoices } from '../search/useMarginVoices';
 import { InTab } from '../../../spike/inTab';
 import { scrollToMiddle } from '../../../utils/scrollParent';
 
@@ -236,10 +237,12 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
   // (the card, the key passages, notes, highlights, glosses) is a panel beside it, behind tabs.
   const card = useContext(DecisionCardContext);
   const panel = card !== null;
-  const tabsId = useId();
+  // «A margine» as a column of voices, as the article's (R4, R6): each open or closed, remembered for the session. Closed
+  // but the Estremi, as under an article's text: in a window the column stands over the text, which must stay in sight.
+  const voices = useMarginVoices(false);
+  const toggleVoice = voices.toggle;
   const panelRef = useRef<HTMLElement>(null);
   const [glossCount, setGlossCount] = useState(0);
-  type Tab = 'card' | 'passages' | 'notes' | 'highlights' | 'glosses';
   const isNotesOpen = space === 'notes';
   const isHighlightsOpen = space === 'highlights';
   const [highlightsHidden, setHighlightsHidden] = useState(false);
@@ -372,26 +375,30 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
     onToggleShown: () => (showKeyPassages ? hideKeyPassages() : updateSettings({ showKeyPassages: true })),
     onGoTo: goToPassage,
   };
-  // A gloss opened from the text (a sign, «Discuti») takes the panel; closed, the tab that was there comes back.
-  const active: Tab = discussion.open ? 'glosses' : space ?? 'card';
+  // A gloss opened from the text (a sign, «Glossa») opens the glosses' voice, which comes into view (the voice does not
+  // move the page itself): only when it opens.
+  const discussionOpen = discussion.open;
+  useEffect(() => {
+    if (!panel || !discussionOpen) return;
+    requestAnimationFrame(() => panelRef.current?.querySelector('[data-margin-voice="glosses"]')?.scrollIntoView({ block: 'nearest' }));
+  }, [panel, discussionOpen]);
+  // A space asked for from the text or the bar (a note being written, «Evidenziazioni») opens its voice.
+  useEffect(() => {
+    if (panel && space) toggleVoice(space, true);
+  }, [panel, space, toggleVoice]);
   // The words a note or a gloss is being written on stay marked while its editor is on screen (the selection is gone): the
   // gloss's while the discussion is open, the note's while «Note» is shown or the margin's composer is open.
   const gloss = discussion.open ? discussion.panelProps.draft?.passage : undefined;
-  const noteShown = panel ? active === 'notes' : isNotesOpen || composerRect != null;
+  const noteShown = panel ? voices.isOpen('notes') : isNotesOpen || composerRect != null;
   useComposingMark(
     textRootRef,
     plain,
     noteAnchor && noteShown ? { start: noteAnchor.startOffset, text: noteAnchor.anchorText } : gloss ? { start: gloss.start, text: gloss.quote } : null,
     html,
   );
-  const pick = (id: Tab) => {
-    if (id !== 'glosses' && discussion.open) discussion.panelProps.onClose();
-    setSpace(id === 'card' || id === 'glosses' ? null : id);
-    if (id === 'glosses' && !discussion.open) discussion.toggle();
-  };
   const notesSpace = (
       <NotesPeekPanel
-        isOpen={isNotesOpen}
+        isOpen={panel || isNotesOpen}
         annotations={decisionNotes}
         articleLabel={label}
         noteAnchor={noteAnchor}
@@ -408,7 +415,7 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
   );
   const highlightsSpace = (
       <HighlightsActionsPicker
-        isOpen={isHighlightsOpen}
+        isOpen={panel || isHighlightsOpen}
         highlightsCount={decisionHighlights.length}
         highlightsHidden={highlightsHidden}
         onClose={() => setSpace((s) => (s === 'highlights' ? null : s))}
@@ -450,26 +457,23 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
       {panel && (
         <InTab.Provider value>
           <aside ref={panelRef} data-spike-decpanel="" aria-label="A margine della decisione">
-            <MarginTabs
-              idBase={tabsId}
-              label="A margine della decisione"
-              active={active}
-              onPick={(id) => pick(id as Tab)}
-              // The same tabs for every court, in the order of a norm's panel (Note, then Glosse): «Passaggi» too where
-              // none was found, saying so (collaudo F25).
-              tabs={[
-                { id: 'card', label: 'Estremi' },
-                { id: 'passages', label: 'Passaggi', name: 'Passaggi chiave', count: passages.length },
-                { id: 'notes', label: 'Note', count: decisionNotes.length },
-                { id: 'glosses', label: 'Glosse', count: glossCount },
-                { id: 'highlights', label: 'Evidenziazioni', count: decisionHighlights.length },
-              ]}
-            />
-            <div {...tabPanelProps(tabsId, 'card', active)}>{card}</div>
-            <div {...tabPanelProps(tabsId, 'passages', active)}><KeyPassagesList {...passagesProps} /></div>
-            <div {...tabPanelProps(tabsId, 'notes', active)}>{notesSpace}</div>
-            <div {...tabPanelProps(tabsId, 'glosses', active)}>{glossesSpace}</div>
-            <div {...tabPanelProps(tabsId, 'highlights', active)}>{highlightsSpace}</div>
+            {/* The same voices for every court, in the order of a norm's margin: «Passaggi chiave» too where none was
+                found, saying so (collaudo F25). The glosses' voice is the discussion: open, it is open. */}
+            <MarginVoice id="card" title="Estremi" open={!voices.isOpen('card-closed')} onToggle={(open) => toggleVoice('card-closed', !open)}>
+              {card}
+            </MarginVoice>
+            <MarginVoice id="passages" title="Passaggi chiave" count={passages.length} open={voices.isOpen('passages')} onToggle={(open) => toggleVoice('passages', open)}>
+              <KeyPassagesList {...passagesProps} />
+            </MarginVoice>
+            <MarginVoice id="notes" title="Le tue note" count={decisionNotes.length} open={voices.isOpen('notes')} onToggle={(open) => toggleVoice('notes', open)}>
+              {notesSpace}
+            </MarginVoice>
+            <MarginVoice id="glosses" title="Glosse" count={glossCount} open={discussion.open} onToggle={(open) => (open ? discussion.open || discussion.toggle() : discussion.panelProps.onClose())}>
+              {glossesSpace}
+            </MarginVoice>
+            <MarginVoice id="highlights" title="Evidenziazioni" count={decisionHighlights.length} open={voices.isOpen('highlights')} onToggle={(open) => toggleVoice('highlights', open)}>
+              {highlightsSpace}
+            </MarginVoice>
           </aside>
         </InTab.Provider>
       )}
@@ -545,8 +549,12 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
             onPopupAddNote={(text, startOffset, rect) => {
               if (marginRef.current?.keepDraft()) return;
               handlePopupAddNote(text, startOffset, rect);
-              // Spike (scrivania): with the panel, the note is written in its «Note» tab.
-              if (panel) pick('notes');
+              // With the margin, the note is written in its «Le tue note», opened and brought into view.
+              if (panel) {
+                if (discussion.open) discussion.panelProps.onClose();
+                toggleVoice('notes', true);
+                requestAnimationFrame(() => panelRef.current?.querySelector('[data-margin-voice="notes"]')?.scrollIntoView({ block: 'nearest' }));
+              }
             }}
             onPopupCopy={copySelection}
             onPopupDiscuss={discussion.popupDiscuss}
