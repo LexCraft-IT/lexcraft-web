@@ -61,6 +61,7 @@ import { namedAnnex } from '../../../utils/sources';
 import { NotesPeekPanel } from './NotesPeekPanel';
 import { HighlightsActionsPicker } from './HighlightsActionsPicker';
 import { ArticleBody } from './ArticleBody';
+import { TextSlot } from './TextSlot';
 import { CaseLawPreview } from './caseLaw/CaseLawPreview';
 import { closeFindWindow, openFindWindow } from '../../../utils/findWindowControl';
 import { useFindWindowScopedTo } from '../../../hooks/useFindWindowScopedTo';
@@ -165,6 +166,11 @@ interface ArticleTabContentProps {
 
 /** How many references and update notes a voice of the margin lists before «Tutti»: the column stays a glance. */
 const VOICE_LIST = 7;
+
+/** The state line of the frontispiece: what text this is (the version its bar draws there). */
+const STATE_LINE = '-m-[3px] flex min-w-0 flex-wrap items-center p-[3px] text-sm text-slate-600 empty:hidden dark:text-slate-400';
+/** The rubrica's block, after which the state line stands. */
+const rubricaBlock = (root: HTMLElement) => root.querySelector('.vlx-rubrica');
 
 export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyMode, readingOrigin, tabId, findHostId, variant = 'row', dossierItemId, dossierCommandInRow, rowItems }: ArticleTabContentProps) {
     const isBeside = variant === 'beside';
@@ -1391,7 +1397,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
             <div data-reading-page="" className={cn(marginBeside && !panelClosed && 'grid grid-cols-[minmax(0,var(--container-reading))_17rem] items-start justify-start gap-x-11')}>
             <div data-reading-column="" className="min-w-0">
             {/* The frontispiece (R1, G-808): the act over the rubrica, then what text this is — the version its bar
-                draws here (`headStatus`); first on the page, over a historical text's notice too, and drawn on a day the
+                draws here (`headStatus`) — under the rubrica when there is one (below); first on the page, over a historical text's notice too, and drawn on a day the
                 article did not exist, when the notice takes the text's place. Only for the article that hosts the act's bar: the page's own words, out of
                 the text's root, so no character of the source moves (rule 23). */}
             {headSlots && headSlots.bar && (
@@ -1400,8 +1406,16 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                         <span>{headSlots.front.act}</span>
                         {headSlots.front.identity && <span className="font-medium normal-case tracking-normal">{headSlots.front.identity}</span>}
                     </p>
-                    <div ref={headSlots.setHeadStatus} data-article-state="" className="-m-[3px] flex min-w-0 flex-wrap items-center p-[3px] text-sm text-slate-600 empty:hidden dark:text-slate-400" />
+                    {/* Without a rubrica the state line stays here; with one, it stands under it (below). */}
+                    {!rubric && <div ref={headSlots.setHeadStatus} data-article-state="" className={STATE_LINE} />}
                 </header>
+            )}
+            {/* The state line under the rubrica (R1, G-808): a place of the page's own inside the text, between two blocks
+                (`TextSlot`, `data-reader-slot`: out of the offsets, the find and the copy), never a character of it. */}
+            {headSlots && headSlots.bar && rubric && (
+                <TextSlot rootRef={textRootRef} after={rubricaBlock} className="mb-5 select-none border-t border-slate-200 pt-2 font-sans text-base not-italic leading-normal [font-variant-numeric:normal] [text-wrap:wrap] dark:border-slate-800">
+                    <div ref={headSlots.setHeadStatus} data-article-state="" className={STATE_LINE} />
+                </TextSlot>
             )}
 
             {display.banner && (
