@@ -91,6 +91,7 @@ describe('Pietra\'s sizes, elevation and paper', () => {
     const GRADIENT_SOURCES: Record<string, string> = {
       [join('components', 'layout', 'SectionBackdrop.tsx')]: 'a mask that fades a section\'s scene at its edge (an alpha ramp, no colour)',
       [join('components', 'features', 'dossier', 'NoteText.tsx')]: 'a mask that fades a folded note (an alpha ramp, no colour)',
+      [join('components', 'features', 'search', 'ArticleTabContent.tsx')]: 'a mask that fades «A margine» at its foot while more lies below, in place of a scroll bar (an alpha ramp, no colour)',
       [join('components', 'features', 'compare', 'compareParts.tsx')]: 'the comparison\'s hatch (a sign, not a shade)',
     };
     expect(hits(/-gradient\(/, Object.keys(GRADIENT_SOURCES)).filter((h) => !h.startsWith('features/merlt'))).toEqual([]);
