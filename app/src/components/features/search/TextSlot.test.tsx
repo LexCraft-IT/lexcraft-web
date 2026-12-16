@@ -71,4 +71,20 @@ describe('TextSlot', () => {
     unmount();
     expect(root.querySelector('[data-reader-slot]')).toBeNull();
   });
+
+  it('stands after its block at the first render even when the text root comes after it in the tree', () => {
+    function Before() {
+      const rootRef = useRef<HTMLDivElement>(null);
+      return (
+        <>
+          <TextSlot rootRef={rootRef} after={afterRubrica}><span>Stato</span></TextSlot>
+          <div ref={rootRef} data-testid="root2" dangerouslySetInnerHTML={{ __html: TEXT }} />
+        </>
+      );
+    }
+    render(<Before />);
+    const slot = screen.getByTestId('root2').querySelector('[data-reader-slot]');
+    expect(slot?.previousElementSibling).toHaveClass('vlx-rubrica');
+    expect(slot).toHaveTextContent('Stato');
+  });
 });

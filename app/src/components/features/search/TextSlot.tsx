@@ -15,8 +15,8 @@ export interface TextSlotProps {
 /**
  * A place of the page's own inside a source's text, after one of its blocks (R1: the line under an article's rubrica
  * that says what text this is). One element, the page's and not the source's: `READER_SLOT_ATTR` keeps it out of the
- * stored offsets, the find and the copy (`selectionOffset.ts`, as a `BlockSpace`'s), and it is never selected with the
- * text around it. A redraw of the text takes it away with every node: it is put back after its block. While the block
+ * stored offsets, the find and the copy (`selectionOffset.ts`, as a `BlockSpace`'s); the host's own classes keep it
+ * out of a native selection too (`select-none` where it holds no field). A redraw of the text takes it away with every node: it is put back after its block. While the block
  * is not there (the text still coming, a text without it) the slot is nowhere and draws nothing.
  */
 export function TextSlot({ rootRef, after, className = '', children }: TextSlotProps) {
@@ -27,16 +27,21 @@ export function TextSlot({ rootRef, after, className = '', children }: TextSlotP
   });
   const [placed, setPlaced] = useState(false);
 
-  // After every render on purpose: a redraw of the text comes with no prop of this one. Its updates are guarded.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useLayoutEffect(() => {
+  const place = () => {
     if (host.className !== className) host.className = className;
     const root = rootRef.current;
     const target = root ? after(root) : null;
     if (target && host.previousElementSibling !== target) target.after(host);
     if (!target && host.isConnected) host.remove();
     if (placed !== host.isConnected) setPlaced(host.isConnected);
-  });
+  };
+  // After every render on purpose: a redraw of the text comes with no prop of this one. Its updates are guarded. In the
+  // layout phase, so it stands before the paint; and again after it, for a text root drawn later in the same commit
+  // (its ref is set after this effect when it comes after the slot in the tree).
+   
+  useLayoutEffect(place);
+   
+  useEffect(place);
 
   // Gone with its reader, it leaves the text.
   useEffect(() => () => host.remove(), [host]);

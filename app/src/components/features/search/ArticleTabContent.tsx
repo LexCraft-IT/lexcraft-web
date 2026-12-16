@@ -1397,7 +1397,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
             <div data-reading-page="" className={cn(marginBeside && !panelClosed && 'grid grid-cols-[minmax(0,var(--container-reading))_17rem] items-start justify-start gap-x-11')}>
             <div data-reading-column="" className="min-w-0">
             {/* The frontispiece (R1, G-808): the act over the rubrica, then what text this is — the version its bar
-                draws here (`headStatus`); first on the page, over a historical text's notice too, and drawn on a day the
+                draws here (`headStatus`) — under the rubrica when there is one (below); first on the page, over a historical text's notice too, and drawn on a day the
                 article did not exist, when the notice takes the text's place. Only for the article that hosts the act's bar: the page's own words, out of
                 the text's root, so no character of the source moves (rule 23). */}
             {headSlots && headSlots.bar && (
@@ -1413,7 +1413,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
             {/* The state line under the rubrica (R1, G-808): a place of the page's own inside the text, between two blocks
                 (`TextSlot`, `data-reader-slot`: out of the offsets, the find and the copy), never a character of it. */}
             {headSlots && headSlots.bar && rubric && (
-                <TextSlot rootRef={textRootRef} after={rubricaBlock} className="mb-5 border-t border-slate-200 pt-2 font-sans text-base not-italic dark:border-slate-800">
+                <TextSlot rootRef={textRootRef} after={rubricaBlock} className="mb-5 select-none border-t border-slate-200 pt-2 font-sans text-base not-italic leading-normal [font-variant-numeric:normal] [text-wrap:wrap] dark:border-slate-800">
                     <div ref={headSlots.setHeadStatus} data-article-state="" className={STATE_LINE} />
                 </TextSlot>
             )}
