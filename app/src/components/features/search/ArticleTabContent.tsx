@@ -760,6 +760,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         focusedThreadId: readOnly ? null : focusedThreadId,
         glosses: glossAnchors,
         citations: noteCitations?.marks,
+        commi: data.commi,
     });
     // What each block's sign counts, for the popover it opens (the renderer
     // derives the signs from the same inputs, through the same module).

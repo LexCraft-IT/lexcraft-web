@@ -726,6 +726,24 @@ html[data-variante="b"] [data-article-stepper] [aria-expanded="true"] [data-inde
     font-size: 0.82em;
     line-height: calc(1.5em / 0.82);
   }
+  /* R2 (G-809): a comma the act prints no number for, its ordinal from the core (`data-comma`, set by the renderer only
+     when every comma's start was found): drawn in the same place and the same type as a printed one, by `content` —
+     not a character of the text (rule 23), not selected, not copied. */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-reading-page] .vlx-art:not(:has([data-marker-long])) .vlx-comma[data-comma]:not(.vlx-has-marker) {
+    position: relative;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-reading-page] .vlx-art:not(:has([data-marker-long])) .vlx-comma[data-comma]:not(.vlx-has-marker)::before {
+    content: attr(data-comma) ".";
+    position: absolute;
+    right: 100%;
+    top: 0;
+    margin-right: 0.7em;
+    font-size: 0.82em;
+    line-height: calc(1.5em / 0.82);
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--color-slate-500);
+    user-select: none;
+  }
 }
 
 /* The shared panel is a size container, so the tabs' narrow steps (scrivania.css, `spike-panel`) can match it. */
