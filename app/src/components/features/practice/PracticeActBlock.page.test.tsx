@@ -107,6 +107,14 @@ describe('The article\'s page in the act\'s sheet (R4, R5)', () => {
     expect(container.querySelector('[data-reading-column]')!.firstElementChild).toBe(front);
   });
 
+  it('puts the state line under the rubrica, in a place of the page\'s own between two blocks (R1, rule 23)', async () => {
+    const { container } = open(['2043']);
+    await waitFor(() => expect(container.querySelector('[data-article-state]')?.closest('[data-reader-slot]')).not.toBeNull());
+    const slot = container.querySelector('[data-article-state]')!.closest('[data-reader-slot]')!;
+    expect(slot.previousElementSibling).toHaveClass('vlx-rubrica');
+    expect(container.querySelector('[data-article-front] [data-article-state]')).toBeNull();
+  });
+
   it('«Altre azioni» lists the article\'s own, then the act\'s', () => {
     const { container } = open(['2043']);
     fireEvent.click(within(tools(container)).getByRole('button', { name: 'Altre azioni sull’articolo' }));

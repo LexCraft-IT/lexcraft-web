@@ -1466,7 +1466,9 @@ no head of its own. The article that hosts the act's row of commands opens its p
 (`[data-article-front]`, out of the text's root: rule 23): the act's name small, with its estremi (`ActHeadSlots.front`;
 `actIdentity`, only when they carry a date or a number and differ from the name: a bare «c.c.» adds nothing), and under
 it the article's version, drawn there by its toolbar (`ActHeadSlots.headStatus`, the place the article gives with
-`setHeadStatus`). A window names its source in its frame and has none.
+`setHeadStatus`): under the rubrica, over a rule, in a place of the page's own between two blocks of the text
+(`search/TextSlot.tsx`, `data-reader-slot`, put back after every redraw), or in the frontispiece when there is no
+rubrica. A window names its source in its frame and has none.
 The version's day is written in words at every width («In vigore dal 17 luglio 2024»): the phone's figures («17/7/2024»,
 LC70) read as a second format and are gone.
 
