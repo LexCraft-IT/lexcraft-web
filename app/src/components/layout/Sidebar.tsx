@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { MenuSurface } from '../ui/MenuSurface';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence, LayoutGroup, useReducedMotion } from 'framer-motion';
-import { ArrowUpRight, FileText, Bookmark, GraduationCap, Plug, Search, Users, BellRing, Folder, FolderOpen, CalendarCheck, MessagesSquare, Clock, Moon, Sun, Settings, LogOut, Shield, Keyboard, Scale, Network, ScrollText, Bug, Repeat, ChartColumn, Layers, ClipboardCheck, PanelLeftClose, PanelLeftOpen, PenLine, Route, LayoutDashboard, BookUser, Banknote, ShieldCheck, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, FileText, Bookmark, Download, GraduationCap, Plug, Search, Users, BellRing, Folder, FolderOpen, CalendarCheck, MessagesSquare, Clock, Moon, Sun, Settings, LogOut, Shield, Keyboard, Scale, Network, ScrollText, Bug, Repeat, ChartColumn, Layers, ClipboardCheck, PanelLeftClose, PanelLeftOpen, PenLine, Route, LayoutDashboard, BookUser, Banknote, ShieldCheck, type LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { isMerltEnabled } from '../../features/merlt/featureFlag';
 import { isMerltGraphEnabled } from '../../features/merlt/graph/featureFlag';
@@ -31,6 +31,7 @@ import { corpusPractices } from '../../utils/practice';
 import { todayCountLabel } from '../features/planner/taskDates';
 import { useWorkStatus } from '../features/work/useWorkStatus';
 import { useShownHere, useSurface } from '../../hooks/useSurface';
+import { APP_DOWNLOAD, useDownloadShownHere } from '../features/download/appDownload';
 import { pathShownOn } from '../../config/surfaces';
 import { useCoursesSwitch } from '../features/studia/corsi/coursesSwitch';
 import { useTracesSwitch } from '../features/studia/tracce/tracesSwitch';
@@ -443,6 +444,8 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
   const gestionale = useWorkStatus().state === 'present';
   // Where each function lives (`config/surfaces.ts`): the user menu's entries ask it; the entries' links ask it themselves.
   const shown = useShownHere();
+  // T198: «Scarica l’app» in the user menu, on the web only and once the surface is known.
+  const downloadShown = useDownloadShownHere();
   // The desktop app is Work alone (G-788): no switcher, Learn and the Forum open in the browser from the bar's foot.
   const surface = useSurface() ?? 'web';
   const inApp = surface === 'app';
@@ -926,6 +929,18 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
                 <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(() => navigate('/collega-app'))} className={menuItemClass}>
                   <Plug size={16} />
                   Collega un'app AI
+                </button>
+                )}
+                {downloadShown && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  tabIndex={-1}
+                  onClick={fromMenu(() => window.open(APP_DOWNLOAD.page, '_blank', 'noopener,noreferrer'))}
+                  className={menuItemClass}
+                >
+                  <Download size={16} />
+                  Scarica l’app
                 </button>
                 )}
                 <div role="separator" className="mx-3 my-1 h-px bg-slate-200 dark:bg-slate-700" />

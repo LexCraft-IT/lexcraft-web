@@ -485,7 +485,7 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
           onToggleDiscussion={discussion.toggle}
           isFindOpen={isFindOpen}
           // No host, no find window: nothing of this text is registered for it to search (the dossier).
-          onToggleFind={findHost ? (wasPressed) => (wasPressed ? closeFindWindow() : openFindWindow({ tabId: findHost, targetKey: key, returnFocus: findButtonRef.current })) : undefined}
+          onToggleFind={findHost ? (wasPressed, opener) => (wasPressed ? closeFindWindow() : openFindWindow({ tabId: findHost, targetKey: key, returnFocus: opener ?? findButtonRef.current })) : undefined}
           findButtonRef={findButtonRef}
           keyPassages={panel ? undefined : <KeyPassagesMenu {...passagesProps} />}
           marginInTabs={panel}
