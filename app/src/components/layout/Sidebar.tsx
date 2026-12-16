@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { MenuSurface } from '../ui/MenuSurface';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence, LayoutGroup, useReducedMotion } from 'framer-motion';
-import { ArrowUpRight, FileText, Bookmark, Download, GraduationCap, Plug, Search, Users, BellRing, Folder, FolderOpen, CalendarCheck, MessagesSquare, Clock, Moon, Sun, Settings, LogOut, Shield, Keyboard, Scale, Network, ScrollText, Bug, Repeat, ChartColumn, Layers, ClipboardCheck, PanelLeftClose, PanelLeftOpen, PenLine, Route, LayoutDashboard, BookUser, Banknote, ShieldCheck, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, FileText, Bookmark, Download, GraduationCap, Plug, Search, Users, BellRing, Folder, FolderOpen, CalendarCheck, MessagesSquare, Clock, Moon, Sun, Settings, LogOut, Shield, Keyboard, Scale, Network, ScrollText, Bug, Repeat, ChartColumn, Layers, ClipboardCheck, PanelLeftClose, PanelLeftOpen, PenLine, Route, LayoutDashboard, BookUser, Banknote, ShieldCheck, LockKeyhole, type LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { isMerltEnabled } from '../../features/merlt/featureFlag';
 import { isMerltGraphEnabled } from '../../features/merlt/graph/featureFlag';
@@ -927,7 +927,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
                 </button>
                 {/* bare-button: a row of the user menu, drawn as its neighbours («Crediti» above). */}
                 <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(() => navigate('/privacy'))} className={menuItemClass}>
-                  <ShieldCheck size={16} />
+                  <LockKeyhole size={16} />
                   Privacy
                 </button>
                 {shown('connectAiApp') && (

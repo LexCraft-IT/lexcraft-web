@@ -43,6 +43,7 @@ export function pageCodeFor(pathname: string): (() => Promise<unknown>) | null {
   if (under(pathname, '/rassegne')) return PAGE_CODE.rassegne;
   if (under(pathname, '/provvedimenti')) return PAGE_CODE.measures;
   if (under(pathname, '/crediti')) return PAGE_CODE.credits;
+  if (under(pathname, '/privacy')) return PAGE_CODE.privacy;
   if (under(pathname, '/collega-app')) return PAGE_CODE.connectAiApp;
   if (under(pathname, '/work')) return PAGE_CODE.opus;
   // Learn's planner is Work's page (LC130).

@@ -2,7 +2,7 @@
  * The privacy notice of the web (T196), approved by the owners on 16 December 2026: `informativa.md` here is the
  * published copy of the core's `docs/privacy/informativa-web.md`, and the two change together, as one text.
  *
- * The notice is plain Markdown, and only this much of it: `# ` the title (the page names itself, so it is skipped),
+ * The notice is plain Markdown, and only this much of it: `# ` the title (the page's own, `noticeTitle`),
  * `## ` a section, `- ` a list item (the indented lines after it continue it), a table (`| a | b |`, its second line
  * the dashes), anything else a paragraph, its lines joined. Inside a line, `**bold**` and `` `code` ``. What is not
  * understood is drawn as written, as text: nothing of the notice is ever dropped.
@@ -83,6 +83,12 @@ export function parseNotice(markdown: string): Block[] {
         parts.push(lines[i].trim());
         i += 1;
       }
+      // A line that opens no block it can read (`### x`, a `|` with no rule under it) is a paragraph of its own, as
+      // written: never dropped, and never a loop that does not move on.
+      if (parts.length === 0) {
+        parts.push(lines[i].trim());
+        i += 1;
+      }
       blocks.push({ kind: 'paragraph', text: parts.join(' ') });
     }
   }
@@ -105,7 +111,12 @@ export function parseInline(text: string): Inline[] {
 
 /** The notice's date line («Versione del …»), shown under the title. */
 export function noticeVersion(markdown: string = notice): string | null {
-  return /^Versione del [^\n]+$/m.exec(markdown)?.[0] ?? null;
+  return /^Versione del [^\n]+$/m.exec(markdown.replace(/\r\n?/g, '\n'))?.[0]?.trim() ?? null;
+}
+
+/** The notice's own title, its `# ` line: the page's heading. */
+export function noticeTitle(markdown: string = notice): string {
+  return /^# (.+)$/m.exec(markdown.replace(/\r\n?/g, '\n'))?.[1].trim() ?? 'Informativa privacy';
 }
 
 export const NOTICE_BLOCKS: Block[] = parseNotice(notice).filter(

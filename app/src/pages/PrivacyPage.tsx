@@ -12,7 +12,7 @@ import { FOCUS_RING } from '../constants/interactions';
 import { cn } from '../lib/utils';
 import { PageFrame } from '../components/layout/PageFrame';
 import { PAGE_FRAME } from '../components/layout/frame';
-import { NOTICE_BLOCKS, noticeVersion, parseInline, type Block } from '../content/privacy/privacyNotice';
+import { NOTICE_BLOCKS, noticeTitle, noticeVersion, parseInline, type Block } from '../content/privacy/privacyNotice';
 
 function Text({ text }: { text: string }) {
   return (
@@ -136,7 +136,7 @@ export function PrivacyPage() {
         </header>
 
         <main className="mt-8">
-          <PageFrame title="Informativa privacy">
+          <PageFrame title={noticeTitle()}>
             <article className="max-w-measure font-serif text-[17px] leading-relaxed [overflow-wrap:anywhere]">
               <p className="text-sm text-slate-600 dark:text-slate-400">{noticeVersion()}</p>
               {NOTICE_BLOCKS.map((block, index) => (
