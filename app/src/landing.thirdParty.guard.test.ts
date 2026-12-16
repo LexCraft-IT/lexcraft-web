@@ -55,7 +55,7 @@ const LOADS: [string, RegExp][] = [
   ['a CSS url() or image-set()', new RegExp(String.raw`(?:url|image-set)\(\s*["']?${REMOTE}`, 'i')],
   ['a CSS @import', new RegExp(String.raw`@import\s+(?:url\()?\s*["']?${REMOTE}`, 'i')],
   ['a module import or an import map', new RegExp(String.raw`(?:\bimport\s*(?:\(\s*|[\w*{}\s,]+\s+from\s*)["'\`]|"imports"\s*:\s*\{[^}]*["'])${REMOTE}`, 'i')],
-  ['a request', new RegExp(String.raw`\b(?:fetch|Worker|SharedWorker|importScripts|EventSource|WebSocket|sendBeacon|\.open)\s*\(\s*(?:["'\`][A-Z]+["'\`]\s*,\s*)?["'\`](?:https?:|wss?:)?\/\/`, 'i')],
+  ['a request', new RegExp(String.raw`(?:\b(?:fetch|Worker|SharedWorker|importScripts|EventSource|WebSocket|sendBeacon)\s*\(\s*["'\`]|\.open\s*\(\s*["'\`][A-Z]+["'\`]\s*,\s*["'\`])(?:https?:|wss?:)?\/\/`, 'i')],
   ['a load set from a script', new RegExp(String.raw`(?:\.(?:src|srcset|data|poster)\s*=\s*|setAttribute\(\s*["'](?:src|srcset|data|poster)["']\s*,\s*)["'\`]${REMOTE}`, 'i')],
   ['an SVG <use> or <image> from elsewhere', new RegExp(String.raw`<(?:use|image)\b[^>]*\b(?:xlink:)?href\s*=\s*["']?${REMOTE}`, 'i')],
   ['a ping on a link', new RegExp(String.raw`<a\b[^>]*\bping\s*=\s*["']?${REMOTE}`, 'i')],
@@ -67,7 +67,7 @@ const withoutComments = (source: string) =>
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/\/\*[\s\S]*?\*\//g, '')
     // A line comment starts a line or follows a space, `;`, `{` or `}`: a `//` after `(`, `=` or a quote is an address.
-    .replace(/(^|[\s;{}])\/\/[^\n]*/gm, '$1');
+    .replace(/(^|[\s;{}])(?<!\(\s*)\/\/[^\n]*/gm, '$1');
 
 describe('the landing loads nothing from a third party (T196, the privacy notice)', () => {
   it('reads the published pages and their scripts and styles, and every line of the list still names a file', () => {
@@ -109,6 +109,7 @@ describe('the landing loads nothing from a third party (T196, the privacy notice
       '<video poster="https://cdn.example/p.jpg"></video>',
       '<base href="https://cdn.example/">',
       '@font-face { font-family: X; src: url(//fonts.gstatic.com/x.woff2); }',
+      '.b { background: url( //cdn.example/b.png); }',
       '.a { background: image-set("https://cdn.example/a.png" 1x); }',
       '<div style="background:url(https://cdn.example/a.png)"></div>',
       "new Image().src = 'https://track.example/p.gif';",
@@ -127,6 +128,7 @@ describe('the landing loads nothing from a third party (T196, the privacy notice
       '<img data-src="https://cdn.example/a.png" src="img/a.png">',
       '// a note that names https://example.org/ in a script',
       'location.href = "https://app.lexcraft.it/";',
+      "window.open('https://github.com/LexCraft-IT', '_blank');",
     ]) {
       expect(caught(link), link).toBe(false);
     }
