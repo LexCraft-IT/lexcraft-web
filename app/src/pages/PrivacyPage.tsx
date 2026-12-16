@@ -3,7 +3,8 @@
  * sign-in page's foot, the sign-up form, the user menu and the settings — and drawn from `content/privacy` alone,
  * every character of the approved text. Every section is an anchor (`/privacy#sezione-6`, the cookies). The frame is
  * the credits' (`CreditsPage`): the logo back to the app, the title, the text at a reading measure. A table is a table
- * from 768 px and a list of cards below, so a 390 px phone reads it without scrolling sideways.
+ * from 768 px and a list of cards below, so a 390 px phone reads it without scrolling sideways: the first column
+ * titles each card, the others are its labelled lines.
  */
 import { Fragment, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -37,11 +38,14 @@ function Text({ text }: { text: string }) {
 function NoticeTable({ head, rows }: { head: string[]; rows: string[][] }) {
   return (
     <>
-      <table className="mt-4 hidden w-full border-collapse text-left text-[15px] leading-relaxed md:table">
+      {/* `overflow-wrap: anywhere`, the article's, lets a table count any letter as a place to break: its columns shrank to a
+          letter or two and cut «Account» in half (Guglielmo on 1.83.1). In a table a word breaks only when it is longer
+          than the whole column (`break-word`), and the first column is as wide as its longest word. */}
+      <table className="mt-4 hidden w-full border-collapse text-left text-[15px] leading-relaxed [overflow-wrap:break-word] md:table">
         <thead>
           <tr>
             {head.map((cell) => (
-              <th key={cell} scope="col" className="border-b border-slate-300 px-3 py-2 align-bottom text-sm font-medium text-slate-600 dark:border-slate-700 dark:text-slate-400">
+              <th key={cell} scope="col" className="border-b border-slate-300 px-3 py-2 align-bottom text-sm font-medium text-slate-600 first:w-px first:pl-0 last:pr-0 dark:border-slate-700 dark:text-slate-400">
                 {cell}
               </th>
             ))}
@@ -51,7 +55,7 @@ function NoticeTable({ head, rows }: { head: string[]; rows: string[][] }) {
           {rows.map((row, r) => (
             <tr key={r} className="border-b border-slate-200 dark:border-slate-800">
               {row.map((cell, c) => (
-                <td key={c} className="px-3 py-2 align-top text-slate-800 [overflow-wrap:anywhere] dark:text-slate-200">
+                <td key={c} className="px-3 py-2 align-top text-slate-800 first:pl-0 last:pr-0 dark:text-slate-200">
                   <Text text={cell} />
                 </td>
               ))}
@@ -62,10 +66,14 @@ function NoticeTable({ head, rows }: { head: string[]; rows: string[][] }) {
       <ul className="mt-4 space-y-3 md:hidden">
         {rows.map((row, r) => (
           <li key={r} className="rounded-xl border border-slate-200 bg-card p-4 dark:border-slate-800 dark:bg-slate-900">
-            <dl className="space-y-2 text-[15px] leading-relaxed [overflow-wrap:anywhere]">
-              {row.map((cell, c) => (
-                <div key={c}>
-                  <dt className="text-sm font-medium text-slate-600 dark:text-slate-400">{head[c]}</dt>
+            {/* The first column names the card; the others are its labelled lines. */}
+            <p data-card-title="" className="font-medium text-slate-900 dark:text-slate-50">
+              <Text text={row[0]} />
+            </p>
+            <dl className="mt-2 space-y-2 text-[15px] leading-relaxed [overflow-wrap:break-word]">
+              {row.slice(1).map((cell, i) => (
+                <div key={i + 1}>
+                  <dt className="text-sm font-medium text-slate-600 dark:text-slate-400">{head[i + 1]}</dt>
                   <dd className="text-slate-800 dark:text-slate-200">
                     <Text text={cell} />
                   </dd>

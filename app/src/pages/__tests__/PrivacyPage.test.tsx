@@ -102,6 +102,27 @@ describe('PrivacyPage', () => {
     }
   });
 
+  // «Acco/unt» (Guglielmo on 1.83.1): `overflow-wrap: anywhere` let the table break a word at any letter. A word breaks
+  // only when longer than its whole column, and the first column is as wide as its longest word.
+  it('never breaks a word of a table at any letter, and fits the first column to its longest word', () => {
+    const { container } = renderAt('/privacy');
+    const tables = [...container.querySelectorAll('table')];
+    expect(tables.length).toBeGreaterThan(0);
+    for (const table of tables) {
+      expect(table).toHaveClass('[overflow-wrap:break-word]', 'w-full');
+      expect(table.querySelector('th')).toHaveClass('first:w-px');
+      for (const cell of table.querySelectorAll('th, td')) expect(cell.className).not.toContain('anywhere');
+    }
+  });
+
+  it('titles each phone card with its first column and labels the others', () => {
+    const { container } = renderAt('/privacy');
+    const card = container.querySelector('ul.md\\:hidden > li');
+    expect(card?.querySelector('[data-card-title]')?.textContent).toBe('Account');
+    expect([...(card?.querySelectorAll('dt') ?? [])].map((dt) => dt.textContent)).toEqual(['Quali dati', 'Perché', 'Base giuridica']);
+    expect(card?.querySelector('dl')?.className).not.toContain('anywhere');
+  });
+
   it('has the sections a link points at, and goes to one by its anchor', () => {
     renderAt('/privacy#sezione-6');
     const cookies = screen.getByRole('heading', { level: 2, name: /^6\. Cookie/ });
