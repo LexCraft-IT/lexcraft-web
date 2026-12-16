@@ -742,6 +742,18 @@ describe('commaOrdinals (R2, G-809): the core\'s commi in the gutter, all or non
     expect(commaOrdinals(RAW, st, [commi[0]])).toBeNull();
     expect(commaOrdinals(RAW, st, undefined)).toBeNull();
   });
+  it('never numbers a comma the core leaves without one, nor an article that prints its numbers', () => {
+    const printed = 'Art. 1\n\n1. Primo comma.\n\nSecondo senza numero.\n\n2. Terzo comma.';
+    const pst = parseArticleStructure(printed);
+    const p = (w: string) => printed.indexOf(w);
+    expect(commaOrdinals(printed, pst, [
+      { numero: '1', inizio: p('1. Primo'), inizio_proiezione: 0, testo: '1. Primo' },
+      { numero: null, inizio: p('Secondo'), inizio_proiezione: 0, testo: 'Secondo' },
+      { numero: '2', inizio: p('2. Terzo'), inizio_proiezione: 0, testo: '2. Terzo' },
+    ])).toBeNull();
+    expect(commaOrdinals(RAW, st, [commi[0], { ...commi[1], numero: null }])!.size).toBe(1);
+  });
+
   it('adds no character to the text: the ordinal is an attribute (rule 23)', () => {
     const plain = (html: string) => { const d = document.createElement('div'); d.innerHTML = html; return d.textContent; };
     expect(plain(renderArticleHtml({ raw: RAW, structure: st, highlights: [], annotations: [], commi })))

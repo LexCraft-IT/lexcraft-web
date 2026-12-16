@@ -272,7 +272,7 @@ function renderBlocks(
         seq: -1,
       });
     }
-    parts.push(`<div class="${blockClass(block)}"${blockAttributes(block, raw)}${ordinals?.has(block.start) ? ` data-comma="${ordinals.get(block.start)}"` : ''}>`);
+    parts.push(`<div class="${blockClass(block)}"${blockAttributes(block, raw)}${ordinals?.has(block.start) ? ` data-comma="${escapeAttr(ordinals.get(block.start)!)}"` : ''}>`);
     parts.push(renderSpan(raw, block.start, block.end, blockMarks, false));
     // After renderSpan has closed every mark, so a sign is never inside one.
     if (groups) parts.push(signHtml(index, groups[index]));
@@ -354,11 +354,16 @@ export function commaOrdinals(raw: string, structure: ArticleStructure, commi: r
   // A block may begin with the spaces before its words; the core's start is its first word's.
   const wordStart = (b: StructureBlock) => b.start + (/^\s*/.exec(raw.slice(b.start, b.end))?.[0].length ?? 0);
   const byStart = new Map(commas.map((b) => [wordStart(b), b]));
+  // Positional numbers exist only where the act prints none: a printed number anywhere, and the gutter draws nothing.
+  if (commas.some((b) => b.marker)) return null;
   const out = new Map<number, string>();
-  for (const [i, c] of commi.entries()) {
+  for (const c of commi) {
     const block = byStart.get(c.inizio);
     if (!block || !c.testo || raw.slice(c.inizio, c.inizio + c.testo.length) !== c.testo) return null;
-    if (!block.marker) out.set(block.start, c.numero ?? String(i + 1));
+    // null: an unprinted comma among printed ones (the contract), never given a number of ours. A number the text
+    // itself begins with (a form the parser does not read as a marker) is the text's: not drawn twice.
+    if (!c.numero || c.testo.replace(/^\(\(\s*/, '').startsWith(c.numero)) continue;
+    out.set(block.start, c.numero);
   }
   return out;
 }
