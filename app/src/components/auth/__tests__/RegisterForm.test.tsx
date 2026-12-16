@@ -28,6 +28,17 @@ const submit = () => fireEvent.submit(within(panel()).getByLabelText('Email').cl
 beforeEach(() => register.mockReset().mockResolvedValue({ message: 'ok' }));
 
 describe('RegisterForm', () => {
+  it('says that signing up means having read the privacy notice, a link and no box to tick (T196)', () => {
+    renderAuth('/register');
+    const p = within(panel());
+    expect(p.getByText(/Registrandoti dichiari di aver letto/)).toBeInTheDocument();
+    const link = p.getByRole('link', { name: 'informativa privacy' });
+    expect(link).toHaveAttribute('href', '/privacy');
+    // A new tab: what was typed in the form stays.
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(p.queryByRole('checkbox')).toBeNull();
+  });
+
   it('calls register with the same data as before', async () => {
     renderAuth('/register');
     fill({ email: 'avv@studio.it', username: 'avv_rossi', password: 'Segreta123', confirm: 'Segreta123' });
