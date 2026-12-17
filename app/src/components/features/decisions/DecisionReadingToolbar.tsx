@@ -2,7 +2,8 @@ import type { ReactNode, Ref } from 'react';
 import { cn } from '../../../lib/utils';
 import { Button } from '../../ui/Button';
 import { MenuButton } from '../../ui/MenuButton';
-import { Highlighter, MessageSquare, MoreHorizontal, Search, StickyNote } from 'lucide-react';
+import { Highlighter, MessageSquare, MoreHorizontal, PanelRight, Search, StickyNote } from 'lucide-react';
+import { IconButton } from '../../ui/IconButton';
 import { scrollToTopUnder } from '../../../utils/scrollParent';
 import { Z_INDEX } from '../../../constants/zIndex';
 import { NotesHighlightsButtons } from '../search/NotesHighlightsButtons';
@@ -45,6 +46,8 @@ export interface DecisionReadingToolbarProps {
   /** The parts of the text (Epigrafe, Motivazione, Dispositivo), as jumps at the bar's start (R6): each brings its
    *  part to the top of the page. Two or more, else none is drawn. */
   parts?: readonly string[];
+  /** «A margine» shown or not, and its switch (⌘. too): the decision's column of voices beside or above the text. */
+  margin?: { shown: boolean; onToggle: () => void; shortcut?: boolean };
 }
 
 /**
@@ -55,7 +58,7 @@ export interface DecisionReadingToolbarProps {
  */
 export function DecisionReadingToolbar({
   notesCount, highlightsCount, isNotesOpen, isHighlightsOpen, notesButtonRef, highlightsButtonRef, onToggleNotes, onToggleHighlights, onToggleDiscussion, isDiscussionOpen = false,
-  isFindOpen = false, onToggleFind, findButtonRef, keyPassages, marginInTabs = false, parts,
+  isFindOpen = false, onToggleFind, findButtonRef, keyPassages, marginInTabs = false, parts, margin,
 }: DecisionReadingToolbarProps) {
   // A part is the text's own section (`vlx-dec-block`, its label the part's name): the jump finds it from the bar.
   const jump = (bar: HTMLElement, label: string) => {
@@ -123,6 +126,20 @@ export function DecisionReadingToolbar({
             <MoreHorizontal size={18} aria-hidden />
           </MenuButton>
         </span>
+      )}
+      {margin && (
+        // As the article's bar: the column closed and opened again (Guglielmo, 17/12: «per poter leggere meglio»).
+        <IconButton
+          size="sm"
+          data-margin-switch=""
+          onClick={margin.onToggle}
+          aria-pressed={margin.shown}
+          aria-label="A margine della decisione"
+          aria-keyshortcuts={margin.shortcut ? 'Meta+. Control+.' : undefined}
+          title={`${margin.shown ? 'Nascondi' : 'Mostra'} «A margine»${margin.shortcut ? ' (⌘.)' : ''}`}
+          className="aria-pressed:bg-ink-300/70 aria-pressed:text-slate-900 dark:aria-pressed:bg-ink-700/60 dark:aria-pressed:text-white"
+          icon={<PanelRight aria-hidden />}
+        />
       )}
     </div>
   );

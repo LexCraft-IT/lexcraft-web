@@ -195,7 +195,8 @@ describe('«Apri accanto»: one panel for the windows beside (ramo banco)', () =
     expect(panel().querySelector('[data-panel]')).not.toBeNull();
     for (const t of toggles()) expect(t).toHaveAttribute('aria-pressed', 'false');
     const after = windows().map((w) => widthOf(w.closest<HTMLElement>('[style*="width"]') ?? w));
-    if (before.every(Number.isFinite)) expect(after[0]).toBeGreaterThan(before[0]);
+    expect(before.every(Number.isFinite)).toBe(true);
+    expect(after[0]).toBeGreaterThan(before[0]);
     expect(window.localStorage.getItem('lexcraft:a-margine-chiuso')).toBe('1');
     // A page loaded again reads it.
     act(() => _resetPanelClosedForTests());
