@@ -2046,23 +2046,24 @@
   container: caselaw-list / inline-size;
 }
 @container caselaw-list (max-width: 32rem) {
+  /* Two columns: the day and «Al dossier» on the first line, the name and the passage under them at the whole width.
+     Without a day the button stays beside the content, as on a phone before. */
   [data-spike-caserow]:not([data-layout='margin']) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  /* «Al dossier» on the day's line, at the right: the name and the passage keep the whole width. */
-  [data-spike-caserow]:not([data-layout='margin']) > :last-child:is(button) {
-    position: absolute;
-    top: 0.5rem;
-    right: 0;
-    margin-top: 0;
-  }
-  [data-spike-caserow]:not([data-layout='margin']) > span[aria-hidden]:last-child {
-    display: none;
+    grid-template-columns: minmax(0, 1fr) auto;
   }
   [data-spike-caserow]:not([data-layout='margin']) > time {
-    grid-column: 1 / -1;
+    grid-column: 1;
+    grid-row: 1;
     font-size: 0.75rem;
     line-height: 17px;
+  }
+  [data-spike-caserow]:not([data-layout='margin']) > :last-child:is(button) {
+    grid-column: 2;
+    grid-row: 1;
+    margin-top: 0;
+  }
+  [data-spike-caserow]:not([data-layout='margin']):has(> time) > div {
+    grid-column: 1 / -1;
   }
   [data-spike-caserow]:not([data-layout='margin']) > span[aria-hidden]:first-child {
     display: none;

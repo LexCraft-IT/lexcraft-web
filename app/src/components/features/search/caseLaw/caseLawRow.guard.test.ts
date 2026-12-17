@@ -8,12 +8,15 @@ import { join } from 'node:path';
 const css = readFileSync(join(__dirname, '..', '..', '..', '..', 'index.css'), 'utf8');
 
 describe('a row of case law in a narrow list', () => {
-  it('its list is a container, and under 32rem the row is one column, «Al dossier» on the day\'s line', () => {
+  it('its list is a container, and under 32rem the row is one column, «Al dossier» on the day\'s line, in the grid', () => {
     expect(css).toMatch(/:where\(ul, ol\):has\(> \[data-spike-caserow\][^{]*\{\s*container: caselaw-list \/ inline-size;/);
-    const narrow = css.slice(css.indexOf('@container caselaw-list (max-width: 32rem)'));
-    expect(narrow.length).toBeGreaterThan(0);
-    expect(narrow).toMatch(/\[data-spike-caserow\][^{]*\{\s*grid-template-columns: minmax\(0, 1fr\);/);
-    expect(narrow).toMatch(/> time \{\s*grid-column: 1 \/ -1;/);
-    expect(narrow).toMatch(/> :last-child:is\(button\) \{\s*position: absolute;/);
+    const at = css.indexOf('@container caselaw-list (max-width: 32rem)');
+    expect(at).toBeGreaterThan(-1);
+    const narrow = css.slice(at);
+    expect(narrow).toMatch(/\[data-spike-caserow\][^{]*\{\s*grid-template-columns: minmax\(0, 1fr\) auto;/);
+    // the day and the button share the first line; the name and the passage take the whole width under them
+    expect(narrow).toMatch(/> time \{\s*grid-column: 1;\s*grid-row: 1;/);
+    expect(narrow).toMatch(/> :last-child:is\(button\) \{\s*grid-column: 2;\s*grid-row: 1;/);
+    expect(narrow).toMatch(/:has\(> time\) > div \{\s*grid-column: 1 \/ -1;/);
   });
 });
