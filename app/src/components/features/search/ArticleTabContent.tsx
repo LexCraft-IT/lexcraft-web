@@ -1079,7 +1079,10 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         textScrollTop.current = articleRootRef.current ? scrollParentOf(articleRootRef.current)?.scrollTop ?? null : null;
         setWindowIndexOpen(true);
         requestAnimationFrame(() => {
-            articleRootRef.current?.querySelector<HTMLElement>('[data-caselaw-window]')?.scrollIntoView({ block: 'start' });
+            // Only the window scrolls (gotcha 34: `scrollIntoView` moves the row and the page too).
+            const block = articleRootRef.current?.querySelector<HTMLElement>('[data-caselaw-window]');
+            const scroller = block ? scrollParentOf(block) : null;
+            if (block && scroller) scroller.scrollTop += block.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
             articleRootRef.current?.querySelector<HTMLElement>('[data-caselaw-window] [data-spike-caselaw] button')?.focus({ preventScroll: true });
         });
     };
@@ -1140,28 +1143,21 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     const references = useMemo(() => crossActReferences(markedHtml, norma_data), [markedHtml, norma_data]);
     const [allReferences, setAllReferences] = useState(false);
     /** The reference's first link in the text: in view, and lit for a moment (`vlx-flash`, as «Vai al passo»). */
-    const goToReference = (key: string) => {
-        // The index in the text's place: the text back first.
-        if (indexInWindow) {
-            closeIndexInWindow(() => goToReference(key));
-            return;
-        }
+    const scrollToReference = (key: string) => {
         const link = contentRef.current?.querySelector<HTMLElement>(`.citation-hover[data-cache-key="${CSS.escape(key)}"]`);
         if (!link) return;
         link.scrollIntoView({ block: 'center' });
         link.classList.add('vlx-flash');
         window.setTimeout(() => link.classList.remove('vlx-flash'), 1600);
     };
+    // The index in the text's place: the text back first.
+    const goToReference = (key: string) => (indexInWindow ? closeIndexInWindow(() => scrollToReference(key)) : scrollToReference(key));
     // «Aggiornamenti»: Normattiva's notes, each by its call and its first words; whole, they are at the foot of the text.
     const updateNotes = useMemo(() => Object.keys(structure.notes).map((id) => ({
         id,
         words: getUpdateNoteParagraphs(article_text || '', structure.notes[id]).join(' ').replace(/\s+/g, ' ').trim(),
     })), [structure, article_text]);
-    const goToUpdateNote = (id: string) => {
-        if (indexInWindow) {
-            closeIndexInWindow(() => goToUpdateNote(id));
-            return;
-        }
+    const scrollToUpdateNote = (id: string) => {
         const root = contentRef.current;
         // Folded, the notes open by their own command (`useArticleTextInteractions` holds the fold).
         if (!updatesOpen) root?.querySelector<HTMLElement>('.vlx-updates-toggle')?.click();
@@ -1169,6 +1165,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
             root?.querySelector<HTMLElement>(`.vlx-update-head[data-note-head="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'center' });
         });
     };
+    const goToUpdateNote = (id: string) => (indexInWindow ? closeIndexInWindow(() => scrollToUpdateNote(id)) : scrollToUpdateNote(id));
 
     // «Testo alla data»: a space under the bar; beside the text it is the content of the panel's «Vigenza» (`ReaderSpace` in a tab).
     const textAtDate = (

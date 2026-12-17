@@ -251,4 +251,25 @@ describe('«Apri accanto»: one panel for the windows beside (ramo banco)', () =
     render(row());
     expect(windows()[1].querySelector<HTMLElement>('[data-reading-column]')).toBeVisible();
   });
+
+  it('a note asked for from the margin while the index is in the window brings the text back, once', async () => {
+    const withNote = { ...withUrn('7'), article_text: 'Art. 7\n\nTesto 7. (1)\n\n------------\nAGGIORNAMENTO (1)\n Nota uno.\n' };
+    const { practiceId, actId } = s().addArticlesToPractice(null, L24, [withUrn('5'), withNote]);
+    for (const key of Object.keys(s().practiceRows)) s().setRowOpen(key, false);
+    for (const a of [withUrn('5'), withNote]) s().openBeside(practiceId, besideRefFor({ kind: 'article', actId, articleKey: practiceArticleKey(a) }));
+    render(row());
+    const active = windows()[1];
+    const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Tutte le 3' }));
+    expect(active.querySelector<HTMLElement>('[data-reading-column]')).not.toBeVisible();
+    fireEvent.click(within(panel()).getByTitle('Vai alla nota'));
+    await waitFor(() => expect(active.querySelector<HTMLElement>('[data-reading-column]')).toBeVisible());
+    await waitFor(() => expect(scrolled).toHaveBeenCalled());
+    // No loop: the frames stop.
+    const frame = vi.spyOn(window, 'requestAnimationFrame');
+    await new Promise((r) => setTimeout(r, 120));
+    const after = frame.mock.calls.length;
+    await new Promise((r) => setTimeout(r, 120));
+    expect(frame.mock.calls.length - after).toBeLessThan(3);
+  });
 });
