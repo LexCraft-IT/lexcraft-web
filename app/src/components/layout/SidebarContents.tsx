@@ -6,6 +6,7 @@ import { corpusPractices, practiceCountLine, practiceCounts, type Practice } fro
 import { actHeading } from '../../utils/sources';
 import { CLOSE_TABLE, closePracticeWithUndo } from '../features/practice/practiceUndo';
 import { IconButton } from '../ui/IconButton';
+import { focusLanding } from '../../utils/focusPage';
 import { articleDiscussionService } from '../../services/articleDiscussionService';
 import { corsiService } from '../../services/corsiService';
 import type { CommunityFeedItem } from '../../types/community';
@@ -159,9 +160,6 @@ function readingLine(practice: Practice): string {
   return [actHeading(practice.acts[0].norma), practiceCountLine({ ...counts, acts: 0 })].filter(Boolean).join(' · ');
 }
 
-/** How many open readings the bar lists; the others are on the search page's table. */
-const READINGS = 4;
-
 /**
  * «Letture aperte» (T200), at the top of the web bar, small: the reading tables open in this browser («Ricerca del 16
  * dicembre», with the act and how many articles). A press opens the table again on the search page; its × closes it, with
@@ -173,17 +171,18 @@ export function OpenReadings({ layout, onNavigate }: { layout: SidebarLayout; on
   const { pathname } = useLocation();
   const navigate = useNavigate();
   if (layout === 'rail' || practices.length === 0) return null;
-  const shown = practices.slice(0, READINGS);
-  const more = practices.length - shown.length;
+  // Every one: the search page shows the active table alone (LC60), so the bar is the way to the others.
   const open = (id: string) => {
     appStore.getState().setActivePractice(id);
     if (pathname !== '/') navigate('/');
     onNavigate();
+    // From the phone's drawer the focus goes to the page's title, as an entry's does (LC98).
+    if (layout === 'drawer') focusLanding(pathname !== '/');
   };
   return (
     <div className="flex shrink-0 flex-col px-3 pb-2">
       <NavGroup name="Letture aperte" heading layout={layout}>
-        {shown.map((practice) => {
+        {practices.map((practice) => {
           const current = pathname === '/' && practice.id === activeId;
           const line = readingLine(practice);
           return (
@@ -198,7 +197,7 @@ export function OpenReadings({ layout, onNavigate }: { layout: SidebarLayout; on
               {/* bare-button: a row of the bar drawn as its entries (icon, word, the line under it). */}
               <button
                 type="button"
-                aria-label={`Apri ${practice.label}, ${line}`}
+                aria-label={line ? `Apri ${practice.label}, ${line}` : `Apri ${practice.label}`}
                 aria-current={current ? 'true' : undefined}
                 onClick={() => open(practice.id)}
                 className="flex h-full min-w-0 flex-1 items-center gap-3 pl-3 text-left focus-visible:outline-none"
@@ -208,14 +207,13 @@ export function OpenReadings({ layout, onNavigate }: { layout: SidebarLayout; on
                 </span>
                 <span aria-hidden className={cn('min-w-0 flex-1 truncate whitespace-nowrap text-sm', current ? 'font-semibold text-slate-900 dark:text-slate-50' : 'font-medium text-slate-800 dark:text-slate-300')}>
                   {practice.label}
-                  <span className={cn('block truncate text-[11px] font-medium leading-none', SIDEBAR_SMALL_TEXT)}>{line}</span>
+                  {line && <span className={cn('block truncate text-[11px] font-medium leading-none', SIDEBAR_SMALL_TEXT)}>{line}</span>}
                 </span>
               </button>
               <IconButton size="sm" variant="quiet" onClick={() => closePracticeWithUndo(practice.id)} aria-label={`${CLOSE_TABLE}: ${practice.label}`} icon={<X aria-hidden />} />
             </div>
           );
         })}
-        {more > 0 && <p className={cn('px-3 pt-0.5 text-[11px] font-medium', SIDEBAR_SMALL_TEXT)}>{more === 1 ? 'e un’altra sul tavolo' : `e altre ${more} sul tavolo`}</p>}
       </NavGroup>
     </div>
   );

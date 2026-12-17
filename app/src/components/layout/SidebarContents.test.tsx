@@ -252,6 +252,16 @@ describe('the web bar\'s «Letture aperte» (T200)', () => {
     expect(screen.getByRole('button', { name: /^Apri Ricerca del 16 dicembre/ })).not.toHaveAttribute('aria-current');
   });
 
+  it('lists every open table, not dossiers\' tables, and an empty one by its name alone', () => {
+    const many = ['1', '2', '3', '4', '5'].map((n) => table(`t${n}`, `Ricerca ${n}`, ['2043']));
+    const bound = { ...table('d1', 'Pratica del dossier', ['1']), dossierId: 'dossier-1' } as Practice;
+    const empty = { ...table('e1', 'Tavolo vuoto', []), acts: [] } as Practice;
+    appStore.setState({ practices: [...many, bound, empty], activePracticeId: 't1' });
+    at('/forum');
+    const names = within(screen.getByRole('group', { name: 'Letture aperte' })).getAllByRole('button', { name: /^Apri/ }).map((b) => b.getAttribute('aria-label'));
+    expect(names).toEqual([...many.map((p) => `Apri ${p.label}, Codice civile · 1 articolo`), 'Apri Tavolo vuoto']);
+  });
+
   it('is not drawn in the rail nor in the app', () => {
     at('/forum', 'rail').unmount();
     expect(screen.queryByRole('group', { name: 'Letture aperte' })).toBeNull();
