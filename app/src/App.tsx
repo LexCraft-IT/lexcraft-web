@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
+import { useExternalLinksInApp } from './hooks/useExternalLinksInApp';
 import { Layout } from './components/layout/Layout';
 import { SearchPage } from './pages/SearchPage';
 import { AuthPage } from './pages/AuthPage';
@@ -160,6 +161,8 @@ function NotFoundPage() {
 }
 
 function App() {
+  // In the desktop app a link to another site in a new tab goes to the system browser (Corte EDU, 17/12).
+  useExternalLinksInApp();
   return (
     <BrowserRouter>
       {/* No Suspense around the routes: a page outside the layout loaded with its route («Crediti») suspends the root,
