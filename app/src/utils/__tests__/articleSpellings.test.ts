@@ -70,3 +70,20 @@ describe('the citations in a text read the same spellings', () => {
     expect(extractCitations("l'art. 480 terzo comma c.p.").map((c) => c.parsed.article)).not.toContain('480-ter');
   });
 });
+
+describe('the values of the ordinals', () => {
+  it('every ordinal of the table has its value, 2 to 50, «semel» none', async () => {
+    const { ARTICLE_ORDINAL_VALUES } = await import('../articleSuffixes');
+    expect(new Set(Object.keys(ARTICLE_ORDINAL_VALUES))).toEqual(new Set(ARTICLE_ORDINAL_SUFFIXES.filter((s) => s !== 'semel')));
+    expect([...new Set(Object.values(ARTICLE_ORDINAL_VALUES))].sort((a, b) => a - b)).toEqual(Array.from({ length: 49 }, (_, i) => i + 2));
+    expect([ARTICLE_ORDINAL_VALUES.nonies, ARTICLE_ORDINAL_VALUES.vicessemel, ARTICLE_ORDINAL_VALUES.quinquagies]).toEqual([9, 21, 50]);
+  });
+
+  it('the dossier orders the articles past vicies by their value', async () => {
+    const { compareArticles } = await import('../../components/features/dossier/dossierLayout');
+    const norm = (numero_articolo: string) => ({ tipo_atto: 'decreto legislativo', numero_articolo } as never);
+    const order = ['25-vicester', '25', '25-quinquagies', '25-vicesbis', '25-vicies']
+      .map(norm).sort(compareArticles).map((n: { numero_articolo: string }) => n.numero_articolo);
+    expect(order).toEqual(['25', '25-vicies', '25-vicesbis', '25-vicester', '25-quinquagies']);
+  });
+});
