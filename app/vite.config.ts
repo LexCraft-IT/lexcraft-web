@@ -102,8 +102,16 @@ const PYTHON_API = {
   },
 }
 
-// The web's own version («Impostazioni → Informazioni»), from the repository's version.txt.
-const WEB_VERSION = readFileSync(new URL('../version.txt', import.meta.url), 'utf8').trim()
+// The web's own version («Impostazioni → Informazioni»), from the repository's version.txt. A build that has only app/
+// (the core's ingress image copies apps/web/app alone) builds without it: the settings then show no «Web» line.
+function readWebVersion(): string {
+  try {
+    return readFileSync(new URL('../version.txt', import.meta.url), 'utf8').trim()
+  } catch {
+    return ''
+  }
+}
+const WEB_VERSION = readWebVersion()
 
 export default defineConfig({
   plugins: [react(), routePreload()],

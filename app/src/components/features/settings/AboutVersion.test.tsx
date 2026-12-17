@@ -20,6 +20,8 @@ describe('Informazioni', () => {
     expect(aboutTitle(ONLINE)).toBe('LexCraft 1.83.2');
     expect(aboutRows(ONLINE, '1.84.3')).toEqual([['Versione', '1.83.2'], ['Web', '1.84.3'], ['Commit', 'abc1234']]);
     expect(aboutRows({ version: '1.83.2', git: { branch: 'local', commit: { hash: 'unknown' } } }, '')).toEqual([['Versione', '1.83.2']]);
+    // a server run from its sources, with no shell and no bundle: never «LexCraft local»
+    expect(aboutTitle({ version: 'local' })).toBe('LexCraft');
   });
 
   it('«Novità»: the latest versions, the newest open, the others closed, then every one', () => {

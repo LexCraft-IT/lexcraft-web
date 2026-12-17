@@ -19,13 +19,15 @@ const NOTHING = new Set(['', 'local', 'unknown', 'N/D']);
 const known = (value: string | null | undefined): value is string => typeof value === 'string' && !NOTHING.has(value.trim());
 
 function day(iso: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '';
   const [y, m, d] = iso.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
 /** «LexCraft 0.4.2» in the app, the product's version online. */
 export function aboutTitle(info: AboutInfo): string {
-  return `LexCraft ${known(info.app?.app) ? info.app!.app : info.version}`;
+  const version = known(info.app?.app) ? info.app!.app : known(info.version) ? info.version : '';
+  return version ? `LexCraft ${version}` : 'LexCraft';
 }
 
 /** The parts and when: what each piece is, only what is known. */
