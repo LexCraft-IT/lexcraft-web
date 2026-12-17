@@ -77,6 +77,23 @@ export function openCompareWithArticle(article: CompareArticle) {
   notifyListeners();
 }
 
+// Why the comparison last closed: a change of page leaves its history entry behind the new page (`useCompareHistoryEntry`).
+let closedByNavigation = false;
+
+/** The comparison closed because the page changed under it (`Layout`): read once by its history entry. */
+export function takeClosedByNavigation(): boolean {
+  const was = closedByNavigation;
+  closedByNavigation = false;
+  return was;
+}
+
+/** A change of page closes the comparison (Alfred, 17/12): it never stays open over another page. */
+export function closeCompareForNavigation() {
+  if (!compareState.isOpen) return;
+  closedByNavigation = true;
+  closeCompare();
+}
+
 export function closeCompare() {
   compareState = {
     isOpen: false,
