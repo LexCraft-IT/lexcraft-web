@@ -1,6 +1,6 @@
 import type { RecordField } from './WorkRegisterRecord';
 import {
-  EVENT_CHANNEL_LABEL, EVENT_MODE_LABEL, PRACTICE_STATUS_LABEL, PROCEEDING_STATUS_LABEL, QUOTE_STATUS_LABEL,
+  CLAIM_STATUS_LABEL, EVENT_CHANNEL_LABEL, EVENT_MODE_LABEL, PRACTICE_STATUS_LABEL, PROCEEDING_STATUS_LABEL, QUOTE_STATUS_LABEL,
 } from './workLabels';
 
 /**
@@ -41,6 +41,20 @@ export const PROCEEDING_FIELDS: RecordField[] = [
   { key: 'notes', label: 'Note', kind: 'area' },
 ];
 
+/** The type a proceeding has when it is an insolvency proceeding: the firm's list says «Concorsuale». */
+export const isInsolvencyType = (type: string | null): boolean => type !== null && type.trim().toLowerCase() === 'concorsuale';
+
+/**
+ * The fields of an insolvency proceeding's own data (T199, the firm's workbook). The debtor and the curator are the
+ * proceeding's parties, the credit is its value and the dates are its events: none of them is here.
+ */
+export const INSOLVENCY_FIELDS: RecordField[] = [
+  { key: 'procedureType', label: 'Tipo di procedura', kind: 'text', help: 'Per esempio: fallimento, liquidazione giudiziale, concordato preventivo.' },
+  { key: 'rank', label: 'Rango', kind: 'text', help: 'Per esempio: privilegiato art. 2751-bis n. 2.' },
+  { key: 'claimStatus', label: 'Stato della domanda', kind: 'select', options: CLAIM_STATUS_LABEL },
+  { key: 'notes', label: 'Note', kind: 'area' },
+];
+
 /** An event's own fields; the date is the one written by hand, or, over a computed one, the date that replaces it. */
 export const EVENT_FIELDS: RecordField[] = [
   { key: 'title', label: 'Titolo', kind: 'text', required: true },
@@ -53,6 +67,8 @@ export const EVENT_FIELDS: RecordField[] = [
   // What the two alerts of a telematic filing («Manca accettazione», «Ricevute da archiviare») ask for: only these settle them.
   { key: 'receiptsComplete', label: 'Ricevute complete', kind: 'bool', show: (v) => v.type === 'deadline' && v.channel === 'telematic' },
   { key: 'receiptsArchived', label: 'Ricevute archiviate', kind: 'bool', show: (v) => v.type === 'deadline' && v.channel === 'telematic' },
+  // The firm's «Anomalia»: a receipt that says the filing or the notice went wrong; the core raises «Anomalia nel deposito» for both channels with receipts.
+  { key: 'receiptsAnomaly', label: 'Anomalia nelle ricevute', kind: 'bool', show: (v) => v.type === 'deadline' && (v.channel === 'telematic' || v.channel === 'pec') },
   { key: 'responsibleMemberId', memberOf: 'responsible', label: 'Responsabile', kind: 'member', help: 'Se vuoto, risponde il responsabile della pratica.' },
   { key: 'peremptory', label: 'Termine perentorio', kind: 'bool' },
   { key: 'toVerify', label: 'Da verificare', kind: 'bool' },

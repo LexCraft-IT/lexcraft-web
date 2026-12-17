@@ -111,6 +111,17 @@ describe('Parti', () => {
     await waitFor(() => expect(body('PATCH', `/work/parties/${partyCounterparty.id}`)).toEqual({ role: 'third_party', side: 'neutral', version: 1 }));
   });
 
+  it('offers «Curatore» among the roles, neutral by default', async () => {
+    api = fakeWorkApi({ ...rubricaRoutes, [`PATCH /work/parties/${partyCounterparty.id}`]: { data: partyCounterparty } });
+    renderSection();
+    await act(/^Azioni su Beta Fittizia/, 'Modifica');
+    const role = screen.getByLabelText('Ruolo');
+    expect(within(role).getByRole('option', { name: 'Curatore' })).toBeInTheDocument();
+    await userEvent.selectOptions(role, 'trustee');
+    await userEvent.click(screen.getByRole('button', { name: 'Salva' }));
+    await waitFor(() => expect(body('PATCH', `/work/parties/${partyCounterparty.id}`)).toEqual({ role: 'trustee', side: 'neutral', version: 1 }));
+  });
+
   it('takes a party off the practice after asking', async () => {
     api = fakeWorkApi({ ...rubricaRoutes, [`DELETE /work/parties/${partyClient.id}`]: { data: {} } });
     renderSection();

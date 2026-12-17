@@ -8,6 +8,7 @@ import type { WorkEvent, WorkProceeding } from '../../../types/work';
 import { WorkCode } from './WorkCode';
 import { WorkEventNew } from './WorkEventNew';
 import { WorkEventRow } from './WorkEventRow';
+import { WorkInsolvencyBlock } from './WorkInsolvencyBlock';
 import { PROCEEDING_FIELDS } from './WorkRegisterFields';
 import { MUTED, WriteError } from './WorkRegisterParts';
 import { WorkRegisterRecord } from './WorkRegisterRecord';
@@ -63,6 +64,7 @@ export function WorkProceedingBlock({ proceeding, events, practiceEvents, today 
         editLabel={`Modifica i dati di ${proceeding.code}`}
         idPrefix={`proc-${proceeding.code}`}
       />
+      <WorkInsolvencyBlock proceeding={proceeding} />
       <div className="grid gap-1">
         <h4 className={`text-xs font-semibold ${MUTED}`}>Eventi</h4>
         {events.length > 0 ? (

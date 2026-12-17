@@ -1,4 +1,4 @@
-import type { EventChannel, EventMode, EventStatus, EventType, PracticeStatus, ProceedingStatus, QuoteStatus, WorkArea, WorkListName } from '../../../types/work';
+import type { ClaimStatus, EventChannel, EventMode, EventStatus, EventType, PracticeStatus, ProceedingStatus, QuoteDocumentStatus, QuoteStatus, WorkArea, WorkListName } from '../../../types/work';
 
 /** The words of the closed lists, in Italian: one place, so every view says «Depositato» the same way. */
 /** One vocabulary with «Nuovo impegno» (W5, `IMPEGNO_KIND_LABEL`): it said «Scadenza» and «Monitoraggio» for the same things. */
@@ -16,7 +16,7 @@ export const EVENT_STATUS_LABEL: Record<EventStatus, string> = {
 };
 
 export const EVENT_MODE_LABEL: Record<EventMode, string> = { in_person: 'In presenza', written: 'Trattazione scritta', remote: 'Da remoto' };
-export const EVENT_CHANNEL_LABEL: Record<EventChannel, string> = { telematic: 'Telematico', pec: 'PEC' };
+export const EVENT_CHANNEL_LABEL: Record<EventChannel, string> = { telematic: 'Telematico', pec: 'PEC', unep: 'Notifica UNEP', other: 'Altro' };
 
 export const PRACTICE_STATUS_LABEL: Record<PracticeStatus, string> = {
   active: 'Attiva',
@@ -25,7 +25,21 @@ export const PRACTICE_STATUS_LABEL: Record<PracticeStatus, string> = {
   suspended: 'Sospesa',
   closed: 'Chiusa',
 };
-export const QUOTE_STATUS_LABEL: Record<QuoteStatus, string> = { to_do: 'Da fare', sent: 'Inviato', accepted: 'Accettato', not_needed: 'Non necessario' };
+export const QUOTE_STATUS_LABEL: Record<QuoteStatus, string> = { to_do: 'Da fare', sent: 'Inviato', accepted: 'Accettato', rejected: 'Rifiutato', not_needed: 'Non necessario' };
+/** A quote document's own states: the practice's, without «Non necessario». */
+export const QUOTE_DOCUMENT_STATUS_LABEL: Record<QuoteDocumentStatus, string> = { to_do: 'Da fare', sent: 'Inviato', accepted: 'Accettato', rejected: 'Rifiutato' };
+
+/** The claim's state in an insolvency proceeding («Stato della domanda»). */
+export const CLAIM_STATUS_LABEL: Record<ClaimStatus, string> = {
+  to_file: 'Da depositare',
+  filed: 'Depositata',
+  late_to_file: 'Tardiva da depositare',
+  late_filed: 'Tardiva depositata',
+  admitted: 'Ammessa',
+  partly_admitted: 'Ammessa in parte',
+  excluded: 'Esclusa',
+  closed: 'Chiuso',
+};
 export const PROCEEDING_STATUS_LABEL: Record<ProceedingStatus, string> = { open: 'Aperto', closed: 'Chiuso' };
 
 export const AREA_LABEL: Record<WorkArea, string> = {

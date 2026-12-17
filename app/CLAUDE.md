@@ -1269,7 +1269,14 @@ checks the files; «termine calcolato» comes with wave 2 and its warning), and 
   `/work/ore`, `/work/da-fatturare` and `/work/compensi`; and the practice's single tab «Contabilità», which mounts the
   two folders above; a document's lines are `addebiti/WorkDocumentLines.tsx`, the advance's form `WorkAdvanceForm.tsx`, the
   firm's accounting `studio/StudioAccounts.tsx`: core spec 2026-12-13-work-contabilita-design §2–§4; an issue sends the
-  `totalCents` and `netCents` it showed), `excel/` (Impostazioni → Work → «Excel»), `modelli/` (Impostazioni → Work → «Modelli di
+  `totalCents` and `netCents` it showed). T199 (the firm's workbook, core #964, spec 2026-12-17-work-firm-workbook-format-design §2.5, §2.6, §5): a fee document
+  carries its proceeding, «Entro il» and responsible (`addebiti/WorkDocumentFollow.tsx`, shared with the quotes; writable after the issue),
+  «Annulla documento» (confirmed; a cancelled one is read and only «Riapri» is offered, the practice's list shows it behind «Mostra gli
+  annullati», the window's state filter as «Annullati»); the practice's «Preventivi» (`contabilita/WorkQuotesSection.tsx`, `WorkQuoteForm.tsx`)
+  sit under its documents — the practice's quote state and amount follow the latest quote, the server does that; a proceeding of type
+  «Concorsuale» (or one that already has the data) draws «Procedura concorsuale» (`WorkInsolvencyBlock.tsx`: `PUT` writes all four fields whole,
+  «Svuota» is the `DELETE`); an event's channel may be «Notifica UNEP» or «Altro» (no receipts), «Anomalia nelle ricevute» is asked for on a
+  telematic or PEC one, and the party role «Curatore» is neutral), `excel/` (Impostazioni → Work → «Excel»), `modelli/` (Impostazioni → Work → «Modelli di
   documento» with the letterhead, and «Nuovo da modello» in the practice's «Documenti»: `workTemplatesService.ts`,
   `types/workTemplates.ts`; the editor is Tiptap, loaded only when it opens, with the core's own nodes and no other
   (`editor/extensions.ts`), and `editor/templateJson.ts` turns its document into the core's tree: a new node goes in both

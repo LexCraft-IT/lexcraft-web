@@ -291,6 +291,36 @@ describe('WorkEventSheet: the actions', () => {
     await waitFor(() => expect(body('PATCH', '/work/events/E-0009')).toEqual({ receiptsArchived: true, version: 1 }));
   });
 
+  it('offers «Notifica UNEP» and «Altro» as channels, which have no receipts to follow', async () => {
+    const unep = { ...fx.eventFiled, channel: 'unep' as const };
+    const dialog = await openEvent(unep, { 'PATCH /work/events/E-0009': { data: { ...unep, channel: 'other', version: 2 } } });
+    expect(dialog).toHaveTextContent('Notifica UNEP');
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Modifica/ }));
+    const channel = within(dialog).getByLabelText('Canale di notifica');
+    expect(within(channel).getAllByRole('option').map((o) => o.textContent)).toEqual(['—', 'Telematico', 'PEC', 'Notifica UNEP', 'Altro']);
+    expect(within(dialog).queryByLabelText('Ricevute complete')).toBeNull();
+    expect(within(dialog).queryByLabelText('Anomalia nelle ricevute')).toBeNull();
+    await userEvent.selectOptions(channel, 'other');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Salva' }));
+    await waitFor(() => expect(body('PATCH', '/work/events/E-0009')).toEqual({ channel: 'other', version: 1 }));
+  });
+
+  it('marks an anomaly in the receipts of a telematic filing and of a PEC one, and writes it alone', async () => {
+    const dialog = await openEvent(fx.eventFiled, { 'PATCH /work/events/E-0009': { data: { ...fx.eventFiled, receiptsAnomaly: true, version: 2 } } });
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Modifica/ }));
+    expect(within(dialog).getByLabelText('Anomalia nelle ricevute')).not.toBeChecked();
+    await userEvent.click(within(dialog).getByLabelText('Anomalia nelle ricevute'));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Salva' }));
+    await waitFor(() => expect(body('PATCH', '/work/events/E-0009')).toEqual({ receiptsAnomaly: true, version: 1 }));
+  });
+
+  it('offers the anomaly on a PEC notice too, where the receipts themselves are not asked for', async () => {
+    const dialog = await openEvent({ ...fx.eventFiled, channel: 'pec' });
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Modifica/ }));
+    expect(within(dialog).getByLabelText('Anomalia nelle ricevute')).toBeInTheDocument();
+    expect(within(dialog).queryByLabelText('Ricevute complete')).toBeNull();
+  });
+
   describe('what the server would refuse', () => {
     const typed = (proceeding: typeof fx.proceedingCivil) => ({
       'GET /work/proceedings/P-001-A': { data: proceeding },

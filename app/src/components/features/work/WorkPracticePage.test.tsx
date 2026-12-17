@@ -218,6 +218,20 @@ describe('WorkPracticePage', () => {
     await waitFor(() => expect(body('PATCH', '/work/proceedings/P-001-A')).toEqual({ docketNumber: '999/2027', version: 2 }));
   });
 
+  it('draws «Procedura concorsuale» on a «Concorsuale» proceeding, and only there', async () => {
+    const bankrupt = { ...fx.proceedingCivil, type: 'Concorsuale' };
+    api = fakeWorkApi({
+      ...routes,
+      'GET /work/views/practice/P-001': { data: { ...fx.practiceCard, proceedings: [bankrupt, { ...fx.proceedingClosed, practice: 'P-001' }] } },
+      'GET /work/proceedings/P-001-A/insolvency': { data: { insolvency: null } },
+      'GET /work/proceedings/P-002-A/insolvency': { data: { insolvency: null } },
+    });
+    renderCard('procedimenti');
+    expect(await screen.findByRole('heading', { name: 'Procedura concorsuale' })).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { name: 'Procedura concorsuale' })).toHaveLength(1);
+    expect(await screen.findByRole('button', { name: 'Modifica i dati della procedura di P-001-A' })).toBeInTheDocument();
+  });
+
   it('adds a proceeding', async () => {
     api = fakeWorkApi({ ...routes, 'POST /work/proceedings': { status: 201, data: fx.proceedingCivil } });
     renderCard('procedimenti');

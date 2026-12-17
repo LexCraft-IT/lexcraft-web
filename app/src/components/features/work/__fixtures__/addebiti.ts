@@ -1,6 +1,6 @@
-import type { WorkAccounts, WorkCollection, WorkCollectionsPage, WorkFeeDocument, WorkFeeDocumentDetail, WorkFeeDocumentsPage, WorkFees, WorkPracticeAccounts, WorkToBill } from '../../../../types/work';
+import type { WorkAccounts, WorkCollection, WorkCollectionsPage, WorkFeeDocument, WorkFeeDocumentDetail, WorkFeeDocumentsPage, WorkFees, WorkPracticeAccounts, WorkQuote, WorkQuotesPage, WorkToBill } from '../../../../types/work';
 import type { FakeWorkRoutes } from './fakeWorkApi';
-import { anna, organisation, subjectCard } from './index';
+import { anna, members, organisation, proceedingCivil, subjectCard } from './index';
 import { entryExpense, entryTime } from './tempo';
 
 /**
@@ -22,7 +22,7 @@ const legacyLines = (amount: number) => ({
 });
 const docBase: WorkFeeDocument = {
   id: 'a01f2a3b-0000-4000-8000-000000000002', version: 1, kind: 'proforma', status: 'draft', state: 'draft', number: 'P-001/2', practice: { code: 'P-001' },
-  proforma: null, invoice: null, invoiceNumber: null, invoicedOn: null, recipient: null, reason: null, amountCents: 22500, amountSet: false,
+  proceeding: null, dueOn: null, responsible: null, proforma: null, invoice: null, invoiceNumber: null, invoicedOn: null, recipient: null, reason: null, amountCents: 22500, amountSet: false,
   entriesCents: 22500, entriesMinutes: 90, entriesCount: 1, issuedOn: null, collectedCents: 0, collectedOn: null, outstandingCents: 0,
   missing: ['recipient', 'reason'], notes: null, createdAt: at, updatedAt: at,
   regime: 'ordinary', rates: RATES, ownRates: NO_OWN, withholding: false, stamp: true, lines: draftLines, totalCents: 32830, netCents: 32830,
@@ -37,6 +37,19 @@ export const feeIssued: WorkFeeDocument = {
   issuedOn: '2027-02-20', collectedCents: 40000, collectedOn: '2027-03-01', outstandingCents: 60000, missing: [],
   regime: null, lines: legacyLines(100000), totalCents: 100000, netCents: 100000,
 };
+/** An issued proforma that was cancelled: it keeps its number and totals and counts nowhere. */
+export const feeCancelled: WorkFeeDocument = {
+  ...feeIssued, id: 'a01f2a3b-0000-4000-8000-000000000004', number: 'P-001/4', status: 'cancelled', state: 'cancelled',
+  collectedCents: 0, collectedOn: null, outstandingCents: 0,
+};
+export const feeCancelledDetail: WorkFeeDocumentDetail = { ...feeCancelled, entries: [], collections: [] };
+/** A quote of the practice, sent, for 4.500 €. */
+export const quoteSent: WorkQuote = {
+  id: 'c01f2a3b-0000-4000-8000-000000000001', version: 1, number: 'PP-001', practice: { code: 'P-001' }, proceeding: { code: proceedingCivil.code },
+  date: '2027-02-10', description: 'Primo grado', amountCents: 450000, status: 'sent', dueOn: '2027-03-31', responsible: anna, notes: null, createdAt: at, updatedAt: at,
+};
+export const quotesPage: WorkQuotesPage = { quotes: [quoteSent] };
+
 export const collectionPart: WorkCollection = {
   id: 'b01f2a3b-0000-4000-8000-000000000001', version: 1, practice: { code: 'P-001' }, feeDocument: { id: feeIssued.id, number: feeIssued.number, kind: 'proforma', state: 'part_collected' },
   date: '2027-03-01', amountCents: 40000, note: null, createdAt: at, updatedAt: at,
@@ -80,6 +93,9 @@ export const addebitiRoutes: FakeWorkRoutes = {
     status: 409, data: { detail: 'Mancano dei dati per emettere il documento.', error: 'fee_document_incomplete', missing: feeDraft.missing },
   },
   [`POST /work/fee-documents/${feeIssued.id}/reopen`]: { status: 409, data: { detail: 'Sul documento c’è un incasso: si toglie prima.', error: 'fee_document_collected' } },
+  'GET /work/members': { data: { members } },
+  'GET /work/proceedings': { data: { proceedings: [proceedingCivil] } },
+  'GET /work/quotes': { data: quotesPage },
   'GET /work/collections': { data: collectionsPage },
   'POST /work/collections': { status: 201, data: collectionPart },
   'GET /work/practices/P-001/accounts': { data: practiceAccounts },

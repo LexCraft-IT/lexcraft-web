@@ -16,6 +16,7 @@ import type {
   WorkErrorName, WorkExcelExportAnswer, WorkExcelExportInput, WorkExcelImportAnswer, WorkExcelPreview, WorkExcelStatus, WorkFeeDocumentDetail, WorkFeeDocumentsPage,
   WorkFees, WorkHours, WorkImpegno, WorkImpegniRange, WorkPracticeAccounts, WorkTaskAssignee, WorkTaskAssignees,
   WorkToBill, WorkUndatedImpegni, WorkScope, WorkBalances, OrganisationAccountsInput,
+  CreateQuoteInput, InsolvencyInput, QuoteQuery, UpdateQuoteInput, WorkInsolvency, WorkQuote, WorkQuotesPage,
 } from '../types/work';
 
 /**
@@ -271,6 +272,21 @@ export const workService = {
   reopenFeeDocument: (id: string, version: number) => call(apiClient.post<WorkFeeDocumentDetail>(`${base}/fee-documents/${code(id)}/reopen`, { version })),
   trashFeeDocument: (id: string, version: number) => call(apiClient.delete<unknown>(`${base}/fee-documents/${code(id)}`, { params: { version } })),
   restoreFeeDocument: (id: string, version: number) => call(apiClient.post<WorkFeeDocumentDetail>(`${base}/fee-documents/${code(id)}/restore`, { version })),
+  /** An issued document stays, with its number, lines and totals, and counts nowhere. 409 as for a reopen, or `fee_document_draft` on a draft. */
+  cancelFeeDocument: (id: string, version: number) => call(apiClient.post<WorkFeeDocumentDetail>(`${base}/fee-documents/${code(id)}/cancel`, { version })),
+
+  // Quotes («preventivi»): a document of the accounting beside the fee documents
+  quotes: (query: QuoteQuery = {}) => call(apiClient.get<WorkQuotesPage>(`${base}/quotes`, { params: { ...query, trashed: flag(query.trashed) } })),
+  createQuote: (input: CreateQuoteInput) => call(apiClient.post<WorkQuote>(`${base}/quotes`, input)),
+  updateQuote: (id: string, input: UpdateQuoteInput) => call(apiClient.patch<WorkQuote>(`${base}/quotes/${code(id)}`, input)),
+  trashQuote: (id: string, version: number) => call(apiClient.delete<{ version: number }>(`${base}/quotes/${code(id)}`, { params: { version } })),
+  restoreQuote: (id: string, version: number) => call(apiClient.post<WorkQuote>(`${base}/quotes/${code(id)}/restore`, { version })),
+
+  // An insolvency proceeding's own data, one per proceeding
+  insolvency: async (proceeding: string): Promise<WorkInsolvency | null> => (await call(apiClient.get<{ insolvency: WorkInsolvency | null }>(`${base}/proceedings/${code(proceeding)}/insolvency`))).insolvency,
+  /** Writes all four fields: one left out is emptied. `version` 0 when the proceeding has none yet. */
+  putInsolvency: (proceeding: string, input: InsolvencyInput) => call(apiClient.put<WorkInsolvency>(`${base}/proceedings/${code(proceeding)}/insolvency`, input)),
+  trashInsolvency: (proceeding: string, version: number) => call(apiClient.delete<{ version: number }>(`${base}/proceedings/${code(proceeding)}/insolvency`, { params: { version } })),
 
   // Collections («incassi») and a practice's accounts
   collections: (query: CollectionQuery = {}) => call(apiClient.get<WorkCollectionsPage>(`${base}/collections`, { params: { ...query, trashed: flag(query.trashed) } })),

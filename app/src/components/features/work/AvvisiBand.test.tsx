@@ -79,6 +79,14 @@ describe('the Agenda’s «Avvisi»', () => {
     expect(titles).toHaveLength(1);
   });
 
+  it('says «Anomalia nel deposito» for a receipt that went wrong, in the server’s words, behind «Mostra tutti»', async () => {
+    const user = userEvent.setup();
+    const anomaly = { ...fx.alertRinging, id: `${fx.alertRinging.event.code}.2027-03-05.to_do.receipt_anomaly`, kind: 'receipt_anomaly' as const, text: 'Anomalia nel deposito' };
+    renderBand({ 'GET /work/alerts': { data: { today: fx.TODAY, alerts: [anomaly] } } });
+    await user.click(await screen.findByRole('button', { name: /Mostra tutti/ }));
+    expect(await screen.findByRole('region', { name: /Altri avvisi/ })).toHaveTextContent('Anomalia nel deposito');
+  });
+
   it('is open at «?avvisi=tutti», where the old «Allarmi» address leads', async () => {
     renderBand({}, '/work/scadenziario?avvisi=tutti');
     expect(await screen.findByRole('button', { name: 'Mostra meno' })).toBeInTheDocument();

@@ -11,13 +11,14 @@ export const PARTY_ROLE_LABEL: Record<PartyRole, string> = {
   judge: 'Giudice',
   expert: 'Consulente',
   third_party: 'Terzo',
+  trustee: 'Curatore',
   other: 'Altro',
 };
 
 /** The side a role stands on unless the lawyer says otherwise: a copy of the core's `DEFAULT_SIDE` (`work/validation.ts`). */
 export const DEFAULT_SIDE: Record<PartyRole, PartySide> = {
   client: 'ours', counterparty: 'theirs', counterparty_lawyer: 'theirs', co_counsel: 'ours', domiciliary: 'ours',
-  judge: 'neutral', expert: 'neutral', third_party: 'neutral', other: 'neutral',
+  judge: 'neutral', expert: 'neutral', third_party: 'neutral', trustee: 'neutral', other: 'neutral',
 };
 
 /** The titles the address book's search sets aside (core `work/names.ts`, `TITLE`). */

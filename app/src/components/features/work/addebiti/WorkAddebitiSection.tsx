@@ -27,9 +27,12 @@ export function WorkAddebitiSection({ practice }: { practice: string }) {
   /** A fondo spese for the costs advanced in the client's name (art. 15): money in, not a fee, billed with nothing. */
   const [fund, setFund] = useState(false);
   const [showTrash, setShowTrash] = useState(false);
+  /** The list leaves out the cancelled documents (T199): they are read when asked for, and reopened from here. */
+  const [showCancelled, setShowCancelled] = useState(false);
   /** The advance being corrected, by its id: the form reads the row of the list, so its version is the last read. */
   const [editing, setEditing] = useState<string | null>(null);
   const trashed = useWorkRead(() => (showTrash ? workService.feeDocuments({ practice, trashed: true }) : Promise.resolve(null)), showTrash ? `fees-trash-${practice}` : 'fees-trash-off');
+  const cancelled = useWorkRead(() => (showCancelled ? workService.feeDocuments({ practice, state: 'cancelled' }) : Promise.resolve(null)), showCancelled ? `fees-cancelled-${practice}` : 'fees-cancelled-off');
   const make = useAddebitiWrite();
   const moreDocuments = useMorePages(
     documents.data,
@@ -83,9 +86,18 @@ export function WorkAddebitiSection({ practice }: { practice: string }) {
         )}
         {moreDocuments.next && <div className="py-2"><Button size="lg" variant="secondary" loading={moreDocuments.loading} onClick={() => void moreDocuments.loadMore()}>{moreDocuments.failed ? 'Riprova a caricare altri documenti' : 'Mostra altri documenti'}</Button></div>}
         {moreDocuments.failed && <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-300">Non riesco a leggere gli altri documenti. Riprova.</p>}
-        <div>
+        <div className="flex flex-wrap gap-2">
+          <Button size="lg" variant="quiet" aria-expanded={showCancelled} onClick={() => setShowCancelled(!showCancelled)}>{showCancelled ? 'Nascondi gli annullati' : 'Mostra gli annullati'}</Button>
           <Button size="lg" variant="quiet" aria-expanded={showTrash} onClick={() => setShowTrash(!showTrash)}>{showTrash ? 'Nascondi il cestino' : 'Mostra il cestino'}</Button>
         </div>
+        {showCancelled && cancelled.failed && !cancelled.data && <ReadError what="i documenti annullati" onRetry={cancelled.retry} />}
+        {showCancelled && !cancelled.data && !cancelled.failed && <ReadSkeleton rows={1} />}
+        {showCancelled && cancelled.data && (
+          <ul aria-label="Documenti annullati">
+            {cancelled.data.documents.length === 0 && <li className={cn('py-2 text-sm', MUTED)}>Nessun documento annullato.</li>}
+            {cancelled.data.documents.map((doc) => <WorkFeeDocumentCard key={doc.id} doc={doc} />)}
+          </ul>
+        )}
         {showTrash && trashed.failed && !trashed.data && <ReadError what="il cestino" onRetry={trashed.retry} />}
         {showTrash && !trashed.data && !trashed.failed && <ReadSkeleton rows={1} />}
         {showTrash && trashed.data && (
