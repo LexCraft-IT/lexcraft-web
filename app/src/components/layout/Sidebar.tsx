@@ -488,7 +488,8 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
     focusSearchField({ focus: true }, { wait: true });
     closeMobile();
   };
-  // The search: «Ricerca» over every section but Work, and among Work's entries (D-315, LC48).
+  // The search among Work's entries, in the app (D-315, LC48). The web's sections have none since T200 (Guglielmo 16/12:
+  // the search «in un posto unico che non occupi spazio»): its place is the top bar's field and ⌘K, on every page.
   const searchEntry = (label: string, activeOn?: string[]) => (
     <NavItem to="/" activeOn={activeOn} icon={Search} label={label} hint={PALETTE_SHORTCUT} id="tour-nav-search" onClick={handleSearchClick} layout={layout} />
   );
@@ -658,9 +659,9 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
       >
         {/* Corpus's entries over the other sections' (sections spec S6). In Work the search is Work's own «Ricerca» (D-315, LC48), and
             the two tools are links of the search page (`Scrivania`, LC8). */}
-        {/* Luca 27-11: no Corpus block over the sections. Every section opens on the same three, in the same order —
-            Ricerca, Attività (each section its own), its dossiers —, then what is its own; «Rassegne» is in Ricerca (the
-            Scrivania), «Analizza» a tool of Work. */}
+        {/* Luca 27-11: no Corpus block over the sections. Every section opens on its Attività (each section its own) and
+            its dossiers, then what is its own; Work in the app has «Ricerca» too (the web none since T200). «Rassegne» is in
+            Ricerca (the Scrivania), «Analizza» a tool of Work. */}
         {/* The active section's entries, after the Corpus ones above (sections spec S6); a new section's fade in (T1).
             Each section names its own active column (`layoutId` within the section's group), and the phone's drawer apart:
             `Layout` keeps both copies mounted, and with one name the desktop's column took its start from the hidden
@@ -671,8 +672,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
           <div role="group" aria-label={active.name} className={cn("flex w-full flex-col items-start", words ? "gap-0.5" : "gap-3 md:gap-2", )}>
             {section === 'gymnasium' && (
               <>
-                {/* The three of every section (Luca 27-11): the search, Learn's own to-do list (LC130), the study dossiers. */}
-                {searchEntry('Ricerca', ['/rassegne', '/documents/analizza', '/considerando', '/provvedimenti'])}
+                {/* Learn's own to-do list (LC130), the study dossiers. The search is the top bar's field and ⌘K (T200). */}
                 <NavItem to="/learn/attivita/scadenziario" activeOn={['/learn/attivita']} icon={CalendarCheck} label="Attività" onClick={closeMobile} badgeCount={studyTodayCount} badgeLabel={todayCountLabel(studyTodayCount)} layout={layout} />
                 {shown('studyDossiers') && <NavItem to="/pratiche" icon={Folder} label="Dossier di studio" shortLabel="Dossier" onClick={closeMobile} id="tour-nav-dossier" layout={layout} />}
                 <div aria-hidden className={cn("h-px bg-slate-200 dark:bg-slate-700", layout === 'rail' ? "mx-auto w-6" : "my-1.5 w-full")} />
@@ -696,7 +696,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
               <>
                 {/* Scadenziario, Ricerca, Dossier, then the tools that are coming (D-315, LC47, LC48). «Prossimi
                     giorni» and «Lista d'ingresso» are tabs of Work's page (`OpusPage`), «Rassegne» a link of the search page (LC8). */}
-                {/* The practices first: the app's first page (G-789). On the web this section is «Ricerca», its search alone. */}
+                {/* The practices first: the app's first page (G-789). The web has no Work (T200). */}
                 {shown('practices') && <NavItem to="/pratiche" icon={Folder} label="Pratiche" onClick={closeMobile} id="tour-nav-dossier" layout={layout} />}
                 {/* The practices' material (rifinitura 2, G-792: not the acts'), the app's alone (`surfaces.ts`). */}
                 {shown('documents') && <NavItem to="/documents" icon={FileText} label="Documenti" onClick={closeMobile} layout={layout} />}
@@ -714,7 +714,6 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
                     no «Analizza documento» — it is on the Scrivania, `/documents/analizza` stays as «Rivedi il documento»'s page. */}
               </>
             )}
-            {section === 'academia' && searchEntry('Ricerca', ['/rassegne', '/documents/analizza', '/considerando', '/provvedimenti'])}
             {section === 'academia' && showAssistant && (
               <>
                 <NavItem to="/labs" end activeOn={['/labs/contribuisci', '/labs/valida']} icon={Scale} label="Assistente" onClick={closeMobile} layout={layout} />
@@ -725,9 +724,8 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
             {/* The section keeps its name; its areas are named apart, so «Forum» is not written twice. */}
             {section === 'forum' && (
               <>
-                {/* The three of every section (Luca 27-11): the search, the Forum's own to-do list (the «forum» tasks: what is
-                    owed to the community), the public dossiers; then the Community. */}
-                {searchEntry('Ricerca', ['/rassegne', '/documents/analizza', '/considerando', '/provvedimenti'])}
+                {/* The Forum's own to-do list (the «forum» tasks: what is owed to the community), the public dossiers; then the
+                    Community. The search is the top bar's field and ⌘K (T200). */}
                 <NavItem to="/forum/attivita/scadenziario" activeOn={['/forum/attivita']} icon={CalendarCheck} label="Attività" onClick={closeMobile} badgeCount={forumTodayCount} badgeLabel={todayCountLabel(forumTodayCount)} layout={layout} />
                 <NavItem to="/forum" end icon={FolderOpen} label="Dossier pubblici" onClick={closeMobile} badgeCount={forumNotifications.total - (forumNotifications.community ?? 0)} layout={layout} />
                 <div aria-hidden className={cn("h-px bg-slate-200 dark:bg-slate-700", layout === 'rail' ? "mx-auto w-6" : "my-1.5 w-full")} />

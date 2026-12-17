@@ -82,8 +82,10 @@ export function TopBar({ section, pathname, search = '', scroller, actions, onSe
   // On the web every dossier is di studio (G-775, G-776): the list is named so from any section.
   const studyOnly = !useShownHere()('practices');
   const studied = (section.id === 'gymnasium' || studyOnly) && /^\/pratiche(\/|$)/.test(pathname) ? 'Dossier di studio' : named;
-  // On the web the section is «Ricerca» (G-775): its search page is not named twice.
+  // A page named as its section is not named twice («Work › Work»).
   const page = studied === section.name ? undefined : studied;
+  // On the web the search is no section's (T200): its page is «Ricerca» alone, not «Forum › Ricerca».
+  const searchAlone = pathname === '/' && studyOnly;
   const list = listOf(pathname);
   // Deeper than its list: a further segment, or a query that opens one item of it (`/pratiche?dossier=…`).
   // Never on the search page, whose `h1` is the desk's greeting or a practice's name, not a step of the path.
@@ -117,15 +119,15 @@ export function TopBar({ section, pathname, search = '', scroller, actions, onSe
           {/* The section is where one is, not a way somewhere (Luca 28-11: «Work» always led to the Scadenziario). The
               sections are changed from the sidebar's tabs. */}
           {/* Luca 4 Dec 2026: with Work (the desktop app) «Work» leads to the Quadro; elsewhere, or on the Quadro, it is a word. */}
-          <li className="shrink-0">
+          {!searchAlone && <li className="shrink-0">
             {section.id === 'opus' && workGate === 'present' && !/^\/work\/quadro(\/|$)/.test(pathname)
               ? <Link to="/work/quadro" className={cn('rounded-sm hover:text-ink-900 dark:hover:text-ink-50', FOCUS_RING)}>{section.name}</Link>
               : section.name}
-          </li>
+          </li>}
           {page && (
             /* With a leaf after it the page never shrinks under its word (it overlapped the leaf, Luca 28-11). */
             <li className={cn('flex items-center gap-2', leaf ? 'shrink-0' : 'min-w-0')}>
-              <ChevronRight aria-hidden size={12} className="shrink-0 text-ink-400 dark:text-ink-500" />
+              {!searchAlone && <ChevronRight aria-hidden size={12} className="shrink-0 text-ink-400 dark:text-ink-500" />}
               {leaf ? (
                 <Link to={list} className={cn('shrink-0 rounded-sm hover:text-ink-900 dark:hover:text-ink-50', FOCUS_RING)}>{page}</Link>
               ) : (

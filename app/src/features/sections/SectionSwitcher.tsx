@@ -49,7 +49,7 @@ export function SectionSwitcher({ forumCount, onChoose, withName = false, inDraw
   const news = forumDot ? ', nuove attività nel Forum' : '';
   // Opus's count (overdue plus today's tasks) rides its entry, as the Forum's does; no dot: it is a to-do, not news.
   // Learn's own tasks ride Learn's (LC130).
-  // Work's tasks of the day, where Work's Agenda is (`config/surfaces.ts`): on the web the section is «Ricerca».
+  // Work's tasks of the day, where Work's Agenda is (`config/surfaces.ts`): the web has no Work.
   const agendaHere = useShownHere()('agenda');
   const opusCount = (plannerStore((s) => s.todayCount?.work) ?? 0) * (agendaHere ? 1 : 0);
   const learnCount = plannerStore((s) => s.todayCount?.learn) ?? 0;
