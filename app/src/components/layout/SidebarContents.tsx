@@ -1,5 +1,12 @@
-import { MessagesSquare, PenLine, Route } from 'lucide-react';
-import { useLocation } from 'react-router-dom';
+import { BookOpen, MessagesSquare, PenLine, Route, X } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useShallow } from 'zustand/react/shallow';
+import { appStore, useAppStore } from '../../store/useAppStore';
+import { corpusPractices, practiceCountLine, practiceCounts, type Practice } from '../../utils/practice';
+import { actHeading } from '../../utils/sources';
+import { CLOSE_TABLE, closePracticeWithUndo } from '../features/practice/practiceUndo';
+import { IconButton } from '../ui/IconButton';
+import { focusLanding } from '../../utils/focusPage';
 import { articleDiscussionService } from '../../services/articleDiscussionService';
 import { corsiService } from '../../services/corsiService';
 import type { CommunityFeedItem } from '../../types/community';
@@ -143,5 +150,71 @@ export function LearnSimulations({ layout, live, userId, onNavigate, courses, tr
         />
       )}
     </NavGroup>
+  );
+}
+
+/** «Codice civile · 3 articoli» for a table of one act; «2 atti · 4 articoli · 1 sentenza» for more. */
+function readingLine(practice: Practice): string {
+  const counts = practiceCounts(practice);
+  if (counts.acts !== 1) return practiceCountLine(counts);
+  return [actHeading(practice.acts[0].norma), practiceCountLine({ ...counts, acts: 0 })].filter(Boolean).join(' · ');
+}
+
+/**
+ * «Letture aperte» (T200), at the top of the web bar, small: the reading tables open in this browser («Ricerca del 16
+ * dicembre», with the act and how many articles). A press opens the table again on the search page; its × closes it, with
+ * «Annulla» (`closePracticeWithUndo`). With none open it is not drawn; with words only.
+ */
+export function OpenReadings({ layout, onNavigate }: { layout: SidebarLayout; onNavigate: () => void }) {
+  const practices = useAppStore(useShallow((s) => corpusPractices(s.practices)));
+  const activeId = useAppStore((s) => s.activePracticeId);
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  if (layout === 'rail' || practices.length === 0) return null;
+  // Every one: the search page shows the active table alone (LC60), so the bar is the way to the others.
+  const open = (id: string) => {
+    appStore.getState().setActivePractice(id);
+    if (pathname !== '/') navigate('/');
+    onNavigate();
+    // From the phone's drawer the focus goes to the page's title, as an entry's does (LC98).
+    if (layout === 'drawer') focusLanding(pathname !== '/');
+  };
+  return (
+    <div className="flex shrink-0 flex-col px-3 pb-2">
+      <NavGroup name="Letture aperte" heading layout={layout}>
+        {practices.map((practice) => {
+          const current = pathname === '/' && practice.id === activeId;
+          const line = readingLine(practice);
+          return (
+            <div
+              key={practice.id}
+              className={cn(
+                'flex w-full shrink-0 items-center rounded-full transition-colors duration-(--dur-pop) hover:bg-slate-100 dark:hover:bg-slate-800',
+                layout === 'drawer' ? 'h-11' : 'h-9',
+                current && 'bg-primary-50 shadow-xs dark:bg-primary-900/25',
+              )}
+            >
+              {/* bare-button: a row of the bar drawn as its entries (icon, word, the line under it). */}
+              <button
+                type="button"
+                aria-label={line ? `Apri ${practice.label}, ${line}` : `Apri ${practice.label}`}
+                aria-current={current ? 'true' : undefined}
+                onClick={() => open(practice.id)}
+                className="flex h-full min-w-0 flex-1 items-center gap-3 pl-3 text-left focus-visible:outline-none"
+              >
+                <span className="grid h-5 w-5 shrink-0 place-items-center">
+                  <BookOpen size={18} strokeWidth={1.5} aria-hidden className={current ? 'text-slate-900 dark:text-slate-50' : 'text-slate-600 dark:text-slate-400'} />
+                </span>
+                <span aria-hidden className={cn('min-w-0 flex-1 truncate whitespace-nowrap text-sm', current ? 'font-semibold text-slate-900 dark:text-slate-50' : 'font-medium text-slate-800 dark:text-slate-300')}>
+                  {practice.label}
+                  {line && <span className={cn('block truncate text-[11px] font-medium leading-none', SIDEBAR_SMALL_TEXT)}>{line}</span>}
+                </span>
+              </button>
+              <IconButton size="sm" variant="quiet" onClick={() => closePracticeWithUndo(practice.id)} aria-label={`${CLOSE_TABLE}: ${practice.label}`} icon={<X aria-hidden />} />
+            </div>
+          );
+        })}
+      </NavGroup>
+    </div>
   );
 }

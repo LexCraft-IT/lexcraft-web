@@ -25,7 +25,7 @@ import { LexCraftLogo } from '../ui/LexCraftLogo';
 import type { SidebarLayout } from './sidebarWidth';
 import { CountBadge, NavGroup, NavItem, SidebarTooltip } from './SidebarNav';
 import { SIDEBAR_SMALL_TEXT, SIDEBAR_TOGGLE_TEXT, useSidebarLabel } from './sidebarText';
-import { ForumFollowed, LearnCourses, LearnSimulations } from './SidebarContents';
+import { ForumFollowed, LearnCourses, LearnSimulations, OpenReadings } from './SidebarContents';
 import { useReviewLine } from './sidebarReads';
 import { plannerStore } from '../features/planner/plannerStore';
 import { useAppStore } from '../../store/useAppStore';
@@ -378,6 +378,9 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
           </AnimatePresence>
         </Link>
       </div>
+
+      {/* T200: the reading tables open in this browser, small, at the top of the web's bar (with words only). */}
+      {!inApp && <OpenReadings layout={layout} onNavigate={closeMobile} />}
 
       {/* The section switcher, where the open book was (sections spec S3), under the logo. Every column keeps 10 px of
           side padding, so a 44 px control in the 64 px rail sits where it sits in the wide bar. */}
