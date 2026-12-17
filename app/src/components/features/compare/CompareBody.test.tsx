@@ -323,6 +323,8 @@ describe('CompareView — the desktop grid for a screen reader', () => {
     expect(headers).toHaveLength(3);
     expect(within(headers[1]).getByRole('button', { name: /Rimuovi dal confronto/ })).toBeInTheDocument();
     expect(within(headers[2]).getByRole('button', { name: /Rimuovi dal confronto/ })).toBeInTheDocument();
+    // The column's «×» changes the second article: the phone's own button is not drawn twice.
+    expect(screen.queryByRole('button', { name: 'Cambia il secondo articolo' })).toBeNull();
   });
 
   it('holds the fold button in a cell of a row of its own', () => {
@@ -426,12 +428,27 @@ describe('CompareView — on a phone', () => {
     expect(within(rows[2]).queryAllByRole('button')).toHaveLength(0);
   });
 
-  it('is a full-screen reading with «‹ Pratica» to go back', () => {
+  it('is a full-screen reading with «‹ Torna al testo» to go back', () => {
     open(past(older), compareArticle(newer));
-    const back = screen.getByRole('button', { name: /Pratica/ });
+    const back = screen.getByRole('button', { name: /Torna al testo/ });
     expect(back.className).toContain('min-h-[44px]');
     fireEvent.click(back);
     expect(screen.queryByTestId('compare-body')).toBeNull();
+  });
+
+  it('changes the second article in the same comparison, the first one kept (P2)', () => {
+    const a = compareArticle('1. Primo.', { numero_articolo: '2043' }, 'art. 2043 c.c.');
+    const b = compareArticle('1. Secondo.', { numero_articolo: '2059' }, 'art. 2059 c.c.');
+    const { container } = open(a, b);
+    const change = screen.getByRole('button', { name: 'Cambia il secondo articolo' });
+    expect(change.className).toContain('min-h-[44px]');
+    fireEvent.click(change);
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    // The choice comes first, under the first article's name; the first text is not drawn above it.
+    expect(screen.getByText('Seleziona secondo articolo')).toBeTruthy();
+    expect(screen.getByText('art. 2043 c.c.')).toBeTruthy();
+    expect(container.querySelectorAll('.vlx-art')).toHaveLength(0);
+    expect(screen.queryByText('Seleziona primo articolo')).toBeNull();
   });
 
   it('names the sides of two articles on the switch', () => {
