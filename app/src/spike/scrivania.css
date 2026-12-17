@@ -642,9 +642,15 @@ html[data-variante="b"] [data-spike-decreader] > [data-spike-decpanel][hidden] {
 }
 
 @container spike-decision (min-width: 61rem) {
-  /* Closed beside the text: the text alone, at its measure. */
+  /* Closed beside the text: the text alone, widened into the room the margin left (Guglielmo, 17/12; `index.css`, the
+     reading measure with «A margine» closed). Only here: in a narrower reader the margin stood over the text, and closing
+     it frees no width. */
   html[data-variante="b"] [data-spike-decreader][data-margin-closed] {
+    --container-reading: 40rem;
     grid-template-columns: minmax(0, calc(var(--container-reading) + 2rem));
+  }
+  html[data-variante="b"] [data-spike-decision][data-card-in-panel]:has([data-spike-decreader][data-margin-closed]) > footer {
+    max-width: calc(40rem + 2rem);
   }
   /* The text at the reading measure (`--container-reading`, with its root's 16 px each side), 1.5 of gap, at least
      17.5 of panel. */
