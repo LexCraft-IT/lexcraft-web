@@ -7,6 +7,8 @@ import { wrapCitationsBeforeNotes, wrapCitationsInHtml } from '../citationMatche
 import { wrapDecisionCitationsInHtml } from '../decisionCitationMatcher';
 import { citationMarks, type CitationSpan, type ReadNorm, type SpansAnswer } from '../citationSpans';
 import { sanitizeHTML } from '../sanitizeHtml';
+import { decisionCitationMarks } from '../decisionCitationSpans';
+import { decisionProjection, renderDecisionHtml } from '../decisionRender';
 import { CITATION_SPANS_ROUTE, CITATIONS_CONTRACT } from '../../services/citationSpansService';
 
 // The core and the web meet in conventions/contract/citations.json: the core's suite gives these answers for these
@@ -52,7 +54,7 @@ describe('the citations contract, drawn', () => {
     expect([CONTRACT.route, CONTRACT.contract]).toEqual([CITATION_SPANS_ROUTE, CITATIONS_CONTRACT]);
   });
 
-  // The surface decision (a block of a decision's testo) is another reader's: Task 4 draws it, not this one.
+  // The surface decision (a block of a decision's testo) is the decisions' reader's: drawn below, by `renderDecisionHtml`.
   const ARTICLE_READER = CONTRACT.examples.filter((e) => e.context.surface === 'note' || e.context.surface === 'article');
 
   it('has the examples of the surfaces note and article to draw', () => {
@@ -134,6 +136,41 @@ describe('the citations contract, drawn', () => {
     };
     expect(above(e.answer).map((l) => l.text)).toEqual(expect.arrayContaining(
       draw(e.text.slice(0, e.answer.region.start), null, e.context).links.map((l) => l.text)));
+  });
+});
+
+describe('the citations contract, drawn in a decision', () => {
+  const e = example('synthetic-decision-block');
+  const testo = { motivazione: e.text };
+  const drawnDecision = (answer: SpansAnswer = e.answer) => {
+    const plain = decisionProjection(testo);
+    const read = decisionCitationMarks(testo, { motivazione: answer.sha256 }, { motivazione: answer }, plain)!;
+    const page = document.createElement('template');
+    page.innerHTML = sanitizeHTML(wrapDecisionCitationsInHtml(
+      renderDecisionHtml({ testo, highlights: [], annotations: [], citations: read.marks }), { within: 'cassazione' }));
+    return { read, page: page.content, plain };
+  };
+
+  it('every span on its words, and not a character moved', () => {
+    const { read, page, plain } = drawnDecision();
+    expect(read.dropped).toBe(0);
+    expect(page.textContent).toBe(plain);
+    expect(plain).toBe(e.text.replace(/\n/g, ''));
+    const links = [...page.querySelectorAll<HTMLElement>('.citation-hover')];
+    expect(links.map((a) => [a.textContent, JSON.parse(a.dataset.citation!).act_type, JSON.parse(a.dataset.citation!).article]))
+      .toEqual([['art. 2043 c.c.', 'codice civile', '2043']]);
+    // No act is being read: nothing in the answer is given one.
+    expect(links[0].classList.contains('citation-deduced')).toBe(false);
+  });
+
+  it('what is found and not resolved is marked with its reason and never a link; the decision cited is the other reader\'s', () => {
+    const { page } = drawnDecision();
+    expect([...page.querySelectorAll<HTMLElement>('.citation-open')].map((a) => [a.textContent, a.title]))
+      .toEqual([['art. 2 cit.', "Riferimento trovato: l'atto non è indicato qui"]]);
+    expect([...page.querySelectorAll('.citation-hover')].some((a) => a.textContent === 'art. 2 cit.')).toBe(false);
+    // «Cass. civ., Sez. III, n. 1234/2020» is no norm link: the decisions' reader takes it.
+    expect([...page.querySelectorAll('.decision-cite')].map((a) => a.textContent).join('')).toContain('Cass. civ., Sez. III, n. 1234/2020');
+    expect(page.querySelector('.decision-cite')!.closest('.citation-hover')).toBeNull();
   });
 });
 

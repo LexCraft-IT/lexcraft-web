@@ -29,6 +29,9 @@ export interface CitationSpan {
   reason: string | null;
   norm: SpanNorm | null;
   deduced: { rule: string } | null;
+  /** The span in its block's projection (a decision's block: stripped at its edges, every \n removed), UTF-16 units. */
+  projection_start?: number;
+  projection_end?: number;
 }
 
 export interface SpansAnswer {
@@ -51,14 +54,14 @@ export interface ReadNorm {
 const escapeAttr = (s: string): string =>
   s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-const CLOSE = '</span>';
+export const CLOSE = '</span>';
 
 /**
  * A link as `wrapCitationsInHtml` writes it (the decisions' reader skips it by this very start), reached by the
  * keyboard too. A deduced one is the same link, drawn with a dashed rule (`.citation-deduced`) and the rule that gave
  * its act in `data-deduced-rule`: the act is not written beside the article, and the reader may see it.
  */
-function linkOpen(parsed: ParsedCitationData, deduced = false): string {
+export function linkOpen(parsed: ParsedCitationData, deduced = false): string {
   const rule = deduced && parsed.deducedRule ? ` data-deduced-rule="${escapeAttr(parsed.deducedRule)}"` : '';
   return `<span class="citation-hover${deduced ? ' citation-deduced' : ''}" role="link" tabindex="0"`
     + ` data-citation="${escapeAttr(serializeCitation(parsed))}" data-cache-key="${escapeAttr(generateCacheKey(parsed))}"${rule}>`;
@@ -78,11 +81,11 @@ const REASONS: Record<string, string> = {
  * The norm a span names, as the app's citations carry it. A code named without its number is the act being read, when
  * it is that one. `deduced`: the rule that gave the act, for a span the core deduced (null for a resolved one).
  */
-function parsedOf(norm: SpanNorm, deduced: { rule?: string } | null, read: ReadNorm): ParsedCitationData | null {
+function parsedOf(norm: SpanNorm, deduced: { rule?: string } | null, read: ReadNorm | null): ParsedCitationData | null {
   if (!norm.tipo_atto) return null;
-  const same = norm.tipo_atto === read.tipo_atto && !norm.numero_atto;
-  const number = norm.numero_atto ?? (same ? read.numero_atto : undefined);
-  const date = norm.data ?? (same ? read.data : undefined);
+  const same = Boolean(read) && norm.tipo_atto === read?.tipo_atto && !norm.numero_atto;
+  const number = norm.numero_atto ?? (same ? read?.numero_atto : undefined);
+  const date = norm.data ?? (same ? read?.data : undefined);
   return {
     act_type: norm.tipo_atto,
     ...(number ? { act_number: number } : {}),
@@ -96,9 +99,10 @@ function parsedOf(norm: SpanNorm, deduced: { rule?: string } | null, read: ReadN
 }
 
 /** What a span is drawn as: its opening tag, and for a link the citation it opens (the panel of references reads it). */
-interface Drawn { open: string; link?: ParsedCitationData }
+export interface Drawn { open: string; link?: ParsedCitationData }
 
-function openOf(span: CitationSpan, read: ReadNorm): Drawn | null {
+/** `read`: the act being read; null where there is none (a decision names no act, and no bare article is given to one). */
+export function openOf(span: CitationSpan, read: ReadNorm | null): Drawn | null {
   // Decisions are linked by their own reader; «tale norma» and what is no source of law stay plain text.
   if (span.kind !== 'norma' && span.kind !== 'rinvio') return null;
   if ((span.status === 'resolved' || span.status === 'deduced') && span.norm) {
