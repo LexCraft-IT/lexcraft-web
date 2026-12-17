@@ -71,6 +71,7 @@ export const BROWSER_STORAGE: readonly StorageEntry[] = [
   { area: 'local', key: 'visualex_last_seen_version', kind: 'device', what: 'the version whose notes were shown' },
   { area: 'session', key: 'visualex_version_last_check', kind: 'device', what: 'when the version was last checked, and the version number it answered' },
   { area: 'local', key: 'visualex-opus-today-grouping', kind: 'device', what: 'Opus: how «Oggi» is grouped' },
+  { area: 'local', key: 'lexcraft:a-margine-chiuso', kind: 'device', what: '«A margine» closed by the reader (the bar\'s switch, ⌘.): a reading preference, no content' },
   { area: 'session', key: 'visualex:margin-voice:*', kind: 'device', what: 'which voices of «A margine» the reader opened or closed in this tab, beside the text and under it: a reading preference, no content' },
   { area: 'session', key: 'visualex-logo-*', kind: 'device', what: 'the logo\'s motions already played in this tab\'s session: the shell\'s sweep, the phone drawer\'s, the sign-in intro' },
   { area: 'session', key: 'visualex:find-window-place', kind: 'device', what: 'where the find window sits' },
