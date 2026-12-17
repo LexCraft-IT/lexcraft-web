@@ -260,3 +260,24 @@ describe('what is not to be trusted', () => {
   });
 });
 
+
+// Every decision example of the contract, however its block is served: blanks at its edges, a citation over a line
+// break (the renderer draws it on each line), a character outside the BMP before the spans.
+describe.each(CONTRACT.examples.filter((x) => x.context.surface === 'decision').map((x) => [x.id, x] as const))(
+  'the citations contract, decision example %s', (_, e) => {
+    it('every span on its words, and not a character moved', () => {
+      const testo = { motivazione: e.text };
+      const plain = decisionProjection(testo);
+      const read = decisionCitationMarks(testo, { motivazione: e.answer.sha256 }, { motivazione: e.answer }, plain)!;
+      expect(read.dropped).toBe(0);
+      const page = document.createElement('template');
+      page.innerHTML = sanitizeHTML(renderDecisionHtml({ testo, highlights: [], annotations: [], citations: read.marks }));
+      expect(page.content.textContent).toBe(plain);
+      const opens = e.answer.spans.filter((s) => (s.status === 'resolved' || s.status === 'deduced') && s.norm?.numero_articolo);
+      expect([...page.content.querySelectorAll('.citation-hover')].map((a) => a.textContent).join(''))
+        .toBe(opens.map((s) => s.text.replace(/\n/g, '')).join(''));
+      for (const s of e.answer.spans.filter((x) => x.status === 'unresolved')) {
+        expect([...page.content.querySelectorAll('.citation-hover')].some((a) => a.textContent === s.text)).toBe(false);
+      }
+    });
+  });
