@@ -550,7 +550,7 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
           keyPassages={panel ? undefined : <KeyPassagesMenu {...passagesProps} />}
           marginInTabs={panel}
           parts={panel ? parts : undefined}
-          margin={panel ? { shown: columnShown, onToggle: toggleColumn } : undefined}
+          margin={panel ? { shown: columnShown, onToggle: toggleColumn, shortcut: besideText } : undefined}
         />
         {shownPassage && passages[shownPassage.index] && (
           <KeyPassagePopover

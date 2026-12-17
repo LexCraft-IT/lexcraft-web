@@ -47,7 +47,7 @@ export interface DecisionReadingToolbarProps {
    *  part to the top of the page. Two or more, else none is drawn. */
   parts?: readonly string[];
   /** «A margine» shown or not, and its switch (⌘. too): the decision's column of voices beside or above the text. */
-  margin?: { shown: boolean; onToggle: () => void };
+  margin?: { shown: boolean; onToggle: () => void; shortcut?: boolean };
 }
 
 /**
@@ -135,8 +135,8 @@ export function DecisionReadingToolbar({
           onClick={margin.onToggle}
           aria-pressed={margin.shown}
           aria-label="A margine della decisione"
-          aria-keyshortcuts="Meta+. Control+."
-          title={margin.shown ? 'Nascondi «A margine» (⌘.)' : 'Mostra «A margine» (⌘.)'}
+          aria-keyshortcuts={margin.shortcut ? 'Meta+. Control+.' : undefined}
+          title={`${margin.shown ? 'Nascondi' : 'Mostra'} «A margine»${margin.shortcut ? ' (⌘.)' : ''}`}
           className="aria-pressed:bg-ink-300/70 aria-pressed:text-slate-900 dark:aria-pressed:bg-ink-700/60 dark:aria-pressed:text-white"
           icon={<PanelRight aria-hidden />}
         />
