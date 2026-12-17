@@ -24,6 +24,7 @@ import { EUROPEAN_LINK_NOTE, normLinkActionLabel } from '../../../utils/normatti
 import { isEuropeanAct } from '../../../utils/versionDisplay';
 import { useOpenSettings } from '../settings/settingsRoute';
 import { useDossierWords } from '../../../hooks/useDossierWords';
+import { openExternal } from '../../../hooks/useExternalLinksInApp';
 
 export interface ReadingToolbarProps {
     normaData: ArticleData['norma_data'];
@@ -227,7 +228,7 @@ export function ReadingToolbar({
                 { label: isNotesPeekOpen ? 'Chiudi le note' : 'Note', icon: StickyNote, onSelect: onToggleNotes, disabled: Boolean(lockedReason), description: lockedReason },
                 { label: isHighlightsPeekOpen ? 'Chiudi le evidenziazioni' : 'Evidenziazioni', icon: Highlighter, onSelect: onToggleHighlightsPeek, disabled: Boolean(lockedReason), description: lockedReason },
                 { label: 'Modalità studio', icon: BookOpen, onSelect: () => onOpenStudyMode?.(), disabled: Boolean(lockedReason) || !onOpenStudyMode, description: lockedReason },
-                ...(url ? [{ label: 'Apri la fonte', icon: ExternalLink, onSelect: () => { window.open(url, '_blank', 'noopener,noreferrer'); } }] : []),
+                ...(url ? [{ label: 'Apri la fonte', icon: ExternalLink, onSelect: () => { openExternal(url); } }] : []),
             ] : []),
             { label: 'Condividi link', icon: Share2, onSelect: onShareLink, separatorBefore: true },
             { label: 'Esporta…', icon: Download, onSelect: onOpenAdvancedExport, disabled: Boolean(exportLockedReason), description: exportLockedReason },
