@@ -1543,6 +1543,13 @@
   outline-offset: 1px;
 }
 
+/* A link whose act the text does not write beside the article (citex deduced it by a rule, `data-deduced-rule`): the
+   same link with its rule dashed, so the reader sees the act was read from the text and not named in it (T204). Ink,
+   thickness, hover and the dark theme are `.citation-hover`'s own tokens; the dash is the only difference. */
+.citation-deduced {
+  text-decoration-style: dashed;
+}
+
 /* Found by citex in an update note, with nothing to open: marked, and left to the reader (its `title` says why). */
 .citation-open {
   text-decoration: underline dotted;

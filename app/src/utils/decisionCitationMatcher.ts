@@ -658,10 +658,10 @@ function visibleText(html: string): VisibleText {
   return { text, from, to };
 }
 
-/** The HTML ranges that the norm links (`wrapCitationsInHtml`) hold: a decision link never claims one. */
+/** The HTML ranges that the norm links (`wrapCitationsInHtml`, citex's, a deduced one with its second class) hold: a decision link never claims one. */
 function normLinkRanges(html: string): Array<[number, number]> {
   const ranges: Array<[number, number]> = [];
-  for (const m of html.matchAll(/<span class="citation-hover"[^>]*>([^<]*)<\/span>/g)) {
+  for (const m of html.matchAll(/<span class="citation-hover(?: [^"]*)?"[^>]*>([^<]*)<\/span>/g)) {
     const start = (m.index ?? 0) + m[0].indexOf('>') + 1;
     ranges.push([start, start + m[1].length]);
   }

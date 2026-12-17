@@ -43,6 +43,11 @@ export interface ArticleData {
     article_text?: string;
     /** The text's fingerprint, when the core has citation spans to give for it (`utils/citationSpans.ts`). */
     article_text_sha256?: string;
+    /**
+     * What `article_text_sha256` is the fingerprint of: the whole article's text (`article`), or only its update
+     * notes (`note`, and what an absent field means). The reader asks citex's spans for that surface.
+     */
+    article_text_surface?: 'article' | 'note';
     url?: string;
     /**
      * Where each comma begins (contract 2.1.0, `contract/article-fields.json`; R2, G-809): all of them or none. `inizio`

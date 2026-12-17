@@ -5,8 +5,14 @@ import type { ReadNorm, SpansAnswer } from '../utils/citationSpans';
 export const CITATION_SPANS_ROUTE = '/extract_citations_spans';
 export const CITATIONS_CONTRACT = 'citations/1';
 
-/** The core's answer for one served text, by its fingerprint: the text itself is never sent (G-623). */
-export async function fetchCitationSpans(sha256: string, read: ReadNorm, signal: AbortSignal): Promise<SpansAnswer | null> {
+/** What the fingerprint is of (`article_text_surface`): the notes of the text, or the whole article. */
+export type CitationSurface = 'note' | 'article';
+
+/**
+ * The core's answer for one served text, by its fingerprint: the text itself is never sent (G-623). `surface` is
+ * the one the core served the fingerprint for (`article_text_surface`): asked for another, the answer is a different text's.
+ */
+export async function fetchCitationSpans(sha256: string, read: ReadNorm, surface: CitationSurface, signal: AbortSignal): Promise<SpansAnswer | null> {
   const response = await legalFetch(CITATION_SPANS_ROUTE, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -15,7 +21,7 @@ export async function fetchCitationSpans(sha256: string, read: ReadNorm, signal:
       items: [{
         sha256,
         context: {
-          surface: 'note',
+          surface,
           tipo_atto: read.tipo_atto,
           numero_atto: read.numero_atto ?? null,
           data: read.data ?? null,

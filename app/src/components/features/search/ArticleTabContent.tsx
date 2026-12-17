@@ -11,7 +11,7 @@ import { MarginVoice } from './MarginVoice';
 import { useMarginVoices } from './useMarginVoices';
 import { useMarginShortcut } from './useMarginShortcut';
 import { useMoreBelow } from '../../../hooks/useMoreBelow';
-import { crossActReferences } from '../../../utils/crossActReferences';
+import { crossActReferences, crossActReferencesOfLinks } from '../../../utils/crossActReferences';
 import { caseLawLeftOpen, rememberCaseLawOpen } from './caseLaw/caseLawOpen';
 import { cn } from '../../../lib/utils';
 import type { ArticleData } from '../../../types';
@@ -744,9 +744,9 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     const shownHighlights = readOnly ? NO_HIGHLIGHTS : withProposals;
     const shownAnnotations = readOnly ? NO_ANNOTATIONS : itemAnnotations;
     const shownThreads = readOnly ? NO_THREADS : locatedThreads;
-    // The update notes' citations as citex read them (G-626, G-627): the parser's links stand until they come, and
-    // whenever they do not.
-    const citationSpans = useCitationSpans(data.article_text_sha256, norma_data);
+    // The citations as citex read them (G-626, G-627): the update notes' or, when the core says its fingerprint is of
+    // the whole text, the article's own (T204). The parser's links stand until they come, and whenever they do not.
+    const citationSpans = useCitationSpans(data.article_text_sha256, norma_data, data.article_text_surface ?? 'note');
     const noteCitations = useMemo(
         () => citationMarks(article_text || '', structure.updates?.start ?? null, citationSpans, norma_data),
         [article_text, structure, citationSpans, norma_data],
@@ -792,11 +792,13 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     );
 
     // The norms the text cites are linked first; the decisions (Normattiva's update notes cite the
-    // Corte costituzionale) take what the norm links leave.
-    const processedContent = useMemo(
-        () => wrapDecisionCitationsInHtml((noteCitations ? wrapCitationsBeforeNotes : wrapCitationsInHtml)(markedHtml, norma_data)),
-        [markedHtml, norma_data, noteCitations],
-    );
+    // Corte costituzionale) take what the norm links leave. With citex's answer for the whole text every norm link is
+    // already drawn (the parser fills what citex missed, in `citationMarks`): the parser's own pass does not run.
+    const processedContent = useMemo(() => {
+        const normLinked = noteCitations?.whole ? markedHtml
+            : (noteCitations ? wrapCitationsBeforeNotes : wrapCitationsInHtml)(markedHtml, norma_data);
+        return wrapDecisionCitationsInHtml(normLinked);
+    }, [markedHtml, norma_data, noteCitations]);
 
     // "(119)" references open their AGGIORNAMENTO note; the notes at the bottom
     // fold; an annotation sign opens its block's notes and highlights.
@@ -1140,7 +1142,13 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         requestAnimationFrame(() => articleRootRef.current?.querySelector<HTMLElement>('[data-spike-caselaw] button')?.focus());
     };
     // «Rinvii ad altri atti»: the norms of other acts the text cites, read with the matcher that draws its links.
-    const references = useMemo(() => crossActReferences(markedHtml, norma_data), [markedHtml, norma_data]);
+    // With citex's answer for the whole text the links are the marks': the list is made of them, so each entry finds its link.
+    const references = useMemo(
+        () => (noteCitations?.whole
+            ? crossActReferencesOfLinks(noteCitations.links, norma_data, structure.updates?.start ?? null)
+            : crossActReferences(markedHtml, norma_data)),
+        [markedHtml, norma_data, noteCitations, structure],
+    );
     const [allReferences, setAllReferences] = useState(false);
     /** The reference's first link in the text: in view, and lit for a moment (`vlx-flash`, as «Vai al passo»). */
     const scrollToReference = (key: string) => {
