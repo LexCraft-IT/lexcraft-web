@@ -397,8 +397,11 @@ interface Enumerator {
   ordinal: boolean;
 }
 
-/** A line made only of references to update notes, "((115))" or "(88) (90)": no enumerator, its comma's tail. */
-export const ONLY_NOTE_REFS_RE = /^(?:\(\(\s*\d{1,4}[a-z]?\s*\)\)|\(\d{1,4}[a-z]?\)|\s)+$/;
+/**
+ * A line made only of references to update notes with at least one in Normattiva's double brackets, "((115))" or
+ * "((113a)) (88)": no enumerator and no block, its comma's tail. A bare "(1)" alone stays as it was (an EU point).
+ */
+export const ONLY_NOTE_REFS_RE = /^\s*(?:(?:\(\(\s*\d{1,4}[a-z]?\s*\)\)|\(\d{1,4}[a-z]?\))\s*)*\(\(\s*\d{1,4}[a-z]?\s*\)\)\s*(?:(?:\(\(\s*\d{1,4}[a-z]?\s*\)\)|\(\d{1,4}[a-z]?\))\s*)*$/;
 
 function readEnumerator(raw: string, unit: TextRange): Enumerator | null {
   // "((115))" on a line of its own after a comma (art. 669-terdecies c.p.c.) is a note's reference, never an item "115)".

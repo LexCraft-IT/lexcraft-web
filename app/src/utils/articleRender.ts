@@ -388,17 +388,17 @@ const blockAttributes = (b: StructureBlock, raw: string): string =>
 const byNesting = (x: Mark, y: Mark): number =>
   RANK[x.kind] - RANK[y.kind] || x.start - y.start || y.end - x.end || x.seq - y.seq;
 
-/**
- * Emits raw[start, end) with its marks. In a block (`flat === false`) a
- * newline renders only between two visible characters; on an edge it is
- * dropped — the block boundary already breaks the line.
- */
 /** Whether the line after the newline at `at` holds only references to update notes. */
 function refsOnlyLineAfter(raw: string, at: number): boolean {
   const next = raw.indexOf('\n', at + 1);
   return ONLY_NOTE_REFS_RE.test(raw.slice(at + 1, next === -1 ? raw.length : next));
 }
 
+/**
+ * Emits raw[start, end) with its marks. In a block (`flat === false`) a
+ * newline renders only between two visible characters; on an edge it is
+ * dropped — the block boundary already breaks the line.
+ */
 export function renderSpan(raw: string, start: number, end: number, marks: Mark[], flat: boolean): string {
   const local = marks.filter((m) => m.start < end && m.end > start);
   const cuts = new Set<number>([start, end]);

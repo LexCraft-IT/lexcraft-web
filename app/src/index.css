@@ -858,11 +858,6 @@
   display: inline-block;
 }
 
-/* Calls the source sets on lines of their own, "((115))" "((116))", drawn on their comma's line: apart by a hair. */
-.vlx-art .vlx-ref + .vlx-ref {
-  margin-inline-start: 0.3em;
-}
-
 .vlx-art .vlx-ref:hover {
   @apply bg-slate-200/60 text-slate-900 dark:bg-slate-800/60 dark:text-slate-50;
 }

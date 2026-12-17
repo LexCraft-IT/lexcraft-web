@@ -789,3 +789,13 @@ describe('references on lines of their own (art. 669-terdecies c.p.c., 17/12)', 
     expect(div.querySelector('.vlx-ref[data-note="88"] .vlx-paren')).toBeNull();
   });
 });
+
+describe('a bare "(1)" or "(2000)" on a line of its own stays as it was', () => {
+  it('keeps its own line: only a line with a «((n))» call joins its comma', () => {
+    const raw = 'Art. 1. \n\n Testo del comma.\n(2000)\n\n Altro comma. \n';
+    const html = render(raw);
+    expect(html).toContain('<br />');
+    const div = mount(html);
+    expect(div.textContent).toBe(raw.replace(/\n/g, ''));
+  });
+});
