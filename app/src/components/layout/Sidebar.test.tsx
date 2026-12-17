@@ -22,7 +22,8 @@ vi.mock('../../hooks/useForumNotifications', () => ({
   useForumNotifications: () => ({ count: { total: 3, normaChanges: notices.normaChanges, pendingReports: notices.pendingReports, community: notices.community }, markRead: vi.fn(), refetch: vi.fn() }),
 }));
 
-import { Sidebar, SIDEBAR_SMALL_TEXT, SIDEBAR_TOGGLE_TEXT } from './Sidebar';
+import { Sidebar } from './Sidebar';
+import { SIDEBAR_SMALL_TEXT, SIDEBAR_TOGGLE_TEXT } from './sidebarText';
 import { appStore } from '../../store/useAppStore';
 import { REPEAT_CLOSE, REPEAT_OPEN } from '../../lib/motion';
 import { subscribeSearchField } from '../../utils/searchFieldControl';

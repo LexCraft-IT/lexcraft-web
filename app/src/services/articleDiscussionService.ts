@@ -74,8 +74,11 @@ export const articleDiscussionService = {
   async report(threadId: string, reason: ReportReason, details?: string): Promise<void> {
     await apiClient.post(`/article-discussions/${threadId}/report`, { reason, details });
   },
-  /** The Community's feed of every discussion, by last activity; `materia` filters on the server. */
-  async feed(params: { materia?: Materia; page?: number } = {}): Promise<CommunityFeedResponse> {
+  /**
+   * The Community's feed of every discussion, by last activity; `materia` filters on the server, and so do `mine` (the
+   * reader's own) and `participated` (where the reader replied), which the web bar's «Discussioni che segui» reads.
+   */
+  async feed(params: { materia?: Materia; page?: number; limit?: number; mine?: boolean; participated?: boolean } = {}): Promise<CommunityFeedResponse> {
     const response = await apiClient.get('/article-discussions/feed', { params });
     return response.data;
   },

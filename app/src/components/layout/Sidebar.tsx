@@ -1,7 +1,7 @@
-import { useState, useRef, useEffect, useCallback, type FocusEvent, type KeyboardEvent, type PointerEvent } from 'react';
+import { useState, useRef, useEffect, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { MenuSurface } from '../ui/MenuSurface';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence, LayoutGroup, useReducedMotion } from 'framer-motion';
 import { ArrowUpRight, FileText, Bookmark, Download, GraduationCap, Plug, Search, Users, BellRing, Folder, FolderOpen, CalendarCheck, MessagesSquare, Clock, Moon, Sun, Settings, LogOut, Shield, Keyboard, Scale, Network, ScrollText, Bug, Repeat, ChartColumn, Layers, ClipboardCheck, PanelLeftClose, PanelLeftOpen, PenLine, Route, LayoutDashboard, BookUser, Banknote, ShieldCheck, LockKeyhole, type LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/utils';
@@ -19,12 +19,14 @@ import type { ServiceHealthReading } from '../../hooks/useServiceHealth';
 import { ServiceHealthDot, ServiceHealthMenuEntry } from '../ui/ServiceHealthMenuEntry';
 import { serviceHealthLabel, serviceHealthNeedsNotice } from '../../utils/serviceHealth';
 import { Z_INDEX } from '../../constants/zIndex';
-import { preparePage } from '../../pageCode';
-import { focusLanding } from '../../utils/focusPage';
 import { REPEAT_CLOSE, REPEAT_OPEN, dur, ease, spring } from '../../lib/motion';
 import { BookMark } from '../ui/BookMark';
 import { LexCraftLogo } from '../ui/LexCraftLogo';
 import type { SidebarLayout } from './sidebarWidth';
+import { CountBadge, NavGroup, NavItem, SidebarTooltip } from './SidebarNav';
+import { SIDEBAR_SMALL_TEXT, SIDEBAR_TOGGLE_TEXT, useSidebarLabel } from './sidebarText';
+import { ForumFollowed, LearnCourses, LearnSimulations } from './SidebarContents';
+import { useReviewLine } from './sidebarReads';
 import { plannerStore } from '../features/planner/plannerStore';
 import { useAppStore } from '../../store/useAppStore';
 import { corpusPractices } from '../../utils/practice';
@@ -32,7 +34,6 @@ import { todayCountLabel } from '../features/planner/taskDates';
 import { useWorkStatus } from '../features/work/useWorkStatus';
 import { useShownHere, useSurface } from '../../hooks/useSurface';
 import { APP_DOWNLOAD, useDownloadShownHere } from '../features/download/appDownload';
-import { pathShownOn } from '../../config/surfaces';
 import { useCoursesSwitch } from '../features/studia/corsi/coursesSwitch';
 import { useTracesSwitch } from '../features/studia/tracce/tracesSwitch';
 
@@ -57,272 +58,11 @@ interface SidebarProps {
   logoSweep?: boolean;
 }
 
-interface NavItemProps {
-  to: string;
-  icon: React.ElementType;
-  label: string;
-  /** The word shown in the bar where `label` would be cut (Luca 16-11: «Analizza docum…»); the name stays `label`. */
-  shortLabel?: string;
-  onClick?: () => void;
-  id?: string;
-  badgeCount?: number;
-  /** What the count counts, for the name: «Attività, 3 compiti per oggi o scaduti». Without it, «N notifiche». */
-  badgeLabel?: string;
-  /** Active on its own address only, not under it: «Dossier pubblici» (`/forum`) beside «Community» (`/forum/community`). */
-  end?: boolean;
-  /** The keyboard shortcut that does the same, shown in the hover label (not part of the name). */
-  hint?: string;
-  /** A feature on its way (D-315): «in arrivo» under the word, in the hover label and in the name. `'dev'` (LC47): it
-   *  works but is still being built, «in sviluppo» in the same three places; the entry still leads to its page. */
-  soon?: boolean | 'dev';
-  /** Other addresses (and those under them) where the entry is lit, so the bar says where one is: «Scadenziario» on the
-   *  planner's other views, «Ricerca» on the Corpus tools, «Assistente» on the hub's pages (#448). */
-  activeOn?: string[];
-  layout: SidebarLayout;
-}
-
-/**
- * The colour of the bar's 11 px texts (the groups' headings, the shortcut): AA for small text, 4.5:1, on
- * the bar's glass over the page and over the phone's backdrop, light and dark (`theme.test.ts`). Slate 500
- * and 400 fell short (3.8 and 2.6 on the light drawer, 3.8 for the dark shortcut).
- */
-export const SIDEBAR_SMALL_TEXT = 'text-slate-600 dark:text-slate-400';
-
-/**
- * The narrow/widen control's colour: the entries' words', slate 700 / dark slate 300 (10:1 and 12:1 on the
- * bar, `theme.test.ts`). It was slate 500 / dark slate 400 — AA on paper (4.7:1, 6.9:1) but fainter than every
- * word beside it, and read as faint in dark mode on the owner's pass.
- */
-export const SIDEBAR_TOGGLE_TEXT = 'text-slate-700 dark:text-slate-300';
-
 const menuItemClass = "w-full flex items-center gap-3 px-4 py-2.5 min-h-[44px] md:min-h-0 text-sm focus-visible:outline-none focus-visible:bg-slate-100 dark:focus-visible:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer";
 
 /** The unread "a saved norm changed" notifications, as words: the avatar's name and the menu's entry carry them. */
 function normaChangesLabel(count: number): string {
   return count === 1 ? '1 norma salvata cambiata' : `${count} norme salvate cambiate`;
-}
-
-/** A count drawn on a control; the control's name says what it counts. 11 px in ink, not red: a count of tasks is not a danger (LC32). */
-function CountBadge({ count, className }: { count: number; className?: string }) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        'min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 text-[11px] font-semibold leading-none',
-        className,
-      )}
-    >
-      {count > 99 ? '99+' : count}
-    </span>
-  );
-}
-
-// Spring config for smooth animations
-
-/**
- * The hover label of a sidebar control. Portalled to `document.body` and placed from the control's
- * rectangle: the navigation scrolls on its own when the window is low (`overflow-y-auto`, which
- * clips whatever sticks out of it), and the aside is a stacking context (backdrop blur), so a label
- * drawn inside either would be cut or trapped (gotcha 22).
- */
-function SidebarTooltip({ anchor, label, hint, onDismiss }: { anchor: HTMLElement | null; label: string; hint?: string; onDismiss: () => void }) {
-  // Placed from the rectangle it had when it appeared: the navigation scrolling under it, or the
-  // window being resized, takes it away rather than leaving it where the control no longer is.
-  useEffect(() => {
-    window.addEventListener('scroll', onDismiss, true);
-    window.addEventListener('resize', onDismiss);
-    return () => {
-      window.removeEventListener('scroll', onDismiss, true);
-      window.removeEventListener('resize', onDismiss);
-    };
-  }, [onDismiss]);
-  if (!anchor) return null;
-  const rect = anchor.getBoundingClientRect();
-  return createPortal(
-    <motion.div
-      initial={{ opacity: 0, x: -8, scale: 0.95 }}
-      animate={{ opacity: 1, x: 0, scale: 1 }}
-      exit={{ opacity: 0, x: -8, scale: 0.95 }}
-      transition={{ duration: dur.pop, ease: ease.out }}
-      aria-hidden
-      data-sidebar-tooltip
-      style={{ left: rect.right + 12, top: rect.top + rect.height / 2, translateY: '-50%' }}
-      className={cn(
-        "hidden md:block fixed pointer-events-none px-3 py-1.5 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-medium rounded-lg shadow-lg whitespace-nowrap",
-        Z_INDEX.tooltip,
-      )}
-    >
-      {label}
-      {hint && <span className="ml-2 opacity-60">{hint}</span>}
-      {/* Arrow */}
-      <span className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-1 w-2 h-2 bg-slate-900 dark:bg-slate-100 rotate-45" />
-    </motion.div>,
-    document.body,
-  );
-}
-
-/**
- * When a control's label shows: for a mouse pointer over it (not a touch, which would leave it on
- * screen after a tap, nor a click, which has done its work), and on keyboard focus (`:focus-visible`
- * only: a click focuses too). Esc, a scroll of the navigation and a resize take it away.
- */
-function useSidebarLabel() {
-  const [shown, setShown] = useState(false);
-  const hide = useCallback(() => setShown(false), []);
-  const handlers = {
-    onPointerEnter: (e: PointerEvent<HTMLElement>) => {
-      if (e.pointerType === 'mouse') setShown(true);
-    },
-    onPointerLeave: hide,
-    onFocus: (e: FocusEvent<HTMLElement>) => {
-      try {
-        if (e.currentTarget.matches(':focus-visible')) setShown(true);
-      } catch {
-        // A browser without `:focus-visible`: the label stays a pointer's.
-      }
-    },
-    onBlur: hide,
-    onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
-      if (e.key === 'Escape') hide();
-    },
-  };
-  return { shown, hide, handlers };
-}
-
-/** A sidebar entry, drawn only where its address's function has a place on this surface (`config/surfaces.ts`). */
-function NavItem(props: NavItemProps) {
-  const surface = useSurface() ?? 'web';
-  return pathShownOn(props.to, surface) ? <NavItemBody {...props} /> : null;
-}
-
-function NavItemBody({ to, icon: Icon, label, shortLabel, onClick, id, badgeCount, badgeLabel, hint, soon, activeOn, layout, end }: NavItemProps) {
-  const { shown: showTooltip, hide, handlers } = useSidebarLabel();
-  // State, not a ref object: the tooltip reads the element while rendering (gotcha 13).
-  const [linkEl, setLinkEl] = useState<HTMLAnchorElement | null>(null);
-  const showBadge = (badgeCount ?? 0) > 0;
-  const words = layout !== 'rail';
-  // NavLink's rule (its address, or under it unless `end`; «/» on itself only), plus `activeOn`. A `Link`, since NavLink
-  // gives `aria-current` only on its own address.
-  const { pathname } = useLocation();
-  const under = (path: string, exact?: boolean) => pathname === path || (!exact && path !== '/' && pathname.startsWith(`${path}/`));
-  const isActive = under(to, end) || (activeOn ?? []).some((path) => under(path));
-
-  // In the rail the whole control is an icon, and `label` only ever reached the eye — the
-  // tooltip is `hidden md:block` and shows on hover, so a screen reader and a
-  // keyboard user got an unnamed link. The count rides the name because a badge
-  // announced on its own arrives without saying what it counts.
-  const status = soon === 'dev' ? 'in sviluppo' : soon ? 'in arrivo' : undefined;
-  const accessibleName = showBadge ? `${label}, ${badgeLabel ?? `${badgeCount} notifiche`}` : status ? `${label}, ${status}` : label;
-
-  return (
-    <Link
-      ref={setLinkEl}
-      to={to}
-      id={id}
-      aria-label={accessibleName}
-      // «page» on its own address only; lit for a page under it or of its own, «true», so a screen reader does not
-      // hear «current page» twice (on `/work/prossimi`, here and on the planner's tab, #448).
-      aria-current={pathname === to ? 'page' : isActive ? 'true' : undefined}
-      className={cn(
-        "relative flex shrink-0 items-center rounded-full text-sm transition-colors duration-(--dur-pop)",
-        "hover:bg-slate-100 dark:hover:bg-slate-800",
-        // The icon keeps the same 44 px box in every layout, so widening the bar moves no icon. No `overflow-hidden`:
-        // it clipped the active column, which sits left of the row; the words truncate on their own.
-        // LC21: with words the row is the prototype's, 36 px (the drawer's 44, a touch target), the icon 12 px in and 12 from the
-        // words; the rail keeps its 44 px square.
-        words ? cn("w-full gap-3 pl-3 pr-2", layout === 'drawer' ? "h-11" : "h-9") : "w-11 h-11",
-        // Raised on the page, as a pill: the highlighter under it, the slab's small shadow («Pietra 2»).
-        isActive && "bg-primary-50 shadow-xs dark:bg-primary-900/25"
-      )}
-      onClick={() => {
-        hide();
-        onClick?.();
-        // From the phone's drawer (LC98): the focus goes to the title of the page reached, as on a computer, not to the
-        // menu button the closing drawer parks it on.
-        if (layout === 'drawer') focusLanding(to !== pathname);
-      }}
-      // With its words written, the row needs no label of its own.
-      {...(words ? {} : handlers)}
-      // A page loaded with its route (`pageCode.ts`) is fetched as its entry is pointed at, focused or touched.
-      onPointerEnter={(e: PointerEvent<HTMLAnchorElement>) => { preparePage(to); if (!words) handlers.onPointerEnter(e); }}
-      onPointerDown={() => preparePage(to)}
-      onFocus={(e: FocusEvent<HTMLAnchorElement>) => { preparePage(to); if (!words) handlers.onFocus(e); }}
-    >
-      <>
-          {/* A navigation entry is seen tens of times a day: its hover is the colour alone. The press is CSS: framer-motion's
-              `whileTap` gave this box `tabindex="0"`, a second Tab stop in every entry (#448). */}
-          <div className={cn("grid shrink-0 place-items-center transition-transform duration-(--dur-press) motion-safe:active:scale-95", words ? "h-5 w-5" : "h-11 w-11")}>
-            <Icon
-              size={words ? 18 : 20}
-              aria-hidden
-              className={cn(
-                "transition-colors duration-(--dur-pop)",
-                words
-                  ? cn("stroke-[1.5px]", isActive ? "text-slate-900 dark:text-slate-50" : "text-slate-600 dark:text-slate-400")
-                  : isActive
-                    ? "text-primary-600 dark:text-primary-400 stroke-[1.75px]"
-                    : "text-slate-500 dark:text-slate-400 stroke-[1.75px]"
-              )}
-            />
-          </div>
-
-          {words && (
-            <span
-              aria-hidden
-              className={cn(
-                "min-w-0 flex-1 truncate whitespace-nowrap text-sm",
-                isActive ? "font-semibold text-slate-900 dark:text-slate-50" : "font-medium text-slate-800 dark:text-slate-300"
-              )}
-            >
-              {shortLabel ?? label}
-              {/* Under the name, not beside it: beside, it cut «Anonimizzatore» in the 224 px bar (#448). */}
-              {status && <span className={cn("block text-[11px] font-medium leading-none", SIDEBAR_SMALL_TEXT)}>{status}</span>}
-            </span>
-          )}
-          {/* The shortcut, for a keyboard: not in the phone's drawer. */}
-          {layout === 'wide' && hint && !showBadge && (
-            <kbd aria-hidden className={cn("ml-2 shrink-0 font-sans text-[11px]", SIDEBAR_SMALL_TEXT)}>{hint}</kbd>
-          )}
-
-          {/* LC27 (Luca, 15 Nov: «la mini colonnina … va tolta»): the active entry is its tile alone, in the rail too. */}
-
-          {/* Notification badge: on the icon in the rail, at the end of the row with words, 4 px after the word: with the
-              largest text the bold «Scadenze» of the lit entry needed the other 4 (#524). */}
-          {showBadge && (
-            <CountBadge
-              count={badgeCount ?? 0}
-              // Luca 27-11 (the reference dashboards): with words, a quiet pill at the row's end; on the rail, the ink dot.
-              className={words ? "ml-auto shrink-0 bg-slate-50 font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300" : "absolute top-1 right-1 ring-2 ring-white dark:ring-slate-900"}
-            />
-          )}
-
-          {/* Tooltip - the rail's only, hidden on mobile */}
-          <AnimatePresence>
-            {!words && showTooltip && <SidebarTooltip anchor={linkEl} label={label} hint={status ?? hint} onDismiss={hide} />}
-          </AnimatePresence>
-      </>
-    </Link>
-  );
-}
-
-/**
- * A group of entries, named for a screen reader; with words, its name is also written over it. In the
- * rail a thin line stands for the heading. `unnamed`: a group that bears its section's name is not a group again
- * inside the section's (a screen reader said «Learn» twice, LC4); only the heading is drawn.
- */
-function NavGroup({ name, heading, unnamed, layout, children }: { name: string; heading?: boolean; unnamed?: boolean; layout: SidebarLayout; children: React.ReactNode }) {
-  return (
-    <div role={unnamed ? undefined : 'group'} aria-label={unnamed ? undefined : name} className={cn("flex w-full flex-col items-start", layout === 'rail' ? "gap-3 md:gap-2" : "gap-0.5")}>
-      {/* LC21: the section's own name is not written again over its entries (it is on the tab above); a group's heading is the
-          prototype's small capitals. */}
-      {heading && !unnamed && layout !== 'rail' && (
-        <p aria-hidden className={cn("w-full truncate whitespace-nowrap px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-[0.06em]", SIDEBAR_SMALL_TEXT)}>
-          {name}
-        </p>
-      )}
-      {children}
-    </div>
-  );
 }
 
 /** The pages of LexCraft online the app's bar leads to (G-788): Learn and the Forum live on the web. */
@@ -454,6 +194,8 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
   const todayCount = plannerStore((s) => s.todayCount?.work) ?? 0;
   const studyTodayCount = plannerStore((s) => s.todayCount?.learn) ?? 0;
   const forumTodayCount = plannerStore((s) => s.todayCount?.forum) ?? 0;
+  // Learn's «Oggi» says how many cards are due (T200), read only in Learn and with words.
+  const reviewLine = useReviewLine(section === 'gymnasium' ? layout : 'rail', user?.id);
   // Cronologia lives in the user menu (the owner, 13 Oct 2026); the saved norms that changed are
   // counted on the avatar and on their own entry, which leads to the Scrivania where they are listed (L-88).
   const normaChanges = forumNotifications.normaChanges ?? 0;
@@ -678,13 +420,17 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
                 <div aria-hidden className={cn("h-px bg-slate-200 dark:bg-slate-700", layout === 'rail' ? "mx-auto w-6" : "my-1.5 w-full")} />
                 {/* Studying, then writing and validating (Gymnasium spec §4). */}
                 <NavGroup name="Learn" heading unnamed layout={layout}>
-                  <NavItem to="/learn/ripasso" icon={Repeat} label="Oggi" onClick={closeMobile} layout={layout} />
+                  {/* The review of today, with how many cards (T200). */}
+                  <NavItem to="/learn/ripasso" icon={Repeat} label="Oggi" detail={reviewLine} onClick={closeMobile} layout={layout} />
                   {/* Second, behind the switch `lingo_courses` (courses spec §6.1). */}
                   {coursesOn && <NavItem to="/learn/percorsi" icon={Route} label="Percorsi" onClick={closeMobile} layout={layout} />}
                   {/* Behind the switch `lingo_traces`. */}
                   {tracesOn && <NavItem to="/learn/tracce" icon={PenLine} label="Tracce d’esame" shortLabel="Tracce" onClick={closeMobile} layout={layout} />}
                   <NavItem to="/learn/progressi" icon={ChartColumn} label="Progressi" onClick={closeMobile} layout={layout} />
                 </NavGroup>
+                {/* T200: the courses under way and the exam simulations, with words only. */}
+                <LearnCourses layout={layout} userId={user?.id} onNavigate={closeMobile} on={coursesOn} />
+                <LearnSimulations layout={layout} userId={user?.id} onNavigate={closeMobile} courses={coursesOn} traces={tracesOn} />
                 {layout === 'rail' && <div aria-hidden className="mx-auto h-px w-6 bg-slate-200 dark:bg-slate-700" />}
                 <NavGroup name="Contribuisci" heading layout={layout}>
                   <NavItem to="/learn/schede" icon={Layers} label="Le mie schede" onClick={closeMobile} layout={layout} />
@@ -724,16 +470,20 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
             {/* The section keeps its name; its areas are named apart, so «Forum» is not written twice. */}
             {section === 'forum' && (
               <>
+                {/* T200: the discussions the reader follows first, then the Forum's areas with their unread counts. */}
+                <ForumFollowed layout={layout} userId={user?.id} onNavigate={closeMobile} />
                 {/* The Forum's own to-do list (the «forum» tasks: what is owed to the community), the public dossiers; then the
                     Community. The search is the top bar's field and ⌘K (T200). */}
-                <NavItem to="/forum/attivita/scadenziario" activeOn={['/forum/attivita']} icon={CalendarCheck} label="Attività" onClick={closeMobile} badgeCount={forumTodayCount} badgeLabel={todayCountLabel(forumTodayCount)} layout={layout} />
-                <NavItem to="/forum" end icon={FolderOpen} label="Dossier pubblici" onClick={closeMobile} badgeCount={forumNotifications.total - (forumNotifications.community ?? 0)} layout={layout} />
-                <div aria-hidden className={cn("h-px bg-slate-200 dark:bg-slate-700", layout === 'rail' ? "mx-auto w-6" : "my-1.5 w-full")} />
-                <NavItem to="/forum/community" icon={MessagesSquare} label="Community" onClick={closeMobile} badgeCount={forumNotifications.community} layout={layout} />
-                {/* The server counts the reports for the Community's moderators alone: no count, no entry. */}
-                {forumNotifications.pendingReports !== undefined && (
-                  <NavItem to="/forum/moderazione" icon={ShieldCheck} label="Moderazione" onClick={closeMobile} badgeCount={forumNotifications.pendingReports} badgeLabel={forumNotifications.pendingReports === 1 ? '1 contributo da decidere' : `${forumNotifications.pendingReports} contributi da decidere`} layout={layout} />
-                )}
+                <NavGroup name="Aree" heading layout={layout}>
+                  <NavItem to="/forum/attivita/scadenziario" activeOn={['/forum/attivita']} icon={CalendarCheck} label="Attività" onClick={closeMobile} badgeCount={forumTodayCount} badgeLabel={todayCountLabel(forumTodayCount)} layout={layout} />
+                  <NavItem to="/forum" end icon={FolderOpen} label="Dossier pubblici" onClick={closeMobile} badgeCount={forumNotifications.total - (forumNotifications.community ?? 0)} layout={layout} />
+                  <div aria-hidden className={cn("h-px bg-slate-200 dark:bg-slate-700", layout === 'rail' ? "mx-auto w-6" : "my-1.5 w-full")} />
+                  <NavItem to="/forum/community" icon={MessagesSquare} label="Community" onClick={closeMobile} badgeCount={forumNotifications.community} layout={layout} />
+                  {/* The server counts the reports for the Community's moderators alone: no count, no entry. */}
+                  {forumNotifications.pendingReports !== undefined && (
+                    <NavItem to="/forum/moderazione" icon={ShieldCheck} label="Moderazione" onClick={closeMobile} badgeCount={forumNotifications.pendingReports} badgeLabel={forumNotifications.pendingReports === 1 ? '1 contributo da decidere' : `${forumNotifications.pendingReports} contributi da decidere`} layout={layout} />
+                  )}
+                </NavGroup>
               </>
             )}
           </div>
