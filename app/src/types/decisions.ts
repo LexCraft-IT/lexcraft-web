@@ -116,6 +116,11 @@ export interface FoundDecision {
   identita: DecisionIdentity;
   attributi: DecisionAttributes;
   testo: DecisionText;
+  /**
+   * The fingerprint of each non-empty block as served (SHA-256 of its UTF-8 bytes), when the core has citation spans to
+   * give for it: asked with the surface `decision` (`hooks/useDecisionCitationSpans.ts`); never the text (G-623).
+   */
+  testo_sha256?: Partial<Record<keyof DecisionText, string>>;
   fonte: DecisionSource;
   avvisi: DecisionNotice[];
 }

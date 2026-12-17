@@ -36,6 +36,8 @@ import { useRegisterFindRoot } from '../../../hooks/useRegisterFindRoot';
 import { blockStarts, describeBlock, groupAnnotationsByBlock, isProposal as isProposalMark } from '../../../utils/articleAnnotations';
 import { useDiscussionWiring } from '../../../hooks/useDiscussionWiring';
 import type { DecisionAttributes, DecisionIdentity, DecisionText } from '../../../types/decisions';
+import { useDecisionCitationSpans } from '../../../hooks/useDecisionCitationSpans';
+import { decisionCitationMarks, type DecisionBlockKey } from '../../../utils/decisionCitationSpans';
 import { wrapCitationsInHtml, type ParsedCitationData } from '../../../utils/citationMatcher';
 import { wrapDecisionCitationsInHtml } from '../../../utils/decisionCitationMatcher';
 import { decisionKey, decisionPath, formatDecisionCitation, formatDecisionShort } from '../../../utils/decisionLinks';
@@ -70,9 +72,16 @@ export interface CitedNorms {
   elsewhere?: string;
 }
 
+type DecisionFingerprints = Partial<Record<DecisionBlockKey, string>>;
+
 export interface DecisionReadingSurfaceProps {
   identity: DecisionIdentity;
   testo: DecisionText;
+  /**
+   * The fingerprints of the blocks the core served with the text (`FoundDecision.testo_sha256`): with them citex's links
+   * take the place of the parser's, once every block has its answer (T204).
+   */
+  testoSha256?: DecisionFingerprints;
   attributi: DecisionAttributes;
   /**
    * The host this decision is read in: a practice (its row) or a window. With it, a norm opened from
@@ -118,7 +127,7 @@ export interface DecisionReadingSurfaceProps {
 /** From this width the decision's margin stands beside its text (`@container spike-decision (min-width: 61rem)`). */
 const DECISION_MARGIN_BESIDE_REM = 61;
 
-export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, hostBlockId, findHostId, onLeave, citedNorms, dossierItemId }: DecisionReadingSurfaceProps) {
+export function DecisionReadingSurface({ identity, testo, testoSha256, attributi, hostTabId, hostBlockId, findHostId, onLeave, citedNorms, dossierItemId }: DecisionReadingSurfaceProps) {
   const {
     triggerSearch, annotations, highlights, removeAnnotation, updateAnnotation,
     removeHighlight, loadAnnotationsForArticle, loadHighlightsForArticle, showKeyPassages, updateSettings, highlightColor, addHighlight,
@@ -197,15 +206,28 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
   // The key passages (spec 2026-10-13-decision-key-passages-design): computed from the text, always
   // drawn and hidden by a class, so the switch does not redraw the text; never stored.
   const passages = useMemo(() => keyPassages(testo, identity.corte), [testo, identity.corte]);
+  // The norms the text cites as citex read them, when every block has its answer (T204); the parser's links stand until
+  // then, and whenever it does not (no fingerprints, a block not ready), exactly as before.
+  const citationAnswers = useDecisionCitationSpans(testoSha256);
+  const citations = useMemo(
+    () => decisionCitationMarks(testo, testoSha256, citationAnswers, plain),
+    [testo, testoSha256, citationAnswers, plain],
+  );
+  const droppedSpans = citations?.dropped ?? 0;
+  useEffect(() => {
+    if (droppedSpans > 0) console.warn('[citations] spans whose text is not at their offsets, dropped:', droppedSpans);
+  }, [droppedSpans]);
   const html = useMemo(
-    () => wrapDecisionCitationsInHtml(
-      wrapCitationsInHtml(renderDecisionHtml({
+    () => {
+      const drawn = renderDecisionHtml({
         testo, highlights: shownHighlights, annotations: decisionNotes, signs: true,
         threads: locatedThreads, focusedThreadId, keyPassages: passages, glosses: glossAnchors,
-      })),
-      { within, selfPath },
-    ),
-    [testo, shownHighlights, decisionNotes, locatedThreads, focusedThreadId, within, selfPath, passages, glossAnchors],
+        citations: citations?.marks,
+      });
+      // With citex's marks every norm link is drawn already (the parser filled what it missed): no second pass.
+      return wrapDecisionCitationsInHtml(citations ? drawn : wrapCitationsInHtml(drawn), { within, selfPath });
+    },
+    [testo, shownHighlights, decisionNotes, locatedThreads, focusedThreadId, within, selfPath, passages, glossAnchors, citations],
   );
 
   // What each paragraph's sign counts, for the popover it opens (the renderer derives the signs
