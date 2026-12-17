@@ -9,9 +9,10 @@ export function useWideEnough(element: Element | null, rem: number): boolean {
   const [wide, setWide] = useState(false);
   useLayoutEffect(() => {
     if (!element || typeof ResizeObserver === 'undefined') return undefined;
+    // The content box, as a container query measures it.
     const measure = () => {
       const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-      setWide(element.getBoundingClientRect().width >= rem * root);
+      setWide(element.clientWidth - padding(element) >= rem * root);
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -19,4 +20,9 @@ export function useWideEnough(element: Element | null, rem: number): boolean {
     return () => observer.disconnect();
   }, [element, rem]);
   return wide;
+}
+
+function padding(element: Element): number {
+  const style = getComputedStyle(element);
+  return (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
 }

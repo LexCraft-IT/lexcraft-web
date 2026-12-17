@@ -257,8 +257,16 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
   const [marginClosed, setMarginClosed] = usePanelClosed();
   const [narrowOpen, setNarrowOpen] = useState(false);
   const columnShown = besideText ? !marginClosed : narrowOpen;
-  const toggleColumn = () => (besideText ? setMarginClosed(!marginClosed) : setNarrowOpen((open) => !open));
-  useMarginShortcut(panel, toggleColumn);
+  const toggleColumn = () => {
+    // Closed with the focus inside it (a note being written, which stays): the focus goes to the switch, never the page.
+    const inside = columnShown && !!reader?.querySelector('aside[data-spike-decpanel]')?.contains(document.activeElement);
+    if (besideText) setMarginClosed(!marginClosed);
+    else setNarrowOpen((open) => !open);
+    if (inside) reader?.querySelector<HTMLElement>('[data-margin-switch]')?.focus({ preventScroll: true });
+  };
+  // ⌘. only where the column stands beside the text, the one switch of every margin: in a narrow reader the column is
+  // this reader's own, and the key stays with the article's (`useMarginShortcut`).
+  useMarginShortcut(panel && besideText, toggleColumn);
   // A voice asked for from the text (a note being written, a gloss, «Evidenziazioni») opens the column it is in.
   const showColumn = useRef(() => {});
   useEffect(() => {
@@ -412,6 +420,15 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
   // A gloss opened from the text (a sign, «Glossa») opens the glosses' voice, which comes into view (the voice does not
   // move the page itself): only when it opens.
   const discussionOpen = discussion.open;
+  // A gloss asked for while the discussion is already open (a sign, «Glossa» on a selection): its column opens too.
+  const openThread: typeof discussion.openThread = (...args) => {
+    if (panel) showColumn.current();
+    return discussion.openThread(...args);
+  };
+  const popupDiscuss: typeof discussion.popupDiscuss = (...args) => {
+    if (panel) showColumn.current();
+    return discussion.popupDiscuss(...args);
+  };
   useEffect(() => {
     if (!panel || !discussionOpen) return;
     showColumn.current();
@@ -425,8 +442,8 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
   }, [panel, space, toggleVoice]);
   // The words a note or a gloss is being written on stay marked while its editor is on screen (the selection is gone): the
   // gloss's while the discussion is open, the note's while «Note» is shown or the margin's composer is open.
-  const gloss = discussion.open ? discussion.panelProps.draft?.passage : undefined;
-  const noteShown = panel ? voices.isOpen('notes') : isNotesOpen || composerRect != null;
+  const gloss = discussion.open && (!panel || columnShown) ? discussion.panelProps.draft?.passage : undefined;
+  const noteShown = panel ? voices.isOpen('notes') && columnShown : isNotesOpen || composerRect != null;
   useComposingMark(
     textRootRef,
     plain,
@@ -570,7 +587,7 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
           onSaveDraft={commitComposer}
           onCancelDraft={closeComposer}
           threads={locatedThreads}
-          onOpenThread={discussion.openThread}
+          onOpenThread={openThread}
           textHash={textHash}
           glosses={glosses}
           glossActions={proposalActions}
@@ -598,7 +615,7 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
               }
             }}
             onPopupCopy={copySelection}
-            onPopupDiscuss={discussion.popupDiscuss}
+            onPopupDiscuss={popupDiscuss}
             selectionPopup={!moving}
           />
         </AnnotationMargin>
@@ -633,7 +650,7 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
           blockLabel={(index) => describeBlock(plain, structure.blocks[index])}
           groups={blockGroups}
           textHash={textHash}
-          onOpenThread={discussion.openThread}
+          onOpenThread={openThread}
           onClose={closeBlock}
           onUpdateNote={updateAnnotation}
           onRemoveNote={removeAnnotation}

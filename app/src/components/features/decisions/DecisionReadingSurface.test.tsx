@@ -696,7 +696,7 @@ describe('DecisionReadingSurface — «A margine» closed and opened (Guglielmo,
     </DecisionCardContext.Provider>,
   );
   const column = (container: HTMLElement) => container.querySelector<HTMLElement>('aside[data-spike-decpanel]')!;
-  const toggle = () => screen.getByRole('button', { name: 'A margine' });
+  const toggle = () => screen.getByRole('button', { name: 'A margine della decisione' });
 
   afterEach(() => {
     wideness.value = false;
@@ -706,13 +706,18 @@ describe('DecisionReadingSurface — «A margine» closed and opened (Guglielmo,
     });
   });
 
-  it('in a narrow window the column starts closed, never over the text; its button and ⌘. open it', () => {
+  it('in a narrow window the column starts closed, never over the text; its button opens it; ⌘. stays the article\'s', () => {
     const { container } = surface();
     expect(column(container)).not.toBeVisible();
     expect(toggle()).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(toggle());
     expect(column(container)).toBeVisible();
-    fireEvent.keyDown(window, { key: '.', metaKey: true });
+    // The narrow column is this reader's own: ⌘. is left to the one switch of the margins beside a text.
+    const key = new KeyboardEvent('keydown', { key: '.', metaKey: true, cancelable: true });
+    act(() => { window.dispatchEvent(key); });
+    expect(key.defaultPrevented).toBe(false);
+    expect(column(container)).toBeVisible();
+    fireEvent.click(toggle());
     expect(column(container)).not.toBeVisible();
     // The narrow window's own: nothing remembered for the other readers.
     expect(window.localStorage.getItem('lexcraft:a-margine-chiuso')).toBeNull();
@@ -723,6 +728,27 @@ describe('DecisionReadingSurface — «A margine» closed and opened (Guglielmo,
     await selectText(container, 3, 10);
     fireEvent.click(await screen.findByTitle('Aggiungi nota (N)'));
     await waitFor(() => expect(column(container)).toBeVisible());
+  });
+
+  it('a gloss asked for while the discussion is open, its column closed, opens the column', async () => {
+    const { container } = surface();
+    fireEvent.click(toggle());
+    fireEvent.click(container.querySelector('[data-margin-voice="glosses"] h3 button')!);
+    fireEvent.click(toggle());
+    expect(column(container)).not.toBeVisible();
+    await selectText(container, 3, 10);
+    fireEvent.click(await screen.findByRole('button', { name: 'Discuti con i colleghi' }));
+    await waitFor(() => expect(column(container)).toBeVisible());
+  });
+
+  it('closed with ⌘. while the focus is inside, the focus goes to its switch', () => {
+    wideness.value = true;
+    const { container } = surface();
+    const inside = column(container).querySelector<HTMLElement>('button')!;
+    inside.focus();
+    fireEvent.keyDown(window, { key: '.', metaKey: true });
+    expect(column(container)).not.toBeVisible();
+    expect(toggle()).toHaveFocus();
   });
 
   it('beside the text it is the one switch of every margin, remembered; the text alone takes the room', () => {

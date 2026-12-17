@@ -134,7 +134,7 @@ export function DecisionReadingToolbar({
           data-margin-switch=""
           onClick={margin.onToggle}
           aria-pressed={margin.shown}
-          aria-label="A margine"
+          aria-label="A margine della decisione"
           aria-keyshortcuts="Meta+. Control+."
           title={margin.shown ? 'Nascondi «A margine» (⌘.)' : 'Mostra «A margine» (⌘.)'}
           className="aria-pressed:bg-ink-300/70 aria-pressed:text-slate-900 dark:aria-pressed:bg-ink-700/60 dark:aria-pressed:text-white"
