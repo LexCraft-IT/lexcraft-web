@@ -21,8 +21,8 @@
  * Two spellings circulate for 15, 16, 18 and 19 ("quinquiesdecies" /
  * "quindecies", "sexiesdecies" / "sexdecies", "octiesdecies" / "duodevicies",
  * "noviesdecies" / "undevicies"); both are listed because Normattiva returns
- * both. The table covers 2 to 20 — a suffix past that needs a new entry here
- * and nowhere else.
+ * both. The table covers 2 to 50 («quinquagies»), 21 to 50 in their one-word
+ * forms («vicessemel»); a suffix past that needs a new entry in the core's table first.
  */
 export const ARTICLE_ORDINAL_SUFFIXES = [
   // 2-10
@@ -35,6 +35,14 @@ export const ARTICLE_ORDINAL_SUFFIXES = [
   'nonies', 'quindecies', 'sexdecies', 'duodevicies', 'undevicies', 'vices',
   // second word of the compound forms ("vicies semel", 21)
   'semel',
+  // 21-50, written in one word as estrai_numero_da_estensione (the core's text_op) reads them (T203)
+  'vicessemel', 'vicesbis', 'vicester', 'vicesquater', 'vicesquinquies', 'vicessexies',
+  'vicessepties', 'duodetricies', 'undetricies', 'tricies',
+  'triciessemel', 'triciesbis', 'triciester', 'triciesquater', 'triciesquinquies',
+  'triciessexies', 'triciessepties', 'duodequadragies', 'undequadragies', 'quadragies',
+  'quadragiessemel', 'quadragiesbis', 'quadragiester', 'quadragiesquater',
+  'quadragiesquinquies', 'quadragiessexies', 'quadragiessepties', 'duodequinquagies',
+  'undequinquagies', 'quinquagies',
 ] as const;
 
 /**
@@ -49,3 +57,22 @@ export const ARTICLE_ORDINAL_SUFFIXES = [
 export const ARTICLE_SUFFIX_ALTERNATION = [...ARTICLE_ORDINAL_SUFFIXES]
   .sort((a, b) => b.length - a.length)
   .join('|');
+
+/**
+ * The number each ordinal stands for: 2 for bis, 50 for quinquagies; both spellings of one number have it, «semel»
+ * alone has none. The core's `ARTICLE_ORDINAL_VALUES` (article_suffixes.py), in the same order (T203).
+ */
+const ORDINALS_BY_VALUE: ReadonlyArray<readonly string[]> = [
+  [], [], ['bis'], ['ter'], ['quater'], ['quinquies'], ['sexies'], ['septies'], ['octies'], ['novies', 'nonies'],
+  ['decies'], ['undecies'], ['duodecies'], ['terdecies'], ['quaterdecies'], ['quinquiesdecies', 'quindecies'],
+  ['sexiesdecies', 'sexdecies'], ['septiesdecies'], ['octiesdecies', 'duodevicies'], ['noviesdecies', 'undevicies'],
+  ['vicies', 'vices'], ['vicessemel'], ['vicesbis'], ['vicester'], ['vicesquater'], ['vicesquinquies'],
+  ['vicessexies'], ['vicessepties'], ['duodetricies'], ['undetricies'], ['tricies'], ['triciessemel'],
+  ['triciesbis'], ['triciester'], ['triciesquater'], ['triciesquinquies'], ['triciessexies'], ['triciessepties'],
+  ['duodequadragies'], ['undequadragies'], ['quadragies'], ['quadragiessemel'], ['quadragiesbis'],
+  ['quadragiester'], ['quadragiesquater'], ['quadragiesquinquies'], ['quadragiessexies'], ['quadragiessepties'],
+  ['duodequinquagies'], ['undequinquagies'], ['quinquagies'],
+];
+export const ARTICLE_ORDINAL_VALUES: Readonly<Record<string, number>> = Object.fromEntries(
+  ORDINALS_BY_VALUE.flatMap((spellings, value) => spellings.map((suffix) => [suffix, value] as const)),
+);
