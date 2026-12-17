@@ -54,3 +54,32 @@ export async function fetchDecisionCitationSpans(sha256s: readonly string[], sig
   if (!items) return null;
   return new Map(items.filter((item) => asked.includes(item.sha256)).map((item) => [item.sha256, item]));
 }
+
+/** The contract's `max_items`: a request carries no more. */
+export const CITATION_SPANS_MAX_ITEMS = 50;
+
+/**
+ * The glosses' and discussion messages' texts in requests of up to the contract's 50 items (surface `community`: the
+ * core registered each text when it was written, so only the fingerprint is asked, with no act, as `decision`). The
+ * answers are matched to the fingerprints by their `sha256`. A request that fails (an error status, a network failure)
+ * costs only its own texts; null when none of them was answered.
+ */
+export async function fetchCommunityCitationSpans(sha256s: readonly string[], signal: AbortSignal): Promise<Map<string, SpansAnswer> | null> {
+  const asked = [...new Set(sha256s)];
+  if (asked.length === 0) return new Map();
+  const answers = new Map<string, SpansAnswer>();
+  let reached = false;
+  for (let from = 0; from < asked.length; from += CITATION_SPANS_MAX_ITEMS) {
+    const chunk = asked.slice(from, from + CITATION_SPANS_MAX_ITEMS);
+    try {
+      const items = await postItems(chunk.map((sha256) => ({ sha256, context: { surface: 'community' } })), signal);
+      if (!items) continue;
+      reached = true;
+      for (const item of items) if (chunk.includes(item.sha256)) answers.set(item.sha256, item);
+    } catch (failure) {
+      // The reader went away: nothing more to ask. Any other failure costs this request's texts only.
+      if (signal.aborted || (failure as { name?: string } | null)?.name === 'AbortError') throw failure;
+    }
+  }
+  return reached ? answers : null;
+}

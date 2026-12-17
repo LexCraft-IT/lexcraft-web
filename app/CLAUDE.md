@@ -3411,6 +3411,17 @@ Duplicating any of these is a defect, not a shortcut.
   not named there) is a `.citation-open` mark whose `title` says why; an explicit citation citex missed keeps the
   parser's link, a bare article never does. A span whose text is not the slice is dropped and counted. The shape is
   `conventions/contract/citations.json`, drawn by `citationSpans.contract.test.ts`.
+- **The glosses' and discussions' words get citex's links too** (T204, surface `community`). The server registers each
+  gloss and discussion message with citex when it is written; the web computes the text's SHA-256 itself (hex of the
+  UTF-8 bytes, `crypto.subtle`) and `useCommunityCitationSpans` asks for all the texts on screen in one request (up to
+  50 items; more go in several), with no act, again only for the ones `pending`, nothing for no text. `CitedText`
+  draws a `ready` answer as React nodes (never HTML, the text is a user's): a norm with an article is the reader's
+  `.citation-hover` link (dashed when deduced), what has nothing to open a `.citation-open` mark, a decision stays text,
+  and the parser fills nothing; with no answer it is the `<p>` it always was, character for character.
+  `useCommunityCitations` wires the clicks (`useCitationLinks` on the surface's root) and the preview, whose «Apri
+  accanto» goes to the search page. Drawn in `ArticleDiscussionPanel` (the gloss and its comments, once opened) and
+  `CommunityThreadView` (the discussion, its replies and comments); the Forum's feed excerpt, the moderation queue and
+  the AI's `GlossCard` (a private note: out of citex) stay plain text.
 - `utils/euCitation.ts` — the one reading of an EU pair ("2024/2847" is year
   then number, "679/2016" the reverse, "2006/2004" number first), shared by
   the palette parser and the in-text matcher and mirrored by

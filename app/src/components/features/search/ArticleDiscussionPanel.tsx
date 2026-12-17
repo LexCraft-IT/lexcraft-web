@@ -17,6 +17,8 @@ import { useAuth } from '../../../hooks/useAuth';
 import { useDesktopAppAnswer, useInDesktopApp } from '../../../hooks/useInDesktopApp';
 import { ReplyForm, ReportButton, VoteButton } from './discussionControls';
 import { AlignedGlosses, type GlossAlignment } from './AlignedGlosses';
+import { CitedText } from './CitedText';
+import { useCommunityCitations } from './useCommunityCitations';
 import { voteFailure } from './voteFailure';
 import { Select } from '../../ui/Select';
 import { Button } from '../../ui/Button';
@@ -443,6 +445,10 @@ export function ArticleDiscussionPanel({
     }
   };
 
+  // The links in the glosses' words (citex, surface `community`): the texts of those opened, asked for in one request.
+  const citations = useCommunityCitations(panelRef, !isOpen ? [] : threads.flatMap(thread => (
+    expanded.has(thread.id) ? [thread.body, ...thread.comments.map(comment => comment.body)] : [])));
+
   if (!isOpen) return null;
 
   const truncateQuote = (q: string, maxLen = 120) => {
@@ -662,9 +668,7 @@ export function ArticleDiscussionPanel({
 
                 {isExpanded && (
                   <div className="mt-3 border-t border-slate-100 dark:border-slate-800 pt-3">
-                    <p className="whitespace-pre-wrap text-sm text-slate-700 dark:text-slate-300">
-                      {thread.body}
-                    </p>
+                    <CitedText text={thread.body} answer={citations.answerOf(thread.body)} className="whitespace-pre-wrap text-sm text-slate-700 dark:text-slate-300" />
                     <div className="mt-4 space-y-2 pl-3 border-l-2 border-slate-100 dark:border-slate-800">
                       {thread.comments.map(comment => (
                         <div key={comment.id} className="rounded-lg bg-slate-50 dark:bg-slate-800/60 p-3">
@@ -672,7 +676,7 @@ export function ArticleDiscussionPanel({
                             <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">{comment.user.username}</span>
                             <VoteButton voted={comment.userVoted} count={comment.voteCount} label={`Vota la risposta di ${comment.user.username}`} own={comment.isOwner || readOnly} onVote={() => void voteComment(thread.id, comment.id)} />
                           </div>
-                          <p className="mt-1 whitespace-pre-wrap text-sm text-slate-700 dark:text-slate-300">{comment.body}</p>
+                          <CitedText text={comment.body} answer={citations.answerOf(comment.body)} className="mt-1 whitespace-pre-wrap text-sm text-slate-700 dark:text-slate-300" />
                         </div>
                       ))}
                     </div>
@@ -822,6 +826,7 @@ export function ArticleDiscussionPanel({
             />
           </div>
         )}
+        {citations.popup}
       </section>
     );
   }
@@ -879,6 +884,7 @@ export function ArticleDiscussionPanel({
         </div>
       )}
       </div>
+      {citations.popup}
     </section>,
     document.body,
   );

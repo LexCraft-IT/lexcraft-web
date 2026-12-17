@@ -98,11 +98,14 @@ function parsedOf(norm: SpanNorm, deduced: { rule?: string } | null, read: ReadN
   };
 }
 
-/** What a span is drawn as: its opening tag, and for a link the citation it opens (the panel of references reads it). */
-export interface Drawn { open: string; link?: ParsedCitationData }
+/**
+ * What a span is, before it is drawn as HTML or as React nodes: a link to open (a deduced one dashed) or a mark that has
+ * nothing to open, with the reason it says on hover (`title`). Null: plain text.
+ */
+export type SpanDrawing = { link: ParsedCitationData; deduced: boolean } | { title: string };
 
 /** `read`: the act being read; null where there is none (a decision names no act, and no bare article is given to one). */
-export function openOf(span: CitationSpan, read: ReadNorm | null): Drawn | null {
+export function drawingOf(span: CitationSpan, read: ReadNorm | null): SpanDrawing | null {
   // Decisions are linked by their own reader; «tale norma» and what is no source of law stay plain text.
   if (span.kind !== 'norma' && span.kind !== 'rinvio') return null;
   if ((span.status === 'resolved' || span.status === 'deduced') && span.norm) {
@@ -110,10 +113,20 @@ export function openOf(span: CitationSpan, read: ReadNorm | null): Drawn | null 
     const parsed = parsedOf(span.norm, deduced ? span.deduced ?? {} : null, read);
     if (!parsed) return null;
     // An act with no article is recognised, but the app opens articles: its name, and no link.
-    return parsed.article ? { open: linkOpen(parsed, deduced), link: parsed } : { open: openReference(formatCitationLabel(parsed)) };
+    return parsed.article ? { link: parsed, deduced } : { title: formatCitationLabel(parsed) };
   }
-  if (span.status === 'identified') return { open: openReference('Atto riconosciuto: il testo non è disponibile in LexCraft') };
-  return { open: openReference(REASONS[span.reason ?? ''] ?? 'Riferimento trovato, atto non riconosciuto') };
+  if (span.status === 'identified') return { title: 'Atto riconosciuto: il testo non è disponibile in LexCraft' };
+  return { title: REASONS[span.reason ?? ''] ?? 'Riferimento trovato, atto non riconosciuto' };
+}
+
+/** What a span is drawn as: its opening tag, and for a link the citation it opens (the panel of references reads it). */
+export interface Drawn { open: string; link?: ParsedCitationData }
+
+/** `read`: the act being read; null where there is none (a decision names no act, and no bare article is given to one). */
+export function openOf(span: CitationSpan, read: ReadNorm | null): Drawn | null {
+  const drawing = drawingOf(span, read);
+  if (!drawing) return null;
+  return 'link' in drawing ? { open: linkOpen(drawing.link, drawing.deduced), link: drawing.link } : { open: openReference(drawing.title) };
 }
 
 /** A link the marks draw: where it starts in the text, and the citation it opens. */
