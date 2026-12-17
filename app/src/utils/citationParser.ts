@@ -401,8 +401,9 @@ function normalizeInput(input: string): string {
     // "(UE)" è la grafia ufficiale del marcatore, non rumore: senza questo
     // passaggio "regolamento (ue)" non combaciava con nessuna abbreviazione.
     .replace(/[()[\]]+/g, ' ')
-    // Il trattino che non va a capo («615‑ter») è un trattino.
-    .replace(/[\u2010\u2011]/g, '-')
+    // Il trattino che non va a capo («615‑ter») e quello lungo incollato da un programma di videoscrittura («615 – ter»)
+    // sono un trattino.
+    .replace(/[\u2010\u2011\u2013\u2014]/g, '-')
     .replace(/\s+/g, ' ')
     // La virgola resta solo davanti a una cifra, dove separa gli articoli di
     // un elenco ("artt. 1, 2 e 3"); altrove è punteggiatura ("d.lgs.
@@ -518,7 +519,7 @@ function extractEuCitation(normalized: string): ActTypeExtraction | null {
 export function toApiArticleNumber(raw: string): string {
   return raw
     .replace(/\s+/g, '')
-    .replace(/\u2011/g, '-')
+    .replace(/[\u2010\u2011\u2013\u2014]/g, '-')
     // Il suffisso in minuscolo: «615 TER» è l'art. 615-ter, come l'API lo scrive.
     .replace(new RegExp(`^(\\d+)-?(${ARTICLE_SUFFIX_ALTERNATION})$`, 'i'), (_, n: string, s: string) => `${n}-${s.toLowerCase()}`);
 }

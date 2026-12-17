@@ -33,7 +33,7 @@ describe('the search reads the convention’s spellings', () => {
 
 describe('every suffix of the table, in every spelling', () => {
   const suffixes = ARTICLE_ORDINAL_SUFFIXES.filter((s) => s !== 'semel');
-  const spellingsOf = (s: string) => [`25 ${s}`, `25${s}`, `25-${s}`, `25 - ${s}`, `25‑${s}`, `25 ${s.toUpperCase()}`];
+  const spellingsOf = (s: string) => [`25 ${s}`, `25${s}`, `25-${s}`, `25 - ${s}`, `25‑${s}`, `25 – ${s}`, `25 ${s.toUpperCase()}`];
   it.each(suffixes)('%s', (suffix) => {
     for (const typed of spellingsOf(suffix)) {
       expect(toApiArticleNumber(typed)).toBe(`25-${suffix}`);
@@ -56,6 +56,8 @@ describe('the citations in a text read the same spellings', () => {
     ["Si veda l'art. 615ter c.p. in materia.", '615-ter'],
     ["Si veda l'art. 615 - ter c.p. in materia.", '615-ter'],
     ["Si veda l'art.615ter c.p. in materia.", '615-ter'],
+    ["Si veda l'art. 615\u2011ter c.p. in materia.", '615-ter'],
+    ["Si veda l'art. 615 \u2013 ter c.p. in materia.", '615-ter'],
     ["Si veda l'art. 615 TER c.p. in materia.", '615-ter'],
     ["Si veda l'art. 669 terdecies c.p.c. in materia.", '669-terdecies'],
     ["Si veda l'art. 21 octies l. 241/1990 in materia.", '21-octies'],

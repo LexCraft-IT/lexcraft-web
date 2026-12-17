@@ -140,7 +140,7 @@ const ACT_SUFFIX_PATTERN =
 // ordinale diventa un suffisso: "480 terzo comma" è l'art. 480, non 480-ter.
 // «615 ter», «615ter», «615-ter» e «615 - ter» (T203): lo spazio prima del trattino è ammesso, senza due \\s* di
 // fila (una fila di spazi costerebbe un tempo quadratico).
-const ARTICLE_SUFFIX_PATTERN = `(?:\\s*(?:[-\u2011]\\s*)?(?:${ARTICLE_SUFFIX_ALTERNATION})\\b)?`;
+const ARTICLE_SUFFIX_PATTERN = `(?:\\s*(?:[-\u2010\u2011\u2013\u2014]\\s*)?(?:${ARTICLE_SUFFIX_ALTERNATION})\\b)?`;
 
 // Preposizioni articolate che precedono "articolo" (dell'articolo, dall'articolo, etc.)
 const PREPOSITION_PATTERN = "(?:dell?'|dall?'|all?'|nell?'|sull?')?";
