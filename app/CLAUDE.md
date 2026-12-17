@@ -270,7 +270,7 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   and `VITE_FEATURE_MERLT_GRAPH` decide the Sidebar's «Assistente» and «Grafo»
   entries and whether a page says it is unavailable. Outside the layout:
   `/login` and `/register` (one page, `components/auth/AuthPage`, A1: the colophon — the mark, «LexCraft»
-  and one sentence — beside a card with two
+  and one sentence — above a card, in one centred column (LC31), with two
   tabs, «Accedi» and «Registrati» (`LoginForm`, `RegisterForm`, on the common `ui/Input` and `ui/Button` since LC116, with
   `authForm.ts`'s `focusField` and the parts in `AuthFormParts.tsx`; the tabs are `ui/SegmentedTabs size="sm"` over the
   two panels' box `#auth`, held still with its `disabled` while a request travels; a click sends the cursor to the
