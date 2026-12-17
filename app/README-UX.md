@@ -1,5 +1,7 @@
 # VisuaLex Frontend - Documentazione Tecnica per UX Designer
 
+> **Storico.** Descrive la versione 1.0 dell'interfaccia, quando il prodotto si chiamava VisuaLex (oggi LexCraft). Lo stato attuale è in `app/CLAUDE.md`.
+
 > Documento tecnico che descrive tutti i componenti frontend, le loro funzionalità, stati e interazioni disponibili.
 
 ---
