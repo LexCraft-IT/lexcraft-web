@@ -13,17 +13,19 @@ const isCompareEntry = (state: unknown): boolean =>
 const placeOf = (state: Entry): number | null => (typeof state?.idx === 'number' ? state.idx : null);
 
 let nextId = 1;
-const holdEntry = (): number => {
-  const id = nextId++;
-  window.history.pushState({ ...(current() ?? {}), [COMPARE_ENTRY]: true, [ENTRY_ID]: id }, '');
-  return id;
+// The entry the open comparison holds now (a reopening may take a new one from the listener).
+let heldId: number | undefined;
+const holdEntry = (): void => {
+  heldId = nextId++;
+  window.history.pushState({ ...(current() ?? {}), [COMPARE_ENTRY]: true, [ENTRY_ID]: heldId }, '');
 };
 
 // The Back the comparison asked for itself, on closing from its own controls, not yet arrived.
 let leaving = false;
 let listening = false;
 // Entries left behind a page opened over the comparison: they cannot be taken out of the middle of the history, so a
-// Back or a Forward that lands on one goes on, the same way, to the page beyond.
+// Back or a Forward that lands on one goes on, the same way, to the page beyond. Kept in memory only: after a reload a
+// Forward onto such an entry goes back instead, as onto any entry of a closed comparison.
 const stranded = new Set<number>();
 let lastPlace: number | null = null;
 
@@ -66,14 +68,15 @@ export function useCompareHistoryEntry(isOpen: boolean): void {
     if (!isOpen) return;
     listen();
     takeClosedByNavigation(); // a reason left from a closing this entry never saw
-    const held = !leaving && !isCompareEntry(current()) ? holdEntry() : (current()?.[ENTRY_ID] as number | undefined);
+    if (!leaving && !isCompareEntry(current())) holdEntry();
+    else if (isCompareEntry(current())) heldId = current()?.[ENTRY_ID] as number | undefined;
     return () => {
       // Read after this task, so that an effect run twice (React's strict mode, a remount) finds the comparison open
       // again and keeps the entry.
       window.setTimeout(() => {
         if (getCompareState().isOpen) return;
         if (takeClosedByNavigation()) {
-          if (held !== undefined) stranded.add(held);
+          if (heldId !== undefined) stranded.add(heldId);
           lastPlace = placeOf(current());
           return;
         }
