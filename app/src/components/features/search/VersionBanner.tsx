@@ -2,7 +2,9 @@ import { AlertTriangle, CalendarClock, Info } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { cn } from '../../../lib/utils';
 import { formatDateForCitation, withPreposition } from '../../../utils/dateUtils';
-import type { BannerAction, VersionBanner as BannerData } from '../../../utils/versionDisplay';
+import { bannerPieces, type BannerAction, type VersionBanner as BannerData } from '../../../utils/versionDisplay';
+import type { ReadingBackEntry } from '../../../utils/readingBackStack';
+import { DecisionLink } from '../decisions/DecisionLink';
 
 const TONE: Record<BannerData['kind'], string> = {
     historical: 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-200',
@@ -36,6 +38,8 @@ interface VersionBannerProps {
     onAction?: (action: BannerAction) => void;
     /** `state`: it stands where the text would be (an article that did not exist yet). */
     variant?: 'banner' | 'state';
+    /** Where a ruling the banner names opens (`DecisionLink`): beside this reading, with the way back to it. */
+    rulingLinks?: { besideId?: string; backEntry?: ReadingBackEntry };
 }
 
 /**
@@ -43,7 +47,7 @@ interface VersionBannerProps {
  * mean. It sits beside the text, never inside it: the text root holds nothing
  * but `article_text` (root CLAUDE.md, rule 23).
  */
-export function VersionBanner({ banner, onAction, variant = 'banner' }: VersionBannerProps) {
+export function VersionBanner({ banner, onAction, variant = 'banner', rulingLinks }: VersionBannerProps) {
     const alert = banner.kind === 'unreliable' || banner.kind === 'struck_down';
     const Icon = alert || banner.kind === 'struck_in_part' ? AlertTriangle : banner.kind === 'upcoming' ? CalendarClock : Info;
     return (
@@ -58,7 +62,20 @@ export function VersionBanner({ banner, onAction, variant = 'banner' }: VersionB
             <Icon size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
             <div className="min-w-0 space-y-1.5">
                 {banner.title && <p className="font-semibold">{banner.title}</p>}
-                <p className="leading-relaxed">{banner.body}</p>
+                <p className="leading-relaxed">
+                    {bannerPieces(banner.body, banner.rulings).map((piece, i) => (piece.ruling ? (
+                        <DecisionLink
+                            key={i}
+                            to={piece.ruling.to}
+                            besideId={rulingLinks?.besideId}
+                            backEntry={rulingLinks?.backEntry}
+                            // the look of a decision cited in the text (`index.css`), so a ruling reads the same everywhere
+                            className="decision-cite"
+                        >
+                            {piece.text}
+                        </DecisionLink>
+                    ) : piece.text))}
+                </p>
                 {banner.note && <p className="text-xs opacity-80">{banner.note}</p>}
                 {onAction && banner.actions.length > 0 && (
                     <div className={cn('flex flex-wrap gap-2 pt-1', variant === 'state' && 'justify-center')}>

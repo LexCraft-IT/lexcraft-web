@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ArticleValidity, Unconstitutionality } from '../types';
-import { describeVersion } from './versionDisplay';
+import { bannerPieces, describeVersion } from './versionDisplay';
 import { rulingsShort, strikesThisArticle, struckDownBanner, withStruckDown } from './sourceStatus';
 
 const CP_559: Unconstitutionality = {
@@ -112,5 +112,38 @@ describe('withStruckDown keeps the banners that matter', () => {
     const part: Unconstitutionality = { intero: false, pronunce: [CP_559.pronunce[0]] };
     expect(withStruckDown(upcoming, part, CURRENT).banner!.kind).toBe('upcoming');
     expect(withStruckDown(upcoming, CP_559, CURRENT).banner!.kind).toBe('struck_down');
+  });
+});
+
+describe('the judgments a banner names are links (T202)', () => {
+  it('each judgment with its number and year, by the words the body already writes', () => {
+    const banner = struckDownBanner({ intero: false, pronunce: [
+      { nota: '71', tipo: 'sentenza', numero: '253', anno: '1994', commi: null, parziale: true, diretta: false },
+      { nota: '80', tipo: 'ordinanza', numero: '5', anno: '2001', commi: null, parziale: true, diretta: false },
+    ] });
+    expect(banner.rulings).toEqual([
+      { text: 'sent. n. 253/1994', to: { corte: 'corte_costituzionale', numero: 253, anno: 1994 } },
+      { text: 'ord. n. 5/2001', to: { corte: 'corte_costituzionale', numero: 5, anno: 2001 } },
+    ]);
+    for (const ruling of banner.rulings ?? []) expect(banner.body).toContain(ruling.text);
+    expect(bannerPieces(banner.body, banner.rulings).map((p) => p.text).join('')).toBe(banner.body);
+  });
+
+  it('the direct judgments first, then the related ones, in the order the body names them', () => {
+    const banner = struckDownBanner({ intero: false, pronunce: [
+      { nota: '2', tipo: 'sentenza', numero: '7', anno: '2015', commi: null, parziale: true, diretta: false },
+      { nota: '1', tipo: 'sentenza', numero: '126', anno: '1968', commi: [1], parziale: false },
+    ] });
+    const pieces = bannerPieces(banner.body, banner.rulings).filter((p) => p.ruling).map((p) => p.text);
+    expect(pieces).toEqual(['sent. n. 126/1968', 'sent. n. 7/2015']);
+  });
+
+  it('a judgment without its number or its year stays text', () => {
+    const banner = struckDownBanner({ intero: true, pronunce: [
+      { nota: '1', tipo: 'sentenza', numero: null, anno: null, commi: null, parziale: false },
+      { nota: '2', tipo: 'sentenza', numero: '12', anno: null, commi: null, parziale: false },
+    ] });
+    expect(banner.rulings).toEqual([]);
+    expect(bannerPieces(banner.body, banner.rulings)).toEqual([{ text: banner.body }]);
   });
 });
