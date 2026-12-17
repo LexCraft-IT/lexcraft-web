@@ -1099,8 +1099,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         setCaseLawOpen(true);
         requestAnimationFrame(() => {
             const index = articleRootRef.current?.querySelector<HTMLElement>('[data-spike-caselaw]');
-            // In a window the index is the window's page now: from its top.
-            if (isBeside) index?.scrollIntoView({ block: 'start' });
+            // In a window the index is the window's page now: from its top, «Torna all'articolo» in sight.
+            if (isBeside) articleRootRef.current?.querySelector<HTMLElement>('[data-caselaw-window]')?.scrollIntoView({ block: 'start' });
             index?.querySelector<HTMLElement>('button')?.focus({ preventScroll: isBeside });
         });
     };
