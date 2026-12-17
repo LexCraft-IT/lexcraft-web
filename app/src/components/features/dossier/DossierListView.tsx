@@ -7,10 +7,11 @@ import {
   Edit2,
   Trash2,
   Upload,
+  FileSpreadsheet,
   Plus,
 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
-import { useAppStore } from '../../../store/useAppStore';
+import { appStore, useAppStore } from '../../../store/useAppStore';
 import { cn } from '../../../lib/utils';
 import { DossierModal } from '../../ui/DossierModal';
 import { EmptyState } from '../../ui/EmptyState';
@@ -51,6 +52,8 @@ import { DossierListSkeleton } from '../../ui/Skeleton';
 import { useInDesktopApp } from '../../../hooks/useInDesktopApp';
 import { useWorkStatus, useWorkStatusFailed } from '../work/useWorkStatus';
 import { WorkRegisterNew } from '../work/WorkRegisterNew';
+import { WorkExcelImportPanel } from '../work/excel/WorkExcelImportPanel';
+import { useWorkExcelImport } from '../work/excel/useWorkExcelImport';
 import { passesFilter, usePracticeDeadlines, type DeadlineFilter } from '../work/practiceDeadlines';
 import { PracticeDeadlineList } from '../work/PracticeDeadlineList';
 import { termOf, TERM_NEAR_DAYS } from '../work/term';
@@ -259,6 +262,21 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
   // JSON file import: opens the same preview as a share link's.
   const triggerFileImport = () => fileInputRef.current?.click();
 
+  // A workbook (T199, PR F), where Work is: the shell's dialog chooses the file and the server's preview comes back in the page,
+  // in a space of its own (`WorkExcelImportPanel`). The practices it makes are read again when it lands.
+  const excel = useWorkExcelImport({ onApplied: () => { void appStore.getState().refreshDossiers().catch(() => undefined); } });
+  const startExcelImport = () => {
+    setImporting(null);
+    void excel.start();
+  };
+  // «Importa» says what it takes (the owner found the one button confusing): where Work is, a practice's JSON or a workbook
+  // (the page says «pratica», never «dossier»: `pratiche.guard.test.ts`).
+  const importLabel = 'Importa (JSON di una pratica o foglio Excel)';
+  const importItems = [
+    { label: 'Importa da file JSON', description: 'Una pratica esportata da qui', icon: Upload, onSelect: triggerFileImport },
+    { label: 'Importa da foglio Excel', description: 'Nel formato di LexCraft o dello scadenzario dello studio', icon: FileSpreadsheet, onSelect: startExcelImport },
+  ];
+
   // Page-scoped keyboard shortcuts:
   //  n → open new-dossier modal
   //  / → focus the filter input
@@ -347,17 +365,24 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
               Cestino ({trashCount})
             </Button>
           )}
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={triggerFileImport}
-            title="Importa da file JSON (i)"
-            aria-label={`${words.importOne} da file JSON`}
-            aria-keyshortcuts="i"
-            icon={<Upload size={16} aria-hidden />}
-          >
-            Importa
-          </Button>
+          {workPresent ? (
+            <MenuButton label={importLabel} title={importLabel} align="right" items={importItems} triggerClassName={buttonClassName('secondary')}>
+              <Upload size={16} aria-hidden />
+              Importa
+            </MenuButton>
+          ) : (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={triggerFileImport}
+              title="Importa da file JSON (i)"
+              aria-label={`${words.importOne} da file JSON`}
+              aria-keyshortcuts="i"
+              icon={<Upload size={16} aria-hidden />}
+            >
+              Importa
+            </Button>
+          )}
           <Button
             id="tour-dossier-create"
             type="button"
@@ -375,7 +400,9 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
           <MenuButton
             label={`Altre azioni ${words.onMany}`}
             items={[
-              { label: 'Importa da file JSON', icon: Upload, onSelect: triggerFileImport },
+              ...(workPresent
+                ? importItems.map(({ label, icon, onSelect }) => ({ label, icon, onSelect }))
+                : [{ label: 'Importa da file JSON', icon: Upload, onSelect: triggerFileImport }]),
               ...(trashCount > 0 && onOpenTrash ? [{ label: `Cestino (${trashCount})`, icon: Trash2, onSelect: onOpenTrash }] : []),
             ]}
             triggerClassName={HEADER_ICON_BUTTON}
@@ -412,6 +439,7 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
         onOpen={(id) => { setImporting(null); onSelect(id); }}
         showToast={showToast}
       />
+      {workPresent && <WorkExcelImportPanel flow={excel} />}
 
       {/* Nothing to search yet: no search, order or view over an empty list. */}
       {nothingYet || gatePending ? null : workPresent ? (
@@ -525,7 +553,9 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
                     <Button type="button" onClick={() => setIsModalOpen(true)} className="sm:whitespace-nowrap" icon={<FolderPlus size={16} aria-hidden />}>
                       {practiceForm ? words.createFirst : words.createYourFirst}
                     </Button>
-                    {practiceForm && <Button type="button" variant="link" onClick={triggerFileImport}>Importa da un file</Button>}
+                    {practiceForm && !workPresent && <Button type="button" variant="link" onClick={triggerFileImport}>Importa da un file</Button>}
+                    {workPresent && <Button type="button" variant="link" onClick={triggerFileImport}>Importa da file JSON</Button>}
+                    {workPresent && <Button type="button" variant="link" onClick={startExcelImport}>Importa da foglio Excel</Button>}
                   </>
                 )}
               />

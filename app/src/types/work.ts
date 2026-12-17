@@ -1417,6 +1417,48 @@ export interface WorkExcelExportInput {
   includeLog?: boolean;
 }
 
+/** The sheets of the firm's format, by the core's id (`firmLayout.ts`): the keys of an export's report. */
+export type WorkFirmSheetId = 'practices' | 'proceedings' | 'events' | 'diary' | 'accounting' | 'insolvency' | 'rules' | 'holidays' | 'lists';
+
+/**
+ * `POST /excel/firm/export` (T199, core PR E): the body is strict, `changeTemplate` asks for another template. The shell's two
+ * dialogs follow (the template, remembered after the first time, then where to save): the page names no path.
+ */
+export interface WorkFirmExportInput {
+  changeTemplate?: boolean;
+}
+
+/** What the export into the firm's template did, and what the template could not hold: counted, never hidden. */
+export interface WorkFirmExportReport {
+  written: true;
+  /** The file's name only. */
+  name: string;
+  /** Rows written, by sheet. */
+  rows: Partial<Record<WorkFirmSheetId, number>>;
+  /** Rows the template was given, by sheet: its prepared rows did not hold the data. */
+  lengthened: Partial<Record<WorkFirmSheetId, number>>;
+  /** The events whose date the template computes differently from the app: their codes. The app's day is in «Data». */
+  differentDates: string[];
+  cut: {
+    /** The values of a list the template has no place for, by list. */
+    lists: Array<{ list: string; cut: number }>;
+    /** The proceedings (codes) whose costs were collected in part: the file can say only yes or no. */
+    partialCosts: string[];
+    /** The fee notes (codes) with more than one collection, written as their sum and the last day. */
+    severalCollections: string[];
+    /** The holidays of one court, which the template has no place for. */
+    courtHolidays: number;
+    /** The parties of a role the template has no column for. */
+    partiesWithoutColumn: number;
+    /** The codes of «Preventivi e parcelle» that two documents hold: written once, the other left out. */
+    duplicateCodes: string[];
+    /** The template's views that show fewer open events than there are (core PR E): absent from an older server. */
+    views?: Array<{ view: string; open: number; shown: number }>;
+  };
+  /** Sheets and columns the template does not have, so nothing was written for them. */
+  missing: { sheets: string[]; columns: Array<{ sheet: string; header: string }> };
+}
+
 /** The file written, by its name only. A dialog closed without a choice is a refusal (`Esportazione annullata.`). */
 export interface WorkExcelExportAnswer {
   written: true;
@@ -1458,11 +1500,60 @@ export interface WorkExcelNextChecks {
   rows: Array<{ after: string; code: string; title: string; date: string | null }>;
 }
 
+/** The format the preview recognised, by the header rows and never by the file's name. */
+export interface WorkExcelFormat {
+  id: 'lexcraft' | 'firm';
+  /** «LexCraft», «Scadenzario dello studio (v3)». */
+  name: string;
+}
+
+/**
+ * A name of the firm's workbook that is no member (spec §4). `reason` says why it cannot be made one by a click: a composite name
+ * («Rossi & Bianchi») or a name equal to a party listed apart («Mario» when «Mario Rossi» is a client).
+ */
+export interface WorkExcelPersonChoice {
+  key: string;
+  name: string;
+  /** The rows of the file that name him. */
+  rows: number;
+  /** The sheets they are on, in the firm's words. */
+  sheets: string[];
+  reason: 'composite' | 'party' | null;
+}
+
+/** A party's name that could be several subjects of the address book. */
+export interface WorkExcelSubjectChoice {
+  key: string;
+  name: string;
+  rows: number;
+  candidates: Array<{ id: string; name: string; pec: string | null; kind: string }>;
+}
+
+/** What a firm's workbook leaves to the lawyer; both lists are empty for LexCraft's own format. */
+export interface WorkExcelChoices {
+  people: WorkExcelPersonChoice[];
+  subjects: WorkExcelSubjectChoice[];
+}
+
+/** One answer to a name that is no member: make one, say which member it is, or leave the field empty. */
+export type WorkExcelPersonAnswer =
+  | { name: string; action: 'create' }
+  | { name: string; action: 'member'; memberId: string }
+  | { name: string; action: 'leave' };
+
+/** The apply's body for a firm's workbook (`applyBodySchema`, strict): an answer for every name and every question. `subjectId` null is «a new one». */
+export interface WorkExcelApplyInput {
+  people?: WorkExcelPersonAnswer[];
+  subjects?: Array<{ key: string; subjectId: string | null }>;
+}
+
 /** `POST /excel/import/preview` (empty body, the file is chosen in the system's dialog): nothing is written. Held for 15 minutes. */
 export interface WorkExcelPreview {
   previewId: string;
   expiresAt: string;
   file: { sha256: string; bytes: number };
+  format: WorkExcelFormat;
+  choices: WorkExcelChoices;
   /** False while `blocking` says something: the import cannot be applied. */
   canApply: boolean;
   blocking: string[];
@@ -1474,7 +1565,7 @@ export interface WorkExcelPreview {
   sheets: WorkExcelSheet[];
 }
 
-/** `POST /excel/import/:previewId/apply` (empty body): all of it or nothing. */
+/** `POST /excel/import/:previewId/apply` (the choices of a firm's workbook, else an empty body): all of it or nothing. */
 export interface WorkExcelImportAnswer {
   applied: true;
   created: number;
@@ -1504,4 +1595,11 @@ export type WorkErrorName =
   | 'group_in_use'
   | 'members_pending'
   | 'work_upgrading'
-  | 'work_upgrade_failed';
+  | 'work_upgrade_failed'
+  // The import of a workbook: the choices a firm's workbook leaves to the lawyer. The preview stays held in both.
+  | 'excel_choices_missing'
+  | 'excel_choices_invalid'
+  // The export into the firm's template.
+  | 'excel_template'
+  | 'excel_template_lengthen'
+  | 'excel_template_target';
