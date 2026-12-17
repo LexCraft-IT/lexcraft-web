@@ -13,12 +13,16 @@ import type { Task } from './tasks';
 // --- The closed lists the server validates against (`validation.ts`) -----------------------------------------
 
 export type PracticeStatus = 'active' | 'in_decision' | 'waiting' | 'suspended' | 'closed';
-export type QuoteStatus = 'to_do' | 'sent' | 'accepted' | 'not_needed';
+/** A practice's quote status: its latest quote's, or typed when it has none (`not_needed`). */
+export type QuoteStatus = 'to_do' | 'sent' | 'accepted' | 'rejected' | 'not_needed';
+/** A quote document's own states: a practice's, without «not_needed». */
+export type QuoteDocumentStatus = 'to_do' | 'sent' | 'accepted' | 'rejected';
 export type ProceedingStatus = 'open' | 'closed';
 export type EventType = 'hearing' | 'deadline' | 'check';
 export type EventStatus = 'to_do' | 'draft' | 'done' | 'filed' | 'accepted' | 'held' | 'postponed' | 'not_due';
 export type EventMode = 'in_person' | 'written' | 'remote';
-export type EventChannel = 'telematic' | 'pec';
+/** `unep` and `other` have no receipts to follow. */
+export type EventChannel = 'telematic' | 'pec' | 'unep' | 'other';
 export type RuleDirection = 'forward' | 'backward';
 export type RuleUnit = 'days' | 'months' | 'years';
 export type HolidayPolicy = 'extend' | 'anticipate';
@@ -34,7 +38,8 @@ export type AlertKind =
   | 'no_date'
   | 'due'
   | 'recheck'
-  | 'receipt_to_archive';
+  | 'receipt_to_archive'
+  | 'receipt_anomaly';
 /** What marks a computed date (`MARK_TEXT`); `rule-unvalidated` is added by the server for a rule not yet validated. */
 export type TermMarkCode = 'suspension-not-stated' | 'pec-after-21' | 'saturday-moved' | 'rule-unvalidated';
 export type AlarmCode = 'overdue' | 'hearing_without_outcome' | 'held_without_outcome' | 'no_date';
@@ -158,7 +163,7 @@ export const memberName = (member: Pick<MemberRef, 'name' | 'shortName'> | null 
 // Every field of a subject is personal: nothing that reads one may put it into a toast, a log or an error.
 
 export type SubjectKind = 'person' | 'organisation';
-export type PartyRole = 'client' | 'counterparty' | 'counterparty_lawyer' | 'co_counsel' | 'domiciliary' | 'judge' | 'expert' | 'third_party' | 'other';
+export type PartyRole = 'client' | 'counterparty' | 'counterparty_lawyer' | 'co_counsel' | 'domiciliary' | 'judge' | 'expert' | 'third_party' | 'trustee' | 'other';
 export type PartySide = 'ours' | 'theirs' | 'neutral';
 
 export interface WorkSubject {
@@ -397,6 +402,7 @@ export interface WorkEvent {
   hearingOutcome: string | null;
   channel: EventChannel | null;
   receiptsComplete: boolean;
+  receiptsAnomaly: boolean;
   receiptsArchived: boolean;
   receiptsArchivedOn: string | null;
   receivedAtTime: string | null;
@@ -663,6 +669,7 @@ export interface EventFields {
   hearingOutcome: string | null;
   doneDate: string | null;
   receiptsComplete: boolean;
+  receiptsAnomaly: boolean;
   receiptsArchived: boolean;
   receiptsArchivedOn: string | null;
 }
@@ -986,7 +993,7 @@ export type TaxRegime = 'ordinary' | 'flat_rate';
 export type EntryBilling = 'not_billable' | 'to_bill' | 'drafted' | 'billed';
 export type FeeDocumentKind = 'proforma' | 'invoice';
 /** Read, never stored: where a document stands from what was collected. */
-export type FeeDocumentState = 'draft' | 'issued' | 'part_collected' | 'collected' | 'invoiced';
+export type FeeDocumentState = 'draft' | 'issued' | 'part_collected' | 'collected' | 'invoiced' | 'cancelled';
 export type FeeDocumentMissing = 'recipient' | 'reason' | 'amount' | 'invoiceNumber';
 
 /** A practice, a proceeding or an event, as a row names it: the code, never a name. */
@@ -1082,11 +1089,16 @@ export interface WorkFeeDocument {
   id: string;
   version: number;
   kind: FeeDocumentKind;
-  status: 'draft' | 'issued';
+  /** `cancelled`: «Annullata», kept with its lines and totals, counted nowhere. */
+  status: 'draft' | 'issued' | 'cancelled';
   state: FeeDocumentState;
   /** The firm's label (the practice's code and a counter): not a fiscal number. */
   number: string;
   practice: CodeRef;
+  /** The proceeding it is for, the day it is due by («Entro il») and the member who follows it: each may change after the issue. */
+  proceeding: CodeRef | null;
+  dueOn: string | null;
+  responsible: MemberRef | null;
   /** On an invoice: the proforma it follows. */
   proforma: FeeDocumentRef | null;
   /** On a proforma: the live invoice that follows it, a draft included. */
@@ -1158,6 +1170,10 @@ export interface FeeDocumentInput {
   invoiceNumber?: string | null;
   invoicedOn?: string | null;
   notes?: string | null;
+  /** A proceeding code of the practice, or null: writable after the issue too, as `dueOn` and `responsibleMemberId`. */
+  proceeding?: string | null;
+  dueOn?: string | null;
+  responsibleMemberId?: string | null;
   withholding?: boolean;
   stamp?: boolean;
   generalExpensesBp?: number | null;
@@ -1218,6 +1234,73 @@ export interface FeeDocumentQuery {
 export interface WorkFeeDocumentsPage {
   documents: WorkFeeDocument[];
   nextCursor: string | null;
+}
+
+/** A quote («Preventivo»): a document of the accounting beside the fee documents; its practice follows its latest one. */
+export interface WorkQuote {
+  id: string;
+  version: number;
+  /** The firm's code, `PP-001`. */
+  number: string;
+  practice: CodeRef;
+  proceeding: CodeRef | null;
+  date: string | null;
+  description: string | null;
+  amountCents: number | null;
+  status: QuoteDocumentStatus;
+  dueOn: string | null;
+  responsible: MemberRef | null;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** `GET /quotes`: by number. */
+export interface WorkQuotesPage {
+  quotes: WorkQuote[];
+}
+
+export interface QuoteQuery {
+  practice?: string;
+  trashed?: boolean;
+}
+
+/** `POST /quotes`: only `practice` is required. */
+export interface QuoteFields {
+  proceeding: string | null;
+  date: string | null;
+  description: string | null;
+  amountCents: number | null;
+  status: QuoteDocumentStatus;
+  dueOn: string | null;
+  responsibleMemberId: string | null;
+  notes: string | null;
+}
+export type CreateQuoteInput = Partial<QuoteFields> & { practice: string };
+export type UpdateQuoteInput = Partial<QuoteFields> & { version: number };
+
+/** The claim's state in an insolvency proceeding («Stato della domanda»). */
+export type ClaimStatus = 'to_file' | 'filed' | 'late_to_file' | 'late_filed' | 'admitted' | 'partly_admitted' | 'excluded' | 'closed';
+
+/** An insolvency proceeding's own data: the debtor and the curator are parties, the credit is the value, the dates are events. */
+export interface WorkInsolvency {
+  proceeding: CodeRef;
+  version: number;
+  procedureType: string | null;
+  rank: string | null;
+  claimStatus: ClaimStatus | null;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** `PUT` writes all four fields (one left out is emptied); `version` is the row's, 0 when the proceeding has none. */
+export interface InsolvencyInput {
+  version: number;
+  procedureType: string | null;
+  rank: string | null;
+  claimStatus: ClaimStatus | null;
+  notes: string | null;
 }
 
 /** Money that came in: on a document, or an advance on the practice. */
@@ -1412,6 +1495,8 @@ export type WorkErrorName =
   | 'fee_document_incomplete'
   | 'fee_document_collected'
   | 'fee_document_changed'
+  | 'fee_document_cancelled'
+  | 'quote_number_taken'
   | 'advance_settled'
   | 'proforma_invoiced'
   | 'self_member'

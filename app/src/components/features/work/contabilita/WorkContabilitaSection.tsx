@@ -6,11 +6,12 @@ import { WorkAccountsSummary } from '../addebiti/WorkAccountsSummary';
 import { WorkAddebitiSection } from '../addebiti';
 import { WorkTempoSection } from '../tempo';
 import { WorkPracticeRate } from './WorkPracticeRate';
+import { WorkQuotesSection } from './WorkQuotesSection';
 
 /**
  * The practice's tab «Contabilità» (T169, spec 2026-12-13-work-contabilita-design.md §1.2), where «Tempo e spese» and
  * «Addebiti e incassi» were two: the practice's figures once, its rate with the way to write it, the hours and
- * expenses, then the proforma, the parcelle and the collections.
+ * expenses, then the proforma, the parcelle and the collections, then the quotes («Preventivi», T199).
  */
 export function WorkContabilitaSection({ card }: { card: WorkPracticeCard }) {
   const { practice } = card;
@@ -29,6 +30,7 @@ export function WorkContabilitaSection({ card }: { card: WorkPracticeCard }) {
       </section>
       <WorkTempoSection practice={practice.code} />
       <WorkAddebitiSection practice={practice.code} />
+      <WorkQuotesSection practice={practice.code} />
     </div>
   );
 }

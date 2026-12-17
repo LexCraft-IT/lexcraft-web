@@ -9,6 +9,7 @@ import { Button } from '../../../ui/Button';
 import { ConfirmDialog } from '../../../ui/ConfirmDialog';
 import { FormButtons, MUTED, PANEL, ReadError, ReadSkeleton, WorkInput, WriteError } from '../WorkRegisterParts';
 import { useWorkRead } from '../WorkRegisterRead';
+import { memberLabel } from '../useWorkMembers';
 import { BADGE, BADGE_TONE } from '../workStyles';
 import { documentName, eurosText, hoursText, MISSING_LABEL, money, parseEuros, STATE_LABEL, todayIso } from './addebitiFormat';
 import { useAddebitiWrite } from './useAddebitiWrite';
@@ -16,6 +17,7 @@ import { WorkCollectionForm } from './WorkCollectionForm';
 import { CollectionLine } from './WorkCollectionLine';
 import { WorkRecipientField } from './WorkRecipientField';
 import { WorkDocumentLines } from './WorkDocumentLines';
+import { WorkDocumentFollow } from './WorkDocumentFollow';
 import { entryKindLabel } from '../tempo/tempoFormat';
 
 function EntryLine({ entry }: { entry: WorkEntry }) {
@@ -29,7 +31,10 @@ function EntryLine({ entry }: { entry: WorkEntry }) {
   );
 }
 
-/** The fields a document takes: all of them on a draft, the notes (and an invoice's number and day) once issued. */
+/**
+ * The fields a document takes: all of them on a draft; once issued the notes, an invoice's number and day, and the three
+ * that say who follows it (the proceeding, «Entro il», the responsible).
+ */
 function EditForm({ doc, onClose }: { doc: WorkFeeDocumentDetail; onClose: () => void }) {
   const draft = doc.status === 'draft';
   // As the form opened on it: what is sent is what differs from this, with the version read last (`doc`).
@@ -41,6 +46,9 @@ function EditForm({ doc, onClose }: { doc: WorkFeeDocumentDetail; onClose: () =>
   const [number, setNumber] = useState(doc.invoiceNumber ?? '');
   const [day, setDay] = useState(doc.invoicedOn ?? '');
   const [notes, setNotes] = useState(doc.notes ?? '');
+  const [proceeding, setProceeding] = useState(doc.proceeding?.code ?? '');
+  const [dueOn, setDueOn] = useState(doc.dueOn ?? '');
+  const [responsibleId, setResponsibleId] = useState(doc.responsible?.id ?? '');
   const [invalid, setInvalid] = useState<string | null>(null);
   const [pair, setPair] = useState<string | null>(null);
   /** An amount the lawyer wrote is about to be dropped for «segue le voci»: said once, confirmed by saving again. */
@@ -68,12 +76,14 @@ function EditForm({ doc, onClose }: { doc: WorkFeeDocumentDetail; onClose: () =>
     setInvalid(null);
     const invoiceFields = doc.kind === 'invoice' ? { invoiceNumber: number.trim() || null, invoicedOn: day || null } : {};
     const invoiceBefore = doc.kind === 'invoice' ? { invoiceNumber: opened.invoiceNumber, invoicedOn: opened.invoicedOn } : {};
+    const followBefore = { proceeding: opened.proceeding?.code ?? null, dueOn: opened.dueOn, responsibleMemberId: opened.responsible?.id ?? null };
+    const follow2 = { proceeding: proceeding || null, dueOn: dueOn || null, responsibleMemberId: responsibleId || null };
     const changed = draft
       ? changedFields(
-        { recipientSubjectId: opened.recipient?.id ?? null, reason: opened.reason, amountCents: opened.amountSet ? opened.amountCents : null, notes: opened.notes, ...invoiceBefore },
-        { recipientSubjectId: recipient?.id ?? null, reason: reason.trim() || null, amountCents: cents, notes: notes.trim() || null, ...invoiceFields },
+        { recipientSubjectId: opened.recipient?.id ?? null, reason: opened.reason, amountCents: opened.amountSet ? opened.amountCents : null, notes: opened.notes, ...followBefore, ...invoiceBefore },
+        { recipientSubjectId: recipient?.id ?? null, reason: reason.trim() || null, amountCents: cents, notes: notes.trim() || null, ...follow2, ...invoiceFields },
       )
-      : changedFields({ notes: opened.notes, ...invoiceBefore }, { notes: notes.trim() || null, ...invoiceFields });
+      : changedFields({ notes: opened.notes, ...followBefore, ...invoiceBefore }, { notes: notes.trim() || null, ...follow2, ...invoiceFields });
     // The number and the day of an invoice go together: one changed takes the other with it.
     const input = { ...changed, ...('invoiceNumber' in changed || 'invoicedOn' in changed ? invoiceFields : {}), version: doc.version };
     const written = await run(() => workService.updateFeeDocument(doc.id, input), 'Non riesco a salvare il documento. Riprova.');
@@ -101,6 +111,16 @@ function EditForm({ doc, onClose }: { doc: WorkFeeDocumentDetail; onClose: () =>
           <WorkInput type="date" label="Data della parcella" value={day} onChange={(e) => setDay(e.target.value)} />
         </div>
       )}
+      <WorkDocumentFollow
+        practice={doc.practice.code}
+        proceeding={proceeding}
+        onProceeding={setProceeding}
+        dueOn={dueOn}
+        onDueOn={setDueOn}
+        responsibleId={responsibleId}
+        responsible={doc.responsible}
+        onResponsible={setResponsibleId}
+      />
       <WorkInput label="Note" maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} />
       <WriteError message={pair ?? error} />
       <FormButtons busy={busy} saveLabel={dropping ? 'Scarta l’importo e salva' : 'Salva'} onCancel={onClose} />
@@ -175,26 +195,34 @@ function Detail({ doc }: { doc: WorkFeeDocumentDetail }) {
   const [mode, setMode] = useState<Mode>(null);
   const [editing, setEditing] = useState<WorkCollection | null>(null);
   const [trashFrom, setTrashFrom] = useState<HTMLElement | null>(null);
+  const [cancelFrom, setCancelFrom] = useState<HTMLElement | null>(null);
   const { busy, error, run } = useAddebitiWrite();
   const draft = doc.status === 'draft';
+  // A cancelled document stays with its lines and totals and counts nowhere: it is read, and reopened to be a draft again.
+  const cancelled = doc.status === 'cancelled';
+  const issued = !draft && !cancelled;
   const ownEntries = !doc.proforma;
-  const canInvoice = doc.kind === 'proforma' && !draft && doc.invoice === null;
-  const canCollect = !draft && doc.state !== 'invoiced';
+  const canInvoice = doc.kind === 'proforma' && issued && doc.invoice === null;
+  const canCollect = issued && doc.state !== 'invoiced';
   return (
     <div className="grid gap-3 pt-2">
       <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
         {doc.recipient && <div><dt className={MUTED}>Destinatario</dt><dd>{doc.recipient.name}</dd></div>}
         <div><dt className={MUTED}>Causale</dt><dd className="break-words">{doc.reason ?? 'non indicata'}</dd></div>
         {doc.issuedOn && <div><dt className={MUTED}>Emesso il</dt><dd>{formatDateForDisplay(doc.issuedOn)}</dd></div>}
+        {doc.proceeding && <div><dt className={MUTED}>Procedimento</dt><dd>{doc.proceeding.code}</dd></div>}
+        {doc.dueOn && <div><dt className={MUTED}>Entro il</dt><dd>{formatDateForDisplay(doc.dueOn)}</dd></div>}
+        {doc.responsible && <div><dt className={MUTED}>Responsabile</dt><dd>{memberLabel(doc.responsible)}</dd></div>}
         {doc.kind === 'invoice' && <div><dt className={MUTED}>Numero e data della parcella</dt><dd>{doc.invoiceNumber ? `${doc.invoiceNumber}${doc.invoicedOn ? ` del ${formatDateForDisplay(doc.invoicedOn)}` : ''}` : 'non indicati'}</dd></div>}
         {doc.proforma && <div><dt className={MUTED}>Segue il proforma</dt><dd>{doc.proforma.number}</dd></div>}
         {doc.invoice && <div><dt className={MUTED}>Seguito dalla parcella</dt><dd>{doc.invoice.number} ({STATE_LABEL[doc.invoice.state]})</dd></div>}
-        {!draft && <div><dt className={MUTED}>Incassato</dt><dd>{money(doc.collectedCents)}{doc.collectedOn ? `, l’ultimo il ${formatDateForDisplay(doc.collectedOn)}` : ''}</dd></div>}
-        {!draft && doc.state !== 'invoiced' && <div><dt className={MUTED}>Da incassare</dt><dd>{money(doc.outstandingCents)}</dd></div>}
-        {!draft && doc.collectedCents > doc.netCents && <div><dt className={MUTED}>Incassato in più</dt><dd className="font-medium text-amber-800 dark:text-amber-300">{money(doc.collectedCents - doc.netCents)}</dd></div>}
-        {doc.advance && !draft && <div><dt className={MUTED}>Dell’acconto, già dedotto</dt><dd>{money(doc.advanceSettledCents)} · resta {money(doc.advanceLeftCents)}</dd></div>}
+        {issued && <div><dt className={MUTED}>Incassato</dt><dd>{money(doc.collectedCents)}{doc.collectedOn ? `, l’ultimo il ${formatDateForDisplay(doc.collectedOn)}` : ''}</dd></div>}
+        {issued && doc.state !== 'invoiced' && <div><dt className={MUTED}>Da incassare</dt><dd>{money(doc.outstandingCents)}</dd></div>}
+        {issued && doc.collectedCents > doc.netCents && <div><dt className={MUTED}>Incassato in più</dt><dd className="font-medium text-amber-800 dark:text-amber-300">{money(doc.collectedCents - doc.netCents)}</dd></div>}
+        {doc.advance && issued && <div><dt className={MUTED}>Dell’acconto, già dedotto</dt><dd>{money(doc.advanceSettledCents)} · resta {money(doc.advanceLeftCents)}</dd></div>}
         {doc.notes && <div className="sm:col-span-2"><dt className={MUTED}>Note</dt><dd className="break-words">{doc.notes}</dd></div>}
       </dl>
+      {cancelled && <p className={cn(BADGE, BADGE_TONE.warn, 'text-sm')}>Documento annullato: non conta in nessun conto. «Riapri» lo riporta in bozza.</p>}
       {draft && doc.missing.length > 0 && (
         <p className={cn(BADGE, BADGE_TONE.warn, 'text-sm')}>Per emetterlo manca: {doc.missing.map((m) => MISSING_LABEL[m]).join(', ')}.</p>
       )}
@@ -229,13 +257,14 @@ function Detail({ doc }: { doc: WorkFeeDocumentDetail }) {
       <WriteError message={error} />
       {mode === null && !editing && (
         <div className="flex flex-wrap gap-2">
-          <Button size="lg" variant="secondary" onClick={() => setMode('edit')}>Modifica</Button>
+          {!cancelled && <Button size="lg" variant="secondary" onClick={() => setMode('edit')}>Modifica</Button>}
           {draft && ownEntries && (
             <Button size="lg" variant="secondary" loading={busy} onClick={() => run(() => workService.takeEntries(doc.id, doc.version), 'Non riesco a prendere le voci. Riprova.')}>Prendi le voci</Button>
           )}
           {draft && <Button size="lg" onClick={() => setMode('issue')}>Emetti</Button>}
           {!draft && <Button size="lg" variant="secondary" loading={busy} onClick={() => run(() => workService.reopenFeeDocument(doc.id, doc.version), 'Non riesco a riaprire il documento.')}>Riapri</Button>}
           {canCollect && <Button size="lg" onClick={() => setMode('collect')}>Registra l’incasso</Button>}
+          {issued && <Button size="lg" variant="quiet" onClick={(e) => setCancelFrom(e.currentTarget)}>Annulla documento</Button>}
           {canInvoice && (
             <Button size="lg" variant="secondary" loading={busy} onClick={() => run(() => workService.createFeeDocument({ practice: doc.practice.code, kind: 'invoice', proformaId: doc.id }), 'Non riesco a registrare la parcella.')}>
               Registra la parcella
@@ -244,6 +273,21 @@ function Detail({ doc }: { doc: WorkFeeDocumentDetail }) {
           {draft && <Button size="lg" variant="quiet" onClick={(e) => setTrashFrom(e.currentTarget)}>Cestina</Button>}
         </div>
       )}
+      <ConfirmDialog
+        open={cancelFrom !== null}
+        variant="danger"
+        focusCancel
+        title={`Annullare ${documentName(doc)}?`}
+        message="Il documento resta con il suo numero e i suoi totali, ma non conta più in nessun conto; le sue voci tornano da fatturare. Con «Riapri» torna in bozza. Non si annulla un documento con un incasso."
+        confirmLabel="Annulla documento"
+        cancelLabel="Non annullare"
+        origin={cancelFrom}
+        onCancel={() => setCancelFrom(null)}
+        onConfirm={() => {
+          setCancelFrom(null);
+          void run(() => workService.cancelFeeDocument(doc.id, doc.version), 'Non riesco ad annullare il documento.');
+        }}
+      />
       <ConfirmDialog
         open={trashFrom !== null}
         variant="danger"

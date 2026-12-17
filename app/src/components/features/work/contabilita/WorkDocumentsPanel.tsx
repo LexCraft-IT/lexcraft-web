@@ -16,6 +16,8 @@ import { documentName, money, STATE_LABEL } from '../addebiti/addebitiFormat';
 import { useMorePages } from '../addebiti/useMorePages';
 
 const STATES = Object.keys(STATE_LABEL) as FeeDocumentState[];
+/** The filter's words: a state of one document is «Annullata», the choice of the ones that are is «Annullati». The list hides them unless asked. */
+const FILTER_LABEL: Record<FeeDocumentState, string> = { ...STATE_LABEL, cancelled: 'Annullati' };
 
 /**
  * «Contabilità › Parcelle e incassi» (T169): every proforma and parcella of the scope, filtered by state, then every
@@ -43,14 +45,14 @@ export function WorkDocumentsPanel({ scope }: { scope: WorkScope }) {
           <div className="w-full sm:max-w-xs">
             <Select size="lg" label="Stato" value={state} onChange={(e) => setState(e.target.value as FeeDocumentState | '')}>
               <option value="">Tutti</option>
-              {STATES.map((s) => <option key={s} value={s}>{STATE_LABEL[s]}</option>)}
+              {STATES.map((s) => <option key={s} value={s}>{FILTER_LABEL[s]}</option>)}
             </Select>
           </div>
         </div>
         {documents.failed && <ReadError what="i documenti" onRetry={documents.retry} />}
         {!documents.data && !documents.failed && <ReadSkeleton rows={3} />}
         {documents.data && moreDocuments.rows.length === 0 && (
-          <p className={cn('text-sm', MUTED)}>{state ? `Nessun documento nello stato «${STATE_LABEL[state]}».` : 'Nessun documento: si preparano dalla pratica o da «Da fatturare».'}</p>
+          <p className={cn('text-sm', MUTED)}>{state ? `Nessun documento nello stato «${FILTER_LABEL[state]}».` : 'Nessun documento: si preparano dalla pratica o da «Da fatturare».'}</p>
         )}
         {moreDocuments.rows.length > 0 && <ul aria-label="Proforma e parcelle">{moreDocuments.rows.map((doc) => <DocumentRow key={doc.id} doc={doc} />)}</ul>}
         {moreDocuments.next && <div><Button size="lg" variant="secondary" loading={moreDocuments.loading} onClick={() => void moreDocuments.loadMore()}>{moreDocuments.failed ? 'Riprova a caricare altri documenti' : 'Mostra altri documenti'}</Button></div>}
@@ -89,6 +91,7 @@ function DocumentRow({ doc }: { doc: WorkFeeDocument }) {
           <PracticeLink code={doc.practice.code} className="inline-flex min-h-11 items-center" />
           {doc.recipient && <span>a {doc.recipient.name}</span>}
           {doc.issuedOn && <span>emesso il {formatDateForDisplay(doc.issuedOn)}</span>}
+          {doc.dueOn && <span>entro il {formatDateForDisplay(doc.dueOn)}</span>}
         </span>
       </span>
       <span className={cn(BADGE, tone)}>{STATE_LABEL[doc.state]}</span>

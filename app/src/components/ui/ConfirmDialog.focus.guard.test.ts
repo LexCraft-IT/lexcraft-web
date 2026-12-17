@@ -15,6 +15,9 @@ const CANCEL_FIRST: [string, string][] = [
   ['components/features/bulletin/EditSuggestionDialog.tsx', 'Revocare ${pendingCount}'],
   ['components/features/studia/CardDetail.tsx', 'Ritirare la proposta?'],
   ['components/features/work/addebiti/WorkFeeDocumentCard.tsx', 'Cestinare ${documentName(doc)}?'],
+  ['components/features/work/addebiti/WorkFeeDocumentCard.tsx', 'Annullare ${documentName(doc)}?'], // a cancelled document is reopened, but its entries leave it
+  ['components/features/work/contabilita/WorkQuotesSection.tsx', 'Cestinare il preventivo'], // undone from the toast, but not asked of the toast
+  ['components/features/work/WorkInsolvencyBlock.tsx', 'Svuotare i dati della procedura?'], // the four fields are emptied: no toast brings them back
   ['components/features/work/addebiti/WorkCollectionLine.tsx', 'Togliere questo incasso?'], // undone from the toast, but not asked of the toast
   ['components/features/work/WorkEventSheet.tsx', 'Chiudere la scheda?'], // the text typed is lost
   ['components/features/studia/corsi/CoursePage.tsx', 'Il programma finisce con'],
