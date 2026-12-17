@@ -51,7 +51,7 @@ function ImportSheet({ sheet }: { sheet: WorkExcelSheet }) {
       <div className="grid gap-2 pb-2 pl-4">
         {sheet.error && <p className="text-sm text-red-800 dark:text-red-300">{sheet.error}</p>}
         {sheet.warnings.map((text) => <p key={text} className={MUTED}>{text}</p>)}
-        {sheet.rows.length > 0 && <ul>{sheet.rows.map((row) => <ImportRow key={row.line} row={row} />)}</ul>}
+        {sheet.rows.length > 0 && <ul>{sheet.rows.map((row, index) => <ImportRow key={`${row.line}:${index}`} row={row} />)}</ul>}
         {sheet.truncated && <p className={MUTED}>L’elenco è troppo lungo: qui ci sono solo le prime righe. I conteggi sono completi.</p>}
       </div>
     </details>
