@@ -3,6 +3,8 @@ import react from '@vitejs/plugin-react'
 import path from 'path'
 
 export default defineConfig({
+  // `config/webVersion.ts` in the tests: a version that is plainly not a release.
+  define: { __WEB_VERSION__: JSON.stringify('0.0.0-test') },
   plugins: [react()],
   test: {
     globals: true,

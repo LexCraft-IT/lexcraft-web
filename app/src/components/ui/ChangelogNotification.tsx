@@ -173,7 +173,7 @@ function InlineText({ parts }: { parts: Inline[] }) {
 }
 
 /** One release's note as text, its groups headed one level under `level`. */
-function NoteBody({ note, level }: { note: string | null; level: 3 | 4 }) {
+export function NoteBody({ note, level }: { note: string | null; level: 3 | 4 }) {
   if (note === null) {
     return <p className="text-[15px] leading-relaxed text-slate-700 dark:text-slate-300">Correzioni e miglioramenti</p>;
   }

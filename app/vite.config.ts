@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { defineConfig, type Plugin, type Rollup } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -101,8 +102,12 @@ const PYTHON_API = {
   },
 }
 
+// The web's own version («Impostazioni → Informazioni»), from the repository's version.txt.
+const WEB_VERSION = readFileSync(new URL('../version.txt', import.meta.url), 'utf8').trim()
+
 export default defineConfig({
   plugins: [react(), routePreload()],
+  define: { __WEB_VERSION__: JSON.stringify(WEB_VERSION) },
   // Pre-bundle the heavy graph lib at server start so the lazy GraphCanvas import
   // never triggers a mid-session re-optimize (the "504 Outdated Optimize Dep").
   optimizeDeps: {
