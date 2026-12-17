@@ -975,21 +975,28 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
                     Pannello Admin
                   </button>
                 )}
-                <div role="separator" className="mx-3 my-1 h-px bg-slate-200 dark:bg-slate-700" />
-                <button
-                  type="button"
-                  role="menuitem"
-                  tabIndex={-1}
-                  onClick={() => {
-                    setShowUserMenu(false);
-                    // The sign-out waits for the removals just sent (`useAuth.logout`), then the sign-in page.
-                    void logout().then(() => navigate('/login'));
-                  }}
-                  className={menuItemClass}
-                >
-                  <LogOut size={16} />
-                  Esci
-                </button>
+                {/* On the web only (T201): in the app the local profile opens without a password and never closes, so
+                    an «Esci» there led to a sign-in page with nothing to sign in to. LexCraft online is left from the
+                    app's own menu (Impostazioni → Esci da LexCraft online). */}
+                {!inApp && (
+                  <>
+                    <div role="separator" className="mx-3 my-1 h-px bg-slate-200 dark:bg-slate-700" />
+                    <button
+                      type="button"
+                      role="menuitem"
+                      tabIndex={-1}
+                      onClick={() => {
+                        setShowUserMenu(false);
+                        // The sign-out waits for the removals just sent (`useAuth.logout`), then the sign-in page.
+                        void logout().then(() => navigate('/login'));
+                      }}
+                      className={menuItemClass}
+                    >
+                      <LogOut size={16} />
+                      Esci
+                    </button>
+                  </>
+                )}
               </div>
             </MenuSurface>
             )}
