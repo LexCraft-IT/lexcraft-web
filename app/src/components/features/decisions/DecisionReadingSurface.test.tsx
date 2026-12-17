@@ -5,7 +5,11 @@ import type { Annotation, Highlight } from '../../../types';
 import type { DecisionIdentity, DecisionText } from '../../../types/decisions';
 import { decisionProjection } from '../../../utils/decisionRender';
 import { DECISION_TEXTS } from '../../../utils/__fixtures__/decisionTexts';
+// Whether the decision's reader is wide enough for its margin beside the text (a ResizeObserver jsdom has not).
+const wideness = vi.hoisted(() => ({ value: false }));
+vi.mock('../../../hooks/useWideEnough', () => ({ useWideEnough: () => wideness.value }));
 import { DecisionReadingSurface } from './DecisionReadingSurface';
+import { _resetPanelClosedForTests } from '../../../spike/variante';
 import { DecisionView } from './DecisionView';
 import { DecisionCardContext } from './decisionCardContext';
 import { findRootsFor } from '../../../utils/findTargets';
@@ -681,5 +685,55 @@ describe('DecisionReadingSurface — the key passages', () => {
     unmount();
     const council = mount(WITH_PASSAGES, { corte: 'consiglio_di_stato', numero: 1, anno: 2024, provvedimento: 'sentenza' } as DecisionIdentity);
     expect(council.container.querySelector('[data-key-passage]')).toBeNull();
+  });
+});
+
+describe('DecisionReadingSurface — «A margine» closed and opened (Guglielmo, 17/12)', () => {
+  const MOTIVAZIONE = { motivazione: 'Il ricorso è fondato.' };
+  const surface = () => render(
+    <DecisionCardContext.Provider value={<p>Estremi della decisione</p>}>
+      <DecisionReadingSurface identity={IDENTITY} testo={MOTIVAZIONE} attributi={{}} />
+    </DecisionCardContext.Provider>,
+  );
+  const column = (container: HTMLElement) => container.querySelector<HTMLElement>('aside[data-spike-decpanel]')!;
+  const toggle = () => screen.getByRole('button', { name: 'A margine' });
+
+  afterEach(() => {
+    wideness.value = false;
+    act(() => {
+      window.localStorage.removeItem('lexcraft:a-margine-chiuso');
+      _resetPanelClosedForTests();
+    });
+  });
+
+  it('in a narrow window the column starts closed, never over the text; its button and ⌘. open it', () => {
+    const { container } = surface();
+    expect(column(container)).not.toBeVisible();
+    expect(toggle()).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(toggle());
+    expect(column(container)).toBeVisible();
+    fireEvent.keyDown(window, { key: '.', metaKey: true });
+    expect(column(container)).not.toBeVisible();
+    // The narrow window's own: nothing remembered for the other readers.
+    expect(window.localStorage.getItem('lexcraft:a-margine-chiuso')).toBeNull();
+  });
+
+  it('a note asked for from the text opens the column it is written in', async () => {
+    const { container } = surface();
+    await selectText(container, 3, 10);
+    fireEvent.click(await screen.findByTitle('Aggiungi nota (N)'));
+    await waitFor(() => expect(column(container)).toBeVisible());
+  });
+
+  it('beside the text it is the one switch of every margin, remembered; the text alone takes the room', () => {
+    wideness.value = true;
+    const { container } = surface();
+    expect(column(container)).toBeVisible();
+    fireEvent.click(toggle());
+    expect(column(container)).not.toBeVisible();
+    expect(container.querySelector('[data-spike-decreader]')).toHaveAttribute('data-margin-closed');
+    expect(window.localStorage.getItem('lexcraft:a-margine-chiuso')).toBe('1');
+    fireEvent.click(toggle());
+    expect(column(container)).toBeVisible();
   });
 });

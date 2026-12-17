@@ -636,7 +636,16 @@ html[data-variante="b"] [data-reading-window-body] {
   --spike-panel-max: calc(100dvh - 4rem - var(--search-bar-height, 0px) - 2.75rem - 3px - 0.5rem - var(--practice-bar-height, 3.75rem) - 2.25rem);
 }
 
+/* «A margine» closed (the bar's switch, ⌘.): no column, beside or above the text (Guglielmo, 17/12). */
+html[data-variante="b"] [data-spike-decreader] > [data-spike-decpanel][hidden] {
+  display: none;
+}
+
 @container spike-decision (min-width: 61rem) {
+  /* Closed beside the text: the text alone, at its measure. */
+  html[data-variante="b"] [data-spike-decreader][data-margin-closed] {
+    grid-template-columns: minmax(0, calc(var(--container-reading) + 2rem));
+  }
   /* The text at the reading measure (`--container-reading`, with its root's 16 px each side), 1.5 of gap, at least
      17.5 of panel. */
   html[data-variante="b"] [data-spike-decreader] {

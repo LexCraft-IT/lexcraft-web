@@ -1018,7 +1018,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     }, [firstThreadId, closeBlock]);
     // In the margin the notes are a voice, drawn even while it is closed (a note half written stays): «on screen» is the
     // voice open and its column there.
-    const notesOpen = marginPanel ? voices.isOpen('notes') && !(marginBeside && panelClosed) : space === 'notes';
+    const notesOpen = marginPanel ? voices.isOpen('notes') && !(marginSwitch && panelClosed) : space === 'notes';
     // The highlights' own space (show or hide them, export): under the bar, wherever the reader is.
     const highlightsOpen = space === 'highlights';
     // The words a note or a gloss is being written on stay marked while its editor is on screen (the selection is gone): the
