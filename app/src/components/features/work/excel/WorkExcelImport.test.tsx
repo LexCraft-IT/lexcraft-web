@@ -217,3 +217,18 @@ describe('the import of the firm\'s workbook', () => {
     expect(within(screen.getByRole('combobox', { name: 'Persona Uno' })).getAllByRole('option').map((o) => o.textContent)).toEqual(['Scegli…', 'Crea persona', 'Lascia vuoto']);
   });
 });
+
+describe('the choices of the firm\'s workbook, as counted', () => {
+  it('a choice taken back to «Scegli…» is missing again, for a person and for a subject', async () => {
+    const { missingChoices } = await import('./useWorkExcelImport');
+    const preview = {
+      choices: {
+        people: [{ key: 'prova rossi', name: '[PROVA] Rossi', rows: 2, sheets: ['Pratiche'], reason: null }],
+        subjects: [{ key: 's1', name: '[PROVA] Bianchi', rows: 1, candidates: [] }],
+      },
+    } as unknown as WorkExcelPreview;
+    expect(missingChoices(preview, { people: { 'prova rossi': 'create' }, subjects: { s1: 'new' } })).toBe(0);
+    expect(missingChoices(preview, { people: { 'prova rossi': '' }, subjects: { s1: 'new' } })).toBe(1);
+    expect(missingChoices(preview, { people: { 'prova rossi': 'create' }, subjects: { s1: '' } })).toBe(1);
+  });
+});

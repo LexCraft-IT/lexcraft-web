@@ -128,3 +128,18 @@ describe('the export into the firm\'s template', () => {
     expect(screen.queryByRole('button', { name: 'Cambia il modello' })).not.toBeInTheDocument();
   });
 });
+
+describe('the export report, what did not fit', () => {
+  it('names the views that show fewer open events, and the template\'s own lists in Italian', async () => {
+    const { WorkFirmExportReport: Report } = await import('./WorkFirmExportReport');
+    const report: WorkFirmExportReport = {
+      ...REPORT,
+      cut: { ...REPORT.cut, lists: [{ list: 'persons', cut: 2 }, { list: 'degrees', cut: 1 }], views: [{ view: 'Scadenzario atti', open: 450, shown: 300 }] },
+    };
+    render(<Report report={report} />);
+    expect(screen.getByText(/«Scadenzario atti» mostra 300 dei 450 eventi aperti/)).toBeInTheDocument();
+    expect(screen.getByText(/^Persone: 2 valori non entrano/)).toBeInTheDocument();
+    expect(screen.getByText(/^Grado: 1 valore non entra/)).toBeInTheDocument();
+    expect(screen.queryByText('Nel modello è entrato tutto.')).not.toBeInTheDocument();
+  });
+});

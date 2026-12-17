@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { WorkConflictError, workService } from '../../../../services/workService';
 import type { WorkExcelApplyInput, WorkExcelPreview } from '../../../../types/work';
 import { failureText } from '../WorkSettingsHooks';
@@ -32,9 +32,10 @@ const NO_PICKS: ExcelPicks = { people: {}, subjects: {} };
 export function missingChoices(preview: WorkExcelPreview, picks: ExcelPicks): number {
   const people = preview.choices.people.filter((entry) => {
     const pick = picks.people[entry.key];
-    return pick === undefined || (pick === 'create' && entry.reason !== null);
+    // «Scegli…» chosen again is no answer: an empty pick counts as missing.
+    return !pick || (pick === 'create' && entry.reason !== null);
   }).length;
-  const subjects = preview.choices.subjects.filter((entry) => picks.subjects[entry.key] === undefined).length;
+  const subjects = preview.choices.subjects.filter((entry) => !picks.subjects[entry.key]).length;
   return people + subjects;
 }
 
@@ -75,7 +76,12 @@ export function useWorkExcelImport({ onApplied }: UseWorkExcelImportOptions = {}
   const [done, setDone] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
 
+  // A second «Importa da foglio Excel» while the shell's dialog is open would be refused (409 `excel_choice_pending`) and
+  // would end the first one's waiting state: a ref, since `busy` inside this callback is the value of its first render.
+  const starting = useRef(false);
   const start = useCallback(async () => {
+    if (starting.current) return;
+    starting.current = true;
     setBusy('preview');
     setDone(null);
     setFailure(null);
@@ -87,6 +93,7 @@ export function useWorkExcelImport({ onApplied }: UseWorkExcelImportOptions = {}
       // «Importazione annullata.» too: a dialog closed without a choice, said as the server said it.
       setFailure(failureText(e));
     } finally {
+      starting.current = false;
       setBusy(null);
     }
   }, []);

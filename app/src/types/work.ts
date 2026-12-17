@@ -1452,6 +1452,8 @@ export interface WorkFirmExportReport {
     partiesWithoutColumn: number;
     /** The codes of «Preventivi e parcelle» that two documents hold: written once, the other left out. */
     duplicateCodes: string[];
+    /** The template's views that show fewer open events than there are (core PR E): absent from an older server. */
+    views?: Array<{ view: string; open: number; shown: number }>;
   };
   /** Sheets and columns the template does not have, so nothing was written for them. */
   missing: { sheets: string[]; columns: Array<{ sheet: string; header: string }> };
