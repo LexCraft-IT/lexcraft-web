@@ -164,6 +164,13 @@ describe('useSection on the web, after the «Ricerca» section', () => {
     expect(sectionStore.getState().section).toBe('forum');
   });
 
+  it('keeps Learn on an old link of Work\'s, which the web has not', () => {
+    surface.value = 'web';
+    sectionStore.setState({ section: 'gymnasium', dossierKind: 'studio' });
+    expect(render('/work/scadenziario').result.current.section).toBe('gymnasium');
+    expect(sectionStore.getState().section).toBe('gymnasium');
+  });
+
   it('keeps Learn on the search page, reached from Learn', () => {
     surface.value = 'web';
     sectionStore.setState({ section: 'gymnasium', dossierKind: 'studio' });

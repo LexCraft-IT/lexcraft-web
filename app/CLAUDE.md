@@ -20,8 +20,9 @@ page of `App.tsx` that no function names and a page behind `WorkRoute` shown on 
 drawn where the table says no. Today (G-775, G-776): the web is the community's and study's — the search, the Forum,
 Learn, Labs; the practices (dossiers di lavoro), Work's Agenda and gestionale, «Analizza documento», the Pseudonimizzatore
 and the practices' graph are the app's, and the app keeps no dossier di studio and no Learn (its pages say it is on the
-web). Where Work's Agenda is not, the section `opus` is «Ricerca» with `/` as home (`sectionsOn`, `tabOrderOn` in
-`features/sections/sections.ts`); the store keeps only the kinds of dossier this surface shows (`dossiersOfThisSurface`
+web). Where Work's Agenda is not (the web) there is no section `opus`: since T200 the sections are the Forum and Learn
+(Labs for a development account), the search lives in the top bar's field and ⌘K, and a stored `opus` (the old «Ricerca»)
+goes to the Forum (`sectionsOn`, `tabOrderOn`, `firstSectionOn` in `features/sections/sections.ts`, `useSection`); the store keeps only the kinds of dossier this surface shows (`dossiersOfThisSurface`
 over `dossierKindShownOn`), the others stay on the server untouched, and the kind choice is drawn only where both are.
 
 **The norms without an account** (G-774): `/norme` (`features/publicSearch/PublicSearchPage`), outside the signed-in
@@ -589,7 +590,7 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   since D-253. **From `lg` (LC21) nothing floats**: `TopBar` (`components/layout/TopBar.tsx`, 52 px, every page but the search page,
   the lesson and the full screen) draws the path («Work › Dossier › Pratica …», the page's `h1` as its last step on a page deeper
   than its list), the compact search (it opens the palette), «Novità in vX» (`ChangelogNotification inBar`), «Commenti» and
-  «Tutto schermo», in line; on the search page too, with «Work › Ricerca» (in every section, LC48) and the
+  «Tutto schermo», in line; on the search page too, with «Work › Ricerca» in the app (LC48) and «Ricerca» alone on the web (T200), and the
   search field itself, compact (`SearchField compact`), in the search button's place; the practice's columns then take
   the 52 px bar off their height (`--search-bar-height: 3.25rem`). Below `lg` the search page keeps its own bar, the field. What follows holds below
   `lg` and in full screen: the feedback button is «Commenti» at the top right (`FeedbackButton`, the house `Button`, 44 px, from `md`
@@ -659,7 +660,8 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   pubblici», the MERL-T hub); a new home marks its own. Under reduced motion the page changes at once and nothing moves; without View
   Transitions the page changes at once, and only the mark and the sidebar's entries move. Choosing the section one is
   in goes to its home
-  with no change shown. The sidebar: the Corpus entries over every section but Work — «Ricerca»
+  with no change shown. The sidebar (on the web since T200 no «Ricerca» at all: the search is the top bar's field and ⌘K;
+what follows describes the app's Work and the history before): the Corpus entries over every section but Work — «Ricerca»
   (a link to `/` that puts the cursor on the search page's field, `focusSearchField({ focus: true })`, with no
   window over it — the owner, 13 Oct 2026; the first key typed opens the search menu with it; its hover label
   carries ⌘K, the palette; the quick norms' dot sits under it;

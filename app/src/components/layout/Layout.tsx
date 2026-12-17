@@ -154,7 +154,9 @@ export function Layout() {
   const storedSection = sectionStore((s) => s.section);
   // The sections as this surface names them: on the web the Forum and Learn (T200), the first where the one kept is not there.
   const surfaceSections = sectionsOn(useSurface() ?? 'web');
-  const activeSection = surfaceSections.find((s) => s.id === (sectionForPath(pathname) ?? storedSection)) ?? surfaceSections[0];
+  // A page of a section this surface has not (an old `/work/…` link on the web) keeps the stored one, as `useSection`.
+  const ofSection = (id: string | null) => surfaceSections.find((s) => s.id === id);
+  const activeSection = ofSection(sectionForPath(pathname)) ?? ofSection(storedSection) ?? surfaceSections[0];
   const sectionName = activeSection.name;
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const [phoneBarElement, setPhoneBarElement] = useState<HTMLElement | null>(null);

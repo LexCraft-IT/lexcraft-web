@@ -659,9 +659,9 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
       >
         {/* Corpus's entries over the other sections' (sections spec S6). In Work the search is Work's own «Ricerca» (D-315, LC48), and
             the two tools are links of the search page (`Scrivania`, LC8). */}
-        {/* Luca 27-11: no Corpus block over the sections. Every section opens on the same three, in the same order —
-            Ricerca, Attività (each section its own), its dossiers —, then what is its own; «Rassegne» is in Ricerca (the
-            Scrivania), «Analizza» a tool of Work. */}
+        {/* Luca 27-11: no Corpus block over the sections. Every section opens on its Attività (each section its own) and
+            its dossiers, then what is its own; Work in the app has «Ricerca» too (the web none since T200). «Rassegne» is in
+            Ricerca (the Scrivania), «Analizza» a tool of Work. */}
         {/* The active section's entries, after the Corpus ones above (sections spec S6); a new section's fade in (T1).
             Each section names its own active column (`layoutId` within the section's group), and the phone's drawer apart:
             `Layout` keeps both copies mounted, and with one name the desktop's column took its start from the hidden

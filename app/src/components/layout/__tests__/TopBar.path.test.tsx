@@ -4,6 +4,10 @@ import { MemoryRouter } from 'react-router-dom';
 import { TopBar } from '../TopBar';
 import { SECTIONS } from '../../../features/sections/sections';
 
+// The surface (`useSurface`): not known, as on the web before the answer, unless a test says the app.
+const here = vi.hoisted(() => ({ inApp: undefined as boolean | undefined }));
+vi.mock('../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => here.inApp === true, useDesktopAppAnswer: () => here.inApp, _resetInDesktopAppForTests: () => {} }));
+
 /** LC130: Learn's planner reads as Work's in the bar's path, «Learn › Lista d'ingresso», its title not a step after it. */
 describe('TopBar — the path over the planner', () => {
   it.each([
@@ -51,6 +55,28 @@ describe('TopBar — the path over the planner', () => {
       expect(within(screen.getByRole('navigation', { name: 'Percorso' })).queryByRole('link', { name: 'Work' })).toBeNull();
     } finally {
       workStore.setState({ gate: { state: 'unknown' } });
+    }
+  });
+});
+
+// T200: on the web the search is no section's, so its page reads «Ricerca» alone; in the app it is Work's.
+describe('TopBar — the path on the search page', () => {
+  it.each([
+    [false, 3, ['Ricerca']],
+    [true, 0, ['Work', 'Ricerca']],
+  ] as const)('in the app %s reads %j', (inApp, index, steps) => {
+    here.inApp = inApp;
+    try {
+      render(
+        <MemoryRouter>
+          <TopBar section={SECTIONS[index]} pathname="/" scroller={null} onSearch={vi.fn()} actions={null} />
+        </MemoryRouter>,
+      );
+      const path = screen.getByRole('navigation', { name: 'Percorso' });
+      expect(within(path).getAllByRole('listitem').map((li) => li.textContent)).toEqual(steps);
+      expect(within(path).getByText('Ricerca')).toHaveAttribute('aria-current', 'page');
+    } finally {
+      here.inApp = undefined;
     }
   });
 });
