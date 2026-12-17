@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { WorkExcelNextChecks, WorkExcelPreview } from '../../../../types/work';
 import { fakeWorkApi, type FakeWorkRoutes } from '../__fixtures__/fakeWorkApi';
+import { memberCarlo, members } from '../__fixtures__';
 import { workStore } from '../workStore';
 import { WorkExcelPanel } from './WorkExcelPanel';
 
@@ -20,6 +21,8 @@ const preview = (extra: Partial<WorkExcelPreview> = {}): WorkExcelPreview => ({
   previewId: 'p-1',
   expiresAt: '2027-03-10T10:15:00.000Z',
   file: { sha256: 'a'.repeat(64), bytes: 1000 },
+  format: { id: 'lexcraft', name: 'LexCraft' },
+  choices: { people: [], subjects: [] },
   canApply: true,
   blocking: [],
   ignoredSheets: ['Appunti'],
@@ -97,5 +100,120 @@ describe('the import of a workbook', () => {
     draw({ 'GET /work/excel': { data: { linked: false, export: true } } });
     expect(await screen.findByRole('button', { name: 'Esporta in Excel' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Scegli il file da importare' })).not.toBeInTheDocument();
+  });
+});
+
+// --- The firm's workbook (T199, PR F) ---------------------------------------------------------------------------------
+
+const SUBJECT_A = '5f1d0000-0000-4000-8000-00000000000a';
+const SUBJECT_B = '5f1d0000-0000-4000-8000-00000000000b';
+const firmPreview = (extra: Partial<WorkExcelPreview> = {}): WorkExcelPreview =>
+  preview({
+    format: { id: 'firm', name: 'Scadenzario dello studio (v3)' },
+    totals: { ...counts, create: 3 },
+    choices: {
+      people: [
+        { key: 'persona uno', name: 'Persona Uno', rows: 2, sheets: ['Eventi', 'Pratiche'], reason: null },
+        { key: 'rossi & bianchi', name: 'Rossi & Bianchi', rows: 1, sheets: ['Pratiche'], reason: 'composite' },
+        { key: 'mario', name: 'Mario', rows: 1, sheets: ['Pratiche'], reason: 'party' },
+      ],
+      subjects: [
+        {
+          key: 'mario rossi', name: 'Mario Rossi', rows: 2,
+          candidates: [
+            { id: SUBJECT_A, name: 'Mario Rossi', pec: 'mario@pec.example.invalid', kind: 'person' },
+            { id: SUBJECT_B, name: 'Mario Rossi', pec: null, kind: 'organisation' },
+          ],
+        },
+      ],
+    },
+    ...extra,
+  });
+const drawFirm = (routes: FakeWorkRoutes) => draw({ 'GET /work/members': { data: { members } }, ...routes });
+const send = () => JSON.parse(api!.sent.find((c) => c.url === '/work/excel/import/p-1/apply')!.data as string);
+
+describe('the import of the firm\'s workbook', () => {
+  it('names the format recognised, and does not apply until every name and every doubt has its choice', async () => {
+    drawFirm({
+      'POST /work/excel/import/preview': { data: firmPreview() },
+      'POST /work/excel/import/p-1/apply': { data: { applied: true, created: 3, updated: 0, unchanged: 0, skipped: { conflict: 0, invalid: 0 }, nextChecks: { ...nextChecks, count: 0, rows: [] } } },
+    });
+    await choose();
+    expect(await screen.findByText('Scadenzario dello studio (v3)')).toBeInTheDocument();
+    const apply = screen.getByRole('button', { name: 'Importa' });
+    expect(apply).toBeDisabled();
+    expect(screen.getByText('Mancano 4 scelte: finché non le hai fatte non puoi importare.')).toBeInTheDocument();
+
+    // A name that is no member: with its count of rows and sheets; create, a member, or empty.
+    const person = screen.getByRole('combobox', { name: 'Persona Uno' });
+    expect(screen.getByText(/2 righe: Eventi, Pratiche\./)).toBeInTheDocument();
+    expect(within(person).getAllByRole('option').map((o) => o.textContent)).toEqual(['Scegli…', 'Crea persona', 'È Anna Rossi', 'È Carlo Neri', 'È Luca Bianchi', 'Lascia vuoto']);
+    // A composite name and a party's: said why, and never «Crea persona».
+    const composite = screen.getByRole('combobox', { name: 'Rossi & Bianchi' });
+    expect(within(composite).queryByRole('option', { name: 'Crea persona' })).not.toBeInTheDocument();
+    expect(screen.getByText(/Sono più persone nello stesso campo/)).toBeInTheDocument();
+    const party = screen.getByRole('combobox', { name: 'Mario' });
+    expect(within(party).queryByRole('option', { name: 'Crea persona' })).not.toBeInTheDocument();
+    expect(screen.getByText(/È anche il nome di una parte/)).toBeInTheDocument();
+    // A party in doubt: the candidates, and «Uno nuovo».
+    const subject = screen.getByRole('combobox', { name: 'Mario Rossi' });
+    expect(within(subject).getAllByRole('option').map((o) => o.textContent)).toEqual(['Scegli…', 'Mario Rossi (persona, mario@pec.example.invalid)', 'Mario Rossi (organizzazione)', 'Uno nuovo']);
+
+    await userEvent.selectOptions(person, 'create');
+    await userEvent.selectOptions(composite, 'leave');
+    await userEvent.selectOptions(party, `member:${memberCarlo.id}`);
+    expect(apply).toBeDisabled();
+    expect(screen.getByText('Manca una scelta: finché non l’hai fatta non puoi importare.')).toBeInTheDocument();
+    await userEvent.selectOptions(subject, SUBJECT_B);
+    expect(apply).toBeEnabled();
+    expect(screen.queryByText(/Manca/)).not.toBeInTheDocument();
+
+    await userEvent.click(apply);
+    expect(await screen.findByText(/Importazione riuscita: 3 righe create/)).toBeInTheDocument();
+    // The choices go in exactly as the server's strict body has them.
+    expect(send()).toEqual({
+      people: [
+        { name: 'Persona Uno', action: 'create' },
+        { name: 'Rossi & Bianchi', action: 'leave' },
+        { name: 'Mario', action: 'member', memberId: memberCarlo.id },
+      ],
+      subjects: [{ key: 'mario rossi', subjectId: SUBJECT_B }],
+    });
+  });
+
+  it('sends «uno nuovo» as a null subject, and no choices at all for a workbook that asks none', async () => {
+    drawFirm({
+      'POST /work/excel/import/preview': { data: firmPreview({ choices: { people: [], subjects: firmPreview().choices.subjects } }) },
+      'POST /work/excel/import/p-1/apply': { data: { applied: true, created: 3, updated: 0, unchanged: 0, skipped: { conflict: 0, invalid: 0 }, nextChecks: { ...nextChecks, count: 0, rows: [] } } },
+    });
+    await choose();
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Mario Rossi' }), 'new');
+    await userEvent.click(screen.getByRole('button', { name: 'Importa' }));
+    await screen.findByText(/Importazione riuscita/);
+    expect(send()).toEqual({ subjects: [{ key: 'mario rossi', subjectId: null }] });
+    // LexCraft's own format took an empty body (the first test of this file), and a firm's with no name to ask the same.
+    expect(api!.sent.some((c) => c.url === '/work/members')).toBe(false);
+  });
+
+  it('keeps the preview when the server asks for the choices again, so they are not lost', async () => {
+    drawFirm({
+      'POST /work/excel/import/preview': { data: firmPreview({ choices: { people: [], subjects: firmPreview().choices.subjects } }) },
+      'POST /work/excel/import/p-1/apply': { status: 409, data: { error: 'excel_choices_invalid', detail: 'Una scelta non è ammessa: un nome composto o uguale a quello di una parte si assegna a un membro o si lascia vuoto.' } },
+    });
+    await choose();
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Mario Rossi' }), SUBJECT_A);
+    await userEvent.click(screen.getByRole('button', { name: 'Importa' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Una scelta non è ammessa');
+    // Still the preview, with the choice made: the server holds it too.
+    expect(screen.getByRole('heading', { name: /Anteprima/ })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Mario Rossi' })).toHaveValue(SUBJECT_A);
+    expect(screen.getByRole('button', { name: 'Importa' })).toBeEnabled();
+  });
+
+  it('says so when the members cannot be read, and still offers the other choices', async () => {
+    draw({ 'POST /work/excel/import/preview': { data: firmPreview({ choices: { people: [firmPreview().choices.people[0]], subjects: [] } }) } });
+    await choose();
+    expect(await screen.findByText(/Non riesco a leggere i membri dello studio/)).toBeInTheDocument();
+    expect(within(screen.getByRole('combobox', { name: 'Persona Uno' })).getAllByRole('option').map((o) => o.textContent)).toEqual(['Scegli…', 'Crea persona', 'Lascia vuoto']);
   });
 });

@@ -13,7 +13,7 @@ import type {
   CollectionInput, CollectionQuery, CompleteImpegnoAnswer, CompleteImpegnoInput, CreateImpegnoInput, EntryInput, EntryQuery,
   FeeDocumentInput, FeeDocumentMissing, FeeDocumentQuery, TrashImpegnoAnswer, UpdateCollectionInput, UpdateEntryInput,
   UpdateFeeDocumentInput, UpdateImpegnoInput, WorkCollection, WorkCollectionsPage, WorkEntriesPage, WorkEntry,
-  WorkErrorName, WorkExcelExportAnswer, WorkExcelExportInput, WorkExcelImportAnswer, WorkExcelPreview, WorkExcelStatus, WorkFeeDocumentDetail, WorkFeeDocumentsPage,
+  WorkErrorName, WorkExcelApplyInput, WorkExcelExportAnswer, WorkExcelExportInput, WorkExcelImportAnswer, WorkExcelPreview, WorkExcelStatus, WorkFeeDocumentDetail, WorkFirmExportInput, WorkFirmExportReport, WorkFeeDocumentsPage,
   WorkFees, WorkHours, WorkImpegno, WorkImpegniRange, WorkPracticeAccounts, WorkTaskAssignee, WorkTaskAssignees,
   WorkToBill, WorkUndatedImpegni, WorkScope, WorkBalances, OrganisationAccountsInput,
   CreateQuoteInput, InsolvencyInput, QuoteQuery, UpdateQuoteInput, WorkInsolvency, WorkQuote, WorkQuotesPage,
@@ -303,6 +303,16 @@ export const workService = {
   exportExcel: (input: WorkExcelExportInput = {}) => call(apiClient.post<WorkExcelExportAnswer>(`${base}/excel/export`, input, { timeout: 0 })),
   /** Writes nothing. A dialog closed without a choice is a 409 («Importazione annullata.»), as is a file that is refused. */
   previewExcelImport: () => call(apiClient.post<WorkExcelPreview>(`${base}/excel/import/preview`, {}, { timeout: 0 })),
-  /** 404: the preview expired or was used; 409: the data changed since. Nothing is written in either case. */
-  applyExcelImport: (previewId: string) => call(apiClient.post<WorkExcelImportAnswer>(`${base}/excel/import/${code(previewId)}/apply`, {}, { timeout: 0 })),
+  /**
+   * 404: the preview expired or was used; 409: the data changed since. Nothing is written in either case. A firm's workbook
+   * takes the choices of its preview (`WorkExcelApplyInput`); a missing or not allowed one is a 409 `excel_choices_missing` /
+   * `excel_choices_invalid`, and the preview stays held for the page to ask again.
+   */
+  applyExcelImport: (previewId: string, choices: WorkExcelApplyInput = {}) => call(apiClient.post<WorkExcelImportAnswer>(`${base}/excel/import/${code(previewId)}/apply`, choices, { timeout: 0 })),
+  /**
+   * The export into the firm's own template: the shell asks for the template (remembered after the first time), then where to save.
+   * A closed dialog is a 409 («Esportazione annullata.»), as are a template that is not the firm's (`excel_template`), one that
+   * cannot be lengthened (`excel_template_lengthen`) and a target equal to the template (`excel_template_target`).
+   */
+  exportFirmExcel: (input: WorkFirmExportInput = {}) => call(apiClient.post<WorkFirmExportReport>(`${base}/excel/firm/export`, input, { timeout: 0 })),
 };

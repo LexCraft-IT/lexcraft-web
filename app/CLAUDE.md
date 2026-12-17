@@ -1276,7 +1276,12 @@ checks the files; «termine calcolato» comes with wave 2 and its warning), and 
   sit under its documents — the practice's quote state and amount follow the latest quote, the server does that; a proceeding of type
   «Concorsuale» (or one that already has the data) draws «Procedura concorsuale» (`WorkInsolvencyBlock.tsx`: `PUT` writes all four fields whole,
   «Svuota» is the `DELETE`); an event's channel may be «Notifica UNEP» or «Altro» (no receipts), «Anomalia nelle ricevute» is asked for on a
-  telematic or PEC one, and the party role «Curatore» is neutral), `excel/` (Impostazioni → Work → «Excel»), `modelli/` (Impostazioni → Work → «Modelli di
+  telematic or PEC one, and the party role «Curatore» is neutral), `excel/` (Impostazioni → Work → «Excel»; T199 PR F: the import takes LexCraft's workbook and the firm's, the preview names the format
+  (`WorkExcelPreviewBody`) and, for the firm's, asks the choices of §4 — a name that is no member: «Crea persona» (never for a composite name
+  or a party's), «È …» a member, «Lascia vuoto»; a party that could be several subjects: a candidate or «Uno nuovo» — and «Importa» waits for all
+  of them; they go in the apply's body by the server's `key`, and a 409 `excel_choices_missing`/`excel_choices_invalid` keeps the preview
+  (`useWorkExcelImport`, shared with the practices' page). «Esporta nel formato dello studio» and «Cambia il modello» write into the firm's
+  template through the shell's dialogs and show the server's report (`WorkFirmExportReport`)), `modelli/` (Impostazioni → Work → «Modelli di
   documento» with the letterhead, and «Nuovo da modello» in the practice's «Documenti»: `workTemplatesService.ts`,
   `types/workTemplates.ts`; the editor is Tiptap, loaded only when it opens, with the core's own nodes and no other
   (`editor/extensions.ts`), and `editor/templateJson.ts` turns its document into the core's tree: a new node goes in both
@@ -3197,7 +3202,7 @@ It is **grouped by act** (spec `docs/superpowers/specs/2026-10-04-dossier-per-at
   dossiers', on the web, where nothing of Work is read; in the app, while Work's status is on its way, the list waits
   for it rather than drawing the cards first. With no dossier in the section no search, order or view is drawn over the
   empty list, which is the states' `EmptyState` with the empty folder's engraving; in the app its words say what a
-  practice is and offer «Crea la prima pratica» and «Importa da un file».
+  practice is and offer «Crea la prima pratica» and «Importa da un file» (where Work is: «Importa da file JSON» and «Importa da foglio Excel»).
   **A dossier's page with a Work practice** (the desktop app, `useDossierWork`) is the practice's page (R9, G-816).
   Over the name, in the `h1`, a label's line with its code and its state (`PracticeEyebrow`: «Attiva» in the green of a
   term kept, the others plain; a pinned practice says «Tra i preferiti» there), so the title a screen reader hears is
@@ -3750,7 +3755,7 @@ meant to stay split; add new features as new files, not inside the shells:
   categoria» (`ui/Select`), one category at a time, «Tutte le categorie» first («Tutte» on a phone, by `useIsDesktop`), the categories of the section's dossiers, absent when
   there are none — on one row on a computer; on a phone under the search, side by side while they fit, else the menu
   wraps under the order; every button and menu of `features/dossier/` is a common one (`pratiche.guard.test.ts`: a
-  bare `<button>` or `<select>` only with `bare-button: <reason>` on the line above); on a phone the title keeps its row with «⋯» — «Importa da file JSON», «Cestino (n)» — and «+», M1; the cards since S7c: an EB Garamond title, the
+  bare `<button>` or `<select>` only with `bare-button: <reason>` on the line above); on a phone the title keeps its row with «⋯» — «Importa da file JSON» (where Work is, also «Importa da foglio Excel»), «Cestino (n)» — and «+», M1; where Work is, «Importa» is a menu named «Importa (JSON di una pratica o foglio Excel)» whose workbook opens the preview in the page (`WorkExcelImportPanel` on `ui/Expand`, T199 PR F); the cards since S7c: an EB Garamond title, the
   counts in one line from `countsParts`, «Creato il …», the quick open and «⋯»
   always there at 44 px; with no dossier, the states' `EmptyState` with the empty folder's engraving, its words and the way to begin;
   «Modifica pratica» and «Importa una pratica» open in the page since LC107 (L-73; `EditDossierPanel`,

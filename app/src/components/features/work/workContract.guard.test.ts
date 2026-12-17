@@ -5,6 +5,7 @@ import { WORK_LISTS } from '../../../types/work';
 import { CLAIM_STATUS_LABEL, EVENT_CHANNEL_LABEL, QUOTE_DOCUMENT_STATUS_LABEL, QUOTE_STATUS_LABEL } from './workLabels';
 import { DEFAULT_SIDE, PARTY_ROLE_LABEL } from './workParties';
 import { STATE_LABEL } from './addebiti/addebitiFormat';
+import { FIRM_SHEET_NAME } from './excel/firmExportWords';
 
 // The core answers 404 to `/work/lists/persons` (the firm's people are its members, `GET /work/members`): no source may
 // name that list, and no list the page can ask for is `persons`.
@@ -37,5 +38,15 @@ describe('the Work contract on develop', () => {
     expect(QUOTE_DOCUMENT_STATUS_LABEL.rejected).toBe('Rifiutato');
     expect(STATE_LABEL.cancelled).toBe('Annullata');
     expect(Object.keys(CLAIM_STATUS_LABEL).sort()).toEqual(['admitted', 'closed', 'excluded', 'filed', 'late_filed', 'late_to_file', 'partly_admitted', 'to_file']);
+  });
+
+  // The firm's workbook, import and export (T199, core PR D and E): the sheets of its export's report have their words, and the page
+  // never handles a file or a path of the workbook: the shell's dialog chooses it, on the server.
+  it('says the sheets of the firm\'s workbook in its words, and never takes the workbook\'s file in the page', () => {
+    expect(Object.keys(FIRM_SHEET_NAME)).toEqual(['practices', 'proceedings', 'events', 'diary', 'accounting', 'insolvency', 'rules', 'holidays', 'lists']);
+    expect(FIRM_SHEET_NAME.accounting).toBe('Preventivi e parcelle');
+    expect(FIRM_SHEET_NAME.insolvency).toBe('Fallimenti e passivo');
+    const handled = sources(join(__dirname, 'excel')).filter((file) => /type=["']file["']|FileReader|\.arrayBuffer\(|showOpenFilePicker/.test(readFileSync(file, 'utf8')));
+    expect(handled).toEqual([]);
   });
 });
