@@ -39,7 +39,7 @@ describe('«Procedura concorsuale» of a proceeding (T199)', () => {
     show();
     expect(await screen.findByRole('heading', { name: 'Procedura concorsuale' })).toBeInTheDocument();
     expect(await screen.findByText('Nessun dato della procedura.')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: `Scrivi i dati della procedura di ${bankrupt.code}` }));
+    await userEvent.click(screen.getByRole('button', { name: `Modifica i dati della procedura di ${bankrupt.code}` }));
     const form = await screen.findByRole('form');
     const claim = within(form).getByLabelText('Stato della domanda');
     expect(within(claim).getAllByRole('option').map((o) => o.textContent)).toEqual([

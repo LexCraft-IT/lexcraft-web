@@ -229,7 +229,7 @@ describe('WorkPracticePage', () => {
     renderCard('procedimenti');
     expect(await screen.findByRole('heading', { name: 'Procedura concorsuale' })).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { name: 'Procedura concorsuale' })).toHaveLength(1);
-    expect(await screen.findByRole('button', { name: 'Scrivi i dati della procedura di P-001-A' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Modifica i dati della procedura di P-001-A' })).toBeInTheDocument();
   });
 
   it('adds a proceeding', async () => {

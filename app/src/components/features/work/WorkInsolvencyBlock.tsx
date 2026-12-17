@@ -51,7 +51,7 @@ export function WorkInsolvencyBlock({ proceeding }: { proceeding: WorkProceeding
             onSave={onSave}
             busy={save.busy}
             error={save.error}
-            editLabel={data ? `Modifica i dati della procedura di ${proceeding.code}` : `Scrivi i dati della procedura di ${proceeding.code}`}
+            editLabel={`Modifica i dati della procedura di ${proceeding.code}`}
             idPrefix={`insolvency-${proceeding.code}`}
           />
           {data && (

@@ -202,7 +202,8 @@ function Detail({ doc }: { doc: WorkFeeDocumentDetail }) {
   const cancelled = doc.status === 'cancelled';
   const issued = !draft && !cancelled;
   const ownEntries = !doc.proforma;
-  const canInvoice = doc.kind === 'proforma' && issued && doc.invoice === null;
+  // A cancelled invoice no longer stands for its proforma: another may follow it (core T199).
+  const canInvoice = doc.kind === 'proforma' && issued && (doc.invoice === null || doc.invoice.state === 'cancelled');
   const canCollect = issued && doc.state !== 'invoiced';
   return (
     <div className="grid gap-3 pt-2">
@@ -238,7 +239,7 @@ function Detail({ doc }: { doc: WorkFeeDocumentDetail }) {
           Voci coperte <span className={cn('font-normal', MUTED)}>{doc.entriesCount} · {hoursText(doc.entriesMinutes)} · {money(doc.entriesCents)}</span>
         </h4>
         {doc.entries.length === 0
-          ? <p className={cn('text-sm', MUTED)}>{ownEntries ? 'Nessuna voce. «Prendi le voci» aggiunge quelle da fatturare della pratica.' : 'Questa parcella copre le voci del suo proforma.'}</p>
+          ? <p className={cn('text-sm', MUTED)}>{!draft ? 'Nessuna voce.' : ownEntries ? 'Nessuna voce. «Prendi le voci» aggiunge quelle da fatturare della pratica.' : 'Questa parcella copre le voci del suo proforma.'}</p>
           : <ul>{doc.entries.map((entry) => <EntryLine key={entry.id} entry={entry} />)}</ul>}
       </section>
 
