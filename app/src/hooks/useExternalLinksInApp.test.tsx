@@ -22,18 +22,28 @@ afterEach(() => {
   inApp.value = true;
 });
 
+// A plain click, not prevented (the hook reads whether a control took it): jsdom then notes on its own console that it
+// cannot follow a link («Not implemented: navigation»), which is no failure.
+function clickWithoutFollowing(target: Element) {
+  act(() => { target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 })); });
+}
+
 const HUDOC = 'https://hudoc.echr.coe.int/fre?i=001-153771';
 
 describe('external links in the desktop app (Corte EDU, «Apri sulla fonte», 17/12)', () => {
-  it('sends a link to another site in a new tab to the window\'s own navigation, which the shell opens in the browser', () => {
+  it('sends a link to another site in a new tab to the window\'s own navigation, which the shell opens in the browser', async () => {
     render(<Page><a href={HUDOC} target="_blank" rel="noopener noreferrer">Apri sulla fonte</a></Page>);
-    const click = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
-    act(() => { screen.getByText('Apri sulla fonte').dispatchEvent(click); });
-    expect(click.defaultPrevented).toBe(true);
-    expect(assign).toHaveBeenCalledWith(HUDOC);
+    clickWithoutFollowing(screen.getByText('Apri sulla fonte'));
+    await vi.waitFor(() => expect(assign).toHaveBeenCalledWith(HUDOC));
   });
 
-  it('leaves alone a click a control took, the app\'s own pages, links in the same tab, and the web', () => {
+  it('sees a link inside a dialog whose panel stops the click on its way up (Modal, Study mode)', async () => {
+    render(<Page><div onClick={(e) => e.stopPropagation()}><a href={HUDOC} target="_blank">nel dialogo</a></div></Page>);
+    clickWithoutFollowing(screen.getByText('nel dialogo'));
+    await vi.waitFor(() => expect(assign).toHaveBeenCalledWith(HUDOC));
+  });
+
+  it('leaves alone a click a control took, the app\'s own pages, links in the same tab, and the web', async () => {
     render(
       <Page>
         <a href={HUDOC} target="_blank" onClick={(e) => e.preventDefault()}>preso</a>
@@ -41,13 +51,8 @@ describe('external links in the desktop app (Corte EDU, «Apri sulla fonte», 17
         <a href={HUDOC}>stessa scheda</a>
       </Page>,
     );
-    const stop = (e: MouseEvent) => e.preventDefault(); // jsdom cannot follow a link
-    for (const name of ['preso', 'nostra', 'stessa scheda']) {
-      const click = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
-      document.addEventListener('click', stop);
-      act(() => { screen.getByText(name).dispatchEvent(click); });
-      document.removeEventListener('click', stop);
-    }
+    for (const name of ['preso', 'nostra', 'stessa scheda']) clickWithoutFollowing(screen.getByText(name));
+    await new Promise((r) => setTimeout(r, 10));
     expect(assign).not.toHaveBeenCalled();
     cleanup();
     inApp.value = false;
@@ -60,6 +65,7 @@ describe('external links in the desktop app (Corte EDU, «Apri sulla fonte», 17
     act(() => { screen.getByText('web').dispatchEvent(click); });
     document.removeEventListener('click', read);
     expect(preventedBefore).toBe(false);
+    await new Promise((r) => setTimeout(r, 10));
     expect(assign).not.toHaveBeenCalled();
   });
 
@@ -90,5 +96,18 @@ describe('external links in the desktop app (Corte EDU, «Apri sulla fonte», 17
     render(<Page>web</Page>);
     openExternal('https://eur-lex.europa.eu/eli/reg/2016/679/oj');
     expect(open).toHaveBeenCalledWith('https://eur-lex.europa.eu/eli/reg/2016/679/oj', '_blank', 'noopener,noreferrer');
+  });
+
+  it('never runs an address read from a server as a script, in the app or on the web', () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    render(<Page>app</Page>);
+    openExternal('javascript:alert(1)');
+    openExternal('data:text/html,<script>1</script>');
+    cleanup();
+    inApp.value = false;
+    render(<Page>web</Page>);
+    openExternal('javascript:alert(1)');
+    expect(assign).not.toHaveBeenCalled();
+    expect(open).not.toHaveBeenCalled();
   });
 });

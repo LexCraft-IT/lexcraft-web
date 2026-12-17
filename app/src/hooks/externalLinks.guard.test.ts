@@ -37,7 +37,7 @@ describe('pages of other sites open in the system browser in the desktop app', (
       for (const match of text.matchAll(/target=["{]['"]?_blank/g)) {
         const tagStart = text.lastIndexOf('<', match.index);
         const tag = text.slice(tagStart, tagStart + 40);
-        if (!/^<(a|Link|ExternalLink)\b/.test(tag)) offenders.push(`${path}: ${tag.split('\n')[0]}`);
+        if (!/^<(a|Link)\b/.test(tag)) offenders.push(`${path}: ${tag.split('\n')[0]}`);
       }
     }
     expect(offenders).toEqual([]);
