@@ -77,7 +77,7 @@ describe('the pages loaded with their route (P1)', () => {
     expect(offenders).toEqual([]);
     // The reading itself: a static import of a page, by any path, is seen.
     expect(valueImports('pageCode.ts')).toEqual([]);
-    expect(valueImports(join('components', 'layout', 'Sidebar.tsx'))).toContain('pageCode');
+    expect(valueImports(join('components', 'layout', 'SidebarNav.tsx'))).toContain('pageCode');
   });
 
   it('are the pages the build preloads for an address opened directly, by the same addresses (vite.config.ts)', () => {

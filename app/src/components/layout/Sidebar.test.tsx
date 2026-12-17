@@ -18,15 +18,24 @@ vi.mock('../../services/localOnline', async (importOriginal) => ({
   getOnlineState: online.getOnlineState,
   openOnWeb: online.openOnWeb,
 }));
+// The web bar's contents (T200) read their own services, here answering with nothing: no request leaves the test.
+vi.mock('../../services/articleDiscussionService', () => ({ articleDiscussionService: { feed: vi.fn(async () => ({ data: [], pagination: { page: 1, limit: 5, total: 0, pages: 0 } })) } }));
+vi.mock('../../services/studiaService', () => ({ studiaService: { progress: vi.fn(async () => ({ oggi: { dovute: 0 } })) } }));
+vi.mock('../../services/corsiService', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../services/corsiService')>()),
+  corsiService: { list: vi.fn(async () => []) },
+}));
 vi.mock('../../hooks/useForumNotifications', () => ({
   useForumNotifications: () => ({ count: { total: 3, normaChanges: notices.normaChanges, pendingReports: notices.pendingReports, community: notices.community }, markRead: vi.fn(), refetch: vi.fn() }),
 }));
 
-import { Sidebar, SIDEBAR_SMALL_TEXT, SIDEBAR_TOGGLE_TEXT } from './Sidebar';
+import { Sidebar } from './Sidebar';
+import { SIDEBAR_SMALL_TEXT, SIDEBAR_TOGGLE_TEXT } from './sidebarText';
 import { appStore } from '../../store/useAppStore';
 import { REPEAT_CLOSE, REPEAT_OPEN } from '../../lib/motion';
 import { subscribeSearchField } from '../../utils/searchFieldControl';
 import { sectionStore } from '../../features/sections/useSection';
+import { _resetSidebarReadsForTests } from './sidebarReads';
 import { plannerStore } from '../features/planner/plannerStore';
 import { workStore } from '../features/work/workStore';
 import * as workFx from '../features/work/__fixtures__';
@@ -83,6 +92,7 @@ function cleanupAndRender(path: string, before: () => void) {
 const openUserMenu = () => fireEvent.click(screen.getByRole('button', { name: /Menu utente/ }));
 
 beforeEach(() => {
+  _resetSidebarReadsForTests();
   // Work's entries are the app's (G-775): the tests of Work's bar run there; the tests of the sections, the switcher and
   // the tabs, which the app has not (G-788), say the web.
   surfaceAnswer.inApp = true;
@@ -204,8 +214,19 @@ describe('Sidebar — accessible names', () => {
     renderSidebar();
     openUserMenu();
     const entries = screen.getAllByRole('menuitem');
-    expect(entries.map((e) => e.textContent?.trim())).toEqual(['Impostazioni', 'Cronologia', 'Segnalibri', 'Crediti', 'Privacy', "Collega un'app AI", 'Tema scuro', 'Scorciatoie', 'Stato dei servizi: Servizi operativi', 'Esci']);
+    // In the app (the default here) no «Esci»: the local profile never closes (T201).
+    expect(entries.map((e) => e.textContent?.trim())).toEqual(['Impostazioni', 'Cronologia', 'Segnalibri', 'Crediti', 'Privacy', "Collega un'app AI", 'Tema scuro', 'Scorciatoie', 'Stato dei servizi: Servizi operativi']);
     for (const entry of entries) expect(entry).toHaveAccessibleName();
+  });
+
+  // T201 (Luca, 17/12): «Esci» in the app closed the local profile, and nothing led back into it.
+  it('has «Esci» on the web only: in the app the local profile has no sign-out', () => {
+    renderSidebar();
+    openUserMenu();
+    expect(screen.queryByRole('menuitem', { name: 'Esci' })).toBeNull();
+    cleanupAndRender('/', () => { surfaceAnswer.inApp = false; });
+    openUserMenu();
+    expect(screen.getByRole('menuitem', { name: 'Esci' })).toBeInTheDocument();
   });
 
   it('says whether the user menu is open', () => {
@@ -663,15 +684,17 @@ describe('Sidebar — Cronologia in the user menu (the owner, 13 Oct 2026)', () 
 
 describe('Sidebar — the user menu (spec D2)', () => {
   it("holds Impostazioni, Cronologia, «Collega un'app AI», «Crediti», «Privacy», the services' status, the theme, Scorciatoie (no «(?)»: the key still opens it) and Esci; «Pannello Admin» only for an admin", () => {
+    surfaceAnswer.inApp = false; // «Esci» is the web's (T201)
     renderSidebar();
     openUserMenu();
     expect(screen.getByRole('menu', { name: 'Menu utente' })).toBeInTheDocument();
-    expect(screen.getAllByRole('menuitem').map((e) => e.textContent?.trim())).toEqual(['Impostazioni', 'Cronologia', 'Segnalibri', 'Crediti', 'Privacy', "Collega un'app AI", 'Tema scuro', 'Scorciatoie', 'Stato dei servizi: Servizi operativi', 'Esci']);
+    expect(screen.getAllByRole('menuitem').map((e) => e.textContent?.trim())).toEqual(['Impostazioni', 'Cronologia', 'Segnalibri', 'Crediti', 'Privacy', "Collega un'app AI", 'Scarica l’app', 'Tema scuro', 'Scorciatoie', 'Stato dei servizi: Servizi operativi', 'Esci']);
     expect(screen.queryByRole('menuitem', { name: /Pannello Admin/ })).toBeNull();
   });
 
   it('shows «Pannello Admin» to an admin, before Esci', () => {
     account.isAdmin = true;
+    surfaceAnswer.inApp = false; // «Esci» is the web's (T201)
     renderSidebar();
     openUserMenu();
     const admin = screen.getByRole('menuitem', { name: /Pannello Admin/ });
@@ -852,6 +875,7 @@ describe('Sidebar — the services\' status in the user menu (S1)', () => {
     ['checking', 'Controllo servizi…'],
   ] as const)('writes the phrase of the state (%s), after Scorciatoie and before Esci (Luca 27-11)', (state, phrase) => {
     serviceHealth.snapshot.overall = state;
+    surfaceAnswer.inApp = false; // «Esci» is the web's (T201)
     renderSidebar();
     openUserMenu();
     const entry = screen.getByRole('menuitem', { name: `Stato dei servizi: ${phrase}` });
@@ -875,10 +899,11 @@ describe('Sidebar — the services\' status in the user menu (S1)', () => {
   });
 
   it('is reached with the arrows, and so are its rows once open; Esc closes the menu, back to the avatar', () => {
+    surfaceAnswer.inApp = false; // «Esci» is the web's (T201)
     renderSidebar();
     openUserMenu();
     const menu = screen.getByRole('menu');
-    for (let i = 0; i < 8; i++) fireEvent.keyDown(menu, { key: 'ArrowDown' });
+    for (let i = 0; i < 9; i++) fireEvent.keyDown(menu, { key: 'ArrowDown' });
     const entry = screen.getByRole('menuitem', { name: 'Stato dei servizi: Servizi operativi' });
     expect(entry).toHaveFocus();
     // Enter on a focused button is its click: the focus stays on the entry.
@@ -966,6 +991,7 @@ describe('Sidebar — the user menu by keyboard', () => {
   });
 
   it('opens on the last entry with ArrowUp, and the arrows wrap, Home and End jump', () => {
+    surfaceAnswer.inApp = false; // «Esci» is the web's (T201)
     renderSidebar();
     trigger().focus();
     fireEvent.keyDown(trigger(), { key: 'ArrowUp' });
