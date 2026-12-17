@@ -3,7 +3,7 @@ import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CompareView } from './CompareView';
 import { COMPARE_ENTRY } from './useCompareHistoryEntry';
-import { closeCompare, getCompareState, openCompareWithArticle, type CompareArticle } from '../../../hooks/useCompare';
+import { closeCompare, closeCompareForNavigation, getCompareState, openCompareWithArticle, type CompareArticle } from '../../../hooks/useCompare';
 
 const side = (n: string): CompareArticle => ({
   article: { article_text: `${n}. Testo.`, norma_data: { tipo_atto: 'codice civile', data: '1942-03-16', numero_articolo: n } },
@@ -47,7 +47,7 @@ describe('the comparison and the browser history (P2)', () => {
     act(() => openCompareWithArticle(side('2059')));
     expect(push).toHaveBeenCalledTimes(1);
     expect(window.location.href).toBe(address);
-    expect(window.history.state).toEqual({ ...ROUTER_STATE, [COMPARE_ENTRY]: true });
+    expect(window.history.state).toEqual({ ...ROUTER_STATE, [COMPARE_ENTRY]: true, lexcraftCompareId: expect.any(Number) });
     expect(getCompareState().rightArticle?.label).toBe('art. 2059 c.c.');
 
     await back();
@@ -85,6 +85,30 @@ describe('the comparison and the browser history (P2)', () => {
     await vi.waitFor(() => expect(marked()).toBe(true));
     await new Promise((r) => setTimeout(r, 10));
     expect(getCompareState().isOpen).toBe(true);
-    expect(window.history.state).toEqual({ ...ROUTER_STATE, [COMPARE_ENTRY]: true });
+    expect(window.history.state).toEqual({ ...ROUTER_STATE, [COMPARE_ENTRY]: true, lexcraftCompareId: expect.any(Number) });
+  });
+
+  it('closed by a change of page, its entry behind the new page is passed over, by Back and by Forward', async () => {
+    render(<CompareView />);
+    act(() => openCompareWithArticle(side('1284')));
+    expect(marked()).toBe(true);
+    // The router opens another page over it (⌘D), then `Layout` closes it.
+    window.history.pushState({ usr: null, key: 'pratiche', idx: 4 }, '', '/pratiche');
+    act(() => closeCompareForNavigation());
+    await new Promise((r) => setTimeout(r, 10));
+    expect(window.history.state).toEqual({ usr: null, key: 'pratiche', idx: 4 });
+
+    // One Back: past the comparison's entry, to the reader.
+    window.history.back();
+    await vi.waitFor(() => expect(window.history.state).toEqual(ROUTER_STATE));
+    await new Promise((r) => setTimeout(r, 10));
+    expect(window.history.state).toEqual(ROUTER_STATE);
+    // One Forward: past it again, to the page that was opened.
+    window.history.forward();
+    await vi.waitFor(() => expect(window.history.state).toEqual({ usr: null, key: 'pratiche', idx: 4 }));
+    expect(getCompareState().isOpen).toBe(false);
+    window.history.back();
+    await vi.waitFor(() => expect(window.history.state).toEqual(ROUTER_STATE));
+    window.history.replaceState(ROUTER_STATE, '', '/');
   });
 });

@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { useEffect } from 'react';
+import { MemoryRouter, useNavigate, type NavigateFunction } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../Sidebar', () => ({ Sidebar: () => null }));
@@ -26,7 +27,7 @@ vi.mock('../../features/compare/CompareView', async () => {
 });
 
 import { Layout } from '../Layout';
-import { closeCompare, openCompareWithArticle } from '../../../hooks/useCompare';
+import { closeCompare, getCompareState, openCompareWithArticle } from '../../../hooks/useCompare';
 
 const ARTICLE = {
   article: { article_text: 'Testo.', norma_data: { tipo_atto: 'codice civile', numero_articolo: '2043' } },
@@ -59,5 +60,20 @@ describe('Layout — the comparison', () => {
     // Closed, it stays mounted as before (CompareView draws nothing while closed, and keeps its full-screen choice).
     act(() => { closeCompare(); });
     expect(screen.getByText('Il confronto')).toBeInTheDocument();
+  });
+
+  it('closes on a change of page (⌘D under it, for one), not on a change of the search', () => {
+    const steer: { navigate: NavigateFunction } = { navigate: () => {} };
+    function Steer() {
+      const navigate = useNavigate();
+      useEffect(() => { steer.navigate = navigate; }, [navigate]);
+      return null;
+    }
+    render(<MemoryRouter initialEntries={['/']}><Layout /><Steer /></MemoryRouter>);
+    act(() => { openCompareWithArticle(ARTICLE); });
+    act(() => { steer.navigate('/?norma=x'); });
+    expect(getCompareState().isOpen).toBe(true);
+    act(() => { steer.navigate('/pratiche'); });
+    expect(getCompareState().isOpen).toBe(false);
   });
 });

@@ -30,7 +30,7 @@ import { GlobalSearch } from '../features/search/GlobalSearch';
 import { OfflineStrip } from '../../features/problems/OfflineStrip';
 import { SearchField } from '../features/search/SearchField';
 import { closeFindWindow, isWorkspaceCovered, toggleFindWindow } from '../../utils/findWindowControl';
-import { closeCompare, forgetCompareOpened, useCompare, useCompareOpened } from '../../hooks/useCompare';
+import { closeCompare, closeCompareForNavigation, forgetCompareOpened, useCompare, useCompareOpened } from '../../hooks/useCompare';
 import { useTour } from '../../hooks/useTour';
 import { useResolvedTheme } from '../../hooks/useResolvedTheme';
 import { WelcomeGuide } from '../../features/welcome/WelcomeGuide';
@@ -140,6 +140,13 @@ export function Layout() {
   const location = useLocation();
   const { pathname, search } = location;
   const onSearchPage = pathname === '/';
+  // A change of page closes the comparison (⌘D under it, for one): it never stays open over another page.
+  const pageOfCompare = useRef(pathname);
+  useEffect(() => {
+    if (pageOfCompare.current === pathname) return;
+    pageOfCompare.current = pathname;
+    closeCompareForNavigation();
+  }, [pathname]);
   const slidePage = pathname === SETTINGS_PATH ? 'impostazioni' : /^\/admin(\/|$)/.test(pathname) ? 'admin' : 'app';
   const notificationRoom = stackRoomStore((s) => s.room);
   // The search page's field sits above its content, outside the scroller, so it is always on screen
