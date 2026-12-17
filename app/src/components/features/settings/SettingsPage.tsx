@@ -12,7 +12,7 @@ import { Button } from '../../ui/Button';
 import { Input } from '../../ui/Input';
 import { SegmentedTabs } from '../../ui/SegmentedTabs';
 import { Switch } from '../../ui/Switch';
-import { CARD_RADIUS, CONTROL_BORDER } from '../../ui/controlStyles';
+import { CARD_RADIUS, CONTROL_BORDER, DANGER_QUIET } from '../../ui/controlStyles';
 import { PageFrame } from '../../layout/PageFrame';
 import { accountService } from '../../../services/accountService';
 import { ConnectedAppsSection } from '../../../features/connections/ConnectedAppsSection';
@@ -35,6 +35,7 @@ import { RemoveContributions } from './RemoveContributions';
 import { ArchiveSection } from './ArchiveSection';
 import { ReportProblemSection } from './ReportProblemSection';
 import { SessionsSection } from './SessionsSection';
+import { WipeComputerSection } from './WipeComputerSection';
 import { useWorkStatus, useWorkStatusFailed } from '../work/useWorkStatus';
 import { ReadError } from '../work/WorkRegisterParts';
 import { retryWorkStatus } from '../work/workStore';
@@ -73,7 +74,6 @@ interface VersionInfo {
 // An anchor scrolled to stops under the phone's bar (the scroller's `scroll-padding-top`) with the page's air.
 const PART = 'scroll-mt-4';
 /** «Elimina l’account…»: a quiet button in the red of danger (a functional colour). */
-const DANGER_QUIET = 'w-full text-red-700 hover:bg-red-50 hover:text-red-800 dark:text-red-300 dark:hover:bg-red-950/30 dark:hover:text-red-200';
 
 /** A part of the page: its anchor (`#dati`) and what it holds. */
 function Part({ id, children }: { id: SettingsSection; children: ReactNode }) {
@@ -563,6 +563,8 @@ export function SettingsPage() {
                         </>
                         )}
                         {accountMessage && <p role="status" className="text-xs text-slate-500">{accountMessage}</p>}
+                        {/* T201: at the foot, apart from the rest; the app's alone. */}
+                        {inDesktopApp && <WipeComputerSection onExport={() => void handleExportAccount()} exportBusy={accountBusy} />}
                     </div>
                 </div>
 
