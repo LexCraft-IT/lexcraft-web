@@ -38,6 +38,7 @@ import { L24, article } from '../../../utils/__fixtures__/savedWorkspaces';
 import { besideRefFor, practiceArticleKey } from '../../../utils/practice';
 import { ReadingRow } from './ReadingRow';
 import { openPracticeWindow } from './practiceSwitch';
+import { _resetPanelClosedForTests } from '../../../spike/variante';
 
 const s = () => appStore.getState();
 const row = () => (
@@ -178,5 +179,23 @@ describe('«Apri accanto»: one panel for the windows beside (ramo banco)', () =
     expect(screen.getByTestId('reading-row')).toContainElement(panels[0] as HTMLElement);
     expect(panel()).toContainElement(panels[0] as HTMLElement);
     Reflect.deleteProperty(document, 'startViewTransition');
+  });
+
+  it('«A margine» in a window closes the shared panel, its room to the windows, ⌘. too; the choice is remembered (17/12)', () => {
+    setup();
+    render(row());
+    const toggles = () => windows().map((w) => within(w).queryByRole('button', { name: 'A margine' }));
+    expect(toggles().every(Boolean)).toBe(true);
+    expect(screen.getByTestId('reading-row-panel')).toBeInTheDocument();
+    fireEvent.click(toggles()[0]!);
+    expect(screen.queryByTestId('reading-row-panel')).toBeNull();
+    for (const t of toggles()) expect(t).toHaveAttribute('aria-pressed', 'false');
+    expect(window.localStorage.getItem('lexcraft:a-margine-chiuso')).toBe('1');
+    // A page loaded again reads it.
+    act(() => _resetPanelClosedForTests());
+    expect(screen.queryByTestId('reading-row-panel')).toBeNull();
+    fireEvent.keyDown(window, { key: '.', metaKey: true });
+    expect(screen.getByTestId('reading-row-panel')).toBeInTheDocument();
+    expect(window.localStorage.getItem('lexcraft:a-margine-chiuso')).toBeNull();
   });
 });

@@ -11,7 +11,7 @@ import { FOCUS_BUTTON_CLEARANCE } from '../../layout/PageFrame';
 import { INDEX_WIDTH, MIN_WINDOW_WIDTH, RAIL_WIDTH, WINDOW_GAP, bancoPanelWidth, stripWidth, windowSizes } from './besideLayout';
 import { WindowStrip } from './WindowStrip';
 import { WindowPanelContext, type WindowPanel } from './windowPanel';
-import { useVariante } from '../../../spike/variante';
+import { usePanelClosed, useVariante } from '../../../spike/variante';
 import { useIsDesktop } from '../../../hooks/useIsDesktop';
 import { useHostDossier } from './readingHost';
 import { PracticeTable, type PracticeTableProps } from './PracticeTable';
@@ -133,7 +133,9 @@ export function ReadingRow(props: Omit<PracticeTableProps, 'layout' | 'concealed
   const need = Math.max(1, Math.min(count, 2));
   const indexOpen = indexChoice ?? stripWidth(width, true) >= need * MIN_WINDOW_WIDTH + (need - 1) * WINDOW_GAP;
   const withIndex = !banco && reading;
-  const panelWidth = banco && reading ? bancoPanelWidth(width, articleIds.length > 0, count) : 0;
+  // «A margine» closed (the windows' switch, ⌘.): no shared panel, its room to the windows.
+  const [marginClosed] = usePanelClosed();
+  const panelWidth = banco && reading && !marginClosed ? bancoPanelWidth(width, articleIds.length > 0, count) : 0;
   const sizes = windowSizes(stripWidth(width, indexOpen, withIndex) - panelWidth, count);
   const windowPanel = useMemo<WindowPanel | null>(
     () => (banco && reading ? { host: panelWidth > 0 ? panelHost : null, activeId, activate } : null),

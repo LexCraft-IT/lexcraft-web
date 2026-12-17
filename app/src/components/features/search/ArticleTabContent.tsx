@@ -839,6 +839,10 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     const marginPanel = variante === 'b' && (isBeside ? panelHost !== null : headSlots !== null || !desktop);
     // Beside the text and the reader's to close: the sheet on a wide window.
     const marginBeside = marginPanel && !isBeside && desktop && wide && headSlots !== null;
+    // A window of the table (variant B, a computer): its margin is the row's shared panel, which the same switch closes
+    // and opens (Guglielmo, 17/12: the article's margin beside a decision takes room the decision wants).
+    const windowMargin = isBeside && variante === 'b' && desktop && windowPanel !== null;
+    const marginSwitch = marginBeside || windowMargin;
     // In sight beside the text (or in a window's shared place): there a note is written, and a sign's notes are read,
     // in the margin. Under the text the margin is a screen away: the note's editor and the block's sheet stay where
     // the words are, as they were.
@@ -848,22 +852,24 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     /** A voice asked for from elsewhere (a sign in the text, a tool, an entry of «⋯»): open, in view, its column there. */
     const revealVoice = useCallback((id: string) => {
         toggleVoice(id, true);
-        if (marginBeside) setPanelClosed(false);
+        if (marginSwitch) setPanelClosed(false);
         requestAnimationFrame(() => {
             (panelHost ?? articleRootRef.current)?.querySelector<HTMLElement>(`[data-margin-voice="${id}"]`)?.scrollIntoView({ block: 'nearest' });
         });
         // `setPanelClosed` only sets the shared state: the one of this render is as good as any.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [toggleVoice, marginBeside, panelHost]);
+    }, [toggleVoice, marginSwitch, panelHost]);
     /** The column closed and opened again (the bar's switch, ⌘.). Closed with the focus inside it (a note being
      *  written, which stays), the focus goes to the switch: never to the page. */
     const toggleMargin = () => {
         const root = articleRootRef.current;
-        const inside = !panelClosed && !!root?.querySelector('aside[data-panel]')?.contains(document.activeElement);
+        // The column is the window's shared panel when it has one, else the aside in the reader.
+        const column = panelHost ?? root?.querySelector('aside[data-panel]');
+        const inside = !panelClosed && !!column?.contains(document.activeElement);
         setPanelClosed(!panelClosed);
         if (inside) root?.querySelector<HTMLElement>('[data-margin-switch]')?.focus({ preventScroll: true });
     };
-    useMarginShortcut(marginBeside, toggleMargin);
+    useMarginShortcut(marginSwitch, toggleMargin);
     // «Giurisprudenza»: the voice says what there is and opens the whole index under the text, in the text's column.
     // Opened or closed from either place, it is remembered for the host, as the section remembers itself.
     const [caseLawOpen, setCaseLawOpenState] = useState(() => caseLawLeftOpen(originTabId ?? tabId));
@@ -1334,7 +1340,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 compact={isBeside}
                 marginInTabs={marginPanel}
                 rowItems={rowItems}
-                margin={marginBeside ? { shown: !panelClosed, onToggle: toggleMargin } : undefined}
+                margin={marginSwitch ? { shown: !panelClosed, onToggle: toggleMargin } : undefined}
                 onOpenCopyModal={() => openSpace('copy')}
                 onOpenDossier={hostDossier
                     ? () => addToThisDossier(hostDossier.id, { norma: norma_data }, showToast)
