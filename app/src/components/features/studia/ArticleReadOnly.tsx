@@ -106,7 +106,7 @@ export function ArticleReadOnly({ norma, showToast, failure }: ArticleReadOnlyPr
 
   return (
     <div>
-      {display?.banner && <VersionBanner banner={display.banner} variant={display.textVisible ? 'banner' : 'state'} />}
+      {display?.banner && <VersionBanner banner={display.banner} variant={display.textVisible ? 'banner' : 'state'} rulingLinks={{}} />}
       {(display?.textVisible ?? true) && (
         <ArticleBody
           contentRef={contentRef}
@@ -125,6 +125,7 @@ export function ArticleReadOnly({ norma, showToast, failure }: ArticleReadOnlyPr
           paragraphs={getUpdateNoteParagraphs(rawText, structure.notes[openNote.id])}
           anchorEl={openNote.anchorEl}
           onClose={closeNote}
+          rulingLinks={{}}
         />
       )}
     </div>

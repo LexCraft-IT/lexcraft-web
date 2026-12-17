@@ -138,6 +138,19 @@ describe('the judgments a banner names are links (T202)', () => {
     expect(pieces).toEqual(['sent. n. 126/1968', 'sent. n. 7/2015']);
   });
 
+  it('two judgments with one name are two links, in order; a year the reader cannot open stays text', () => {
+    const banner = struckDownBanner({ intero: false, pronunce: [
+      { nota: '1', tipo: 'sentenza', numero: '3', anno: '2001', commi: null, parziale: true, diretta: false },
+      { nota: '2', tipo: 'sentenza', numero: '3', anno: '2001', commi: null, parziale: true, diretta: false },
+      { nota: '3', tipo: 'sentenza', numero: '4', anno: '1950', commi: null, parziale: true, diretta: false },
+    ] });
+    expect(banner.kind).toBe('related_rulings');
+    expect(banner.rulings?.map((r) => r.text)).toEqual(['sent. n. 3/2001', 'sent. n. 3/2001']);
+    const pieces = bannerPieces(banner.body, banner.rulings);
+    expect(pieces.filter((p) => p.ruling)).toHaveLength(2);
+    expect(pieces.map((p) => p.text).join('')).toBe(banner.body);
+  });
+
   it('a judgment without its number or its year stays text', () => {
     const banner = struckDownBanner({ intero: true, pronunce: [
       { nota: '1', tipo: 'sentenza', numero: null, anno: null, commi: null, parziale: false },

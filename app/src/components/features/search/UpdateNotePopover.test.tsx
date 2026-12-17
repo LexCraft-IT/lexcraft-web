@@ -57,7 +57,7 @@ describe('UpdateNotePopover — the decisions a note cites (T202)', () => {
     render(
       <MemoryRouter initialEntries={['/dossier']}>
         <Routes>
-          <Route path="/dossier" element={<UpdateNotePopover noteId="71" paragraphs={paragraphs} anchorEl={anchor} onClose={onClose} />} />
+          <Route path="/dossier" element={<UpdateNotePopover noteId="71" paragraphs={paragraphs} anchorEl={anchor} onClose={onClose} rulingLinks={{}} />} />
           <Route path="/sentenze/:corte/:numero/:anno" element={<p>pagina della sentenza</p>} />
         </Routes>
       </MemoryRouter>,
@@ -82,6 +82,24 @@ describe('UpdateNotePopover — the decisions a note cites (T202)', () => {
   it('a decision named without its year stays text', () => {
     setupRouted(['La Corte costituzionale con sentenza n. 253 ha dichiarato.']);
     expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('a decision written with two years stays text: the Court numbers by the year of deposit', () => {
+    const note = 'La Corte costituzionale con sentenza 4 dicembre 2013 - 13 gennaio 2014, n. 1 ha dichiarato.';
+    setupRouted([note]);
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(decisionPieces(note).map((p) => p.text).join('')).toBe(note);
+  });
+
+  it('a decision the reader cannot open stays text', () => {
+    setupRouted(['La Corte costituzionale con sentenza 3 marzo 2099, n. 5 ha dichiarato.']);
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('draws no link where the caller does not say where it opens (Study Mode, the comparison)', () => {
+    setup([NOTE_71]);
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.getByText(NOTE_71)).toBeInTheDocument();
   });
 
   it('cuts a paragraph into pieces that are the paragraph itself', () => {

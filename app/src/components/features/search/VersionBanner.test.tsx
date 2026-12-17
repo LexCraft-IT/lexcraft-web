@@ -219,7 +219,7 @@ describe('VersionBanner — the judgments it names (T202)', () => {
         const banner = struckDownBanner({ intero: false, pronunce: [
             { nota: '71', tipo: 'sentenza', numero: '253', anno: '1994', commi: null, parziale: true, diretta: false },
         ] });
-        render(<MemoryRouter><VersionBanner banner={banner} /></MemoryRouter>);
+        render(<MemoryRouter><VersionBanner banner={banner} rulingLinks={{}} /></MemoryRouter>);
         const link = screen.getByRole('link', { name: 'sent. n. 253/1994' });
         expect(link).toHaveAttribute('href', '/sentenze/corte-costituzionale/253/1994');
         expect(link.closest('p')).toHaveTextContent(banner.body, { normalizeWhitespace: false });
@@ -228,6 +228,15 @@ describe('VersionBanner — the judgments it names (T202)', () => {
     it('a judgment without its year is no link', () => {
         const banner = struckDownBanner({ intero: false, pronunce: [
             { nota: '9', tipo: 'sentenza', numero: '12', anno: null, commi: null, parziale: true, diretta: false },
+        ] });
+        render(<MemoryRouter><VersionBanner banner={banner} rulingLinks={{}} /></MemoryRouter>);
+        expect(screen.queryByRole('link')).toBeNull();
+        expect(screen.getByText(banner.body)).toBeInTheDocument();
+    });
+
+    it('draws no link where the caller does not say where it opens (the comparison)', () => {
+        const banner = struckDownBanner({ intero: false, pronunce: [
+            { nota: '71', tipo: 'sentenza', numero: '253', anno: '1994', commi: null, parziale: true, diretta: false },
         ] });
         render(<MemoryRouter><VersionBanner banner={banner} /></MemoryRouter>);
         expect(screen.queryByRole('link')).toBeNull();

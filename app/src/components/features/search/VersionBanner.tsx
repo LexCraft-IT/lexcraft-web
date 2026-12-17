@@ -38,7 +38,8 @@ interface VersionBannerProps {
     onAction?: (action: BannerAction) => void;
     /** `state`: it stands where the text would be (an article that did not exist yet). */
     variant?: 'banner' | 'state';
-    /** Where a ruling the banner names opens (`DecisionLink`): beside this reading, with the way back to it. */
+    /** Where a ruling the banner names opens (`DecisionLink`): beside this reading, with the way back to it. Absent, the
+     *  rulings stay text: inside an overlay (the comparison) a decision would open behind it. */
     rulingLinks?: { besideId?: string; backEntry?: ReadingBackEntry };
 }
 
@@ -63,7 +64,7 @@ export function VersionBanner({ banner, onAction, variant = 'banner', rulingLink
             <div className="min-w-0 space-y-1.5">
                 {banner.title && <p className="font-semibold">{banner.title}</p>}
                 <p className="leading-relaxed">
-                    {bannerPieces(banner.body, banner.rulings).map((piece, i) => (piece.ruling ? (
+                    {bannerPieces(banner.body, rulingLinks ? banner.rulings : undefined).map((piece, i) => (piece.ruling ? (
                         <DecisionLink
                             key={i}
                             to={piece.ruling.to}

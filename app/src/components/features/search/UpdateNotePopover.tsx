@@ -15,7 +15,7 @@ import { X } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { Z_INDEX } from '../../../constants/zIndex';
 import { IconButton } from '../../ui/IconButton';
-import { decisionPieces } from '../../../utils/decisionPieces';
+import { decisionPieces, type DecisionPiece } from '../../../utils/decisionPieces';
 import type { ReadingBackEntry } from '../../../utils/readingBackStack';
 import { DecisionLink } from '../decisions/DecisionLink';
 
@@ -28,10 +28,10 @@ export interface UpdateNotePopoverProps {
     onClose: () => void;
     /** Where it is portalled, when not the body: inside a modal dialog (the comparison), so it stays in it. */
     portalRoot?: RefObject<HTMLElement | null> | null;
-    /** Where a decision the note cites opens (`DecisionLink`): beside this reading, with the way back to it. */
+    /** Where a decision the note cites opens (`DecisionLink`): beside this reading, with the way back to it. Absent, the
+     *  decisions stay text: over the comparison or Study Mode a decision would open behind them. */
     rulingLinks?: { besideId?: string; backEntry?: ReadingBackEntry };
 }
-
 
 /**
  * A Normattiva update note ("AGGIORNAMENTO (119)"), opened from its reference
@@ -95,7 +95,7 @@ export function UpdateNotePopover({ noteId, paragraphs, anchorEl, onClose, porta
                             {paragraphs.length > 0 ? (
                                 paragraphs.map((paragraph, i) => (
                                     <p key={i}>
-                                        {decisionPieces(paragraph).map((piece, k) => (piece.to ? (
+                                        {(rulingLinks ? decisionPieces(paragraph) : [{ text: paragraph }]).map((piece: DecisionPiece, k) => (piece.to ? (
                                             // at once: a preview over this panel would close it, and the link with it
                                             <DecisionLink
                                                 key={k}

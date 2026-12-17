@@ -8,6 +8,7 @@
  * Everything here stands beside the text, never inside it (root CLAUDE.md, rule 23).
  */
 import type { ArticleValidity, Unconstitutionality, UnconstitutionalRuling } from '../types';
+import { linkableDecisionPath } from './decisionLinks';
 import type { BannerRuling, VersionBanner, VersionChip, VersionDisplay } from './versionDisplay';
 
 /** «sent. n. 126/1968», «ord. n. 5/2001», «sentenza» when the note gives no number. */
@@ -25,7 +26,9 @@ const WHOLE_NUMBER = /^[1-9]\d{0,3}$/;
  */
 function rulingLink(ruling: UnconstitutionalRuling): BannerRuling | null {
   if (!ruling.numero || !ruling.anno || !WHOLE_NUMBER.test(ruling.numero) || !/^\d{4}$/.test(ruling.anno)) return null;
-  return { text: rulingName(ruling), to: { corte: 'corte_costituzionale', numero: Number(ruling.numero), anno: Number(ruling.anno) } };
+  const to = { corte: 'corte_costituzionale', numero: Number(ruling.numero), anno: Number(ruling.anno) };
+  // a year the reader cannot open (before 1956, ahead of today) would draw a link that goes nowhere
+  return linkableDecisionPath(to) === null ? null : { text: rulingName(ruling), to };
 }
 
 /** The links of the judgments a banner names, in the order its body names them. */
