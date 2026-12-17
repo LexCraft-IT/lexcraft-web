@@ -35,6 +35,29 @@ interface CitationPreviewPopupProps {
   onMouseLeave?: () => void;
 }
 
+const CONTEXT_ACT_LINE = 'Il testo non nomina l’atto: è quello che stai leggendo.';
+
+/**
+ * What the preview says of a citation whose act the text does not write beside its article: one line per rule of the
+ * core's contract (`deduced_rules`), and for an old link with `fromContext` and no rule the line it always had. A rule
+ * this app does not know yet says only that the act was deduced.
+ */
+const DEDUCED_LINES: Record<string, string> = {
+  context_act: CONTEXT_ACT_LINE,
+  ivi: 'Il testo rinvia all’atto citato poco prima (“ivi”).',
+  same_act: 'Il testo non ripete l’atto: è quello citato poco prima.',
+  same_article: 'L’articolo è già citato prima nel testo, con il suo atto.',
+  definition: 'L’atto è quello che il testo ha definito prima.',
+  single_act: 'L’atto è l’unico di quel tipo citato prima nel testo.',
+};
+const UNKNOWN_RULE_LINE = 'L’atto non è scritto accanto all’articolo: è dedotto dal testo.';
+
+function deducedLine(citation: ParsedCitationData | null): string | null {
+  if (!citation?.fromContext && !citation?.deducedRule) return null;
+  if (!citation.deducedRule) return CONTEXT_ACT_LINE;
+  return DEDUCED_LINES[citation.deducedRule] ?? UNKNOWN_RULE_LINE;
+}
+
 /**
  * The cited article's first lines by the citation. Without `onOpen` a pure tooltip (LC142, L-74); with it, the dialog a
  * click opens, with «Apri accanto».
@@ -58,6 +81,7 @@ export function CitationPreviewPopup({
   const returnFocus = useRef(true);
   const shown = isVisible && Boolean(citation);
   const isDialog = Boolean(onOpen);
+  const deducedNote = deducedLine(citation);
 
   // A dialog: the focus to «Apri accanto» as it shows, a press outside it (and off its citation) closes it.
   useEffect(() => {
@@ -125,10 +149,8 @@ export function CitationPreviewPopup({
         </Button>
       ) : undefined}
     >
-      {citation?.fromContext && (
-        <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
-          Il testo non nomina l’atto: è quello che stai leggendo.
-        </p>
+      {deducedNote && (
+        <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">{deducedNote}</p>
       )}
 
       {isLoading && (

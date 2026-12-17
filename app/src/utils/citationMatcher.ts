@@ -43,6 +43,8 @@ export interface ParsedCitationData {
   following?: boolean;
   /** The act is the one being read, given by the core's rule and not written beside the article (`utils/citationSpans.ts`). */
   fromContext?: boolean;
+  /** The core's rule that gave a deduced act (`context_act`, `ivi`, `same_act`…): the preview says in a line how it was read. */
+  deducedRule?: string;
 }
 
 // Mappa abbreviazioni → tipo atto normalizzato

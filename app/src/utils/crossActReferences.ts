@@ -1,4 +1,4 @@
-import { extractCitations, formatCitationLabel, htmlBeforeNotes, type ParsedCitationData } from './citationMatcher';
+import { extractCitations, formatCitationLabel, generateCacheKey, htmlBeforeNotes, type ParsedCitationData } from './citationMatcher';
 
 /** The act being read, as the citation matcher takes it (a subset of `NormaVisitata`). */
 interface ActBeingRead {
@@ -34,8 +34,26 @@ function inSameAct(citation: ParsedCitationData, act: ActBeingRead): boolean {
  * apart only what names another act is certain.
  */
 export function crossActReferences(html: string, act: ActBeingRead): CrossActReference[] {
+  return collect(extractCitations(htmlBeforeNotes(html), act).map(({ parsed, cacheKey }) => ({ parsed, cacheKey })), act);
+}
+
+/**
+ * The same list when citex read the whole text (`citationMarks`' `whole`): the links of the text are the marks', so the
+ * list is made of them, not of a second reading. A reference citex held back has no link and no entry; one only citex
+ * saw has both; and the key is the one the link carries. `notes`: where the update notes begin, left out as above.
+ */
+export function crossActReferencesOfLinks(
+  links: ReadonlyArray<{ start: number; parsed: ParsedCitationData }>, act: ActBeingRead, notes: number | null,
+): CrossActReference[] {
+  return collect(
+    links.filter((link) => notes === null || link.start < notes).map(({ parsed }) => ({ parsed, cacheKey: generateCacheKey(parsed) })),
+    act,
+  );
+}
+
+function collect(citations: Array<{ parsed: ParsedCitationData; cacheKey: string }>, act: ActBeingRead): CrossActReference[] {
   const found = new Map<string, CrossActReference>();
-  for (const { parsed, cacheKey } of extractCitations(htmlBeforeNotes(html), act)) {
+  for (const { parsed, cacheKey } of citations) {
     if (inSameAct(parsed, act)) continue;
     const entry = found.get(cacheKey);
     if (entry) entry.count += 1;
