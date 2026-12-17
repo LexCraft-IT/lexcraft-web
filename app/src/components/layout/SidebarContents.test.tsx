@@ -24,11 +24,20 @@ vi.mock('../../services/corsiService', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../services/corsiService')>()),
   corsiService: { list: services.courses },
 }));
+const undo = vi.hoisted(() => ({ close: vi.fn() }));
+vi.mock('../features/practice/practiceUndo', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../features/practice/practiceUndo')>()),
+  closePracticeWithUndo: undo.close,
+}));
 const switches = vi.hoisted(() => ({ courses: 'on', traces: 'on' }));
 vi.mock('../features/studia/corsi/coursesSwitch', () => ({ useCoursesSwitch: () => switches.courses }));
 vi.mock('../features/studia/tracce/tracesSwitch', () => ({ useTracesSwitch: () => switches.traces }));
 
 import { Sidebar } from './Sidebar';
+import { act, fireEvent } from '@testing-library/react';
+import { useLocation } from 'react-router-dom';
+import { appStore } from '../../store/useAppStore';
+import type { Practice } from '../../utils/practice';
 import { sectionStore } from '../../features/sections/useSection';
 import { _resetSidebarReadsForTests } from './sidebarReads';
 import { workStore } from '../features/work/workStore';
@@ -188,5 +197,66 @@ describe('the web bar\'s Learn (T200)', () => {
     bar('/learn/ripasso');
     expect(await screen.findByText('Le simulazioni non si leggono ora.')).toBeInTheDocument();
     expect(screen.queryByText('Nessuna simulazione')).toBeNull();
+  });
+});
+
+// T200: «Letture aperte», the reading tables open in this browser, at the top of the web bar.
+describe('the web bar\'s «Letture aperte» (T200)', () => {
+  const article = (n: string) => ({ article_text: `Art. ${n}`, norma_data: { tipo_atto: 'codice civile', numero_articolo: n, versione: 'vigente' } });
+  const table = (id: string, label: string, articles: string[]): Practice => ({
+    id, label, labelIsCustom: false, beside: [], decisions: [],
+    acts: [{ id: `${id}-act`, key: 'codice civile', norma: { tipo_atto: 'codice civile' }, articles: articles.map(article), isCollapsed: false }],
+  } as unknown as Practice);
+  function Where() {
+    return <span data-testid="where">{useLocation().pathname}</span>;
+  }
+  const at = (path: string, layout: SidebarLayout = 'wide') => render(
+    <MemoryRouter initialEntries={[path]}>
+      <Where />
+      <Sidebar theme="light" isOpen layout={layout} serviceHealth={health} {...handlers} />
+    </MemoryRouter>,
+  );
+
+  beforeEach(() => {
+    undo.close.mockReset();
+    sectionStore.setState({ section: 'forum' });
+    appStore.setState({ practices: [table('p1', 'Ricerca del 16 dicembre', ['2043', '2059']), table('p2', 'Ricerca del 17 dicembre', ['1453'])], activePracticeId: 'p2' });
+  });
+  afterEach(() => appStore.setState({ practices: [], activePracticeId: null }));
+
+  it('lists the open tables with the act and the count of articles, over the sections; none, not drawn', () => {
+    at('/forum');
+    const readings = screen.getByRole('group', { name: 'Letture aperte' });
+    expect(within(readings).getAllByRole('button', { name: /^Apri/ }).map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Apri Ricerca del 16 dicembre, Codice civile · 2 articoli',
+      'Apri Ricerca del 17 dicembre, Codice civile · 1 articolo',
+    ]);
+    expect(readings.compareDocumentPosition(screen.getByRole('group', { name: 'Sezioni' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    act(() => appStore.setState({ practices: [], activePracticeId: null }));
+    expect(screen.queryByRole('group', { name: 'Letture aperte' })).toBeNull();
+  });
+
+  it('opens a table again on the search page, and closes one with «Annulla» (the ×)', () => {
+    at('/forum');
+    fireEvent.click(screen.getByRole('button', { name: /^Apri Ricerca del 16 dicembre/ }));
+    expect(appStore.getState().activePracticeId).toBe('p1');
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/$/);
+    expect(handlers.closeMobile).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Chiudi il tavolo: Ricerca del 17 dicembre' }));
+    expect(undo.close).toHaveBeenCalledWith('p2');
+  });
+
+  it('marks the table on screen, on the search page only', () => {
+    at('/');
+    expect(screen.getByRole('button', { name: /^Apri Ricerca del 17 dicembre/ })).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('button', { name: /^Apri Ricerca del 16 dicembre/ })).not.toHaveAttribute('aria-current');
+  });
+
+  it('is not drawn in the rail nor in the app', () => {
+    at('/forum', 'rail').unmount();
+    expect(screen.queryByRole('group', { name: 'Letture aperte' })).toBeNull();
+    surface.inApp = true;
+    at('/pratiche');
+    expect(screen.queryByRole('group', { name: 'Letture aperte' })).toBeNull();
   });
 });

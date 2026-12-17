@@ -25,7 +25,7 @@ import { LexCraftLogo } from '../ui/LexCraftLogo';
 import type { SidebarLayout } from './sidebarWidth';
 import { CountBadge, NavGroup, NavItem, SidebarTooltip } from './SidebarNav';
 import { SIDEBAR_SMALL_TEXT, SIDEBAR_TOGGLE_TEXT, useSidebarLabel } from './sidebarText';
-import { ForumFollowed, LearnCourses, LearnSimulations } from './SidebarContents';
+import { ForumFollowed, LearnCourses, LearnSimulations, OpenReadings } from './SidebarContents';
 import { useReviewLine } from './sidebarReads';
 import { plannerStore } from '../features/planner/plannerStore';
 import { useAppStore } from '../../store/useAppStore';
@@ -383,6 +383,9 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
           side padding, so a 44 px control in the 64 px rail sits where it sits in the wide bar. */}
       {/* LC21: with words the sections are a row of tabs under the logo (the prototype of 12 November); the rail, which four
           words would not fit, keeps the one button and its menu. */}
+      {/* T200: the reading tables open in this browser, small, at the top of the web's bar (with words only). */}
+      {!inApp && <OpenReadings layout={layout} onNavigate={closeMobile} />}
+
       {/* Not in the desktop app, which is Work alone (G-788). */}
       {!inApp && (
         <div id="tour-section-switcher" className={cn("flex items-center", words ? "px-3 pb-3 pt-1" : "px-2.5 pt-1.5 pb-2 lg:p-0 lg:px-2.5 lg:h-16 border-b border-slate-100 dark:border-slate-800/50")}>

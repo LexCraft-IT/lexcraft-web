@@ -665,7 +665,8 @@ what follows describes the app's Work and the history before; on the web, with w
 contents, `components/layout/SidebarContents.tsx`: in the Forum «Discussioni che segui» — the reader's own and those
 replied to, from the Community's feed with `mine` and `participated` — over «Aree»; in Learn the cards due under «Oggi»,
 «Percorsi in corso» and «Simulazioni d'esame», the courses' final exams and the essays kept in this browser; their reads
-are shared by the two copies of the bar, `sidebarReads.ts`): the Corpus entries over every section but Work — «Ricerca»
+are shared by the two copies of the bar, `sidebarReads.ts`; at the top, over the sections, «Letture aperte»: the reading
+tables open in this browser, a press opens one again on the search page, its × closes it with «Annulla»): the Corpus entries over every section but Work — «Ricerca»
   (a link to `/` that puts the cursor on the search page's field, `focusSearchField({ focus: true })`, with no
   window over it — the owner, 13 Oct 2026; the first key typed opens the search menu with it; its hover label
   carries ⌘K, the palette; the quick norms' dot sits under it;
