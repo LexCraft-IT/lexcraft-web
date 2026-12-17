@@ -126,7 +126,8 @@ describe('«Togli i miei contributi…»', () => {
     app.answer = true;
     draw();
     expect(screen.queryByRole('button', { name: 'Togli i miei contributi…' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /Elimina l’account…/ }));
+    // Nor the account's deletion, which the app has not (T201).
+    expect(screen.queryByRole('button', { name: /Elimina l’account…/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Togli prima i miei contributi…' })).toBeNull();
   });
 });
