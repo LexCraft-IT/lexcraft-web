@@ -116,6 +116,17 @@ describe('a sign-out the server did not confirm', () => {
     expect(localStorage.getItem(LOGOUT_PENDING_KEY)).toBeNull();
   });
 
+  // T201: the desktop app's local server has no sign-out (403 `local_mode`). Kept pending, the sign-out was sent again
+  // at every load, refused every time, and the refusal read as «signed out»: the local profile closed for good.
+  it('is forgotten when the server has no sign-out (the desktop app), and the session is asked for as usual', async () => {
+    localStorage.setItem(LOGOUT_PENDING_KEY, '1');
+    vi.mocked(post).mockRejectedValue({ status: 403, data: { code: 'local_mode' } });
+    vi.mocked(get).mockResolvedValue(alice);
+    await expect(getCurrentUser()).resolves.toEqual(alice);
+    expect(isAuthenticated()).toBe(true);
+    expect(localStorage.getItem(LOGOUT_PENDING_KEY)).toBeNull();
+  });
+
   it('stays pending while the server still cannot be reached', async () => {
     localStorage.setItem(LOGOUT_PENDING_KEY, '1');
     vi.mocked(post).mockRejectedValue(new Error('offline'));
