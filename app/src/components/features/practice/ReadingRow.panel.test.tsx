@@ -181,21 +181,35 @@ describe('«Apri accanto»: one panel for the windows beside (ramo banco)', () =
     Reflect.deleteProperty(document, 'startViewTransition');
   });
 
-  it('«A margine» in a window closes the shared panel, its room to the windows, ⌘. too; the choice is remembered (17/12)', () => {
+  it('«A margine» in a window hides the shared panel, its room to the windows, what it holds kept; ⌘. too; remembered (17/12)', () => {
     setup();
     render(row());
     const toggles = () => windows().map((w) => within(w).queryByRole('button', { name: 'A margine' }));
     expect(toggles().every(Boolean)).toBe(true);
-    expect(screen.getByTestId('reading-row-panel')).toBeInTheDocument();
+    const widthOf = (el: HTMLElement) => parseFloat(el.style.width);
+    const before = windows().map((w) => widthOf(w.closest<HTMLElement>('[style*="width"]') ?? w));
+    expect(panel()).toBeVisible();
     fireEvent.click(toggles()[0]!);
-    expect(screen.queryByTestId('reading-row-panel')).toBeNull();
+    expect(panel()).not.toBeVisible();
+    // Still there, its voices with it: a note being written in it is not lost.
+    expect(panel().querySelector('[data-panel]')).not.toBeNull();
     for (const t of toggles()) expect(t).toHaveAttribute('aria-pressed', 'false');
+    const after = windows().map((w) => widthOf(w.closest<HTMLElement>('[style*="width"]') ?? w));
+    if (before.every(Number.isFinite)) expect(after[0]).toBeGreaterThan(before[0]);
     expect(window.localStorage.getItem('lexcraft:a-margine-chiuso')).toBe('1');
     // A page loaded again reads it.
     act(() => _resetPanelClosedForTests());
-    expect(screen.queryByTestId('reading-row-panel')).toBeNull();
+    expect(panel()).not.toBeVisible();
     fireEvent.keyDown(window, { key: '.', metaKey: true });
-    expect(screen.getByTestId('reading-row-panel')).toBeInTheDocument();
+    expect(panel()).toBeVisible();
     expect(window.localStorage.getItem('lexcraft:a-margine-chiuso')).toBeNull();
+  });
+
+  it('draws no «A margine» in the windows where the row has no room for the panel even open', () => {
+    window.innerWidth = 800;
+    setup();
+    render(row());
+    expect(windows().length).toBeGreaterThan(0);
+    for (const w of windows()) expect(within(w).queryByRole('button', { name: 'A margine' })).toBeNull();
   });
 });

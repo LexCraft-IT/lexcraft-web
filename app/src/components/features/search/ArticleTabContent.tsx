@@ -841,7 +841,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     const marginBeside = marginPanel && !isBeside && desktop && wide && headSlots !== null;
     // A window of the table (variant B, a computer): its margin is the row's shared panel, which the same switch closes
     // and opens (Guglielmo, 17/12: the article's margin beside a decision takes room the decision wants).
-    const windowMargin = isBeside && variante === 'b' && desktop && windowPanel !== null;
+    const windowMargin = isBeside && variante === 'b' && desktop && windowPanel?.room === true;
     const marginSwitch = marginBeside || windowMargin;
     // In sight beside the text (or in a window's shared place): there a note is written, and a sign's notes are read,
     // in the margin. Under the text the margin is a screen away: the note's editor and the block's sheet stay where

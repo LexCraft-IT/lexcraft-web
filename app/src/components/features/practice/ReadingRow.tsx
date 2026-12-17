@@ -135,11 +135,13 @@ export function ReadingRow(props: Omit<PracticeTableProps, 'layout' | 'concealed
   const withIndex = !banco && reading;
   // «A margine» closed (the windows' switch, ⌘.): no shared panel, its room to the windows.
   const [marginClosed] = usePanelClosed();
-  const panelWidth = banco && reading && !marginClosed ? bancoPanelWidth(width, articleIds.length > 0, count) : 0;
+  // The panel's width as it would be open: the room it has; closed, it keeps its place in the tree, hidden, at no width.
+  const panelRoom = banco && reading ? bancoPanelWidth(width, articleIds.length > 0, count) : 0;
+  const panelWidth = marginClosed ? 0 : panelRoom;
   const sizes = windowSizes(stripWidth(width, indexOpen, withIndex) - panelWidth, count);
   const windowPanel = useMemo<WindowPanel | null>(
-    () => (banco && reading ? { host: panelWidth > 0 ? panelHost : null, activeId, activate } : null),
-    [banco, reading, panelWidth, panelHost, activeId, activate],
+    () => (banco && reading ? { host: panelRoom > 0 ? panelHost : null, room: panelRoom > 0, activeId, activate } : null),
+    [banco, reading, panelRoom, panelHost, activeId, activate],
   );
   useOverviewScroll(rootRef, practice?.id, reading);
 
@@ -288,9 +290,10 @@ export function ReadingRow(props: Omit<PracticeTableProps, 'layout' | 'concealed
           />
         )}
       </WindowPanelContext.Provider>
-      {panelWidth > 0 && (
-        // The shared panel: the active window's article draws its tabs here (`ArticleTabContent`).
-        <div data-testid="reading-row-panel" className={cn(COLUMN_FRAME, 'pl-4')} style={{ width: panelWidth }}>
+      {panelRoom > 0 && (
+        // The shared panel: the active window's article draws its tabs here (`ArticleTabContent`). «A margine» closed:
+        // hidden, its room to the windows, what it holds kept.
+        <div data-testid="reading-row-panel" hidden={marginClosed} className={cn(COLUMN_FRAME, 'pl-4')} style={{ width: panelWidth }}>
           <div data-layout="overview" data-banco-window="" className="h-full min-w-0">
             <section className="practice-act h-full overflow-hidden rounded-lg border shadow-sm border-slate-200 bg-card dark:border-slate-700 dark:bg-slate-800">
               <div ref={setPanelHost} data-reading-row-panel-host="" className="relative h-full overflow-y-auto overscroll-contain px-3 pb-[calc(var(--practice-bar-height,3.75rem)+2.25rem)]" />
