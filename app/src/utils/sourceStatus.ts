@@ -8,13 +8,32 @@
  * Everything here stands beside the text, never inside it (root CLAUDE.md, rule 23).
  */
 import type { ArticleValidity, Unconstitutionality, UnconstitutionalRuling } from '../types';
-import type { VersionBanner, VersionChip, VersionDisplay } from './versionDisplay';
+import { linkableDecisionPath } from './decisionLinks';
+import type { BannerRuling, VersionBanner, VersionChip, VersionDisplay } from './versionDisplay';
 
 /** «sent. n. 126/1968», «ord. n. 5/2001», «sentenza» when the note gives no number. */
 function rulingName(ruling: UnconstitutionalRuling): string {
   const kind = ruling.tipo === 'ordinanza' ? 'ord.' : 'sent.';
   if (!ruling.numero) return ruling.tipo === 'ordinanza' ? 'ordinanza' : 'sentenza';
   return `${kind} n. ${ruling.numero}${ruling.anno ? `/${ruling.anno}` : ''}`;
+}
+
+const WHOLE_NUMBER = /^[1-9]\d{0,3}$/;
+
+/**
+ * A judgment the banner can link: the Court's, with its number and its year as the note wrote them. A judgment
+ * named without either («sentenza») stays text: a link must land on the decision it names (T202).
+ */
+function rulingLink(ruling: UnconstitutionalRuling): BannerRuling | null {
+  if (!ruling.numero || !ruling.anno || !WHOLE_NUMBER.test(ruling.numero) || !/^\d{4}$/.test(ruling.anno)) return null;
+  const to = { corte: 'corte_costituzionale', numero: Number(ruling.numero), anno: Number(ruling.anno) };
+  // a year the reader cannot open (before 1956, ahead of today) would draw a link that goes nowhere
+  return linkableDecisionPath(to) === null ? null : { text: rulingName(ruling), to };
+}
+
+/** The links of the judgments a banner names, in the order its body names them. */
+function rulingLinks(judgments: UnconstitutionalRuling[]): BannerRuling[] {
+  return judgments.map(rulingLink).filter((link): link is BannerRuling => link !== null);
 }
 
 /** «1», «1 e 2», «1, 2 e 3». */
@@ -71,6 +90,7 @@ export function struckDownBanner(struck: Unconstitutionality): VersionBanner {
       body: `Le note di aggiornamento riportano pronunce della Corte costituzionale su disposizioni che incidono su `
         + `questo articolo: ${joined(related.map(rulingPhrase))}. Quali, e con quale effetto, lo dicono le note in fondo al testo.`,
       actions: [],
+      rulings: rulingLinks(related),
     };
   }
   const list = joined(direct.map(rulingPhrase));
@@ -82,6 +102,7 @@ export function struckDownBanner(struck: Unconstitutionality): VersionBanner {
         + `efficacia (art. 136 Cost.); Normattiva lo riporta ancora come testo in vigore.${others}`,
       note: 'Le pronunce sono nelle note di aggiornamento in fondo al testo.',
       actions: [],
+      rulings: rulingLinks([...direct, ...related]),
     };
   }
   return {
@@ -90,6 +111,7 @@ export function struckDownBanner(struck: Unconstitutionality): VersionBanner {
     body: `La Corte costituzionale ne ha dichiarato in parte l’illegittimità: ${list}. Quale parte non si applica `
       + `più lo dicono le note di aggiornamento in fondo al testo.${others}`,
     actions: [],
+    rulings: rulingLinks([...direct, ...related]),
   };
 }
 

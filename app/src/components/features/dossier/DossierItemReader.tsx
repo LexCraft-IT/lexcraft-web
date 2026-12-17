@@ -304,7 +304,7 @@ export function DossierItemReader({ norma, onOpenOnDashboard, showToast, onArtic
 
   return (
     <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-700">
-      {display?.banner && <VersionBanner banner={display.banner} variant={display.textVisible ? 'banner' : 'state'} />}
+      {display?.banner && <VersionBanner banner={display.banner} variant={display.textVisible ? 'banner' : 'state'} rulingLinks={{}} />}
       {/* The source could not be read, so the banner has nothing to say: the day asked for is all there is. */}
       {historical && !display?.banner && (
         <p className="mb-2 text-xs font-medium text-amber-700 dark:text-amber-300">{historicalItemLabel(norma)}</p>
@@ -373,6 +373,7 @@ export function DossierItemReader({ norma, onOpenOnDashboard, showToast, onArtic
           paragraphs={getUpdateNoteParagraphs(rawText, structure.notes[openNote.id])}
           anchorEl={openNote.anchorEl}
           onClose={closeNote}
+          rulingLinks={{}}
         />
       )}
       <BlockAnnotationsSheet

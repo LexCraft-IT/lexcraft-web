@@ -1433,6 +1433,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                         banner={handleCopyLink ? display.banner : { ...display.banner, actions: display.banner.actions.filter((a) => a !== 'copy_link') }}
                         onAction={handleBannerAction}
                         variant={display.textVisible ? 'banner' : 'state'}
+                        rulingLinks={{ besideId: originTabId ?? tabId, backEntry: decisionBackEntry }}
                     />
                 </div>
             )}
@@ -1543,6 +1544,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                     paragraphs={getUpdateNoteParagraphs(article_text || '', structure.notes[openNote.id])}
                     anchorEl={openNote.anchorEl}
                     onClose={closeNote}
+                    rulingLinks={{ besideId: originTabId ?? tabId, backEntry: decisionBackEntry }}
                 />
             )}
 

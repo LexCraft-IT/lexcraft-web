@@ -15,6 +15,9 @@ import { X } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { Z_INDEX } from '../../../constants/zIndex';
 import { IconButton } from '../../ui/IconButton';
+import { decisionPieces, type DecisionPiece } from '../../../utils/decisionPieces';
+import type { ReadingBackEntry } from '../../../utils/readingBackStack';
+import { DecisionLink } from '../decisions/DecisionLink';
 
 export interface UpdateNotePopoverProps {
     noteId: string;
@@ -25,6 +28,9 @@ export interface UpdateNotePopoverProps {
     onClose: () => void;
     /** Where it is portalled, when not the body: inside a modal dialog (the comparison), so it stays in it. */
     portalRoot?: RefObject<HTMLElement | null> | null;
+    /** Where a decision the note cites opens (`DecisionLink`): beside this reading, with the way back to it. Absent, the
+     *  decisions stay text: over the comparison or Study Mode a decision would open behind them. */
+    rulingLinks?: { besideId?: string; backEntry?: ReadingBackEntry };
 }
 
 /**
@@ -33,7 +39,7 @@ export interface UpdateNotePopoverProps {
  * commi below do not move while the reader consults it; Esc or a click
  * outside closes it and focus returns to the reference.
  */
-export function UpdateNotePopover({ noteId, paragraphs, anchorEl, onClose, portalRoot }: UpdateNotePopoverProps) {
+export function UpdateNotePopover({ noteId, paragraphs, anchorEl, onClose, portalRoot, rulingLinks }: UpdateNotePopoverProps) {
     // The anchor goes straight to useFloating so the first frame is already
     // positioned (CLAUDE.md gotcha 13).
     const { refs, floatingStyles, context, placement } = useFloating({
@@ -87,7 +93,24 @@ export function UpdateNotePopover({ noteId, paragraphs, anchorEl, onClose, porta
                         </div>
                         <div className="space-y-2 px-3 py-2.5 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
                             {paragraphs.length > 0 ? (
-                                paragraphs.map((paragraph, i) => <p key={i}>{paragraph}</p>)
+                                paragraphs.map((paragraph, i) => (
+                                    <p key={i}>
+                                        {(rulingLinks ? decisionPieces(paragraph) : [{ text: paragraph }]).map((piece: DecisionPiece, k) => (piece.to ? (
+                                            // at once: a preview over this panel would close it, and the link with it
+                                            <DecisionLink
+                                                key={k}
+                                                to={piece.to}
+                                                besideId={rulingLinks?.besideId}
+                                                backEntry={rulingLinks?.backEntry}
+                                                className="decision-cite"
+                                                opensAtOnce
+                                                onOpened={onClose}
+                                            >
+                                                {piece.text}
+                                            </DecisionLink>
+                                        ) : piece.text))}
+                                    </p>
+                                ))
                             ) : (
                                 <p className="italic text-slate-400">La nota non ha testo nella versione scaricata.</p>
                             )}
