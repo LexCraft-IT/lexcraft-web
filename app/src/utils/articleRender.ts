@@ -23,6 +23,7 @@ import type { Annotation, ArticleComma, Highlight } from '../types';
 import { HIGHLIGHT_STYLES } from './highlightColors';
 import { countAiReview } from './aiReview';
 import type { ArticleStructure, DecorationKind, StructureBlock, TextRange } from './articleStructure';
+import { ONLY_NOTE_REFS_RE } from './articleStructure';
 import {
   groupAnchorsByBlock,
   isOpenProposal,
@@ -392,6 +393,12 @@ const byNesting = (x: Mark, y: Mark): number =>
  * newline renders only between two visible characters; on an edge it is
  * dropped — the block boundary already breaks the line.
  */
+/** Whether the line after the newline at `at` holds only references to update notes. */
+function refsOnlyLineAfter(raw: string, at: number): boolean {
+  const next = raw.indexOf('\n', at + 1);
+  return ONLY_NOTE_REFS_RE.test(raw.slice(at + 1, next === -1 ? raw.length : next));
+}
+
 export function renderSpan(raw: string, start: number, end: number, marks: Mark[], flat: boolean): string {
   const local = marks.filter((m) => m.start < end && m.end > start);
   const cuts = new Set<number>([start, end]);
@@ -427,7 +434,8 @@ export function renderSpan(raw: string, start: number, end: number, marks: Mark[
     for (let k = a; k < b; k++) {
       const c = raw[k];
       if (c === '\n') {
-        if (flat || (k > firstVisible && k < lastVisible)) text += '<br />';
+        // A line of only note references, "((115))", stays on its comma's line (art. 669-terdecies c.p.c.).
+        if (flat || (k > firstVisible && k < lastVisible && !refsOnlyLineAfter(raw, k))) text += '<br />';
       } else if (c === '&') text += '&amp;';
       else if (c === '<') text += '&lt;';
       else if (c === '>') text += '&gt;';

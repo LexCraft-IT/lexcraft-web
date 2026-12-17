@@ -852,6 +852,17 @@
   @apply font-sans text-slate-600 decoration-slate-300 dark:text-slate-400 dark:decoration-slate-700;
 }
 
+/* "((113a))": the source's outer brackets around a call, light and not underlined (an inline-block takes no underline
+   of the call's); the call is "(113a)" (art. 669-terdecies c.p.c.). */
+.vlx-art .vlx-ref .vlx-paren {
+  display: inline-block;
+}
+
+/* Calls the source sets on lines of their own, "((115))" "((116))", drawn on their comma's line: apart by a hair. */
+.vlx-art .vlx-ref + .vlx-ref {
+  margin-inline-start: 0.3em;
+}
+
 .vlx-art .vlx-ref:hover {
   @apply bg-slate-200/60 text-slate-900 dark:bg-slate-800/60 dark:text-slate-50;
 }
