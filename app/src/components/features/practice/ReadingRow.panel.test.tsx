@@ -30,7 +30,13 @@ vi.mock('../decisions/DecisionEntryView', () => ({ DecisionEntryView: () => <div
 vi.mock('../decisions/DecisionSearchTabView', () => ({ DecisionSearchTabView: () => <div /> }));
 vi.mock('../workspace/LazyStudyMode', () => ({ LazyStudyMode: () => null }));
 vi.mock('../search/CaseLawSection', () => ({
-  CaseLawSection: ({ norma }: { norma: { numero_articolo: string } }) => <div data-testid="caselaw" data-article={norma.numero_articolo} />,
+  CaseLawSection: ({ norma }: { norma: { numero_articolo: string } }) => <div data-testid="caselaw-index" data-article={norma.numero_articolo} />,
+}));
+// The voice's first three (the whole index opens in the window, in the text's place).
+vi.mock('../search/caseLaw/CaseLawPreview', () => ({
+  CaseLawPreview: ({ norma, onOpenAll }: { norma: { numero_articolo: string }; onOpenAll: () => void }) => (
+    <div data-testid="caselaw" data-article={norma.numero_articolo}><button type="button" data-voice-action="" onClick={onOpenAll}>Tutte le 3</button></div>
+  ),
 }));
 
 import { appStore } from '../../../store/useAppStore';
@@ -86,9 +92,11 @@ describe('«Apri accanto»: one panel for the windows beside (ramo banco)', () =
     expect(within(panel()).queryByRole('tab')).toBeNull();
     const voices = within(panel()).getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
     expect(voices).toEqual(expect.arrayContaining(['Giurisprudenza', 'Le tue note0', 'Schede di studio', 'Vigenza']));
-    // The case law and the official source are the panel's: nothing under the windows' texts.
+    // The case law's first three and the official source are the panel's: nothing under the windows' texts; the whole
+    // index waits in the window, hidden, for «Tutte le N».
     for (const win of windows()) {
       expect(within(win).queryByTestId('caselaw')).toBeNull();
+      expect(within(win).getByTestId('caselaw-index')).not.toBeVisible();
       expect(within(win).queryByText('Visualizza fonte ufficiale')).toBeNull();
     }
   });
@@ -212,5 +220,23 @@ describe('«Apri accanto»: one panel for the windows beside (ramo banco)', () =
     render(row());
     expect(windows().length).toBeGreaterThan(0);
     for (const w of windows()) expect(within(w).queryByRole('button', { name: 'A margine' })).toBeNull();
+  });
+
+  it('«Tutte le N» opens the whole index in the window, in the text\'s place, and «Torna all\'articolo» brings the text back (17/12)', () => {
+    setup();
+    render(row());
+    const active = windows()[1];
+    const text = () => active.querySelector<HTMLElement>('[data-reading-column]')!;
+    expect(text()).toBeVisible();
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Tutte le 3' }));
+    expect(text()).not.toBeVisible();
+    expect(within(active).getByTestId('caselaw-index')).toBeVisible();
+    expect(within(active).getByTestId('caselaw-index')).toHaveAttribute('data-article', '7');
+    // The narrow panel keeps its voice, saying where the index is: no index in it.
+    expect(within(panel()).queryByTestId('caselaw-index')).toBeNull();
+    expect(within(panel()).getByText('L’indice è aperto nella finestra, al posto del testo.')).toBeInTheDocument();
+    fireEvent.click(within(active).getByRole('button', { name: 'Torna all’articolo' }));
+    expect(text()).toBeVisible();
+    expect(within(active).getByTestId('caselaw-index')).not.toBeVisible();
   });
 });
