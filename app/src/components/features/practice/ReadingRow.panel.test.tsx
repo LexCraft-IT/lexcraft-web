@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -30,7 +30,13 @@ vi.mock('../decisions/DecisionEntryView', () => ({ DecisionEntryView: () => <div
 vi.mock('../decisions/DecisionSearchTabView', () => ({ DecisionSearchTabView: () => <div /> }));
 vi.mock('../workspace/LazyStudyMode', () => ({ LazyStudyMode: () => null }));
 vi.mock('../search/CaseLawSection', () => ({
-  CaseLawSection: ({ norma }: { norma: { numero_articolo: string } }) => <div data-testid="caselaw" data-article={norma.numero_articolo} />,
+  CaseLawSection: ({ norma }: { norma: { numero_articolo: string } }) => <div data-testid="caselaw-index" data-article={norma.numero_articolo} />,
+}));
+// The voice's first three (the whole index opens in the window, in the text's place).
+vi.mock('../search/caseLaw/CaseLawPreview', () => ({
+  CaseLawPreview: ({ norma, onOpenAll }: { norma: { numero_articolo: string }; onOpenAll: () => void }) => (
+    <div data-testid="caselaw" data-article={norma.numero_articolo}><button type="button" data-voice-action="" onClick={onOpenAll}>Tutte le 3</button></div>
+  ),
 }));
 
 import { appStore } from '../../../store/useAppStore';
@@ -86,9 +92,11 @@ describe('«Apri accanto»: one panel for the windows beside (ramo banco)', () =
     expect(within(panel()).queryByRole('tab')).toBeNull();
     const voices = within(panel()).getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
     expect(voices).toEqual(expect.arrayContaining(['Giurisprudenza', 'Le tue note0', 'Schede di studio', 'Vigenza']));
-    // The case law and the official source are the panel's: nothing under the windows' texts.
+    // The case law's first three and the official source are the panel's: nothing under the windows' texts; the whole
+    // index waits in the window, hidden, for «Tutte le N».
     for (const win of windows()) {
       expect(within(win).queryByTestId('caselaw')).toBeNull();
+      expect(within(win).getByTestId('caselaw-index')).not.toBeVisible();
       expect(within(win).queryByText('Visualizza fonte ufficiale')).toBeNull();
     }
   });
@@ -212,5 +220,56 @@ describe('«Apri accanto»: one panel for the windows beside (ramo banco)', () =
     render(row());
     expect(windows().length).toBeGreaterThan(0);
     for (const w of windows()) expect(within(w).queryByRole('button', { name: 'A margine' })).toBeNull();
+  });
+
+  it('«Tutte le N» opens the whole index in the window, in the text\'s place, and «Torna all\'articolo» brings the text back (17/12)', async () => {
+    setup();
+    render(row());
+    const active = windows()[1];
+    const text = () => active.querySelector<HTMLElement>('[data-reading-column]')!;
+    expect(text()).toBeVisible();
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Tutte le 3' }));
+    expect(text()).not.toBeVisible();
+    expect(within(active).getByTestId('caselaw-index')).toBeVisible();
+    expect(within(active).getByTestId('caselaw-index')).toHaveAttribute('data-article', '7');
+    // The narrow panel keeps its voice, saying where the index is: no index in it.
+    expect(within(panel()).queryByTestId('caselaw-index')).toBeNull();
+    expect(within(panel()).getByText('L’indice è aperto nella finestra, al posto del testo.')).toBeInTheDocument();
+    fireEvent.click(within(active).getByRole('button', { name: 'Torna all’articolo' }));
+    expect(text()).toBeVisible();
+    expect(within(active).getByTestId('caselaw-index')).not.toBeVisible();
+    // The focus goes back to the command that opened it, never the page.
+    await waitFor(() => expect(within(panel()).getByRole('button', { name: 'Tutte le 3' })).toHaveFocus());
+  });
+
+  it('a window opened again shows its text: the index in its place is not remembered', () => {
+    setup();
+    const first = render(row());
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Tutte le 3' }));
+    expect(windows()[1].querySelector<HTMLElement>('[data-reading-column]')).not.toBeVisible();
+    first.unmount();
+    render(row());
+    expect(windows()[1].querySelector<HTMLElement>('[data-reading-column]')).toBeVisible();
+  });
+
+  it('a note asked for from the margin while the index is in the window brings the text back, once', async () => {
+    const withNote = { ...withUrn('7'), article_text: 'Art. 7\n\nTesto 7. (1)\n\n------------\nAGGIORNAMENTO (1)\n Nota uno.\n' };
+    const { practiceId, actId } = s().addArticlesToPractice(null, L24, [withUrn('5'), withNote]);
+    for (const key of Object.keys(s().practiceRows)) s().setRowOpen(key, false);
+    for (const a of [withUrn('5'), withNote]) s().openBeside(practiceId, besideRefFor({ kind: 'article', actId, articleKey: practiceArticleKey(a) }));
+    render(row());
+    const active = windows()[1];
+    const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Tutte le 3' }));
+    expect(active.querySelector<HTMLElement>('[data-reading-column]')).not.toBeVisible();
+    fireEvent.click(within(panel()).getByTitle('Vai alla nota'));
+    await waitFor(() => expect(active.querySelector<HTMLElement>('[data-reading-column]')).toBeVisible());
+    await waitFor(() => expect(scrolled).toHaveBeenCalled());
+    // No loop: the frames stop.
+    const frame = vi.spyOn(window, 'requestAnimationFrame');
+    await new Promise((r) => setTimeout(r, 120));
+    const after = frame.mock.calls.length;
+    await new Promise((r) => setTimeout(r, 120));
+    expect(frame.mock.calls.length - after).toBeLessThan(3);
   });
 });
