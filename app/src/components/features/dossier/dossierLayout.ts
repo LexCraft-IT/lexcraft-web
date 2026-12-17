@@ -1,6 +1,7 @@
 import type { DossierItem, NormaVisitata } from '../../../types';
 import { articleNumberLabel, partRank } from '../../../utils/articleParts';
 import { normalizeArticleId } from '../../../utils/treeUtils';
+import { ARTICLE_ORDINAL_VALUES } from '../../../utils/articleSuffixes';
 import { requestIsHistorical, versionKey } from '../../../utils/versionDisplay';
 import { assertNever, computeNormaGroups, type NormaGroup } from './dossierUtils';
 
@@ -78,14 +79,8 @@ export function actKeyOf(norma: { tipo_atto: string; numero_atto?: string; data?
   return `${type}|${norma.numero_atto || ''}|${norma.data || ''}`;
 }
 
-// Ordinal suffixes by value (2 = bis … 20 = vicies), with the variant spellings
-// of `utils/articleSuffixes.ts`.
-const ORDINALS: Record<string, number> = {
-  bis: 2, ter: 3, quater: 4, quinquies: 5, sexies: 6, septies: 7, octies: 8, novies: 9, nonies: 9, decies: 10,
-  undecies: 11, duodecies: 12, terdecies: 13, quaterdecies: 14, quinquiesdecies: 15, quindecies: 15,
-  sexiesdecies: 16, sexdecies: 16, septiesdecies: 17, octiesdecies: 18, duodevicies: 18,
-  noviesdecies: 19, undevicies: 19, vicies: 20, vices: 20,
-};
+// Ordinal suffixes by value (2 = bis … 50 = quinquagies): the table of `utils/articleSuffixes.ts`.
+const ORDINALS: Readonly<Record<string, number>> = ARTICLE_ORDINAL_VALUES;
 
 // "2043" → [2043, 0, ''], "2-bis" → [2, 2, ''], "270-bis.1" → [270, 2, '.1'].
 // "2bis", as a history entry stores what was typed, reads as "2-bis" (the

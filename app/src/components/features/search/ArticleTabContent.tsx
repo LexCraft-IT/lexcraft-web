@@ -16,7 +16,8 @@ import { caseLawLeftOpen, rememberCaseLawOpen } from './caseLaw/caseLawOpen';
 import { cn } from '../../../lib/utils';
 import type { ArticleData } from '../../../types';
 import { CaseLawSection } from './CaseLawSection';
-import { Clock, ExternalLink, Search } from 'lucide-react';
+import { scrollParentOf } from '../../../utils/scrollParent';
+import { ChevronLeft, Clock, ExternalLink, Search } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { AskMerltEntry } from './AskMerltEntry';
 import { useAppStore } from '../../../store/useAppStore';
@@ -1064,10 +1065,44 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         />
     );
     // «Giurisprudenza»: the Massimario's reviews, the Cassazione asked as it opens and the rubric's topic in it. It stays
-    // on a past text. The whole index is under the text, in the text's column: with «A margine» its voice opens it. A
-    // window beside is too narrow for an index under its text: there the index is the voice itself, in the row's shared
-    // place, which follows the window read.
-    const caseLawInVoice = marginPanel && isBeside;
+    // on a past text. The whole index is under the text, in the text's column: with «A margine» its voice opens it. In a
+    // window beside, where the margin is the row's narrow shared place, the index takes the text's place in the window,
+    // with the way back to the article (Guglielmo, 17/12: «io voglio poter nascondere questo box!»); the voice keeps the
+    // first three, as on the page.
+    // In a window the index opens only by a gesture of this reading, never remembered: a window opened again shows its
+    // text. Where the text was is kept, and the way back lands the focus on the voice that opened it (never the page).
+    const windowIndexHost = marginPanel && isBeside;
+    const [windowIndexOpen, setWindowIndexOpen] = useState(false);
+    const indexInWindow = windowIndexHost && windowIndexOpen;
+    const textScrollTop = useRef<number | null>(null);
+    const openIndexInWindow = () => {
+        textScrollTop.current = articleRootRef.current ? scrollParentOf(articleRootRef.current)?.scrollTop ?? null : null;
+        setWindowIndexOpen(true);
+        requestAnimationFrame(() => {
+            // Only the window scrolls (gotcha 34: `scrollIntoView` moves the row and the page too).
+            const block = articleRootRef.current?.querySelector<HTMLElement>('[data-caselaw-window]');
+            const scroller = block ? scrollParentOf(block) : null;
+            if (block && scroller) scroller.scrollTop += block.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+            articleRootRef.current?.querySelector<HTMLElement>('[data-caselaw-window] [data-spike-caselaw] button')?.focus({ preventScroll: true });
+        });
+    };
+    const closeIndexInWindow = (then?: () => void) => {
+        setWindowIndexOpen(false);
+        requestAnimationFrame(() => {
+            const scroller = articleRootRef.current ? scrollParentOf(articleRootRef.current) : null;
+            if (scroller && textScrollTop.current !== null) scroller.scrollTop = textScrollTop.current;
+            if (then) {
+                then();
+                return;
+            }
+            // The voice's command in the shared panel, opened if the reader had closed it; the panel closed: the window.
+            if (panelHost && !panelClosed && !voices.isOpen('caselaw')) toggleVoice('caselaw', true);
+            requestAnimationFrame(() => {
+                const action = panelHost && !panelClosed ? panelHost.querySelector<HTMLElement>('[data-margin-voice="caselaw"] [data-voice-action]') : null;
+                (action ?? articleRootRef.current?.closest<HTMLElement>('[data-window-id]') ?? articleRootRef.current)?.focus({ preventScroll: true });
+            });
+        });
+    };
     const caseLaw = (
         <CaseLawSection
             norma={norma_data}
@@ -1075,13 +1110,17 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
             articleUrn={norma_data.urn}
             tabId={originTabId ?? tabId}
             backEntry={decisionBackEntry}
-            embedded={caseLawInVoice}
-            open={marginPanel && !isBeside ? caseLawOpen : undefined}
+            open={marginPanel ? (isBeside ? windowIndexOpen : caseLawOpen) : undefined}
             onOpenChange={(open) => {
+                if (windowIndexHost) {
+                    if (open) openIndexInWindow();
+                    else closeIndexInWindow();
+                    return;
+                }
                 setCaseLawOpen(open);
                 // Closed from its own heading, the section is no longer drawn: the focus goes to the voice that opens
                 // it, never to the page.
-                if (!open && marginPanel && !isBeside) {
+                if (!open && marginPanel) {
                     // The column closed by the reader: its switch. Else the voice's own command, the voice opened if
                     // the reader had closed it meanwhile (as a rule it is open: the command that opened the index is in it).
                     const hidden = marginBeside && panelClosed;
@@ -1093,6 +1132,10 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         />
     );
     const openCaseLaw = () => {
+        if (windowIndexHost) {
+            openIndexInWindow();
+            return;
+        }
         setCaseLawOpen(true);
         requestAnimationFrame(() => articleRootRef.current?.querySelector<HTMLElement>('[data-spike-caselaw] button')?.focus());
     };
@@ -1100,19 +1143,21 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     const references = useMemo(() => crossActReferences(markedHtml, norma_data), [markedHtml, norma_data]);
     const [allReferences, setAllReferences] = useState(false);
     /** The reference's first link in the text: in view, and lit for a moment (`vlx-flash`, as «Vai al passo»). */
-    const goToReference = (key: string) => {
+    const scrollToReference = (key: string) => {
         const link = contentRef.current?.querySelector<HTMLElement>(`.citation-hover[data-cache-key="${CSS.escape(key)}"]`);
         if (!link) return;
         link.scrollIntoView({ block: 'center' });
         link.classList.add('vlx-flash');
         window.setTimeout(() => link.classList.remove('vlx-flash'), 1600);
     };
+    // The index in the text's place: the text back first.
+    const goToReference = (key: string) => (indexInWindow ? closeIndexInWindow(() => scrollToReference(key)) : scrollToReference(key));
     // «Aggiornamenti»: Normattiva's notes, each by its call and its first words; whole, they are at the foot of the text.
     const updateNotes = useMemo(() => Object.keys(structure.notes).map((id) => ({
         id,
         words: getUpdateNoteParagraphs(article_text || '', structure.notes[id]).join(' ').replace(/\s+/g, ' ').trim(),
     })), [structure, article_text]);
-    const goToUpdateNote = (id: string) => {
+    const scrollToUpdateNote = (id: string) => {
         const root = contentRef.current;
         // Folded, the notes open by their own command (`useArticleTextInteractions` holds the fold).
         if (!updatesOpen) root?.querySelector<HTMLElement>('.vlx-updates-toggle')?.click();
@@ -1120,6 +1165,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
             root?.querySelector<HTMLElement>(`.vlx-update-head[data-note-head="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'center' });
         });
     };
+    const goToUpdateNote = (id: string) => (indexInWindow ? closeIndexInWindow(() => scrollToUpdateNote(id)) : scrollToUpdateNote(id));
 
     // «Testo alla data»: a space under the bar; beside the text it is the content of the panel's «Vigenza» (`ReaderSpace` in a tab).
     const textAtDate = (
@@ -1183,10 +1229,10 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 )}
             >
                 <MarginVoice {...voice('caselaw')} title="Giurisprudenza">
-                    {caseLawInVoice ? caseLaw : caseLawOpen ? (
+                    {(isBeside ? windowIndexOpen : caseLawOpen) ? (
                         <>
-                            <p>L’indice è aperto sotto il testo, con i filtri.</p>
-                            <Button type="button" variant="link" onClick={() => setCaseLawOpen(false)} className="mt-1.5">Chiudi l’indice</Button>
+                            <p>{isBeside ? 'L’indice è aperto nella finestra, al posto del testo.' : 'L’indice è aperto sotto il testo, con i filtri.'}</p>
+                            <Button type="button" variant="link" onClick={() => (windowIndexHost ? closeIndexInWindow() : setCaseLawOpen(false))} className="mt-1.5">Chiudi l’indice</Button>
                         </>
                     ) : (() => {
                         const searchFirst = (
@@ -1209,7 +1255,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                                 norma={norma_data}
                                 articleKey={norma_data.urn ?? itemKey}
                                 // the voice open and in sight: a closed column asks nothing
-                                active={voices.isOpen('caselaw') && !(marginBeside && panelClosed)}
+                                active={voices.isOpen('caselaw') && !((marginBeside || isBeside) && panelClosed)}
                                 besideId={originTabId ?? tabId}
                                 backEntry={decisionBackEntry}
                                 onOpenAll={openCaseLaw}
@@ -1408,8 +1454,13 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
 
             {/* The page (R4): the text's column and, beside it on a wide window, «A margine»; narrower, the margin comes
                 after the column, under the text. The text keeps its measure whether the margin is there or closed. */}
-            <div data-reading-page="" className={cn(marginBeside && !panelClosed && 'grid grid-cols-[minmax(0,var(--container-reading))_17rem] items-start justify-between gap-x-11')}>
-            <div data-reading-column="" className="min-w-0">
+            <div
+                data-reading-page=""
+                // «A margine» closed: the text takes the room it left, to a wider measure (`index.css`, Guglielmo 17/12).
+                data-margin-closed={marginSwitch && panelClosed ? '' : undefined}
+                className={cn(marginBeside && !panelClosed && 'grid grid-cols-[minmax(0,var(--container-reading))_17rem] items-start justify-between gap-x-11')}
+            >
+            <div data-reading-column="" hidden={indexInWindow} className="min-w-0">
             {/* The frontispiece (R1, G-808): the act over the rubrica, then what text this is — the version its bar
                 draws here (`headStatus`) — under the rubrica when there is one (below); first on the page, over a historical text's notice too, and drawn on a day the
                 article did not exist, when the notice takes the text's place. Only for the article that hosts the act's bar: the page's own words, out of
@@ -1627,11 +1678,20 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 />
             )}
 
-            {!caseLawInVoice && caseLaw}
+            {!(marginPanel && isBeside) && caseLaw}
 
             {!marginPanel && sourceLink}
             </div>
             </div>
+            {marginPanel && isBeside && (
+                // The index in the window, in the text's place (the text stays mounted, hidden; its place kept).
+                <div data-caselaw-window="" hidden={!indexInWindow} className="min-w-0">
+                    <Button type="button" variant="quiet" size="sm" onClick={() => closeIndexInWindow()} icon={<ChevronLeft size={16} aria-hidden />} className="-ml-2">
+                        Torna all’articolo
+                    </Button>
+                    {caseLaw}
+                </div>
+            )}
             {/* In the reader's own page, after the text's column (beside it, or under it); a window draws it in the
                 row's shared place, the active one only. */}
             {!isBeside && margin}

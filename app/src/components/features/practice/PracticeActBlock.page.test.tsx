@@ -190,6 +190,8 @@ describe('The article\'s page in the act\'s sheet (R4, R5)', () => {
     fireEvent.click(toggle());
     expect(toggle()).toHaveAttribute('aria-pressed', 'false');
     expect(margin()).not.toBeVisible();
+    // The text takes the room it left (the wider measure in `index.css`), and gives it back when the margin opens.
+    expect(container.querySelector('[data-reading-page]')).toHaveAttribute('data-margin-closed');
     // Any other key with ⌘, or the dot alone, is not the margin's.
     fireEvent.keyDown(window, { key: '.' });
     fireEvent.keyDown(window, { key: ',', metaKey: true });
@@ -197,6 +199,7 @@ describe('The article\'s page in the act\'s sheet (R4, R5)', () => {
     fireEvent.keyDown(window, { key: '.', metaKey: true });
     expect(toggle()).toHaveAttribute('aria-pressed', 'true');
     expect(margin()).toBeVisible();
+    expect(container.querySelector('[data-reading-page]')).not.toHaveAttribute('data-margin-closed');
     fireEvent.keyDown(window, { key: '.', ctrlKey: true });
     expect(margin()).not.toBeVisible();
     act(() => { fireEvent.click(toggle()); });
