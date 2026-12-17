@@ -508,7 +508,7 @@ export function SettingsPage() {
                 <div>
                     <h3 className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-300">Dati e privacy</h3>
                     <div className={cn('space-y-3 p-3', CARD_RADIUS, CONTROL_BORDER)}>
-                        <p className="text-xs text-slate-500">Esporta una copia dei tuoi dati oppure elimina definitivamente l’account. Password e token non vengono inclusi nell’export.</p>
+                        <p className="text-xs text-slate-500">{inDesktopApp ? 'Esporta una copia dei tuoi dati.' : 'Esporta una copia dei tuoi dati oppure elimina definitivamente l’account.'} Password e token non vengono inclusi nell’export.</p>
                         {/* T196: what is kept, why and for how long; in the desktop app, its own section. */}
                         <p className="text-xs text-slate-500">
                             Come trattiamo i tuoi dati:{' '}
@@ -519,6 +519,10 @@ export function SettingsPage() {
                         <Button type="button" variant="secondary" className="w-full" icon={<Download size={16} aria-hidden />} onClick={() => void handleExportAccount()} disabled={accountBusy}>Esporta i miei dati</Button>
                         {/* The desktop app's local profile has no Forum, no Learn and no password. */}
                         {!inDesktopApp && <RemoveContributions open={contributionsOpen} onOpenChange={setContributionsOpen} />}
+                        {/* On the web only (T201): the app's profile is local, with no password and no account online to
+                            delete; its local server refuses the deletion (403 `local_mode`). */}
+                        {!inDesktopApp && (
+                        <>
                         <Button
                             ref={deleteOpener}
                             type="button"
@@ -547,6 +551,8 @@ export function SettingsPage() {
                                 <Button type="button" variant="quiet" className="w-full" onClick={closeDelete}>Annulla</Button>
                             </div>
                         </Expand>
+                        </>
+                        )}
                         {accountMessage && <p role="status" className="text-xs text-slate-500">{accountMessage}</p>}
                     </div>
                 </div>
