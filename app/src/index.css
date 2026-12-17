@@ -2069,3 +2069,17 @@
     display: none;
   }
 }
+
+/* «A margine» closed (the bar's switch, ⌘.): the text widens into the room the margin left, the notice, the rubric and
+   the commi together, the commi's numbers still in the left margin. At most 40rem, about 78 characters of the text's
+   type a line (560 px hold about 68): no very long lines on a very wide screen (Guglielmo, 17/12: «estendi il testo
+   dell'articolo sullo spazio guadagnato»). The margin open again, the measure is 35rem again. An article's page and a
+   table's window (`ArticleTabContent`), a decision (`DecisionReadingSurface`). */
+[data-reading-page][data-margin-closed],
+[data-spike-decreader][data-margin-closed] {
+  --container-reading: 40rem;
+}
+/* The notice, the frontispiece and the rest of the column at the same measure as the text, not to the page's edge. */
+[data-reading-page][data-margin-closed] > [data-reading-column] {
+  max-width: var(--container-reading);
+}
