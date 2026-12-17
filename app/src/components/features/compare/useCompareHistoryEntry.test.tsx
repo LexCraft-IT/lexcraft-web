@@ -31,8 +31,9 @@ afterEach(async () => {
   vi.restoreAllMocks();
   cleanup();
   closeCompare();
-  await new Promise((r) => setTimeout(r, 0));
-  if (marked()) window.history.back();
+  // The comparison's own Back, asked for on closing, arrives before the next test: no second Back, and its flag clear.
+  await vi.waitFor(() => expect(marked()).toBe(false));
+  await new Promise((r) => setTimeout(r, 10));
 });
 
 describe('the comparison and the browser history (P2)', () => {
@@ -63,10 +64,11 @@ describe('the comparison and the browser history (P2)', () => {
   });
 
   it('keeps its one entry when React runs its effects twice', async () => {
-    render(<StrictMode><CompareView /></StrictMode>);
+    // Mounted already open, as `Layout` mounts it: the mount is where strict mode runs the effect twice.
     const push = vi.spyOn(window.history, 'pushState');
     const go = vi.spyOn(window.history, 'back');
     act(() => openCompareWithArticle(side('1284')));
+    render(<StrictMode><CompareView /></StrictMode>);
     await new Promise((r) => setTimeout(r, 10));
     expect(push).toHaveBeenCalledTimes(1);
     expect(go).not.toHaveBeenCalled();
