@@ -16,6 +16,7 @@ import { caseLawLeftOpen, rememberCaseLawOpen } from './caseLaw/caseLawOpen';
 import { cn } from '../../../lib/utils';
 import type { ArticleData } from '../../../types';
 import { CaseLawSection } from './CaseLawSection';
+import { scrollParentOf } from '../../../utils/scrollParent';
 import { ChevronLeft, Clock, ExternalLink, Search } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { AskMerltEntry } from './AskMerltEntry';
@@ -1068,7 +1069,37 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     // window beside, where the margin is the row's narrow shared place, the index takes the text's place in the window,
     // with the way back to the article (Guglielmo, 17/12: «io voglio poter nascondere questo box!»); the voice keeps the
     // first three, as on the page.
-    const indexInWindow = marginPanel && isBeside && caseLawOpen;
+    // In a window the index opens only by a gesture of this reading, never remembered: a window opened again shows its
+    // text. Where the text was is kept, and the way back lands the focus on the voice that opened it (never the page).
+    const windowIndexHost = marginPanel && isBeside;
+    const [windowIndexOpen, setWindowIndexOpen] = useState(false);
+    const indexInWindow = windowIndexHost && windowIndexOpen;
+    const textScrollTop = useRef<number | null>(null);
+    const openIndexInWindow = () => {
+        textScrollTop.current = articleRootRef.current ? scrollParentOf(articleRootRef.current)?.scrollTop ?? null : null;
+        setWindowIndexOpen(true);
+        requestAnimationFrame(() => {
+            articleRootRef.current?.querySelector<HTMLElement>('[data-caselaw-window]')?.scrollIntoView({ block: 'start' });
+            articleRootRef.current?.querySelector<HTMLElement>('[data-caselaw-window] [data-spike-caselaw] button')?.focus({ preventScroll: true });
+        });
+    };
+    const closeIndexInWindow = (then?: () => void) => {
+        setWindowIndexOpen(false);
+        requestAnimationFrame(() => {
+            const scroller = articleRootRef.current ? scrollParentOf(articleRootRef.current) : null;
+            if (scroller && textScrollTop.current !== null) scroller.scrollTop = textScrollTop.current;
+            if (then) {
+                then();
+                return;
+            }
+            // The voice's command in the shared panel, opened if the reader had closed it; the panel closed: the window.
+            if (panelHost && !panelClosed && !voices.isOpen('caselaw')) toggleVoice('caselaw', true);
+            requestAnimationFrame(() => {
+                const action = panelHost && !panelClosed ? panelHost.querySelector<HTMLElement>('[data-margin-voice="caselaw"] [data-voice-action]') : null;
+                (action ?? articleRootRef.current?.closest<HTMLElement>('[data-window-id]') ?? articleRootRef.current)?.focus({ preventScroll: true });
+            });
+        });
+    };
     const caseLaw = (
         <CaseLawSection
             norma={norma_data}
@@ -1076,15 +1107,17 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
             articleUrn={norma_data.urn}
             tabId={originTabId ?? tabId}
             backEntry={decisionBackEntry}
-            open={marginPanel ? caseLawOpen : undefined}
+            open={marginPanel ? (isBeside ? windowIndexOpen : caseLawOpen) : undefined}
             onOpenChange={(open) => {
+                if (windowIndexHost) {
+                    if (open) openIndexInWindow();
+                    else closeIndexInWindow();
+                    return;
+                }
                 setCaseLawOpen(open);
                 // Closed from its own heading, the section is no longer drawn: the focus goes to the voice that opens
                 // it, never to the page.
-                if (!open && marginPanel && isBeside) {
-                    // Back to the article in its window: the voice's command in the shared panel, where it is in sight.
-                    requestAnimationFrame(() => (panelHost ?? articleRootRef.current)?.querySelector<HTMLElement>('[data-margin-voice="caselaw"] [data-voice-action]')?.focus({ preventScroll: true }));
-                } else if (!open && marginPanel) {
+                if (!open && marginPanel) {
                     // The column closed by the reader: its switch. Else the voice's own command, the voice opened if
                     // the reader had closed it meanwhile (as a rule it is open: the command that opened the index is in it).
                     const hidden = marginBeside && panelClosed;
@@ -1096,19 +1129,23 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         />
     );
     const openCaseLaw = () => {
+        if (windowIndexHost) {
+            openIndexInWindow();
+            return;
+        }
         setCaseLawOpen(true);
-        requestAnimationFrame(() => {
-            const index = articleRootRef.current?.querySelector<HTMLElement>('[data-spike-caselaw]');
-            // In a window the index is the window's page now: from its top, «Torna all'articolo» in sight.
-            if (isBeside) articleRootRef.current?.querySelector<HTMLElement>('[data-caselaw-window]')?.scrollIntoView({ block: 'start' });
-            index?.querySelector<HTMLElement>('button')?.focus({ preventScroll: isBeside });
-        });
+        requestAnimationFrame(() => articleRootRef.current?.querySelector<HTMLElement>('[data-spike-caselaw] button')?.focus());
     };
     // «Rinvii ad altri atti»: the norms of other acts the text cites, read with the matcher that draws its links.
     const references = useMemo(() => crossActReferences(markedHtml, norma_data), [markedHtml, norma_data]);
     const [allReferences, setAllReferences] = useState(false);
     /** The reference's first link in the text: in view, and lit for a moment (`vlx-flash`, as «Vai al passo»). */
     const goToReference = (key: string) => {
+        // The index in the text's place: the text back first.
+        if (indexInWindow) {
+            closeIndexInWindow(() => goToReference(key));
+            return;
+        }
         const link = contentRef.current?.querySelector<HTMLElement>(`.citation-hover[data-cache-key="${CSS.escape(key)}"]`);
         if (!link) return;
         link.scrollIntoView({ block: 'center' });
@@ -1121,6 +1158,10 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         words: getUpdateNoteParagraphs(article_text || '', structure.notes[id]).join(' ').replace(/\s+/g, ' ').trim(),
     })), [structure, article_text]);
     const goToUpdateNote = (id: string) => {
+        if (indexInWindow) {
+            closeIndexInWindow(() => goToUpdateNote(id));
+            return;
+        }
         const root = contentRef.current;
         // Folded, the notes open by their own command (`useArticleTextInteractions` holds the fold).
         if (!updatesOpen) root?.querySelector<HTMLElement>('.vlx-updates-toggle')?.click();
@@ -1191,10 +1232,10 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 )}
             >
                 <MarginVoice {...voice('caselaw')} title="Giurisprudenza">
-                    {caseLawOpen ? (
+                    {(isBeside ? windowIndexOpen : caseLawOpen) ? (
                         <>
                             <p>{isBeside ? 'L’indice è aperto nella finestra, al posto del testo.' : 'L’indice è aperto sotto il testo, con i filtri.'}</p>
-                            <Button type="button" variant="link" onClick={() => setCaseLawOpen(false)} className="mt-1.5">Chiudi l’indice</Button>
+                            <Button type="button" variant="link" onClick={() => (windowIndexHost ? closeIndexInWindow() : setCaseLawOpen(false))} className="mt-1.5">Chiudi l’indice</Button>
                         </>
                     ) : (() => {
                         const searchFirst = (
@@ -1641,9 +1682,9 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
             </div>
             </div>
             {marginPanel && isBeside && (
-                // The index in the window, in the text's place (the text stays mounted, hidden: its marks, its scroll).
+                // The index in the window, in the text's place (the text stays mounted, hidden; its place kept).
                 <div data-caselaw-window="" hidden={!indexInWindow} className="min-w-0">
-                    <Button type="button" variant="quiet" size="sm" onClick={() => setCaseLawOpen(false)} icon={<ChevronLeft size={16} aria-hidden />} className="-ml-2">
+                    <Button type="button" variant="quiet" size="sm" onClick={() => closeIndexInWindow()} icon={<ChevronLeft size={16} aria-hidden />} className="-ml-2">
                         Torna all’articolo
                     </Button>
                     {caseLaw}

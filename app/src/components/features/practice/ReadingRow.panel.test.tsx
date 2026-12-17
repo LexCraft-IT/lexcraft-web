@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -222,7 +222,7 @@ describe('«Apri accanto»: one panel for the windows beside (ramo banco)', () =
     for (const w of windows()) expect(within(w).queryByRole('button', { name: 'A margine' })).toBeNull();
   });
 
-  it('«Tutte le N» opens the whole index in the window, in the text\'s place, and «Torna all\'articolo» brings the text back (17/12)', () => {
+  it('«Tutte le N» opens the whole index in the window, in the text\'s place, and «Torna all\'articolo» brings the text back (17/12)', async () => {
     setup();
     render(row());
     const active = windows()[1];
@@ -238,5 +238,17 @@ describe('«Apri accanto»: one panel for the windows beside (ramo banco)', () =
     fireEvent.click(within(active).getByRole('button', { name: 'Torna all’articolo' }));
     expect(text()).toBeVisible();
     expect(within(active).getByTestId('caselaw-index')).not.toBeVisible();
+    // The focus goes back to the command that opened it, never the page.
+    await waitFor(() => expect(within(panel()).getByRole('button', { name: 'Tutte le 3' })).toHaveFocus());
+  });
+
+  it('a window opened again shows its text: the index in its place is not remembered', () => {
+    setup();
+    const first = render(row());
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Tutte le 3' }));
+    expect(windows()[1].querySelector<HTMLElement>('[data-reading-column]')).not.toBeVisible();
+    first.unmount();
+    render(row());
+    expect(windows()[1].querySelector<HTMLElement>('[data-reading-column]')).toBeVisible();
   });
 });
