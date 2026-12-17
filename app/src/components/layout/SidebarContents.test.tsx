@@ -1,0 +1,192 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+
+const account = vi.hoisted(() => ({ devMode: false }));
+vi.mock('../../hooks/useAuth', () => ({
+  useAuth: () => ({ user: { id: 'u1', username: 'tester' }, isAdmin: false, devMode: account.devMode, isValidator: false, logout: vi.fn() }),
+}));
+// The web: Learn and the Forum are its own (G-788).
+const surface = vi.hoisted(() => ({ inApp: false as boolean | undefined }));
+vi.mock('../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => surface.inApp === true, useDesktopAppAnswer: () => surface.inApp, _resetInDesktopAppForTests: () => {} }));
+vi.mock('../../hooks/useForumNotifications', () => ({
+  useForumNotifications: () => ({ count: { total: 3, normaChanges: 0, community: 1 }, markRead: vi.fn(), refetch: vi.fn() }),
+}));
+// In the app the bar's foot asks the local server for LexCraft online: none here.
+vi.mock('../../services/localOnline', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../services/localOnline')>()),
+  getOnlineState: vi.fn(async () => null),
+}));
+const services = vi.hoisted(() => ({ feed: vi.fn(), progress: vi.fn(), courses: vi.fn() }));
+vi.mock('../../services/articleDiscussionService', () => ({ articleDiscussionService: { feed: services.feed } }));
+vi.mock('../../services/studiaService', () => ({ studiaService: { progress: services.progress } }));
+vi.mock('../../services/corsiService', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../services/corsiService')>()),
+  corsiService: { list: services.courses },
+}));
+const switches = vi.hoisted(() => ({ courses: 'on', traces: 'on' }));
+vi.mock('../features/studia/corsi/coursesSwitch', () => ({ useCoursesSwitch: () => switches.courses }));
+vi.mock('../features/studia/tracce/tracesSwitch', () => ({ useTracesSwitch: () => switches.traces }));
+
+import { Sidebar } from './Sidebar';
+import { sectionStore } from '../../features/sections/useSection';
+import { _resetSidebarReadsForTests } from './sidebarReads';
+import { workStore } from '../features/work/workStore';
+import type { SidebarLayout } from './sidebarWidth';
+
+const health = { snapshot: { overall: 'online' as const, services: [], checkedAt: '' }, refresh: vi.fn(() => Promise.resolve()) };
+const handlers = { toggleTheme: vi.fn(), closeMobile: vi.fn(), openSettings: vi.fn(), openKeyboardShortcuts: vi.fn() };
+
+function bar(path: string, layout: SidebarLayout = 'wide', isOpen = true) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <Sidebar theme="light" isOpen={isOpen} layout={layout} serviceHealth={health} {...handlers} />
+    </MemoryRouter>,
+  );
+}
+
+const thread = (id: string, lastActivityAt: string, extra: object = {}) => ({
+  id, title: `Discussione ${id}`, excerpt: '', normaKey: 'k', articleId: '1', articleLabel: 'art. 1', version: null, articleUrn: null,
+  target: { kind: 'article' }, decisionLabel: null, passage: null, user: { id: 'u2', username: 'altro' }, materia: 'DIRITTO_CIVILE', voteCount: 0,
+  userVoted: false, replyCount: 2, acceptedCommentId: null, createdAt: lastActivityAt, lastActivityAt, editedAt: null, deleted: false,
+  locked: false, isOwner: false, ...extra,
+});
+const page = (data: unknown[]) => ({ data, pagination: { page: 1, limit: 5, total: data.length, pages: 1 } });
+const course = (id: string, prossimo: unknown, stato = 'in-corso') => ({
+  id, titolo: `Percorso ${id}`, materia: 'DIRITTO_CIVILE', stato, competenze: { acquisite: 1, totale: 4 }, moduli: { contati: 2, previsti: 6 }, prossimo, createdAt: '2026-12-01',
+});
+const progress = (dovute: number) => ({ oggi: { giorno: '2026-12-17', ripassi: 0, obiettivo: 10, raggiunto: false, dovute, nuove: 0 } });
+
+beforeEach(() => {
+  // The web's answer, known: the bar's gate sends no real request.
+  workStore.setState({ gate: { state: 'absent' } });
+  _resetSidebarReadsForTests();
+  surface.inApp = false;
+  account.devMode = false;
+  switches.courses = 'on';
+  switches.traces = 'on';
+  services.feed.mockReset();
+  services.progress.mockReset().mockResolvedValue(progress(0));
+  services.courses.mockReset().mockResolvedValue([]);
+  services.feed.mockResolvedValue(page([]));
+});
+afterEach(() => localStorage.removeItem('visualex.studia.simulazione'));
+
+describe('the web bar\'s Forum (T200)', () => {
+  it('lists the discussions followed first, the reader\'s own and those replied to, the latest active first, then the areas', async () => {
+    sectionStore.setState({ section: 'forum' });
+    services.feed.mockImplementation(async ({ mine }: { mine?: boolean }) => (mine
+      ? page([thread('a', '2026-12-10T10:00:00Z'), thread('gone', '2026-12-16T10:00:00Z', { deleted: true })])
+      : page([thread('b', '2026-12-15T10:00:00Z'), thread('a', '2026-12-10T10:00:00Z')])));
+    bar('/forum');
+    const followed = await screen.findByRole('group', { name: 'Discussioni che segui' });
+    const rows = within(followed).getAllByRole('link');
+    expect(rows.map((a) => a.getAttribute('href'))).toEqual(['/forum/community/b', '/forum/community/a']);
+    expect(rows[0]).toHaveAccessibleName('Discussione b, 2 risposte · Diritto civile');
+    expect(services.feed).toHaveBeenCalledWith({ mine: true, limit: 5 });
+    expect(services.feed).toHaveBeenCalledWith({ participated: true, limit: 5 });
+    // The areas after them, with their unread counts.
+    const areas = screen.getByRole('group', { name: 'Aree' });
+    expect(within(areas).getAllByRole('link').map((a) => a.getAttribute('aria-label'))).toEqual(['Attività', 'Dossier pubblici, 2 notifiche', 'Community, 1 notifiche']);
+    expect(followed.compareDocumentPosition(areas) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('says so when none is followed, and in one line when the read fails', async () => {
+    sectionStore.setState({ section: 'forum' });
+    const { unmount } = bar('/forum');
+    expect(await screen.findByText('Nessuna discussione')).toBeInTheDocument();
+    unmount();
+    _resetSidebarReadsForTests();
+    services.feed.mockRejectedValue(new Error('down'));
+    bar('/forum');
+    expect(await screen.findByText('Le discussioni non si leggono ora.')).toBeInTheDocument();
+  });
+
+  it('asks once for both copies of the bar, and nothing in the rail nor in the closed drawer beside it', async () => {
+    sectionStore.setState({ section: 'forum' });
+    // A computer with the bar narrowed: the rail, and the phone's drawer mounted and closed (`Layout`).
+    const narrowed = [bar('/forum', 'rail'), bar('/forum', 'drawer', false)];
+    expect(screen.queryAllByText('Nessuna discussione')).toHaveLength(0);
+    expect(services.feed).not.toHaveBeenCalled();
+    narrowed.forEach((page) => page.unmount());
+    bar('/forum', 'wide');
+    bar('/forum', 'drawer');
+    await screen.findAllByText('Nessuna discussione');
+    expect(services.feed).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('the web bar\'s reads (T200)', () => {
+  it('reads nothing before the surface is known, nor in the app', () => {
+    for (const inApp of [undefined, true]) {
+      surface.inApp = inApp;
+      sectionStore.setState({ section: 'forum' });
+      bar('/forum').unmount();
+      sectionStore.setState({ section: 'gymnasium' });
+      bar('/learn/ripasso').unmount();
+    }
+    expect(services.feed).not.toHaveBeenCalled();
+    expect(services.progress).not.toHaveBeenCalled();
+    expect(services.courses).not.toHaveBeenCalled();
+  });
+
+  it('reads the review of today in Learn only', async () => {
+    sectionStore.setState({ section: 'forum' });
+    bar('/forum');
+    await screen.findByText('Nessuna discussione');
+    expect(services.progress).not.toHaveBeenCalled();
+  });
+});
+
+describe('the web bar\'s Learn (T200)', () => {
+  it('says under «Oggi» how many cards are due', async () => {
+    sectionStore.setState({ section: 'gymnasium' });
+    services.progress.mockResolvedValue(progress(12));
+    bar('/learn/ripasso');
+    expect(await screen.findByRole('link', { name: 'Oggi, 12 schede da ripassare' })).toHaveTextContent('Oggi12 schede da ripassare');
+  });
+
+  it('lists the courses under way, and the exams and the essays kept in this browser as simulations', async () => {
+    sectionStore.setState({ section: 'gymnasium' });
+    services.courses.mockResolvedValue([
+      course('c1', { tipo: 'modulo', id: 'm3', ordine: 3, titolo: 'Il contratto' }),
+      course('c2', { tipo: 'esame', id: 'e1' }),
+      course('c3', null, 'superato'),
+    ]);
+    const now = Date.now();
+    localStorage.setItem('visualex.studia.simulazione', JSON.stringify({
+      t1: { trace: { id: 't1', titolo: 'Parere sul contratto', testoTraccia: 'x', origine: {}, condizioni: {} }, startedAt: now, durationSeconds: 3600, text: '', savedAt: null, deliveredAt: null, deliveredBy: null },
+    }));
+    bar('/learn/ripasso');
+    const courses = await screen.findByRole('group', { name: 'Percorsi in corso' });
+    await within(courses).findByRole('link', { name: /^Percorso c1/ });
+    expect(within(courses).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/learn/percorsi/c1']);
+    expect(within(courses).getByRole('link', { name: /^Percorso c1/ })).toHaveAccessibleName('Percorso c1, Prossimo: modulo 3, Il contratto');
+    const simulations = screen.getByRole('group', { name: 'Simulazioni d’esame' });
+    expect(within(simulations).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/learn/percorsi/c2/esami/e1', '/learn/tracce/t1/simulazione']);
+    expect(within(simulations).getByRole('link', { name: /^Parere sul contratto, In corso, scade il/ })).toBeInTheDocument();
+  });
+
+  it('says so when there is no course nor simulation, and draws neither group with their switches off', async () => {
+    sectionStore.setState({ section: 'gymnasium' });
+    const { unmount } = bar('/learn/ripasso');
+    expect(await screen.findByText('Nessun percorso in corso')).toBeInTheDocument();
+    expect(await screen.findByText('Nessuna simulazione')).toBeInTheDocument();
+    unmount();
+    switches.courses = 'off';
+    switches.traces = 'off';
+    bar('/learn/ripasso');
+    expect(screen.queryByRole('group', { name: 'Percorsi in corso' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Simulazioni d’esame' })).toBeNull();
+    expect(services.courses).toHaveBeenCalledTimes(1);
+  });
+
+  it('says the simulations cannot be read when the courses fail and no essay is kept', async () => {
+    sectionStore.setState({ section: 'gymnasium' });
+    switches.traces = 'off';
+    services.courses.mockRejectedValue(new Error('down'));
+    bar('/learn/ripasso');
+    expect(await screen.findByText('Le simulazioni non si leggono ora.')).toBeInTheDocument();
+    expect(screen.queryByText('Nessuna simulazione')).toBeNull();
+  });
+});

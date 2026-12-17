@@ -64,6 +64,17 @@ export function loadDraft(traceId: string): SimulationDraft | null {
   return delivered;
 }
 
+/** Every essay kept in this browser, the latest begun first (the web bar's «Simulazioni d'esame», T200). */
+export function listDrafts(): SimulationDraft[] {
+  let ids: string[];
+  try {
+    ids = Object.keys(readAll());
+  } catch {
+    return [];
+  }
+  return ids.flatMap((id) => loadDraft(id) ?? []).sort((a, b) => b.startedAt - a.startedAt);
+}
+
 /** Deletes the essay on a trace from this browser. False when the browser refuses: it is still there. */
 export function clearDraft(traceId: string): boolean {
   try {
