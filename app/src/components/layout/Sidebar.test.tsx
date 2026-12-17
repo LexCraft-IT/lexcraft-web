@@ -18,6 +18,13 @@ vi.mock('../../services/localOnline', async (importOriginal) => ({
   getOnlineState: online.getOnlineState,
   openOnWeb: online.openOnWeb,
 }));
+// The web bar's contents (T200) read their own services, here answering with nothing: no request leaves the test.
+vi.mock('../../services/articleDiscussionService', () => ({ articleDiscussionService: { feed: vi.fn(async () => ({ data: [], pagination: { page: 1, limit: 5, total: 0, pages: 0 } })) } }));
+vi.mock('../../services/studiaService', () => ({ studiaService: { progress: vi.fn(async () => ({ oggi: { dovute: 0 } })) } }));
+vi.mock('../../services/corsiService', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../services/corsiService')>()),
+  corsiService: { list: vi.fn(async () => []) },
+}));
 vi.mock('../../hooks/useForumNotifications', () => ({
   useForumNotifications: () => ({ count: { total: 3, normaChanges: notices.normaChanges, pendingReports: notices.pendingReports, community: notices.community }, markRead: vi.fn(), refetch: vi.fn() }),
 }));
@@ -28,6 +35,7 @@ import { appStore } from '../../store/useAppStore';
 import { REPEAT_CLOSE, REPEAT_OPEN } from '../../lib/motion';
 import { subscribeSearchField } from '../../utils/searchFieldControl';
 import { sectionStore } from '../../features/sections/useSection';
+import { _resetSidebarReadsForTests } from './sidebarReads';
 import { plannerStore } from '../features/planner/plannerStore';
 import { workStore } from '../features/work/workStore';
 import * as workFx from '../features/work/__fixtures__';
@@ -84,6 +92,7 @@ function cleanupAndRender(path: string, before: () => void) {
 const openUserMenu = () => fireEvent.click(screen.getByRole('button', { name: /Menu utente/ }));
 
 beforeEach(() => {
+  _resetSidebarReadsForTests();
   // Work's entries are the app's (G-775): the tests of Work's bar run there; the tests of the sections, the switcher and
   // the tabs, which the app has not (G-788), say the web.
   surfaceAnswer.inApp = true;

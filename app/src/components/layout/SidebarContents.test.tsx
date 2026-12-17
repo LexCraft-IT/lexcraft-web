@@ -7,9 +7,15 @@ vi.mock('../../hooks/useAuth', () => ({
   useAuth: () => ({ user: { id: 'u1', username: 'tester' }, isAdmin: false, devMode: account.devMode, isValidator: false, logout: vi.fn() }),
 }));
 // The web: Learn and the Forum are its own (G-788).
-vi.mock('../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => false, useDesktopAppAnswer: () => false, _resetInDesktopAppForTests: () => {} }));
+const surface = vi.hoisted(() => ({ inApp: false as boolean | undefined }));
+vi.mock('../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => surface.inApp === true, useDesktopAppAnswer: () => surface.inApp, _resetInDesktopAppForTests: () => {} }));
 vi.mock('../../hooks/useForumNotifications', () => ({
   useForumNotifications: () => ({ count: { total: 3, normaChanges: 0, community: 1 }, markRead: vi.fn(), refetch: vi.fn() }),
+}));
+// In the app the bar's foot asks the local server for LexCraft online: none here.
+vi.mock('../../services/localOnline', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../services/localOnline')>()),
+  getOnlineState: vi.fn(async () => null),
 }));
 const services = vi.hoisted(() => ({ feed: vi.fn(), progress: vi.fn(), courses: vi.fn() }));
 vi.mock('../../services/articleDiscussionService', () => ({ articleDiscussionService: { feed: services.feed } }));
@@ -31,10 +37,10 @@ import type { SidebarLayout } from './sidebarWidth';
 const health = { snapshot: { overall: 'online' as const, services: [], checkedAt: '' }, refresh: vi.fn(() => Promise.resolve()) };
 const handlers = { toggleTheme: vi.fn(), closeMobile: vi.fn(), openSettings: vi.fn(), openKeyboardShortcuts: vi.fn() };
 
-function bar(path: string, layout: SidebarLayout = 'wide') {
+function bar(path: string, layout: SidebarLayout = 'wide', isOpen = true) {
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <Sidebar theme="light" isOpen layout={layout} serviceHealth={health} {...handlers} />
+      <Sidebar theme="light" isOpen={isOpen} layout={layout} serviceHealth={health} {...handlers} />
     </MemoryRouter>,
   );
 }
@@ -55,6 +61,7 @@ beforeEach(() => {
   // The web's answer, known: the bar's gate sends no real request.
   workStore.setState({ gate: { state: 'absent' } });
   _resetSidebarReadsForTests();
+  surface.inApp = false;
   account.devMode = false;
   switches.courses = 'on';
   switches.traces = 'on';
@@ -95,15 +102,39 @@ describe('the web bar\'s Forum (T200)', () => {
     expect(await screen.findByText('Le discussioni non si leggono ora.')).toBeInTheDocument();
   });
 
-  it('asks once for both copies of the bar, and nothing in the rail', async () => {
+  it('asks once for both copies of the bar, and nothing in the rail nor in the closed drawer beside it', async () => {
     sectionStore.setState({ section: 'forum' });
-    bar('/forum', 'rail');
-    expect(screen.queryByRole('group', { name: 'Discussioni che segui' })).toBeNull();
+    // A computer with the bar narrowed: the rail, and the phone's drawer mounted and closed (`Layout`).
+    const narrowed = [bar('/forum', 'rail'), bar('/forum', 'drawer', false)];
+    expect(screen.queryAllByText('Nessuna discussione')).toHaveLength(0);
     expect(services.feed).not.toHaveBeenCalled();
+    narrowed.forEach((page) => page.unmount());
     bar('/forum', 'wide');
     bar('/forum', 'drawer');
     await screen.findAllByText('Nessuna discussione');
     expect(services.feed).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('the web bar\'s reads (T200)', () => {
+  it('reads nothing before the surface is known, nor in the app', () => {
+    for (const inApp of [undefined, true]) {
+      surface.inApp = inApp;
+      sectionStore.setState({ section: 'forum' });
+      bar('/forum').unmount();
+      sectionStore.setState({ section: 'gymnasium' });
+      bar('/learn/ripasso').unmount();
+    }
+    expect(services.feed).not.toHaveBeenCalled();
+    expect(services.progress).not.toHaveBeenCalled();
+    expect(services.courses).not.toHaveBeenCalled();
+  });
+
+  it('reads the review of today in Learn only', async () => {
+    sectionStore.setState({ section: 'forum' });
+    bar('/forum');
+    await screen.findByText('Nessuna discussione');
+    expect(services.progress).not.toHaveBeenCalled();
   });
 });
 
@@ -148,5 +179,14 @@ describe('the web bar\'s Learn (T200)', () => {
     expect(screen.queryByRole('group', { name: 'Percorsi in corso' })).toBeNull();
     expect(screen.queryByRole('group', { name: 'Simulazioni d’esame' })).toBeNull();
     expect(services.courses).toHaveBeenCalledTimes(1);
+  });
+
+  it('says the simulations cannot be read when the courses fail and no essay is kept', async () => {
+    sectionStore.setState({ section: 'gymnasium' });
+    switches.traces = 'off';
+    services.courses.mockRejectedValue(new Error('down'));
+    bar('/learn/ripasso');
+    expect(await screen.findByText('Le simulazioni non si leggono ora.')).toBeInTheDocument();
+    expect(screen.queryByText('Nessuna simulazione')).toBeNull();
   });
 });

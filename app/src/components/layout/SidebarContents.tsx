@@ -31,6 +31,8 @@ const ROWS = 5;
 
 interface ContentsProps {
   layout: SidebarLayout;
+  /** Whether the bar is in sight with its words, on the web: the drawer open, not the rail, the surface known (review). */
+  live: boolean;
   userId: string | undefined;
   onNavigate: () => void;
 }
@@ -57,9 +59,9 @@ async function readFollowed(): Promise<CommunityFeedItem[]> {
 }
 
 /** The Forum's «Discussioni che segui»: the reader's own and those where they replied. */
-export function ForumFollowed({ layout, userId, onNavigate }: ContentsProps) {
+export function ForumFollowed({ layout, live, userId, onNavigate }: ContentsProps) {
   const { pathname } = useLocation();
-  const read = useSidebarRead(`forum-followed:${userId ?? ''}`, readFollowed, layout !== 'rail' && !!userId, pathname);
+  const read = useSidebarRead(`forum-followed:${userId ?? ''}`, readFollowed, live && !!userId, pathname);
   if (layout === 'rail') return null;
   return (
     <NavGroup name="Discussioni che segui" heading layout={layout}>
@@ -85,9 +87,9 @@ export function ForumFollowed({ layout, userId, onNavigate }: ContentsProps) {
 
 /** Learn's «Percorsi in corso» (behind `lingo_courses`): each course under way with its next step; one whose next step is
  *  the exam is listed with the simulations. */
-export function LearnCourses({ layout, userId, onNavigate, on }: ContentsProps & { on: boolean }) {
+export function LearnCourses({ layout, live, userId, onNavigate, on }: ContentsProps & { on: boolean }) {
   const { pathname } = useLocation();
-  const read = useSidebarRead(`learn-courses:${userId ?? ''}`, () => corsiService.list(), on && layout !== 'rail' && !!userId, pathname);
+  const read = useSidebarRead(`learn-courses:${userId ?? ''}`, () => corsiService.list(), on && live && !!userId, pathname);
   if (!on || layout === 'rail') return null;
   const going = read.state === 'ready' ? read.value.filter((c) => c.stato === 'in-corso' && c.prossimo?.tipo !== 'esame').slice(0, ROWS) : [];
   return (
@@ -107,10 +109,10 @@ export function LearnCourses({ layout, userId, onNavigate, on }: ContentsProps &
  * Learn's «Simulazioni d'esame»: the courses whose next step is the final exam (`lingo_courses`) and the essays on exam
  * traces kept in this browser (`lingo_traces`), each with its state. Nothing when both switches are off.
  */
-export function LearnSimulations({ layout, userId, onNavigate, courses, traces }: ContentsProps & { courses: boolean; traces: boolean }) {
+export function LearnSimulations({ layout, live, userId, onNavigate, courses, traces }: ContentsProps & { courses: boolean; traces: boolean }) {
   // The page's address: a move reads the drafts again (an essay begun or handed in shows at the next move).
   const { pathname } = useLocation();
-  const read = useSidebarRead(`learn-courses:${userId ?? ''}`, () => corsiService.list(), courses && layout !== 'rail' && !!userId, pathname);
+  const read = useSidebarRead(`learn-courses:${userId ?? ''}`, () => corsiService.list(), courses && live && !!userId, pathname);
   if ((!courses && !traces) || layout === 'rail') return null;
   const exams = courses && read.state === 'ready' ? read.value.filter((c): c is CorsoInLista & { prossimo: { tipo: 'esame'; id: string } } => c.prossimo?.tipo === 'esame') : [];
   const drafts = traces ? listDrafts() : [];
@@ -132,7 +134,9 @@ export function LearnSimulations({ layout, userId, onNavigate, courses, traces }
           layout={layout}
         />
       ))}
-      {ready && rows === 0 && (
+      {/* The courses unread and no essay: a failure, not an empty list. */}
+      {courses && read.state === 'failed' && rows === 0 && <Failed what="Le simulazioni" />}
+      {ready && rows === 0 && !(courses && read.state === 'failed') && (
         <Empty
           title="Nessuna simulazione"
           description={traces ? 'Scegli una traccia d’esame e simula la prova: la ritrovi qui.' : 'Finiti i moduli di un percorso, l’esame finale è qui.'}

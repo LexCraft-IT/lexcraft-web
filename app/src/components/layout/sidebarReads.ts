@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { studiaService } from '../../services/studiaService';
-import type { SidebarLayout } from './sidebarWidth';
 
 /**
  * The reads behind the web bar's contents (T200): the discussions followed, the review of today, the courses. The bar is
@@ -58,9 +57,9 @@ export function useSidebarRead<T>(key: string, read: () => Promise<T>, enabled: 
 }
 
 /** «12 schede da ripassare»: the line under Learn's «Oggi». */
-export function useReviewLine(layout: SidebarLayout, userId: string | undefined): string | undefined {
+export function useReviewLine(live: boolean, userId: string | undefined): string | undefined {
   const { pathname } = useLocation();
-  const read = useSidebarRead(`learn-due:${userId ?? ''}`, () => studiaService.progress(), layout !== 'rail' && !!userId, pathname);
+  const read = useSidebarRead(`learn-due:${userId ?? ''}`, () => studiaService.progress(), live && !!userId, pathname);
   if (read.state !== 'ready') return undefined;
   const due = read.value.oggi.dovute;
   return due === 0 ? 'Niente da ripassare oggi' : due === 1 ? '1 scheda da ripassare' : `${due} schede da ripassare`;

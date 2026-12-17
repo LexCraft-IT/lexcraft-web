@@ -194,8 +194,11 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
   const todayCount = plannerStore((s) => s.todayCount?.work) ?? 0;
   const studyTodayCount = plannerStore((s) => s.todayCount?.learn) ?? 0;
   const forumTodayCount = plannerStore((s) => s.todayCount?.forum) ?? 0;
-  // Learn's «Oggi» says how many cards are due (T200), read only in Learn and with words.
-  const reviewLine = useReviewLine(section === 'gymnasium' ? layout : 'rail', user?.id);
+  // The web bar's contents (T200) are read only where they are in sight: with words (the phone's drawer once open, never
+  // the rail) and on the web, known as such (before `/local/online` answers the app looks like the web).
+  const contentsLive = useSurface() === 'web' && (layout === 'drawer' ? isOpen : layout !== 'rail');
+  // Learn's «Oggi» says how many cards are due, read only in Learn.
+  const reviewLine = useReviewLine(contentsLive && section === 'gymnasium', user?.id);
   // Cronologia lives in the user menu (the owner, 13 Oct 2026); the saved norms that changed are
   // counted on the avatar and on their own entry, which leads to the Scrivania where they are listed (L-88).
   const normaChanges = forumNotifications.normaChanges ?? 0;
@@ -429,8 +432,8 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
                   <NavItem to="/learn/progressi" icon={ChartColumn} label="Progressi" onClick={closeMobile} layout={layout} />
                 </NavGroup>
                 {/* T200: the courses under way and the exam simulations, with words only. */}
-                <LearnCourses layout={layout} userId={user?.id} onNavigate={closeMobile} on={coursesOn} />
-                <LearnSimulations layout={layout} userId={user?.id} onNavigate={closeMobile} courses={coursesOn} traces={tracesOn} />
+                <LearnCourses layout={layout} live={contentsLive} userId={user?.id} onNavigate={closeMobile} on={coursesOn} />
+                <LearnSimulations layout={layout} live={contentsLive} userId={user?.id} onNavigate={closeMobile} courses={coursesOn} traces={tracesOn} />
                 {layout === 'rail' && <div aria-hidden className="mx-auto h-px w-6 bg-slate-200 dark:bg-slate-700" />}
                 <NavGroup name="Contribuisci" heading layout={layout}>
                   <NavItem to="/learn/schede" icon={Layers} label="Le mie schede" onClick={closeMobile} layout={layout} />
@@ -471,7 +474,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
             {section === 'forum' && (
               <>
                 {/* T200: the discussions the reader follows first, then the Forum's areas with their unread counts. */}
-                <ForumFollowed layout={layout} userId={user?.id} onNavigate={closeMobile} />
+                <ForumFollowed layout={layout} live={contentsLive} userId={user?.id} onNavigate={closeMobile} />
                 {/* The Forum's own to-do list (the «forum» tasks: what is owed to the community), the public dossiers; then the
                     Community. The search is the top bar's field and ⌘K (T200). */}
                 <NavGroup name="Aree" heading layout={layout}>
