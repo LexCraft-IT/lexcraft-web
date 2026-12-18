@@ -13,11 +13,24 @@ const ready = (text: string) => ({ sha256: sha(text), status: 'ready', region: {
 const sent = (call: number) => JSON.parse(legalFetch.mock.calls[call][1].body);
 const item = (text: string) => ({ sha256: sha(text), context: { surface: 'community' } });
 
-// Only the retries' waits are faked: the fingerprint is Web Crypto's, which a timer cannot advance.
-beforeEach(() => { resetCommunityCitationSpansForTests(); vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }); legalFetch.mockReset(); });
-afterEach(() => vi.useRealTimers());
+// Web Crypto's digest runs off the main thread, so how many turns of the loop it takes depends on the runner's load.
+// The tests compute the same SHA-256 with Node's, answered at once: the hook's waits are then the only clock, and
+// only they are faked.
+const digest = async (algorithm: AlgorithmIdentifier, data: BufferSource) => {
+  if (algorithm !== 'SHA-256') throw new Error(`unexpected digest ${String(algorithm)}`);
+  const bytes = ArrayBuffer.isView(data) ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength) : new Uint8Array(data);
+  const hash = createHash('sha256').update(bytes).digest();
+  return hash.buffer.slice(hash.byteOffset, hash.byteOffset + hash.byteLength);
+};
+beforeEach(() => {
+  resetCommunityCitationSpansForTests();
+  vi.spyOn(crypto.subtle, 'digest').mockImplementation(digest);
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  legalFetch.mockReset();
+});
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
-/** Lets the fingerprints and the answers land: macrotasks of the real loop, then the fake clock by `ms`. */
+/** Lets the fingerprints and the answers land (promises only, so a few turns are enough), then the fake clock by `ms`. */
 async function settle(ms = 0) {
   for (let i = 0; i < 20; i += 1) await act(async () => { await new Promise((resolve) => setImmediate(resolve)); });
   if (ms > 0) await act(async () => { await vi.advanceTimersByTimeAsync(ms); });
