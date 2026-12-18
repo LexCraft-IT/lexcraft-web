@@ -58,8 +58,9 @@ export const INSOLVENCY_FIELDS: RecordField[] = [
 /** An event's own fields; the date is the one written by hand, or, over a computed one, the date that replaces it. */
 export const EVENT_FIELDS: RecordField[] = [
   { key: 'title', label: 'Titolo', kind: 'text', required: true },
-  { key: 'date', label: 'Data', kind: 'date', show: (v) => v.origin == null },
-  { key: 'time', label: 'Ora', kind: 'time', show: (v) => v.origin == null },
+  // An event may have no date («Senza data», T199): left empty it stays among the alerts, and it has no time of day either.
+  { key: 'date', label: 'Data', kind: 'date', show: (v) => v.origin == null, help: 'Se non si sa ancora, lasciala vuota: l’evento resta «Senza data» tra gli avvisi.' },
+  { key: 'time', label: 'Ora', kind: 'time', show: (v) => v.origin == null && v.date != null },
   { key: 'manualOverride', label: 'Data scritta a mano al posto di quella calcolata', kind: 'date', show: (v) => v.origin != null },
   { key: 'mode', label: 'Modalità', kind: 'select', options: EVENT_MODE_LABEL, show: (v) => v.type === 'hearing' },
   { key: 'channel', label: 'Canale di notifica', kind: 'select', options: EVENT_CHANNEL_LABEL, show: (v) => v.type === 'deadline' },

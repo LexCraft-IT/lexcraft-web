@@ -50,6 +50,7 @@ export function PracticeDeadlineList({ dossiers, practices, today, ready, label 
           ? [entry.practice.status === 'active' ? '' : PRACTICE_STATUS_LABEL[entry.practice.status], ...(matter.length > 0 ? matter : [practiceParties(entry, dossier.title)])].filter(Boolean)
           : countsParts(dossier.items);
         const time = termTime(due?.time);
+        const undated = closed ? null : (entry?.undated ?? null);
         return (
           <li key={dossier.id}>
             <Link to={entry ? WORK_PATH.practiceInDossier(dossier.id) : `/pratiche?dossier=${encodeURIComponent(dossier.id)}`} data-deadline-row={entry?.practice.code ?? ''} className={ROW}>
@@ -70,6 +71,13 @@ export function PracticeDeadlineList({ dossiers, practices, today, ready, label 
                         {due.title}{time && `, ore ${time}`}
                         <small className={cn('block', SECOND)}>{termDay(due.day, today)}{due.reference && ` · ${due.reference}`}</small>
                       </>
+                    ) : undated ? (
+                      // Nothing dated to wait for, but an event with no date: it is what the row says, and «Senza data» is its day.
+                      <>
+                        <span className="sr-only">Prossima scadenza: </span>
+                        {undated.title}
+                        <small className={cn('block', SECOND)}>Senza data</small>
+                      </>
                     ) : closed ? (
                       <span className="text-ink-600 dark:text-ink-400">Pratica chiusa</span>
                     ) : (
@@ -81,7 +89,16 @@ export function PracticeDeadlineList({ dossiers, practices, today, ready, label 
                   </span>
                   {!closed && (
                     <span className="flex flex-col items-start gap-1 max-md:col-start-2 md:items-end">
-                      <TermChip day={due?.day} today={today} />
+                      {/* With nothing dated to count to, the sign of the undated event is the row's only one: «nessun termine» would deny it. */}
+                      {(due || !undated) && <TermChip day={due?.day} today={today} />}
+                      {/* An event with no date is an alert of its own, beside the row's term. */}
+                      {undated && (
+                        <TermChip
+                          day={null}
+                          today={today}
+                          term={{ text: undated.count === 1 ? 'un evento senza data' : `${undated.count} eventi senza data`, tone: 'overdue', daysLeft: null }}
+                        />
+                      )}
                       {/* What the row's own term does not say: a task of the practice that expired (nothing expired stays out of sight). */}
                       {entry.overdueTasks && (
                         <TermChip

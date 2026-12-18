@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as fx from './__fixtures__';
 import { impegniRange } from './__fixtures__/impegni';
-import { dueByPractice, overdueTasksByPractice, passesFilter, proceedingLine, proceedingOf, type PracticeDeadline } from './practiceDeadlines';
+import { dueByPractice, needsAttention, overdueTasksByPractice, passesFilter, proceedingLine, proceedingOf, undatedByPractice, type PracticeDeadline } from './practiceDeadlines';
 
 const task = impegniRange.tasks[0];
 
@@ -42,6 +42,43 @@ describe('dueByPractice — what each practice waits for first (R8)', () => {
     const undated = { ...task, day: null, planned_date: null, due_date: null };
     const done = { ...task, completed_at: '2027-03-09T10:00:00.000Z' };
     expect(dueByPractice([], [own, made, loose, undated, done], []).has('P-001')).toBe(false);
+  });
+});
+
+describe('undatedByPractice — an open event with no date is an alert of its own (T199)', () => {
+  it('counts the open events with no date, per practice, and names the first; closed ones and dated ones never count', () => {
+    const second = { ...fx.eventNoDate, code: 'E-0030', title: 'Altro termine da fissare' };
+    const elsewhere = { ...fx.eventNoDate, code: 'E-0031', practice: 'P-002' };
+    const found = undatedByPractice([fx.eventHearing, fx.eventNoDate, second, elsewhere, { ...fx.eventNoDate, code: 'E-0032', open: false, status: 'not_due' as const }]);
+    expect(found.get('P-001')).toEqual({ count: 2, code: 'E-0008', title: 'Termine da fissare' });
+    expect(found.get('P-002')).toEqual({ count: 1, code: 'E-0031', title: 'Termine da fissare' });
+    expect(undatedByPractice([fx.eventHearing, fx.eventOverdue]).size).toBe(0);
+  });
+
+  it('never stands in the practice\'s term: the row keeps what it waits for, and the alert is beside it', () => {
+    const due = dueByPractice([fx.eventNoDate, fx.eventHearing], [], []);
+    expect(due.get('P-001')).toMatchObject({ day: '2027-03-18', kind: 'hearing' });
+  });
+});
+
+describe('needsAttention — the practices the list points out first', () => {
+  const entry = (day: string | null, undated: number, status: PracticeDeadline['practice']['status'] = 'active'): PracticeDeadline => ({
+    practice: { ...fx.practiceActive, status },
+    proceeding: null,
+    due: day ? { day, time: null, title: 'Termine', kind: 'deadline', reference: null } : null,
+    overdueTasks: null,
+    undated: undated > 0 ? { count: undated, code: 'E-0008', title: 'Da fissare' } : null,
+  });
+
+  it('is a term already past, or an open event with no date, whatever else the practice waits for', () => {
+    expect(needsAttention(entry('2027-03-09', 0), fx.TODAY)).toBe(true);
+    expect(needsAttention(entry('2027-03-18', 1), fx.TODAY)).toBe(true);
+    expect(needsAttention(entry(null, 2), fx.TODAY)).toBe(true);
+    expect(needsAttention(entry(fx.TODAY, 0), fx.TODAY)).toBe(false);
+    expect(needsAttention(entry(null, 0), fx.TODAY)).toBe(false);
+    expect(needsAttention(undefined, fx.TODAY)).toBe(false);
+    // A closed practice waits for nothing and misses nothing.
+    expect(needsAttention(entry('2027-03-09', 1, 'closed'), fx.TODAY)).toBe(false);
   });
 });
 
@@ -103,7 +140,9 @@ describe('passesFilter — the filters of the list', () => {
     proceeding: null,
     due: day ? { day, time: null, title: 'Termine', kind: 'deadline', reference: null } : null,
     overdueTasks: expiredTasks > 0 ? { count: expiredTasks, day: '2027-03-01' } : null,
+    undated: null,
   });
+  const withUndated = (day: string | null): PracticeDeadline => ({ ...entry(day), undated: { count: 1, code: 'E-0008', title: 'Da fissare' } });
 
   it('«Scadute» keeps the past, «Questa settimana» today and the seven days after, «Senza eventi» who waits for nothing', () => {
     const rows: Array<[string | null, boolean, boolean, boolean]> = [
@@ -125,6 +164,15 @@ describe('passesFilter — the filters of the list', () => {
     expect(passesFilter(entry('2027-03-18', 'active', 1), 'week', fx.TODAY)).toBe(false);
     expect(passesFilter(entry('2027-03-12', 'active', 1), 'week', fx.TODAY)).toBe(true);
     expect(passesFilter(entry(null, 'active', 1), 'none', fx.TODAY)).toBe(false);
+  });
+
+  it('a practice with an open event with no date is in «Scadute», whatever its term, and is not one «Senza eventi»', () => {
+    for (const day of [null, '2027-03-18', fx.TODAY]) {
+      expect([passesFilter(withUndated(day), 'overdue', fx.TODAY), passesFilter(withUndated(day), 'none', fx.TODAY)]).toEqual([true, false]);
+    }
+    // «Questa settimana» is about the day of the term, which it has or has not.
+    expect(passesFilter(withUndated(null), 'week', fx.TODAY)).toBe(false);
+    expect(passesFilter(withUndated('2027-03-12'), 'week', fx.TODAY)).toBe(true);
   });
 
   it('a dossier with no practice waits for nothing; a closed practice is only in «Tutte»', () => {

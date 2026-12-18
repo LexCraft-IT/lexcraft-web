@@ -22,6 +22,17 @@ export interface OverdueTasks {
   day: string;
 }
 
+/**
+ * A practice's open events with no date at all («Senza data», T199): the firm's register has them and the app raises an alert
+ * until they are dated. They are no term to count to, so they never stand in `due` beside a dated one: the row says them apart.
+ */
+export interface UndatedEvents {
+  count: number;
+  /** The first of them, for the row of a practice that waits for nothing else. */
+  code: string;
+  title: string;
+}
+
 /** A practice as the list by deadline draws it (R8). */
 export interface PracticeDeadline {
   practice: WorkPractice;
@@ -31,6 +42,8 @@ export interface PracticeDeadline {
   due: PracticeDue | null;
   /** Its expired tasks that the row's own term does not say: the row shows them as one more red sign. */
   overdueTasks: OverdueTasks | null;
+  /** Its open events with no date: an alert of their own, whatever the row's term is (null for a closed practice). */
+  undated: UndatedEvents | null;
 }
 
 export type DeadlineFilter = 'all' | 'overdue' | 'week' | 'none';
@@ -42,7 +55,8 @@ export type DeadlineFilter = 'all' | 'overdue' | 'week' | 'none';
  * to send), **on its deadline, else on its planned day**: the planner tells the two apart (`splitToday`: «Termini
  * scaduti» is a deadline past, «In ritardo» a planned day past), and what a practice waits for is the deadline — a task
  * planned yesterday and due in a month has expired nothing, one due yesterday has. A task the core made from an event,
- * and the task that IS an event, are that event's and never count. Closed events and undated ones never count.
+ * and the task that IS an event, are that event's and never count. Closed events never count, and neither do events with no
+ * date: no day to wait for, so they are said apart (`undatedByPractice`), as an alert beside whatever the row waits for.
  */
 export function dueByPractice(events: readonly WorkEvent[], tasks: readonly WorkRangeTask[], rules: readonly WorkRule[]): Map<string, PracticeDue> {
   const reference = new Map(rules.map((rule) => [rule.code, rule.reference]));
@@ -63,6 +77,17 @@ export function dueByPractice(events: readonly WorkEvent[], tasks: readonly Work
     offer(task.practice, { day, time: task.due_date !== null ? task.due_time : task.planned_time, title: task.title, kind: 'task', reference: null });
   }
   return due;
+}
+
+/** Per practice, its open events that have no date (neither written nor computed): how many, and the first. Closed events never count. */
+export function undatedByPractice(events: readonly WorkEvent[]): Map<string, UndatedEvents> {
+  const found = new Map<string, UndatedEvents>();
+  for (const event of events) {
+    if (!event.open || event.effectiveDate !== null) continue;
+    const own = found.get(event.practice);
+    found.set(event.practice, own ? { ...own, count: own.count + 1 } : { count: 1, code: event.code, title: event.title });
+  }
+  return found;
 }
 
 /** The day a plain task counts on: its deadline, else its planned day (the core's own `day` as the last word). */
@@ -115,8 +140,18 @@ export function proceedingLine(proceeding: WorkProceeding | null): string[] {
 }
 
 /**
- * Whether a practice passes a filter of the list: «Scadute» (its term is past, or it has an expired task), «Questa
- * settimana» (its term is today or in the seven days after), «Senza eventi» (it waits for nothing and nothing expired).
+ * A practice to be pointed out first: its term is past, or it has an open event with no date (T199). A closed practice
+ * waits for nothing. The list by deadline puts these before the others, as alerts (`sortByDue`).
+ */
+export function needsAttention(entry: PracticeDeadline | undefined, today: string): boolean {
+  if (!entry || entry.practice.status === 'closed') return false;
+  return entry.undated !== null || (termOf(entry.due?.day, today).daysLeft ?? 0) < 0;
+}
+
+/**
+ * Whether a practice passes a filter of the list: «Scadute» (its term is past, it has an expired task, or an open event
+ * with no date: the row says which), «Questa settimana» (its term is today or in the seven days after), «Senza eventi» (it
+ * waits for nothing: no term, no expired task, no event without a date).
  */
 export function passesFilter(entry: PracticeDeadline | undefined, filter: DeadlineFilter, today: string): boolean {
   if (filter === 'all') return true;
@@ -124,8 +159,9 @@ export function passesFilter(entry: PracticeDeadline | undefined, filter: Deadli
   if (entry?.practice.status === 'closed') return false;
   const left = termOf(entry?.due?.day, today).daysLeft;
   const expiredTasks = entry?.overdueTasks?.count ?? 0;
-  if (filter === 'none') return left === null && expiredTasks === 0;
-  if (filter === 'overdue') return (left !== null && left < 0) || expiredTasks > 0;
+  const undated = entry?.undated ?? null;
+  if (filter === 'none') return left === null && expiredTasks === 0 && undated === null;
+  if (filter === 'overdue') return (left !== null && left < 0) || expiredTasks > 0 || undated !== null;
   return left !== null && left >= 0 && left <= TERM_NEAR_DAYS;
 }
 
@@ -155,6 +191,7 @@ export function usePracticeDeadlines(present: boolean, today: string) {
   const byDossier = useMemo(() => {
     const due = dueByPractice(events.data ?? [], tasks.data ?? [], rules.data ?? []);
     const overdue = overdueTasksByPractice(tasks.data ?? [], today, due);
+    const undated = undatedByPractice(events.data ?? []);
     const map = new Map<string, PracticeDeadline>();
     for (const practice of practices.data ?? []) {
       map.set(practice.dossierId, {
@@ -163,6 +200,7 @@ export function usePracticeDeadlines(present: boolean, today: string) {
         due: due.get(practice.code) ?? null,
         // A closed practice waits for nothing and misses nothing.
         overdueTasks: practice.status === 'closed' ? null : (overdue.get(practice.code) ?? null),
+        undated: practice.status === 'closed' ? null : (undated.get(practice.code) ?? null),
       });
     }
     return map;

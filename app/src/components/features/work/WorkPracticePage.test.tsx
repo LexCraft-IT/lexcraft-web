@@ -298,6 +298,33 @@ describe('WorkPracticePage', () => {
     expect(screen.queryByRole('form', { name: 'Nuovo evento in P-001-A' })).toBeNull();
   });
 
+  it('adds an event with no date: «Senza data» sends neither a day, an hour, an origin nor a rule', async () => {
+    api = fakeWorkApi({ ...routes, 'POST /work/events': { status: 201, data: fx.eventNoDate } });
+    renderCard('procedimenti');
+    await userEvent.click(await screen.findByRole('button', { name: 'Nuovo evento in P-001-A' }));
+    const form = screen.getByRole('form', { name: 'Nuovo evento in P-001-A' });
+    await userEvent.type(within(form).getByLabelText('Titolo'), 'Termine da fissare');
+    // A day and an hour typed before are not sent once «Senza data» is chosen.
+    await userEvent.type(within(form).getByLabelText('Giorno'), '2027-05-10');
+    await userEvent.click(within(form).getByLabelText('Senza data'));
+    expect(within(form).queryByLabelText('Giorno')).toBeNull();
+    expect(within(form).getByText(/resta tra gli avvisi/)).toBeInTheDocument();
+    await userEvent.click(within(form).getByRole('button', { name: 'Salva' }));
+    await waitFor(() => expect(body('POST', '/work/events')).toEqual({ proceeding: 'P-001-A', title: 'Termine da fissare', type: 'hearing' }));
+    await waitFor(() => expect(plannerStore.getState().notice?.message).toMatch(/^Evento aggiunto: /));
+  });
+
+  it('still asks for the day when it is to be written by hand', async () => {
+    api = fakeWorkApi({ ...routes, 'POST /work/events': { status: 201, data: fx.eventHearing } });
+    renderCard('procedimenti');
+    await userEvent.click(await screen.findByRole('button', { name: 'Nuovo evento in P-001-A' }));
+    const form = screen.getByRole('form', { name: 'Nuovo evento in P-001-A' });
+    await userEvent.type(within(form).getByLabelText('Titolo'), 'Udienza');
+    await userEvent.click(within(form).getByRole('button', { name: 'Salva' }));
+    expect(await within(form).findByText('Scrivi il giorno.')).toBeInTheDocument();
+    expect(api.work().some((r) => r === 'POST /work/events')).toBe(false);
+  });
+
   it('adds a note to the diary', async () => {
     api = fakeWorkApi({ ...routes, 'POST /work/diary': { status: 201, data: fx.diary[0] } });
     renderCard('diario');

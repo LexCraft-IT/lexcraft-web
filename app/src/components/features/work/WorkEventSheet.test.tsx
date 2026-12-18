@@ -74,6 +74,41 @@ describe('WorkEventSheet: the event', () => {
     await waitFor(() => expect(body('PATCH', '/work/events/E-0001')).toEqual({ title: 'Udienza di prima comparizione', version: 1 }));
   });
 
+  it('an event with no date says «Senza data» in the place of a day, and not that the date was written by hand', async () => {
+    const dialog = await openEvent(fx.eventNoDate);
+    expect(within(dialog).getAllByText('Senza data').length).toBeGreaterThan(0);
+    expect(within(dialog).getByText(/finché non la scrivi tra i dati dell’evento, resta tra gli avvisi/)).toBeInTheDocument();
+    expect(dialog).not.toHaveTextContent('Data scritta a mano.');
+  });
+
+  it('dates an event with no date: the day goes in the data, the hour is asked only once there is a day', async () => {
+    const dialog = await openEvent(fx.eventNoDate, { 'PATCH /work/events/E-0008': { data: { ...fx.eventNoDate, date: '2027-06-10', effectiveDate: '2027-06-10', version: 2 } } });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Modifica i dati dell’evento' }));
+    expect(within(dialog).queryByLabelText(/^Ora/)).toBeNull();
+    expect(within(dialog).getByText(/lasciala vuota: l’evento resta «Senza data»/)).toBeInTheDocument();
+    await userEvent.type(within(dialog).getByLabelText(/^Data/), '2027-06-10');
+    expect(within(dialog).getByLabelText(/^Ora/)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Salva' }));
+    await waitFor(() => expect(body('PATCH', '/work/events/E-0008')).toEqual({ date: '2027-06-10', version: 1 }));
+  });
+
+  it('takes the day away from an event: it becomes «Senza data», and its hour goes with it', async () => {
+    const dialog = await openEvent(fx.eventHearing, { 'PATCH /work/events/E-0001': { data: { ...fx.eventNoDate, code: 'E-0001', version: 2 } } });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Modifica i dati dell’evento' }));
+    await userEvent.clear(within(dialog).getByLabelText(/^Data/));
+    expect(within(dialog).queryByLabelText(/^Ora/)).toBeNull();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Salva' }));
+    await waitFor(() => expect(body('PATCH', '/work/events/E-0001')).toEqual({ date: null, time: null, version: 1 }));
+  });
+
+  it('takes the day away from an event that has no hour without adding one', async () => {
+    const dialog = await openEvent(fx.eventCheck, { 'PATCH /work/events/E-0005': { data: { ...fx.eventNoDate, code: 'E-0005', version: 2 } } });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Modifica i dati dell’evento' }));
+    await userEvent.clear(within(dialog).getByLabelText(/^Data/));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Salva' }));
+    await waitFor(() => expect(body('PATCH', '/work/events/E-0005')).toEqual({ date: null, version: 1 }));
+  });
+
   it('says it is gone when the server does not know it', async () => {
     api = fakeWorkApi({ ...common, 'GET /work/events/E-0099': { status: 404, data: { detail: 'Evento non trovato.' } } } as never);
     render(<MemoryRouter><WorkEventSheet /></MemoryRouter>);
