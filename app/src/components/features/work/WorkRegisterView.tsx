@@ -51,7 +51,7 @@ function PracticeRow({ practice, name, next, alarm, today, read }: { practice: W
           <>
             <span className="sr-only">Prossimo evento: </span>
             <Button variant="quiet" size="lg" className="h-auto min-h-11 px-0 text-left sm:px-1" onClick={() => openWorkEvent(next.code)}>
-              <span className="text-sm">{formatDateForDisplay(next.effectiveDate as string)} · {next.title}</span>
+              <span className="text-sm">{next.effectiveDate ? formatDateForDisplay(next.effectiveDate) : 'Senza data'} · {next.title}</span>
             </Button>
             {count && <span className={cn(COUNT_PILL, DEADLINE_TONE[count.tone])}>{count.text}</span>}
           </>
@@ -89,7 +89,7 @@ function PracticeCard({ practice, name, next, open, alarm, today, read }: { prac
         </span>
         <span className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3 dark:border-slate-800">
           <span className="sr-only">Prossimo evento: </span>
-          <span className={cn('text-sm', MUTED)}>{next?.effectiveDate ? formatDateForDisplay(next.effectiveDate) : read === 'ok' ? 'Nessun evento in arrivo' : read === 'unread' ? 'Eventi non letti' : ''}</span>
+          <span className={cn('text-sm', MUTED)}>{next ? (next.effectiveDate ? formatDateForDisplay(next.effectiveDate) : 'Senza data') : read === 'ok' ? 'Nessun evento in arrivo' : read === 'unread' ? 'Eventi non letti' : ''}</span>
           {count && <span className={cn(COUNT_PILL, DEADLINE_TONE[count.tone])}>{count.text}</span>}
           {responsible && <span className={cn('text-xs', MUTED)}>{responsible}</span>}
         </span>

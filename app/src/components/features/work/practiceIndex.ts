@@ -4,19 +4,29 @@ import type { WorkEvent, WorkPractice } from '../../../types/work';
 import { useWorkRead } from './WorkRegisterRead';
 import { readPracticesShared } from './workStore';
 
-/** Per practice: its next open event (the earliest not past), whether one of its open events rings an alarm, how many are open. */
+/**
+ * Per practice: its next open event (the earliest not past), whether one of its open events rings an alarm, how many are open.
+ * A practice with no dated event to come but an open one with no date at all (T199, «Senza data») has that one as its next:
+ * a dated event, when there is one, always comes first.
+ */
 export function nextByPractice(events: WorkEvent[]) {
   const next = new Map<string, WorkEvent>();
+  const undated = new Map<string, WorkEvent>();
   const alarms = new Set<string>();
   const opened = new Map<string, number>();
   for (const event of events) {
     if (!event.open) continue;
     opened.set(event.practice, (opened.get(event.practice) ?? 0) + 1);
     if (event.alarm) alarms.add(event.practice);
-    if (event.effectiveDate === null || (event.daysLeft ?? -1) < 0) continue;
+    if (event.effectiveDate === null) {
+      if (!undated.has(event.practice)) undated.set(event.practice, event);
+      continue;
+    }
+    if ((event.daysLeft ?? -1) < 0) continue;
     const best = next.get(event.practice);
     if (!best || event.effectiveDate < (best.effectiveDate as string)) next.set(event.practice, event);
   }
+  for (const [practice, event] of undated) if (!next.has(practice)) next.set(practice, event);
   return { next, alarms, opened };
 }
 

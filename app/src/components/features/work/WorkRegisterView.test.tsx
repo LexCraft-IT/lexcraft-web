@@ -291,4 +291,30 @@ describe('WorkRegisterView', () => {
     await userEvent.click(within(row).getByText('Beta Fittizia S.p.A.'));
     expect(await screen.findByText('scheda della pratica')).toBeInTheDocument();
   });
+
+  describe('a practice with only an open event with no date (T199)', () => {
+    const only = { ...routes, 'GET /work/events': { data: { events: [fx.eventNoDate] } } };
+
+    it('says «Senza data» on its card beside how many are open, never «Nessun evento in arrivo»', async () => {
+      api = fakeWorkApi(only);
+      renderView();
+      const card = (await screen.findByText('Società Alfa Esempio S.r.l.')).closest('li') as HTMLElement;
+      await waitFor(() => expect(card).toHaveTextContent('1 aperto'));
+      expect(card).toHaveTextContent('Senza data');
+      expect(card).not.toHaveTextContent('Nessun evento in arrivo');
+    });
+
+    it('says it in the table too, with the button that opens the event', async () => {
+      api = fakeWorkApi(only);
+      renderView();
+      await screen.findByText('Società Alfa Esempio S.r.l.');
+      await userEvent.click(screen.getByRole('radio', { name: 'Elenco' }));
+      const row = within(screen.getByRole('table')).getByText('Società Alfa Esempio S.r.l.', { selector: 'a span' }).closest('tr') as HTMLElement;
+      const event = await within(row).findByRole('button', { name: /Termine da fissare/ });
+      expect(event).toHaveTextContent('Senza data');
+      expect(row).not.toHaveTextContent('Nessun evento in arrivo');
+      await userEvent.click(event);
+      expect(workStore.getState().eventCode).toBe('E-0008');
+    });
+  });
 });
