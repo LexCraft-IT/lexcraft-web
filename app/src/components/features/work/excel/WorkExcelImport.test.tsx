@@ -332,6 +332,38 @@ describe('what the server suggests, and what it says it refuses', () => {
   });
 });
 
+describe('a server that does not send what the page now reads', () => {
+  it('draws a sheet with no `refusedBy` and names with no `suggested` as before, without the sentence about suggestions', async () => {
+    const old = firmPreview();
+    old.sheets = old.sheets.map((sheet) => ({ ...sheet, refusedBy: undefined as never }));
+    old.choices.people = old.choices.people.map((entry) => ({ ...entry, suggested: undefined as never }));
+    drawFirm({ 'POST /work/excel/import/preview': { data: old } });
+    await choose();
+    expect(await screen.findByRole('combobox', { name: 'Persona Uno' })).toHaveValue('');
+    expect(screen.queryByText(/ho già indicato/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Righe non importate:')).not.toBeInTheDocument();
+    expect(screen.getByText(/^Eventi: /)).toBeInTheDocument();
+  });
+
+  it('says a busy Work in the server\'s words when the apply is refused with 503', async () => {
+    drawFirm({
+      'POST /work/excel/import/preview': { data: firmPreview({ choices: { people: [], subjects: [] } }) },
+      'POST /work/excel/import/p-1/apply': { status: 503, data: { error: 'work_busy', detail: 'Importazione in corso: riprovare tra poco.' } },
+    });
+    await choose();
+    await userEvent.click(await screen.findByRole('button', { name: 'Importa' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Importazione in corso: riprovare tra poco.');
+  });
+
+  it('keeps the note of a running import as a live region from the start, and gives it its words only while it runs', async () => {
+    drawFirm({ 'POST /work/excel/import/preview': { data: firmPreview({ choices: { people: [], subjects: [] } }) } });
+    await choose();
+    await screen.findByRole('button', { name: 'Importa' });
+    const regions = screen.getAllByRole('status').filter((node) => node.tagName === 'P');
+    expect(regions.some((node) => node.textContent === '')).toBe(true);
+  });
+});
+
 describe('the choices of the firm\'s workbook, as counted', () => {
   it('a choice taken back to «Scegli…» is missing again, for a person and for a subject', async () => {
     const { missingChoices } = await import('./useWorkExcelImport');

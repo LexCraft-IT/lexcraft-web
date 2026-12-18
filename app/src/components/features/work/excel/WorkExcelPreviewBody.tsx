@@ -48,7 +48,9 @@ function ImportRow({ row }: { row: WorkExcelRow }) {
 const refusalLine = (entry: WorkExcelRefusal): string => `${many(entry.rows, 'riga', 'righe')}: ${entry.reason}`;
 
 function ImportSheet({ sheet }: { sheet: WorkExcelSheet }) {
-  const refused = sheet.refusedBy.length > 0;
+  // `?? []`: a server that does not send `refusedBy` yet leaves the sheet as it was.
+  const refusedBy = sheet.refusedBy ?? [];
+  const refused = refusedBy.length > 0;
   const list = sheet.rows.length > 0 && <ul>{sheet.rows.map((row, index) => <ImportRow key={`${row.line}:${index}`} row={row} />)}</ul>;
   // A sheet that refuses rows opens on why, which is what the lawyer must read; its list of rows (up to five hundred) waits behind a second click.
   return (
@@ -61,7 +63,7 @@ function ImportSheet({ sheet }: { sheet: WorkExcelSheet }) {
           <div className="grid gap-1 text-sm text-ink-900 dark:text-ink-50">
             <p className="font-medium">Righe non importate:</p>
             <ul className="list-disc pl-5 [overflow-wrap:anywhere]">
-              {sheet.refusedBy.map((entry) => <li key={entry.reason}>{refusalLine(entry)}</li>)}
+              {refusedBy.map((entry) => <li key={entry.reason}>{refusalLine(entry)}</li>)}
             </ul>
           </div>
         )}
@@ -119,7 +121,7 @@ function PeopleChoices({ people, picks, onPick }: { people: WorkExcelPersonChoic
       <legend className={LEGEND}>Persone che non sono membri dello studio</legend>
       <p className={MUTED}>
         Nel file ci sono nomi che non corrispondono a nessun membro. Per ognuno scegli: crearlo come persona, dire quale membro è, o lasciare vuoto il campo.
-        {people.some((entry) => entry.suggested !== null) && ' Dove posso, ho già indicato la risposta più probabile: puoi cambiarla.'}
+        {people.some((entry) => (entry.suggested ?? null) !== null) && ' Dove posso, ho già indicato la risposta più probabile: puoi cambiarla.'}
       </p>
       {failed && <p className={MUTED}>Non riesco a leggere i membri dello studio: per ora «È …» non è disponibile.</p>}
       <ul className="grid gap-3">
@@ -204,7 +206,11 @@ export function WorkExcelPreviewBody({ preview, picks, missing, onPickPerson, on
   );
 }
 
-/** Under «Importa» while the apply runs: it is one transaction over the whole file, and the lawyer must not close the app on it. */
-export function ApplyingNote() {
-  return <p role="status" className="text-sm font-medium text-ink-900 dark:text-ink-50">{APPLYING}</p>;
+/**
+ * Under «Importa»: while the apply runs it says that it is one transaction over the whole file and that LexCraft must not be
+ * closed. The live region is there, empty, from the moment the preview is, and only its words change when `running` turns true:
+ * a region mounted already full is not announced by a screen reader.
+ */
+export function ApplyingNote({ running }: { running: boolean }) {
+  return <p role="status" className={running ? 'text-sm font-medium text-ink-900 dark:text-ink-50' : 'sr-only'}>{running ? APPLYING : ''}</p>;
 }

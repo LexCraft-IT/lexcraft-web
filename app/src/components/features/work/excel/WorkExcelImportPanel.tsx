@@ -59,7 +59,7 @@ export function WorkExcelImportPanel({ flow }: { flow: WorkExcelImportFlow }) {
               Anteprima: non è stato ancora scritto nulla
             </h3>
             <WorkExcelPreviewBody preview={preview} picks={picks} missing={flow.missing} onPickPerson={flow.pickPerson} onPickSubject={flow.pickSubject} />
-            {busy === 'apply' && <ApplyingNote />}
+            <ApplyingNote running={busy === 'apply'} />
             {refused && <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-300">{failure}</p>}
             <div className="flex flex-wrap justify-end gap-3">
               <Button type="button" variant="quiet" disabled={busy !== null} onClick={flow.cancel}>Annulla</Button>

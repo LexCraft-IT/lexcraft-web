@@ -47,7 +47,7 @@ export function WorkExcelImport() {
             Anteprima: non è stato ancora scritto nulla
           </h5>
           <WorkExcelPreviewBody preview={preview} picks={picks} missing={missing} onPickPerson={pickPerson} onPickSubject={pickSubject} />
-          {busy === 'apply' && <ApplyingNote />}
+          <ApplyingNote running={busy === 'apply'} />
           <div className="flex flex-wrap gap-2">
             <Button size="lg" loading={busy === 'apply'} disabled={busy !== null || !preview.canApply || missing > 0 || preview.totals.create + preview.totals.update === 0} onClick={() => void apply()}>
               Importa
