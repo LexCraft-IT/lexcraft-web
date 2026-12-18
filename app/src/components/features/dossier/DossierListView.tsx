@@ -54,7 +54,7 @@ import { useWorkStatus, useWorkStatusFailed } from '../work/useWorkStatus';
 import { WorkRegisterNew } from '../work/WorkRegisterNew';
 import { WorkExcelImportPanel } from '../work/excel/WorkExcelImportPanel';
 import { useWorkExcelImport } from '../work/excel/useWorkExcelImport';
-import { passesFilter, usePracticeDeadlines, type DeadlineFilter } from '../work/practiceDeadlines';
+import { needsAttention, passesFilter, usePracticeDeadlines, type DeadlineFilter } from '../work/practiceDeadlines';
 import { PracticeDeadlineList } from '../work/PracticeDeadlineList';
 import { termOf, TERM_NEAR_DAYS } from '../work/term';
 import { ReadError } from '../work/WorkRegisterParts';
@@ -92,12 +92,13 @@ const orderListLabel = (w: DossierWords): Record<PracticeOrder, string> => ({
   name: `${w.Plural}, in ordine di nome`,
 });
 
-/** «5 pratiche aperte: 1 termine scaduto, 1 compito scaduto, 2 scadenze entro sette giorni.»: the list in one sentence, under the title. */
-function deadlineSummary(w: DossierWords, open: number, overdue: number, near: number, expiredTasks: number): string {
+/** «5 pratiche aperte: 1 termine scaduto, 1 compito scaduto, 1 evento senza data, 2 scadenze entro sette giorni.»: the list in one sentence, under the title. */
+function deadlineSummary(w: DossierWords, open: number, overdue: number, near: number, expiredTasks: number, undated: number): string {
   const practices = w.openCount(open);
   const parts = [
     overdue > 0 ? `${overdue} ${overdue === 1 ? 'termine scaduto' : 'termini scaduti'}` : '',
     expiredTasks > 0 ? `${expiredTasks} ${expiredTasks === 1 ? 'compito scaduto' : 'compiti scaduti'}` : '',
+    undated > 0 ? `${undated} ${undated === 1 ? 'evento senza data' : 'eventi senza data'}` : '',
     near > 0 ? `${near} ${near === 1 ? 'scadenza' : 'scadenze'} entro sette giorni` : '',
   ].filter(Boolean);
   return parts.length > 0 ? `${practices}: ${parts.join(', ')}.` : `${practices}, nessuna scadenza entro sette giorni.`;
@@ -183,6 +184,8 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
   const practiceOf = deadlines.byDossier;
   const dueOf = (d: Dossier) => (practiceOf.get(d.id)?.practice.status === 'closed' ? null : (practiceOf.get(d.id)?.due?.day ?? null));
   const isClosed = (d: Dossier) => practiceOf.get(d.id)?.practice.status === 'closed';
+  // To point out first: a term already past, an open event with no date (T199).
+  const isAlert = (d: Dossier) => needsAttention(practiceOf.get(d.id), today);
 
   const listedDossiers = useMemo(() => {
     let result = [...dossiers];
@@ -232,10 +235,10 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
   const filteredDossiers = useMemo(() => {
     if (!workPresent) return sortDossiers(listedDossiers, sortBy, sortDir);
     const kept = listedDossiers.filter((d) => passesFilter(practiceOf.get(d.id), deadlineFilter, today));
-    if (order === 'due') return sortByDue(kept, dueOf, isClosed);
+    if (order === 'due') return sortByDue(kept, dueOf, isClosed, isAlert);
     // No «pinned first»: a row of this list does not show the pin, so the order is only the one chosen.
     return order === 'name' ? sortDossiers(kept, 'name', 'asc', false) : sortDossiers(kept, 'updated', 'desc', false);
-    // `dueOf` and `isClosed` read `practiceOf`, which is listed.
+    // `dueOf`, `isClosed` and `isAlert` read `practiceOf` and `today`, which are listed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listedDossiers, workPresent, sortBy, sortDir, deadlineFilter, order, practiceOf, today]);
 
@@ -246,7 +249,8 @@ export function DossierListView({ onSelect, showToast, trashCount = 0, onOpenTra
     const open = sectionDossiers.filter((d) => practiceOf.get(d.id)?.practice.status !== 'closed');
     const left = open.map((d) => termOf(practiceOf.get(d.id)?.due?.day, today).daysLeft).filter((n): n is number => n !== null);
     const expiredTasks = open.reduce((sum, d) => sum + (practiceOf.get(d.id)?.overdueTasks?.count ?? 0), 0);
-    return deadlineSummary(words, open.length, left.filter((n) => n < 0).length, left.filter((n) => n >= 0 && n <= TERM_NEAR_DAYS).length, expiredTasks);
+    const undated = open.reduce((sum, d) => sum + (practiceOf.get(d.id)?.undated?.count ?? 0), 0);
+    return deadlineSummary(words, open.length, left.filter((n) => n < 0).length, left.filter((n) => n >= 0 && n <= TERM_NEAR_DAYS).length, expiredTasks, undated);
   }, [workPresent, deadlines.ready, sectionDossiers, practiceOf, today, words]);
   // Nothing in the section and nothing asked: no search, order or view over an empty list.
   const nothingYet = sectionDossiers.length === 0 && !searchQuery && !selectedCategory;

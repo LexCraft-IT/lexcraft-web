@@ -74,7 +74,7 @@ export function WorkRegisterTable({ rows, today, read = 'ok' }: { rows: Register
                 <td className={cn(TD, 'whitespace-nowrap')}>{PRACTICE_STATUS_LABEL[practice.status]}</td>
                 <td className={cn(TD, 'max-w-[10rem]')}>{memberName(practice.responsible) ?? <span className={MUTED}>–</span>}</td>
                 <td className={cn(TD, 'min-w-[14rem]')}>
-                  {next?.effectiveDate ? (
+                  {next ? (
                     <>
                       <span className="sr-only">Prossimo evento: </span>
                       <Button
@@ -85,7 +85,7 @@ export function WorkRegisterTable({ rows, today, read = 'ok' }: { rows: Register
                       >
                         <span className="block max-w-full truncate text-sm font-medium text-ink-900 dark:text-ink-50">{next.title}</span>
                         <span className={cn('flex flex-wrap items-center gap-x-2 text-xs font-normal', MUTED)}>
-                          {formatDateForDisplay(next.effectiveDate)}
+                          {next.effectiveDate ? formatDateForDisplay(next.effectiveDate) : 'Senza data'}
                           {count && <span className={cn(COUNT_PILL, DEADLINE_TONE[count.tone])}>{count.text}</span>}
                         </span>
                       </Button>

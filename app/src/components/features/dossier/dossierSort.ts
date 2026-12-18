@@ -81,16 +81,21 @@ export const PRACTICE_ORDERS: { id: PracticeOrder; label: string }[] = [
 ];
 
 /**
- * By the day each one waits for, the earliest first, so a term already past opens the list; then those that wait for
- * nothing, by name; the closed ones last. No «pinned first» here: the day is the order.
+ * First those to point out (`alertOf`: a term already past, an open event with no date), then the others by the day each
+ * waits for, the earliest first; then those that wait for nothing, by name; the closed ones last. Among the alerts too the
+ * earliest day comes first, and one with no day at all (it has only events with no date) after those that have one. No
+ * «pinned first» here: the day is the order.
  */
-export function sortByDue(list: Dossier[], dueOf: (d: Dossier) => string | null, closed: (d: Dossier) => boolean): Dossier[] {
-  const rank = (d: Dossier) => (closed(d) ? 2 : dueOf(d) === null ? 1 : 0);
+export function sortByDue(list: Dossier[], dueOf: (d: Dossier) => string | null, closed: (d: Dossier) => boolean, alertOf: (d: Dossier) => boolean = () => false): Dossier[] {
+  const rank = (d: Dossier) => (closed(d) ? 3 : alertOf(d) ? 0 : dueOf(d) === null ? 2 : 1);
   return [...list].sort((a, b) => {
     if (rank(a) !== rank(b)) return rank(a) - rank(b);
     const x = dueOf(a);
     const y = dueOf(b);
-    if (rank(a) === 0 && x !== y) return (x as string) < (y as string) ? -1 : 1;
+    if (rank(a) <= 1 && x !== y) {
+      if (x === null || y === null) return x === null ? 1 : -1;
+      return x < y ? -1 : 1;
+    }
     return a.title.localeCompare(b.title, 'it');
   });
 }

@@ -13,7 +13,8 @@ import { EVENT_TYPE_LABEL } from './workLabels';
 
 /**
  * «Nuovo evento» on a proceeding: title and kind first, then the date, either written by hand or computed from another
- * event of the practice by a rule of the catalogue. Choosing the two, the date the rule would give is read from the
+ * event of the practice by a rule of the catalogue, or none yet («Senza data», T199: the event is made and stays among the alerts
+ * until it has a day). Choosing the two, the date the rule would give is read from the
  * server (`/rules/:code/preview`, on the proceeding's court and summer suspension) and shown before saving, with the
  * Saturday note and «Regola non convalidata» when the rule is not validated. Nothing is saved until «Salva».
  */
@@ -27,7 +28,7 @@ export function WorkEventNew({ proceeding, practiceEvents, onClose, onCreated, i
 }) {
   const [title, setTitle] = useState(initialTitle);
   const [type, setType] = useState<EventType>('hearing');
-  const [how, setHow] = useState<'hand' | 'rule'>('hand');
+  const [how, setHow] = useState<'hand' | 'rule' | 'none'>('hand');
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
   const [origin, setOrigin] = useState('');
@@ -66,7 +67,8 @@ export function WorkEventNew({ proceeding, practiceEvents, onClose, onCreated, i
     setProblem(missing);
     if (missing) return;
     const base = { proceeding: proceeding.code, title: title.trim(), type };
-    const input: CreateEventInput = how === 'hand' ? { ...base, date, ...(time ? { time } : {}) } : { ...base, origin, rule };
+    // No date, no origin and no time (the server refuses an hour with no day).
+    const input: CreateEventInput = how === 'hand' ? { ...base, date, ...(time ? { time } : {}) } : how === 'rule' ? { ...base, origin, rule } : base;
     const created = await run(() => workService.createEvent(input), 'Non riesco a creare l’evento. Riprova.');
     if (created) onCreated(created);
   };
@@ -88,14 +90,19 @@ export function WorkEventNew({ proceeding, practiceEvents, onClose, onCreated, i
           <label className="flex min-h-11 items-center gap-2 text-sm">
             <input type="radio" name={`how-${proceeding.code}`} checked={how === 'rule'} onChange={() => setHow('rule')} /> Calcolata da un altro evento
           </label>
+          <label className="flex min-h-11 items-center gap-2 text-sm">
+            <input type="radio" name={`how-${proceeding.code}`} checked={how === 'none'} onChange={() => setHow('none')} /> Senza data
+          </label>
         </div>
         {how === 'rule' && rules.failed && <ReadError what="le regole" onRetry={rules.retry} />}
-        {how === 'hand' ? (
+        {how === 'none' && <p className={MUTED}>L’evento si crea senza giorno e resta tra gli avvisi («Senza data») finché non gliene dai uno.</p>}
+        {how === 'hand' && (
           <div className="grid gap-3 sm:grid-cols-2">
             <WorkInput type="date" label="Giorno" required value={date} onChange={(e) => setDate(e.target.value)} />
             <WorkInput type="time" label="Ora" value={time} onChange={(e) => setTime(e.target.value)} />
           </div>
-        ) : (
+        )}
+        {how === 'rule' && (
           <div className="grid gap-3 sm:grid-cols-2">
             <Select size="lg" label="Evento di partenza" required value={origin} onChange={(e) => setOrigin(e.target.value)} helperText={origins.length === 0 ? 'Serve un evento della pratica con la data scritta a mano.' : undefined}>
               <option value="">—</option>

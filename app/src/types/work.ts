@@ -675,16 +675,20 @@ export interface EventFields {
 }
 
 /**
- * A date written by hand (`date`) or computed from another event with a rule (`origin` and `rule`), never both and never
- * neither; a time only with a written date.
+ * A date written by hand (`date`) or computed from another event with a rule (`origin` and `rule`), never both; with neither
+ * the event has no date at all («Senza data», T199: the firm's register has them, and the app raises an alert until it is
+ * dated). A time only with a written date.
  */
 export type CreateEventInput = Partial<EventFields> &
   Pick<EventFields, 'title' | 'type'> & {
     proceeding: string;
     status?: 'to_do' | 'draft';
-  } & ({ date: string; origin?: undefined; rule?: undefined } | { origin: string; rule: string; date?: undefined });
+  } & ({ date: string; origin?: undefined; rule?: undefined } | { origin: string; rule: string; date?: undefined } | { date?: undefined; origin?: undefined; rule?: undefined; time?: null });
 
-/** «Held» and «postponed» are set with the actions, not here. */
+/**
+ * «Held» and «postponed» are set with the actions, not here. `date: null` takes the day away (the event is then «Senza data»,
+ * and has no time: it goes with it, `time: null`); a day written on an undated event dates it.
+ */
 export type UpdateEventInput = Partial<EventFields> & {
   version: number;
   date?: string | null;

@@ -6,7 +6,7 @@ import { formatDateItalianLong } from '../../../utils/dateUtils';
 import { FOCUS_RING } from '../../../constants/interactions';
 import { CONTROL_RADIUS } from '../../ui/controlStyles';
 import { proceedingOf } from './practiceDeadlines';
-import { termDay, termTime, type TermTone } from './term';
+import { termDay, termTime, type Term, type TermTone } from './term';
 import { TermChip, ToneChip } from './TermChip';
 import { WorkCode } from './WorkCode';
 import { WorkEventSheet } from './WorkEventSheet';
@@ -33,15 +33,26 @@ export function PracticeEyebrow({ card, children }: { card: WorkPracticeCard; ch
   );
 }
 
-/** The practice's next term: its earliest open dated event, a past one included (the list's own rule, `dueByPractice`). */
+/**
+ * The practice's next term: its earliest open dated event, a past one included (the list's own rule, `dueByPractice`); with
+ * none, its first open event with no date (T199, «Senza data»), which is a term to give a day to, not a day to count to.
+ */
 function nextTermOf(events: readonly WorkEvent[]): WorkEvent | null {
   let next: WorkEvent | null = null;
+  let undated: WorkEvent | null = null;
   for (const event of events) {
-    if (!event.open || event.effectiveDate === null) continue;
+    if (!event.open) continue;
+    if (event.effectiveDate === null) {
+      undated ??= event;
+      continue;
+    }
     if (!next || event.effectiveDate < (next.effectiveDate as string)) next = event;
   }
-  return next;
+  return next ?? undated;
 }
+
+/** Said in the place of a count of days for a term that has no day. */
+const NO_DATE_TERM: Term = { text: 'senza data', tone: 'overdue', daysLeft: null };
 
 const FACT = 'min-w-0 border-ink-200 px-4 pb-[13px] pt-3 dark:border-ink-800';
 const LABEL = 'font-sans text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-500 dark:text-ink-400';
@@ -72,7 +83,9 @@ export function PracticeHead({ card }: { card: WorkPracticeCard }) {
     ? `calcolato ${origin.type === 'hearing' ? 'dall’udienza' : `da «${origin.title}»`} del ${formatDateItalianLong(origin.effectiveDate)}`
     : null;
   // «Scaduto» is what the term's own count says: another alarm (a hearing without outcome, an event with no date) is said in words.
-  const alarmText = alarm && alarm.code !== 'overdue' && practice.status !== 'closed' ? alarm.text : null;
+  // The same for «Senza data» when the term itself is the event with no date: its chip says it.
+  const undatedTerm = next !== null && next.effectiveDate === null;
+  const alarmText = alarm && alarm.code !== 'overdue' && !(undatedTerm && alarm.code === 'no_date') && practice.status !== 'closed' ? alarm.text : null;
   const section = proceeding?.section?.trim();
   const authorityLine = [
     section ? (/^sez/i.test(section) ? section : `sez. ${section}`) : null,
@@ -121,9 +134,9 @@ export function PracticeHead({ card }: { card: WorkPracticeCard }) {
               <span className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
                 {/* bare-button: the term's own words, in the box's serif; they open the event's sheet. */}
                 <button type="button" onClick={() => openWorkEvent(next.code)} className={cn('min-w-0 rounded-sm text-left underline decoration-transparent underline-offset-4 transition-colors duration-(--dur-press) ease-out hover:decoration-ink-400', FOCUS_RING)}>
-                  {next.title}, {termDay(next.effectiveDate as string, today)}{time && `, ore ${time}`}
+                  {next.effectiveDate === null ? next.title : <>{next.title}, {termDay(next.effectiveDate, today)}{time && `, ore ${time}`}</>}
                 </button>
-                <TermChip day={next.effectiveDate} today={today} className="self-center" />
+                <TermChip day={next.effectiveDate} today={today} term={next.effectiveDate === null ? NO_DATE_TERM : undefined} className="self-center" />
               </span>
             ) : (
               <span className={MISSING}>{practice.status === 'closed' ? 'Pratica chiusa' : 'Nessun evento in arrivo'}</span>

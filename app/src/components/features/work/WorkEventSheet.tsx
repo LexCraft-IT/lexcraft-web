@@ -40,7 +40,8 @@ function DateOrigin({ event }: { event: WorkEvent }) {
   const marks = event.marks.filter((mark) => mark.code !== 'rule-unvalidated');
   return (
     <div className="grid gap-1">
-      {event.origin === null && <p className={cn('text-sm', MUTED)}>Data scritta a mano.</p>}
+      {event.origin === null && event.date !== null && <p className={cn('text-sm', MUTED)}>Data scritta a mano.</p>}
+      {event.origin === null && event.date === null && <p className={cn('text-sm', MUTED)}>Senza data: finché non la scrivi tra i dati dell’evento, resta tra gli avvisi.</p>}
       {event.origin !== null && event.manualOverride !== null && (
         <p className={cn('text-sm', MUTED)}>
           Data scritta a mano al posto di quella calcolata{event.computedDate ? ` (${formatDateForDisplay(event.computedDate)})` : ''}.
@@ -85,8 +86,11 @@ function SheetBody({ code, today, leave, onTitle }: { code: string; today: strin
   }
   const ev = event.data;
   const count = ev.effectiveDate && ev.open ? countdown(ev.effectiveDate, today) : null;
-  const onSave = async (patch: Record<string, unknown>) =>
-    (await save.run(() => workService.updateEvent(ev.code, { ...patch, version: ev.version }), 'Non riesco a salvare l’evento. Riprova.')) !== undefined;
+  // Without its day an event has no time of day either: the day taken away takes the hour with it (the server refuses one without the other).
+  const onSave = async (patch: Record<string, unknown>) => {
+    const body = patch.date === null && ev.time !== null ? { ...patch, time: null } : patch;
+    return (await save.run(() => workService.updateEvent(ev.code, { ...body, version: ev.version }), 'Non riesco a salvare l’evento. Riprova.')) !== undefined;
+  };
   const onTrash = async () => {
     const trashed = await act.run(() => workService.trashEvent(ev.code, ev.version), 'Non riesco a spostare l’evento nel cestino. Riprova.');
     if (!trashed) return;
