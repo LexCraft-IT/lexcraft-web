@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { Select } from '../../../ui/Select';
-import type { WorkExcelOutcome, WorkExcelPersonChoice, WorkExcelPreview, WorkExcelRow, WorkExcelSheet, WorkExcelSubjectChoice } from '../../../../types/work';
+import type { WorkExcelOutcome, WorkExcelPersonChoice, WorkExcelPreview, WorkExcelRefusal, WorkExcelRow, WorkExcelSheet, WorkExcelSubjectChoice } from '../../../../types/work';
 import { memberLabel, useWorkMembers } from '../useWorkMembers';
 import { CODE_TEXT } from '../workStyles';
 import { MUTED } from './workExcelStyles';
-import { MEMBER_PICK, NEW_SUBJECT, many, type ExcelPicks } from './useWorkExcelImport';
+import { APPLYING, MEMBER_PICK, NEW_SUBJECT, many, type ExcelPicks } from './useWorkExcelImport';
 
 /**
  * What the server's preview of a workbook says, drawn as it says it: the format recognised, the counts, what blocks, the checks
@@ -44,14 +44,48 @@ function ImportRow({ row }: { row: WorkExcelRow }) {
   );
 }
 
+/** «35 righe: Evento senza data e senza calcolo…»: the reason is the server's, with its own full stop. */
+const refusalLine = (entry: WorkExcelRefusal): string => `${many(entry.rows, 'riga', 'righe')}: ${entry.reason}`;
+
 function ImportSheet({ sheet }: { sheet: WorkExcelSheet }) {
+  // `?? []`: a server that does not send `refusedBy` yet leaves the sheet as it was.
+  const refusedBy = sheet.refusedBy ?? [];
+  const refused = refusedBy.length > 0;
+  // Created rows the import had to adjust (a calculation it could not keep, say): not an error, a note, and also `?? []` for an older server.
+  const adjustedBy = sheet.adjustedBy ?? [];
+  const adjusted = adjustedBy.length > 0;
+  const list = sheet.rows.length > 0 && <ul>{sheet.rows.map((row, index) => <ImportRow key={`${row.line}:${index}`} row={row} />)}</ul>;
+  // A sheet that refuses or adjusts rows opens on why, which is what the lawyer must read; its list of rows (up to five hundred) waits behind a second click.
   return (
-    <details>
+    <details open={refused || adjusted}>
       <summary className={SUMMARY}>{sheet.name}: {sheet.error ? 'non si può leggere' : countsLine(sheet.counts)}</summary>
       <div className="grid gap-2 pb-2 pl-4">
         {sheet.error && <p className="text-sm text-red-800 dark:text-red-300">{sheet.error}</p>}
         {sheet.warnings.map((text) => <p key={text} className={MUTED}>{text}</p>)}
-        {sheet.rows.length > 0 && <ul>{sheet.rows.map((row, index) => <ImportRow key={`${row.line}:${index}`} row={row} />)}</ul>}
+        {refused && (
+          <div className="grid gap-1 text-sm text-ink-900 dark:text-ink-50">
+            <p className="font-medium">Righe non importate:</p>
+            <ul className="list-disc pl-5 [overflow-wrap:anywhere]">
+              {refusedBy.map((entry) => <li key={entry.reason}>{refusalLine(entry)}</li>)}
+            </ul>
+          </div>
+        )}
+        {adjusted && (
+          <div className="grid gap-1 text-sm text-amber-800 dark:text-amber-300">
+            <p className="font-medium">Righe importate con una correzione:</p>
+            <ul className="list-disc pl-5 [overflow-wrap:anywhere]">
+              {adjustedBy.map((entry) => <li key={entry.reason}>{refusalLine(entry)}</li>)}
+            </ul>
+          </div>
+        )}
+        {(refused || adjusted) && list ? (
+          <details>
+            <summary className={SUMMARY}>Elenco delle righe</summary>
+            {list}
+          </details>
+        ) : (
+          list
+        )}
         {sheet.truncated && <p className={MUTED}>L’elenco è troppo lungo: qui ci sono solo le prime righe. I conteggi sono completi.</p>}
       </div>
     </details>
@@ -96,7 +130,10 @@ function PeopleChoices({ people, picks, onPick }: { people: WorkExcelPersonChoic
   return (
     <fieldset className="grid gap-3">
       <legend className={LEGEND}>Persone che non sono membri dello studio</legend>
-      <p className={MUTED}>Nel file ci sono nomi che non corrispondono a nessun membro. Per ognuno scegli: crearlo come persona, dire quale membro è, o lasciare vuoto il campo.</p>
+      <p className={MUTED}>
+        Nel file ci sono nomi che non corrispondono a nessun membro. Per ognuno scegli: crearlo come persona, dire quale membro è, o lasciare vuoto il campo.
+        {people.some((entry) => (entry.suggested ?? null) !== null) && ' Dove posso, ho già indicato la risposta più probabile: puoi cambiarla.'}
+      </p>
       {failed && <p className={MUTED}>Non riesco a leggere i membri dello studio: per ora «È …» non è disponibile.</p>}
       <ul className="grid gap-3">
         {people.map((entry) => <PersonChoice key={entry.key} entry={entry} pick={picks[entry.key] ?? ''} members={options} onPick={(pick) => onPick(entry.key, pick)} />)}
@@ -178,4 +215,13 @@ export function WorkExcelPreviewBody({ preview, picks, missing, onPickPerson, on
       {ignoredSheets.length > 0 && <p className={MUTED}>Fogli che non fanno parte del registro, ignorati: {ignoredSheets.join(', ')}.</p>}
     </>
   );
+}
+
+/**
+ * Under «Importa»: while the apply runs it says that it is one transaction over the whole file and that LexCraft must not be
+ * closed. The live region is there, empty, from the moment the preview is, and only its words change when `running` turns true:
+ * a region mounted already full is not announced by a screen reader.
+ */
+export function ApplyingNote({ running }: { running: boolean }) {
+  return <p role="status" className={running ? 'text-sm font-medium text-ink-900 dark:text-ink-50' : 'sr-only'}>{running ? APPLYING : ''}</p>;
 }

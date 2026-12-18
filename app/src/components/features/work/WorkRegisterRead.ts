@@ -37,8 +37,11 @@ export function useWorkRead<T>(read: () => Promise<T>, key: string) {
 /** The server's own Italian words for a refusal (never repeats what was sent), else ours. */
 export function workFailure(error: unknown, fallback: string): string {
   if (error instanceof WorkConflictError) return error.message;
-  const failure = error as { status?: number; message?: unknown } | null;
-  if (failure?.status && failure.status >= 400 && failure.status < 500 && typeof failure.message === 'string' && failure.message.trim()) return failure.message;
+  const failure = error as { status?: number; message?: unknown; data?: { error?: unknown } } | null;
+  const words = typeof failure?.message === 'string' && failure.message.trim() ? failure.message : null;
+  if (words && failure?.status && failure.status >= 400 && failure.status < 500) return words;
+  // The write the import is making holds Work: a 503 `work_busy` says so in the server's words («Importazione in corso: riprovare tra poco.»).
+  if (words && failure?.status === 503 && failure.data?.error === 'work_busy') return words;
   return fallback;
 }
 
