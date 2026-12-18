@@ -1,9 +1,10 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Archive, FolderOpen } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { Expand } from '../../ui/Expand';
 import { Input } from '../../ui/Input';
 import { archiveService, ArchiveError, type ArchiveExportAnswer, type ArchivePreview } from '../../../services/archiveService';
+import { exportedOn } from './archiveWords';
 
 /** Said plainly before writing and before reading (lexcraft-core's spec, «Said plainly»). */
 export const LOST_PASSWORD = 'Se perdi la password, l’archivio non si può più aprire: nessuno, nemmeno LexCraft, può recuperarla.';
@@ -43,8 +44,9 @@ function ExportAll() {
   const propose = async () => {
     try {
       setPhrase((await archiveService.rules()).phrase);
-    } catch (failure) {
-      setError(messageOf(failure));
+    } catch {
+      // The phrase is a help: without it the lawyer types a password of his own.
+      setPhrase(null);
     }
   };
   const toggle = () => {
@@ -85,10 +87,10 @@ function ExportAll() {
 
   return (
     <div className="space-y-3">
-      <Button ref={opener} type="button" variant="secondary" className="w-full" icon={<Archive size={16} aria-hidden />} onClick={toggle} aria-expanded={open} aria-controls="archive-export-form">
+      <Button ref={opener} type="button" variant="secondary" className="w-full" icon={<Archive size={16} aria-hidden />} onClick={toggle} aria-expanded={open} aria-controls="archive-export-form" disabled={busy}>
         Esporta tutto…
       </Button>
-      <Expand id="archive-export-form" open={open} onClose={toggle}>
+      <Expand id="archive-export-form" open={open} onClose={busy ? () => {} : toggle}>
         <div className="space-y-3 border-t border-slate-200 pt-3 dark:border-slate-700">
           <p className={NOTE}>
             Un solo file .zip con tutto il lavoro di questo computer: le pratiche, la contabilità, i documenti, lo scadenzario in Excel e i tuoi dati personali. È cifrato con la password che scegli qui; i nomi dei file nell’archivio sono solo codici.
@@ -110,7 +112,10 @@ function ExportAll() {
               </div>
             </div>
           )}
-          <Input type={shown ? 'text' : 'password'} autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Password (almeno 16 caratteri o 4 parole)" aria-label="Password dell’archivio" disabled={busy} />
+          <p id="archive-password-rule" className={NOTE}>
+            Almeno 16 caratteri, o quattro parole.
+          </p>
+          <Input type={shown ? 'text' : 'password'} autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Password" aria-label="Password dell’archivio" aria-describedby="archive-password-rule" disabled={busy} />
           <Input type={shown ? 'text' : 'password'} autoComplete="new-password" value={again} onChange={(event) => setAgain(event.target.value)} placeholder="Ripeti la password" aria-label="Ripeti la password dell’archivio" disabled={busy} />
           {mismatch && <p className="text-xs text-red-700 dark:text-red-300">Le due password non coincidono.</p>}
           <Box checked={shown} onChange={setShown} disabled={busy}>
@@ -128,6 +133,11 @@ function ExportAll() {
             <p role="status" className="text-sm text-slate-700 dark:text-slate-200">
               Archivio scritto: {done.name}. Pratiche: {done.practices}; documenti: {done.documents}; file degli atti: {done.attiFiles}.
               {done.keychain ? ' La password è stata affidata al portachiavi di questo computer.' : ''}
+            </p>
+          )}
+          {phase === 'done' && done && keep && !done.keychain && (
+            <p role="alert" className="text-xs font-medium text-red-700 dark:text-red-300">
+              La password non è stata salvata nel portachiavi: annotala ora, senza non si apre l’archivio.
             </p>
           )}
           {error && (
@@ -155,8 +165,6 @@ const COUNTED: Array<[keyof ArchivePreview['counts'], string]> = [
   ['trashed', 'voci nel cestino'],
 ];
 
-const DAY = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-
 /** «Importa tutto…»: only in an app just installed; the password (or the keychain's), the archive, a preview, then the import. */
 function ImportAll() {
   const [open, setOpen] = useState(false);
@@ -165,12 +173,21 @@ function ImportAll() {
   const [preview, setPreview] = useState<ArchivePreview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const opener = useRef<HTMLButtonElement>(null);
+  const previewBlock = useRef<HTMLDivElement>(null);
+  const doneBlock = useRef<HTMLDivElement>(null);
+  const passwordField = useRef<HTMLInputElement>(null);
+  // The button that had the focus goes when the phase changes: the focus goes to what replaces it.
+  useEffect(() => {
+    if (phase === 'preview') previewBlock.current?.focus();
+    if (phase === 'done') doneBlock.current?.focus();
+  }, [phase]);
 
   const reset = () => {
     setPassword('');
     setPreview(null);
     setError(null);
     setPhase('idle');
+    window.setTimeout(() => passwordField.current?.focus(), 0);
   };
   const toggle = () => {
     if (open) {
@@ -207,7 +224,7 @@ function ImportAll() {
 
   return (
     <div className="space-y-3">
-      <Button ref={opener} type="button" variant="secondary" className="w-full" icon={<FolderOpen size={16} aria-hidden />} onClick={toggle} aria-expanded={open} aria-controls="archive-import-form">
+      <Button ref={opener} type="button" variant="secondary" className="w-full" icon={<FolderOpen size={16} aria-hidden />} onClick={toggle} aria-expanded={open} aria-controls="archive-import-form" disabled={busy}>
         Importa tutto…
       </Button>
       <Expand id="archive-import-form" open={open} onClose={busy ? () => {} : toggle}>
@@ -216,9 +233,10 @@ function ImportAll() {
             Riporta in questa app un archivio di «Esporta tutto», anche fatto su un altro computer. Si può solo in un’app appena installata, senza pratiche né impostazioni dello studio: nulla di quello che c’è viene unito.
           </p>
           <p className={NOTE}>{LOST_PASSWORD}</p>
+          <p className={NOTE}>{WHO_OPENS}</p>
           {(phase === 'idle' || phase === 'reading') && (
             <>
-              <Input type="password" autoComplete="off" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Password dell’archivio" aria-label="Password dell’archivio da importare" disabled={busy} />
+              <Input ref={passwordField} type="password" autoComplete="off" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Password dell’archivio" aria-label="Password dell’archivio da importare" disabled={busy} />
               <Button type="button" variant="primary" className="w-full" icon={<FolderOpen size={16} aria-hidden />} onClick={() => void read({ password })} loading={phase === 'reading'} disabled={busy || password === ''}>
                 Scegli l’archivio…
               </Button>
@@ -229,8 +247,8 @@ function ImportAll() {
             </>
           )}
           {preview && phase !== 'done' && (
-            <div className="space-y-2">
-              <p className="text-sm text-slate-800 dark:text-slate-100">Archivio esportato il {DAY.format(new Date(preview.exportedAt))}{preview.appVersion ? ` con LexCraft ${preview.appVersion}` : ''}.</p>
+            <div ref={previewBlock} tabIndex={-1} className="space-y-2 focus-visible:outline-none">
+              <p className="text-sm text-slate-800 dark:text-slate-100">{exportedOn(preview)}</p>
               <ul className="list-disc space-y-0.5 pl-5 text-xs text-slate-600 dark:text-slate-400">
                 {COUNTED.filter(([key]) => preview.counts[key] > 0).map(([key, label]) => (
                   <li key={key}>
@@ -253,7 +271,7 @@ function ImportAll() {
             </div>
           )}
           {phase === 'done' && (
-            <div className="space-y-2">
+            <div ref={doneBlock} tabIndex={-1} className="space-y-2 focus-visible:outline-none">
               <p role="status" className="text-sm text-slate-700 dark:text-slate-200">
                 Importazione completata: il lavoro dell’archivio è in questa app.
               </p>

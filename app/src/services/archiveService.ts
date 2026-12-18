@@ -60,8 +60,6 @@ async function call<T>(request: Promise<{ data: T }>): Promise<T> {
 
 export const archiveService = {
   rules: () => call(apiClient.get<ArchiveRules>('/work/archive')),
-  /** null when the password may be used, otherwise why not. */
-  checkPassword: async (password: string): Promise<string | null> => (await call(apiClient.post<{ ok: boolean; problem: string | null }>('/work/archive/password', { password }))).problem,
   exportAll: (password: string, savePassword: boolean) => call(apiClient.post<ArchiveExportAnswer>('/work/archive/export', { password, savePassword }, { timeout: 0 })),
   /** With the password typed, or with the one the keychain keeps for the file chosen. Writes nothing. */
   previewImport: (input: { password: string } | { useSaved: true }) => call(apiClient.post<ArchivePreview>('/work/archive/import/preview', input, { timeout: 0 })),

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-const service = vi.hoisted(() => ({ rules: vi.fn(), checkPassword: vi.fn(), exportAll: vi.fn(), previewImport: vi.fn(), applyImport: vi.fn() }));
+const service = vi.hoisted(() => ({ rules: vi.fn(), exportAll: vi.fn(), previewImport: vi.fn(), applyImport: vi.fn() }));
 vi.mock('../../../services/archiveService', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../../services/archiveService')>()),
   archiveService: service,
@@ -9,6 +9,7 @@ vi.mock('../../../services/archiveService', async (importOriginal) => ({
 
 import { ArchiveError } from '../../../services/archiveService';
 import { ArchiveSection, LOST_PASSWORD, WHO_OPENS } from './ArchiveSection';
+import { exportedOn } from './archiveWords';
 
 const PHRASE = 'abaco-lievito-mondo-sedia-treno';
 const COUNTS = { practices: 2, proceedings: 1, events: 3, subjects: 4, documents: 5, attiFiles: 1, feeDocuments: 0, entries: 0, quotes: 0, tasks: 0, trashed: 1 };
@@ -60,6 +61,15 @@ describe('«Esporta tutto»', () => {
     await waitFor(() => expect(service.exportAll).toHaveBeenCalledWith('una frase di prova lunga', true));
     expect(await screen.findByRole('alert')).toHaveTextContent('Esportazione annullata.');
   });
+
+  it('says so when the keychain was asked and the password did not reach it', async () => {
+    await open();
+    fireEvent.click(screen.getByRole('button', { name: 'Usa questa frase' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /portachiavi/ }));
+    service.exportAll.mockResolvedValue({ written: true, name: 'a.zip', practices: 0, documents: 0, attiFiles: 0, keychain: false });
+    fireEvent.click(write());
+    expect(await screen.findByRole('alert')).toHaveTextContent('non è stata salvata nel portachiavi');
+  });
 });
 
 describe('«Importa tutto»', () => {
@@ -67,6 +77,17 @@ describe('«Importa tutto»', () => {
     render(<ArchiveSection />);
     fireEvent.click(screen.getByRole('button', { name: 'Importa tutto…' }));
   };
+
+  it('says plainly what a lost password means and who opens the archive, here too', () => {
+    open();
+    expect(screen.getAllByText(LOST_PASSWORD).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(WHO_OPENS).length).toBeGreaterThan(0);
+  });
+
+  it('names the archive’s date and format, and leaves out a date that does not read', () => {
+    expect(exportedOn({ exportedAt: '2026-12-18T15:05:00.000Z', appVersion: '1.85.0', formatVersion: 1 })).toMatch(/^Archivio esportato il 18 dicembre 2026.* con LexCraft 1\.85\.0, formato 1\.$/);
+    expect(exportedOn({ exportedAt: 'non una data', appVersion: null, formatVersion: 1 })).toBe('Archivio esportato, formato 1.');
+  });
 
   it('reads the archive, shows what it holds in counts, then imports', async () => {
     open();
