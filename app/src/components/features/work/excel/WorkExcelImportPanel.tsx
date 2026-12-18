@@ -4,7 +4,7 @@ import { cn } from '../../../../lib/utils';
 import { Button } from '../../../ui/Button';
 import { Expand } from '../../../ui/Expand';
 import { CARD_RADIUS, CONTROL_BORDER } from '../../../ui/controlStyles';
-import { WorkExcelPreviewBody } from './WorkExcelPreviewBody';
+import { ApplyingNote, WorkExcelPreviewBody } from './WorkExcelPreviewBody';
 import { MUTED } from './workExcelStyles';
 import type { WorkExcelImportFlow } from './useWorkExcelImport';
 
@@ -59,6 +59,7 @@ export function WorkExcelImportPanel({ flow }: { flow: WorkExcelImportFlow }) {
               Anteprima: non è stato ancora scritto nulla
             </h3>
             <WorkExcelPreviewBody preview={preview} picks={picks} missing={flow.missing} onPickPerson={flow.pickPerson} onPickSubject={flow.pickSubject} />
+            {busy === 'apply' && <ApplyingNote />}
             {refused && <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-300">{failure}</p>}
             <div className="flex flex-wrap justify-end gap-3">
               <Button type="button" variant="quiet" disabled={busy !== null} onClick={flow.cancel}>Annulla</Button>

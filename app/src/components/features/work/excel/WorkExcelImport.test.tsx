@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { InternalAxiosRequestConfig } from 'axios';
+import { apiClient } from '../../../../services/api';
 import type { WorkExcelNextChecks, WorkExcelPreview } from '../../../../types/work';
 import { fakeWorkApi, type FakeWorkRoutes } from '../__fixtures__/fakeWorkApi';
 import { memberCarlo, members } from '../__fixtures__';
@@ -32,6 +34,7 @@ const preview = (extra: Partial<WorkExcelPreview> = {}): WorkExcelPreview => ({
   sheets: [
     {
       id: 'events', name: 'Eventi', error: null, warnings: [], truncated: false, counts: { ...counts, update: 1, invalid: 1 },
+      refusedBy: [{ reason: 'Riga senza codice: non viene importata.', rows: 1 }],
       rows: [
         { line: 2, code: 'E-0001', outcome: 'update', reasons: [], notes: [], changes: [{ field: 'Stato', before: 'Da fare', after: 'Fatta' }] },
         { line: 3, code: null, outcome: 'invalid', reasons: ['Riga senza codice: non viene importata.'], notes: [], changes: [] },
@@ -58,6 +61,9 @@ describe('the import of a workbook', () => {
     expect(screen.getByText(/E-0003, «Controllo PEC», 17\/03\/2027 \(dopo E-0001\)/)).toBeInTheDocument();
     expect(screen.getByText(/Da fare → Fatta/)).toBeInTheDocument();
     expect(screen.getByText('Riga senza codice: non viene importata.')).toBeInTheDocument();
+    // Why rows are not imported, grouped, under the sheet's counts and open without a click.
+    expect(screen.getByText('Righe non importate:')).toBeVisible();
+    expect(screen.getByText('1 riga: Riga senza codice: non viene importata.')).toBeVisible();
     expect(screen.getByText(/E-0009: 01\/04\/2027 → 02\/04\/2027/)).toBeInTheDocument();
     expect(screen.getByText(/Appunti/)).toBeInTheDocument();
 
@@ -113,9 +119,9 @@ const firmPreview = (extra: Partial<WorkExcelPreview> = {}): WorkExcelPreview =>
     totals: { ...counts, create: 3 },
     choices: {
       people: [
-        { key: 'persona uno', name: 'Persona Uno', rows: 2, sheets: ['Eventi', 'Pratiche'], reason: null },
-        { key: 'rossi & bianchi', name: 'Rossi & Bianchi', rows: 1, sheets: ['Pratiche'], reason: 'composite' },
-        { key: 'mario', name: 'Mario', rows: 1, sheets: ['Pratiche'], reason: 'party' },
+        { key: 'persona uno', name: 'Persona Uno', rows: 2, sheets: ['Eventi', 'Pratiche'], reason: null, suggested: null },
+        { key: 'rossi & bianchi', name: 'Rossi & Bianchi', rows: 1, sheets: ['Pratiche'], reason: 'composite', suggested: null },
+        { key: 'mario', name: 'Mario', rows: 1, sheets: ['Pratiche'], reason: 'party', suggested: null },
       ],
       subjects: [
         {
@@ -218,12 +224,120 @@ describe('the import of the firm\'s workbook', () => {
   });
 });
 
+describe('what the server suggests, and what it says it refuses', () => {
+  const suggestedPreview = () =>
+    firmPreview({
+      choices: {
+        people: [
+          { key: 'persona uno', name: 'Persona Uno', rows: 2, sheets: ['Eventi'], reason: null, suggested: 'create' },
+          { key: 'persona due', name: 'Persona Due', rows: 1, sheets: ['Diario'], reason: null, suggested: 'leave' },
+          { key: 'persona tre', name: 'Persona Tre', rows: 1, sheets: ['Pratiche'], reason: null, suggested: null },
+          { key: 'mario', name: 'Mario', rows: 1, sheets: ['Pratiche'], reason: 'party', suggested: null },
+        ],
+        subjects: [],
+      },
+    });
+  const applied = { data: { applied: true, created: 3, updated: 0, unchanged: 0, skipped: { conflict: 0, invalid: 0 }, nextChecks: { ...nextChecks, count: 0, rows: [] } } };
+
+  it('starts each name from the suggestion and leaves «Scegli…» where there is none; each can be changed', async () => {
+    drawFirm({ 'POST /work/excel/import/preview': { data: suggestedPreview() }, 'POST /work/excel/import/p-1/apply': applied });
+    await choose();
+    expect(await screen.findByRole('combobox', { name: 'Persona Uno' })).toHaveValue('create');
+    expect(screen.getByRole('combobox', { name: 'Persona Due' })).toHaveValue('leave');
+    expect(screen.getByRole('combobox', { name: 'Persona Tre' })).toHaveValue('');
+    expect(screen.getByRole('combobox', { name: 'Mario' })).toHaveValue('');
+    expect(screen.getByText(/ho già indicato la risposta più probabile/)).toBeInTheDocument();
+    // Only the two that the lawyer must decide are missing.
+    expect(screen.getByText('Mancano 2 scelte: finché non le hai fatte non puoi importare.')).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Persona Tre' }), 'create');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Mario' }), `member:${memberCarlo.id}`);
+    // A suggestion is changed like any answer.
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Persona Uno' }), 'leave');
+    await userEvent.click(screen.getByRole('button', { name: 'Importa' }));
+    await screen.findByText(/Importazione riuscita/);
+    expect(send()).toEqual({
+      people: [
+        { name: 'Persona Uno', action: 'leave' },
+        { name: 'Persona Due', action: 'leave' },
+        { name: 'Persona Tre', action: 'create' },
+        { name: 'Mario', action: 'member', memberId: memberCarlo.id },
+      ],
+    });
+  });
+
+  it('applies at once when every name has a suggestion', async () => {
+    const all = suggestedPreview();
+    all.choices.people = all.choices.people.slice(0, 2);
+    drawFirm({ 'POST /work/excel/import/preview': { data: all }, 'POST /work/excel/import/p-1/apply': applied });
+    await choose();
+    expect(await screen.findByRole('button', { name: 'Importa' })).toBeEnabled();
+    expect(screen.queryByText(/Manca/)).not.toBeInTheDocument();
+  });
+
+  it('never starts a name that has a reason on «Crea persona», whatever the server suggested', async () => {
+    const odd = suggestedPreview();
+    odd.choices.people = [{ key: 'rossi & bianchi', name: 'Rossi & Bianchi', rows: 1, sheets: ['Pratiche'], reason: 'composite', suggested: 'create' }];
+    drawFirm({ 'POST /work/excel/import/preview': { data: odd } });
+    await choose();
+    expect(await screen.findByRole('combobox', { name: 'Rossi & Bianchi' })).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Importa' })).toBeDisabled();
+  });
+
+  it('lists under each sheet why rows are not imported, grouped, with the rows behind a second click, and nothing for a sheet that refuses none', async () => {
+    const refusing = firmPreview({ choices: { people: [], subjects: [] } });
+    refusing.sheets = [
+      {
+        ...refusing.sheets[0],
+        refusedBy: [
+          { reason: "Evento senza data e senza calcolo: nell'app ogni evento ha una data o si calcola da un altro.", rows: 35 },
+          { reason: 'La regola non esiste.', rows: 1 },
+        ],
+      },
+      { id: 'practices', name: 'Pratiche', error: null, warnings: [], truncated: false, counts: { ...counts, create: 3 }, rows: [], refusedBy: [] },
+    ];
+    drawFirm({ 'POST /work/excel/import/preview': { data: refusing } });
+    await choose();
+    expect(await screen.findByText('Righe non importate:')).toBeVisible();
+    expect(screen.getAllByText('Righe non importate:')).toHaveLength(1);
+    expect(screen.getByText("35 righe: Evento senza data e senza calcolo: nell'app ogni evento ha una data o si calcola da un altro.")).toBeVisible();
+    expect(screen.getByText('1 riga: La regola non esiste.')).toBeVisible();
+    // The sheet's rows are behind «Elenco delle righe»; the sheet that refuses none is as before.
+    expect(screen.getByText('Elenco delle righe')).toBeVisible();
+    expect(screen.getByText(/Da fare → Fatta/)).not.toBeVisible();
+    await userEvent.click(screen.getByText('Elenco delle righe'));
+    expect(screen.getByText(/Da fare → Fatta/)).toBeVisible();
+    expect(screen.getByText(/^Pratiche: 3 righe nuove/).closest('details')).not.toHaveAttribute('open');
+  });
+
+  it('says that the import is running and may take minutes, with the button busy, then no more', async () => {
+    drawFirm({ 'POST /work/excel/import/preview': { data: firmPreview({ choices: { people: [], subjects: [] } }) }, 'POST /work/excel/import/p-1/apply': applied });
+    await choose();
+    const importa = await screen.findByRole('button', { name: 'Importa' });
+    expect(screen.queryByText(/Importazione in corso/)).not.toBeInTheDocument();
+    // The apply is held, as a long transaction is.
+    const inner = apiClient.defaults.adapter as (config: InternalAxiosRequestConfig) => Promise<unknown>;
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    apiClient.defaults.adapter = async (config) => {
+      if (config.url?.endsWith('/apply')) await gate;
+      return inner(config) as never;
+    };
+    await userEvent.click(importa);
+    expect(await screen.findByText('Importazione in corso: può richiedere qualche minuto. Non chiudere LexCraft.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Importa' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Annulla' })).toBeDisabled();
+    release();
+    await screen.findByText(/Importazione riuscita/);
+    expect(screen.queryByText(/Importazione in corso/)).not.toBeInTheDocument();
+  });
+});
+
 describe('the choices of the firm\'s workbook, as counted', () => {
   it('a choice taken back to «Scegli…» is missing again, for a person and for a subject', async () => {
     const { missingChoices } = await import('./useWorkExcelImport');
     const preview = {
       choices: {
-        people: [{ key: 'prova rossi', name: '[PROVA] Rossi', rows: 2, sheets: ['Pratiche'], reason: null }],
+        people: [{ key: 'prova rossi', name: '[PROVA] Rossi', rows: 2, sheets: ['Pratiche'], reason: null, suggested: null }],
         subjects: [{ key: 's1', name: '[PROVA] Bianchi', rows: 1, candidates: [] }],
       },
     } as unknown as WorkExcelPreview;

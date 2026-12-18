@@ -306,7 +306,8 @@ export const workService = {
   /**
    * 404: the preview expired or was used; 409: the data changed since. Nothing is written in either case. A firm's workbook
    * takes the choices of its preview (`WorkExcelApplyInput`); a missing or not allowed one is a 409 `excel_choices_missing` /
-   * `excel_choices_invalid`, and the preview stays held for the page to ask again.
+   * `excel_choices_invalid`, and the preview stays held for the page to ask again. The apply is one transaction over the whole file
+   * and can take minutes (the server allows up to ten): no timeout of the client's own, or axios' 30 s would cut it while it writes.
    */
   applyExcelImport: (previewId: string, choices: WorkExcelApplyInput = {}) => call(apiClient.post<WorkExcelImportAnswer>(`${base}/excel/import/${code(previewId)}/apply`, choices, { timeout: 0 })),
   /**

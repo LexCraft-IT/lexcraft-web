@@ -49,4 +49,15 @@ describe('the Work contract on develop', () => {
     const handled = sources(join(__dirname, 'excel')).filter((file) => /type=["']file["']|FileReader|\.arrayBuffer\(|showOpenFilePicker/.test(readFileSync(file, 'utf8')));
     expect(handled).toEqual([]);
   });
+
+  // The firm's import, as the owner's real file showed it: the apply is one transaction that can take minutes (the server allows ten), so
+  // neither the preview nor the apply may carry a client timeout (axios' 30 s would cut it while the server writes), and the page says it.
+  it('lets the import\'s preview and apply run as long as the server does, and says so while it runs', () => {
+    const service = readFileSync(join(src, 'services', 'workService.ts'), 'utf8');
+    for (const name of ['previewExcelImport', 'applyExcelImport']) {
+      const line = service.split('\n').find((text) => text.includes(`${name}:`));
+      expect(line, name).toMatch(/\{ timeout: 0 \}\)\)/);
+    }
+    expect(readFileSync(join(__dirname, 'excel', 'useWorkExcelImport.ts'), 'utf8')).toContain('Importazione in corso: può richiedere qualche minuto. Non chiudere LexCraft.');
+  });
 });
