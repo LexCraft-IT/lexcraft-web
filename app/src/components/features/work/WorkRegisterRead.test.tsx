@@ -28,6 +28,8 @@ describe('workFailure', () => {
   it('says the server\'s words for a refusal of a 4xx kind, and for the 503 of an import that holds Work', () => {
     expect(workFailure(rejected(404), 'no')).toBe('Importazione in corso: riprovare tra poco.');
     expect(workFailure(rejected(503, { error: 'work_busy' }), 'no')).toBe('Importazione in corso: riprovare tra poco.');
+    // The other words the same code carries: the archive is held by something else.
+    expect(workFailure({ status: 503, message: 'L’archivio è occupato: riprovare tra poco.', data: { error: 'work_busy' } }, 'no')).toBe('L’archivio è occupato: riprovare tra poco.');
   });
 
   it('keeps its own words for any other 5xx, and for a 503 that is not «work_busy»', () => {

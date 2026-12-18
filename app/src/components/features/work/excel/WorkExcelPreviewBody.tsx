@@ -51,10 +51,13 @@ function ImportSheet({ sheet }: { sheet: WorkExcelSheet }) {
   // `?? []`: a server that does not send `refusedBy` yet leaves the sheet as it was.
   const refusedBy = sheet.refusedBy ?? [];
   const refused = refusedBy.length > 0;
+  // Created rows the import had to adjust (a calculation it could not keep, say): not an error, a note, and also `?? []` for an older server.
+  const adjustedBy = sheet.adjustedBy ?? [];
+  const adjusted = adjustedBy.length > 0;
   const list = sheet.rows.length > 0 && <ul>{sheet.rows.map((row, index) => <ImportRow key={`${row.line}:${index}`} row={row} />)}</ul>;
-  // A sheet that refuses rows opens on why, which is what the lawyer must read; its list of rows (up to five hundred) waits behind a second click.
+  // A sheet that refuses or adjusts rows opens on why, which is what the lawyer must read; its list of rows (up to five hundred) waits behind a second click.
   return (
-    <details open={refused}>
+    <details open={refused || adjusted}>
       <summary className={SUMMARY}>{sheet.name}: {sheet.error ? 'non si può leggere' : countsLine(sheet.counts)}</summary>
       <div className="grid gap-2 pb-2 pl-4">
         {sheet.error && <p className="text-sm text-red-800 dark:text-red-300">{sheet.error}</p>}
@@ -67,7 +70,15 @@ function ImportSheet({ sheet }: { sheet: WorkExcelSheet }) {
             </ul>
           </div>
         )}
-        {refused && list ? (
+        {adjusted && (
+          <div className="grid gap-1 text-sm text-amber-800 dark:text-amber-300">
+            <p className="font-medium">Righe importate con una correzione:</p>
+            <ul className="list-disc pl-5 [overflow-wrap:anywhere]">
+              {adjustedBy.map((entry) => <li key={entry.reason}>{refusalLine(entry)}</li>)}
+            </ul>
+          </div>
+        )}
+        {(refused || adjusted) && list ? (
           <details>
             <summary className={SUMMARY}>Elenco delle righe</summary>
             {list}

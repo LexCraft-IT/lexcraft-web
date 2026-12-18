@@ -1482,7 +1482,7 @@ export interface WorkExcelRow {
 }
 
 /**
- * Why rows of a sheet are not imported, over ALL the refused rows and not only the listed ones: the server's fixed text of the reason
+ * Why rows of a sheet are not imported (`refusedBy`) or are imported with a correction (`adjustedBy`), over ALL the refused rows and not only the listed ones: the server's fixed text of the reason
  * (no code and no name of the file in it) and how many rows it refuses. A row with two reasons is counted under each.
  */
 export interface WorkExcelRefusal {
@@ -1501,6 +1501,8 @@ export interface WorkExcelSheet {
   truncated: boolean;
   /** The refused rows grouped by reason, the most numerous first; empty when the sheet refuses none. */
   refusedBy: WorkExcelRefusal[];
+  /** The created rows the import had to adjust (a calculation it could not keep): the same grouping as `refusedBy`, but the rows are imported. */
+  adjustedBy: WorkExcelRefusal[];
 }
 
 /** The checks that repeat and that the file closes: each gives the next one, which the file does not name (G-721). */

@@ -35,6 +35,7 @@ const preview = (extra: Partial<WorkExcelPreview> = {}): WorkExcelPreview => ({
     {
       id: 'events', name: 'Eventi', error: null, warnings: [], truncated: false, counts: { ...counts, update: 1, invalid: 1 },
       refusedBy: [{ reason: 'Riga senza codice: non viene importata.', rows: 1 }],
+      adjustedBy: [],
       rows: [
         { line: 2, code: 'E-0001', outcome: 'update', reasons: [], notes: [], changes: [{ field: 'Stato', before: 'Da fare', after: 'Fatta' }] },
         { line: 3, code: null, outcome: 'invalid', reasons: ['Riga senza codice: non viene importata.'], notes: [], changes: [] },
@@ -293,7 +294,7 @@ describe('what the server suggests, and what it says it refuses', () => {
           { reason: 'La regola non esiste.', rows: 1 },
         ],
       },
-      { id: 'practices', name: 'Pratiche', error: null, warnings: [], truncated: false, counts: { ...counts, create: 3 }, rows: [], refusedBy: [] },
+      { id: 'practices', name: 'Pratiche', error: null, warnings: [], truncated: false, counts: { ...counts, create: 3 }, rows: [], refusedBy: [], adjustedBy: [] },
     ];
     drawFirm({ 'POST /work/excel/import/preview': { data: refusing } });
     await choose();
@@ -307,6 +308,40 @@ describe('what the server suggests, and what it says it refuses', () => {
     await userEvent.click(screen.getByText('Elenco delle righe'));
     expect(screen.getByText(/Da fare → Fatta/)).toBeVisible();
     expect(screen.getByText(/^Pratiche: 3 righe nuove/).closest('details')).not.toHaveAttribute('open');
+  });
+
+  it('lists under the sheet the rows imported with a correction, as a note and not an error, opening the sheet by itself', async () => {
+    const adjusting = firmPreview({ choices: { people: [], subjects: [] } });
+    adjusting.sheets = [
+      {
+        ...adjusting.sheets[0],
+        refusedBy: [],
+        adjustedBy: [{ reason: "Calcolo da ripristinare: l'evento di partenza non ha una data scritta a mano. Creato senza data, da verificare.", rows: 4 }],
+      },
+      { id: 'practices', name: 'Pratiche', error: null, warnings: [], truncated: false, counts: { ...counts, create: 3 }, rows: [], refusedBy: [], adjustedBy: [] },
+    ];
+    drawFirm({ 'POST /work/excel/import/preview': { data: adjusting } });
+    await choose();
+    const title = await screen.findByText('Righe importate con una correzione:');
+    expect(title).toBeVisible();
+    expect(title.closest('div')).toHaveClass('text-amber-800');
+    expect(title.closest('div')).not.toHaveClass('text-red-800');
+    expect(screen.getByText("4 righe: Calcolo da ripristinare: l'evento di partenza non ha una data scritta a mano. Creato senza data, da verificare.")).toBeVisible();
+    expect(screen.queryByText('Righe non importate:')).not.toBeInTheDocument();
+    // The rows of the sheet wait behind a second click; the sheet with nothing to say stays closed.
+    expect(screen.getByText('Elenco delle righe')).toBeVisible();
+    expect(screen.getByText(/Da fare → Fatta/)).not.toBeVisible();
+    expect(screen.getByText(/^Pratiche: 3 righe nuove/).closest('details')).not.toHaveAttribute('open');
+  });
+
+  it('says both lists on one sheet, the refusals first', async () => {
+    const both = firmPreview({ choices: { people: [], subjects: [] } });
+    both.sheets = [{ ...both.sheets[0], refusedBy: [{ reason: 'La regola non esiste.', rows: 1 }], adjustedBy: [{ reason: 'Creato senza data.', rows: 2 }] }];
+    drawFirm({ 'POST /work/excel/import/preview': { data: both } });
+    await choose();
+    const refused = await screen.findByText('Righe non importate:');
+    const adjusted = screen.getByText('Righe importate con una correzione:');
+    expect(refused.compareDocumentPosition(adjusted) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('says that the import is running and may take minutes, with the button busy, then no more', async () => {
@@ -335,13 +370,14 @@ describe('what the server suggests, and what it says it refuses', () => {
 describe('a server that does not send what the page now reads', () => {
   it('draws a sheet with no `refusedBy` and names with no `suggested` as before, without the sentence about suggestions', async () => {
     const old = firmPreview();
-    old.sheets = old.sheets.map((sheet) => ({ ...sheet, refusedBy: undefined as never }));
+    old.sheets = old.sheets.map((sheet) => ({ ...sheet, refusedBy: undefined as never, adjustedBy: undefined as never }));
     old.choices.people = old.choices.people.map((entry) => ({ ...entry, suggested: undefined as never }));
     drawFirm({ 'POST /work/excel/import/preview': { data: old } });
     await choose();
     expect(await screen.findByRole('combobox', { name: 'Persona Uno' })).toHaveValue('');
     expect(screen.queryByText(/ho già indicato/)).not.toBeInTheDocument();
     expect(screen.queryByText('Righe non importate:')).not.toBeInTheDocument();
+    expect(screen.queryByText('Righe importate con una correzione:')).not.toBeInTheDocument();
     expect(screen.getByText(/^Eventi: /)).toBeInTheDocument();
   });
 
