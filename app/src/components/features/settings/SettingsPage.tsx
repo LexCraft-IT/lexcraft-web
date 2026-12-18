@@ -32,12 +32,14 @@ import { AboutVersion, ReleaseNotesList } from './AboutVersion';
 import { aboutTitle, type LocalAbout } from './versionAbout';
 import { QuickNormsSection } from './QuickNormsSection';
 import { RemoveContributions } from './RemoveContributions';
+import { ArchiveSection } from './ArchiveSection';
 import { ReportProblemSection } from './ReportProblemSection';
 import { SessionsSection } from './SessionsSection';
 import { useWorkStatus, useWorkStatusFailed } from '../work/useWorkStatus';
 import { ReadError } from '../work/WorkRegisterParts';
 import { retryWorkStatus } from '../work/workStore';
 import { useDesktopAppAnswer } from '../../../hooks/useInDesktopApp';
+import { useShownHere } from '../../../hooks/useSurface';
 import { WORK_SETTINGS_PARTS, workSettingsViewOf } from '../work/workSettingsParts';
 import type { SettingsState } from './settingsRoute';
 
@@ -100,6 +102,7 @@ export function SettingsPage() {
     // network on `/work/status` must not make a part appear that is not there; where it cannot be told, the page is as it was.
     const workUnread = useWorkStatusFailed();
     const inDesktopApp = useDesktopAppAnswer() === true;
+    const archiveShown = useShownHere()('archive');
     const workDown = workUnread && inDesktopApp;
     const [versionInfo, setVersionInfo] = useState<VersionInfo | null>(null);
     const [versionLoading, setVersionLoading] = useState(false);
@@ -521,6 +524,8 @@ export function SettingsPage() {
                             </Button>
                         </p>
                         <Button type="button" variant="secondary" className="w-full" icon={<Download size={16} aria-hidden />} onClick={() => void handleExportAccount()} disabled={accountBusy}>Esporta i miei dati</Button>
+                        {/* T207: Work's whole archive, in the app only (`surfaces.ts`, `archive`). */}
+                        {archiveShown && <ArchiveSection />}
                         {/* The desktop app's local profile has no Forum, no Learn and no password. */}
                         {!inDesktopApp && <RemoveContributions open={contributionsOpen} onOpenChange={setContributionsOpen} />}
                         {/* On the web only (T201): the app's profile is local, with no password and no account online to
