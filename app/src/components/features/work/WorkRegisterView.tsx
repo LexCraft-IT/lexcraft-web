@@ -51,7 +51,7 @@ function PracticeRow({ practice, name, next, alarm, today, read }: { practice: W
           <>
             <span className="sr-only">Prossimo evento: </span>
             <Button variant="quiet" size="lg" className="h-auto min-h-11 px-0 text-left sm:px-1" onClick={() => openWorkEvent(next.code)}>
-              <span className="text-sm">{formatDateForDisplay(next.effectiveDate as string)} · {next.title}</span>
+              <span className="text-sm">{next.effectiveDate ? formatDateForDisplay(next.effectiveDate) : 'Senza data'} · {next.title}</span>
             </Button>
             {count && <span className={cn(COUNT_PILL, DEADLINE_TONE[count.tone])}>{count.text}</span>}
           </>

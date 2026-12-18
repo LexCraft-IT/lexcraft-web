@@ -650,7 +650,7 @@ describe('DossierListView — one «Nuova pratica», and the practices by deadli
     expect(other.querySelector('[data-term]')).toBeNull();
     expect(within(other).queryByText(/^P-\d/)).toBeNull();
     // The page says the list in one sentence.
-    expect(screen.getByText('2 pratiche aperte: 1 termine scaduto.')).toBeInTheDocument();
+    expect(screen.getByText('2 pratiche aperte: 1 termine scaduto, 1 evento senza data.')).toBeInTheDocument();
   });
 
   it('a term a rule computed names the rule\'s norm; a practice with nothing to wait for says so', async () => {
@@ -669,6 +669,56 @@ describe('DossierListView — one «Nuova pratica», and the practices by deadli
     expect(within(none).getByText('nessun termine')).toHaveAttribute('data-term', 'none');
     expect(none.querySelector('[data-day-block]')).toHaveAttribute('data-day-block', 'none');
     expect(screen.getByText('2 pratiche aperte, nessuna scadenza entro sette giorni.')).toBeInTheDocument();
+  });
+
+  // T199: an open event with no date is an alert, whatever else the practice waits for.
+  const undatedFour = () => {
+    four();
+    work({
+      'GET /work/practices': { data: { practices: [practice('P-001', 'd1'), practice('P-002', 'd2'), practice('P-003', 'd3'), practice('P-004', 'd4', 'closed')] } },
+      'GET /work/events': { data: { events: [
+        { ...fx.eventHearing, code: 'E-0022', practice: 'P-002' },
+        { ...fx.eventNoDate, code: 'E-0030', practice: 'P-003', title: 'Termine da fissare' },
+        { ...fx.eventNoDate, code: 'E-0031', practice: 'P-002', title: 'Altro da fissare' },
+        { ...fx.eventNoDate, code: 'E-0032', practice: 'P-004' },
+      ] } },
+      'GET /work/proceedings': { data: { proceedings: [] } },
+    });
+  };
+
+  it('a practice with an open event with no date comes first by deadline, as an alert, and says «Senza data» on its row', async () => {
+    undatedFour();
+    renderList();
+    await screen.findByRole('link', { name: /Zeta/ });
+    // Alfa has a hearing in eight days and an event with no date, Mike only the event with no date: the alerts first, the one
+    // with a day before the one with none; Zeta waits for nothing, the closed one is last.
+    expect(names()).toEqual(['Alfa', 'Mike', 'Zeta', 'Chiusa']);
+    const rowOf = (name: string) => within(screen.getByRole('list', { name: /^Pratiche, / })).getAllByRole('link').find((row) => row.querySelector('[data-practice-name]')!.textContent === name)!;
+    const alfa = rowOf('Alfa');
+    expect(within(alfa).getByText('un evento senza data')).toHaveAttribute('data-term', 'overdue');
+    expect(within(alfa).getByText('tra 8 giorni')).toBeInTheDocument();
+    // A practice that has nothing else says the event with no date as its term: no «nessun termine» to deny it.
+    const mike = rowOf('Mike');
+    expect(mike).toHaveTextContent('Termine da fissare');
+    expect(mike).toHaveTextContent('Senza data');
+    expect(within(mike).getByText('un evento senza data')).toBeInTheDocument();
+    expect(within(mike).queryByText('nessun termine')).toBeNull();
+    expect(mike).not.toHaveTextContent('Nessun evento in arrivo');
+    // The closed practice, whatever it holds, says it is closed.
+    expect(rowOf('Chiusa')).toHaveTextContent('Pratica chiusa');
+    expect(screen.getByText('3 pratiche aperte: 2 eventi senza data.')).toBeInTheDocument();
+  });
+
+  it('«Scadute» keeps them and «Senza eventi» does not', async () => {
+    undatedFour();
+    renderList();
+    await screen.findByRole('link', { name: /Zeta/ });
+    const filters = screen.getByRole('group', { name: 'Filtra le pratiche' });
+    expect(within(filters).getAllByRole('button').map((chip) => chip.textContent)).toEqual(['Tutte, 4', 'Scadute, 2', 'Questa settimana, 0', 'Senza eventi, 1']);
+    fireEvent.click(within(filters).getByRole('button', { name: /^Scadute/ }));
+    expect(names()).toEqual(['Alfa', 'Mike']);
+    fireEvent.click(within(filters).getByRole('button', { name: /^Senza eventi/ }));
+    expect(names()).toEqual(['Zeta']);
   });
 
   it('lists by deadline unless another of the three orders is chosen, and remembers the choice', async () => {
