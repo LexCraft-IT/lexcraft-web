@@ -673,7 +673,6 @@ describe('DossierListView — one «Nuova pratica», and the practices by deadli
 
   // T199: an open event with no date is an alert, whatever else the practice waits for.
   const undatedFour = () => {
-    four();
     work({
       'GET /work/practices': { data: { practices: [practice('P-001', 'd1'), practice('P-002', 'd2'), practice('P-003', 'd3'), practice('P-004', 'd4', 'closed')] } },
       'GET /work/events': { data: { events: [
@@ -684,6 +683,11 @@ describe('DossierListView — one «Nuova pratica», and the practices by deadli
       ] } },
       'GET /work/proceedings': { data: { proceedings: [] } },
     });
+    const dossierOf = (id: string, title: string, createdAt: string): Dossier => ({ id, title, createdAt, kind: 'lavoro', items: [] });
+    appStore.setState({ dossiers: [
+      dossierOf('d1', 'Zeta', '2027-01-01T09:00:00.000Z'), dossierOf('d2', 'Alfa', '2027-01-02T09:00:00.000Z'),
+      dossierOf('d3', 'Mike', '2027-01-04T09:00:00.000Z'), dossierOf('d4', 'Chiusa', '2027-01-03T09:00:00.000Z'),
+    ] });
   };
 
   it('a practice with an open event with no date comes first by deadline, as an alert, and says «Senza data» on its row', async () => {
