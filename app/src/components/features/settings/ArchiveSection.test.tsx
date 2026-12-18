@@ -8,7 +8,7 @@ vi.mock('../../../services/archiveService', async (importOriginal) => ({
 }));
 
 import { ArchiveError } from '../../../services/archiveService';
-import { ArchiveSection, LOST_PASSWORD, WHO_OPENS } from './ArchiveSection';
+import { ArchiveSection, ExportAll, LOST_PASSWORD, WHO_OPENS } from './ArchiveSection';
 import { exportedOn } from './archiveWords';
 
 const PHRASE = 'abaco-lievito-mondo-sedia-treno';
@@ -69,6 +69,20 @@ describe('«Esporta tutto»', () => {
     service.exportAll.mockResolvedValue({ written: true, name: 'a.zip', practices: 0, documents: 0, attiFiles: 0, keychain: false });
     fireEvent.click(write());
     expect(await screen.findByRole('alert')).toHaveTextContent('non è stata salvata nel portachiavi');
+  });
+});
+
+describe('two «Esporta tutto» on one page', () => {
+  it('have forms of their own', () => {
+    render(
+      <>
+        <ArchiveSection />
+        <ExportAll />
+      </>,
+    );
+    const ids = screen.getAllByRole('button', { name: 'Esporta tutto…' }).map((button) => button.getAttribute('aria-controls'));
+    expect(ids).toHaveLength(2);
+    expect(new Set(ids).size).toBe(2);
   });
 });
 
