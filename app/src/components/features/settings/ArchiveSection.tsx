@@ -28,8 +28,9 @@ function Box({ checked, onChange, disabled, children }: { checked: boolean; onCh
   );
 }
 
-/** «Esporta tutto…»: the password twice (or the phrase proposed), the keychain if asked, then the system's «Save as». */
-function ExportAll() {
+/** «Esporta tutto…»: the password twice (or the phrase proposed), the keychain if asked, then the system's «Save as». Also
+ * offered first by «Cancella i dati di questo computer» (`WipeComputerSection`), so its ids are its own. */
+export function ExportAll() {
   const [open, setOpen] = useState(false);
   const [phrase, setPhrase] = useState<string | null>(null);
   const [password, setPassword] = useState('');
@@ -40,6 +41,8 @@ function ExportAll() {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<ArchiveExportAnswer | null>(null);
   const opener = useRef<HTMLButtonElement>(null);
+  const formId = `archive-export-form-${useId().replace(/:/g, '')}`;
+  const ruleId = `${formId}-rule`;
 
   const propose = async () => {
     try {
@@ -87,10 +90,10 @@ function ExportAll() {
 
   return (
     <div className="space-y-3">
-      <Button ref={opener} type="button" variant="secondary" className="w-full" icon={<Archive size={16} aria-hidden />} onClick={toggle} aria-expanded={open} aria-controls="archive-export-form" disabled={busy}>
+      <Button ref={opener} type="button" variant="secondary" className="w-full" icon={<Archive size={16} aria-hidden />} onClick={toggle} aria-expanded={open} aria-controls={formId} disabled={busy}>
         Esporta tutto…
       </Button>
-      <Expand id="archive-export-form" open={open} onClose={busy ? () => {} : toggle}>
+      <Expand id={formId} open={open} onClose={busy ? () => {} : toggle}>
         <div className="space-y-3 border-t border-slate-200 pt-3 dark:border-slate-700">
           <p className={NOTE}>
             Un solo file .zip con tutto il lavoro di questo computer: le pratiche, la contabilità, i documenti, lo scadenzario in Excel e i tuoi dati personali. È cifrato con la password che scegli qui; i nomi dei file nell’archivio sono solo codici.
@@ -112,10 +115,10 @@ function ExportAll() {
               </div>
             </div>
           )}
-          <p id="archive-password-rule" className={NOTE}>
+          <p id={ruleId} className={NOTE}>
             Almeno 16 caratteri, o quattro parole.
           </p>
-          <Input type={shown ? 'text' : 'password'} autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Password" aria-label="Password dell’archivio" aria-describedby="archive-password-rule" disabled={busy} />
+          <Input type={shown ? 'text' : 'password'} autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Password" aria-label="Password dell’archivio" aria-describedby={ruleId} disabled={busy} />
           <Input type={shown ? 'text' : 'password'} autoComplete="new-password" value={again} onChange={(event) => setAgain(event.target.value)} placeholder="Ripeti la password" aria-label="Ripeti la password dell’archivio" disabled={busy} />
           {mismatch && <p className="text-xs text-red-700 dark:text-red-300">Le due password non coincidono.</p>}
           <Box checked={shown} onChange={setShown} disabled={busy}>

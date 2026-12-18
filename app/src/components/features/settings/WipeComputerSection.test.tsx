@@ -7,27 +7,33 @@ vi.mock('../../../services/localWipe', async (importOriginal) => ({
   wipeComputer: wipe.wipeComputer,
 }));
 
+const archive = vi.hoisted(() => ({ rules: vi.fn(), exportAll: vi.fn(), previewImport: vi.fn(), applyImport: vi.fn() }));
+vi.mock('../../../services/archiveService', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../services/archiveService')>()),
+  archiveService: archive,
+}));
+
 import { WipeComputerSection } from './WipeComputerSection';
 
-const onExport = vi.fn();
-const draw = () => render(<WipeComputerSection onExport={onExport} exportBusy={false} />);
+const draw = () => render(<WipeComputerSection />);
 const open = () => fireEvent.click(screen.getByRole('button', { name: /Cancella i dati di questo computer…/ }));
 const go = () => screen.getByRole('button', { name: 'Cancella i dati di questo computer' });
 
 beforeEach(() => {
   wipe.wipeComputer.mockReset().mockResolvedValue(undefined);
-  onExport.mockReset();
+  archive.rules.mockReset().mockResolvedValue({ phrase: 'abaco-lievito-mondo-sedia-treno', minCharacters: 16, minWords: 4 });
 });
 
 // T201 (the owner, 17/12): «Cancella i dati di questo computer», in the app's Impostazioni → Dati e privacy.
 describe('«Cancella i dati di questo computer»', () => {
-  it('offers the export first, says what goes and what the exports do not hold', () => {
+  it('offers «Esporta tutto» first, and says that without an archive nothing comes back', async () => {
     draw();
     open();
-    fireEvent.click(screen.getByRole('button', { name: /Esporta i miei dati/ }));
-    expect(onExport).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Esporta tutto…' }));
+    expect(await screen.findByText('abaco-lievito-mondo-sedia-treno')).toBeInTheDocument();
+    expect(screen.getByText(/Prima esporta tutto/)).toBeInTheDocument();
     expect(screen.getByText(/l’archivio delle pratiche/)).toBeInTheDocument();
-    expect(screen.getByText(/non contiene le pratiche di Work/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Esporta i miei dati/ })).toBeNull();
   });
 
   it('leaves the practices\' folders unless the box is ticked, and asks for CANCELLA', async () => {

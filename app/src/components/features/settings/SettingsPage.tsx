@@ -73,8 +73,6 @@ interface VersionInfo {
 
 // An anchor scrolled to stops under the phone's bar (the scroller's `scroll-padding-top`) with the page's air.
 const PART = 'scroll-mt-4';
-/** «Elimina l’account…»: a quiet button in the red of danger (a functional colour). */
-
 /** A part of the page: its anchor (`#dati`) and what it holds. */
 function Part({ id, children }: { id: SettingsSection; children: ReactNode }) {
     return <section id={id} className={PART}>{children}</section>;
@@ -564,7 +562,7 @@ export function SettingsPage() {
                         )}
                         {accountMessage && <p role="status" className="text-xs text-slate-500">{accountMessage}</p>}
                         {/* T201: at the foot, apart from the rest; the app's alone. */}
-                        {inDesktopApp && <WipeComputerSection onExport={() => void handleExportAccount()} exportBusy={accountBusy} />}
+                        {inDesktopApp && <WipeComputerSection />}
                     </div>
                 </div>
 

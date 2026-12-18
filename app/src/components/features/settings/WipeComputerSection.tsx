@@ -1,23 +1,18 @@
 import { useId, useRef, useState } from 'react';
-import { Download, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { Expand } from '../../ui/Expand';
 import { Input } from '../../ui/Input';
 import { DANGER_QUIET } from '../../ui/controlStyles';
 import { WIPE_CONFIRM, wipeComputer } from '../../../services/localWipe';
-
-interface WipeComputerSectionProps {
-  /** The part's «Esporta i miei dati», offered first. */
-  onExport: () => void;
-  exportBusy: boolean;
-}
+import { ExportAll } from './ArchiveSection';
 
 /**
  * «Cancella i dati di questo computer» (T201, the owner 17/12), in the desktop app only, at the foot of Impostazioni →
- * Dati e privacy, apart from the rest. The export first, what goes, the practices' folders only with their own box (off),
+ * Dati e privacy, apart from the rest. «Esporta tutto» first (T207: the owner's «B»), what goes, the practices' folders only with their own box (off),
  * `CANCELLA` to confirm. The shell does the deletion and starts the app again; the page only waits.
  */
-export function WipeComputerSection({ onExport, exportBusy }: WipeComputerSectionProps) {
+export function WipeComputerSection() {
   const [open, setOpen] = useState(false);
   const [folders, setFolders] = useState(false);
   const [typed, setTyped] = useState('');
@@ -59,11 +54,9 @@ export function WipeComputerSection({ onExport, exportBusy }: WipeComputerSectio
       <Expand id="wipe-computer-form" open={open} onClose={phase === 'sent' ? () => {} : close}>
         <div className="space-y-3 border-t border-slate-200 pt-3 dark:border-slate-700">
           <p className="text-xs text-slate-600 dark:text-slate-400">
-            Prima, se vuoi, esporta i tuoi dati. L’esportazione copia ricerche, dossier, note e segnalibri; non contiene le pratiche di Work né i loro documenti. Il registro delle pratiche si esporta in Excel da Work; i documenti restano solo nella cartella delle pratiche, se l’hai attivata.
+            Prima esporta tutto: un archivio cifrato con le pratiche, i documenti, la contabilità e i tuoi dati personali, che «Importa tutto» riporta in LexCraft su questo o su un altro computer. Dopo la cancellazione, senza archivio, non si recupera nulla.
           </p>
-          <Button type="button" variant="secondary" className="w-full" icon={<Download size={16} aria-hidden />} onClick={onExport} disabled={exportBusy || phase === 'sending' || phase === 'sent'}>
-            Esporta i miei dati
-          </Button>
+          {phase !== 'sent' && <ExportAll />}
           <p className="text-xs text-slate-600 dark:text-slate-400">
             Da questo computer si cancellano per sempre l’archivio delle pratiche, i documenti, le impostazioni del profilo, l’accesso a LexCraft online salvato e la chiave nel portachiavi. Poi LexCraft riparte come al primo avvio.
           </p>
