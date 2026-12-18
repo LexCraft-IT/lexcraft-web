@@ -12,11 +12,13 @@ const surfaceAnswer = vi.hoisted(() => ({ inApp: false as boolean | undefined })
 vi.mock('../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => surfaceAnswer.inApp === true, useDesktopAppAnswer: () => surfaceAnswer.inApp, _resetInDesktopAppForTests: () => {} }));
 // The local server's word on LexCraft online (`/local/online`), and the request to open a page in the browser: the
 // foot of the app's bar draws Learn and the Forum only where an online origin is there (G-788).
-const online = vi.hoisted(() => ({ getOnlineState: vi.fn(), openOnWeb: vi.fn() }));
+const online = vi.hoisted(() => ({ getOnlineState: vi.fn(), openOnWeb: vi.fn(), requestOnlineSignIn: vi.fn(), signOutOnline: vi.fn() }));
 vi.mock('../../services/localOnline', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../services/localOnline')>()),
   getOnlineState: online.getOnlineState,
   openOnWeb: online.openOnWeb,
+  requestOnlineSignIn: online.requestOnlineSignIn,
+  signOutOnline: online.signOutOnline,
 }));
 // The web bar's contents (T200) read their own services, here answering with nothing: no request leaves the test.
 vi.mock('../../services/articleDiscussionService', () => ({ articleDiscussionService: { feed: vi.fn(async () => ({ data: [], pagination: { page: 1, limit: 5, total: 0, pages: 0 } })) } }));
@@ -1575,5 +1577,42 @@ describe('Sidebar — the desktop app is Work alone (G-788, G-789)', () => {
       await screen.findByRole('button', { name: NAMES[0] });
       for (const el of [...screen.getAllByRole('link'), ...screen.getAllByRole('button')]) expect(el).toHaveAccessibleName();
     });
+  });
+});
+
+// T201 (the owner, 17/12: «serve comunque un modo per connettere il profilo locale a quello lexcraft web»).
+describe('Sidebar — the account on LexCraft online in the user menu (the app)', () => {
+  beforeEach(() => {
+    online.requestOnlineSignIn.mockReset().mockResolvedValue(undefined);
+    online.signOutOnline.mockReset().mockResolvedValue(undefined);
+  });
+
+  it('offers to connect an account when none is, and asks the app to', async () => {
+    online.getOnlineState.mockResolvedValue({ available: true, signedIn: false, glosse: false });
+    renderSidebar();
+    openUserMenu();
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Collega LexCraft online' }));
+    expect(online.requestOnlineSignIn).toHaveBeenCalledTimes(1);
+    expect(online.signOutOnline).not.toHaveBeenCalled();
+  });
+
+  it('offers to leave the account when one is connected, and only that: the local profile stays', async () => {
+    online.getOnlineState.mockResolvedValue({ available: true, signedIn: true, glosse: true });
+    renderSidebar();
+    openUserMenu();
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Esci da LexCraft online' }));
+    expect(online.signOutOnline).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('menuitem', { name: 'Esci' })).toBeNull();
+  });
+
+  it('has no such entry without an online origin, nor on the web', async () => {
+    online.getOnlineState.mockResolvedValue({ available: false, signedIn: false, glosse: false });
+    renderSidebar();
+    openUserMenu();
+    await waitFor(() => expect(online.getOnlineState).toHaveBeenCalled());
+    expect(screen.queryByRole('menuitem', { name: /LexCraft online/ })).toBeNull();
+    cleanupAndRender('/', () => { surfaceAnswer.inApp = false; });
+    openUserMenu();
+    expect(screen.queryByRole('menuitem', { name: /LexCraft online/ })).toBeNull();
   });
 });

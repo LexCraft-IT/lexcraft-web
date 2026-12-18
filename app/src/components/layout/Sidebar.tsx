@@ -1,9 +1,9 @@
-import { useState, useRef, useEffect, type KeyboardEvent } from 'react';
+import { useCallback, useState, useRef, useEffect, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { MenuSurface } from '../ui/MenuSurface';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence, LayoutGroup, useReducedMotion } from 'framer-motion';
-import { ArrowUpRight, FileText, Bookmark, Download, GraduationCap, Plug, Search, Users, BellRing, Folder, FolderOpen, CalendarCheck, MessagesSquare, Clock, Moon, Sun, Settings, LogOut, Shield, Keyboard, Scale, Network, ScrollText, Bug, Repeat, ChartColumn, Layers, ClipboardCheck, PanelLeftClose, PanelLeftOpen, PenLine, Route, LayoutDashboard, BookUser, Banknote, ShieldCheck, LockKeyhole, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, Link2, Unlink, FileText, Bookmark, Download, GraduationCap, Plug, Search, Users, BellRing, Folder, FolderOpen, CalendarCheck, MessagesSquare, Clock, Moon, Sun, Settings, LogOut, Shield, Keyboard, Scale, Network, ScrollText, Bug, Repeat, ChartColumn, Layers, ClipboardCheck, PanelLeftClose, PanelLeftOpen, PenLine, Route, LayoutDashboard, BookUser, Banknote, ShieldCheck, LockKeyhole, type LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { isMerltEnabled } from '../../features/merlt/featureFlag';
 import { isMerltGraphEnabled } from '../../features/merlt/graph/featureFlag';
@@ -11,7 +11,7 @@ import { SectionSwitcher } from '../../features/sections/SectionSwitcher';
 import { SectionTabs } from '../../features/sections/SectionTabs';
 import { useSection } from '../../features/sections/useSection';
 import { homeOn } from '../../features/sections/sections';
-import { getOnlineState, openOnWeb } from '../../services/localOnline';
+import { getOnlineState, openOnWeb, requestOnlineSignIn, signOutOnline } from '../../services/localOnline';
 import { PALETTE_SHORTCUT, focusSearchField } from '../../utils/searchFieldControl';
 import { useAuth } from '../../hooks/useAuth';
 import { useForumNotifications } from '../../hooks/useForumNotifications';
@@ -72,23 +72,27 @@ const WEB_LINKS: readonly { label: string; path: string; icon: LucideIcon }[] = 
 ];
 
 /**
- * Whether this app can open LexCraft online in the browser: a build with an online origin (`/local/online` says
- * `available`). Asked once, in the app only; without an origin the links are not drawn, as they would lead nowhere.
+ * The app's link to LexCraft online, as its local server says it (`/local/online`): whether this build has an online
+ * origin (`available`: the links to the browser and the account's entry are drawn only then; without one they would lead
+ * nowhere) and whether an account is connected. Asked in the app only, and again each time `refresh` is called (the
+ * menu's opening: the lawyer may have connected or left from the app's own menu meanwhile).
  */
-function useWebLinksAvailable(inApp: boolean): boolean {
-  const [available, setAvailable] = useState(false);
+function useAppOnline(inApp: boolean): { available: boolean; signedIn: boolean; refresh: () => void } {
+  const [state, setState] = useState({ available: false, signedIn: false });
+  const [asked, setAsked] = useState(0);
   useEffect(() => {
     if (!inApp) return undefined;
     let live = true;
     getOnlineState().then(
-      (state) => live && setAvailable(state?.available === true),
+      (read) => live && setState({ available: read?.available === true, signedIn: read?.signedIn === true }),
       () => {},
     );
     return () => {
       live = false;
     };
-  }, [inApp]);
-  return inApp && available;
+  }, [inApp, asked]);
+  const refresh = useCallback(() => setAsked((n) => n + 1), []);
+  return { available: inApp && state.available, signedIn: inApp && state.signedIn, refresh };
 }
 
 /**
@@ -189,7 +193,8 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
   // The desktop app is Work alone (G-788): no switcher, Learn and the Forum open in the browser from the bar's foot.
   const surface = useSurface() ?? 'web';
   const inApp = surface === 'app';
-  const webLinks = useWebLinksAvailable(inApp);
+  const appOnline = useAppOnline(inApp);
+  const webLinks = appOnline.available;
   const [webLinkSaid, setWebLinkSaid] = useState('');
   const todayCount = plannerStore((s) => s.todayCount?.work) ?? 0;
   const studyTodayCount = plannerStore((s) => s.todayCount?.learn) ?? 0;
@@ -252,6 +257,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
   const [openAt, setOpenAt] = useState<'first' | 'last'>('first');
   const menuItems = () => [...(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
   const openMenu = (at: 'first' | 'last') => {
+    appOnline.refresh();
     placeMenu();
     setOpenAt(at);
     setShowUserMenu(true);
@@ -688,6 +694,21 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
                 <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(() => navigate('/collega-app'))} className={menuItemClass}>
                   <Plug size={16} />
                   Collega un'app AI
+                </button>
+                )}
+                {/* T201: the account on LexCraft online, in the app with an online origin. Leaving it touches nothing of
+                    the local profile: it only drops the token the app uses for the glosse and the sources online. */}
+                {appOnline.available && (
+                // bare-button: an entry of the user menu, as the others (`menuItemClass`).
+                <button
+                  type="button"
+                  role="menuitem"
+                  tabIndex={-1}
+                  onClick={fromMenu(() => void (appOnline.signedIn ? signOutOnline() : requestOnlineSignIn()).catch(() => {}))}
+                  className={menuItemClass}
+                >
+                  {appOnline.signedIn ? <Unlink size={16} /> : <Link2 size={16} />}
+                  {appOnline.signedIn ? 'Esci da LexCraft online' : 'Collega LexCraft online'}
                 </button>
                 )}
                 {downloadShown && (
