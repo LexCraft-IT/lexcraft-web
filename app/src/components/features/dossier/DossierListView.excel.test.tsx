@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { appStore } from '../../../store/useAppStore';
 import { sectionStore } from '../../../features/sections/useSection';
+import type { InternalAxiosRequestConfig } from 'axios';
+import { apiClient } from '../../../services/api';
 import type { WorkExcelPreview } from '../../../types/work';
 import { resetWork, workStore } from '../work/workStore';
 import { fakeWorkApi } from '../work/__fixtures__/fakeWorkApi';
@@ -40,7 +42,7 @@ const PREVIEW: WorkExcelPreview = {
   expiresAt: '2027-03-10T10:15:00.000Z',
   file: { sha256: 'a'.repeat(64), bytes: 1000 },
   format: { id: 'firm', name: 'Scadenzario dello studio (v3)' },
-  choices: { people: [{ key: 'persona uno', name: 'Persona Uno', rows: 2, sheets: ['Pratiche'], reason: null }], subjects: [] },
+  choices: { people: [{ key: 'persona uno', name: 'Persona Uno', rows: 2, sheets: ['Pratiche'], reason: null, suggested: null }], subjects: [] },
   canApply: true,
   blocking: [],
   ignoredSheets: [],
@@ -123,6 +125,38 @@ describe('«Importa» on the practices', () => {
     expect(refreshDossiers).toHaveBeenCalledTimes(1);
     await userEvent.click(within(region).getByRole('button', { name: 'Chiudi' }));
     expect(screen.queryByRole('region', { name: 'Importa un foglio Excel' })).toBeNull();
+  });
+
+  it('starts from the server\'s suggestion, and says the import is running while the apply is held, with no way to close it', async () => {
+    const suggested = { ...PREVIEW, choices: { people: [{ ...PREVIEW.choices.people[0], suggested: 'leave' as const }], subjects: [] } };
+    work({
+      'POST /work/excel/import/preview': { data: suggested },
+      'POST /work/excel/import/p-1/apply': { data: { applied: true, created: 2, updated: 0, unchanged: 0, skipped: { conflict: 0, invalid: 0 }, nextChecks: { count: 0, text: null, truncated: false, rows: [] } } },
+    });
+    renderList();
+    await userEvent.click(await screen.findByRole('button', { name: IMPORT }));
+    await userEvent.click(screen.getByRole('menuitem', { name: /Importa da foglio Excel/ }));
+    const region = await screen.findByRole('region', { name: 'Importa un foglio Excel' });
+    expect(await within(region).findByRole('combobox', { name: 'Persona Uno' })).toHaveValue('leave');
+    const apply = within(region).getByRole('button', { name: 'Importa' });
+    expect(apply).toBeEnabled();
+
+    const inner = apiClient.defaults.adapter as (config: InternalAxiosRequestConfig) => Promise<unknown>;
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    apiClient.defaults.adapter = async (config) => {
+      if (config.url?.endsWith('/apply')) await gate;
+      return inner(config) as never;
+    };
+    await userEvent.click(apply);
+    expect(await within(region).findByText('Importazione in corso: può richiedere qualche minuto. Non chiudere LexCraft.')).toBeInTheDocument();
+    expect(within(region).getByRole('button', { name: 'Annulla' })).toBeDisabled();
+    expect(within(region).getByRole('button', { name: 'Importa' })).toBeDisabled();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.getByRole('region', { name: 'Importa un foglio Excel' })).toBeInTheDocument();
+    release();
+    expect(await within(region).findByText(/Importazione riuscita: 2 righe create/)).toBeInTheDocument();
+    expect(within(region).queryByText(/Importazione in corso/)).toBeNull();
   });
 
   it('says a dialog closed without a choice as the server said it, and closes with «Chiudi»', async () => {

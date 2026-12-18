@@ -28,6 +28,21 @@ export const NEW_SUBJECT = 'new';
 
 const NO_PICKS: ExcelPicks = { people: {}, subjects: {} };
 
+/** Said while the apply runs: it is one transaction over the whole file and can take minutes. */
+export const APPLYING = 'Importazione in corso: può richiedere qualche minuto. Non chiudere LexCraft.';
+
+/**
+ * The answers a preview starts from: what the server suggests for each name (`suggested`), and nothing for the rest, which the lawyer
+ * decides («Scegli…»). A name with a `reason` is never started on `create`: that is no answer the server would take.
+ */
+export function suggestedPicks(preview: WorkExcelPreview): ExcelPicks {
+  const people: PersonPicks = {};
+  for (const entry of preview.choices.people) {
+    if (entry.suggested !== null && !(entry.suggested === 'create' && entry.reason !== null)) people[entry.key] = entry.suggested;
+  }
+  return { people, subjects: {} };
+}
+
 /** How many of the preview's choices have no answer yet. A name that cannot be made a member never counts `create` as an answer. */
 export function missingChoices(preview: WorkExcelPreview, picks: ExcelPicks): number {
   const people = preview.choices.people.filter((entry) => {
@@ -87,7 +102,7 @@ export function useWorkExcelImport({ onApplied }: UseWorkExcelImportOptions = {}
     setFailure(null);
     try {
       const held = await workService.previewExcelImport();
-      setPicks(NO_PICKS);
+      setPicks(suggestedPicks(held));
       setPreview(held);
     } catch (e) {
       // «Importazione annullata.» too: a dialog closed without a choice, said as the server said it.
