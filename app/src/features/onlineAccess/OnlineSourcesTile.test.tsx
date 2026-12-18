@@ -36,7 +36,15 @@ describe('OnlineSourcesTile', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Rimuovi i dati delle fonti locali e recupera 597 MB' }));
     await settle();
     expect(local.clearLocalSources).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('status')).toHaveTextContent('Dati delle fonti locali rimossi');
+    expect(screen.getByRole('status')).toHaveTextContent('Rimozione avviata');
+  });
+
+  it('says it when the app did not keep the choice', async () => {
+    render(<OnlineSourcesTile />);
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Usa LexCraft online' }));
+    await settle();
+    expect(screen.getByRole('alert')).toHaveTextContent('Non è riuscito');
   });
 
   it('with the sources already online and no local data: draws nothing', async () => {

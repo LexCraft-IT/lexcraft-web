@@ -28,9 +28,12 @@ interface GlosseReconnectProps {
  */
 export function GlosseReconnect({ onReconnected }: GlosseReconnectProps) {
   const [state, setState] = useState<OnlineState | null>(null);
-  const [choices, setChoices] = useState<LocalChoices | null>(null);
+  // `undefined` until read: nothing is drawn before, so «Collega» never shows for a moment where the choice is off.
+  const [choices, setChoices] = useState<LocalChoices | null | undefined>(undefined);
   const [choosing, setChoosing] = useState<'idle' | 'asked' | 'failed'>('idle');
-  const { phase, start, reopen } = useOnlineSignIn((next) => next.glosse);
+  // Not connected: done once connected (a sign-in without the glosse' scope then shows «Ricollega», the panel reading
+  // again); connected without the glosse: done once they are in reach.
+  const { phase, start, reopen } = useOnlineSignIn((next) => (state?.signedIn ? next.glosse : next.signedIn));
 
   useEffect(() => {
     let cancelled = false;
@@ -56,8 +59,9 @@ export function GlosseReconnect({ onReconnected }: GlosseReconnectProps) {
       </div>
     );
   }
-  if (!state?.available || state.glosse) return null;
+  if (!state?.available || choices === undefined) return null;
 
+  // The lawyer's choice first: with the glosse off, connected or not, only «Fonti e dati…» brings them.
   if (choices && glosseTurnedOff(choices)) {
     const choose = () => {
       setChoosing('asked');
@@ -76,6 +80,7 @@ export function GlosseReconnect({ onReconnected }: GlosseReconnectProps) {
     );
   }
 
+  if (state.glosse) return null;
   const failure = (phase === 'failed' || phase === 'timeout') && (
     <p role="alert" className="mt-1 text-xs text-red-700 dark:text-red-300">
       {phase === 'failed' ? 'Non sono riuscito ad avviare l’accesso. Riprova.' : 'L’accesso non è stato completato. Riprova.'}

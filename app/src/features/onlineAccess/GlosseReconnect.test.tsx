@@ -78,10 +78,11 @@ describe('GlosseReconnect', () => {
   });
 
   it.each([
-    ['turned off', { sources: 'online', glosse: 'off' }],
-    ['not chosen while the sources are read on the computer', { sources: 'local', glosse: 'unset' }],
-  ])('with the glosse %s at first start: says so and leads to «Fonti e dati…», never to a sign-in', async (_name, choices) => {
-    getOnlineState.mockResolvedValue({ available: true, signedIn: false, glosse: false });
+    ['turned off', { sources: 'online', glosse: 'off' }, { available: true, signedIn: false, glosse: false }],
+    ['not chosen while the sources are read on the computer', { sources: 'local', glosse: 'unset' }, { available: true, signedIn: false, glosse: false }],
+    ['turned off, with an account that could read them', { sources: 'online', glosse: 'off' }, { available: true, signedIn: true, glosse: true }],
+  ])('with the glosse %s at first start: says so and leads to «Fonti e dati…», never to a sign-in', async (_name, choices, state) => {
+    getOnlineState.mockResolvedValue(state);
     getLocalChoices.mockResolvedValue(choices);
     render(<GlosseReconnect onReconnected={vi.fn()} />);
     await settle();
@@ -90,6 +91,26 @@ describe('GlosseReconnect', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Fonti e dati…' }));
     await settle();
     expect(openSourcesChoice).toHaveBeenCalledTimes(1);
+  });
+
+  it('connecting an account without the glosse\' scope stops waiting once connected, and the panel reads again', async () => {
+    getOnlineState.mockResolvedValue({ available: true, signedIn: false, glosse: false });
+    const onReconnected = vi.fn();
+    render(<GlosseReconnect onReconnected={onReconnected} />);
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Collega' }));
+    await settle();
+    getOnlineState.mockResolvedValue({ available: true, signedIn: true, glosse: false });
+    await tick(ONLINE_POLL_MS);
+    expect(onReconnected).toHaveBeenCalledTimes(1);
+  });
+
+  it('draws nothing until the choices are read', async () => {
+    getOnlineState.mockResolvedValue({ available: true, signedIn: false, glosse: false });
+    getLocalChoices.mockReturnValue(new Promise(() => {}));
+    const { container } = render(<GlosseReconnect onReconnected={vi.fn()} />);
+    await settle();
+    expect(container).toBeEmptyDOMElement();
   });
 
   it('with a core that does not say the choices: as before, a sign-in for an app not signed in', async () => {

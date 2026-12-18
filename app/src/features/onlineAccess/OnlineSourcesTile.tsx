@@ -72,8 +72,10 @@ export function OnlineSourcesTile({ className }: { className?: string }) {
     setPhase('busy');
     try {
       await setSourcesMode('online');
+      // Only what the app says it kept: a choice it could not keep stays as it was, and is said.
       const read = await getLocalChoices();
-      setChoices(read ?? { ...choices, sources: 'online' });
+      if (read?.sources !== 'online') return setPhase('failed');
+      setChoices(read);
       setPhase('idle');
     } catch {
       setPhase('failed');
@@ -98,7 +100,7 @@ export function OnlineSourcesTile({ className }: { className?: string }) {
             Ora puoi leggere le fonti con LexCraft online: le ricerche non pesano più su questo computer. {PRACTICES_STAY_SENTENCE}
           </p>
         ) : phase === 'cleared' ? (
-          <p role="status" className={PROSE}>Dati delle fonti locali rimossi. Le fonti si leggono con LexCraft online.</p>
+          <p role="status" className={PROSE}>Rimozione avviata: LexCraft toglie i dati delle fonti locali. Le fonti si leggono con LexCraft online.</p>
         ) : (
           <p className={PROSE}>
             Le fonti si leggono con LexCraft online. I dati delle fonti lette sul computer occupano ancora spazio: puoi
