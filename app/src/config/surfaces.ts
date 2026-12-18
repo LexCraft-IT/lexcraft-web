@@ -94,6 +94,10 @@ export const FEATURES = {
   connectAiApp: { name: 'Collega un’app AI', web: 'full', app: 'full', paths: ['/collega-app'] },
   /** «Scarica l’app» (T198): the casa, the user menu and the norms read without an account, on the web; never in the app. */
   downloadApp: { name: 'Scarica l’app', web: 'full', app: 'absent', paths: [] },
+  /** «Esporta tutto» and «Importa tutto» (T207): Work's whole archive, in Impostazioni → Dati e privacy of the app. */
+  archive: { name: 'Esporta e importa tutto', web: 'absent', app: 'full', paths: [] },
+  /** «Cancella i dati di questo computer» (T201): the app's local data, from Impostazioni → Dati e privacy. */
+  wipe: { name: 'Cancella i dati di questo computer', web: 'absent', app: 'full', paths: [] },
   settings: { name: 'Impostazioni', web: 'full', app: 'full', paths: ['/impostazioni'] },
   admin: { name: 'Amministrazione', web: 'full', app: 'full', paths: ['/admin'] },
 } as const satisfies Record<string, FeatureRow>;

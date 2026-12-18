@@ -49,6 +49,23 @@ describe('PracticeHead — a practice in four boxes (R9)', () => {
     expect(within(next).queryByText('Scaduto')).toBeNull();
   });
 
+  it('with nothing dated to come, an open event with no date is the next term: said «senza data», once, with no count of days', () => {
+    renderHead({ ...fx.practiceCard, events: [fx.eventFiled, fx.eventNoDate], alarm: fx.eventNoDate.alarm });
+    const next = box('Prossimo termine');
+    expect(within(next).getByRole('button', { name: 'Termine da fissare' })).toBeInTheDocument();
+    expect(within(next).getByText('senza data')).toHaveAttribute('data-term', 'overdue');
+    // The practice's alarm says the same thing: not a second time in words.
+    expect(within(next).queryByText('Senza data')).toBeNull();
+  });
+
+  it('a dated event to come always comes before one with no date; the alarm then stays in words', () => {
+    renderHead({ ...fx.practiceCard, events: [fx.eventNoDate, fx.eventHearing], alarm: fx.eventNoDate.alarm });
+    const next = box('Prossimo termine');
+    expect(within(next).getByRole('button', { name: 'Prima udienza, gio 18 mar, ore 9:30' })).toBeInTheDocument();
+    expect(within(next).queryByText('senza data')).toBeNull();
+    expect(within(next).getByText('Senza data')).toBeInTheDocument();
+  });
+
   it('a term a rule computed names the rule\'s norm and the hearing it is counted from; its words open the event', async () => {
     const card = { ...fx.practiceCard, events: [fx.eventHearing, fx.eventComputed].map((event) => (event.code === 'E-0001' ? { ...event, open: false, status: 'held' as const } : event)), alarm: null };
     renderHead(card);

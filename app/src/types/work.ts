@@ -675,16 +675,20 @@ export interface EventFields {
 }
 
 /**
- * A date written by hand (`date`) or computed from another event with a rule (`origin` and `rule`), never both and never
- * neither; a time only with a written date.
+ * A date written by hand (`date`) or computed from another event with a rule (`origin` and `rule`), never both; with neither
+ * the event has no date at all («Senza data», T199: the firm's register has them, and the app raises an alert until it is
+ * dated). A time only with a written date.
  */
 export type CreateEventInput = Partial<EventFields> &
   Pick<EventFields, 'title' | 'type'> & {
     proceeding: string;
     status?: 'to_do' | 'draft';
-  } & ({ date: string; origin?: undefined; rule?: undefined } | { origin: string; rule: string; date?: undefined });
+  } & ({ date: string; origin?: undefined; rule?: undefined } | { origin: string; rule: string; date?: undefined } | { date?: undefined; origin?: undefined; rule?: undefined; time?: null });
 
-/** «Held» and «postponed» are set with the actions, not here. */
+/**
+ * «Held» and «postponed» are set with the actions, not here. `date: null` takes the day away (the event is then «Senza data»,
+ * and has no time: it goes with it, `time: null`); a day written on an undated event dates it.
+ */
 export type UpdateEventInput = Partial<EventFields> & {
   version: number;
   date?: string | null;
@@ -1481,6 +1485,15 @@ export interface WorkExcelRow {
   changes: Array<{ field: string; before: string | null; after: string | null }>;
 }
 
+/**
+ * Why rows of a sheet are not imported (`refusedBy`) or are imported with a correction (`adjustedBy`), over ALL the refused rows and not only the listed ones: the server's fixed text of the reason
+ * (no code and no name of the file in it) and how many rows it refuses. A row with two reasons is counted under each.
+ */
+export interface WorkExcelRefusal {
+  reason: string;
+  rows: number;
+}
+
 export interface WorkExcelSheet {
   id: string;
   name: string;
@@ -1490,6 +1503,10 @@ export interface WorkExcelSheet {
   counts: WorkExcelCounts;
   rows: WorkExcelRow[];
   truncated: boolean;
+  /** The refused rows grouped by reason, the most numerous first; empty when the sheet refuses none. */
+  refusedBy: WorkExcelRefusal[];
+  /** The created rows the import had to adjust (a calculation it could not keep): the same grouping as `refusedBy`, but the rows are imported. */
+  adjustedBy: WorkExcelRefusal[];
 }
 
 /** The checks that repeat and that the file closes: each gives the next one, which the file does not name (G-721). */
@@ -1519,6 +1536,11 @@ export interface WorkExcelPersonChoice {
   /** The sheets they are on, in the firm's words. */
   sheets: string[];
   reason: 'composite' | 'party' | null;
+  /**
+   * What the page offers first: a name that answers for something is a person to create, one that only wrote the diary is left empty.
+   * None when there is a `reason` (the lawyer decides) or when the server has no suggestion; the lawyer can change it either way.
+   */
+  suggested: 'create' | 'leave' | null;
 }
 
 /** A party's name that could be several subjects of the address book. */

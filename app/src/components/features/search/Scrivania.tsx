@@ -28,6 +28,7 @@ import { useFeaturePresence, useShownHere } from '../../../hooks/useSurface';
 import { isStudiaEnabled } from '../../../features/studia/featureFlag';
 import { HomeRooms } from './HomeRooms';
 import { DownloadAppTile } from '../download/DownloadApp';
+import { OnlineSourcesTile } from '../../../features/onlineAccess/OnlineSourcesTile';
 import { isAuthenticated } from '../../../services/authService';
 
 
@@ -119,6 +120,8 @@ export function Scrivania() {
 
         {/* T198: on the web, the desktop app for the practices (never in the app: `config/surfaces.ts`, `downloadApp`). */}
         <DownloadAppTile className={rooms ? 'mt-5 max-[900px]:mt-3.5' : 'mt-8 max-md:mt-6'} />
+        {/* T201: in the app, once an account on LexCraft online is connected: the sources online, the local ones' space. */}
+        <OnlineSourcesTile className={rooms ? 'mt-5 max-[900px]:mt-3.5' : 'mt-8 max-md:mt-6'} />
 
         {/* Luca 28-11: two columns that stack on their own, not a grid of rows — a row stretched a short tile to its long
             neighbour's height and left it white. Left the document and the reading, right the rest. */}

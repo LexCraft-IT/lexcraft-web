@@ -72,3 +72,19 @@ describe('Impostazioni — «Elimina l’account…» (the web only)', () => {
     expect(await screen.findByRole('button', { name: /Elimina l’account…/ })).toBeInTheDocument();
   });
 });
+
+// T201: «Cancella i dati di questo computer», at the foot of «Dati e privacy», the app's alone.
+describe('Impostazioni — «Cancella i dati di questo computer…» (the app only)', () => {
+  it('is in the app', async () => {
+    inApp = true;
+    draw();
+    expect(await screen.findByRole('button', { name: /Cancella i dati di questo computer…/ })).toBeInTheDocument();
+  });
+
+  it('is not on the web', async () => {
+    inApp = false;
+    draw();
+    await screen.findByRole('button', { name: /Esporta i miei dati/ });
+    expect(screen.queryByRole('button', { name: /Cancella i dati di questo computer…/ })).toBeNull();
+  });
+});

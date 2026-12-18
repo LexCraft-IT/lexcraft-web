@@ -1282,7 +1282,7 @@ checks the files; «termine calcolato» comes with wave 2 and its warning), and 
   (`WorkExcelPreviewBody`) and, for the firm's, asks the choices of §4 — a name that is no member: «Crea persona» (never for a composite name
   or a party's), «È …» a member, «Lascia vuoto»; a party that could be several subjects: a candidate or «Uno nuovo» — and «Importa» waits for all
   of them; they go in the apply's body by the server's `key`, and a 409 `excel_choices_missing`/`excel_choices_invalid` keeps the preview
-  (`useWorkExcelImport`, shared with the practices' page). «Esporta nel formato dello studio» and «Cambia il modello» write into the firm's
+  (`useWorkExcelImport`, shared with the practices' page); each name starts from the server's `suggested` («Crea persona» or «Lascia vuoto», nothing when it has a reason), under each sheet's counts «Righe non importate:» gives `refusedBy` (the refused rows grouped by reason; a sheet that refuses some opens on it, its rows behind «Elenco delle righe»; «Righe importate con una correzione:» gives `adjustedBy` the same way, as a note in amber, not an error), and while the apply runs — one transaction, minutes, no client timeout — the page says «Importazione in corso…» (`ApplyingNote`). «Esporta nel formato dello studio» and «Cambia il modello» write into the firm's
   template through the shell's dialogs and show the server's report (`WorkFirmExportReport`)), `modelli/` (Impostazioni → Work → «Modelli di
   documento» with the letterhead, and «Nuovo da modello» in the practice's «Documenti»: `workTemplatesService.ts`,
   `types/workTemplates.ts`; the editor is Tiptap, loaded only when it opens, with the core's own nodes and no other
@@ -3185,7 +3185,7 @@ It is **grouped by act** (spec `docs/superpowers/specs/2026-10-04-dossier-per-at
   reads): hearings, terms and checks are what expires, and an expired term opens the list. **Nothing expired stays out
   of sight** (Guglielmo, 14 Dec 2026): a practice that waits for an event keeps the event on its row, and its tasks
   whose day is past are one more red sign beside the term («un compito scaduto», `overdueTasksByPractice`); such a
-  practice is in «Scadute», and the page's sentence counts those tasks. Five reads
+  practice is in «Scadute», and the page's sentence counts those tasks. **An open event with no date** («Senza data», T199: the firm's register has them, core `no_date` alert) is no day to count to, so it never stands in the term: `undatedByPractice` says it apart (`PracticeDeadline.undated`), the row adds the red «un evento senza data» beside the term (alone, with the event's title and «Senza data», for a practice that waits for nothing else), the practice is in «Scadute» and not in «Senza eventi», the sentence counts the events, and `needsAttention` (a past term or such an event) puts it before the others in «Per scadenza» (`sortByDue`'s `alertOf`); the practice's head and «Prossimo evento» of the lists and of the Registro (cards: the text; table and «Elenco»: the button that opens the event) say «Senza data» when nothing dated is to come, and the event's form («Nuovo evento»: «Senza data») and sheet (an empty «Data» takes the hour with it) write it. Five reads
   (`usePracticeDeadlines`: practices, events, the dated tasks of the 180 days before and after today, proceedings,
   rules); the list waits for the first three and never says «nessun termine» of what is not read; if one of them fails
   it says so with «Riprova», the rows say nothing of a term and only «Tutte» of the filters answers. Over

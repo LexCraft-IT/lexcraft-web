@@ -61,3 +61,6 @@ export const FIELD_CONTROL = [
 
 /** A field with an error: the red stays (a functional colour). */
 export const FIELD_CONTROL_INVALID = 'border-red-300 bg-red-50 dark:border-red-700 dark:bg-red-900/10';
+
+/** A quiet button that destroys something (an account, this computer's data): red words, a pale red on hover. */
+export const DANGER_QUIET = 'w-full text-red-700 hover:bg-red-50 hover:text-red-800 dark:text-red-300 dark:hover:bg-red-950/30 dark:hover:text-red-200';

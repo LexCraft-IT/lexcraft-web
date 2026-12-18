@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { FileUp } from 'lucide-react';
 import { Button } from '../../../ui/Button';
 import { Live } from '../WorkSettingsKit';
-import { WorkExcelPreviewBody } from './WorkExcelPreviewBody';
+import { ApplyingNote, WorkExcelPreviewBody } from './WorkExcelPreviewBody';
 import { MUTED } from './workExcelStyles';
 import { useWorkExcelImport } from './useWorkExcelImport';
 
@@ -47,6 +47,7 @@ export function WorkExcelImport() {
             Anteprima: non è stato ancora scritto nulla
           </h5>
           <WorkExcelPreviewBody preview={preview} picks={picks} missing={missing} onPickPerson={pickPerson} onPickSubject={pickSubject} />
+          <ApplyingNote running={busy === 'apply'} />
           <div className="flex flex-wrap gap-2">
             <Button size="lg" loading={busy === 'apply'} disabled={busy !== null || !preview.canApply || missing > 0 || preview.totals.create + preview.totals.update === 0} onClick={() => void apply()}>
               Importa
