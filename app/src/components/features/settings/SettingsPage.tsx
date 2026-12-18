@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback, lazy, Suspense, type MouseEvent, type ReactNode } from 'react';
-import { Moon, Sun, Monitor, HelpCircle, Shield, Info, GitBranch, GitCommit, Download, Trash2 } from 'lucide-react';
+import { Moon, Sun, Monitor, HelpCircle, Shield, Info, GitCommit, Download, Trash2 } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAppStore } from '../../../store/useAppStore';
 import { useAuth } from '../../../hooks/useAuth';
@@ -28,6 +28,8 @@ import { scrollParentOf } from '../../../utils/scrollParent';
 import { focusLanding } from '../../../utils/focusPage';
 import { KeyboardShortcutsSection } from './KeyboardShortcutsSection';
 import { AliasSection } from './AliasSection';
+import { AboutVersion, ReleaseNotesList } from './AboutVersion';
+import { aboutTitle, type LocalAbout } from './versionAbout';
 import { QuickNormsSection } from './QuickNormsSection';
 import { RemoveContributions } from './RemoveContributions';
 import { ReportProblemSection } from './ReportProblemSection';
@@ -62,6 +64,8 @@ interface VersionInfo {
         };
     };
     changelog: CommitInfo[];
+    /** The desktop app's own (its local server's `/version`): the app's version, its build day, the core's. */
+    app?: LocalAbout;
 }
 
 // An anchor scrolled to stops under the phone's bar (the scroller's `scroll-padding-top`) with the page's air.
@@ -508,7 +512,7 @@ export function SettingsPage() {
                 <div>
                     <h3 className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-300">Dati e privacy</h3>
                     <div className={cn('space-y-3 p-3', CARD_RADIUS, CONTROL_BORDER)}>
-                        <p className="text-xs text-slate-500">Esporta una copia dei tuoi dati oppure elimina definitivamente l’account. Password e token non vengono inclusi nell’export.</p>
+                        <p className="text-xs text-slate-500">{inDesktopApp ? 'Esporta una copia dei tuoi dati.' : 'Esporta una copia dei tuoi dati oppure elimina definitivamente l’account.'} Password e token non vengono inclusi nell’export.</p>
                         {/* T196: what is kept, why and for how long; in the desktop app, its own section. */}
                         <p className="text-xs text-slate-500">
                             Come trattiamo i tuoi dati:{' '}
@@ -519,6 +523,10 @@ export function SettingsPage() {
                         <Button type="button" variant="secondary" className="w-full" icon={<Download size={16} aria-hidden />} onClick={() => void handleExportAccount()} disabled={accountBusy}>Esporta i miei dati</Button>
                         {/* The desktop app's local profile has no Forum, no Learn and no password. */}
                         {!inDesktopApp && <RemoveContributions open={contributionsOpen} onOpenChange={setContributionsOpen} />}
+                        {/* On the web only (T201): the app's profile is local, with no password and no account online to
+                            delete; its local server refuses the deletion (403 `local_mode`). */}
+                        {!inDesktopApp && (
+                        <>
                         <Button
                             ref={deleteOpener}
                             type="button"
@@ -547,6 +555,8 @@ export function SettingsPage() {
                                 <Button type="button" variant="quiet" className="w-full" onClick={closeDelete}>Annulla</Button>
                             </div>
                         </Expand>
+                        </>
+                        )}
                         {accountMessage && <p role="status" className="text-xs text-slate-500">{accountMessage}</p>}
                     </div>
                 </div>
@@ -631,38 +641,15 @@ export function SettingsPage() {
                                 ? 'Caricamento…'
                                 : versionError
                                     ? 'Versione (errore)'
-                                    : `Versione ${versionInfo?.version || '1.0.0'}`
+                                    : versionInfo ? aboutTitle(versionInfo) : 'Versione'
                         }
                     </Button>
 
                     <Expand id="version-details" open={showInfo} onClose={() => setShowInfo(false)}>
                     {versionInfo && (
                         <div className="mt-3 space-y-3">
-                            {/* Version & Git Info */}
-                            <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-lg space-y-2 text-xs">
-                                <div className="flex items-center justify-between">
-                                    <span className="text-slate-500">Versione</span>
-                                    <span className="font-mono font-medium text-primary-600 dark:text-primary-400">
-                                        v{versionInfo.version}
-                                    </span>
-                                </div>
-                                <div className="flex items-center justify-between">
-                                    <span className="text-slate-500 flex items-center gap-1">
-                                        <GitBranch size={12} /> Branch
-                                    </span>
-                                    <span className="font-mono text-slate-700 dark:text-slate-300">
-                                        {versionInfo.git.branch}
-                                    </span>
-                                </div>
-                                <div className="flex items-center justify-between">
-                                    <span className="text-slate-500 flex items-center gap-1">
-                                        <GitCommit size={12} /> Commit
-                                    </span>
-                                    <span className="font-mono text-slate-700 dark:text-slate-300">
-                                        {versionInfo.git.commit.hash}
-                                    </span>
-                                </div>
-                            </div>
+                            {/* The app's version and its parts, or the product's online: never «local» or «unknown». */}
+                            <AboutVersion info={versionInfo} />
 
                             {/* Changelog */}
                             {versionInfo.changelog && versionInfo.changelog.length > 0 && (
@@ -709,6 +696,10 @@ export function SettingsPage() {
                         </div>
                     )}
                     </Expand>
+                    {/* «Novità»: the notes of the latest versions, the newest open (Guglielmo, 17/12). */}
+                    <div className="mt-4">
+                        <ReleaseNotesList />
+                    </div>
                 </div>
                 </Part>
                     </div>

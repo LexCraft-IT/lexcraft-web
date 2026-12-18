@@ -77,7 +77,12 @@ export const logout = async (): Promise<void> => {
   forgetReturnTo();
   try {
     await post('/auth/logout');
-  } catch {
+  } catch (error) {
+    // The desktop app's local server has no sign-out: nothing to send again (T201).
+    if (isLocalModeRefusal(error)) {
+      window.location.href = '/login';
+      return;
+    }
     // Not confirmed by the server: its cookie would still open the session for the next person at this computer. The
     // sign-out is sent again before anything else at the next load (`settlePendingLogout`).
     try {
@@ -108,6 +113,31 @@ export const leaveAfterLogoutAll = (): void => {
 /** A sign-out the server did not confirm, to send again before `/auth/me` (`logout`). */
 export const LOGOUT_PENDING_KEY = 'lexcraft.logout-pending';
 
+/**
+ * Whether a failure is the desktop app's local server saying it has no sign-in or sign-out (403 `local_mode`, G-514):
+ * the local profile opens without a password and never closes.
+ */
+export function isLocalModeRefusal(error: unknown): boolean {
+  const failure = error as { status?: unknown; data?: { code?: unknown } } | null;
+  return failure?.status === 403 && failure.data?.code === 'local_mode';
+}
+
+/**
+ * «Entra nel profilo locale» (the desktop app, T201): a sign-out kept to send again is forgotten (the local server has
+ * none, so it was refused at every load and the profile stayed closed), and the page loads again on the search, where
+ * `/auth/me` answers with the local profile. The window's cookie is the shell's, for the whole launch: nothing to sign in.
+ */
+export const enterLocalProfile = (): void => {
+  try {
+    localStorage.removeItem(LOGOUT_PENDING_KEY);
+  } catch {
+    // storage refused: nothing was kept either
+  }
+  signedIn = null;
+  currentUserRequest = null;
+  window.location.href = '/';
+};
+
 async function settlePendingLogout(): Promise<void> {
   let pending = false;
   try {
@@ -116,7 +146,12 @@ async function settlePendingLogout(): Promise<void> {
     return;
   }
   if (!pending) return;
-  await post('/auth/logout');
+  try {
+    await post('/auth/logout');
+  } catch (error) {
+    // The desktop app's local server has no sign-out (T201): the sign-out kept is forgotten, and the profile opens.
+    if (!isLocalModeRefusal(error)) throw error;
+  }
   localStorage.removeItem(LOGOUT_PENDING_KEY);
 }
 

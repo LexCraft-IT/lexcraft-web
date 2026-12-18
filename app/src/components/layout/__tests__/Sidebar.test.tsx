@@ -129,7 +129,7 @@ describe('Sidebar navigation (MERL-T single entry)', () => {
     account.devMode = true;
     renderSidebar();
     const hrefs = navHrefs();
-    expect(hrefs).toEqual(['/', '/labs', '/labs/grafo']);
+    expect(hrefs).toEqual(['/labs', '/labs/grafo']);
     // exactly one hub entry
     expect(hrefs.filter((h) => h === '/labs')).toHaveLength(1);
   });
@@ -146,7 +146,7 @@ describe('Sidebar navigation (MERL-T single entry)', () => {
     isMerltEnabledMock.mockReturnValue(false);
     renderSidebar();
     const hrefs = navHrefs();
-    expect(hrefs).toEqual(['/']);
+    expect(hrefs).toEqual([]);
     expect(hrefs.some((h) => h.startsWith('/labs'))).toBe(false);
   });
 });

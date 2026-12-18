@@ -73,7 +73,7 @@ const eventBase: WorkEvent = {
   time: '09:30', origin: null, rule: null, manualOverride: null, computedDate: null, effectiveDate: '2027-03-18', daysLeft: 8,
   ruleValidated: null, marks: [], mode: 'in_person', peremptory: false, responsible: anna, answeringMember: anna, noticeDays: null, toVerify: false,
   notes: null, status: 'to_do', open: true, alarm: null, openTasks: [], taskWarnings: [], doneDate: null, recheckOn: null,
-  hearingOutcome: null, channel: null, receiptsComplete: false, receiptsArchived: false, receiptsArchivedOn: null,
+  hearingOutcome: null, channel: null, receiptsComplete: false, receiptsAnomaly: false, receiptsArchived: false, receiptsArchivedOn: null,
   receivedAtTime: null, expectedAmountCents: null, paidAmountCents: null, version: 1, ...stamps,
 };
 

@@ -45,6 +45,7 @@ export const STATE_LABEL: Record<FeeDocumentState, string> = {
   part_collected: 'Incassato in parte',
   collected: 'Incassato',
   invoiced: 'Fatturato',
+  cancelled: 'Annullata',
 };
 /** What keeps a draft from being issued, in the lawyer's words. */
 export const MISSING_LABEL: Record<FeeDocumentMissing, string> = {

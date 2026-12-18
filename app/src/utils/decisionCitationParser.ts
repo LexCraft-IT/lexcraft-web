@@ -71,6 +71,23 @@ const DEPOSIT_YEAR =
 const DATE_YEAR =
   /\b\d{1,2}[°º]?\s+(?:gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)\s+(\d{4})\b|\b\d{1,2}[/.-]\d{1,2}[/.-](\d{4})\b/i;
 
+const DATE_YEARS = new RegExp(DATE_YEAR.source, 'gi');
+
+/**
+ * The Corte costituzionale numbers a decision by the year it is deposited, and Normattiva's notes write the days
+ * as a range, decided to deposited: «con sentenza 4 dicembre 2013 - 13 gennaio 2014, n. 1» is the 1/2014. The
+ * date read is the last one written before the number (`at`), else the first one there is (T202).
+ */
+function depositDate(rest: string, at: number | undefined): RegExpExecArray | null {
+  let last: RegExpExecArray | null = null;
+  DATE_YEARS.lastIndex = 0;
+  for (let m = DATE_YEARS.exec(rest); m; m = DATE_YEARS.exec(rest)) {
+    if (at !== undefined && m.index >= at) break;
+    last = m;
+  }
+  return last ?? DATE_YEAR.exec(rest);
+}
+
 // The courts of the Union (design 2026-10-12 §3.4, Q13): a court's name, a case number, or both; the
 // case's letter names the court (C: the Court of Justice, T: the General Court), whatever name precedes
 // it. A case before 1989 has no letter and is read only after the court's name and «causa». The Python API's citation.py
@@ -317,7 +334,7 @@ export function readDecisionCitation(
   const numero = spaced ? Number(spaced[1]) : pair ? Number(pair[1] ?? pair[5]) : Number(only?.[1]);
   const pairYear = spaced ? spaced[2] : pair ? pair[2] ?? pair[3] ?? pair[4] ?? pair[6] : undefined;
   const dep = corte === 'cassazione' ? DEPOSIT_YEAR.exec(rest) : null;
-  const date = DATE_YEAR.exec(rest);
+  const date = corte === 'corte_costituzionale' ? depositDate(rest, (spaced ?? pair ?? only)?.index) : DATE_YEAR.exec(rest);
   const rawYear = dep ? dep[1] ?? dep[2] ?? dep[3] : pairYear ?? date?.[1] ?? date?.[2];
   const anno = rawYear ? Number(expandTwoDigitYear(rawYear)) : undefined;
   if (!Number.isInteger(numero) || anno === undefined) return null;

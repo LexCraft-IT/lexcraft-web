@@ -127,6 +127,12 @@ describe('wrapDecisionCitationsInHtml', () => {
       const html = `<p>Cass. ${norm} e Corte cost. n. 71/2020</p>`;
       expect(cites(wrap(html)).map((s) => s.textContent)).toEqual(['Corte cost. n. 71/2020']);
     });
+
+    it('leaves out a decision span that would touch a deduced norm link, which carries a second class', () => {
+      const norm = '<span class="citation-hover citation-deduced" role="link" tabindex="0" data-citation="{}" data-cache-key="k" data-deduced-rule="ivi">n. 5/2020</span>';
+      const html = `<p>Cass. ${norm} e Corte cost. n. 71/2020</p>`;
+      expect(cites(wrap(html)).map((s) => s.textContent)).toEqual(['Corte cost. n. 71/2020']);
+    });
   });
 
   describe('selfPath', () => {

@@ -760,3 +760,42 @@ describe('commaOrdinals (R2, G-809): the core\'s commi in the gutter, all or non
       .toBe(plain(renderArticleHtml({ raw: RAW, structure: st, highlights: [], annotations: [] })));
   });
 });
+
+describe('references on lines of their own (art. 669-terdecies c.p.c., 17/12)', () => {
+  const raw = "Art. 669-terdecies. \n\n (Reclamo contro i provvedimenti cautelari) \n\n"
+    + "((Contro l'ordinanza è ammesso reclamo dalla notificazione se anteriore)). ((113a))\n((115))\n((116))\n\n"
+    + ' Il reclamo si propone al collegio. (88) (90) \n\n Il procedimento è disciplinato dagli articoli 737 e 738. \n\n'
+    + '------------\nAGGIORNAMENTO (88)\n Nota 88.\n\nAGGIORNAMENTO (90)\n Nota 90.\n\n'
+    + 'AGGIORNAMENTO (113a)\n Nota 113a.\n\nAGGIORNAMENTO (115)\n Nota 115.\n\nAGGIORNAMENTO (116)\n Nota 116.\n';
+
+  it('draws them on their comma\'s line, in the comma, never as items, the text unchanged (rule 23)', () => {
+    const structure = parseArticleStructure(raw);
+    const body = structure.blocks.filter((b) => b.kind === 'comma' || b.kind === 'item');
+    expect(body.map((b) => b.kind)).toEqual(['comma', 'comma', 'comma']);
+    const div = mount(render(raw));
+    expect(div.textContent).toBe(raw.replace(/\n/g, ''));
+    const first = div.querySelectorAll('.vlx-comma')[0];
+    expect([...first.querySelectorAll('.vlx-ref')].map((r) => r.getAttribute('data-note'))).toEqual(['113a', '115', '116']);
+    expect(first.querySelector('br')).toBeNull();
+    expect(div.querySelector('.vlx-item')).toBeNull();
+  });
+
+  it('draws the source\'s outer brackets light, inside the call, each pair whole', () => {
+    const div = mount(render(raw));
+    const call = div.querySelector('.vlx-ref[data-note="115"]')!;
+    expect(call.textContent).toBe('((115))');
+    expect([...call.querySelectorAll('.vlx-paren')].map((p) => p.textContent)).toEqual(['(', ')']);
+    // "(88)" has no outer brackets: nothing light in it.
+    expect(div.querySelector('.vlx-ref[data-note="88"] .vlx-paren')).toBeNull();
+  });
+});
+
+describe('a bare "(1)" or "(2000)" on a line of its own stays as it was', () => {
+  it('keeps its own line: only a line with a «((n))» call joins its comma', () => {
+    const raw = 'Art. 1. \n\n Testo del comma.\n(2000)\n\n Altro comma. \n';
+    const html = render(raw);
+    expect(html).toContain('<br />');
+    const div = mount(html);
+    expect(div.textContent).toBe(raw.replace(/\n/g, ''));
+  });
+});

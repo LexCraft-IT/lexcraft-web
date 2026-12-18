@@ -6,7 +6,7 @@ import { guardedStorage } from '../../utils/guardedStorage';
 import { useDevMode } from '../devMode/useDevMode';
 import { isStudiaEnabled } from '../studia/featureFlag';
 import type { DossierKind } from '../../types';
-import { sectionForPath, sectionsOn, type Section, type SectionId } from './sections';
+import { firstSectionOn, sectionForPath, sectionsOn, type Section, type SectionId } from './sections';
 import { useSurface } from '../../hooks/useSurface';
 import { dossierKindShownOn } from '../../config/surfaces';
 import { playSectionTransition } from './sectionTransition';
@@ -99,22 +99,27 @@ export function useSection() {
   const stored = sectionStore((s) => s.section);
   const setSection = sectionStore((s) => s.setSection);
   const fromPath = sectionForPath(pathname);
-  // Work, or «Ricerca» where Work is not (the web, G-775).
+  // Work in the app; on the web the Forum and Learn (G-775, T200).
   const known = useSurface();
   const surface = known ?? 'web';
   const all = sectionsOn(surface);
+  // The page's section where this surface has it.
+  const ownPath = fromPath && all.some((s) => s.id === fromPath) ? fromPath : null;
 
   // A page of one section makes it the last one, so the Corpus pages after it keep it. Not in the app, which is Work
   // alone (G-788): there the last section is Work's, and one kept from before (Learn, the Forum) goes back to it, or the
   // pages that read it (the Scrivania's practices, a task added without a practice) would act for a section not there.
-  // Two effects: the web's must not run again when the stored section changes, or a choice of «Ricerca» from Learn
+  // Two effects: the web's must not run again when the stored section changes, or a choice made from another section
   // (stored first, the address after, in a transition) would be undone by the old address.
   useEffect(() => {
-    if (known !== 'app' && fromPath) setSection(fromPath);
-  }, [known, fromPath, setSection]);
+    // A page of a section this surface has not (an old `/work/…` link on the web) keeps the last one (T200).
+    if (known !== 'app' && ownPath) setSection(ownPath);
+  }, [known, ownPath, setSection]);
   useEffect(() => {
     if (known === 'app' && stored !== 'opus') setSection('opus');
-  }, [known, stored, setSection]);
+    // The web has no Work, and since T200 no «Ricerca» in its place: one kept from before goes to the web's first.
+    else if (known === 'web' && stored === 'opus' && !fromPath) setSection(firstSectionOn('web'));
+  }, [known, stored, fromPath, setSection]);
 
   // The change this instance started stops when it goes: its wait for the new title (two timers and an observer)
   // would otherwise outlive it, and in a test outlive the page itself. The phone's drawer stays mounted when it
@@ -129,8 +134,8 @@ export function useSection() {
 
   const sections = availableSections(devMode, all);
   // In the app, Work alone (G-788): a page of Learn or of the Forum, reached by an address, keeps Work's bar.
-  const wanted = fromPath ?? stored;
-  const section = sections.some((s) => s.id === wanted) ? wanted : 'opus';
+  const wanted = ownPath ?? stored;
+  const section = sections.some((s) => s.id === wanted) ? wanted : (sections[0]?.id ?? firstSectionOn(surface));
 
   /** `still`: chosen in the phone's drawer, whose closing is the change. */
   const chooseSection = (id: SectionId, { still = false }: { still?: boolean } = {}) => {

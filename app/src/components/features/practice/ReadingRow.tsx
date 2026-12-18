@@ -11,7 +11,7 @@ import { FOCUS_BUTTON_CLEARANCE } from '../../layout/PageFrame';
 import { INDEX_WIDTH, MIN_WINDOW_WIDTH, RAIL_WIDTH, WINDOW_GAP, bancoPanelWidth, stripWidth, windowSizes } from './besideLayout';
 import { WindowStrip } from './WindowStrip';
 import { WindowPanelContext, type WindowPanel } from './windowPanel';
-import { useVariante } from '../../../spike/variante';
+import { usePanelClosed, useVariante } from '../../../spike/variante';
 import { useIsDesktop } from '../../../hooks/useIsDesktop';
 import { useHostDossier } from './readingHost';
 import { PracticeTable, type PracticeTableProps } from './PracticeTable';
@@ -133,11 +133,15 @@ export function ReadingRow(props: Omit<PracticeTableProps, 'layout' | 'concealed
   const need = Math.max(1, Math.min(count, 2));
   const indexOpen = indexChoice ?? stripWidth(width, true) >= need * MIN_WINDOW_WIDTH + (need - 1) * WINDOW_GAP;
   const withIndex = !banco && reading;
-  const panelWidth = banco && reading ? bancoPanelWidth(width, articleIds.length > 0, count) : 0;
+  // «A margine» closed (the windows' switch, ⌘.): no shared panel, its room to the windows.
+  const [marginClosed] = usePanelClosed();
+  // The panel's width as it would be open: the room it has; closed, it keeps its place in the tree, hidden, at no width.
+  const panelRoom = banco && reading ? bancoPanelWidth(width, articleIds.length > 0, count) : 0;
+  const panelWidth = marginClosed ? 0 : panelRoom;
   const sizes = windowSizes(stripWidth(width, indexOpen, withIndex) - panelWidth, count);
   const windowPanel = useMemo<WindowPanel | null>(
-    () => (banco && reading ? { host: panelWidth > 0 ? panelHost : null, activeId, activate } : null),
-    [banco, reading, panelWidth, panelHost, activeId, activate],
+    () => (banco && reading ? { host: panelRoom > 0 ? panelHost : null, room: panelRoom > 0, activeId, activate } : null),
+    [banco, reading, panelRoom, panelHost, activeId, activate],
   );
   useOverviewScroll(rootRef, practice?.id, reading);
 
@@ -286,9 +290,10 @@ export function ReadingRow(props: Omit<PracticeTableProps, 'layout' | 'concealed
           />
         )}
       </WindowPanelContext.Provider>
-      {panelWidth > 0 && (
-        // The shared panel: the active window's article draws its tabs here (`ArticleTabContent`).
-        <div data-testid="reading-row-panel" className={cn(COLUMN_FRAME, 'pl-4')} style={{ width: panelWidth }}>
+      {panelRoom > 0 && (
+        // The shared panel: the active window's article draws its tabs here (`ArticleTabContent`). «A margine» closed:
+        // hidden, its room to the windows, what it holds kept.
+        <div data-testid="reading-row-panel" hidden={marginClosed} className={cn(COLUMN_FRAME, 'pl-4')} style={{ width: panelWidth }}>
           <div data-layout="overview" data-banco-window="" className="h-full min-w-0">
             <section className="practice-act h-full overflow-hidden rounded-lg border shadow-sm border-slate-200 bg-card dark:border-slate-700 dark:bg-slate-800">
               <div ref={setPanelHost} data-reading-row-panel-host="" className="relative h-full overflow-y-auto overscroll-contain px-3 pb-[calc(var(--practice-bar-height,3.75rem)+2.25rem)]" />

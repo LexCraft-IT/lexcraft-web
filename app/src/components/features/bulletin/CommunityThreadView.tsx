@@ -6,6 +6,9 @@ import type { CommunityAuthor, CommunityItem, CommunityReply, CommunityThread } 
 import { MATERIA_LABEL } from '../studia/studiaLabels';
 import { ReplyForm, ReportButton, VoteButton } from '../search/discussionControls';
 import { voteFailure } from '../search/voteFailure';
+import { CitedText } from '../search/CitedText';
+import { useCommunityCitations } from '../search/useCommunityCitations';
+import type { SpansAnswer } from '../../../utils/citationSpans';
 import { forumWriteFailure } from '../../../utils/forumWriteFailure';
 import { useForumIdentity } from './forumIdentity';
 import { profilePath, qualificationLabel } from './forumProfileLabels';
@@ -71,10 +74,10 @@ export function AcceptedMark() {
 const statusOf = (error: unknown) => (error as { status?: number } | null)?.status;
 
 /** What is left of an item its author emptied, or that moderation removed: a place, without the words. */
-function itemText(item: CommunityItem) {
+function itemText(item: CommunityItem, answer: SpansAnswer | null) {
   if (item.deleted) return <p className="mt-1 text-sm italic text-slate-500 dark:text-slate-400">Cancellata dall’autore.</p>;
   if (item.removed) return <p className="mt-1 text-sm italic text-slate-500 dark:text-slate-400">Rimossa dalla moderazione.</p>;
-  return <p className="mt-1.5 max-w-measure whitespace-pre-wrap text-[15px] leading-relaxed text-slate-800 dark:text-slate-200">{item.body}</p>;
+  return <CitedText text={item.body} answer={answer} className="mt-1.5 max-w-measure whitespace-pre-wrap text-[15px] leading-relaxed text-slate-800 dark:text-slate-200" />;
 }
 
 /**
@@ -205,6 +208,14 @@ export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
     }
   };
 
+  // The links in the words of the discussion, its replies and their comments (citex, surface `community`): one request.
+  const root = useRef<HTMLElement>(null);
+  // What moderation hid, or the author took away, is not asked for: the server forgot those texts.
+  const citations = useCommunityCitations(root, thread && !thread.deleted && !thread.hidden ? [
+    thread.body,
+    ...thread.replies.flatMap(reply => [reply, ...reply.comments]).filter(item => !item.deleted && !item.removed && !item.hidden).map(item => item.body),
+  ] : []);
+
   const back = (
     <Link to={COMMUNITY_PATH} className={cn('mb-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-sm text-sm font-medium text-slate-700 dark:text-slate-300', FOCUS_RING)}>
       <ArrowLeft size={16} aria-hidden /> Torna alle discussioni
@@ -287,7 +298,7 @@ export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
   const visible = (item: CommunityItem) => !item.deleted && !item.removed;
 
   return (
-    <article aria-labelledby="community-thread-title">
+    <article ref={root} aria-labelledby="community-thread-title">
       {back}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-slate-600 dark:text-slate-400">
         {thread.materia && <span className="font-semibold text-slate-800 dark:text-slate-200">{MATERIA_LABEL[thread.materia]}</span>}
@@ -308,7 +319,7 @@ export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
           onCancel={() => setEditing(null)}
           onSave={(edit) => saved(() => articleDiscussionService.editThread(thread.id, edit))}
         />
-      ) : !thread.deleted && <p className="mt-4 max-w-measure whitespace-pre-wrap text-[15px] leading-relaxed text-slate-800 dark:text-slate-200">{thread.body}</p>}
+      ) : !thread.deleted && <CitedText text={thread.body} answer={citations.answerOf(thread.body)} className="mt-4 max-w-measure whitespace-pre-wrap text-[15px] leading-relaxed text-slate-800 dark:text-slate-200" />}
       <div className="mt-4 flex flex-wrap items-center gap-4 border-b border-slate-200 pb-4 md:gap-3 dark:border-slate-800">
         {/* One's own discussion: its count only, no «Segnala» (G-476); «Modifica» and «Elimina» instead (LC114). */}
         <VoteButton voted={thread.userVoted} count={thread.voteCount} label="Vota la discussione" own={thread.isOwner || readOnly} onVote={() => void vote()} />
@@ -344,7 +355,7 @@ export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
                     onCancel={() => setEditing(null)}
                     onSave={({ body }) => saved(() => articleDiscussionService.editComment(reply.id, body))}
                   />
-                ) : itemText(reply)}
+                ) : itemText(reply, citations.answerOf(reply.body))}
                 {visible(reply) && editing !== reply.id && (
                   <div className="mt-2 flex flex-wrap items-center gap-4 md:gap-3">
                     <VoteButton voted={reply.userVoted} count={reply.voteCount} label={`Vota la risposta di ${reply.user.username}`} own={reply.isOwner || readOnly} onVote={() => void voteReply(reply)} />
@@ -386,7 +397,7 @@ export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
                             onCancel={() => setEditing(null)}
                             onSave={({ body }) => saved(() => articleDiscussionService.editComment(comment.id, body))}
                           />
-                        ) : itemText(comment)}
+                        ) : itemText(comment, citations.answerOf(comment.body))}
                         {!readOnly && visible(comment) && editing !== comment.id && (
                           <div className="mt-1 flex flex-wrap items-center gap-4 md:gap-3">
                             {comment.isOwner
@@ -431,6 +442,7 @@ export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
         onConfirm={() => remove(asked)}
         onCancel={() => setAsking(false)}
       />
+      {citations.popup}
     </article>
   );
 }

@@ -30,7 +30,7 @@ import { GlobalSearch } from '../features/search/GlobalSearch';
 import { OfflineStrip } from '../../features/problems/OfflineStrip';
 import { SearchField } from '../features/search/SearchField';
 import { closeFindWindow, isWorkspaceCovered, toggleFindWindow } from '../../utils/findWindowControl';
-import { closeCompare, forgetCompareOpened, useCompare, useCompareOpened } from '../../hooks/useCompare';
+import { closeCompare, closeCompareForNavigation, forgetCompareOpened, useCompare, useCompareOpened } from '../../hooks/useCompare';
 import { useTour } from '../../hooks/useTour';
 import { useResolvedTheme } from '../../hooks/useResolvedTheme';
 import { WelcomeGuide } from '../../features/welcome/WelcomeGuide';
@@ -140,6 +140,13 @@ export function Layout() {
   const location = useLocation();
   const { pathname, search } = location;
   const onSearchPage = pathname === '/';
+  // A change of page closes the comparison (⌘D under it, for one): it never stays open over another page.
+  const pageOfCompare = useRef(pathname);
+  useEffect(() => {
+    if (pageOfCompare.current === pathname) return;
+    pageOfCompare.current = pathname;
+    closeCompareForNavigation();
+  }, [pathname]);
   const slidePage = pathname === SETTINGS_PATH ? 'impostazioni' : /^\/admin(\/|$)/.test(pathname) ? 'admin' : 'app';
   const notificationRoom = stackRoomStore((s) => s.room);
   // The search page's field sits above its content, outside the scroller, so it is always on screen
@@ -152,9 +159,11 @@ export function Layout() {
   const inLesson = /^\/learn\/ripasso\/sessione(\/|$)/.test(pathname);
   const showPhoneBar = !onSearchPage && !settings.focusMode && !inLesson;
   const storedSection = sectionStore((s) => s.section);
-  // The sections as this surface names them: on the web Work's place is «Ricerca» (G-775).
+  // The sections as this surface names them: on the web the Forum and Learn (T200), the first where the one kept is not there.
   const surfaceSections = sectionsOn(useSurface() ?? 'web');
-  const activeSection = surfaceSections.find((s) => s.id === (sectionForPath(pathname) ?? storedSection)) ?? surfaceSections[0];
+  // A page of a section this surface has not (an old `/work/…` link on the web) keeps the stored one, as `useSection`.
+  const ofSection = (id: string | null) => surfaceSections.find((s) => s.id === id);
+  const activeSection = ofSection(sectionForPath(pathname)) ?? ofSection(storedSection) ?? surfaceSections[0];
   const sectionName = activeSection.name;
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const [phoneBarElement, setPhoneBarElement] = useState<HTMLElement | null>(null);

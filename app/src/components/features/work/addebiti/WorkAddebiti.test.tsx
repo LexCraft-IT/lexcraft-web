@@ -5,7 +5,8 @@ import { MemoryRouter } from 'react-router-dom';
 import { registerUndoToastListener, type UndoToast } from '../../../../hooks/useUndoableAction';
 import { WorkConflictError, workService } from '../../../../services/workService';
 import { fakeWorkApi } from '../__fixtures__/fakeWorkApi';
-import { addebitiRoutes, collectionPart, collectionsPage, feeDocumentsPage, feeDraft, feeDraftDetail, feeIssued, feeIssuedDetail, practiceAccounts } from '../__fixtures__/addebiti';
+import { addebitiRoutes, collectionPart, collectionsPage, feeCancelled, feeCancelledDetail, feeDocumentsPage, feeDraft, feeDraftDetail, feeIssued, feeIssuedDetail, practiceAccounts } from '../__fixtures__/addebiti';
+import { memberCarlo, proceedingCivil } from '../__fixtures__';
 import { WorkAddebitiSection } from './index';
 import { eurosText, hoursText, money, parseEuros, todayIso } from './addebitiFormat';
 
@@ -245,5 +246,102 @@ describe('a document issued before the lines (T169)', () => {
     render(<MemoryRouter><WorkAddebitiSection practice="P-001" /></MemoryRouter>);
     await userEvent.click(await screen.findByRole('button', { name: /P-001\/1/ }));
     expect(await screen.findByText(/Emesso prima del prospetto: un solo importo/)).toHaveTextContent('1.000,00');
+  });
+});
+
+describe('who follows a document: proceeding, «Entro il», responsible (T199)', () => {
+  const issuedPlain = { ...feeIssuedDetail, collections: [], collectedCents: 0, collectedOn: null, outstandingCents: 100000, state: 'issued' as const };
+  const patches = () => (api?.sent ?? []).filter((c) => c.method === 'patch');
+
+  it('an issued document takes the three after the issue, and sends only what changed', async () => {
+    api = fakeWorkApi({ ...addebitiRoutes, [`GET /work/fee-documents/${feeIssued.id}`]: { data: issuedPlain }, [`PATCH /work/fee-documents/${feeIssued.id}`]: { data: issuedPlain } });
+    render(<MemoryRouter><WorkAddebitiSection practice="P-001" /></MemoryRouter>);
+    await userEvent.click(await screen.findByRole('button', { name: /P-001\/1/ }));
+    // The draft is open too: its «Modifica» comes first, the issued one's is the last.
+    await screen.findByText('Emesso il');
+    await userEvent.click((await screen.findAllByRole('button', { name: 'Modifica' })).at(-1)!);
+    const form = await screen.findByRole('form', { name: /Modifica/ });
+    // The practice's proceedings are the choices; the draft's own fields (recipient, amount) are not on an issued one.
+    expect(within(within(form).getByLabelText('Procedimento')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Nessuno', 'P-001-A · Cognizione ordinaria']);
+    expect(within(form).queryByLabelText('Causale')).toBeNull();
+    await userEvent.selectOptions(await within(form).findByLabelText('Procedimento'), proceedingCivil.code);
+    await userEvent.type(within(form).getByLabelText('Entro il'), '2027-04-15');
+    await waitFor(() => expect(within(within(form).getByLabelText('Responsabile')).getAllByRole('option')).toHaveLength(4));
+    await userEvent.selectOptions(within(form).getByLabelText('Responsabile'), memberCarlo.id);
+    await userEvent.click(within(form).getByRole('button', { name: 'Salva' }));
+    await waitFor(() => expect(patches()).toHaveLength(1));
+    expect(JSON.parse(patches()[0].data as string)).toEqual({ proceeding: proceedingCivil.code, dueOn: '2027-04-15', responsibleMemberId: memberCarlo.id, version: 1 });
+  });
+
+  it('a document shows the three it has', async () => {
+    const followed = { ...issuedPlain, proceeding: { code: proceedingCivil.code }, dueOn: '2027-04-15', responsible: { id: memberCarlo.id, name: memberCarlo.name, shortName: null, state: 'active' as const } };
+    api = fakeWorkApi({ ...addebitiRoutes, [`GET /work/fee-documents/${feeIssued.id}`]: { data: followed } });
+    render(<MemoryRouter><WorkAddebitiSection practice="P-001" /></MemoryRouter>);
+    await userEvent.click(await screen.findByRole('button', { name: /P-001\/1/ }));
+    expect(await screen.findByText('Entro il')).toBeInTheDocument();
+    const terms = screen.getAllByRole('term').map((t) => t.textContent);
+    expect(terms).toEqual(expect.arrayContaining(['Procedimento', 'Entro il', 'Responsabile']));
+    expect(screen.getByText('15/04/2027')).toBeInTheDocument();
+    expect(screen.getByText('Carlo Neri')).toBeInTheDocument();
+  });
+});
+
+describe('«Annulla documento» (T199)', () => {
+  const issuedPlain = { ...feeIssuedDetail, collections: [], collectedCents: 0, collectedOn: null, outstandingCents: 100000, state: 'issued' as const };
+
+  it('asks first, then cancels with the version read; a draft has no such button', async () => {
+    api = fakeWorkApi({
+      ...addebitiRoutes,
+      [`GET /work/fee-documents/${feeIssued.id}`]: { data: issuedPlain },
+      [`POST /work/fee-documents/${feeIssued.id}/cancel`]: { data: { ...issuedPlain, status: 'cancelled', state: 'cancelled', outstandingCents: 0, version: 2 } },
+    });
+    render(<MemoryRouter><WorkAddebitiSection practice="P-001" /></MemoryRouter>);
+    // The draft, open by default: «Emetti» and «Cestina», never «Annulla documento».
+    await screen.findByRole('button', { name: 'Emetti' });
+    expect(screen.queryByRole('button', { name: 'Annulla documento' })).toBeNull();
+    await userEvent.click(await screen.findByRole('button', { name: /P-001\/1/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Annulla documento' }));
+    const ask = await screen.findByRole('alertdialog');
+    expect(ask).toHaveTextContent('Annullare Proforma P-001/1?');
+    expect(api.work().some((r) => r.endsWith('/cancel'))).toBe(false);
+    await waitFor(() => expect(within(ask).getByRole('button', { name: 'Non annullare' })).toHaveFocus());
+    await userEvent.click(within(ask).getByRole('button', { name: 'Annulla documento' }));
+    await waitFor(() => expect(api?.work()).toContain(`POST /work/fee-documents/${feeIssued.id}/cancel`));
+    expect(JSON.parse(api.sent.find((c) => c.url === `/work/fee-documents/${feeIssued.id}/cancel`)!.data as string)).toEqual({ version: 1 });
+  });
+
+  it('says why when the server refuses (an incasso is on it)', async () => {
+    api = fakeWorkApi({
+      ...addebitiRoutes,
+      [`POST /work/fee-documents/${feeIssued.id}/cancel`]: { status: 409, data: { detail: 'Sul documento è registrato un incasso: toglierlo prima di annullare il documento.', error: 'fee_document_collected' } },
+    });
+    render(<MemoryRouter><WorkAddebitiSection practice="P-001" /></MemoryRouter>);
+    await userEvent.click(await screen.findByRole('button', { name: /P-001\/1/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Annulla documento' }));
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Annulla documento' }));
+    expect(await screen.findByText(/è registrato un incasso/)).toBeInTheDocument();
+  });
+
+  it('a cancelled document says «Annullata» and offers «Riapri» alone', async () => {
+    api = fakeWorkApi({
+      ...addebitiRoutes,
+      // The list hides it: it is read when asked for.
+      'GET /work/fee-documents': (c) => ({ data: c.params?.state === 'cancelled' ? { documents: [feeCancelled], nextCursor: null } : feeDocumentsPage }),
+      [`GET /work/fee-documents/${feeCancelled.id}`]: { data: feeCancelledDetail },
+      [`POST /work/fee-documents/${feeCancelled.id}/reopen`]: { data: { ...feeCancelledDetail, status: 'draft', state: 'draft', version: 2 } },
+    });
+    render(<MemoryRouter><WorkAddebitiSection practice="P-001" /></MemoryRouter>);
+    expect(await screen.findByRole('button', { name: /P-001\/1/ })).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Documenti annullati' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Mostra gli annullati' }));
+    const list = await screen.findByRole('list', { name: 'Documenti annullati' });
+    await userEvent.click(within(list).getByRole('button', { name: /P-001\/4/ }));
+    expect(await within(list).findByText(/Documento annullato/)).toBeInTheDocument();
+    expect(list).toHaveTextContent('Annullata');
+    const buttons = within(list).getAllByRole('button').map((b) => b.textContent);
+    expect(buttons).toEqual([expect.stringContaining('P-001/4'), 'Riapri']);
+    await userEvent.click(within(list).getByRole('button', { name: 'Riapri' }));
+    await waitFor(() => expect(api?.work()).toContain(`POST /work/fee-documents/${feeCancelled.id}/reopen`));
+    expect(JSON.parse(api.sent.find((c) => c.url === `/work/fee-documents/${feeCancelled.id}/reopen`)!.data as string)).toEqual({ version: 1 });
   });
 });

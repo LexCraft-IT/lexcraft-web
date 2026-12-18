@@ -13,9 +13,10 @@ import type {
   CollectionInput, CollectionQuery, CompleteImpegnoAnswer, CompleteImpegnoInput, CreateImpegnoInput, EntryInput, EntryQuery,
   FeeDocumentInput, FeeDocumentMissing, FeeDocumentQuery, TrashImpegnoAnswer, UpdateCollectionInput, UpdateEntryInput,
   UpdateFeeDocumentInput, UpdateImpegnoInput, WorkCollection, WorkCollectionsPage, WorkEntriesPage, WorkEntry,
-  WorkErrorName, WorkExcelExportAnswer, WorkExcelExportInput, WorkExcelImportAnswer, WorkExcelPreview, WorkExcelStatus, WorkFeeDocumentDetail, WorkFeeDocumentsPage,
+  WorkErrorName, WorkExcelApplyInput, WorkExcelExportAnswer, WorkExcelExportInput, WorkExcelImportAnswer, WorkExcelPreview, WorkExcelStatus, WorkFeeDocumentDetail, WorkFirmExportInput, WorkFirmExportReport, WorkFeeDocumentsPage,
   WorkFees, WorkHours, WorkImpegno, WorkImpegniRange, WorkPracticeAccounts, WorkTaskAssignee, WorkTaskAssignees,
   WorkToBill, WorkUndatedImpegni, WorkScope, WorkBalances, OrganisationAccountsInput,
+  CreateQuoteInput, InsolvencyInput, QuoteQuery, UpdateQuoteInput, WorkInsolvency, WorkQuote, WorkQuotesPage,
 } from '../types/work';
 
 /**
@@ -271,6 +272,21 @@ export const workService = {
   reopenFeeDocument: (id: string, version: number) => call(apiClient.post<WorkFeeDocumentDetail>(`${base}/fee-documents/${code(id)}/reopen`, { version })),
   trashFeeDocument: (id: string, version: number) => call(apiClient.delete<unknown>(`${base}/fee-documents/${code(id)}`, { params: { version } })),
   restoreFeeDocument: (id: string, version: number) => call(apiClient.post<WorkFeeDocumentDetail>(`${base}/fee-documents/${code(id)}/restore`, { version })),
+  /** An issued document stays, with its number, lines and totals, and counts nowhere. 409 as for a reopen, or `fee_document_draft` on a draft. */
+  cancelFeeDocument: (id: string, version: number) => call(apiClient.post<WorkFeeDocumentDetail>(`${base}/fee-documents/${code(id)}/cancel`, { version })),
+
+  // Quotes («preventivi»): a document of the accounting beside the fee documents
+  quotes: (query: QuoteQuery = {}) => call(apiClient.get<WorkQuotesPage>(`${base}/quotes`, { params: { ...query, trashed: flag(query.trashed) } })),
+  createQuote: (input: CreateQuoteInput) => call(apiClient.post<WorkQuote>(`${base}/quotes`, input)),
+  updateQuote: (id: string, input: UpdateQuoteInput) => call(apiClient.patch<WorkQuote>(`${base}/quotes/${code(id)}`, input)),
+  trashQuote: (id: string, version: number) => call(apiClient.delete<{ version: number }>(`${base}/quotes/${code(id)}`, { params: { version } })),
+  restoreQuote: (id: string, version: number) => call(apiClient.post<WorkQuote>(`${base}/quotes/${code(id)}/restore`, { version })),
+
+  // An insolvency proceeding's own data, one per proceeding
+  insolvency: async (proceeding: string): Promise<WorkInsolvency | null> => (await call(apiClient.get<{ insolvency: WorkInsolvency | null }>(`${base}/proceedings/${code(proceeding)}/insolvency`))).insolvency,
+  /** Writes all four fields: one left out is emptied. `version` 0 when the proceeding has none yet. */
+  putInsolvency: (proceeding: string, input: InsolvencyInput) => call(apiClient.put<WorkInsolvency>(`${base}/proceedings/${code(proceeding)}/insolvency`, input)),
+  trashInsolvency: (proceeding: string, version: number) => call(apiClient.delete<{ version: number }>(`${base}/proceedings/${code(proceeding)}/insolvency`, { params: { version } })),
 
   // Collections («incassi») and a practice's accounts
   collections: (query: CollectionQuery = {}) => call(apiClient.get<WorkCollectionsPage>(`${base}/collections`, { params: { ...query, trashed: flag(query.trashed) } })),
@@ -287,6 +303,16 @@ export const workService = {
   exportExcel: (input: WorkExcelExportInput = {}) => call(apiClient.post<WorkExcelExportAnswer>(`${base}/excel/export`, input, { timeout: 0 })),
   /** Writes nothing. A dialog closed without a choice is a 409 («Importazione annullata.»), as is a file that is refused. */
   previewExcelImport: () => call(apiClient.post<WorkExcelPreview>(`${base}/excel/import/preview`, {}, { timeout: 0 })),
-  /** 404: the preview expired or was used; 409: the data changed since. Nothing is written in either case. */
-  applyExcelImport: (previewId: string) => call(apiClient.post<WorkExcelImportAnswer>(`${base}/excel/import/${code(previewId)}/apply`, {}, { timeout: 0 })),
+  /**
+   * 404: the preview expired or was used; 409: the data changed since. Nothing is written in either case. A firm's workbook
+   * takes the choices of its preview (`WorkExcelApplyInput`); a missing or not allowed one is a 409 `excel_choices_missing` /
+   * `excel_choices_invalid`, and the preview stays held for the page to ask again.
+   */
+  applyExcelImport: (previewId: string, choices: WorkExcelApplyInput = {}) => call(apiClient.post<WorkExcelImportAnswer>(`${base}/excel/import/${code(previewId)}/apply`, choices, { timeout: 0 })),
+  /**
+   * The export into the firm's own template: the shell asks for the template (remembered after the first time), then where to save.
+   * A closed dialog is a 409 («Esportazione annullata.»), as are a template that is not the firm's (`excel_template`), one that
+   * cannot be lengthened (`excel_template_lengthen`) and a target equal to the template (`excel_template_target`).
+   */
+  exportFirmExcel: (input: WorkFirmExportInput = {}) => call(apiClient.post<WorkFirmExportReport>(`${base}/excel/firm/export`, input, { timeout: 0 })),
 };

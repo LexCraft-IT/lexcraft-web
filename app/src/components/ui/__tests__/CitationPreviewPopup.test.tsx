@@ -31,6 +31,29 @@ describe('CitationPreviewPopup — a pure tooltip', () => {
     expect(screen.queryByText(/Il testo non nomina l’atto/)).toBeNull();
   });
 
+  it('says in a line how citex read the act, one for each of its rules', () => {
+    const popup = (c: ParsedCitationData) => (
+      <CitationPreviewPopup isVisible isLoading={false} error={null} citation={c} article={article} position={{ top: 0, left: 0 }} onClose={vi.fn()} />
+    );
+    const lines: Array<[string, RegExp]> = [
+      ['context_act', /Il testo non nomina l’atto: è quello che stai leggendo/],
+      ['ivi', /Il testo rinvia all’atto citato poco prima/],
+      ['same_act', /Il testo non ripete l’atto/],
+      ['same_article', /L’articolo è già citato prima nel testo, con il suo atto/],
+      ['definition', /quello che il testo ha definito prima/],
+      ['single_act', /L’atto è l’unico di quel tipo citato prima nel testo/],
+      ['a_rule_not_known_yet', /è dedotto dal testo/],
+    ];
+    const { rerender } = render(popup(citation));
+    for (const [deducedRule, line] of lines) {
+      rerender(popup({ ...citation, fromContext: true, deducedRule }));
+      expect(screen.getByText(line)).toBeInTheDocument();
+      expect(screen.getAllByText(/atto|articolo/).filter((e) => e.tagName === 'P' && e.className.includes('text-xs'))).toHaveLength(1);
+    }
+    rerender(popup(citation));
+    expect(document.querySelector('p.text-xs')).toBeNull();
+  });
+
   it('opened by a click it is a dialog with «Apri accanto», which takes the focus and opens', () => {
     const onOpen = vi.fn();
     render(

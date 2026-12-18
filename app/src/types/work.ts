@@ -13,12 +13,16 @@ import type { Task } from './tasks';
 // --- The closed lists the server validates against (`validation.ts`) -----------------------------------------
 
 export type PracticeStatus = 'active' | 'in_decision' | 'waiting' | 'suspended' | 'closed';
-export type QuoteStatus = 'to_do' | 'sent' | 'accepted' | 'not_needed';
+/** A practice's quote status: its latest quote's, or typed when it has none (`not_needed`). */
+export type QuoteStatus = 'to_do' | 'sent' | 'accepted' | 'rejected' | 'not_needed';
+/** A quote document's own states: a practice's, without «not_needed». */
+export type QuoteDocumentStatus = 'to_do' | 'sent' | 'accepted' | 'rejected';
 export type ProceedingStatus = 'open' | 'closed';
 export type EventType = 'hearing' | 'deadline' | 'check';
 export type EventStatus = 'to_do' | 'draft' | 'done' | 'filed' | 'accepted' | 'held' | 'postponed' | 'not_due';
 export type EventMode = 'in_person' | 'written' | 'remote';
-export type EventChannel = 'telematic' | 'pec';
+/** `unep` and `other` have no receipts to follow. */
+export type EventChannel = 'telematic' | 'pec' | 'unep' | 'other';
 export type RuleDirection = 'forward' | 'backward';
 export type RuleUnit = 'days' | 'months' | 'years';
 export type HolidayPolicy = 'extend' | 'anticipate';
@@ -34,7 +38,8 @@ export type AlertKind =
   | 'no_date'
   | 'due'
   | 'recheck'
-  | 'receipt_to_archive';
+  | 'receipt_to_archive'
+  | 'receipt_anomaly';
 /** What marks a computed date (`MARK_TEXT`); `rule-unvalidated` is added by the server for a rule not yet validated. */
 export type TermMarkCode = 'suspension-not-stated' | 'pec-after-21' | 'saturday-moved' | 'rule-unvalidated';
 export type AlarmCode = 'overdue' | 'hearing_without_outcome' | 'held_without_outcome' | 'no_date';
@@ -158,7 +163,7 @@ export const memberName = (member: Pick<MemberRef, 'name' | 'shortName'> | null 
 // Every field of a subject is personal: nothing that reads one may put it into a toast, a log or an error.
 
 export type SubjectKind = 'person' | 'organisation';
-export type PartyRole = 'client' | 'counterparty' | 'counterparty_lawyer' | 'co_counsel' | 'domiciliary' | 'judge' | 'expert' | 'third_party' | 'other';
+export type PartyRole = 'client' | 'counterparty' | 'counterparty_lawyer' | 'co_counsel' | 'domiciliary' | 'judge' | 'expert' | 'third_party' | 'trustee' | 'other';
 export type PartySide = 'ours' | 'theirs' | 'neutral';
 
 export interface WorkSubject {
@@ -397,6 +402,7 @@ export interface WorkEvent {
   hearingOutcome: string | null;
   channel: EventChannel | null;
   receiptsComplete: boolean;
+  receiptsAnomaly: boolean;
   receiptsArchived: boolean;
   receiptsArchivedOn: string | null;
   receivedAtTime: string | null;
@@ -663,6 +669,7 @@ export interface EventFields {
   hearingOutcome: string | null;
   doneDate: string | null;
   receiptsComplete: boolean;
+  receiptsAnomaly: boolean;
   receiptsArchived: boolean;
   receiptsArchivedOn: string | null;
 }
@@ -986,7 +993,7 @@ export type TaxRegime = 'ordinary' | 'flat_rate';
 export type EntryBilling = 'not_billable' | 'to_bill' | 'drafted' | 'billed';
 export type FeeDocumentKind = 'proforma' | 'invoice';
 /** Read, never stored: where a document stands from what was collected. */
-export type FeeDocumentState = 'draft' | 'issued' | 'part_collected' | 'collected' | 'invoiced';
+export type FeeDocumentState = 'draft' | 'issued' | 'part_collected' | 'collected' | 'invoiced' | 'cancelled';
 export type FeeDocumentMissing = 'recipient' | 'reason' | 'amount' | 'invoiceNumber';
 
 /** A practice, a proceeding or an event, as a row names it: the code, never a name. */
@@ -1082,11 +1089,16 @@ export interface WorkFeeDocument {
   id: string;
   version: number;
   kind: FeeDocumentKind;
-  status: 'draft' | 'issued';
+  /** `cancelled`: «Annullata», kept with its lines and totals, counted nowhere. */
+  status: 'draft' | 'issued' | 'cancelled';
   state: FeeDocumentState;
   /** The firm's label (the practice's code and a counter): not a fiscal number. */
   number: string;
   practice: CodeRef;
+  /** The proceeding it is for, the day it is due by («Entro il») and the member who follows it: each may change after the issue. */
+  proceeding: CodeRef | null;
+  dueOn: string | null;
+  responsible: MemberRef | null;
   /** On an invoice: the proforma it follows. */
   proforma: FeeDocumentRef | null;
   /** On a proforma: the live invoice that follows it, a draft included. */
@@ -1158,6 +1170,10 @@ export interface FeeDocumentInput {
   invoiceNumber?: string | null;
   invoicedOn?: string | null;
   notes?: string | null;
+  /** A proceeding code of the practice, or null: writable after the issue too, as `dueOn` and `responsibleMemberId`. */
+  proceeding?: string | null;
+  dueOn?: string | null;
+  responsibleMemberId?: string | null;
   withholding?: boolean;
   stamp?: boolean;
   generalExpensesBp?: number | null;
@@ -1218,6 +1234,73 @@ export interface FeeDocumentQuery {
 export interface WorkFeeDocumentsPage {
   documents: WorkFeeDocument[];
   nextCursor: string | null;
+}
+
+/** A quote («Preventivo»): a document of the accounting beside the fee documents; its practice follows its latest one. */
+export interface WorkQuote {
+  id: string;
+  version: number;
+  /** The firm's code, `PP-001`. */
+  number: string;
+  practice: CodeRef;
+  proceeding: CodeRef | null;
+  date: string | null;
+  description: string | null;
+  amountCents: number | null;
+  status: QuoteDocumentStatus;
+  dueOn: string | null;
+  responsible: MemberRef | null;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** `GET /quotes`: by number. */
+export interface WorkQuotesPage {
+  quotes: WorkQuote[];
+}
+
+export interface QuoteQuery {
+  practice?: string;
+  trashed?: boolean;
+}
+
+/** `POST /quotes`: only `practice` is required. */
+export interface QuoteFields {
+  proceeding: string | null;
+  date: string | null;
+  description: string | null;
+  amountCents: number | null;
+  status: QuoteDocumentStatus;
+  dueOn: string | null;
+  responsibleMemberId: string | null;
+  notes: string | null;
+}
+export type CreateQuoteInput = Partial<QuoteFields> & { practice: string };
+export type UpdateQuoteInput = Partial<QuoteFields> & { version: number };
+
+/** The claim's state in an insolvency proceeding («Stato della domanda»). */
+export type ClaimStatus = 'to_file' | 'filed' | 'late_to_file' | 'late_filed' | 'admitted' | 'partly_admitted' | 'excluded' | 'closed';
+
+/** An insolvency proceeding's own data: the debtor and the curator are parties, the credit is the value, the dates are events. */
+export interface WorkInsolvency {
+  proceeding: CodeRef;
+  version: number;
+  procedureType: string | null;
+  rank: string | null;
+  claimStatus: ClaimStatus | null;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** `PUT` writes all four fields (one left out is emptied); `version` is the row's, 0 when the proceeding has none. */
+export interface InsolvencyInput {
+  version: number;
+  procedureType: string | null;
+  rank: string | null;
+  claimStatus: ClaimStatus | null;
+  notes: string | null;
 }
 
 /** Money that came in: on a document, or an advance on the practice. */
@@ -1334,6 +1417,48 @@ export interface WorkExcelExportInput {
   includeLog?: boolean;
 }
 
+/** The sheets of the firm's format, by the core's id (`firmLayout.ts`): the keys of an export's report. */
+export type WorkFirmSheetId = 'practices' | 'proceedings' | 'events' | 'diary' | 'accounting' | 'insolvency' | 'rules' | 'holidays' | 'lists';
+
+/**
+ * `POST /excel/firm/export` (T199, core PR E): the body is strict, `changeTemplate` asks for another template. The shell's two
+ * dialogs follow (the template, remembered after the first time, then where to save): the page names no path.
+ */
+export interface WorkFirmExportInput {
+  changeTemplate?: boolean;
+}
+
+/** What the export into the firm's template did, and what the template could not hold: counted, never hidden. */
+export interface WorkFirmExportReport {
+  written: true;
+  /** The file's name only. */
+  name: string;
+  /** Rows written, by sheet. */
+  rows: Partial<Record<WorkFirmSheetId, number>>;
+  /** Rows the template was given, by sheet: its prepared rows did not hold the data. */
+  lengthened: Partial<Record<WorkFirmSheetId, number>>;
+  /** The events whose date the template computes differently from the app: their codes. The app's day is in «Data». */
+  differentDates: string[];
+  cut: {
+    /** The values of a list the template has no place for, by list. */
+    lists: Array<{ list: string; cut: number }>;
+    /** The proceedings (codes) whose costs were collected in part: the file can say only yes or no. */
+    partialCosts: string[];
+    /** The fee notes (codes) with more than one collection, written as their sum and the last day. */
+    severalCollections: string[];
+    /** The holidays of one court, which the template has no place for. */
+    courtHolidays: number;
+    /** The parties of a role the template has no column for. */
+    partiesWithoutColumn: number;
+    /** The codes of «Preventivi e parcelle» that two documents hold: written once, the other left out. */
+    duplicateCodes: string[];
+    /** The template's views that show fewer open events than there are (core PR E): absent from an older server. */
+    views?: Array<{ view: string; open: number; shown: number }>;
+  };
+  /** Sheets and columns the template does not have, so nothing was written for them. */
+  missing: { sheets: string[]; columns: Array<{ sheet: string; header: string }> };
+}
+
 /** The file written, by its name only. A dialog closed without a choice is a refusal (`Esportazione annullata.`). */
 export interface WorkExcelExportAnswer {
   written: true;
@@ -1375,11 +1500,60 @@ export interface WorkExcelNextChecks {
   rows: Array<{ after: string; code: string; title: string; date: string | null }>;
 }
 
+/** The format the preview recognised, by the header rows and never by the file's name. */
+export interface WorkExcelFormat {
+  id: 'lexcraft' | 'firm';
+  /** «LexCraft», «Scadenzario dello studio (v3)». */
+  name: string;
+}
+
+/**
+ * A name of the firm's workbook that is no member (spec §4). `reason` says why it cannot be made one by a click: a composite name
+ * («Rossi & Bianchi») or a name equal to a party listed apart («Mario» when «Mario Rossi» is a client).
+ */
+export interface WorkExcelPersonChoice {
+  key: string;
+  name: string;
+  /** The rows of the file that name him. */
+  rows: number;
+  /** The sheets they are on, in the firm's words. */
+  sheets: string[];
+  reason: 'composite' | 'party' | null;
+}
+
+/** A party's name that could be several subjects of the address book. */
+export interface WorkExcelSubjectChoice {
+  key: string;
+  name: string;
+  rows: number;
+  candidates: Array<{ id: string; name: string; pec: string | null; kind: string }>;
+}
+
+/** What a firm's workbook leaves to the lawyer; both lists are empty for LexCraft's own format. */
+export interface WorkExcelChoices {
+  people: WorkExcelPersonChoice[];
+  subjects: WorkExcelSubjectChoice[];
+}
+
+/** One answer to a name that is no member: make one, say which member it is, or leave the field empty. */
+export type WorkExcelPersonAnswer =
+  | { name: string; action: 'create' }
+  | { name: string; action: 'member'; memberId: string }
+  | { name: string; action: 'leave' };
+
+/** The apply's body for a firm's workbook (`applyBodySchema`, strict): an answer for every name and every question. `subjectId` null is «a new one». */
+export interface WorkExcelApplyInput {
+  people?: WorkExcelPersonAnswer[];
+  subjects?: Array<{ key: string; subjectId: string | null }>;
+}
+
 /** `POST /excel/import/preview` (empty body, the file is chosen in the system's dialog): nothing is written. Held for 15 minutes. */
 export interface WorkExcelPreview {
   previewId: string;
   expiresAt: string;
   file: { sha256: string; bytes: number };
+  format: WorkExcelFormat;
+  choices: WorkExcelChoices;
   /** False while `blocking` says something: the import cannot be applied. */
   canApply: boolean;
   blocking: string[];
@@ -1391,7 +1565,7 @@ export interface WorkExcelPreview {
   sheets: WorkExcelSheet[];
 }
 
-/** `POST /excel/import/:previewId/apply` (empty body): all of it or nothing. */
+/** `POST /excel/import/:previewId/apply` (the choices of a firm's workbook, else an empty body): all of it or nothing. */
 export interface WorkExcelImportAnswer {
   applied: true;
   created: number;
@@ -1412,6 +1586,8 @@ export type WorkErrorName =
   | 'fee_document_incomplete'
   | 'fee_document_collected'
   | 'fee_document_changed'
+  | 'fee_document_cancelled'
+  | 'quote_number_taken'
   | 'advance_settled'
   | 'proforma_invoiced'
   | 'self_member'
@@ -1419,4 +1595,11 @@ export type WorkErrorName =
   | 'group_in_use'
   | 'members_pending'
   | 'work_upgrading'
-  | 'work_upgrade_failed';
+  | 'work_upgrade_failed'
+  // The import of a workbook: the choices a firm's workbook leaves to the lawyer. The preview stays held in both.
+  | 'excel_choices_missing'
+  | 'excel_choices_invalid'
+  // The export into the firm's template.
+  | 'excel_template'
+  | 'excel_template_lengthen'
+  | 'excel_template_target';

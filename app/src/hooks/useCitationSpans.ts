@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { fetchCitationSpans } from '../services/citationSpansService';
+import { fetchCitationSpans, type CitationSurface } from '../services/citationSpansService';
 import type { ReadNorm, SpansAnswer } from '../utils/citationSpans';
 
 /** How many times a text still being read is asked for again, and between what waits. */
@@ -12,11 +12,12 @@ const READY_MAX = 50;
 /**
  * citex's spans for an article's text, or null: not there yet, or not to be had. The reader then keeps
  * its own parser's links, and nothing on screen says why (a switch that is off, a service that is down).
- * `sha256` is there only when the core served the text with something to read.
+ * `sha256` is there only when the core served the text with something to read; `surface` is what it is the
+ * fingerprint of (`article_text_surface`; the notes when the core says nothing), and part of the answer's key.
  */
-export function useCitationSpans(sha256: string | undefined, read: ReadNorm): SpansAnswer | null {
+export function useCitationSpans(sha256: string | undefined, read: ReadNorm, surface: CitationSurface = 'note'): SpansAnswer | null {
   const { tipo_atto, numero_atto, data, numero_articolo, allegato } = read;
-  const key = sha256 ? JSON.stringify([sha256, tipo_atto, numero_atto, data, numero_articolo, allegato]) : '';
+  const key = sha256 ? JSON.stringify([sha256, surface, tipo_atto, numero_atto, data, numero_articolo, allegato]) : '';
   const [answered, setAnswered] = useState<{ key: string; answer: SpansAnswer } | null>(null);
 
   useEffect(() => {
@@ -25,7 +26,7 @@ export function useCitationSpans(sha256: string | undefined, read: ReadNorm): Sp
     let timer: ReturnType<typeof setTimeout> | undefined;
     const ask = async (tries: number) => {
       try {
-        const answer = await fetchCitationSpans(sha256, { tipo_atto, numero_atto, data, numero_articolo, allegato }, abort.signal);
+        const answer = await fetchCitationSpans(sha256, { tipo_atto, numero_atto, data, numero_articolo, allegato }, surface, abort.signal);
         if (abort.signal.aborted || !answer) return;
         if (answer.status === 'ready') {
           if (ready.size >= READY_MAX) ready.delete(ready.keys().next().value!);
@@ -44,7 +45,7 @@ export function useCitationSpans(sha256: string | undefined, read: ReadNorm): Sp
       abort.abort();
       clearTimeout(timer);
     };
-  }, [key, sha256, tipo_atto, numero_atto, data, numero_articolo, allegato]);
+  }, [key, sha256, surface, tipo_atto, numero_atto, data, numero_articolo, allegato]);
 
   if (!key) return null;
   return ready.get(key) ?? (answered?.key === key ? answered.answer : null);

@@ -1,4 +1,4 @@
-import { Briefcase, FlaskConical, GraduationCap, Search, Users, type LucideIcon } from 'lucide-react';
+import { Briefcase, FlaskConical, GraduationCap, Users, type LucideIcon } from 'lucide-react';
 import { PAGE_CODE } from '../../pageCode';
 import { shownOn, type Surface } from '../../config/surfaces';
 
@@ -25,22 +25,24 @@ export const SECTIONS: readonly Section[] = [
   { id: 'forum', name: 'Forum', line: 'Dossier pubblici e community', icon: Users, home: '/forum', homeName: 'Dossier pubblici' },
 ];
 
-/**
- * Work's place where Work is not (G-775, the web): the search, whose page is its home. Same id, so the last section, the
- * dossier pages and the switcher's keys keep working.
- */
-const SEARCH_SECTION: Section = { id: 'opus', name: 'Ricerca', line: 'Norme e sentenze, con le glosse della comunità', icon: Search, home: '/', homeName: 'Ricerca' };
-
 /** Work in the desktop app, which opens on its practices (G-789, Guglielmo 14/12: «Pratiche»). */
 const APP_WORK_SECTION: Section = { ...SECTIONS[0], home: '/pratiche', homeName: 'Pratiche' };
 
 /**
- * The sections as a surface shows them (`config/surfaces.ts`): Work where its Agenda is, else «Ricerca». The desktop
- * app is Work alone (G-788, Guglielmo 14/12): no switcher, Learn and the Forum are links to the browser at the bar's foot.
+ * The sections as a surface shows them (`config/surfaces.ts`), in the tabs' order. The desktop app is Work alone (G-788,
+ * Guglielmo 14/12): no switcher, Learn and the Forum are links to the browser at the bar's foot. The web has no Work: its
+ * sections are the Forum and Learn (T200, Guglielmo 16/12: the search «in un posto unico che non occupi spazio», to
+ * «valorizzare learn e forum»), with Labs for a development account; the search is the top bar's field and ⌘K, on every
+ * page, not a section.
  */
 export function sectionsOn(surface: Surface): readonly Section[] {
   if (surface === 'app') return [APP_WORK_SECTION];
-  return shownOn('agenda', surface) ? SECTIONS : SECTIONS.map((section) => (section.id === 'opus' ? SEARCH_SECTION : section));
+  return tabOrderOn(surface).map((id) => SECTIONS.find((section) => section.id === id)!);
+}
+
+/** The section a surface is in when the one kept is not there (the web's «Ricerca» of before T200): its first. */
+export function firstSectionOn(surface: Surface): SectionId {
+  return sectionsOn(surface)[0].id;
 }
 
 /** The first page of a surface: the app's practices (G-789), the web's search. The logo leads there. */
@@ -49,11 +51,11 @@ export function homeOn(surface: Surface): string {
 }
 
 /**
- * The tabs' order (LC21's prototype: Work, Learn, Forum, Labs). On the web, the community's space (G-775): the search,
- * then the Forum and Learn in front, then Labs.
+ * The tabs' order (LC21's prototype: Work, Learn, Forum, Labs). On the web, the community's space (G-775): the Forum and
+ * Learn, then Labs; no Work and, since T200, no «Ricerca» tab either.
  */
 export function tabOrderOn(surface: Surface): readonly SectionId[] {
-  return shownOn('agenda', surface) ? ['opus', 'gymnasium', 'forum', 'academia'] : ['opus', 'forum', 'gymnasium', 'academia'];
+  return shownOn('agenda', surface) ? ['opus', 'gymnasium', 'forum', 'academia'] : ['forum', 'gymnasium', 'academia'];
 }
 
 /**

@@ -5,9 +5,10 @@ Loaded when Claude works in this folder; the root `CLAUDE.md` holds the reposito
 MERL-T integration across server and web (routes, gates, guards, surfaces, slice history): `docs/merlt/claude-notes.md`.
 
 **The name** (D-157, D-120): what a user reads (text, `aria-label`, `title`, placeholders, messages, exported text)
-says «LexCraft»; the code, comments, browser keys, `vlx-` classes, anchors, addresses and the MCP server's name in
-commands (`SERVER_NAME`) keep «VisuaLex». Still «VisuaLex» on screen until Privacy's step: the consent and privacy texts,
-and past release notes. `src/lexcraft.guard.test.ts` refuses «VisuaLex» on a line that is not a comment, outside its list.
+says «LexCraft»; the code, comments, browser keys and `vlx-` classes may keep «VisuaLex»; the MCP server's name in
+commands is `lexcraft-web` (`SERVER_NAME`). Still «VisuaLex» on screen only where the guard's list
+says why (the dossier publication warning, to confirm; two admin pages of MERL-T's ingestion, naming `visualex_tree`),
+and in past release notes. `src/lexcraft.guard.test.ts` refuses «VisuaLex» on a line that is not a comment, outside its list.
 
 **Where each function lives** (G-775, «una funzione per ciascuno»): `src/config/surfaces.ts` says for every function
 whether it is on the web, in the desktop app or both (`full`, `read`, `note`, `absent`), and its addresses. **Every new
@@ -20,8 +21,9 @@ page of `App.tsx` that no function names and a page behind `WorkRoute` shown on 
 drawn where the table says no. Today (G-775, G-776): the web is the community's and study's — the search, the Forum,
 Learn, Labs; the practices (dossiers di lavoro), Work's Agenda and gestionale, «Analizza documento», the Pseudonimizzatore
 and the practices' graph are the app's, and the app keeps no dossier di studio and no Learn (its pages say it is on the
-web). Where Work's Agenda is not, the section `opus` is «Ricerca» with `/` as home (`sectionsOn`, `tabOrderOn` in
-`features/sections/sections.ts`); the store keeps only the kinds of dossier this surface shows (`dossiersOfThisSurface`
+web). Where Work's Agenda is not (the web) there is no section `opus`: since T200 the sections are the Forum and Learn
+(Labs for a development account), the search lives in the top bar's field and ⌘K, and a stored `opus` (the old «Ricerca»)
+goes to the Forum (`sectionsOn`, `tabOrderOn`, `firstSectionOn` in `features/sections/sections.ts`, `useSection`); the store keeps only the kinds of dossier this surface shows (`dossiersOfThisSurface`
 over `dossierKindShownOn`), the others stay on the server untouched, and the kind choice is drawn only where both are.
 
 **The norms without an account** (G-774): `/norme` (`features/publicSearch/PublicSearchPage`), outside the signed-in
@@ -70,7 +72,7 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   everything under it is an old address, `MovedTo` keeps its query and anchor), `/work` (the planner, below: `OpusPage`
   over `scadenziario`, `prossimi`, `ingresso` and `cestino`; `/work` redirects to `scadenziario`; LC48: `/work/oggi` and
   `/work/anonimizzatore` are old addresses, `MovedTo` sends them to `/work/scadenziario` and `/work/pseudonimizzatore`),
-  `/learn` (VisuaLex Gymnasium, the study cards; the code keeps the name `studia`: `StudiaPage` with its views under
+  `/learn` (Learn, once «VisuaLex Gymnasium»: the study cards; the code keeps the name `studia`: `StudiaPage` with its views under
   `components/features/studia/`, `studiaService`; behind `VITE_FEATURE_STUDIA`, default on
   (`features/studia/featureFlag.ts`; in production a build argument of the ingress image, key only
   in `infra/compose.app.yml`), which also takes Gymnasium out of the section switcher; `/learn` redirects to `ripasso` (see «Card review» below); `/learn/progressi` is «Progressi», the page of the data (see «Progressi» below); «Le mie schede» is
@@ -242,8 +244,9 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   the clients our server refuses listed apart and why —, the personal-data notice (what a connected app reads: dossier
   names, entry titles and citations, notes, study cards and courses; no clients' personal data there, or only trusted AI apps — the owner,
   13 Oct 2026, in place of pseudonymisation; the consent page `/connect` carries the same notice), what a connected app can do, and
-  `ConnectedAppsSection`, the same list Impostazioni shows; reached from the user menu. The page has two parts, named
-  by two anchors at its top: «VisuaLex» (`#visualex`, all of the above) and «mcp-legal-it» (`#mcp-legal-it`, a
+  `ConnectedAppsSection`, the same list Impostazioni shows; reached from the user menu. The page has two
+  tabs, «LexCraft (web)» (`#lexcraft-web`, all of the above) and «LexCraft (app)» (`#lexcraft-app`, the desktop app's
+  local server, `AppServerPanel`), then «mcp-legal-it» (`#mcp-legal-it`, a
   separate MCP server installed on the user's own computer, no account, drawn whatever the address says):
   `legalItClients.ts`, the same card shape (`ClientCard`, without the deletion line), uv first, Claude Desktop and
   Claude Code, the clients that cannot run it, the rest left to the README. Its privacy sentence is the owner's,
@@ -266,8 +269,8 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   development mode (below) the address redirects to `/`. `VITE_FEATURE_MERLT`
   and `VITE_FEATURE_MERLT_GRAPH` decide the Sidebar's «Assistente» and «Grafo»
   entries and whether a page says it is unavailable. Outside the layout:
-  `/login` and `/register` (one page, `components/auth/AuthPage`, A1: the colophon — the mark, «VisuaLex»
-  and one sentence — beside a card with two
+  `/login` and `/register` (one page, `components/auth/AuthPage`, A1: the colophon — the mark, «LexCraft»
+  and one sentence — above a card, in one centred column (LC31), with two
   tabs, «Accedi» and «Registrati» (`LoginForm`, `RegisterForm`, on the common `ui/Input` and `ui/Button` since LC116, with
   `authForm.ts`'s `focusField` and the parts in `AuthFormParts.tsx`; the tabs are `ui/SegmentedTabs size="sm"` over the
   two panels' box `#auth`, held still with its `disabled` while a request travels; a click sends the cursor to the
@@ -354,7 +357,7 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   phone's page. Reached from the login's foot and the user menu's «Crediti».
 - **The version's news** (R1, 21 Oct 2026): `ui/ChangelogNotification` (mounted by `Layout`) toasts «Novità in
   vX.Y.Z» when `/version` names a version this browser has not seen (`useVersionCheck`, the last one kept in
-  `localStorage`; nothing on a first visit), and «Vedi» opens the notes for the people who use VisuaLex, which
+  `localStorage`; nothing on a first visit), and «Vedi» opens the notes for the people who use LexCraft, which
   are the web's own: `content/novita/<X.Y.Z>.md`, one per release, the Italian note of the GitHub release
   without its title, read by `content/novita/releaseNotes.ts` (`newsSince`: the new version, and the versions
   with a note skipped since the last visit, the newest first; one version under the title «Novità in vX.Y.Z»,
@@ -375,8 +378,8 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
 - `store/useAppStore.ts` — Zustand + Immer, the single global store.
 - `types/index.ts` — shared types. `services/` — one file per backend entity.
 - `components/features/` — `search`, `workspace`, `dossier`,
-  `bulletin` (the Forum, which absorbed «Ambienti»), `history`, `compare`, `settings`, `studia` (VisuaLex
-  Gymnasium: the study cards, see `/learn` above and «Study cards under the article»),
+  `bulletin` (the Forum, which absorbed «Ambienti»), `history`, `compare`, `settings`, `studia` (Learn,
+  once VisuaLex Gymnasium: the study cards, see `/learn` above and «Study cards under the article»),
   `documents` (in the desktop app `/documents` is **«Documenti»**, `DocumentsPage` through `DocumentsRoute`: rifinitura 2,
   G-792 «Atti sono il prodotto, documenti sono il materiale», so it is not the acts' page. Four `PageTabs` in `?vista=`:
   «Per pratica» and «Da smistare» list the files of every practice, grouped by practice, the newest first
@@ -435,13 +438,13 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   the query string a lawyer would type (the clause never in it); each distinct string is read by the client parser
   (`readNormQuery`), and what it cannot settle goes to `/parse_query_batch` in chunks of 200 strings / 48 KB, one
   after the other (`documentServer.ts`, `legalFetch`, 8 s each). **What leaves the browser** — the page is not «no request at
-  all», and its words say so (#376 §6.4, G-401: «Il documento resta sul tuo computer: a VisuaLex arrivano solo le
+  all», and its words say so (#376 §6.4, G-401: «Il documento resta sul tuo computer: a LexCraft arrivano solo le
   citazioni trovate, come in una ricerca»): the names of the acts come in; those query strings go out, and the act
   typed in the picker, alone; on «Prepara i link» only, the norms to link as readings (`/fetch_norm_links`) — never
   the text, a passage, the place of a citation, the file's name, how a row was found. With «Riconosci solo nel
   browser» on (`LocalSwitch`, off by default, for the page's life) nothing about the document leaves: the client's own
   names and parser, the matcher inside the candidates as in the fallback but not called «degraded» (`localOnly`,
-  `analysis.local`), the picker reads in the browser, the links are off and the panel offers «Riconosci con VisuaLex
+  `analysis.local`), the picker reads in the browser, the links are off and the panel offers «Riconosci con LexCraft
   questo documento» (a new reading of the same text, the choices kept). A bare article inherits an act only when its
   words tie it to one named before (G-402): «del medesimo decreto», «della stessa legge», «Reg. cit.», «ivi» take the
   last act read of the kind they name, «dello stesso art. 18», «art. 18 cit.» the last cited with that article; with
@@ -555,7 +558,7 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   hand (the sign-in page's display line aside). The columns that fill the room past two measures (about 1500 px) come
   page by page (spec `2026-11-05-u1-frame-and-full-screen-design.md` §7): a list of cards on a wide frame becomes a grid
   of cards of at least 20rem, `CARD_GRID_COLUMNS` (`frame.ts`, written once), never a carousel or a row 2000 px long (a
-  phone may keep a row that scrolls). The Forum's «Pronti da VisuaLex», the dossier list, «Le mie schede» and «Progressi»'
+  phone may keep a row that scrolls). The dossier list, «Le mie schede» and «Progressi»'
   «Per materia» do, and the practice's overview (U2: a grid of act panels of at least 38.75rem, `OVERVIEW_GRID` in
   `practice/besideLayout.ts`, see «The two views»); the community's cards (`CARD_GRID`) still set their columns by
   breakpoint.
@@ -589,7 +592,7 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   since D-253. **From `lg` (LC21) nothing floats**: `TopBar` (`components/layout/TopBar.tsx`, 52 px, every page but the search page,
   the lesson and the full screen) draws the path («Work › Dossier › Pratica …», the page's `h1` as its last step on a page deeper
   than its list), the compact search (it opens the palette), «Novità in vX» (`ChangelogNotification inBar`), «Commenti» and
-  «Tutto schermo», in line; on the search page too, with «Work › Ricerca» (in every section, LC48) and the
+  «Tutto schermo», in line; on the search page too, with «Work › Ricerca» in the app (LC48) and «Ricerca» alone on the web (T200), and the
   search field itself, compact (`SearchField compact`), in the search button's place; the practice's columns then take
   the 52 px bar off their height (`--search-bar-height: 3.25rem`). Below `lg` the search page keeps its own bar, the field. What follows holds below
   `lg` and in full screen: the feedback button is «Commenti» at the top right (`FeedbackButton`, the house `Button`, 44 px, from `md`
@@ -659,7 +662,13 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   pubblici», the MERL-T hub); a new home marks its own. Under reduced motion the page changes at once and nothing moves; without View
   Transitions the page changes at once, and only the mark and the sidebar's entries move. Choosing the section one is
   in goes to its home
-  with no change shown. The sidebar: the Corpus entries over every section but Work — «Ricerca»
+  with no change shown. The sidebar (on the web since T200 no «Ricerca» at all: the search is the top bar's field and ⌘K;
+what follows describes the app's Work and the history before; on the web, with words, the bar also shows the section's
+contents, `components/layout/SidebarContents.tsx`: in the Forum «Discussioni che segui» — the reader's own and those
+replied to, from the Community's feed with `mine` and `participated` — over «Aree»; in Learn the cards due under «Oggi»,
+«Percorsi in corso» and «Simulazioni d'esame», the courses' final exams and the essays kept in this browser; their reads
+are shared by the two copies of the bar, `sidebarReads.ts`; at the top, over the sections, «Letture aperte»: the reading
+tables open in this browser, a press opens one again on the search page, its × closes it with «Annulla»): the Corpus entries over every section but Work — «Ricerca»
   (a link to `/` that puts the cursor on the search page's field, `focusSearchField({ focus: true })`, with no
   window over it — the owner, 13 Oct 2026; the first key typed opens the search menu with it; its hover label
   carries ⌘K, the palette; the quick norms' dot sits under it;
@@ -1262,7 +1271,19 @@ checks the files; «termine calcolato» comes with wave 2 and its warning), and 
   `/work/ore`, `/work/da-fatturare` and `/work/compensi`; and the practice's single tab «Contabilità», which mounts the
   two folders above; a document's lines are `addebiti/WorkDocumentLines.tsx`, the advance's form `WorkAdvanceForm.tsx`, the
   firm's accounting `studio/StudioAccounts.tsx`: core spec 2026-12-13-work-contabilita-design §2–§4; an issue sends the
-  `totalCents` and `netCents` it showed), `excel/` (Impostazioni → Work → «Excel»), `modelli/` (Impostazioni → Work → «Modelli di
+  `totalCents` and `netCents` it showed). T199 (the firm's workbook, core #964, spec 2026-12-17-work-firm-workbook-format-design §2.5, §2.6, §5): a fee document
+  carries its proceeding, «Entro il» and responsible (`addebiti/WorkDocumentFollow.tsx`, shared with the quotes; writable after the issue),
+  «Annulla documento» (confirmed; a cancelled one is read and only «Riapri» is offered, the practice's list shows it behind «Mostra gli
+  annullati», the window's state filter as «Annullati»); the practice's «Preventivi» (`contabilita/WorkQuotesSection.tsx`, `WorkQuoteForm.tsx`)
+  sit under its documents — the practice's quote state and amount follow the latest quote, the server does that; a proceeding of type
+  «Concorsuale» (or one that already has the data) draws «Procedura concorsuale» (`WorkInsolvencyBlock.tsx`: `PUT` writes all four fields whole,
+  «Svuota» is the `DELETE`); an event's channel may be «Notifica UNEP» or «Altro» (no receipts), «Anomalia nelle ricevute» is asked for on a
+  telematic or PEC one, and the party role «Curatore» is neutral), `excel/` (Impostazioni → Work → «Excel»; T199 PR F: the import takes LexCraft's workbook and the firm's, the preview names the format
+  (`WorkExcelPreviewBody`) and, for the firm's, asks the choices of §4 — a name that is no member: «Crea persona» (never for a composite name
+  or a party's), «È …» a member, «Lascia vuoto»; a party that could be several subjects: a candidate or «Uno nuovo» — and «Importa» waits for all
+  of them; they go in the apply's body by the server's `key`, and a 409 `excel_choices_missing`/`excel_choices_invalid` keeps the preview
+  (`useWorkExcelImport`, shared with the practices' page). «Esporta nel formato dello studio» and «Cambia il modello» write into the firm's
+  template through the shell's dialogs and show the server's report (`WorkFirmExportReport`)), `modelli/` (Impostazioni → Work → «Modelli di
   documento» with the letterhead, and «Nuovo da modello» in the practice's «Documenti»: `workTemplatesService.ts`,
   `types/workTemplates.ts`; the editor is Tiptap, loaded only when it opens, with the core's own nodes and no other
   (`editor/extensions.ts`), and `editor/templateJson.ts` turns its document into the core's tree: a new node goes in both
@@ -2524,7 +2545,7 @@ failed load, a thread missing from the passages list, a decision shown without i
 withheld like a detached one. The rule is the panel's alone: the API still returns the stored
 quotation to any signed-in caller (spec §8.7), so withholding is presentation, not access control,
 and no other view may show a decision thread's `passage.quote` without the same rule. Server-side
-withholding is a precondition for opening VisuaLex to the public.
+withholding is a precondition for opening LexCraft to the public.
 
 **A court decision takes the same tools** (`DecisionReadingSurface`, PR 4): notes and
 highlights are stored under `normaKey = decisionKey(identity)` with `articleId = ''` (wire key
@@ -3183,7 +3204,7 @@ It is **grouped by act** (spec `docs/superpowers/specs/2026-10-04-dossier-per-at
   dossiers', on the web, where nothing of Work is read; in the app, while Work's status is on its way, the list waits
   for it rather than drawing the cards first. With no dossier in the section no search, order or view is drawn over the
   empty list, which is the states' `EmptyState` with the empty folder's engraving; in the app its words say what a
-  practice is and offer «Crea la prima pratica» and «Importa da un file».
+  practice is and offer «Crea la prima pratica» and «Importa da un file» (where Work is: «Importa da file JSON» and «Importa da foglio Excel»).
   **A dossier's page with a Work practice** (the desktop app, `useDossierWork`) is the practice's page (R9, G-816).
   Over the name, in the `h1`, a label's line with its code and its state (`PracticeEyebrow`: «Attiva» in the green of a
   term kept, the others plain; a pinned practice says «Tra i preferiti» there), so the title a screen reader hears is
@@ -3390,6 +3411,17 @@ Duplicating any of these is a defect, not a shortcut.
   not named there) is a `.citation-open` mark whose `title` says why; an explicit citation citex missed keeps the
   parser's link, a bare article never does. A span whose text is not the slice is dropped and counted. The shape is
   `conventions/contract/citations.json`, drawn by `citationSpans.contract.test.ts`.
+- **The glosses' and discussions' words get citex's links too** (T204, surface `community`). The server registers each
+  gloss and discussion message with citex when it is written; the web computes the text's SHA-256 itself (hex of the
+  UTF-8 bytes, `crypto.subtle`) and `useCommunityCitationSpans` asks for all the texts on screen in one request (up to
+  50 items; more go in several), with no act, again only for the ones `pending`, nothing for no text. `CitedText`
+  draws a `ready` answer as React nodes (never HTML, the text is a user's): a norm with an article is the reader's
+  `.citation-hover` link (dashed when deduced), what has nothing to open a `.citation-open` mark, a decision stays text,
+  and the parser fills nothing; with no answer it is the `<p>` it always was, character for character.
+  `useCommunityCitations` wires the clicks (`useCitationLinks` on the surface's root) and the preview, whose «Apri
+  accanto» goes to the search page. Drawn in `ArticleDiscussionPanel` (the gloss and its comments, once opened) and
+  `CommunityThreadView` (the discussion, its replies and comments); the Forum's feed excerpt, the moderation queue and
+  the AI's `GlossCard` (a private note: out of citex) stay plain text.
 - `utils/euCitation.ts` — the one reading of an EU pair ("2024/2847" is year
   then number, "679/2016" the reverse, "2006/2004" number first), shared by
   the palette parser and the in-text matcher and mirrored by
@@ -3736,7 +3768,7 @@ meant to stay split; add new features as new files, not inside the shells:
   categoria» (`ui/Select`), one category at a time, «Tutte le categorie» first («Tutte» on a phone, by `useIsDesktop`), the categories of the section's dossiers, absent when
   there are none — on one row on a computer; on a phone under the search, side by side while they fit, else the menu
   wraps under the order; every button and menu of `features/dossier/` is a common one (`pratiche.guard.test.ts`: a
-  bare `<button>` or `<select>` only with `bare-button: <reason>` on the line above); on a phone the title keeps its row with «⋯» — «Importa da file JSON», «Cestino (n)» — and «+», M1; the cards since S7c: an EB Garamond title, the
+  bare `<button>` or `<select>` only with `bare-button: <reason>` on the line above); on a phone the title keeps its row with «⋯» — «Importa da file JSON» (where Work is, also «Importa da foglio Excel»), «Cestino (n)» — and «+», M1; where Work is, «Importa» is a menu named «Importa (JSON di una pratica o foglio Excel)» whose workbook opens the preview in the page (`WorkExcelImportPanel` on `ui/Expand`, T199 PR F); the cards since S7c: an EB Garamond title, the
   counts in one line from `countsParts`, «Creato il …», the quick open and «⋯»
   always there at 44 px; with no dossier, the states' `EmptyState` with the empty folder's engraving, its words and the way to begin;
   «Modifica pratica» and «Importa una pratica» open in the page since LC107 (L-73; `EditDossierPanel`,
@@ -3864,32 +3896,13 @@ meant to stay split; add new features as new files, not inside the shells:
   `article` with its title in EB Garamond 18 px, a plain line «● Civile · v1 · autore · 2 giorni fa» (the category's hue
   from its token `--category-*`, never a hand-written colour; one line where the card has room, wrapped between its parts
   on a narrow one, a long username cut, whole on hover), two tags then «+N», «Mi piace» a heart with its number
-  (`aria-pressed`, named «Mi piace: N»; on a computer 36 px tall) and one action, «Aggiungi ai miei dossier», quiet (LC114: as «Aggiungi» on the packs' cards below; it was outlined)
-  («Aggiungi» below `sm`, as the packs' cards, its name whole); a withdrawn card is a dashed edge on a quieter paper and
+  (`aria-pressed`, named «Mi piace: N»; on a computer 36 px tall) and one action, «Aggiungi ai miei dossier», quiet (LC114: it was outlined)
+  («Aggiungi» below `sm`, its name whole); a withdrawn card is a dashed edge on a quieter paper and
   the badge, never an opacity (it would trap the «⋯» menu in a stacking context, gotcha 22, and fade the text under AA).
   Beside the like, small, «aggiunto da 12» (nothing at 0); the views are the author's alone, beside it in «I miei
   pubblicati» (`showOwnerActions`), never on Explore; where a card is too narrow the action goes under them, whole. «I
-  più aggiunti» is an `h2`, last on the page. Then «Pronti da VisuaLex» (`StudyPacksBand`, over
-  `utils/studyPacks.ts`: the 20 packs of `data/exampleEnvironments.ts`, each a pack's dossiers plus «‹pack›: articoli
-  chiave»; `loadStudyPacks` imports the data, ~60 KB, when the band first asks, so it is not in the chunk every page
-  loads — meanwhile the heading and twenty cards drawn like the packs' (a name on two lines in the row, on one in the
-  grid, where the names fit at 20rem; the count, the 44 px button; as many as the packs of «Tutte le categorie», where
-  the Forum opens, laid out as the packs will be) hold their place, `aria-busy`, every category holding packs (a name
-  that wraps in the grid makes its line one taller); once loaded, a band drawn again shows them at
-  once (`peekStudyPacks`); a load that fails leaves the band out): compact cards, every pack in the band, laid out by
-  the band's own width (`@container`, so the sidebar and the full screen count, not the window; U1 §7) — one row that
-  scrolls sideways (`#pronti`, `tabIndex 0`, so the keyboard scrolls it past packs already added) on a phone and wherever
-  fewer than three cards of 20rem fit, from three of them and their gaps (61.5rem, 984 px at the default text size) a
-  grid of cards of at least 20rem (`CARD_GRID_COLUMNS`), all in sight and no Tab stop of its own (`tabIndex -1`, still
-  focused by `/forum#pronti`: `useIsRow` reads the layout the CSS chose) — on a computer after the grid and its pages; on a phone right after the
-  community's first two dossiers (or their places while a read travels, or the empty state), in a fixed place so it is
-  never mounted again while a new read travels, the rest under a hidden `h2` «Altri dossier della comunità»
-  (`useIsDesktop`, one place or the other); it follows Explore's category and adds a pack through `import-study`; the
-  empty dossier list's «Pronti da VisuaLex» goes to `/forum#pronti`, where Explore, once read and once the band says its
-  packs are shown (`onShown`), scrolls the content
-  scroller alone to the strip under the phone's bar (`scroll-padding-top`, gotcha 34) and focuses it, once: the fragment
-  then leaves the address (`history.replaceState`, the router's state kept), so another tab and back, or a reload, do not
-  jump again. One list of categories, `utils/forumCategories.ts`. `EnvironmentContentViewer` (the tree of a
+  più aggiunti» is an `h2`, last on the page. The ready-made study packs («Pronti da LexCraft», `StudyPacksBand`, `data/exampleEnvironments.ts`) are gone since 4
+  Dec 2026: Explore shows only the dossiers people published. One list of categories, `utils/forumCategories.ts`. `EnvironmentContentViewer` (the tree of a
   content's dossiers, quick norms, aliases, notes and highlights), `useLeftOutNotice` and `annotationLabels` serve
   the suggestions. The suggestion flow adds `SuggestionReviewDialog`, `EditSuggestionDialog`,
   `SuggestionItemCard` (all five itemTypes), `AliasConflictDialog`,

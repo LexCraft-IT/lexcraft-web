@@ -390,6 +390,8 @@ function extractAnnex(input: string): { annex: string | undefined; remaining: st
 /**
  * Normalizza l'input rimuovendo punteggiatura extra e spazi multipli
  */
+const COMMA_BEFORE_SUFFIX = new RegExp(`(\\d)\\s*,\\s*(?:${ARTICLE_SUFFIX_ALTERNATION})\\b`, 'gi');
+
 function normalizeInput(input: string): string {
   return input
     .toLowerCase()
@@ -399,10 +401,15 @@ function normalizeInput(input: string): string {
     // "(UE)" è la grafia ufficiale del marcatore, non rumore: senza questo
     // passaggio "regolamento (ue)" non combaciava con nessuna abbreviazione.
     .replace(/[()[\]]+/g, ' ')
+    // Il trattino che non va a capo («615‑ter») e quello lungo incollato da un programma di videoscrittura («615 – ter»)
+    // sono un trattino.
+    .replace(/[\u2010\u2011\u2013\u2014]/g, '-')
     .replace(/\s+/g, ' ')
     // La virgola resta solo davanti a una cifra, dove separa gli articoli di
     // un elenco ("artt. 1, 2 e 3"); altrove è punteggiatura ("d.lgs.
     // 196/2003, art. 7").
+    // «art. 2, bis» non è l'art. 2-bis: la virgola separa le due parole, e il suffisso staccato cade (T203).
+    .replace(COMMA_BEFORE_SUFFIX, '$1 ')
     .replace(/,(?!\s*\d)/g, ' ')
     .replace(/[;:]+/g, ' ')
     .trim();
@@ -512,7 +519,9 @@ function extractEuCitation(normalized: string): ActTypeExtraction | null {
 export function toApiArticleNumber(raw: string): string {
   return raw
     .replace(/\s+/g, '')
-    .replace(new RegExp(`^(\\d+)-?(${ARTICLE_SUFFIX_ALTERNATION})$`, 'i'), '$1-$2');
+    .replace(/[\u2010\u2011\u2013\u2014]/g, '-')
+    // Il suffisso in minuscolo: «615 TER» è l'art. 615-ter, come l'API lo scrive.
+    .replace(new RegExp(`^(\\d+)-?(${ARTICLE_SUFFIX_ALTERNATION})$`, 'i'), (_, n: string, s: string) => `${n}-${s.toLowerCase()}`);
 }
 
 /**
@@ -620,7 +629,7 @@ function extractStandaloneArticle(input: string, hasActType: boolean): string | 
   if (match) {
     const [, start, rangeEnd, suffix] = match;
     if (rangeEnd) return `${start}-${rangeEnd}`;
-    if (suffix) return `${start}-${suffix}`;
+    if (suffix) return `${start}-${suffix.toLowerCase()}`;
     return start;
   }
   return undefined;
@@ -667,6 +676,15 @@ export function parseLegalCitation(input: string, customAliases: CustomAlias[] =
   // Step 3: Estrai numero e anno (ma se da alias reference, usa quelli dell'alias)
   let actNumber = actTypeResult.actNumber;
   let date = actTypeResult.date;
+
+  // Un atto senza numero né data propri (un codice, la Costituzione) e accanto solo un numero con il suo suffisso: è
+  // l'articolo («615 ter c.p.», «615-ter c.p.», «cp 615 ter»), prima che la ricerca di numero e anno ne prenda le cifre
+  // e lasci cadere il suffisso (T203: «2059 bis c.c.» era l'art. 2059).
+  if (!article && actType && !actNumber && !date && !isNumberedActType(actType)) {
+    // Il punto che la sigla lascia dietro di sé («c.p.» → «615 ter .») non conta.
+    article = extractStandaloneArticle(afterArticle.replace(/^[\s.]+|[\s.]+$/g, ''), true);
+    if (article) afterArticle = '';
+  }
 
   // Se non abbiamo numero/data dall'alias, estrai dall'input: prima una
   // data completa, poi numero e anno da ciò che resta

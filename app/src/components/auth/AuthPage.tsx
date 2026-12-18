@@ -21,7 +21,7 @@
  * in fades from 8 px on the side of its tab (180 ms). Under reduced motion the change is immediate. Once, as the page opens, the LexCraft logo plays its
  * intro (LC16, `LexCraftLogo`): the word opens, the column comes down to its place and selects CRAFT.
  */
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type Ref } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { BookMark } from '../ui/BookMark';
 import { LexCraftLogo } from '../ui/LexCraftLogo';
@@ -31,6 +31,9 @@ import { SegmentedTabs } from '../ui/SegmentedTabs';
 import { CARD_RADIUS } from '../ui/controlStyles';
 import { cn } from '../../lib/utils';
 import { useAuth } from '../../hooks/useAuth';
+import { useSurface } from '../../hooks/useSurface';
+import { enterLocalProfile } from '../../services/authService';
+import { Button } from '../ui/Button';
 import { authPageTab, isLoginPage } from '../../utils/returnTo';
 import { canTransitionPage, startPageTransition } from '../../lib/pageTransition';
 import { focusField } from './authForm';
@@ -80,6 +83,8 @@ export function AuthPage() {
   }, [intro]);
   // Read by the page, which passes it to the sign-in form.
   const auth = useAuth();
+  // In the desktop app there is nothing to sign in to (T201): the card leads back into the local profile.
+  const inApp = useSurface() === 'app';
   // A request in flight (a sign-in, a sign-up): the tabs hold still, or its answer would land on the
   // hidden form (an account created with no word of the approval it waits for; a sign-in landing from
   // «Registrati»).
@@ -130,10 +135,10 @@ export function AuthPage() {
   useLayoutEffect(() => {
     const card = cardRef.current;
     const frame = frameRef.current;
-    if (!card || !frame) return undefined;
+    if (!card) return undefined;
     const centre = () => {
-      // The card less the box of the forms (its padding and its tabs) plus the sign-in form.
-      setCentreHeight(heightOf(card) - heightOf(frame) + heightOf(frame.querySelector('#auth-panel-login')));
+      // The card less the box of the forms (its padding and its tabs) plus the sign-in form; in the app, the card (T201).
+      setCentreHeight(frame ? heightOf(card) - heightOf(frame) + heightOf(frame.querySelector('#auth-panel-login')) : heightOf(card));
     };
     centre();
     let width = window.innerWidth;
@@ -149,7 +154,8 @@ export function AuthPage() {
       live = false;
       window.removeEventListener('resize', onResize);
     };
-  }, []);
+    // Measured again once the surface is known: in the app the card is another (T201).
+  }, [inApp]);
   // The second half of a change of tab: once the box holds the old height (the render of the change), the new one,
   // which the transition then runs to. Read here, after the commit, not as the tab is chosen: «Registrati» after a
   // sign-up is mounted afresh by then (a new key), its empty form, not the confirmation it showed. The read also makes
@@ -256,6 +262,9 @@ export function AuthPage() {
               </p>
             </header>
 
+            {inApp ? (
+              <LocalProfileCard cardRef={cardRef} />
+            ) : (
             <main ref={cardRef} className={cn('min-w-0 border border-slate-200 bg-card p-6 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900', CARD_RADIUS)}>
               {/* LC116: the app's one row of tabs (`SegmentedTabs`, small), over the two panels below (`panelId` names
                   their box; each panel is still named by its tab). A click sends the cursor to the form, the keys keep
@@ -338,19 +347,22 @@ export function AuthPage() {
                 })}
               </div>
             </main>
+            )}
           </div>
         </div>
 
         {/* The sources' attributions, readable before signing in: the grid's last row, at the foot of
             the window whatever the tab. */}
         <footer className="mx-auto w-full max-w-4xl pb-4 text-center text-sm text-slate-600 dark:text-slate-400">
-          {/* G-774: the norms read without an account. */}
-          <Link
-            to="/norme"
-            className={`inline-flex min-h-[44px] items-center rounded-md px-2 hover:text-slate-900 hover:underline dark:hover:text-slate-100 ${FOCUS_RING}`}
-          >
-            Cerca una norma senza accedere
-          </Link>
+          {/* G-774: the norms read without an account; the web's alone (`config/surfaces.ts`). */}
+          {!inApp && (
+            <Link
+              to="/norme"
+              className={`inline-flex min-h-[44px] items-center rounded-md px-2 hover:text-slate-900 hover:underline dark:hover:text-slate-100 ${FOCUS_RING}`}
+            >
+              Cerca una norma senza accedere
+            </Link>
+          )}
           <Link
             to="/crediti"
             className={`inline-flex min-h-[44px] items-center rounded-md px-2 hover:text-slate-900 hover:underline dark:hover:text-slate-100 ${FOCUS_RING}`}
@@ -366,5 +378,25 @@ export function AuthPage() {
         </footer>
       </div>
     </div>
+  );
+}
+
+/**
+ * The card of the sign-in page in the desktop app (T201, Luca 17/12). The app's profile is local: it opens without a
+ * password and has no sign-out, so this page is reached only by a way out that should not have been there (an «Esci»
+ * of an older version, an address typed). One button leads back in; LexCraft online, for the web's functions, is
+ * connected from the app's menu, never from here.
+ */
+function LocalProfileCard({ cardRef }: { cardRef: Ref<HTMLElement> }) {
+  return (
+    <main ref={cardRef} className={cn('min-w-0 border border-slate-200 bg-card p-6 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900', CARD_RADIUS)}>
+      <h2 className="text-base font-semibold text-slate-900 dark:text-slate-50">Il tuo profilo è su questo computer</h2>
+      <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+        Nell’app il profilo locale si apre senza password. L’account LexCraft online si collega dal menu Impostazioni dell’app.
+      </p>
+      <Button type="button" className="mt-6 w-full" onClick={enterLocalProfile}>
+        Entra nel profilo locale
+      </Button>
+    </main>
   );
 }

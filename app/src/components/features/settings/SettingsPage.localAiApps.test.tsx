@@ -53,3 +53,22 @@ describe('Impostazioni — «App AI collegate» (the desktop app only)', () => {
     expect(document.getElementById('app-ai-locali')).not.toBeNull();
   });
 });
+
+// T201: the app's profile is local, with no password and no account online to delete; the local server refuses the
+// deletion (403 `local_mode`), and the form said «Verifica la password». In the app the entry is not there.
+describe('Impostazioni — «Elimina l’account…» (the web only)', () => {
+  it('in the app: no entry and no form, the export kept', async () => {
+    inApp = true;
+    draw();
+    expect(await screen.findByRole('button', { name: /Esporta i miei dati/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Elimina l’account…/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Elimina definitivamente/ })).toBeNull();
+    expect(screen.queryByText(/elimina definitivamente l’account/i)).toBeNull();
+  });
+
+  it('on the web: the entry is there', async () => {
+    inApp = false;
+    draw();
+    expect(await screen.findByRole('button', { name: /Elimina l’account…/ })).toBeInTheDocument();
+  });
+});

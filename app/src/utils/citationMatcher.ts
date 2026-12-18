@@ -43,6 +43,8 @@ export interface ParsedCitationData {
   following?: boolean;
   /** The act is the one being read, given by the core's rule and not written beside the article (`utils/citationSpans.ts`). */
   fromContext?: boolean;
+  /** The core's rule that gave a deduced act (`context_act`, `ivi`, `same_act`…): the preview says in a line how it was read. */
+  deducedRule?: string;
 }
 
 // Mappa abbreviazioni → tipo atto normalizzato
@@ -138,13 +140,17 @@ const ACT_SUFFIX_PATTERN =
 // articleSuffixes.ts, ed è la sola copia. Il \b è obbligatorio: senza, il
 // suffisso aggancia la testa di una parola qualsiasi ("art. 5 bisogna"), e un
 // ordinale diventa un suffisso: "480 terzo comma" è l'art. 480, non 480-ter.
-const ARTICLE_SUFFIX_PATTERN = `(?:-?\\s*(?:${ARTICLE_SUFFIX_ALTERNATION})\\b)?`;
+// «615 ter», «615ter», «615-ter» e «615 - ter» (T203): lo spazio prima del trattino è ammesso, senza due \\s* di
+// fila (una fila di spazi costerebbe un tempo quadratico).
+const ARTICLE_SUFFIX_PATTERN = `(?:\\s*(?:[-\u2010\u2011\u2013\u2014]\\s*)?(?:${ARTICLE_SUFFIX_ALTERNATION})\\b)?`;
 
 // Preposizioni articolate che precedono "articolo" (dell'articolo, dall'articolo, etc.)
 const PREPOSITION_PATTERN = "(?:dell?'|dall?'|all?'|nell?'|sull?')?";
 
 // Pattern base per "articolo" con tutte le varianti
 const ARTICLE_WORD_PATTERN = `${PREPOSITION_PATTERN}art(?:icol[oi])?t?\\.?`;
+// Tra «art.» e il numero lo spazio può mancare («art.615ter»); dopo «art» o «articolo» senza punto no.
+const ARTICLE_WORD_GAP = '(?:(?<=\\.)\\s*|\\s+)';
 
 // Atti nominati per esteso ("codice civile", "Costituzione", "codice del
 // consumo"): il vocabolario è quello della palette, una sola copia.
@@ -541,7 +547,7 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
   // Es: "art. 2043 c.c.", "articolo 575 c.p.", "art. 5, comma 1, c.c."
   // ============================================
   const articleWithSuffixRegex = new RegExp(
-    `${ARTICLE_WORD_PATTERN}\\s+` +
+    `${ARTICLE_WORD_PATTERN}${ARTICLE_WORD_GAP}` +
     '(\\d+' + ARTICLE_SUFFIX_PATTERN + ')' +
     // Ignora comma/lettera opzionali
     '(?:\\s*(?:,\\s*)?(?:comma|co\\.|lett\\.?)\\s*[\\d\\w]+)*' +
@@ -636,7 +642,7 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
   // ============================================
   if (defaultNorma?.tipo_atto) {
     const simpleArticleRegex = new RegExp(
-      `${ARTICLE_WORD_PATTERN}\\s+` +
+      `${ARTICLE_WORD_PATTERN}${ARTICLE_WORD_GAP}` +
       // Il numero e il suffisso sono presi per intero (un lookahead e il suo riferimento
       // fanno un gruppo atomico): davanti a un atto che il lookahead qui sotto esclude,
       // "art. 69 cod. nav." tornava indietro di una cifra, e "art. 6" finiva sulla norma

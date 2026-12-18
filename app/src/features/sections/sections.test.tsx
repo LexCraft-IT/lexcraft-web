@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, render as renderPage, renderHook } from '@testing-library/react';
-import { BrowserRouter, MemoryRouter, useLocation } from 'react-router-dom';
-import { useEffect, type ReactNode } from 'react';
+import { act, renderHook } from '@testing-library/react';
+import { MemoryRouter, useLocation } from 'react-router-dom';
+import { type ReactNode } from 'react';
 
 const account = vi.hoisted(() => ({ devMode: false }));
 vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ devMode: account.devMode }) }));
@@ -45,8 +45,8 @@ describe('sectionForPath (spec S1)', () => {
 });
 
 describe('useSection', () => {
-  it('starts in Opus with nothing stored (S2)', () => {
-    expect(render('/').result.current.section).toBe('opus');
+  it('starts in the Forum on the web with nothing stored, or with the «Ricerca» kept from before T200 (S2)', () => {
+    expect(render('/').result.current.section).toBe('forum');
   });
 
   it('takes the section from a page of one section, and keeps it on the Corpus pages after it (S1)', () => {
@@ -55,14 +55,14 @@ describe('useSection', () => {
     expect(render('/pratiche').result.current.section).toBe('forum');
   });
 
-  it('offers Academia only with the development mode, and falls back to Opus without it (S12)', () => {
+  it('offers Academia only with the development mode, and falls back to the Forum without it (S12)', () => {
     sectionStore.setState({ section: 'academia' });
     const off = render('/');
-    expect(off.result.current.sections.map((s) => s.id)).toEqual(['opus', 'gymnasium', 'forum']);
-    expect(off.result.current.section).toBe('opus');
+    expect(off.result.current.sections.map((s) => s.id)).toEqual(['forum', 'gymnasium']);
+    expect(off.result.current.section).toBe('forum');
     account.devMode = true;
     const on = render('/');
-    expect(on.result.current.sections.map((s) => s.id)).toEqual(['opus', 'gymnasium', 'academia', 'forum']);
+    expect(on.result.current.sections.map((s) => s.id)).toEqual(['forum', 'gymnasium', 'academia']);
     expect(on.result.current.section).toBe('academia');
   });
 
@@ -70,8 +70,8 @@ describe('useSection', () => {
     vi.stubEnv('VITE_FEATURE_STUDIA', 'false');
     sectionStore.setState({ section: 'gymnasium' });
     const { result } = render('/');
-    expect(result.current.sections.map((s) => s.id)).toEqual(['opus', 'forum']);
-    expect(result.current.section).toBe('opus');
+    expect(result.current.sections.map((s) => s.id)).toEqual(['forum']);
+    expect(result.current.section).toBe('forum');
   });
 
   it('puts a dossier in its kind\'s section, and every one in Opus with Gymnasium off', () => {
@@ -102,7 +102,8 @@ describe('useSection', () => {
     act(() => result.current.chooseSection('gymnasium'));
     act(() => result.current.chooseSection('forum'));
     expect(sectionStore.getState().dossierKind).toBe('studio');
-    act(() => result.current.chooseSection('opus'));
+    // Work is the app's alone: its kind comes back with it there.
+    act(() => sectionStore.getState().setSection('opus'));
     expect(sectionStore.getState().dossierKind).toBe('lavoro');
   });
 
@@ -111,9 +112,9 @@ describe('useSection', () => {
     act(() => result.current.chooseSection('gymnasium'));
     expect(sectionStore.getState().section).toBe('gymnasium');
     expect(result.current.pathname).toBe('/learn/ripasso');
-    act(() => result.current.chooseSection('opus'));
-    // On the web Work's place is «Ricerca» (G-775), whose home is the search; in the app Opus opens on its Agenda (P1b).
-    expect(result.current.pathname).toBe('/');
+    act(() => result.current.chooseSection('forum'));
+    expect(sectionStore.getState().section).toBe('forum');
+    expect(result.current.pathname).toBe('/forum');
   });
 });
 
@@ -129,9 +130,8 @@ describe('the app is Work alone (G-788, G-789)', () => {
     expect(homeOn('web')).toBe('/');
   });
 
-  it('keeps the web\'s sections, with «Ricerca» for Work (G-775)', () => {
-    expect(sectionsOn('web').map((section) => [section.id, section.name])).toEqual([['opus', 'Ricerca'], ['gymnasium', 'Learn'], ['academia', 'Labs'], ['forum', 'Forum']]);
-    expect(sectionsOn('web')[0].home).toBe('/');
+  it('keeps on the web the Forum and Learn, then Labs, and no «Ricerca» in Work\'s place (G-775, T200)', () => {
+    expect(sectionsOn('web').map((section) => [section.id, section.name])).toEqual([['forum', 'Forum'], ['gymnasium', 'Learn'], ['academia', 'Labs']]);
   });
 });
 
@@ -154,28 +154,27 @@ describe('useSection in the desktop app', () => {
   });
 });
 
-// The review of T188: on the web the stored section is written before the address changes (the router's transition);
-// choosing «Ricerca» from Learn must end on Work's section at `/`, not on Learn's, written back from the old address.
-describe('useSection on the web, choosing «Ricerca» from Learn', () => {
-  it('leaves the stored section on Work and the address on the search', async () => {
+// T200: the web's «Ricerca» section is gone (Guglielmo 16/12: the search «in un posto unico»). A browser that kept it
+// (Work's id) opens on the Forum, and the search page keeps the section the reader came from.
+describe('useSection on the web, after the «Ricerca» section', () => {
+  it('takes a kept «Ricerca» to the Forum, on the search page too', () => {
     surface.value = 'web';
-    window.history.replaceState(null, '', '/learn/ripasso');
+    const { result } = render('/');
+    expect(result.current.section).toBe('forum');
+    expect(sectionStore.getState().section).toBe('forum');
+  });
+
+  it('keeps Learn on an old link of Work\'s, which the web has not', () => {
+    surface.value = 'web';
     sectionStore.setState({ section: 'gymnasium', dossierKind: 'studio' });
-    const probe: { choose: ReturnType<typeof useSection>['chooseSection'] } = { choose: () => {} };
-    function Probe() {
-      const { section, chooseSection } = useSection();
-      useEffect(() => {
-        probe.choose = chooseSection;
-      });
-      return <span data-testid="where">{`${useLocation().pathname}|${section}`}</span>;
-    }
-    const page = renderPage(<BrowserRouter><Probe /></BrowserRouter>);
-    expect(page.getByTestId('where').textContent).toBe('/learn/ripasso|gymnasium');
-    await act(async () => { probe.choose('opus', { still: true }); });
-    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 50)); });
-    expect(page.getByTestId('where').textContent).toBe('/|opus');
-    expect(sectionStore.getState().section).toBe('opus');
-    page.unmount();
-    window.history.replaceState(null, '', '/');
+    expect(render('/work/scadenziario').result.current.section).toBe('gymnasium');
+    expect(sectionStore.getState().section).toBe('gymnasium');
+  });
+
+  it('keeps Learn on the search page, reached from Learn', () => {
+    surface.value = 'web';
+    sectionStore.setState({ section: 'gymnasium', dossierKind: 'studio' });
+    expect(render('/').result.current.section).toBe('gymnasium');
+    expect(sectionStore.getState().section).toBe('gymnasium');
   });
 });

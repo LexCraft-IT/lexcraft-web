@@ -41,7 +41,7 @@ const TAG_MAX = 30;
 // The owner's wording (14 October 2026, question 186), with his added sentence on manuals. LC60: what travels, first.
 const warning = (w: DossierWords): string[] => [
   w.publishWhat,
-  'Chiunque abbia un account VisuaLex potrà leggerlo e scaricarne una copia: il titolo, la descrizione, le voci, le note e le evidenziazioni spuntate qui sopra, con il tuo nome utente.',
+  'Chiunque abbia un account LexCraft potrà leggerlo e scaricarne una copia: il titolo, la descrizione, le voci, le note e le evidenziazioni spuntate qui sopra, con il tuo nome utente.',
   w.publishNotes,
   w.publishFacts,
   'Non copiare testi di manuali o commentari.',

@@ -82,6 +82,23 @@ describe('the window «Contabilità» (T169)', () => {
   });
 });
 
+describe('the window «Contabilità»: the cancelled documents (T199)', () => {
+  it('the state filter offers «Annullati», and asks the server for them', async () => {
+    api = fakeWorkApi(routes());
+    at('/work/contabilita?scheda=parcelle');
+    const filter = await screen.findByLabelText('Stato');
+    expect(within(filter).getAllByRole('option').map((o) => o.textContent)).toEqual(['Tutti', 'Bozza', 'Emesso', 'Incassato in parte', 'Incassato', 'Fatturato', 'Annullati']);
+    await userEvent.selectOptions(filter, 'cancelled');
+    await waitFor(() => expect(api?.sent.some((c) => c.url === '/work/fee-documents' && c.params.state === 'cancelled')).toBe(true));
+  });
+
+  it('a document due by a day says it in its row', async () => {
+    api = fakeWorkApi(routes({ 'GET /work/fee-documents': { data: { documents: [{ ...feeDraft, dueOn: '2027-04-15' }], nextCursor: null } } }));
+    at('/work/contabilita?scheda=parcelle');
+    expect(await screen.findByRole('list', { name: 'Proforma e parcelle' })).toHaveTextContent('entro il 15/04/2027');
+  });
+});
+
 describe('the practice’s tab «Contabilità» (T169)', () => {
   const card = { today: TODAY, practice: practiceActive, proceedings: [], events: [], nextEvent: null, alarm: null, diary: [] };
 
@@ -92,6 +109,8 @@ describe('the practice’s tab «Contabilità» (T169)', () => {
     expect(screen.getAllByRole('group', { name: 'Conti della pratica' })).toHaveLength(1);
     expect(await screen.findByRole('heading', { name: 'Ore e spese' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Parcelle e incassi' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Preventivi' })).toBeInTheDocument();
+    expect(await screen.findByRole('list', { name: 'Preventivi della pratica' })).toHaveTextContent('PP-001');
   });
 
   it('writes the practice’s rate where its accounts are (K5)', async () => {

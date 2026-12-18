@@ -39,6 +39,23 @@ describe('useCitationSpans', () => {
     expect(legalFetch).toHaveBeenCalledTimes(2);
   });
 
+  it('asks with the surface the core served the fingerprint for, and keeps the answers of the two apart', async () => {
+    legalFetch.mockResolvedValue(says(ready));
+    const note = renderHook(() => useCitationSpans('same', READ));
+    await settle();
+    const article = renderHook(() => useCitationSpans('same', READ, 'article'));
+    await settle();
+    expect(legalFetch).toHaveBeenCalledTimes(2);
+    expect(legalFetch.mock.calls.map((c) => JSON.parse(c[1].body).items[0].context.surface)).toEqual(['note', 'article']);
+    note.unmount();
+    article.unmount();
+    // Each is kept under its own key: asking again for either does not go to the core.
+    renderHook(() => useCitationSpans('same', READ, 'article'));
+    renderHook(() => useCitationSpans('same', READ));
+    await settle();
+    expect(legalFetch).toHaveBeenCalledTimes(2);
+  });
+
   it('stops after a few tries, at any other status and at any failure', async () => {
     legalFetch.mockResolvedValue(says({ sha256: 'two', status: 'pending', retry_after_ms: 0 }));
     const slow = renderHook(() => useCitationSpans('two', READ));

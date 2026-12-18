@@ -852,6 +852,12 @@
   @apply font-sans text-slate-600 decoration-slate-300 dark:text-slate-400 dark:decoration-slate-700;
 }
 
+/* "((113a))": the source's outer brackets around a call, light and not underlined (an inline-block takes no underline
+   of the call's); the call is "(113a)" (art. 669-terdecies c.p.c.). */
+.vlx-art .vlx-ref .vlx-paren {
+  display: inline-block;
+}
+
 .vlx-art .vlx-ref:hover {
   @apply bg-slate-200/60 text-slate-900 dark:bg-slate-800/60 dark:text-slate-50;
 }
@@ -1537,6 +1543,13 @@
   outline-offset: 1px;
 }
 
+/* A link whose act the text does not write beside the article (citex deduced it by a rule, `data-deduced-rule`): the
+   same link with its rule dashed, so the reader sees the act was read from the text and not named in it (T204). Ink,
+   thickness, hover and the dark theme are `.citation-hover`'s own tokens; the dash is the only difference. */
+.citation-deduced {
+  text-decoration-style: dashed;
+}
+
 /* Found by citex in an update note, with nothing to open: marked, and left to the reader (its `title` says why). */
 .citation-open {
   text-decoration: underline dotted;
@@ -2029,4 +2042,55 @@
 @media (prefers-reduced-motion: reduce) {
   .vlx-bone { animation: none; background: color-mix(in oklab, var(--color-ink-200) 90%, transparent); }
   .dark .vlx-bone { background: color-mix(in oklab, var(--color-ink-800) 95%, transparent); }
+}
+
+/* A row of case law (`CaseLawRow`) as wide as its list, not as the window: a list of rows measures itself, and under
+   32rem (a narrow column of «A margine», a window beside) the row is one column. The day above, the name wrapping as a
+   name does, the passage at the whole width, nothing over anything (Guglielmo, 17/12: «Cass. civ., sez. III,
+   n. 30360/2026» on three lines over «menzionato nel testo», the passage a word a line). Outside the layers: it
+   answers the row's `sm:` columns, which read the window. */
+:where(ul, ol):has(> [data-spike-caserow]:not([data-layout='margin'])) {
+  container: caselaw-list / inline-size;
+}
+@container caselaw-list (max-width: 32rem) {
+  /* Two columns: the day and «Al dossier» on the first line, the name and the passage under them at the whole width.
+     Without a day the button stays beside the content, as on a phone before. */
+  [data-spike-caserow]:not([data-layout='margin']) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  [data-spike-caserow]:not([data-layout='margin']) > time {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 0.75rem;
+    line-height: 17px;
+  }
+  [data-spike-caserow]:not([data-layout='margin']) > :last-child:is(button) {
+    grid-column: 2;
+    grid-row: 1;
+    margin-top: 0;
+  }
+  [data-spike-caserow]:not([data-layout='margin']):has(> time) > div {
+    grid-column: 1 / -1;
+  }
+  [data-spike-caserow]:not([data-layout='margin']) > span[aria-hidden]:first-child {
+    display: none;
+  }
+}
+
+/* «A margine» closed (the bar's switch, ⌘.): the text widens into the room the margin left, the notice, the rubric and
+   the commi together, the commi's numbers still in the left margin. At most 40rem, about 78 characters of the text's
+   type a line (560 px hold about 68): no very long lines on a very wide screen (Guglielmo, 17/12: «estendi il testo
+   dell'articolo sullo spazio guadagnato»). The margin open again, the measure is 35rem again. An article's page and a
+   table's window (`ArticleTabContent`); a decision's, only where its margin stood beside the text (`scrivania.css`). */
+[data-reading-page][data-margin-closed] {
+  --container-reading: 40rem;
+}
+/* The notice, the frontispiece and the rest of the column at the same measure as the text, not to the page's edge. */
+[data-reading-page][data-margin-closed] > [data-reading-column] {
+  max-width: var(--container-reading);
+}
+/* In a window the text root keeps its 16 px a side (the act's sheet gives them back, `banco.css`): the column holds them
+   too, so the words have the whole measure. */
+[data-window-id] [data-reading-page][data-margin-closed] > [data-reading-column] {
+  max-width: calc(var(--container-reading) + 2rem);
 }

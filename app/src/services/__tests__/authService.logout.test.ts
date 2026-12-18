@@ -4,7 +4,7 @@ vi.mock('../api', () => ({ get: vi.fn(), post: vi.fn(), put: vi.fn() }));
 
 import { memoryStorage } from '../../test/memoryStorage';
 import { post } from '../api';
-import { LOGOUT_PENDING_KEY, isAuthenticated, leaveAfterLogoutAll, logout, logoutAll } from '../authService';
+import { LOGOUT_PENDING_KEY, enterLocalProfile, isAuthenticated, isSessionKnown, leaveAfterLogoutAll, logout, logoutAll } from '../authService';
 
 const realLocation = window.location;
 
@@ -36,6 +36,22 @@ describe('logout', () => {
     await logout();
     expect(window.location.href).toBe('/login');
     expect(localStorage.getItem(LOGOUT_PENDING_KEY)).toBe('1');
+  });
+
+  it('keeps nothing to send again where the server has no sign-out (the desktop app, T201)', async () => {
+    vi.mocked(post).mockRejectedValueOnce({ status: 403, data: { code: 'local_mode' } });
+    await logout();
+    expect(localStorage.getItem(LOGOUT_PENDING_KEY)).toBeNull();
+  });
+});
+
+describe('enterLocalProfile (the desktop app, T201)', () => {
+  it('forgets any sign-out kept, and the page is loaded again on the search, which asks for the local profile', () => {
+    localStorage.setItem(LOGOUT_PENDING_KEY, '1');
+    enterLocalProfile();
+    expect(localStorage.getItem(LOGOUT_PENDING_KEY)).toBeNull();
+    expect(isSessionKnown()).toBe(false);
+    expect(window.location.href).toBe('/');
   });
 });
 

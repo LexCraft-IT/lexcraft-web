@@ -397,7 +397,15 @@ interface Enumerator {
   ordinal: boolean;
 }
 
+/**
+ * A line made only of references to update notes with at least one in Normattiva's double brackets, "((115))" or
+ * "((113a)) (88)": no enumerator and no block, its comma's tail. A bare "(1)" alone stays as it was (an EU point).
+ */
+export const ONLY_NOTE_REFS_RE = /^\s*(?:(?:\(\(\s*\d{1,4}[a-z]?\s*\)\)|\(\d{1,4}[a-z]?\))\s*)*\(\(\s*\d{1,4}[a-z]?\s*\)\)\s*(?:(?:\(\(\s*\d{1,4}[a-z]?\s*\)\)|\(\d{1,4}[a-z]?\))\s*)*$/;
+
 function readEnumerator(raw: string, unit: TextRange): Enumerator | null {
+  // "((115))" on a line of its own after a comma (art. 669-terdecies c.p.c.) is a note's reference, never an item "115)".
+  if (ONLY_NOTE_REFS_RE.test(raw.slice(unit.start, unit.end))) return null;
   let i = unit.start;
   while (i < unit.end && isHws(raw[i])) i++;
   let j = i;
@@ -466,6 +474,8 @@ function classifyUnits(raw: string, units: TextRange[], segments: Segment[], dec
 
   units.forEach((unit, idx) => {
     const e = enumerators[idx];
+    // References on lines of their own go on their comma's line: no block, no number of their own.
+    if (idx > 0 && ONLY_NOTE_REFS_RE.test(raw.slice(unit.start, unit.end))) return;
     if (!e || e.kind === 'comma') {
       levelOneStyle = null;
       previousLetter = undefined;
@@ -580,6 +590,8 @@ function addParenthesisedMarks(
       const inner = raw.slice(open + 2, close).trim();
       if (!inTail && NOTE_ID_RE.test(inner)) {
         decorations.push({ kind: notes[inner] ? 'ref' : 'ref-missing', start: open, end: close + 2, noteId: inner });
+        // Its outer brackets, the source's characters (rule 23): there, light, around the call "(113a)".
+        decorations.push({ kind: 'mod-paren', start: open, end: open + 1 }, { kind: 'mod-paren', start: close + 1, end: close + 2 });
       } else if (isNotice(inner)) {
         decorations.push({ kind: 'notice', start: open, end: close + 2 });
       } else {

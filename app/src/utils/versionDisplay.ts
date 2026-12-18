@@ -1,5 +1,6 @@
 import type { ArticleData, ArticleUpcoming, ArticleValidity, NormaVisitata, SearchParams, ValidityState } from '../types';
 import { partOf } from './articleParts';
+import type { LooseDecisionRef } from './decisionLinks';
 import { addDaysToIsoDate, formatDateForCitation, formatDateForDisplay, parseItalianDate, todayInRome, withPreposition } from './dateUtils';
 
 /**
@@ -113,12 +114,23 @@ export type BannerAction = 'go_current' | 'copy_citation' | 'copy_link' | 'open_
 export type BannerKind = 'historical' | 'not_yet' | 'unreliable' | 'current_in_window' | 'upcoming' | 'struck_down' | 'struck_in_part'
   | 'related_rulings';
 
+/** A decision a banner names: the words it is written with in `body`, and what it opens. */
+export interface BannerRuling {
+  text: string;
+  to: LooseDecisionRef;
+}
+
 export interface VersionBanner {
   kind: BannerKind;
   title?: string;
   body: string;
   note?: string;
   actions: BannerAction[];
+  /**
+   * The decisions `body` names that can be opened, each by the words `body` already writes for it, in the
+   * order they appear there: the banner draws those words as links and adds none (T202).
+   */
+  rulings?: BannerRuling[];
   /** The ISO day `open_next_day` opens: the first day the article existed. */
   nextDay?: string;
 }
@@ -379,4 +391,26 @@ export function historicalItemLabel(request: VersionRequest | null | undefined):
   const date = textOf(request?.data_versione);
   if (date) return `Testo al ${formatDateForDisplay(date)}`;
   return asksForOriginal(request?.versione) ? 'Testo originale' : null;
+}
+
+/** A banner's body cut where its rulings are named: text, and the words of a ruling with what it opens. */
+export type BannerPiece = { text: string; ruling?: BannerRuling };
+
+/**
+ * `body` in pieces whose texts, joined, are `body` itself: each ruling takes the first place it is written after
+ * the one before it, and a ruling whose words are not there stays out (its name stays text).
+ */
+export function bannerPieces(body: string, rulings: BannerRuling[] | undefined): BannerPiece[] {
+  const pieces: BannerPiece[] = [];
+  let at = 0;
+  for (const ruling of rulings ?? []) {
+    if (!ruling.text) continue;
+    const found = body.indexOf(ruling.text, at);
+    if (found < 0) continue;
+    if (found > at) pieces.push({ text: body.slice(at, found) });
+    pieces.push({ text: ruling.text, ruling });
+    at = found + ruling.text.length;
+  }
+  if (at < body.length || pieces.length === 0) pieces.push({ text: body.slice(at) });
+  return pieces;
 }

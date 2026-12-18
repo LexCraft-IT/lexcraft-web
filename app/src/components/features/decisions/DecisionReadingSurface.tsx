@@ -36,6 +36,8 @@ import { useRegisterFindRoot } from '../../../hooks/useRegisterFindRoot';
 import { blockStarts, describeBlock, groupAnnotationsByBlock, isProposal as isProposalMark } from '../../../utils/articleAnnotations';
 import { useDiscussionWiring } from '../../../hooks/useDiscussionWiring';
 import type { DecisionAttributes, DecisionIdentity, DecisionText } from '../../../types/decisions';
+import { useDecisionCitationSpans } from '../../../hooks/useDecisionCitationSpans';
+import { decisionCitationMarks, type DecisionBlockKey } from '../../../utils/decisionCitationSpans';
 import { wrapCitationsInHtml, type ParsedCitationData } from '../../../utils/citationMatcher';
 import { wrapDecisionCitationsInHtml } from '../../../utils/decisionCitationMatcher';
 import { decisionKey, decisionPath, formatDecisionCitation, formatDecisionShort } from '../../../utils/decisionLinks';
@@ -52,6 +54,9 @@ import { DecisionCardContext } from './decisionCardContext';
 import { MarginVoice } from '../search/MarginVoice';
 import { useMarginVoices } from '../search/useMarginVoices';
 import { InTab } from '../../../spike/inTab';
+import { usePanelClosed } from '../../../spike/variante';
+import { useWideEnough } from '../../../hooks/useWideEnough';
+import { useMarginShortcut } from '../search/useMarginShortcut';
 import { scrollToMiddle } from '../../../utils/scrollParent';
 
 // A decision's anchors are stored under its key with no article: the wire key is `<key>::art::`.
@@ -67,9 +72,16 @@ export interface CitedNorms {
   elsewhere?: string;
 }
 
+type DecisionFingerprints = Partial<Record<DecisionBlockKey, string>>;
+
 export interface DecisionReadingSurfaceProps {
   identity: DecisionIdentity;
   testo: DecisionText;
+  /**
+   * The fingerprints of the blocks the core served with the text (`FoundDecision.testo_sha256`): with them citex's links
+   * take the place of the parser's, once every block has its answer (T204).
+   */
+  testoSha256?: DecisionFingerprints;
   attributi: DecisionAttributes;
   /**
    * The host this decision is read in: a practice (its row) or a window. With it, a norm opened from
@@ -112,7 +124,10 @@ export interface DecisionReadingSurfaceProps {
  * it. Self-contained: it takes the decision as props and reaches only the store's search and
  * way-back actions, so any host can mount it.
  */
-export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, hostBlockId, findHostId, onLeave, citedNorms, dossierItemId }: DecisionReadingSurfaceProps) {
+/** From this width the decision's margin stands beside its text (`@container spike-decision (min-width: 61rem)`). */
+const DECISION_MARGIN_BESIDE_REM = 61;
+
+export function DecisionReadingSurface({ identity, testo, testoSha256, attributi, hostTabId, hostBlockId, findHostId, onLeave, citedNorms, dossierItemId }: DecisionReadingSurfaceProps) {
   const {
     triggerSearch, annotations, highlights, removeAnnotation, updateAnnotation,
     removeHighlight, loadAnnotationsForArticle, loadHighlightsForArticle, showKeyPassages, updateSettings, highlightColor, addHighlight,
@@ -191,15 +206,28 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
   // The key passages (spec 2026-10-13-decision-key-passages-design): computed from the text, always
   // drawn and hidden by a class, so the switch does not redraw the text; never stored.
   const passages = useMemo(() => keyPassages(testo, identity.corte), [testo, identity.corte]);
+  // The norms the text cites as citex read them, when every block has its answer (T204); the parser's links stand until
+  // then, and whenever it does not (no fingerprints, a block not ready), exactly as before.
+  const citationAnswers = useDecisionCitationSpans(testoSha256);
+  const citations = useMemo(
+    () => decisionCitationMarks(testo, testoSha256, citationAnswers, plain),
+    [testo, testoSha256, citationAnswers, plain],
+  );
+  const droppedSpans = citations?.dropped ?? 0;
+  useEffect(() => {
+    if (droppedSpans > 0) console.warn('[citations] spans whose text is not at their offsets, dropped:', droppedSpans);
+  }, [droppedSpans]);
   const html = useMemo(
-    () => wrapDecisionCitationsInHtml(
-      wrapCitationsInHtml(renderDecisionHtml({
+    () => {
+      const drawn = renderDecisionHtml({
         testo, highlights: shownHighlights, annotations: decisionNotes, signs: true,
         threads: locatedThreads, focusedThreadId, keyPassages: passages, glosses: glossAnchors,
-      })),
-      { within, selfPath },
-    ),
-    [testo, shownHighlights, decisionNotes, locatedThreads, focusedThreadId, within, selfPath, passages, glossAnchors],
+        citations: citations?.marks,
+      });
+      // With citex's marks every norm link is drawn already (the parser filled what it missed): no second pass.
+      return wrapDecisionCitationsInHtml(citations ? drawn : wrapCitationsInHtml(drawn), { within, selfPath });
+    },
+    [testo, shownHighlights, decisionNotes, locatedThreads, focusedThreadId, within, selfPath, passages, glossAnchors, citations],
   );
 
   // What each paragraph's sign counts, for the popover it opens (the renderer derives the signs
@@ -242,6 +270,34 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
   // but the Estremi, as under an article's text: in a window the column stands over the text, which must stay in sight.
   const voices = useMarginVoices(false);
   const toggleVoice = voices.toggle;
+  // «A margine» closed and opened again (Guglielmo, 17/12: «si possa nascondere il box … per poter leggere meglio»).
+  // Beside the text (a reader of 61rem and more, `scrivania.css`) it is the one switch of every margin, remembered; in a
+  // narrower reader the column would stand over the text: there it starts closed, and its button opens it.
+  const [reader, setReader] = useState<HTMLDivElement | null>(null);
+  // Measured where the stylesheet measures it: the decision's container (`[data-spike-decision]`), else the reader.
+  const besideText = useWideEnough(reader?.closest('[data-spike-decision]') ?? reader, DECISION_MARGIN_BESIDE_REM);
+  const [marginClosed, setMarginClosed] = usePanelClosed();
+  const [narrowOpen, setNarrowOpen] = useState(false);
+  const columnShown = besideText ? !marginClosed : narrowOpen;
+  const toggleColumn = () => {
+    // Closed with the focus inside it (a note being written, which stays): the focus goes to the switch, never the page.
+    const inside = columnShown && !!reader?.querySelector('aside[data-spike-decpanel]')?.contains(document.activeElement);
+    if (besideText) setMarginClosed(!marginClosed);
+    else setNarrowOpen((open) => !open);
+    if (inside) reader?.querySelector<HTMLElement>('[data-margin-switch]')?.focus({ preventScroll: true });
+  };
+  // ⌘. only where the column stands beside the text, the one switch of every margin: in a narrow reader the column is
+  // this reader's own, and the key stays with the article's (`useMarginShortcut`).
+  useMarginShortcut(panel && besideText, toggleColumn);
+  // A voice asked for from the text (a note being written, a gloss, «Evidenziazioni») opens the column it is in.
+  const showColumn = useRef(() => {});
+  useEffect(() => {
+    showColumn.current = () => {
+      if (besideText) {
+        if (marginClosed) setMarginClosed(false);
+      } else setNarrowOpen(true);
+    };
+  });
   const panelRef = useRef<HTMLElement>(null);
   // Beside the text the panel scrolls on its own with no bar: a fade at its foot says there is more.
   const [panelColumn, setPanelColumn] = useState<HTMLElement | null>(null);
@@ -386,18 +442,30 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
   // A gloss opened from the text (a sign, «Glossa») opens the glosses' voice, which comes into view (the voice does not
   // move the page itself): only when it opens.
   const discussionOpen = discussion.open;
+  // A gloss asked for while the discussion is already open (a sign, «Glossa» on a selection): its column opens too.
+  const openThread: typeof discussion.openThread = (...args) => {
+    if (panel) showColumn.current();
+    return discussion.openThread(...args);
+  };
+  const popupDiscuss: typeof discussion.popupDiscuss = (...args) => {
+    if (panel) showColumn.current();
+    return discussion.popupDiscuss(...args);
+  };
   useEffect(() => {
     if (!panel || !discussionOpen) return;
+    showColumn.current();
     requestAnimationFrame(() => panelRef.current?.querySelector('[data-margin-voice="glosses"]')?.scrollIntoView({ block: 'nearest' }));
   }, [panel, discussionOpen]);
   // A space asked for from the text or the bar (a note being written, «Evidenziazioni») opens its voice.
   useEffect(() => {
-    if (panel && space) toggleVoice(space, true);
+    if (!panel || !space) return;
+    toggleVoice(space, true);
+    showColumn.current();
   }, [panel, space, toggleVoice]);
   // The words a note or a gloss is being written on stay marked while its editor is on screen (the selection is gone): the
   // gloss's while the discussion is open, the note's while «Note» is shown or the margin's composer is open.
-  const gloss = discussion.open ? discussion.panelProps.draft?.passage : undefined;
-  const noteShown = panel ? voices.isOpen('notes') : isNotesOpen || composerRect != null;
+  const gloss = discussion.open && (!panel || columnShown) ? discussion.panelProps.draft?.passage : undefined;
+  const noteShown = panel ? voices.isOpen('notes') && columnShown : isNotesOpen || composerRect != null;
   useComposingMark(
     textRootRef,
     plain,
@@ -454,7 +522,9 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
 
   return (
     <div
+      ref={setReader}
       data-spike-decreader={panel ? '' : undefined}
+      data-margin-closed={panel && !columnShown ? '' : undefined}
       onCopy={(event) => {
         const text = contentRef.current && selectionAsRead(contentRef.current);
         if (!text) return;
@@ -464,7 +534,7 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
     >
       {panel && (
         <InTab.Provider value>
-          <aside ref={setPanel} data-spike-decpanel="" aria-label="A margine della decisione">
+          <aside ref={setPanel} data-spike-decpanel="" aria-label="A margine della decisione" hidden={!columnShown}>
             {/* The same voices for every court, in the order of a norm's margin: «Passaggi chiave» too where none was
                 found, saying so (collaudo F25). The glosses' voice is the discussion: open, it is open. */}
             <MarginVoice id="card" title="Estremi" open={!voices.isOpen('card-closed')} onToggle={(open) => toggleVoice('card-closed', !open)}>
@@ -502,6 +572,7 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
           keyPassages={panel ? undefined : <KeyPassagesMenu {...passagesProps} />}
           marginInTabs={panel}
           parts={panel ? parts : undefined}
+          margin={panel ? { shown: columnShown, onToggle: toggleColumn, shortcut: besideText } : undefined}
         />
         {shownPassage && passages[shownPassage.index] && (
           <KeyPassagePopover
@@ -538,7 +609,7 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
           onSaveDraft={commitComposer}
           onCancelDraft={closeComposer}
           threads={locatedThreads}
-          onOpenThread={discussion.openThread}
+          onOpenThread={openThread}
           textHash={textHash}
           glosses={glosses}
           glossActions={proposalActions}
@@ -561,11 +632,12 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
               if (panel) {
                 if (discussion.open) discussion.panelProps.onClose();
                 toggleVoice('notes', true);
+                showColumn.current();
                 requestAnimationFrame(() => panelRef.current?.querySelector('[data-margin-voice="notes"]')?.scrollIntoView({ block: 'nearest' }));
               }
             }}
             onPopupCopy={copySelection}
-            onPopupDiscuss={discussion.popupDiscuss}
+            onPopupDiscuss={popupDiscuss}
             selectionPopup={!moving}
           />
         </AnnotationMargin>
@@ -600,7 +672,7 @@ export function DecisionReadingSurface({ identity, testo, attributi, hostTabId, 
           blockLabel={(index) => describeBlock(plain, structure.blocks[index])}
           groups={blockGroups}
           textHash={textHash}
-          onOpenThread={discussion.openThread}
+          onOpenThread={openThread}
           onClose={closeBlock}
           onUpdateNote={updateAnnotation}
           onRemoveNote={removeAnnotation}

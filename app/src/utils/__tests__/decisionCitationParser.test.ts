@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { namesCourtOnly, namesEduCaseWithoutApplication, parseDecisionCitation } from '../decisionCitationParser';
+import { readDecisionCitation, namesCourtOnly, namesEduCaseWithoutApplication, parseDecisionCitation } from '../decisionCitationParser';
 
 // The words and what they read as live in the convention's golden file (decision_citations), which
 // the Python API's /parse_decision asserts too (tests/test_decision_citation.py): the two parsers
@@ -108,5 +108,24 @@ describe('namesEduCaseWithoutApplication — the Union is not Strasbourg', () =>
   it('keeps the explicit head of the Court', () => {
     expect(namesEduCaseWithoutApplication('CEDU Commissione c. Italia')).toBe(true);
     expect(namesEduCaseWithoutApplication('Corte EDU, Contrada c. Italia')).toBe(true);
+  });
+});
+
+describe('the Corte costituzionale numbers by the year of deposit (T202)', () => {
+  const now = new Date('2026-12-17');
+  it.each([
+    ['Corte costituzionale con sentenza 4 dicembre 2013 - 13 gennaio 2014, n. 1', 1, 2014],
+    ['Corte Costituzionale con ordinanza 28 dicembre 2001 - 10 gennaio 2002, n. 3', 3, 2002],
+    ['Corte Costituzionale con sentenza 20-23 giugno 1994, n. 253', 253, 1994],
+    ['Corte costituzionale, sentenza n. 1 del 13 gennaio 2014', 1, 2014],
+    ['Corte cost. n. 253/1994', 253, 1994],
+  ])('%s', (text, numero, anno) => {
+    const read = readDecisionCitation(text, { now });
+    expect(read?.reference).toMatchObject({ corte: 'corte_costituzionale', numero, anno });
+  });
+
+  it('the Cassazione keeps its own rule', () => {
+    const read = readDecisionCitation('Cass. civ., sez. III, 4 dicembre 2013 - 13 gennaio 2014, n. 1', { now });
+    expect(read?.reference.anno).toBe(2013);
   });
 });

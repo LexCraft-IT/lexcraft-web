@@ -54,7 +54,7 @@ export function DossierDecisionReader({ identity, itemId }: Props) {
         // The row names the decision: its full heading as a line of details, not a second title (D7a).
         title="line"
         textSlot={answer?.esito === 'trovata' ? (
-          <DecisionReadingSurface identity={answer.identita} testo={answer.testo} attributi={answer.attributi} onLeave={toWorkspace} citedNorms={citedNorms} dossierItemId={itemId} />
+          <DecisionReadingSurface identity={answer.identita} testo={answer.testo} testoSha256={answer.testo_sha256} attributi={answer.attributi} onLeave={toWorkspace} citedNorms={citedNorms} dossierItemId={itemId} />
         ) : undefined}
         noTextSlot={answer?.esito === 'trovata' ? (
           <DecisionDiscussionsWithoutText identity={answer.identita} attributi={answer.attributi} />

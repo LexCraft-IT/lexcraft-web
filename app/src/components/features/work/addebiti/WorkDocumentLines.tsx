@@ -13,7 +13,8 @@ import { documentName, money, percentText } from './addebitiFormat';
  */
 export function WorkDocumentLines({ doc }: { doc: WorkFeeDocument }) {
   const { lines, rates } = doc;
-  if (doc.status === 'issued' && doc.regime === null) {
+  // A cancelled document is read as it was issued.
+  if (doc.status !== 'draft' && doc.regime === null) {
     return <p className={cn('text-sm', MUTED)}>Emesso prima del prospetto: un solo importo, {money(doc.totalCents)}.</p>;
   }
   const flat = doc.regime === 'flat_rate';
