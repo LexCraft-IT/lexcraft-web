@@ -5,7 +5,7 @@ import { Expand } from '../../ui/Expand';
 import { Input } from '../../ui/Input';
 import { DANGER_QUIET } from '../../ui/controlStyles';
 import { WIPE_CONFIRM, wipeComputer } from '../../../services/localWipe';
-import { ExportAll } from './ArchiveSection';
+import { Box, ExportAll } from './ArchiveSection';
 
 /**
  * «Cancella i dati di questo computer» (T201, the owner 17/12), in the desktop app only, at the foot of Impostazioni →
@@ -17,8 +17,10 @@ export function WipeComputerSection() {
   const [folders, setFolders] = useState(false);
   const [typed, setTyped] = useState('');
   const [phase, setPhase] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
+  // While «Esporta tutto» writes the archive, nothing here may start the deletion, close the form or lose its outcome.
+  const [exporting, setExporting] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
-  const boxId = useId();
+  const foldersNote = useId();
   const close = () => {
     setOpen(false);
     setFolders(false);
@@ -36,6 +38,8 @@ export function WipeComputerSection() {
     }
   };
 
+  const locked = exporting || phase === 'sending' || phase === 'sent';
+
   return (
     <div className="space-y-3 border-t border-slate-200 pt-3 dark:border-slate-700">
       <Button
@@ -47,39 +51,28 @@ export function WipeComputerSection() {
         aria-expanded={open}
         aria-controls="wipe-computer-form"
         className={DANGER_QUIET}
-        disabled={phase === 'sent'}
+        disabled={phase === 'sent' || exporting}
       >
         Cancella i dati di questo computer…
       </Button>
-      <Expand id="wipe-computer-form" open={open} onClose={phase === 'sent' ? () => {} : close}>
+      <Expand id="wipe-computer-form" open={open} onClose={locked ? () => {} : close}>
         <div className="space-y-3 border-t border-slate-200 pt-3 dark:border-slate-700">
           <p className="text-xs text-slate-600 dark:text-slate-400">
             Prima esporta tutto: un archivio cifrato con le pratiche, i documenti, la contabilità e i tuoi dati personali, che «Importa tutto» riporta in LexCraft su questo o su un altro computer. Dopo la cancellazione, senza archivio, non si recupera nulla.
           </p>
-          {phase !== 'sent' && <ExportAll />}
+          {phase !== 'sent' && <ExportAll onBusyChange={setExporting} />}
           <p className="text-xs text-slate-600 dark:text-slate-400">
             Da questo computer si cancellano per sempre l’archivio delle pratiche, i documenti, le impostazioni del profilo, l’accesso a LexCraft online salvato e la chiave nel portachiavi. Poi LexCraft riparte come al primo avvio.
           </p>
-          <div className="flex items-start gap-3">
-            {/* bare-input: a checkbox, which has no common component; its words are its label. */}
-            <input
-              id={boxId}
-              type="checkbox"
-              checked={folders}
-              onChange={(event) => setFolders(event.target.checked)}
-              disabled={phase === 'sending' || phase === 'sent'}
-              className="mt-0.5 h-5 w-5 shrink-0 rounded-sm border-slate-300 text-primary-600 focus-visible:outline-none "
-            />
-            <label htmlFor={boxId} className="text-sm text-slate-800 dark:text-slate-100">
-              Cancella anche le cartelle delle pratiche
-            </label>
-          </div>
-          <p className="text-xs text-slate-600 dark:text-slate-400">
+          <Box checked={folders} onChange={setFolders} disabled={locked} describedBy={foldersNote}>
+            Cancella anche le cartelle delle pratiche
+          </Box>
+          <p id={foldersNote} className="text-xs text-slate-600 dark:text-slate-400">
             {folders
               ? 'Si cancellano anche i file che LexCraft ha scritto nella cartella delle pratiche. Restano i file che vi hai aggiunto tu e quelli che c’erano prima di LexCraft.'
               : 'Le cartelle delle pratiche sul disco restano come sono.'}
           </p>
-          <Input value={typed} onChange={(event) => setTyped(event.target.value)} placeholder={`Scrivi ${WIPE_CONFIRM}`} aria-label={`Scrivi ${WIPE_CONFIRM} per confermare`} disabled={phase === 'sending' || phase === 'sent'} />
+          <Input value={typed} onChange={(event) => setTyped(event.target.value)} placeholder={`Scrivi ${WIPE_CONFIRM}`} aria-label={`Scrivi ${WIPE_CONFIRM} per confermare`} disabled={locked} />
           <Button
             type="button"
             variant="danger"
@@ -87,12 +80,12 @@ export function WipeComputerSection() {
             icon={<Trash2 size={16} aria-hidden />}
             onClick={() => void send()}
             loading={phase === 'sending'}
-            disabled={typed !== WIPE_CONFIRM || phase === 'sending' || phase === 'sent'}
+            disabled={typed !== WIPE_CONFIRM || locked}
           >
             Cancella i dati di questo computer
           </Button>
           {phase !== 'sent' && (
-            <Button type="button" variant="quiet" className="w-full" onClick={close} disabled={phase === 'sending'}>
+            <Button type="button" variant="quiet" className="w-full" onClick={close} disabled={locked}>
               Annulla
             </Button>
           )}

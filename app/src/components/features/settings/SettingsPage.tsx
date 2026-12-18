@@ -100,7 +100,9 @@ export function SettingsPage() {
     // network on `/work/status` must not make a part appear that is not there; where it cannot be told, the page is as it was.
     const workUnread = useWorkStatusFailed();
     const inDesktopApp = useDesktopAppAnswer() === true;
-    const archiveShown = useShownHere()('archive');
+    const shownHere = useShownHere();
+    const archiveShown = shownHere('archive');
+    const wipeShown = shownHere('wipe');
     const workDown = workUnread && inDesktopApp;
     const [versionInfo, setVersionInfo] = useState<VersionInfo | null>(null);
     const [versionLoading, setVersionLoading] = useState(false);
@@ -562,7 +564,7 @@ export function SettingsPage() {
                         )}
                         {accountMessage && <p role="status" className="text-xs text-slate-500">{accountMessage}</p>}
                         {/* T201: at the foot, apart from the rest; the app's alone. */}
-                        {inDesktopApp && <WipeComputerSection />}
+                        {wipeShown && <WipeComputerSection />}
                     </div>
                 </div>
 

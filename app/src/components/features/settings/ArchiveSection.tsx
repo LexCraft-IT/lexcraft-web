@@ -15,12 +15,12 @@ const messageOf = (error: unknown): string => (error instanceof ArchiveError ? e
 const NOTE = 'text-xs text-slate-600 dark:text-slate-400';
 
 /** A checkbox and its words (no common component has one). */
-function Box({ checked, onChange, disabled, children }: { checked: boolean; onChange: (value: boolean) => void; disabled?: boolean; children: string }) {
+export function Box({ checked, onChange, disabled, describedBy, children }: { checked: boolean; onChange: (value: boolean) => void; disabled?: boolean; describedBy?: string; children: string }) {
   const id = useId();
   return (
     <div className="flex items-start gap-3">
       {/* bare-input: a checkbox, which has no common component; its words are its label. */}
-      <input id={id} type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} disabled={disabled} className="mt-0.5 h-5 w-5 shrink-0 rounded-sm border-slate-300" />
+      <input id={id} type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} disabled={disabled} aria-describedby={describedBy} className="mt-0.5 h-5 w-5 shrink-0 rounded-sm border-slate-300" />
       <label htmlFor={id} className="text-sm text-slate-800 dark:text-slate-100">
         {children}
       </label>
@@ -30,7 +30,7 @@ function Box({ checked, onChange, disabled, children }: { checked: boolean; onCh
 
 /** «Esporta tutto…»: the password twice (or the phrase proposed), the keychain if asked, then the system's «Save as». Also
  * offered first by «Cancella i dati di questo computer» (`WipeComputerSection`), so its ids are its own. */
-export function ExportAll() {
+export function ExportAll({ onBusyChange }: { onBusyChange?: (busy: boolean) => void } = {}) {
   const [open, setOpen] = useState(false);
   const [phrase, setPhrase] = useState<string | null>(null);
   const [password, setPassword] = useState('');
@@ -41,7 +41,7 @@ export function ExportAll() {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<ArchiveExportAnswer | null>(null);
   const opener = useRef<HTMLButtonElement>(null);
-  const formId = `archive-export-form-${useId().replace(/:/g, '')}`;
+  const formId = `archive-export-form-${useId().replace(/[^A-Za-z0-9_-]/g, '')}`;
   const ruleId = `${formId}-rule`;
 
   const propose = async () => {
@@ -87,6 +87,9 @@ export function ExportAll() {
   };
   const mismatch = again !== '' && again !== password;
   const busy = phase === 'writing';
+  useEffect(() => {
+    onBusyChange?.(busy);
+  }, [busy, onBusyChange]);
 
   return (
     <div className="space-y-3">

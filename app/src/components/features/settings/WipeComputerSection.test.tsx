@@ -50,6 +50,22 @@ describe('«Cancella i dati di questo computer»', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Cancellazione in corso');
   });
 
+  it('cannot be confirmed, closed or cancelled while «Esporta tutto» writes the archive', async () => {
+    let finish: (value: unknown) => void = () => {};
+    archive.exportAll.mockReset().mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    draw();
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Esporta tutto…' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Usa questa frase' }));
+    fireEvent.click(screen.getByRole('button', { name: /Scegli dove salvare/ }));
+    fireEvent.change(screen.getByRole('textbox', { name: /Scrivi CANCELLA/ }), { target: { value: 'CANCELLA' } });
+    await waitFor(() => expect(go()).toBeDisabled());
+    expect(screen.getByRole('button', { name: 'Annulla' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Cancella i dati di questo computer…/ })).toBeDisabled();
+    finish({ written: true, name: 'a.zip', practices: 0, documents: 0, attiFiles: 0, keychain: false });
+    await waitFor(() => expect(go()).toBeEnabled());
+  });
+
   it('sends the folders too when the box is ticked', async () => {
     draw();
     open();
