@@ -16,7 +16,8 @@ const item = (text: string) => ({ sha256: sha(text), context: { surface: 'commun
 // Web Crypto's digest runs off the main thread, so how many turns of the loop it takes depends on the runner's load.
 // The tests compute the same SHA-256 with Node's, answered at once: the hook's waits are then the only clock, and
 // only they are faked.
-const digest = async (_algorithm: AlgorithmIdentifier, data: BufferSource) => {
+const digest = async (algorithm: AlgorithmIdentifier, data: BufferSource) => {
+  if (algorithm !== 'SHA-256') throw new Error(`unexpected digest ${String(algorithm)}`);
   const bytes = ArrayBuffer.isView(data) ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength) : new Uint8Array(data);
   const hash = createHash('sha256').update(bytes).digest();
   return hash.buffer.slice(hash.byteOffset, hash.byteOffset + hash.byteLength);
