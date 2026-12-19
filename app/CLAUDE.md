@@ -3807,6 +3807,11 @@ meant to stay split; add new features as new files, not inside the shells:
   without profiles (`ForumIdentityContext`). The form says before saving when the real name will show on what is already
   published. «Segnalazioni sui profili» (`/forum/moderazione/profili`, `ProfileReportsQueue`) is an administrator's, while
   the switch is on: withdraw a name, with the reason the person reads, file, give it back. A write refused for want of a profile says the server's words (`utils/forumWriteFailure.ts`).
+  The Community's licence (T209): the first glossa, reply or comment under a version of `CONTRIBUTO_COMMUNITY` is
+  answered 409 with the text; `articleDiscussionService.create`/`comment` go through `services/communityLicence.ts`
+  (`withCommunityLicence`), which asks `CommunityLicenceHost` (mounted once in `Layout`) to draw it in
+  `studia/AcceptTextDialog` and sends the write again with `accettoTestoId`; declined, the write fails with
+  «Non pubblicato: per scrivere nella Community serve accettare il testo.» No caller draws a dialog of its own.
 - `features/bulletin/CommunityNotifications` — the Community's notifications, over the list of discussions (a base Luca is
   to refine; `GET /forum/notifications`, `POST …/read`): the unread ones, each a link that marks it read, «Segna come
   lette», and «Tutte le notifiche» for the read ones (a hidden discussion is in no list: its author finds it there). They

@@ -64,7 +64,7 @@ export interface TestoDaAccettare {
    * The card proposal's notice, the MERL-T notice (answered through the consent screen), or the declaration on one's
    * study material, accepted in «Percorsi» before the first course.
    */
-  chiave: 'PROPOSTA_SCHEDA' | 'INFORMATIVA_MERLT' | 'MATERIALE_STUDIO';
+  chiave: 'PROPOSTA_SCHEDA' | 'INFORMATIVA_MERLT' | 'MATERIALE_STUDIO' | 'CONTRIBUTO_COMMUNITY';
   versione: number;
   titolo: string;
   corpo: string;
