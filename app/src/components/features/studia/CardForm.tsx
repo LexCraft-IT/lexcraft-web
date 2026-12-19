@@ -14,7 +14,7 @@ import { citeNorm, normFromUrn } from '../../../utils/sources';
 import type { NormaVisitata } from '../../../types';
 import type { EsitoAncoraRifiutata, FormatoScheda, Materia, Scheda, SchedaInput, TipoScheda } from '../../../types/studia';
 import { inferMateria } from './inferMateria';
-import { clozePieces, parseCloze } from './cloze';
+import { clozePieces, fillCloze, parseCloze } from './cloze';
 import { FOCUS_RING, MUTED_TEXT } from './progress/tokens';
 import { FORMATO_LABEL, MATERIA_LABEL, TIPO_LABEL, formatOf } from './studiaLabels';
 
@@ -260,7 +260,13 @@ export function CardForm({ mode, onSaved, onCancel, initialFocusRef }: CardFormP
   const [istituto, setIstituto] = useState(() => (mode.kind === 'edit' ? mode.card.istituto : mode.suggestedIstituto ?? ''));
   const [tipo, setTipo] = useState<TipoScheda>(() => (mode.kind === 'edit' ? mode.card.tipo : 'ISTITUTO_DEFINIZIONE'));
   const [domanda, setDomanda] = useState(() => (mode.kind === 'edit' ? mode.card.domanda : ''));
-  const [risposta, setRisposta] = useState(() => (mode.kind === 'edit' ? mode.card.risposta : mode.passage ?? ''));
+  // A fill-in-the-blank card whose answer the server wrote from its gaps opens with the field empty: sent back, the old
+  // text would stay the answer even after the gaps change; left empty, the server writes it again.
+  const [risposta, setRisposta] = useState(() => {
+    if (mode.kind !== 'edit') return mode.passage ?? '';
+    const parsed = formatOf(mode.card) === 'COMPLETAMENTO' ? parseCloze(mode.card.domanda) : null;
+    return parsed?.ok && mode.card.risposta === fillCloze(parsed.cloze) ? '' : mode.card.risposta;
+  });
   const [spiegazione, setSpiegazione] = useState(() => (mode.kind === 'edit' ? mode.card.spiegazione ?? '' : ''));
   const [formato, setFormato] = useState<FormatoScheda>(() => (mode.kind === 'edit' ? formatOf(mode.card) : 'DOMANDA_RISPOSTA'));
   // A true/false card says whether it is true; nothing is chosen for the person.

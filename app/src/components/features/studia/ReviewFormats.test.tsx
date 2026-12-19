@@ -180,6 +180,26 @@ describe('review: true/false', () => {
   });
 });
 
+describe('review: refusals and keys (T209 review)', () => {
+  it('drops a card whose grade the server refuses (400), instead of sending the same grade for ever', async () => {
+    const user = userEvent.setup();
+    review.mockRejectedValueOnce(Object.assign(new Error('refused'), { status: 400 }));
+    renderSession([trueFalse('a', true), card('b')]);
+    await user.click(await screen.findByRole('button', { name: /^Falso/ }));
+    expect(await screen.findByText('Domanda b?')).toBeInTheDocument();
+    expect(review).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not answer a true/false card with 1 or 2, so a key pressed twice grades nothing', async () => {
+    const user = userEvent.setup();
+    renderSession([trueFalse('a', false)]);
+    await screen.findByText('Affermazione a.');
+    await user.keyboard('22');
+    expect(screen.queryByText('Risposta esatta')).not.toBeInTheDocument();
+    expect(review).not.toHaveBeenCalled();
+  });
+});
+
 describe('review: fill-in-the-blank', () => {
   it('draws one field per gap in the text and never shows the gaps\' words', async () => {
     renderSession([cloze('a')]);

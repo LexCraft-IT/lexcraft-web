@@ -20,7 +20,7 @@ import { useIsDesktop } from '../../../hooks/useIsDesktop';
 import { getTransformOrigin } from '../../../utils/floatingOrigin';
 import type { SchedaDellArticolo } from '../../../types/studia';
 import { IconButton } from '../../ui/IconButton';
-import { questionPreview } from './studiaLabels';
+import { questionPreview, veroLabel } from './studiaLabels';
 import { StateChip } from './StateChip';
 
 export interface ArticleCardsPeekProps {
@@ -169,6 +169,7 @@ function CommunityRow({ card }: { card: SchedaDellArticolo }) {
         <div id={detailId} className="space-y-2 bg-slate-50 px-4 py-3 text-sm text-slate-700 dark:bg-slate-800/40 dark:text-slate-200">
           <div>
             <p className={PART}>Risposta</p>
+            {veroLabel(card) && <p className="font-semibold">{`L’affermazione è: ${veroLabel(card)}`}</p>}
             <p className="whitespace-pre-line break-words">{card.risposta}</p>
           </div>
           {card.spiegazione && (

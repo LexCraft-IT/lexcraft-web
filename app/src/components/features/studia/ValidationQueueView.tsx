@@ -12,7 +12,8 @@ import { OnlineSectionNote } from '../../ui/OnlineSectionNote';
 import { Select } from '../../ui/Select';
 import { Toast } from '../../ui/Toast';
 import { ArticleReadOnly } from './ArticleReadOnly';
-import { MATERIA_LABEL, anchorLabel, cardTitle, normaFromAnchor, questionPreview, veroLabel } from './studiaLabels';
+import { MATERIA_LABEL, anchorLabel, cardTitle, normaFromAnchor, veroLabel } from './studiaLabels';
+import { ClozeText } from './CardDetail';
 import { useValidationQueue, type VoteOutcome } from './useValidationQueue';
 import { VoteBar } from './VoteBar';
 import { recordXpSeen } from './progress/seenProgress';
@@ -69,7 +70,10 @@ function CardBody({ card, headingRef }: { card: Scheda; headingRef: RefObject<HT
         {/* Focusable by script only: after a vote the keyboard lands here, on the card that comes next. */}
         {/* Under the page's title, «Da validare» (L-37): the card's heading is the next level. */}
         <h2 ref={headingRef} tabIndex={-1} className={cn('mb-2 break-words text-sm focus:outline-none', MUTED_TEXT)}>{cardTitle(card)}</h2>
-        <p className={cn(MEASURE, 'whitespace-pre-line break-words text-left font-serif text-xl leading-[1.7] text-slate-900 dark:text-slate-50')}>{questionPreview(card)}</p>
+        <p className={cn(MEASURE, 'whitespace-pre-line break-words text-left font-serif text-xl leading-[1.7] text-slate-900 dark:text-slate-50')}>
+          {/* The validator reads a fill-in-the-blank card whole: the gaps' words and alternatives, marked. */}
+          {card.formato === 'COMPLETAMENTO' ? <ClozeText text={card.domanda} /> : card.domanda}
+        </p>
         <hr className={cn(MEASURE, 'my-4 border-slate-200 dark:border-slate-700')} />
         {/* A true/false card: the validator judges the statement's truth with its reason. */}
         {veroLabel(card) && <p className="mb-1 text-sm font-semibold text-slate-700 dark:text-slate-200">{veroLabel(card)}</p>}

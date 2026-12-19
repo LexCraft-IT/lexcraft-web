@@ -119,7 +119,7 @@ describe('«Le mie schede», the list', () => {
     renderView();
     expect(await screen.findByText('Non hai ancora schede.')).toBeInTheDocument();
     // What a card is (Q1).
-    expect(screen.getByText(/Una scheda è una domanda e la sua risposta, fondate su un articolo, ad esempio «art\. 1455 c\.c\.»/)).toBeInTheDocument();
+    expect(screen.getByText(/Una scheda è una domanda e la sua risposta, fondate di solito su un articolo, ad esempio «art\. 1455 c\.c\.»/)).toBeInTheDocument();
     // On one line: the citation's spaces are non-breaking (the matcher's normalizer reads them as spaces).
     expect(screen.getByText(/Una scheda è/).textContent).toContain('«art.\u00a01455\u00a0c.c.»');
     // The heading's «+ Nuova scheda», and the empty list's solid «Scrivi la prima scheda», the same form.

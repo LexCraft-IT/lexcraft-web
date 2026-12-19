@@ -56,9 +56,14 @@ export function gradesAllowed(answer: ReviewAnswer | null): readonly Voto[] {
   return answer.esatta ? [2, 3, 4] : [1];
 }
 
-/** The card is no longer the user's to review (an `apiClient` rejection carries `status`). */
+/**
+ * The grade can never be recorded (an `apiClient` rejection carries `status`): the card is no longer the user's to
+ * review (404), or the server refused the grade (400: it judged a checkable answer otherwise, the card having changed
+ * meanwhile). Retrying would fail the same way, so the card is dropped from the session.
+ */
 function isGone(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && (error as { status?: unknown }).status === 404;
+  const status = typeof error === 'object' && error !== null ? (error as { status?: unknown }).status : undefined;
+  return status === 404 || status === 400;
 }
 
 /** Keys typed into a field, or meant for a control that has its own, are not the session's. */
@@ -325,10 +330,11 @@ export function useReviewSession(materia?: Materia, { istituto, corso, paused = 
         const head = queueRef.current[0]?.card;
         const format = head ? formatOf(head) : 'DOMANDA_RISPOSTA';
         if (head && !revealedRef.current && format === 'VERO_FALSO') {
-          // True/false before the answer: V and F, or 1 and 2, answer.
+          // True/false before the answer: V and F only. Not 1 and 2: right after a right answer 2 is «Difficile», and a
+          // key pressed twice would grade a card the person never graded.
           const key = event.key.toLowerCase();
-          if (key === 'v' || key === '1') void answerVero(true);
-          else if (key === 'f' || key === '2') void answerVero(false);
+          if (key === 'v') void answerVero(true);
+          else if (key === 'f') void answerVero(false);
         } else if (event.key in GRADE_KEYS) {
           void grade(GRADE_KEYS[event.key]);
         } else if (event.key === 'Enter' && revealedRef.current && answerRef.current && !answerRef.current.esatta) {

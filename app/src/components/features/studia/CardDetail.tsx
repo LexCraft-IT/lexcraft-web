@@ -64,7 +64,7 @@ const MEASURE = 'max-w-measure';
  * A fill-in-the-blank question for its author or a validator: the text with each gap's words in place, marked, so the
  * card reads whole (the review is where the blanks are drawn). A text that does not parse is shown as written.
  */
-function ClozeText({ text }: { text: string }) {
+export function ClozeText({ text }: { text: string }) {
   const parsed = parseCloze(text);
   if (!parsed.ok) return <>{text}</>;
   return (

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 vi.mock('../../../services/studiaService', () => ({
@@ -417,6 +417,16 @@ describe('CardForm, editing a draft', () => {
     const card = { ...draft, ancore: [{ normaKey: 'x', articleId: 'y', urn, isPrimary: true }] };
     renderForm({ kind: 'edit', card });
     expect(screen.getByText(expected)).toBeInTheDocument();
+  });
+
+  it('opens a fill-in-the-blank card whose answer the server wrote with the answer empty, and keeps one the author wrote', () => {
+    const generated = { ...draft, formato: 'COMPLETAMENTO' as const, domanda: 'La [[caparra]] confirmatoria.', risposta: 'La caparra confirmatoria.' };
+    renderForm({ kind: 'edit', card: generated });
+    expect(screen.getByDisplayValue('La [[caparra]] confirmatoria.')).toBeInTheDocument();
+    expect(screen.queryByDisplayValue('La caparra confirmatoria.')).not.toBeInTheDocument();
+    cleanup();
+    renderForm({ kind: 'edit', card: { ...generated, risposta: 'Una risposta scritta dall’autore.' } });
+    expect(screen.getByDisplayValue('Una risposta scritta dall’autore.')).toBeInTheDocument();
   });
 
   it('makes the first remaining anchor the primary one when the primary is taken out', async () => {
