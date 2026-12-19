@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 
 vi.mock('../../../services/studiaService', () => ({
-  studiaService: { list: vi.fn(), get: vi.fn(), trash: vi.fn(), create: vi.fn(), update: vi.fn(), propose: vi.fn(), withdraw: vi.fn() },
+  studiaService: { list: vi.fn(), get: vi.fn(), trash: vi.fn(), create: vi.fn(), update: vi.fn(), propose: vi.fn(), withdraw: vi.fn(), text: vi.fn() },
 }));
 
 vi.mock('../../../services/healthService', () => ({ cardSourcesAnswer: vi.fn() }));
@@ -132,6 +132,19 @@ describe('«Le mie schede», the list', () => {
     // In the page (LC112, L-73): no window over the list.
     expect(await screen.findByRole('region', { name: 'Nuova scheda' })).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('opens the new card\'s form once when reached with ?nuova=1 («Scrivi una scheda» of the community\'s page), and cleans the address', async () => {
+    renderView('/learn/schede?nuova=1');
+    expect(await screen.findByRole('region', { name: 'Nuova scheda' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByTestId('where')[0]).toHaveTextContent(/^\/learn\/schede$/));
+  });
+
+  it('cleans ?nuova=1 and opens nothing when the sources do not answer', async () => {
+    sources.mockResolvedValue(false);
+    renderView('/learn/schede?nuova=1');
+    await waitFor(() => expect(screen.getAllByTestId('where')[0]).toHaveTextContent(/^\/learn\/schede$/));
+    expect(screen.queryByRole('region', { name: 'Nuova scheda' })).toBeNull();
   });
 
   it('points to an article, and promises no button, when the sources do not answer', async () => {
@@ -804,7 +817,7 @@ describe('«Le mie schede», proposing and withdrawing', () => {
     const user = userEvent.setup();
     list.mockResolvedValue(page([draft]));
     renderView('/learn/schede/d1');
-    propose.mockResolvedValueOnce({ richiedeTesto: notice });
+    vi.mocked(studiaService.text).mockResolvedValueOnce({ ...notice, accettata: false });
     await user.click(await screen.findByRole('button', { name: 'Proponi alla comunità' }));
     await screen.findByRole('dialog', { name: 'Titolo inventato' });
 
@@ -813,10 +826,11 @@ describe('«Le mie schede», proposing and withdrawing', () => {
     get.mockResolvedValue({ ...proposed, approvazioni: 0, rilievi: [] });
     list.mockClear();
     await user.click(screen.getByRole('checkbox', { name: 'Conferma inventata' }));
+    await user.click(screen.getByRole('checkbox', { name: 'La scheda non contiene dati personali di clienti o di terzi' }));
     await user.click(screen.getByRole('button', { name: 'Azione inventata' }));
 
     expect(await screen.findByText('Scheda proposta alla comunità')).toBeInTheDocument();
-    expect(propose).toHaveBeenLastCalledWith('d1', 't1');
+    expect(propose).toHaveBeenLastCalledWith('d1', true, 't1');
     expect(invalidateArticleCards).toHaveBeenCalled();
     await waitFor(() => expect(list).toHaveBeenCalled());
     // The detail now follows the proposed card: Ritira, no more Modifica.

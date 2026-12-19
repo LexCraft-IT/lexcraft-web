@@ -85,13 +85,14 @@ export const studiaService = {
   },
 
   /**
-   * Proposes a draft to the community. A 409 that carries `richiedeTesto` is not a failure: the
-   * server wants the current notice accepted first, and sends it. Pass the accepted version's id to
-   * propose under it. 404, and a 409 without a notice (no longer a draft), reject as they come.
+   * Proposes a draft to the community. The server wants `senzaDatiPersonali: true` on every proposal (the author's tick:
+   * «La scheda non contiene dati personali di clienti o di terzi»; 400 without it). A 409 that carries `richiedeTesto`
+   * is not a failure: the server wants the current notice accepted first, and sends it. Pass the accepted version's id
+   * to propose under it. 404, and a 409 without a notice (no longer a draft), reject as they come.
    */
-  async propose(id: string, accettoTestoId?: string): Promise<EsitoProposta> {
+  async propose(id: string, senzaDatiPersonali: true, accettoTestoId?: string): Promise<EsitoProposta> {
     try {
-      const response = await apiClient.post(`/lingo/cards/${encodeURIComponent(id)}/proponi`, accettoTestoId ? { accettoTestoId } : {});
+      const response = await apiClient.post(`/lingo/cards/${encodeURIComponent(id)}/proponi`, accettoTestoId ? { senzaDatiPersonali, accettoTestoId } : { senzaDatiPersonali });
       return response.data;
     } catch (error) {
       const rejection = error as ApiRejection;

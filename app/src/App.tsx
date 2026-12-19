@@ -80,6 +80,9 @@ const ValidationPage = lazy(() =>
 const MyCardsView = lazy(() =>
   import('./components/features/studia/MyCardsView').then(m => ({ default: m.MyCardsView })),
 );
+const CommunityView = lazy(() =>
+  import('./components/features/studia/CommunityView').then(m => ({ default: m.CommunityView })),
+);
 const ValidationQueueView = lazy(() =>
   import('./components/features/studia/ValidationQueueView').then(m => ({ default: m.ValidationQueueView })),
 );
@@ -367,6 +370,8 @@ function App() {
               {/* The simulation of the written test on a trace, in the lesson's frame. */}
               <Route path="tracce/:id/simulazione" element={<Suspense fallback={<LessonLoading />}><SimulationPage /></Suspense>} />
               <Route path="progressi" element={<ProgressPage />} />
+              <Route path="comunita" element={<CommunityView />} />
+              <Route path="comunita/:id" element={<CommunityView />} />
               <Route path="schede" element={<MyCardsView />} />
               <Route path="schede/:id" element={<MyCardsView />} />
               <Route path="valida" element={<ValidationQueueView />} />
