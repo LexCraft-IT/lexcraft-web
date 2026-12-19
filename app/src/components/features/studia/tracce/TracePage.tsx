@@ -56,6 +56,8 @@ function Trace({ id }: { id: string }) {
   }
 
   const { condizioni, origine } = trace;
+  // The collection's page, when it is a web address: anything else is not drawn as a link.
+  const raccoltaUrl = origine.raccolta && /^https?:\/\//i.test(origine.raccolta.url) ? origine.raccolta.url : null;
   return (
     <div className="grid grid-cols-1 gap-6 pb-8">
       {/* Opened by its address there is nothing behind: the list. */}
@@ -72,8 +74,8 @@ function Trace({ id }: { id: string }) {
           </p>
           <p className={cn('text-sm', MUTED_TEXT)}>
             Fonte:{' '}
-            {origine.raccolta && !origine.avviso ? (
-              <a href={origine.raccolta.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+            {raccoltaUrl && !origine.avviso ? (
+              <a href={raccoltaUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
                 {origine.etichetta}
               </a>
             ) : (
@@ -87,9 +89,13 @@ function Trace({ id }: { id: string }) {
             {origine.raccolta && (
               <>
                 {' '}Preso da{' '}
-                <a href={origine.raccolta.url} target="_blank" rel="noopener noreferrer" className="font-medium underline underline-offset-2">
-                  {origine.raccolta.nome ?? 'la raccolta'}
-                </a>
+                {raccoltaUrl ? (
+                  <a href={raccoltaUrl} target="_blank" rel="noopener noreferrer" className="font-medium underline underline-offset-2">
+                    {origine.raccolta.nome ?? 'la raccolta'}
+                  </a>
+                ) : (
+                  (origine.raccolta.nome ?? 'una raccolta')
+                )}
                 .
               </>
             )}

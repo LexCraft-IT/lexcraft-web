@@ -144,6 +144,12 @@ describe('a trace', () => {
     expect(link).toHaveAttribute('href', 'https://example.test/raccolta');
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   });
+  it('never draws a collection’s address that is not a web page as a link', async () => {
+    vi.mocked(tracceService.get).mockResolvedValueOnce(trace({ origine: { ...fromThirdParty, raccolta: { nome: '[PROVA] Raccolta', url: 'javascript:alert(1)' } } }));
+    renderAt('/learn/tracce/t1');
+    expect(await screen.findByText(/Preso da \[PROVA\] Raccolta\./)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: '[PROVA] Raccolta' })).toBeNull();
+  });
   it('links the Ministry’s collection from the source of an official text', async () => {
     vi.mocked(tracceService.get).mockResolvedValueOnce(
       trace({ origine: { ...trace().origine, raccolta: { nome: null, url: 'https://example.test/ministero' }, avviso: null } }),
