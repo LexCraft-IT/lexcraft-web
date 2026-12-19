@@ -262,6 +262,7 @@ function App() {
           {/* The Community's moderation: the page asks the server, which answers its moderators alone. */}
           <Route path="forum/moderazione" element={<ForumModerationPage />} />
           <Route path="forum/moderazione/profili" element={<ForumModerationPage area="profiles" />} />
+          <Route path="forum/moderazione/schede" element={<ForumModerationPage area="cards" />} />
           {/* The Forum's profile, behind the server's switch `forum_identity`: off, both go back to the Community. */}
           <Route path="forum/profilo" element={<ForumProfilePage />} />
           <Route path="forum/profili/:profileId" element={<ForumPublicProfilePage />} />

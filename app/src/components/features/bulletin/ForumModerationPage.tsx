@@ -14,6 +14,7 @@ import { buttonClassName } from '../../ui/buttonStyles';
 import { OnlineSectionNote } from '../../ui/OnlineSectionNote';
 import { SegmentedTabPanel, SegmentedTabs } from '../../ui/SegmentedTabs';
 import { AppealsQueue } from './AppealsQueue';
+import { CardReportsQueue } from './CardReportsQueue';
 import { ProfileGate } from './ProfileGate';
 import { ProfileReportsQueue } from './ProfileReportsQueue';
 import { ReportedItem } from './ReportedItem';
@@ -41,8 +42,23 @@ type Trouble = 'failed' | 'forbidden' | 'online';
  * contribution, and the moderator's decision on each. Who may moderate is the server's answer alone: anyone else who
  * opens the address reads that the page is the moderators'.
  */
-export function ForumModerationPage({ area = 'contributions' }: { area?: 'contributions' | 'profiles' }) {
+export function ForumModerationPage({ area = 'contributions' }: { area?: 'contributions' | 'profiles' | 'cards' }) {
+  if (area === 'cards') return <CardsArea />;
   return area === 'profiles' ? <ProfilesArea /> : <ContributionsArea />;
+}
+
+/** «Schede di Learn» (`/forum/moderazione/schede`): the community's cards that were reported, the moderators' as the rest. */
+function CardsArea() {
+  return (
+    <PageFrame
+      title={MODERATION_PAGE}
+      kicker="forum"
+      line="Le segnalazioni sulle schede di Learn"
+      action={<Link to={MODERATION_PATH} className={buttonClassName('secondary')}>Discussioni e commenti</Link>}
+    >
+      <CardReportsQueue />
+    </PageFrame>
+  );
 }
 
 /** «Segnalazioni sui profili» (`/forum/moderazione/profili`), while the profiles are on. */
@@ -141,7 +157,12 @@ function ContributionsArea() {
       title={MODERATION_PAGE}
       kicker="forum"
       line="Le segnalazioni su discussioni, risposte e commenti"
-      action={isAdmin && profilesOn ? <Link to={`${MODERATION_PATH}/profili`} className={buttonClassName('secondary')}>Segnalazioni sui profili</Link> : undefined}
+      action={(
+        <div className="flex flex-wrap gap-2">
+          <Link to={`${MODERATION_PATH}/schede`} className={buttonClassName('secondary')}>Schede di Learn</Link>
+          {isAdmin && profilesOn && <Link to={`${MODERATION_PATH}/profili`} className={buttonClassName('secondary')}>Segnalazioni sui profili</Link>}
+        </div>
+      )}
     >
       <SegmentedTabs
         label="Moderazione"
