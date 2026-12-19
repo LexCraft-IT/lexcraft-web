@@ -1,5 +1,5 @@
 import { apiClient } from './api';
-import type { PaginaTracce, Traccia, TracciaInLista } from '../types/tracce';
+import type { ElencoTracce, PaginaTracce, SessioneSenzaScritto, Traccia, TracciaInLista } from '../types/tracce';
 
 const TRACCE = '/lingo/simulazioni/tracce';
 /** The server's largest page. */
@@ -11,12 +11,14 @@ const PAGE = 100;
  */
 export const tracceService = {
   /** The whole bank, page after page: the list filters and searches it in the browser. */
-  async list(): Promise<TracciaInLista[]> {
+  async list(): Promise<ElencoTracce> {
     const all: TracciaInLista[] = [];
+    let senzaScritto: SessioneSenzaScritto[] = [];
     for (;;) {
       const { data } = await apiClient.get<PaginaTracce>(TRACCE, { params: { limit: PAGE, offset: all.length } });
       all.push(...data.items);
-      if (data.items.length === 0 || all.length >= data.total) return all;
+      senzaScritto = data.sessioniSenzaScritto ?? senzaScritto;
+      if (data.items.length === 0 || all.length >= data.total) return { tracce: all, sessioniSenzaScritto: senzaScritto };
     }
   },
 

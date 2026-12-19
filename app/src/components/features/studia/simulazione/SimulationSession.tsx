@@ -200,6 +200,7 @@ ${text}
         <p className={cn('text-sm', MUTED_TEXT)}>
           {trace.origine.etichetta}
           {trace.origine.daAttualizzare ? ' · da attualizzare al diritto vigente' : ''}
+          {trace.origine.avviso ? ` · ${trace.origine.avviso.charAt(0).toLowerCase()}${trace.origine.avviso.slice(1)}` : ''}
         </p>
       </div>
       <p data-testid="simulazione-traccia" className={LEGAL_TEXT}>{trace.testoTraccia}</p>

@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ChevronRight, Search } from 'lucide-react';
 import { cn } from '../../../../lib/utils';
 import { tracceService } from '../../../../services/tracceService';
-import type { TracciaInLista } from '../../../../types/tracce';
+import type { SessioneSenzaScritto, TracciaInLista } from '../../../../types/tracce';
 import { Button } from '../../../ui/Button';
 import { EmptyState } from '../../../ui/EmptyState';
 import { Input } from '../../../ui/Input';
@@ -50,7 +50,8 @@ function TracesList() {
     );
   const clear = () => setParams({}, { replace: true });
 
-  const traces = list.data;
+  const traces = list.data?.tracce ?? null;
+  const senzaScritto = list.data?.sessioniSenzaScritto ?? [];
   const shown = traces ? filterTraces(traces, filters) : [];
   const subjects = traces ? [...new Set(traces.map((trace) => trace.materia))].sort((a, b) => MATERIA_LABEL[a].localeCompare(MATERIA_LABEL[b], 'it')) : [];
 
@@ -103,13 +104,14 @@ function TracesList() {
             </Select>
             <Select aria-label="Sessione" value={filters.anno} onChange={(event) => set('anno', event.target.value)}>
               <option value="">Tutte le sessioni</option>
-              {sessionsOf(traces).map((year) => (
-                <option key={year} value={String(year)}>
-                  Sessione {year}
+              {sessionsOf(traces, senzaScritto).map(({ sessione, nota }) => (
+                <option key={sessione} value={String(sessione)} disabled={nota !== null}>
+                  {nota === null ? `Sessione ${sessione}` : `Sessione ${sessione}: ${nota.charAt(0).toLowerCase()}${nota.slice(1)}`}
                 </option>
               ))}
             </Select>
           </div>
+          <NoWrittenTest sessions={senzaScritto} />
 
           <section aria-labelledby="tracce-elenco" className="grid grid-cols-1 gap-3">
             <h2 id="tracce-elenco" className="sr-only">
@@ -143,7 +145,23 @@ function TracesList() {
   );
 }
 
-/** One trace: title, subject, kind of test; the whole row opens it. */
+/** «Sessioni 2022, 2021 e 2020: nessuna prova scritta (orale rafforzato).» The gap is the exam's, not the bank's. */
+function NoWrittenTest({ sessions }: { sessions: SessioneSenzaScritto[] }) {
+  if (sessions.length === 0) return null;
+  const years = sessions.map((s) => String(s.sessione));
+  const named = years.length === 1 ? `Sessione ${years[0]}` : `Sessioni ${years.slice(0, -1).join(', ')} e ${years.at(-1)}`;
+  // The note is the server's; when the sessions say different things, each says its own.
+  const notes = [...new Set(sessions.map((s) => s.nota))];
+  return (
+    <p className={cn('max-w-measure text-sm', MUTED_TEXT)}>
+      {notes.length === 1
+        ? `${named}: ${notes[0].charAt(0).toLowerCase()}${notes[0].slice(1)}, quindi nessuna traccia.`
+        : sessions.map((s) => `Sessione ${s.sessione}: ${s.nota}.`).join(' ')}
+    </p>
+  );
+}
+
+/** One trace: title, subject, kind of test, and a third party's text said so; the whole row opens it. */
 function TraceRow({ trace }: { trace: TracciaInLista }) {
   return (
     <Link
@@ -160,6 +178,12 @@ function TraceRow({ trace }: { trace: TracciaInLista }) {
           <span>{MATERIA_LABEL[trace.materia]}</span>
           <span>{provaLine(trace)}</span>
         </span>
+        {trace.origine.avviso && (
+          <span className="text-sm text-amber-800 dark:text-amber-200">
+            {trace.origine.avviso}
+            {trace.origine.raccolta?.nome ? ` (${trace.origine.raccolta.nome})` : ''}
+          </span>
+        )}
       </span>
       <ChevronRight aria-hidden size={18} className="shrink-0 text-slate-400 transition-[translate] group-hover:translate-x-0.5 motion-reduce:transition-none" />
     </Link>
