@@ -4,7 +4,7 @@ import type { ReportedCard, ReportedCardBody, ReportQueueStatus, ReportReason } 
 import { getErrorMessage } from '../../../utils/errors';
 import { Button } from '../../ui/Button';
 import { Select } from '../../ui/Select';
-import { ClozeText } from '../studia/CardDetail';
+import { ClozeText } from '../studia/CardContent';
 import { StateChip } from '../studia/StateChip';
 import { FORMATO_LABEL, MATERIA_LABEL, cardTitle, formatOf, motivoNascosta, veroLabel } from '../studia/studiaLabels';
 import { Pill } from './CommunityThreadView';
