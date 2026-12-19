@@ -10,6 +10,8 @@ import { FORMATO_LABEL, MATERIA_LABEL, cardTitle, formatOf, motivoNascosta, vero
 import { Pill } from './CommunityThreadView';
 import { DecisionForm } from './DecisionForm';
 import { ForumSpace } from './ForumSpace';
+import { ONLINE_SECTION_NOTES, isOnlineSection } from '../../../services/api';
+import { OnlineSectionNote } from '../../ui/OnlineSectionNote';
 import { REPORT_REASONS, REPORT_REASON_LABEL } from './reportReasons';
 
 const STATUS: Record<ReportQueueStatus, string> = { pending: 'Da decidere', resolved: 'Accolte', dismissed: 'Archiviate' };
@@ -31,7 +33,7 @@ export function CardReportsQueue() {
   const [rows, setRows] = useState<ReportedCard[]>([]);
   const [page, setPage] = useState({ page: 1, pages: 1 });
   const [loading, setLoading] = useState(true);
-  const [trouble, setTrouble] = useState<'failed' | 'forbidden' | null>(null);
+  const [trouble, setTrouble] = useState<'failed' | 'forbidden' | 'online' | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   // Only the last read asked for is drawn.
@@ -47,7 +49,8 @@ export function CardReportsQueue() {
       setRows((prev) => (next === 1 ? answer.data : [...prev, ...answer.data.filter((one) => !prev.some((held) => held.cardId === one.cardId))]));
       setPage(answer.pagination);
     } catch (error) {
-      if (turn === asked.current) setTrouble(statusOf(error) === 403 ? 'forbidden' : 'failed');
+      // In the desktop app the moderation is an online section: said calmly, as the other areas say it.
+      if (turn === asked.current) setTrouble(isOnlineSection(error) ? 'online' : statusOf(error) === 403 ? 'forbidden' : 'failed');
     } finally {
       if (turn === asked.current) setLoading(false);
     }
@@ -72,6 +75,7 @@ export function CardReportsQueue() {
     void load(status, 1);
   };
 
+  if (trouble === 'online') return <OnlineSectionNote text={ONLINE_SECTION_NOTES.moderation} />;
   if (trouble === 'forbidden') return <p className="text-sm text-slate-700 dark:text-slate-300">Questa pagina è riservata ai moderatori del Forum.</p>;
   return (
     <section aria-labelledby="card-reports-heading" aria-busy={loading}>
@@ -110,6 +114,13 @@ const DONE: Record<Action, string> = { hide: 'Scheda nascosta.', dismiss: 'Segna
 
 /** What happens next, for whoever wrote the card and for everyone else: read before deciding. */
 function consequences(action: Action, hidden: boolean): Array<[who: string, what: string]> {
+  if (action === 'hide' && hidden) {
+    // Already hidden: accepting the new reports keeps the card as it is, with its first category.
+    return [
+      ['Chi l’ha scritta', 'non riceve niente: la scheda resta nascosta, con la categoria che ha già.'],
+      ['Gli altri', 'continuano a non vederla. Le segnalazioni risultano accolte.'],
+    ];
+  }
   if (action === 'hide') {
     return [
       ['Chi l’ha scritta', 'la vede ancora, tra le sue schede, con la scritta «Nascosta dai moderatori» e la categoria scelta qui. Non vede il motivo scritto sotto e non riceve una notifica.'],
@@ -150,13 +161,13 @@ function CardBody({ card }: { card: ReportedCardBody }) {
       <p className="mt-2 whitespace-pre-line break-words font-serif text-base leading-relaxed text-slate-800 dark:text-slate-200">{card.risposta}</p>
       {card.spiegazione && (
         <>
-          <h5 className="mt-3 text-[13px] font-semibold text-slate-900 dark:text-slate-50">Spiegazione</h5>
+          <p className="mt-3 text-[13px] font-semibold text-slate-900 dark:text-slate-50">Spiegazione</p>
           <p className="whitespace-pre-line break-words text-sm text-slate-700 dark:text-slate-300">{card.spiegazione}</p>
         </>
       )}
       {(card.sentenze ?? []).length > 0 && (
         <>
-          <h5 className="mt-3 text-[13px] font-semibold text-slate-900 dark:text-slate-50">Sentenze</h5>
+          <p className="mt-3 text-[13px] font-semibold text-slate-900 dark:text-slate-50">Sentenze</p>
           <ul className="text-sm text-slate-700 dark:text-slate-300">
             {card.sentenze!.map((decision) => <li key={decision.decisionKey} className="break-words">{decision.etichetta}</li>)}
           </ul>
@@ -188,7 +199,7 @@ function CardRow({ row, status, onDecided }: { row: ReportedCard; status: Report
       else if (action === 'dismiss') await forumModerationService.resolveCardReports(row.cardId, { action, reason });
       else await forumModerationService.showCard(row.cardId, reason);
       setAction(null);
-      onDecided(DONE[action]);
+      onDecided(action === 'hide' && hidden ? 'Segnalazioni accolte.' : DONE[action]);
     } catch (failure) {
       // Decided meanwhile by another moderator, or the card went, or is already as asked: the list says how it stands.
       if (statusOf(failure) === 404 || statusOf(failure) === 409) {
@@ -235,23 +246,25 @@ function CardRow({ row, status, onDecided }: { row: ReportedCard; status: Report
 
         <div className="mt-3 flex flex-wrap items-center gap-3">
           {status === 'pending' && card && !hidden && <Button type="button" variant="danger" onClick={() => open('hide')} aria-expanded={action === 'hide'} aria-label={`Nascondi: ${name}`}>Nascondi</Button>}
+          {/* New reports on a card already hidden: accepted (the server keeps its first category), not archived. */}
+          {status === 'pending' && card && hidden && <Button type="button" variant="secondary" onClick={() => open('hide')} aria-expanded={action === 'hide'} aria-label={`Accogli le segnalazioni: ${name}`}>Accogli</Button>}
           {status === 'pending' && <Button type="button" variant="secondary" onClick={() => open('dismiss')} aria-expanded={action === 'dismiss'} aria-label={`Archivia le segnalazioni: ${name}`}>Archivia</Button>}
           {hidden && <Button type="button" variant="secondary" onClick={() => open('show')} aria-expanded={action === 'show'} aria-label={`Mostra di nuovo: ${name}`}>Mostra di nuovo</Button>}
         </div>
 
-        <ForumSpace value={action} onClose={() => setAction(null)} title={(value) => TITLE[value]} className="mt-4">
+        <ForumSpace value={action} onClose={() => setAction(null)} title={(value) => (value === 'hide' && hidden ? 'Accogliere le segnalazioni?' : TITLE[value])} className="mt-4">
           {(value) => (
             <DecisionForm
               consequences={consequences(value, hidden)}
-              confirmLabel={CONFIRM[value]}
-              danger={value === 'hide'}
+              confirmLabel={value === 'hide' && hidden ? 'Accogli' : CONFIRM[value]}
+              danger={value === 'hide' && !hidden}
               reasonHelp="Resta nel registro della moderazione: lo leggono solo i moderatori e gli amministratori."
               busy={busy}
               error={error}
               onConfirm={(reason) => void decide(reason)}
               onCancel={() => setAction(null)}
             >
-              {value === 'hide' && (
+              {value === 'hide' && !hidden && (
                 <Select label="Categoria" value={category} onChange={(event) => setCategory(event.target.value as ReportReason)} disabled={busy}>
                   {REPORT_REASONS.map((key) => <option key={key} value={key}>{REPORT_REASON_LABEL[key]}</option>)}
                 </Select>

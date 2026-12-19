@@ -138,6 +138,28 @@ describe('ForumModerationPage: the reports on Learn cards', () => {
     await waitFor(() => expect(service.showCard).toHaveBeenCalledWith('k1', 'Nascosta per errore'));
   });
 
+  it('accepts new reports on a card already hidden, keeping its category, without a category to choose', async () => {
+    service.cardReports.mockResolvedValue(answer([withCard({ nascosta: { il: '2026-12-04T10:00:00.000Z', motivo: 'spam' } })]));
+    draw();
+    fireEvent.click(await screen.findByRole('button', { name: /^Accogli le segnalazioni:/ }));
+    expect(screen.queryByRole('button', { name: /^Nascondi:/ })).not.toBeInTheDocument();
+    const space = screen.getByRole('region', { name: 'Accogliere le segnalazioni?' });
+    expect(within(space).queryByLabelText('Categoria')).not.toBeInTheDocument();
+    expect(space).toHaveTextContent('resta nascosta, con la categoria che ha già');
+    fireEvent.change(within(space).getByLabelText('Motivo della decisione'), { target: { value: 'Ancora dati personali' } });
+    service.cardReports.mockResolvedValue(answer([]));
+    fireEvent.click(within(space).getByRole('button', { name: 'Accogli' }));
+    await waitFor(() => expect(service.resolveCardReports).toHaveBeenCalledWith('k1', expect.objectContaining({ action: 'hide', reason: 'Ancora dati personali' })));
+    expect(await screen.findByText('Segnalazioni accolte.')).toBeInTheDocument();
+  });
+
+  it('says calmly in the desktop app that the moderation is online', async () => {
+    service.cardReports.mockRejectedValue({ status: 503, data: { code: 'online_section' } });
+    draw();
+    expect(await screen.findByText(/sul web di LexCraft|sul web/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Impossibile caricare/)).not.toBeInTheDocument();
+  });
+
   it('offers only the filing for a card gone for good, and keeps the copies of its text', async () => {
     service.cardReports.mockResolvedValue(answer([reported({ deleted: true, card: null, materia: null })]));
     draw();
