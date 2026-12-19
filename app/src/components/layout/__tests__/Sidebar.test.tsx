@@ -164,7 +164,7 @@ describe('Sidebar — Gymnasium\'s «Percorsi»', () => {
     for (const state of ['unknown', 'off'] as const) {
       coursesSwitchStore.setState({ state });
       const { unmount } = renderSidebar('/learn/ripasso');
-      expect(studia()).toEqual(['/learn/attivita/scadenziario', '/pratiche', '/learn/ripasso', '/learn/progressi', '/learn/schede']);
+      expect(studia()).toEqual(['/learn/attivita/scadenziario', '/pratiche', '/learn/ripasso', '/learn/progressi', '/learn/comunita', '/learn/schede']);
       unmount();
     }
   });
@@ -172,14 +172,14 @@ describe('Sidebar — Gymnasium\'s «Percorsi»', () => {
   it('comes after Oggi, before Progressi, once the switch is on', () => {
     coursesSwitchStore.setState({ state: 'on' });
     renderSidebar('/learn/ripasso');
-    expect(studia()).toEqual(['/learn/attivita/scadenziario', '/pratiche', '/learn/ripasso', '/learn/percorsi', '/learn/progressi', '/learn/schede']);
+    expect(studia()).toEqual(['/learn/attivita/scadenziario', '/pratiche', '/learn/ripasso', '/learn/percorsi', '/learn/progressi', '/learn/comunita', '/learn/schede']);
     expect(screen.getByRole('link', { name: 'Percorsi' })).toBeInTheDocument();
   });
 
   it('draws the exam traces only while their own switch is on', () => {
     tracesSwitchStore.setState({ state: 'on' });
     renderSidebar('/learn/ripasso');
-    expect(studia()).toEqual(['/learn/attivita/scadenziario', '/pratiche', '/learn/ripasso', '/learn/tracce', '/learn/progressi', '/learn/schede']);
+    expect(studia()).toEqual(['/learn/attivita/scadenziario', '/pratiche', '/learn/ripasso', '/learn/tracce', '/learn/progressi', '/learn/comunita', '/learn/schede']);
     act(() => tracesSwitchStore.setState({ state: 'unknown' }));
     expect(studia()).not.toContain('/learn/tracce');
   });

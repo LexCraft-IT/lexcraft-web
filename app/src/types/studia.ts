@@ -61,6 +61,9 @@ export interface Scheda {
   /** Approvals so far. Only the card read by its id (`studiaService.get`) carries it, with `rilievi`. */
   approvazioni?: number | null;
   rilievi?: RilievoValidatore[];
+  /** The community's score (the sum of the votes) and the reports still open: only the validators' queue carries them. */
+  punteggio?: number;
+  segnalazioniAperte?: number;
   /**
    * The day of the next review, 'YYYY-MM-DD' in Rome; null when the user has never reviewed the card or it can no longer be reviewed.
    * Carried by the list (`/lingo/cards`); absent where the card is read some other way.

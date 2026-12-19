@@ -29,6 +29,8 @@ function at(path: string) {
           <Route path="ripasso" element={<p>oggi</p>} />
           <Route path="ripasso/sessione" element={<p>sessione</p>} />
           <Route path="progressi" element={<p>progressi</p>} />
+          <Route path="comunita" element={<p>comunita</p>} />
+          <Route path="comunita/:id" element={<p>scheda comunita</p>} />
           <Route path="schede" element={<p>vista</p>} />
           <Route path="schede/:id" element={<p>scheda</p>} />
           <Route path="valida" element={<p>coda</p>} />
@@ -83,6 +85,8 @@ describe('StudiaPage', () => {
   it.each([
     ['/learn/ripasso', 'Oggi'],
     ['/learn/progressi', 'Progressi'],
+    ['/learn/comunita', 'Schede della comunità'],
+    ['/learn/comunita/k1', 'Schede della comunità'],
     ['/learn/schede', 'Le mie schede'],
     ['/learn/schede/k1', 'Le mie schede'],
     ['/learn/valida', 'Da validare'],
@@ -184,7 +188,7 @@ describe('StudiaPage', () => {
     expect(gear).toHaveFocus();
   });
 
-  it.each(['/learn/ripasso', '/learn/progressi', '/learn/schede', '/learn/valida'])('draws %s in the sections\' frame, the layout\'s full width with nothing narrower (G6, W2)', (path) => {
+  it.each(['/learn/ripasso', '/learn/progressi', '/learn/comunita', '/learn/schede', '/learn/valida'])('draws %s in the sections\' frame, the layout\'s full width with nothing narrower (G6, W2)', (path) => {
     const { container } = at(path);
     const page = container.firstElementChild as HTMLElement;
     expect(page.className).not.toMatch(/\bmax-w-|\bmx-auto\b/);
@@ -206,7 +210,7 @@ describe('StudiaPage', () => {
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
   });
 
-  it.each(['/learn/ripasso', '/learn/progressi', '/learn/schede', '/learn/schede/k1', '/learn/ripasso/sessione'])('leaves %s alone: «Oggi» and «Progressi» draw their own summary, «Le mie schede» none (G8), the session is a lesson', (path) => {
+  it.each(['/learn/ripasso', '/learn/progressi', '/learn/comunita', '/learn/schede', '/learn/schede/k1', '/learn/ripasso/sessione'])('leaves %s alone: «Oggi» and «Progressi» draw their own summary, «Le mie schede» none (G8), the session is a lesson', (path) => {
     at(path);
     expect(screen.queryByRole('button', { name: 'Impostazioni dello studio' })).toBeNull();
   });

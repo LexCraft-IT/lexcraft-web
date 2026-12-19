@@ -75,22 +75,23 @@ describe('studiaService', () => {
 
   it('proposes a card, with the accepted version when there is one', async () => {
     post.mockResolvedValue({ data: { id: 'k1', stato: 'PROPOSTA_COMMUNITY' } });
-    expect(await studiaService.propose('k1')).toEqual({ id: 'k1', stato: 'PROPOSTA_COMMUNITY' });
-    expect(post).toHaveBeenLastCalledWith('/lingo/cards/k1/proponi', {});
-    await studiaService.propose('k1', 't1');
-    expect(post).toHaveBeenLastCalledWith('/lingo/cards/k1/proponi', { accettoTestoId: 't1' });
+    expect(await studiaService.propose('k1', true)).toEqual({ id: 'k1', stato: 'PROPOSTA_COMMUNITY' });
+    // The author's tick travels on every proposal; the notice's version only when it was accepted just now.
+    expect(post).toHaveBeenLastCalledWith('/lingo/cards/k1/proponi', { senzaDatiPersonali: true });
+    await studiaService.propose('k1', true, 't1');
+    expect(post).toHaveBeenLastCalledWith('/lingo/cards/k1/proponi', { senzaDatiPersonali: true, accettoTestoId: 't1' });
   });
 
   it('hands back the notice a 409 asks to accept, and lets every other rejection through', async () => {
     const notice = { id: 't2', chiave: 'PROPOSTA_SCHEDA', versione: 2, titolo: 'T', corpo: 'C', conferma: 'K', azione: 'A' };
     post.mockRejectedValueOnce({ status: 409, data: { richiedeTesto: notice } });
-    expect(await studiaService.propose('k1')).toEqual({ richiedeTesto: notice });
+    expect(await studiaService.propose('k1', true)).toEqual({ richiedeTesto: notice });
     const notDraft = { status: 409, data: { detail: 'not a draft' } };
     post.mockRejectedValueOnce(notDraft);
-    await expect(studiaService.propose('k1')).rejects.toBe(notDraft);
+    await expect(studiaService.propose('k1', true)).rejects.toBe(notDraft);
     const gone = { status: 404 };
     post.mockRejectedValueOnce(gone);
-    await expect(studiaService.propose('k1')).rejects.toBe(gone);
+    await expect(studiaService.propose('k1', true)).rejects.toBe(gone);
   });
 
   it('withdraws a proposal and returns the card', async () => {
