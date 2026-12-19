@@ -443,6 +443,8 @@ html main > section.section:not(.hero) > .wrap > .fill { flex: none; }
 html main > section.statement#motto { padding: calc(var(--sez-y) * 1.25) 0; }
 /* la sezione delle Pratiche resta fissata mentre si scorre (pinned-chapters): il riquadro non ha più vuoti sopra e sotto */
 html main #app[data-moment].is-live > .mo-pc__grid { align-content: center; }
+/* tra 640 e 1279 px la sezione è una colonna flex e il suo .wrap cresce fino a riempirla (system.css): il riquadro fissato resta alto una finestra, lo scorrimento lo dà l'altezza della sezione */
+html main #app[data-moment].is-live > .mo-pc__grid { flex: none; }
 @media (max-width: 1023px) { :root { --sez-y: 72px; } }
 @media (max-width: 639px) { :root { --sez-y: 64px; } html main > section.statement#motto { padding: 80px 0; } }
 
