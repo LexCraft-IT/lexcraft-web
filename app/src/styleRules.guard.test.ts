@@ -125,6 +125,7 @@ const PILLS: Record<string, number> = {
   'components/features/studia/ArticleCardsPeek.tsx': 1,
   'components/features/studia/CardForm.tsx': 2,
   'components/features/studia/CardGroups.tsx': 2,
+  'components/features/studia/CommunityCards.tsx': 1,
   'components/features/studia/LessonFrame.tsx': 1,
   'components/features/studia/ReviewSession.tsx': 2,
   'components/features/studia/corsi/CoursePage.tsx': 1,

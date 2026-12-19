@@ -72,6 +72,34 @@ afterEach(() => {
   setDesktop(false);
 });
 
+describe('«Da validare», the community\'s side of a card', () => {
+  it('shows the score and, when there are some, the open reports beside the card', async () => {
+    queue.mockResolvedValue({ cards: [card('c1', { punteggio: 7, segnalazioniAperte: 3 }), card('c2', { punteggio: 0, segnalazioniAperte: 0 })] });
+    render(<ValidationQueueView />);
+    await screen.findByText('Domanda c1?');
+    expect(screen.getByText(/Punteggio:/)).toHaveTextContent('Punteggio: 7');
+    expect(screen.getByText('3 segnalazioni aperte')).toBeInTheDocument();
+  });
+
+  it('says one report in the singular, and no report at all when none is open', async () => {
+    queue.mockResolvedValue({ cards: [card('c1', { punteggio: -2, segnalazioniAperte: 1 }), card('c2', { punteggio: 4, segnalazioniAperte: 0 })] });
+    render(<ValidationQueueView />);
+    await screen.findByText('Domanda c1?');
+    expect(screen.getByText('1 segnalazione aperta')).toBeInTheDocument();
+    expect(screen.getByText(/Punteggio:/)).toHaveTextContent('Punteggio: -2');
+    await userEvent.setup().click(screen.getByRole('button', { name: /Approvata/ }));
+    await screen.findByText('Domanda c2?');
+    expect(screen.queryByText(/segnalazion/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Punteggio:/)).toHaveTextContent('Punteggio: 4');
+  });
+
+  it('draws no score line for a card the server sent none for', async () => {
+    render(<ValidationQueueView />);
+    await screen.findByText('Domanda c1?');
+    expect(screen.queryByText(/Punteggio:/)).not.toBeInTheDocument();
+  });
+});
+
 describe('«Da validare», the card and its article', () => {
   it('shows the first card with its anchors and the primary article beside it', async () => {
     const second = card('c1', {
