@@ -12,9 +12,11 @@ import { cn } from '../../../lib/utils';
 import { invalidateArticleCards } from '../../../utils/articleCardsCache';
 import { citeNorm, normFromUrn } from '../../../utils/sources';
 import type { NormaVisitata } from '../../../types';
-import type { EsitoAncoraRifiutata, Materia, Scheda, SchedaInput, TipoScheda } from '../../../types/studia';
+import type { EsitoAncoraRifiutata, FormatoScheda, Materia, Scheda, SchedaInput, TipoScheda } from '../../../types/studia';
 import { inferMateria } from './inferMateria';
-import { MATERIA_LABEL, TIPO_LABEL } from './studiaLabels';
+import { clozePieces, fillCloze, parseCloze } from './cloze';
+import { FOCUS_RING, MUTED_TEXT } from './progress/tokens';
+import { FORMATO_LABEL, MATERIA_LABEL, TIPO_LABEL, formatOf } from './studiaLabels';
 
 /**
  * What the form opens on: an article of the reader (with the words selected, the heading), no article at all
@@ -36,7 +38,13 @@ export interface CardFormProps {
 /** The server schema's limits (`apps/server/src/schemas/lingo/card.ts`): the form refuses what the server would. */
 const LIMITS = { istituto: 200, domanda: 2_000, risposta: 4_000, spiegazione: 8_000 } as const;
 const MAX_ANCHORS = 10;
+const MAX_DECISIONS = 5;
 const MAX_REFERENCE = 200;
+const FORMATS = Object.keys(FORMATO_LABEL) as FormatoScheda[];
+
+/** What the question and the answer are called in each format: a true/false card states, and says why after the answer. */
+const DOMANDA_LABEL: Record<FormatoScheda, string> = { DOMANDA_RISPOSTA: 'Domanda', VERO_FALSO: 'Affermazione', COMPLETAMENTO: 'Testo con le lacune' };
+const RISPOSTA_LABEL: Record<FormatoScheda, string> = { DOMANDA_RISPOSTA: 'Risposta', VERO_FALSO: 'Perché', COMPLETAMENTO: 'Risposta (facoltativa)' };
 
 
 interface AnchorChip {
@@ -49,7 +57,7 @@ interface AnchorChip {
   detail?: string;
 }
 
-type Field = 'materia' | 'istituto' | 'domanda' | 'risposta' | 'spiegazione' | 'ancore';
+type Field = 'materia' | 'istituto' | 'domanda' | 'risposta' | 'spiegazione' | 'ancore' | 'vero';
 type Errors = Partial<Record<Field, string>>;
 
 const foldReference = (reference: string): string => reference.trim().toLowerCase().split(/\s+/).join(' ');
@@ -58,6 +66,21 @@ const foldReference = (reference: string): string => reference.trim().toLowerCas
 function referenceOf(urn: string): string {
   const norm = normFromUrn(urn);
   return norm?.numero_articolo ? citeNorm(norm) : urn;
+}
+
+/** The decisions of a card as chips: the stored citation is a reference the server reads again. */
+function initialDecisions(mode: CardFormMode): AnchorChip[] {
+  if (mode.kind === 'create') return [];
+  return (mode.card.sentenze ?? []).map((d, i) => ({ key: `stored-d${i}`, riferimento: d.etichetta, principale: false, fixed: false }));
+}
+
+/** The reference a refusal of a decision names: the server writes «Sentenza «…»: reason». */
+function refusedDecision(detail: string): { reference: string; reason: string } | null {
+  const head = 'Sentenza «';
+  if (!detail.startsWith(head)) return null;
+  const end = detail.indexOf('»: ', head.length);
+  if (end === -1) return null;
+  return { reference: detail.slice(head.length, end), reason: detail.slice(end + 3) };
 }
 
 function initialAnchors(mode: CardFormMode): AnchorChip[] {
@@ -101,6 +124,92 @@ function failureMessage(error: unknown, editing: boolean): string {
   if (editing && status === 404) return 'La scheda non esiste più: chiudi questa finestra e riapri l’elenco.';
   if (editing && status === 409) return 'La scheda non è più una bozza: non si può modificare.';
   return 'La scheda non è stata salvata: controlla la connessione e riprova.';
+}
+
+interface ChipListProps {
+  /** The list's name, for a screen reader (the heading's id). */
+  labelledBy: string;
+  chips: AnchorChip[];
+  onRemove: (key: string) => void;
+  /** «Togli l’ancora art. 1 c.c.»: the cross's name. */
+  removeLabel: (chip: AnchorChip) => string;
+  /** Says which chip is the principal one (anchors only). */
+  showPrincipal?: boolean;
+}
+
+/** The references of a card as chips, each with the server's refusal under it when it could not verify it. */
+function ChipList({ labelledBy, chips, onRemove, removeLabel, showPrincipal = false }: ChipListProps) {
+  return (
+    <ul aria-labelledby={labelledBy} className="flex flex-col gap-2">
+      {chips.map((chip) => (
+        <li key={chip.key}>
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={cn(
+                'inline-flex max-w-full items-center gap-1 rounded-full border py-1 pl-3 text-sm text-slate-800 dark:text-slate-100',
+                chip.fixed ? 'pr-3' : 'pr-1',
+                chip.detail
+                  ? 'border-red-300 bg-red-50 dark:border-red-700 dark:bg-red-900/10'
+                  : 'border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800/60',
+              )}
+            >
+              <span className="min-w-0 break-words">{chip.riferimento}</span>
+              {!chip.fixed && (
+                // bare-button: the cross inside a reference's chip, round as the chip.
+                <button
+                  type="button"
+                  onClick={() => onRemove(chip.key)}
+                  aria-label={removeLabel(chip)}
+                  className={cn(
+                    'inline-flex shrink-0 items-center justify-center rounded-full text-slate-400 hover:bg-slate-200 hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-slate-200',
+                    'min-h-[44px] min-w-[44px] md:min-h-7 md:min-w-7',
+                    'focus:outline-none ',
+                  )}
+                >
+                  <X size={14} aria-hidden="true" />
+                </button>
+              )}
+            </span>
+            {showPrincipal && chip.principale && <span className="text-xs text-slate-500 dark:text-slate-400">principale</span>}
+          </div>
+          {chip.detail && <p className="mt-1 ml-1 text-xs font-medium text-red-500 dark:text-red-400">{chip.detail}</p>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * What a fill-in-the-blank card's author needs under the text: how a gap is written, and the text as the learner will
+ * see it, each gap as a blank (never its words). Lenient while typing: a gap not yet closed stays as written.
+ */
+function ClozeHelp({ text }: { text: string }) {
+  const pieces = clozePieces(text);
+  const gaps = pieces.filter((piece) => piece.kind === 'gap').length;
+  return (
+    <div className="space-y-2">
+      <p className={cn('text-xs', MUTED_TEXT)}>
+        Scrivi ogni parola da completare tra doppie parentesi quadre: [[parola]]. Se più parole vanno bene, separale con una barra: [[parola|alternativa]]. Da 1 a 5 lacune.
+      </p>
+      {gaps > 0 && (
+        <div className="rounded-md border border-dashed border-slate-300 p-3 dark:border-slate-600">
+          <p className="mb-1 text-xs font-semibold text-slate-700 dark:text-slate-200">Anteprima</p>
+          <p data-testid="cloze-preview" className="whitespace-pre-line break-words font-serif text-base leading-[1.7] text-slate-900 dark:text-slate-50">
+            {pieces.map((piece, i) =>
+              piece.kind === 'text' ? (
+                <span key={i}>{piece.text}</span>
+              ) : (
+                <span key={i} className="mx-1 inline-block min-w-16 border-b-2 border-slate-400 align-baseline dark:border-slate-500">
+                  <span className="sr-only">lacuna {piece.index + 1}</span>
+                  <span aria-hidden>&nbsp;</span>
+                </span>
+              ),
+            )}
+          </p>
+        </div>
+      )}
+    </div>
+  );
 }
 
 interface TextareaFieldProps {
@@ -151,10 +260,22 @@ export function CardForm({ mode, onSaved, onCancel, initialFocusRef }: CardFormP
   const [istituto, setIstituto] = useState(() => (mode.kind === 'edit' ? mode.card.istituto : mode.suggestedIstituto ?? ''));
   const [tipo, setTipo] = useState<TipoScheda>(() => (mode.kind === 'edit' ? mode.card.tipo : 'ISTITUTO_DEFINIZIONE'));
   const [domanda, setDomanda] = useState(() => (mode.kind === 'edit' ? mode.card.domanda : ''));
-  const [risposta, setRisposta] = useState(() => (mode.kind === 'edit' ? mode.card.risposta : mode.passage ?? ''));
+  // A fill-in-the-blank card whose answer the server wrote from its gaps opens with the field empty: sent back, the old
+  // text would stay the answer even after the gaps change; left empty, the server writes it again.
+  const [risposta, setRisposta] = useState(() => {
+    if (mode.kind !== 'edit') return mode.passage ?? '';
+    const parsed = formatOf(mode.card) === 'COMPLETAMENTO' ? parseCloze(mode.card.domanda) : null;
+    return parsed?.ok && mode.card.risposta === fillCloze(parsed.cloze) ? '' : mode.card.risposta;
+  });
   const [spiegazione, setSpiegazione] = useState(() => (mode.kind === 'edit' ? mode.card.spiegazione ?? '' : ''));
+  const [formato, setFormato] = useState<FormatoScheda>(() => (mode.kind === 'edit' ? formatOf(mode.card) : 'DOMANDA_RISPOSTA'));
+  // A true/false card says whether it is true; nothing is chosen for the person.
+  const [vero, setVero] = useState<boolean | null>(() => (mode.kind === 'edit' && typeof mode.card.vero === 'boolean' ? mode.card.vero : null));
   const [anchors, setAnchors] = useState<AnchorChip[]>(() => initialAnchors(mode));
-  // With no anchor to start from, the reference field stands open: the article is the first thing a card needs.
+  const [decisions, setDecisions] = useState<AnchorChip[]>(() => initialDecisions(mode));
+  const [pendingDecision, setPendingDecision] = useState('');
+  const [pendingDecisionError, setPendingDecisionError] = useState<string | null>(null);
+  // With no anchor to start from, the reference field stands open: an article is what most cards rest on (not required: a card may be about an institute alone).
   const [adding, setAdding] = useState(() => anchors.length === 0);
   // Open from the start, the field leaves the focus to the first field; opened by «+ Ancora», it takes it.
   const [fieldTakesFocus, setFieldTakesFocus] = useState(() => anchors.length > 0);
@@ -224,6 +345,29 @@ export function CardForm({ mode, onSaved, onCancel, initialFocusRef }: CardFormP
     setPendingError(null);
   };
 
+  /** The decisions with `reference` added, or as they were with the reason. */
+  const withDecision = (list: AnchorChip[], reference: string): { list: AnchorChip[]; problem?: string; duplicate?: boolean } => {
+    const text = reference.trim();
+    if (!text) return { list };
+    if (text.length > MAX_REFERENCE) return { list, problem: `Il riferimento supera i ${MAX_REFERENCE} caratteri` };
+    if (list.some((d) => foldReference(d.riferimento) === foldReference(text))) return { list, problem: 'Questa sentenza c’è già', duplicate: true };
+    if (list.length >= MAX_DECISIONS) return { list, problem: `Al massimo ${MAX_DECISIONS} sentenze per scheda` };
+    return { list: [...list, { key: `added-d${addedKeys.current++}`, riferimento: text, principale: false, fixed: false }] };
+  };
+
+  const addPendingDecision = () => {
+    const next = withDecision(decisions, pendingDecision);
+    if (next.problem) {
+      setPendingDecisionError(next.problem);
+      return;
+    }
+    setDecisions(next.list);
+    setPendingDecision('');
+    setPendingDecisionError(null);
+  };
+
+  const removeDecision = (key: string) => setDecisions((list) => list.filter((d) => d.key !== key));
+
   const removeAnchor = (key: string) => {
     setAnchors((list) => {
       const rest = list.filter((a) => a.key !== key);
@@ -233,18 +377,28 @@ export function CardForm({ mode, onSaved, onCancel, initialFocusRef }: CardFormP
     setErrors((e) => ({ ...e, ancore: undefined }));
   };
 
-  const validate = (list: AnchorChip[]): Errors => {
+  const validate = (): Errors => {
     const found: Errors = {};
     if (!materia) found.materia = 'Scegli la materia';
     const trimmed = { istituto: istituto.trim(), domanda: domanda.trim(), risposta: risposta.trim(), spiegazione: spiegazione.trim() };
     if (!trimmed.istituto) found.istituto = 'Scrivi l’istituto';
     else found.istituto = exceeds(trimmed.istituto.length, LIMITS.istituto, 'L’istituto') ?? undefined;
-    if (!trimmed.domanda) found.domanda = 'Scrivi la domanda';
-    else found.domanda = exceeds(trimmed.domanda.length, LIMITS.domanda, 'La domanda') ?? undefined;
-    if (!trimmed.risposta) found.risposta = 'Scrivi la risposta';
-    else found.risposta = exceeds(trimmed.risposta.length, LIMITS.risposta, 'La risposta') ?? undefined;
+    if (!trimmed.domanda) found.domanda = formato === 'VERO_FALSO' ? 'Scrivi l’affermazione' : formato === 'COMPLETAMENTO' ? 'Scrivi il testo' : 'Scrivi la domanda';
+    else found.domanda = exceeds(trimmed.domanda.length, LIMITS.domanda, formato === 'DOMANDA_RISPOSTA' ? 'La domanda' : 'Il testo') ?? undefined;
+    if (formato === 'COMPLETAMENTO') {
+      // The gaps are the question: the same rules the server checks, said in its words.
+      if (trimmed.domanda && !found.domanda) {
+        const cloze = parseCloze(trimmed.domanda);
+        if (!cloze.ok) found.domanda = cloze.error;
+      }
+      if (trimmed.risposta) found.risposta = exceeds(trimmed.risposta.length, LIMITS.risposta, 'La risposta') ?? undefined;
+    } else if (!trimmed.risposta) {
+      found.risposta = formato === 'VERO_FALSO' ? 'Scrivi perché' : 'Scrivi la risposta';
+    } else {
+      found.risposta = exceeds(trimmed.risposta.length, LIMITS.risposta, formato === 'VERO_FALSO' ? 'La spiegazione del perché' : 'La risposta') ?? undefined;
+    }
+    if (formato === 'VERO_FALSO' && vero === null) found.vero = 'Scegli se l’affermazione è vera o falsa';
     found.spiegazione = exceeds(trimmed.spiegazione.length, LIMITS.spiegazione, 'La spiegazione') ?? undefined;
-    if (list.length === 0) found.ancore = 'Aggiungi almeno un’ancora';
     return Object.fromEntries(Object.entries(found).filter(([, message]) => message)) as Errors;
   };
 
@@ -264,6 +418,16 @@ export function CardForm({ mode, onSaved, onCancel, initialFocusRef }: CardFormP
     setFormError(unplaced.length > 0 ? `${head} ${unplaced.join(' ')}` : head);
   };
 
+  /** A refusal that names a decision: the reason goes on its chip; true when it did. */
+  const markRefusedDecision = (list: AnchorChip[], detail: string): boolean => {
+    const refused = refusedDecision(detail);
+    const chip = refused && list.find((d) => d.riferimento.trim() === refused.reference.trim());
+    if (!refused || !chip) return false;
+    setDecisions(list.map((d) => ({ ...d, detail: d.key === chip.key ? refused.reason : undefined })));
+    setFormError('Controlla le sentenze segnate: correggile o toglile, poi riprova.');
+    return true;
+  };
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (busy) return;
@@ -275,12 +439,22 @@ export function CardForm({ mode, onSaved, onCancel, initialFocusRef }: CardFormP
       return;
     }
     const list = added.list.map((a) => ({ ...a, detail: undefined }));
-    const found = validate(list);
+    const addedDecision = withDecision(decisions, pendingDecision);
+    if (addedDecision.problem && !addedDecision.duplicate) {
+      setPendingDecisionError(addedDecision.problem);
+      setAttempt((n) => n + 1);
+      return;
+    }
+    const decisionList = addedDecision.list.map((d) => ({ ...d, detail: undefined }));
+    const found = validate();
     setAnchors(list);
+    setDecisions(decisionList);
     setPending('');
     setPendingError(null);
-    // With no anchor the reference field stays open: it is where the missing anchor goes, and takes the focus.
-    setAdding(list.length === 0);
+    setPendingDecision('');
+    setPendingDecisionError(null);
+    // An anchor typed and added closes its field; with none the field stays as the person left it (an anchor is not required).
+    setAdding(adding && list.length === 0);
     setErrors(found);
     setFormError(null);
     if (Object.keys(found).length > 0) {
@@ -292,10 +466,15 @@ export function CardForm({ mode, onSaved, onCancel, initialFocusRef }: CardFormP
       materia: materia as Materia,
       istituto: istituto.trim(),
       tipo,
+      // Question and answer is the server's default: it is not sent, so a card of that format goes as it always did.
+      ...(formato !== 'DOMANDA_RISPOSTA' ? { formato } : {}),
+      ...(formato === 'VERO_FALSO' && vero !== null ? { vero } : {}),
       domanda: domanda.trim(),
-      risposta: risposta.trim(),
+      // A fill-in-the-blank card may leave the answer out: the server writes the text with its gaps filled.
+      ...(risposta.trim() || formato !== 'COMPLETAMENTO' ? { risposta: risposta.trim() } : {}),
       ...(spiegazione.trim() ? { spiegazione: spiegazione.trim() } : {}),
       ancore: list.map((a) => ({ riferimento: a.riferimento.trim(), principale: a.principale })),
+      ...(decisionList.length > 0 ? { sentenze: decisionList.map((d) => ({ riferimento: d.riferimento.trim() })) } : {}),
     };
 
     setBusy(true);
@@ -303,7 +482,7 @@ export function CardForm({ mode, onSaved, onCancel, initialFocusRef }: CardFormP
       const outcome = mode.kind === 'edit' ? await studiaService.update(mode.card.id, input) : await studiaService.create(input);
       if (outcome.outcome === 'refused') {
         if (outcome.anchors && outcome.anchors.length > 0) markRefused(list, outcome.anchors);
-        else setFormError('La scheda non è stata salvata: controlla i campi e riprova.');
+        else if (!markRefusedDecision(decisionList, outcome.detail)) setFormError('La scheda non è stata salvata: controlla i campi e riprova.');
         setBusy(false);
         return;
       }
@@ -385,9 +564,71 @@ export function CardForm({ mode, onSaved, onCancel, initialFocusRef }: CardFormP
           )}
         </div>
 
+        <div className="space-y-1.5 w-full">
+          <span id={fieldId('formato')} className={LABEL}>Formato</span>
+          {desktop ? (
+            <SegmentedTabs
+              label="Formato della scheda"
+              tabs={FORMATS.map((id) => ({ id, label: FORMATO_LABEL[id] }))}
+              value={formato}
+              onChange={(next) => {
+                setFormato(next);
+                setErrors((x) => ({ ...x, domanda: undefined, risposta: undefined, vero: undefined }));
+              }}
+              size="sm"
+              tabClassName="flex-1 px-3"
+            />
+          ) : (
+            <Select
+              aria-labelledby={fieldId('formato')}
+              value={formato}
+              onChange={(e) => {
+                setFormato(e.target.value as FormatoScheda);
+                setErrors((x) => ({ ...x, domanda: undefined, risposta: undefined, vero: undefined }));
+              }}
+            >
+              {FORMATS.map((value) => (
+                <option key={value} value={value}>{FORMATO_LABEL[value]}</option>
+              ))}
+            </Select>
+          )}
+        </div>
+
+        {formato === 'VERO_FALSO' && (
+          <fieldset aria-describedby={errors.vero ? fieldId('vero-error') : undefined} className="space-y-1.5">
+            <legend className={LABEL}>L’affermazione è</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {([true, false] as const).map((value) => (
+                <label
+                  key={String(value)}
+                  className={cn(
+                    'flex min-h-11 cursor-pointer items-center gap-3 rounded-md border px-3 text-base text-slate-900 hover:bg-slate-50 dark:text-slate-100 dark:hover:bg-slate-800/60',
+                    vero === value ? 'border-primary-900 bg-primary-50 dark:border-primary-300 dark:bg-primary-900/30' : 'border-slate-300 dark:border-slate-600',
+                  )}
+                >
+                  {/* bare-input: a radio of the card's «Vero / Falso» choice, its option box its label. */}
+                  <input
+                    type="radio"
+                    name={fieldId('vero')}
+                    checked={vero === value}
+                    onChange={() => {
+                      setVero(value);
+                      setErrors((x) => ({ ...x, vero: undefined }));
+                    }}
+                    aria-invalid={errors.vero ? true : undefined}
+                    className={cn('h-5 w-5 accent-primary-800 dark:accent-primary-300', FOCUS_RING)}
+                  />
+                  {value ? 'Vero' : 'Falso'}
+                </label>
+              ))}
+            </div>
+            {errors.vero && <p id={fieldId('vero-error')} className="ml-1 text-xs font-medium text-red-500 dark:text-red-400">{errors.vero}</p>}
+          </fieldset>
+        )}
+
         <TextareaField
           id={fieldId('domanda')}
-          label="Domanda"
+          label={DOMANDA_LABEL[formato]}
           value={domanda}
           onChange={(value) => {
             setDomanda(value);
@@ -398,9 +639,10 @@ export function CardForm({ mode, onSaved, onCancel, initialFocusRef }: CardFormP
           error={errors.domanda}
           inputRef={focusField === 'domanda' ? focusFirst : undefined}
         />
+        {formato === 'COMPLETAMENTO' && <ClozeHelp text={domanda} />}
         <TextareaField
           id={fieldId('risposta')}
-          label="Risposta"
+          label={RISPOSTA_LABEL[formato]}
           value={risposta}
           onChange={(value) => {
             setRisposta(value);
@@ -425,42 +667,16 @@ export function CardForm({ mode, onSaved, onCancel, initialFocusRef }: CardFormP
 
         <div className="space-y-2">
           <span id={fieldId('ancore')} className={LABEL}>Ancore</span>
-          <ul aria-labelledby={fieldId('ancore')} className="flex flex-col gap-2">
-            {anchors.map((anchor) => (
-              <li key={anchor.key}>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className={cn(
-                      'inline-flex items-center gap-1 rounded-full border py-1 pl-3 text-sm text-slate-800 dark:text-slate-100',
-                      anchor.fixed ? 'pr-3' : 'pr-1',
-                      anchor.detail
-                        ? 'border-red-300 bg-red-50 dark:border-red-700 dark:bg-red-900/10'
-                        : 'border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800/60',
-                    )}
-                  >
-                    <span>{anchor.riferimento}</span>
-                    {!anchor.fixed && (
-                      // bare-button: the cross inside an anchor's chip, round as the chip.
-                      <button
-                        type="button"
-                        onClick={() => removeAnchor(anchor.key)}
-                        aria-label={`Togli l’ancora ${anchor.riferimento}`}
-                        className={cn(
-                          'inline-flex items-center justify-center rounded-full text-slate-400 hover:bg-slate-200 hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-slate-200',
-                          'min-h-[44px] min-w-[44px] md:min-h-7 md:min-w-7',
-                          'focus:outline-none ',
-                        )}
-                      >
-                        <X size={14} aria-hidden="true" />
-                      </button>
-                    )}
-                  </span>
-                  {anchor.principale && <span className="text-xs text-slate-500 dark:text-slate-400">principale</span>}
-                </div>
-                {anchor.detail && <p className="mt-1 ml-1 text-xs font-medium text-red-500 dark:text-red-400">{anchor.detail}</p>}
-              </li>
-            ))}
-          </ul>
+          <p className={cn('text-xs', MUTED_TEXT)}>
+            Facoltative: una scheda può riguardare un istituto da solo, senza una norma. Scrivi gli articoli come «art. 1453 c.c.».
+          </p>
+          <ChipList
+            labelledBy={fieldId('ancore')}
+            chips={anchors}
+            onRemove={removeAnchor}
+            removeLabel={(anchor) => `Togli l’ancora ${anchor.riferimento}`}
+            showPrincipal
+          />
 
           {adding ? (
             <div className="flex flex-col gap-2 md:flex-row md:items-start">
@@ -509,6 +725,44 @@ export function CardForm({ mode, onSaved, onCancel, initialFocusRef }: CardFormP
           )}
           {atAnchorLimit && <p className="ml-1 text-xs text-slate-500 dark:text-slate-400">Al massimo {MAX_ANCHORS} ancore per scheda.</p>}
           {errors.ancore && <p id={fieldId('ancore-error')} className="ml-1 text-xs font-medium text-red-500 dark:text-red-400">{errors.ancore}</p>}
+        </div>
+
+        <div className="space-y-2">
+          <span id={fieldId('sentenze')} className={LABEL}>Sentenze (facoltative)</span>
+          <p className={cn('text-xs', MUTED_TEXT)}>Aggiungi le sentenze a cui la scheda si lega, con la citazione: «Cass. civ., n. 31310/2024».</p>
+          {decisions.length > 0 && (
+            <ChipList
+              labelledBy={fieldId('sentenze')}
+              chips={decisions}
+              onRemove={removeDecision}
+              removeLabel={(decision) => `Togli la sentenza ${decision.riferimento}`}
+            />
+          )}
+          {decisions.length < MAX_DECISIONS ? (
+            <div className="flex flex-col gap-2 md:flex-row md:items-start">
+              <Input
+                aria-label="Citazione della sentenza"
+                value={pendingDecision}
+                onChange={(e) => {
+                  setPendingDecision(e.target.value);
+                  setPendingDecisionError(null);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addPendingDecision();
+                  }
+                }}
+                error={pendingDecisionError ?? undefined}
+                aria-invalid={pendingDecisionError ? true : undefined}
+                placeholder="es. Cass. civ., n. 31310/2024"
+                autoComplete="off"
+              />
+              <Button type="button" variant="secondary" className="shrink-0 self-start" onClick={addPendingDecision}>Aggiungi sentenza</Button>
+            </div>
+          ) : (
+            <p className="ml-1 text-xs text-slate-500 dark:text-slate-400">Al massimo {MAX_DECISIONS} sentenze per scheda.</p>
+          )}
         </div>
 
         {formError && (

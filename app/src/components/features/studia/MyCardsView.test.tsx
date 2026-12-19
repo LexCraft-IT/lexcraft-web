@@ -119,7 +119,7 @@ describe('«Le mie schede», the list', () => {
     renderView();
     expect(await screen.findByText('Non hai ancora schede.')).toBeInTheDocument();
     // What a card is (Q1).
-    expect(screen.getByText(/Una scheda è una domanda e la sua risposta, fondate su un articolo, ad esempio «art\. 1455 c\.c\.»/)).toBeInTheDocument();
+    expect(screen.getByText(/Una scheda è una domanda e la sua risposta, fondate di solito su un articolo, ad esempio «art\. 1455 c\.c\.»/)).toBeInTheDocument();
     // On one line: the citation's spaces are non-breaking (the matcher's normalizer reads them as spaces).
     expect(screen.getByText(/Una scheda è/).textContent).toContain('«art.\u00a01455\u00a0c.c.»');
     // The heading's «+ Nuova scheda», and the empty list's solid «Scrivi la prima scheda», the same form.
@@ -179,6 +179,24 @@ describe('«Le mie schede», the list', () => {
     expect(tile).toHaveTextContent('Prossimo ripasso: 4 marzo 2099');
     // No column held empty for a card not chosen.
     expect(screen.queryByText(/Scegli una scheda/)).toBeNull();
+  });
+
+  it('says a tile\'s format, «Vero» or «Falso», hides a fill-in-the-blank card\'s words and marks a hidden card', async () => {
+    list.mockResolvedValue(page([
+      card('t1', { formato: 'VERO_FALSO', vero: true, domanda: 'Affermazione t1.' }),
+      card('f1', { formato: 'COMPLETAMENTO', domanda: 'La [[mora]] e la [[diffida]] scritta.', risposta: 'La mora e la diffida scritta.' }),
+      card('h1', { nascosta: { il: '2026-12-19T10:00:00Z', motivo: 'spam' } }),
+      card('q1'),
+    ]));
+    renderView();
+    const vero = await screen.findByRole('link', { name: /Affermazione t1\./ });
+    expect(vero).toHaveTextContent('Vero o falso: Vero');
+    const gaps = screen.getByRole('link', { name: /La … e la … scritta\./ });
+    expect(gaps).toHaveTextContent('Completamento');
+    expect(gaps).not.toHaveTextContent('mora');
+    expect(screen.getByRole('link', { name: /Domanda h1\?/ })).toHaveTextContent('Nascosta dai moderatori');
+    // The common format says nothing more than it did.
+    expect(screen.getByRole('link', { name: /Domanda q1\?/ })).not.toHaveTextContent('Domanda e risposta');
   });
 
   it('puts the list in one column beside the card once one is open (G8)', async () => {

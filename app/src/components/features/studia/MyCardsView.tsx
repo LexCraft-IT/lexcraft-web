@@ -104,7 +104,7 @@ function NoCardsYet({ sources, onNew, open, panelId }: { sources: boolean | unde
       <p className={cn('font-serif text-xl leading-snug md:text-2xl', INK_TEXT)}>Non hai ancora schede.</p>
       <p className="max-w-prose text-sm text-slate-700 dark:text-slate-200">
         {/* The citation on one line: non-breaking spaces. */}
-        Una scheda è una domanda e la sua risposta, fondate su un articolo, ad esempio {'«art.\u00a01455\u00a0c.c.»'}: il
+        Una scheda è una domanda e la sua risposta, fondate di solito su un articolo, ad esempio {'«art.\u00a01455\u00a0c.c.»'}: il
         ripasso in «Oggi» te la ripropone quando stai per dimenticarla.
       </p>
       {sources === undefined ? null : sources ? (

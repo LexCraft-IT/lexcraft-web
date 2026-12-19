@@ -12,7 +12,8 @@ import { StateChip } from './StateChip';
 import { recordXpSeen } from './progress/seenProgress';
 import { gainOf, gainWords } from './progress/xpGains';
 import { MUTED_TEXT, TILE } from './progress/tokens';
-import { MATERIA_LABEL, TIPO_LABEL, anchorLabel } from './studiaLabels';
+import { fillCloze, parseCloze } from './cloze';
+import { FORMATO_LABEL, MATERIA_LABEL, TIPO_LABEL, anchorLabel, formatOf, motivoNascosta, veroLabel } from './studiaLabels';
 
 export interface CardDetailProps {
   card: Scheda;
@@ -58,6 +59,26 @@ const DANGER = 'border-red-300 text-red-700 hover:border-red-400 hover:bg-red-50
 /** A source line, a heading of the card's parts: Inter, small, the reader's grey. */
 const PART_HEADING = 'mb-1 text-sm font-semibold text-slate-700 dark:text-slate-200';
 const MEASURE = 'max-w-measure';
+
+/**
+ * A fill-in-the-blank question for its author or a validator: the text with each gap's words in place, marked, so the
+ * card reads whole (the review is where the blanks are drawn). A text that does not parse is shown as written.
+ */
+export function ClozeText({ text }: { text: string }) {
+  const parsed = parseCloze(text);
+  if (!parsed.ok) return <>{text}</>;
+  return (
+    <>
+      {parsed.cloze.parts.map((part, i) =>
+        'text' in part ? (
+          <span key={i}>{part.text}</span>
+        ) : (
+          <span key={i} className="font-semibold underline decoration-dotted underline-offset-4">{part.gap.join(' / ')}</span>
+        ),
+      )}
+    </>
+  );
+}
 
 /**
  * A card, read like the law it rests on: the article it rests on as a source line, then the
@@ -129,6 +150,12 @@ export function CardDetail({ card, onBack, onEdit, onDelete, onOpenAnchor, onCha
   // The primary anchor first; one whose address names no article cannot be opened.
   const anchors = [...card.ancore].sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary)).filter((a) => anchorLabel(a));
   const [source, ...others] = anchors;
+  const format = formatOf(card);
+  const vero = veroLabel(card);
+  const parsedCloze = format === 'COMPLETAMENTO' ? parseCloze(card.domanda) : null;
+  // A fill-in-the-blank answer the server wrote itself repeats the question: it is not said twice.
+  const answerRepeatsQuestion = parsedCloze?.ok === true && fillCloze(parsedCloze.cloze) === card.risposta;
+  const decisions = card.sentenze ?? [];
 
   return (
     <article aria-label="Scheda" className={cn(TILE, 'space-y-5 p-4 md:p-6')}>
@@ -163,15 +190,32 @@ export function CardDetail({ card, onBack, onEdit, onDelete, onOpenAnchor, onCha
         </div>
       </div>
 
+      {card.nascosta && (
+        <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700/60 dark:bg-amber-900/20 dark:text-amber-200">
+          <span className="font-semibold">Nascosta dai moderatori</span>: {motivoNascosta(card.nascosta.motivo)}. Non la vede nessun altro, finché non viene mostrata di nuovo.
+        </p>
+      )}
+
       <div>
         {source && (
           <Button type="button" variant="link" onClick={() => onOpenAnchor(source)} title="Apri l’articolo nel lettore" className={cn('mb-1 text-left', MUTED_TEXT)}>
             {anchorLabel(source)}
           </Button>
         )}
-        <h3 className={cn(MEASURE, 'whitespace-pre-line break-words text-left font-serif text-xl leading-[1.7] text-slate-900 dark:text-slate-50')}>{card.domanda}</h3>
-        <hr className={cn(MEASURE, 'my-4 border-slate-200 dark:border-slate-700')} />
-        <p className={cn(MEASURE, 'whitespace-pre-line break-words text-left font-serif text-lg leading-[1.7] text-slate-800 dark:text-slate-200')}>{card.risposta}</p>
+        <h3 className={cn(MEASURE, 'whitespace-pre-line break-words text-left font-serif text-xl leading-[1.7] text-slate-900 dark:text-slate-50')}>
+          {format === 'COMPLETAMENTO' ? <ClozeText text={card.domanda} /> : card.domanda}
+        </h3>
+        {!answerRepeatsQuestion && (
+          <>
+            <hr className={cn(MEASURE, 'my-4 border-slate-200 dark:border-slate-700')} />
+            {vero && (
+              <p className="mb-1 text-sm text-slate-500 dark:text-slate-400">
+                L’affermazione è <span className="font-semibold text-slate-800 dark:text-slate-100">{vero}</span>. Perché:
+              </p>
+            )}
+            <p className={cn(MEASURE, 'whitespace-pre-line break-words text-left font-serif text-lg leading-[1.7] text-slate-800 dark:text-slate-200')}>{card.risposta}</p>
+          </>
+        )}
       </div>
 
       {card.spiegazione && (
@@ -191,6 +235,17 @@ export function CardDetail({ card, onBack, onEdit, onDelete, onOpenAnchor, onCha
                   {anchorLabel(anchor)}
                 </Button>
               </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {decisions.length > 0 && (
+        <section aria-labelledby={`sentenze-${card.id}`}>
+          <h4 id={`sentenze-${card.id}`} className={PART_HEADING}>Sentenze</h4>
+          <ul className="space-y-1">
+            {decisions.map((decision) => (
+              <li key={decision.decisionKey} className={cn(MEASURE, 'break-words text-sm text-slate-700 dark:text-slate-300')}>{decision.etichetta}</li>
             ))}
           </ul>
         </section>
@@ -224,7 +279,7 @@ export function CardDetail({ card, onBack, onEdit, onDelete, onOpenAnchor, onCha
       )}
 
       <div className={cn('flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-slate-100 pt-3 text-sm dark:border-slate-800', MUTED_TEXT)}>
-        <span className="min-w-0 break-words">{MATERIA_LABEL[card.materia]} · {card.istituto} · {TIPO_LABEL[card.tipo]}</span>
+        <span className="min-w-0 break-words">{MATERIA_LABEL[card.materia]} · {card.istituto} · {TIPO_LABEL[card.tipo]} · {FORMATO_LABEL[format]}</span>
         <StateChip stato={card.stato} />
         {typeof card.approvazioni === 'number' && card.stato === 'PROPOSTA_COMMUNITY' && <span>Approvazioni: {card.approvazioni}</span>}
         {typeof card.approvazioni === 'number' && card.stato === 'VALIDATA' && <span>Validata da {card.approvazioni}</span>}

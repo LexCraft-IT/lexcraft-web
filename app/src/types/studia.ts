@@ -9,6 +9,18 @@ export type Materia =
 export type StatoScheda = 'BOZZA_PERSONALE' | 'PROPOSTA_COMMUNITY' | 'VALIDATA' | 'DA_RIVEDERE' | 'ARCHIVIATA';
 export type TipoScheda = 'ISTITUTO_DEFINIZIONE' | 'DISTINZIONE_CONCETTUALE' | 'CASO_APPLICATIVO' | 'REQUISITO_FORMA_ATTO';
 
+/** How a card is asked (Learn community cards spec §3.1): `tipo` says what it is about, `formato` how it is asked. */
+export type FormatoScheda = 'DOMANDA_RISPOSTA' | 'VERO_FALSO' | 'COMPLETAMENTO';
+
+/** A court decision a card rests on: the dossier resolver's key and its citation. */
+export interface SentenzaScheda {
+  decisionKey: string;
+  etichetta: string;
+}
+
+/** Why a moderator hid a card (the Forum's closed list). */
+export type MotivoNascosta = 'offensivo' | 'dati_personali' | 'spam' | 'fuori_tema' | 'diritti' | 'altro';
+
 export interface AncoraScheda {
   normaKey: string;
   articleId: string;
@@ -35,7 +47,15 @@ export interface Scheda {
   stato: StatoScheda;
   createdAt: string;
   updatedAt: string;
+  /** How the card is asked; a card read from an older server has none, which means question and answer. */
+  formato?: FormatoScheda;
+  /** Whether the statement is true: set exactly for `VERO_FALSO`. */
+  vero?: boolean | null;
   ancore: AncoraScheda[];
+  /** The decisions the card rests on, 0–5. */
+  sentenze?: SentenzaScheda[];
+  /** Hidden by the moderators: when, and the reason; null (or absent) when it is not. */
+  nascosta?: { il: string; motivo: MotivoNascosta | string } | null;
   /** The connected application that wrote the card; null for a card written here. */
   origine: { clientName: string | null } | null;
   /** Approvals so far. Only the card read by its id (`studiaService.get`) carries it, with `rilievi`. */
@@ -94,9 +114,17 @@ export interface SchedaInput {
   istituto: string;
   tipo: TipoScheda;
   domanda: string;
-  risposta: string;
+  /** Required, except for a fill-in-the-blank card: left out, the server writes the text with its gaps filled. */
+  risposta?: string;
   spiegazione?: string;
+  /** Sent only when not question and answer, so a card of that format is sent as it always was. */
+  formato?: FormatoScheda;
+  /** Only for `VERO_FALSO`, and required there. */
+  vero?: boolean;
+  /** 0–10: a card may rest on no norm at all, the institute then being its only subject. */
   ancore: Array<{ riferimento: string; principale?: boolean }>;
+  /** 0–5 decisions by citation («Cass. civ., n. 31310/2024»), resolved by the server. */
+  sentenze?: Array<{ riferimento: string }>;
 }
 
 export interface FiltriSchede {
@@ -156,11 +184,16 @@ export interface SessioneRipasso {
   cards: SchedaDiRipasso[];
 }
 
+/** What the person answered on a card that can be checked; absent for question and answer. */
+export type RispostaRevisione = { vero: boolean } | { lacune: string[] };
+
 export interface RevisioneInput {
   cardId: string;
   rating: Voto;
   /** Milliseconds from the question shown to the grade. */
   durataMs?: number;
+  /** `{ vero }` for true/false, `{ lacune }` (one per gap, in order) for fill-in-the-blank; never for question and answer. */
+  risposta?: RispostaRevisione;
 }
 
 /** Today's goal as a recorded grade leaves it; `appenaRaggiunto` on the one grade that made the day count. */
@@ -177,6 +210,8 @@ export interface OggiDelVoto {
 
 /** `registrata: false`: the card had already been graded today (another device), so nothing was written and there is no `oggi`. */
 export interface EsitoRevisione {
+  /** For a card that can be checked: whether the answer was right, and each gap. */
+  esito?: { esatta: boolean; lacune?: boolean[] };
   registrata: boolean;
   prossimoRipasso: string;
   scheduledDays: number;
