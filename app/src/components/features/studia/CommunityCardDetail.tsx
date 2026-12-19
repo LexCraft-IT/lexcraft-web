@@ -35,12 +35,14 @@ type Note = { text: string; tone: 'error' | 'success' };
 export function CommunityCardDetail({ card, onBack, onOpenAnchor, onPatch }: CommunityCardDetailProps) {
   const [note, setNote] = useState<Note | null>(null);
   // One vote or addition at a time: a second click before the answer must not send a second request.
-  const inFlight = useRef(false);
+  // One request in flight per action: a vote and an addition never swallow each other's click.
+  const voteInFlight = useRef(false);
+  const addInFlight = useRef(false);
   const format = formatOf(card);
 
   const vote = async (target: 1 | -1) => {
-    if (inFlight.current) return;
-    inFlight.current = true;
+    if (voteInFlight.current) return;
+    voteInFlight.current = true;
     setNote(null);
     const next = card.mioVoto === target ? 0 : target;
     const before = { punteggio: card.punteggio, mioVoto: card.mioVoto };
@@ -51,13 +53,13 @@ export function CommunityCardDetail({ card, onBack, onOpenAnchor, onPatch }: Com
       onPatch(before);
       setNote({ text: explain(error, 'Non sono riuscito a registrare il voto. Riprova.'), tone: 'error' });
     } finally {
-      inFlight.current = false;
+      voteInFlight.current = false;
     }
   };
 
   const toggleAdded = async () => {
-    if (inFlight.current) return;
-    inFlight.current = true;
+    if (addInFlight.current) return;
+    addInFlight.current = true;
     setNote(null);
     const before = card.aggiunta;
     onPatch({ aggiunta: !before });
@@ -68,7 +70,7 @@ export function CommunityCardDetail({ card, onBack, onOpenAnchor, onPatch }: Com
       onPatch({ aggiunta: before });
       setNote({ text: explain(error, before ? 'Non sono riuscito a toglierla dal ripasso. Riprova.' : 'Non sono riuscito ad aggiungerla al ripasso. Riprova.'), tone: 'error' });
     } finally {
-      inFlight.current = false;
+      addInFlight.current = false;
     }
   };
 

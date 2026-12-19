@@ -60,7 +60,7 @@ export function CommunityView() {
     () => ({ materia: filterState.materia, formato: filterState.formato, stato: filterState.stato, ordine: filterState.ordine, q: q || undefined }),
     [filterState, q],
   );
-  const { cards, loadMore, hasMore, loading, error, onlineOnly, refresh, patch } = useCommunityCards(query);
+  const { cards, loadMore, hasMore, loading, error, onlineOnly, refresh, patch, settled } = useCommunityCards(query);
   const filtered = Boolean(q) || Boolean(filterState.materia || filterState.formato || filterState.stato);
 
   // The selected card: from the list, else read by its id (a link, or a card the filters hide).
@@ -132,7 +132,12 @@ export function CommunityView() {
                 ) : (
                   <NoCommunityCards />
                 ))}
-              {cards.length > 0 && <CommunityCards cards={cards} selectedId={id} grid={!beside} />}
+              {cards.length > 0 && (
+                // While a new filter's answer is on its way the previous tiles stay, dimmed and marked busy.
+                <div aria-busy={!settled} className={cn(!settled && 'opacity-60 transition-opacity')}>
+                  <CommunityCards cards={cards} selectedId={id} grid={!beside} />
+                </div>
+              )}
               {hasMore && (
                 <Button type="button" variant="secondary" onClick={loadMore} disabled={loading} className="mt-4 w-full">
                   Carica altre
