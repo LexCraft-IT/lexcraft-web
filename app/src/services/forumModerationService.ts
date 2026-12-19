@@ -1,5 +1,5 @@
 import { apiClient } from './api';
-import type { AppealQueueResponse, AppealStatus, ContributionKind, ProfileReportsResponse, ProfileReportStatus, ReportQueueResponse, ReportQueueStatus, ReportReason } from '../types/moderation';
+import type { AppealQueueResponse, AppealStatus, CardReportsResponse, ContributionKind, ProfileReportsResponse, ProfileReportStatus, ReportQueueResponse, ReportQueueStatus, ReportReason } from '../types/moderation';
 
 const item = (kind: ContributionKind, itemId: string) => `${kind}/${encodeURIComponent(itemId)}`;
 
@@ -49,5 +49,21 @@ export const forumModerationService = {
   },
   async restoreProfileName(profileId: string, reason: string): Promise<void> {
     await apiClient.post(`/moderation/profile-reports/${encodeURIComponent(profileId)}/restore`, { reason });
+  },
+  /** The Learn cards reported, one group per card: a subject's moderators read their subjects' alone. */
+  async cardReports(params: { status: ReportQueueStatus; page?: number }): Promise<CardReportsResponse> {
+    const response = await apiClient.get('/moderation/card-reports', { params });
+    return response.data;
+  },
+  /** One decision closes every open report on the card: hidden under a category, or left as it is. */
+  async resolveCardReports(
+    cardId: string,
+    decision: { action: 'hide'; category: ReportReason; reason: string } | { action: 'dismiss'; reason: string },
+  ): Promise<void> {
+    await apiClient.post(`/moderation/card-reports/${encodeURIComponent(cardId)}/resolve`, decision);
+  },
+  /** Shows a hidden card again. */
+  async showCard(cardId: string, reason: string): Promise<void> {
+    await apiClient.patch(`/moderation/cards/${encodeURIComponent(cardId)}`, { hidden: false, reason });
   },
 };

@@ -2,7 +2,7 @@
  * The Community's moderation as the server sends it (`apps/server/src/controllers/forumModerationController.ts`): the
  * reports grouped by the contribution they are about. Who reported is never named.
  */
-import type { Materia } from './studia';
+import type { Materia, Scheda } from './studia';
 
 /** Why a contribution is reported, and the category it is hidden under: the server's closed list. */
 export type ReportReason = 'offensivo' | 'dati_personali' | 'spam' | 'fuori_tema' | 'diritti' | 'altro';
@@ -102,5 +102,37 @@ export interface ReportedProfile {
 
 export interface ProfileReportsResponse {
   data: ReportedProfile[];
+  pagination: { page: number; limit: number; total: number; pages: number };
+}
+
+/** One report on a Learn card, as the server sends it: who reported is never named. */
+export interface CardReportEntry {
+  motivo: ReportReason;
+  dettagli: string | null;
+  stato: string;
+  createdAt: string;
+  /** The card's text as it was when reported. */
+  testoSegnalato: string | null;
+  risoltaIl: string | null;
+  notaRisoluzione: string | null;
+}
+
+/** The card whole, hidden or not, with its score. */
+export type ReportedCardBody = Pick<Scheda, 'id' | 'istituto' | 'domanda' | 'risposta' | 'spiegazione' | 'stato' | 'formato' | 'vero' | 'ancore' | 'sentenze' | 'nascosta'> & {
+  punteggio: number;
+};
+
+/** The reports on one Learn card, grouped, the oldest first (`/moderation/card-reports`). */
+export interface ReportedCard {
+  cardId: string;
+  /** The card is gone for good: only the reports' copies of its text remain. */
+  deleted: boolean;
+  materia: Materia | null;
+  card: ReportedCardBody | null;
+  reports: CardReportEntry[];
+}
+
+export interface CardReportsResponse {
+  data: ReportedCard[];
   pagination: { page: number; limit: number; total: number; pages: number };
 }

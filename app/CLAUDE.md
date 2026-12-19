@@ -3817,6 +3817,16 @@ meant to stay split; add new features as new files, not inside the shells:
   (the notification of the decision says it too, `appeal.reason`). «Ricorsi» is the page's
   fourth tab, an administrator's alone (`AppealsQueue`): the appeal, the contribution, the moderator's logged reason, and
   «Accogli» or «Respingi» (`DecisionForm`, shared with the reports' decisions).
+  «Schede di Learn» (T209, `/forum/moderazione/schede`, `CardReportsQueue`, a link on the page beside «Segnalazioni sui
+  profili», `/api/moderation/card-reports`): the community's cards that were reported, one entry per card, the moderators'
+  as the discussions' (a subject's moderators read their subjects' alone; a 403 says the page is the moderators'). The
+  card is read whole (a fill-in-the-blank with the gaps' words marked, `ClozeText`; a true/false with «Vero» or «Falso»),
+  with its subject, state and score, and each report: reason (the Forum's labels), details, the date and, where it
+  differs from the card today, the copy of the text as reported; never the reporter. «Nascondi» (under a category, the
+  one most reports give proposed), «Archivia», and «Mostra di nuovo» on a hidden card (`PATCH /moderation/cards/:id`),
+  each in a `ForumSpace` with its consequences and a reason (`DecisionForm`); a card gone for good can only be filed. A
+  404 (decided by another) or 409 (the card is gone, or already as asked) reads the list again with the server's words.
+  The Forum's count on «Moderazione» is the glosse's alone: the server does not count the cards' reports in it.
 - `features/bulletin/`, the Forum's profile (a base Luca is to refine): `/forum/profilo` (`ForumProfilePage`, one's own:
   the real name or a pseudonym, never both, the declared qualification, the subjects) and `/forum/profili/:profileId`
   (`ForumPublicProfilePage`: the public page, its validated contributions, «Non è chi dice di essere»). Behind the server's
