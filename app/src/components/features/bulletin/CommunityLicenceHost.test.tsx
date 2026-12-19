@@ -26,7 +26,30 @@ describe('CommunityLicenceHost', () => {
     const user = userEvent.setup();
     render(<CommunityLicenceHost />);
     const written = withCommunityLicence(() => Promise.reject({ status: 409, data: { richiedeTesto: TEXT } }));
+    // Attached before the click, which rejects it: an unhandled rejection would fail the run.
+    const outcome = expect(written).rejects.toMatchObject({ status: 409, data: { error: 'licence_declined' } });
     await user.click(await screen.findByRole('button', { name: 'Annulla' }));
-    await expect(written).rejects.toMatchObject({ status: 409 });
+    await outcome;
+  });
+
+  it('asks once for two writes of the same version, and sends both again once accepted', async () => {
+    const user = userEvent.setup();
+    render(<CommunityLicenceHost />);
+    const first = vi.fn().mockRejectedValueOnce({ status: 409, data: { richiedeTesto: TEXT } }).mockResolvedValueOnce('uno');
+    const second = vi.fn().mockRejectedValueOnce({ status: 409, data: { richiedeTesto: TEXT } }).mockResolvedValueOnce('due');
+    const both = Promise.all([withCommunityLicence(first), withCommunityLicence(second)]);
+    await user.click(await screen.findByLabelText('Ho letto e accetto'));
+    expect(screen.getAllByText('Scrivere nella Community')).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: 'Pubblica' }));
+    await expect(both).resolves.toEqual(['uno', 'due']);
+  });
+
+  it('answers no to an open question when it unmounts', async () => {
+    const { unmount } = render(<CommunityLicenceHost />);
+    const written = withCommunityLicence(() => Promise.reject({ status: 409, data: { richiedeTesto: TEXT } }));
+    const outcome = expect(written).rejects.toMatchObject({ data: { error: 'licence_declined' } });
+    await screen.findByText('Scrivere nella Community');
+    unmount();
+    await outcome;
   });
 });

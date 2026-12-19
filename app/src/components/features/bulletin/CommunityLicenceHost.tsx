@@ -10,14 +10,21 @@ import { registerLicenceAsker } from '../../../services/communityLicence';
 export function CommunityLicenceHost() {
   const [text, setText] = useState<TestoDaAccettare | null>(null);
   const settle = useRef<((id: string | null) => void) | null>(null);
+  // The question on screen: two writes that ask the same version (a double click) share its answer.
+  const open = useRef<{ id: string; answer: Promise<string | null> } | null>(null);
 
   useEffect(() => {
-    registerLicenceAsker((asked) => new Promise<string | null>((resolve) => {
-      // A question still open is answered «no» before the new one: only one dialog at a time.
+    registerLicenceAsker((asked) => {
+      if (open.current?.id === asked.id) return open.current.answer;
+      // Another version while one is open: the old question is answered «no», only one dialog at a time.
       settle.current?.(null);
-      settle.current = resolve;
+      const answer = new Promise<string | null>((resolve) => {
+        settle.current = resolve;
+      });
+      open.current = { id: asked.id, answer };
       setText(asked);
-    }));
+      return answer;
+    });
     return () => {
       registerLicenceAsker(null);
       settle.current?.(null);
@@ -28,6 +35,7 @@ export function CommunityLicenceHost() {
   const close = (id: string | null) => {
     settle.current?.(id);
     settle.current = null;
+    open.current = null;
     setText(null);
   };
   return <AcceptTextDialog text={text} onAccept={(id) => close(id)} onCancel={() => close(null)} />;

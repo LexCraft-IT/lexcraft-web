@@ -25,18 +25,25 @@ export function licenceAsked(error: unknown): TestoDaAccettare | null {
 /** The person declined the text: the contribution was not published. */
 export const LICENCE_DECLINED = 'Non pubblicato: per scrivere nella Community serve accettare il testo.';
 
+/** The failure a declined write ends in: the code tells the Forum's callers to show these words. */
+const declined = () => ({ status: 409, message: LICENCE_DECLINED, data: { error: 'licence_declined' } });
+
 /**
  * Sends a contribution; when the server asks for the licence, shows it and, once accepted, sends it again with the
- * version's id. Declined (or with no host mounted), it fails with the words of `LICENCE_DECLINED`.
+ * version's id. If the version changed in between (an administrator saved a new one), the new text is asked once more.
+ * Declined (or with no host mounted), it fails with the words of `LICENCE_DECLINED`.
  */
 export async function withCommunityLicence<T>(send: (accettoTestoId?: string) => Promise<T>): Promise<T> {
-  try {
-    return await send();
-  } catch (error) {
-    const text = licenceAsked(error);
-    if (!text) throw error;
-    const accepted = asker ? await asker(text) : null;
-    if (!accepted) throw { status: 409, message: LICENCE_DECLINED };
-    return send(accepted);
+  let accettoTestoId: string | undefined;
+  for (let round = 0; ; round += 1) {
+    try {
+      return await send(accettoTestoId);
+    } catch (error) {
+      const text = licenceAsked(error);
+      if (!text || round === 2) throw error;
+      const accepted = asker ? await asker(text) : null;
+      if (!accepted) throw declined();
+      accettoTestoId = accepted;
+    }
   }
 }
