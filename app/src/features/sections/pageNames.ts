@@ -39,6 +39,7 @@ const PAGES: ReadonlyArray<readonly [RegExp, string]> = [
   [/^\/learn\/percorsi(\/|$)/, 'Percorsi'],
   [/^\/learn\/tracce(\/|$)/, 'Tracce d’esame'],
   [/^\/learn\/progressi(\/|$)/, 'Progressi'],
+  [/^\/learn\/comunita(\/|$)/, 'Schede della comunità'],
   [/^\/learn\/schede(\/|$)/, 'Le mie schede'],
   [/^\/learn\/valida(\/|$)/, 'Da validare'],
   [/^\/pratiche(\/|$)/, DOSSIER_PAGE],

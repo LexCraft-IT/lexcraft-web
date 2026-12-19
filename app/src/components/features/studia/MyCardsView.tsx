@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom';
+import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import { cn } from '../../../lib/utils';
 import { Z_INDEX } from '../../../constants/zIndex';
 import { useIsDesktop } from '../../../hooks/useIsDesktop';
@@ -23,6 +23,7 @@ import { FOCUS_RING, INK_TEXT, MUTED_TEXT, TILE } from './progress/tokens';
 import type { StudiaOutletContext } from './StudiaPage';
 import { anchorActLabel, searchParamsFromAnchor } from './studiaLabels';
 import { useCardSources } from './useCardSources';
+import { useDebounced } from './useDebounced';
 import { NO_FILTERS, useMyCards, type ActOption, type CardQuery, type FilterState } from './useMyCards';
 import { Illustration } from '../../ui/Illustration';
 
@@ -32,16 +33,6 @@ const LIST_PATH = '/learn/schede';
 const TRASH_PATH = '/pratiche?trash=1';
 
 type ToastState = { message: string; type: 'success' | 'error' } | null;
-
-/** The value after `ms` of quiet, and a way to settle it at once (clearing the filters must not wait for the old text to expire). */
-function useDebounced<T>(value: T, ms: number): [T, (next: T) => void] {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(value), ms);
-    return () => clearTimeout(timer);
-  }, [value, ms]);
-  return [settled, setSettled];
-}
 
 /**
  * The card with what only its own address carries: the approvals and the validators' remarks of a
@@ -104,7 +95,7 @@ function NoCardsYet({ sources, onNew, open, panelId }: { sources: boolean | unde
       <p className={cn('font-serif text-xl leading-snug md:text-2xl', INK_TEXT)}>Non hai ancora schede.</p>
       <p className="max-w-prose text-sm text-slate-700 dark:text-slate-200">
         {/* The citation on one line: non-breaking spaces. */}
-        Una scheda è una domanda e la sua risposta, fondate su un articolo, ad esempio {'«art.\u00a01455\u00a0c.c.»'}: il
+        Una scheda è una domanda e la sua risposta, fondate di solito su un articolo, ad esempio {'«art.\u00a01455\u00a0c.c.»'}: il
         ripasso in «Oggi» te la ripropone quando stai per dimenticarla.
       </p>
       {sources === undefined ? null : sources ? (
@@ -238,6 +229,19 @@ export function MyCardsView() {
   const closeForm = () => setForm(null);
   const formOpen = form !== null;
   const createPanelId = useId();
+  // «Scrivi una scheda» on the community's empty page arrives with `?nuova=1`: the form opens once, as «+ Nuova scheda» does,
+  // when the sources answer (with them down there is no form to open, and the address is cleaned all the same).
+  const [params, setParams] = useSearchParams();
+  const wantsNew = params.get('nuova') === '1';
+  useEffect(() => {
+    if (!wantsNew || sources === undefined) return;
+    if (sources) setForm({ kind: 'create' });
+    setParams((before) => {
+      const next = new URLSearchParams(before);
+      next.delete('nuova');
+      return next;
+    }, { replace: true });
+  }, [wantsNew, sources, setParams]);
   // An edit belongs to its card: another card opened, or none, closes it (the window it was covered the list).
   if (form?.kind === 'edit' && form.card.id !== id) setForm(null);
   useEffect(() => {

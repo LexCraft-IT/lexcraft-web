@@ -7,12 +7,13 @@ import { ClaudeMark } from '../../ui/ClaudeMark';
 import { Button } from '../../ui/Button';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import type { AncoraScheda, RilievoValidatore, Scheda, TestoDaAccettare } from '../../../types/studia';
-import { AcceptTextDialog } from './AcceptTextDialog';
+import { AcceptTextDialog, ConfirmTickDialog } from './AcceptTextDialog';
 import { StateChip } from './StateChip';
 import { recordXpSeen } from './progress/seenProgress';
 import { gainOf, gainWords } from './progress/xpGains';
 import { MUTED_TEXT, TILE } from './progress/tokens';
-import { MATERIA_LABEL, TIPO_LABEL, anchorLabel } from './studiaLabels';
+import { CardContent, PART_HEADING } from './CardContent';
+import { FORMATO_LABEL, MATERIA_LABEL, TIPO_LABEL, formatOf, motivoNascosta } from './studiaLabels';
 
 export interface CardDetailProps {
   card: Scheda;
@@ -37,6 +38,11 @@ const RILIEVO_LABEL: Record<RilievoValidatore['giudizio'], string> = {
   ERRATA: 'Errata',
 };
 
+/** The author's tick on every proposal (spec §3.3, §4.5): the server refuses a proposal without it. */
+export const SENZA_DATI_PERSONALI = 'La scheda non contiene dati personali di clienti o di terzi';
+
+const MEASURE = 'max-w-measure';
+
 const statusOf = (error: unknown): number | undefined => (error as { status?: number } | null)?.status;
 
 function proposeFailure(error: unknown): string {
@@ -55,10 +61,6 @@ function withdrawFailure(error: unknown): string {
 
 // The destructive action keeps its red (a functional colour) on `Button`'s outline.
 const DANGER = 'border-red-300 text-red-700 hover:border-red-400 hover:bg-red-50 hover:text-red-800 dark:border-red-900/60 dark:text-red-300 dark:hover:bg-red-900/20 dark:hover:text-red-200';
-/** A source line, a heading of the card's parts: Inter, small, the reader's grey. */
-const PART_HEADING = 'mb-1 text-sm font-semibold text-slate-700 dark:text-slate-200';
-const MEASURE = 'max-w-measure';
-
 /**
  * A card, read like the law it rests on: the article it rests on as a source line, then the
  * question and the answer in the reader's serif, set apart by one rule. Question, answer and
@@ -73,9 +75,11 @@ export function CardDetail({ card, onBack, onEdit, onDelete, onOpenAnchor, onCha
   const canDelete = canEdit || card.stato === 'ARCHIVIATA';
   const canPropose = card.stato === 'BOZZA_PERSONALE';
   const canWithdraw = card.stato === 'PROPOSTA_COMMUNITY';
-  // The notice belongs to the card it was asked for: another card selected never inherits it.
-  const [asked, setAsked] = useState<{ cardId: string; text: TestoDaAccettare } | null>(null);
-  const notice = asked && asked.cardId === card.id ? asked.text : null;
+  // The proposal's question belongs to the card it was asked for: another card selected never inherits it. `text` is the
+  // notice still to accept; null when it is accepted already and only the author's tick is asked.
+  const [asked, setAsked] = useState<{ cardId: string; text: TestoDaAccettare | null } | null>(null);
+  const proposing = asked !== null && asked.cardId === card.id;
+  const notice = proposing ? asked.text : null;
   const [confirmWithdraw, setConfirmWithdraw] = useState(false);
   // The buttons the confirmations grow from and give the focus back to (LC85).
   const [confirmFrom, setConfirmFrom] = useState<HTMLElement | null>(null);
@@ -84,14 +88,31 @@ export function CardDetail({ card, onBack, onEdit, onDelete, onOpenAnchor, onCha
   // animation) must not send a second request: state would still read idle in the same tick.
   const inFlight = useRef(false);
 
-  // First without a notice accepted: the server answers the card, or the notice to accept (and again,
-  // with a newer one, if an administrator saved a version meanwhile).
+  // «Proponi alla comunità» asks first, always: the author's tick on every proposal, and the notice when this person has
+  // not accepted its current version. Which of the two is the server's to say (`GET /lingo/testi`).
+  const openProposal = async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setPending(true);
+    try {
+      const current = await studiaService.text('PROPOSTA_SCHEDA');
+      setAsked({ cardId: card.id, text: current.accettata ? null : current });
+    } catch (error) {
+      onChanged(proposeFailure(error), 'error');
+    } finally {
+      inFlight.current = false;
+      setPending(false);
+    }
+  };
+
+  // Sent with the author's tick (the dialog enables nothing without it) and, when the notice was accepted just now, its
+  // version. The server may still answer a newer notice (an administrator saved one meanwhile): the dialog shows it, unticked.
   const propose = async (acceptedTextId?: string) => {
     if (inFlight.current) return;
     inFlight.current = true;
     setPending(true);
     try {
-      const outcome = acceptedTextId ? await studiaService.propose(card.id, acceptedTextId) : await studiaService.propose(card.id);
+      const outcome = await studiaService.propose(card.id, true, acceptedTextId);
       if ('richiedeTesto' in outcome) {
         setAsked({ cardId: card.id, text: outcome.richiedeTesto });
         return;
@@ -126,9 +147,7 @@ export function CardDetail({ card, onBack, onEdit, onDelete, onOpenAnchor, onCha
     }
   };
 
-  // The primary anchor first; one whose address names no article cannot be opened.
-  const anchors = [...card.ancore].sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary)).filter((a) => anchorLabel(a));
-  const [source, ...others] = anchors;
+  const format = formatOf(card);
 
   return (
     <article aria-label="Scheda" className={cn(TILE, 'space-y-5 p-4 md:p-6')}>
@@ -145,7 +164,7 @@ export function CardDetail({ card, onBack, onEdit, onDelete, onOpenAnchor, onCha
             </Button>
           )}
           {canPropose && (
-            <Button type="button" onClick={() => void propose()} disabled={pending} className="whitespace-nowrap">
+            <Button type="button" onClick={() => void openProposal()} disabled={pending} className="whitespace-nowrap">
               Proponi alla comunità
             </Button>
           )}
@@ -163,38 +182,13 @@ export function CardDetail({ card, onBack, onEdit, onDelete, onOpenAnchor, onCha
         </div>
       </div>
 
-      <div>
-        {source && (
-          <Button type="button" variant="link" onClick={() => onOpenAnchor(source)} title="Apri l’articolo nel lettore" className={cn('mb-1 text-left', MUTED_TEXT)}>
-            {anchorLabel(source)}
-          </Button>
-        )}
-        <h3 className={cn(MEASURE, 'whitespace-pre-line break-words text-left font-serif text-xl leading-[1.7] text-slate-900 dark:text-slate-50')}>{card.domanda}</h3>
-        <hr className={cn(MEASURE, 'my-4 border-slate-200 dark:border-slate-700')} />
-        <p className={cn(MEASURE, 'whitespace-pre-line break-words text-left font-serif text-lg leading-[1.7] text-slate-800 dark:text-slate-200')}>{card.risposta}</p>
-      </div>
-
-      {card.spiegazione && (
-        <section>
-          <h4 className={PART_HEADING}>Spiegazione</h4>
-          <p className={cn(MEASURE, 'whitespace-pre-line break-words text-left font-serif text-base leading-[1.7] text-slate-600 dark:text-slate-400')}>{card.spiegazione}</p>
-        </section>
+      {card.nascosta && (
+        <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700/60 dark:bg-amber-900/20 dark:text-amber-200">
+          <span className="font-semibold">Nascosta dai moderatori</span>: {motivoNascosta(card.nascosta.motivo)}. Non la vede nessun altro, finché non viene mostrata di nuovo.
+        </p>
       )}
 
-      {others.length > 0 && (
-        <section>
-          <h4 className={PART_HEADING}>Altre ancore</h4>
-          <ul>
-            {others.map((anchor) => (
-              <li key={`${anchor.normaKey}|${anchor.articleId}`}>
-                <Button type="button" variant="link" onClick={() => onOpenAnchor(anchor)} title="Apri l’articolo nel lettore" className="text-left">
-                  {anchorLabel(anchor)}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <CardContent card={card} onOpenAnchor={onOpenAnchor} />
 
       {rilieviFailed && (
         <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-red-700 dark:text-red-400">
@@ -224,14 +218,25 @@ export function CardDetail({ card, onBack, onEdit, onDelete, onOpenAnchor, onCha
       )}
 
       <div className={cn('flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-slate-100 pt-3 text-sm dark:border-slate-800', MUTED_TEXT)}>
-        <span className="min-w-0 break-words">{MATERIA_LABEL[card.materia]} · {card.istituto} · {TIPO_LABEL[card.tipo]}</span>
+        <span className="min-w-0 break-words">{MATERIA_LABEL[card.materia]} · {card.istituto} · {TIPO_LABEL[card.tipo]} · {FORMATO_LABEL[format]}</span>
         <StateChip stato={card.stato} />
         {typeof card.approvazioni === 'number' && card.stato === 'PROPOSTA_COMMUNITY' && <span>Approvazioni: {card.approvazioni}</span>}
         {typeof card.approvazioni === 'number' && card.stato === 'VALIDATA' && <span>Validata da {card.approvazioni}</span>}
         <ClaudeMark createdBy={card.origine} />
       </div>
 
-      {notice && <AcceptTextDialog text={notice} busy={pending} onAccept={(textId) => void propose(textId)} onCancel={() => setAsked(null)} />}
+      {notice && <AcceptTextDialog text={notice} busy={pending} alsoConfirm={SENZA_DATI_PERSONALI} onAccept={(textId) => void propose(textId)} onCancel={() => setAsked(null)} />}
+      {proposing && !notice && (
+        <ConfirmTickDialog
+          title="Proponi alla comunità"
+          message="La scheda sarà pubblica. Prima di pubblicarla, conferma:"
+          label={SENZA_DATI_PERSONALI}
+          action="Pubblica"
+          busy={pending}
+          onConfirm={() => void propose()}
+          onCancel={() => setAsked(null)}
+        />
+      )}
       <ConfirmDialog
         open={confirmWithdraw}
         origin={confirmFrom}

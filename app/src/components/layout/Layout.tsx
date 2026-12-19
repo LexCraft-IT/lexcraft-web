@@ -54,6 +54,7 @@ import { useMediaQuery } from '../../hooks/useIsDesktop';
 import { isMacPlatform } from '../ui/notifications/undoShortcut';
 import { stackRoomStore } from '../ui/notifications/stackRoom';
 import { FULL_PAGE_FRAME, PAGE_FRAME } from './frame';
+import { CommunityLicenceHost } from '../features/bulletin/CommunityLicenceHost';
 
 /**
  * The full screen's key, in the button's `title` and its `aria-keyshortcuts`: ⌘⇧F on a Mac, Ctrl+⇧F elsewhere (the
@@ -388,6 +389,9 @@ export function Layout() {
       className="h-app overflow-hidden flex text-slate-900 dark:text-slate-100 transition-colors duration-300"
       style={{ ['--sidebar-width' as string]: `${desktopSidebarWidth}px` }}
     >
+      {/* The Community's licence, asked by a first glossa, reply or comment (T209); nothing on screen until then. */}
+      <CommunityLicenceHost />
+
       {/* Mobile Overlay */}
       {sidebarOpen && (
         <motion.div

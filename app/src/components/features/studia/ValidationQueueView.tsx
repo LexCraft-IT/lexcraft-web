@@ -12,7 +12,8 @@ import { OnlineSectionNote } from '../../ui/OnlineSectionNote';
 import { Select } from '../../ui/Select';
 import { Toast } from '../../ui/Toast';
 import { ArticleReadOnly } from './ArticleReadOnly';
-import { MATERIA_LABEL, anchorLabel, cardTitle, normaFromAnchor } from './studiaLabels';
+import { MATERIA_LABEL, anchorLabel, cardTitle, normaFromAnchor, veroLabel } from './studiaLabels';
+import { ClozeText } from './CardContent';
 import { useValidationQueue, type VoteOutcome } from './useValidationQueue';
 import { VoteBar } from './VoteBar';
 import { recordXpSeen } from './progress/seenProgress';
@@ -69,8 +70,24 @@ function CardBody({ card, headingRef }: { card: Scheda; headingRef: RefObject<HT
         {/* Focusable by script only: after a vote the keyboard lands here, on the card that comes next. */}
         {/* Under the page's title, «Da validare» (L-37): the card's heading is the next level. */}
         <h2 ref={headingRef} tabIndex={-1} className={cn('mb-2 break-words text-sm focus:outline-none', MUTED_TEXT)}>{cardTitle(card)}</h2>
-        <p className={cn(MEASURE, 'whitespace-pre-line break-words text-left font-serif text-xl leading-[1.7] text-slate-900 dark:text-slate-50')}>{card.domanda}</p>
+        {/* The community's side of the card (spec §4.3): its score, which orders the queue, and the reports still open. */}
+        {(typeof card.punteggio === 'number' || (card.segnalazioniAperte ?? 0) > 0) && (
+          <p className={cn('mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm', MUTED_TEXT)}>
+            {typeof card.punteggio === 'number' && <span>Punteggio: <span className="font-semibold text-slate-800 dark:text-slate-100">{card.punteggio}</span></span>}
+            {(card.segnalazioniAperte ?? 0) > 0 && (
+              <span className="font-medium text-amber-800 dark:text-amber-300">
+                {card.segnalazioniAperte === 1 ? '1 segnalazione aperta' : `${card.segnalazioniAperte} segnalazioni aperte`}
+              </span>
+            )}
+          </p>
+        )}
+        <p className={cn(MEASURE, 'whitespace-pre-line break-words text-left font-serif text-xl leading-[1.7] text-slate-900 dark:text-slate-50')}>
+          {/* The validator reads a fill-in-the-blank card whole: the gaps' words and alternatives, marked. */}
+          {card.formato === 'COMPLETAMENTO' ? <ClozeText text={card.domanda} /> : card.domanda}
+        </p>
         <hr className={cn(MEASURE, 'my-4 border-slate-200 dark:border-slate-700')} />
+        {/* A true/false card: the validator judges the statement's truth with its reason. */}
+        {veroLabel(card) && <p className="mb-1 text-sm font-semibold text-slate-700 dark:text-slate-200">{veroLabel(card)}</p>}
         <p className={cn(MEASURE, 'whitespace-pre-line break-words text-left font-serif text-lg leading-[1.7] text-slate-800 dark:text-slate-200')}>{card.risposta}</p>
       </div>
       {card.spiegazione && (
