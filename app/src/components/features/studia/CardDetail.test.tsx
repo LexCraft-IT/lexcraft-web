@@ -278,3 +278,54 @@ describe('CardDetail, what the validators said', () => {
     expect(screen.queryByText(/Approvazioni:/)).not.toBeInTheDocument();
   });
 });
+
+describe('CardDetail, the formats, decisions and a hidden card', () => {
+  it('says the format in the foot, and for a question and answer card nothing more', () => {
+    renderDetail(card('BOZZA_PERSONALE'));
+    expect(screen.getByText(/Definizione · Domanda e risposta/)).toBeInTheDocument();
+    expect(screen.queryByText(/L’affermazione è/)).toBeNull();
+  });
+
+  it('shows a true/false card\'s «Vero» or «Falso» with the reason', () => {
+    renderDetail(card('BOZZA_PERSONALE', { formato: 'VERO_FALSO', vero: false, domanda: 'La mora è sempre scritta.', risposta: 'Anche per fatti concludenti.' }));
+    expect(screen.getByText('La mora è sempre scritta.')).toBeInTheDocument();
+    expect(screen.getByText(/L’affermazione è/)).toHaveTextContent('L’affermazione è Falso. Perché:');
+    expect(screen.getByText('Anche per fatti concludenti.')).toBeInTheDocument();
+    expect(screen.getByText(/Vero o falso/)).toBeInTheDocument();
+  });
+
+  it('shows a fill-in-the-blank card with its gaps\' words in place, and does not repeat an answer the server wrote', () => {
+    renderDetail(card('BOZZA_PERSONALE', { formato: 'COMPLETAMENTO', domanda: 'La [[mora]] si ha con la [[diffida|intimazione]].', risposta: 'La mora si ha con la diffida.' }));
+    const question = screen.getByRole('heading', { level: 3 });
+    expect(question).toHaveTextContent('La mora si ha con la diffida / intimazione.');
+    expect(question).not.toHaveTextContent('[[');
+    expect(screen.queryByText('La mora si ha con la diffida.')).toBeNull();
+    expect(screen.getByText(/Completamento/)).toBeInTheDocument();
+  });
+
+  it('shows the answer the author gave for a fill-in-the-blank card', () => {
+    renderDetail(card('BOZZA_PERSONALE', { formato: 'COMPLETAMENTO', domanda: 'La [[mora]] scade.', risposta: 'Una spiegazione a parte.' }));
+    expect(screen.getByText('Una spiegazione a parte.')).toBeInTheDocument();
+  });
+
+  it('lists the decisions under the articles', () => {
+    renderDetail(card('BOZZA_PERSONALE', { sentenze: [{ decisionKey: 'a', etichetta: 'Cass. civ., n. 31310/2024' }, { decisionKey: 'b', etichetta: 'Cass. civ., n. 5/2020' }] }));
+    const section = screen.getByRole('region', { name: 'Sentenze' });
+    expect(within(section).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Cass. civ., n. 31310/2024', 'Cass. civ., n. 5/2020']);
+  });
+
+  it.each([
+    ['offensivo', 'contenuto offensivo'], ['dati_personali', 'dati personali'], ['spam', 'spam'],
+    ['fuori_tema', 'fuori tema'], ['diritti', 'violazione di diritti'], ['altro', 'altro motivo'],
+  ])('says a card hidden for «%s» is hidden by the moderators, with the reason in words', (motivo, words) => {
+    renderDetail(card('PROPOSTA_COMMUNITY', { nascosta: { il: '2026-12-19T10:00:00Z', motivo } }));
+    const notice = screen.getByRole('status');
+    expect(notice).toHaveTextContent('Nascosta dai moderatori');
+    expect(notice).toHaveTextContent(words);
+  });
+
+  it('says nothing of hiding on a card that is not', () => {
+    renderDetail(card('PROPOSTA_COMMUNITY', { nascosta: null }));
+    expect(screen.queryByText('Nascosta dai moderatori')).toBeNull();
+  });
+});

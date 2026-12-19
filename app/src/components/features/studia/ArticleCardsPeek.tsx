@@ -20,6 +20,7 @@ import { useIsDesktop } from '../../../hooks/useIsDesktop';
 import { getTransformOrigin } from '../../../utils/floatingOrigin';
 import type { SchedaDellArticolo } from '../../../types/studia';
 import { IconButton } from '../../ui/IconButton';
+import { questionPreview } from './studiaLabels';
 import { StateChip } from './StateChip';
 
 export interface ArticleCardsPeekProps {
@@ -140,7 +141,7 @@ function RowBody({ card }: { card: SchedaDellArticolo }) {
   return (
     <>
       <span className="min-w-0 break-words font-serif text-[15px] leading-snug">
-        {card.domanda}
+        {questionPreview(card)}
         {card.comunita && card.stato === 'VALIDATA' && card.approvazioni !== null && (
           <span className="mt-0.5 block font-sans text-xs text-slate-600 dark:text-slate-300">Validata da {card.approvazioni}</span>
         )}

@@ -362,20 +362,17 @@ describe('CardForm, opened with no article (Le mie schede)', () => {
     expect(onSaved).toHaveBeenCalledWith('new-9');
   });
 
-  it('asks for an anchor when none is typed, keeps the reference field open and puts the focus there', async () => {
+  it('saves a card with no anchor: it can be about an institute alone', async () => {
     const user = userEvent.setup();
-    renderForm({ kind: 'create' });
+    create.mockResolvedValue({ outcome: 'created', id: 'new-10' });
+    const { onSaved } = renderForm({ kind: 'create' });
     await user.selectOptions(screen.getByLabelText('Materia'), 'DIRITTO_CIVILE');
     await fillRequired(user);
+    expect(screen.getByText(/una scheda può riguardare un istituto da solo/i)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Salva' }));
-    expect(create).not.toHaveBeenCalled();
-    const field = screen.getByLabelText('Riferimento dell’ancora');
-    expect(field).toHaveFocus();
-    expect(field).toHaveAttribute('aria-invalid', 'true');
-    expect(field).toHaveAccessibleDescription('Aggiungi almeno un’ancora');
-    // An anchor added clears the complaint.
-    await user.type(field, 'art. 1455 c.c.{Enter}');
     expect(screen.queryByText('Aggiungi almeno un’ancora')).not.toBeInTheDocument();
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ istituto: 'Risoluzione', ancore: [] }));
+    expect(onSaved).toHaveBeenCalledWith('new-10');
   });
 
   it('marks a reference the parser does not read with the example to follow, and every typed anchor can be taken out', async () => {
@@ -392,7 +389,7 @@ describe('CardForm, opened with no article (Le mie schede)', () => {
 });
 
 describe('CardForm, editing a draft', () => {
-  it('opens on the card, with its anchors as chips the person can take out', async () => {
+  it('opens on the card, with its anchors as chips the person can take out, and none left is allowed', async () => {
     const user = userEvent.setup();
     renderForm({ kind: 'edit', card: draft });
     expect(screen.getByLabelText('Materia')).toHaveValue('DIRITTO_CIVILE');
@@ -402,9 +399,11 @@ describe('CardForm, editing a draft', () => {
     expect(screen.getByText('art. 1453 c.c.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /togli l’ancora art\. 1453 c\.c\./i }));
     expect(screen.queryByText('art. 1453 c.c.')).not.toBeInTheDocument();
+    // No anchor is no complaint: the card is about its institute alone.
+    update.mockResolvedValue({ outcome: 'updated', card: { ...draft, ancore: [] } });
     await user.click(screen.getByRole('button', { name: 'Salva' }));
-    expect(await screen.findByText('Aggiungi almeno un’ancora')).toBeInTheDocument();
-    expect(update).not.toHaveBeenCalled();
+    expect(update).toHaveBeenCalledWith('k1', expect.objectContaining({ ancore: [] }));
+    expect(screen.queryByText('Aggiungi almeno un’ancora')).not.toBeInTheDocument();
   });
 
   it.each([
@@ -577,5 +576,167 @@ describe('CardFormDialog', () => {
   it('draws nothing while closed', () => {
     render(<CardFormDialog open={false} onClose={vi.fn()} mode={fromReader()} onSaved={vi.fn()} />);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('CardForm, the formats', () => {
+  const chooseFormat = (user: ReturnType<typeof userEvent.setup>, name: string) =>
+    user.click(within(screen.getByRole('radiogroup', { name: 'Formato della scheda' })).getByRole('radio', { name }));
+
+  it('offers the three formats, question and answer chosen', () => {
+    renderForm(fromReader());
+    const group = screen.getByRole('radiogroup', { name: 'Formato della scheda' });
+    expect(within(group).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Domanda e risposta', 'Vero o falso', 'Completamento']);
+    expect(within(group).getByRole('radio', { name: 'Domanda e risposta' })).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('is a select on a phone', async () => {
+    setDesktop(false);
+    renderForm(fromReader());
+    await userEvent.setup().selectOptions(screen.getByRole('combobox', { name: 'Formato' }), 'VERO_FALSO');
+    expect(screen.getByLabelText('Affermazione')).toBeInTheDocument();
+  });
+
+  it('sends no format for question and answer: the body is the one it always was', async () => {
+    const user = userEvent.setup();
+    create.mockResolvedValue({ outcome: 'created', id: 'n1' });
+    renderForm(fromReader());
+    await fillRequired(user);
+    await user.click(screen.getByRole('button', { name: 'Salva' }));
+    const body = create.mock.calls[0][0];
+    expect('formato' in body).toBe(false);
+    expect('vero' in body).toBe(false);
+    expect('sentenze' in body).toBe(false);
+  });
+
+  it('true/false: the statement and «Perché», a required Vero / Falso choice, and the body carries both', async () => {
+    const user = userEvent.setup();
+    create.mockResolvedValue({ outcome: 'created', id: 'n2' });
+    renderForm(fromReader());
+    await chooseFormat(user, 'Vero o falso');
+    expect(screen.queryByLabelText('Domanda')).toBeNull();
+    await user.type(screen.getByLabelText('Istituto'), 'Mora');
+    await user.type(screen.getByLabelText('Affermazione'), 'La mora richiede sempre la diffida.');
+    await user.type(screen.getByLabelText('Perché'), 'Non quando il termine è scaduto.');
+    await user.click(screen.getByRole('button', { name: 'Salva' }));
+    expect(await screen.findByText('Scegli se l’affermazione è vera o falsa')).toBeInTheDocument();
+    expect(create).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('radio', { name: 'Falso' }));
+    await user.click(screen.getByRole('button', { name: 'Salva' }));
+    expect(create).toHaveBeenCalledWith({
+      materia: 'DIRITTO_CIVILE', istituto: 'Mora', tipo: 'ISTITUTO_DEFINIZIONE', formato: 'VERO_FALSO', vero: false,
+      domanda: 'La mora richiede sempre la diffida.', risposta: 'Non quando il termine è scaduto.',
+      ancore: [{ riferimento: 'art. 1453 c.c.', principale: true }],
+    });
+  });
+
+  it('fill-in-the-blank: tells how to write a gap, previews the blanks and may leave the answer out', async () => {
+    const user = userEvent.setup();
+    create.mockResolvedValue({ outcome: 'created', id: 'n3' });
+    renderForm(fromReader());
+    await chooseFormat(user, 'Completamento');
+    expect(screen.getByText(/\[\[parola\]\]/)).toBeInTheDocument();
+    expect(screen.getByText(/\[\[parola\|alternativa\]\]/)).toBeInTheDocument();
+    expect(screen.queryByTestId('cloze-preview')).toBeNull();
+    await user.type(screen.getByLabelText('Istituto'), 'Mora');
+    // `[` is the keyboard's escape for a bracket.
+    await user.type(screen.getByLabelText('Testo con le lacune'), 'La [[[[mora]] si ha con la [[[[diffida|intimazione]] scritta.');
+    const preview = screen.getByTestId('cloze-preview');
+    expect(preview).toHaveTextContent('La lacuna 1 si ha con la lacuna 2 scritta.');
+    expect(preview).not.toHaveTextContent('mora');
+    expect(preview).not.toHaveTextContent('diffida');
+    expect(screen.getByLabelText('Risposta (facoltativa)')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Salva' }));
+    const body = create.mock.calls[0][0];
+    expect(body).toMatchObject({ formato: 'COMPLETAMENTO', domanda: 'La [[mora]] si ha con la [[diffida|intimazione]] scritta.' });
+    expect('risposta' in body).toBe(false);
+    expect('vero' in body).toBe(false);
+  });
+
+  it('fill-in-the-blank: refuses a text with no gap or too many, in the server\'s words', async () => {
+    const user = userEvent.setup();
+    renderForm(fromReader());
+    await chooseFormat(user, 'Completamento');
+    await user.type(screen.getByLabelText('Istituto'), 'Mora');
+    await user.type(screen.getByLabelText('Testo con le lacune'), 'Nessuna lacuna qui.');
+    await user.click(screen.getByRole('button', { name: 'Salva' }));
+    expect(await screen.findByText('Segna almeno una lacuna con [[parola]].')).toBeInTheDocument();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('sends the answer of a fill-in-the-blank card when the author gives one', async () => {
+    const user = userEvent.setup();
+    create.mockResolvedValue({ outcome: 'created', id: 'n4' });
+    renderForm(fromReader());
+    await chooseFormat(user, 'Completamento');
+    await user.type(screen.getByLabelText('Istituto'), 'Mora');
+    await user.type(screen.getByLabelText('Testo con le lacune'), 'La [[[[mora]] scade.');
+    await user.type(screen.getByLabelText('Risposta (facoltativa)'), 'La mora scade.');
+    await user.click(screen.getByRole('button', { name: 'Salva' }));
+    expect(create.mock.calls[0][0]).toMatchObject({ formato: 'COMPLETAMENTO', risposta: 'La mora scade.' });
+  });
+
+  it('opens a stored true/false draft on its format and choice, and sends them back', async () => {
+    const user = userEvent.setup();
+    update.mockResolvedValue({ outcome: 'updated', card: draft });
+    renderForm({ kind: 'edit', card: { ...draft, formato: 'VERO_FALSO', vero: true, domanda: 'Affermazione.', risposta: 'Perché.' } });
+    expect(screen.getByRole('radio', { name: 'Vero' })).toBeChecked();
+    expect(screen.getByLabelText('Affermazione')).toHaveValue('Affermazione.');
+    await user.click(screen.getByRole('button', { name: 'Salva' }));
+    expect(update.mock.calls[0][1]).toMatchObject({ formato: 'VERO_FALSO', vero: true });
+  });
+});
+
+describe('CardForm, decisions', () => {
+  it('adds decisions by citation as chips, sends them, and takes one out', async () => {
+    const user = userEvent.setup();
+    create.mockResolvedValue({ outcome: 'created', id: 'n5' });
+    renderForm(fromReader());
+    await fillRequired(user);
+    const field = screen.getByLabelText('Citazione della sentenza');
+    await user.type(field, 'Cass. civ., n. 31310/2024{Enter}');
+    await user.type(field, 'Cass. civ., n. 1/2020{Enter}');
+    expect(screen.getByText('Cass. civ., n. 31310/2024')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Togli la sentenza Cass. civ., n. 1/2020' }));
+    expect(screen.queryByText('Cass. civ., n. 1/2020')).toBeNull();
+    // A citation typed and not yet added counts when the card is saved.
+    await user.type(field, 'Cass. pen., n. 5/2021');
+    await user.click(screen.getByRole('button', { name: 'Salva' }));
+    expect(create.mock.calls[0][0].sentenze).toEqual([{ riferimento: 'Cass. civ., n. 31310/2024' }, { riferimento: 'Cass. pen., n. 5/2021' }]);
+  });
+
+  it('refuses the same decision twice and a sixth one', async () => {
+    const user = userEvent.setup();
+    renderForm(fromReader());
+    const field = screen.getByLabelText('Citazione della sentenza');
+    await user.type(field, 'Cass. civ., n. 1/2020{Enter}');
+    await user.type(field, 'cass.  civ., n. 1/2020{Enter}');
+    expect(screen.getByText('Questa sentenza c’è già')).toBeInTheDocument();
+    await user.clear(field);
+    for (const n of [2, 3, 4, 5]) await user.type(field, `Cass. civ., n. ${n}/2020{Enter}`);
+    expect(screen.queryByLabelText('Citazione della sentenza')).toBeNull();
+    expect(screen.getByText('Al massimo 5 sentenze per scheda.')).toBeInTheDocument();
+  });
+
+  it('puts the server\'s refusal of a decision on its chip, in its words', async () => {
+    const user = userEvent.setup();
+    create.mockResolvedValue({ outcome: 'refused', detail: 'Sentenza «Cass. civ., n. 999999/2024»: Sentenza non trovata.' });
+    renderForm(fromReader());
+    await fillRequired(user);
+    await user.type(screen.getByLabelText('Citazione della sentenza'), 'Cass. civ., n. 999999/2024{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Salva' }));
+    const detail = await screen.findByText('Sentenza non trovata.');
+    expect(within(detail.closest('li')!).getByText('Cass. civ., n. 999999/2024')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Controlla le sentenze segnate');
+    // Taking the chip out and saving again sends no decision.
+    create.mockResolvedValue({ outcome: 'created', id: 'n6' });
+    await user.click(screen.getByRole('button', { name: /Togli la sentenza/ }));
+    await user.click(screen.getByRole('button', { name: 'Salva' }));
+    expect('sentenze' in create.mock.calls[1][0]).toBe(false);
+  });
+
+  it('opens a stored card with its decisions as chips', () => {
+    renderForm({ kind: 'edit', card: { ...draft, sentenze: [{ decisionKey: 'k', etichetta: 'Cass. civ., n. 31310/2024' }] } });
+    expect(screen.getByText('Cass. civ., n. 31310/2024')).toBeInTheDocument();
   });
 });

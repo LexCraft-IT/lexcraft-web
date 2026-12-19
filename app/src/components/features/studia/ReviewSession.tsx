@@ -16,7 +16,8 @@ import { formatInterval } from './formatInterval';
 import { GradeBar, LessonBar } from './GradeBar';
 import { ReviewCard } from './ReviewCard';
 import { Sheet } from '../../ui/Sheet';
-import { MATERIA_LABEL, anchorLabel, normaFromAnchor, searchParamsFromAnchor } from './studiaLabels';
+import { MATERIA_LABEL, anchorLabel, formatOf, normaFromAnchor, searchParamsFromAnchor } from './studiaLabels';
+import { clozePieces } from './cloze';
 import { SessionCelebration } from './progress/Celebration';
 import { XpGain } from './progress/XpGain';
 import { SessionEndProgress } from './progress/SessionEndProgress';
@@ -260,9 +261,14 @@ function ReviewSessionBody() {
     else navigate(HOME_PATH);
   }, [navigate]);
 
-  const { current, revealed, reveal, grade, remaining, done, summary, practice, step, loading, loadError, saveError, skipped, saving, reload, goalMet, xpGain } =
+  const { current, revealed, reveal, grade, answer, answerVero, answerLacune, remaining, done, summary, practice, step, loading, loadError, saveError, skipped, saving, reload, goalMet, xpGain } =
     useReviewSession(materia, { istituto, corso, paused: confirmStop, onEscape: handleEscape });
-  const { note, noteKey, recordGrade } = useGradeNote({ step, current, revealed, practice, saving, skipped, paused: confirmStop });
+  const { note, noteKey, recordGrade } = useGradeNote({ step, current, revealed, practice, saving, skipped, paused: confirmStop, answer });
+  // What is typed in the gaps of a fill-in-the-blank card belongs to the step it was typed at.
+  const [typed, setTyped] = useState<{ step: number; values: string[] }>({ step, values: [] });
+  const gapValues = typed.step === step ? typed.values : [];
+  const gapCount = current && formatOf(current) === 'COMPLETAMENTO' ? clozePieces(current.domanda).filter((piece) => piece.kind === 'gap').length : 0;
+  const verify = () => void answerLacune(Array.from({ length: gapCount }, (_, i) => gapValues[i] ?? ''));
   // The grade that made the day count plays the celebration, once a day for this browser (spec decision 10).
   const { celebratedBefore, markCelebrated } = useCelebratedToday();
   // The day whose notice has run its course here: the notice goes, and a later closing grade (the goal raised) does not bring it back.
@@ -358,7 +364,16 @@ function ReviewSessionBody() {
           <div key={step} className="min-w-0 flex-1 overflow-y-auto">
             <div ref={cardColumn} className={cn(COLUMN, 'px-4 pb-8 pt-2 md:pt-8')}>
               {skippedLine}
-              <ReviewCard card={current} revealed={revealed} focusKey={step} onOpenAnchor={(anchor) => setPanel({ step, anchor })} />
+              <ReviewCard
+                card={current}
+                revealed={revealed}
+                focusKey={step}
+                onOpenAnchor={(anchor) => setPanel({ step, anchor })}
+                answer={answer}
+                values={gapValues}
+                onValuesChange={(values) => setTyped({ step, values })}
+                onVerify={verify}
+              />
             </div>
           </div>
           {openAnchor && (
@@ -373,6 +388,10 @@ function ReviewSessionBody() {
         </div>
         <GradeBar
           revealed={revealed}
+          format={formatOf(current)}
+          answer={answer}
+          onAnswerVero={(vero) => void answerVero(vero)}
+          onVerify={verify}
           anteprima={current.anteprima}
           practice={practice}
           onReveal={reveal}

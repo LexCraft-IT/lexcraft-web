@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import { cn } from '../../../lib/utils';
 import { Z_INDEX } from '../../../constants/zIndex';
-import type { Voto } from '../../../types/studia';
+import type { FormatoScheda, Voto } from '../../../types/studia';
 import { formatInterval } from './formatInterval';
 import { Button } from '../../ui/Button';
 import { FOCUS_RING, MUTED_TEXT } from './progress/tokens';
+import { gradesAllowed, type ReviewAnswer } from './useReviewSession';
 
 const GRADES: Array<{ rating: Voto; label: string }> = [
   { rating: 1, label: 'Di nuovo' },
@@ -38,6 +39,14 @@ export function LessonBar({ status, children }: { status?: ReactNode; children: 
 
 export interface GradeBarProps {
   revealed: boolean;
+  /** How the card is asked: true/false and fill-in-the-blank cards are answered, not revealed. Question and answer when absent. */
+  format?: FormatoScheda;
+  /** The checked answer to a true/false or fill-in-the-blank card, once given. */
+  answer?: ReviewAnswer | null;
+  /** «Vero» or «Falso» pressed. */
+  onAnswerVero?: (vero: boolean) => void;
+  /** «Verifica» pressed, for fill-in-the-blank. */
+  onVerify?: () => void;
   /** The days FSRS would schedule for each grade. */
   anteprima: Record<`${Voto}`, number>;
   onReveal: () => void;
@@ -64,7 +73,7 @@ const WARNING = 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 
  * «Di nuovo» has a tone of its own. The note after a grade sits on the bar's line, gives way to the practice line
  * once the next answer is shown, and is said once, politely, to a screen reader; it takes no focus.
  */
-export function GradeBar({ revealed, anteprima, onReveal, onGrade, practice, disabled, saveError, note, noteKey }: GradeBarProps) {
+export function GradeBar({ revealed, format = 'DOMANDA_RISPOSTA', answer = null, onAnswerVero, onVerify, anteprima, onReveal, onGrade, practice, disabled, saveError, note, noteKey }: GradeBarProps) {
   let status: ReactNode = null;
   if (saveError) {
     status = (
@@ -93,9 +102,15 @@ export function GradeBar({ revealed, anteprima, onReveal, onGrade, practice, dis
         </>
       }
     >
-      {revealed ? (
+      {revealed && answer && !answer.esatta ? (
+        // A wrong answer is «Di nuovo» (already recorded, or sent now): the one way on.
+        <Button type="button" size="lg" cta disabled={disabled} onClick={() => onGrade(1)} aria-keyshortcuts="Enter" className="w-full gap-3">
+          Avanti
+          <kbd className="hidden rounded-sm border border-current/40 px-1.5 text-xs font-normal opacity-80 md:inline">Invio</kbd>
+        </Button>
+      ) : revealed ? (
         <div role="group" aria-label="Come è andata?" className="flex gap-2">
-          {GRADES.map(({ rating, label }) => (
+          {GRADES.filter(({ rating }) => gradesAllowed(answer).includes(rating)).map(({ rating, label }) => (
             // bare-button: a grade, its interval over its word, four of them sharing the bar.
             <button
               key={rating}
@@ -116,6 +131,22 @@ export function GradeBar({ revealed, anteprima, onReveal, onGrade, practice, dis
             </button>
           ))}
         </div>
+      ) : format === 'VERO_FALSO' ? (
+        <div role="group" aria-label="Vero o falso?" className="flex gap-2">
+          <Button type="button" size="lg" variant="secondary" onClick={() => onAnswerVero?.(true)} aria-keyshortcuts="V 1" className="flex-1 gap-3">
+            Vero
+            <kbd className="hidden rounded-sm border border-current/40 px-1.5 text-xs font-normal opacity-80 md:inline">V</kbd>
+          </Button>
+          <Button type="button" size="lg" variant="secondary" onClick={() => onAnswerVero?.(false)} aria-keyshortcuts="F 2" className="flex-1 gap-3">
+            Falso
+            <kbd className="hidden rounded-sm border border-current/40 px-1.5 text-xs font-normal opacity-80 md:inline">F</kbd>
+          </Button>
+        </div>
+      ) : format === 'COMPLETAMENTO' ? (
+        <Button type="button" size="lg" cta onClick={onVerify} aria-keyshortcuts="Enter" className="w-full gap-3">
+          Verifica
+          <kbd className="hidden rounded-sm border border-current/40 px-1.5 text-xs font-normal opacity-80 md:inline">Invio</kbd>
+        </Button>
       ) : (
         <Button type="button" size="lg" cta onClick={onReveal} aria-keyshortcuts="Space" className="w-full gap-3">
           Mostra risposta

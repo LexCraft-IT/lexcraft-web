@@ -50,7 +50,11 @@ export const studiaService = {
     return response.data;
   },
 
-  /** One card as a call of one: its own outcome, `created` with the id or `refused` with the anchors that failed. */
+  /**
+   * One card as a call of one: its own outcome, `created` with the id or `refused` with the anchors that failed, or with
+   * `detail` naming the decision that failed («Sentenza «…»: …», T209). The input carries `formato`, `vero` and `sentenze`
+   * only when they are not the defaults.
+   */
   async create(input: SchedaInput): Promise<EsitoCreazione> {
     const response = await apiClient.post('/lingo/cards', { cards: [input] });
     return response.data.results[0];
@@ -155,7 +159,11 @@ export const studiaService = {
     return response.data;
   },
 
-  /** Records a grade; `registrata: false` means the card was already graded today. */
+  /**
+   * Records a grade; `registrata: false` means the card was already graded today. A true/false or fill-in-the-blank card
+   * sends `risposta` (`{ vero }`, `{ lacune }`); the server checks it, grades a wrong one 1 whatever was sent and answers
+   * 400 to a «Di nuovo» on a right one (`esito` in the answer says which it judged).
+   */
   async review(input: RevisioneInput): Promise<EsitoRevisione> {
     const response = await apiClient.post('/lingo/srs/revisioni', input);
     return response.data;

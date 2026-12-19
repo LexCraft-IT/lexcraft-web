@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SchedaDiRipasso, Voto } from '../../../types/studia';
 import { formatInterval } from './formatInterval';
+import { gradesAllowed, type ReviewAnswer } from './useReviewSession';
 
 /** How long the note after a grade stays on screen (Gymnasium spec §5.4: «about a second»). */
 export const GRADE_NOTE_MS = 1000;
@@ -29,6 +30,8 @@ export interface GradeNoteInput {
   skipped: boolean;
   /** The screen's dialog is open: the session leaves the keys alone, and so does this. */
   paused: boolean;
+  /** The answer to a true/false or fill-in-the-blank card: it limits the grades the session takes (no «Di nuovo» after a right one). */
+  answer?: ReviewAnswer | null;
 }
 
 interface Intent {
@@ -49,7 +52,7 @@ interface Intent {
  * A grade that failed to reach the server moves nothing, and the next one replaces it. The note takes no
  * focus and blocks nothing.
  */
-export function useGradeNote({ step, current, revealed, practice, saving, skipped, paused }: GradeNoteInput) {
+export function useGradeNote({ step, current, revealed, practice, saving, skipped, paused, answer = null }: GradeNoteInput) {
   const [intent, setIntent] = useState<Intent | null>(null);
   const [note, setNote] = useState<{ key: number; text: string } | null>(null);
   const [seenStep, setSeenStep] = useState(step);
@@ -60,10 +63,12 @@ export function useGradeNote({ step, current, revealed, practice, saving, skippe
   const recordGrade = useCallback(
     (rating: Voto) => {
       if (!current || !revealed || inFlight.current) return;
+      // A grade the session will not take (a «Di nuovo» after a right answer) leaves no note.
+      if (!gradesAllowed(answer).includes(rating)) return;
       inFlight.current = true;
       setIntent({ step, rating, days: current.anteprima[`${rating}`], practice });
     },
-    [current, revealed, step, practice],
+    [current, revealed, step, practice, answer],
   );
 
   // The grade has landed (the step moved on), failed (saving is over), was a practice pass, which posts nothing,
@@ -75,15 +80,19 @@ export function useGradeNote({ step, current, revealed, practice, saving, skippe
   useEffect(() => {
     if (paused) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!(event.key in GRADE_KEYS) || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+      // After a wrong answer Enter is «Di nuovo», as the session takes it.
+      const rating = GRADE_KEYS[event.key] ?? (event.key === 'Enter' && answer !== null && !answer.esatta ? 1 : undefined);
+      if (rating === undefined || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
       if (document.querySelector('[aria-modal="true"], [data-find-overlay]') !== null) return;
       const target = event.target;
       if (target instanceof HTMLElement && (target.closest('input, textarea, select') || target.isContentEditable)) return;
-      recordGrade(GRADE_KEYS[event.key]);
+      // A focused button takes Enter itself, and its click records the grade.
+      if (event.key === 'Enter' && target instanceof HTMLElement && target.closest('button, a[href], [role="button"]')) return;
+      recordGrade(rating);
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [paused, recordGrade]);
+  }, [paused, recordGrade, answer]);
 
   // A move with no grade behind it (a skipped card, a new read after «Continua») takes the last note away with it.
   if (step !== seenStep) {

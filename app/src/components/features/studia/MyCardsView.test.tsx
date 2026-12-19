@@ -181,6 +181,24 @@ describe('«Le mie schede», the list', () => {
     expect(screen.queryByText(/Scegli una scheda/)).toBeNull();
   });
 
+  it('says a tile\'s format, «Vero» or «Falso», hides a fill-in-the-blank card\'s words and marks a hidden card', async () => {
+    list.mockResolvedValue(page([
+      card('t1', { formato: 'VERO_FALSO', vero: true, domanda: 'Affermazione t1.' }),
+      card('f1', { formato: 'COMPLETAMENTO', domanda: 'La [[mora]] e la [[diffida]] scritta.', risposta: 'La mora e la diffida scritta.' }),
+      card('h1', { nascosta: { il: '2026-12-19T10:00:00Z', motivo: 'spam' } }),
+      card('q1'),
+    ]));
+    renderView();
+    const vero = await screen.findByRole('link', { name: /Affermazione t1\./ });
+    expect(vero).toHaveTextContent('Vero o falso: Vero');
+    const gaps = screen.getByRole('link', { name: /La … e la … scritta\./ });
+    expect(gaps).toHaveTextContent('Completamento');
+    expect(gaps).not.toHaveTextContent('mora');
+    expect(screen.getByRole('link', { name: /Domanda h1\?/ })).toHaveTextContent('Nascosta dai moderatori');
+    // The common format says nothing more than it did.
+    expect(screen.getByRole('link', { name: /Domanda q1\?/ })).not.toHaveTextContent('Domanda e risposta');
+  });
+
   it('puts the list in one column beside the card once one is open (G8)', async () => {
     renderView('/learn/schede/r1');
     await screen.findByRole('article', { name: 'Scheda' });

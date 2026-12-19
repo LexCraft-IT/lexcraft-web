@@ -91,7 +91,15 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   title's action, and «Modifica» over the card's detail; the focus on the region, never a field, Esc closes it and the
   focus goes back to the command; «Scheda salvata» is the view's toast; the reader keeps `CardFormDialog`) (no
   fixed anchor, the reference field open, the anchors typed as «art. 1455 c.c.», which `POST /lingo/cards`
-  resolves; saved with no anchor, the reference field stays open and takes the focus; the field has «Aggiungi»
+  resolves; the anchors are optional since T209, a card may be about an institute alone, so saving with none is
+  allowed and the field stays as the person left it; the form's format selector — «Domanda e risposta», «Vero o falso»,
+  «Completamento», `SegmentedTabs` from `md`, a `Select` below — changes the fields' words (`Affermazione` and `Perché` with a
+  required «Vero / Falso» radio; `Testo con le lacune` with a hint on `[[parola]]` and `[[parola|alternativa]]`, a live
+  preview of the blanks and an optional answer, `cloze.ts` being the twin of the server's `lingo/cloze.ts`: a plain
+  scanner, no pattern on the user's text) and sends `formato`/`vero` only when the format is not question and answer;
+  «Sentenze (facoltative)» takes decisions by citation as chips like the anchors (0–5, `sentenze: [{ riferimento }]`), and the
+  server's refusal «Sentenza «…»: …» is set on the chip it names; a hidden card says «Nascosta dai moderatori» and why
+  in its detail and on its tile; the field has «Aggiungi»
   only — Esc or an empty «Aggiungi» closes it, not the space around it — so the form's «Annulla» is the one; the form's body goes back
   to the top once the dialog's first focus lands, which had left «Materia» scrolled out; a 502/503/504 says the
   service is not available at the moment, only a call with no answer asks to check the connection), and is drawn only while
@@ -2223,6 +2231,16 @@ counts cards for today (`cardsLeft`, `progress/today.ts`: due plus the new ones 
 one institute, G5, `instituteCardsLeft` over the road's read, `usePercorso`: the institute's due cards and its new ones
 up to what the subject's read allows, never the rest of the subject), with «Torna a Oggi» a quiet link under it; else
 «Torna a Oggi» alone.
+
+**True/false and fill-in-the-blank cards in the review** (T209, spec §5): the bar shows «Vero» / «Falso» (keys V and F, or 1 and
+2) or «Verifica» (Enter in the last gap; Enter in another gap moves to the next) instead of «Mostra risposta», and the card
+draws one field per gap in the question's text — `clozePieces` blanks every `[[…]]`, so the words are never on screen before the
+answer. `useReviewSession` checks the answer at once (`answer`, `cloze.ts`) and the server checks it again and decides: a wrong
+answer is posted as «Di nuovo» with `risposta` the moment it is given (so it is not lost if the person stops), the card shows
+«Risposta sbagliata», the whole text or the reason, each gap marked in words and by shape, and «Avanti» (Enter, 1) only moves
+the queue; a right answer waits for «Difficile», «Bene» or «Facile» (2–4, `gradesAllowed`: no «Di nuovo» is offered or taken),
+which is posted with `risposta`. A pass for practice is checked and shown but never posted. Space reveals question-and-answer
+cards only. `useGradeNote` takes `answer` to leave no note for a grade the session will not take.
 
 **«Oggi», the home** (`ReviewHome`, Gymnasium's home at `/learn/ripasso`, titled «Oggi» under «Learn» — L-37; the section switcher keeps «Learn»; spec
 `docs/superpowers/specs/2026-10-19-gymnasium-restyle-design.md` §5.1–5.2, as rewritten for G1b and G8, over the progress spec
