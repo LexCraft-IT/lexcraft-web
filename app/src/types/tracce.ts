@@ -10,6 +10,16 @@ export interface OrigineTraccia {
   sessione: number | null;
   /** The law it was written for may have changed since. */
   daAttualizzare: boolean;
+  /** The collection the text was taken from (absent from a server before T210). */
+  raccolta?: { nome: string | null; url: string } | null;
+  /** What the reader must be told about the text: a third party's text is not checked against the official one. */
+  avviso?: string | null;
+}
+
+/** A session held with no written test, hence with no trace («Nessuna prova scritta (orale rafforzato)»). */
+export interface SessioneSenzaScritto {
+  sessione: number;
+  nota: string;
 }
 
 export interface TracciaInLista {
@@ -40,4 +50,12 @@ export interface PaginaTracce {
   total: number;
   limit: number;
   offset: number;
+  /** Absent from a server before T210. */
+  sessioniSenzaScritto?: SessioneSenzaScritto[];
+}
+
+/** The whole bank, and the sessions that have no trace because they had no written test. */
+export interface ElencoTracce {
+  tracce: TracciaInLista[];
+  sessioniSenzaScritto: SessioneSenzaScritto[];
 }
