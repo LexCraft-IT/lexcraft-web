@@ -209,7 +209,8 @@ describe('review: fill-in-the-blank', () => {
     expect(screen.getByRole('button', { name: /Verifica/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Mostra risposta/ })).toBeNull();
     // The first gap takes the focus: the person types at once.
-    expect(screen.getByLabelText('Lacuna 1 di 2')).toHaveFocus();
+    // The focus lands from an effect after the render: waited for, not read at once (it flaked under CI's load).
+    await waitFor(() => expect(screen.getByLabelText('Lacuna 1 di 2')).toHaveFocus());
   });
 
   it('marks each gap and records a wrong answer as «Di nuovo» with the gaps in order', async () => {
@@ -255,7 +256,7 @@ describe('review: fill-in-the-blank', () => {
     renderSession([cloze('a')]);
     const first = await screen.findByLabelText('Lacuna 1 di 2');
     await user.type(first, 'mora{Enter}');
-    expect(screen.getByLabelText('Lacuna 2 di 2')).toHaveFocus();
+    await waitFor(() => expect(screen.getByLabelText('Lacuna 2 di 2')).toHaveFocus());
     expect(screen.queryByText(/Risposta (esatta|sbagliata)/)).toBeNull();
     await user.type(screen.getByLabelText('Lacuna 2 di 2'), 'diffida{Enter}');
     expect(await screen.findByText('Risposta esatta')).toBeInTheDocument();
