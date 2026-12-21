@@ -22,6 +22,12 @@ export const MCP_POLL_LIMIT_MS = 2 * 60 * 1000;
 const CLIENT_LABELS: Record<McpClient, string> = {
   'claude-desktop': 'Claude (app da scrivania)',
   'claude-code': 'Claude Code',
+  cursor: 'Cursor',
+  vscode: 'VS Code (Copilot)',
+  windsurf: 'Windsurf',
+  codex: 'Codex',
+  gemini: 'Gemini CLI',
+  'lm-studio': 'LM Studio',
   other: 'Un’altra app AI',
 };
 const ACCESS_LABELS: Record<McpAccess, string> = { full: 'Leggere e modificare', read: 'Solo leggere' };
