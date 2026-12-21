@@ -21,10 +21,10 @@ import { Button } from '../../ui/Button';
 import { OnlineSectionNote } from '../../ui/OnlineSectionNote';
 import { SegmentedTabLinks } from '../../ui/SegmentedTabs';
 import { ForumPassagesView } from './ForumPassagesView';
+import { ONLINE_SECTION_NOTES, isOnlineSection } from '../../../services/api';
 
 /** The Community's «Passaggi delle sentenze» (T212). */
-export const COMMUNITY_PASSAGES_PATH = '/forum/community/passaggi';
-import { ONLINE_SECTION_NOTES, isOnlineSection } from '../../../services/api';
+const COMMUNITY_PASSAGES_PATH = '/forum/community/passaggi';
 
 /** The Community's two views: the list, then a discussion opened from it. */
 const COMMUNITY_VIEWS = ['list', 'thread'] as const;

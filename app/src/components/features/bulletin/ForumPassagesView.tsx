@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { articleDiscussionService } from '../../../services/articleDiscussionService';
 import { isOnlineSection } from '../../../services/api';
@@ -48,8 +48,11 @@ export function ForumPassagesView({ materia }: { materia: Materia | '' }) {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [onlineOnly, setOnlineOnly] = useState(false);
+  // Every read is numbered: an answer to a read that a newer one replaced (a filter changed meanwhile) is dropped.
+  const latest = useRef(0);
 
   const load = useCallback(async (next: number) => {
+    const asked = ++latest.current;
     setLoading(true);
     setFailed(false);
     try {
@@ -57,14 +60,16 @@ export function ForumPassagesView({ materia }: { materia: Materia | '' }) {
         page: next, passages: true, sort,
         ...(label ? { label } : {}), ...(court ? { court } : {}), ...(materia ? { materia } : {}),
       });
+      if (asked !== latest.current) return;
       setItems(prev => (next === 1 ? answer.data : [...prev, ...answer.data.filter(item => !prev.some(p => p.id === item.id))]));
       setPage(answer.pagination.page);
       setPages(answer.pagination.pages);
     } catch (error) {
+      if (asked !== latest.current) return;
       if (isOnlineSection(error)) setOnlineOnly(true);
       else setFailed(true);
     } finally {
-      setLoading(false);
+      if (asked === latest.current) setLoading(false);
     }
   }, [label, court, materia, sort]);
 
@@ -160,7 +165,16 @@ function PassageRow({ item }: { item: CommunityFeedItem }) {
       </span>
     </>
   );
-  const name = `${item.passageLabel ? `${PASSAGE_LABEL_NAME[item.passageLabel]}: ` : ''}${source}${quote !== null ? `, «${quote}»` : ', passaggio in verifica'}, ${count(item.voteCount, 'voto utile', 'voti utili')}`;
+  // The row's whole content for a screen reader, as the discussions' rows say theirs (`FeedRow`).
+  const name = [
+    `${item.passageLabel ? `${PASSAGE_LABEL_NAME[item.passageLabel]}: ` : ''}${source}`,
+    quote !== null ? `«${quote}»` : 'passaggio in verifica',
+    !item.deleted && item.excerpt ? item.excerpt : null,
+    item.materia ? MATERIA_LABEL[item.materia] : null,
+    item.user.username ? `di ${item.user.username}` : null,
+    count(item.replyCount, 'risposta', 'risposte'),
+    count(item.voteCount, 'voto utile', 'voti utili'),
+  ].filter(Boolean).join(', ');
   const row = cn('flex gap-4 py-3.5 pr-2 transition-colors duration-(--dur-press) hover:bg-ink-200/60 dark:hover:bg-ink-800/60', FOCUS_RING);
   return (
     <li className="border-b border-slate-200 dark:border-slate-800">

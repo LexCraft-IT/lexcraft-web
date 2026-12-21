@@ -17,9 +17,14 @@ export function rowTitle(item: CommunityFeedItem) {
   return item.passage?.quote ? `«${item.passage.quote}»` : 'Discussione su un passo';
 }
 
-/** The decision opened on the passage: its address, with the glossa the reader takes (`utils/pendingGlossa`). */
+/**
+ * The decision opened on the passage: its address, with the glossa the reader takes (`utils/pendingGlossa`). A passage
+ * the server withholds would not land for this reader, so its discussion's page opens instead (the Community's
+ * `/forum/community/:id`).
+ */
 export function passagePath(item: CommunityFeedItem): string | null {
   if (item.target.kind !== 'decision') return null;
+  if (!item.passage || item.passage.withheld) return `/forum/community/${encodeURIComponent(item.id)}`;
   const identity = identityFromKey(item.target.key);
   if (!identity) return null;
   const path = decisionPath(identity);

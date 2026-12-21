@@ -86,6 +86,8 @@ describe('passagePath', () => {
     expect(passagePath(passageItem())).toBe(`/sentenze/cassazione-civile/12345/2024?glossa=${ID}`);
     expect(passagePath(passageItem({ target: { kind: 'article' } }))).toBeNull();
     expect(passagePath(passageItem({ target: { kind: 'decision', key: 'non-una-chiave' } }))).toBeNull();
+    // A withheld passage would not land for this reader: its discussion opens instead.
+    expect(passagePath(passageItem({ passage: { quote: null, start: 40, withheld: true } }))).toBe(`/forum/community/${ID}`);
   });
 });
 
@@ -115,6 +117,23 @@ describe('ForumCommunityPage: «Passaggi delle sentenze»', () => {
     await waitFor(() => expect(service.feed).toHaveBeenLastCalledWith({ page: 1, passages: true, sort: 'popular', label: 'massima', court: 'corte_costituzionale' }));
     fireEvent.click(screen.getByRole('button', { name: 'Più recenti' }));
     await waitFor(() => expect(service.feed).toHaveBeenLastCalledWith({ page: 1, passages: true, sort: 'recent', label: 'massima', court: 'corte_costituzionale' }));
+  });
+
+  it('keeps the answer to the last filter chosen, not a slower earlier one', async () => {
+    let answerFirst: (value: unknown) => void = () => undefined;
+    service.feed
+      .mockResolvedValueOnce(page([passageItem()]))
+      .mockImplementationOnce(() => new Promise((resolve) => { answerFirst = resolve; }))
+      .mockResolvedValueOnce(page([passageItem({ id: 'p2', passageLabel: 'principio', passage: { quote: 'la regola giusta', start: 0, withheld: false } })]));
+    renderAt('/forum/community/passaggi');
+    await screen.findByText('«il termine decorre dalla notifica»');
+    fireEvent.click(screen.getByRole('button', { name: 'Massima' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Principio di diritto' }));
+    expect(await screen.findByText('«la regola giusta»')).toBeInTheDocument();
+    answerFirst(page([passageItem({ id: 'p1', passageLabel: 'massima', passage: { quote: 'una massima vecchia', start: 0, withheld: false } })]));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.queryByText('«una massima vecchia»')).toBeNull();
+    expect(screen.getByText('«la regola giusta»')).toBeInTheDocument();
   });
 
   it('says «in verifica» where the server withholds the words', async () => {
