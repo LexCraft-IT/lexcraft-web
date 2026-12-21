@@ -23,4 +23,13 @@ describe('the reading measure with «A margine» closed', () => {
     expect(wide).toMatch(/\[data-spike-decreader\]\[data-margin-closed\] \{\s*--container-reading: var\(--container-reading-wide\);/);
     expect(css).not.toMatch(/\[data-spike-decreader\]\[data-margin-closed\][^{]*\{\s*--container-reading/);
   });
+
+  // T213: the bar is the reader's head, the whole reader wide (its switch never alone on a second line); the rest of the
+  // column at the measure, so `AnnotationMargin` (52rem) never sets the cards beside the text.
+  it('lets a decision\'s bar span the reader with the margin closed, the rest of the column at the measure', () => {
+    const scrivania = readFileSync(join(__dirname, '..', '..', '..', 'spike', 'scrivania.css'), 'utf8');
+    const wide = scrivania.slice(scrivania.indexOf('@container spike-decision (min-width: 61rem)'));
+    expect(wide).toMatch(/\[data-spike-decreader\]\[data-margin-closed\] \{\s*--container-reading: var\(--container-reading-wide\);\s*grid-template-columns: minmax\(0, 1fr\);/);
+    expect(wide).toMatch(/\[data-spike-decreader\]\[data-margin-closed\] > \[data-spike-dectext\] > :not\(\[data-spike-toolbar\]\) \{\s*max-width: calc\(var\(--container-reading\) \+ 2rem\);/);
+  });
 });

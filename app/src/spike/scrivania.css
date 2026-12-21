@@ -647,7 +647,14 @@ html[data-variante="b"] [data-spike-decreader] > [data-spike-decpanel][hidden] {
      it frees no width. */
   html[data-variante="b"] [data-spike-decreader][data-margin-closed] {
     --container-reading: var(--container-reading-wide);
-    grid-template-columns: minmax(0, calc(var(--container-reading) + 2rem));
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* The bar is the reader's head, as an article's across its card: the whole reader wide, so its parts, its tools and
+     the margin's switch stand on one line (T213: at the measure the switch fell alone to a second line). The rest of the
+     column — the text, its notes' wrapper, the spaces — at the measure, at the left: under the 52rem from which
+     `AnnotationMargin` would set the cards beside the text. */
+  html[data-variante="b"] [data-spike-decreader][data-margin-closed] > [data-spike-dectext] > :not([data-spike-toolbar]) {
+    max-width: calc(var(--container-reading) + 2rem);
   }
   html[data-variante="b"] [data-spike-decision][data-card-in-panel]:has([data-spike-decreader][data-margin-closed]) > footer {
     max-width: calc(var(--container-reading-wide) + 2rem);
