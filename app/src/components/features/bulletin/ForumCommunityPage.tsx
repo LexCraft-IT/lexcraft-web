@@ -19,7 +19,12 @@ import { cn } from '../../../lib/utils';
 import { ViewSlide } from '../../layout/ViewSlide';
 import { Button } from '../../ui/Button';
 import { OnlineSectionNote } from '../../ui/OnlineSectionNote';
+import { SegmentedTabLinks } from '../../ui/SegmentedTabs';
+import { ForumPassagesView } from './ForumPassagesView';
 import { ONLINE_SECTION_NOTES, isOnlineSection } from '../../../services/api';
+
+/** The Community's «Passaggi delle sentenze» (T212). */
+const COMMUNITY_PASSAGES_PATH = '/forum/community/passaggi';
 
 /** The Community's two views: the list, then a discussion opened from it. */
 const COMMUNITY_VIEWS = ['list', 'thread'] as const;
@@ -30,8 +35,9 @@ const COMMUNITY_VIEWS = ['list', 'thread'] as const;
  * server, and the discussion opened beside it from `lg` (two panes), the whole page on a phone. In the sections' frame
  * (`PageFrame`, W2).
  */
-export function ForumCommunityPage() {
+export function ForumCommunityPage({ view = 'discussions' }: { view?: 'discussions' | 'passages' } = {}) {
   const { threadId } = useParams<{ threadId: string }>();
+  const passagesView = view === 'passages' && !threadId;
   // Whether the profiles are on (`forum_identity`) and what one may do: off, or unknown, the page is as without them.
   const { own, on } = useOwnForumProfile();
   const [materia, setMateria] = useState<Materia | ''>('');
@@ -63,7 +69,8 @@ export function ForumCommunityPage() {
     }
   }, [materia]);
 
-  useEffect(() => { void load(1); }, [load]);
+  // The discussions' feed only where it is shown: «Passaggi delle sentenze» reads its own.
+  useEffect(() => { if (!passagesView) void load(1); }, [load, passagesView]);
 
   // The open discussion, read again, brings its row up to date.
   const onChanged = useCallback((thread: CommunityThread) => {
@@ -123,6 +130,19 @@ export function ForumCommunityPage() {
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-10">
         <div className="min-w-0">
           <Communities value={materia} onChange={choose} row />
+          {/* T212: the discussions, or the decisions' passages the community shared; each view has its address. */}
+          {!threadId && (
+            <SegmentedTabLinks
+              label="Viste della Community"
+              size="sm"
+              className="mb-4 w-full sm:w-fit"
+              tabClassName="flex-1 whitespace-nowrap px-2 sm:flex-none sm:px-4"
+              links={[
+                { to: COMMUNITY_PATH, label: 'Discussioni', end: true },
+                { to: COMMUNITY_PASSAGES_PATH, label: 'Passaggi delle sentenze', end: true },
+              ]}
+            />
+          )}
           {/* LC114: a discussion opened slides in over the list's place, and the list back the other way (`ViewSlide`:
               12 px in 180 ms since LC132, the fade alone under reduced motion). */}
           <ViewSlide view={threadId ? 'thread' : 'list'} order={COMMUNITY_VIEWS} drill={COMMUNITY_VIEWS}>
@@ -130,6 +150,8 @@ export function ForumCommunityPage() {
             <section aria-label="Discussione aperta" className="min-w-0">
               <CommunityThreadView key={threadId} threadId={threadId} onChanged={onChanged} onDeleted={onDeleted} />
             </section>
+          ) : passagesView ? (
+            <ForumPassagesView materia={materia} />
           ) : (
             <>
             <CommunityNotifications />

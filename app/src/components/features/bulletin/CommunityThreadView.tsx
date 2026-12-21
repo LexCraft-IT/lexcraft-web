@@ -14,6 +14,7 @@ import { useForumIdentity } from './forumIdentity';
 import { profilePath, qualificationLabel } from './forumProfileLabels';
 import { HiddenNotice } from './HiddenNotice';
 import { CommunityTarget } from './CommunityTarget';
+import { PassageLabelPill } from '../search/PassageLabelPill';
 import { FOCUS_RING } from '../../../constants/interactions';
 import { Button } from '../../ui/Button';
 import { Input } from '../../ui/Input';
@@ -301,6 +302,7 @@ export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
     <article ref={root} aria-labelledby="community-thread-title">
       {back}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-slate-600 dark:text-slate-400">
+        {thread.passageLabel && !thread.deleted && <PassageLabelPill label={thread.passageLabel} />}
         {thread.materia && <span className="font-semibold text-slate-800 dark:text-slate-200">{MATERIA_LABEL[thread.materia]}</span>}
         {thread.user.username ? <AuthorName name={thread.user.username} when={day(thread.createdAt)} author={thread.user} /> : <span>{day(thread.createdAt)}</span>}
       </div>
@@ -308,7 +310,7 @@ export function CommunityThreadView({ threadId, onChanged, onDeleted }: Props) {
         {title}
       </h2>
       <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-        <CommunityTarget {...thread} />
+        <CommunityTarget {...thread} glossaId={thread.passage || thread.passageWithheld ? thread.id : undefined} />
       </div>
       {thread.hidden && <HiddenNotice hidden={thread.hidden} own={thread.isOwner} kind="thread" itemId={thread.id} readOnly={readOnly} onAppealed={load} className="mt-3" />}
       {editing === thread.id ? (
