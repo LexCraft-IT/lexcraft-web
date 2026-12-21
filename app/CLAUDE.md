@@ -591,7 +591,8 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   query): an article or a decision with «A margine» closed (`[data-reading-page][data-margin-closed]`, `scrivania.css`),
   and the pages that say `width="source"` to `PageFrame` — a measure of an authority, the recitals —, whose commands,
   header and text share that one column. With «A margine» open beside it the text takes the room up to the margin,
-  from 35rem to the wide measure (`[data-reading-page][data-margin-beside]`, the decision's `[data-spike-decreader]`):
+  from 35rem to the wide measure (`[data-reading-page][data-margin-beside]`, the decision's `[data-spike-decreader]`),
+  and past it the margin takes the room left (G-841):
   `--container-reading` is registered as a `<length>` (`@property`, its initial value in px: a rem drops the rule), so
   a formula in `cqi` is resolved on the column and inherited as a number, not again inside `.vlx-frame`'s container.
   A phone sees no change. `max-w-prose` stays only on a short line
@@ -1547,7 +1548,8 @@ first words; whole, at the foot of the text), «Schede di studio» (only where L
 G-776) and «Vigenza» (the version, «Testo alla data…», the source). `ArticleTabContent` draws it (`marginPanel`) in the
 «lettura pulita»'s sheet, in a phone's reader and, for a window beside, in the row's shared place (`windowPanel`); a
 dossier's reading on a computer keeps its own page for now (the bar's «Note» and «Evidenziazioni», the glosses beside
-the words, the sections under the text), and so does the phone's full-screen reader. **Beside the text**, 17rem at
+the words, the sections under the text), and so does the phone's full-screen reader. **Beside the text**, 17rem at least (all
+the room left once the text has its wide measure, G-841) at
 2.75rem from the text's column (which is the reading measure, never wider: the notes' own column and the margin never
 stand together), pinned under the bar and scrolling on its own, in the sheet from 1100 px of window
 (`MARGIN_BESIDE_QUERY`, Tailwind's `beside:`, `--breakpoint-beside`; `theme.test.ts` keeps them equal) — there every

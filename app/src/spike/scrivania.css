@@ -581,7 +581,7 @@ html:is([data-variante="b"], [data-variante="c"]) [data-spike-pens] button[aria-
    Without the panel (a phone, a decision found without its text, the other variants) the DOM is today's. */
 html[data-variante="b"] [data-spike-decision][data-card-in-panel] {
   container: spike-decision / inline-size;
-  max-width: 73.5rem; /* 42 of text + 1.5 + 30, the panel at its widest */
+  max-width: none; /* the whole window: past the text's wide measure the panel takes the room left (G-841) */
 }
 /* No room beside the text: the panel over it, in the page (its voices, R6). */
 html[data-variante="b"] [data-spike-decpanel] {
