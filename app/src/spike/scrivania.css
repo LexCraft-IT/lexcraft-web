@@ -659,13 +659,25 @@ html[data-variante="b"] [data-spike-decreader] > [data-spike-decpanel][hidden] {
   html[data-variante="b"] [data-spike-decision][data-card-in-panel]:has([data-spike-decreader][data-margin-closed]) > footer {
     max-width: calc(var(--container-reading-wide) + 2rem);
   }
-  /* The text at the reading measure (`--container-reading`, with its root's 16 px each side), 1.5 of gap, at least
-     17.5 of panel. */
+  /* Beside the panel the bar has the text's column: the parts on their own line, the tools and the margin's switch on the
+     next, as at 35rem — at the wide measure the parts and the tools fit on one line and the switch alone fell to the
+     second (T213). */
+  html[data-variante="b"] [data-spike-decreader]:not([data-margin-closed]) [data-spike-toolbar="decision"] > [data-decision-parts] {
+    flex-basis: 100%;
+  }
+  /* The text's column up to the wide measure (with its root's 16 px each side), 1.5 of gap, at least 17.5 of panel. */
   html[data-variante="b"] [data-spike-decreader] {
+    /* The text grows into the room up to the panel's 17.5rem and its gap, to the wide measure at most (T213, as an
+       article's beside «A margine», `index.css`); past that the panel takes the rest. */
+    container: spike-decreader / inline-size;
     display: grid;
-    grid-template-columns: minmax(0, calc(var(--container-reading) + 2rem)) minmax(17.5rem, 1fr);
+    grid-template-columns: minmax(0, calc(var(--container-reading-wide) + 2rem)) minmax(17.5rem, 1fr);
     column-gap: 1.5rem;
     align-items: start;
+  }
+  html[data-variante="b"] [data-spike-decreader]:not([data-margin-closed]) > [data-spike-dectext] {
+    /* the measure is the column's, less its root's 2rem (`--container-reading` is a length: resolved here, `index.css`) */
+    --container-reading: max(35rem, min(var(--container-reading-wide), 100cqi - 17.5rem - 1.5rem - 2rem));
   }
   html[data-variante="b"] [data-spike-decreader] > [data-spike-dectext] {
     grid-column: 1;
@@ -723,8 +735,10 @@ html[data-variante="b"] [data-spike-decreader] > [data-spike-decpanel][hidden] {
   html.dark[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] > div > button[aria-haspopup="menu"]:hover {
     background: color-mix(in srgb, var(--color-white) 8%, transparent);
   }
+  /* The source's line under the text, as wide as the text's column beside the panel (its measure, the same formula as
+     the text's: `100cqi` is the decision's card, as wide as the reader). */
   html[data-variante="b"] [data-spike-decision][data-card-in-panel] > footer {
-    max-width: calc(var(--container-reading) + 2rem);
+    max-width: calc(max(35rem, min(var(--container-reading-wide), 100cqi - 17.5rem - 1.5rem - 2rem)) + 2rem);
   }
 }
 
