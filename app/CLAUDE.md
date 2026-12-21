@@ -366,8 +366,7 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   attribution by hand**: a new one reads its entry. Those that predate the file still do, until C2 and
   after move them to it: the Corte costituzionale's PDF (`decisionPdf.ts`: `LICENCE_URIS`, `licenceLine`,
   the footer's «Fonte: … · licenza …»), `DecisionView`'s footer, `EuCaseLawBlock`'s «Fonte: EUR-Lex / …»,
-  `CitationPreviewPopup`'s «Fonte: Normattiva», `RassegnaPassage`'s Massimario line and
-  `DOCTRINE_ATTRIBUTION` (`utils/doctrineLabel.ts`, Brocardi, which has no entry); and, once the maxims are
+  `CitationPreviewPopup`'s «Fonte: Normattiva», `RassegnaPassage`'s Massimario line; and, once the maxims are
   shown, the line under them. The `attribution` lines are legal text the owners approved, copied verbatim
   (`credits.test.ts` holds each; never restyle one, as for root rule 23); `uses` and `terms` come only
   from the conditions read on each source's page and the owners' table, and a source enters only once
@@ -886,8 +885,7 @@ tables open in this browser, a press opens one again on the search page, its × 
   On a computer the panel is a dialog («Menu di ricerca», `useRole` and `FloatingFocusManager`, modal): the focus
   stays inside, and goes back to what had it as the palette opened (the field), as it closes rather than
   once the fade is over (the manager sits outside the `AnimatePresence`); nothing had it, the field. cmdk replaces an
-  id given to `Command.List` with its own, so the tour's `#command-palette-results` is on the acts' column;
-  `tourConfig.commandPalette.test.tsx` checks the palette's tour against the palette drawn, on both breakpoints. Motion (R2, the second pull request; inspired by Animorio's «menu dei comandi», written from scratch with
+  id given to `Command.List` with its own, so `#command-palette-results`, kept from the tours, is on the acts' column (the courts' column for a decision). Motion (R2, the second pull request; inspired by Animorio's «menu dei comandi», written from scratch with
   Framer Motion and Web Animations): the field grows into the panel (`PanelGrowth`): the same place and width, the panel
   uncovered from the field's height down to its own (`clip-path`, `calc(100% - <the field's height>)` to
   `calc(0% - 0px)`, one template so the two ends interpolate; the corners from the field's 12 px to a card's 16), in
@@ -2432,12 +2430,12 @@ hand-drawn SVG laid out by the pure `progress/layout.ts`, which walks the server
 the browser's zone. **The celebration** (`progress/Celebration.tsx`): once a day per browser
 (`useCelebratedToday`, `visualex.studia.festeggiato`, written when a celebration *starts*, so leaving halfway or a new
 read never replays it; a convenience, never the streak's source) — on the home when
-the goal's mission is done with at least one review (confetti of «§» and «✓» from the goal's mark over the missions and the band — an absolute box on their grid rows, rows 1–2 below `xl` and row 1 across both columns from it —, `confetti.ts` pure, on a canvas,
-and the mark written once; whole afterwards), and in the session on the grade
+the goal's mission is done with at least one review (LC39, no confetti: `SmokeRise`, a curl of smoke, the `learn-fumo` illustration, rising from the lamp on the day's
+plate, about 2.6 s, out of the flow over the day block; under reduced motion nothing is drawn and the day is marked at
+once; the mark written once; whole afterwards), and in the session on the grade
 whose answer says `oggi.appenaRaggiunto` (`SessionCelebration`: a notice placed over the lesson's header row (the close button and the progress bar), never over the card
 or the grades; 1.5 s; no focus, no pointer, the keys untouched; an `aria-live`
-line says it to a screen reader). The confetti step by elapsed time (`confetti.ts`
-`stepsAt`), so they last 1.5 s on any screen. Under reduced motion nothing moves: no canvas, the end state only.
+line says it to a screen reader).
 **The goal's mark** (`progress/GoalMark`, G9; inspired by a sheet of hand-drawn ticks, written from scratch): a ring, a
 tick and a short stroke under it, each the outline of a broad-nib pen stroke generated once and kept as paths (heavier
 under 48 px), upright, in the one ink (`INK_TEXT`), with no text inside. It shows only when the goal is met and its
@@ -2785,8 +2783,7 @@ spinner where it will stand while the code arrives, and keeps it mounted after, 
 survives a close); the spinner shows only while the comparison is open. Its code that cannot be fetched, or an error
 of the comparison in use, closes it instead of taking the page down (`CompareBoundary`; on develop the app went
 blank), the error in the console, no words on screen; the next opening asks for the code again, which mends a dropped
-connection but not a file a deploy removed (missing until the page is reloaded, as for a lazy route — and for driver.js
-and the study packs);
+connection but not a file a deploy removed (missing until the page is reloaded, as for a lazy route);
 `lazyModules.guard.test.ts` refuses a static import of any module of `features/compare/` outside it. The
 body is `CompareBody`: `compareArticles` (`utils/articleCompare.ts`, pure, ranges only) pairs the commi — by printed
 number, else by words, else by place (one lone comma facing one) — and labels them (invariato / modificato / riscritto / aggiunto / abrogato) when it is the same
@@ -2916,7 +2913,7 @@ article and, given a `backEntry`, records the jump in `readingBackStack` so «�
 for a citation jump, and elsewhere («Apri la sentenza») goes to the address; any other click follows the real
 `href`, which `DecisionAddress` turns into the same entry), the
 palette's ⌘K on any page (there is no decisions page), the Cronologia
-(`DecisionHistoryRow`, from its preview too) and the address itself (queued in `pendingDecision`, drained by `SearchPanel`). The entry
+(a decision's row in `HistoryView`) and the address itself (queued in `pendingDecision`, drained by `SearchPanel`). The entry
 persists its reference until the route has found it, then the identity (a cited section
 travels with the reference to the route, which uses it to tell homonyms apart): the text is fetched again through `utils/decisionFetchCache.ts`.
 The entry reads on the reading surface (`DecisionEntryView` over `DecisionAnswerBody`), where highlights and notes work as on an
@@ -2994,6 +2991,12 @@ every dossier without Gymnasium); a dossier opened by its address switches to it
 the detail's header line (`kindLabel`, `dossierKinds.ts`); `published` (its copy in the Forum, the owner's alone) and
 `forumBlocked` come from the server (spec `docs/superpowers/specs/2026-10-13-environments-into-forum-design.md`).
 It is **grouped by act** (spec `docs/superpowers/specs/2026-10-04-dossier-per-atto-design.md`).
+
+**Out of date since 18 Nov 2026 (LC88):** the list by act that «The page by act», «Decisions» and «Rows» below
+describe was removed with its files (`DossierActBlock`, `DossierArticleRow`, `DossierDecisionsSection`,
+`DossierDecisionRow`, `CitedNormChoice`, `MoveToDossierModal`). «Fonti» is now `FontiToolbar` (the filter of acts,
+articles, decisions and notes, and «Seleziona» with its bar in the flow) over `DossierReadingView`,
+`DossierMeasuresSection` and `DossierNotesSection` (`DossierDetailView`). Those bullets wait to be rewritten from the code.
 
 - **The page by act**: `dossierLayout.ts` (pure) turns the items into sections —
   the notes first (`DossierNotesSection`; a note an application wrote is drawn by `NoteText` as the lessons' closed
@@ -3697,8 +3700,8 @@ handler must start with `if (e.target !== e.currentTarget) return;` or interacti
 children re-trigger the toggle. Always add
 `focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500`.
 Never nest interactive content inside the element carrying `role="button"` —
-scope the role to the header, as `DossierArticleRow` does. A collapsible whose header
-is a section heading follows the accordion pattern instead (`DossierActBlock`):
+scope the role to the header. A collapsible whose header
+is a section heading follows the accordion pattern instead:
 the toggle sits inside the `<h2>`, its name is the heading's own text and its
 state is `aria-expanded` alone, with no `aria-label` replacing what it says.
 
@@ -3841,9 +3844,8 @@ meant to stay split; add new features as new files, not inside the shells:
   answer waits (`Retry-After`, else 2, 4, 8 s) and tries again, and if it keeps failing the import stops, says why
   («Connessione persa», the server asking to slow down), counts what is left as «non ancora importate» (never
   «scartate», which is a cap's 409) and offers «Riprendi» into the same dossier; while it runs the browser asks
-  before the page is left (`beforeunload`, L-74) and a line says that leaving stops it), `DossierDetailView.tsx` (sections and header), `DossierActBlock.tsx`
-  (an act and its rows), `DossierArticleRow.tsx` (row + star + expand),
-  `DossierNotesSection.tsx`, `DossierDecisionsSection.tsx`, `dossierStyles.ts`
+  before the page is left (`beforeunload`, L-74) and a line says that leaving stops it), `DossierDetailView.tsx` (tabs and header), `FontiToolbar.tsx` (the filter and «Seleziona»),
+  `DossierReadingView.tsx`, `DossierMeasuresSection.tsx`, `DossierNotesSection.tsx`, `dossierStyles.ts`
   (the page's tokens, in the planner's measures), `DossierItemReader.tsx` (in-place article),
   `AddToDossierPopover.tsx`, one file per space (LC125: the note, «Importa da norma», the PDF and «Pubblica nel Forum»
   open under the header as `Expand`s, as «Modifica»; only the confirmations stay windows), shared helpers in
@@ -4108,28 +4110,11 @@ meant to stay split; add new features as new files, not inside the shells:
   elsewhere) and `--practice-bar-height` (the bar's
   height, set by `SearchPanel` on the workspace area: the column's bottom padding keeps its last row
   clear of the bar).
-  The tours start here: `PracticeTable` asks for the `practice` tour once (the bar, the header, «Salva come dossier», an act)
-  and, when it is done, for the `practiceAct` tour, which the practice's first `PracticeActBlock` also asks for once the
-  table's has been seen (`config/tourConfig.ts`; their targets are `#tour-practice-bar`, `#tour-practice-header`,
-  `#tour-practice-save`, `.practice-act`, `.practice-act-head`, `.practice-act-index`, `.practice-row-beside`,
-  `.practice-act-study`, `.practice-act-structure`, plus the reading bar's `.glass-toolbar`;
-  `tourConfig.practice.test.tsx` fails when one is missing, and when a tour points at a Brocardi surface). Tours never overlap: `useTour` keeps one driver on screen
-  module-wide, so a tour asked while another shows is not started (it is asked again the next time its
-  surface mounts, and a tour not seen stays unseen), and `tryStartTour` looks at «seen» again when its delay ends;
-  `practiceAct` is asked only for a practice that has an act, and only in the overview (its steps are the panel's tools,
-  its index line and a row's «Apri accanto»). `tourConfig.targets.test.tsx` fails when a tour's
-  target is written nowhere in the sources, and checks the search tour against the search page. The popover
-  (`visualex-tour-popover` in `index.css`) draws every button 44 px with a focus ring — the label centred by its
-  line height, since driver.js writes `display` on the buttons inline —, and `useTour` renames
-  driver.js's «×» «Chiudi» in `onPopoverRender` (driver.js writes «Close» and has no option for it; `TOUR_UI`). A tour is closed, unseen (asked again next time), when the window
-  passes to another layout (768 and 1024 px) or the element of its step is no longer drawn: driver.js redrew the veil at
-  its old size (Y1).
-  driver.js and its stylesheet are fetched when a tour first starts (`loadDriver` in `useTour`), not with every page —
-  ahead, while the tour waits for its delay (`prepareTour`: `tryStartTour`, `resetAndStartTour`, `Layout`'s welcome);
-  the steps, the guards and the screen are read once it is here, and a `stopTour` or the surface unmounting meanwhile
-  cancels the start;
-  `lazyModules.guard.test.ts` refuses a static import of it. `index.css` still overrides its stylesheet, which lands
-  after it as before.
+  The tours are gone (16 Nov 2026, `config/tourConfig.ts` version 3): the eleven driver.js popover tours gave way to the
+  first-run guide, two pages (`features/welcome/WelcomeGuide`). `useTour` opens it only for `welcome` (held while a
+  first-run screen that must be answered is up, `holdTours`); `PracticeTable`'s `practice`, `PracticeActBlock`'s
+  `practiceAct` and the other pages' asks (`tryStartTour`) show nothing. The `#tour-…` ids stay in the pages, and some
+  tests find elements by them.
   `SearchPanel` mounts them (imported statically: the table is the app's main surface; Study Mode and
   `CompareView` stay behind `lazy()`; `PDFViewer`, a space in the page since LC124, is static too), one layout per breakpoint (`useIsDesktop`); a decision opened from any link lands in its practice
   and opens beside on the desktop (the window a link was clicked in is never the one a third window
@@ -4143,9 +4128,9 @@ meant to stay split; add new features as new files, not inside the shells:
   task sheet (`TaskSheet`, `TaskSheetFields`, `DossierPicker`, `TaskSheetScope`), the groups (`TaskGroup`),
   `WeekStrip`, the new task's dialog, the quick add, `PlannerHost` (mounted by `Layout`), the dossier's panel; the pure helpers
   (`taskDates`, `taskTree`, `taskDraft`, `datePhrase`, `quickAddLine`, `splitLinks`, `moveBetweenRows`) apart from the components. See «The planner».
-- `features/history/` — `HistoryView.tsx`, `DecisionHistoryRow.tsx` (a decision's row) plus
-  `NormaChangesSection.tsx` (see History above). The page is in the sections' frame (W2): one `h1`, «Cronologia», on
-  every width, with the one search field (`#tour-history-search`, «/» focuses it) and «Svuota cronologia» beside it
+- `features/history/` — `HistoryView.tsx` (norms and decisions in one list by day), `historyRows.ts` (shared with the
+  Scrivania's «Letto di recente», `RecentHistory.tsx`) plus `NormaChangesSection.tsx` (see History above). The page is in the sections' frame (W2): one `h1`, «Cronologia», on
+  every width, with the one search field («/» focuses it) and «Svuota cronologia» beside it
   — until W2 a phone's and a computer's header were both drawn, one hidden by CSS, and «/» focused the hidden field
   on a phone; the saved norms that changed come under the title, then the card. On `/dossier` the `h1` is the visible
   title of the list, of the open dossier and of «Cestino», and what sits under it is `h2` (a dossier's card; an open
