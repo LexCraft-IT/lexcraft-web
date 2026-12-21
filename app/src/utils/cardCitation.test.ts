@@ -27,7 +27,7 @@ describe('cardCitation: words the server reads back to the decision', () => {
   });
 
   it.each(CASES)('%s', (name, identity, extra) => {
-    const words = cardCitation(identity) ?? "";
+    const words = cardCitation(identity) ?? '';
     expect(words).toBe(name);
     const read = parseDecisionCitation(words, { now: NOW });
     expect(read, words).not.toBeNull();
