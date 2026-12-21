@@ -672,6 +672,15 @@ export interface ThreadPassage {
     suffix: string;
 }
 
+/** The reader's label for a decision's passage shared with the community (T212, core spec 2026-12-21 D2). */
+export type PassageLabel = 'massima' | 'principio' | 'utile';
+
+/** Words selected for the composer: «Discuti» (a glossa), or «Condividi il passaggio» (`share`, the short form). */
+export interface DiscussionDraft {
+    passage: ThreadPassage;
+    share?: true;
+}
+
 export interface ArticleDiscussionComment {
     id: string;
     threadId: string;
@@ -698,6 +707,8 @@ export interface ArticleDiscussionThread {
     target: { kind: 'article' } | { kind: 'decision'; key: string };
     /** A decision thread's withdrawn-word quotation was released by an admin. */
     passageReleased: boolean;
+    /** A decision's shared passage: the author's label (absent from an older server). */
+    passageLabel?: PassageLabel | null;
     title: string;
     body: string;
     passage: ThreadPassage | null;
@@ -715,6 +726,10 @@ export interface ArticleDiscussionThread {
 export interface ArticleDiscussionPassageSummary {
     id: string;
     title: string;
+    /** A decision's shared passage: its label, the author's line and the votes (absent from an older server). */
+    label?: PassageLabel | null;
+    excerpt?: string;
+    score?: number;
     passage: ThreadPassage;
     articleUrn: string | null;
     textHash: string | null;

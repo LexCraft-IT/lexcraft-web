@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../../store/useAppStore';
 import { useReadingSearch } from '../practice/readingHost';
@@ -35,6 +35,7 @@ import { useArticleTextInteractions } from '../../../hooks/useArticleTextInterac
 import { useRegisterFindRoot } from '../../../hooks/useRegisterFindRoot';
 import { blockStarts, describeBlock, groupAnnotationsByBlock, isProposal as isProposalMark } from '../../../utils/articleAnnotations';
 import { useDiscussionWiring } from '../../../hooks/useDiscussionWiring';
+import { takeGlossa } from '../../../utils/pendingGlossa';
 import type { DecisionAttributes, DecisionIdentity, DecisionText } from '../../../types/decisions';
 import { useDecisionCitationSpans } from '../../../hooks/useDecisionCitationSpans';
 import { decisionCitationMarks, type DecisionBlockKey } from '../../../utils/decisionCitationSpans';
@@ -451,6 +452,22 @@ export function DecisionReadingSurface({ identity, testo, testoSha256, attributi
     if (panel) showColumn.current();
     return discussion.popupDiscuss(...args);
   };
+  // «Condividi il passaggio» (T212): the short composer, in the same column as «Discuti».
+  const popupShare: typeof discussion.popupShare = (...args) => {
+    if (panel) showColumn.current();
+    return discussion.popupShare(...args);
+  };
+  // A glossa the address asked for (`?glossa=`, the Forum's «Passaggi delle sentenze»): opened once it is this
+  // decision's and lands in the text, its words brought into view.
+  const { locatedThreads: landed } = discussion;
+  const openAsked = useEffectEvent((id: string) => {
+    openThread(id);
+    discussion.panelProps.onGoToPassage(id);
+  });
+  useEffect(() => {
+    const id = takeGlossa((asked) => landed.some((located) => located.thread.id === asked));
+    if (id) openAsked(id);
+  }, [landed]);
   useEffect(() => {
     if (!panel || !discussionOpen) return;
     showColumn.current();
@@ -638,6 +655,7 @@ export function DecisionReadingSurface({ identity, testo, testoSha256, attributi
             }}
             onPopupCopy={copySelection}
             onPopupDiscuss={popupDiscuss}
+            onPopupShare={popupShare}
             selectionPopup={!moving}
           />
         </AnnotationMargin>

@@ -741,6 +741,14 @@ describe('DecisionReadingSurface — «A margine» closed and opened (Guglielmo,
     await waitFor(() => expect(column(container)).toBeVisible());
   });
 
+  it('«Condividi il passaggio» opens the short composer of the glosses, in their column (T212)', async () => {
+    const { container } = surface();
+    await selectText(container, 3, 10);
+    fireEvent.click(await screen.findByRole('button', { name: 'Condividi il passaggio' }));
+    await waitFor(() => expect(column(container)).toBeVisible());
+    expect(await screen.findByRole('group', { name: 'Che cos’è questo passaggio' })).toBeInTheDocument();
+  });
+
   it('closed with ⌘. while the focus is inside, the focus goes to its switch', () => {
     wideness.value = true;
     const { container } = surface();

@@ -14,6 +14,8 @@ export interface ArticleBodyProps {
     onPopupCopy: (text: string) => Promise<void> | void;
     /** Optional "Discuti" action on selected passage. */
     onPopupDiscuss?: (text: string, startOffset: number) => void;
+    /** A court decision's «Condividi il passaggio» (T212): the article passes none. */
+    onPopupShare?: (text: string, startOffset: number) => void;
     /** Optional "Segnala come citazione" action; the popup hides it when absent. */
     onPopupReportCitation?: (text: string, startOffset: number, rect: { x: number; y: number; width: number; height: number }) => void;
     /** Optional "Crea scheda" action: the popup hides it when absent. Gets the selected words. */
@@ -38,6 +40,7 @@ export function ArticleBody({
     onPopupAddNote,
     onPopupCopy,
     onPopupDiscuss,
+    onPopupShare,
     onPopupReportCitation,
     onPopupCreateCard,
     updatesOpen = false,
@@ -61,6 +64,7 @@ export function ArticleBody({
                 onAddNote={onPopupAddNote}
                 onCopy={onPopupCopy}
                 onDiscuss={onPopupDiscuss}
+                onShare={onPopupShare}
                 onReportCitation={onPopupReportCitation}
                 onCreateCard={onPopupCreateCard}
                 copyOnly={copyOnly}
