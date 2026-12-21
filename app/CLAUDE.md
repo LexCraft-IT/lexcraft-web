@@ -885,7 +885,7 @@ tables open in this browser, a press opens one again on the search page, its × 
   On a computer the panel is a dialog («Menu di ricerca», `useRole` and `FloatingFocusManager`, modal): the focus
   stays inside, and goes back to what had it as the palette opened (the field), as it closes rather than
   once the fade is over (the manager sits outside the `AnimatePresence`); nothing had it, the field. cmdk replaces an
-  id given to `Command.List` with its own, so `#command-palette-results`, kept from the tours, is on the acts' column. Motion (R2, the second pull request; inspired by Animorio's «menu dei comandi», written from scratch with
+  id given to `Command.List` with its own, so `#command-palette-results`, kept from the tours, is on the acts' column (the courts' column for a decision). Motion (R2, the second pull request; inspired by Animorio's «menu dei comandi», written from scratch with
   Framer Motion and Web Animations): the field grows into the panel (`PanelGrowth`): the same place and width, the panel
   uncovered from the field's height down to its own (`clip-path`, `calc(100% - <the field's height>)` to
   `calc(0% - 0px)`, one template so the two ends interpolate; the corners from the field's 12 px to a card's 16), in
