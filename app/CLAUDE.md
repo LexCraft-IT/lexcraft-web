@@ -587,7 +587,11 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   passage, a card, a lesson, a course's paragraphs, the document analysed; **a source's text** (an article, a decision:
   `.vlx-art`) has its own, `--container-reading` (35rem, `max-w-reading`; R1, G-808: 560 px of text, about 64
   characters of EB Garamond at 20 px to a line where 70ch gave 75), of the content box, so the text keeps it whatever
-  padding its root carries; `max-w-prose` stays only on a short line
+  padding its root carries. With nothing beside it the text widens to `--container-reading-wide` (46rem,
+  `max-w-reading-wide`; T213: 736 px, 93 to 100 characters a line, measured; under the 51rem of the signs' `vlx-frame`
+  query): an article or a decision with «A margine» closed (`[data-reading-page][data-margin-closed]`, `scrivania.css`),
+  and the pages that say `width="source"` to `PageFrame` — a measure of an authority, the recitals —, whose commands,
+  header and text share that one column; a phone sees no change. `max-w-prose` stays only on a short line
   (the sentence under a title, a notice, an empty state); `frame.test.ts` refuses a measure in characters written by
   hand (the sign-in page's display line aside). The columns that fill the room past two measures (about 1500 px) come
   page by page (spec `2026-11-05-u1-frame-and-full-screen-design.md` §7): a list of cards on a wide frame becomes a grid

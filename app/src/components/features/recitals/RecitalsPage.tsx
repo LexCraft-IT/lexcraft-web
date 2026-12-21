@@ -43,7 +43,7 @@ export function RecitalsPage() {
   const back = () => { if (window.history.state?.idx > 0) navigate(-1); else navigate('/'); };
   if (!act) {
     return (
-      <PageFrame title="Considerando" width="reading">
+      <PageFrame title="Considerando" width="source">
         <BackLink onBack={back} />
         <p className={QUIET}>Questo indirizzo non indica un regolamento o una direttiva dell’Unione.</p>
       </PageFrame>
@@ -121,7 +121,7 @@ function ActRecitals({ act, wanted, onBack }: { act: RecitalAct; wanted: string 
 
   const source = view.kind === 'ready' ? sourceAddress(view.answer.url ?? undefined) : null;
   return (
-    <PageFrame title={`Considerando · ${cited}`} width="reading" line="Considerando: non è una disposizione vincolante, orienta l’interpretazione degli articoli.">
+    <PageFrame title={`Considerando · ${cited}`} width="source" line="Considerando: non è una disposizione vincolante, orienta l’interpretazione degli articoli.">
       <div className="flex flex-col gap-5">
         <BackLink onBack={onBack} />
         {view.kind === 'loading' && <p role="status" className={QUIET}>Carico i considerando…</p>}
@@ -157,9 +157,10 @@ function ActRecitals({ act, wanted, onBack }: { act: RecitalAct; wanted: string 
             {shown.length === 0 ? (
               <p className={QUIET}>Nessun considerando contiene queste parole.</p>
             ) : (
-              // The page of a source (R6): the text at the reading measure (the list wider by the number's inset and the copy's room), a rule between two recitals, the number in the
+              // The page of a source (R6): the list as wide as the page's column (`width="source"`, the wide measure, T213: as
+              // the search over it; the text, less the number's inset and the copy's room, about 85 characters a line), the number's inset and the copy's room inside it, a rule between two recitals, the number in the
               // margin on a computer «(47)», the page's own inset (as an article's comma numbers) — on a phone a small line over the text —, the copy at the right on hover.
-              <ol ref={listRef} className="flex max-w-reading list-none flex-col md:max-w-[calc(var(--container-reading)+6rem)]">
+              <ol ref={listRef} className="flex max-w-reading list-none flex-col md:max-w-none">
                 {shown.map((recital) => (
                   <li
                     key={recital.number}

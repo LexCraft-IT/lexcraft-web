@@ -69,6 +69,10 @@ describe('the recitals\' page', () => {
     expect([...document.querySelectorAll('[data-recital-text]')].map((x) => x.textContent))
       .toEqual(gdpr.recitals.map((r) => r.text.replace(/\n/g, '')));
     expect(gdpr.recitals.some((r) => r.text.includes('\n'))).toBe(true);
+    // T213: nothing beside the list, it is as wide as the page's column (the wide measure), as the search over it.
+    const list = document.querySelector('[data-recital]')?.closest('ol') as HTMLElement;
+    expect(list.closest('[data-page-width]')).toHaveAttribute('data-page-width', 'source');
+    expect(list).toHaveClass('max-w-reading', 'md:max-w-none');
     expect(JSON.parse(h.legalFetch.mock.calls[0][1].body)).toEqual({ act_type: 'regolamento ue', act_number: '679', date: '2016' });
     unmount();
     open();
