@@ -272,12 +272,12 @@ export function ConnectAiAppPage() {
       <div className="space-y-8 pb-12">
         <div className="space-y-2">
         <p className="text-sm text-slate-600 dark:text-slate-300">
-          Collega a LexCraft l’IA che usi già (Claude, ChatGPT, Gemini, Codex…).{' '}
+          Collega a LexCraft l’IA che usi già (Claude, Gemini, Codex, Cursor…).{' '}
           <strong className="font-medium text-slate-800 dark:text-slate-100">Hai l’app? Collega l’app: ha tutto</strong>, anche
           senza account online. Usi solo il sito? Collega il sito: i tuoi dossier di studio e Learn.
         </p>
         <details className="group text-sm text-slate-600 dark:text-slate-300">
-          <summary className={cn('inline-flex min-h-[44px] cursor-pointer list-none items-center gap-1 rounded-sm font-medium text-slate-700 dark:text-slate-200', focusRing)}>
+          <summary className={cn('inline-flex min-h-[44px] cursor-pointer list-none items-center gap-1 rounded-sm [&::-webkit-details-marker]:hidden font-medium text-slate-700 dark:text-slate-200', focusRing)}>
             <ChevronRight aria-hidden size={16} className="transition-transform group-open:rotate-90 motion-reduce:transition-none" />
             Come funziona
           </summary>
