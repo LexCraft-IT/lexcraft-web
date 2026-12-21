@@ -429,6 +429,9 @@ html:not([data-motion="off"]) body { transition: background-color 300ms var(--ea
 .tema svg { grid-area: 1 / 1; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: opacity 250ms var(--ease), rotate 400ms var(--ease); }
 :root[data-theme="dark"] .tema__luna, :root:not([data-theme="dark"]) .tema__sole { opacity: 0; rotate: -40deg; }
 .nav__actions { display: flex; align-items: center; }
+/* sotto i 1200 px le voci del menu arrivano qui: «Apri LexCraft online» resta nell’apertura */
+@media (max-width: 1199px) { .nav__actions .btn--secondary { display: none; } }
+@media (min-width: 1280px) and (max-width: 1339px) { .nav__link { padding-inline: var(--s-2); } .nav__links { gap: 0; } }
 @media (max-width: 1023px) { .tema { width: 40px; height: 40px; } }
 /* nel tema scuro l'incisione della biblioteca diventa gesso su lavagna */
 :root[data-theme="dark"] .domande__tavola img { filter: invert(.9) sepia(.15); mix-blend-mode: screen; }
