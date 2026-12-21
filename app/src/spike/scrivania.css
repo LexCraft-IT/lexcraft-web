@@ -646,11 +646,11 @@ html[data-variante="b"] [data-spike-decreader] > [data-spike-decpanel][hidden] {
      reading measure with «A margine» closed). Only here: in a narrower reader the margin stood over the text, and closing
      it frees no width. */
   html[data-variante="b"] [data-spike-decreader][data-margin-closed] {
-    --container-reading: 40rem;
+    --container-reading: var(--container-reading-wide);
     grid-template-columns: minmax(0, calc(var(--container-reading) + 2rem));
   }
   html[data-variante="b"] [data-spike-decision][data-card-in-panel]:has([data-spike-decreader][data-margin-closed]) > footer {
-    max-width: calc(40rem + 2rem);
+    max-width: calc(var(--container-reading-wide) + 2rem);
   }
   /* The text at the reading measure (`--container-reading`, with its root's 16 px each side), 1.5 of gap, at least
      17.5 of panel. */

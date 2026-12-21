@@ -201,6 +201,12 @@
   --container-frame-full: 150rem;
   --container-measure: 70ch;
   --container-reading: 35rem;
+  /* The wide measure (T213): a source's text with nothing beside it — «A margine» closed, a measure of an authority, the
+     recitals — as wide as its header, at most 736 px. Measured on the page (21/12) at 20 px of EB Garamond, the
+     reading type: 93 to 100 characters a line in a Cassazione's, a Corte UE's and a Garante's text (71 to 84 at 560
+     px), about the most a line holds and is still read in one sweep. Under 51rem, the `vlx-frame` query of the signs
+     beside the text, so a reader as wide as the measure keeps its signs at the block's end. `max-w-reading-wide`. */
+  --container-reading-wide: 46rem;
   /* `beside:`, 1100 px (R4, G-811; G-740): from here «A margine» stands beside a source's text and the reading bar's
      tools say their word; below it the voices go under the text, closed. `MARGIN_BESIDE_QUERY` is the same number
      for the scripts (`theme.test.ts` keeps the two equal). */
@@ -2078,12 +2084,13 @@
 }
 
 /* «A margine» closed (the bar's switch, ⌘.): the text widens into the room the margin left, the notice, the rubric and
-   the commi together, the commi's numbers still in the left margin. At most 40rem, about 78 characters of the text's
-   type a line (560 px hold about 68): no very long lines on a very wide screen (Guglielmo, 17/12: «estendi il testo
-   dell'articolo sullo spazio guadagnato»). The margin open again, the measure is 35rem again. An article's page and a
-   table's window (`ArticleTabContent`); a decision's, only where its margin stood beside the text (`scrivania.css`). */
+   the commi together, the commi's numbers still in the left margin, to the wide measure (`--container-reading-wide`,
+   about 95 characters a line): no very long lines on a very wide screen (Guglielmo, 17/12: «estendi il testo
+   dell'articolo sullo spazio guadagnato»; 21/12, T213: the whole width the header has). The margin open again, the
+   measure is 35rem again. An article's page and a table's window (`ArticleTabContent`); a decision's, only where its
+   margin stood beside the text (`scrivania.css`). */
 [data-reading-page][data-margin-closed] {
-  --container-reading: 40rem;
+  --container-reading: var(--container-reading-wide);
 }
 /* The notice, the frontispiece and the rest of the column at the same measure as the text, not to the page's edge. */
 [data-reading-page][data-margin-closed] > [data-reading-column] {

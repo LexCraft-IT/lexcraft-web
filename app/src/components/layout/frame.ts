@@ -11,11 +11,14 @@ export const PAGE_FRAME = 'mx-auto box-content px-4 md:px-8 2xl:px-12';
 /**
  * The width a page declares, once, on its root (`data-page-width`; `PageFrame` writes it from its `width`):
  * - `reading`: the body at the reading measure (`max-w-measure`), the title at the frame's edge as on every page;
+ * - `source`: a source's own page with nothing beside its text (a measure of an authority, the recitals, T213): the body
+ *   at the wide measure (`max-w-reading-wide`, about 95 characters of the text a line), its commands, its header and
+ *   its text one column;
  * - `work`: the frame, the default;
  * - `full`: the full-screen frame in the normal view too (the search page; after U4, the agenda): `Layout` widens to it
  *   through `:has()` (`FULL_PAGE_FRAME`), so no list of routes is kept apart from the pages.
  */
-export type PageWidth = 'reading' | 'work' | 'full';
+export type PageWidth = 'reading' | 'source' | 'work' | 'full';
 
 /**
  * `Layout`'s frame while a `full` page is in it. Not a page that is leaving (`PageSlide`'s `inert` layer, LC84): coming

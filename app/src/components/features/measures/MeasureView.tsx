@@ -144,7 +144,10 @@ function Found({ found, onToast }: { found: MeasureDocument; onToast: (message: 
         </details>
       )}
       {found.testo.testo.trim() ? (
-        <div className="max-w-reading space-y-4 font-serif text-lg leading-relaxed text-slate-900 dark:text-slate-100">
+        // The page's whole column (`width="source"`, T213): as wide as the commands and the page's heading above it, in
+        // the reading type of an article or a decision from `md` (20 px), so the wide measure holds about 95 characters.
+        // Under `md` as before: the reading measure, 18 px.
+        <div className="max-w-reading space-y-4 font-serif text-lg leading-relaxed text-slate-900 md:max-w-none md:text-xl dark:text-slate-100">
           <TextParagraphs body={found.testo.testo} />
         </div>
       ) : (
