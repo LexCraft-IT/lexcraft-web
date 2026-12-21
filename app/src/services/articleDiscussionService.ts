@@ -1,4 +1,5 @@
 import { apiClient } from './api';
+import { withCommunityLicence } from './communityLicence';
 import type { ReportReason } from '../types/moderation';
 import type {
   ArticleDiscussionResponse,
@@ -56,11 +57,16 @@ export const articleDiscussionService = {
     extras: { passage?: ThreadPassage; articleUrn?: string; textHash?: string; materia?: Materia } = {}
   ): Promise<ArticleDiscussionThread> {
     passagesInFlight.delete(passagesKey(anchor));
-    const response = await apiClient.post('/article-discussions', { ...anchor, title, body, ...extras });
+    // The Community's licence is asked the first time (T209): the write goes again with the accepted version.
+    const response = await withCommunityLicence((accettoTestoId) =>
+      apiClient.post('/article-discussions', { ...anchor, title, body, ...extras, ...(accettoTestoId ? { accettoTestoId } : {}) }),
+    );
     return response.data;
   },
   async comment(threadId: string, body: string, parentId?: string | null): Promise<ArticleDiscussionComment> {
-    const response = await apiClient.post(`/article-discussions/${threadId}/comments`, { body, parentId });
+    const response = await withCommunityLicence((accettoTestoId) =>
+      apiClient.post(`/article-discussions/${threadId}/comments`, { body, parentId, ...(accettoTestoId ? { accettoTestoId } : {}) }),
+    );
     return response.data;
   },
   async voteThread(threadId: string): Promise<{ voted: boolean; voteCount: number }> {

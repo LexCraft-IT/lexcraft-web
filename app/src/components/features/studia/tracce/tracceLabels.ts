@@ -1,4 +1,4 @@
-import type { TipoProva, Traccia, TracciaInLista } from '../../../../types/tracce';
+import type { SessioneSenzaScritto, TipoProva, Traccia, TracciaInLista } from '../../../../types/tracce';
 import { MATERIA_LABEL } from '../studiaLabels';
 
 /** The exam traces' addresses and words. */
@@ -70,6 +70,12 @@ export function filterTraces(traces: TracciaInLista[], { q, materia, prova, anno
   });
 }
 
-/** The sessions the traces come from, newest first. */
-export const sessionsOf = (traces: TracciaInLista[]): number[] =>
-  [...new Set(traces.flatMap((trace) => trace.origine.sessione ?? []))].sort((a, b) => b - a);
+/**
+ * The sessions, newest first: those the traces come from (`nota` null), and those with no written test, with the
+ * server's note, which have no trace to choose.
+ */
+export function sessionsOf(traces: TracciaInLista[], senzaScritto: SessioneSenzaScritto[] = []): Array<{ sessione: number; nota: string | null }> {
+  const withTraces = new Set(traces.flatMap((trace) => trace.origine.sessione ?? []));
+  const empty = senzaScritto.filter((s) => !withTraces.has(s.sessione));
+  return [...[...withTraces].map((sessione) => ({ sessione, nota: null })), ...empty].sort((a, b) => b.sessione - a.sessione);
+}

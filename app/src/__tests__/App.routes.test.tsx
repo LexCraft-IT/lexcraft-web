@@ -88,6 +88,12 @@ vi.mock('../services/studiaService', () => ({
     preferences: vi.fn().mockRejectedValue({ status: 404 }),
   },
 }));
+vi.mock('../services/comunitaService', () => ({
+  comunitaService: {
+    list: vi.fn().mockResolvedValue({ cards: [], nextOffset: null }),
+    get: vi.fn().mockRejectedValue({ status: 404 }),
+  },
+}));
 // «Percorsi» (courses spec §6): the switch comes from the features read, which says what `features.lingoCourses` holds.
 const features = vi.hoisted(() => ({ lingoCourses: true }));
 vi.mock('../services/assistantService', () => ({
@@ -300,6 +306,11 @@ describe('App routing', () => {
 describe('App routing — Studia', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
+  });
+
+  it('opens «Schede della comunità» at /learn/comunita, and a card at /learn/comunita/:id', async () => {
+    renderAt('/learn/comunita');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Schede della comunità' })).toBeInTheDocument();
   });
 
   it('opens «Le mie schede» at /learn/schede', async () => {

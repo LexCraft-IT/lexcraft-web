@@ -91,7 +91,15 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   title's action, and «Modifica» over the card's detail; the focus on the region, never a field, Esc closes it and the
   focus goes back to the command; «Scheda salvata» is the view's toast; the reader keeps `CardFormDialog`) (no
   fixed anchor, the reference field open, the anchors typed as «art. 1455 c.c.», which `POST /lingo/cards`
-  resolves; saved with no anchor, the reference field stays open and takes the focus; the field has «Aggiungi»
+  resolves; the anchors are optional since T209, a card may be about an institute alone, so saving with none is
+  allowed and the field stays as the person left it; the form's format selector — «Domanda e risposta», «Vero o falso»,
+  «Completamento», `SegmentedTabs` from `md`, a `Select` below — changes the fields' words (`Affermazione` and `Perché` with a
+  required «Vero / Falso» radio; `Testo con le lacune` with a hint on `[[parola]]` and `[[parola|alternativa]]`, a live
+  preview of the blanks and an optional answer, `cloze.ts` being the twin of the server's `lingo/cloze.ts`: a plain
+  scanner, no pattern on the user's text) and sends `formato`/`vero` only when the format is not question and answer;
+  «Sentenze (facoltative)» takes decisions by citation as chips like the anchors (0–5, `sentenze: [{ riferimento }]`), and the
+  server's refusal «Sentenza «…»: …» is set on the chip it names; a hidden card says «Nascosta dai moderatori» and why
+  in its detail and on its tile; the field has «Aggiungi»
   only — Esc or an empty «Aggiungi» closes it, not the space around it — so the form's «Annulla» is the one; the form's body goes back
   to the top once the dialog's first focus lands, which had left «Materia» scrolled out; a 502/503/504 says the
   service is not available at the moment, only a call with no answer asks to check the connection), and is drawn only while
@@ -99,8 +107,13 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   mount; the empty list says «Non hai ancora schede.» and what a card is (Q1), then, once the sources answer, the solid
   «Scrivi la prima scheda» (the same form); until they answer it says no way to begin, with the sources down it points to an
   article and promises nothing; after the first card is saved the title's button takes the focus); the detail proposes a draft
-  («Proponi alla comunità» asks for the notice through `AcceptTextDialog`, the one place a text to
-  accept is drawn — every word from the server's version, the body as `TextParagraphs` plain text) and
+  («Proponi alla comunità» asks first, always, having read the current notice (`GET /lingo/testi/PROPOSTA_SCHEDA`): through
+  `AcceptTextDialog`, the one place a text to accept is drawn — every word from the server's version, the body as
+  `TextParagraphs` plain text — with a second box under the notice's, «La scheda non contiene dati personali di clienti o di
+  terzi» (`alsoConfirm`), or, when the notice is already accepted, a small `ConfirmTickDialog` with that box alone and
+  «Pubblica»; the boxes start unticked every time, the button stays disabled until all are ticked, and `studiaService.propose(id,
+  true, accettoTestoId?)` always sends `senzaDatiPersonali: true`, which the server refuses to go without (400); a newer notice
+  answered by the proposal (409 `richiedeTesto`) replaces the dialog, unticked) and
   withdraws a proposal, and reads a card past the drafts again by its id for `approvazioni` and the
   validators' `rilievi`, which the list does not carry (a failed read says so, with «Riprova»); the admin page's «Testi di Learn»
   tab (`features/admin/StudiaTextsAdmin`, which keeps an unsaved draft across a reload) saves a text as a new version and its user list
@@ -109,7 +122,7 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   live region, a failed write in an alert, this tab's `coursesSwitch` set at once; only this switch has a page); both follow `VITE_FEATURE_STUDIA`. «Da validare» is `/learn/valida`
   (`ValidationQueueView`), linked for validators only (`useAuth().isValidator`, from `lingo_validatore`
   on `/auth/me`; the server checks the flag on every call): `useValidationQueue` shows the proposed cards
-  one at a time, oldest first, refilling when two are left; the primary anchor's article sits beside the
+  one at a time, in the server's order (score, then age), refilling when two are left, each with its community score («Punteggio: N») and, when above zero, «N segnalazioni aperte» over it (`punteggio` and `segnalazioniAperte` on the queue's cards; a vote on a card the moderators hid answers 404, which the queue skips as a card gone); the primary anchor's article sits beside the
   card read-only (`ArticleReadOnly`: the reader's text, copy only, no marks; on a phone a collapsed «Testo
   dell'articolo»); `VoteBar` sends Approvata at once and asks a reason for Migliorabile and Errata, and sits
   `sticky bottom-0` at every width (the keyboard moves to the next card's heading after a vote, back to the
@@ -119,6 +132,27 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   read only once the outlet's `validator` is `true` — while the account loads it waits, for someone the account
   says is not a validator it shows «Questa sezione è riservata…» with no request, which the server would refuse with
   403, and when `/auth/me` failed (`validator` null, never taken for «not a validator») it reads and the server decides);
+  «Schede della comunità» is `/learn/comunita` and a card `/learn/comunita/:id` (the core's spec
+  `docs/superpowers/specs/2026-12-19-learn-community-cards-design.md` §4.2–4.3, §6; `CommunityView`, `CommunityCards`,
+  `CommunityCardDetail`, `CommunityFilters`, `useCommunityCards`, `communityLabels.ts`, `services/comunitaService.ts`, the
+  shapes in `types/comunita.ts`; the session only, login required): the proposed and validated cards of everyone, as tiles in
+  the grid of «Le mie schede» (`CARD_GRID_COLUMNS`; the front via `questionPreview`, never a fill-in-the-blank's words; the
+  state chip «Proposta» / «Validata», the subject's dot, the author's name with the qualification of their Forum profile —
+  «autore non indicato» when the server hides it — and the score), with the same list-beside-detail layout on a computer and
+  the detail alone on a phone. The filters are one sticky row from `lg`, behind «Filtri» under it (the search, «Materia»,
+  «Formato», «Stato», and the order «Recenti» / «Più utili»; `ordine` is always sent); «Carica altre» pages by the server's
+  `nextOffset`; with no card at all it invites to «Scrivi una scheda», a link to `/learn/schede?nuova=1`, which opens the new
+  card's form once in `MyCardsView` and cleans its address. The detail draws the card with `CardContent` (shared with
+  `CardDetail`: the anchors open their article as elsewhere, the answer, «Vero»/«Falso», the decisions), then «Utile» and «Non
+  utile» (toggles with `aria-pressed`, one request at a time, optimistic and put back if the server refuses), «Aggiungi al mio
+  ripasso» / «Nel mio ripasso» (the same) and «Segnala la scheda» (the Forum's `ReportButton`, its reasons and its inline
+  question; nothing is sent by opening it), then the author's line and the licence in small print with its link (CC BY 4.0, or
+  CC BY-SA 4.0 for what was proposed under the first notice; none when the server knows none). One's own card (`mia`) has none
+  of the three, only «Punteggio». The refusals are said as the server words them (`explain`: the day's limit of a 429, «già
+  segnalata» of a 409; the interceptor's generic 429 message would hide the count); a vote or an addition patches the list's
+  tile and the card read by its id, both. The page's name is «Schede della comunità» (`pageNames`), its slide comes before
+  «schede» (`VIEW_ORDER`), the sidebar's entry is the first of «Contribuisci». The guard's list of windows
+  (`studia.guard.test.ts`) did not grow: the confirmation is in `AcceptTextDialog.tsx`, the report is in the page;
   «Tracce d'esame» is `/learn/tracce` and a trace `/learn/tracce/:id` (the core's spec
   `docs/superpowers/specs/2026-12-03-learn-exam-traces-design.md`, part 1a; `components/features/studia/tracce/`,
   `services/tracceService.ts`, `types/tracce.ts`), behind the server's switch `lingo_traces` (`tracesSwitch`, set by the
@@ -688,7 +722,7 @@ tables open in this browser, a press opens one again on the search page, its × 
   short word on a phone, under «Attività» from `md`, LC83, LC130; on those three views and on the trash, its way back; the trash's link only on the three), «Analizza un documento» and «Rassegne» links
   of the search page's Scrivania, under the examples and drawn as them, underlined;
   Gymnasium in two groups (Gymnasium spec §4), «Learn»
-  (Oggi, the home `/learn/ripasso`, Progressi, `/learn/progressi`, and Dossier) and «Contribuisci» (Le mie schede, Da validare for validators),
+  (Oggi, the home `/learn/ripasso`, Progressi, `/learn/progressi`, and Dossier) and «Contribuisci» (Schede della comunità, Le mie schede, Da validare for validators),
   the first only a heading, its entries straight in the section's group, so a screen reader hears «Learn» once (LC4);
   Academia, Assistente and Grafo (`VITE_FEATURE_MERLT*`); Forum, «Dossier pubblici» (`/forum`, with the Forum's count;
   `end`, so it is not active under `/forum/community`) and «Community» — the section keeps its name and its areas are
@@ -696,7 +730,7 @@ tables open in this browser, a press opens one again on the search page, its × 
   phrases (the owner's, 19 Oct 2026: «la tua palestra giuridica», «la tua officina giuridica», «il luogo del dibattito
   giuridico»; Academia's, «il laboratorio del diritto», 22 Oct 2026) live in `SECTION_PHRASES` (`sections.ts`) only, and since L-37 (22 Oct 2026) go over a page's title as
   `sectionKicker`'s «Work» (the name alone since 15 Nov 2026: the owner dropped the phrase over the titles), `PageFrame`'s `kicker`; the title is the page's name — Gymnasium's
-  views («Oggi», «Progressi», «Le mie schede», «Da validare», `StudiaPage`), Opus's («Oggi», «Prossimi giorni», «Lista
+  views («Oggi», «Progressi», «Schede della comunità», «Le mie schede», «Da validare», `StudiaPage`), Opus's («Oggi», «Prossimi giorni», «Lista
   d'ingresso», «Cestino dei compiti», «Pseudonimizzatore», «Grafo delle pratiche», `OpusPage`; a view's own `h2` stays for screen readers and the focus's
   fallback), the Forum's «Dossier pubblici» and «Community». Academia's «Assistente» and «Grafo» too, under «Labs · il
   laboratorio del diritto» (Bill and the owner, 22 Oct 2026); `kickerOf` draws no line for a section with no phrase. The switcher's Opus entry carries the same count as «Scadenziario» (`MenuItem.badgeLabel` names
@@ -2223,6 +2257,16 @@ counts cards for today (`cardsLeft`, `progress/today.ts`: due plus the new ones 
 one institute, G5, `instituteCardsLeft` over the road's read, `usePercorso`: the institute's due cards and its new ones
 up to what the subject's read allows, never the rest of the subject), with «Torna a Oggi» a quiet link under it; else
 «Torna a Oggi» alone.
+
+**True/false and fill-in-the-blank cards in the review** (T209, spec §5): the bar shows «Vero» / «Falso» (keys V and F, or 1 and
+2) or «Verifica» (Enter in the last gap; Enter in another gap moves to the next) instead of «Mostra risposta», and the card
+draws one field per gap in the question's text — `clozePieces` blanks every `[[…]]`, so the words are never on screen before the
+answer. `useReviewSession` checks the answer at once (`answer`, `cloze.ts`) and the server checks it again and decides: a wrong
+answer is posted as «Di nuovo» with `risposta` the moment it is given (so it is not lost if the person stops), the card shows
+«Risposta sbagliata», the whole text or the reason, each gap marked in words and by shape, and «Avanti» (Enter, 1) only moves
+the queue; a right answer waits for «Difficile», «Bene» or «Facile» (2–4, `gradesAllowed`: no «Di nuovo» is offered or taken),
+which is posted with `risposta`. A pass for practice is checked and shown but never posted. Space reveals question-and-answer
+cards only. `useGradeNote` takes `answer` to leave no note for a grade the session will not take.
 
 **«Oggi», the home** (`ReviewHome`, Gymnasium's home at `/learn/ripasso`, titled «Oggi» under «Learn» — L-37; the section switcher keeps «Learn»; spec
 `docs/superpowers/specs/2026-10-19-gymnasium-restyle-design.md` §5.1–5.2, as rewritten for G1b and G8, over the progress spec
@@ -3799,6 +3843,16 @@ meant to stay split; add new features as new files, not inside the shells:
   (the notification of the decision says it too, `appeal.reason`). «Ricorsi» is the page's
   fourth tab, an administrator's alone (`AppealsQueue`): the appeal, the contribution, the moderator's logged reason, and
   «Accogli» or «Respingi» (`DecisionForm`, shared with the reports' decisions).
+  «Schede di Learn» (T209, `/forum/moderazione/schede`, `CardReportsQueue`, a link on the page beside «Segnalazioni sui
+  profili», `/api/moderation/card-reports`): the community's cards that were reported, one entry per card, the moderators'
+  as the discussions' (a subject's moderators read their subjects' alone; a 403 says the page is the moderators'). The
+  card is read whole (a fill-in-the-blank with the gaps' words marked, `ClozeText`; a true/false with «Vero» or «Falso»),
+  with its subject, state and score, and each report: reason (the Forum's labels), details, the date and, where it
+  differs from the card today, the copy of the text as reported; never the reporter. «Nascondi» (under a category, the
+  one most reports give proposed), «Archivia», and «Mostra di nuovo» on a hidden card (`PATCH /moderation/cards/:id`),
+  each in a `ForumSpace` with its consequences and a reason (`DecisionForm`); a card gone for good can only be filed. A
+  404 (decided by another) or 409 (the card is gone, or already as asked) reads the list again with the server's words.
+  The Forum's count on «Moderazione» is the glosse's alone: the server does not count the cards' reports in it.
 - `features/bulletin/`, the Forum's profile (a base Luca is to refine): `/forum/profilo` (`ForumProfilePage`, one's own:
   the real name or a pseudonym, never both, the declared qualification, the subjects) and `/forum/profili/:profileId`
   (`ForumPublicProfilePage`: the public page, its validated contributions, «Non è chi dice di essere»). Behind the server's
@@ -3807,6 +3861,11 @@ meant to stay split; add new features as new files, not inside the shells:
   without profiles (`ForumIdentityContext`). The form says before saving when the real name will show on what is already
   published. «Segnalazioni sui profili» (`/forum/moderazione/profili`, `ProfileReportsQueue`) is an administrator's, while
   the switch is on: withdraw a name, with the reason the person reads, file, give it back. A write refused for want of a profile says the server's words (`utils/forumWriteFailure.ts`).
+  The Community's licence (T209): the first glossa, reply or comment under a version of `CONTRIBUTO_COMMUNITY` is
+  answered 409 with the text; `articleDiscussionService.create`/`comment` go through `services/communityLicence.ts`
+  (`withCommunityLicence`), which asks `CommunityLicenceHost` (mounted once in `Layout`) to draw it in
+  `studia/AcceptTextDialog` and sends the write again with `accettoTestoId`; declined, the write fails with
+  «Non pubblicato: per scrivere nella Community serve accettare il testo.» No caller draws a dialog of its own.
 - `features/bulletin/CommunityNotifications` — the Community's notifications, over the list of discussions (a base Luca is
   to refine; `GET /forum/notifications`, `POST …/read`): the unread ones, each a link that marks it read, «Segna come
   lette», and «Tutte le notifiche» for the read ones (a hidden discussion is in no list: its author finds it there). They

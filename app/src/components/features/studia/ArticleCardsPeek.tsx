@@ -20,6 +20,7 @@ import { useIsDesktop } from '../../../hooks/useIsDesktop';
 import { getTransformOrigin } from '../../../utils/floatingOrigin';
 import type { SchedaDellArticolo } from '../../../types/studia';
 import { IconButton } from '../../ui/IconButton';
+import { questionPreview, veroLabel } from './studiaLabels';
 import { StateChip } from './StateChip';
 
 export interface ArticleCardsPeekProps {
@@ -140,7 +141,7 @@ function RowBody({ card }: { card: SchedaDellArticolo }) {
   return (
     <>
       <span className="min-w-0 break-words font-serif text-[15px] leading-snug">
-        {card.domanda}
+        {questionPreview(card)}
         {card.comunita && card.stato === 'VALIDATA' && card.approvazioni !== null && (
           <span className="mt-0.5 block font-sans text-xs text-slate-600 dark:text-slate-300">Validata da {card.approvazioni}</span>
         )}
@@ -168,6 +169,7 @@ function CommunityRow({ card }: { card: SchedaDellArticolo }) {
         <div id={detailId} className="space-y-2 bg-slate-50 px-4 py-3 text-sm text-slate-700 dark:bg-slate-800/40 dark:text-slate-200">
           <div>
             <p className={PART}>Risposta</p>
+            {veroLabel(card) && <p className="font-semibold">{`L’affermazione è: ${veroLabel(card)}`}</p>}
             <p className="whitespace-pre-line break-words">{card.risposta}</p>
           </div>
           {card.spiegazione && (

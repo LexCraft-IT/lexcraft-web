@@ -10,6 +10,8 @@ describe('phoneBarTitle', () => {
     ['/work/cestino', 'Agenda'],
     ['/learn/ripasso', 'Oggi'],
     ['/learn/progressi', 'Progressi'],
+    ['/learn/comunita', 'Schede della comunità'],
+    ['/learn/comunita/c1', 'Schede della comunità'],
     ['/learn/schede', 'Le mie schede'],
     ['/learn/schede/c1', 'Le mie schede'],
     ['/learn/valida', 'Da validare'],

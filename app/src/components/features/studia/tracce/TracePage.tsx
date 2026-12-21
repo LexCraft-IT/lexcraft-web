@@ -56,6 +56,8 @@ function Trace({ id }: { id: string }) {
   }
 
   const { condizioni, origine } = trace;
+  // The collection's page, when it is a web address: anything else is not drawn as a link.
+  const raccoltaUrl = origine.raccolta && /^https?:\/\//i.test(origine.raccolta.url) ? origine.raccolta.url : null;
   return (
     <div className="grid grid-cols-1 gap-6 pb-8">
       {/* Opened by its address there is nothing behind: the list. */}
@@ -70,8 +72,35 @@ function Trace({ id }: { id: string }) {
           <p className={cn('text-sm', MUTED_TEXT)}>
             {MATERIA_LABEL[trace.materia]} · {provaLine(trace)}
           </p>
-          <p className={cn('text-sm', MUTED_TEXT)}>Fonte: {origine.etichetta}</p>
+          <p className={cn('text-sm', MUTED_TEXT)}>
+            Fonte:{' '}
+            {raccoltaUrl && !origine.avviso ? (
+              <a href={raccoltaUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+                {origine.etichetta}
+              </a>
+            ) : (
+              origine.etichetta
+            )}
+          </p>
         </header>
+        {origine.avviso && (
+          <p role="note" className="max-w-measure rounded-lg bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
+            {origine.avviso}.
+            {origine.raccolta && (
+              <>
+                {' '}Preso da{' '}
+                {raccoltaUrl ? (
+                  <a href={raccoltaUrl} target="_blank" rel="noopener noreferrer" className="font-medium underline underline-offset-2">
+                    {origine.raccolta.nome ?? 'la raccolta'}
+                  </a>
+                ) : (
+                  (origine.raccolta.nome ?? 'una raccolta')
+                )}
+                .
+              </>
+            )}
+          </p>
+        )}
         {origine.daAttualizzare && (
           <p role="note" className="max-w-measure rounded-lg bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
             La traccia è di una sessione passata: da allora le norme possono essere cambiate. Rispondi secondo il diritto vigente.
