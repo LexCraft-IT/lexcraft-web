@@ -68,7 +68,7 @@ describe('the pages loaded with their route (P1)', () => {
       'components/features/measures/MeasurePages', 'pages/CreditsPage', 'pages/PrivacyPage', 'features/connections/ConnectAiAppPage',
       'components/features/planner/OpusPage', 'components/features/planner/OpusViews',
       'components/features/studia/ReviewHome',
-      // A folder's index that would re-export one of them (the connections had one, with «Collega un'app AI»).
+      // A folder's index that would re-export one of them (the connections had one, with «Collega la tua IA»).
       'features/connections',
     ]);
     const files = sources(src).map((file) => relative(src, file));

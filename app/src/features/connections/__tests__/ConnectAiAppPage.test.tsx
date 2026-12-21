@@ -44,11 +44,22 @@ afterEach(() => {
 });
 
 describe('ConnectAiAppPage', () => {
+  it('tells the lawyer which one to connect, and says «MCP» only under «Come funziona» (T214)', async () => {
+    render(<ConnectAiAppPage />);
+    expect(await screen.findByRole('heading', { name: 'Collega la tua IA' })).toBeInTheDocument();
+    const lead = screen.getByText(/Collega a LexCraft l’IA che usi già/);
+    expect(lead).toHaveTextContent('Hai l’app? Collega l’app: ha tutto, anche senza account online. Usi solo il sito? Collega il sito');
+    expect(lead.textContent).not.toMatch(/MCP/);
+    const how = screen.getByText('Come funziona').closest('details') as HTMLElement;
+    expect(how).not.toHaveAttribute('open');
+    expect(within(how).getByText(/Model Context Protocol/)).toBeInTheDocument();
+  });
+
   it("shows the server's MCP address and copies it exactly", async () => {
     render(<ConnectAiAppPage />);
     const address = await screen.findByRole('region', { name: /l’indirizzo di lexcraft/i });
     expect(within(address).getByText(URL_)).toBeInTheDocument();
-    fireEvent.click(within(address).getByRole('button', { name: /copia l’indirizzo del server mcp/i }));
+    fireEvent.click(within(address).getByRole('button', { name: /copia l’indirizzo di lexcraft \(web\)/i }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(URL_));
     expect(await within(address).findByRole('button', { name: /copia l’indirizzo/i })).toHaveTextContent('Copiato');
   });

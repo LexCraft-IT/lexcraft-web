@@ -161,7 +161,7 @@ describe('a trace', () => {
     renderAt('/learn/tracce/t1');
     expect(await screen.findByText(correctionSentence(trace()))).toBeInTheDocument();
     expect(await screen.findByText(/è collegata e può leggere le tracce/)).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Collega un’app AI' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Collega la tua IA' })).toBeNull();
   });
   it('a desktop app is no AI application, and one without the scope is told so', async () => {
     vi.mocked(connectionsService.listConnectedApps).mockResolvedValueOnce([app({ kind: 'desktop' })]);
@@ -171,7 +171,7 @@ describe('a trace', () => {
     vi.mocked(connectionsService.listConnectedApps).mockResolvedValueOnce([app({ scopes: ['dossier:read'] })]);
     renderAt('/learn/tracce/t1');
     expect(await screen.findByText(/non ha ancora il permesso/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Collega un’app AI' })).toHaveAttribute('href', '/collega-app');
+    expect(screen.getByRole('link', { name: 'Collega la tua IA' })).toHaveAttribute('href', '/collega-app');
   });
   it('says a trace that is not there', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});

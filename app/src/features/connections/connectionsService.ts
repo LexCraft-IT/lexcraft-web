@@ -33,7 +33,7 @@ export interface ConnectedApp {
   lastUsedAt: string | null;
 }
 
-/** What the «Collega un'app AI» page needs from the server: the MCP address and what each scope allows. */
+/** What the «Collega la tua IA» page needs from the server: the MCP address and what each scope allows. */
 export interface ConnectionInfo {
   /** The MCP server's address as a client is given it; null when this server has no MCP server running. */
   mcpUrl: string | null;

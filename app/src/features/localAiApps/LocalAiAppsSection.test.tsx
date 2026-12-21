@@ -33,8 +33,8 @@ describe('LocalAiAppsSection', () => {
   it('says what connecting means, and offers the apps and the two accesses with the defaults', async () => {
     render(<LocalAiAppsSection />);
     expect(await screen.findByRole('heading', { name: 'App AI collegate' })).toBeInTheDocument();
-    expect(screen.getByText(/Collega la tua app AI al tuo Work: potrà fare quello che fai tu dall’app\./)).toHaveTextContent(
-      'Quello che legge viene inviato al servizio dell’app AI che usi (per Claude, Anthropic), non passa per LexCraft. Le eliminazioni e le modifiche alle regole dei termini te le chiederà una per una.',
+    expect(screen.getByText(/Collega la tua IA: potrà fare quello che fai tu dall’app/)).toHaveTextContent(
+      'le pratiche e Work, norme e sentenze, i dossier di studio e le note. Quello che legge viene inviato al servizio dell’IA che usi (per Claude, Anthropic), non passa per LexCraft. Le eliminazioni e le modifiche alle regole dei termini te le chiederà una per una.',
     );
     const app = screen.getByRole('combobox', { name: 'App' });
     expect(within(app).getAllByRole('option').map((option) => option.textContent)).toContain('Un’altra app AI');

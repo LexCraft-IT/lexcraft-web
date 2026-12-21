@@ -217,7 +217,7 @@ describe('Sidebar — accessible names', () => {
     openUserMenu();
     const entries = screen.getAllByRole('menuitem');
     // In the app (the default here) no «Esci»: the local profile never closes (T201).
-    expect(entries.map((e) => e.textContent?.trim())).toEqual(['Impostazioni', 'Cronologia', 'Segnalibri', 'Crediti', 'Privacy', "Collega un'app AI", 'Tema scuro', 'Scorciatoie', 'Stato dei servizi: Servizi operativi']);
+    expect(entries.map((e) => e.textContent?.trim())).toEqual(['Impostazioni', 'Cronologia', 'Segnalibri', 'Crediti', 'Privacy', "Collega la tua IA", 'Tema scuro', 'Scorciatoie', 'Stato dei servizi: Servizi operativi']);
     for (const entry of entries) expect(entry).toHaveAccessibleName();
   });
 
@@ -685,12 +685,12 @@ describe('Sidebar — Cronologia in the user menu (the owner, 13 Oct 2026)', () 
 });
 
 describe('Sidebar — the user menu (spec D2)', () => {
-  it("holds Impostazioni, Cronologia, «Collega un'app AI», «Crediti», «Privacy», the services' status, the theme, Scorciatoie (no «(?)»: the key still opens it) and Esci; «Pannello Admin» only for an admin", () => {
+  it("holds Impostazioni, Cronologia, «Collega la tua IA», «Crediti», «Privacy», the services' status, the theme, Scorciatoie (no «(?)»: the key still opens it) and Esci; «Pannello Admin» only for an admin", () => {
     surfaceAnswer.inApp = false; // «Esci» is the web's (T201)
     renderSidebar();
     openUserMenu();
     expect(screen.getByRole('menu', { name: 'Menu utente' })).toBeInTheDocument();
-    expect(screen.getAllByRole('menuitem').map((e) => e.textContent?.trim())).toEqual(['Impostazioni', 'Cronologia', 'Segnalibri', 'Crediti', 'Privacy', "Collega un'app AI", 'Scarica l’app', 'Tema scuro', 'Scorciatoie', 'Stato dei servizi: Servizi operativi', 'Esci']);
+    expect(screen.getAllByRole('menuitem').map((e) => e.textContent?.trim())).toEqual(['Impostazioni', 'Cronologia', 'Segnalibri', 'Crediti', 'Privacy', "Collega la tua IA", 'Scarica l’app', 'Tema scuro', 'Scorciatoie', 'Stato dei servizi: Servizi operativi', 'Esci']);
     expect(screen.queryByRole('menuitem', { name: /Pannello Admin/ })).toBeNull();
   });
 
@@ -719,10 +719,10 @@ describe('Sidebar — the user menu (spec D2)', () => {
     expect(screen.queryByRole('menuitem', { name: /Impostazioni/ })).toBeNull();
   });
 
-  it("opens «Collega un'app AI» and closes the menu (and the phone's menu)", () => {
+  it("opens «Collega la tua IA» and closes the menu (and the phone's menu)", () => {
     renderSidebar();
     openUserMenu();
-    fireEvent.click(screen.getByRole('menuitem', { name: /Collega un'app AI/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /Collega la tua IA/ }));
     expect(screen.getByTestId('where')).toHaveTextContent('/collega-app');
     expect(handlers.closeMobile).toHaveBeenCalled();
     expect(screen.queryByRole('menu', { name: 'Menu utente' })).toBeNull();
