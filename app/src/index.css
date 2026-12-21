@@ -2102,8 +2102,8 @@
   --container-reading: var(--container-reading-wide);
 }
 /* «A margine» open beside the text (T213; Alfred, 21/12: at 1920 px 650 px stood empty between the text at 35rem and
-   the margin): the column takes the room up to the margin, 17rem and its 2.75rem of gap, to the wide measure at most,
-   never under 35rem — where the page has less room than that, the column and the text are as before. The measure is
+   the margin): the column takes the room up to the margin, 17rem and its 2.75rem of gap, to the wide measure at most
+   (past it the margin takes what is left, G-841: the grid is `ArticleTabContent`'s), never under 35rem — where the page has less room than that, the column and the text are as before. The measure is
    the column's: computed on the column, in the page's width (`cqi`), and inherited as a length (`@property`), not
    resolved again where the text reads it, inside `.vlx-frame`'s own container. */
 [data-reading-page][data-margin-beside] {

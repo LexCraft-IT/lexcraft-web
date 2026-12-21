@@ -53,8 +53,11 @@ describe('the reading measure with «A margine» closed', () => {
     expect(css).toMatch(/\[data-reading-page\]\[data-margin-beside\] > \[data-reading-column\] \{\s*--container-reading: max\(35rem, min\(var\(--container-reading-wide\), 100cqi - 17rem - 2\.75rem\)\);/);
     const article = readFileSync(join(__dirname, 'ArticleTabContent.tsx'), 'utf8');
     expect(article).toContain("data-margin-beside={marginBeside && !panelClosed ? '' : undefined}");
-    expect(article).toContain("'grid grid-cols-[minmax(0,var(--container-reading-wide))_17rem] items-start justify-start gap-x-11'");
-    const wide = decisionWideBlock(readFileSync(join(__dirname, '..', '..', '..', 'spike', 'scrivania.css'), 'utf8'));
+    expect(article).toContain("'grid grid-cols-[minmax(0,var(--container-reading-wide))_minmax(17rem,1fr)] items-start gap-x-11'");
+    const scrivania = readFileSync(join(__dirname, '..', '..', '..', 'spike', 'scrivania.css'), 'utf8');
+    // G-841: past the wide measure the margin takes the room left, so a decision's card has no width of its own
+    expect(scrivania).toMatch(/\[data-spike-decision\]\[data-card-in-panel\] \{\s*container: spike-decision \/ inline-size;\s*max-width: none;/);
+    const wide = decisionWideBlock(scrivania);
     expect(wide).toMatch(/\[data-spike-decreader\] \{[^}]*container: spike-decreader \/ inline-size;[^}]*grid-template-columns: minmax\(0, calc\(var\(--container-reading-wide\) \+ 2rem\)\) minmax\(17\.5rem, 1fr\);/);
     // beside the panel the bar's parts on their own line: the switch stays with the tools, never alone on a line
     expect(wide).toMatch(/\[data-spike-decreader\]:not\(\[data-margin-closed\]\) \[data-spike-toolbar="decision"\] > \[data-decision-parts\] \{\s*flex-basis: 100%;/);
