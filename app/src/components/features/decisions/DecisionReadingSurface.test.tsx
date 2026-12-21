@@ -746,7 +746,8 @@ describe('DecisionReadingSurface — «A margine» closed and opened (Guglielmo,
     await selectText(container, 3, 10);
     fireEvent.click(await screen.findByRole('button', { name: 'Crea scheda' }));
     expect(await screen.findByRole('dialog', { name: 'Nuova scheda' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Togli la sentenza / })).toBeInTheDocument();
+    expect((screen.getByLabelText('Risposta') as HTMLTextAreaElement).value).not.toBe('');
+    expect(screen.getByRole('button', { name: /^Togli la sentenza (Cass\.|Corte|Cons\.|TAR|Trib\.)/ })).toBeInTheDocument();
   });
 
   it('«Condividi il passaggio» opens the short composer of the glosses, in their column (T212)', async () => {

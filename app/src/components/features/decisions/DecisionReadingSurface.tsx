@@ -44,7 +44,7 @@ import { useDecisionCitationSpans } from '../../../hooks/useDecisionCitationSpan
 import { decisionCitationMarks, type DecisionBlockKey } from '../../../utils/decisionCitationSpans';
 import { wrapCitationsInHtml, type ParsedCitationData } from '../../../utils/citationMatcher';
 import { wrapDecisionCitationsInHtml } from '../../../utils/decisionCitationMatcher';
-import { decisionKey, decisionPath, formatDecisionCitation, formatDecisionShort } from '../../../utils/decisionLinks';
+import { cardCitation, decisionKey, decisionPath, formatDecisionCitation, formatDecisionShort } from '../../../utils/decisionLinks';
 import { decisionProjection, decisionStructure, layoutDecision, renderDecisionHtml, unmatchedAnchors } from '../../../utils/decisionRender';
 import { downloadTxt, highlightsTxt, notesTxt, slugify } from '../../../utils/annotationExport';
 import { selectionAsRead } from '../../../utils/decisionText';
@@ -456,10 +456,10 @@ export function DecisionReadingSurface({ identity, testo, testoSha256, attributi
     return discussion.popupDiscuss(...args);
   };
   // «Crea scheda» on the selected words (T212, PR 5): a Learn card with the words as its answer and this decision among
-  // its decisions, cited as the server writes it (no section: «Cass. pen., n. 10787/2024»). Only where Learn is.
+  // its decisions, cited in words the server reads back to this decision (`cardCitation`). Only where Learn is.
   const learnHere = useFeaturePresence()('learn') === 'full' && isStudiaEnabled();
   const [cardForm, setCardForm] = useState<{ open: boolean; passage?: string }>({ open: false });
-  const cardDecision = formatDecisionShort({ ...identity, sezione: undefined });
+  const cardDecision = cardCitation(identity);
   // «Condividi il passaggio» (T212): the short composer, in the same column as «Discuti».
   const popupShare: typeof discussion.popupShare = (...args) => {
     if (panel) showColumn.current();

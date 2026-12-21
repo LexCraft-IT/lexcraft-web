@@ -338,6 +338,29 @@ export function formatDecisionDeposit(attrs: DecisionAttributes): string | null 
 }
 
 /**
+ * The decision as a Learn card names it (`sentenze[].riferimento`, T212): words the server's citation reader takes back
+ * to this very decision, never its key. The short form (`formatDecisionShort`) loses what the identity holds beyond it:
+ * an administrative court's kind (an ordinance would be read as the judgment of that number) and the day of an ECtHR
+ * judgment (an application with two judgments would be ambiguous); a Union case before 1989 has no letter and is
+ * read only after «causa». `cardCitation.test.ts` reads each one back.
+ */
+export function cardCitation(identity: DecisionIdentity): string {
+  const numero = `n. ${identity.numero}/${identity.anno}`;
+  if (isAdminCourt(identity.corte)) {
+    return [adminCourtName(identity.corte, identity.sede), [kindAbbreviation(identity.provvedimento), numero].filter(Boolean).join(' ')].join(', ');
+  }
+  if (isEuCourt(identity.corte)) {
+    const label = euCaseLabel(identity.corte, identity.numero, identity.anno);
+    return /^[A-Z]-/.test(label) ? `${EU_COURT_NAME[identity.corte]}, ${label}` : `${EU_COURT_NAME[identity.corte]}, causa ${label}`;
+  }
+  if (isEduCourt(identity.corte)) {
+    const day = identity.data ? `, ${formatDateForCitation(identity.data)}` : '';
+    return `${EDU_COURT_NAME}, ric. n. ${eduApplicationLabel(identity.numero, identity.anno)}${day}`;
+  }
+  return formatDecisionShort({ ...identity, sezione: undefined });
+}
+
+/**
  * The citation as lawyers write it, its date as `formatDateForCitation` writes it ("1° aprile 2024").
  * Italgiure gives only the date of deposit: a penal decision names it "dep."
  * ("Cass. pen., sez. VII, sent. dep. 12 marzo 2024, n. 10787").

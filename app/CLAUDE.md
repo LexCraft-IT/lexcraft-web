@@ -2604,8 +2604,10 @@ and body empty, under the Community's licence. A card shows its label (`PassageL
 filters the panel to the labelled ones once there is one. `/sentenze/…?glossa=<id>` leaves the id in
 `utils/pendingGlossa.ts` (one, for a minute); the decision's surface takes it when that glossa lands in its text and
 opens it on its words. Where Learn is (`useFeaturePresence('learn') === 'full'`), «Crea scheda» on a decision's words opens
-`CardFormDialog` with the words as the answer and the decision among the card's decisions (`CardFormMode.decision`, its
-citation as `formatDecisionShort` writes it without the section, which the server reads back; never the key).
+`CardFormDialog` with the words as the answer and the decision among the card's decisions (`CardFormMode.decision`:
+`decisionLinks.cardCitation`, words the server reads back to this decision, never the key: the administrative kind,
+the ECtHR judgment's day and «causa» before a Union case without a letter, which the short form drops;
+`cardCitation.test.ts` reads each court back).
 
 **A court decision takes the same tools** (`DecisionReadingSurface`, PR 4): notes and
 highlights are stored under `normaKey = decisionKey(identity)` with `articleId = ''` (wire key
