@@ -1433,7 +1433,7 @@ text, «Note della pratica» lists the dossier's notes about any copy of it (`Do
 A row of the dossier's «⋯» has «Segna come importante» / «Rimuovi da importanti» (`updateDossierItemStatus`) and a starred
 row shows the star and says «importante» in its name; the simple reading, with no row «⋯», has the star over the text
 with its name («Segna come importante», pressed «Importante»). A decision's cited norms go through `useTableCitedNorms` (D7d):
-the preview knows the dossier's («Apri tra le norme», else «Apri nella Lettura»), a click puts the norm on the table,
+the preview knows the dossier's («Apri tra le norme», else «Apri in Fonti»), a click puts the norm on the table,
 revealed or beside its window. «Aggiungi al dossier» from a row says «Aggiunto al dossier» («Aggiunta» for a
 decision); the dossier is read again on opening the tab and on every return of the window, without the page's 15 s
 window; the decision reader's «Aggiungi a questo dossier» is 14 px; the act's «⋯» draws no separator over its first
@@ -2096,7 +2096,7 @@ feature is on, read as the app starts (`useAuth`) and as the dossier page mounts
 route turns it off again. `store/assistantProposals.ts` is a store of its own, keyed by entry id and filled by the
 entry's reader from `…/items/:itemId/proposals`: the marks never enter the app's highlights, so Study Mode, the Forum,
 environments and the PDF never receive one, whatever the note's state. `useEntryProposals` serves the entry's
-reader: an article's `DossierItemReader` and a decision's `DecisionReadingSurface` (its `dossierItemId`), each given its entry's id, the dossier from `CurrentDossierContext` (`DossierDetailView`). It asks
+reader: an article's `ArticleTabContent` and a decision's `DecisionReadingSurface` (its `dossierItemId`), each given its entry's id, the dossier from `CurrentDossierContext` (`DossierDetailView`). It asks
 nothing outside a dossier entry, with the feature off or on a text shown read-only, and draws the proposals with the
 reader's own highlights (a decision's downloads keep only the reader's); one whose words no longer land is listed under
 the text at every width, as the application's, with its note and the sheet's actions (`LostProposalsList`), never
@@ -3022,7 +3022,7 @@ It is **grouped by act** (spec `docs/superpowers/specs/2026-10-04-dossier-per-at
 - **Notes**: every note a dossier gets from the web takes the notes route
   (`addNoteToDossier` → `POST /dossiers/:id/notes`), the one Claude's notes take
   through MCP. A note about an article (`aboutItemId`) sits with it: a count on
-  the closed row, the notes above the text when open, «Aggiungi una nota
+  the closed row, the notes under the text when open, «Aggiungi una nota
   all'articolo»; a note whose article is no longer in the dossier shows among
   the free notes. Nothing on the dossier's page draws who wrote an entry (D7b): not the rows of articles and
   decisions, in their name neither, nor the notes, whose application's ones say it by their validation
