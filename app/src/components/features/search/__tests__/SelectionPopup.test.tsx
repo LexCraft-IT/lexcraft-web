@@ -19,6 +19,7 @@ type CreateCardFn = (text: string) => void;
 interface HarnessProps {
   onReportCitation?: ReportFn;
   onDiscuss?: DiscussFn;
+  onShare?: DiscussFn;
   onCreateCard?: CreateCardFn;
   copyOnly?: boolean;
   onHighlight?: () => void;
@@ -26,7 +27,7 @@ interface HarnessProps {
   onCopy?: (text: string) => void;
 }
 
-function Harness({ onReportCitation, onDiscuss, onCreateCard, copyOnly, onHighlight, onAddNote, onCopy }: HarnessProps) {
+function Harness({ onReportCitation, onDiscuss, onShare, onCreateCard, copyOnly, onHighlight, onAddNote, onCopy }: HarnessProps) {
   const ref = useRef<HTMLDivElement>(null);
   return (
     <div ref={ref} data-testid="container">
@@ -37,6 +38,7 @@ function Harness({ onReportCitation, onDiscuss, onCreateCard, copyOnly, onHighli
         onCopy={onCopy ?? vi.fn()}
         onReportCitation={onReportCitation}
         onDiscuss={onDiscuss}
+        onShare={onShare}
         onCreateCard={onCreateCard}
         copyOnly={copyOnly}
       />
@@ -94,6 +96,32 @@ describe('SelectionPopup: "Segnala come citazione"', () => {
     // The popup closes and the selection is gone once the action fired.
     expect(screen.queryByRole('button', { name: /segnala come citazione/i })).not.toBeInTheDocument();
     expect(window.getSelection()?.toString()).toBe('');
+  });
+});
+
+describe('SelectionPopup: «Condividi il passaggio» (T212)', () => {
+  it('offers it when the host passes it, and calls it with the words and their offset', async () => {
+    const onShare = vi.fn<DiscussFn>();
+    render(<Harness onShare={onShare} />);
+    await selectText('art. 2043 c.c.');
+    fireEvent.click(screen.getByRole('button', { name: 'Condividi il passaggio' }));
+    expect(onShare).toHaveBeenCalledWith('art. 2043 c.c.', TEXT.indexOf('art. 2043'));
+    expect(screen.queryByRole('button', { name: 'Condividi il passaggio' })).not.toBeInTheDocument();
+  });
+
+  it('is not offered without the host’s action, nor in the desktop app (G-677)', async () => {
+    const { unmount } = render(<Harness />);
+    await selectText('art. 2043 c.c.');
+    expect(screen.queryByRole('button', { name: 'Condividi il passaggio' })).not.toBeInTheDocument();
+    unmount();
+    desktopApp.inApp = true;
+    try {
+      render(<Harness onShare={vi.fn<DiscussFn>()} />);
+      await selectText('art. 2043 c.c.');
+      expect(screen.queryByRole('button', { name: 'Condividi il passaggio' })).not.toBeInTheDocument();
+    } finally {
+      desktopApp.inApp = false;
+    }
   });
 });
 

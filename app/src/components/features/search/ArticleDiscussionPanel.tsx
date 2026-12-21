@@ -4,7 +4,7 @@ import { ChevronDown, ChevronUp, LocateFixed, MessagesSquare, PenLine, Plus, Sen
 import { Link, useInRouterContext } from 'react-router-dom';
 import { buttonClassName } from '../../ui/buttonStyles';
 import { Z_INDEX } from '../../../constants/zIndex';
-import type { ArticleDiscussionThread, ThreadPassage } from '../../../types';
+import type { ArticleDiscussionThread, DiscussionDraft, PassageLabel } from '../../../types';
 import { articleDiscussionService, type DiscussionAnchor } from '../../../services/articleDiscussionService';
 import { ONLINE_SECTION_NOTE, ONLINE_SECTION_NOTES, isOnlineSection } from '../../../services/api';
 import { OnlineSectionNote } from '../../ui/OnlineSectionNote';
@@ -28,6 +28,9 @@ import { Textarea } from '../../ui/Textarea';
 import { FIELD_CONTROL } from '../../ui/controlStyles';
 import { FIELD_TEXT } from '../../../constants/interactions';
 import { MATERIA_LABEL } from '../studia/studiaLabels';
+import { FILTER_CHIP_ROW, FilterChip } from '../../ui/FilterChip';
+import { DEFAULT_PASSAGE_LABEL, PASSAGE_LABELS, PASSAGE_LABEL_NAME, SHARE_LINE_MAX } from '../../../utils/passageLabels';
+import { PassageLabelPill } from './PassageLabelPill';
 import type { Materia } from '../../../types/studia';
 
 interface Props {
@@ -59,8 +62,8 @@ interface Props {
   focusThreadId?: string | null;
   /** The passage discussion shown expanded changed (null: none): its words light up in the text. */
   onFocusThread?: (threadId: string | null) => void;
-  /** Words selected with "Discuti": the composer opens on them. */
-  draft?: { passage: ThreadPassage } | null;
+  /** Words selected with "Discuti" (or a decision's «Condividi il passaggio», `share`): the composer opens on them. */
+  draft?: DiscussionDraft | null;
   /** The composer consumed or dropped the draft. */
   onDraftConsumed?: () => void;
   /** A discussion was created (the host reloads what the signs count). */
@@ -163,6 +166,14 @@ export function ArticleDiscussionPanel({
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [materia, setMateria] = useState<Materia | ''>('');
+  // A shared passage's label (T212): the short composer's, chosen among the server's closed list.
+  const [passageLabel, setPassageLabel] = useState<PassageLabel>(DEFAULT_PASSAGE_LABEL);
+  const sharing = Boolean(draft?.share);
+  // «Passaggi condivisi» (T212): only a decision's passages shared with a label, offered once there is one.
+  const [onlySharedChosen, setOnlyShared] = useState(false);
+  const hasShared = threads.some(thread => Boolean(thread.passageLabel));
+  const onlyShared = onlySharedChosen && hasShared;
+  const visibleThreads = onlyShared ? threads.filter(thread => Boolean(thread.passageLabel)) : threads;
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const inRouter = useInRouterContext();
@@ -268,7 +279,7 @@ export function ArticleDiscussionPanel({
   const writeLineRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!isMargin || !isOpen || !composerOpen) return;
-    composerRef.current?.querySelector<HTMLElement>(draft ? 'textarea' : 'input')?.focus({ preventScroll: true });
+    composerRef.current?.querySelector<HTMLElement>(draft && !draft.share ? 'textarea' : 'input')?.focus({ preventScroll: true });
   }, [isMargin, isOpen, composerOpen, draft]);
 
   // In the margin the composer goes with the publication: the focus goes to the gloss published (on a passage, the one
@@ -324,7 +335,8 @@ export function ArticleDiscussionPanel({
   const createThread = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!draft && !title.trim()) return;
-    if (!body.trim()) return;
+    // A shared passage needs no words of the author's (T212); a glossa does.
+    if (!sharing && !body.trim()) return;
 
     try {
       const extras = {
@@ -332,10 +344,11 @@ export function ArticleDiscussionPanel({
         articleUrn,
         textHash: textHash ?? undefined,
         ...(materia ? { materia } : {}),
+        ...(sharing ? { label: passageLabel } : {}),
       };
       const newThread = await articleDiscussionService.create(
         anchor,
-        title.trim(),
+        sharing ? '' : title.trim(),
         body.trim(),
         extras,
       );
@@ -350,6 +363,7 @@ export function ArticleDiscussionPanel({
       setTitle('');
       setBody('');
       setMateria('');
+      setPassageLabel(DEFAULT_PASSAGE_LABEL);
       setComposerOpen(false);
 
       if (draft) {
@@ -361,7 +375,7 @@ export function ArticleDiscussionPanel({
       }
       if (isMargin) published.current = newThread.id;
     } catch (failure) {
-      setError(forumWriteFailure(failure, 'Impossibile pubblicare la glossa.'));
+      setError(forumWriteFailure(failure, sharing ? 'Impossibile condividere il passaggio.' : 'Impossibile pubblicare la glossa.'));
     }
   };
 
@@ -369,6 +383,7 @@ export function ArticleDiscussionPanel({
     setComposerOpen(false);
     setTitle('');
     setBody('');
+    setPassageLabel(DEFAULT_PASSAGE_LABEL);
     if (draft) {
       onDraftConsumed?.();
     }
@@ -462,7 +477,7 @@ export function ArticleDiscussionPanel({
           {draft && (
             <div className="rounded-lg border border-primary-300 dark:border-primary-800 bg-white/70 dark:bg-slate-900/70 p-2.5">
               <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-50">
-                Glossa sul passo
+                {sharing ? 'Condividi il passaggio' : 'Glossa sul passo'}
               </h4>
               {/* The words in the app's type, on a rule, not the text's italic; marked in the text too while this is open. */}
               <p className="mt-1 line-clamp-4 border-l-2 border-primary-300 pl-2 text-[13px] text-slate-700 dark:border-primary-700 dark:text-slate-300">
@@ -470,27 +485,51 @@ export function ArticleDiscussionPanel({
               </p>
             </div>
           )}
-          <Input
-            value={title}
-            onChange={event => setTitle(event.target.value)}
-            required={!draft}
-            minLength={draft ? undefined : 3}
-            maxLength={200}
-            placeholder={draft ? "Titolo (facoltativo)" : "Titolo della glossa"}
-            aria-label={draft ? "Titolo (facoltativo)" : "Titolo della glossa"}
-            className="px-3"
-          />
-          {/* The note's field (`Textarea`): the same radius, border and type as the field beside it in «Note». */}
-          <Textarea
-            value={body}
-            onChange={event => setBody(event.target.value)}
-            required
-            minLength={3}
-            maxLength={10000}
-            placeholder="Condividi una domanda o un'osservazione…"
-            aria-label="Testo della glossa"
-            rows={4}
-          />
+          {sharing ? (
+            <>
+              {/* What the passage is to the reader who shares it (T212, D2): one of the server's three. */}
+              <div role="group" aria-label="Che cos’è questo passaggio" className={FILTER_CHIP_ROW}>
+                {PASSAGE_LABELS.map(key => (
+                  <FilterChip key={key} pressed={passageLabel === key} onClick={() => setPassageLabel(key)}>
+                    {PASSAGE_LABEL_NAME[key]}
+                  </FilterChip>
+                ))}
+              </div>
+              <Input
+                value={body}
+                onChange={event => setBody(event.target.value)}
+                minLength={3}
+                maxLength={SHARE_LINE_MAX}
+                placeholder="Perché ti è stato utile (facoltativo)"
+                aria-label="Una riga di commento (facoltativa)"
+                className="px-3"
+              />
+            </>
+          ) : (
+            <>
+              <Input
+                value={title}
+                onChange={event => setTitle(event.target.value)}
+                required={!draft}
+                minLength={draft ? undefined : 3}
+                maxLength={200}
+                placeholder={draft ? "Titolo (facoltativo)" : "Titolo della glossa"}
+                aria-label={draft ? "Titolo (facoltativo)" : "Titolo della glossa"}
+                className="px-3"
+              />
+              {/* The note's field (`Textarea`): the same radius, border and type as the field beside it in «Note». */}
+              <Textarea
+                value={body}
+                onChange={event => setBody(event.target.value)}
+                required
+                minLength={3}
+                maxLength={10000}
+                placeholder="Condividi una domanda o un'osservazione…"
+                aria-label="Testo della glossa"
+                rows={4}
+              />
+            </>
+          )}
           {/* Optional: the Forum's Community filters by it (the server keeps it only when sent). */}
           <Select
             aria-label="Materia (facoltativa)"
@@ -505,7 +544,7 @@ export function ArticleDiscussionPanel({
               Annulla
             </Button>
             <Button type="submit" icon={<Send size={13} aria-hidden />}>
-              Pubblica
+              {sharing ? 'Condividi' : 'Pubblica'}
             </Button>
           </div>
         </form>
@@ -596,6 +635,7 @@ export function ArticleDiscussionPanel({
                     className="flex min-w-0 flex-1 items-start gap-2 text-left"
                   >
                     <span className="min-w-0 flex-1">
+                      {thread.passageLabel && <PassageLabelPill label={thread.passageLabel} className="mb-1" />}
                       <h4 className={cn('font-semibold text-slate-900 dark:text-slate-50', isMargin && 'text-sm')}>
                         {headingText}
                       </h4>
@@ -715,9 +755,9 @@ export function ArticleDiscussionPanel({
     // the community's page holds on the web.
     const topOnly = readOnly;
     // A gloss the text asks for (`focusThreadId`) is listed too, past the three.
-    const top = threads.slice(0, APP_TOP_GLOSSES);
+    const top = visibleThreads.slice(0, APP_TOP_GLOSSES);
     const focused = focusThreadId ? threads.find(thread => thread.id === focusThreadId) : undefined;
-    const listed = !topOnly ? threads : focused && !top.includes(focused) ? [...top, focused] : top;
+    const listed = !topOnly ? visibleThreads : focused && !top.includes(focused) ? [...top, focused] : top;
     const more = topOnly ? Math.max(0, (total ?? threads.length) - listed.length) : 0;
     const whole = listed.filter(thread => thread.passage === null);
     const onPassages = listed.filter(thread => thread.passage !== null);
@@ -771,6 +811,17 @@ export function ArticleDiscussionPanel({
                 {name}
               </Button>
             ))}
+            {hasShared && (
+              <Button
+                type="button"
+                variant="quiet"
+                aria-pressed={onlyShared}
+                onClick={() => setOnlyShared(value => !value)}
+                className="px-1.5 text-slate-500 aria-pressed:text-slate-900 aria-pressed:underline aria-pressed:decoration-1 aria-pressed:underline-offset-4 dark:text-slate-400 dark:aria-pressed:text-white"
+              >
+                Passaggi condivisi
+              </Button>
+            )}
           </div>}
         {/* L-8: the glosses are public; a private remark is a note. */}
         <p data-gloss-row="" className="text-xs text-slate-500 dark:text-slate-400">
@@ -867,6 +918,9 @@ export function ArticleDiscussionPanel({
               <option value="popular">Più votate</option>
             </Select>
           </div>
+          {hasShared && (
+            <FilterChip pressed={onlyShared} onClick={() => setOnlyShared(value => !value)}>Passaggi condivisi</FilterChip>
+          )}
           {!onlineOnly && !readOnly && (
             <Button type="button" onClick={() => setComposerOpen(value => !value)} icon={<Plus size={14} aria-hidden />}>
               Nuova glossa
@@ -880,7 +934,7 @@ export function ArticleDiscussionPanel({
       {statuses}
       {isLoading ? <p className="text-sm text-slate-400">Caricamento glosse…</p> : threads.length === 0 && (onlineOnly || passageLoadError || passageThreadsLoading) ? null : threads.length === 0 ? <p className="rounded-lg border border-dashed border-slate-200 dark:border-slate-700 p-6 text-center text-sm text-slate-500">{readOnly ? 'Nessuna glossa ancora.' : 'Nessuna glossa ancora. Puoi essere il primo a porre una domanda.'}</p> : (
         <div className="space-y-3">
-          {threads.map(renderThread)}
+          {visibleThreads.map(renderThread)}
         </div>
       )}
       </div>

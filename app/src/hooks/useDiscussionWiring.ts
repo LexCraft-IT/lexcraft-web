@@ -4,7 +4,7 @@ import { useDesktopAppAnswer } from './useInDesktopApp';
 import { buildPassage, textFingerprint } from '../utils/threadPassages';
 import { revealAnnotation } from '../utils/revealAnnotation';
 import type { LocatedThread } from '../utils/articleAnnotations';
-import type { ThreadPassage } from '../types';
+import type { DiscussionDraft } from '../types';
 
 export interface DiscussionWiringOptions {
   /** What the discussions hang on: an article's key and id, or a decision's key and ''. */
@@ -31,7 +31,7 @@ export function useDiscussionWiring({ anchor, text, plain, enabled, contentRef, 
   const [open, setOpen] = useState(false);
   const [focusedThreadId, setFocusedThreadId] = useState<string | null>(null);
   const [panelFocus, setPanelFocus] = useState<string | null>(null);
-  const [draft, setDraft] = useState<{ passage: ThreadPassage } | null>(null);
+  const [draft, setDraft] = useState<DiscussionDraft | null>(null);
   const [textHash, setTextHash] = useState<string | null>(null);
 
   // In the desktop app the glosse are asked for only once the lawyer opens the panel (G-679, D4): asking at every article
@@ -68,15 +68,19 @@ export function useDiscussionWiring({ anchor, text, plain, enabled, contentRef, 
     return () => { cancelled = true; };
   }, [text]);
 
-  const popupDiscuss = (selected: string, startOffset: number) => {
+  const startDraft = (selected: string, startOffset: number, share: boolean) => {
     const passage = buildPassage(plain, startOffset, selected);
     if (!passage) {
       onInvalidSelection();
       return;
     }
-    setDraft({ passage });
+    setDraft(share ? { passage, share: true } : { passage });
     setOpen(true);
   };
+  /** «Discuti con i colleghi»: the composer of a glossa on the words. */
+  const popupDiscuss = (selected: string, startOffset: number) => startDraft(selected, startOffset, false);
+  /** «Condividi il passaggio» (a decision, T212): the short composer, a label and a line if wanted. */
+  const popupShare = (selected: string, startOffset: number) => startDraft(selected, startOffset, true);
 
   /** A sign's popover opens a discussion: the panel shows it expanded and its words light up. */
   const openThread = (id: string) => {
@@ -112,6 +116,7 @@ export function useDiscussionWiring({ anchor, text, plain, enabled, contentRef, 
     reload,
     textHash,
     popupDiscuss,
+    popupShare,
     openThread,
     /** Spread into `ArticleDiscussionPanel`, beside the host's anchor, label and heading. */
     panelProps: {
