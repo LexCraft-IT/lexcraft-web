@@ -357,7 +357,10 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   400 `username_taken`, which puts the focus on that field. Confirming signs in (the server sets the cookie, unless an
   administrator must approve); a reset opens no session and ends every other.
   Also outside the layout: `/crediti` (public, below), `/connect` (the consent page an MCP client's
-  authorization request lands on: signed in, the user approves or refuses) and
+  authorization request lands on: signed in, the user approves or refuses; for an application known by the
+  address of its metadata document, CIMD, the page names the host that publishes the document, `client.idHost`,
+  and says so in the «non verificata» notice, adding when `client.loopbackRedirect` (the request goes back to this
+  computer) that the access goes to a program on this computer; «App collegate» names that host too) and
   `/admin/*` (admins only).
 - **The credits** (C1, 19 Oct 2026): `data/credits.ts` is the one source of truth for a source's
   licence, its conditions and its line of attribution — one typed entry per source (`id`, `group`,
