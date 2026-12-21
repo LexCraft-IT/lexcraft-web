@@ -2595,6 +2595,16 @@ quotation to any signed-in caller (spec §8.7), so withholding is presentation, 
 and no other view may show a decision thread's `passage.quote` without the same rule. Server-side
 withholding is a precondition for opening LexCraft to the public.
 
+**A decision's passage shared with the community** (T212, core spec `2026-12-21-decision-passages-design`): on a
+decision, `SelectionPopup` offers «Condividi il passaggio» (`onShare`, through `ArticleBody`'s `onPopupShare`; not in the
+desktop app, as «Discuti»). It opens the panel's composer in its short form (`DiscussionDraft.share`,
+`useDiscussionWiring.popupShare`): the three labels of `utils/passageLabels.ts` as `FilterChip`s («Passaggio utile»
+first), one optional line (`SHARE_LINE_MAX`, 280), no title, «Condividi»; it is an ordinary glossa with `label`, title
+and body empty, under the Community's licence. A card shows its label (`PassageLabelPill`); «Passaggi condivisi»
+filters the panel to the labelled ones once there is one. `/sentenze/…?glossa=<id>` leaves the id in
+`utils/pendingGlossa.ts` (one, for a minute); the decision's surface takes it when that glossa lands in its text and
+opens it on its words.
+
 **A court decision takes the same tools** (`DecisionReadingSurface`, PR 4): notes and
 highlights are stored under `normaKey = decisionKey(identity)` with `articleId = ''` (wire key
 `<key>::art::`), through the store's ordinary actions; the surface mounts the article's own

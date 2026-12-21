@@ -1,5 +1,5 @@
 import { useId, useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
-import { Eraser, Highlighter, StickyNote, Copy, Search, Flag, MessageCircle, GraduationCap, X } from 'lucide-react';
+import { Eraser, Highlighter, StickyNote, Copy, Search, Flag, MessageCircle, GraduationCap, Share2, X } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { Z_INDEX } from '../../../constants/zIndex';
 import { HIGHLIGHT_ICON_ON_DARK, highlightColorName } from '../../../utils/highlightColors';
@@ -46,6 +46,9 @@ interface SelectionPopupProps {
   // Optional "Discuti" action: rendered only when the host passes it.
   // Starts a discussion on the selected passage.
   onDiscuss?: (text: string, startOffset: number) => void;
+  // Optional «Condividi il passaggio» (a court decision's reader, T212): the words go to the Community as a short
+  // glossa, with a label and a line if wanted. Same contract as onDiscuss; not in the desktop app.
+  onShare?: (text: string, startOffset: number) => void;
   // Optional "Crea scheda" action: rendered only when the host passes it. Gets the words as the
   // reader sees them (the way copy does), to open a VisuaLex Studia card with them.
   onCreateCard?: (text: string) => void;
@@ -96,13 +99,16 @@ export function SelectionPopup({
   onSearch,
   onReportCitation,
   onDiscuss: onDiscussProp,
+  onShare: onShareProp,
   onCreateCard,
   copyOnly = false,
   inPage = false,
 }: SelectionPopupProps) {
   // In the desktop app the community is read-only (G-677): no «Discuti», and a gloss from the note tool stays a
   // personal note.
-  const onDiscuss = useInDesktopApp() ? undefined : onDiscussProp;
+  const inDesktopApp = useInDesktopApp();
+  const onDiscuss = inDesktopApp ? undefined : onDiscussProp;
+  const onShare = inDesktopApp ? undefined : onShareProp;
   const [popup, setPopup] = useState<PopupState>({ visible: false, x: 0, y: 0, text: '', startOffset: -1, ink: { text: '', startOffset: -1 }, displayText: '', block: null, under: false, words: { top: 0, right: 0, bottom: 0, left: 0 }, below: 0, ordinal: -1 });
   // The highlighter's ink, chosen in the reading bar (H1, A4): a colour, or «Nessun colore», which takes highlights away.
   const ink = useHighlighterInk();
@@ -364,7 +370,7 @@ export function SelectionPopup({
     return { x: r.x, y: r.y, width: r.width, height: r.height };
   };
 
-  const handleAction = (action: 'highlight' | 'note' | 'copy' | 'search' | 'report' | 'discuss' | 'card') => {
+  const handleAction = (action: 'highlight' | 'note' | 'copy' | 'search' | 'report' | 'discuss' | 'share' | 'card') => {
     switch (action) {
       // The ink chosen in the reading bar (H1, A4): never asked here.
       case 'highlight':
@@ -382,6 +388,12 @@ export function SelectionPopup({
       }
       case 'discuss': {
         onDiscuss?.(popup.ink.text, popup.ink.startOffset);
+        hidePopup();
+        window.getSelection()?.removeAllRanges();
+        break;
+      }
+      case 'share': {
+        onShare?.(popup.ink.text, popup.ink.startOffset);
         hidePopup();
         window.getSelection()?.removeAllRanges();
         break;
@@ -435,6 +447,11 @@ export function SelectionPopup({
           {onDiscuss && (
             <Button variant="quiet" size="sm" onClick={() => handleAction('discuss')} icon={<MessageCircle size={16} aria-hidden />}>
               Discuti con i colleghi
+            </Button>
+          )}
+          {onShare && (
+            <Button variant="quiet" size="sm" onClick={() => handleAction('share')} icon={<Share2 size={16} aria-hidden />}>
+              Condividi il passaggio
             </Button>
           )}
           {onCreateCard && (
@@ -566,6 +583,20 @@ export function SelectionPopup({
                       aria-label="Discuti con i colleghi"
                     >
                       <MessageCircle size={16} className="text-sky-400" />
+                    </button>
+                  </>
+                )}
+                {onShare && (
+                  <>
+                    <div className="w-px h-5 bg-slate-700" />
+                    {/* bare-button: an icon of the selection's dark bar, dark in both themes. */}
+                    <button
+                      onClick={() => handleAction('share')}
+                      className="p-2.5 hover:bg-slate-700 transition-colors flex items-center gap-1.5 text-sm"
+                      title="Condividi il passaggio"
+                      aria-label="Condividi il passaggio"
+                    >
+                      <Share2 size={16} className="text-sky-400" />
                     </button>
                   </>
                 )}

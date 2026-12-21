@@ -4,6 +4,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { appStore } from '../../../store/useAppStore';
 import { DecisionAddress } from './DecisionAddress';
+import { takeGlossa } from '../../../utils/pendingGlossa';
 
 function renderAt(path: string) {
   return render(
@@ -27,6 +28,14 @@ describe('DecisionAddress', () => {
     await screen.findByTestId('search-page');
     expect(appStore.getState().pendingDecision).toEqual({ corte: 'cassazione', archivio: 'civile', numero: 99999, anno: 2024 });
     expect(appStore.getState().commandPaletteOpen).toBe(false);
+  });
+
+  it('leaves the glossa the address names for the decision’s reader (T212)', async () => {
+    const id = '3f2b8c1e-5a4d-4e6f-9b7a-1c2d3e4f5a6b';
+    renderAt(`/sentenze/cassazione-civile/99999/2024?glossa=${id}`);
+    await screen.findByTestId('search-page');
+    expect(appStore.getState().pendingDecision).toEqual({ corte: 'cassazione', archivio: 'civile', numero: 99999, anno: 2024 });
+    expect(takeGlossa((asked) => asked === id)).toBe(id);
   });
 
   it('keeps the section of a reference without the archive', async () => {
