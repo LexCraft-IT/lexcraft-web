@@ -8,6 +8,9 @@ import { createContext, useContext } from 'react';
 export interface WindowPanel {
   /** The element the panel is drawn into; null while the row has no room for it (the windows then read as compact ones). */
   host: HTMLElement | null;
+  /** The row has room for the panel, open or not: «A margine» closed keeps the host, hidden (its voices, a note being
+   *  written, stay), and its switch is drawn only where opening it shows something. */
+  room: boolean;
   /** The article window the panel follows. */
   activeId: string | null;
   /** A window was pressed or took the focus. */

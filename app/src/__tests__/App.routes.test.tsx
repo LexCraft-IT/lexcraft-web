@@ -54,6 +54,12 @@ vi.mock('../components/features/planner/OpusViews', () => ({
   TaskTrashView: () => <h2>Cestino</h2>,
 }));
 vi.mock('../components/features/bulletin/BulletinBoardPage', () => ({ BulletinBoardPage: () => <div data-testid="forum" /> }));
+// The Forum's profiles, off as in production.
+vi.mock('../services/forumProfileService', () => ({ forumProfileService: { own: () => Promise.resolve({ required: false }) } }));
+// The Community's notifications, over its list (`CommunityNotifications`).
+vi.mock('../services/notificationService', () => ({
+  notificationService: { getCommunityNotifications: () => Promise.resolve({ data: [], unread: 0, pagination: { page: 1, limit: 20, total: 0, pages: 0 } }) },
+}));
 vi.mock('../services/articleDiscussionService', () => ({
   articleDiscussionService: {
     feed: vi.fn().mockResolvedValue({ data: [], pagination: { page: 1, limit: 20, total: 0, pages: 0 } }),
@@ -80,6 +86,12 @@ vi.mock('../services/studiaService', () => ({
     // study preferences (U1b).
     progress: vi.fn().mockRejectedValue({ status: 404 }),
     preferences: vi.fn().mockRejectedValue({ status: 404 }),
+  },
+}));
+vi.mock('../services/comunitaService', () => ({
+  comunitaService: {
+    list: vi.fn().mockResolvedValue({ cards: [], nextOffset: null }),
+    get: vi.fn().mockRejectedValue({ status: 404 }),
   },
 }));
 // «Percorsi» (courses spec §6): the switch comes from the features read, which says what `features.lingoCourses` holds.
@@ -294,6 +306,11 @@ describe('App routing', () => {
 describe('App routing — Studia', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
+  });
+
+  it('opens «Schede della comunità» at /learn/comunita, and a card at /learn/comunita/:id', async () => {
+    renderAt('/learn/comunita');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Schede della comunità' })).toBeInTheDocument();
   });
 
   it('opens «Le mie schede» at /learn/schede', async () => {

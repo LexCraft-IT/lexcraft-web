@@ -16,6 +16,8 @@ import { PERSONAL_DATA_LABELS, findPersonalData, splitPersonalData } from '../..
 import type { PdfMarks } from './dossierPdf';
 import { buildPublication, defaultIncluded, ticksFromPublished, withFields, type PublicationRow } from './dossierPublication';
 import { loadPublicationMarks } from './publicationMarks';
+import type { DossierWords } from '../../../constants/dossierWords';
+import { useDossierWords } from '../../../hooks/useDossierWords';
 
 interface Props {
   dossier: Dossier;
@@ -37,13 +39,13 @@ const TAG_MAX = 30;
 
 
 // The owner's wording (14 October 2026, question 186), with his added sentence on manuals. LC60: what travels, first.
-const WARNING = [
-  'Si pubblicano le fonti della pratica, non i suoi atti né le istruzioni per Claude; delle note e delle evidenziazioni, solo quelle che spunti qui sopra.',
-  'Chiunque abbia un account VisuaLex potrà leggerlo e scaricarne una copia: il titolo, la descrizione, le voci, le note e le evidenziazioni spuntate qui sopra, con il tuo nome utente.',
-  'Le note appartengono all’articolo, non alla pratica: controlla anche quelle scritte per altre pratiche.',
-  'Non pubblicare dati personali dei clienti o di altre persone, né fatti di una pratica che le rendano riconoscibili.',
+const warning = (w: DossierWords): string[] => [
+  w.publishWhat,
+  'Chiunque abbia un account LexCraft potrà leggerlo e scaricarne una copia: il titolo, la descrizione, le voci, le note e le evidenziazioni spuntate qui sopra, con il tuo nome utente.',
+  w.publishNotes,
+  w.publishFacts,
   'Non copiare testi di manuali o commentari.',
-  'Se ritiri la pratica, chi l’ha già scaricata ne conserva la copia.',
+  w.publishWithdraw,
 ];
 
 /** A text with the personal data the machine found marked, every character kept (plain text, never HTML). */
@@ -98,6 +100,7 @@ export function PublishDossierForm({ dossier, otherDossiers, onClose, onPublishe
   /** The server refused it: the error is in the form (the Forum's space shows it again if it was closed meanwhile). */
   onFailed?: () => void;
 }) {
+  const words = useDossierWords();
   const updating = dossier.published ?? null;
   const updatingId = updating?.sharedEnvironmentId ?? null;
   const [title, setTitle] = useState(dossier.title.slice(0, TITLE_MAX));
@@ -252,7 +255,7 @@ export function PublishDossierForm({ dossier, otherDossiers, onClose, onPublishe
             <label htmlFor="publish-title" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Titolo nel Forum</label>
             <Input id="publish-title" value={title} maxLength={TITLE_MAX} onChange={(e) => edit(setTitle)(e.target.value)} aria-describedby="publish-title-help" />
             <p id="publish-title-help" className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              {titleError ?? 'È il nome che vedranno gli altri: non usare il nome di una pratica o di un cliente.'}
+              {titleError ?? words.publishName}
             </p>
             {titleFlag && <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-300">{titleFlag}</p>}
           </div>
@@ -337,9 +340,9 @@ export function PublishDossierForm({ dossier, otherDossiers, onClose, onPublishe
         <section aria-labelledby="publish-warning" className="flex items-start gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
           <ShieldAlert size={18} className="mt-0.5 shrink-0" aria-hidden />
           <div className="space-y-1">
-            <h3 id="publish-warning" className="font-semibold">Stai per rendere pubblica questa pratica.</h3>
+            <h3 id="publish-warning" className="font-semibold">{words.publishThis}</h3>
             {dossier.kind !== 'studio' && <p className="font-medium">È una pratica di lavoro: controlla con attenzione titolo e note.</p>}
-            {WARNING.map((line) => <p key={line}>{line}</p>)}
+            {warning(words).map((line) => <p key={line}>{line}</p>)}
             <label className={`mt-2 flex items-start gap-2 font-medium ${TOUCH_TARGET_RESPONSIVE}`}>
               <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-amber-600 focus-visible:outline-none " />
               Ho controllato: non contiene dati personali

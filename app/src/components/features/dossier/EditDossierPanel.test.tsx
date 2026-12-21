@@ -25,20 +25,21 @@ const open = () => {
 };
 
 describe('EditDossierPanel — the kind', () => {
-  it('starts from the dossier\'s kind and saves the one chosen', () => {
+  it('keeps the dossier\'s kind: each surface keeps one (G-775, G-776), so there is nothing to choose', () => {
     const onSave = vi.fn();
     render(<Harness onSave={onSave} value={dossier({ kind: 'studio' })} />);
     open();
-    expect(screen.getByRole('radio', { name: /Di studio/ })).toBeChecked();
-    fireEvent.click(screen.getByRole('radio', { name: /Di lavoro/ }));
+    expect(screen.queryByRole('radio')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Salva' }));
-    expect(onSave).toHaveBeenCalledWith('GDPR', '', [], 'lavoro');
+    expect(onSave).toHaveBeenCalledWith('GDPR', '', [], 'studio');
   });
 
   it('reads a dossier with no kind as di lavoro', () => {
-    render(<Harness />);
+    const onSave = vi.fn();
+    render(<Harness onSave={onSave} />);
     open();
-    expect(screen.getByRole('radio', { name: /Di lavoro/ })).toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: 'Salva' }));
+    expect(onSave).toHaveBeenCalledWith('GDPR', '', [], 'lavoro');
   });
 });
 
@@ -46,7 +47,7 @@ describe('EditDossierPanel — in the page (LC107, L-73)', () => {
   it('opens in the flow, before what follows, with the focus on its space and no dialog', () => {
     render(<Harness />);
     open();
-    const region = screen.getByRole('region', { name: 'Modifica pratica' });
+    const region = screen.getByRole('region', { name: 'Modifica dossier' });
     expect(region).toHaveFocus();
     expect(region.compareDocumentPosition(screen.getByText('Le fonti')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -56,7 +57,7 @@ describe('EditDossierPanel — in the page (LC107, L-73)', () => {
     render(<Harness />);
     const command = open();
     fireEvent.keyDown(screen.getByRole('textbox', { name: 'Titolo' }), { key: 'Escape' });
-    expect(screen.queryByRole('region', { name: 'Modifica pratica' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Modifica dossier' })).toBeNull();
     expect(command).toHaveFocus();
   });
 

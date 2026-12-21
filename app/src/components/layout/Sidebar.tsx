@@ -1,15 +1,17 @@
-import { useState, useRef, useEffect, useCallback, type FocusEvent, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useState, useRef, useEffect, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { MenuSurface } from '../ui/MenuSurface';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence, LayoutGroup, useReducedMotion } from 'framer-motion';
-import { Plug, Search, BellRing, Folder, FolderOpen, CalendarCheck, MessagesSquare, Clock, Moon, Sun, Settings, LogOut, Shield, Keyboard, Scale, Network, ScrollText, Bug, Repeat, ChartColumn, Layers, ClipboardCheck, PanelLeftClose, PanelLeftOpen, Route, LayoutDashboard, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, Link2, Unlink, FileText, Bookmark, Download, GraduationCap, Plug, Search, Users, BellRing, Folder, FolderOpen, CalendarCheck, MessagesSquare, Clock, Moon, Sun, Settings, LogOut, Shield, Keyboard, Scale, Network, ScrollText, Bug, Repeat, ChartColumn, Layers, ClipboardCheck, LibraryBig, PanelLeftClose, PanelLeftOpen, PenLine, Route, LayoutDashboard, BookUser, Banknote, ShieldCheck, LockKeyhole, type LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { isMerltEnabled } from '../../features/merlt/featureFlag';
 import { isMerltGraphEnabled } from '../../features/merlt/graph/featureFlag';
 import { SectionSwitcher } from '../../features/sections/SectionSwitcher';
 import { SectionTabs } from '../../features/sections/SectionTabs';
 import { useSection } from '../../features/sections/useSection';
+import { homeOn } from '../../features/sections/sections';
+import { getOnlineState, openOnWeb, requestOnlineSignIn, signOutOnline } from '../../services/localOnline';
 import { PALETTE_SHORTCUT, focusSearchField } from '../../utils/searchFieldControl';
 import { useAuth } from '../../hooks/useAuth';
 import { useForumNotifications } from '../../hooks/useForumNotifications';
@@ -17,18 +19,23 @@ import type { ServiceHealthReading } from '../../hooks/useServiceHealth';
 import { ServiceHealthDot, ServiceHealthMenuEntry } from '../ui/ServiceHealthMenuEntry';
 import { serviceHealthLabel, serviceHealthNeedsNotice } from '../../utils/serviceHealth';
 import { Z_INDEX } from '../../constants/zIndex';
-import { preparePage } from '../../pageCode';
-import { focusLanding } from '../../utils/focusPage';
 import { REPEAT_CLOSE, REPEAT_OPEN, dur, ease, spring } from '../../lib/motion';
 import { BookMark } from '../ui/BookMark';
 import { LexCraftLogo } from '../ui/LexCraftLogo';
 import type { SidebarLayout } from './sidebarWidth';
+import { CountBadge, NavGroup, NavItem, SidebarTooltip } from './SidebarNav';
+import { SIDEBAR_SMALL_TEXT, SIDEBAR_TOGGLE_TEXT, useSidebarLabel } from './sidebarText';
+import { ForumFollowed, LearnCourses, LearnSimulations, OpenReadings } from './SidebarContents';
+import { useReviewLine } from './sidebarReads';
 import { plannerStore } from '../features/planner/plannerStore';
 import { useAppStore } from '../../store/useAppStore';
 import { corpusPractices } from '../../utils/practice';
 import { todayCountLabel } from '../features/planner/taskDates';
 import { useWorkStatus } from '../features/work/useWorkStatus';
+import { useShownHere, useSurface } from '../../hooks/useSurface';
+import { APP_DOWNLOAD, useDownloadShownHere } from '../features/download/appDownload';
 import { useCoursesSwitch } from '../features/studia/corsi/coursesSwitch';
+import { useTracesSwitch } from '../features/studia/tracce/tracesSwitch';
 
 interface SidebarProps {
   theme: string;
@@ -51,44 +58,6 @@ interface SidebarProps {
   logoSweep?: boolean;
 }
 
-interface NavItemProps {
-  to: string;
-  icon: React.ElementType;
-  label: string;
-  /** The word shown in the bar where `label` would be cut (Luca 16-11: «Analizza docum…»); the name stays `label`. */
-  shortLabel?: string;
-  onClick?: () => void;
-  id?: string;
-  badgeCount?: number;
-  /** What the count counts, for the name: «Attività, 3 compiti per oggi o scaduti». Without it, «N notifiche». */
-  badgeLabel?: string;
-  /** Active on its own address only, not under it: «Dossier pubblici» (`/forum`) beside «Community» (`/forum/community`). */
-  end?: boolean;
-  /** The keyboard shortcut that does the same, shown in the hover label (not part of the name). */
-  hint?: string;
-  /** A feature on its way (D-315): «in arrivo» under the word, in the hover label and in the name. `'dev'` (LC47): it
-   *  works but is still being built, «in sviluppo» in the same three places; the entry still leads to its page. */
-  soon?: boolean | 'dev';
-  /** Other addresses (and those under them) where the entry is lit, so the bar says where one is: «Scadenziario» on the
-   *  planner's other views, «Ricerca» on the Corpus tools, «Assistente» on the hub's pages (#448). */
-  activeOn?: string[];
-  layout: SidebarLayout;
-}
-
-/**
- * The colour of the bar's 11 px texts (the groups' headings, the shortcut): AA for small text, 4.5:1, on
- * the bar's glass over the page and over the phone's backdrop, light and dark (`theme.test.ts`). Slate 500
- * and 400 fell short (3.8 and 2.6 on the light drawer, 3.8 for the dark shortcut).
- */
-export const SIDEBAR_SMALL_TEXT = 'text-slate-600 dark:text-slate-400';
-
-/**
- * The narrow/widen control's colour: the entries' words', slate 700 / dark slate 300 (10:1 and 12:1 on the
- * bar, `theme.test.ts`). It was slate 500 / dark slate 400 — AA on paper (4.7:1, 6.9:1) but fainter than every
- * word beside it, and read as faint in dark mode on the owner's pass.
- */
-export const SIDEBAR_TOGGLE_TEXT = 'text-slate-700 dark:text-slate-300';
-
 const menuItemClass = "w-full flex items-center gap-3 px-4 py-2.5 min-h-[44px] md:min-h-0 text-sm focus-visible:outline-none focus-visible:bg-slate-100 dark:focus-visible:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer";
 
 /** The unread "a saved norm changed" notifications, as words: the avatar's name and the menu's entry carry them. */
@@ -96,220 +65,79 @@ function normaChangesLabel(count: number): string {
   return count === 1 ? '1 norma salvata cambiata' : `${count} norme salvate cambiate`;
 }
 
-/** A count drawn on a control; the control's name says what it counts. 11 px in ink, not red: a count of tasks is not a danger (LC32). */
-function CountBadge({ count, className }: { count: number; className?: string }) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        'min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 text-[11px] font-semibold leading-none',
-        className,
-      )}
-    >
-      {count > 99 ? '99+' : count}
-    </span>
-  );
-}
-
-// Spring config for smooth animations
+/** The pages of LexCraft online the app's bar leads to (G-788): Learn and the Forum live on the web. */
+const WEB_LINKS: readonly { label: string; path: string; icon: LucideIcon }[] = [
+  { label: 'Learn', path: '/learn', icon: GraduationCap },
+  { label: 'Forum', path: '/forum', icon: Users },
+];
 
 /**
- * The hover label of a sidebar control. Portalled to `document.body` and placed from the control's
- * rectangle: the navigation scrolls on its own when the window is low (`overflow-y-auto`, which
- * clips whatever sticks out of it), and the aside is a stacking context (backdrop blur), so a label
- * drawn inside either would be cut or trapped (gotcha 22).
+ * The app's link to LexCraft online, as its local server says it (`/local/online`): whether this build has an online
+ * origin (`available`: the links to the browser and the account's entry are drawn only then; without one they would lead
+ * nowhere) and whether an account is connected. Asked in the app only, and again each time `refresh` is called (the
+ * menu's opening: the lawyer may have connected or left from the app's own menu meanwhile).
  */
-function SidebarTooltip({ anchor, label, hint, onDismiss }: { anchor: HTMLElement | null; label: string; hint?: string; onDismiss: () => void }) {
-  // Placed from the rectangle it had when it appeared: the navigation scrolling under it, or the
-  // window being resized, takes it away rather than leaving it where the control no longer is.
+function useAppOnline(inApp: boolean): { available: boolean; signedIn: boolean; refresh: () => void } {
+  const [state, setState] = useState({ available: false, signedIn: false });
+  const [asked, setAsked] = useState(0);
   useEffect(() => {
-    window.addEventListener('scroll', onDismiss, true);
-    window.addEventListener('resize', onDismiss);
+    if (!inApp) return undefined;
+    let live = true;
+    getOnlineState().then(
+      (read) => live && setState({ available: read?.available === true, signedIn: read?.signedIn === true }),
+      () => {},
+    );
     return () => {
-      window.removeEventListener('scroll', onDismiss, true);
-      window.removeEventListener('resize', onDismiss);
+      live = false;
     };
-  }, [onDismiss]);
-  if (!anchor) return null;
-  const rect = anchor.getBoundingClientRect();
-  return createPortal(
-    <motion.div
-      initial={{ opacity: 0, x: -8, scale: 0.95 }}
-      animate={{ opacity: 1, x: 0, scale: 1 }}
-      exit={{ opacity: 0, x: -8, scale: 0.95 }}
-      transition={{ duration: dur.pop, ease: ease.out }}
-      aria-hidden
-      data-sidebar-tooltip
-      style={{ left: rect.right + 12, top: rect.top + rect.height / 2, translateY: '-50%' }}
-      className={cn(
-        "hidden md:block fixed pointer-events-none px-3 py-1.5 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-medium rounded-lg shadow-lg whitespace-nowrap",
-        Z_INDEX.tooltip,
-      )}
-    >
-      {label}
-      {hint && <span className="ml-2 opacity-60">{hint}</span>}
-      {/* Arrow */}
-      <span className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-1 w-2 h-2 bg-slate-900 dark:bg-slate-100 rotate-45" />
-    </motion.div>,
-    document.body,
-  );
+  }, [inApp, asked]);
+  const refresh = useCallback(() => setAsked((n) => n + 1), []);
+  return { available: inApp && state.available, signedIn: inApp && state.signedIn, refresh };
 }
 
 /**
- * When a control's label shows: for a mouse pointer over it (not a touch, which would leave it on
- * screen after a tap, nor a click, which has done its work), and on keyboard focus (`:focus-visible`
- * only: a click focuses too). Esc, a scroll of the navigation and a resize take it away.
+ * A link of the app's bar to a page of LexCraft online (G-788, Guglielmo 14/12): Learn and the Forum, at the bar's foot.
+ * It asks the app to open the page in the system browser (`openOnWeb`); the window stays where it is. The arrow says it
+ * leaves the app, and so does the name.
  */
-function useSidebarLabel() {
-  const [shown, setShown] = useState(false);
-  const hide = useCallback(() => setShown(false), []);
-  const handlers = {
-    onPointerEnter: (e: PointerEvent<HTMLElement>) => {
-      if (e.pointerType === 'mouse') setShown(true);
-    },
-    onPointerLeave: hide,
-    onFocus: (e: FocusEvent<HTMLElement>) => {
-      try {
-        if (e.currentTarget.matches(':focus-visible')) setShown(true);
-      } catch {
-        // A browser without `:focus-visible`: the label stays a pointer's.
-      }
-    },
-    onBlur: hide,
-    onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
-      if (e.key === 'Escape') hide();
-    },
-  };
-  return { shown, hide, handlers };
-}
-
-function NavItem({ to, icon: Icon, label, shortLabel, onClick, id, badgeCount, badgeLabel, hint, soon, activeOn, layout, end }: NavItemProps) {
-  const { shown: showTooltip, hide, handlers } = useSidebarLabel();
-  // State, not a ref object: the tooltip reads the element while rendering (gotcha 13).
-  const [linkEl, setLinkEl] = useState<HTMLAnchorElement | null>(null);
-  const showBadge = (badgeCount ?? 0) > 0;
+function WebLink({ label, path, icon: Icon, layout, onOpened }: { label: string; path: string; icon: LucideIcon; layout: SidebarLayout; onOpened: (said: string) => void }) {
+  const { shown, hide, handlers } = useSidebarLabel();
+  const [el, setEl] = useState<HTMLButtonElement | null>(null);
   const words = layout !== 'rail';
-  // NavLink's rule (its address, or under it unless `end`; «/» on itself only), plus `activeOn`. A `Link`, since NavLink
-  // gives `aria-current` only on its own address.
-  const { pathname } = useLocation();
-  const under = (path: string, exact?: boolean) => pathname === path || (!exact && path !== '/' && pathname.startsWith(`${path}/`));
-  const isActive = under(to, end) || (activeOn ?? []).some((path) => under(path));
-
-  // In the rail the whole control is an icon, and `label` only ever reached the eye — the
-  // tooltip is `hidden md:block` and shows on hover, so a screen reader and a
-  // keyboard user got an unnamed link. The count rides the name because a badge
-  // announced on its own arrives without saying what it counts.
-  const status = soon === 'dev' ? 'in sviluppo' : soon ? 'in arrivo' : undefined;
-  const accessibleName = showBadge ? `${label}, ${badgeLabel ?? `${badgeCount} notifiche`}` : status ? `${label}, ${status}` : label;
-
+  const name = `${label}, si apre nel browser`;
   return (
-    <Link
-      ref={setLinkEl}
-      to={to}
-      id={id}
-      aria-label={accessibleName}
-      // «page» on its own address only; lit for a page under it or of its own, «true», so a screen reader does not
-      // hear «current page» twice (on `/work/prossimi`, here and on the planner's tab, #448).
-      aria-current={pathname === to ? 'page' : isActive ? 'true' : undefined}
-      className={cn(
-        "relative flex shrink-0 items-center rounded-full text-sm transition-colors duration-(--dur-pop)",
-        "hover:bg-slate-100 dark:hover:bg-slate-800",
-        // The icon keeps the same 44 px box in every layout, so widening the bar moves no icon. No `overflow-hidden`:
-        // it clipped the active column, which sits left of the row; the words truncate on their own.
-        // LC21: with words the row is the prototype's, 36 px (the drawer's 44, a touch target), the icon 12 px in and 12 from the
-        // words; the rail keeps its 44 px square.
-        words ? cn("w-full gap-3 pl-3 pr-2", layout === 'drawer' ? "h-11" : "h-9") : "w-11 h-11",
-        // Raised on the page, as a pill: the highlighter under it, the slab's small shadow («Pietra 2»).
-        isActive && "bg-primary-50 shadow-xs dark:bg-primary-900/25"
-      )}
+    // bare-button: a row of the bar drawn as its entries (icon, word, the arrow out), as the narrow/widen control.
+    <button
+      ref={setEl}
+      type="button"
+      aria-label={name}
       onClick={() => {
         hide();
-        onClick?.();
-        // From the phone's drawer (LC98): the focus goes to the title of the page reached, as on a computer, not to the
-        // menu button the closing drawer parks it on.
-        if (layout === 'drawer') focusLanding(to !== pathname);
+        openOnWeb(path).then(
+          () => onOpened(`${label} si apre nel browser.`),
+          () => onOpened('Non riesco ad aprire il browser: riprova tra poco.'),
+        );
       }}
-      // With its words written, the row needs no label of its own.
       {...(words ? {} : handlers)}
-      // A page loaded with its route (`pageCode.ts`) is fetched as its entry is pointed at, focused or touched.
-      onPointerEnter={(e: PointerEvent<HTMLAnchorElement>) => { preparePage(to); if (!words) handlers.onPointerEnter(e); }}
-      onPointerDown={() => preparePage(to)}
-      onFocus={(e: FocusEvent<HTMLAnchorElement>) => { preparePage(to); if (!words) handlers.onFocus(e); }}
-    >
-      <>
-          {/* A navigation entry is seen tens of times a day: its hover is the colour alone. The press is CSS: framer-motion's
-              `whileTap` gave this box `tabindex="0"`, a second Tab stop in every entry (#448). */}
-          <div className={cn("grid shrink-0 place-items-center transition-transform duration-(--dur-press) motion-safe:active:scale-95", words ? "h-5 w-5" : "h-11 w-11")}>
-            <Icon
-              size={words ? 18 : 20}
-              aria-hidden
-              className={cn(
-                "transition-colors duration-(--dur-pop)",
-                words
-                  ? cn("stroke-[1.5px]", isActive ? "text-slate-900 dark:text-slate-50" : "text-slate-600 dark:text-slate-400")
-                  : isActive
-                    ? "text-primary-600 dark:text-primary-400 stroke-[1.75px]"
-                    : "text-slate-500 dark:text-slate-400 stroke-[1.75px]"
-              )}
-            />
-          </div>
-
-          {words && (
-            <span
-              aria-hidden
-              className={cn(
-                "min-w-0 flex-1 truncate whitespace-nowrap text-sm",
-                isActive ? "font-semibold text-slate-900 dark:text-slate-50" : "font-medium text-slate-800 dark:text-slate-300"
-              )}
-            >
-              {shortLabel ?? label}
-              {/* Under the name, not beside it: beside, it cut «Anonimizzatore» in the 224 px bar (#448). */}
-              {status && <span className={cn("block text-[11px] font-medium leading-none", SIDEBAR_SMALL_TEXT)}>{status}</span>}
-            </span>
-          )}
-          {/* The shortcut, for a keyboard: not in the phone's drawer. */}
-          {layout === 'wide' && hint && !showBadge && (
-            <kbd aria-hidden className={cn("ml-2 shrink-0 font-sans text-[11px]", SIDEBAR_SMALL_TEXT)}>{hint}</kbd>
-          )}
-
-          {/* LC27 (Luca, 15 Nov: «la mini colonnina … va tolta»): the active entry is its tile alone, in the rail too. */}
-
-          {/* Notification badge: on the icon in the rail, at the end of the row with words, 4 px after the word: with the
-              largest text the bold «Scadenze» of the lit entry needed the other 4 (#524). */}
-          {showBadge && (
-            <CountBadge
-              count={badgeCount ?? 0}
-              // Luca 27-11 (the reference dashboards): with words, a quiet pill at the row's end; on the rail, the ink dot.
-              className={words ? "ml-auto shrink-0 bg-slate-50 font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300" : "absolute top-1 right-1 ring-2 ring-white dark:ring-slate-900"}
-            />
-          )}
-
-          {/* Tooltip - the rail's only, hidden on mobile */}
-          <AnimatePresence>
-            {!words && showTooltip && <SidebarTooltip anchor={linkEl} label={label} hint={status ?? hint} onDismiss={hide} />}
-          </AnimatePresence>
-      </>
-    </Link>
-  );
-}
-
-/**
- * A group of entries, named for a screen reader; with words, its name is also written over it. In the
- * rail a thin line stands for the heading. `unnamed`: a group that bears its section's name is not a group again
- * inside the section's (a screen reader said «Learn» twice, LC4); only the heading is drawn.
- */
-function NavGroup({ name, heading, unnamed, layout, children }: { name: string; heading?: boolean; unnamed?: boolean; layout: SidebarLayout; children: React.ReactNode }) {
-  return (
-    <div role={unnamed ? undefined : 'group'} aria-label={unnamed ? undefined : name} className={cn("flex w-full flex-col items-start", layout === 'rail' ? "gap-3 md:gap-2" : "gap-0.5")}>
-      {/* LC21: the section's own name is not written again over its entries (it is on the tab above); a group's heading is the
-          prototype's small capitals. */}
-      {heading && !unnamed && layout !== 'rail' && (
-        <p aria-hidden className={cn("w-full truncate whitespace-nowrap px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-[0.06em]", SIDEBAR_SMALL_TEXT)}>
-          {name}
-        </p>
+      className={cn(
+        "flex shrink-0 items-center rounded-full text-sm transition-colors duration-(--dur-pop)",
+        words ? cn("w-full gap-3 pl-3 pr-2", layout === 'drawer' ? "h-11" : "h-9") : "h-11 w-11",
+        SIDEBAR_TOGGLE_TEXT,
+        "hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100",
+        "focus-visible:outline-none ",
       )}
-      {children}
-    </div>
+    >
+      <span className={cn("grid shrink-0 place-items-center", words ? "h-5 w-5" : "h-11 w-11")}><Icon size={words ? 18 : 20} strokeWidth={words ? 1.5 : 1.75} aria-hidden /></span>
+      {words && (
+        <>
+          <span aria-hidden className="min-w-0 flex-1 truncate whitespace-nowrap text-left text-sm font-medium">{label}</span>
+          <ArrowUpRight size={14} strokeWidth={1.5} aria-hidden className={cn("shrink-0", SIDEBAR_SMALL_TEXT)} />
+        </>
+      )}
+      <AnimatePresence>
+        {!words && shown && <SidebarTooltip anchor={el} label={label} hint="si apre nel browser" onDismiss={hide} />}
+      </AnimatePresence>
+    </button>
   );
 }
 
@@ -352,14 +180,30 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
   const navigate = useNavigate();
   const { user, isAdmin, isValidator, logout } = useAuth();
   const coursesOn = useCoursesSwitch() === 'on';
+  const tracesOn = useTracesSwitch() === 'on';
   const { section, active } = useSection();
   const { count: forumNotifications } = useForumNotifications(!!user);
   // Overdue plus today's tasks (`PlannerHost` reads them): beside «Attività», Work's and Learn's each (LC130).
   // Work's gestionale (Pietra 2): its «Quadro» is listed only where the core answers `/api/work/status` (the desktop app).
   const gestionale = useWorkStatus().state === 'present';
+  // Where each function lives (`config/surfaces.ts`): the user menu's entries ask it; the entries' links ask it themselves.
+  const shown = useShownHere();
+  // T198: «Scarica l’app» in the user menu, on the web only and once the surface is known.
+  const downloadShown = useDownloadShownHere();
+  // The desktop app is Work alone (G-788): no switcher, Learn and the Forum open in the browser from the bar's foot.
+  const surface = useSurface() ?? 'web';
+  const inApp = surface === 'app';
+  const appOnline = useAppOnline(inApp);
+  const webLinks = appOnline.available;
+  const [webLinkSaid, setWebLinkSaid] = useState('');
   const todayCount = plannerStore((s) => s.todayCount?.work) ?? 0;
   const studyTodayCount = plannerStore((s) => s.todayCount?.learn) ?? 0;
   const forumTodayCount = plannerStore((s) => s.todayCount?.forum) ?? 0;
+  // The web bar's contents (T200) are read only where they are in sight: with words (the phone's drawer once open, never
+  // the rail) and on the web, known as such (before `/local/online` answers the app looks like the web).
+  const contentsLive = useSurface() === 'web' && (layout === 'drawer' ? isOpen : layout !== 'rail');
+  // Learn's «Oggi» says how many cards are due, read only in Learn.
+  const reviewLine = useReviewLine(contentsLive && section === 'gymnasium', user?.id);
   // Cronologia lives in the user menu (the owner, 13 Oct 2026); the saved norms that changed are
   // counted on the avatar and on their own entry, which leads to the Scrivania where they are listed (L-88).
   const normaChanges = forumNotifications.normaChanges ?? 0;
@@ -394,7 +238,8 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
     focusSearchField({ focus: true }, { wait: true });
     closeMobile();
   };
-  // The search: «Ricerca» over every section but Work, and among Work's entries (D-315, LC48).
+  // The search among Work's entries, in the app (D-315, LC48). The web's sections have none since T200 (Guglielmo 16/12:
+  // the search «in un posto unico che non occupi spazio»): its place is the top bar's field and ⌘K, on every page.
   const searchEntry = (label: string, activeOn?: string[]) => (
     <NavItem to="/" activeOn={activeOn} icon={Search} label={label} hint={PALETTE_SHORTCUT} id="tour-nav-search" onClick={handleSearchClick} layout={layout} />
   );
@@ -412,6 +257,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
   const [openAt, setOpenAt] = useState<'first' | 'last'>('first');
   const menuItems = () => [...(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
   const openMenu = (at: 'first' | 'last') => {
+    appOnline.refresh();
     placeMenu();
     setOpenAt(at);
     setShowUserMenu(true);
@@ -471,7 +317,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
         // On the desktop it fills the row it sits in, never taller: a low window scrolls the
         // navigation, not the document.
         "lg:h-full",
-        // The desktop copy is as wide as its column, which `Layout` sizes (64 px, or 224 with words);
+        // The desktop copy is as wide as its column, which `Layout` sizes (64 px, or with words 200 to 360, 224 by default);
         // the phone's drawer has room for its words.
         layout === 'drawer' ? "w-[17rem] max-w-[85vw]" : "w-full",
         // Solid: nothing scrolls under the rail on a computer, and on a phone the drawer has its own scrim.
@@ -498,7 +344,8 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
       {/* Luca, 15 November: the wordmark centred over the section tabs and a step larger (150 px), not flush left. */}
       <div className={cn("flex shrink-0 items-center justify-center px-2.5", layout === 'rail' ? "h-12" : "h-16", layout === 'drawer' && "box-content pt-[env(safe-area-inset-top)]")}>
         <Link
-          to="/"
+          // Home: the app's practices (G-789), the web's search.
+          to={homeOn(surface)}
           aria-label="LexCraft"
           onClick={closeMobile}
           className={cn(
@@ -538,15 +385,21 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
         </Link>
       </div>
 
+      {/* T200: the reading tables open in this browser, small, at the top of the web's bar (with words only). */}
+      {!inApp && <OpenReadings layout={layout} onNavigate={closeMobile} />}
+
       {/* The section switcher, where the open book was (sections spec S3), under the logo. Every column keeps 10 px of
           side padding, so a 44 px control in the 64 px rail sits where it sits in the wide bar. */}
       {/* LC21: with words the sections are a row of tabs under the logo (the prototype of 12 November); the rail, which four
           words would not fit, keeps the one button and its menu. */}
-      <div id="tour-section-switcher" className={cn("flex items-center", words ? "px-3 pb-3 pt-1" : "px-2.5 pt-1.5 pb-2 lg:p-0 lg:px-2.5 lg:h-16 border-b border-slate-100 dark:border-slate-800/50")}>
-        {words
-          ? <SectionTabs forumCount={forumNotifications.total} onChoose={closeMobile} inDrawer={layout === 'drawer'} />
-          : <SectionSwitcher forumCount={forumNotifications.total} onChoose={closeMobile} withName={false} inDrawer={false} />}
-      </div>
+      {/* Not in the desktop app, which is Work alone (G-788). */}
+      {!inApp && (
+        <div id="tour-section-switcher" className={cn("flex items-center", words ? "px-3 pb-3 pt-1" : "px-2.5 pt-1.5 pb-2 lg:p-0 lg:px-2.5 lg:h-16 border-b border-slate-100 dark:border-slate-800/50")}>
+          {words
+            ? <SectionTabs forumCount={forumNotifications.total} onChoose={closeMobile} inDrawer={layout === 'drawer'} />
+            : <SectionSwitcher forumCount={forumNotifications.total} onChoose={closeMobile} withName={false} inDrawer={false} />}
+        </div>
+      )}
 
       {/* Navigation */}
       {/* The one part that scrolls when the window is low (sixteen icons were 935 px tall): its labels are
@@ -560,9 +413,9 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
       >
         {/* Corpus's entries over the other sections' (sections spec S6). In Work the search is Work's own «Ricerca» (D-315, LC48), and
             the two tools are links of the search page (`Scrivania`, LC8). */}
-        {/* Luca 27-11: no Corpus block over the sections. Every section opens on the same three, in the same order —
-            Ricerca, Attività (each section its own), its dossiers —, then what is its own; «Rassegne» is in Ricerca (the
-            Scrivania), «Analizza» a tool of Work. */}
+        {/* Luca 27-11: no Corpus block over the sections. Every section opens on its Attività (each section its own) and
+            its dossiers, then what is its own; Work in the app has «Ricerca» too (the web none since T200). «Rassegne» is in
+            Ricerca (the Scrivania), «Analizza» a tool of Work. */}
         {/* The active section's entries, after the Corpus ones above (sections spec S6); a new section's fade in (T1).
             Each section names its own active column (`layoutId` within the section's group), and the phone's drawer apart:
             `Layout` keeps both copies mounted, and with one name the desktop's column took its start from the hidden
@@ -573,20 +426,26 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
           <div role="group" aria-label={active.name} className={cn("flex w-full flex-col items-start", words ? "gap-0.5" : "gap-3 md:gap-2", )}>
             {section === 'gymnasium' && (
               <>
-                {/* The three of every section (Luca 27-11): the search, Learn's own to-do list (LC130), the study dossiers. */}
-                {searchEntry('Ricerca', ['/rassegne', '/documents'])}
+                {/* Learn's own to-do list (LC130), the study dossiers. The search is the top bar's field and ⌘K (T200). */}
                 <NavItem to="/learn/attivita/scadenziario" activeOn={['/learn/attivita']} icon={CalendarCheck} label="Attività" onClick={closeMobile} badgeCount={studyTodayCount} badgeLabel={todayCountLabel(studyTodayCount)} layout={layout} />
-                <NavItem to="/pratiche" icon={Folder} label="Dossier di studio" shortLabel="Dossier" onClick={closeMobile} id="tour-nav-dossier" layout={layout} />
+                {shown('studyDossiers') && <NavItem to="/pratiche" icon={Folder} label="Dossier di studio" shortLabel="Dossier" onClick={closeMobile} id="tour-nav-dossier" layout={layout} />}
                 <div aria-hidden className={cn("h-px bg-slate-200 dark:bg-slate-700", layout === 'rail' ? "mx-auto w-6" : "my-1.5 w-full")} />
                 {/* Studying, then writing and validating (Gymnasium spec §4). */}
                 <NavGroup name="Learn" heading unnamed layout={layout}>
-                  <NavItem to="/learn/ripasso" icon={Repeat} label="Oggi" onClick={closeMobile} layout={layout} />
+                  {/* The review of today, with how many cards (T200). */}
+                  <NavItem to="/learn/ripasso" icon={Repeat} label="Oggi" detail={reviewLine} onClick={closeMobile} layout={layout} />
                   {/* Second, behind the switch `lingo_courses` (courses spec §6.1). */}
                   {coursesOn && <NavItem to="/learn/percorsi" icon={Route} label="Percorsi" onClick={closeMobile} layout={layout} />}
+                  {/* Behind the switch `lingo_traces`. */}
+                  {tracesOn && <NavItem to="/learn/tracce" icon={PenLine} label="Tracce d’esame" shortLabel="Tracce" onClick={closeMobile} layout={layout} />}
                   <NavItem to="/learn/progressi" icon={ChartColumn} label="Progressi" onClick={closeMobile} layout={layout} />
                 </NavGroup>
+                {/* T200: the courses under way and the exam simulations, with words only. */}
+                <LearnCourses layout={layout} live={contentsLive} userId={user?.id} onNavigate={closeMobile} on={coursesOn} />
+                <LearnSimulations layout={layout} live={contentsLive} userId={user?.id} onNavigate={closeMobile} courses={coursesOn} traces={tracesOn} />
                 {layout === 'rail' && <div aria-hidden className="mx-auto h-px w-6 bg-slate-200 dark:bg-slate-700" />}
                 <NavGroup name="Contribuisci" heading layout={layout}>
+                  <NavItem to="/learn/comunita" icon={LibraryBig} label="Schede della comunità" shortLabel="Schede comunità" onClick={closeMobile} layout={layout} />
                   <NavItem to="/learn/schede" icon={Layers} label="Le mie schede" onClick={closeMobile} layout={layout} />
                   {isValidator && <NavItem to="/learn/valida" icon={ClipboardCheck} label="Da validare" onClick={closeMobile} layout={layout} />}
                 </NavGroup>
@@ -596,15 +455,24 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
               <>
                 {/* Scadenziario, Ricerca, Dossier, then the tools that are coming (D-315, LC47, LC48). «Prossimi
                     giorni» and «Lista d'ingresso» are tabs of Work's page (`OpusPage`), «Rassegne» a link of the search page (LC8). */}
+                {/* The practices first: the app's first page (G-789). The web has no Work (T200). */}
+                {shown('practices') && <NavItem to="/pratiche" icon={Folder} label="Pratiche" onClick={closeMobile} id="tour-nav-dossier" layout={layout} />}
+                {/* The practices' material (rifinitura 2, G-792: not the acts'), the app's alone (`surfaces.ts`). */}
+                {shown('documents') && <NavItem to="/documents" icon={FileText} label="Documenti" onClick={closeMobile} layout={layout} />}
                 {gestionale && <NavItem to="/work/quadro" activeOn={['/work/registro', '/work/depositi', '/work/impostazioni']} icon={LayoutDashboard} label="Quadro" onClick={closeMobile} layout={layout} />}
-                {searchEntry('Ricerca', ['/rassegne', '/documents'])}
+                {searchEntry('Ricerca', ['/rassegne', '/documents/analizza', '/considerando', '/provvedimenti'])}
                 <NavItem to="/work/scadenziario" activeOn={['/work/prossimi', '/work/mese', '/work/ingresso', '/work/cestino']} icon={CalendarCheck} label="Agenda" onClick={closeMobile} badgeCount={todayCount} badgeLabel={todayCountLabel(todayCount)} layout={layout} />
-                <NavItem to="/pratiche" icon={Folder} label="Pratiche" onClick={closeMobile} id="tour-nav-dossier" layout={layout} />
+                {/* The gestionale's other places (phase 0 of the Work UI plan): where the core answers `/api/work/status` only. */}
+                {gestionale && (
+                  <>
+                    <NavItem to="/work/rubrica" icon={BookUser} label="Rubrica" onClick={closeMobile} layout={layout} />
+                    <NavItem to="/work/contabilita" icon={Banknote} label="Contabilità" onClick={closeMobile} layout={layout} />
+                  </>
+                )}
                 {/* Luca 28-11: no Pseudonimizzatore and no Grafo delle pratiche on the web — they are the desktop app's (D-324);
-                    no «Analizza documento» — it is on the Scrivania, `/documents` stays as «Rivedi il documento»'s page. */}
+                    no «Analizza documento» — it is on the Scrivania, `/documents/analizza` stays as «Rivedi il documento»'s page. */}
               </>
             )}
-            {section === 'academia' && searchEntry('Ricerca', ['/rassegne', '/documents'])}
             {section === 'academia' && showAssistant && (
               <>
                 <NavItem to="/labs" end activeOn={['/labs/contribuisci', '/labs/valida']} icon={Scale} label="Assistente" onClick={closeMobile} layout={layout} />
@@ -615,13 +483,20 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
             {/* The section keeps its name; its areas are named apart, so «Forum» is not written twice. */}
             {section === 'forum' && (
               <>
-                {/* The three of every section (Luca 27-11): the search, the Forum's own to-do list (the «forum» tasks: what is
-                    owed to the community), the public dossiers; then the Community. */}
-                {searchEntry('Ricerca', ['/rassegne', '/documents'])}
-                <NavItem to="/forum/attivita/scadenziario" activeOn={['/forum/attivita']} icon={CalendarCheck} label="Attività" onClick={closeMobile} badgeCount={forumTodayCount} badgeLabel={todayCountLabel(forumTodayCount)} layout={layout} />
-                <NavItem to="/forum" end icon={FolderOpen} label="Dossier pubblici" onClick={closeMobile} badgeCount={forumNotifications.total} layout={layout} />
-                <div aria-hidden className={cn("h-px bg-slate-200 dark:bg-slate-700", layout === 'rail' ? "mx-auto w-6" : "my-1.5 w-full")} />
-                <NavItem to="/forum/community" icon={MessagesSquare} label="Community" onClick={closeMobile} layout={layout} />
+                {/* T200: the discussions the reader follows first, then the Forum's areas with their unread counts. */}
+                <ForumFollowed layout={layout} live={contentsLive} userId={user?.id} onNavigate={closeMobile} />
+                {/* The Forum's own to-do list (the «forum» tasks: what is owed to the community), the public dossiers; then the
+                    Community. The search is the top bar's field and ⌘K (T200). */}
+                <NavGroup name="Aree" heading layout={layout}>
+                  <NavItem to="/forum/attivita/scadenziario" activeOn={['/forum/attivita']} icon={CalendarCheck} label="Attività" onClick={closeMobile} badgeCount={forumTodayCount} badgeLabel={todayCountLabel(forumTodayCount)} layout={layout} />
+                  <NavItem to="/forum" end icon={FolderOpen} label="Dossier pubblici" onClick={closeMobile} badgeCount={forumNotifications.total - (forumNotifications.community ?? 0)} layout={layout} />
+                  <div aria-hidden className={cn("h-px bg-slate-200 dark:bg-slate-700", layout === 'rail' ? "mx-auto w-6" : "my-1.5 w-full")} />
+                  <NavItem to="/forum/community" icon={MessagesSquare} label="Community" onClick={closeMobile} badgeCount={forumNotifications.community} layout={layout} />
+                  {/* The server counts the reports for the Community's moderators alone: no count, no entry. */}
+                  {forumNotifications.pendingReports !== undefined && (
+                    <NavItem to="/forum/moderazione" icon={ShieldCheck} label="Moderazione" onClick={closeMobile} badgeCount={forumNotifications.pendingReports} badgeLabel={forumNotifications.pendingReports === 1 ? '1 contributo da decidere' : `${forumNotifications.pendingReports} contributi da decidere`} layout={layout} />
+                  )}
+                </NavGroup>
               </>
             )}
           </div>
@@ -634,6 +509,15 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
         "flex flex-col items-start gap-0.5 border-t border-slate-200 dark:border-slate-800", words ? "px-3 py-3" : "px-2.5 py-4",
         layout === 'drawer' && "pb-[max(1rem,env(safe-area-inset-bottom))]",
       )}>
+        {/* G-788: Learn and the Forum, links to the browser, over the user's own controls. */}
+        {webLinks && (
+          <div role="group" aria-label="Sul web di LexCraft" className={cn("flex w-full flex-col items-start", words ? "gap-0.5 pb-2" : "gap-3 pb-3 md:gap-2")}>
+            {WEB_LINKS.map((link) => (
+              <WebLink key={link.path} {...link} layout={layout} onOpened={setWebLinkSaid} />
+            ))}
+            <p role="status" className="sr-only">{webLinkSaid}</p>
+          </div>
+        )}
         <button
           ref={userButtonRef}
           // With words the button shows the username, so its name says it too (label in name, WCAG 2.5.3).
@@ -786,18 +670,60 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
                     <CountBadge count={normaChanges} />
                   </button>
                 )}
+                {shown('history') && (
                 <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(() => navigate('/history'))} className={menuItemClass}>
                   <Clock size={16} />
                   Cronologia
                 </button>
+                )}
+                {shown('bookmarks') && (
+                <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(() => navigate('/segnalibri'))} className={menuItemClass}>
+                  <Bookmark size={16} />
+                  Segnalibri
+                </button>
+                )}
                 <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(() => navigate('/crediti'))} className={menuItemClass}>
                   <ScrollText size={16} />
                   Crediti
                 </button>
+                {/* bare-button: a row of the user menu, drawn as its neighbours («Crediti» above). */}
+                <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(() => navigate('/privacy'))} className={menuItemClass}>
+                  <LockKeyhole size={16} />
+                  Privacy
+                </button>
+                {shown('connectAiApp') && (
                 <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(() => navigate('/collega-app'))} className={menuItemClass}>
                   <Plug size={16} />
-                  Collega un'app AI
+                  Collega la tua IA
                 </button>
+                )}
+                {/* T201: the account on LexCraft online, in the app with an online origin. Leaving it touches nothing of
+                    the local profile: it only drops the token the app uses for the glosse and the sources online. */}
+                {appOnline.available && (
+                // bare-button: an entry of the user menu, as the others (`menuItemClass`).
+                <button
+                  type="button"
+                  role="menuitem"
+                  tabIndex={-1}
+                  onClick={fromMenu(() => void (appOnline.signedIn ? signOutOnline() : requestOnlineSignIn()).catch(() => {}))}
+                  className={menuItemClass}
+                >
+                  {appOnline.signedIn ? <Unlink size={16} /> : <Link2 size={16} />}
+                  {appOnline.signedIn ? 'Esci da LexCraft online' : 'Collega LexCraft online'}
+                </button>
+                )}
+                {downloadShown && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  tabIndex={-1}
+                  onClick={fromMenu(() => window.open(APP_DOWNLOAD.page, '_blank', 'noopener,noreferrer'))}
+                  className={menuItemClass}
+                >
+                  <Download size={16} />
+                  Scarica l’app
+                </button>
+                )}
                 <div role="separator" className="mx-3 my-1 h-px bg-slate-200 dark:bg-slate-700" />
                 <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(toggleTheme)} className={menuItemClass}>
                   {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
@@ -815,7 +741,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
                     Dicci cosa ti serve
                   </button>
                 )}
-                {isAdmin && (
+                {isAdmin && shown('admin') && (
                   <button
                     type="button"
                     role="menuitem"
@@ -827,21 +753,28 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
                     Pannello Admin
                   </button>
                 )}
-                <div role="separator" className="mx-3 my-1 h-px bg-slate-200 dark:bg-slate-700" />
-                <button
-                  type="button"
-                  role="menuitem"
-                  tabIndex={-1}
-                  onClick={() => {
-                    setShowUserMenu(false);
-                    // The sign-out waits for the removals just sent (`useAuth.logout`), then the sign-in page.
-                    void logout().then(() => navigate('/login'));
-                  }}
-                  className={menuItemClass}
-                >
-                  <LogOut size={16} />
-                  Esci
-                </button>
+                {/* On the web only (T201): in the app the local profile opens without a password and never closes, so
+                    an «Esci» there led to a sign-in page with nothing to sign in to. LexCraft online is left from the
+                    app's own menu (Impostazioni → Esci da LexCraft online). */}
+                {!inApp && (
+                  <>
+                    <div role="separator" className="mx-3 my-1 h-px bg-slate-200 dark:bg-slate-700" />
+                    <button
+                      type="button"
+                      role="menuitem"
+                      tabIndex={-1}
+                      onClick={() => {
+                        setShowUserMenu(false);
+                        // The sign-out waits for the removals just sent (`useAuth.logout`), then the sign-in page.
+                        void logout().then(() => navigate('/login'));
+                      }}
+                      className={menuItemClass}
+                    >
+                      <LogOut size={16} />
+                      Esci
+                    </button>
+                  </>
+                )}
               </div>
             </MenuSurface>
             )}

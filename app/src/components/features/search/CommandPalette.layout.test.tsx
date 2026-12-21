@@ -85,19 +85,40 @@ afterEach(() => {
 
 const band = () => screen.getByRole('region', { name: 'Menu di ricerca' });
 
-describe('CommandPalette — where it opens (L-75: in the page, nothing over it)', () => {
-  it('on a computer, the field grows in the bar that holds the pill, «Chiudi» beside it, the lists in a band under it, the keys at its foot', () => {
+describe('CommandPalette — where it opens (rifinitura 2: a sheet over the page on a computer)', () => {
+  it('on a computer, the field grows in the bar that holds the pill, «Chiudi» beside it, the lists in a sheet over the page on a veil, the keys at its foot', () => {
     asDesktop(true);
     const { slot } = bar();
     render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} />);
     expect(slot).toContainElement(screen.getByRole('combobox'));
     expect(slot).toContainElement(screen.getByRole('button', { name: 'Chiudi' }));
     expect(band()).not.toContainElement(screen.getByRole('combobox'));
-    expect(band()).toContainElement(screen.getByText('Naviga'));
-    // No dialog, no veil, nothing fixed.
+    expect(band()).toContainElement(screen.getByText(/Scorri/));
+    // Over the page, not in its flow: the sheet hangs from the menu's root, on a veil; nothing fixed, no dialog.
+    expect(band()).toHaveClass('absolute');
+    expect(document.querySelector('[data-palette-veil]')).not.toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(document.querySelector('[data-palette-veil]')).toBeNull();
     expect(document.querySelector('.fixed')).toBeNull();
+  });
+
+  it('closes at a press on the veil', () => {
+    asDesktop(true);
+    bar();
+    const onClose = vi.fn();
+    render(<CommandPalette isOpen onClose={onClose} onSearch={vi.fn()} />);
+    fireEvent.pointerDown(document.querySelector('[data-palette-veil]')!);
+    expect(onClose).toHaveBeenCalled();
+    // beside the sheet the band lets the press through to the veil; the sheet takes its own
+    expect(band()).toHaveClass('pointer-events-none');
+    expect(band().querySelector('.max-w-\\[46rem\\]')).toHaveClass('pointer-events-auto');
+  });
+
+  it('on a phone stays in the flow, with no veil', () => {
+    asDesktop(false);
+    bar();
+    render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} />);
+    expect(band()).not.toHaveClass('absolute');
+    expect(document.querySelector('[data-palette-veil]')).toBeNull();
   });
 
   it('on the search page, grows in the bar out of its field, the compact one from lg as the large one below', () => {
@@ -121,12 +142,12 @@ describe('CommandPalette — where it opens (L-75: in the page, nothing over it)
     opener.remove();
   });
 
-  it('is as tall as what it holds, up to its maximum, on a computer: no fixed height (Bill); 6xl wide since Luca 26-11', () => {
+  it('is as tall as what it holds, up to its maximum, on a computer: no fixed height (Bill); a sheet 46 rem wide (rifinitura 2)', () => {
     asDesktop(true);
     bar();
     render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} />);
     expect(band().style.height).toBe('');
-    const column = band().querySelector<HTMLElement>('.max-w-6xl')!;
+    const column = band().querySelector<HTMLElement>('.max-w-\\[46rem\\]')!;
     expect(column).toHaveClass('max-h-[var(--palette-max-h)]');
     expect(column.style.getPropertyValue('--palette-max-h')).toBe('min(40rem, calc(100dvh - 12rem))');
   });
@@ -225,7 +246,6 @@ describe('CommandPalette — the island in the bar (LC69, L-75)', () => {
     // … and «Chiudi» fades in beside it, from a quarter of the way.
     expect(runOn(screen.getByRole('button', { name: 'Chiudi' })).keyframes).toEqual([{ opacity: 0, filter: 'blur(6px)' }, { opacity: 0, filter: 'blur(6px)', offset: 0.25 }, { opacity: 1, filter: 'blur(0px)' }]);
     expect(pill.style.opacity).toBe('0');
-    expect(document.querySelector('[data-palette-veil]')).toBeNull();
     end(grow);
     expect(grow.animation.cancel).toHaveBeenCalled();
   });
@@ -549,13 +569,24 @@ describe('CommandPalette — «Scegli l\'atto»', () => {
     expect(names).not.toContain('Codice civile · c.c.');
   });
 
-  it('says so when no act has the name typed', async () => {
+  it('says so when no act has the name typed and the words are not a topic', async () => {
+    asDesktop(true);
+    const user = userEvent.setup();
+    render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} />);
+    await user.type(screen.getByRole('combobox'), 'zz');
+    expect(await screen.findByText('Nessun atto con questo nome')).toBeInTheDocument();
+  });
+
+  it('under a topic draws no column that holds only its title (C6)', async () => {
     asDesktop(true);
     const user = userEvent.setup();
     render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} />);
     await user.type(screen.getByRole('combobox'), 'zzzz');
-    // once the server has said it is no act either (until then: «Cerco l'atto…»)
-    expect(await screen.findByText('Nessun atto con questo nome')).toBeInTheDocument();
+    // once the server has said it is no act (until then: «Cerco l'atto…»), the words are a topic
+    expect(await screen.findByRole('option', { name: 'Cerca «zzzz» nella giurisprudenza di tutte le corti' })).toBeInTheDocument();
+    expect(screen.queryByText("Scegli l'atto")).toBeNull();
+    expect(screen.queryByText('Nessun atto con questo nome')).toBeNull();
+    expect(screen.queryByText('A portata di mano')).toBeNull();
   });
 });
 
@@ -613,12 +644,12 @@ describe('CommandPalette — «Filtri avanzati»', () => {
 
     const toggle = screen.getByRole('button', { name: /Filtri avanzati/ });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(toggle).toHaveTextContent('Nessun filtro');
+    expect(screen.getByText('Nessun filtro')).toBeInTheDocument();
 
     await user.click(toggle);
     await user.selectOptions(screen.getByRole('combobox', { name: 'Fonte' }), 'eurlex');
     await user.type(screen.getByRole('spinbutton', { name: "Dall'anno" }), '1990');
-    expect(toggle).toHaveTextContent('2 filtri attivi');
+    expect(screen.getByText('2 filtri attivi')).toBeInTheDocument();
 
     await user.click(screen.getByRole('option', { name: 'Codice civile · c.c.' }));
     await user.type(screen.getByRole('textbox', { name: "Numero dell'articolo" }), '1');
@@ -693,7 +724,12 @@ describe('CommandPalette — what the box was read as', () => {
     await user.type(screen.getByRole('combobox'), 'art 2043 cc');
     await screen.findByRole('option', { name: "art. 2043 c.c. · Apri l'articolo" });
     // the strong row first, then the favourite
-    expect(optionNames()).toEqual(["art. 2043 c.c. · Apri l'articolo↵", 'Art. 2043 c.c.Codice civile']);
+    // the strong row as a line of an index (rifinitura 2), the decisions citing it, then the favourite
+    expect(screen.getAllByRole('option').map((o) => o.getAttribute('aria-label') ?? o.textContent)).toEqual([
+      "art. 2043 c.c. · Apri l'articolo",
+      'Le decisioni che citano art. 2043 c.c. · Cerca',
+      'Art. 2043 c.c.Codice civile',
+    ]);
   });
 });
 

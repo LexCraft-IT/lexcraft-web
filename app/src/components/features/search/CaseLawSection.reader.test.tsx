@@ -45,7 +45,7 @@ beforeEach(() => {
 describe('«Giurisprudenza» in the panel: a decision read in the tab', () => {
   it('opens the decision in the tab on a click of its name, and «Indietro» brings the list back', async () => {
     render(<MemoryRouter><CaseLawSection embedded norma={NORMA} articleUrn={NORMA.urn} tabId="tab-1" /></MemoryRouter>);
-    await userEvent.click(screen.getByRole('button', { name: 'Cerca nell’archivio della Cassazione' }));
+    // the Cassazione is asked as the section opens (G-739)
     const name = await screen.findByRole('button', { name: 'Cass. civ., n. 24908/2026' });
     await userEvent.click(name);
 

@@ -240,9 +240,8 @@ html[data-stretta] [data-spike-decision] .vlx-art {
 /* ═══════════════════════════════════════════════════════════════════════════
    B · «Accanto»: what explains the text stands beside it, behind tabs
    ═══════════════════════════════════════════════════════════════════════════
-   The article's script decides whether the panel has room (`useWideEnough`: the reader at least 62.5rem wide) and
-   marks the article's column `data-spike-grid`: the stylesheet draws on that flag, so the two never disagree.
-   Narrower, the article is A's. */
+   The decision's heading and its tabs stand beside its text. An article's «A margine» is no longer here: it is a
+   column of voices its own reader draws (`ArticleTabContent`, `MarginVoice`; R4). */
 
 /* C's column of tools measures the act's panel and a window's body. */
 html[data-variante="c"] .practice-act {
@@ -262,35 +261,6 @@ html[data-variante="c"] [data-reading-window-body] {
 /* An open row's reader starts at the row's own left edge: its indentation is the panel's room on a 1366 px screen. */
 html[data-variante="b"] [data-practice-row] .pb-3.pt-1 {
   padding-inline: 0;
-}
-
-/* ── The article and its panel ── */
-html[data-variante="b"] [data-spike-grid] {
-  display: grid;
-  grid-template-columns: minmax(0, 42rem) minmax(19rem, 1fr);
-  column-gap: 1.5rem;
-  align-items: start;
-}
-html[data-variante="b"] [data-spike-grid] > * {
-  grid-column: 1;
-  min-width: 0;
-}
-/* Pinned at the bar's height and scrolling on its own: the norm stays in sight while its case law or its notes are read. */
-html[data-variante="b"] [data-spike-grid] > [data-panel] {
-  grid-column: 2;
-  grid-row: 1 / span 60;
-  position: sticky;
-  top: var(--reading-toolbar-top, 0px);
-  max-height: calc(100dvh - var(--search-bar-height, 3.25rem) - var(--reading-toolbar-top, 0px) - 0.75rem);
-  padding-right: 0.25rem;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-/* The bar and the tabs: the same height, so their rules are one line across the reader. */
-html[data-variante="b"] [data-spike-grid] > [data-spike-toolbar="article"] {
-  min-height: calc(2.25rem + 1px);
-  column-gap: 0.5rem;
-  margin-bottom: 0.375rem;
 }
 
 /* ── The tabs (the article's panel and the decision's) ── */
@@ -321,7 +291,7 @@ html[data-variante="b"] [data-panel] > [data-spike-tabs] {
   background: var(--color-slate-50);
 }
 html.dark[data-variante="b"] [data-panel] > [data-spike-tabs] {
-  background: var(--color-slate-950);
+  background-color: var(--color-slate-950);
 }
 html[data-variante="b"] [data-spike-tab] {
   display: inline-flex;
@@ -379,10 +349,6 @@ html.dark[data-variante="b"] [data-spike-tab-count] {
 }
 html[data-variante="b"] [data-panel] > [role="tabpanel"] {
   padding: 0.625rem 0 1rem;
-}
-/* The panel is a container: the tabs never squeeze in it, the row scrolls instead (Giro 3). */
-html[data-variante="b"] [data-spike-grid] > [data-panel] {
-  container: spike-panel / inline-size;
 }
 
 /* ── The case law in its tab ──
@@ -617,16 +583,9 @@ html[data-variante="b"] [data-spike-decision][data-card-in-panel] {
   container: spike-decision / inline-size;
   max-width: 73.5rem; /* 42 of text + 1.5 + 30, the panel at its widest */
 }
-/* No room beside the text: the panel over it, in the page (the tabs, then the one thing chosen). */
+/* No room beside the text: the panel over it, in the page (its voices, R6). */
 html[data-variante="b"] [data-spike-decpanel] {
   margin-bottom: 0.5rem;
-}
-html[data-variante="b"] [data-spike-decpanel] > [role="tabpanel"] {
-  padding-top: 0.5rem;
-}
-/* Five tabs in the panel's width: a little less air than the article's four. */
-html[data-variante="b"] [data-spike-decpanel] [data-spike-tab] {
-  padding-inline: 0.5rem;
 }
 html[data-variante="b"] [data-spike-decpanel] [data-decision-heading] {
   overflow-wrap: anywhere; /* an ECLI has no place to break */
@@ -641,23 +600,84 @@ html[data-variante="b"] [data-spike-decreader] [data-spike-toolbar="decision"] {
   padding-block: 0;
   gap: 0.5rem;
 }
+/* With the parts at its start (R6) the decision's bar is the article's: the pens are tools among the others, with their
+   words, no tray around them, no rule between them. */
+html[data-variante="b"] [data-spike-toolbar="decision"]:has([data-decision-parts]) [data-spike-pens] {
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+html[data-variante="b"] [data-spike-toolbar="decision"]:has([data-decision-parts]) [data-spike-pens] > [role="group"] + * {
+  margin-left: 0;
+  padding-left: 0;
+  border-left: 0;
+}
+html[data-variante="b"] [data-spike-toolbar="decision"]:has([data-decision-parts]) [data-spike-pens] button:not([role^="menuitem"]) {
+  gap: 0.375rem;
+  padding: 0 0.625rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+/* A decision's bar on a phone is one line (the tests of 15-12): the colours' meanings are a setting, kept for the
+   computer's bar and the Settings; the rest of what does not fit is in its «⋯». */
+@media (max-width: 767.98px) {
+  html[data-variante="b"] [data-spike-toolbar="decision"] [data-spike-pens] button[aria-label^="Cambia il significato"] {
+    display: none;
+  }
+  html[data-variante="b"] [data-spike-toolbar="decision"] [data-spike-pens] > [role="group"] + * {
+    border-left: 0;
+  }
+}
 /* In a window the panel ends where the body's own padding starts: the row's height less the window's header (44 px and
    its rule), the card's border, the body's padding above and the room under it (`ReadingWindow`). */
 html[data-variante="b"] [data-reading-window-body] {
   --spike-panel-max: calc(100dvh - 4rem - var(--search-bar-height, 0px) - 2.75rem - 3px - 0.5rem - var(--practice-bar-height, 3.75rem) - 2.25rem);
-  --spike-panel-ground: var(--color-white);
 }
-html.dark[data-variante="b"] [data-reading-window-body] {
-  --spike-panel-ground: var(--color-slate-800);
+
+/* «A margine» closed (the bar's switch, ⌘.): no column, beside or above the text (Guglielmo, 17/12). */
+html[data-variante="b"] [data-spike-decreader] > [data-spike-decpanel][hidden] {
+  display: none;
 }
 
 @container spike-decision (min-width: 61rem) {
-  /* 42rem of text (70ch with the text root's 16 px each side), 1.5 of gap, at least 17.5 of panel. */
+  /* Closed beside the text: the text alone, widened into the room the margin left (Guglielmo, 17/12; `index.css`, the
+     reading measure with «A margine» closed). Only here: in a narrower reader the margin stood over the text, and closing
+     it frees no width. */
+  html[data-variante="b"] [data-spike-decreader][data-margin-closed] {
+    --container-reading: var(--container-reading-wide);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* The bar is the reader's head, as an article's across its card: the whole reader wide, so its parts, its tools and
+     the margin's switch stand on one line (T213: at the measure the switch fell alone to a second line). The rest of the
+     column — the text, its notes' wrapper, the spaces — at the measure, at the left: under the 52rem from which
+     `AnnotationMargin` would set the cards beside the text. */
+  html[data-variante="b"] [data-spike-decreader][data-margin-closed] > [data-spike-dectext] > :not([data-spike-toolbar]) {
+    max-width: calc(var(--container-reading) + 2rem);
+  }
+  html[data-variante="b"] [data-spike-decision][data-card-in-panel]:has([data-spike-decreader][data-margin-closed]) > footer {
+    max-width: calc(var(--container-reading-wide) + 2rem);
+  }
+  /* Beside the panel the bar has the text's column: the parts on their own line, the tools and the margin's switch on the
+     next, as at 35rem — at the wide measure the parts and the tools fit on one line and the switch alone fell to the
+     second (T213). */
+  html[data-variante="b"] [data-spike-decreader]:not([data-margin-closed]) [data-spike-toolbar="decision"] > [data-decision-parts] {
+    flex-basis: 100%;
+  }
+  /* The text's column up to the wide measure (with its root's 16 px each side), 1.5 of gap, at least 17.5 of panel. */
   html[data-variante="b"] [data-spike-decreader] {
+    /* The text grows into the room up to the panel's 17.5rem and its gap, to the wide measure at most (T213, as an
+       article's beside «A margine», `index.css`); past that the panel takes the rest. */
+    container: spike-decreader / inline-size;
     display: grid;
-    grid-template-columns: minmax(0, 42rem) minmax(17.5rem, 1fr);
+    grid-template-columns: minmax(0, calc(var(--container-reading-wide) + 2rem)) minmax(17.5rem, 1fr);
     column-gap: 1.5rem;
     align-items: start;
+  }
+  html[data-variante="b"] [data-spike-decreader]:not([data-margin-closed]) > [data-spike-dectext] {
+    /* the measure is the column's, less its root's 2rem (`--container-reading` is a length: resolved here, `index.css`) */
+    --container-reading: max(35rem, min(var(--container-reading-wide), 100cqi - 17.5rem - 1.5rem - 2rem));
   }
   html[data-variante="b"] [data-spike-decreader] > [data-spike-dectext] {
     grid-column: 1;
@@ -673,15 +693,17 @@ html.dark[data-variante="b"] [data-reading-window-body] {
     margin-bottom: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
+    /* its own scroll, as the text's column is long, draws no bar (Guglielmo on 1.83.0): while more lies under its
+       foot, the last lines fade (`useMoreBelow`) */
+    scrollbar-width: none;
+    /* a control brought into view (Tab, a voice opened) stops above the fade */
+    scroll-padding-bottom: 3rem;
   }
-  html[data-variante="b"] [data-spike-decpanel] > [data-spike-tabs] {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    background: var(--spike-panel-ground, var(--color-slate-50));
+  html[data-variante="b"] [data-spike-decreader] > [data-spike-decpanel]::-webkit-scrollbar {
+    display: none;
   }
-  html.dark[data-variante="b"] [data-spike-decpanel] > [data-spike-tabs] {
-    background: var(--spike-panel-ground, var(--color-slate-950));
+  html[data-variante="b"] [data-spike-decreader] > [data-spike-decpanel][data-more-below] {
+    mask-image: linear-gradient(to bottom, black calc(100% - 3rem), transparent);
   }
   /* The card: the decision's full name, then one command a line, 36 px, its words whole. */
   html[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] {
@@ -691,7 +713,8 @@ html.dark[data-variante="b"] [data-reading-window-body] {
     gap: 0;
     margin-top: 0.5rem;
   }
-  html[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] > :is(button, a, label) {
+  html[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] > :is(button, a),
+  html[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] > div > button[aria-haspopup="menu"] {
     justify-content: flex-start;
     height: auto;
     min-height: 2.25rem;
@@ -704,20 +727,18 @@ html.dark[data-variante="b"] [data-reading-window-body] {
     text-align: left;
     white-space: normal;
   }
-  /* «Con le mie evidenziazioni e note»: under «Scarica PDF», as its option. */
-  html[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] > label {
-    min-height: 2rem;
-    padding-left: 2rem;
-    font-size: 0.8125rem;
-  }
-  html[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] > :is(button, a):hover {
+  html[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] > :is(button, a):hover,
+  html[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] > div > button[aria-haspopup="menu"]:hover {
     background: color-mix(in srgb, var(--color-slate-900) 6%, transparent);
   }
-  html.dark[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] > :is(button, a):hover {
+  html.dark[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] > :is(button, a):hover,
+  html.dark[data-variante="b"] [data-spike-decpanel] [data-spike-decactions] > div > button[aria-haspopup="menu"]:hover {
     background: color-mix(in srgb, var(--color-white) 8%, transparent);
   }
+  /* The source's line under the text, as wide as the text's column beside the panel (its measure, the same formula as
+     the text's: `100cqi` is the decision's card, as wide as the reader). */
   html[data-variante="b"] [data-spike-decision][data-card-in-panel] > footer {
-    max-width: 42rem;
+    max-width: calc(max(35rem, min(var(--container-reading-wide), 100cqi - 17.5rem - 1.5rem - 2rem)) + 2rem);
   }
 }
 
@@ -754,7 +775,8 @@ html[data-variante="b"] [data-spike-passages] > button {
 
 /* Where the row of icons stays (the other variants, a narrow host): a tool with nothing in it yet is quiet, not
    switched off (3:1 at least). */
-html[data-stretta]:not(.dark) [data-spike-toolbar="decision"] > button.text-slate-400 {
+html[data-stretta]:not(.dark) [data-spike-toolbar="decision"] > button.text-slate-400,
+html[data-stretta]:not(.dark) [data-spike-toolbar="decision"] > span:not([data-spike-pens]) > button.text-slate-400 {
   color: var(--color-slate-500);
 }
 
@@ -875,7 +897,49 @@ html[data-testo="fitto"] .vlx-decision .vlx-dec-block {
   margin-bottom: 1em;
 }
 
-/* Ramo «banco»: room at the tabs' end for the panel's «Chiudi» (absolute, top right of the panel). */
+/* Ramo «banco»: room at the tabs' end for the panel's «Chiudi» (absolute, top right of the panel). A transparent border,
+   not a padding: the row scrolls sideways when its tabs do not fit, and a scroller's padding is at the end of what it
+   scrolls, not at its visible edge, so the X covered whatever tab stood there («Vige×», the owners' recording of
+   12 December 2026). Not a margin either: the row is the sticky mask of the panel scrolling under it, and its ground
+   (painted under the border) must reach the panel's edge. Its rule under the tabs is a background, so it too runs the
+   whole width. Where the X is not drawn (the act's head holds the switch, a window's shared panel) the border is 0. */
 html[data-variante="b"] [data-panel] > [data-spike-tabs] {
-  padding-right: 2.25rem;
+  border-right: 2rem solid transparent;
+  border-bottom: 0;
+  background-image: linear-gradient(var(--color-slate-200), var(--color-slate-200));
+  background-size: 100% 1px;
+  background-position: bottom;
+  background-repeat: no-repeat;
+  background-origin: border-box;
+}
+html.dark[data-variante="b"] [data-panel] > [data-spike-tabs] {
+  background-image: linear-gradient(var(--color-slate-800), var(--color-slate-800));
+}
+html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) [data-panel] > [data-spike-tabs],
+html[data-variante="b"] [data-reading-row-panel-host] [data-panel] > [data-spike-tabs] {
+  border-right-width: 0;
+}
+/* A narrow panel (a practice's, a window's): the tabs closer and a little smaller before the row has to scroll, so
+   «Giurisprudenza» stays where it is when the article is closed and opened again (the same recording: «Questo deve
+   rimanere fisso»). Sideways scrolling stays the last resort. */
+@container spike-panel (max-width: 27rem) {
+  html[data-variante="b"] [data-panel] > [data-spike-tabs] {
+    gap: 0;
+  }
+  html[data-variante="b"] [data-panel] [data-spike-tab] {
+    padding: 0 0.25rem;
+    font-size: 0.75rem;
+  }
+}
+/* With no X at its end the row has 2rem more: the tabs keep their size down to 25rem. */
+@container spike-panel (min-width: 25rem) {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) [data-panel] > [data-spike-tabs],
+  html[data-variante="b"] [data-reading-row-panel-host] [data-panel] > [data-spike-tabs] {
+    gap: 0 0.25rem;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-in-head]) [data-panel] [data-spike-tab],
+  html[data-variante="b"] [data-reading-row-panel-host] [data-panel] [data-spike-tab] {
+    padding: 0 0.75rem;
+    font-size: 0.8125rem;
+  }
 }

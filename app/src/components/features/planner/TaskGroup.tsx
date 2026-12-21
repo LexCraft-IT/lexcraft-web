@@ -7,6 +7,8 @@ import { plannerStore } from './plannerStore';
 import { MENU_TRIGGER } from './plannerStyles';
 
 export const GROUP_HEADING = 'font-serif text-lg font-medium text-slate-900 dark:text-slate-50';
+/** A group that is a title of the page (Work's Agenda, rifinitura 2: «i giorni sono i titoli»): the reader's serif at 22 px. */
+const GROUP_HEADING_TITLE = 'font-serif text-[22px]/7 font-medium text-slate-900 dark:text-slate-50';
 const COUNT = 'ml-2 font-sans text-sm font-normal text-slate-600 dark:text-slate-400';
 
 interface Props {
@@ -15,6 +17,10 @@ interface Props {
   /** The group's key in `plannerStore.folded`, for the session: «today:missed», «upcoming:2026-10-22», «today:dossier:…». */
   foldKey: string;
   heading: string;
+  /** A quiet word beside the heading: the day in full beside «Oggi», the date beside a weekday. Read with the heading. */
+  second?: string;
+  /** The heading is a title of the page (Work's Agenda): larger, the same serif. */
+  title?: boolean;
   count: number;
   /** The group's «⋯»: the dossier's «Apri la pratica». Adding is the field at the top's alone (LC83). */
   actions?: { label: string; icon: LucideIcon; onSelect: () => void }[];
@@ -26,13 +32,13 @@ interface Props {
  * the heading's own words, its state `aria-expanded`): the arrow, the name, the count, «⋯»; then its rows.
  * Folding is instant: nothing moves, under reduced motion or not, but the arrow's turn.
  */
-export function TaskGroup({ anchorId, foldKey, heading, count, actions = [], children }: Props) {
+export function TaskGroup({ anchorId, foldKey, heading, second, title = false, count, actions = [], children }: Props) {
   const id = useId();
   const folded = plannerStore((s) => Boolean(s.folded[foldKey]));
   return (
     <section id={anchorId} aria-labelledby={`${id}-heading`} className="min-w-0">
       <div className="flex items-center gap-1 border-b border-slate-300 dark:border-slate-700">
-        <h3 id={`${id}-heading`} className={cn(GROUP_HEADING, 'min-w-0 flex-1')}>
+        <h3 id={`${id}-heading`} className={cn(title ? GROUP_HEADING_TITLE : GROUP_HEADING, 'min-w-0 flex-1')}>
           {/* bare-button: the group's heading itself, its words in the heading's type (the accordion pattern). */}
           <button
             type="button"
@@ -44,6 +50,8 @@ export function TaskGroup({ anchorId, foldKey, heading, count, actions = [], chi
             <ChevronDown size={16} aria-hidden className={cn('shrink-0 text-slate-500 transition-transform motion-reduce:transition-none', folded && '-rotate-90')} />
             <span className="min-w-0 [overflow-wrap:anywhere]">
               {heading}
+              {second && ' '}
+              {second && <span data-group-second className="ml-2.5 font-sans text-[13px] font-normal text-slate-600 dark:text-slate-400">{second}</span>}
               <span className={COUNT}>
                 <span className="sr-only">, </span>
                 {count}

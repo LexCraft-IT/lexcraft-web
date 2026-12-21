@@ -209,3 +209,11 @@ export function todayInRome(now: Date = new Date()): string {
   const part = (type: 'year' | 'month' | 'day') => parts.find((p) => p.type === type)?.value ?? '';
   return `${part('year')}-${part('month')}-${part('day')}`;
 }
+
+const ITALIAN_MONTHS_SHORT = ['gen.', 'feb.', 'mar.', 'apr.', 'mag.', 'giu.', 'lug.', 'ago.', 'set.', 'ott.', 'nov.', 'dic.'];
+
+/** «1 set. 2026» from `2026-09-01` (an index's date column, rifinitura 2); '' for anything else. */
+export function formatDateItalianShort(isoDate: string | null | undefined): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDate ?? '');
+  return match ? `${Number(match[3])} ${ITALIAN_MONTHS_SHORT[Number(match[2]) - 1]} ${match[1]}` : '';
+}

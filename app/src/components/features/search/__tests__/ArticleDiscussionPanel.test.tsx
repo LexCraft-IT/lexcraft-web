@@ -23,11 +23,17 @@ vi.mock('../../../../services/articleDiscussionService', () => ({
 // The desktop app's link to LexCraft online (G-659): absent unless a test says otherwise, as on the web online.
 const getOnlineState = vi.hoisted(() => vi.fn());
 const requestOnlineSignIn = vi.hoisted(() => vi.fn());
+const openOnWeb = vi.hoisted(() => vi.fn());
 vi.mock('../../../../services/localOnline', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../../../services/localOnline')>()),
   getOnlineState: (...args: unknown[]) => getOnlineState(...args),
+  openOnWeb: (...args: unknown[]) => openOnWeb(...args),
   requestOnlineSignIn: (...args: unknown[]) => requestOnlineSignIn(...args),
 }));
+
+// Whether the page runs in the desktop app (G-677): the web unless a test says so.
+const desktopApp = vi.hoisted(() => ({ inApp: false, answer: false as boolean | undefined }));
+vi.mock('../../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => desktopApp.inApp, useDesktopAppAnswer: () => desktopApp.answer }));
 
 describe('ArticleDiscussionPanel', () => {
   const dummyAnchor = { normaKey: 'k1', articleId: '1453', articleLabel: '1453' };
@@ -85,6 +91,8 @@ describe('ArticleDiscussionPanel', () => {
     vi.clearAllMocks();
     getOnlineState.mockResolvedValue(null);
     requestOnlineSignIn.mockResolvedValue(undefined);
+    desktopApp.inApp = false;
+    desktopApp.answer = false;
     authState.isAdmin = false;
     vi.mocked(articleDiscussionService.list).mockResolvedValue({
       data: [dummyThread],
@@ -213,6 +221,94 @@ describe('ArticleDiscussionPanel', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /nuova glossa/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/Nessuna glossa ancora\./)).not.toBeInTheDocument();
+  });
+
+  it('in the desktop app, where the glosse are read, offers no way to write: no new glossa, reply, vote or report (G-677)', async () => {
+    desktopApp.inApp = true;
+    vi.mocked(articleDiscussionService.list).mockResolvedValue({
+      data: [{ ...dummyThread, comments: [{ id: 'c1', parentId: null, body: 'Una risposta', user: { id: 'u3', username: 'luigi' }, createdAt: '2026-09-28T11:00:00Z', voteCount: 2, userVoted: false, isOwner: false } as ArticleDiscussionThread['comments'][number]] }],
+      pagination: { page: 1, limit: 20, total: 1, pages: 1 },
+    });
+    render(<MemoryRouter><ArticleDiscussionPanel anchor={dummyAnchor} isOpen={true} onClose={vi.fn()} /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: /Titolo discussione/ }));
+    expect(await screen.findByText('Una risposta')).toBeInTheDocument();
+    // Read: the text and the counts stay.
+    expect(screen.getByText('Testo della discussione generale')).toBeInTheDocument();
+    expect(screen.getAllByText('voti')).toHaveLength(2);
+    // Nothing writes.
+    expect(screen.queryByRole('button', { name: /nuova glossa/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Rispondi' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Vota/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Segnala/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    // The discussion itself still opens in the Community, to read.
+    expect(screen.getByRole('link', { name: /Apri nella Community/ })).toBeInTheDocument();
+  });
+
+  it('in the desktop app the margin lists the three most voted and says how many more are on the web (nota 12-12 §4)', async () => {
+    desktopApp.inApp = true;
+    const four = [1, 2, 3, 4].map((n) => ({ ...dummyThread, id: `t${n}`, title: `Glossa ${n}`, voteCount: 10 - n }));
+    vi.mocked(articleDiscussionService.list).mockResolvedValue({ data: four, pagination: { page: 1, limit: 20, total: 7, pages: 1 } });
+    render(<MemoryRouter><ArticleDiscussionPanel layout="margin" anchor={dummyAnchor} isOpen={true} onClose={vi.fn()} /></MemoryRouter>);
+    expect(await screen.findByText('Glossa 1')).toBeInTheDocument();
+    expect(articleDiscussionService.list).toHaveBeenCalledWith(dummyAnchor, 'popular');
+    expect(screen.getByText('Glossa 3')).toBeInTheDocument();
+    expect(screen.queryByText('Glossa 4')).not.toBeInTheDocument();
+    expect(screen.getByText('Altre 4 glosse nella discussione completa, sul web di LexCraft.')).toBeInTheDocument();
+    // no order to choose: the three are the most voted
+    expect(screen.queryByRole('group', { name: 'Ordine delle glosse' })).not.toBeInTheDocument();
+  });
+
+  it('in the desktop app «Vedi tutta la discussione» opens the article\'s discussion in the browser (G-804)', async () => {
+    desktopApp.inApp = true;
+    getOnlineState.mockResolvedValue({ available: true, signedIn: true, glosse: true });
+    openOnWeb.mockResolvedValue(undefined);
+    const four = [1, 2, 3, 4].map((n) => ({ ...dummyThread, id: `t${n}`, title: `Glossa ${n}`, voteCount: 10 - n }));
+    vi.mocked(articleDiscussionService.list).mockResolvedValue({ data: four, pagination: { page: 1, limit: 20, total: 7, pages: 1 } });
+    render(<MemoryRouter><ArticleDiscussionPanel layout="margin" anchor={dummyAnchor} isOpen={true} onClose={vi.fn()} webPath="/?norma=abc" /></MemoryRouter>);
+    expect(await screen.findByText('Glossa 1')).toBeInTheDocument();
+    // The count stays, said once, and the way to the rest beside it.
+    expect(screen.getAllByText(/Altre 4 glosse nella discussione completa/)).toHaveLength(1);
+    fireEvent.click(await screen.findByRole('button', { name: 'Vedi tutta la discussione' }));
+    expect(openOnWeb).toHaveBeenCalledWith('/?norma=abc');
+    expect(await screen.findByText(/Si apre nel browser/)).toBeInTheDocument();
+  });
+
+  it('on the web there is no «Vedi tutta la discussione»: the discussion is there', async () => {
+    render(<MemoryRouter><ArticleDiscussionPanel layout="margin" anchor={dummyAnchor} isOpen={true} onClose={vi.fn()} webPath="/?norma=abc" /></MemoryRouter>);
+    await waitFor(() => expect(articleDiscussionService.list).toHaveBeenCalled());
+    expect(screen.queryByRole('button', { name: 'Vedi tutta la discussione' })).toBeNull();
+  });
+
+  it('in the desktop app the margin asks for the glosse only once it is opened (G-679, D4); on the web at once', async () => {
+    vi.mocked(articleDiscussionService.list).mockResolvedValue({ data: [], pagination: { page: 1, limit: 20, total: 0, pages: 0 } });
+    // Not known yet where the page runs: nothing is asked.
+    desktopApp.answer = undefined;
+    const { rerender, unmount } = render(<ArticleDiscussionPanel layout="margin" anchor={dummyAnchor} isOpen={false} onClose={vi.fn()} />);
+    await act(async () => {});
+    expect(articleDiscussionService.list).not.toHaveBeenCalled();
+    // In the app: still nothing while the margin is closed, then the list once it opens.
+    desktopApp.answer = true;
+    rerender(<ArticleDiscussionPanel layout="margin" anchor={dummyAnchor} isOpen={false} onClose={vi.fn()} />);
+    await act(async () => {});
+    expect(articleDiscussionService.list).not.toHaveBeenCalled();
+    rerender(<ArticleDiscussionPanel layout="margin" anchor={dummyAnchor} isOpen={true} onClose={vi.fn()} />);
+    await waitFor(() => expect(articleDiscussionService.list).toHaveBeenCalledTimes(1));
+    unmount();
+    // On the web: at once, for the button's count, as before.
+    vi.mocked(articleDiscussionService.list).mockClear();
+    desktopApp.answer = false;
+    render(<ArticleDiscussionPanel layout="margin" anchor={dummyAnchor} isOpen={false} onClose={vi.fn()} />);
+    await waitFor(() => expect(articleDiscussionService.list).toHaveBeenCalledTimes(1));
+  });
+
+  it('on the web the same glosse keep «Nuova glossa», «Rispondi», the vote and «Segnala» (G-677)', async () => {
+    render(<MemoryRouter><ArticleDiscussionPanel anchor={dummyAnchor} isOpen={true} onClose={vi.fn()} /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: /Titolo discussione/ }));
+    expect(await screen.findByRole('button', { name: 'Rispondi' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /nuova glossa/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Vota glossa/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Segnala la glossa' })).toBeInTheDocument();
   });
 
   it('on the web online (no /local/online) the note has no link to sign in again (G-659)', async () => {
@@ -455,7 +551,7 @@ describe('ArticleDiscussionPanel', () => {
       );
 
       await waitFor(() => expect(screen.getByText('Titolo discussione')).toBeInTheDocument());
-      expect(articleDiscussionService.list).toHaveBeenCalledWith(decisionAnchor, 'recent');
+      expect(articleDiscussionService.list).toHaveBeenCalledWith(decisionAnchor, 'popular');
       expect(screen.getByText('Glosse sulla sentenza')).toBeInTheDocument();
       expect(screen.getByText('Cass. civ. n. 99999/2024')).toBeInTheDocument();
       expect(screen.queryByText(/^Art\./)).not.toBeInTheDocument();
@@ -756,11 +852,13 @@ describe('ArticleDiscussionPanel', () => {
       vi.mocked(articleDiscussionService.report).mockResolvedValue(undefined);
       await openThread(dummyThread);
       fireEvent.click(screen.getByRole('button', { name: 'Segnala la glossa' }));
-      fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Annulla' }));
+      const question = () => screen.getByRole('form', { name: 'Segnalare ai moderatori?' });
+      fireEvent.click(within(question()).getByRole('button', { name: 'Annulla' }));
       expect(articleDiscussionService.report).not.toHaveBeenCalled();
       fireEvent.click(screen.getByRole('button', { name: 'Segnala la glossa' }));
-      fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Segnala' }));
-      await waitFor(() => expect(articleDiscussionService.report).toHaveBeenCalledWith('thread-1', 'segnalazione'));
+      fireEvent.change(within(question()).getByLabelText('Motivo'), { target: { value: 'spam' } });
+      fireEvent.click(within(question()).getByRole('button', { name: 'Segnala' }));
+      await waitFor(() => expect(articleDiscussionService.report).toHaveBeenCalledWith('thread-1', 'spam', undefined));
     });
 
     // LC114: one's own gloss has neither «Segnala» nor a vote, only its count.

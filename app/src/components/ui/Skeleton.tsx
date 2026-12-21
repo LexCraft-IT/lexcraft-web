@@ -18,7 +18,8 @@ export interface SkeletonProps extends HTMLAttributes<HTMLDivElement> {
  */
 export const Skeleton = forwardRef<HTMLDivElement, SkeletonProps>(
   ({ variant = 'rectangular', width, height, className, style, ...props }, ref) => {
-    const baseStyles = 'bg-slate-100 motion-safe:animate-pulse dark:bg-slate-800';
+    // Rifinitura 2 (4.6): the page's shape in grey, a slow wave across it; flat under reduced motion.
+    const baseStyles = 'vlx-bone';
 
     const variantStyles = {
       text: 'h-4 rounded',
@@ -148,6 +149,32 @@ export function HistoryListSkeleton({ count = 5 }: { count?: number }) {
             <div className="flex h-5 items-center"><Skeleton variant="text" className="h-3 w-64 max-w-full" /></div>
           </div>
         ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A line of a text that is coming, as tall as the text it stands for (rifinitura 2, 4.6): set its `font-size` on a
+ * parent and the bone is 0.72 em, a line of that type without its leading.
+ */
+export function Bone({ width = '100%', className }: { width?: string; className?: string }) {
+  return <span aria-hidden className={cn('vlx-bone block h-[0.72em] rounded', className)} style={{ width }} />;
+}
+
+/**
+ * A source's page while its text arrives (rifinitura 2, «Mentre il testo arriva»): the frontispiece's title at 34 px,
+ * the line that says what is being read, the text's first lines at 20 px. `status` is said once to a screen reader.
+ */
+export function SourcePageSkeleton({ status, className }: { status: string; className?: string }) {
+  return (
+    <div role="status" aria-live="polite" className={cn('max-w-measure', className)}>
+      <div className="mb-5 mt-1.5 text-[34px]"><Bone width="58%" /></div>
+      <p className="mb-5 border-t border-ink-200 pt-2 font-sans text-[13px]/[19px] text-ink-500 dark:border-ink-800 dark:text-ink-400">{status}</p>
+      <div className="space-y-[0.78em] text-xl/[1.55]">
+        <Bone width="100%" />
+        <Bone width="97%" />
+        <Bone width="44%" />
       </div>
     </div>
   );

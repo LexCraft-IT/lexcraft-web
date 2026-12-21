@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
 import { VersionBanner } from './VersionBanner';
+import { struckDownBanner } from '../../../utils/sourceStatus';
 import { describeVersion } from '../../../utils/versionDisplay';
 import type { ArticleUpcoming, ArticleValidity } from '../../../types';
 
@@ -209,5 +211,35 @@ describe('VersionBanner — an article that will change (V1, G-355)', () => {
     it('changes nothing else: today\'s text can be annotated, cited and copied', () => {
         const display = show(TODAY, undated, later('abrogated'));
         expect(display).toMatchObject({ readOnly: false, canCite: true, canCopyOrSave: true, textVisible: true });
+    });
+});
+
+describe('VersionBanner — the judgments it names (T202)', () => {
+    it('draws each one as a link to the decision, with the body’s words unchanged', () => {
+        const banner = struckDownBanner({ intero: false, pronunce: [
+            { nota: '71', tipo: 'sentenza', numero: '253', anno: '1994', commi: null, parziale: true, diretta: false },
+        ] });
+        render(<MemoryRouter><VersionBanner banner={banner} rulingLinks={{}} /></MemoryRouter>);
+        const link = screen.getByRole('link', { name: 'sent. n. 253/1994' });
+        expect(link).toHaveAttribute('href', '/sentenze/corte-costituzionale/253/1994');
+        expect(link.closest('p')).toHaveTextContent(banner.body, { normalizeWhitespace: false });
+    });
+
+    it('a judgment without its year is no link', () => {
+        const banner = struckDownBanner({ intero: false, pronunce: [
+            { nota: '9', tipo: 'sentenza', numero: '12', anno: null, commi: null, parziale: true, diretta: false },
+        ] });
+        render(<MemoryRouter><VersionBanner banner={banner} rulingLinks={{}} /></MemoryRouter>);
+        expect(screen.queryByRole('link')).toBeNull();
+        expect(screen.getByText(banner.body)).toBeInTheDocument();
+    });
+
+    it('draws no link where the caller does not say where it opens (the comparison)', () => {
+        const banner = struckDownBanner({ intero: false, pronunce: [
+            { nota: '71', tipo: 'sentenza', numero: '253', anno: '1994', commi: null, parziale: true, diretta: false },
+        ] });
+        render(<MemoryRouter><VersionBanner banner={banner} /></MemoryRouter>);
+        expect(screen.queryByRole('link')).toBeNull();
+        expect(screen.getByText(banner.body)).toBeInTheDocument();
     });
 });

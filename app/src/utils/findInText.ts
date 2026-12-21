@@ -219,7 +219,10 @@ export function isBlockLike(el: Element): boolean {
  * `start` is its offset in the returned string, a match never starts or ends
  * on a separator (the pattern begins and ends on a letter), and
  * `rangesForMatches` only ever lands inside a node. One walk over the subtree;
- * an element whose computed `display` is `none` is rejected with its subtree.
+ * an element that is not drawn is rejected with its subtree: one whose computed
+ * `display` is `none`, or whose words are collapsed (`font-size: 0`: an update
+ * note's «AGGIORNAMENTO (119)», of which the reader sees the call alone) — a
+ * match the reader cannot see is no match.
  */
 export function collectSearchableText(root: Node): { nodes: TextSegment[]; text: string } {
   const nodes: TextSegment[] = [];
@@ -232,7 +235,8 @@ export function collectSearchableText(root: Node): { nodes: TextSegment[]; text:
       if (n.nodeType === Node.TEXT_NODE) return NodeFilter.FILTER_ACCEPT;
       const el = n as Element;
       // A space open in the text (`BlockSpace`) is not the article's text.
-      if (el.hasAttribute(READER_SLOT_ATTR) || getComputedStyle(el).display === 'none') {
+      const style = el.hasAttribute(READER_SLOT_ATTR) ? null : getComputedStyle(el);
+      if (!style || style.display === 'none' || Number.parseFloat(style.fontSize) === 0) {
         separate = true;
         return NodeFilter.FILTER_REJECT;
       }

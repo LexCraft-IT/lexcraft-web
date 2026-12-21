@@ -45,7 +45,7 @@ describe('ConnectedAppsSection', () => {
     listConnectedApps.mockResolvedValue([{ ...APP, kind: 'mcp' as const }, desktop]);
     render(<ConnectedAppsSection />);
     const [mcp, computer] = await screen.findAllByRole('listitem');
-    expect(within(mcp).getByText('App AI collegata (MCP)')).toBeInTheDocument();
+    expect(within(mcp).getByText('App AI collegata')).toBeInTheDocument();
     expect(within(mcp).getByRole('switch')).toBeInTheDocument();
     expect(within(computer).getByText('App LexCraft sul computer')).toBeInTheDocument();
     expect(within(computer).queryByRole('switch')).toBeNull();
@@ -64,6 +64,21 @@ describe('ConnectedAppsSection', () => {
     listConnectedApps.mockResolvedValue([]);
     render(<ConnectedAppsSection />);
     expect(await screen.findByText(/nessuna applicazione collegata/i)).toBeInTheDocument();
+  });
+
+  it('in the desktop app (an online section) says so quietly, not the server\'s words (G-677)', async () => {
+    listConnectedApps.mockRejectedValue({ status: 503, message: 'Sezione online: in questa versione dell\'app non è disponibile senza il server.', data: { code: 'online_section' } });
+    render(<ConnectedAppsSection />);
+    expect(await screen.findByRole('status')).toHaveTextContent('Collegare un’app AI si fa sul web di LexCraft.');
+    expect(screen.queryByText(/Sezione online/)).toBeNull();
+    expect(screen.queryByText(/nessuna applicazione collegata/i)).toBeNull();
+  });
+
+  it('a list that fails otherwise (a 500) still says why', async () => {
+    listConnectedApps.mockRejectedValue({ status: 500, message: 'Errore del server' });
+    render(<ConnectedAppsSection />);
+    expect(await screen.findByText('Errore del server')).toBeInTheDocument();
+    expect(screen.queryByRole('status')).toBeNull();
   });
 
   it('revokes only after a confirmation, then drops the application from the list', async () => {
@@ -107,7 +122,7 @@ describe('ConnectedAppsSection', () => {
     listConnectedApps.mockResolvedValue([APP]);
     setCanDelete.mockResolvedValue(undefined);
     render(<ConnectedAppsSection />);
-    const toggle = await screen.findByRole('switch', { name: /può eliminare pratiche, voci e schede/i });
+    const toggle = await screen.findByRole('switch', { name: /può eliminare dossier di studio, voci e schede/i });
     expect(toggle).not.toBeChecked();
     fireEvent.click(toggle);
     await waitFor(() => expect(setCanDelete).toHaveBeenCalledWith('grant-1', true));

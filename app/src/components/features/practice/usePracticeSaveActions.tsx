@@ -6,6 +6,7 @@ import type { MenuItem } from '../../ui/MenuButton';
 import { Z_INDEX } from '../../../constants/zIndex';
 import { PracticeDossierPicker } from './PracticeDossierPicker';
 import { usePracticeSaving, useSavePracticeAsDossier } from './useSavePracticeAsDossier';
+import { useDossierWords } from '../../../hooks/useDossierWords';
 
 export interface PracticeSaveActions {
   /** «Aggiungi a una pratica…», for a «⋯» menu (LC60: «Salva come dossier» is gone from the Ricerca). */
@@ -27,9 +28,11 @@ export function usePracticeSaveActions(practiceId: string): PracticeSaveActions 
   const { notice, dismissNotice, addToExisting } = useSavePracticeAsDossier();
   const [picking, setPicking] = useState(false);
   const busy = usePracticeSaving(practiceId);
+  // «Aggiungi a un dossier…» on the web, «Aggiungi a una pratica…» in the app (G-775; R5).
+  const words = useDossierWords();
 
   const items: MenuItem[] = [
-    { label: 'Aggiungi a una pratica…', icon: FolderInput, disabled: busy, onSelect: () => setPicking(true) },
+    { label: `${words.addToOne}…`, icon: FolderInput, disabled: busy, onSelect: () => setPicking(true) },
   ];
   const overlay = (
     <>

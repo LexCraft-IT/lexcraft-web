@@ -1,8 +1,8 @@
 import { useVariante } from '../../../spike/variante';
-import { ActHeadSlotsContext } from './actHeadSlots';
+import { ActHeadSlotsContext, type ActHeadSlots } from './actHeadSlots';
 import { ActCommandBar } from './ActCommandBar';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { BookOpen, ChevronDown, FileDown, FolderMinus, GitBranch, GripVertical, Loader2, MoreHorizontal, Plus, Trash2 } from 'lucide-react';
+import { BookOpen, ChevronDown, FileDown, FolderMinus, GitBranch, GripVertical, Loader2, MoreHorizontal, Plus, Quote, Trash2 } from 'lucide-react';
 import { useSortable } from '@dnd-kit/sortable';
 import { DRAG_ROLE_DESCRIPTION } from './dragAnnouncements';
 import { CSS } from '@dnd-kit/utilities';
@@ -10,7 +10,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { cn } from '../../../lib/utils';
 import { useAppStore } from '../../../store/useAppStore';
 import type { ArticleData, Norma } from '../../../types';
-import { MenuButton } from '../../ui/MenuButton';
+import { MenuButton, type MenuItem } from '../../ui/MenuButton';
 import { Button } from '../../ui/Button';
 import { buttonClassName } from '../../ui/buttonStyles';
 import { useSimpleReading } from './simpleReading';
@@ -18,6 +18,8 @@ import { removePracticeActWithUndo } from './practiceUndo';
 import { articleItemIds, removeFromDossierAndTable, useActItemIds } from './inDossier';
 import { Z_INDEX } from '../../../constants/zIndex';
 import { HIDDEN_SCROLLBAR } from '../../../constants/interactions';
+import { RECITALS_LABEL, RecitalsCommand, RecitalsOpener } from '../recitals/RecitalsCommand';
+import { hasRecitals } from '../../../utils/sources/recital';
 import { TreeViewPanel } from '../search/TreeViewPanel';
 import { AnnexSuggestion } from '../search/AnnexSuggestion';
 import { ArticleNavigation } from '../workspace/ArticleNavigation';
@@ -34,12 +36,15 @@ import { articleChips } from './chipLabels';
 import { useAnnexNavigation } from '../../../hooks/useAnnexNavigation';
 import { useIsDesktop } from '../../../hooks/useIsDesktop';
 import { useTour } from '../../../hooks/useTour';
-import { formatNormaMeta } from '../../../utils/normaMeta';
+import { useReadingAddress } from '../../../hooks/useReadingAddress';
+import { articleDeepLinkValue } from '../../../utils/deepLinks';
+import { articleNumberId } from '../../../utils/articleParts';
+import { actIdentity, formatNormaMeta } from '../../../utils/normaMeta';
 import { actHeading } from '../../../utils/sources';
 import { READ_ONLY_REASON, describeVersion } from '../../../utils/versionDisplay';
 import { filterLoadedIdsForAnnex, getUniqueArticleId } from '../../../utils/articleIds';
 import { structureTitle } from '../../../utils/actTree';
-import { findPracticeArticle, isBoundPractice, practiceArticleKey, type PracticeAct } from '../../../utils/practice';
+import { countArticles, findPracticeArticle, isBoundPractice, practiceArticleKey, type PracticeAct } from '../../../utils/practice';
 
 export interface PracticeActBlockProps {
   practiceId: string;
@@ -192,6 +197,9 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
   const active = activeKey ? byKey.get(activeKey) : undefined;
   const current = query ? (active && shownArticles.includes(active) ? active : shownArticles[0]) : (active || act.articles[0]);
   const studyArticle = (studyKey && byKey.get(studyKey)) || current;
+  // The reading's address (F5): the article this act shows, when it is the one act drawn on the search page.
+  const addressed = !hostDossier && !bound && !isIndex && (inTabs || alone);
+  useReadingAddress(addressed && current ? articleDeepLinkValue(current.norma_data) : null, addressed);
   const oneAtATime = isDesktop && isPanel && !simple && !query && !hostDossier && act.articles.length > 1;
   // Many articles open (Luca 27-11): the chips scroll sideways; the one read is brought into their view, by the row's own
   // scroll (not `scrollIntoView`, which would move the page too).
@@ -227,8 +235,10 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
   const banco = isDesktop && isPanel && !hostDossier && variante === 'b';
   // The head's places for the open article's bar and row (`actHeadSlots`), in the «lettura pulita» only.
   const [statusSlot, setStatusSlot] = useState<HTMLElement | null>(null);
+  const [headStatusSlot, setHeadStatusSlot] = useState<HTMLElement | null>(null);
   const [toolsSlot, setToolsSlot] = useState<HTMLElement | null>(null);
-  const [cmdsSlot, setCmdsSlot] = useState<HTMLElement | null>(null);
+  // The way to the act's recitals, for the entry of «Altre azioni» (`RecitalsOpener` holds it while the act has them).
+  const openRecitals = useRef<(() => void) | null>(null);
 
   // Study Mode's tools write notes keyed by the article, not the version: never on a past text (gotcha 32).
   const isLocked = (article: ArticleData | undefined) =>
@@ -299,7 +309,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
       index={framed && act.norma.urn ? { open: structureOpen, id: structureId, onToggle: toggleStructure } : undefined}
       allArticleIds={allArticleIds}
       loadedArticleIds={filterLoadedIdsForAnnex(loadedArticleIds, currentAnnex)}
-      activeArticleId={current?.norma_data.numero_articolo || null}
+      activeArticleId={current ? articleNumberId(current.norma_data) || null : null}
       loadingArticleId={loadingArticle}
       onNavigate={(number) => {
         revealPracticeArticle(practiceId, act.id, currentAnnex ? `all${currentAnnex}:${number}` : number);
@@ -390,24 +400,34 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
   // articles' chips, the article's tools (drawn here by its bar), the PDF and the removal — and under it the structure. The
   // open article's column hosts it as its first line (`actHeadSlots`), so the panel's tabs start at its height.
   const [hostedBar, setHostedBar] = useState(false);
+  // The act's name and estremi (F11, collaudo T166), for the frontispiece of the article that hosts the bar (R1): over
+  // its rubrica, with the version its bar draws there (`headStatus`) while the panel is beside the text.
+  // Estremi say a date or a number; a bare «c.c.» (a code whose decree the source did not name) adds nothing to the tab.
+  const identityText = actIdentity(act.norma);
+  const identity = /\d/.test(identityText) && identityText !== heading ? identityText : '';
   const bancoBar = banco && (
     <ActCommandBar
       setStatusSlot={setStatusSlot}
       setToolsSlot={setToolsSlot}
-      onViewPdf={act.norma.urn ? () => onViewPdf(act.norma.urn as string) : undefined}
-      end={{ icon: <Trash2 aria-hidden />, label: "Rimuovi l'atto", title: "Rimuovi l'atto", onClick: () => removePracticeActWithUndo(practiceId, act.id) }}
       structure={structurePanel}
     >
       {barInner}
     </ActCommandBar>
   );
+  // The act's own commands (R5, G-812): out of the bar, entries of the open article's «Altre azioni» after its own.
+  const actItems: MenuItem[] = [
+    ...(hasRecitals(act.norma) ? [{ label: RECITALS_LABEL, icon: Quote, onSelect: () => openRecitals.current?.(), separatorBefore: true }] : []),
+    ...(act.norma.urn ? [{ label: 'Esporta PDF della norma', icon: FileDown, onSelect: () => onViewPdf(act.norma.urn as string), separatorBefore: !hasRecitals(act.norma) }] : []),
+    { label: "Rimuovi l'atto", icon: Trash2, danger: true, separatorBefore: !hasRecitals(act.norma) && !act.norma.urn, onSelect: () => removePracticeActWithUndo(practiceId, act.id) },
+  ];
 
-  const headSlots = useMemo(
-    () => (banco ? { status: statusSlot, tools: toolsSlot, cmds: cmdsSlot, setCmds: setCmdsSlot, bar: hostedBar ? bancoBar : null, hostBar: setHostedBar } : null),
-    [banco, statusSlot, toolsSlot, cmdsSlot, bancoBar, hostedBar],
-  );
+  // Not memoised: `bancoBar` is a new element every render, so a memo would be new every render too.
+  const headSlots: ActHeadSlots | null = banco
+    ? { status: statusSlot, headStatus: headStatusSlot, setHeadStatus: setHeadStatusSlot, front: { act: heading, identity }, tools: toolsSlot, actItems, bar: hostedBar ? bancoBar : null, hostBar: setHostedBar }
+    : null;
   return (
     <ActHeadSlotsContext.Provider value={headSlots}>
+    {banco && <RecitalsOpener act={act.norma} openRef={openRecitals} />}
     <section
       ref={setNodeRef}
       style={{
@@ -499,7 +519,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
               index says neither: its entries are the articles. */}
           {!isIndex && (
             <p className={cn(plain || inTabs ? 'ml-0' : 'ml-6', 'truncate text-sm text-slate-600 dark:text-slate-400', !formatNormaMeta(act.norma) && 'hidden md:block')}>
-              {formatNormaMeta(act.norma, act.articles.length)}
+              {formatNormaMeta(act.norma, countArticles(act.articles))}
             </p>
           )}
         </div>
@@ -549,7 +569,9 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
                 </Button>
               </>
             )}
+            <RecitalsCommand act={act.norma} className={ACT_TOOL} />
           </div>}
+          {!toolsShown && <RecitalsCommand act={act.norma} compact={isDesktop ? 'sm' : 'lg'} className="shrink-0" />}
           <MenuButton
             label={`Azioni su ${heading}`}
             triggerClassName={ACT_MENU}

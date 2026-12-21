@@ -30,8 +30,6 @@ export function VersionStatusChip({ chip, onClick }: VersionStatusChipProps) {
             type="button"
             onClick={onClick}
             title={chip.title}
-            // The words in full for a screen reader, whichever form is drawn.
-            aria-label={chip.short ? chip.label : undefined}
             className={cn(
                 // The tabs' ground under the pointer (LC72), on the words alone: no padding, so not a pill (R3).
                 'vlx-hover-tile inline-flex min-h-[44px] items-center gap-1 rounded-md text-left text-sm md:min-h-0 md:gap-1.5',
@@ -40,13 +38,9 @@ export function VersionStatusChip({ chip, onClick }: VersionStatusChipProps) {
             )}
         >
             <Clock size={14} aria-hidden="true" className="shrink-0" />
-            {/* On a phone the day in figures: the status and the article selector keep one line at 390 px (LC70). */}
-            {chip.short ? (
-                <>
-                    <span className="md:hidden">{chip.short}</span>
-                    <span className="hidden md:inline">{chip.label}</span>
-                </>
-            ) : chip.label}
+            {/* The day in words at every width (F11): «17/7/2024» on a phone and «17 luglio 2024» on a computer read as
+                two formats. On a phone the article selector goes under it when the line is short. */}
+            {chip.label}
         </button>
     );
 }

@@ -21,7 +21,7 @@ export function usePracticeNames() {
     const titles = new Map(dossiers.map((dossier) => [dossier.id, dossier.title]));
     const map = new Map<string, PracticeIdentity>();
     for (const practice of practices.data ?? []) {
-      map.set(practice.code, { name: titles.get(practice.dossierId)?.trim() || practice.client?.trim() || 'Pratica', dossierId: practice.dossierId });
+      map.set(practice.code, { name: titles.get(practice.dossierId)?.trim() || practice.parties?.client?.trim() || 'Pratica', dossierId: practice.dossierId });
     }
     return map;
   }, [dossiers, practices.data]);

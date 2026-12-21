@@ -26,7 +26,15 @@ vi.mock('../search/ArticleTabContent', async () => {
       return (
         <div data-testid="reader">
           {slots?.bar}
+          {/* The frontispiece the real article draws from the act's `front`, its version's place `setHeadStatus`. */}
+          {slots?.bar && (
+            <header data-article-front="">
+              <p data-article-act=""><span>{slots.front.act}</span>{slots.front.identity && <span>{slots.front.identity}</span>}</p>
+              <div ref={slots.setHeadStatus} data-article-state="" />
+            </header>
+          )}
           {slots?.tools && createPortal(<button type="button">Evidenziatore</button>, slots.tools)}
+          {slots?.headStatus && createPortal(<span>In vigore dal 21 aprile 1942</span>, slots.headStatus)}
         </div>
       );
     },
@@ -59,7 +67,8 @@ describe('PracticeActBlock: «lettura pulita», the one row of commands (Luca 28
     expect(trays).toHaveLength(1);
     expect(trays[0]).toContainElement(screen.getByRole('button', { name: 'Evidenziatore' }));
     expect(container.querySelectorAll('[data-banco-bar]')).toHaveLength(1);
-    expect(container.querySelector('header')).toBeNull();
+    // The act draws no head of its own: the only header is the article's frontispiece.
+    expect(container.querySelectorAll('header:not([data-article-front])')).toHaveLength(0);
     if (count > 1) expect(screen.getByRole('list', { name: /Articoli sul tavolo/ })).toBeInTheDocument();
   });
 
@@ -72,5 +81,29 @@ describe('PracticeActBlock: «lettura pulita», the one row of commands (Luca 28
     expect(chips[0]).toHaveAccessibleName('Articolo 1 del dispositivo (senza allegato)');
     expect(chips[1]).toHaveAccessibleName('Articolo 1 dell\'Allegato 2');
     expect(chips[1]).toHaveAttribute('title', 'Articolo 1 dell\'Allegato 2');
+  });
+
+  it('opens the article on a frontispiece: the act, its estremi and the article\'s version, the day in words (R1, F11)', () => {
+    appStore.setState({ practices: [], activePracticeId: null, practiceRows: {}, pendingReveal: null, readingBackStack: [], structureWindow: { blockId: null } });
+    const code = { ...CC_RD, tipo_atto_reale: 'regio decreto' };
+    const { practiceId, actId } = appStore.getState().addArticlesToPractice(null, code, [article(code, '2043')]);
+    const { container } = render(<Block practiceId={practiceId} actId={actId} />);
+    expect(container.querySelector('[data-act-head-line]')).toBeNull();
+    const front = container.querySelector('[data-article-front]') as HTMLElement;
+    expect(front).not.toBeNull();
+    expect(front.querySelector('[data-article-act]')).toHaveTextContent(/r\.d\. 16 marzo 1942, n\. 262/);
+    expect(front.querySelector('[data-article-state]')).toHaveTextContent('In vigore dal 21 aprile 1942');
+    // Under the row of commands, on the page, out of the text's root (rule 23).
+    const bar = container.querySelector('[data-banco-bar]') as HTMLElement;
+    expect(bar.compareDocumentPosition(front) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(front.closest('.vlx-art')).toBeNull();
+  });
+
+  it('a bare «c.c.» adds no estremi the act\'s name does not say: the name and the version', () => {
+    appStore.setState({ practices: [], activePracticeId: null, practiceRows: {}, pendingReveal: null, readingBackStack: [], structureWindow: { blockId: null } });
+    const { practiceId, actId } = appStore.getState().addArticlesToPractice(null, CC_RD, [article(CC_RD, '2043')]);
+    const { container } = render(<Block practiceId={practiceId} actId={actId} />);
+    expect(container.querySelectorAll('[data-article-act] > span')).toHaveLength(1);
+    expect(container.querySelector('[data-article-state]')).toHaveTextContent(/^In vigore dal 21 aprile 1942$/);
   });
 });

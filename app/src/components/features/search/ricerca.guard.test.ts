@@ -20,8 +20,8 @@ const read = (name: string) => readFileSync(join(FEATURES, name), 'utf8');
  */
 const UNSTYLED = ['practice/CorpusPracticesDialog.tsx', 'practice/PracticeDossierPicker.tsx', 'search/NoteComposerSheet.tsx'];
 const WINDOWS = [...UNSTYLED, 'search/ArticleDiscussionPanel.tsx', 'search/FindWindow.tsx', 'search/MoveProposalBar.tsx', 'search/UpdateNotePopover.tsx'];
-/** The confirmations that stay (L-74), grown from their button. */
-const CONFIRMATIONS = ['search/discussionControls.tsx'];
+/** The confirmations that stay (L-74), grown from their button: none, «Segnala» asks in the page. */
+const CONFIRMATIONS: string[] = [];
 /**
  * Over the page by choice, each with why: ⌘K's island grows from its pill (L-75); the glosses' margin is a portal into a
  * slot of the page, in its flow; a block's space (`BlockSpace`, LC142) is a portal into the text itself, after its block,
@@ -29,8 +29,9 @@ const CONFIRMATIONS = ['search/discussionControls.tsx'];
  * Luca's choice (LC142, option A, L-74's «strictly necessary»): `SelectionPopup`'s island, where the paragraph goes on
  * far below the selected words; under the paragraph otherwise.
  */
-// The open article's bar and row portal their tools into the act's head (`actHeadSlots`, Luca 28-11): in the page, no window.
-const ALLOWED = ['search/CommandPalette.tsx', 'search/ArticleTabContent.tsx', 'search/BlockSpace.tsx', 'practice/usePracticeSaveActions.tsx', 'search/ReadingToolbar.tsx', 'practice/PracticeRowShell.tsx'];
+// The open article's bar portals its tools into the act's head (`actHeadSlots`, Luca 28-11), and a window's article
+// draws «A margine» in the row's shared place (`windowPanel`): in the page, no window.
+const ALLOWED = ['search/CommandPalette.tsx', 'search/ArticleTabContent.tsx', 'search/BlockSpace.tsx', 'search/TextSlot.tsx', 'practice/usePracticeSaveActions.tsx', 'search/ReadingToolbar.tsx'];
 const STYLED = files.filter((name) => !UNSTYLED.includes(name));
 
 // LC113: the search and the reader speak the common components' language, as Pratiche (LC106), Opus (LC110) and Learn
@@ -54,11 +55,13 @@ describe('Search and reader, the common components', () => {
     expect(windows).toEqual([...WINDOWS, ...CONFIRMATIONS, ...ALLOWED].sort());
   });
 
-  // L-74 (LC142): the citation previews on hover are allowed over the text as pure tooltips (`role="tooltip"`): words
-  // only, nothing to press or scroll. The click on the citation opens the norm or the decision beside the text.
-  it('keeps the citation previews pure tooltips', () => {
+  // L-74 (LC142): a hover popup over the text is a pure tooltip (`role="tooltip"`): words only, nothing to press or
+  // scroll. Since 12 December 2026 a citation in a text previews on a click, not on hover (the owners' walkthrough):
+  // the norm's preview is then a dialog with «Apri accanto» (`CitationPreviewPopup`'s `onOpen`), the decision's is
+  // `DecisionPreviewDialog`. The decision's tooltip body stays words only.
+  it('keeps the decision\'s hover popup a pure tooltip', () => {
     const UI = resolve(process.cwd(), 'src/components/ui');
-    for (const name of ['CitationPreviewPopup.tsx', 'DecisionPreviewPopup.tsx']) {
+    for (const name of ['DecisionPreviewPopup.tsx']) {
       const source = readFileSync(join(UI, name), 'utf8');
       // The scroll is checked by their own tests: the list's dialog shares the decision's body and keeps it.
       expect(source, name).not.toMatch(/<button|<Button|onClick|footer=/);

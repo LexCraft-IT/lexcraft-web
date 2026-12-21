@@ -192,12 +192,34 @@
 
   /* The frame and the reading measure (U1, L-46), one value each. `max-w-frame`: the column a page in `Layout` draws
      in, 1600 px; `max-w-frame-full`: the same in full screen and on a `full` page, 2400 px (`components/layout/frame.ts`).
-     `max-w-measure`: a long text's column, 70 characters of its own font; `.vlx-art` reads it too, and the signs'
-     container query writes its number (`theme.test.ts` keeps the two equal). */
+     `max-w-measure`: a long text's column, 70 characters of its own font. `max-w-reading`: the column of a source's
+     text (an article, a decision), 560 px (R1, G-808: about 64 characters of EB Garamond at 20 px to a line, where
+     70 characters of its font gave 75) — and with room, up to the wide measure below (T213); `.vlx-art` reads it, and the signs' container query writes its number
+     (`theme.test.ts` keeps the two equal). */
   /* LC21: the prototype's sheet (12 November), 1056 px of content: a working page reads as a page, not a dashboard. */
   --container-frame: 66rem;
   --container-frame-full: 150rem;
   --container-measure: 70ch;
+  --container-reading: 35rem;
+  /* The wide measure (T213): a source's text with nothing beside it — «A margine» closed, a measure of an authority, the
+     recitals — as wide as its header, at most 736 px. Measured on the page (21/12) at 20 px of EB Garamond, the
+     reading type: 93 to 100 characters a line in a Cassazione's, a Corte UE's and a Garante's text (71 to 84 at 560
+     px), about the most a line holds and is still read in one sweep. Under 51rem, the `vlx-frame` query of the signs
+     beside the text, so a reader as wide as the measure keeps its signs at the block's end. `max-w-reading-wide`. */
+  --container-reading-wide: 46rem;
+  /* `beside:`, 1100 px (R4, G-811; G-740): from here «A margine» stands beside a source's text and the reading bar's
+     tools say their word; below it the voices go under the text, closed. `MARGIN_BESIDE_QUERY` is the same number
+     for the scripts (`theme.test.ts` keeps the two equal). */
+  --breakpoint-beside: 68.75rem;
+}
+
+/* The reading measure is a length: where a rule computes it from a container's width (`cqi`), the element that declares
+   it resolves it, and the text inherits the number (T213, «A margine» beside the text). Its value is the theme's
+   (`:root`); the initial value must not depend on a font, so it is 35rem written in px (a rem drops the whole rule). */
+@property --container-reading {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 560px;
 }
 
 /* `dur` of `lib/motion.ts`, for CSS (LC98): `duration-(--dur-pop)`, `var(--dur-press)`. Out of `@theme`, which would
@@ -581,11 +603,13 @@
    gotcha 23).
    ═══════════════════════════════════════════════════════════ */
 .vlx-art {
-  --vlx-hang: 2em;         /* hanging width of a printed comma number */
-  --vlx-hang-item: 2.25em; /* hanging width of an item enumerator */
-  --vlx-indent: 1.75em;    /* item indent per level */
-  /* The reading measure (U1): 70 characters of the text's own font, articles and decisions alike. */
-  max-width: var(--container-measure);
+  --vlx-hang: 1.55em;       /* hanging width of a printed comma number */
+  --vlx-hang-item: 1.55em;  /* hanging width of an item enumerator: an item's words on a numbered comma's edge */
+  --vlx-indent: 1.55em;     /* a second-level item's indent: under its item's words */
+  /* The reading measure (R1, G-808): 560 px of text, articles and decisions alike. Of the content box: the text keeps
+     its measure whatever padding its root carries (the article's `md:px-4`). */
+  box-sizing: content-box;
+  max-width: var(--container-reading);
   margin-inline: auto;
   font-size: 1.1875rem;
   line-height: 1.65;
@@ -614,14 +638,27 @@
 }
 
 /* Its sepia theme would turn the slate greys below into grey stains on
-   cream: in Study Mode the quiet parts are a shade of the theme's own ink. */
-.vlx-art--study .vlx-paren,
-.vlx-art--study .vlx-notice,
-.vlx-art--study .vlx-ref-missing,
-.vlx-art--study .vlx-update-head,
-.vlx-art--study .vlx-update-para,
-.vlx-art--study .vlx-heading {
+   cream: in Study Mode the quiet parts are a shade of the theme's own ink. Both classes in the selector: these rules
+   stand before the ones they answer, and with one class each the later rule won and the greys stayed (`theme.test.ts`
+   keeps both; the dark theme's own answers below are written `:where(.dark)`, so they never outweigh these). */
+.vlx-art.vlx-art--study .vlx-paren,
+.vlx-art.vlx-art--study .vlx-notice,
+.vlx-art.vlx-art--study .vlx-ref-missing,
+.vlx-art.vlx-art--study .vlx-update-head,
+.vlx-art.vlx-art--study .vlx-update-para,
+.vlx-art.vlx-art--study .vlx-heading,
+.vlx-art.vlx-art--study .vlx-mod .vlx-paren,
+.vlx-art.vlx-art--study .vlx-ref {
   color: color-mix(in srgb, currentColor 62%, transparent);
+}
+
+/* The same for the rule under a changed passage and the one under a note's call. */
+.vlx-art.vlx-art--study .vlx-mod {
+  border-bottom-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+
+.vlx-art.vlx-art--study .vlx-ref {
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
 }
 
 /* Find in the text: painted through the CSS Custom Highlight API
@@ -666,6 +703,13 @@
   background-color: hsl(var(--primary) / 0.26);
 }
 
+/* The words a note or a gloss is being written on (utils/composingMark.ts): the browser's selection is lost when the
+   focus moves into the editor, so the span stays marked through the CSS Custom Highlight API, the text nodes untouched.
+   The selection's own stone (above), a step stronger so it still reads once the selection is inactive: no new colour. */
+::highlight(vlx-composing) {
+  background-color: rgb(138 132 120 / 0.4);
+}
+
 /* Hidden, not removed: hidden text still counts in the offsets. */
 .vlx-hide-header .vlx-heading,
 .vlx-hide-header .vlx-rubrica,
@@ -684,12 +728,27 @@
 
 .vlx-art .vlx-rubrica {
   margin-bottom: 0.9em;
-  font-size: 1.32em;
+  /* The page's title (R1): 27 px in a narrow column (a phone, a window beside), 34 px where the frame holds the
+     measure (below). */
+  font-size: 1.42em;
   font-weight: 500;
-  line-height: 1.3;
-  letter-spacing: -0.01em;
+  line-height: 1.16;
+  letter-spacing: -0.012em;
   text-wrap: balance;
   @apply text-slate-900 dark:text-slate-50;
+}
+
+/* Its brackets are the source's own characters (rule 23): there, in the text's own weight beside the title's words. */
+.vlx-art .vlx-rubrica .vlx-paren {
+  font-weight: 400;
+}
+
+/* A query cannot read a variable: 35rem is `--container-reading` (`theme.test.ts` keeps the two equal). */
+@container vlx-frame (min-width: 35rem) {
+  .vlx-art .vlx-rubrica {
+    font-size: 1.7em;
+    line-height: 1.14;
+  }
 }
 
 .vlx-art .vlx-comma {
@@ -702,14 +761,26 @@
 }
 
 .vlx-art .vlx-item {
-  margin-bottom: 0.4em;
-  margin-left: var(--vlx-indent);
+  margin-bottom: 0.28em;
+  /* A list starts at its comma's edge (R1): the enumerator where the comma's words begin, the item's words 31 px in. */
   padding-left: var(--vlx-hang-item);
   text-indent: calc(-1 * var(--vlx-hang-item));
 }
 
 .vlx-art .vlx-item[data-level="2"] {
-  margin-left: calc(2 * var(--vlx-indent));
+  margin-left: var(--vlx-indent);
+}
+
+/* Under a numbered comma the edge is where its words begin, past the number. Not on a phone, whose column is too
+   narrow for it: there the enumerators share the numbers' column. */
+@media (min-width: 640px) {
+  .vlx-art .vlx-comma.vlx-has-marker ~ .vlx-item {
+    margin-left: var(--vlx-hang);
+  }
+
+  .vlx-art .vlx-comma.vlx-has-marker ~ .vlx-item[data-level="2"] {
+    margin-left: calc(var(--vlx-hang) + var(--vlx-indent));
+  }
 }
 
 /* A list reads as part of the comma that introduces it. */
@@ -721,7 +792,7 @@
 /* A space open in the text (`BlockSpace`) sits between two blocks: it changes neither gap. */
 .vlx-art .vlx-item + .vlx-comma,
 .vlx-art .vlx-item + [data-reader-slot] + .vlx-comma {
-  margin-top: 0.6em;
+  margin-top: 0.45em;
 }
 
 /* The printed enumerator hangs in the margin; text-indent is inherited by
@@ -744,18 +815,31 @@
 }
 
 /* Normattiva's ((…)): text a later act changed. A border, not a
-   text-decoration, so it never collides with a note's wavy underline. */
+   text-decoration, so it never collides with a note's wavy underline. Dotted, in the yellow highlighter's own ink
+   (its state colour in the dark, where the highlighters are inverted): it follows the words and does not weigh on them. */
 .vlx-art .vlx-mod {
   cursor: help;
-  border-bottom: 1px dashed rgb(217 119 6 / 0.5);
+  border-bottom: 1.5px dotted hsl(var(--hl-yellow-fg) / 0.55);
 }
 
-.dark .vlx-art .vlx-mod {
-  border-bottom-color: rgb(251 191 36 / 0.45);
+:where(.dark) .vlx-art .vlx-mod {
+  border-bottom-color: hsl(var(--warning) / 0.55);
 }
 
 .vlx-art .vlx-paren {
   @apply text-slate-400 dark:text-slate-500;
+}
+
+/* Its double brackets: the source's characters, smaller and drawn together (nothing is removed, rule 23). */
+.vlx-art .vlx-mod .vlx-paren {
+  font-size: 0.78em;
+  letter-spacing: -0.08em;
+  vertical-align: 0.08em;
+  color: hsl(var(--hl-yellow-fg) / 0.7);
+}
+
+:where(.dark) .vlx-art .vlx-mod .vlx-paren {
+  color: hsl(var(--warning) / 0.7);
 }
 
 /* "((ARTICOLO ABROGATO …))", "((...))": present, but quiet. */
@@ -765,22 +849,44 @@
   @apply font-sans text-slate-500 dark:text-slate-400;
 }
 
-/* "(119)": opens its AGGIORNAMENTO note. */
+/* "(119)": opens its AGGIORNAMENTO note. A note's call, in the apex as a book prints it (F23: six grey pills at a
+   comma's end were noise); a thin rule under it says it opens. */
 .vlx-art .vlx-ref {
-  margin-inline: 0.1em;
-  padding: 0.05em 0.4em;
-  border-radius: 0.35em;
-  font-size: 0.7em;
-  font-weight: 600;
-  vertical-align: 0.15em;
+  margin-inline: 0.12em 0;
+  border-radius: 3px;
+  font-size: 0.56em;
+  font-weight: 500;
+  line-height: 0;
+  vertical-align: 0.62em;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.15s ease;
-  @apply font-sans bg-primary-50 text-primary-700 dark:bg-primary-950 dark:text-primary-300;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  transition: background-color var(--dur-press) var(--ease-out), color var(--dur-press) var(--ease-out);
+  @apply font-sans text-slate-600 decoration-slate-300 dark:text-slate-400 dark:decoration-slate-700;
+}
+
+/* "((113a))": the source's outer brackets around a call, light and not underlined (an inline-block takes no underline
+   of the call's); the call is "(113a)" (art. 669-terdecies c.p.c.). */
+.vlx-art .vlx-ref .vlx-paren {
+  display: inline-block;
 }
 
 .vlx-art .vlx-ref:hover {
-  @apply bg-primary-100 dark:bg-primary-900/30;
+  @apply bg-slate-200/60 text-slate-900 dark:bg-slate-800/60 dark:text-slate-50;
+}
+
+/* A block with highlights only: no sign to see («Semplifichiamo», 12/12), one the keyboard still reaches (Tab, then
+   Enter or Shift+Enter to the block's sheet), drawn only while it has the focus. A rule of its own: written inside
+   the list below it hid a note's call and the notes' toggle while they had the focus. */
+.vlx-art .vlx-sign[data-highlights-only]:not(:focus-visible) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .vlx-art .vlx-ref:focus-visible,
@@ -797,22 +903,32 @@
   @apply font-sans text-slate-400 dark:text-slate-500;
 }
 
+/* The update notes at the foot of the text, as a book's footnotes: a short rule, then the notes small. */
 .vlx-art .vlx-updates {
-  margin-top: 1.5em;
-  padding-top: 0.6em;
+  margin-top: 2.2em;
+}
+
+.vlx-art .vlx-updates::before {
+  content: '';
+  display: block;
+  width: 4.5em;
+  margin-bottom: 0.7em;
   border-top: 1px solid;
-  @apply border-slate-200 dark:border-slate-700;
+  @apply border-slate-300 dark:border-slate-700;
 }
 
 .vlx-art .vlx-updates-toggle {
   display: inline-flex;
   align-items: center;
   gap: 0.45em;
-  margin-left: -0.4em;
+  /* The padding goes into the margin: the words stand on the text's edge. */
+  margin: -0.2em -0.4em;
   padding: 0.2em 0.4em;
   border-radius: 0.35em;
-  font-size: 0.78em;
+  font-size: 0.6875rem;
   font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   cursor: pointer;
   @apply font-sans text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100;
 }
@@ -829,8 +945,9 @@
    useArticleTextInteractions): opening the notes never re-renders the text. */
 .vlx-art .vlx-updates-body {
   display: none;
-  margin-top: 0.4em;
-  font-size: 0.9em;
+  margin-top: 0.8em;
+  font-size: 0.8em;
+  line-height: 1.45;
 }
 
 .vlx-art.vlx-updates-open .vlx-updates-body {
@@ -841,18 +958,10 @@
   content: '▾';
 }
 
-/* The source's "-------------" line: kept in the text, drawn as a rule. */
+/* The source's "-------------" line: kept in the text, not drawn (hidden text still counts in the offsets). Each
+   note's call hanging before its words divides the notes. */
 .vlx-art .vlx-update-sep {
-  height: 0;
-  margin: 0.9em 0 0.5em;
-  overflow: hidden;
-  border-top: 1px dashed;
-  @apply border-slate-200 dark:border-slate-700;
-}
-
-.vlx-art .vlx-updates-body > .vlx-update-sep:first-child {
-  margin-top: 0;
-  border-top-color: transparent;
+  display: none;
 }
 
 .vlx-art .vlx-update-head {
@@ -863,9 +972,27 @@
   @apply font-sans text-slate-500 dark:text-slate-400;
 }
 
+/* «AGGIORNAMENTO (129a)»: the note's call alone, hanging before its first words. The source's words are collapsed, not
+   removed (`font-size: 0` keeps them in the text nodes and in a copy, as the comparison's brackets; «Cerca nel testo»
+   passes over them, `findInText.ts`); the call is drawn from the block's own attribute (rule 23). Its distances are
+   in rem and px: an em of this element is zero. */
+.vlx-art .vlx-update-head[data-note-head] {
+  float: left;
+  margin: 3px 0.5rem 0 0;
+  font-size: 0;
+  letter-spacing: 0;
+}
+
+.vlx-art .vlx-update-head[data-note-head]::before {
+  content: attr(data-note-head);
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
 .vlx-art .vlx-update-para {
-  margin-bottom: 0.5em;
-  @apply text-slate-600 dark:text-slate-300;
+  margin-bottom: 0.6em;
+  @apply text-slate-600 dark:text-slate-400;
 }
 
 /* ── «Confronta articoli» ─────────────────────────────────────
@@ -918,14 +1045,14 @@
 
 /* ── Annotation signs (round B) ───────────────────────────────
    One per block holding the reader's notes or highlights (articleRender,
-   `signs: true`). Empty elements: the icon, the count and the dots are
+   `signs: true`). Empty elements: the icon, the count and the shapes are
    drawn here, never as text (gotcha 23). Inline at the end of the block by
    default; in the right margin when the frame has room (container query
    below). The frame is a size container, so its content no longer widens a
    shrink-to-fit ancestor: keep it inside block-level parents. */
 .vlx-frame {
   container: vlx-frame / inline-size;
-  /* The query measures in this font, close to the column's (1.1875rem, 1.25rem from `md`): its 70ch is about the reading measure. */
+  /* Its queries are in rem, as the reading measure they follow (`--container-reading`). */
   font-size: 1.125rem;
   @apply font-serif;
 }
@@ -1106,36 +1233,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-.vlx-art .vlx-sign-dot {
-  width: 0.55rem;
-  height: 0.55rem;
-  border: 1px solid;
-  border-radius: 9999px;
-}
-
-.vlx-art .vlx-sign-dot[data-color="yellow"] {
-  background-color: hsl(var(--hl-yellow-bg));
-  border-color: hsl(var(--hl-yellow-fg) / 0.5);
-}
-
-.vlx-art .vlx-sign-dot[data-color="green"] {
-  background-color: hsl(var(--hl-green-bg));
-  border-color: hsl(var(--hl-green-fg) / 0.5);
-}
-
-.vlx-art .vlx-sign-dot[data-color="red"] {
-  background-color: hsl(var(--hl-red-bg));
-  border-color: hsl(var(--hl-red-fg) / 0.5);
-}
-
-.vlx-art .vlx-sign-dot[data-color="blue"] {
-  background-color: hsl(var(--hl-blue-bg));
-  border-color: hsl(var(--hl-blue-fg) / 0.5);
-}
-
-/* "Nascondi evidenziazioni" means the plain text: the dots go, and so does a
-   sign that holds only highlights (an application's glosses are notes: they stay). */
-.highlights-hidden .vlx-art .vlx-sign-dot,
+/* "Nascondi evidenziazioni" means the plain text: the shapes of an application's passages go, and so does a
+   sign that holds only them (an application's glosses are notes: they stay). */
 .highlights-hidden .vlx-art .vlx-sign-ai,
 .highlights-hidden .vlx-art .vlx-sign[data-notes="0"][data-threads="0"][data-glosses="0"] {
   display: none;
@@ -1176,11 +1275,11 @@
   }
 }
 
-/* Room for the column at the reading measure plus a sign on each side (with notes, four
-   dots and discussions a sign is ~7rem): every sign moves to the right margin, level with
-   its block's first line, all at the same x. A query cannot read a variable: 70ch is
-   `--container-measure`, and theme.test.ts keeps the two equal. */
-@container vlx-frame (min-width: calc(70ch + 14rem)) {
+/* Room for the column at the reading measure, the 2rem of its root's padding, and a sign on each side (with notes, the
+   shapes and discussions a sign is ~7rem): every sign moves to the right margin, level with
+   its block's first line, all at the same x. A query cannot read a variable: 35rem is
+   `--container-reading`, and theme.test.ts keeps the two equal. */
+@container vlx-frame (min-width: calc(35rem + 2rem + 14rem)) {
   .vlx-art .vlx-b,
   .vlx-decision .vlx-dec-para {
     position: relative;
@@ -1297,9 +1396,7 @@
 /* A phone column is narrow: nested items would leave the text a sliver. */
 @media (max-width: 639px) {
   .vlx-art {
-    --vlx-hang: 1.6em;
-    --vlx-hang-item: 1.9em;
-    --vlx-indent: 0.4em;
+    --vlx-indent: 0.8em;
     line-height: 1.65;
   }
 
@@ -1316,10 +1413,11 @@
     position: relative;
   }
 
+  /* In the apex the call is about 22 × 13 px: 46 × 45 with its reach. */
   .vlx-art .vlx-ref::after {
     content: '';
     position: absolute;
-    inset: -12px -6px;
+    inset: -16px -12px;
   }
 }
 
@@ -1435,10 +1533,15 @@
    ═══════════════════════════════════════════════════════════ */
 .citation-hover,
 .decision-cite {
-  cursor: default;
-  text-decoration: none;
-  /* Not `all`: the ground is what fades (the dotted underline comes at once); `--dur-press`, a text's hover. */
-  transition: background-color var(--dur-press) var(--ease-out);
+  /* A link opens on a click (12 Dec 2026): it says so at rest, a thin rule in the text's own ink, faint so a page of
+     references still reads as text (F17, collaudo T166: «i rinvii nel testo non si distinguono dal testo»). */
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: hsl(var(--foreground) / 0.35);
+  text-underline-offset: 3px;
+  /* Not `all`: the ground and the rule fade; `--dur-press`, a text's hover. */
+  transition: background-color var(--dur-press) var(--ease-out), text-decoration-color var(--dur-press) var(--ease-out);
   border-radius: 2px;
   padding: 0 1px;
   margin: 0 -1px;
@@ -1446,10 +1549,27 @@
 
 .citation-hover:hover,
 .decision-cite:hover {
-  text-decoration: underline dotted;
   text-decoration-color: hsl(var(--primary));
-  text-underline-offset: 3px;
   background-color: hsl(var(--primary) / 0.08);
+}
+
+.citation-hover:focus-visible {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: 1px;
+}
+
+/* A link whose act the text does not write beside the article (citex deduced it by a rule, `data-deduced-rule`): the
+   same link with its rule dashed, so the reader sees the act was read from the text and not named in it (T204). Ink,
+   thickness, hover and the dark theme are `.citation-hover`'s own tokens; the dash is the only difference. */
+.citation-deduced {
+  text-decoration-style: dashed;
+}
+
+/* Found by citex in an update note, with nothing to open: marked, and left to the reader (its `title` says why). */
+.citation-open {
+  text-decoration: underline dotted;
+  text-decoration-color: hsl(var(--muted-foreground) / 0.6);
+  text-underline-offset: 3px;
 }
 
 .dark .citation-hover:hover,
@@ -1814,8 +1934,9 @@
   --tw-ring-offset-shadow: 0 0 #0000;
 }
 :focus-visible:not(input, textarea, select) {
-  outline: 1.5px solid var(--focus-line);
-  outline-offset: 1px;
+  /* Rifinitura 2 (1, «il fuoco»): 2 px, 2 px off the control, so it reads on a tinted row too (it was 1.5 on 1). */
+  outline: 2px solid var(--focus-line);
+  outline-offset: 2px;
 }
 :focus:not(:focus-visible, input, textarea, select) { outline: none; }
 :is(input, textarea, select):is(:focus, :focus-visible):not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [aria-invalid="true"]),
@@ -1833,12 +1954,14 @@
    the lower one over 24 px, the left and right ones over 28 px (the cards that pass under the row throw their shadows
    a little beyond their box; a veil with hard sides cut those shadows and drew two vertical lines, worst in the dark).
    The veil is a pseudo-element behind the row's content; its mask never touches the content. (Luca 3-12, 4-12.) */
-.sticky-veil { isolation: isolate; }
+/* How far the veil goes past the row's sides: 28 px, but never past the screen. On a phone the page leaves 16 px or less,
+   and a veil beyond the edge made the whole page scroll sideways. */
+.sticky-veil { isolation: isolate; --veil-reach: max(-28px, calc((100% - 100vw) / 2)); }
 .sticky-veil::before {
   content: '';
   position: absolute;
   z-index: -1;
-  inset: 0 -28px -12px;
+  inset: 0 var(--veil-reach) -12px;
   pointer-events: none;
   /* The veil is the page's own ground: the canvas wash, fixed like the body's, so its colour is the colour under it in
      light and dark. No blur. */
@@ -1856,7 +1979,7 @@
 .sticky-veil[data-stuck]::before { opacity: 1; }
 /* A bottom row fades toward the top instead. */
 .sticky-veil[class*='bottom-0']::before {
-  inset: -12px -28px 0;
+  inset: -12px var(--veil-reach) 0;
   -webkit-mask-image: var(--veil-sides), linear-gradient(to top, #000 calc(100% - 4px), transparent);
   mask-image: var(--veil-sides), linear-gradient(to top, #000 calc(100% - 4px), transparent);
 }
@@ -1911,4 +2034,90 @@
   .sa-rail { display: none; }
   .sa-view { scrollbar-width: auto; }
   .sa-view::-webkit-scrollbar { display: revert; }
+}
+
+/* ═══ Rifinitura 2 · the states (T184, rif-cerca) ═══════════════════════════════════════════════════════════════════
+   What stands in while a page arrives (`ui/Skeleton`, `Bone`, `SourcePageSkeleton`): the page's own shape in grey, a
+   slow wave across it, flat under reduced motion. Pietra's ink-200 at two strengths, no new colour. */
+.vlx-bone {
+  background: linear-gradient(90deg,
+    color-mix(in oklab, var(--color-ink-200) 60%, transparent) 0%,
+    color-mix(in oklab, var(--color-ink-200) 90%, transparent) 40%,
+    color-mix(in oklab, var(--color-ink-200) 60%, transparent) 80%);
+  background-size: 220% 100%;
+  animation: vlx-bone-wave 1400ms ease-in-out infinite;
+}
+.dark .vlx-bone {
+  background-image: linear-gradient(90deg,
+    color-mix(in oklab, var(--color-ink-800) 60%, transparent) 0%,
+    color-mix(in oklab, var(--color-ink-800) 95%, transparent) 40%,
+    color-mix(in oklab, var(--color-ink-800) 60%, transparent) 80%);
+}
+@keyframes vlx-bone-wave { from { background-position: 120% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .vlx-bone { animation: none; background: color-mix(in oklab, var(--color-ink-200) 90%, transparent); }
+  .dark .vlx-bone { background: color-mix(in oklab, var(--color-ink-800) 95%, transparent); }
+}
+
+/* A row of case law (`CaseLawRow`) as wide as its list, not as the window: a list of rows measures itself, and under
+   32rem (a narrow column of «A margine», a window beside) the row is one column. The day above, the name wrapping as a
+   name does, the passage at the whole width, nothing over anything (Guglielmo, 17/12: «Cass. civ., sez. III,
+   n. 30360/2026» on three lines over «menzionato nel testo», the passage a word a line). Outside the layers: it
+   answers the row's `sm:` columns, which read the window. */
+:where(ul, ol):has(> [data-spike-caserow]:not([data-layout='margin'])) {
+  container: caselaw-list / inline-size;
+}
+@container caselaw-list (max-width: 32rem) {
+  /* Two columns: the day and «Al dossier» on the first line, the name and the passage under them at the whole width.
+     Without a day the button stays beside the content, as on a phone before. */
+  [data-spike-caserow]:not([data-layout='margin']) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  [data-spike-caserow]:not([data-layout='margin']) > time {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 0.75rem;
+    line-height: 17px;
+  }
+  [data-spike-caserow]:not([data-layout='margin']) > :last-child:is(button) {
+    grid-column: 2;
+    grid-row: 1;
+    margin-top: 0;
+  }
+  [data-spike-caserow]:not([data-layout='margin']):has(> time) > div {
+    grid-column: 1 / -1;
+  }
+  [data-spike-caserow]:not([data-layout='margin']) > span[aria-hidden]:first-child {
+    display: none;
+  }
+}
+
+/* «A margine» closed (the bar's switch, ⌘.): the text widens into the room the margin left, the notice, the rubric and
+   the commi together, the commi's numbers still in the left margin, to the wide measure (`--container-reading-wide`,
+   about 95 characters a line): no very long lines on a very wide screen (Guglielmo, 17/12: «estendi il testo
+   dell'articolo sullo spazio guadagnato»; 21/12, T213: the whole width the header has). The margin open again, the
+   measure is the column's beside it (below: 35rem, more where there is room). An article's page and a table's window (`ArticleTabContent`); a decision's, only where its
+   margin stood beside the text (`scrivania.css`). */
+[data-reading-page][data-margin-closed] {
+  --container-reading: var(--container-reading-wide);
+}
+/* «A margine» open beside the text (T213; Alfred, 21/12: at 1920 px 650 px stood empty between the text at 35rem and
+   the margin): the column takes the room up to the margin, 17rem and its 2.75rem of gap, to the wide measure at most,
+   never under 35rem — where the page has less room than that, the column and the text are as before. The measure is
+   the column's: computed on the column, in the page's width (`cqi`), and inherited as a length (`@property`), not
+   resolved again where the text reads it, inside `.vlx-frame`'s own container. */
+[data-reading-page][data-margin-beside] {
+  container: reading-page / inline-size;
+}
+[data-reading-page][data-margin-beside] > [data-reading-column] {
+  --container-reading: max(35rem, min(var(--container-reading-wide), 100cqi - 17rem - 2.75rem));
+}
+/* The notice, the frontispiece and the rest of the column at the same measure as the text, not to the page's edge. */
+[data-reading-page][data-margin-closed] > [data-reading-column] {
+  max-width: var(--container-reading);
+}
+/* In a window the text root keeps its 16 px a side (the act's sheet gives them back, `banco.css`): the column holds them
+   too, so the words have the whole measure. */
+[data-window-id] [data-reading-page][data-margin-closed] > [data-reading-column] {
+  max-width: calc(var(--container-reading) + 2rem);
 }

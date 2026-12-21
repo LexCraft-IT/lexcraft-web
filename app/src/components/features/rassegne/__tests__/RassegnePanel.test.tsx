@@ -164,6 +164,14 @@ describe('RassegnePanel', () => {
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
+  it('opens a passage in its volume: the chapter that holds its section, in the view «Volumi»', async () => {
+    fetchRassegne.mockResolvedValue(SUMMARY);
+    renderPanel();
+    await openPanel();
+    const links = await screen.findAllByRole('link', { name: 'Apri nel volume' });
+    expect(links[0]).toHaveAttribute('href', '/rassegne/volumi/96/9111');
+  });
+
   it('loads more paragraphs and other years on demand', async () => {
     fetchRassegne
       .mockResolvedValueOnce(SUMMARY)

@@ -9,3 +9,5 @@ export { PersonRedirect, AreaRedirect } from './WorkLegacyRedirects';
 export { WorkSettingsSection } from './WorkSettingsSection';
 export { WorkSettingsRedirect } from './WorkSettingsRedirect';
 export { WorkRoute } from './WorkRoute';
+export { WorkRubricaView } from './rubrica';
+export { WorkContabilitaView } from './contabilita';

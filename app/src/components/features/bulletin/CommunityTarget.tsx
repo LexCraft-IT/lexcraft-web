@@ -12,6 +12,8 @@ interface Props {
   articleId: string;
   articleLabel: string | null;
   decisionLabel: string | null;
+  /** A decision's glossa on a passage (T212): the decision opens on it (`?glossa=`, `utils/pendingGlossa`). */
+  glossaId?: string;
 }
 
 // A command, not text: the common link (LC114), the same for a norm (a button) and a decision (a link), 44 px to touch
@@ -21,7 +23,7 @@ interface Props {
  * What a discussion hangs on, and the way to open it: a decision at its address, an article in the reader (from its
  * URN, as a card's anchor opens). With nothing to open it by, its name alone.
  */
-export function CommunityTarget({ target, articleUrn, articleId, articleLabel, decisionLabel }: Props) {
+export function CommunityTarget({ target, articleUrn, articleId, articleLabel, decisionLabel, glossaId }: Props) {
   const navigate = useNavigate();
   const triggerSearch = useAppStore((s) => s.triggerSearch);
 
@@ -29,7 +31,9 @@ export function CommunityTarget({ target, articleUrn, articleId, articleLabel, d
     const label = decisionLabel ?? 'Sentenza';
     const identity = identityFromKey(target.key);
     if (!identity) return <span className="text-xs text-slate-600 dark:text-slate-400">{label}</span>;
-    return <Link to={decisionPath(identity)} aria-label={`Apri ${label}`} className={buttonClassName('link')}>{label}</Link>;
+    const path = decisionPath(identity);
+    const to = glossaId ? `${path}${path.includes('?') ? '&' : '?'}glossa=${encodeURIComponent(glossaId)}` : path;
+    return <Link to={to} aria-label={`Apri ${label}`} className={buttonClassName('link')}>{label}</Link>;
   }
 
   const params = articleUrn ? searchParamsFromAnchor({ urn: articleUrn }) : null;

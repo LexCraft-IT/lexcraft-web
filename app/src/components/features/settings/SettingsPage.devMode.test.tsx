@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 const auth = vi.fn();
 vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => auth() }));
 vi.mock('../../../features/connections/ConnectedAppsSection', () => ({ ConnectedAppsSection: () => null }));
+vi.mock('./SessionsSection', () => ({ SessionsSection: () => null }));
 vi.mock('../../../services/accountService', () => ({ accountService: {} }));
 
 import { SettingsPage } from './SettingsPage';

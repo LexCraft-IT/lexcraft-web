@@ -5,8 +5,13 @@ import type { Annotation, Highlight } from '../../../types';
 import type { DecisionIdentity, DecisionText } from '../../../types/decisions';
 import { decisionProjection } from '../../../utils/decisionRender';
 import { DECISION_TEXTS } from '../../../utils/__fixtures__/decisionTexts';
+// Whether the decision's reader is wide enough for its margin beside the text (a ResizeObserver jsdom has not).
+const wideness = vi.hoisted(() => ({ value: false }));
+vi.mock('../../../hooks/useWideEnough', () => ({ useWideEnough: () => wideness.value }));
 import { DecisionReadingSurface } from './DecisionReadingSurface';
+import { _resetPanelClosedForTests } from '../../../spike/variante';
 import { DecisionView } from './DecisionView';
+import { DecisionCardContext } from './decisionCardContext';
 import { findRootsFor } from '../../../utils/findTargets';
 import { findTargetsInScope } from '../../../utils/findScope';
 
@@ -94,7 +99,7 @@ describe('DecisionReadingSurface', () => {
     const { container } = render(
       <DecisionReadingSurface identity={IDENTITY} testo={TESTO} attributi={{ sezione: '3' }} hostTabId="dec-tab" />,
     );
-    fireEvent.click(container.querySelector('.citation-hover')!);
+    fireEvent.click(container.querySelector('.citation-hover')!, { metaKey: true });
     expect(appStore.getState().searchTrigger).toEqual({
       act_type: 'codice civile', act_number: '', date: '', article: '2043',
       version: 'vigente', besideId: 'dec-tab',
@@ -108,7 +113,7 @@ describe('DecisionReadingSurface', () => {
     const { container } = render(
       <DecisionReadingSurface identity={IDENTITY} testo={TESTO} attributi={{ sezione: '3' }} hostTabId="practice-1" hostBlockId="decision-1" />,
     );
-    fireEvent.click(container.querySelector('.citation-hover')!);
+    fireEvent.click(container.querySelector('.citation-hover')!, { metaKey: true });
     expect(appStore.getState().searchTrigger).toMatchObject({ besideId: 'practice-1' });
     expect(pushReadingBack).toHaveBeenCalledExactlyOnceWith(
       { tabId: 'practice-1', blockId: 'decision-1', articleId: '', label: 'Cass. civ., sez. III, n. 99999/2024' },
@@ -117,7 +122,7 @@ describe('DecisionReadingSurface', () => {
 
   it('without a host tab the norm opens by the ordinary search and no way back is recorded', () => {
     const { container } = render(<DecisionReadingSurface identity={IDENTITY} testo={TESTO} attributi={{}} />);
-    fireEvent.click(container.querySelector('.citation-hover')!);
+    fireEvent.click(container.querySelector('.citation-hover')!, { metaKey: true });
     expect(appStore.getState().searchTrigger).toMatchObject({ act_type: 'codice civile', article: '2043' });
     expect(appStore.getState().searchTrigger).not.toHaveProperty('besideId');
     expect(appStore.getState().readingBackStack).toEqual([]);
@@ -130,7 +135,7 @@ describe('DecisionReadingSurface', () => {
       <DecisionReadingSurface identity={IDENTITY} testo={TESTO} attributi={{}} onLeave={onLeave} citedNorms={{ holds: () => true, open }} />,
     );
     const link = container.querySelector<HTMLElement>('.citation-hover')!;
-    fireEvent.click(link);
+    fireEvent.click(link, { metaKey: true });
     expect(open).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ act_type: 'codice civile', article: '2043' }), link);
     expect(appStore.getState().searchTrigger).toBeNull();
     expect(onLeave).not.toHaveBeenCalled();
@@ -194,7 +199,7 @@ describe('DecisionReadingSurface — the decisions the text cites', () => {
     const { container } = render(
       <DecisionReadingSurface identity={IDENTITY} testo={CITING} attributi={{ sezione: '3' }} hostTabId="practice-1" hostBlockId="decision-1" />,
     );
-    fireEvent.click(container.querySelector('.decision-cite')!);
+    fireEvent.click(container.querySelector('.decision-cite')!, { metaKey: true });
     expect(pushReadingBack).toHaveBeenCalledExactlyOnceWith(
       { tabId: 'practice-1', blockId: 'decision-1', articleId: '', label: 'Cass. civ., sez. III, n. 99999/2024' },
     );
@@ -224,7 +229,7 @@ describe('DecisionReadingSurface — a Corte costituzionale decision cites its o
 
   it('a click opens the precedent beside the host', () => {
     const { container } = render(<DecisionReadingSurface identity={CC} testo={OWN} attributi={{}} hostTabId="practice-1" />);
-    fireEvent.click(container.querySelector('.decision-cite')!);
+    fireEvent.click(container.querySelector('.decision-cite')!, { metaKey: true });
     expect(openDecision).toHaveBeenCalledExactlyOnceWith({ corte: 'corte_costituzionale', numero: 207, anno: 2018 }, { fromLink: true, besideId: 'practice-1' });
   });
 
@@ -295,6 +300,90 @@ describe('DecisionReadingSurface — notes and highlights', () => {
     fireEvent.change(box, { target: { value: 'da verificare' } });
     fireEvent.click(screen.getByRole('button', { name: /Salva/ }));
     expect(addAnnotation).toHaveBeenCalledWith(KEY, '', 'da verificare', { anchorText: 'ricorso', startOffset: 3 });
+  });
+
+  // 12 Dec 2026 (the owners' walkthrough): the browser's selection is lost when the focus goes into the editor; the words stay
+  // marked through the custom highlight (root rule 23: no node of the text changes) until the note is saved.
+  it('keeps the words of a note being written marked in the text, and unmarks them once it is saved', async () => {
+    const g = globalThis as unknown as { CSS?: unknown; Highlight?: unknown };
+    const saved = { css: g.CSS, highlight: g.Highlight };
+    const registry = new Map<string, { ranges: Range[] }>();
+    g.CSS = { highlights: registry };
+    g.Highlight = class { ranges: Range[]; constructor(...ranges: Range[]) { this.ranges = ranges; } };
+    try {
+      const { container } = render(<DecisionReadingSurface identity={IDENTITY} testo={MOTIVAZIONE} attributi={{}} />);
+      const textBefore = container.textContent;
+      await selectText(container, 3, 10);
+      fireEvent.click(await screen.findByTitle('Aggiungi nota (N)'));
+      const box = await screen.findByRole('textbox');
+      await waitFor(() => expect(registry.get('vlx-composing')?.ranges.map(String)).toEqual(['ricorso']));
+      expect(container.textContent).toBe(textBefore);
+      fireEvent.change(box, { target: { value: 'da verificare' } });
+      fireEvent.click(screen.getByRole('button', { name: /Salva/ }));
+      await waitFor(() => expect(registry.has('vlx-composing')).toBe(false));
+    } finally {
+      g.CSS = saved.css;
+      g.Highlight = saved.highlight;
+    }
+  });
+
+  // A mark that outlives its editor reads as a selection nobody made: in the panel beside the text, a tab turned away takes it.
+  it('clears the mark of a note being written when its voice is closed, and paints it again when it opens (R6)', async () => {
+    const g = globalThis as unknown as { CSS?: unknown; Highlight?: unknown };
+    const saved = { css: g.CSS, highlight: g.Highlight };
+    const registry = new Map<string, { ranges: Range[] }>();
+    g.CSS = { escape: (v: string) => (saved.css as typeof CSS).escape(v), highlights: registry };
+    g.Highlight = class { ranges: Range[]; constructor(...ranges: Range[]) { this.ranges = ranges; } };
+    try {
+      const { container } = render(
+        <DecisionCardContext.Provider value={<p>Estremi della decisione</p>}>
+          <DecisionReadingSurface identity={IDENTITY} testo={MOTIVAZIONE} attributi={{}} />
+        </DecisionCardContext.Provider>,
+      );
+      await selectText(container, 3, 10);
+      fireEvent.click(await screen.findByTitle('Aggiungi nota (N)'));
+      const notesVoice = () => container.querySelector('[data-margin-voice="notes"] h3 button')!;
+      await waitFor(() => expect(notesVoice()).toHaveAttribute('aria-expanded', 'true'));
+      await waitFor(() => expect(registry.get('vlx-composing')?.ranges.map(String)).toEqual(['ricorso']));
+      fireEvent.click(notesVoice());
+      await waitFor(() => expect(registry.has('vlx-composing')).toBe(false));
+      fireEvent.click(notesVoice());
+      await waitFor(() => expect(registry.get('vlx-composing')?.ranges.map(String)).toEqual(['ricorso']));
+    } finally {
+      g.CSS = saved.css;
+      g.Highlight = saved.highlight;
+    }
+  });
+
+  it('draws «A margine» as voices, the same for every court: Estremi, Passaggi chiave, Le tue note, Glosse, Evidenziazioni (R6)', () => {
+    const { container } = render(
+      <DecisionCardContext.Provider value={<p>Estremi della decisione</p>}>
+        <DecisionReadingSurface identity={IDENTITY} testo={MOTIVAZIONE} attributi={{}} />
+      </DecisionCardContext.Provider>,
+    );
+    const ids = [...container.querySelectorAll('aside[data-spike-decpanel] [data-margin-voice]')].map((v) => v.getAttribute('data-margin-voice'));
+    expect(ids).toEqual(['card', 'passages', 'notes', 'glosses', 'highlights']);
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(screen.getByText('Estremi della decisione')).toBeInTheDocument();
+  });
+
+  it('the glosses\' voice is the discussion: opened it comes into view, closed it closes the discussion (R6)', async () => {
+    const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
+    try {
+      const { container } = render(
+        <DecisionCardContext.Provider value={<p>Estremi della decisione</p>}>
+          <DecisionReadingSurface identity={IDENTITY} testo={MOTIVAZIONE} attributi={{}} />
+        </DecisionCardContext.Provider>,
+      );
+      const voice = () => container.querySelector('[data-margin-voice="glosses"] h3 button')!;
+      fireEvent.click(voice());
+      await waitFor(() => expect(voice()).toHaveAttribute('aria-expanded', 'true'));
+      await waitFor(() => expect(scrolled.mock.contexts.some((el) => (el as Element).getAttribute('data-margin-voice') === 'glosses')).toBe(true));
+      fireEvent.click(voice());
+      await waitFor(() => expect(voice()).toHaveAttribute('aria-expanded', 'false'));
+    } finally {
+      scrolled.mockRestore();
+    }
   });
 
   it('draws the sign on an annotated paragraph and its popover lists the notes and highlights', async () => {
@@ -585,7 +674,7 @@ describe('DecisionReadingSurface — the key passages', () => {
     const { container } = mount(testo);
     const link = container.querySelector<HTMLElement>('[data-key-passage] .citation-hover')!;
     expect(link).not.toBeNull();
-    await act(async () => { fireEvent.click(link); });
+    await act(async () => { fireEvent.click(link, { metaKey: true }); });
     expect(screen.queryByRole('dialog', { name: /evidenziato automaticamente/ })).toBeNull();
   });
 
@@ -596,5 +685,98 @@ describe('DecisionReadingSurface — the key passages', () => {
     unmount();
     const council = mount(WITH_PASSAGES, { corte: 'consiglio_di_stato', numero: 1, anno: 2024, provvedimento: 'sentenza' } as DecisionIdentity);
     expect(council.container.querySelector('[data-key-passage]')).toBeNull();
+  });
+});
+
+describe('DecisionReadingSurface — «A margine» closed and opened (Guglielmo, 17/12)', () => {
+  const MOTIVAZIONE = { motivazione: 'Il ricorso è fondato.' };
+  const surface = () => render(
+    <DecisionCardContext.Provider value={<p>Estremi della decisione</p>}>
+      <DecisionReadingSurface identity={IDENTITY} testo={MOTIVAZIONE} attributi={{}} />
+    </DecisionCardContext.Provider>,
+  );
+  const column = (container: HTMLElement) => container.querySelector<HTMLElement>('aside[data-spike-decpanel]')!;
+  const toggle = () => screen.getByRole('button', { name: 'A margine della decisione' });
+
+  afterEach(() => {
+    wideness.value = false;
+    act(() => {
+      window.localStorage.removeItem('lexcraft:a-margine-chiuso');
+      _resetPanelClosedForTests();
+    });
+  });
+
+  it('in a narrow window the column starts closed, never over the text; its button opens it; ⌘. stays the article\'s', () => {
+    const { container } = surface();
+    expect(column(container)).not.toBeVisible();
+    expect(toggle()).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(toggle());
+    expect(column(container)).toBeVisible();
+    // The narrow column is this reader's own: ⌘. is left to the one switch of the margins beside a text.
+    const key = new KeyboardEvent('keydown', { key: '.', metaKey: true, cancelable: true });
+    act(() => { window.dispatchEvent(key); });
+    expect(key.defaultPrevented).toBe(false);
+    expect(column(container)).toBeVisible();
+    fireEvent.click(toggle());
+    expect(column(container)).not.toBeVisible();
+    // The narrow window's own: nothing remembered for the other readers.
+    expect(window.localStorage.getItem('lexcraft:a-margine-chiuso')).toBeNull();
+  });
+
+  it('a note asked for from the text opens the column it is written in', async () => {
+    const { container } = surface();
+    await selectText(container, 3, 10);
+    fireEvent.click(await screen.findByTitle('Aggiungi nota (N)'));
+    await waitFor(() => expect(column(container)).toBeVisible());
+  });
+
+  it('a gloss asked for while the discussion is open, its column closed, opens the column', async () => {
+    const { container } = surface();
+    fireEvent.click(toggle());
+    fireEvent.click(container.querySelector('[data-margin-voice="glosses"] h3 button')!);
+    fireEvent.click(toggle());
+    expect(column(container)).not.toBeVisible();
+    await selectText(container, 3, 10);
+    fireEvent.click(await screen.findByRole('button', { name: 'Discuti con i colleghi' }));
+    await waitFor(() => expect(column(container)).toBeVisible());
+  });
+
+  it('«Crea scheda» opens a new card with the words and this decision (T212)', async () => {
+    const { container } = surface();
+    await selectText(container, 3, 10);
+    fireEvent.click(await screen.findByRole('button', { name: 'Crea scheda' }));
+    expect(await screen.findByRole('dialog', { name: 'Nuova scheda' })).toBeInTheDocument();
+    expect((screen.getByLabelText('Risposta') as HTMLTextAreaElement).value).not.toBe('');
+    expect(screen.getByRole('button', { name: /^Togli la sentenza (Cass\.|Corte|Cons\.|TAR|Trib\.)/ })).toBeInTheDocument();
+  });
+
+  it('«Condividi il passaggio» opens the short composer of the glosses, in their column (T212)', async () => {
+    const { container } = surface();
+    await selectText(container, 3, 10);
+    fireEvent.click(await screen.findByRole('button', { name: 'Condividi il passaggio' }));
+    await waitFor(() => expect(column(container)).toBeVisible());
+    expect(await screen.findByRole('group', { name: 'Che cos’è questo passaggio' })).toBeInTheDocument();
+  });
+
+  it('closed with ⌘. while the focus is inside, the focus goes to its switch', () => {
+    wideness.value = true;
+    const { container } = surface();
+    const inside = column(container).querySelector<HTMLElement>('button')!;
+    inside.focus();
+    fireEvent.keyDown(window, { key: '.', metaKey: true });
+    expect(column(container)).not.toBeVisible();
+    expect(toggle()).toHaveFocus();
+  });
+
+  it('beside the text it is the one switch of every margin, remembered; the text alone takes the room', () => {
+    wideness.value = true;
+    const { container } = surface();
+    expect(column(container)).toBeVisible();
+    fireEvent.click(toggle());
+    expect(column(container)).not.toBeVisible();
+    expect(container.querySelector('[data-spike-decreader]')).toHaveAttribute('data-margin-closed');
+    expect(window.localStorage.getItem('lexcraft:a-margine-chiuso')).toBe('1');
+    fireEvent.click(toggle());
+    expect(column(container)).toBeVisible();
   });
 });

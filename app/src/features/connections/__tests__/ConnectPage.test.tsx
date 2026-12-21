@@ -17,7 +17,7 @@ const REQUEST = {
   id: 'req-1',
   client: { name: 'Claude Code', redirectHost: '127.0.0.1', registeredAutomatically: true },
   scopes: [
-    { scope: 'dossier:read', label: 'Leggere le tue pratiche: i nomi, le norme che contengono, le istruzioni che scrivi per l’IA e i nomi dei file degli atti' },
+    { scope: 'dossier:read', label: 'Leggere i tuoi dossier di studio: i nomi e le norme e le sentenze che contengono' },
     { scope: 'dossier:write', label: 'Creare dossier e aggiungervi norme (non può modificare né cancellare nulla)' },
   ],
   deletion: { label: 'Eliminare dossier, voci e schede (finiscono nel cestino per 30 giorni; ogni eliminazione ti chiede conferma)' },
@@ -110,10 +110,10 @@ describe('ConnectPage', () => {
       getRequest.mockResolvedValue(DESKTOP);
       renderAt('/connect?request=req-1');
       expect(await screen.findByRole('heading', { name: 'Collega questo computer a LexCraft' })).toBeInTheDocument();
-      expect(screen.getByText('LexCraft — MacBook (macOS 27.2)')).toBeInTheDocument();
+      expect(screen.getByRole('textbox', { name: 'Nome di questo computer' })).toHaveValue('LexCraft — MacBook (macOS 27.2)');
       expect(screen.getByText(/Cercare e leggere le fonti pubbliche/)).toBeInTheDocument();
       expect(screen.getByText('Le parole che cerchi escono dal computer verso LexCraft, come sul web; i dati delle pratiche non escono mai.')).toBeInTheDocument();
-      expect(screen.getByText(/Il nome del computer lo ha scelto l’app\. Vai avanti solo se hai appena premuto «Collega» nell’app\./)).toBeInTheDocument();
+      expect(screen.getByText(/Vai avanti solo se hai appena premuto «Collega» nell’app\./)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Collega' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Annulla' })).toBeInTheDocument();
       // None of the AI application's page: no deletion box, no «Autorizza»/«Rifiuta», no «non verificata», no personal-data warning.
@@ -132,6 +132,25 @@ describe('ConnectPage', () => {
       expect(decide).toHaveBeenCalledWith('req-1', true, false);
     });
 
+    it('sends the name the lawyer gave the computer, trimmed (G-679, D5)', async () => {
+      getRequest.mockResolvedValue(DESKTOP);
+      decide.mockResolvedValue({ redirectTo: 'http://127.0.0.1:33418/callback?code=abc&state=s' });
+      renderAt('/connect?request=req-1');
+      const field = await screen.findByRole('textbox', { name: 'Nome di questo computer' });
+      fireEvent.change(field, { target: { value: '  Portatile studio  ' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Collega' }));
+      await waitFor(() => expect(decide).toHaveBeenCalledWith('req-1', true, false, 'Portatile studio'));
+    });
+
+    it('an untouched or blank name is not sent', async () => {
+      getRequest.mockResolvedValue(DESKTOP);
+      decide.mockResolvedValue({ redirectTo: 'http://127.0.0.1:33418/callback?code=abc&state=s' });
+      renderAt('/connect?request=req-1');
+      fireEvent.change(await screen.findByRole('textbox', { name: 'Nome di questo computer' }), { target: { value: '   ' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Collega' }));
+      await waitFor(() => expect(decide).toHaveBeenCalledWith('req-1', true, false));
+    });
+
     it('«Annulla» refuses and still sends the browser back, with the refusal', async () => {
       getRequest.mockResolvedValue(DESKTOP);
       decide.mockResolvedValue({ redirectTo: 'http://127.0.0.1:33418/callback?error=access_denied' });
@@ -144,7 +163,8 @@ describe('ConnectPage', () => {
     it('draws a name built as markup as plain text', async () => {
       getRequest.mockResolvedValue({ ...DESKTOP, client: { ...DESKTOP.client, name: '<img src=x onerror=alert(1)>Mac' } });
       const { container } = renderAt('/connect?request=req-1');
-      expect(await screen.findByText('<img src=x onerror=alert(1)>Mac')).toBeInTheDocument();
+      // The name is the field's value: text, never markup.
+      expect(await screen.findByRole('textbox', { name: 'Nome di questo computer' })).toHaveValue('<img src=x onerror=alert(1)>Mac');
       expect(container.querySelector('img')).toBeNull();
     });
   });

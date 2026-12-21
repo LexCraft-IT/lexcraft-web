@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 // ---- mocks (hoisted) ----
@@ -37,6 +37,11 @@ vi.mock('../../../pageCode', async (importOriginal) => ({
 
 import { Sidebar } from '../Sidebar';
 import { coursesSwitchStore } from '../../features/studia/corsi/coursesSwitch';
+import { tracesSwitchStore } from '../../features/studia/tracce/tracesSwitch';
+
+// The desktop app: Work's entries, «Pratiche» among them, are the app's (G-775); Learn's are the web's (G-776).
+const here = vi.hoisted(() => ({ inApp: true }));
+vi.mock('../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => here.inApp, useDesktopAppAnswer: () => here.inApp, desktopAppAnswer: () => Promise.resolve(here.inApp), _resetInDesktopAppForTests: () => {} }));
 
 function renderSidebar(path = '/labs') {
   return render(
@@ -64,6 +69,7 @@ function navHrefs(): string[] {
 }
 
 beforeEach(() => {
+  here.inApp = true;
   isMerltEnabledMock.mockReturnValue(true);
   account.devMode = false;
   prepared.paths = [];
@@ -112,20 +118,27 @@ describe('Sidebar — the phone\'s drawer (LC98)', () => {
 });
 
 describe('Sidebar navigation (MERL-T single entry)', () => {
+  // Academia is the web's: the desktop app is Work alone (G-788).
+  beforeEach(() => {
+    here.inApp = false;
+  });
+
   it('development mode on → Academia holds "Assistente" (hub) plus "Grafo" (the deliberation surface)', () => {
     // Slice 3 D1 had a single entry; Slice 4 Decision A (absorb) made /labs/grafo
     // the Q&A surface and points the sidebar at it too, the hub stays /labs.
     account.devMode = true;
     renderSidebar();
     const hrefs = navHrefs();
-    expect(hrefs).toEqual(['/', '/labs', '/labs/grafo']);
+    expect(hrefs).toEqual(['/labs', '/labs/grafo']);
     // exactly one hub entry
     expect(hrefs.filter((h) => h === '/labs')).toHaveLength(1);
   });
 
   it('development mode off → no MERL-T entry at all, flag on or not', () => {
+    // In the app, Work's entries with the practices first (G-789).
+    here.inApp = true;
     renderSidebar('/');
-    expect(navHrefs()).toEqual(['/', '/work/scadenziario', '/pratiche']);
+    expect(navHrefs()).toEqual(['/pratiche', '/documents', '/', '/work/scadenziario']);
   });
 
   it('flag off → no MERL-T entry at all, even in the development mode', () => {
@@ -133,13 +146,17 @@ describe('Sidebar navigation (MERL-T single entry)', () => {
     isMerltEnabledMock.mockReturnValue(false);
     renderSidebar();
     const hrefs = navHrefs();
-    expect(hrefs).toEqual(['/']);
+    expect(hrefs).toEqual([]);
     expect(hrefs.some((h) => h.startsWith('/labs'))).toBe(false);
   });
 });
 
 // «Percorsi», second in «Studia», behind the switch `lingo_courses` (courses spec §6.1, §10.10).
 describe('Sidebar — Gymnasium\'s «Percorsi»', () => {
+  // Learn is the web's (G-776).
+  beforeEach(() => {
+    here.inApp = false;
+  });
   afterEach(() => coursesSwitchStore.setState({ state: 'unknown' }));
   const studia = () => navHrefs().filter((h) => h.startsWith('/learn') || h === '/pratiche');
 
@@ -147,7 +164,7 @@ describe('Sidebar — Gymnasium\'s «Percorsi»', () => {
     for (const state of ['unknown', 'off'] as const) {
       coursesSwitchStore.setState({ state });
       const { unmount } = renderSidebar('/learn/ripasso');
-      expect(studia()).toEqual(['/learn/attivita/scadenziario', '/pratiche', '/learn/ripasso', '/learn/progressi', '/learn/schede']);
+      expect(studia()).toEqual(['/learn/attivita/scadenziario', '/pratiche', '/learn/ripasso', '/learn/progressi', '/learn/comunita', '/learn/schede']);
       unmount();
     }
   });
@@ -155,7 +172,15 @@ describe('Sidebar — Gymnasium\'s «Percorsi»', () => {
   it('comes after Oggi, before Progressi, once the switch is on', () => {
     coursesSwitchStore.setState({ state: 'on' });
     renderSidebar('/learn/ripasso');
-    expect(studia()).toEqual(['/learn/attivita/scadenziario', '/pratiche', '/learn/ripasso', '/learn/percorsi', '/learn/progressi', '/learn/schede']);
+    expect(studia()).toEqual(['/learn/attivita/scadenziario', '/pratiche', '/learn/ripasso', '/learn/percorsi', '/learn/progressi', '/learn/comunita', '/learn/schede']);
     expect(screen.getByRole('link', { name: 'Percorsi' })).toBeInTheDocument();
+  });
+
+  it('draws the exam traces only while their own switch is on', () => {
+    tracesSwitchStore.setState({ state: 'on' });
+    renderSidebar('/learn/ripasso');
+    expect(studia()).toEqual(['/learn/attivita/scadenziario', '/pratiche', '/learn/ripasso', '/learn/tracce', '/learn/progressi', '/learn/comunita', '/learn/schede']);
+    act(() => tracesSwitchStore.setState({ state: 'unknown' }));
+    expect(studia()).not.toContain('/learn/tracce');
   });
 });

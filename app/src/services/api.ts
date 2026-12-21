@@ -5,7 +5,7 @@ import axios from 'axios';
 import type { AxiosInstance, AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { forgetSession } from './authService';
 import { stashReturnTo } from '../utils/returnTo';
-import { forgetUserData } from './sessionEnd';
+import { browserOwner, forgetUserData } from './sessionEnd';
 
 // API base URL - uses relative path to leverage Vite proxy in development
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
@@ -35,18 +35,33 @@ const apiClient: AxiosInstance = axios.create({
 
 /**
  * The requests whose 401 is not the end of a session: the sign-in and the sign-up (their 401 answers the credentials
- * and goes to the form as it is, LC14), and `/auth/me` at start (a 401 there only says «not signed in»).
+ * and goes to the form as it is, LC14), `/auth/me` at start (a 401 there only says «not signed in»), and
+ * `/local/online`, the question whether the page runs in the desktop app, which the web online answers 401 to a reader
+ * with no account (the norms read without signing in, G-774): a question about the place, never about the session.
  */
-const NOT_A_SESSION_END = ['/auth/login', '/auth/register', '/auth/me'];
+const NOT_A_SESSION_END = [
+  '/auth/login',
+  '/auth/register',
+  '/auth/me',
+  // The self-service links' pages are public: no session to end there.
+  '/auth/verify-email',
+  '/auth/resend-verification',
+  '/auth/forgot-password',
+  '/auth/reset-password',
+  // The question where the page runs: the web answers it 401 to a reader with no account (G-774).
+  '/local/online',
+];
 
 /**
  * The session is over (a 401): everything of the person goes, and the sign-in page opens, which brings the reader
  * back here.
  */
 export function handleUnauthenticated(): void {
+  // Whose page this is, read before the mark goes: only they are brought back to it (G-678 §6 #15).
+  const owner = browserOwner();
   forgetUserData();
   forgetSession();
-  stashReturnTo(`${window.location.pathname}${window.location.search}${window.location.hash}`);
+  stashReturnTo(`${window.location.pathname}${window.location.search}${window.location.hash}`, owner);
   window.location.href = '/login';
 }
 
@@ -66,6 +81,33 @@ export function isOnlineSection(error: unknown): boolean {
 
 /** What the desktop app says, quietly, where an online section would be. */
 export const ONLINE_SECTION_NOTE = 'Le glosse della comunità si leggono sul web di LexCraft.';
+
+/**
+ * What the desktop app says, quietly, in place of each of the other online-only sections (G-677): one sentence per
+ * section, no link (the local server never tells the page the online address, contract §7.3, and an outside link would
+ * open inside the app's window). The glosse's own sentence is `ONLINE_SECTION_NOTE`.
+ */
+export const ONLINE_SECTION_NOTES = {
+  forum: 'I dossier pubblici si leggono sul web di LexCraft.',
+  community: 'La Community si legge sul web di LexCraft.',
+  moderation: 'La moderazione del Forum si fa sul web di LexCraft.',
+  /** Under a discussion the app reads: replying, voting and reporting are online-only. */
+  communityWrite: 'Rispondere, votare e segnalare si fa sul web di LexCraft.',
+  learn: 'Learn si usa sul web di LexCraft.',
+  connectApp: 'Collegare un’app AI si fa sul web di LexCraft.',
+  merlt: 'I dati di MERL-T si gestiscono sul web di LexCraft.',
+} as const;
+
+/** The norms read without signing in (G-774): the limit reached, and the invitation to sign in. */
+export const ANONYMOUS_LIMIT_WORDS = {
+  reached: 'Hai letto molte norme senza accedere: senza un account se ne leggono fino a 60 ogni 10 minuti e 300 al giorno. Accedi per continuare.',
+  invite: 'Con un account leggi senza questo limite, e hai le sentenze, le note e i dossier di studio.',
+} as const;
+
+/** Whether an answer is the limit of the norms read without signing in (429 `anonymous_limit`). */
+export function isAnonymousLimit(status: number, body: unknown): boolean {
+  return status === 429 && (body as { code?: unknown } | null)?.code === 'anonymous_limit';
+}
 
 /** The plain words a reader gets when the server could not be reached. */
 export const CONNECTION_FAILED_MESSAGE = 'Connessione al server non riuscita. La sessione resta aperta: riprova tra poco.';

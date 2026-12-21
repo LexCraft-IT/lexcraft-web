@@ -11,6 +11,10 @@ import { SECTION_HOME_CODE } from './sections';
 import { HOLD_MAX } from './sectionTransition';
 import { plannerStore } from '../../components/features/planner/plannerStore';
 
+// The web: the switcher exists only there. The desktop app is Work alone, with no switcher (G-788); on the web the
+// sections are the Forum and Learn (T200: no «Ricerca» in Work's place), with no Agenda and no tasks' count of Work's.
+vi.mock('../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => false, useDesktopAppAnswer: () => false, desktopAppAnswer: () => Promise.resolve(false), _resetInDesktopAppForTests: () => {} }));
+
 function Where() {
   return <span data-testid="where">{useLocation().pathname}</span>;
 }
@@ -44,9 +48,8 @@ describe('SectionSwitcher (spec S3)', () => {
     fireEvent.click(trigger());
     const items = screen.getAllByRole('menuitemradio');
     expect(items.map((i) => i.textContent)).toEqual([
-      'WorkPratiche di lavoro e strumenti per la professione',
-      'LearnSchede, ripasso, esami e concorsi',
       'ForumDossier pubblici e community',
+      'LearnSchede, ripasso, esami e concorsi',
     ]);
     expect(items[0]).toHaveAttribute('aria-checked', 'true');
     expect(items[1]).toHaveAttribute('aria-checked', 'false');
@@ -78,9 +81,9 @@ describe('SectionSwitcher (spec S3)', () => {
     renderSwitcher();
     fireEvent.keyDown(trigger(), { key: 'ArrowUp' });
     const menu = screen.getByRole('menu');
-    expect(screen.getByRole('menuitemradio', { name: /Forum/ })).toHaveFocus();
+    expect(screen.getByRole('menuitemradio', { name: /Learn/ })).toHaveFocus();
     fireEvent.keyDown(menu, { key: 'Home' });
-    expect(screen.getByRole('menuitemradio', { name: /Work/ })).toHaveFocus();
+    expect(screen.getByRole('menuitemradio', { name: /Forum/ })).toHaveFocus();
     fireEvent.keyDown(menu, { key: 'ArrowDown' });
     expect(screen.getByRole('menuitemradio', { name: /Learn/ })).toHaveFocus();
     fireEvent.keyDown(menu, { key: 'Escape' });
@@ -120,8 +123,8 @@ describe('SectionSwitcher (spec S3)', () => {
   });
 
   it('says the Forum has news outside it: a dot on the icon, the count on its entry (S5)', () => {
-    renderSwitcher('/', 3);
-    expect(trigger()).toHaveAccessibleName('Sezione: Work, cambia sezione, nuove attività nel Forum');
+    renderSwitcher('/learn/ripasso', 3);
+    expect(trigger()).toHaveAccessibleName('Sezione: Learn, cambia sezione, nuove attività nel Forum');
     expect(screen.getByTestId('forum-dot')).toBeInTheDocument();
     fireEvent.click(trigger());
     expect(screen.getByRole('menuitemradio', { name: /Forum.*3 notifiche/ })).toBeInTheDocument();
@@ -151,15 +154,14 @@ describe('SectionSwitcher (spec S3)', () => {
         <main>
           <Routes>
             <Route path="/learn/ripasso" element={<h1 data-section-title="gymnasium" tabIndex={-1}>Gymnasium: la tua palestra giuridica</h1>} />
-            {/* Opus's home is the planner's «Oggi». */}
-            <Route path="/work/scadenziario" element={<h1 data-section-title="opus" tabIndex={-1}>Opus: la tua officina giuridica</h1>} />
+            <Route path="/forum" element={<h1 data-section-title="forum" tabIndex={-1}>Dossier pubblici</h1>} />
           </Routes>
         </main>
       </MemoryRouter>,
     );
     fireEvent.click(trigger(), { detail: 1 });
-    fireEvent.click(screen.getByRole('menuitemradio', { name: /Work/ }), { detail: 1 });
-    const heading = await screen.findByRole('heading', { name: 'Opus: la tua officina giuridica' });
+    fireEvent.click(screen.getByRole('menuitemradio', { name: /Forum/ }), { detail: 1 });
+    const heading = await screen.findByRole('heading', { name: 'Dossier pubblici' });
     await waitFor(() => expect(heading).toHaveFocus());
   });
 
@@ -221,13 +223,16 @@ describe('SectionSwitcher (spec S3)', () => {
     expect(mark).toHaveClass('transition-colors', 'duration-200', 'motion-reduce:transition-none');
   });
 
-  it("counts Opus's tasks for today on its entry, with no dot (planner)", () => {
+  it("counts none of Work's tasks, whatever Work's count, and draws no dot (planner)", () => {
+    // Work's Agenda and its count are the app's, which has no switcher (G-788): on the web no entry carries them. This
+    // stood as «counts Opus's tasks for today on its entry», then «counts no tasks on «Ricerca»'s entry» (until T200).
     plannerStore.setState({ todayCount: { work: 2, learn: 1, forum: 0 } });
     try {
       renderSwitcher('/forum');
       expect(screen.queryByTestId('forum-dot')).toBeNull();
       fireEvent.click(trigger());
-      expect(screen.getByRole('menuitemradio', { name: /Work.*2 compiti per oggi o scaduti/ })).toBeInTheDocument();
+      expect(screen.getByRole('menuitemradio', { name: /^Forum/ })).not.toHaveAccessibleName(/compit/);
+      expect(screen.getAllByRole('menuitemradio')).toHaveLength(2);
       // Learn's own tasks on Learn's entry (LC130).
       expect(screen.getByRole('menuitemradio', { name: /Learn.*1 compito per oggi o scaduto/ })).toBeInTheDocument();
     } finally {
@@ -282,23 +287,24 @@ describe('SectionSwitcher (spec S3)', () => {
     });
 
     it('works from the keyboard: arrows open and move, Home and End, Enter chooses, Esc and Tab close', () => {
+      account.devMode = true;
       renderSplit('/pratiche');
       fireEvent.keyDown(arrow(), { key: 'ArrowDown' });
       const menu = screen.getByRole('menu');
       expect(arrow()).toHaveAttribute('aria-expanded', 'true');
-      expect(screen.getByRole('menuitemradio', { name: /Work/ })).toHaveFocus();
+      expect(screen.getByRole('menuitemradio', { name: /Forum/ })).toHaveFocus();
       fireEvent.keyDown(menu, { key: 'End' });
-      expect(screen.getByRole('menuitemradio', { name: /Forum/ })).toHaveFocus();
+      expect(screen.getByRole('menuitemradio', { name: /Labs/ })).toHaveFocus();
       fireEvent.keyDown(menu, { key: 'Home' });
-      expect(screen.getByRole('menuitemradio', { name: /Work/ })).toHaveFocus();
-      fireEvent.keyDown(menu, { key: 'ArrowUp' });
       expect(screen.getByRole('menuitemradio', { name: /Forum/ })).toHaveFocus();
+      fireEvent.keyDown(menu, { key: 'ArrowUp' });
+      expect(screen.getByRole('menuitemradio', { name: /Labs/ })).toHaveFocus();
       fireEvent.keyDown(menu, { key: 'Escape' });
       expect(screen.queryByRole('menu')).toBeNull();
       expect(arrow()).toHaveFocus();
 
       fireEvent.keyDown(arrow(), { key: 'ArrowUp' });
-      expect(screen.getByRole('menuitemradio', { name: /Forum/ })).toHaveFocus();
+      expect(screen.getByRole('menuitemradio', { name: /Labs/ })).toHaveFocus();
       fireEvent.keyDown(screen.getByRole('menu'), { key: 'Tab' });
       expect(screen.queryByRole('menu')).toBeNull();
 
@@ -323,16 +329,16 @@ describe('SectionSwitcher (spec S3)', () => {
         renderSplit('/pratiche');
         fireEvent.click(arrow());
         expect(screen.getAllByTestId('section-check')).toHaveLength(1);
-        fireEvent.click(screen.getByRole('menuitemradio', { name: /Forum/ }), { detail: 1 });
+        fireEvent.click(screen.getByRole('menuitemradio', { name: /Learn/ }), { detail: 1 });
         // Chosen: the check is there, nothing more can be chosen, the arrow says the menu is going.
-        expect(screen.getByRole('menuitemradio', { name: /Forum/ })).toHaveAttribute('aria-checked', 'true');
-        expect(screen.getByRole('menuitemradio', { name: /Work/ })).toHaveAttribute('aria-checked', 'false');
+        expect(screen.getByRole('menuitemradio', { name: /Learn/ })).toHaveAttribute('aria-checked', 'true');
+        expect(screen.getByRole('menuitemradio', { name: /Forum/ })).toHaveAttribute('aria-checked', 'false');
         expect(arrow()).toHaveAttribute('aria-expanded', 'false');
         // Nothing more can be chosen in it while it goes.
-        fireEvent.click(screen.getByRole('menuitemradio', { name: /Learn/ }), { detail: 1 });
-        expect(screen.getByTestId('where')).toHaveTextContent('/forum');
+        fireEvent.click(screen.getByRole('menuitemradio', { name: /Forum/ }), { detail: 1 });
+        expect(screen.getByTestId('where')).toHaveTextContent('/learn/ripasso');
         await waitFor(() => expect(screen.queryByRole('menu')).toBeNull(), { timeout: 2000 });
-        expect(goHome()).toHaveAccessibleName('Vai a Forum: Dossier pubblici');
+        expect(goHome()).toHaveAccessibleName('Vai a Learn: Oggi');
       } finally {
         delete (Element.prototype as Partial<Element>).animate;
       }
@@ -369,7 +375,7 @@ describe('SectionSwitcher (spec S3)', () => {
         expect(reverse).toHaveBeenCalledOnce();
         expect(animate.mock.calls.length).toBe(unrolls);
         expect(arrow()).toHaveAttribute('aria-expanded', 'true');
-        expect(screen.getByRole('menuitemradio', { name: /Work/ })).toHaveFocus();
+        expect(screen.getByRole('menuitemradio', { name: /Forum/ })).toHaveFocus();
       } finally {
         delete (Element.prototype as Partial<Element>).animate;
       }
@@ -430,7 +436,7 @@ describe('SectionSwitcher (spec S3)', () => {
       renderSplit('/pratiche', { inDrawer: true });
       fireEvent.click(arrow());
       expect(screen.getByRole('menu')).toHaveClass('w-[calc(100%-12px)]', 'left-1.5');
-      expect(screen.getByRole('menuitemradio', { name: /Work/ })).toHaveClass('min-h-14');
+      expect(screen.getByRole('menuitemradio', { name: /Learn/ })).toHaveClass('min-h-14');
     });
   });
 });

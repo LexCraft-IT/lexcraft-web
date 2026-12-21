@@ -1,9 +1,9 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The real reader on the «lettura pulita»: the windows beside share one panel, drawn by the active window's article.
-vi.mock('../../../hooks/useIsDesktop', () => ({ useIsDesktop: () => true, isDesktopViewport: () => true }));
+vi.mock('../../../hooks/useIsDesktop', () => ({ useIsDesktop: () => true, isDesktopViewport: () => true, useMediaQuery: () => true }));
 vi.mock('../../../spike/variante', async (importOriginal) => ({ ...(await importOriginal<object>()), useVariante: () => 'b' }));
 vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ isAdmin: false }) }));
 vi.mock('../../../services/legalFetch', () => ({ legalFetch: vi.fn() }));
@@ -30,7 +30,13 @@ vi.mock('../decisions/DecisionEntryView', () => ({ DecisionEntryView: () => <div
 vi.mock('../decisions/DecisionSearchTabView', () => ({ DecisionSearchTabView: () => <div /> }));
 vi.mock('../workspace/LazyStudyMode', () => ({ LazyStudyMode: () => null }));
 vi.mock('../search/CaseLawSection', () => ({
-  CaseLawSection: ({ norma }: { norma: { numero_articolo: string } }) => <div data-testid="caselaw" data-article={norma.numero_articolo} />,
+  CaseLawSection: ({ norma }: { norma: { numero_articolo: string } }) => <div data-testid="caselaw-index" data-article={norma.numero_articolo} />,
+}));
+// The voice's first three (the whole index opens in the window, in the text's place).
+vi.mock('../search/caseLaw/CaseLawPreview', () => ({
+  CaseLawPreview: ({ norma, onOpenAll }: { norma: { numero_articolo: string }; onOpenAll: () => void }) => (
+    <div data-testid="caselaw" data-article={norma.numero_articolo}><button type="button" data-voice-action="" onClick={onOpenAll}>Tutte le 3</button></div>
+  ),
 }));
 
 import { appStore } from '../../../store/useAppStore';
@@ -38,6 +44,7 @@ import { L24, article } from '../../../utils/__fixtures__/savedWorkspaces';
 import { besideRefFor, practiceArticleKey } from '../../../utils/practice';
 import { ReadingRow } from './ReadingRow';
 import { openPracticeWindow } from './practiceSwitch';
+import { _resetPanelClosedForTests } from '../../../spike/variante';
 
 const s = () => appStore.getState();
 const row = () => (
@@ -61,7 +68,8 @@ function setup() {
 }
 
 beforeEach(() => {
-  window.innerWidth = 1500;
+  // A row wide enough for the panel and two windows of their least (2 × 560 + 16 after a third for the panel).
+  window.innerWidth = 1800;
   appStore.setState({
     practices: [], activePracticeId: null, practiceRows: {}, pendingReveal: null,
     readingBackStack: [], windowFocusRequest: null, phoneReader: null, structureWindow: { blockId: null },
@@ -72,7 +80,7 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('«Apri accanto»: one panel for the windows beside (ramo banco)', () => {
-  it('draws one panel with the five tabs, after the windows, and none inside them', () => {
+  it('draws one panel with the margin\'s voices, after the windows, and none inside them', () => {
     setup();
     render(row());
     expect(windows()).toHaveLength(2);
@@ -80,11 +88,15 @@ describe('«Apri accanto»: one panel for the windows beside (ramo banco)', () =
     expect(panels).toHaveLength(1);
     expect(panel()).toContainElement(panels[0] as HTMLElement);
     for (const win of windows()) expect(win.querySelector('[data-panel]')).toBeNull();
-    const tabs = within(panel()).getAllByRole('tab').map((t) => t.textContent);
-    expect(tabs).toEqual(expect.arrayContaining(['Giurisprudenza', 'Note', 'Vigenza', 'Schede']));
-    // The case law and the official source are the panel's: nothing under the windows' texts.
+    // «A margine» is a column of voices, each a heading with its toggle (R4): no tabs.
+    expect(within(panel()).queryByRole('tab')).toBeNull();
+    const voices = within(panel()).getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
+    expect(voices).toEqual(expect.arrayContaining(['Giurisprudenza', 'Le tue note0', 'Schede di studio', 'Vigenza']));
+    // The case law's first three and the official source are the panel's: nothing under the windows' texts; the whole
+    // index waits in the window, hidden, for «Tutte le N».
     for (const win of windows()) {
       expect(within(win).queryByTestId('caselaw')).toBeNull();
+      expect(within(win).getByTestId('caselaw-index')).not.toBeVisible();
       expect(within(win).queryByText('Visualizza fonte ufficiale')).toBeNull();
     }
   });
@@ -136,6 +148,18 @@ describe('«Apri accanto»: one panel for the windows beside (ramo banco)', () =
     expect(within(panel()).getByTestId('caselaw')).toHaveAttribute('data-article', '5');
   });
 
+  it('two windows on a laptop (a 1200 px row): no panel rather than a row that scrolls sideways (12/12)', () => {
+    window.innerWidth = 1200;
+    setup();
+    render(row());
+    expect(windows()).toHaveLength(2);
+    expect(screen.queryByTestId('reading-row-panel')).toBeNull();
+    // one window left: the panel is back
+    fireEvent.click(within(windows()[1]).getByRole('button', { name: /^Chiudi la finestra/ }));
+    expect(windows()).toHaveLength(1);
+    expect(panel()).toBeInTheDocument();
+  });
+
   it('too narrow for even one window and the panel: no panel, the windows share the row', () => {
     window.innerWidth = 800;
     setup();
@@ -163,5 +187,89 @@ describe('«Apri accanto»: one panel for the windows beside (ramo banco)', () =
     expect(screen.getByTestId('reading-row')).toContainElement(panels[0] as HTMLElement);
     expect(panel()).toContainElement(panels[0] as HTMLElement);
     Reflect.deleteProperty(document, 'startViewTransition');
+  });
+
+  it('«A margine» in a window hides the shared panel, its room to the windows, what it holds kept; ⌘. too; remembered (17/12)', () => {
+    setup();
+    render(row());
+    const toggles = () => windows().map((w) => within(w).queryByRole('button', { name: 'A margine' }));
+    expect(toggles().every(Boolean)).toBe(true);
+    const widthOf = (el: HTMLElement) => parseFloat(el.style.width);
+    const before = windows().map((w) => widthOf(w.closest<HTMLElement>('[style*="width"]') ?? w));
+    expect(panel()).toBeVisible();
+    fireEvent.click(toggles()[0]!);
+    expect(panel()).not.toBeVisible();
+    // Still there, its voices with it: a note being written in it is not lost.
+    expect(panel().querySelector('[data-panel]')).not.toBeNull();
+    for (const t of toggles()) expect(t).toHaveAttribute('aria-pressed', 'false');
+    const after = windows().map((w) => widthOf(w.closest<HTMLElement>('[style*="width"]') ?? w));
+    expect(before.every(Number.isFinite)).toBe(true);
+    expect(after[0]).toBeGreaterThan(before[0]);
+    expect(window.localStorage.getItem('lexcraft:a-margine-chiuso')).toBe('1');
+    // A page loaded again reads it.
+    act(() => _resetPanelClosedForTests());
+    expect(panel()).not.toBeVisible();
+    fireEvent.keyDown(window, { key: '.', metaKey: true });
+    expect(panel()).toBeVisible();
+    expect(window.localStorage.getItem('lexcraft:a-margine-chiuso')).toBeNull();
+  });
+
+  it('draws no «A margine» in the windows where the row has no room for the panel even open', () => {
+    window.innerWidth = 800;
+    setup();
+    render(row());
+    expect(windows().length).toBeGreaterThan(0);
+    for (const w of windows()) expect(within(w).queryByRole('button', { name: 'A margine' })).toBeNull();
+  });
+
+  it('«Tutte le N» opens the whole index in the window, in the text\'s place, and «Torna all\'articolo» brings the text back (17/12)', async () => {
+    setup();
+    render(row());
+    const active = windows()[1];
+    const text = () => active.querySelector<HTMLElement>('[data-reading-column]')!;
+    expect(text()).toBeVisible();
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Tutte le 3' }));
+    expect(text()).not.toBeVisible();
+    expect(within(active).getByTestId('caselaw-index')).toBeVisible();
+    expect(within(active).getByTestId('caselaw-index')).toHaveAttribute('data-article', '7');
+    // The narrow panel keeps its voice, saying where the index is: no index in it.
+    expect(within(panel()).queryByTestId('caselaw-index')).toBeNull();
+    expect(within(panel()).getByText('L’indice è aperto nella finestra, al posto del testo.')).toBeInTheDocument();
+    fireEvent.click(within(active).getByRole('button', { name: 'Torna all’articolo' }));
+    expect(text()).toBeVisible();
+    expect(within(active).getByTestId('caselaw-index')).not.toBeVisible();
+    // The focus goes back to the command that opened it, never the page.
+    await waitFor(() => expect(within(panel()).getByRole('button', { name: 'Tutte le 3' })).toHaveFocus());
+  });
+
+  it('a window opened again shows its text: the index in its place is not remembered', () => {
+    setup();
+    const first = render(row());
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Tutte le 3' }));
+    expect(windows()[1].querySelector<HTMLElement>('[data-reading-column]')).not.toBeVisible();
+    first.unmount();
+    render(row());
+    expect(windows()[1].querySelector<HTMLElement>('[data-reading-column]')).toBeVisible();
+  });
+
+  it('a note asked for from the margin while the index is in the window brings the text back, once', async () => {
+    const withNote = { ...withUrn('7'), article_text: 'Art. 7\n\nTesto 7. (1)\n\n------------\nAGGIORNAMENTO (1)\n Nota uno.\n' };
+    const { practiceId, actId } = s().addArticlesToPractice(null, L24, [withUrn('5'), withNote]);
+    for (const key of Object.keys(s().practiceRows)) s().setRowOpen(key, false);
+    for (const a of [withUrn('5'), withNote]) s().openBeside(practiceId, besideRefFor({ kind: 'article', actId, articleKey: practiceArticleKey(a) }));
+    render(row());
+    const active = windows()[1];
+    const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Tutte le 3' }));
+    expect(active.querySelector<HTMLElement>('[data-reading-column]')).not.toBeVisible();
+    fireEvent.click(within(panel()).getByTitle('Vai alla nota'));
+    await waitFor(() => expect(active.querySelector<HTMLElement>('[data-reading-column]')).toBeVisible());
+    await waitFor(() => expect(scrolled).toHaveBeenCalled());
+    // No loop: the frames stop.
+    const frame = vi.spyOn(window, 'requestAnimationFrame');
+    await new Promise((r) => setTimeout(r, 120));
+    const after = frame.mock.calls.length;
+    await new Promise((r) => setTimeout(r, 120));
+    expect(frame.mock.calls.length - after).toBeLessThan(3);
   });
 });

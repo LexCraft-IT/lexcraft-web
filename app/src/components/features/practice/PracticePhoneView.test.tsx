@@ -91,7 +91,7 @@ describe('PracticePhoneView (spec §8, P3)', () => {
     expect(name).toHaveClass('text-xs');
     fireEvent.click(within(head).getByRole('button', { name: 'Azioni su l. 8 marzo 2017, n. 24' }));
     expect(screen.getByRole('menuitem', { name: 'Modalità studio' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Aggiungi a una pratica…' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Aggiungi a un dossier…' })).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'Chiudi il tavolo' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('menuitem', { name: 'Rinomina' }));
     const field = screen.getByRole('textbox', { name: 'Nome del tavolo' });
@@ -189,7 +189,7 @@ describe('PracticePhoneView: the full-screen reader and the practice list (spec 
     // one reading surface, not a hidden twin under the reader (gotcha 26)
     expect(screen.queryByTestId('practice-column')).toBeNull();
     expect(screen.queryByTestId('practice-phone-view')).toBeNull();
-    const back = within(reader).getByRole('button', { name: 'Pratica' });
+    const back = within(reader).getByRole('button', { name: 'Ricerca' });
     expect(back).toHaveClass('min-h-11');
     expect(reader).toHaveAccessibleName('art. 5, l. 8 marzo 2017, n. 24');
     // the desktop's windows are untouched
@@ -292,11 +292,11 @@ describe('PracticePhoneView: the full-screen reader and the practice list (spec 
     });
     render(view());
     fireEvent.click(screen.getByRole('button', { name: /^Altre azioni per / }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Aggiungi a una pratica…' }));
-    const search = screen.getByRole('textbox', { name: 'Cerca una pratica' }) as HTMLInputElement;
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Aggiungi a un dossier…' }));
+    const search = screen.getByRole('textbox', { name: 'Cerca un dossier' }) as HTMLInputElement;
     fireEvent.change(search, { target: { value: 'Dossier 3' } });
     act(() => { s().openPhoneReader(practiceId, besideRefFor({ kind: 'article', actId, articleKey })); });
-    const after = screen.getByRole('textbox', { name: 'Cerca una pratica' }) as HTMLInputElement;
+    const after = screen.getByRole('textbox', { name: 'Cerca un dossier' }) as HTMLInputElement;
     expect(after).toBe(search); // the same element: not remounted
     expect(after.value).toBe('Dossier 3');
   });
@@ -333,7 +333,7 @@ describe('PracticePhoneView: the full-screen reader and the practice list (spec 
     act(() => { s().openTopicSearch({ tema: 'danno' }, 'Tema: danno'); });
     const reader = screen.getByTestId('reading-full-screen');
     expect(reader).toHaveAccessibleName('Ricerca per tema');
-    expect(within(reader).getByRole('button', { name: 'Pratica' })).toBeInTheDocument();
+    expect(within(reader).getByRole('button', { name: 'Ricerca' })).toBeInTheDocument();
     expect(screen.queryByTestId('practice-topic-searches')).toBeNull();
     expect(s().practices[0].beside).toEqual([]);
 
@@ -344,7 +344,7 @@ describe('PracticePhoneView: the full-screen reader and the practice list (spec 
     expect(s().practices[0].beside).toEqual([]);
     expect(s().practices[0].decisions).toHaveLength(1); // the decision was already there: one entry
 
-    fireEvent.click(screen.getByRole('button', { name: 'Pratica' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ricerca' }));
     expect(screen.getByTestId('practice-column')).toBeInTheDocument();
   });
 
@@ -405,11 +405,11 @@ describe('PracticePhoneView: the full-screen reader and the practice list (spec 
     const { practiceId, articleKey, actId } = withArticleAndDecision();
     render(view());
     fireEvent.click(screen.getByRole('button', { name: /^Altre azioni per / }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Aggiungi a una pratica…' }));
-    expect(screen.getByRole('dialog', { name: 'Aggiungi a una pratica' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Aggiungi a un dossier…' }));
+    expect(screen.getByRole('dialog', { name: 'Aggiungi a un dossier' })).toBeInTheDocument();
     act(() => { s().openPhoneReader(practiceId, besideRefFor({ kind: 'article', actId, articleKey })); });
     expect(screen.getByTestId('reading-full-screen')).toBeInTheDocument();
-    expect(screen.getByRole('dialog', { name: 'Aggiungi a una pratica' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Aggiungi a un dossier' })).toBeInTheDocument();
   });
 
   it('«Chiudi il tavolo» in «⋯» closes it at once, with no confirmation (K1a)', () => {
@@ -440,7 +440,7 @@ describe('PracticePhoneView: the full-screen reader and the practice list (spec 
     expect(more).toHaveClass('min-h-[44px]', 'min-w-[44px]');
     fireEvent.click(more);
     expect(screen.queryByRole('menuitem', { name: 'Salva come dossier' })).toBeNull();
-    expect(screen.getByRole('menuitem', { name: 'Aggiungi a una pratica…' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Aggiungi a un dossier…' })).toBeInTheDocument();
     expect(screen.getByText(/1 atto · 1 articolo · 1 sentenza/)).toBeInTheDocument();
   });
 

@@ -41,6 +41,17 @@ export async function getOnlineState(): Promise<OnlineState | null> {
   }
 }
 
+/**
+ * Asks the desktop app to open a page of LexCraft online in the system browser (core: `POST /api/local/online/open`,
+ * spec 2026-12-13-search-two-views §3.3): the path of the same page, which the app joins to its own online origin.
+ * The path goes as the browser writes it (percent-encoded); anything outside printable ASCII is encoded once more.
+ */
+export async function openOnWeb(path: string): Promise<void> {
+  // Every character outside printable ASCII, a whole code point at a time, and the backslash the local server refuses.
+  const ascii = path.replace(/[^\x21-\x5b\x5d-\x7e]/gu, (character) => encodeURIComponent(character));
+  await apiClient.post('/local/online/open', { path: ascii });
+}
+
 /** Asks the app to open the sign-in in the browser (202). A 409 `online_unavailable` is thrown as the axios layer shapes it. */
 export async function requestOnlineSignIn(): Promise<void> {
   await apiClient.post('/local/online/sign-in');
@@ -65,3 +76,63 @@ export async function isOnlineSignInResponse(response: Response): Promise<boolea
     return false;
   }
 }
+
+/** The lawyer's choices about the sources and the glosse (core: `GET /api/local/choices`, T201). */
+export interface LocalChoices {
+  sources: 'unset' | 'local' | 'online';
+  glosse: 'unset' | 'on' | 'off';
+}
+
+/** The choices, or `null` where the local server does not say them (the web online, an app whose core is older). */
+export async function getLocalChoices(): Promise<LocalChoices | null> {
+  try {
+    const response = await apiClient.get('/local/choices');
+    const body = response.data as Partial<LocalChoices> | null;
+    if (!body || typeof body.sources !== 'string' || typeof body.glosse !== 'string') return null;
+    return { sources: body.sources, glosse: body.glosse };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whether the local server keeps the glosse away by the lawyer's choice: turned off, or not chosen yet while the sources
+ * are read on the computer (core: `sources.ts`, the glosse' forwarder).
+ */
+export function glosseTurnedOff(choices: LocalChoices): boolean {
+  return choices.glosse === 'off' || (choices.glosse === 'unset' && choices.sources === 'local');
+}
+
+/** Asks the app to open «Fonti e dati…», where the lawyer changes the choices (202). */
+export async function openSourcesChoice(): Promise<void> {
+  await apiClient.post('/local/sources/choose');
+}
+
+/** Asks the app to sign out of LexCraft online only: the local profile and its practices stay (202). */
+export async function signOutOnline(): Promise<void> {
+  await apiClient.post('/local/online/sign-out');
+}
+
+/** The lawyer's click for where the sources are read: as the app's own question does (202). */
+export async function setSourcesMode(mode: 'local' | 'online'): Promise<void> {
+  await apiClient.post('/local/sources/mode', { mode });
+}
+
+/** The size of the local sources' data in bytes, or `null` where the app does not say it. */
+export async function getLocalSourcesSpace(): Promise<number | null> {
+  try {
+    const response = await apiClient.get('/local/sources/space');
+    const bytes = (response.data as { bytes?: unknown } | null)?.bytes;
+    return typeof bytes === 'number' ? bytes : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Asks the app to remove the local sources' data, while the sources are read online (202; 409 `sources_local`). */
+export async function clearLocalSources(): Promise<void> {
+  await apiClient.post('/local/sources/clear');
+}
+
+/** The sentence every way of connecting says: nothing of the practices goes online. */
+export const PRACTICES_STAY_SENTENCE = 'Le tue pratiche restano su questo computer.';

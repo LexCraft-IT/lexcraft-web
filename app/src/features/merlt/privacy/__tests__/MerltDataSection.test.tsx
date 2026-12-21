@@ -18,6 +18,9 @@ const saveBlob = vi.fn();
 vi.mock('../../../../utils/saveBlob', () => ({ saveBlob: (...a: unknown[]) => saveBlob(...a) }));
 let merltOn = true;
 vi.mock('../../featureFlag', () => ({ isMerltEnabled: () => merltOn }));
+// Whether the page runs in the desktop app (G-677): the web unless a test says otherwise.
+const desktopApp = vi.hoisted(() => ({ inApp: false }));
+vi.mock('../../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => desktopApp.inApp }));
 
 import { MerltDataSection } from '../MerltDataSection';
 
@@ -59,6 +62,7 @@ function contextWith(consent: MerltConsentResponse) {
 
 beforeEach(() => {
   merltOn = true;
+  desktopApp.inApp = false;
   exportMerltData.mockReset();
   deleteMerltData.mockReset();
   saveBlob.mockReset();
@@ -74,6 +78,13 @@ describe('Impostazioni › Dati MERL-T', () => {
     for (const name of ['Cambia scelta', 'Leggi l’informativa', 'Scarica i miei dati', 'Elimina i miei dati MERL-T', 'Revoca il consenso']) {
       expect(screen.getByRole('button', { name })).toBeInTheDocument();
     }
+  });
+
+  it('in the desktop app, where MERL-T is online-only, says so quietly and offers nothing (G-677)', () => {
+    desktopApp.inApp = true;
+    render(<MerltDataSection />);
+    expect(screen.getByRole('status')).toHaveTextContent('I dati di MERL-T si gestiscono sul web di LexCraft.');
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('says collection is paused while a new notice waits for an answer', () => {

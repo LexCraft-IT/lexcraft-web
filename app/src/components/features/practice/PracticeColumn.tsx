@@ -18,7 +18,7 @@ import { cn } from '../../../lib/utils';
 import { useAppStore } from '../../../store/useAppStore';
 import type { ArticleData } from '../../../types';
 import { actHeading } from '../../../utils/sources';
-import { isBoundPractice } from '../../../utils/practice';
+import { countArticles, isBoundPractice } from '../../../utils/practice';
 import { OVERVIEW_GRID } from './besideLayout';
 import { PracticeActBlock } from './PracticeActBlock';
 import { PracticeDecisionsSection } from './PracticeDecisionsSection';
@@ -214,13 +214,14 @@ export function PracticeColumn({ practiceId, onViewPdf, onCrossReference, layout
             {practice.acts.map((act) => {
               const on = act.id === activeAct;
               const heading = actHeading(act.norma);
-              const count = act.articles.length;
+              const count = countArticles(act.articles);
               return (
                 <div key={act.id} className={cn('-mb-px flex items-center rounded-t-md border border-b-0 pr-1 transition-colors', on ? 'border-slate-200 bg-card dark:border-slate-800' : 'border-transparent hover:bg-slate-100 dark:hover:bg-slate-900')}>
                   {/* bare-button: a tab of the search's acts, its name in the reading type and its count. */}
                   <button type="button" aria-pressed={on} onClick={() => setChosenAct(act.id)} className="flex min-h-10 items-baseline gap-2 rounded-tl-md py-2 pl-4 pr-1 text-left">
                     <span className={cn('max-w-[18rem] truncate font-serif text-[17px]', on ? 'text-slate-900 dark:text-slate-50' : 'text-slate-600 dark:text-slate-400')}>{heading}</span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400">{count === 1 ? '1 articolo' : `${count} articoli`}</span>
+                    {/* One act: the table's heading says the count already («1 atto · 2 articoli»). */}
+                    {practice.acts.length > 1 && <span className="text-xs text-slate-500 dark:text-slate-400">{count === 1 ? '1 articolo' : `${count} articoli`}</span>}
                   </button>
                   <IconButton size="sm" aria-label={`Chiudi ${heading}`} icon={<X aria-hidden />} onClick={() => removePracticeActWithUndo(practiceId, act.id)} />
                 </div>

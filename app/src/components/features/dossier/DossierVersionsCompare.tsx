@@ -7,6 +7,7 @@ import { CARD_RADIUS, CONTROL_BORDER } from '../../ui/controlStyles';
 import { cn } from '../../../lib/utils';
 import { formatTimestampLong } from './dossierUtils';
 import { CHANGE_WORDS, changesLine, compareSnapshots, type ItemChange, type ItemChangeKind } from './dossierVersionsDiff';
+import { useDossierWords } from '../../../hooks/useDossierWords';
 
 interface Props {
   dossierId: string;
@@ -31,6 +32,7 @@ const versionName = (s: DossierSnapshotApi) => `v${s.version} · ${s.label || fo
  * changed words marked. The browser computes it from the snapshots' content.
  */
 export function DossierVersionsCompare({ dossierId, open, refreshKey, onClose, className }: Props) {
+  const words = useDossierWords();
   const headingId = useId();
   const [snapshots, setSnapshots] = useState<DossierSnapshotApi[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -65,7 +67,7 @@ export function DossierVersionsCompare({ dossierId, open, refreshKey, onClose, c
       <div className="space-y-4 p-4 md:p-5">
         <h2 id={headingId} className="text-base font-semibold text-slate-900 dark:text-slate-50">Confronta due versioni</h2>
         {failed ? (
-          <p className="text-sm text-red-700 dark:text-red-400">Non riesco a leggere gli snapshot della pratica. Riprova più tardi.</p>
+          <p className="text-sm text-red-700 dark:text-red-400">Non riesco a leggere gli snapshot {words.of}. Riprova più tardi.</p>
         ) : snapshots === null ? (
           <p className="text-sm text-slate-600 dark:text-slate-400">Leggo gli snapshot…</p>
         ) : snapshots.length < 2 ? (

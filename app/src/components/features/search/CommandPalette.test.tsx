@@ -162,7 +162,7 @@ describe('CommandPalette — G-577: regional laws, dated names, ambiguous names'
       expect(screen.getByText(REFUSAL, { selector: 'p:not([role="status"])' })).toBeInTheDocument();
       expect(onSearch).not.toHaveBeenCalled();
       expect(fetch).not.toHaveBeenCalledWith('/parse_query', expect.anything());
-      expect(screen.queryByText(/nelle sentenze della Cassazione/)).not.toBeInTheDocument();
+      expect(screen.queryByRole('option', { name: /nella giurisprudenza di tutte le corti/ })).not.toBeInTheDocument();
     });
 
   it('says the server\'s refusal of a regional law the client did not see', async () => {
@@ -216,7 +216,7 @@ describe('CommandPalette — G-577: regional laws, dated names, ambiguous names'
     await settle();
 
     await waitFor(() => expect(screen.getByText('art. 1, d.lgs. 3 aprile 2006, n. 152')).toBeInTheDocument());
-    expect(screen.queryByText(/nelle sentenze della Cassazione/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /nella giurisprudenza di tutte le corti/ })).not.toBeInTheDocument();
     await user.click(screen.getByText('art. 1, d.lgs. 26 ottobre 1995, n. 504'));
     expect(onSearch).toHaveBeenCalledWith(expect.objectContaining({ act_type: 'decreto legislativo', act_number: '504', article: '1' }));
   });
@@ -477,6 +477,72 @@ describe('CommandPalette — a decision named in the box', () => {
   });
 });
 
+/**
+ * A measure of the Garante privacy or of CONSOB typed in the box (design 2026-12-12 §6.1): read before the norm
+ * parser and after a decision, Enter opens the measure's page, and «Sentenza» lists the two authorities as a group.
+ */
+describe('CommandPalette — a measure of an authority named in the box', () => {
+  afterEach(() => appStore.setState({ customAliases: [] }));
+
+  it.each([
+    ['Garante privacy, provv. n. 112/2023', 'Garante privacy, provv. n. 112/2023', '/provvedimenti/garante-privacy/2023/112'],
+    ['delibera Consob n. 23623', 'Consob, delibera n. 23623', '/provvedimenti/consob/delibera/23623'],
+    ['doc. web n. 1712680', 'Garante privacy, doc. web n. 1712680', '/provvedimenti/garante-privacy/doc-web/1712680'],
+  ])('«%s» shows the reading, announces it, and Enter opens its page', async (words, label, path) => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    const onSearch = vi.fn();
+    const onOpenMeasure = vi.fn();
+    render(<CommandPalette isOpen onClose={onClose} onSearch={onSearch} onOpenMeasure={onOpenMeasure} />);
+
+    await user.type(screen.getByPlaceholderText(/^Norma, sentenza o tema/), words);
+
+    expect(await screen.findByText(/Apri il provvedimento/)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(`Provvedimento: ${label}. Invio per aprire.`);
+    // no norm and no topic is offered beside it, and the server's resolver is not asked
+    expect(screen.queryByText(/Apri l'articolo|nella giurisprudenza di tutte le corti/)).toBeNull();
+    expect(fetch).not.toHaveBeenCalledWith('/parse_query', expect.anything());
+
+    await user.keyboard('{Enter}');
+    expect(onOpenMeasure).toHaveBeenCalledWith(path);
+    expect(onClose).toHaveBeenCalled();
+    expect(onSearch).not.toHaveBeenCalled();
+  });
+
+  it('does not read a measure when the first word is a custom alias trigger', async () => {
+    appStore.setState({
+      customAliases: [{
+        id: 'a1', trigger: 'garante', type: 'reference' as const,
+        expandTo: 'Art. 1490 c.c.', usageCount: 0, createdAt: '2026-08-27T00:00:00.000Z',
+      }],
+    } as never);
+    const user = userEvent.setup();
+    const onOpenMeasure = vi.fn();
+    render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} onOpenMeasure={onOpenMeasure} />);
+    await user.type(screen.getByPlaceholderText(/^Norma, sentenza o tema/), 'garante privacy 112/2023');
+    expect(screen.queryByText(/Apri il provvedimento/)).toBeNull();
+    await user.keyboard('{Enter}');
+    expect(onOpenMeasure).not.toHaveBeenCalled();
+  });
+
+  it('«Sentenza» lists the authorities under «Autorità»; each writes its head in the field, and the words then open it', async () => {
+    const user = userEvent.setup();
+    const onOpenMeasure = vi.fn();
+    render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} onOpenMeasure={onOpenMeasure} />);
+    const box = screen.getByPlaceholderText(/^Norma, sentenza o tema/);
+    await user.click(screen.getByRole('button', { name: 'Sentenza' }));
+    expect(screen.getByText('Autorità')).toBeInTheDocument();
+    expect(screen.getByText('Consob')).toBeInTheDocument();
+    await user.click(screen.getByText('Garante privacy'));
+    expect(box).toHaveValue('Garante privacy, provv. n. ');
+    await user.type(box, '112/2023');
+    // locked on «Sentenza», the measure is still read, and the missing-court line stays away
+    expect(screen.queryByText(/Non riconosco una sentenza/, { selector: 'p:not([role="status"])' })).toBeNull();
+    await user.keyboard('{Enter}');
+    expect(onOpenMeasure).toHaveBeenCalledWith('/provvedimenti/garante-privacy/2023/112');
+  });
+});
+
 describe('CommandPalette — focus on opening', () => {
   it('puts the cursor in the box, so typing goes somewhere', () => {
     renderPalette();
@@ -526,14 +592,98 @@ describe('CommandPalette — a topic for the Cassazione', () => {
   });
   afterEach(() => appStore.setState({ openTopicSearch: original, customAliases: [] }));
 
+  // G-734: the selector «Norma / Sentenza / Tema», automatic, locked when pressed.
+  it('automatic, it shows the reading that won; «Sentenza» pressed never falls back to a topic', async () => {
+    const user = fakeTimeUser();
+    render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} />);
+    const box = screen.getByPlaceholderText(/^Norma, sentenza o tema/);
+    await user.type(box, 'perdita di chance');
+    await settle();
+    expect(screen.getByText((_, el) => el?.tagName === 'SPAN' && el.textContent === 'Automatico: letta come tema')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Sentenza' }));
+    expect(screen.getByRole('button', { name: 'Sentenza' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('option', { name: /nella giurisprudenza di tutte le corti/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/Non riconosco una sentenza/, { selector: 'p:not([role="status"])' })).toBeInTheDocument();
+    await user.keyboard('{Enter}');
+    expect(open).not.toHaveBeenCalled();
+    // pressed again: automatic, the topic is back
+    await user.click(screen.getByRole('button', { name: 'Sentenza' }));
+    expect(await screen.findByRole('option', { name: 'Cerca «perdita di chance» nella giurisprudenza di tutte le corti' })).toBeInTheDocument();
+  });
+
+  it('⌥2 presses «Sentenza» from the field, not with Ctrl (AltGr on Windows); «Norma» locked drops the topic', async () => {
+    const user = fakeTimeUser();
+    render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} />);
+    const box = screen.getByPlaceholderText(/^Norma, sentenza o tema/);
+    box.focus();
+    fireEvent.keyDown(box, { key: '™', code: 'Digit2', altKey: true, ctrlKey: true });
+    expect(screen.getByRole('button', { name: 'Sentenza' })).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.keyDown(box, { key: '™', code: 'Digit2', altKey: true });
+    expect(screen.getByRole('button', { name: 'Sentenza' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.keyDown(box, { key: '¡', code: 'Digit1', altKey: true });
+    expect(screen.getByRole('button', { name: 'Norma' })).toHaveAttribute('aria-pressed', 'true');
+    await user.type(box, 'perdita di chance');
+    await settle();
+    expect(screen.queryByRole('option', { name: /nella giurisprudenza di tutte le corti/ })).not.toBeInTheDocument();
+  });
+
+  it('«Tema» pressed searches a norm\'s words as a topic; «Sentenza» lists the courts, which write their head', async () => {
+    const user = fakeTimeUser();
+    render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} />);
+    const box = screen.getByPlaceholderText(/^Norma, sentenza o tema/);
+    await user.click(screen.getByRole('button', { name: 'Tema' }));
+    await user.type(box, 'art. 2043 c.c.');
+    await settle();
+    expect(screen.getByRole('option', { name: 'Cerca «art. 2043 c.c.» nella giurisprudenza di tutte le corti' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Sentenza' }));
+    await user.clear(box);
+    expect(screen.getByText('Scegli la corte')).toBeInTheDocument();
+    await user.click(screen.getByText('Corte costituzionale'));
+    expect(box).toHaveValue('Corte cost. ');
+  });
+
+  // The owners' walkthrough of 12 December 2026: «corte costituzionale» and «consiglio di stato» were searched as a topic.
+  it.each(['corte costituzionale', 'consiglio di stato'])('«%s»: no topic, the palette asks for the number and the year', async (words) => {
+    const user = fakeTimeUser();
+    render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} />);
+    await user.type(screen.getByPlaceholderText(/^Norma, sentenza o tema/), words);
+    await settle();
+    expect(screen.queryByRole('option', { name: /nella giurisprudenza di tutte le corti/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/Per aprire una sentenza scrivi la corte, il numero e l’anno/, { selector: 'p:not([role="status"])' })).toBeInTheDocument();
+    await user.keyboard('{Enter}');
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  // «CEDU Contrada c. Italia»: the usual citation of a Strasbourg judgment names its parties. The core finds it by its
+  // application only, so the palette says so instead of searching the words as a topic.
+  it.each(['CEDU Contrada c. Italia', 'CEDU, Contrada c. Italia (n. 3), 14 aprile 2015'])('«%s»: no topic, the palette asks for the application', async (words) => {
+    const user = fakeTimeUser();
+    render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} />);
+    await user.type(screen.getByPlaceholderText(/^Norma, sentenza o tema/), words);
+    await settle();
+    expect(screen.queryByText(/nelle sentenze della Cassazione/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Corte EDU: indica il numero di ricorso \(es\. ric\. n\. 66655\/13\)/, { selector: 'p:not([role="status"])' })).toBeInTheDocument();
+    await user.keyboard('{Enter}');
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it('«sent n. 42 2026 corte costituzionale» is the decision, not a topic', async () => {
+    const user = fakeTimeUser();
+    render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} />);
+    await user.type(screen.getByPlaceholderText(/^Norma, sentenza o tema/), 'sent n. 42 2026 corte costituzionale');
+    await settle();
+    expect(screen.queryByRole('option', { name: /nella giurisprudenza di tutte le corti/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(/^Sentenza: /);
+  });
+
   it('offers the line, announces it, and Enter opens a search tab', async () => {
     const user = fakeTimeUser();
     const onClose = vi.fn();
     render(<CommandPalette isOpen onClose={onClose} onSearch={vi.fn()} />);
     await user.type(screen.getByPlaceholderText(/^Norma, sentenza o tema/), 'perdita di chance');
     await settle();
-    expect(await screen.findByText('Cerca "perdita di chance" nelle sentenze della Cassazione')).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Cerca "perdita di chance" nelle sentenze della Cassazione.');
+    expect(await screen.findByRole('option', { name: 'Cerca «perdita di chance» nella giurisprudenza di tutte le corti' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Cerca «perdita di chance» nella giurisprudenza di tutte le corti.');
     await user.keyboard('{Enter}');
     expect(open).toHaveBeenCalledWith({ tema: 'perdita di chance' }, 'Tema: perdita di chance');
     expect(onClose).toHaveBeenCalled();
@@ -544,7 +694,7 @@ describe('CommandPalette — a topic for the Cassazione', () => {
     renderPalette();
     await user.type(screen.getByPlaceholderText(/^Norma, sentenza o tema/), 'art 2043 cc');
     await settle();
-    expect(screen.queryByText(/nelle sentenze della Cassazione/)).toBeNull();
+    expect(screen.queryByRole('option', { name: /nella giurisprudenza di tutte le corti/ })).toBeNull();
   });
 
   it('is not offered for a decision, nor when the first word is a custom alias', async () => {
@@ -559,11 +709,11 @@ describe('CommandPalette — a topic for the Cassazione', () => {
     const box = screen.getByPlaceholderText(/^Norma, sentenza o tema/);
     await user.type(box, 'Cass. civ. 99999/2024');
     await settle();
-    expect(screen.queryByText(/nelle sentenze della Cassazione/)).toBeNull();
+    expect(screen.queryByRole('option', { name: /nella giurisprudenza di tutte le corti/ })).toBeNull();
     await user.clear(box);
     await user.type(box, 'chance perduta');
     await settle();
-    expect(screen.queryByText(/nelle sentenze della Cassazione/)).toBeNull();
+    expect(screen.queryByRole('option', { name: /nella giurisprudenza di tutte le corti/ })).toBeNull();
   });
 
   it('is not offered for a box with no letter or digit', async () => {
@@ -571,7 +721,7 @@ describe('CommandPalette — a topic for the Cassazione', () => {
     renderPalette();
     await user.type(screen.getByPlaceholderText(/^Norma, sentenza o tema/), '…');
     await settle();
-    expect(screen.queryByText(/nelle sentenze della Cassazione/)).toBeNull();
+    expect(screen.queryByRole('option', { name: /nella giurisprudenza di tutte le corti/ })).toBeNull();
   });
 
   it('waits for the server to say it is not an act, then offers the line', async () => {
@@ -581,9 +731,9 @@ describe('CommandPalette — a topic for the Cassazione', () => {
     renderPalette();
     await user.type(screen.getByPlaceholderText(/^Norma, sentenza o tema/), 'perdita di chance');
     await settle();
-    expect(screen.queryByText(/nelle sentenze della Cassazione/)).toBeNull();
+    expect(screen.queryByRole('option', { name: /nella giurisprudenza di tutte le corti/ })).toBeNull();
     await act(async () => { answer({ ok: true, status: 200, json: async () => ({ recognized: false }) }); });
-    expect(await screen.findByText('Cerca "perdita di chance" nelle sentenze della Cassazione')).toBeInTheDocument();
+    expect(await screen.findByRole('option', { name: 'Cerca «perdita di chance» nella giurisprudenza di tutte le corti' })).toBeInTheDocument();
   });
 });
 
@@ -632,7 +782,7 @@ describe('CommandPalette — the reviews under a topic (U3)', () => {
     expect(rows[3]).toHaveTextContent('Tutti i passi');
     expect(rows[3]).toHaveTextContent('12');
     const options = screen.getAllByRole('option');
-    expect(options[0]).toHaveTextContent('nelle sentenze della Cassazione');
+    expect(options[0]).toHaveAccessibleName(/nella giurisprudenza di tutte le corti/);
     expect(options[1]).toBe(rows[0]);
   });
 
@@ -668,7 +818,7 @@ describe('CommandPalette — the reviews under a topic (U3)', () => {
     searchRassegne.mockRejectedValueOnce(new RassegneError(503));
     await typeTopic();
     expect(await screen.findByText('Le rassegne non rispondono al momento.')).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: /nelle sentenze della Cassazione/ })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /nella giurisprudenza di tutte le corti/ })).toBeInTheDocument();
   });
 
   it('draws no group when no passage holds the words', async () => {
@@ -996,5 +1146,45 @@ describe('CommandPalette — Cronologia', () => {
     render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} onOpenHistory={onOpenHistory} />);
     fireEvent.click(screen.getByRole('option', { name: /Le norme e le sentenze che hai aperto/ }));
     expect(onOpenHistory).toHaveBeenCalledTimes(1);
+  });
+});
+
+// G-790 (Guglielmo 14/12): the reviews of the Massimario and «Prassi e autorità» have no entry in the bar; ⌘K opens them.
+describe('CommandPalette — Fonti', () => {
+  it('offers both pages at rest and opens each', () => {
+    const onOpenRassegne = vi.fn();
+    const onOpenMeasure = vi.fn();
+    render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} onOpenRassegne={onOpenRassegne} onOpenMeasure={onOpenMeasure} />);
+    expect(screen.getByRole('group', { name: 'Fonti' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('option', { name: 'Rassegne del Massimario' }));
+    // The page itself, no passage.
+    expect(onOpenRassegne).toHaveBeenCalledWith();
+    fireEvent.click(screen.getByRole('option', { name: 'Prassi e autorità' }));
+    expect(onOpenMeasure).toHaveBeenCalledWith('/provvedimenti');
+  });
+
+  it('finds each by its name, and not by a word that starts a measure\'s citation', () => {
+    const props = { isOpen: true, onClose: vi.fn(), onSearch: vi.fn(), onOpenRassegne: vi.fn(), onOpenMeasure: vi.fn() };
+    render(<CommandPalette {...props} />);
+    const field = screen.getByRole('combobox');
+    fireEvent.change(field, { target: { value: 'massimario' } });
+    expect(screen.getByRole('option', { name: 'Rassegne del Massimario' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Prassi e autorità' })).toBeNull();
+    fireEvent.change(field, { target: { value: 'prassi' } });
+    expect(screen.getByRole('option', { name: 'Prassi e autorità' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Rassegne del Massimario' })).toBeNull();
+    fireEvent.change(field, { target: { value: 'garante' } });
+    expect(screen.queryByRole('option', { name: 'Prassi e autorità' })).toBeNull();
+    // Not by the small words of their names, which start many a citation.
+    for (const value of ['e', 'del']) {
+      fireEvent.change(field, { target: { value } });
+      expect(screen.queryByRole('option', { name: 'Prassi e autorità' }), value).toBeNull();
+      expect(screen.queryByRole('option', { name: 'Rassegne del Massimario' }), value).toBeNull();
+    }
+  });
+
+  it('draws neither where nothing opens them', () => {
+    render(<CommandPalette isOpen onClose={vi.fn()} onSearch={vi.fn()} />);
+    expect(screen.queryByRole('group', { name: 'Fonti' })).toBeNull();
   });
 });

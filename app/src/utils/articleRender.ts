@@ -19,17 +19,17 @@
  * is a `<br />`. The Brocardi sections used it; since they went (D-078) no
  * surface does, and it stays under its tests.
  */
-import type { Annotation, Highlight } from '../types';
+import type { Annotation, ArticleComma, Highlight } from '../types';
 import { HIGHLIGHT_STYLES } from './highlightColors';
 import { countAiReview } from './aiReview';
 import type { ArticleStructure, DecorationKind, StructureBlock, TextRange } from './articleStructure';
+import { ONLY_NOTE_REFS_RE } from './articleStructure';
 import {
   groupAnchorsByBlock,
   isOpenProposal,
   resolveAnchors,
   resolveGlosses,
   signAriaLabel,
-  signColors,
   type BlockAnnotations,
   type GlossAnchor,
   type LocatedThread,
@@ -40,6 +40,8 @@ export interface RenderArticleInput {
   raw: string;
   /** Parsed structure; null renders flat. */
   structure: ArticleStructure | null;
+  /** Where each comma begins, from the core (R2): its ordinal drawn in the gutter where the act prints none. */
+  commi?: readonly ArticleComma[];
   highlights: Highlight[];
   annotations: Annotation[];
   /**
@@ -67,9 +69,17 @@ export interface RenderArticleInput {
    * (inserted). Elements around existing words, never text of their own.
    */
   changes?: ReadonlyArray<TextRange & { kind: 'del' | 'ins' }>;
+  /** The citations of the update notes, already read (`citationMarks`): elements around existing words, innermost. */
+  citations?: readonly CitationMark[];
 }
 
-export type MarkKind = 'marker' | DecorationKind | 'key' | 'key-head' | 'note' | 'highlight' | 'thread' | 'change';
+/** A citation as a range of `raw`, with the tags that draw it. */
+export interface CitationMark extends TextRange {
+  open: string;
+  close: string;
+}
+
+export type MarkKind = 'marker' | DecorationKind | 'key' | 'key-head' | 'note' | 'highlight' | 'thread' | 'change' | 'citation';
 
 /**
  * Nesting order, outermost first. The printed enumerator is outermost and so
@@ -96,6 +106,8 @@ const RANK: Record<MarkKind, number> = {
   'mod-paren': 8,
   'rubric-paren': 8,
   hidden: 9,
+  // Innermost, as `wrapCitationsInHtml` wraps each piece of text on its own.
+  citation: 10,
 };
 
 export interface Mark {
@@ -205,6 +217,7 @@ export function renderArticleHtml(input: RenderArticleInput): string {
   const structure = input.structure;
   const changes = input.changes ?? [];
   for (const c of changes) pushRaw(c.start, c.end, 'change', `<span class="vlx-${c.kind}">`, '</span>');
+  for (const c of input.citations ?? []) pushRaw(c.start, c.end, 'citation', c.open, c.close);
   if (!structure) return renderSpan(raw, 0, raw.length, marks, true);
   if (!coversText(structure, raw.length)) {
     // A structure parsed from another text (a stale memo, a caller bug) would
@@ -221,7 +234,7 @@ export function renderArticleHtml(input: RenderArticleInput): string {
   const groups = input.signs
     ? groupAnchorsByBlock(raw, structure, [...anchors, ...threadAnchors, ...resolveGlosses(plain, input.glosses ?? [])])
     : null;
-  return renderBlocks(raw, structure, marks, groups, input.only);
+  return renderBlocks(raw, structure, marks, groups, input.only, commaOrdinals(raw, structure, input.commi));
 }
 
 function renderBlocks(
@@ -230,6 +243,7 @@ function renderBlocks(
   marks: Mark[],
   groups: BlockAnnotations[] | null,
   only?: TextRange,
+  ordinals?: Map<number, string> | null,
 ): string {
   const parts: string[] = [];
   const tail = structure.updates;
@@ -259,7 +273,7 @@ function renderBlocks(
         seq: -1,
       });
     }
-    parts.push(`<div class="${blockClass(block)}"${blockAttributes(block)}>`);
+    parts.push(`<div class="${blockClass(block)}"${blockAttributes(block, raw)}${ordinals?.has(block.start) ? ` data-comma="${escapeAttr(ordinals.get(block.start)!)}"` : ''}>`);
     parts.push(renderSpan(raw, block.start, block.end, blockMarks, false));
     // After renderSpan has closed every mark, so a sign is never inside one.
     if (groups) parts.push(signHtml(index, groups[index]));
@@ -271,10 +285,15 @@ function renderBlocks(
 
 /**
  * An annotated block's sign: a button without a single text node. The note
- * icon, the count and the colour dots are drawn by CSS from the data
+ * icon, the count and the states' shapes are drawn by CSS from the data
  * attributes (index.css, READING SURFACE), so the projection holds
  * (gotcha 23). useArticleTextInteractions opens it; the popover finds it
  * again by `data-block`.
+ *
+ * A block whose only annotations are the reader's own highlights has none (the owners, 12 Dec 2026: the little
+ * circle after a highlighted passage is «inutile», «semplifichiamo»): the colour is in the text and a highlight
+ * is taken off from the text, with the selection. `data-highlights` still counts every highlight of a block that
+ * has a sign for something else.
  */
 export function signHtml(index: number, group: BlockAnnotations | undefined): string {
   const notes = group?.notes.length ?? 0;
@@ -284,12 +303,16 @@ export function signHtml(index: number, group: BlockAnnotations | undefined): st
   if (!group || notes + highlights + threads + glossed === 0) return '';
   // The passages with an application's note (D7b) are named apart, by their notes' states, and drawn by the state's own
   // shape, as on the row's light: a dashed ring to validate, a flag to review, a tick validated, each with its count.
-  // Every other highlight (the reader's, an application's mark with no note) is a dot of its colour. `data-highlights`
-  // still counts them all, so «Nascondi evidenziazioni» hides them with the rest; `data-proposed` counts the open ones.
+  // Every other highlight (the reader's, an application's mark with no note) draws nothing on the sign. `data-highlights`
+  // still counts them all, so «Nascondi evidenziazioni» hides the sign with the rest; `data-proposed` counts the open ones.
   // Only they give the sign a `title`: the shapes alone would not say what they are.
   // An application's glosses (D8) the same way, by their own element (`.vlx-sign-gloss`): not highlights, so «Nascondi
   // evidenziazioni» leaves them and their sign (`data-glosses`).
   const noted = group.highlights.filter((h) => h.proposal?.note);
+  // Highlights alone draw no sign on the page («Semplifichiamo»), but keep one the keyboard reaches (the review of
+  // #147): it is the only keyboard way to the block's sheet, where each highlight has its «Rimuovi». Hidden from sight
+  // until it has the focus (`data-highlights-only`, index.css); it has no text node, so rule 23 is untouched.
+  const highlightsOnly = notes + threads + glossed + noted.length === 0;
   const counts = countAiReview(noted.map((h) => h.proposal!.note!.state));
   const glosses = countAiReview(group.glosses.map((g) => g.state));
   const open = counts.proposed + counts.review;
@@ -298,11 +321,11 @@ export function signHtml(index: number, group: BlockAnnotations | undefined): st
     // Enter goes to the block's first card beside the text, Shift+Enter to everything of it in its sheet (A4 §6).
     `<span class="vlx-sign" role="button" tabindex="0" aria-keyshortcuts="Shift+Enter" data-block="${index}"` +
     ` data-notes="${notes}" data-highlights="${highlights}" data-threads="${threads}" data-glosses="${glossed}"` +
+    (highlightsOnly ? ' data-highlights-only=""' : '') +
     (open > 0 ? ` data-proposed="${open}"` : '') +
     (noted.length + glossed > 0 ? ` title="${escapeAttr(label)}"` : '') +
     ` aria-label="${escapeAttr(label)}">`;
   if (notes > 0) html += `<span class="vlx-sign-notes" data-count="${notes}"></span>`;
-  for (const color of signColors(group.highlights.filter((h) => !h.proposal?.note))) html += `<span class="vlx-sign-dot" data-color="${color}"></span>`;
   if (threads > 0) html += `<span class="vlx-sign-threads" data-count="${threads}"></span>`;
   // In the order the label says them («1 da validare · 1 da rivedere · 1 validato»).
   for (const state of ['proposed', 'review', 'validated'] as const) {
@@ -320,13 +343,56 @@ function coversText(structure: ArticleStructure, length: number): boolean {
   return blocks.every((b, i) => b.end > b.start && (i === 0 || b.start === blocks[i - 1].end));
 }
 
+/**
+ * The ordinal of each comma the act prints no number for (R2, G-809), by the block's start: only when the core said
+ * where every comma begins, each start is a comma block's own and its first words are the text's there — all or none
+ * (a misplaced number is worse than none). An article of one comma has none. Drawn by the stylesheet from `data-comma`:
+ * an attribute, no text (rule 23).
+ */
+export function commaOrdinals(raw: string, structure: ArticleStructure, commi: readonly ArticleComma[] | undefined): Map<number, string> | null {
+  if (!commi || commi.length < 2) return null;
+  const commas = structure.blocks.filter((b) => b.kind === 'comma');
+  // A block may begin with the spaces before its words; the core's start is its first word's.
+  const wordStart = (b: StructureBlock) => b.start + (/^\s*/.exec(raw.slice(b.start, b.end))?.[0].length ?? 0);
+  const byStart = new Map(commas.map((b) => [wordStart(b), b]));
+  // Positional numbers exist only where the act prints none: a printed number anywhere, and the gutter draws nothing.
+  if (commas.some((b) => b.marker)) return null;
+  const out = new Map<number, string>();
+  for (const c of commi) {
+    const block = byStart.get(c.inizio);
+    if (!block || !c.testo || raw.slice(c.inizio, c.inizio + c.testo.length) !== c.testo) return null;
+    // null: an unprinted comma among printed ones (the contract), never given a number of ours. A number the text
+    // itself begins with (a form the parser does not read as a marker) is the text's: not drawn twice.
+    if (!c.numero || c.testo.replace(/^\(\(\s*/, '').startsWith(c.numero)) continue;
+    out.set(block.start, c.numero);
+  }
+  return out;
+}
+
 const blockClass = (b: StructureBlock): string => `vlx-b vlx-${b.kind}${b.marker ? ' vlx-has-marker' : ''}`;
 
-const blockAttributes = (b: StructureBlock): string =>
-  (b.level ? ` data-level="${b.level}"` : '') + (b.noteId ? ` data-note-head="${escapeAttr(b.noteId)}"` : '');
+/**
+ * A comma's printed number past this many characters does not fit the page's gutter: «10-bis.» does (about 42 px at
+ * the number's size, in 52), «1-quater.» and «2-quinquies.» do not. Counted on the number alone: its marker also
+ * holds the space after it and, in a comma a later act inserted, the «((» before it.
+ */
+const GUTTER_MARKER = 7;
+
+const blockAttributes = (b: StructureBlock, raw: string): string =>
+  (b.level ? ` data-level="${b.level}"` : '') + (b.noteId ? ` data-note-head="${escapeAttr(b.noteId)}"` : '')
+  // Said to the stylesheet, which hangs the commi's numbers in the gutter only in an article where every one fits
+  // (`spike/banco.css`): an attribute, no text (rule 23).
+  + (b.kind === 'comma' && b.marker && raw.slice(b.marker.start, b.marker.end).replace(/[\s(]/g, '').length > GUTTER_MARKER
+    ? ' data-marker-long=""' : '');
 
 const byNesting = (x: Mark, y: Mark): number =>
   RANK[x.kind] - RANK[y.kind] || x.start - y.start || y.end - x.end || x.seq - y.seq;
+
+/** Whether the line after the newline at `at` holds only references to update notes. */
+function refsOnlyLineAfter(raw: string, at: number): boolean {
+  const next = raw.indexOf('\n', at + 1);
+  return ONLY_NOTE_REFS_RE.test(raw.slice(at + 1, next === -1 ? raw.length : next));
+}
 
 /**
  * Emits raw[start, end) with its marks. In a block (`flat === false`) a
@@ -368,7 +434,8 @@ export function renderSpan(raw: string, start: number, end: number, marks: Mark[
     for (let k = a; k < b; k++) {
       const c = raw[k];
       if (c === '\n') {
-        if (flat || (k > firstVisible && k < lastVisible)) text += '<br />';
+        // A line of only note references, "((115))", stays on its comma's line (art. 669-terdecies c.p.c.).
+        if (flat || (k > firstVisible && k < lastVisible && !refsOnlyLineAfter(raw, k))) text += '<br />';
       } else if (c === '&') text += '&amp;';
       else if (c === '<') text += '&lt;';
       else if (c === '>') text += '&gt;';

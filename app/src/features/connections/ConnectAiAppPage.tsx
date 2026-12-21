@@ -1,13 +1,18 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, CheckCircle2, ExternalLink, Info, ShieldCheck, Trash2, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronRight, ExternalLink, Info, Laptop, RefreshCw, ShieldCheck, Trash2, XCircle } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { getErrorMessage } from '../../utils/errors';
+import { ONLINE_SECTION_NOTES, isOnlineSection } from '../../services/api';
+import { OnlineSectionNote } from '../../components/ui/OnlineSectionNote';
 import { connectionsService, type ConnectionInfo } from './connectionsService';
 import { ConnectedAppsSection } from './ConnectedAppsSection';
 import { CopyableCode } from './CopyableCode';
 import { AiWaysDiagram } from './AiWaysDiagram';
 import { PageFrame } from '../../components/layout/PageFrame';
-import { AI_TOOLS, UNSUPPORTED_CLIENTS, aiClients, type AiClient } from './aiClients';
+import { SegmentedTabPanel, SegmentedTabs } from '../../components/ui/SegmentedTabs';
+import { useInDesktopApp } from '../../hooks/useInDesktopApp';
+import { LocalAiAppsSection } from '../localAiApps/LocalAiAppsSection';
+import { AI_TOOLS, SERVER_NAME, UNSUPPORTED_CLIENTS, aiClients, type AiClient } from './aiClients';
 import {
   LEGAL_IT_CLIENTS,
   LEGAL_IT_PRIVACY,
@@ -17,7 +22,12 @@ import {
   type LegalItClient,
 } from './legalItClients';
 
-type InfoState = { status: 'loading' } | { status: 'ready'; info: ConnectionInfo } | { status: 'error'; message: string };
+type InfoState =
+  | { status: 'loading' }
+  | { status: 'ready'; info: ConnectionInfo }
+  // The desktop app (local mode): connecting an AI application lives online only.
+  | { status: 'online' }
+  | { status: 'error'; message: string };
 
 const DELETIONS: Record<AiClient['confirmsDeletions'], { text: string; tone: string }> = {
   yes: { text: 'Funziona, eliminazioni con conferma incluse', tone: 'text-emerald-700 dark:text-emerald-400' },
@@ -33,7 +43,7 @@ const anchorTarget = 'scroll-mt-4 lg:scroll-mt-20';
 const partTitle = 'font-sans text-2xl font-medium tracking-tight text-slate-900 dark:text-slate-50';
 const focusRing = 'focus-visible:outline-none ';
 
-/** A page outside VisuaLex, in a new tab, said so to a screen reader; 44 px high at every width. */
+/** A page outside LexCraft, in a new tab, said so to a screen reader; 44 px high at every width. */
 function ExternalAnchor({ href, children }: { href: string; children: string }) {
   return (
     <a
@@ -52,7 +62,7 @@ function ExternalAnchor({ href, children }: { href: string; children: string }) 
   );
 }
 
-/** A client card: VisuaLex's say whether deletions work; mcp-legal-it's have no such line. */
+/** A client card: LexCraft (web)'s say whether deletions work; mcp-legal-it's have no such line. */
 function ClientCard({ client }: { client: AiClient | LegalItClient }) {
   const deletions = 'confirmsDeletions' in client ? client.confirmsDeletions : null;
   const headingId = `ai-client-${client.id}`;
@@ -91,15 +101,27 @@ function ClientCard({ client }: { client: AiClient | LegalItClient }) {
   );
 }
 
-/** The two parts of the page, named at its top: what each is, in one line. */
-const PARTS: { href: string; name: string; line: string }[] = [
-  { href: '#visualex', name: 'LexCraft', line: 'Online, con il tuo account' },
-  { href: '#mcp-legal-it', name: 'mcp-legal-it', line: 'Sul tuo computer, senza account' },
+/** The two LexCraft servers (T170): one per surface, each a tab; the one of the surface the page runs on is open first. */
+type Server = 'web' | 'app';
+const SERVER_ORDER: Server[] = ['web', 'app'];
+const SERVER_TABS = [
+  { id: 'web' as const, label: 'LexCraft (web)' },
+  { id: 'app' as const, label: 'LexCraft (app)' },
 ];
+const PANEL_ID = 'lexcraft-server';
+
+/** What each server is, in one line under its title. */
+const SERVER_LINES: Record<Server, string> = {
+  web: 'Online, con il tuo account, per chi usa solo il sito: i tuoi dossier di studio e Learn (schede, percorsi, tracce d’esame). Qui non ci sono pratiche né dati dei clienti.',
+  app: 'Sul tuo computer, compreso nell’app, e ha tutto: le pratiche e Work, norme e sentenze, i dossier di studio, le evidenziazioni e le note, anche senza account online. I dati restano sul computer; quello che l’IA legge va solo al suo fornitore.',
+};
+
+/** Said once on the web part: a connection made before T170 used the old names and must be made again. */
+const RECONNECT = `Se avevi già collegato LexCraft con il nome «visualex», toglilo dalla tua app AI e collegalo di nuovo come «${SERVER_NAME}»: il nome del server e quelli degli strumenti sono cambiati.`;
 
 /**
- * mcp-legal-it: a server the user installs on their own computer, no VisuaLex account involved, so it
- * does not wait for VisuaLex's MCP address. The short path only; the rest is the README's
+ * mcp-legal-it: a server the user installs on their own computer, no LexCraft account involved, so it
+ * does not wait for LexCraft's MCP address. The short path only; the rest is the README's
  * (`legalItClients.ts`).
  */
 function LegalItSection() {
@@ -114,7 +136,7 @@ function LegalItSection() {
           mcp-legal-it
         </h2>
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-          Un server MCP che aggiunge a Claude oltre 200 strumenti di diritto italiano: le norme da Normattiva ed EUR-Lex, la
+          Un’estensione gratuita che aggiunge a Claude oltre 200 strumenti di diritto italiano: le norme da Normattiva ed EUR-Lex, la
           giurisprudenza, i calcoli legali e i modelli di atti. Si installa sul tuo computer e non richiede un account
           LexCraft.
         </p>
@@ -175,15 +197,53 @@ function LegalItSection() {
   );
 }
 
+/** The tab of LexCraft (app): the app's own section where the page runs in the app, the way there on the web. */
+function AppServerPanel({ inApp }: { inApp: boolean }) {
+  return (
+    <section id="lexcraft-app" aria-labelledby="lexcraft-app-title" className="space-y-4">
+      <header>
+        <h2 id="lexcraft-app-title" className={partTitle}>
+          LexCraft (app)
+        </h2>
+        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{SERVER_LINES.app}</p>
+      </header>
+      {inApp ? (
+        <LocalAiAppsSection />
+      ) : (
+        <div className={card}>
+          <p className="flex items-center gap-2 text-sm font-medium text-slate-800 dark:text-slate-100">
+            <Laptop size={16} aria-hidden /> Si collega dall’app da scrivania
+          </p>
+          <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-slate-700 dark:text-slate-200">
+            <li>Apri LexCraft sul tuo computer.</li>
+            <li>Vai in Impostazioni → App AI collegate, scegli la tua IA e cosa può fare.</li>
+            <li>
+              Conferma nella finestra di LexCraft: l’app scrive da sola la configurazione di Claude, Cursor, VS Code, Codex e
+              delle altre che trova sul computer. Niente terminale.
+            </li>
+          </ol>
+          <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+            La tua IA potrà fare quello che fai tu nell’app: pratiche, scadenze, rubrica e documenti; leggere norme e sentenze;
+            i dossier di studio e le note. Le eliminazioni te le chiede una per una.
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}
+
 /**
- * «Collega un'app AI», in two parts named at the top. VisuaLex: how to connect an AI application
- * (Claude Code, Claude, Codex, Gemini CLI, any client through mcp-remote) to VisuaLex's MCP server, with
- * the address filled in from the server's configuration; what a connected application can do; and the
- * applications already connected, with revoke. mcp-legal-it: how to install that server on one's own
- * computer, shown whatever VisuaLex's server says. Reached from the user menu.
+ * «Collega la tua IA» (T170): the two LexCraft servers as two tabs, LexCraft (web) (online, OAuth: the study dossiers
+ * and Learn) and LexCraft (app) (the desktop app's, on the computer: the practices and Work), the surface's own open
+ * first; then mcp-legal-it, which needs no account. The web tab fills the address from the server's configuration and
+ * lists the applications connected, with revoke; in the app it says it lives online. Reached from the user menu.
  */
 export function ConnectAiAppPage() {
   const [state, setState] = useState<InfoState>({ status: 'loading' });
+  const inApp = useInDesktopApp();
+  // The tab the reader chose; until then the surface's own (the app's in the desktop app, the web's online).
+  const [chosen, setChosen] = useState<Server | null>(null);
+  const server: Server = chosen ?? (inApp ? 'app' : 'web');
 
   useEffect(() => {
     let cancelled = false;
@@ -191,8 +251,12 @@ export function ConnectAiAppPage() {
       .getConnectionInfo()
       .then((info) => !cancelled && setState({ status: 'ready', info }))
       .catch((error: unknown) => {
+        if (isOnlineSection(error)) {
+          if (!cancelled) setState({ status: 'online' });
+          return;
+        }
         console.error('[ConnectAiAppPage] connection info failed', error);
-        if (!cancelled) setState({ status: 'error', message: getErrorMessage(error) ?? 'Impossibile leggere l’indirizzo del server MCP.' });
+        if (!cancelled) setState({ status: 'error', message: getErrorMessage(error) ?? 'Impossibile leggere l’indirizzo di LexCraft (web).' });
       });
     return () => {
       cancelled = true;
@@ -204,157 +268,182 @@ export function ConnectAiAppPage() {
   return (
     // The title at the frame's edge, as on every section page (W2); the page reads as text, so its body keeps the
     // reading measure (U1, `reading`).
-    <PageFrame title="Collega un’app AI" width="reading">
+    <PageFrame title="Collega la tua IA" width="reading">
       <div className="space-y-8 pb-12">
+        <div className="space-y-2">
         <p className="text-sm text-slate-600 dark:text-slate-300">
-          Un’app di intelligenza artificiale collegata a LexCraft può leggere le tue pratiche, crearne di nuove e aggiungervi
-          norme, sentenze, note e schede di studio, con il tuo account. Il collegamento usa il protocollo MCP: copi
-          l’indirizzo nell’app, accedi a LexCraft e scegli tu i permessi.
+          Collega a LexCraft l’IA che usi già (Claude, Gemini, Codex, Cursor…).{' '}
+          <strong className="font-medium text-slate-800 dark:text-slate-100">Hai l’app? Collega l’app: ha tutto</strong>, anche
+          senza account online. Usi solo il sito? Collega il sito: i tuoi dossier di studio e Learn.
         </p>
+        <details className="group text-sm text-slate-600 dark:text-slate-300">
+          <summary className={cn('inline-flex min-h-[44px] cursor-pointer list-none items-center gap-1 rounded-sm [&::-webkit-details-marker]:hidden font-medium text-slate-700 dark:text-slate-200', focusRing)}>
+            <ChevronRight aria-hidden size={16} className="transition-transform group-open:rotate-90 motion-reduce:transition-none" />
+            Come funziona
+          </summary>
+          <p className="mt-1">
+            Il collegamento usa MCP (Model Context Protocol), uno standard aperto con cui un’IA usa programmi e dati. LexCraft
+            ne ha due: «LexCraft (app)», sul tuo computer, e «LexCraft (web)», online con il tuo account. Puoi collegarli
+            tutti e due.
+          </p>
+        </details>
+        <p className="text-sm text-slate-600 dark:text-slate-300">
+          Ti servono strumenti di diritto italiano senza un account?{' '}
+          <a
+            href="#mcp-legal-it"
+            className={cn(
+              'inline-flex min-h-[44px] items-center rounded-sm font-medium text-primary-700 underline underline-offset-2 hover:text-primary-800 dark:text-primary-300 dark:hover:text-primary-200',
+              focusRing,
+            )}
+          >
+            mcp-legal-it, più sotto
+          </a>
+        </p>
+        </div>
 
         <AiWaysDiagram />
 
-        <nav aria-label="Le due parti della pagina" className="space-y-2">
-          <p className="text-sm text-slate-600 dark:text-slate-300">
-            Sono due cose diverse: LexCraft collega l’app AI al tuo account e alle tue pratiche, online; mcp-legal-it si installa sul
-            tuo computer e dà all’app AI strumenti di diritto italiano, senza account.
-          </p>
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {PARTS.map((part) => (
-              <li key={part.href}>
-                <a
-                  href={part.href}
-                  className={cn(
-                    'flex min-h-[44px] flex-col justify-center rounded-xl border border-slate-200 bg-card px-4 py-2 transition-colors duration-150 hover:border-primary-300 hover:bg-primary-50 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-primary-700 dark:hover:bg-slate-700',
-                    focusRing,
-                  )}
-                >
-                  <span className="text-sm font-semibold text-slate-900 dark:text-slate-50">{part.name}</span>
-                  <span className="text-xs text-slate-600 dark:text-slate-300">{part.line}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <section id="visualex" aria-labelledby="visualex-title" className={cn(anchorTarget, 'space-y-8')}>
-          <h2 id="visualex-title" className={partTitle}>
-            LexCraft
-          </h2>
-          <section
-            aria-labelledby="ai-personal-data"
-            className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-200"
-          >
-            <ShieldCheck size={18} className="mt-0.5 shrink-0" aria-hidden />
-            <div className="space-y-1">
-              <h2 id="ai-personal-data" className="font-semibold">
-                Dati personali e app AI
-              </h2>
-              <p>
-                Un’app AI collegata legge i nomi delle tue pratiche, i titoli e i riferimenti delle voci, le tue note, il testo degli atti delle tue pratiche, le tue schede e i tuoi percorsi di studio, e li
-                passa al servizio di intelligenza artificiale che usa. Non scrivere lì dati personali dei clienti, oppure collega
-                solo app AI di cui ti fidi.
-              </p>
-              <p>
-                Un’app collegata agisce con il tuo account, nei limiti dei permessi che le dai; puoi revocarla in qualsiasi momento
-                qui sotto.
-              </p>
-            </div>
-          </section>
-
-          <section aria-labelledby="mcp-address" className="space-y-2">
-            <h2 id="mcp-address" className={sectionTitle}>
-              L’indirizzo di LexCraft
+        <div className="space-y-6">
+          <SegmentedTabs tabs={SERVER_TABS} value={server} onChange={setChosen} label="Quale LexCraft collegare" panelId={PANEL_ID} className="w-full" tabClassName="flex-1 px-4" />
+          <SegmentedTabPanel panelId={PANEL_ID} order={SERVER_ORDER} value={server}>
+            {server === 'app' ? (
+              <AppServerPanel inApp={inApp} />
+            ) : (
+        <section id="lexcraft-web" aria-labelledby="lexcraft-web-title" className="space-y-8">
+          <header>
+            <h2 id="lexcraft-web-title" className={partTitle}>
+              LexCraft (web)
             </h2>
-            {state.status === 'loading' && <p className="text-sm text-slate-500">Caricamento…</p>}
-            {state.status === 'error' && (
-              <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-                {state.message}
-              </p>
-            )}
-            {state.status === 'ready' && mcpUrl && <CopyableCode code={mcpUrl} label="l’indirizzo del server MCP" />}
-            {state.status === 'ready' && !mcpUrl && (
-              <p className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300">
-                <Info size={16} className="mt-0.5 shrink-0" aria-hidden />
-                Il collegamento con le app AI non è attivo su questo server. Chiedi all’amministratore di attivarlo.
-              </p>
-            )}
-          </section>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{SERVER_LINES.web}</p>
+          </header>
+          {/* The desktop app: this part lives online only, so one note stands for its address, its apps and its list. */}
+          {state.status === 'online' ? (
+            <OnlineSectionNote text={ONLINE_SECTION_NOTES.connectApp} />
+          ) : (
+            <>
+            <p className="flex items-start gap-2 rounded-xl border border-slate-200 p-3 text-sm text-slate-700 dark:border-slate-700 dark:text-slate-200">
+              <RefreshCw size={16} className="mt-0.5 shrink-0" aria-hidden />
+              <span>{RECONNECT}</span>
+            </p>
 
-          {mcpUrl && (
-            <section aria-labelledby="ai-clients" className="space-y-3">
-              <h2 id="ai-clients" className={sectionTitle}>
-                Come collegare la tua app
-              </h2>
-              <div className="space-y-4">
-                {aiClients(mcpUrl).map((client) => (
-                  <ClientCard key={client.id} client={client} />
-                ))}
-              </div>
-              <div className="text-sm text-slate-600 dark:text-slate-300">
-                <p className="font-medium">Non ancora supportate</p>
-                <ul className="mt-1 space-y-1">
-                  {UNSUPPORTED_CLIENTS.map((client) => (
-                    <li key={client.name} className="flex items-start gap-2">
-                      <XCircle size={14} className="mt-1 shrink-0 text-slate-400" aria-hidden />
-                      <span>
-                        <span className="font-medium">{client.name}</span>: {client.reason}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+            <section
+              aria-labelledby="ai-personal-data"
+              className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-200"
+            >
+              <ShieldCheck size={18} className="mt-0.5 shrink-0" aria-hidden />
+              <div className="space-y-1">
+                <h2 id="ai-personal-data" className="font-semibold">
+                  Dati personali e app AI
+                </h2>
+                <p>
+                  Un’app AI collegata legge i nomi dei tuoi dossier di studio, i titoli e i riferimenti delle voci, le tue note, le tue schede e i tuoi percorsi di studio, e li
+                  passa al servizio di intelligenza artificiale che usa. Non scrivere lì dati personali dei clienti, oppure collega
+                  solo app AI di cui ti fidi.
+                </p>
+                <p>
+                  Un’app collegata agisce con il tuo account, nei limiti dei permessi che le dai; puoi revocarla in qualsiasi momento
+                  qui sotto.
+                </p>
               </div>
             </section>
-          )}
+            <section aria-labelledby="mcp-address" className="space-y-2">
+              <h2 id="mcp-address" className={sectionTitle}>
+                L’indirizzo di LexCraft (web)
+              </h2>
+              {state.status === 'loading' && <p className="text-sm text-slate-500">Caricamento…</p>}
+              {state.status === 'error' && (
+                <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+                  {state.message}
+                </p>
+              )}
+              {state.status === 'ready' && mcpUrl && <CopyableCode code={mcpUrl} label="l’indirizzo di LexCraft (web)" />}
+              {state.status === 'ready' && !mcpUrl && (
+                <p className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300">
+                  <Info size={16} className="mt-0.5 shrink-0" aria-hidden />
+                  Il collegamento con le app AI non è attivo su questo server. Chiedi all’amministratore di attivarlo.
+                </p>
+              )}
+            </section>
 
-          <section aria-labelledby="ai-can-do" className="space-y-3">
-            <h2 id="ai-can-do" className={sectionTitle}>
-              Cosa può fare un’app collegata
-            </h2>
-            <ul className="list-disc space-y-1 pl-5 text-sm text-slate-700 dark:text-slate-200">
-              {AI_TOOLS.map((tool) => (
-                <li key={tool.name}>
-                  <span className="font-medium">{tool.name}</span>: {tool.what}
-                </li>
-              ))}
-            </ul>
-            <p className="text-sm text-slate-600 dark:text-slate-300">
-              Non può modificare né spostare nulla, e non riceve il testo degli articoli.
-            </p>
-            {state.status === 'ready' && state.info.scopes.length > 0 && (
-              <div>
-                <p className="text-sm font-medium text-slate-700 dark:text-slate-200">I permessi che un’app può chiederti</p>
-                <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-slate-600 dark:text-slate-300">
-                  {state.info.scopes.map((scope) => (
-                    <li key={scope.scope}>{scope.label}</li>
+            {mcpUrl && (
+              <section aria-labelledby="ai-clients" className="space-y-3">
+                <h2 id="ai-clients" className={sectionTitle}>
+                  Come collegare la tua app
+                </h2>
+                <div className="space-y-4">
+                  {aiClients(mcpUrl).map((client) => (
+                    <ClientCard key={client.id} client={client} />
                   ))}
-                </ul>
-              </div>
+                </div>
+                <div className="text-sm text-slate-600 dark:text-slate-300">
+                  <p className="font-medium">Non ancora supportate</p>
+                  <ul className="mt-1 space-y-1">
+                    {UNSUPPORTED_CLIENTS.map((client) => (
+                      <li key={client.name} className="flex items-start gap-2">
+                        <XCircle size={14} className="mt-1 shrink-0 text-slate-400" aria-hidden />
+                        <span>
+                          <span className="font-medium">{client.name}</span>: {client.reason}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </section>
             )}
-            <div className={card}>
-              <p className="flex items-center gap-2 text-sm font-medium text-slate-800 dark:text-slate-100">
-                <Trash2 size={16} aria-hidden /> Eliminare richiede due conferme
-              </p>
-              <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-slate-600 dark:text-slate-300">
-                <li>
-                  Il permesso di eliminare è spento all’inizio: lo accendi tu, per ogni app, quando la autorizzi o da «Applicazioni collegate»
-                  qui sotto.
-                </li>
-                <li>
-                  Ogni eliminazione ti chiede conferma nell’app, con un modulo in cui spunti «Confermo». Se l’app non sa mostrare il
-                  modulo, l’eliminazione viene rifiutata.
-                </li>
-              </ol>
-              <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-                Ciò che viene eliminato finisce nel cestino per 30 giorni: lo trovi in Pratiche → Cestino e puoi ripristinarlo.
-              </p>
-            </div>
-          </section>
 
-          <section aria-label="Applicazioni collegate">
-            <ConnectedAppsSection />
-          </section>
+            <section aria-labelledby="ai-can-do" className="space-y-3">
+              <h2 id="ai-can-do" className={sectionTitle}>
+                Cosa può fare un’app collegata
+              </h2>
+              <ul className="list-disc space-y-1 pl-5 text-sm text-slate-700 dark:text-slate-200">
+                {AI_TOOLS.map((tool) => (
+                  <li key={tool.name}>
+                    <span className="font-medium">{tool.name}</span>: {tool.what}
+                  </li>
+                ))}
+              </ul>
+              <p className="text-sm text-slate-600 dark:text-slate-300">
+                Non può modificare né spostare nulla, e non riceve il testo degli articoli.
+              </p>
+              {state.status === 'ready' && state.info.scopes.length > 0 && (
+                <div>
+                  <p className="text-sm font-medium text-slate-700 dark:text-slate-200">I permessi che un’app può chiederti</p>
+                  <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-slate-600 dark:text-slate-300">
+                    {state.info.scopes.map((scope) => (
+                      <li key={scope.scope}>{scope.label}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <div className={card}>
+                <p className="flex items-center gap-2 text-sm font-medium text-slate-800 dark:text-slate-100">
+                  <Trash2 size={16} aria-hidden /> Eliminare richiede due conferme
+                </p>
+                <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-slate-600 dark:text-slate-300">
+                  <li>
+                    Il permesso di eliminare è spento all’inizio: lo accendi tu, per ogni app, quando la autorizzi o da «Applicazioni collegate»
+                    qui sotto.
+                  </li>
+                  <li>
+                    Ogni eliminazione ti chiede conferma nell’app, con un modulo in cui spunti «Confermo». Se l’app non sa mostrare il
+                    modulo, l’eliminazione viene rifiutata.
+                  </li>
+                </ol>
+                <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+                  Ciò che viene eliminato finisce nel cestino per 30 giorni: lo trovi in Pratiche → Cestino e puoi ripristinarlo.
+                </p>
+              </div>
+            </section>
+
+            <section aria-label="Applicazioni collegate">
+              <ConnectedAppsSection />
+            </section>
+            </>
+          )}
         </section>
+            )}
+          </SegmentedTabPanel>
+        </div>
 
         <LegalItSection />
       </div>

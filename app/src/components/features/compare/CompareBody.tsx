@@ -108,6 +108,12 @@ export function CompareBody({ left, right, onRemove }: CompareBodyProps) {
             <label htmlFor="compare-only-changes" className="cursor-pointer text-sm font-medium text-slate-700 dark:text-slate-200">Solo le modifiche</label>
           </span>
         )}
+        {!isDesktop && (
+          // The phone has no column headers with their «×»: the second source changes here, in the same comparison (P2).
+          <Button variant="quiet" onClick={() => onRemove('right')} className="min-h-[44px]">
+            Cambia il secondo articolo
+          </Button>
+        )}
       </div>
 
       {warnings.length > 0 && (

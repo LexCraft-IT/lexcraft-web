@@ -3,7 +3,8 @@ import { Check, ChevronDown } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { Z_INDEX } from '../../constants/zIndex';
 import { useSection } from './useSection';
-import { SECTION_HOME_CODE, SECTIONS, goToLabel, type Section, type SectionId } from './sections';
+import { useShownHere } from '../../hooks/useSurface';
+import { SECTION_HOME_CODE, goToLabel, type Section, type SectionId } from './sections';
 import { prefersReducedMotion } from './sectionTransition';
 import { isMerltEnabled } from '../merlt/featureFlag';
 import { plannerStore } from '../../components/features/planner/plannerStore';
@@ -48,7 +49,9 @@ export function SectionSwitcher({ forumCount, onChoose, withName = false, inDraw
   const news = forumDot ? ', nuove attività nel Forum' : '';
   // Opus's count (overdue plus today's tasks) rides its entry, as the Forum's does; no dot: it is a to-do, not news.
   // Learn's own tasks ride Learn's (LC130).
-  const opusCount = plannerStore((s) => s.todayCount?.work) ?? 0;
+  // Work's tasks of the day, where Work's Agenda is (`config/surfaces.ts`): the web has no Work.
+  const agendaHere = useShownHere()('agenda');
+  const opusCount = (plannerStore((s) => s.todayCount?.work) ?? 0) * (agendaHere ? 1 : 0);
   const learnCount = plannerStore((s) => s.todayCount?.learn) ?? 0;
 
   const [phase, setPhase] = useState<Phase>('closed');
@@ -173,7 +176,7 @@ export function SectionSwitcher({ forumCount, onChoose, withName = false, inDraw
             className={cn('relative flex min-w-0 items-center gap-2.5 rounded-l-xl pl-1 pr-3 transition-colors', HOVER, FOCUS)}
           >
             {mark}
-            <SectionName section={section} />
+            <SectionName name={active.name} />
           </button>
           <span aria-hidden className="my-2.5 w-px shrink-0 bg-slate-200 dark:bg-slate-800" />
           <button {...arrowProps} aria-label={`Cambia sezione${news}`} className={cn('grid w-11 shrink-0 place-items-center rounded-r-xl text-slate-500 transition-colors dark:text-slate-400', HOVER, FOCUS)}>
@@ -212,10 +215,10 @@ export function SectionSwitcher({ forumCount, onChoose, withName = false, inDraw
 }
 
 /** The section's name on the button: on a change it is the new one at once (LC129: the roll is gone). */
-function SectionName({ section }: { section: SectionId }) {
+function SectionName({ name }: { name: string }) {
   return (
     <span aria-hidden className="relative flex min-w-0 overflow-hidden text-sm font-semibold text-slate-900 dark:text-slate-100">
-      <span className="whitespace-nowrap">{SECTIONS.find((s) => s.id === section)!.name}</span>
+      <span className="whitespace-nowrap">{name}</span>
     </span>
   );
 }

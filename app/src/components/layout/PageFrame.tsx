@@ -3,8 +3,9 @@ import { kickerOf, type SectionId } from '../../features/sections/sections';
 import { cn } from '../../lib/utils';
 import type { PageWidth } from './frame';
 
-/** A page's title: EB Garamond, 28 px on a phone and 30 px from `md`, the same on every section page. */
-export const PAGE_TITLE = 'font-serif text-[28px] font-medium leading-tight tracking-tight text-slate-900 md:text-3xl dark:text-slate-50';
+/** A page's title: EB Garamond, 28 px on a phone and 34 px from `md` (rifinitura 2: one scale for the titles, a
+ *  source's frontispiece's), the same on every section page. */
+export const PAGE_TITLE = 'font-serif text-[28px] font-medium leading-tight tracking-tight text-slate-900 md:text-[34px] md:leading-[1.12] md:tracking-[-0.012em] dark:text-slate-50';
 
 /**
  * Room on the right of a top row with controls (a header's action, the practice's table), for `Layout`'s full-screen
@@ -44,7 +45,8 @@ export interface PageFrameProps {
   titleId?: string;
   /** The page draws its own title (an act's, editable): the frame's header stays for a screen reader only. */
   titleHidden?: boolean;
-  /** The page's width, declared once (U1, `frame.ts`): `reading` keeps the body at the reading measure, `full` widens
+  /** The page's width, declared once (U1, `frame.ts`): `reading` keeps the body at the reading measure, `source` at the
+   *  wide measure of a source's text with nothing beside it (T213), `full` widens
    *  `Layout`'s frame to the full screen's; `work`, the frame, by default. */
   width?: PageWidth;
   className?: string;
@@ -91,7 +93,9 @@ export function PageFrame({ title, kicker, line, action, beside, headerClassName
         {beside}
         {action && <div className="flex shrink-0 gap-2">{action}</div>}
       </header>
-      {width === 'reading' ? <div className="flex min-w-0 max-w-measure flex-col gap-6">{children}</div> : children}
+      {width === 'reading' || width === 'source' ? (
+        <div className={cn('flex min-w-0 flex-col gap-6', width === 'reading' ? 'max-w-measure' : 'max-w-measure md:max-w-reading-wide')}>{children}</div>
+      ) : children}
     </div>
   );
 }

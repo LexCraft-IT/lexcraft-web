@@ -19,17 +19,22 @@ import { useCoursesSwitch } from './coursesSwitch';
 import { citationLabel } from './lessonCitations';
 import { blockMinutes } from './lessonFormat';
 import { LessonText } from './LessonText';
+import { EndStep, OpenQuestionStep, QuizStep } from './ModuleEndSteps';
 import {
   EMPTY_WORK,
+  OPEN_QUESTION_PERCENT,
   PAUSE_EVERY_MS,
   forgetWork,
   moduleSteps,
+  quizScore,
   readStepReached,
   readWork,
   saveStepReached,
   saveWork,
   stepLine,
   stopMessage,
+  toggled,
+  withFlag,
   withOutcome,
   type BlockWork,
   type Passo,
@@ -85,6 +90,13 @@ function Session({ id, moduloId }: { id: string; moduloId: string }) {
   /** The citation open beside the text, the view it belongs to, and the button that opened it (the focus goes back). */
   const [panel, setPanel] = useState<{ key: string; citation: CitazioneLezione; opener: HTMLElement } | null>(null);
   /** What «Interrompi» does once confirmed: leave to the course, or where a reader's link was going. */
+  /** The open question's ticks as changed here; null while they are the server's. */
+  const [ticks, setTicks] = useState<number[] | null>(null);
+  const [giudizio, setGiudizio] = useState<number | null>(null);
+  const [nota, setNota] = useState('');
+  /** A step's own write (the model answer read, the ticks saved, the end): on its way, or why it failed. */
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
   const [onStop, setOnStop] = useState<(() => void) | null>(null);
   const [opening, setOpening] = useState<'idle' | 'busy' | 'failed'>('idle');
   const [confirmStop, setConfirmStop] = useState(false);
@@ -121,10 +133,24 @@ function Session({ id, moduloId }: { id: string; moduloId: string }) {
   const steps = useMemo(() => (modulo ? moduleSteps(modulo) : []), [modulo]);
   const passo: Passo | undefined = steps[step];
   const blockOf = (passo?.tipo === 'lettura' || passo?.tipo === 'richiamo') && modulo ? modulo.blocchi[passo.blocco] : undefined;
-  const workOf = (blocco: BloccoLezione) => work[blocco.id] ?? EMPTY_WORK;
+  const workOf = (blocco: { id: string }) => work[blocco.id] ?? EMPTY_WORK;
+  // The open question: its text and phase are kept as a block's; compared only once its model answer is here (a reload
+  // may bring the phase back before the server lets it be read).
+  const open = modulo?.domandaAperta ?? null;
+  const modello = modulo?.rispostaModello ?? null;
+  const kept = open ? workOf(open).fase : 'scrivi';
+  const openPhase = kept === 'confronta' && !modello ? 'scrivi' : kept;
+  const score = quizScore(modulo?.quiz ?? []);
+  const hybrid = score.completo && score.percentuale < OPEN_QUESTION_PERCENT;
+  const openTicks = ticks ?? modello?.spuntate ?? [];
+  const done = modulo?.stato === 'fatto';
   // What is on screen: the step, and within a recall its phase. Each starts at its top with its heading focused.
   const stepKey = preview ? 'anteprima' : `passo-${step}`;
-  const viewKey = !preview && passo?.tipo === 'richiamo' && blockOf ? `${stepKey}-${workOf(blockOf).fase}` : stepKey;
+  const viewKey = preview ? stepKey
+    : passo?.tipo === 'richiamo' && blockOf ? `${stepKey}-${workOf(blockOf).fase}`
+    : passo?.tipo === 'aperta' ? `${stepKey}-${openPhase}`
+    : passo?.tipo === 'fine' && done ? `${stepKey}-fatto`
+    : stepKey;
   // A citation belongs to the view it was opened in: a recall's next phase closes it, and the phase's heading takes the focus.
   const openCitation = panel && panel.key === viewKey ? panel.citation : null;
   // Closed by its button or Esc, the focus goes back to the citation that opened it, if it is still drawn.
@@ -133,12 +159,12 @@ function Session({ id, moduloId }: { id: string; moduloId: string }) {
     setPanel(null);
     if (opener?.isConnected) requestAnimationFrame(() => opener.focus({ preventScroll: true }));
   };
-  const setWorkOf = (blocco: BloccoLezione, patch: Partial<BlockWork>) => setWork((w) => ({ ...w, [blocco.id]: { ...(w[blocco.id] ?? EMPTY_WORK), ...patch } }));
+  const setWorkOf = (blocco: { id: string }, patch: Partial<BlockWork>) => setWork((w) => ({ ...w, [blocco.id]: { ...(w[blocco.id] ?? EMPTY_WORK), ...patch } }));
 
-  const written = Object.values(work).some((w) => w.scritto.trim() !== '');
+  const written = nota.trim() !== '' || Object.values(work).some((w) => w.scritto.trim() !== '');
   const highlighted = Object.values(work).some((w) => w.spans.length > 0);
-  // At the end of the reading the work has done its part: leaving asks nothing and forgets it.
-  const atEnd = !preview && passo?.tipo === 'attesa';
+  // At the module's end the work has done its part: leaving asks nothing and forgets it.
+  const atEnd = !preview && passo?.tipo === 'fine' && Boolean(done || modulo?.ritirato);
   const asksToStop = !atEnd && (written || highlighted);
   // Closing the tab loses what this tab keeps: the browser asks first (as a large import does, `DossierDetailView`). It
   // asks before a reload too, which it cannot tell apart; the browser's back or a swipe back ask nothing, and neither a
@@ -176,6 +202,7 @@ function Session({ id, moduloId }: { id: string; moduloId: string }) {
 
   const goTo = (next: number) => {
     setPanel(null);
+    setProblem(null);
     setStep(next);
     if (modulo && modulo.stato !== 'da-iniziare') saveStepReached(modulo.id, next);
   };
@@ -213,10 +240,53 @@ function Session({ id, moduloId }: { id: string; moduloId: string }) {
       setModulo((m) => (m ? withOutcome(m, domandaId, esito) : m));
     } catch (error) {
       console.warn('[Percorsi] answer failed', error);
-      const status = (error as { status?: number } | null)?.status ?? 0;
-      throw new Error(status >= 400 && status < 500 ? corsiErrorDetail(error, 'riprova.') : 'riprova.');
+      throw new Error(serverWords(error, 'riprova.'));
     }
   };
+  const flag = async (domandaId: string) => {
+    await corsiService.flag(id, domandaId);
+    setModulo((m) => (m ? withFlag(m, domandaId) : m));
+  };
+
+  /** One of the last steps' writes: its button waits for it, and a failure is said in the bar, the step unchanged. */
+  const write = async (what: string, run: () => Promise<void>) => {
+    if (busy) return;
+    setBusy(true);
+    setProblem(null);
+    try {
+      await run();
+    } catch (error) {
+      console.warn('[Percorsi] module write failed', error);
+      setProblem(`${what}: ${serverWords(error, 'riprova.')}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const compareOpen = () =>
+    write('Risposta modello non letta', async () => {
+      if (!modulo || !open) return;
+      const rispostaModello = modello ?? (await corsiService.openAnswer(id, moduloId));
+      setModulo((m) => (m ? { ...m, rispostaModello } : m));
+      setWorkOf(open, { fase: 'confronta' });
+    });
+  // The rubric has no button of its own: going on saves it, so no tick is lost by forgetting one.
+  const leaveOpen = () =>
+    write('Griglia non salvata', async () => {
+      if (ticks !== null && !done) {
+        const { spuntate } = await corsiService.tickOpenAnswer(id, moduloId, ticks);
+        setModulo((m) => (m?.rispostaModello ? { ...m, rispostaModello: { ...m.rispostaModello, spuntate } } : m));
+        setTicks(null);
+      }
+      goTo(step + 1);
+    });
+  const endModule = () =>
+    write('Modulo non concluso', async () => {
+      const testo = nota.trim();
+      await corsiService.endModule(id, moduloId, giudizio === null ? {} : { giudizio, ...(testo ? { nota: testo } : {}) });
+      setModulo((m) => (m ? { ...m, stato: 'fatto' } : m));
+      setNota('');
+      forgetWork(moduloId);
+    });
 
   // Esc closes the citation beside the text first (on a phone the sheet closes itself), then leaves or asks. A dialog or
   // a sheet over the lesson keeps its own Esc, as a field's own handler (the floating «Evidenzia» stops it).
@@ -410,6 +480,7 @@ function Session({ id, moduloId }: { id: string; moduloId: string }) {
           citations={cites.labels}
           onCite={cites.open}
           onAnswer={answer}
+          onFlag={flag}
           headingRef={setHeading}
         />
       </div>
@@ -434,23 +505,82 @@ function Session({ id, moduloId }: { id: string; moduloId: string }) {
         </Button>
       );
     }
-  } else {
+  } else if (passo.tipo === 'quiz') {
     middle = (
-      <div className={cn(COLUMN, 'px-4 py-8 md:py-14')}>
-        <section className={cn(TILE, 'mx-auto grid max-w-xl gap-3 p-6 text-center md:p-8')}>
-          <h1 ref={setHeading} tabIndex={-1} className="font-serif text-2xl leading-snug text-slate-900 focus:outline-none md:text-3xl dark:text-slate-50">
-            Hai finito la lettura del modulo.
-          </h1>
-          <p className="text-base leading-relaxed text-slate-700 dark:text-slate-300">
-            Il quiz, la domanda aperta e la fine del modulo arrivano con il prossimo aggiornamento dei Percorsi.
-          </p>
-        </section>
+      <div className={cn(COLUMN, 'px-4 pb-10 pt-4 md:pt-8')}>
+        <QuizStep quiz={modulo.quiz} onAnswer={answer} onFlag={flag} headingRef={setHeading} />
       </div>
     );
+    if (!score.completo) status = pauseLine ?? `${score.risposte} di ${score.totale} risposte`;
     bar = (
-      <Button type="button" size="lg" cta className="w-full gap-3" onClick={leave}>
-        Torna al percorso
+      <Button type="button" size="lg" cta className="w-full gap-3" disabled={!score.completo} onClick={() => goTo(step + 1)}>
+        Avanti
       </Button>
+    );
+  } else if (passo.tipo === 'aperta' && open) {
+    const mine = workOf(open);
+    middle = (
+      <div className={cn(COLUMN, 'px-4 pb-10 pt-4 md:pt-8', openPhase === 'confronta' && 'lg:max-w-6xl')}>
+        <OpenQuestionStep
+          domanda={open}
+          fase={openPhase}
+          scritto={mine.scritto}
+          onScritto={(scritto) => setWorkOf(open, { scritto })}
+          hybrid={hybrid}
+          modello={modello}
+          ticks={openTicks}
+          onToggle={(i) => setTicks(toggled(openTicks, i))}
+          closed={done}
+          onAnswer={answer}
+          onFlag={flag}
+          headingRef={setHeading}
+        />
+      </div>
+    );
+    bar = !score.completo ? (
+      <Button type="button" size="lg" cta className="w-full gap-3" onClick={() => goTo(step - 1)}>
+        Torna al quiz
+      </Button>
+    ) : openPhase === 'confronta' ? (
+      <Button type="button" size="lg" cta className="w-full gap-3" disabled={busy} aria-busy={busy || undefined} onClick={() => void leaveOpen()}>
+        Avanti
+      </Button>
+    ) : openPhase === 'scrivi' && hybrid ? (
+      <Button type="button" size="lg" cta className="w-full gap-3" onClick={() => setWorkOf(open, { fase: 'domande' })}>
+        Alle opzioni
+      </Button>
+    ) : (
+      <Button type="button" size="lg" cta className="w-full gap-3" disabled={busy || (openPhase === 'domande' && !open.risposta)} aria-busy={busy || undefined} onClick={() => void compareOpen()}>
+        Confronta con la risposta modello
+      </Button>
+    );
+  } else {
+    middle = (
+      <div className={cn(COLUMN, 'px-4 pb-10 pt-4 md:pt-8')}>
+        <EndStep modulo={modulo} giudizio={giudizio} onGiudizio={setGiudizio} nota={nota} onNota={setNota} headingRef={setHeading} />
+      </div>
+    );
+    const quizStep = steps.findIndex((s) => s.tipo === 'quiz');
+    bar =
+      done || modulo.ritirato ? (
+        <Button type="button" size="lg" cta className="w-full gap-3" onClick={leave}>
+          Torna al percorso
+        </Button>
+      ) : score.completo ? (
+        <Button type="button" size="lg" cta className="w-full gap-3" disabled={busy} aria-busy={busy || undefined} onClick={() => void endModule()}>
+          {busy ? 'Concludo il modulo…' : 'Concludi il modulo'}
+        </Button>
+      ) : (
+        <Button type="button" size="lg" cta className="w-full gap-3" onClick={() => goTo(quizStep)}>
+          Torna al quiz
+        </Button>
+      );
+  }
+  if (problem) {
+    status = (
+      <span role="alert" className="text-red-700 dark:text-red-400">
+        {problem}
+      </span>
     );
   }
 
@@ -510,6 +640,12 @@ function Session({ id, moduloId }: { id: string; moduloId: string }) {
       </div>
     </section>
   );
+}
+
+/** The server's words on a refusal (4xx), else the fallback. */
+function serverWords(error: unknown, fallback: string): string {
+  const status = (error as { status?: number } | null)?.status ?? 0;
+  return status >= 400 && status < 500 ? corsiErrorDetail(error, fallback) : fallback;
 }
 
 function FailedOpen() {

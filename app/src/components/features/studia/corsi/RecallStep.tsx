@@ -26,6 +26,7 @@ interface RecallStepProps {
   citations: ReadonlyMap<string, string>;
   onCite: (marker: string, opener: HTMLElement) => void;
   onAnswer: (domandaId: string, scelta: Chiave) => Promise<void>;
+  onFlag: (domandaId: string) => Promise<void>;
   headingRef: (el: HTMLHeadingElement | null) => void;
 }
 
@@ -34,7 +35,7 @@ interface RecallStepProps {
  * text never leaves the browser, §8), «confronta» (what was written beside the block, on a phone above it), «domande»
  * (the block's 0–3 recall questions, graded by the server).
  */
-export function RecallStep({ blocco, where, fase, scritto, onScritto, spans, onSpans, citations, onCite, onAnswer, headingRef }: RecallStepProps) {
+export function RecallStep({ blocco, where, fase, scritto, onScritto, spans, onSpans, citations, onCite, onAnswer, onFlag, headingRef }: RecallStepProps) {
   const fieldId = useId();
   const title = blocco.titolo ?? where;
   return (
@@ -91,7 +92,7 @@ export function RecallStep({ blocco, where, fase, scritto, onScritto, spans, onS
         <ol className="grid grid-cols-1 gap-6">
           {blocco.richiamo.map((domanda, i) => (
             <li key={domanda.id}>
-              <RecallQuestion domanda={domanda} numero={i + 1} totale={blocco.richiamo.length} onAnswer={(scelta) => onAnswer(domanda.id, scelta)} />
+              <RecallQuestion domanda={domanda} numero={i + 1} totale={blocco.richiamo.length} onAnswer={(scelta) => onAnswer(domanda.id, scelta)} onFlag={() => onFlag(domanda.id)} />
             </li>
           ))}
         </ol>
@@ -106,6 +107,8 @@ interface RecallQuestionProps {
   totale: number;
   /** Sends the choice; rejects when it was not recorded, its message what follows «Non registrato: » («riprova.»). */
   onAnswer?: (scelta: Chiave) => Promise<void>;
+  /** «Segnala un errore», once answered (§5.1): the assistant reads it, no score changes. */
+  onFlag?: () => Promise<void>;
   /**
    * The final exam's way (LC9): the choice is the caller's, lifted as it is made, with no «Rispondi»: the server grades
    * every item at the hand-in. Once the item carries `risposta` it is drawn graded as a recall question is.
@@ -123,7 +126,7 @@ const theKey = (chiave: Chiave) => (['a', 'e', 'f'].includes(chiave) ? `l’${ch
  * never decides «right» or «wrong» (§4): it shows what the server answered. A choice that did not arrive keeps the
  * choice and says «Non registrato: riprova».
  */
-export function RecallQuestion({ domanda, numero, totale, onAnswer, chosen, onChoose }: RecallQuestionProps) {
+export function RecallQuestion({ domanda, numero, totale, onAnswer, onFlag, chosen, onChoose }: RecallQuestionProps) {
   const name = useId();
   const [scelta, setScelta] = useState<Chiave | null>(domanda.risposta?.scelta ?? null);
   const [sending, setSending] = useState(false);
@@ -211,6 +214,7 @@ export function RecallQuestion({ domanda, numero, totale, onAnswer, chosen, onCh
       <p aria-live="polite" className={cn('text-sm font-semibold', risposta?.corretto ? SUCCESS_TEXT : 'text-amber-800 dark:text-amber-300')}>
         {risposta ? (risposta.corretto ? 'Giusto.' : `${risposta.scelta === null ? 'Senza risposta' : 'Non è giusto'}: la risposta giusta è ${theKey(risposta.corretta)}.`) : ''}
       </p>
+      {answered && onFlag && <FlagError flagged={risposta.segnalata} onFlag={onFlag} />}
       {!answered && !onChoose && (
         <div className="flex flex-wrap items-center gap-3">
           <Button type="button" size="lg" cta onClick={() => void send()} disabled={!scelta || sending} aria-busy={sending || undefined} className="justify-self-start">
@@ -224,5 +228,32 @@ export function RecallQuestion({ domanda, numero, totale, onAnswer, chosen, onCh
         </div>
       )}
     </fieldset>
+  );
+}
+
+/** «Segnala un errore» on an answered item (§5.1), then that it was flagged. */
+function FlagError({ flagged, onFlag }: { flagged: boolean; onFlag: () => Promise<void> }) {
+  const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
+  const send = async () => {
+    setState('busy');
+    try {
+      await onFlag();
+      setState('idle');
+    } catch (error) {
+      console.warn('[Percorsi] flag failed', error);
+      setState('failed');
+    }
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      {!flagged && (
+        <Button type="button" variant="quiet" size="lg" onClick={() => void send()} disabled={state === 'busy'} aria-busy={state === 'busy' || undefined}>
+          Segnala un errore
+        </Button>
+      )}
+      <p role="status" className={cn('text-sm', state === 'failed' ? 'text-red-700 dark:text-red-400' : MUTED_TEXT)}>
+        {flagged ? 'Segnalata: il tuo assistente la può leggere e correggere. Il punteggio non cambia.' : state === 'failed' ? 'Non segnalata: riprova.' : ''}
+      </p>
+    </div>
   );
 }

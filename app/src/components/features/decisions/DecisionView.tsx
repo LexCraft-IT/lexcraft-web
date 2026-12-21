@@ -1,25 +1,33 @@
-import { useState } from 'react';
-import { AlertCircle, Copy, ExternalLink, FolderPlus, Link2, RotateCw, Search } from 'lucide-react';
+import { useId, useState } from 'react';
+import { AlertCircle, Copy, ExternalLink, FolderPlus, Link2, Loader2, MoreHorizontal, RotateCw, Search } from 'lucide-react';
 import { Button } from '../../ui/Button';
+import { buttonClassName } from '../../ui/buttonStyles';
 import { SkeletonText } from '../../ui/Skeleton';
 import { Toast, type ToastProps } from '../../ui/Toast';
 import { TOUCH_TARGET_RESPONSIVE } from '../../../constants/interactions';
 import { cn } from '../../../lib/utils';
+import { PAGE_TITLE } from '../../layout/PageFrame';
 import type { DecisionIdentity, DecisionReference, FetchDecisionAnswer, FoundDecision } from '../../../types/decisions';
 import {
   decisionPath,
   describeNotice,
   formatDecisionCitation,
+  decisionHeadingParts,
   formatDecisionHeading,
+  formatDecisionShort,
   httpsUrl,
   notFoundMessage,
 } from '../../../utils/decisionLinks';
 import { hasDecisionText } from '../../../utils/decisionText';
+import { eduLanguageName, isEduCourt } from '../../../utils/eduCourt';
+import { formatDateItalianLong, withPreposition } from '../../../utils/dateUtils';
 import { AddToDossierPopover } from '../dossier/AddToDossierPopover';
 import { sentenzaFromDecision } from '../dossier/dossierUtils';
 import { useHostDossier } from '../practice/readingHost';
 import { addToThisDossier } from '../practice/inDossier';
-import { DecisionDownloads } from './DecisionDownloads';
+import { useDecisionDownloads } from './useDecisionDownloads';
+import { MenuButton, type MenuItem } from '../../ui/MenuButton';
+import { HomonymChoice } from './HomonymChoice';
 import { DecisionAnchorsWithoutText } from './DecisionAnchorsWithoutText';
 import { DecisionTextView } from './DecisionTextView';
 import { DecisionCardContext } from './decisionCardContext';
@@ -27,6 +35,7 @@ import { useVariante } from '../../../spike/variante';
 import { useIsDesktop } from '../../../hooks/useIsDesktop';
 import { ConnectOnlinePanel } from '../../../features/onlineAccess/ConnectOnlinePanel';
 import { ONLINE_SIGN_IN_FONTE } from '../../../services/localOnline';
+import { useDossierWords } from '../../../hooks/useDossierWords';
 
 export interface DecisionViewProps {
   /** null while the decision is being fetched */
@@ -90,17 +99,22 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
   noTextSlot?: React.ReactNode;
   title?: 'heading' | 'line';
 }) {
-  const Title = title === 'line' ? 'p' : 'h4';
+  const heading = decisionHeadingParts(answer.identita, answer.attributi);
+  // The court's line describes the title: focused after a choice, the decision is said with its court and section.
+  const courtId = useId();
   // The source's own page, only ever over https: the address comes from our server, built on fixed
   // bases, so this is defence in depth.
   const sourceUrl = httpsUrl(answer.fonte.url);
   const [adding, setAdding] = useState(false);
+  const words = useDossierWords();
   // In a dossier's «Lettura» (LC55): «Aggiungi a questo dossier», no choice of dossier.
   const hostDossier = useHostDossier();
   // Spike (scrivania), variant B: with a reading surface to draw it, the card is the first tab of the panel beside the text.
   const variante = useVariante();
   const desktop = useIsDesktop();
   const hasText = hasDecisionText(answer.testo);
+  // the ECtHR's text is English or French: said in Italian above it, and told to the browser around it
+  const originalLanguage = isEduCourt(answer.identita.corte) ? eduLanguageName(answer.attributi.lingua_testo) : null;
   const cardInPanel = variante === 'b' && desktop && hasText && textSlot !== undefined;
 
   const copy = async (text: string, done: string, what: string) => {
@@ -114,44 +128,55 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
     }
   };
 
+  const downloads = useDecisionDownloads(answer, answer.identita);
+  const moreItems: MenuItem[] = [
+    { label: 'Copia citazione', icon: Copy, onSelect: () => { void copy(formatDecisionCitation(answer.identita, answer.attributi), 'Citazione copiata', 'citation'); } },
+    { label: 'Copia collegamento', icon: Link2, onSelect: () => { void copy(window.location.origin + decisionPath(answer.identita), 'Collegamento copiato', 'link'); } },
+    ...downloads.items.map((item, i) => (i === 0 ? { ...item, separatorBefore: true } : item)),
+  ];
+
   const card = (
       <div data-spike-dechead="" className="space-y-5">
       {/* h4: the practice's name is an h3 and the acts' titles are h4 too; a line of details where the host's row names
           the decision (`title`). Focusable by script, so an entry that takes over from one merged into it can put the
           reader's focus on the decision. */}
-      <Title
-        // Only a heading is focused by script (`DecisionEntryView`); a line of details is not a stop.
-        tabIndex={title === 'line' ? undefined : -1}
-        data-decision-heading
-        className={cn(
-          'rounded focus:outline-none ',
-          title === 'line' ? 'text-sm text-slate-600 dark:text-slate-400' : 'text-xl font-semibold text-slate-900 dark:text-slate-50',
-        )}
-      >
-        {formatDecisionHeading(answer.identita, answer.attributi)}
-      </Title>
+      {title === 'line' ? (
+        <p data-decision-heading className="text-sm text-slate-600 dark:text-slate-400">
+          {formatDecisionHeading(answer.identita, answer.attributi)}
+        </p>
+      ) : (
+        // The frontispiece (R6, G-813), as an article's: the court and its section over the title, the decision's name
+        // in large, what follows it (the days, the parties, the ECLI) under a rule. The whole citation stays in the
+        // window's frame and in «Copia citazione».
+        <header data-decision-front="" className="space-y-1.5">
+          <p id={courtId} data-decision-court className="flex flex-wrap gap-x-2.5 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            <span>{heading.court}</span>
+            {heading.section && <span className="font-medium normal-case tracking-normal">{heading.section}</span>}
+          </p>
+          {/* h4: the practice's name is an h3 and the acts' titles are h4 too. Focusable by script, so an entry that
+              takes over from one merged into it can put the reader's focus on the decision. */}
+          <h4 tabIndex={-1} data-decision-heading aria-describedby={courtId} className={cn('rounded focus:outline-none', PAGE_TITLE)}>
+            {heading.title}
+          </h4>
+          {heading.after.length > 0 && (
+            <p data-decision-state className="border-t border-slate-200 pt-2 text-sm text-slate-600 dark:border-slate-800 dark:text-slate-400">
+              {capitalised(heading.after.join(' · '))}
+            </p>
+          )}
+        </header>
+      )}
       {answer.avvisi.map((notice, i) => (
         <Alert key={i}>{describeNotice(notice, answer.attributi)}</Alert>
       ))}
-      <div data-spike-decactions="" className="flex flex-wrap gap-2">
-        <Button
-          variant="secondary"
-          size="sm"
-          icon={<Copy size={16} />}
-          className={TOUCH_TARGET_RESPONSIVE}
-          onClick={() => { void copy(formatDecisionCitation(answer.identita, answer.attributi), 'Citazione copiata', 'citation'); }}
-        >
-          Copia citazione
-        </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          icon={<Link2 size={16} />}
-          className={TOUCH_TARGET_RESPONSIVE}
-          onClick={() => { void copy(window.location.origin + decisionPath(answer.identita), 'Collegamento copiato', 'link'); }}
-        >
-          Copia collegamento
-        </Button>
+      {/* The ECtHR: the Court's own text, in one of its two official languages; no translation is shown. */}
+      {originalLanguage && hasText && (
+        <p data-decision-language className="text-sm text-slate-600 dark:text-slate-400">
+          Testo originale in {originalLanguage}. La Corte pubblica le sentenze in inglese o in francese: qui non sono riprodotte traduzioni.
+        </p>
+      )}
+      {/* The commands (R6, as the article's bar): the dossier in words, the rest in «Altre azioni» — the citation, the
+          link, the downloads; the source's own copy, last, for every court (collaudo F25). */}
+      <div data-spike-decactions="" className="flex flex-wrap items-center gap-2">
         <Button
           variant="secondary"
           // 14 px in a dossier's «Lettura», as its rows' commands (the tests of 16-11): `md`; 12 elsewhere: `sm`.
@@ -163,21 +188,24 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
             ? addToThisDossier(hostDossier.id, { sentenza: sentenzaFromDecision(answer.identita, answer.attributi) }, onToast, 'Aggiunta')
             : setAdding(true))}
         >
-          {hostDossier ? 'Aggiungi a questa pratica' : 'Aggiungi alla pratica'}
+          {hostDossier ? `Aggiungi a ${words.this}` : words.add}
         </Button>
+        <MenuButton label="Altre azioni sulla decisione" title="Altre azioni" align="left" triggerClassName={cn(buttonClassName('secondary', 'sm'), TOUCH_TARGET_RESPONSIVE)} items={moreItems}>
+          {/* A PDF being written or fetched: the menu is closed by then, so its trigger says it. */}
+          {downloads.writing || downloads.busy
+            ? <Loader2 size={16} className="animate-spin" aria-hidden />
+            : <MoreHorizontal size={16} aria-hidden />}
+        </MenuButton>
+        <span aria-live="polite" className="sr-only">{downloads.writing || downloads.busy ? 'Preparazione del PDF…' : ''}</span>
+        {/* The source's own page stays a link (a new tab, a middle click), only ever over https (`httpsUrl`). */}
         {sourceUrl && (
-          <a
-            href={sourceUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-md px-3 text-sm text-primary-600 hover:underline focus-visible:outline-none md:min-h-0 dark:text-primary-400"
-          >
+          <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className={`${buttonClassName('secondary', 'sm')} ${TOUCH_TARGET_RESPONSIVE}`}>
             <ExternalLink size={16} aria-hidden /> Apri sulla fonte
           </a>
         )}
-        <DecisionDownloads answer={answer} identity={answer.identita} />
         {actions}
       </div>
+      {downloads.message && <p role="alert" className="text-sm text-amber-800 dark:text-amber-200">{downloads.message}</p>}
       {/* «Aggiungi alla pratica» opens under the commands, in the page (LC125, L-73). The item keeps the identity and
           the citation computed from what it keeps (source convention, Q9), never the text. */}
       <AddToDossierPopover
@@ -199,7 +227,10 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
       {hasText
         ? (
           <DecisionCardContext.Provider value={cardInPanel ? card : null}>
-            {textSlot ?? <DecisionTextView testo={answer.testo} />}
+            {originalLanguage
+              // an element around the text, no character of it (root rule 23): the language for a screen reader
+              ? <div lang={answer.attributi.lingua_testo}>{textSlot ?? <DecisionTextView testo={answer.testo} />}</div>
+              : textSlot ?? <DecisionTextView testo={answer.testo} />}
           </DecisionCardContext.Provider>
         )
         : (
@@ -212,6 +243,8 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
           2026): fonte.licenza stays in the data and goes into that footer. */}
       <footer className="border-t border-slate-200 pt-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
         Fonte: {answer.fonte.nome}
+        {/* the Court asks that the source be acknowledged so (its «Copyright and Disclaimer») */}
+        {isEduCourt(answer.identita.corte) && ' · © ECHR-CEDH'}
       </footer>
     </article>
   );
@@ -230,12 +263,15 @@ function unreachableMessage(fonte: string): string {
   return 'La fonte non risponde in questo momento.';
 }
 
+/** «depositata il …» opening a line: «Depositata il …». */
+const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
 /** The body of a decision, wherever it is drawn: a row, a window or the phone's reader. */
+
 export function DecisionView({
   answer, reference, onRetry, onChooseCandidate, onOpenPalette, actions, textSlot, noTextSlot, title,
 }: DecisionViewProps) {
   const [toast, setToast] = useState<{ message: string; type: ToastProps['type'] } | null>(null);
-  const linkClass = `inline-flex items-center text-primary-600 hover:underline dark:text-primary-400 ${TOUCH_TARGET_RESPONSIVE}`;
 
   const retry = (
     <div className="mt-2">
@@ -267,24 +303,21 @@ export function DecisionView({
     );
   } else if (answer.esito === 'ambigua') {
     body = (
-      <section className="space-y-3">
-        <Alert>Con questi estremi esistono più decisioni: scegli quella citata.</Alert>
-        <ul className="space-y-2">
-          {answer.candidati.map((c) => (
-            <li key={decisionPath(c.identita)}>
-              <DecisionChoice identity={c.identita} onChoose={onChooseCandidate} className={linkClass}>
-                {formatDecisionHeading(c.identita, c.attributi)}
-              </DecisionChoice>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <HomonymChoice title={formatDecisionShort(answer.candidati[0].identita)} candidates={answer.candidati} onChoose={onChooseCandidate} />
     );
   } else if (answer.esito === 'non_trovata') {
     body = (
       <Alert>
         <p>{notFoundMessage(answer, reference)}</p>
-        {answer.suggerimento && (
+        {answer.suggerimento && isEduCourt(answer.suggerimento.corte) && answer.suggerimento.data && (
+          <p className="mt-1">
+            Su questo ricorso la Corte ha pronunciato una sola sentenza, in un'altra data:{' '}
+            <DecisionChoice identity={answer.suggerimento} onChoose={onChooseCandidate} className="font-medium underline">
+              sentenza {withPreposition('del', formatDateItalianLong(answer.suggerimento.data))}
+            </DecisionChoice>.
+          </p>
+        )}
+        {answer.suggerimento && !isEduCourt(answer.suggerimento.corte) && (
           <p className="mt-1">
             Per le decisioni penali il numero segue l'anno di deposito: prova{' '}
             <DecisionChoice identity={answer.suggerimento} onChoose={onChooseCandidate} className="font-medium underline">

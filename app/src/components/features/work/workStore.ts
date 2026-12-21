@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { workService } from '../../../services/workService';
-import type { WorkFieldClass, WorkPractice, WorkStatus } from '../../../types/work';
+import type { WorkFieldClass, WorkPractice, WorkRule, WorkStatus } from '../../../types/work';
 
 /**
  * Work in three levels, as the gate and the views share it. The gate is whether `GET /api/work/status` answered 200
@@ -21,9 +21,15 @@ interface WorkState {
   version: number;
   /** The events (codes) the Avvisi band shows in its short list: the Agenda's own lists leave them out, one row per event on the page. */
   avvisiShown: readonly string[];
+  /**
+   * The first read of `/status` failed with something other than a 404 (the server did not answer, or answered 5xx): the gate
+   * stays `unknown`, and this says «could not read» as against «still reading». Only ever set while the gate is `unknown`: a
+   * gate already `present` (or `absent`) does not go back for a failed re-read.
+   */
+  statusFailed: boolean;
 }
 
-export const workStore = create<WorkState>()(() => ({ gate: { state: 'unknown' }, eventCode: null, classes: null, version: 0, avvisiShown: [] }));
+export const workStore = create<WorkState>()(() => ({ gate: { state: 'unknown' }, eventCode: null, classes: null, version: 0, avvisiShown: [], statusFailed: false }));
 
 /** A write landed (or was refused as stale): the views mounted read again. */
 export const workChanged = () => workStore.setState((s) => ({ version: s.version + 1 }));
@@ -36,7 +42,10 @@ export const closeWorkEvent = () => workStore.setState({ eventCode: null });
 let epoch = 0;
 let reading: Promise<void> | null = null;
 
-/** Reads `/status`: 200 is `present`, 404 `absent`. Any other failure leaves the gate as it was (a status is logged, never a value). */
+/**
+ * Reads `/status`: 200 is `present`, 404 `absent`. Any other failure leaves the gate as it was (a status is logged, never a
+ * value); while the gate is still `unknown` it also says `statusFailed`, so the page shows the error, not a blank.
+ */
 export function readWorkStatus(): Promise<void> {
   if (reading) return reading;
   const mine = epoch;
@@ -44,14 +53,23 @@ export function readWorkStatus(): Promise<void> {
     .status()
     .then(
       (status) => {
-        if (mine === epoch) workStore.setState({ gate: status ? { state: 'present', status } : { state: 'absent' } });
+        if (mine === epoch) workStore.setState({ gate: status ? { state: 'present', status } : { state: 'absent' }, statusFailed: false });
       },
-      (error: { status?: number } | null) => console.warn('[work] the status could not be read', error?.status ?? 'no answer'),
+      (error: { status?: number } | null) => {
+        console.warn('[work] the status could not be read', error?.status ?? 'no answer');
+        if (mine === epoch && workStore.getState().gate.state === 'unknown') workStore.setState({ statusFailed: true });
+      },
     )
     .finally(() => {
       if (mine === epoch) reading = null;
     });
   return reading;
+}
+
+/** «Riprova» of a status that could not be read: the error gives way to the wait, then to the page or to the error again. */
+export function retryWorkStatus(): Promise<void> {
+  workStore.setState({ statusFailed: false });
+  return readWorkStatus();
 }
 
 let readingClasses: Promise<void> | null = null;
@@ -89,13 +107,31 @@ export function readPracticesShared(): Promise<WorkPractice[]> {
   return promise;
 }
 
+/**
+ * One read of the rules per version of Work's data, shared by every row that names the norm of the rule that computed
+ * its term (`useRuleReference`): a list of twenty events asks once, not twenty times. Forgotten at sign-out.
+ */
+let rulesRead: { version: number; promise: Promise<WorkRule[]> } | null = null;
+export function readRulesShared(): Promise<WorkRule[]> {
+  const { version } = workStore.getState();
+  if (rulesRead?.version === version) return rulesRead.promise;
+  const promise = workService.listRules();
+  rulesRead = { version, promise };
+  // A failed read is not kept: the next ask reads again.
+  promise.catch(() => {
+    if (rulesRead?.promise === promise) rulesRead = null;
+  });
+  return promise;
+}
+
 /** The session ended: nothing of Work stays. */
 export function resetWork(): void {
   epoch += 1;
   reading = null;
   readingClasses = null;
   practicesRead = null;
-  workStore.setState({ gate: { state: 'unknown' }, eventCode: null, classes: null, avvisiShown: [] });
+  rulesRead = null;
+  workStore.setState({ gate: { state: 'unknown' }, eventCode: null, classes: null, avvisiShown: [], statusFailed: false });
 }
 
 /** Whether the server classes a field of a model as `personal` (spec §11.1): false while the classes are not read. */

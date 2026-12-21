@@ -14,6 +14,7 @@ import { SegmentedTabs } from '../../ui/SegmentedTabs';
 import type { SharedEnvironment, EnvironmentCategory } from '../../../types';
 import { Illustration } from '../../ui/Illustration';
 import { cn } from '../../../lib/utils';
+import { isOnlineSection } from '../../../services/api';
 
 export type SortOption = 'newest' | 'popular' | 'mostDownloaded';
 
@@ -256,7 +257,8 @@ function TopEnvironmentsWidget({ onImport }: TopEnvironmentsWidgetProps) {
         setState({ status: 'success', items: res.data });
       })
       .catch((err) => {
-        console.error('TopEnvironmentsWidget: failed to load the most-added dossiers:', err);
+        // The desktop app's online section: the page says so once; there is nothing to log.
+        if (!isOnlineSection(err)) console.error('TopEnvironmentsWidget: failed to load the most-added dossiers:', err);
         if (!active) return;
         setState({ status: 'error' });
       });

@@ -6,10 +6,14 @@ import { Switch } from '../../ui/Switch';
 import { Modal } from '../../ui/Modal';
 import { checkRule, DIRECTION_LABEL, POLICY_LABEL } from './WorkRuleLogic';
 import { Live } from './WorkSettingsKit';
+import { changedFields } from './changedFields';
 import type { WriteNote } from './WorkSettingsHooks';
 import type { CreateRuleInput, HolidayPolicy, RuleDirection, RuleUnit, WorkRule } from '../../../types/work';
 
-/** A new rule (no `rule`) or the edit of one. Only the fields changed go in the PATCH, with the version read. */
+/**
+ * A new rule (no `rule`) or the edit of one. Only the fields changed since the form opened go in the PATCH, with the
+ * version read last: after a conflict the panel gives the fresh rule, and a second «Salva» writes what was typed.
+ */
 export function WorkRuleForm({ rule, onClose, onCreate, onUpdate, busy, note }: {
   note: WriteNote | null;
   rule: WorkRule | null;
@@ -18,6 +22,7 @@ export function WorkRuleForm({ rule, onClose, onCreate, onUpdate, busy, note }: 
   onUpdate: (code: string, patch: Partial<CreateRuleInput>, version: number) => Promise<boolean>;
   busy: boolean;
 }) {
+  const [opened] = useState(rule);
   const [code, setCode] = useState('');
   const [description, setDescription] = useState(rule?.description ?? '');
   const [reference, setReference] = useState(rule?.reference ?? '');
@@ -42,7 +47,7 @@ export function WorkRuleForm({ rule, onClose, onCreate, onUpdate, busy, note }: 
       summerSuspension: summer, holidayPolicy: policy, saturdayIsHoliday: saturday, followsPostponement: follows, notes: notes.trim() || null,
     };
     const ok = rule
-      ? await onUpdate(rule.code, Object.fromEntries(Object.entries(values).filter(([k, v]) => v !== rule[k as keyof WorkRule])), rule.version)
+      ? await onUpdate(rule.code, changedFields<Partial<CreateRuleInput>>((opened ?? rule) as Partial<CreateRuleInput>, values), rule.version)
       : await onCreate({ code: code.trim(), ...values });
     if (ok) onClose();
   }

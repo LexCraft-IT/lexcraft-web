@@ -1,6 +1,9 @@
 import type { ArticleData, NormaVisitata } from '../types';
+import { ANONYMOUS_LIMIT_WORDS, isAnonymousLimit } from '../services/api';
+import { partOf } from './articleParts';
 import { buildItemKey } from './normaKeys';
 import { versionKey } from './versionDisplay';
+import { problemFromAnswer, SourceProblemError } from './sourceProblem';
 import { legalFetch } from '../services/legalFetch';
 
 // Session-only cache: deliberately NOT persisted and NOT in the Zustand store
@@ -44,12 +47,18 @@ export function fetchArticleForNorma(norma: NormaVisitata): Promise<ArticleData>
           version: norma.versione || 'vigente',
           version_date: norma.data_versione || '',
           ...(norma.allegato ? { annex: norma.allegato } : {}),
+          ...(partOf(norma.parte) ? { parte: partOf(norma.parte) } : {}),
         }),
       });
       if (!response.ok) {
-        // The server says why in `detail` («Per questo testo serve la rete.»): the reader shows it, not a bare status.
-        const why = await response.json().then((b: { detail?: unknown }) => (typeof b?.detail === 'string' ? b.detail : ''), () => '');
-        throw new Error(why || `Errore nella richiesta (${response.status})`);
+        const body: unknown = await response.json().catch(() => null);
+        // The norms read without signing in have a limit of their own (G-774): said in our words, with the way on.
+        if (isAnonymousLimit(response.status, body)) throw new Error(ANONYMOUS_LIMIT_WORDS.reached);
+        // Otherwise why, in `sourceProblem`'s words (T172): the app's `detail` («Per questo testo serve la rete.»), an
+        // article not in its act, a source that does not answer; the message is «title. reason», never a bare status.
+        throw new SourceProblemError(problemFromAnswer(response.status, body, {
+          act_type: norma.tipo_atto, act_number: norma.numero_atto, date: norma.data, article: norma.numero_articolo?.toString(),
+        }));
       }
       const results = (await response.json()) as ArticleData[] | ArticleData;
       const first = Array.isArray(results) ? results[0] : results;

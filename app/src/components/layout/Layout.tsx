@@ -8,7 +8,9 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { Sidebar } from './Sidebar';
 import { logoSweepDue, markLogoSweep } from '../ui/logoSweep';
 import { RoutePage } from './RouteBoundary';
+import { SurfaceGate } from './SurfaceGate';
 import { useDesktopSidebar } from './sidebarWidth';
+import { SidebarResizeHandle } from './SidebarResizeHandle';
 import { Bug, Maximize2, Minimize2 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { appStore, useAppStore } from '../../store/useAppStore';
@@ -25,9 +27,10 @@ import { cn } from '../../lib/utils';
 import { Z_INDEX } from '../../constants/zIndex';
 import { FindWindow } from '../features/search/FindWindow';
 import { GlobalSearch } from '../features/search/GlobalSearch';
+import { OfflineStrip } from '../../features/problems/OfflineStrip';
 import { SearchField } from '../features/search/SearchField';
-import { closeFindWindow, isWorkspaceCovered, openFindWindow } from '../../utils/findWindowControl';
-import { closeCompare, forgetCompareOpened, useCompare, useCompareOpened } from '../../hooks/useCompare';
+import { closeFindWindow, isWorkspaceCovered, toggleFindWindow } from '../../utils/findWindowControl';
+import { closeCompare, closeCompareForNavigation, forgetCompareOpened, useCompare, useCompareOpened } from '../../hooks/useCompare';
 import { useTour } from '../../hooks/useTour';
 import { useResolvedTheme } from '../../hooks/useResolvedTheme';
 import { WelcomeGuide } from '../../features/welcome/WelcomeGuide';
@@ -37,7 +40,8 @@ import { useServiceHealth } from '../../hooks/useServiceHealth';
 import { serviceHealthLabel, serviceHealthNeedsNotice } from '../../utils/serviceHealth';
 import { PluginSlot } from '../../plugins/PluginSlot';
 import { REPEAT_OPEN, ease, spring } from '../../lib/motion';
-import { SECTIONS, sectionForPath } from '../../features/sections/sections';
+import { sectionForPath, sectionsOn } from '../../features/sections/sections';
+import { useSurface } from '../../hooks/useSurface';
 import { sectionStore } from '../../features/sections/useSection';
 import { MenuToggle, PhoneTopBar } from './PhoneTopBar';
 import { TopBar } from './TopBar';
@@ -50,6 +54,7 @@ import { useMediaQuery } from '../../hooks/useIsDesktop';
 import { isMacPlatform } from '../ui/notifications/undoShortcut';
 import { stackRoomStore } from '../ui/notifications/stackRoom';
 import { FULL_PAGE_FRAME, PAGE_FRAME } from './frame';
+import { CommunityLicenceHost } from '../features/bulletin/CommunityLicenceHost';
 
 /**
  * The full screen's key, in the button's `title` and its `aria-keyshortcuts`: ⌘⇧F on a Mac, Ctrl+⇧F elsewhere (the
@@ -136,6 +141,13 @@ export function Layout() {
   const location = useLocation();
   const { pathname, search } = location;
   const onSearchPage = pathname === '/';
+  // A change of page closes the comparison (⌘D under it, for one): it never stays open over another page.
+  const pageOfCompare = useRef(pathname);
+  useEffect(() => {
+    if (pageOfCompare.current === pathname) return;
+    pageOfCompare.current = pathname;
+    closeCompareForNavigation();
+  }, [pathname]);
   const slidePage = pathname === SETTINGS_PATH ? 'impostazioni' : /^\/admin(\/|$)/.test(pathname) ? 'admin' : 'app';
   const notificationRoom = stackRoomStore((s) => s.room);
   // The search page's field sits above its content, outside the scroller, so it is always on screen
@@ -148,7 +160,11 @@ export function Layout() {
   const inLesson = /^\/learn\/ripasso\/sessione(\/|$)/.test(pathname);
   const showPhoneBar = !onSearchPage && !settings.focusMode && !inLesson;
   const storedSection = sectionStore((s) => s.section);
-  const activeSection = SECTIONS.find((s) => s.id === (sectionForPath(pathname) ?? storedSection)) ?? SECTIONS[0];
+  // The sections as this surface names them: on the web the Forum and Learn (T200), the first where the one kept is not there.
+  const surfaceSections = sectionsOn(useSurface() ?? 'web');
+  // A page of a section this surface has not (an old `/work/…` link on the web) keeps the stored one, as `useSection`.
+  const ofSection = (id: string | null) => surfaceSections.find((s) => s.id === id);
+  const activeSection = ofSection(sectionForPath(pathname)) ?? ofSection(storedSection) ?? surfaceSections[0];
   const sectionName = activeSection.name;
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const [phoneBarElement, setPhoneBarElement] = useState<HTMLElement | null>(null);
@@ -311,13 +327,13 @@ export function Layout() {
         e.preventDefault();
         toggleSearchPanel();
       }
-      // Cmd/Ctrl+F opens the floating find window (spec §13.1), or focuses its field when it is open.
+      // Cmd/Ctrl+F opens the floating find window (spec §13.1), and closes it when it is open, as Cmd/Ctrl+K does the palette.
       // Off the search page, and under an overlay that covers the workspace (a modal dialog, the
       // discussion panel, Study Mode, the palette, CompareView, the PDF viewer), the browser's own find is left alone.
       if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'f'
         && onSearchPage && !isWorkspaceCovered()) {
         e.preventDefault();
-        openFindWindow();
+        toggleFindWindow();
       }
       // Open keyboard shortcuts with '?' (Shift + /)
       if (e.key === '?' && !isTyping) {
@@ -373,6 +389,9 @@ export function Layout() {
       className="h-app overflow-hidden flex text-slate-900 dark:text-slate-100 transition-colors duration-300"
       style={{ ['--sidebar-width' as string]: `${desktopSidebarWidth}px` }}
     >
+      {/* The Community's licence, asked by a first glossa, reply or comment (T209); nothing on screen until then. */}
+      <CommunityLicenceHost />
+
       {/* Mobile Overlay */}
       {sidebarOpen && (
         <motion.div
@@ -393,8 +412,10 @@ export function Layout() {
           width: desktopSidebarWidth,
           opacity: sidebarVisible && !settings.focusMode ? 1 : 0,
         }}
-        transition={reduceMotion ? { duration: 0 } : spring.snappy}
-        className="hidden lg:block flex-shrink-0 h-full"
+        // Under the pointer's drag the column follows it at once; the spring is for a toggle and a key.
+        transition={reduceMotion || desktopSidebar.dragging ? { duration: 0 } : spring.snappy}
+        // `relative`: the drag handle sits over the bar's right edge.
+        className="relative hidden lg:block flex-shrink-0 h-full"
       >
         {sidebarVisible && !settings.focusMode && (
           <Sidebar
@@ -410,6 +431,9 @@ export function Layout() {
             serviceHealth={serviceHealth}
             logoSweep={logoSweep}
           />
+        )}
+        {desktopSidebarWidth > 0 && desktopSidebar.resizable && (
+          <SidebarResizeHandle width={desktopSidebar.width} collapsed={desktopSidebar.layout === 'rail'} />
         )}
       </motion.div>
 
@@ -514,9 +538,11 @@ export function Layout() {
           </div>
         )}
 
-        {/* The search (⌘K): its field grows in the bar above, its lists are a band here, under the bars, that pushes the
-            page down (L-75: nothing over the content). */}
+        {/* The search (⌘K): its field grows in the bar above; its lists hang from here, under the bars — on a computer a
+            sheet over the page on a veil (rifinitura 2, C8), on a phone a band in the flow. */}
         <GlobalSearch />
+        {/* Rifinitura 2: without the network, a strip under the bars that says what still works. */}
+        <OfflineStrip />
 
         {/* The section's scene in the empty bottom right of a short page (Luca 16-11): under everything, from lg. */}
         {lgUp && !settings.focusMode && <SectionBackdrop section={activeSection.id} pathname={pathname} scroller={scroller} />}
@@ -558,7 +584,8 @@ export function Layout() {
                 {/* Every other change of page fades in here, the one layer for all (LC126). */}
                 <PageFade pageKey={pageKeyOf(pathname)}>
                   <RoutePage>
-                    {outlet}
+                    {/* Where each function lives (`config/surfaces.ts`): an address absent on this surface leads away. */}
+                    <SurfaceGate>{outlet}</SurfaceGate>
                   </RoutePage>
                 </PageFade>
               </AtLocation>

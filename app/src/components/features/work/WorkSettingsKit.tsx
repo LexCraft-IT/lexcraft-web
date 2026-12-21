@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { cn } from '../../../lib/utils';
-import type { WriteNote } from './WorkSettingsHooks';
+import { ReadError, ReadSkeleton } from './WorkRegisterParts';
+import { NO_WORDS, type WriteNote } from './WorkSettingsHooks';
 
 const MUTED = 'text-slate-600 dark:text-slate-400';
 
@@ -13,6 +14,13 @@ export function Live({ note, error }: { note?: WriteNote | null; error?: string 
       {text}
     </p>
   );
+}
+
+/** A panel's read on its way (a skeleton) or failed (the Work read error, in the server's words, with «Riprova»); nothing once it answered. */
+export function LoadState({ data, error, reload, what }: { data: unknown; error: string | null; reload: () => void; what: string }) {
+  if (error) return <ReadError what={what} detail={error === NO_WORDS ? null : error} onRetry={reload} />;
+  if (data === null) return <ReadSkeleton />;
+  return null;
 }
 
 /** A sub-view's heading: focus goes here when the view changes. */

@@ -9,12 +9,14 @@ import { useDossierKind } from '../../features/sections/useSection';
 interface DossierModalProps {
   isOpen: boolean;
   onClose: () => void;
+  /** The dossier made, by its id: the list opens it (W8), not left on the list with the new card somewhere in it. */
+  onCreated?: (dossierId: string) => void;
 }
 
 // Create-only: picking an existing dossier to add an item to is now handled
 // by AddToDossierPopover (two-click collection from the reading toolbar). This modal is reached from "+ Nuovo dossier" CTAs on
 // the dossier list pages, so it opens on the creation form (B7: no step with a lone «Crea un dossier» before it).
-export function DossierModal({ isOpen, onClose }: DossierModalProps) {
+export function DossierModal({ isOpen, onClose, onCreated }: DossierModalProps) {
   const { createDossier } = useAppStore();
   const [newDossierTitle, setNewDossierTitle] = useState('');
   // The section's kind, shown and changeable (sections spec S7); di lavoro, the cautious kind (spec D2), without Gymnasium.
@@ -38,6 +40,7 @@ export function DossierModal({ isOpen, onClose }: DossierModalProps) {
     setBusy(false);
     if (!id) return; // creation failed: stay open, keep the typed title
     close();
+    onCreated?.(id);
   };
 
   return (

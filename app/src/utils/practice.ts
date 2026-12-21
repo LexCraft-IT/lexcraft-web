@@ -4,6 +4,7 @@ import { actKeyOf, compareArticles, shownAnnex } from '../components/features/do
 import { findArticleByNormalizedId } from './articleIds';
 import { formatDecisionShort } from './decisionLinks';
 import { PROVVEDIMENTO, SEATS, isAdminCourt, isSeat, kindFamily } from './adminCourts';
+import { eduJudgmentDay, isEduCourt } from './eduCourt';
 import { buildItemKey } from './normaKeys';
 import { requestIsHistorical, versionKey } from './versionDisplay';
 
@@ -283,6 +284,35 @@ export function besideAfterOpen(beside: BesideRef[], ref: BesideRef, askerId?: s
   return [...kept, ref];
 }
 
+/** The article a row reads, whichever of its parts: the parts of one split article («art. 1 (commi 701-800)») are one. */
+export function wholeArticleKey(article: ArticleData): string {
+  return practiceArticleKey({ ...article, norma_data: { ...article.norma_data, parte: undefined } });
+}
+
+/** How many articles the rows are: two parts of one article are one article, two versions of one are two rows, as before. */
+export function countArticles(articles: readonly ArticleData[]): number {
+  return new Set(articles.map(wholeArticleKey)).size;
+}
+
+/**
+ * An act's articles as a pratica takes them: every article and, of one open in several parts, the parts being read — those
+ * in a window, else the last one opened in the table; all of them when none is open (nothing says which is meant).
+ */
+export function articlesToKeep(practice: Practice, act: PracticeAct, rows: Readonly<Record<string, true>>): ArticleData[] {
+  const inWindow = new Set(practice.beside.flatMap((b) => (b.kind === 'article' && b.actId === act.id ? [b.articleKey] : [])));
+  // The order rows were opened in (the store writes the row last opened at the end).
+  const opened = Object.keys(rows);
+  return act.articles.filter((article) => {
+    const parts = act.articles.filter((other) => wholeArticleKey(other) === wholeArticleKey(article));
+    if (parts.length < 2) return true;
+    const key = practiceArticleKey(article);
+    const windows = parts.filter((part) => inWindow.has(practiceArticleKey(part)));
+    if (windows.length > 0) return inWindow.has(key);
+    const last = Math.max(...parts.map((part) => opened.indexOf(articleRowKey(practice.id, act.id, practiceArticleKey(part)))));
+    return last < 0 || opened[last] === articleRowKey(practice.id, act.id, key);
+  });
+}
+
 export interface PracticeCounts {
   acts: number;
   articles: number;
@@ -292,7 +322,7 @@ export interface PracticeCounts {
 export function practiceCounts(p: Practice): PracticeCounts {
   return {
     acts: p.acts.length,
-    articles: p.acts.reduce((sum, act) => sum + act.articles.length, 0),
+    articles: p.acts.reduce((sum, act) => sum + countArticles(act.articles), 0),
     decisions: p.decisions.length,
   };
 }
@@ -371,7 +401,7 @@ export function isValidView(view: unknown): boolean {
 }
 
 // The fields of a `norma_data` the keys and the sort read with string methods, when present.
-const NORMA_TEXT_FIELDS = ['data', 'numero_atto', 'tipo_atto_reale', 'allegato', 'versione', 'data_versione', 'urn'] as const;
+const NORMA_TEXT_FIELDS = ['data', 'numero_atto', 'tipo_atto_reale', 'allegato', 'versione', 'data_versione', 'urn', 'parte'] as const;
 
 /** An article that can be keyed, sorted and drawn: a `norma_data` with its act type and article
  *  number, its other fields text when present, and its text, when it has one, as text. */
@@ -402,7 +432,7 @@ export function storedNorma(value: unknown): Norma | null {
 }
 
 const COURTS: readonly DecisionCourt[] = [
-  'cassazione', 'corte_costituzionale', 'corte_giustizia_ue', 'tribunale_ue', 'consiglio_di_stato', 'cgars', 'tar',
+  'cassazione', 'corte_costituzionale', 'corte_giustizia_ue', 'tribunale_ue', 'consiglio_di_stato', 'cgars', 'tar', 'corte_edu',
 ];
 
 /** A decision's reference that passes `isValidView`, of a court VisuaLex reads, with its known
@@ -421,6 +451,11 @@ export function storedReference(value: unknown): DecisionReference | null {
     if (isText(value.regione) && Object.values(SEATS).some((s) => s[1] === value.regione)) reference.regione = value.regione;
     if (value.tipo === 'sentenza' || value.tipo === 'ordinanza' || value.tipo === 'decreto') reference.tipo = value.tipo;
     if (value.corte === 'tar' && !reference.sede && !reference.regione) return null;
+  }
+  // the ECtHR: the day of the judgment, when the reference has a real one
+  if (isEduCourt(value.corte)) {
+    const day = eduJudgmentDay(value.data, value.anno as number);
+    if (day) reference.data = day;
   }
   return reference;
 }

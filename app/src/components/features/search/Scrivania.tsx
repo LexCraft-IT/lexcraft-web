@@ -22,7 +22,13 @@ import { useOpenSettings } from '../settings/settingsRoute';
 import { NormaChangesSection } from '../history/NormaChangesSection';
 import { RecentHistory } from '../history/RecentHistory';
 import { RassegneBlock } from '../rassegne/RassegneBlock';
+import { AuthoritiesBlock } from '../measures/AuthoritiesBlock';
 import { DeskDrop } from '../documents/DeskDrop';
+import { useFeaturePresence, useShownHere } from '../../../hooks/useSurface';
+import { isStudiaEnabled } from '../../../features/studia/featureFlag';
+import { HomeRooms } from './HomeRooms';
+import { DownloadAppTile } from '../download/DownloadApp';
+import { OnlineSourcesTile } from '../../../features/onlineAccess/OnlineSourcesTile';
 import { isAuthenticated } from '../../../services/authService';
 
 
@@ -39,6 +45,14 @@ const ROW =
 
 export function Scrivania() {
   const navigate = useNavigate();
+  // Where each function lives (`config/surfaces.ts`): the desk's tiles only where theirs has a place.
+  const shown = useShownHere();
+  const presence = useFeaturePresence();
+  // R7 (rifinitura 2): where Learn and the Forum live (the web), their rooms come first; the search is at a key.
+  const signedIn = isAuthenticated();
+  const learnRoom = signedIn && isStudiaEnabled() && presence('learn') === 'full';
+  const forumRoom = signedIn && presence('community') === 'full';
+  const rooms = learnRoom || forumRoom;
   const { dossiers, quickNorms, selectQuickNorm, triggerSearch } = useAppStore(useShallow((s) => ({
     dossiers: s.dossiers,
     quickNorms: s.quickNorms,
@@ -60,7 +74,8 @@ export function Scrivania() {
   const inSection = dossiers.filter((d) => section !== 'forum' && sectionOfDossierKind(d.kind) === deskSection);
   const recent = [...inSection].sort((a, b) => dossierRecency(b) - dossierRecency(a)).slice(0, 8);
   // The top line counts the practices of this section only, as «Riprendi» lists them (Luca 28-11).
-  const facts = deskLine(todayTasks, inSection.length);
+  // Work's tasks only where Work's Agenda is: «Nessun compito per oggi» spoke to no one on the web.
+  const facts = deskLine(shown('agenda') ? todayTasks : null, inSection.length);
 
   return (
     <div
@@ -81,7 +96,7 @@ export function Scrivania() {
       <div className="mx-auto w-full max-w-[1240px]">
         <div className="min-w-0">
           <p className="text-sm font-medium first-letter:uppercase text-slate-500 dark:text-slate-400">{day}</p>
-          <h1 data-page-title="" className="mt-1 font-serif text-[34px] font-medium leading-tight tracking-tight text-slate-900 dark:text-slate-50 md:mt-2 md:text-6xl">
+          <h1 data-page-title="" className={cn('mt-1 font-serif text-[34px] font-medium leading-tight tracking-tight text-slate-900 dark:text-slate-50 md:mt-2', rooms ? 'md:text-[44px] md:leading-[1.05] md:tracking-[-0.018em]' : 'md:text-6xl')}>
             {greeting(hour)}
           </h1>
           {/* The line of facts under the title (Luca 27-11, the reference dashboards). */}
@@ -89,7 +104,8 @@ export function Scrivania() {
 
           {/* On a phone the field is right above: no second way to it. */}
           <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3 max-md:hidden">
-            <Button type="button" size="lg" onClick={() => focusSearchFieldOrPalette()} className="font-semibold">
+            {/* R7: with the rooms, the search is a button on the edge, not the page's one strong action. */}
+            <Button type="button" size="lg" variant={rooms ? 'secondary' : 'primary'} onClick={() => focusSearchFieldOrPalette()} className="font-semibold">
               Inizia una ricerca
             </Button>
             {/* A keyboard's shortcut: not on a touch screen. */}
@@ -100,19 +116,29 @@ export function Scrivania() {
 
         </div>
 
+        <HomeRooms learn={learnRoom} forum={forumRoom} />
+
+        {/* T198: on the web, the desktop app for the practices (never in the app: `config/surfaces.ts`, `downloadApp`). */}
+        <DownloadAppTile className={rooms ? 'mt-5 max-[900px]:mt-3.5' : 'mt-8 max-md:mt-6'} />
+        {/* T201: in the app, once an account on LexCraft online is connected: the sources online, the local ones' space. */}
+        <OnlineSourcesTile className={rooms ? 'mt-5 max-[900px]:mt-3.5' : 'mt-8 max-md:mt-6'} />
+
         {/* Luca 28-11: two columns that stack on their own, not a grid of rows — a row stretched a short tile to its long
             neighbour's height and left it white. Left the document and the reading, right the rest. */}
-        <div className="mt-8 grid grid-cols-1 items-start gap-4 max-md:mt-6 md:grid-cols-2 lg:gap-5">
+        <div className={cn('grid grid-cols-1 items-start gap-4 md:grid-cols-2 lg:gap-5', rooms ? 'mt-5' : 'mt-8 max-md:mt-6')}>
           <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
+          {shown('documentAnalysis') && (
           <div className={TILE}>
             <h2 className={TILE_TITLE}>Analizza un documento</h2>
             <DeskDrop />
           </div>
+          )}
           <div className={TILE}>
             <RecentHistory rowClassName={ROW} />
           </div>
           </div>
           <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
+          {shown('dossiers') && !(rooms && recent.length === 0) && (
           <div className={TILE}>
             {(
               <section aria-labelledby="scrivania-riprendi">
@@ -144,6 +170,7 @@ export function Scrivania() {
             )}
 
           </div>
+          )}
           <div className={TILE}>
             <section id="tour-quick-norms" aria-labelledby="scrivania-frequenti">
               <div className="mb-3 flex items-baseline justify-between gap-4">
@@ -180,6 +207,8 @@ export function Scrivania() {
           </div>
           {/* Luca 26-11: the reviews of the Massimario searched from the desk, not only from their page. */}
           {isAuthenticated() && <div className={TILE}><RassegneBlock /></div>}
+          {/* The authorities' measures (design 2026-12-12 §6.2): a door to their page. */}
+          {isAuthenticated() && <div className={TILE}><AuthoritiesBlock /></div>}
           {/* Per user, as the history: nothing to read without a login. */}
           {isAuthenticated() && (
             <div className={TILE}>

@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
 vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ isAdmin: false, canUseDevMode: false, devMode: false, setDevMode: vi.fn(), isAuthenticated: true }) }));
 vi.mock('../../../features/connections/ConnectedAppsSection', () => ({ ConnectedAppsSection: () => null }));
+vi.mock('./SessionsSection', () => ({ SessionsSection: () => null }));
 vi.mock('../../../features/merlt/privacy/MerltDataSection', () => ({ MerltDataSection: () => null }));
 vi.mock('../../../services/accountService', () => ({ accountService: {} }));
 
@@ -72,7 +73,7 @@ describe('Impostazioni — a page with its parts (LC84)', () => {
     expect(groups.map((list) => within(list).getAllByRole('link').map((link) => link.textContent))).toEqual([
       ['Aspetto', 'Significato dei colori'],
       ['Norme rapide', 'Alias'],
-      ['Applicazioni collegate', 'Dati e privacy'],
+      ['Dispositivi e sessioni', 'Applicazioni collegate', 'Dati e privacy'],
       ['Dicci cosa ti serve', 'Scorciatoie da tastiera', 'Aiuto', 'Informazioni'],
     ]);
     const order = within(index).getAllByRole('link').map((link) => link.getAttribute('href')!.slice(1));

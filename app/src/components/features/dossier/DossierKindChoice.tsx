@@ -1,6 +1,8 @@
 import type { DossierKind } from '../../../types';
 import { cn } from '../../../lib/utils';
 import { DOSSIER_KINDS } from './dossierKinds';
+import { useSurface } from '../../../hooks/useSurface';
+import { dossierKindShownOn } from '../../../config/surfaces';
 
 interface Props {
   value: DossierKind;
@@ -8,13 +10,20 @@ interface Props {
   disabled?: boolean;
 }
 
-/** A radio group of the two kinds, 44 px targets on a phone. */
+/**
+ * A radio group of the kinds this surface keeps (`config/surfaces.ts`), 44 px targets on a phone. With one kind only (the
+ * web keeps the dossiers di studio, the app the practices: G-775, G-776) there is nothing to choose and nothing is drawn;
+ * the form's kind is the section's (`useDossierKind`), which is that one.
+ */
 export function DossierKindChoice({ value, onChange, disabled }: Props) {
+  const surface = useSurface() ?? 'web';
+  const kinds = DOSSIER_KINDS.filter(({ kind }) => dossierKindShownOn(kind, surface));
+  if (kinds.length < 2) return null;
   return (
     <fieldset className="space-y-2" disabled={disabled}>
       <legend className="mb-1 text-sm font-medium text-slate-700 dark:text-slate-300">Tipo di pratica</legend>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {DOSSIER_KINDS.map(({ kind, label, hint, icon: Icon }) => (
+        {kinds.map(({ kind, label, hint, icon: Icon }) => (
           <label
             key={kind}
             className={cn(

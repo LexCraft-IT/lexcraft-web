@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { defineConfig, type Plugin, type Rollup } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -10,11 +11,18 @@ import react from '@vitejs/plugin-react'
 export const ROUTE_PAGES: ReadonlyArray<readonly [string, readonly string[]]> = [
   ['/pratiche', ['src/components/features/dossier/DossierPage.tsx']],
   ['/history', ['src/components/features/history/HistoryView.tsx']],
+  ['/segnalibri', ['src/components/features/bookmarks/BookmarksPage.tsx']],
   ['/forum/community', ['src/components/features/bulletin/ForumCommunityPage.tsx']],
+  ['/forum/moderazione', ['src/components/features/bulletin/ForumModerationPage.tsx']],
+  ['/forum/profilo', ['src/components/features/bulletin/ForumProfilePage.tsx']],
+  ['/forum/profili', ['src/components/features/bulletin/ForumPublicProfilePage.tsx']],
   ['/forum', ['src/components/features/bulletin/BulletinBoardPage.tsx']],
-  ['/documents', ['src/components/features/documents/DocumentReviewPage.tsx']],
+  ['/documents', ['src/components/features/documents/DocumentsRoute.tsx']],
+  ['/rassegne/volumi', ['src/components/features/rassegne/RassegneVolumesPage.tsx']],
   ['/rassegne', ['src/components/features/rassegne/RassegneSearchPage.tsx']],
+  ['/provvedimenti', ['src/components/features/measures/MeasurePages.tsx']],
   ['/crediti', ['src/pages/CreditsPage.tsx']],
+  ['/privacy', ['src/pages/PrivacyPage.tsx']],
   ['/collega-app', ['src/features/connections/ConnectAiAppPage.tsx']],
   ['/work', ['src/components/features/planner/OpusPage.tsx', 'src/components/features/planner/OpusViews.tsx']],
   ['/learn', ['src/components/features/studia/ReviewHome.tsx']],
@@ -94,8 +102,20 @@ const PYTHON_API = {
   },
 }
 
+// The web's own version («Impostazioni → Informazioni»), from the repository's version.txt. A build that has only app/
+// (the core's ingress image copies apps/web/app alone) builds without it: the settings then show no «Web» line.
+function readWebVersion(): string {
+  try {
+    return readFileSync(new URL('../version.txt', import.meta.url), 'utf8').trim()
+  } catch {
+    return ''
+  }
+}
+const WEB_VERSION = readWebVersion()
+
 export default defineConfig({
   plugins: [react(), routePreload()],
+  define: { __WEB_VERSION__: JSON.stringify(WEB_VERSION) },
   // Pre-bundle the heavy graph lib at server start so the lazy GraphCanvas import
   // never triggers a mid-session re-optimize (the "504 Outdated Optimize Dep").
   optimizeDeps: {
@@ -127,6 +147,9 @@ export default defineConfig({
       '/fetch_rassegne': PYTHON_API,
       // a word in every volume, for the page «Rassegne» (POST only)
       '/search_rassegne': PYTHON_API,
+      // the measures of the Garante privacy and CONSOB, read on request (contract legal-paths, lexcraft-contracts #10)
+      '/fetch_measure': PYTHON_API,
+      '/search_measures': PYTHON_API,
       '/parse_query': PYTHON_API,
       '/fetch_norm_links': PYTHON_API,
       '/extract_citations': PYTHON_API,

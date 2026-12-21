@@ -135,7 +135,7 @@ describe('ArticleTabContent — the search gestures go to the host (LC52 c2)', (
       validity: CURRENT,
     }, sameAct);
     // the first link is the article's own heading («Art. 5», the same act); the second, the civil code's
-    fireEvent.click(container.querySelectorAll('.citation-hover')[1]);
+    fireEvent.click(container.querySelectorAll('.citation-hover')[1], { metaKey: true });
     expect(hostSearch).toHaveBeenCalledWith(expect.objectContaining({ act_type: 'codice civile', article: '2043', version: 'vigente' }));
     expect(triggerSearch).not.toHaveBeenCalled();
     expect(sameAct).not.toHaveBeenCalled();
@@ -169,5 +169,72 @@ describe('ArticleTabContent in a dossier\'s «Lettura» (LC55)', () => {
     expect(addToDossier).toHaveBeenCalledWith('dos-1', expect.objectContaining({ numero_articolo: '1284' }), 'norma');
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(await screen.findByText('Aggiunto a «Ricorso Rossi»')).toBeInTheDocument();
+  });
+});
+
+describe('ArticleTabContent, the update notes\' citations (G-626, G-627)', () => {
+  const TEXT = "Art. 1284.\n\nGli interessi.\n\n-----\nAGGIORNAMENTO (1)\n\n La L. 29 maggio 1982, n. 304, ha disposto che «si applica l'art. 5» e la modifica dell'art. 99.";
+  const linked = (container: HTMLElement) => [...container.querySelectorAll('.vlx-updates .citation-hover')].map((a) => a.textContent);
+
+  it('draws the parser\'s links at once and citex\'s in their place when they come', async () => {
+    const at = (text: string) => ({ start: TEXT.indexOf(text), end: TEXT.indexOf(text) + text.length, text });
+    const norm = { tipo_atto: 'codice civile', data: '1942-03-16', numero_atto: '262', numero_articolo: '99', allegato: '2' };
+    let answer: (value: unknown) => void = () => {};
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation((input) => (String(input) === '/extract_citations_spans'
+      ? new Promise((resolve) => { answer = resolve as typeof answer; })
+      : Promise.resolve(new Response('[]'))) as Promise<Response>);
+    const { container } = render(
+      <MemoryRouter>
+        <ArticleTabContent data={{ ...article(CURRENT), article_text: TEXT, article_text_sha256: 'f'.repeat(64) }} />
+      </MemoryRouter>,
+    );
+    expect(linked(container)).toEqual(['art. 5', "dell'art. 99"]);
+    await act(async () => {
+      answer(new Response(JSON.stringify({ contract: 'citations/1', items: [{
+        sha256: 'f'.repeat(64), status: 'ready', region: { start: TEXT.indexOf('AGGIORNAMENTO'), end: TEXT.length },
+        spans: [
+          { id: 's1', ...at('art. 5'), kind: 'rinvio', status: 'unresolved', reason: 'act_named_elsewhere', norm: null, deduced: null },
+          { id: 's2', ...at('art. 99'), kind: 'rinvio', status: 'deduced', reason: null, norm, deduced: { rule: 'context_act' } },
+        ],
+      }] })));
+    });
+    await waitFor(() => expect(linked(container)).toEqual(['art. 99']));
+    expect(container.querySelector('.vlx-updates .citation-open')).toHaveTextContent('art. 5');
+    fetchMock.mockRestore();
+  });
+});
+
+describe('ArticleTabContent, the whole article\'s citations (T204)', () => {
+  const TEXT = "Art. 1284.\n\nGli interessi, come all'art. 1283, e quelli dell'art. 2043 c.c.\n\nAGGIORNAMENTO (1)\n\n La L. 29 maggio 1982, n. 304, ha disposto.";
+  const at = (text: string) => ({ start: TEXT.indexOf(text), end: TEXT.indexOf(text) + text.length, text });
+
+  it('asks for the surface the core names, and draws every norm link from the answer, the deduced ones dashed', async () => {
+    const norm = { tipo_atto: 'codice civile', data: '1942-03-16', numero_atto: '262', numero_articolo: '1283', allegato: '2' };
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation((input) => (String(input) === '/extract_citations_spans'
+      ? Promise.resolve(new Response(JSON.stringify({ contract: 'citations/1', items: [{
+        sha256: 'e'.repeat(64), status: 'ready', region: { start: 0, end: TEXT.length },
+        spans: [
+          { id: 's1', ...at('art. 1283'), kind: 'rinvio', status: 'deduced', reason: null, norm, deduced: { rule: 'ivi' } },
+          // The parser would link «art. 2043 c.c.»: citex held it back, so nothing is.
+          { id: 's2', ...at('art. 2043 c.c.'), kind: 'rinvio', status: 'unresolved', reason: 'not_certain', norm: null, deduced: null },
+        ],
+      }] })))
+      : Promise.resolve(new Response('[]'))) as Promise<Response>);
+    const { container } = render(
+      <MemoryRouter>
+        <ArticleTabContent data={{ ...article(CURRENT), article_text: TEXT, article_text_sha256: 'e'.repeat(64), article_text_surface: 'article' }} />
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(container.querySelector('.citation-deduced')).not.toBeNull());
+    const asked = fetchMock.mock.calls.find(([input]) => String(input) === '/extract_citations_spans')!;
+    expect(JSON.parse(String((asked[1] as RequestInit).body)).items[0].context.surface).toBe('article');
+    // The heading's number is the parser's own link (citex is silent there, and it is the act being read's); «art. 2043 c.c.»
+    // has none: citex held it back.
+    const links = [...container.querySelectorAll<HTMLElement>('.citation-hover')];
+    expect(links.map((a) => a.textContent)).toEqual(['Art. 1284', 'art. 1283']);
+    expect(links[1]).toHaveClass('citation-deduced');
+    expect(links[1].dataset.deducedRule).toBe('ivi');
+    expect(container.querySelector('.citation-open')).toHaveAttribute('title', 'Riferimento trovato: l’atto non è certo');
+    fetchMock.mockRestore();
   });
 });

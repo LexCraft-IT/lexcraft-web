@@ -108,7 +108,7 @@ interface Session {
 
 /**
  * The floating find window (spec §13.1): one for the whole app, mounted in the layout. Closed it
- * renders nothing; `openFindWindow` (Cmd/Ctrl+F, a reading toolbar's magnifier) opens it.
+ * renders nothing; `toggleFindWindow` (Cmd/Ctrl+F) and `openFindWindow` (a reading toolbar's magnifier) open it.
  */
 export function FindWindow() {
   const [session, setSession] = useState<Session | null>(null);
@@ -120,9 +120,10 @@ export function FindWindow() {
   useEffect(
     () =>
       subscribeFindWindow((command) => {
-        if (command.type === 'close') {
-          // Closed from outside (the magnifier pressed again): focus goes back to the magnifier when it
-          // was inside the window, or nowhere.
+        // The shortcut on an open window closes it, as on the palette; on a closed one it opens it.
+        if (command.type === 'close' || (command.type === 'toggle' && sessionRef.current !== null)) {
+          // Closed from outside (the magnifier pressed again, the shortcut): focus goes back to where the window was opened
+          // from when it was inside the window, or nowhere.
           const target = sessionRef.current?.request.returnFocus;
           const active = document.activeElement;
           const lost = !active || active === document.body || !!active.closest('[data-testid="find-window"]');
@@ -131,8 +132,10 @@ export function FindWindow() {
           return;
         }
         const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-        const { type: _type, ...request } = command;
+        // Only an `open` names a practice or a text; a toggle that opens is a bare request.
+        const { type: _type, ...named } = command;
         void _type;
+        const request: FindWindowRequest = named;
         setSession((previous) => {
           const scoped = request.tabId !== undefined;
           const returnFocus = request.returnFocus ?? previous?.request.returnFocus ?? (previous ? null : active);

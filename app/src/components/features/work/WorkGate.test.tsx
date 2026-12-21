@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { WorkPage } from './WorkPage';
 import { WorkSettingsRedirect } from './WorkSettingsRedirect';
@@ -114,6 +115,67 @@ describe('the gate of Work in three levels', () => {
     await screen.findByRole('navigation', WORK_NAV);
     act(() => resetWork());
     expect(workStore.getState()).toMatchObject({ gate: { state: 'unknown' }, eventCode: null, classes: null });
+  });
+});
+
+describe('Work that does not answer', () => {
+  /** `/status` fails (5xx) until `healthy.on`, then answers 200. */
+  function flakyStatus() {
+    const healthy = { on: false };
+    return { healthy, routes: { 'GET /work/status': () => (healthy.on ? { data: fx.status } : { status: 503, data: {} }) } };
+  }
+
+  it('shows the error with «Riprova» instead of a blank page, and «Riprova» brings the page', async () => {
+    const { healthy, routes } = flakyStatus();
+    api = fakeWorkApi(routes);
+    renderAt('/work/registro');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Non riesco a leggere lo stato di Work');
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    healthy.on = true;
+    await userEvent.click(screen.getByRole('button', { name: 'Riprova' }));
+    expect(await screen.findByRole('navigation', WORK_NAV)).toBeInTheDocument();
+    expect(screen.queryByText(/lo stato di Work/)).toBeNull();
+  });
+
+  it('no flash of error while the status is on its way', async () => {
+    let release = () => {};
+    const pending = new Promise<void>((resolve) => { release = resolve; });
+    api = fakeWorkApi({ 'GET /work/status': { status: 503, data: {} } }, pending);
+    renderAt('/work/registro');
+    expect(screen.queryByRole('alert')).toBeNull();
+    release();
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+  });
+
+  it('the redirect of the old settings address says it too, and «Riprova» goes on to Impostazioni', async () => {
+    const { healthy, routes } = flakyStatus();
+    api = fakeWorkApi(routes);
+    renderAt('/work/impostazioni');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Non riesco a leggere lo stato di Work');
+    healthy.on = true;
+    await userEvent.click(screen.getByRole('button', { name: 'Riprova' }));
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/impostazioni#work-regole'));
+  });
+
+  it('a gate already present does not go back for a failed re-read', async () => {
+    const { healthy, routes } = flakyStatus();
+    healthy.on = true;
+    api = fakeWorkApi(routes);
+    renderAt('/work/registro');
+    await screen.findByRole('navigation', WORK_NAV);
+    healthy.on = false;
+    await act(async () => { document.dispatchEvent(new Event('visibilitychange')); });
+    await waitFor(() => expect(api.work().filter((r) => r === 'GET /work/status')).toHaveLength(2));
+    expect(workStore.getState().gate.state).toBe('present');
+    expect(screen.getByRole('navigation', WORK_NAV)).toBeInTheDocument();
+    expect(screen.queryByText(/lo stato di Work/)).toBeNull();
+  });
+
+  it('the web (404) shows nothing of it', async () => {
+    api = fakeWorkApi({});
+    renderAt('/work/registro');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Attività' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });
 

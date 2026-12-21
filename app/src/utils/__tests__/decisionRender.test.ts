@@ -241,13 +241,23 @@ describe('renderDecisionHtml', () => {
       expect(signs[0].closest('mark, .note-anchor')).toBeNull();
     });
 
-    it('a highlight across two paragraphs gives a sign to both; none without signs on', () => {
+    it('a note across two paragraphs gives a sign to both; none without signs on', () => {
       const at = plain.indexOf('paragrafo.Secondo');
-      const marks = [hl(at, 'paragrafo.Secondo')];
+      const notes = [note(at, 'paragrafo.Secondo')];
       const root = document.createElement('div');
-      root.innerHTML = renderDecisionHtml({ testo, highlights: marks, annotations: [], signs: true });
+      root.innerHTML = renderDecisionHtml({ testo, highlights: [], annotations: notes, signs: true });
       expect(root.querySelectorAll('.vlx-sign').length).toBe(2);
-      expect(renderDecisionHtml({ testo, highlights: marks, annotations: [] })).not.toContain('vlx-sign');
+      expect(renderDecisionHtml({ testo, highlights: [], annotations: notes })).not.toContain('vlx-sign');
+    });
+
+    it('draws no visible sign for highlights alone, across two paragraphs or in one (the owners, 12 Dec 2026)', () => {
+      const at = plain.indexOf('paragrafo.Secondo');
+      const root = document.createElement('div');
+      root.innerHTML = renderDecisionHtml({ testo, highlights: [hl(at, 'paragrafo.Secondo')], annotations: [], signs: true });
+      // Only the keyboard's sign, hidden from sight until focused (the review of #147).
+      const signs = [...root.querySelectorAll('.vlx-sign')];
+      for (const sign of signs) expect(sign.hasAttribute('data-highlights-only')).toBe(true);
+      expect(root.querySelectorAll('mark[data-highlight]').length).toBeGreaterThan(0);
     });
 
     it('an anchor that does not land makes no sign', () => {
@@ -324,9 +334,9 @@ describe('decisionStructure', () => {
     expect(blocks.length).toBe(4); // three paragraphs of the motivazione, one of the dispositivo
     expect(blocks.map((b) => plain.slice(b.start, b.end))[1]).toBe('  Secondo paragrafo con rientro.');
     const at = plain.indexOf('Terzo');
-    for (const marks of [[], [hl(at, 'Terzo')]]) {
+    for (const marks of [[], [note(at, 'Terzo')]]) {
       const root = document.createElement('div');
-      root.innerHTML = renderDecisionHtml({ testo, highlights: marks, annotations: [], signs: true });
+      root.innerHTML = renderDecisionHtml({ testo, highlights: [], annotations: marks, signs: true });
       expect(root.querySelectorAll('.vlx-dec-para').length).toBe(blocks.length);
       expect([...root.querySelectorAll<HTMLElement>('.vlx-sign')].map((s) => s.dataset.block)).toEqual(marks.length ? ['2'] : []);
     }

@@ -9,7 +9,7 @@ lexcraft-core's.
 | Path | What |
 | --- | --- |
 | `app/` | the React app; lexcraft-core pins this repository as `apps/web` at a tag and builds `app/` into its ingress (G-603) |
-| `landing/` | the site of lexcraft.it; Vercel publishes `main` with Root Directory `landing`, so a push to `main` is a deploy |
+| `landing/` | the site of lexcraft.it; it is copied to the host that serves it with `rsync --exclude-from=landing/deploy-exclude.txt` (T196), so a push publishes nothing by itself; `app/src/landing.thirdParty.guard.test.ts` reads every page, script, style sheet and SVG that is copied |
 | `conventions/` | submodule: lexcraft-contracts (below) |
 
 ## Commands
@@ -22,8 +22,9 @@ npm --prefix app run lint
 ```
 
 A bare `tsc --noEmit` does not walk the project references and reports a false green. For a browser
-pass the app needs the core: lexcraft-core's `./start.sh --dev` with `LEXCRAFT_WEB_DIR` set to this
-repository's `app/`.
+pass the app needs the core: clone lexcraft-core beside this repository and run its
+`./start.sh --dev`, which takes `../lexcraft-web/app` by itself (`LEXCRAFT_WEB_DIR` names any other
+folder).
 
 ## Rule 23 holds here too
 

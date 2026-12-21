@@ -3,6 +3,7 @@ import { isDesktopViewport } from '../../../hooks/useIsDesktop';
 import { legalFetch } from '../../../services/legalFetch';
 import type { ArticleData, SearchParams } from '../../../types';
 import { besideRefFor, findPracticeArticle, practiceArticleKey, type Practice } from '../../../utils/practice';
+import { splitArticleNumberId } from '../../../utils/articleParts';
 import { requestIsHistorical } from '../../../utils/versionDisplay';
 import { actKeyOf } from '../dossier/dossierLayout';
 
@@ -33,7 +34,8 @@ export function crossReferenceParams(articleNumber: string, normaData: ArticleDa
     act_type: normaData.tipo_atto,
     act_number: normaData.numero_atto || '',
     date: normaData.data || '',
-    article: articleNumber,
+    // An article of the act, or one of its parts («1~c701-800»).
+    ...splitArticleNumberId(articleNumber),
     version: (normaData.versione as 'vigente' | 'originale') || 'vigente',
     version_date: normaData.data_versione || '',
     annex: normaData.allegato || undefined,  // Preserve annex when navigating via cross-reference

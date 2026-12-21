@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { isOnlineSection } from '../../../services/api';
 import { studiaService } from '../../../services/studiaService';
 import type { FiltriSchede, Materia, Scheda, StatoScheda, TipoScheda } from '../../../types/studia';
 
@@ -63,6 +64,8 @@ export function useMyCards(filters: CardQuery) {
   // The filters the cards in hand answer: they are those of the request that wrote them last.
   const [answeredKey, setAnsweredKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The desktop app: Learn lives online only. Not an error to show, nor to read again.
+  const [onlineOnly, setOnlineOnly] = useState(false);
   // Only the latest request may write: an answer to an older filter is dropped.
   const latest = useRef(0);
 
@@ -80,7 +83,7 @@ export function useMyCards(filters: CardQuery) {
       });
       setNextOffset(page.nextOffset);
       setAnsweredKey(key);
-    } catch {
+    } catch (failure) {
       if (request !== latest.current) return;
       // Cards of another filter would be read as this one's.
       if (offset === 0) {
@@ -88,7 +91,8 @@ export function useMyCards(filters: CardQuery) {
         setNextOffset(null);
         setAnsweredKey(key);
       }
-      setError('Non riesco a leggere le schede. Riprova.');
+      if (isOnlineSection(failure)) setOnlineOnly(true);
+      else setError('Non riesco a leggere le schede. Riprova.');
     } finally {
       if (request === latest.current) setLoading(false);
     }
@@ -108,5 +112,5 @@ export function useMyCards(filters: CardQuery) {
   // Not loading, and the cards answer the filters now in force (for a render after a change of filters, they do not yet).
   const settled = !loading && answeredKey === key;
 
-  return { cards, groups, loadMore, hasMore: nextOffset !== null, loading, settled, error, refresh };
+  return { cards, groups, loadMore, hasMore: nextOffset !== null, loading, settled, error, onlineOnly, refresh };
 }

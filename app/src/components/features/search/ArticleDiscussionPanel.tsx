@@ -4,20 +4,33 @@ import { ChevronDown, ChevronUp, LocateFixed, MessagesSquare, PenLine, Plus, Sen
 import { Link, useInRouterContext } from 'react-router-dom';
 import { buttonClassName } from '../../ui/buttonStyles';
 import { Z_INDEX } from '../../../constants/zIndex';
-import type { ArticleDiscussionThread, ThreadPassage } from '../../../types';
+import type { ArticleDiscussionThread, DiscussionDraft, PassageLabel } from '../../../types';
 import { articleDiscussionService, type DiscussionAnchor } from '../../../services/articleDiscussionService';
-import { ONLINE_SECTION_NOTE, isOnlineSection } from '../../../services/api';
+import { ONLINE_SECTION_NOTE, ONLINE_SECTION_NOTES, isOnlineSection } from '../../../services/api';
+import { OnlineSectionNote } from '../../ui/OnlineSectionNote';
 import { GlosseReconnect } from '../../../features/onlineAccess/GlosseReconnect';
+import type { ReportReason } from '../../../types/moderation';
+import { getErrorMessage } from '../../../utils/errors';
+import { forumWriteFailure } from '../../../utils/forumWriteFailure';
 import { cn } from '../../../lib/utils';
 import { useAuth } from '../../../hooks/useAuth';
+import { useDesktopAppAnswer, useInDesktopApp } from '../../../hooks/useInDesktopApp';
 import { ReplyForm, ReportButton, VoteButton } from './discussionControls';
 import { AlignedGlosses, type GlossAlignment } from './AlignedGlosses';
+import { CitedText } from './CitedText';
+import { useCommunityCitations } from './useCommunityCitations';
 import { voteFailure } from './voteFailure';
 import { Select } from '../../ui/Select';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
 import { Input } from '../../ui/Input';
+import { Textarea } from '../../ui/Textarea';
+import { FIELD_CONTROL } from '../../ui/controlStyles';
+import { FIELD_TEXT } from '../../../constants/interactions';
 import { MATERIA_LABEL } from '../studia/studiaLabels';
+import { FILTER_CHIP_ROW, FilterChip } from '../../ui/FilterChip';
+import { DEFAULT_PASSAGE_LABEL, PASSAGE_LABELS, PASSAGE_LABEL_NAME, SHARE_LINE_MAX } from '../../../utils/passageLabels';
+import { PassageLabelPill } from './PassageLabelPill';
 import type { Materia } from '../../../types/studia';
 
 interface Props {
@@ -49,8 +62,8 @@ interface Props {
   focusThreadId?: string | null;
   /** The passage discussion shown expanded changed (null: none): its words light up in the text. */
   onFocusThread?: (threadId: string | null) => void;
-  /** Words selected with "Discuti": the composer opens on them. */
-  draft?: { passage: ThreadPassage } | null;
+  /** Words selected with "Discuti" (or a decision's «Condividi il passaggio», `share`): the composer opens on them. */
+  draft?: DiscussionDraft | null;
   /** The composer consumed or dropped the draft. */
   onDraftConsumed?: () => void;
   /** A discussion was created (the host reloads what the signs count). */
@@ -85,6 +98,9 @@ interface Props {
   /** Spike (scrivania): the margin is a tab's content (variant B): no heading repeating the tab, no «Chiudi», and
    *  the focus stays on the tab unless the composer was asked for. */
   inTab?: boolean;
+  /** The path of the same discussion on LexCraft online (`/?norma=…`): in the desktop app, under the three glosse,
+   *  «Vedi tutta la discussione» asks the app to open it in the browser (G-804). */
+  webPath?: string;
 }
 
 /** The replies to a thread, as the Forum counts them (`replyCount`): not the comments under them, nor an emptied one. */
@@ -92,6 +108,9 @@ function replyCount(thread: ArticleDiscussionThread) {
   const n = thread.comments.filter(comment => !comment.parentId && !comment.deleted).length;
   return n === 1 ? '1 risposta' : `${n} risposte`;
 }
+
+/** In the desktop app, the glosse read under a norm: the most voted (nota 12-12 §4). */
+export const APP_TOP_GLOSSES = 3;
 
 export function ArticleDiscussionPanel({
   anchor: anchorProp,
@@ -122,6 +141,7 @@ export function ArticleDiscussionPanel({
   litThreadId = null,
   emptyNotice = 'Ancora nessuna glossa su quest’articolo',
   inTab = false,
+  webPath,
 }: Props) {
   const isMargin = layout === 'margin';
   const marginHeadingId = useId();
@@ -137,12 +157,24 @@ export function ArticleDiscussionPanel({
   const [error, setError] = useState<string | null>(null);
   // The desktop app (local mode): the glosse live online only, and the panel says so quietly instead of failing.
   const [onlineOnly, setOnlineOnly] = useState(false);
+  // In the desktop app the glosse are read where the sign-in reaches them, never written: the writes are online-only (G-677).
+  const readOnly = useInDesktopApp();
   const [notice, setNotice] = useState<string | null>(null);
-  const [sort, setSort] = useState<'recent' | 'active' | 'popular'>('recent');
+  // The community's view goes by votes (G-775, nota 12-12 §4; collaudo F19): the most voted first.
+  const [sort, setSort] = useState<'recent' | 'active' | 'popular'>('popular');
   const [composerOpen, setComposerOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [materia, setMateria] = useState<Materia | ''>('');
+  // A shared passage's label (T212): the short composer's, chosen among the server's closed list.
+  const [passageLabel, setPassageLabel] = useState<PassageLabel>(DEFAULT_PASSAGE_LABEL);
+  const sharing = Boolean(draft?.share);
+  // «Passaggi condivisi» (T212): only a decision's passages shared with a label, offered once there is one.
+  const [onlySharedChosen, setOnlyShared] = useState(false);
+  const hasShared = threads.some(thread => Boolean(thread.passageLabel));
+  const onlyShared = onlySharedChosen && hasShared;
+  // The discussion the text asks for stays listed, shared or not.
+  const visibleThreads = onlyShared ? threads.filter(thread => Boolean(thread.passageLabel) || thread.id === focusThreadId) : threads;
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const inRouter = useInRouterContext();
@@ -167,6 +199,13 @@ export function ArticleDiscussionPanel({
     setPrevDraft(draft);
     if (draft) {
       setComposerOpen(true);
+      // From «Discuti» to «Condividi il passaggio» or back, the words written for the other form go: a glossa's text
+      // is no one line. A new share starts from «Passaggio utile».
+      if (Boolean(draft.share) !== Boolean(prevDraft?.share)) {
+        setTitle('');
+        setBody('');
+      }
+      if (draft.share) setPassageLabel(DEFAULT_PASSAGE_LABEL);
     }
   }
 
@@ -198,8 +237,11 @@ export function ArticleDiscussionPanel({
     onRetryPassageLoad?.();
   }, [load, onRetryPassageLoad]);
 
-  // Fetch only while the panel is shown; the margin at once, for the button's count, and once.
-  const fetching = isMargin || isOpen;
+  // Fetch only while the panel is shown; the margin at once, for the button's count, and once. Not in the desktop app,
+  // where the margin waits to be opened too (G-679, D4): a list at every article shown would tell the online server, with
+  // the account, each article read; nor before the page knows where it runs.
+  const inAppAnswer = useDesktopAppAnswer();
+  const fetching = isOpen || (isMargin && inAppAnswer === false);
   useEffect(() => { if (fetching) void load(); }, [fetching, load]);
   const [total, setTotal] = useState<number | null>(null);
   const reportCount = useRef(onCountChange);
@@ -245,7 +287,7 @@ export function ArticleDiscussionPanel({
   const writeLineRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!isMargin || !isOpen || !composerOpen) return;
-    composerRef.current?.querySelector<HTMLElement>(draft ? 'textarea' : 'input')?.focus({ preventScroll: true });
+    composerRef.current?.querySelector<HTMLElement>(draft && !draft.share ? 'textarea' : 'input')?.focus({ preventScroll: true });
   }, [isMargin, isOpen, composerOpen, draft]);
 
   // In the margin the composer goes with the publication: the focus goes to the gloss published (on a passage, the one
@@ -301,7 +343,9 @@ export function ArticleDiscussionPanel({
   const createThread = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!draft && !title.trim()) return;
-    if (!body.trim()) return;
+    // A shared passage needs no words of the author's (T212), and takes one line at most; a glossa needs its text.
+    if (!sharing && !body.trim()) return;
+    if (sharing && body.trim().length > SHARE_LINE_MAX) return;
 
     try {
       const extras = {
@@ -309,10 +353,11 @@ export function ArticleDiscussionPanel({
         articleUrn,
         textHash: textHash ?? undefined,
         ...(materia ? { materia } : {}),
+        ...(sharing ? { label: passageLabel } : {}),
       };
       const newThread = await articleDiscussionService.create(
         anchor,
-        title.trim(),
+        sharing ? '' : title.trim(),
         body.trim(),
         extras,
       );
@@ -327,7 +372,10 @@ export function ArticleDiscussionPanel({
       setTitle('');
       setBody('');
       setMateria('');
+      setPassageLabel(DEFAULT_PASSAGE_LABEL);
       setComposerOpen(false);
+      // A glossa just written shows, whatever the filter.
+      if (!newThread.passageLabel) setOnlyShared(false);
 
       if (draft) {
         onDraftConsumed?.();
@@ -337,8 +385,8 @@ export function ArticleDiscussionPanel({
         onFocusThread?.(newThread.id);
       }
       if (isMargin) published.current = newThread.id;
-    } catch {
-      setError('Impossibile pubblicare la glossa.');
+    } catch (failure) {
+      setError(forumWriteFailure(failure, sharing ? 'Impossibile condividere il passaggio.' : 'Impossibile pubblicare la glossa.'));
     }
   };
 
@@ -346,6 +394,7 @@ export function ArticleDiscussionPanel({
     setComposerOpen(false);
     setTitle('');
     setBody('');
+    setPassageLabel(DEFAULT_PASSAGE_LABEL);
     if (draft) {
       onDraftConsumed?.();
     }
@@ -357,18 +406,20 @@ export function ArticleDiscussionPanel({
       setThreads(prev => prev.map(thread => thread.id === threadId ? { ...thread, comments: [...thread.comments, comment], updatedAt: comment.createdAt } : thread));
       setReplyingTo(null);
       return true;
-    } catch {
-      setError('Impossibile pubblicare la risposta.');
+    } catch (failure) {
+      setError(forumWriteFailure(failure, 'Impossibile pubblicare la risposta.'));
       return false;
     }
   };
 
-  const reportThread = async (threadId: string) => {
+  const reportThread = async (threadId: string, reason: ReportReason, details?: string) => {
     try {
-      await articleDiscussionService.report(threadId, 'segnalazione');
+      await articleDiscussionService.report(threadId, reason, details);
       setNotice('Segnalazione inviata ai moderatori.');
-    } catch {
-      setError('Impossibile inviare la segnalazione. Riprova.');
+      return true;
+    } catch (failure) {
+      setError(getErrorMessage(failure) || 'Impossibile inviare la segnalazione. Riprova.');
+      return false;
     }
   };
 
@@ -420,6 +471,10 @@ export function ArticleDiscussionPanel({
     }
   };
 
+  // The links in the glosses' words (citex, surface `community`): the texts of those opened, asked for in one request.
+  const citations = useCommunityCitations(panelRef, !isOpen ? [] : threads.flatMap(thread => (
+    expanded.has(thread.id) ? [thread.body, ...thread.comments.map(comment => comment.body)] : [])));
+
   if (!isOpen) return null;
 
   const truncateQuote = (q: string, maxLen = 120) => {
@@ -432,35 +487,60 @@ export function ArticleDiscussionPanel({
         <form onSubmit={createThread} ref={composerRef} className="mb-4 rounded-lg border border-primary-200 dark:border-primary-900/50 bg-primary-50/50 dark:bg-primary-950/20 p-4 space-y-3">
           {draft && (
             <div className="rounded-lg border border-primary-300 dark:border-primary-800 bg-white/70 dark:bg-slate-900/70 p-2.5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-primary-600 dark:text-primary-400">
-                Glossa sul passo
-              </span>
-              <p className="mt-1 line-clamp-4 text-xs italic text-slate-700 dark:text-slate-300">
+              <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-50">
+                {sharing ? 'Condividi il passaggio' : 'Glossa sul passo'}
+              </h4>
+              {/* The words in the app's type, on a rule, not the text's italic; marked in the text too while this is open. */}
+              <p className="mt-1 line-clamp-4 border-l-2 border-primary-300 pl-2 text-[13px] text-slate-700 dark:border-primary-700 dark:text-slate-300">
                 «{draft.passage.quote}»
               </p>
             </div>
           )}
-          <Input
-            value={title}
-            onChange={event => setTitle(event.target.value)}
-            required={!draft}
-            minLength={draft ? undefined : 3}
-            maxLength={200}
-            placeholder={draft ? "Titolo (facoltativo)" : "Titolo della glossa"}
-            aria-label={draft ? "Titolo (facoltativo)" : "Titolo della glossa"}
-            className="px-3"
-          />
-          <textarea
-            value={body}
-            onChange={event => setBody(event.target.value)}
-            required
-            minLength={3}
-            maxLength={10000}
-            placeholder="Condividi una domanda o un'osservazione…"
-            aria-label="Testo della glossa"
-            rows={4}
-            className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-card dark:bg-slate-900 px-3 py-2 text-sm"
-          />
+          {sharing ? (
+            <>
+              {/* What the passage is to the reader who shares it (T212, D2): one of the server's three. */}
+              <div role="group" aria-label="Che cos’è questo passaggio" className={FILTER_CHIP_ROW}>
+                {PASSAGE_LABELS.map(key => (
+                  <FilterChip key={key} pressed={passageLabel === key} onClick={() => setPassageLabel(key)}>
+                    {PASSAGE_LABEL_NAME[key]}
+                  </FilterChip>
+                ))}
+              </div>
+              <Input
+                value={body}
+                onChange={event => setBody(event.target.value)}
+                minLength={3}
+                maxLength={SHARE_LINE_MAX}
+                placeholder="Perché ti è stato utile (facoltativo)"
+                aria-label="Una riga di commento (facoltativa)"
+                className="px-3"
+              />
+            </>
+          ) : (
+            <>
+              <Input
+                value={title}
+                onChange={event => setTitle(event.target.value)}
+                required={!draft}
+                minLength={draft ? undefined : 3}
+                maxLength={200}
+                placeholder={draft ? "Titolo (facoltativo)" : "Titolo della glossa"}
+                aria-label={draft ? "Titolo (facoltativo)" : "Titolo della glossa"}
+                className="px-3"
+              />
+              {/* The note's field (`Textarea`): the same radius, border and type as the field beside it in «Note». */}
+              <Textarea
+                value={body}
+                onChange={event => setBody(event.target.value)}
+                required
+                minLength={3}
+                maxLength={10000}
+                placeholder="Condividi una domanda o un'osservazione…"
+                aria-label="Testo della glossa"
+                rows={4}
+              />
+            </>
+          )}
           {/* Optional: the Forum's Community filters by it (the server keeps it only when sent). */}
           <Select
             aria-label="Materia (facoltativa)"
@@ -475,7 +555,7 @@ export function ArticleDiscussionPanel({
               Annulla
             </Button>
             <Button type="submit" icon={<Send size={13} aria-hidden />}>
-              Pubblica
+              {sharing ? 'Condividi' : 'Pubblica'}
             </Button>
           </div>
         </form>
@@ -536,7 +616,7 @@ export function ArticleDiscussionPanel({
             const quoteWithheld = withholdDetachedPassage && isPassage && !isLocated && !isPrivileged && !thread.passageReleased;
             // Unknown = not located and not detached (loading, failed, not in the list, no text).
             const isUnknown = isPassage && !isLocated && !isDetached;
-            const canRelease = withholdDetachedPassage && isPassage && !isLocated && isAdmin;
+            const canRelease = withholdDetachedPassage && isPassage && !isLocated && isAdmin && !readOnly;
             const shownQuote = passage && !quoteWithheld ? truncateQuote(passage.quote) : null;
 
             const headingText =
@@ -566,6 +646,7 @@ export function ArticleDiscussionPanel({
                     className="flex min-w-0 flex-1 items-start gap-2 text-left"
                   >
                     <span className="min-w-0 flex-1">
+                      {thread.passageLabel && <PassageLabelPill label={thread.passageLabel} className="mb-1" />}
                       <h4 className={cn('font-semibold text-slate-900 dark:text-slate-50', isMargin && 'text-sm')}>
                         {headingText}
                       </h4>
@@ -580,7 +661,7 @@ export function ArticleDiscussionPanel({
                     </span>
                     {isExpanded ? <ChevronUp size={16} className="mt-1 shrink-0 text-slate-400" /> : <ChevronDown size={16} className="mt-1 shrink-0 text-slate-400" />}
                   </button>
-                  <VoteButton voted={thread.userVoted} count={thread.voteCount} label="Vota glossa" own={thread.isOwner} onVote={() => void voteThread(thread)} />
+                  <VoteButton voted={thread.userVoted} count={thread.voteCount} label="Vota glossa" own={thread.isOwner || readOnly} onVote={() => void voteThread(thread)} />
                 </div>
 
                 {(isDetached || (withholdDetachedPassage && isUnknown)) && (
@@ -638,24 +719,24 @@ export function ArticleDiscussionPanel({
 
                 {isExpanded && (
                   <div className="mt-3 border-t border-slate-100 dark:border-slate-800 pt-3">
-                    <p className="whitespace-pre-wrap text-sm text-slate-700 dark:text-slate-300">
-                      {thread.body}
-                    </p>
+                    <CitedText text={thread.body} answer={citations.answerOf(thread.body)} className="whitespace-pre-wrap text-sm text-slate-700 dark:text-slate-300" />
                     <div className="mt-4 space-y-2 pl-3 border-l-2 border-slate-100 dark:border-slate-800">
                       {thread.comments.map(comment => (
                         <div key={comment.id} className="rounded-lg bg-slate-50 dark:bg-slate-800/60 p-3">
                           <div className="flex justify-between gap-2">
                             <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">{comment.user.username}</span>
-                            <VoteButton voted={comment.userVoted} count={comment.voteCount} label={`Vota la risposta di ${comment.user.username}`} own={comment.isOwner} onVote={() => void voteComment(thread.id, comment.id)} />
+                            <VoteButton voted={comment.userVoted} count={comment.voteCount} label={`Vota la risposta di ${comment.user.username}`} own={comment.isOwner || readOnly} onVote={() => void voteComment(thread.id, comment.id)} />
                           </div>
-                          <p className="mt-1 whitespace-pre-wrap text-sm text-slate-700 dark:text-slate-300">{comment.body}</p>
+                          <CitedText text={comment.body} answer={citations.answerOf(comment.body)} className="mt-1 whitespace-pre-wrap text-sm text-slate-700 dark:text-slate-300" />
                         </div>
                       ))}
                     </div>
-                    <div className={cn('mt-3 flex items-center gap-4 md:gap-2', isMargin && 'flex-wrap gap-y-2')}>
-                      <Button type="button" variant="link" onClick={() => setReplyingTo(replyingTo === thread.id ? null : thread.id)}>
-                        Rispondi
-                      </Button>
+                    <div className={"mt-3 flex flex-wrap items-center gap-4 gap-y-2 md:gap-2"}>
+                      {!readOnly && (
+                        <Button type="button" variant="link" onClick={() => setReplyingTo(replyingTo === thread.id ? null : thread.id)}>
+                          Rispondi
+                        </Button>
+                      )}
                       {/* The same discussion in the Forum's Community, where it is read and answered at length. */}
                       {inRouter && (
                         <Link to={`/forum/community/${encodeURIComponent(thread.id)}`} className={cn(buttonClassName('link'), 'gap-1')}>
@@ -664,14 +745,14 @@ export function ArticleDiscussionPanel({
                         </Link>
                       )}
                       {/* Never on one's own gloss (LC114): the server knows the author (`isOwner`). */}
-                      {!thread.isOwner && <ReportButton label="Segnala la glossa" inline={isMargin} onReport={() => void reportThread(thread.id)} />}
+                      {!readOnly && !thread.isOwner && <ReportButton label="Segnala la glossa" onReport={(reason, details) => reportThread(thread.id, reason, details)} />}
                       {isLocated && onGoToPassage && (
                         <Button type="button" variant="link" onClick={() => onGoToPassage(thread.id)} icon={<LocateFixed size={12} aria-hidden />} className="ml-auto gap-1">
                           Vai al passo
                         </Button>
                       )}
                     </div>
-                    {replyingTo === thread.id && (
+                    {!readOnly && replyingTo === thread.id && (
                       <ReplyForm onSend={replyBody => addReply(thread.id, replyBody)} />
                     )}
                   </div>
@@ -681,8 +762,16 @@ export function ArticleDiscussionPanel({
   };
 
   if (isMargin) {
-    const whole = threads.filter(thread => thread.passage === null);
-    const onPassages = threads.filter(thread => thread.passage !== null);
+    // In the desktop app the glosse are read, not discussed (nota 12-12 §4): the three most voted, and how many more
+    // the community's page holds on the web.
+    const topOnly = readOnly;
+    // A gloss the text asks for (`focusThreadId`) is listed too, past the three.
+    const top = visibleThreads.slice(0, APP_TOP_GLOSSES);
+    const focused = focusThreadId ? threads.find(thread => thread.id === focusThreadId) : undefined;
+    const listed = !topOnly ? visibleThreads : focused && !top.includes(focused) ? [...top, focused] : top;
+    const more = topOnly ? Math.max(0, (total ?? threads.length) - listed.length) : 0;
+    const whole = listed.filter(thread => thread.passage === null);
+    const onPassages = listed.filter(thread => thread.passage !== null);
     // Every row is one step of the opening (the host staggers `[data-gloss-row]`).
     const row = (thread: ArticleDiscussionThread) => <div key={thread.id} data-gloss-row="">{renderThread(thread)}</div>;
     return (
@@ -717,9 +806,10 @@ export function ArticleDiscussionPanel({
             <IconButton size="sm" onClick={onClose} aria-label="Chiudi glosse" icon={<X aria-hidden />} className="-mr-2" />
           </div>
         )}
-          {/* The order, small and in the page (L-73: no menu over it): three words, the chosen one pressed. */}
-          <div data-gloss-row="" role="group" aria-label="Ordine delle glosse" className="-ml-1.5 -mt-2 flex flex-wrap items-center">
-            {([['recent', 'Recenti'], ['active', 'Attive'], ['popular', 'Più votate']] as const).map(([value, name]) => (
+          {/* The order, small and in the page (L-73: no menu over it): three words, the chosen one pressed. Not in the
+              app, where the three most voted are shown. */}
+          {!topOnly && <div data-gloss-row="" role="group" aria-label="Ordine delle glosse" className="-ml-1.5 -mt-2 flex flex-wrap items-center">
+            {([['popular', 'Più votate'], ['recent', 'Recenti'], ['active', 'Attive']] as const).map(([value, name]) => (
               <Button
                 key={value}
                 type="button"
@@ -732,25 +822,39 @@ export function ArticleDiscussionPanel({
                 {name}
               </Button>
             ))}
-          </div>
+            {hasShared && (
+              <Button
+                type="button"
+                variant="quiet"
+                aria-pressed={onlyShared}
+                onClick={() => setOnlyShared(value => !value)}
+                className="px-1.5 text-slate-500 aria-pressed:text-slate-900 aria-pressed:underline aria-pressed:decoration-1 aria-pressed:underline-offset-4 dark:text-slate-400 dark:aria-pressed:text-white"
+              >
+                Passaggi condivisi
+              </Button>
+            )}
+          </div>}
         {/* L-8: the glosses are public; a private remark is a note. */}
         <p data-gloss-row="" className="text-xs text-slate-500 dark:text-slate-400">
           Le glosse sono pubbliche nel Forum: per un appunto privato usa una nota.
         </p>
-        <div data-gloss-row="" hidden={onlineOnly}>
-          {composerOpen ? composer : (
-            // Closed until asked for: one line (Luca, 17-11: less in the way).
-            // bare-button: the composer's closed line, drawn as the field it opens into.
-            <button
-              ref={writeLineRef}
-              type="button"
-              onClick={() => setComposerOpen(true)}
-              className="flex min-h-11 w-full items-center gap-2 rounded-md border border-slate-200 px-3 text-left text-sm text-slate-500 hover:border-slate-300 hover:text-slate-800 focus-visible:outline-none md:min-h-9 dark:border-slate-700 dark:text-slate-400 dark:hover:border-slate-600 dark:hover:text-slate-200"
-            >
-              <PenLine size={14} aria-hidden /> Scrivi una glossa…
-            </button>
-          )}
-        </div>
+        {!readOnly && (
+          <div data-gloss-row="" hidden={onlineOnly}>
+            {composerOpen ? composer : (
+              // Closed until asked for (Luca, 17-11: less in the way), drawn as the note's field in «Note» (two lines of
+              // `Textarea`, collaudo F19), which it opens into.
+              // bare-button: the composer's closed line, drawn as the field it opens into.
+              <button
+                ref={writeLineRef}
+                type="button"
+                onClick={() => setComposerOpen(true)}
+                className={cn(FIELD_CONTROL, FIELD_TEXT, 'flex min-h-[4.25rem] items-start gap-2 px-4 py-2.5 text-left font-normal leading-relaxed text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200')}
+              >
+                <PenLine size={14} aria-hidden /> Scrivi una glossa…
+              </button>
+            )}
+          </div>
+        )}
         {statuses}
         {isLoading ? (
           <p data-gloss-row="" className="text-sm text-slate-400">Caricamento glosse…</p>
@@ -764,11 +868,27 @@ export function ArticleDiscussionPanel({
             {onPassages.length > 0 && (
               <h4 data-gloss-row="" className="pt-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Sui passaggi</h4>
             )}
-            {align ? (
+            {align && !topOnly ? (
               <AlignedGlosses threads={onPassages} {...align} litId={litThreadId} render={renderThread} />
             ) : onPassages.map(row)}
+            {more > 0 && !webPath && (
+              <p data-gloss-row="" className="text-sm text-slate-600 dark:text-slate-400">
+                {more === 1 ? 'Un’altra glossa' : `Altre ${more} glosse`} nella discussione completa, sul web di LexCraft.
+              </p>
+            )}
           </>
         )}
+        {/* G-804: in the app, the whole discussion opens in the browser, where one replies, votes and reports. */}
+        {topOnly && webPath && !isLoading && !onlineOnly && (
+          <div data-gloss-row="">
+            <OnlineSectionNote
+              text={more > 0 ? `${more === 1 ? 'Un’altra glossa' : `Altre ${more} glosse`} nella discussione completa, sul web di LexCraft.` : ONLINE_SECTION_NOTES.communityWrite}
+              webPath={webPath}
+              actionLabel="Vedi tutta la discussione"
+            />
+          </div>
+        )}
+        {citations.popup}
       </section>
     );
   }
@@ -809,7 +929,10 @@ export function ArticleDiscussionPanel({
               <option value="popular">Più votate</option>
             </Select>
           </div>
-          {!onlineOnly && (
+          {hasShared && (
+            <FilterChip pressed={onlyShared} onClick={() => setOnlyShared(value => !value)}>Passaggi condivisi</FilterChip>
+          )}
+          {!onlineOnly && !readOnly && (
             <Button type="button" onClick={() => setComposerOpen(value => !value)} icon={<Plus size={14} aria-hidden />}>
               Nuova glossa
             </Button>
@@ -817,15 +940,16 @@ export function ArticleDiscussionPanel({
         </div>
       </div>
 
-      {composerOpen && composer}
+      {composerOpen && !readOnly && composer}
 
       {statuses}
-      {isLoading ? <p className="text-sm text-slate-400">Caricamento glosse…</p> : threads.length === 0 && (onlineOnly || passageLoadError || passageThreadsLoading) ? null : threads.length === 0 ? <p className="rounded-lg border border-dashed border-slate-200 dark:border-slate-700 p-6 text-center text-sm text-slate-500">Nessuna glossa ancora. Puoi essere il primo a porre una domanda.</p> : (
+      {isLoading ? <p className="text-sm text-slate-400">Caricamento glosse…</p> : threads.length === 0 && (onlineOnly || passageLoadError || passageThreadsLoading) ? null : threads.length === 0 ? <p className="rounded-lg border border-dashed border-slate-200 dark:border-slate-700 p-6 text-center text-sm text-slate-500">{readOnly ? 'Nessuna glossa ancora.' : 'Nessuna glossa ancora. Puoi essere il primo a porre una domanda.'}</p> : (
         <div className="space-y-3">
-          {threads.map(renderThread)}
+          {visibleThreads.map(renderThread)}
         </div>
       )}
       </div>
+      {citations.popup}
     </section>,
     document.body,
   );

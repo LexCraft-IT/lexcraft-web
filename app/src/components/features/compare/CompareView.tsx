@@ -9,6 +9,7 @@ import { CompareBody } from './CompareBody';
 import { readSide, tailRange } from './compareLayout';
 import { TextCell } from './compareParts';
 import { useCompareNotes } from './useCompareNotes';
+import { useCompareHistoryEntry } from './useCompareHistoryEntry';
 import { CompareDialogRoot } from './compareDialogRoot';
 import { Z_INDEX } from '../../../constants/zIndex';
 import { parseLegalCitation, isSearchReady, formatParsedCitation, toSearchParams } from '../../../utils/citationParser';
@@ -23,7 +24,7 @@ import { legalFetch } from '../../../services/legalFetch';
 import { ConnectOnlinePanel } from '../../../features/onlineAccess/ConnectOnlinePanel';
 import { isOnlineSignInResponse } from '../../../services/localOnline';
 import { shortNorm } from '../../../utils/sources';
-import { spring } from '../../../lib/motion';
+import { dur, ease, spring } from '../../../lib/motion';
 
 // A past text must not be listed, compared or diffed under the label of the text in force.
 function versionSuffixOf(article: ArticleData): string {
@@ -522,6 +523,8 @@ export function CompareView() {
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const isTopmost = useDialogFocus(isOpen, dialogRef, () => closeRef.current);
+  // One Back closes it, however many times the second source changed (P2).
+  useCompareHistoryEntry(isOpen);
 
   // Handle escape key: not when a dialog opened over it, or something inside, took it.
   useEffect(() => {
@@ -553,6 +556,7 @@ export function CompareView() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
+        transition={{ duration: dur.pop, ease: ease.out }}
         // Covers the workspace: Cmd/Ctrl+F is left to the browser (`isWorkspaceCovered`).
         data-find-overlay=""
         className={cn(
@@ -591,7 +595,7 @@ export function CompareView() {
                   )}
                 >
                   <ChevronLeft size={18} aria-hidden />
-                  Pratica
+                  Torna al testo
                 </button>
               )}
               {isDesktop && (
@@ -658,6 +662,13 @@ export function CompareView() {
               right={rightArticle}
               onRemove={remove}
             />
+          ) : !isDesktop && leftArticle && !rightArticle ? (
+            // A phone has no room for the first text beside the choice: the choice of the second comes first, under the
+            // name of the first (P2: the second source changes here, in the same comparison).
+            <div className="flex-1 flex flex-col overflow-hidden">
+              <ArticleHeader article={leftArticle} side="left" onRemove={() => remove('left')} className="border-b border-slate-100 dark:border-slate-800" />
+              <ArticleSelectorPanel side="right" />
+            </div>
           ) : (
             <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
               <ArticlePanel article={leftArticle} side="left" onRemove={() => remove('left')} />

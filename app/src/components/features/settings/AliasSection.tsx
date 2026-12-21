@@ -356,7 +356,7 @@ export function AliasSection() {
                             </div>
                         ))}
                         {!catalogLoading && filteredPresets.length === 0 && (
-                            <p className="text-xs text-slate-400 py-2">Nessun alias in dotazione corrisponde.</p>
+                            <p className="text-xs text-slate-400 py-2">{catalogFilter.trim() ? 'Nessun alias in dotazione corrisponde.' : 'Nessun alias in dotazione disponibile.'}</p>
                         )}
                     </div>
 
@@ -374,7 +374,7 @@ export function AliasSection() {
                             </span>
                         ))}
                         {!catalogLoading && filteredKnownActs.length === 0 && (
-                            <p className="text-xs text-slate-400 py-2">Nessun nome corrisponde.</p>
+                            <p className="text-xs text-slate-400 py-2">{catalogFilter.trim() ? 'Nessun nome corrisponde.' : 'Nessun nome riconosciuto disponibile.'}</p>
                         )}
                     </div>
                     {filteredKnownActs.length > 300 && (

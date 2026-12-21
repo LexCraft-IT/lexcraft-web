@@ -13,18 +13,25 @@ vi.mock('../connectionsService', () => ({
   },
 }));
 
+// The surface: the web unless a test says the page runs in the desktop app.
+let inDesktopApp = false;
+vi.mock('../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => inDesktopApp }));
+// The app's own section, drawn only in the app: its behaviour is LocalAiAppsSection's tests'.
+vi.mock('../../localAiApps/LocalAiAppsSection', () => ({ LocalAiAppsSection: () => <div>Sezione delle app AI collegate dell’app</div> }));
+
 import { ConnectAiAppPage } from '../ConnectAiAppPage';
 import { aiClients } from '../aiClients';
 import { LEGAL_IT_PRIVACY } from '../legalItClients';
 
-const URL_ = 'https://visualex.example:10000/mcp';
+const URL_ = 'https://lexcraft.example:10000/mcp';
 const SCOPES = [
-  { scope: 'dossier:read', label: 'Leggere le tue pratiche' },
+  { scope: 'dossier:read', label: 'Leggere i tuoi dossier di studio' },
   { scope: 'content:delete', label: 'Eliminare dossier, voci e schede' },
 ];
 const writeText = vi.fn();
 
 beforeEach(() => {
+  inDesktopApp = false;
   getConnectionInfo.mockReset().mockResolvedValue({ mcpUrl: URL_, scopes: SCOPES });
   listConnectedApps.mockReset().mockResolvedValue([]);
   revoke.mockReset();
@@ -37,11 +44,22 @@ afterEach(() => {
 });
 
 describe('ConnectAiAppPage', () => {
+  it('tells the lawyer which one to connect, and says «MCP» only under «Come funziona» (T214)', async () => {
+    render(<ConnectAiAppPage />);
+    expect(await screen.findByRole('heading', { name: 'Collega la tua IA' })).toBeInTheDocument();
+    const lead = screen.getByText(/Collega a LexCraft l’IA che usi già/);
+    expect(lead).toHaveTextContent('Hai l’app? Collega l’app: ha tutto, anche senza account online. Usi solo il sito? Collega il sito');
+    expect(lead.textContent).not.toMatch(/MCP/);
+    const how = screen.getByText('Come funziona').closest('details') as HTMLElement;
+    expect(how).not.toHaveAttribute('open');
+    expect(within(how).getByText(/Model Context Protocol/)).toBeInTheDocument();
+  });
+
   it("shows the server's MCP address and copies it exactly", async () => {
     render(<ConnectAiAppPage />);
     const address = await screen.findByRole('region', { name: /l’indirizzo di lexcraft/i });
     expect(within(address).getByText(URL_)).toBeInTheDocument();
-    fireEvent.click(within(address).getByRole('button', { name: /copia l’indirizzo del server mcp/i }));
+    fireEvent.click(within(address).getByRole('button', { name: /copia l’indirizzo di lexcraft \(web\)/i }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(URL_));
     expect(await within(address).findByRole('button', { name: /copia l’indirizzo/i })).toHaveTextContent('Copiato');
   });
@@ -52,9 +70,9 @@ describe('ConnectAiAppPage', () => {
     const names = within(clients).getAllByRole('article').map((card) => within(card).getByRole('heading').textContent);
     expect(names).toEqual(aiClients(URL_).map((client) => client.name));
     const claudeCode = within(clients).getByRole('article', { name: 'Claude Code' });
-    expect(within(claudeCode).getByText(`claude mcp add --transport http --scope user visualex ${URL_}`)).toBeInTheDocument();
+    expect(within(claudeCode).getByText(`claude mcp add --transport http --scope user lexcraft-web ${URL_}`)).toBeInTheDocument();
     fireEvent.click(within(claudeCode).getByRole('button', { name: /copia il comando per claude code/i }));
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith(`claude mcp add --transport http --scope user visualex ${URL_}`));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(`claude mcp add --transport http --scope user lexcraft-web ${URL_}`));
   });
 
   it('says which clients cannot confirm a deletion, and the Code tab limit of Claude desktop', async () => {
@@ -79,7 +97,7 @@ describe('ConnectAiAppPage', () => {
   it("explains what a connected app can do, the server's own scope wording, and the two confirmations for deleting", async () => {
     render(<ConnectAiAppPage />);
     const canDo = await screen.findByRole('region', { name: /cosa può fare/i });
-    expect(within(canDo).getByText('Leggere le tue pratiche')).toBeInTheDocument();
+    expect(within(canDo).getByText('Leggere i tuoi dossier di studio')).toBeInTheDocument();
     expect(within(canDo).getByText('Eliminare dossier, voci e schede')).toBeInTheDocument();
     expect(within(canDo).getByText(/due conferme/i)).toBeInTheDocument();
     expect(within(canDo).getByText(/cestino per 30 giorni/i)).toBeInTheDocument();
@@ -88,7 +106,7 @@ describe('ConnectAiAppPage', () => {
   it('carries the safety note: what a connected app reads, no personal data of clients, only trusted apps', async () => {
     render(<ConnectAiAppPage />);
     const notice = await screen.findByRole('region', { name: 'Dati personali e app AI' });
-    expect(within(notice).getByText(/legge i nomi delle tue pratiche, i titoli e i riferimenti delle voci, le tue note, il testo degli atti delle tue pratiche, le tue schede e i tuoi percorsi di studio/i)).toBeInTheDocument();
+    expect(within(notice).getByText(/legge i nomi dei tuoi dossier di studio, i titoli e i riferimenti delle voci, le tue note, le tue schede e i tuoi percorsi di studio/i)).toBeInTheDocument();
     expect(within(notice).getByText(/non scrivere lì dati personali dei clienti, oppure collega solo app AI di cui ti fidi/i)).toBeInTheDocument();
     expect(within(notice).getByText(/agisce con il tuo account, nei limiti dei permessi/i)).toBeInTheDocument();
   });
@@ -115,9 +133,9 @@ describe('ConnectAiAppPage', () => {
     render(<ConnectAiAppPage />);
     expect(await screen.findByText(/non è attivo su questo server/i)).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: /come collegare la tua app/i })).toBeNull();
-    // mcp-legal-it needs no VisuaLex server, so its commands stay: the VisuaLex part has none.
-    const visualex = screen.getByRole('region', { name: 'LexCraft' });
-    expect(within(visualex).queryByRole('button', { name: /^copia/i })).toBeNull();
+    // mcp-legal-it needs no LexCraft server, so its commands stay: the LexCraft (web) part has none.
+    const web = screen.getByRole('region', { name: 'LexCraft (web)' });
+    expect(within(web).queryByRole('button', { name: /^copia/i })).toBeNull();
     expect(within(screen.getByRole('region', { name: 'mcp-legal-it' })).getAllByRole('button', { name: /^copia/i }).length).toBeGreaterThan(0);
   });
 
@@ -127,6 +145,25 @@ describe('ConnectAiAppPage', () => {
     render(<ConnectAiAppPage />);
     expect(await screen.findByRole('alert')).toHaveTextContent('Errore del server');
     expect(screen.queryByRole('region', { name: /come collegare la tua app/i })).toBeNull();
+  });
+
+  it('in the desktop app (an online section) the web tab says so once, quietly; mcp-legal-it stays (G-677)', async () => {
+    inDesktopApp = true;
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const ONLINE_SECTION = { status: 503, message: 'Sezione online: in questa versione dell\'app non è disponibile senza il server.', data: { code: 'online_section' } };
+    getConnectionInfo.mockRejectedValue(ONLINE_SECTION);
+    listConnectedApps.mockRejectedValue(ONLINE_SECTION);
+    render(<ConnectAiAppPage />);
+    fireEvent.click(screen.getByRole('tab', { name: 'LexCraft (web)' }));
+    expect(await screen.findByText('Collegare un’app AI si fa sul web di LexCraft.')).toBeInTheDocument();
+    expect(screen.getAllByText('Collegare un’app AI si fa sul web di LexCraft.')).toHaveLength(1);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByText(/Sezione online/)).toBeNull();
+    expect(screen.queryByRole('region', { name: /l’indirizzo di lexcraft/i })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Applicazioni collegate' })).toBeNull();
+    // What runs on the computer itself is still there.
+    expect(screen.getByRole('region', { name: 'mcp-legal-it' })).toBeInTheDocument();
+    expect(logged).not.toHaveBeenCalled();
   });
 
   it('tells the reader to copy by hand when the browser refuses the clipboard', async () => {
@@ -152,19 +189,10 @@ describe('aiClients', () => {
 describe('ConnectAiAppPage — mcp-legal-it', () => {
   const ALLOWED_LINKS = ['https://github.com/capazme/mcp-legal-it', 'https://github.com/capazme/mcp-legal-it/releases/latest'];
 
-  it('names the two parts at the top, each an anchor to its section', async () => {
+  it('keeps mcp-legal-it below the two LexCraft servers, as its own part', async () => {
     render(<ConnectAiAppPage />);
     await screen.findByRole('region', { name: /come collegare la tua app/i });
-    const parts = screen.getByRole('navigation', { name: 'Le due parti della pagina' });
-    expect(within(parts).getByText(/sono due cose diverse/i)).toBeInTheDocument();
-    const links = within(parts).getAllByRole('link');
-    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
-      ['LexCraftOnline, con il tuo account', '#visualex'],
-      ['mcp-legal-itSul tuo computer, senza account', '#mcp-legal-it'],
-    ]);
-    expect(screen.getByRole('heading', { level: 2, name: 'LexCraft' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'mcp-legal-it' })).toBeInTheDocument();
-    expect(document.getElementById('visualex')).toBe(screen.getByRole('region', { name: 'LexCraft' }));
     expect(document.getElementById('mcp-legal-it')).toBe(screen.getByRole('region', { name: 'mcp-legal-it' }));
   });
 
@@ -187,7 +215,7 @@ describe('ConnectAiAppPage — mcp-legal-it', () => {
       expect(within(legalIt).getByText(name)).toBeInTheDocument();
     }
     expect(within(legalIt).getByRole('link', { name: /apri il readme/i })).toHaveAttribute('href', ALLOWED_LINKS[0]);
-    // The cards carry no line about deletions: that is VisuaLex's.
+    // The cards carry no line about deletions: that is LexCraft (web)'s.
     expect(within(legalIt).queryByText(/eliminazioni/i)).toBeNull();
   });
 
@@ -247,8 +275,9 @@ describe('ConnectAiAppPage — mcp-legal-it', () => {
     render(<ConnectAiAppPage />);
     await screen.findByRole('region', { name: /come collegare la tua app/i });
     const links = screen.getAllByRole('link');
-    // The two anchors at the top, the release link in the Desktop card and the README link at the end.
-    expect(links.length).toBeGreaterThanOrEqual(4);
+    // The anchor to mcp-legal-it at the top, the release link in the Desktop card and the README link at the end.
+    expect(links.length).toBeGreaterThanOrEqual(3);
+    expect(screen.getByRole('link', { name: 'mcp-legal-it, più sotto' })).toHaveAttribute('href', '#mcp-legal-it');
     for (const link of links) {
       expect(link).toHaveClass('min-h-[44px]');
       // No breakpoint may lower it again (226x20 and 223x20 seen at 1366 px wide).
@@ -265,5 +294,37 @@ describe('ConnectAiAppPage — mcp-legal-it', () => {
     expect(screen.getByRole('region', { name: 'mcp-legal-it' })).toBeInTheDocument();
     expect(await screen.findByRole('alert')).toHaveTextContent('Errore del server');
     expect(screen.getByRole('region', { name: 'mcp-legal-it' })).toBeInTheDocument();
+  });
+});
+
+describe('ConnectAiAppPage — the two servers (T170)', () => {
+  it('on the web opens LexCraft (web), names the server lexcraft-web and says to connect again under the new name', async () => {
+    render(<ConnectAiAppPage />);
+    const tabs = screen.getByRole('tablist', { name: 'Quale LexCraft collegare' });
+    expect(within(tabs).getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['LexCraft (web)', 'LexCraft (app)']);
+    expect(within(tabs).getByRole('tab', { name: 'LexCraft (web)' })).toHaveAttribute('aria-selected', 'true');
+    const web = await screen.findByRole('region', { name: 'LexCraft (web)' });
+    expect(within(web).getByText(/Qui non ci sono pratiche né dati dei clienti/)).toBeInTheDocument();
+    expect(within(web).getByText(/toglilo dalla tua app AI e collegalo di nuovo come «lexcraft-web»/)).toBeInTheDocument();
+    expect(screen.getByRole('tabpanel').textContent).not.toMatch(/visualex(?!»)/i);
+  });
+
+  it('on the web the app tab says where LexCraft (app) is connected, with no address and no list', async () => {
+    render(<ConnectAiAppPage />);
+    fireEvent.click(screen.getByRole('tab', { name: 'LexCraft (app)' }));
+    const app = await screen.findByRole('region', { name: 'LexCraft (app)' });
+    expect(within(app).getByText(/Sul tuo computer, compreso nell’app/)).toBeInTheDocument();
+    expect(within(app).getByText(/Impostazioni → App AI collegate/)).toBeInTheDocument();
+    expect(screen.queryByText('Sezione delle app AI collegate dell’app')).toBeNull();
+    expect(screen.queryByRole('region', { name: /l’indirizzo di lexcraft/i })).toBeNull();
+  });
+
+  it('in the desktop app opens LexCraft (app), with the app’s own section', async () => {
+    inDesktopApp = true;
+    render(<ConnectAiAppPage />);
+    expect(screen.getByRole('tab', { name: 'LexCraft (app)' })).toHaveAttribute('aria-selected', 'true');
+    const app = screen.getByRole('region', { name: 'LexCraft (app)' });
+    expect(within(app).getByText('Sezione delle app AI collegate dell’app')).toBeInTheDocument();
+    expect(within(app).queryByText(/Si collega dall’app da scrivania/)).toBeNull();
   });
 });

@@ -3,13 +3,23 @@
  * every discussion (`GET /article-discussions/feed`) and one discussion with its replies (`GET /article-discussions/:id`).
  * The server calls a discussion a «glossa»; the page says «discussione».
  */
-import type { ThreadPassage } from './index';
+import type { PassageLabel, ThreadPassage } from './index';
 import type { Materia } from './studia';
 
 /** An author; `id` null for a deleted account (username «utente cancellato») or an emptied item (username ''). */
 export interface CommunityAuthor {
   id: string | null;
   username: string;
+  /** As declared by the person, with a profile (`forum_identity`). */
+  qualification?: string | null;
+}
+
+/** A contribution hidden by moderation, as its author and the moderators read it; `appeal`: the author's, for this hiding. */
+export interface HiddenState {
+  category: string | null;
+  appeal?: 'pending' | 'rejected' | null;
+  /** Why it was rejected, to its author alone. */
+  appealReason?: string | null;
 }
 
 export type CommunityTarget = { kind: 'article' } | { kind: 'decision'; key: string };
@@ -25,7 +35,9 @@ export interface CommunityFeedItem {
   articleUrn: string | null;
   target: CommunityTarget;
   decisionLabel: string | null;
-  passage: { quote: string | null; withheld: boolean } | null;
+  passage: { quote: string | null; start?: number | null; withheld: boolean } | null;
+  /** A decision's shared passage: the author's label (T212). */
+  passageLabel?: PassageLabel | null;
   user: CommunityAuthor;
   materia: Materia | null;
   voteCount: number;
@@ -55,7 +67,7 @@ export interface CommunityItem {
   editedAt: string | null;
   deleted: boolean;
   removed: boolean;
-  hidden: { category: string | null } | null;
+  hidden: HiddenState | null;
   voteCount: number;
   userVoted: boolean;
   isOwner: boolean;
@@ -80,6 +92,7 @@ export interface CommunityThread {
   passage: ThreadPassage | null;
   passageWithheld: boolean;
   passageReleased: boolean;
+  passageLabel?: PassageLabel | null;
   articleUrn: string | null;
   textHash: string | null;
   user: CommunityAuthor;
@@ -89,7 +102,7 @@ export interface CommunityThread {
   editedAt: string | null;
   deleted: boolean;
   locked: boolean;
-  hidden: { category: string | null } | null;
+  hidden: HiddenState | null;
   acceptedCommentId: string | null;
   voteCount: number;
   userVoted: boolean;

@@ -18,6 +18,12 @@ interface DecisionLinkProps {
   title?: string;
   /** Spike (scrivania), variant B: the preview opens in the page under the link's row, not as a frame over it. */
   inlinePreview?: boolean;
+  /**
+   * A click opens the decision at once, with no preview: for a link inside a floating panel (an update note), which a
+   * preview over it would dismiss together with the link. `onOpened` runs after, to close that panel.
+   */
+  opensAtOnce?: boolean;
+  onOpened?: () => void;
   children: ReactNode;
 }
 
@@ -34,7 +40,9 @@ function pathParams(path: string): { corte?: string; numero?: string; anno?: str
  * search page, and anywhere else goes to the address, which queues the decision.
  * Data that cannot make an address (no year, another court) is a plain label.
  */
-export function DecisionLink({ to, besideId, backEntry, className, title, inlinePreview = false, children }: DecisionLinkProps) {
+export function DecisionLink({
+  to, besideId, backEntry, className, title, inlinePreview = false, opensAtOnce = false, onOpened, children,
+}: DecisionLinkProps) {
   const path = linkableDecisionPath(to);
   const navigate = useNavigate();
   const onSearchPage = useLocation().pathname === '/';
@@ -54,11 +62,16 @@ export function DecisionLink({ to, besideId, backEntry, className, title, inline
     if (backEntry) pushReadingBack(backEntry);
     openDecision(parsed.reference, { fromLink: true, besideId });
   };
+  const openAtOnce = () => {
+    open();
+    onOpened?.();
+  };
 
   const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    if (parsed.ok) toggle(e.currentTarget, parsed.reference, path);
+    if (opensAtOnce) openAtOnce();
+    else if (parsed.ok) toggle(e.currentTarget, parsed.reference, path);
     else navigate(path);
   };
   return (
@@ -68,8 +81,8 @@ export function DecisionLink({ to, besideId, backEntry, className, title, inline
         onClick={onClick}
         className={className}
         title={title}
-        aria-haspopup={inlinePreview ? undefined : 'dialog'}
-        aria-expanded={preview.isVisible}
+        aria-haspopup={inlinePreview || opensAtOnce ? undefined : 'dialog'}
+        aria-expanded={opensAtOnce ? undefined : preview.isVisible}
       >
         {children}
       </a>

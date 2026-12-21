@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { isOnlineSection } from '../../../../services/api';
 import { isNotFound, isUnreachable } from '../../../../services/corsiService';
 
 export type CourseReadState<T> =
@@ -39,7 +40,8 @@ export function useCourseRead<T>(read: () => Promise<T>, key: string, enabled = 
       (data) => live && setAnswer({ key: readKey, data, error: null }),
       (error: unknown) => {
         if (!live) return;
-        console.warn('[Percorsi] read failed', key, error);
+        // The desktop app's online section: the page says so, once; there is nothing to log.
+        if (!isOnlineSection(error)) console.warn('[Percorsi] read failed', key, error);
         setAnswer((previous) => ({ key: readKey, data: previous.key.startsWith(`${key}#`) ? previous.data : null, error: error ?? new Error('failed') }));
       },
     );

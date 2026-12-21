@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+/** The rules inside `@container spike-decision (min-width: 61rem)` alone: from its brace to the one that closes it. */
+function decisionWideBlock(scrivania: string): string {
+  const start = scrivania.indexOf('@container spike-decision (min-width: 61rem)');
+  expect(start).toBeGreaterThan(-1);
+  let depth = 0;
+  for (let i = scrivania.indexOf('{', start); i < scrivania.length; i++) {
+    if (scrivania[i] === '{') depth++;
+    else if (scrivania[i] === '}' && --depth === 0) return scrivania.slice(start, i + 1);
+  }
+  throw new Error('the 61rem block is not closed');
+}
+
+// «A margine» closed: the text takes the room it left, to the wide measure (`--container-reading-wide`, 46rem, about 95
+// characters; T213), the column with it; when the margin opens the measure is the room left beside it, from 35rem up to
+// the wide measure (Guglielmo, 17/12; Alfred, 21/12). jsdom lays nothing out: the stylesheet is read.
+const css = readFileSync(join(__dirname, '..', '..', '..', 'index.css'), 'utf8');
+
+describe('the reading measure with «A margine» closed', () => {
+  it('is the wide measure for an article\'s page and a window, the column at the same measure', () => {
+    expect(css).toMatch(/--container-reading: 35rem;/);
+    expect(css).toMatch(/--container-reading-wide: 46rem;/);
+    expect(css).toMatch(/\[data-reading-page\]\[data-margin-closed\] \{\s*--container-reading: var\(--container-reading-wide\);/);
+    expect(css).toMatch(/\[data-window-id\] \[data-reading-page\]\[data-margin-closed\] > \[data-reading-column\] \{\s*max-width: calc\(var\(--container-reading\) \+ 2rem\);/);
+    expect(css).toMatch(/\[data-reading-page\]\[data-margin-closed\] > \[data-reading-column\] \{\s*max-width: var\(--container-reading\);/);
+  });
+
+  it('is the wide measure for a decision only where its margin stood beside the text (its container of 61rem and more)', () => {
+    const scrivania = readFileSync(join(__dirname, '..', '..', '..', 'spike', 'scrivania.css'), 'utf8');
+    const wide = decisionWideBlock(scrivania);
+    expect(wide).toMatch(/\[data-spike-decreader\]\[data-margin-closed\] \{\s*--container-reading: var\(--container-reading-wide\);/);
+    expect(css).not.toMatch(/\[data-spike-decreader\]\[data-margin-closed\][^{]*\{\s*--container-reading/);
+  });
+
+  // T213: the bar is the reader's head, the whole reader wide (its switch never alone on a second line); the rest of the
+  // column at the measure, so `AnnotationMargin` (52rem) never sets the cards beside the text.
+  it('lets a decision\'s bar span the reader with the margin closed, the rest of the column at the measure', () => {
+    const scrivania = readFileSync(join(__dirname, '..', '..', '..', 'spike', 'scrivania.css'), 'utf8');
+    const wide = decisionWideBlock(scrivania);
+    expect(wide).toMatch(/\[data-spike-decreader\]\[data-margin-closed\] \{\s*--container-reading: var\(--container-reading-wide\);\s*grid-template-columns: minmax\(0, 1fr\);/);
+    expect(wide).toMatch(/\[data-spike-decreader\]\[data-margin-closed\] > \[data-spike-dectext\] > :not\(\[data-spike-toolbar\]\) \{\s*max-width: calc\(var\(--container-reading\) \+ 2rem\);/);
+  });
+
+  // T213 (Alfred, 21/12): with «A margine» open beside the text, the text grows into the room up to the margin, to the
+  // wide measure, never under 35rem; the measure is a length resolved on the column (`@property`), not where the text
+  // reads it inside `.vlx-frame`'s container.
+  it('grows the text up to the margin when it stands beside it, article and decision alike', () => {
+    expect(css).toMatch(/@property --container-reading \{\s*syntax: '<length>';\s*inherits: true;\s*initial-value: 560px;/);
+    expect(css).toMatch(/\[data-reading-page\]\[data-margin-beside\] \{\s*container: reading-page \/ inline-size;/);
+    expect(css).toMatch(/\[data-reading-page\]\[data-margin-beside\] > \[data-reading-column\] \{\s*--container-reading: max\(35rem, min\(var\(--container-reading-wide\), 100cqi - 17rem - 2\.75rem\)\);/);
+    const article = readFileSync(join(__dirname, 'ArticleTabContent.tsx'), 'utf8');
+    expect(article).toContain("data-margin-beside={marginBeside && !panelClosed ? '' : undefined}");
+    expect(article).toContain("'grid grid-cols-[minmax(0,var(--container-reading-wide))_17rem] items-start justify-start gap-x-11'");
+    const wide = decisionWideBlock(readFileSync(join(__dirname, '..', '..', '..', 'spike', 'scrivania.css'), 'utf8'));
+    expect(wide).toMatch(/\[data-spike-decreader\] \{[^}]*container: spike-decreader \/ inline-size;[^}]*grid-template-columns: minmax\(0, calc\(var\(--container-reading-wide\) \+ 2rem\)\) minmax\(17\.5rem, 1fr\);/);
+    // beside the panel the bar's parts on their own line: the switch stays with the tools, never alone on a line
+    expect(wide).toMatch(/\[data-spike-decreader\]:not\(\[data-margin-closed\]\) \[data-spike-toolbar="decision"\] > \[data-decision-parts\] \{\s*flex-basis: 100%;/);
+    expect(wide).toMatch(/\[data-spike-decreader\]:not\(\[data-margin-closed\]\) > \[data-spike-dectext\] \{[^}]*--container-reading: max\(35rem, min\(var\(--container-reading-wide\), 100cqi - 17\.5rem - 1\.5rem - 2rem\)\);/);
+  });
+});

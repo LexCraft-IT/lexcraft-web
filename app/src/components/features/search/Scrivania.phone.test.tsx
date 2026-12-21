@@ -11,6 +11,9 @@ vi.mock('../../../services/authService', () => ({ isSessionKnown: () => true, is
 vi.mock('../../../services/notificationService', () => ({ notificationService: { getNormaChanges: () => Promise.resolve([]), markNormaChangesRead: vi.fn() } }));
 import { Scrivania } from './Scrivania';
 
+// The desktop app: «Analizza documento» is the app's (G-775).
+vi.mock('../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => true, useDesktopAppAnswer: () => true, desktopAppAnswer: () => Promise.resolve(true), _resetInDesktopAppForTests: () => {} }));
+
 beforeEach(() => {
   getHistory.mockReset().mockResolvedValue([]);
   appStore.setState({ dossiers: [], quickNorms: [] });

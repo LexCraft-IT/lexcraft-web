@@ -3,6 +3,7 @@ import { workService } from '../../../services/workService';
 import type { CreateProceedingInput } from '../../../types/work';
 import { FormButtons, PANEL, WriteError, WorkInput } from './WorkRegisterParts';
 import { useWorkWrite } from './WorkRegisterRead';
+import { ListSuggestions } from './ListSuggestions';
 
 /** «Nuovo procedimento»: the four things written first (type, court, R.G., the client's role); the rest is edited on the card. */
 export function WorkProceedingNew({ practice, onClose }: { practice: string; onClose: () => void }) {
@@ -25,11 +26,14 @@ export function WorkProceedingNew({ practice, onClose }: { practice: string; onC
   return (
     <form onSubmit={submit} className={`grid gap-3 ${PANEL}`} aria-label="Nuovo procedimento">
       <div className="grid gap-3 sm:grid-cols-2">
-        <WorkInput label="Tipo" value={type} onChange={(e) => setType(e.target.value)} />
+        <WorkInput label="Tipo" list={`${practice}-new-proceeding-types`} autoComplete="off" value={type} onChange={(e) => setType(e.target.value)} />
         <WorkInput label="Ufficio giudiziario" value={court} onChange={(e) => setCourt(e.target.value)} />
         <WorkInput label="R.G." value={docketNumber} onChange={(e) => setDocketNumber(e.target.value)} />
-        <WorkInput label="Ruolo del cliente" value={clientRole} onChange={(e) => setClientRole(e.target.value)} />
+        <WorkInput label="Ruolo del cliente" list={`${practice}-new-proceeding-roles`} autoComplete="off" value={clientRole} onChange={(e) => setClientRole(e.target.value)} />
       </div>
+      {/* The firm's lists, or the common types and roles while they are empty (memo of 12 December, point 10). */}
+      <ListSuggestions id={`${practice}-new-proceeding-types`} list="proceeding_types" />
+      <ListSuggestions id={`${practice}-new-proceeding-roles`} list="client_roles" />
       <WriteError message={error} />
       <FormButtons busy={busy} onCancel={onClose} />
     </form>

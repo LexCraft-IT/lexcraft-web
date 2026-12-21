@@ -11,6 +11,8 @@ import type { TrashEntry } from '../../../services/trashService';
 import type { Dossier } from '../../../types';
 import { trashCardsSummary, trashItemsSummary, trashWhen } from './trashSummary';
 import type { RestoreOutcome } from './useTrash';
+import { useDossierWords } from '../../../hooks/useDossierWords';
+import type { DossierWords } from '../../../constants/dossierWords';
 
 interface Props {
   entry: TrashEntry;
@@ -23,8 +25,8 @@ interface Props {
   showToast: (message: string, type?: 'success' | 'error' | 'info') => void;
 }
 
-function titleOf(entry: TrashEntry, showSource: boolean): string {
-  if (entry.kind === 'DOSSIER') return `Pratica «${entry.label}»`;
+function titleOf(entry: TrashEntry, showSource: boolean, w: DossierWords): string {
+  if (entry.kind === 'DOSSIER') return `${w.Noun} «${entry.label}»`;
   if (entry.kind === 'LINGO_CARDS') return entry.itemCount === 1 ? 'Scheda di studio' : `Schede di studio (${entry.itemCount})`;
   if (entry.kind === 'LINGO_CORSO') return `Percorso «${entry.label}»`;
   if (entry.kind === 'LINGO_CORSO_MODULO') {
@@ -50,13 +52,14 @@ function whatOf(entry: TrashEntry): string {
 
 /** One entry of the trash: what it holds, who removed it and until when, Ripristina and Elimina definitivamente. */
 export function TrashEntryRow({ entry, showSource, dossiers, onRestore, onPurge, showToast }: Props) {
+  const words = useDossierWords();
   const [busy, setBusy] = useState(false);
   const [needsTarget, setNeedsTarget] = useState<string | null>(null);
   const [target, setTarget] = useState('');
   const [confirmPurge, setConfirmPurge] = useState(false);
   const [purgeFrom, setPurgeFrom] = useState<HTMLElement | null>(null);
   const rowRef = useRef<HTMLLIElement>(null);
-  const title = titleOf(entry, showSource);
+  const title = titleOf(entry, showSource, words);
 
   const restore = async (targetDossierId?: string) => {
     setBusy(true);
@@ -125,10 +128,10 @@ export function TrashEntryRow({ entry, showSource, dossiers, onRestore, onPurge,
       {needsTarget && (
         <div className="mt-2 flex flex-col gap-2 rounded-md bg-amber-50 p-2 md:flex-row md:items-center dark:bg-amber-950/20">
           <p role="alert" className="text-sm text-amber-800 dark:text-amber-300">{needsTarget}</p>
-          <label className="sr-only" htmlFor={`trash-target-${entry.id}`}>Pratica in cui ripristinare</label>
+          <label className="sr-only" htmlFor={`trash-target-${entry.id}`}>{words.restoreIn}</label>
           <div className="md:w-64">
             <Select id={`trash-target-${entry.id}`} value={target} onChange={(e) => setTarget(e.target.value)}>
-              <option value="">Scegli una pratica…</option>
+              <option value="">{words.chooseOne}</option>
               {dossiers.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}
             </Select>
           </div>
@@ -141,7 +144,7 @@ export function TrashEntryRow({ entry, showSource, dossiers, onRestore, onPurge,
         open={confirmPurge}
         variant="danger"
         title="Eliminare definitivamente?"
-        message={`${title} lascia il cestino e non si potrà più ripristinare. Il resto del cestino e le tue pratiche non saranno toccati.`}
+        message={`${title} lascia il cestino e non si potrà più ripristinare. Il resto del cestino e ${words.yourMany} non saranno toccati.`}
         confirmLabel="Elimina definitivamente"
         focusCancel
         origin={purgeFrom}

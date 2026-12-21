@@ -11,6 +11,9 @@ import { useConsentIfProvided } from '../consent/useConsent';
 import { ConsentDialog } from '../consent/ConsentDialog';
 import { RevokeConsentDialog } from '../consent/RevokeConsentDialog';
 import { LEVEL_LABEL } from '../consent/levels';
+import { useInDesktopApp } from '../../../hooks/useInDesktopApp';
+import { OnlineSectionNote } from '../../../components/ui/OnlineSectionNote';
+import { ONLINE_SECTION_NOTES } from '../../../services/api';
 
 /**
  * Impostazioni › Dati MERL-T: the consent and the person's rights over what MERL-T collected —
@@ -31,8 +34,11 @@ export function MerltDataSection() {
   const [eraseFrom, setEraseFrom] = useState<HTMLElement | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const inApp = useInDesktopApp();
 
   if (!isMerltEnabled() || !context) return null;
+  // In the desktop app MERL-T is online-only (G-677): its consent and data are managed on the web.
+  if (inApp) return <OnlineSectionNote text={ONLINE_SECTION_NOTES.merlt} />;
   const { status, level, needsAnswer, notice, consent } = context;
 
   const statusLine =

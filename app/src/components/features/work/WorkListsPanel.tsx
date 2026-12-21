@@ -7,16 +7,15 @@ import { WireConfirm } from '../../ui/wireConfirm/WireConfirm';
 import { workService } from '../../../services/workService';
 import { WORK_LISTS, type ListItemInput, type WorkArea, type WorkListItem, type WorkListName } from '../../../types/work';
 import { AREA_LABEL, LIST_LABEL } from './workLabels';
-import { PersonalMark } from './PersonalMark';
 import { listProblem } from './WorkSettingsChecks';
 import { patchAt, useDraft, useLoad, useWrite } from './WorkSettingsHooks';
-import { Live, SubHeading } from './WorkSettingsKit';
+import { Live, LoadState, SubHeading } from './WorkSettingsKit';
 
 const AREAS = Object.keys(AREA_LABEL) as WorkArea[];
 
 function WorkListEditor({ list, onDirty }: { list: WorkListName; onDirty: (dirty: boolean) => void }) {
-  const { data, error } = useLoad(() => workService.list(list));
-  const { draft, setDraft, dirty, reseed } = useDraft<WorkListItem>(data);
+  const { data, error, reload } = useLoad(() => workService.list(list));
+  const { draft, setDraft, dirty, reseed, withUnseen } = useDraft<WorkListItem>(data);
   const { note, busy, run, clear } = useWrite(reseed);
   const [problem, setProblem] = useState<string | null>(null);
   // Tells the panel whether rows are unsaved, so it asks before another list drops them.
@@ -35,12 +34,12 @@ function WorkListEditor({ list, onDirty }: { list: WorkListName; onDirty: (dirty
     const bad = listProblem(draft);
     setProblem(bad);
     if (bad) return;
-    const items: ListItemInput[] = draft.map((r) => ({
+    const items = (rows: WorkListItem[]): ListItemInput[] => rows.map((r) => ({
       ...(r.id ? { id: r.id, version: r.version } : {}),
       value: r.value.trim(),
       ...(withArea && r.extra?.area ? { extra: { area: r.extra.area } } : {}),
     }));
-    void run(() => workService.putList(list, items), 'Elenco salvato.');
+    void run(async () => workService.putList(list, items(withUnseen(await workService.list(list)))), 'Elenco salvato.');
   }
 
   return (
@@ -73,7 +72,8 @@ function WorkListEditor({ list, onDirty }: { list: WorkListName; onDirty: (dirty
         <Button size="lg" disabled={!dirty} loading={busy} onClick={save}>Salva l’elenco</Button>
         {dirty && <span className="text-sm text-slate-600 dark:text-slate-400">Modifiche non salvate.</span>}
       </div>
-      <Live note={note} error={problem ?? error} />
+      <LoadState data={data} error={error} reload={reload} what="l’elenco" />
+      <Live note={note} error={problem} />
     </div>
   );
 }
@@ -95,7 +95,6 @@ export function WorkListsPanel({ list, onList }: { list: WorkListName; onList: (
           {WORK_LISTS.map((l) => <option key={l} value={l}>{LIST_LABEL[l]}</option>)}
         </Select>
       </div>
-      {list === 'persons' && <p className="text-sm text-slate-600 dark:text-slate-400">Nomi di persone <PersonalMark model="WorkListItem" field="value" /></p>}
       <WorkListEditor key={list} list={list} onDirty={setUnsaved} />
       <WireConfirm
         open={ask !== null}

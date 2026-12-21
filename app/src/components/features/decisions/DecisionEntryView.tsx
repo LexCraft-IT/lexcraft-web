@@ -89,6 +89,7 @@ export function DecisionAnswerBody({
           <DecisionReadingSurface
             identity={answer.identita}
             testo={answer.testo}
+            testoSha256={answer.testo_sha256}
             attributi={answer.attributi}
             hostTabId={hostId}
             hostBlockId={hostBlockId}

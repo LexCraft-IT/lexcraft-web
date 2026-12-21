@@ -34,11 +34,14 @@ function valueOf(d: Dossier, key: SortKey): number | string | null {
   }
 }
 
-/** Pinned first, as before; then the chosen order, a missing value last in either direction. */
-export function sortDossiers(list: Dossier[], key: SortKey, dir: SortDir): Dossier[] {
+/**
+ * Pinned first, as before; then the chosen order, a missing value last in either direction. `pinnedFirst: false` for
+ * a list whose rows do not show the pin (the practices by deadline): there the order is only the one chosen.
+ */
+export function sortDossiers(list: Dossier[], key: SortKey, dir: SortDir, pinnedFirst = true): Dossier[] {
   const sign = dir === 'asc' ? 1 : -1;
   return [...list].sort((a, b) => {
-    if (!!a.isPinned !== !!b.isPinned) return a.isPinned ? -1 : 1;
+    if (pinnedFirst && !!a.isPinned !== !!b.isPinned) return a.isPinned ? -1 : 1;
     const x = valueOf(a, key);
     const y = valueOf(b, key);
     if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;
@@ -67,4 +70,47 @@ export function readListPrefs(): ListPrefs {
 
 export function writeListPrefs(prefs: ListPrefs): void {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs)); } catch { /* storage blocked: the choice lasts the visit */ }
+}
+
+/** The orders of the list by deadline (R8, G-815): what expires first, the last touched, the name. */
+export type PracticeOrder = 'due' | 'updated' | 'name';
+export const PRACTICE_ORDERS: { id: PracticeOrder; label: string }[] = [
+  { id: 'due', label: 'Per scadenza' },
+  { id: 'updated', label: 'Più recenti' },
+  { id: 'name', label: 'Nome' },
+];
+
+/**
+ * First those to point out (`alertOf`: a term already past, an open event with no date), then the others by the day each
+ * waits for, the earliest first; then those that wait for nothing, by name; the closed ones last. Among the alerts too the
+ * earliest day comes first, and one with no day at all (it has only events with no date) after those that have one. No
+ * «pinned first» here: the day is the order.
+ */
+export function sortByDue(list: Dossier[], dueOf: (d: Dossier) => string | null, closed: (d: Dossier) => boolean, alertOf: (d: Dossier) => boolean = () => false): Dossier[] {
+  const rank = (d: Dossier) => (closed(d) ? 3 : alertOf(d) ? 0 : dueOf(d) === null ? 2 : 1);
+  return [...list].sort((a, b) => {
+    if (rank(a) !== rank(b)) return rank(a) - rank(b);
+    const x = dueOf(a);
+    const y = dueOf(b);
+    if (rank(a) <= 1 && x !== y) {
+      if (x === null || y === null) return x === null ? 1 : -1;
+      return x < y ? -1 : 1;
+    }
+    return a.title.localeCompare(b.title, 'it');
+  });
+}
+
+const ORDER_KEY = 'lexcraft.pratiche.ordine';
+
+export function readPracticeOrder(): PracticeOrder {
+  try {
+    const raw = localStorage.getItem(ORDER_KEY);
+    return PRACTICE_ORDERS.some((o) => o.id === raw) ? (raw as PracticeOrder) : 'due';
+  } catch {
+    return 'due';
+  }
+}
+
+export function writePracticeOrder(order: PracticeOrder): void {
+  try { localStorage.setItem(ORDER_KEY, order); } catch { /* storage blocked: the choice lasts the visit */ }
 }

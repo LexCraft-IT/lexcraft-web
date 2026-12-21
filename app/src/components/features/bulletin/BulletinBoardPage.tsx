@@ -31,6 +31,8 @@ import type { Environment, SharedEnvironment, EnvironmentCategory, SharedEnviron
 import { PUBLIC_DOSSIERS_PAGE } from '../../../features/sections/pageNames';
 import { PageFrame } from '../../layout/PageFrame';
 import { getErrorMessage } from '../../../utils/errors';
+import { ONLINE_SECTION_NOTES, isOnlineSection } from '../../../services/api';
+import { OnlineSectionNote } from '../../ui/OnlineSectionNote';
 
 /** A 409 for an alias whose trigger the user already has. The client (`services/api.ts`) rejects with `{ status, message,
  * data }`; an axios error's `response` is read too. */
@@ -87,6 +89,10 @@ export function BulletinBoardPage() {
   const [reviewingSuggestion, setReviewingSuggestion] = useState<EnvironmentSuggestion | null>(null);
   const [editingSuggestion, setEditingSuggestion] = useState<EnvironmentSuggestion | null>(null);
   const [aliasConflict, setAliasConflict] = useState<AliasConflict | null>(null);
+
+  // The desktop app (local mode): the public dossiers live online only. The page says so quietly, once, in place of its
+  // tabs, and reads nothing more.
+  const [onlineOnly, setOnlineOnly] = useState(false);
 
   // Toast
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info'; action?: { label: string; onClick: () => void } } | null>(null);
@@ -145,6 +151,10 @@ export function BulletinBoardPage() {
       });
     } catch (error: unknown) {
       if (mine !== lastRead.current) return;
+      if (isOnlineSection(error)) {
+        setOnlineOnly(true);
+        return;
+      }
       const message = error instanceof Error ? error.message : 'Errore nel caricamento dei dossier pubblici';
       showToast(message, 'error');
     } finally {
@@ -166,6 +176,10 @@ export function BulletinBoardPage() {
       const data = await sharedEnvironmentService.getMyShared();
       setMyEnvironments(data);
     } catch (error: unknown) {
+      if (isOnlineSection(error)) {
+        setOnlineOnly(true);
+        return;
+      }
       const message = error instanceof Error ? error.message : 'Errore nel caricamento';
       showToast(message, 'error');
     } finally {
@@ -186,6 +200,10 @@ export function BulletinBoardPage() {
       setSentSuggestions(sent);
       setPendingCount(count);
     } catch (error: unknown) {
+      if (isOnlineSection(error)) {
+        setOnlineOnly(true);
+        return;
+      }
       const message = error instanceof Error ? error.message : 'Errore nel caricamento';
       showToast(message, 'error');
     } finally {
@@ -510,6 +528,14 @@ export function BulletinBoardPage() {
     e.preventDefault();
     fetchEnvironments(1);
   };
+
+  if (onlineOnly) {
+    return (
+      <PageFrame title={PUBLIC_DOSSIERS_PAGE} kicker="forum" line="I dossier di studio pubblicati dalla comunità" section="forum">
+        <OnlineSectionNote text={ONLINE_SECTION_NOTES.forum} />
+      </PageFrame>
+    );
+  }
 
   return (
     <PageFrame

@@ -55,7 +55,7 @@ describe('DossierPage', () => {
     sectionStore.setState({ section: 'forum', dossierKind: 'studio' });
     appStore.setState({ dossiers: [{ id: 's1', title: 'Diritto penale', kind: 'studio', createdAt: '2026-10-01T00:00:00Z', items: [] }], dossiersLoaded: false, isDataLoaded: false, isLoadingData: true });
     render(<MemoryRouter initialEntries={['/pratiche?dossier=w1']}><DossierPage /></MemoryRouter>);
-    expect(screen.getByRole('status')).toHaveTextContent('Apro la pratica…');
+    expect(screen.getByRole('status')).toHaveTextContent('Apro il dossier…');
     expect(screen.queryByText('Diritto penale')).toBeNull();
     act(() => {
       appStore.setState({
@@ -70,15 +70,15 @@ describe('DossierPage', () => {
   it('LC61: read, and not among the user\'s pratiche, it says so instead of a list', () => {
     appStore.setState({ dossiers: [], dossiersLoaded: true, isDataLoaded: true, isLoadingData: false });
     render(<MemoryRouter initialEntries={['/pratiche?dossier=zz']}><DossierPage /></MemoryRouter>);
-    expect(screen.getByText('Questa pratica non c’è o non è tua.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Vai alle pratiche' })).toBeInTheDocument();
+    expect(screen.getByText('Questo dossier non c’è o non è tuo.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Vai ai dossier' })).toBeInTheDocument();
   });
 
   it('LC73: when the pratiche cannot be read, «Riprova» reads them again', () => {
     const fetchUserData = vi.fn(async () => {});
     appStore.setState({ dossiers: [], dossiersLoaded: false, isDataLoaded: false, isLoadingData: false, dataError: 'giù', fetchUserData });
     render(<MemoryRouter initialEntries={['/pratiche?dossier=zz']}><DossierPage /></MemoryRouter>);
-    expect(screen.getByText('Non riesco a leggere le pratiche: riprova tra poco.')).toBeInTheDocument();
+    expect(screen.getByText('Non riesco a leggere i dossier: riprova tra poco.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Riprova' }));
     expect(fetchUserData).toHaveBeenCalledTimes(1);
     appStore.setState({ dataError: null, fetchUserData: original });
@@ -97,7 +97,7 @@ describe('DossierPage', () => {
     appStore.setState({ dossiers: [], dossiersLoaded: false, isDataLoaded: false, isLoadingData: false, dataError: null });
     await act(() => appStore.getState().fetchUserData());
     render(<MemoryRouter initialEntries={[path]}><DossierPage /></MemoryRouter>);
-    expect(screen.getByText('Non riesco a leggere le pratiche: riprova tra poco.')).toBeInTheDocument();
+    expect(screen.getByText('Non riesco a leggere i dossier: riprova tra poco.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Riprova' })).toBeInTheDocument();
     expect(screen.queryByText(/non c’è o non è tua|^Nessuna /)).toBeNull();
     spies.forEach((spy) => spy.mockRestore());

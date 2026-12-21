@@ -8,7 +8,7 @@ import { Expand } from '../../ui/Expand';
 import { workService } from '../../../services/workService';
 import type { AlertKind, AlarmCode, WorkAlert, WorkEvent } from '../../../types/work';
 import { useWorkLoad } from './WorkAgendaRead';
-import { WorkBlock, WorkEventList } from './WorkAgendaLoad';
+import { WorkBlock, WorkEventList, WorkReadError } from './WorkAgendaLoad';
 import { WorkAlertRow } from './WorkAlertList';
 import { workStore } from './workStore';
 import { BADGE, BADGE_TONE } from './workStyles';
@@ -111,10 +111,26 @@ export function AvvisiBand() {
     if (open) next.delete('avvisi'); else next.set('avvisi', 'tutti');
     setParams(next, { replace: true });
   };
-  // Nothing read yet, a read that failed (the Agenda's own views say so), or nothing to say: no band.
-  if (!alerts.data) return null;
-  if (all.length === 0 && alarmEvents === 0) return null;
+  // A read that failed keeps the band with its error: a band that vanishes reads as «nothing to say».
+  const failed = alerts.failed || alarms.failed;
+  const retry = () => {
+    alerts.reload();
+    alarms.reload();
+  };
+  // Nothing read yet (on its way), or nothing to say after a clean read: no band.
+  if (!alerts.data && !failed) return null;
+  if (!failed && all.length === 0 && alarmEvents === 0) return null;
   const hidden = rest.length;
+  if (!alerts.data) {
+    return (
+      <Card data-agenda="avvisi" className="grid gap-2 p-4">
+        <section aria-labelledby="agenda-avvisi-title" className="grid gap-2">
+          <h3 id="agenda-avvisi-title" className="text-sm font-semibold text-ink-900 dark:text-ink-50">Avvisi prioritari</h3>
+          <WorkReadError onRetry={retry} />
+        </section>
+      </Card>
+    );
+  }
   return (
     <Card data-agenda="avvisi" className="grid gap-2 p-4">
       <section aria-labelledby="agenda-avvisi-title" className="grid gap-1">
@@ -143,10 +159,11 @@ export function AvvisiBand() {
           )}
         </div>
         {/* The outcome of a snooze, said in the server's words. */}
+        {failed && <WorkReadError onRetry={retry} />}
         <p role={notice && !notice.ok ? 'alert' : 'status'} className="min-h-0 text-sm text-slate-800 empty:hidden dark:text-slate-200">{notice?.text}</p>
         {shown.length > 0
           ? <Items items={shown} label="Avvisi da guardare subito" onDone={done} fresh={fresh} />
-          : <p className="py-1 text-sm text-slate-700 dark:text-slate-300">Niente di scaduto né di urgente.</p>}
+          : !failed && <p className="py-1 text-sm text-slate-700 dark:text-slate-300">Niente di scaduto né di urgente.</p>}
       </section>
       <Expand id="agenda-avvisi-all" open={open} reveal={KEEP_PLACE} onClose={() => { if (open) toggle(); trigger.current?.focus(); }}>
         <div className="grid gap-4 border-t border-slate-200 pt-3 dark:border-slate-800">

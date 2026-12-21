@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { ScrollArea } from '../../ui/ScrollArea';
-import { X } from 'lucide-react';
+import { FileDown, Quote, X } from 'lucide-react';
 import { IconButton } from '../../ui/IconButton';
+import type { MenuItem } from '../../ui/MenuButton';
+import { RECITALS_LABEL, RecitalsOpener } from '../recitals/RecitalsCommand';
+import { hasRecitals } from '../../../utils/sources/recital';
 import { cn } from '../../../lib/utils';
 import { useAppStore } from '../../../store/useAppStore';
 import { useVariante } from '../../../spike/variante';
@@ -43,6 +46,7 @@ export interface ReadingWindowProps {
 
 /** The window's row of commands is drawn by the window itself, never hosted by the article's bar: a text still coming,
  *  failed or gone from the table must keep its «Chiudi la finestra». */
+const NO_FRONT = { act: '', identity: '' };
 const NO_HOST = () => undefined;
 
 /**
@@ -72,13 +76,21 @@ export function ReadingWindow({ practiceId, besideRef, onCrossReference, clearTo
   const banco = variante === 'b' && isDesktop && !hostDossier && subject?.kind === 'article' && act !== undefined;
   // The window the shared panel follows is the one pressed or focused last (`ReadingRow`).
   const panel = useWindowPanel();
-  const active = banco && panel?.activeId === besideRef.id;
+  // The darker edge says «the panel follows this window»: none without a panel drawn.
+  const active = banco && panel?.host != null && panel.activeId === besideRef.id;
   const [statusSlot, setStatusSlot] = useState<HTMLElement | null>(null);
   const [toolsSlot, setToolsSlot] = useState<HTMLElement | null>(null);
-  const [cmdsSlot, setCmdsSlot] = useState<HTMLElement | null>(null);
+  // The act's own commands (R5, G-812): entries of the article's «Altre azioni», as on the act's sheet.
+  const openRecitals = useRef<(() => void) | null>(null);
+  const norma = act?.norma;
+  const actItems = useMemo<MenuItem[]>(() => (norma ? [
+    ...(hasRecitals(norma) ? [{ label: RECITALS_LABEL, icon: Quote, onSelect: () => openRecitals.current?.(), separatorBefore: true }] : []),
+    ...(norma.urn && onViewPdf ? [{ label: 'Esporta PDF della norma', icon: FileDown, onSelect: () => onViewPdf(norma.urn as string), separatorBefore: !hasRecitals(norma) }] : []),
+  ] : []), [norma, onViewPdf]);
   const slots = useMemo<ActHeadSlots | null>(
-    () => (banco ? { status: statusSlot, tools: toolsSlot, cmds: cmdsSlot, setCmds: setCmdsSlot, bar: null, hostBar: NO_HOST } : null),
-    [banco, statusSlot, toolsSlot, cmdsSlot],
+    // A window names its source in its frame: no frontispiece of the act (`front` unused, `bar` null).
+    () => (banco ? { status: statusSlot, headStatus: null, setHeadStatus: NO_HOST, front: NO_FRONT, tools: toolsSlot, actItems, bar: null, hostBar: NO_HOST } : null),
+    [banco, statusSlot, toolsSlot, actItems],
   );
 
   const window_ = (
@@ -105,7 +117,6 @@ export function ReadingWindow({ practiceId, besideRef, onCrossReference, clearTo
           title={title}
           setStatusSlot={setStatusSlot}
           setToolsSlot={setToolsSlot}
-          onViewPdf={onViewPdf}
         />
       ) : (
         <header
@@ -133,7 +144,7 @@ export function ReadingWindow({ practiceId, besideRef, onCrossReference, clearTo
         </header>
       )}
       <ScrollArea data-reading-window-body className="flex-1" viewClassName={cn('pt-3', banco ? 'px-[var(--banco-inset,0.75rem)]' : 'px-3', BODY_PADDING_BOTTOM)} label="Scorrimento del testo">
-        <ReadingWindowBody practiceId={practiceId} besideRef={besideRef} subject={subject} onCrossReference={onCrossReference} />
+        <ReadingWindowBody practiceId={practiceId} besideRef={besideRef} subject={subject} onCrossReference={onCrossReference} hostTitle={title} />
       </ScrollArea>
     </section>
   );
@@ -141,6 +152,7 @@ export function ReadingWindow({ practiceId, besideRef, onCrossReference, clearTo
   // The sheet's rules (`banco.css`) are keyed on an overview's act: the window is one, for them.
   return (
     <ActHeadSlotsContext.Provider value={slots}>
+      {norma && <RecitalsOpener act={norma} openRef={openRecitals} />}
       <div data-layout="overview" data-banco-window="" className="h-full min-w-0">{window_}</div>
     </ActHeadSlotsContext.Provider>
   );
@@ -148,12 +160,14 @@ export function ReadingWindow({ practiceId, besideRef, onCrossReference, clearTo
 
 interface ReadingWindowBodyProps extends Omit<ReadingWindowProps, 'clearTopRight'> {
   subject: Subject | null;
+  /** The host's title bar (a window's): a topic search whose heading would say the same draws none. */
+  hostTitle?: string;
 }
 
 // The body by kind. A window reads under its own id (its way back, its focus); the find window
 // knows its text by its practice (`findHostId`), so «Questa pratica» searches it. The phone's
 // full-screen reader draws the same body (`ReadingFullScreen`).
-export function ReadingWindowBody({ practiceId, besideRef, subject, onCrossReference }: ReadingWindowBodyProps) {
+export function ReadingWindowBody({ practiceId, besideRef, subject, onCrossReference, hostTitle }: ReadingWindowBodyProps) {
   const articleKey = besideRef.kind === 'article' ? besideRef.articleKey : '';
   const actId = subject?.kind === 'article' ? subject.actId : '';
   const textState = useRowText(practiceId, actId, subject?.kind === 'article' ? subject.article : undefined, true);
@@ -200,5 +214,5 @@ export function ReadingWindowBody({ practiceId, besideRef, subject, onCrossRefer
       />
     );
   }
-  return <DecisionSearchTabView tabId={besideRef.id} query={subject.query} />;
+  return <DecisionSearchTabView tabId={besideRef.id} query={subject.query} hostTitle={hostTitle} />;
 }
