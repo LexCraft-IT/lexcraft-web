@@ -22,11 +22,13 @@ vi.mock('../../../../services/articleDiscussionService', () => ({
 
 // The desktop app's link to LexCraft online (G-659): absent unless a test says otherwise, as on the web online.
 const getOnlineState = vi.hoisted(() => vi.fn());
+const getLocalChoices = vi.hoisted(() => vi.fn());
 const requestOnlineSignIn = vi.hoisted(() => vi.fn());
 const openOnWeb = vi.hoisted(() => vi.fn());
 vi.mock('../../../../services/localOnline', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../../../services/localOnline')>()),
   getOnlineState: (...args: unknown[]) => getOnlineState(...args),
+  getLocalChoices: (...args: unknown[]) => getLocalChoices(...args),
   openOnWeb: (...args: unknown[]) => openOnWeb(...args),
   requestOnlineSignIn: (...args: unknown[]) => requestOnlineSignIn(...args),
 }));
@@ -90,6 +92,7 @@ describe('ArticleDiscussionPanel', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     getOnlineState.mockResolvedValue(null);
+    getLocalChoices.mockResolvedValue(null);
     requestOnlineSignIn.mockResolvedValue(undefined);
     desktopApp.inApp = false;
     desktopApp.answer = false;
