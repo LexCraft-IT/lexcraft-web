@@ -43,12 +43,12 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   an error to show, never a sign-out. The API stays on the page's own origin (`/api`).
 
 - `App.tsx` — routing. **Pages loaded with their route** (P1): Dossier, the Forum and its Community, Opus (its frame
-  and views in one fetch), «Analizza documento», the Cronologia, «Crediti» and «Collega un'app AI» are `lazy` routes,
+  and views in one fetch), «Analizza documento», the Cronologia, «Crediti» and «Collega la tua IA» are `lazy` routes,
   as Gymnasium's, Academia's and the admin's were. Their modules are listed once in `pageCode.ts` (`PAGE_CODE`), which the routes,
   the sidebar's entries (`preparePage`, as an entry is pointed at, touched or focused), the section switcher
   (`SECTION_HOME_CODE`) and `main.tsx` (the address opened, fetched beside the sign-in check) share;
   `pageCode.test.ts` refuses a static import of any of these pages by any path, and of a folder index that would
-  re-export one (the connections' was removed: «Collega un'app AI» was in it). Ricerca, the sign-in page, a
+  re-export one (the connections' was removed: «Collega la tua IA» was in it). Ricerca, the sign-in page, a
   decision's address (`DecisionAddress`), `/connect` and «Pagina non trovata» stay in the first chunk. An address
   opened directly fetches its lazy
   page's code beside the first chunk, not after it: the build (`routePreload` in `vite.config.ts`, over
@@ -272,7 +272,7 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   targets at 44 px and its text at 11 px or more,
   `/history`, `/forum` («Dossier pubblici»; `/environments`, the page «Ambienti» was, redirects there keeping an old
   share link's `?import=`), `/forum/community`, `/forum/community/passaggi` (T212) and `/forum/community/:threadId` («Community», `ForumCommunityPage`: the
-  discussions of the community and one of them open, see `features/bulletin/` below), `/documents`, `/collega-app` («Collega un'app AI»,
+  discussions of the community and one of them open, see `features/bulletin/` below), `/documents`, `/collega-app` («Collega la tua IA»,
   `features/connections/ConnectAiAppPage`: the MCP address from `GET /api/oauth/connection` with
   «Copia», one card per client that connects today — `aiClients.ts`, the survey of 13 Oct 2026, with
   the clients our server refuses listed apart and why —, the personal-data notice (what a connected app reads: dossier
@@ -576,7 +576,7 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   a toggle named «Tutto schermo» in both states, `aria-pressed`, `aria-keyshortcuts`, its `title` «Tutto schermo
   (⌘⇧F)» / «Esci dal tutto schermo (⌘⇧F)» («Ctrl+⇧F» outside a Mac); its hover scale is still under
   reduced motion. **A page declares its width once** (`PageWidth`): `reading` (`PageFrame`'s `width="reading"`: the
-  body at the reading measure, the title at the frame's edge — «Rassegne», «Collega un'app AI»), `work` (the frame,
+  body at the reading measure, the title at the frame's edge — «Rassegne», «Collega la tua IA»), `work` (the frame,
   the default) or `full` (the full screen's frame in the normal view too: the search page, and after U4 the agenda).
   The page writes it as `data-page-width` on its root (`PageFrame` from `width`, `SearchPage` by hand) and `Layout`'s
   frame widens through `:has()` (`FULL_PAGE_FRAME`): no route list. No page writes a cap of its own inside the frame
@@ -619,7 +619,7 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   the same room, its header and the act's pinned heading under the button in full screen otherwise);
   `section` marks a section's home for the switcher's focus (`data-section-title`, `tabIndex={-1}`, `FOCUS_RING`).
   It draws the dossier list, «Dossier pubblici», Community, Gymnasium (every view but the lesson, through
-  `StudiaPage`), Opus's planner (`OpusPage`, its views the frame's width), «Analizza documento», «Collega un'app AI» (`reading`: its body at the reading measure, the
+  `StudiaPage`), Opus's planner (`OpusPage`, its views the frame's width), «Analizza documento», «Collega la tua IA» (`reading`: its body at the reading measure, the
   title does not move), «Rassegne» (`reading` too), the Cronologia, the MERL-T hub and, since S7b, the graph («Grafo», the window's height: its
   canvas under the frame's header); «Cestino» and the MERL-T pages under a way back
   («Torna ai Dossier», «MERL-T») write their `h1` with `PAGE_TITLE`. A dossier's own page is in the frame since S7c
@@ -773,7 +773,7 @@ tables open in this browser, a press opens one again on the search page, its × 
   «Norme salvate aggiornate» while some changed (counted on the avatar and on the entry, which leads to the Scrivania
   where they are listed, L-88; both names say it in words: «Menu utente, 2 norme salvate cambiate»), Cronologia
   (moved there by the owner, 13 Oct 2026),
-  «Collega un'app AI», «Crediti» (`/crediti`), on a phone «Commenti» (the feedback form, which `Layout` holds and
+  «Collega la tua IA», «Crediti» (`/crediti`), on a phone «Commenti» (the feedback form, which `Layout` holds and
   the button at the top right opens from `md`, M1, D-253), the services' status, the theme, «Scorciatoie» (no «(?)» since S1: the `?` key still opens it),
   «Pannello Admin» (admins) and «Esci». **The services' status** (S1, 19 Oct 2026; it was a pill fixed at the bottom left,
   over the foot of the page on a phone) is `ui/ServiceHealthMenuEntry`: the status icon and phrase («Servizi operativi»,
