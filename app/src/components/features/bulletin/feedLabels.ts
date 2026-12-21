@@ -1,3 +1,4 @@
+import { decisionPath, identityFromKey } from '../../../utils/decisionLinks';
 import type { CommunityFeedItem } from '../../../types/community';
 import { anchorLabel } from '../studia/studiaLabels';
 
@@ -16,3 +17,11 @@ export function rowTitle(item: CommunityFeedItem) {
   return item.passage?.quote ? `«${item.passage.quote}»` : 'Discussione su un passo';
 }
 
+/** The decision opened on the passage: its address, with the glossa the reader takes (`utils/pendingGlossa`). */
+export function passagePath(item: CommunityFeedItem): string | null {
+  if (item.target.kind !== 'decision') return null;
+  const identity = identityFromKey(item.target.key);
+  if (!identity) return null;
+  const path = decisionPath(identity);
+  return `${path}${path.includes('?') ? '&' : '?'}glossa=${encodeURIComponent(item.id)}`;
+}

@@ -3876,6 +3876,15 @@ meant to stay split; add new features as new files, not inside the shells:
   (`withCommunityLicence`), which asks `CommunityLicenceHost` (mounted once in `Layout`) to draw it in
   `studia/AcceptTextDialog` and sends the write again with `accettoTestoId`; declined, the write fails with
   «Non pubblicato: per scrivere nella Community serve accettare il testo.» No caller draws a dialog of its own.
+- `features/bulletin/ForumPassagesView` — the Community's «Passaggi delle sentenze» (T212, `/forum/community/passaggi`,
+  `ForumCommunityPage view="passages"`; the two views are `SegmentedTabLinks` over the list, «Discussioni» and «Passaggi
+  delle sentenze»): the decisions' passages shared with a label, read from the feed with `passages: true` (a view on the
+  glosse, never a store of its own), filtered by label (`FilterChip`s), court (the decision keys' prefixes) and the
+  page's subject, «Più votati» (the default) or «Più recenti», 20 a page with «Altri passaggi». Each row: votes, label,
+  the decision's short citation, the quotation, the author's line; it opens the decision on its passage
+  (`feedLabels.passagePath`: the decision's address with `?glossa=<id>`). A quotation the server withholds (D7: not
+  found in the decision's current text in the last seven days) reads «Passaggio in verifica»: the server decides, as
+  for the rest of the feed. In the desktop app the Community is a note (`surfaces.ts`), and so is this view.
 - `features/bulletin/CommunityNotifications` — the Community's notifications, over the list of discussions (a base Luca is
   to refine; `GET /forum/notifications`, `POST …/read`): the unread ones, each a link that marks it read, «Segna come
   lette», and «Tutte le notifiche» for the read ones (a hidden discussion is in no list: its author finds it there). They

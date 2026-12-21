@@ -258,6 +258,7 @@ function App() {
           {/* The Forum's two areas: «Dossier pubblici» at its old address, «Community» with one discussion at its own. */}
           <Route path="forum" element={<BulletinBoardPage />} />
           <Route path="forum/community" element={<ForumCommunityPage />} />
+          <Route path="forum/community/passaggi" element={<ForumCommunityPage view="passages" />} />
           <Route path="forum/community/:threadId" element={<ForumCommunityPage />} />
           {/* The Community's moderation: the page asks the server, which answers its moderators alone. */}
           <Route path="forum/moderazione" element={<ForumModerationPage />} />
