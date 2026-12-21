@@ -57,6 +57,21 @@ describe('PageFrame (W2)', () => {
     expect(body.parentElement).toBe(frame);
   });
 
+  it('keeps a `source` page\'s body at the wide measure of a source\'s text, never its title (T213)', () => {
+    const { container } = render(
+      <PageFrame title="Provvedimento n. 285" width="source">
+        <p>corpo</p>
+      </PageFrame>,
+    );
+    const frame = container.firstElementChild as HTMLElement;
+    expect(frame).toHaveAttribute('data-page-width', 'source');
+    expect(frame.className).not.toMatch(/\bmax-w-/);
+    const body = screen.getByText('corpo').parentElement as HTMLElement;
+    // From `md`; on a phone as a `reading` page (T213: a phone sees no change).
+    expect(body).toHaveClass('md:max-w-reading-wide', 'max-w-measure');
+    expect(body.parentElement).toBe(frame);
+  });
+
   it('keeps a header with an action clear of the full-screen button, and only such a header', () => {
     const { unmount } = render(
       <PageFrame title="Cronologia" action={<button type="button">Svuota cronologia</button>}>
