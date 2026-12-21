@@ -741,6 +741,14 @@ describe('DecisionReadingSurface — «A margine» closed and opened (Guglielmo,
     await waitFor(() => expect(column(container)).toBeVisible());
   });
 
+  it('«Crea scheda» opens a new card with the words and this decision (T212)', async () => {
+    const { container } = surface();
+    await selectText(container, 3, 10);
+    fireEvent.click(await screen.findByRole('button', { name: 'Crea scheda' }));
+    expect(await screen.findByRole('dialog', { name: 'Nuova scheda' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Togli la sentenza / })).toBeInTheDocument();
+  });
+
   it('«Condividi il passaggio» opens the short composer of the glosses, in their column (T212)', async () => {
     const { container } = surface();
     await selectText(container, 3, 10);

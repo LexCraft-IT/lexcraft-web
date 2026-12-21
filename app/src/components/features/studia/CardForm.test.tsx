@@ -96,6 +96,13 @@ describe('CardForm, opened from an article', () => {
     expect(screen.getByLabelText('Risposta')).toHaveValue('Nei contratti con prestazioni corrispettive…');
   });
 
+  it('from a court decision’s reader: the words as the answer, the decision among the card’s decisions (T212)', () => {
+    renderForm({ kind: 'create', passage: 'il termine decorre dalla notifica', decision: 'Cass. pen., n. 10787/2024' });
+    expect(screen.getByLabelText('Risposta')).toHaveValue('il termine decorre dalla notifica');
+    expect(screen.getByText('Cass. pen., n. 10787/2024')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Togli la sentenza Cass. pen., n. 10787/2024' })).toBeInTheDocument();
+  });
+
   it('suggests the institute from the article’s heading, and leaves it editable', async () => {
     const user = userEvent.setup();
     renderForm(fromReader({ suggestedIstituto: 'Risoluzione per inadempimento' }));
