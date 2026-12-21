@@ -1466,7 +1466,10 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 data-reading-page=""
                 // «A margine» closed: the text takes the room it left, to a wider measure (`index.css`, Guglielmo 17/12).
                 data-margin-closed={marginSwitch && panelClosed ? '' : undefined}
-                className={cn(marginBeside && !panelClosed && 'grid grid-cols-[minmax(0,var(--container-reading))_17rem] items-start justify-between gap-x-11')}
+                // «A margine» open beside it: the text grows into the room up to the margin, to the wide measure (`index.css`, T213),
+                // and the margin stands next to it: what is left past the measure is at the page's right, not between the two.
+                data-margin-beside={marginBeside && !panelClosed ? '' : undefined}
+                className={cn(marginBeside && !panelClosed && 'grid grid-cols-[minmax(0,var(--container-reading-wide))_17rem] items-start justify-start gap-x-11')}
             >
             <div data-reading-column="" hidden={indexInWindow} className="min-w-0">
             {/* The frontispiece (R1, G-808): the act over the rubrica, then what text this is — the version its bar

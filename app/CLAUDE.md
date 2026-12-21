@@ -590,7 +590,11 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   `max-w-reading-wide`; T213: 736 px, 93 to 100 characters a line, measured; under the 51rem of the signs' `vlx-frame`
   query): an article or a decision with «A margine» closed (`[data-reading-page][data-margin-closed]`, `scrivania.css`),
   and the pages that say `width="source"` to `PageFrame` — a measure of an authority, the recitals —, whose commands,
-  header and text share that one column; a phone sees no change. `max-w-prose` stays only on a short line
+  header and text share that one column. With «A margine» open beside it the text takes the room up to the margin,
+  from 35rem to the wide measure (`[data-reading-page][data-margin-beside]`, the decision's `[data-spike-decreader]`):
+  `--container-reading` is registered as a `<length>` (`@property`, its initial value in px: a rem drops the rule), so
+  a formula in `cqi` is resolved on the column and inherited as a number, not again inside `.vlx-frame`'s container.
+  A phone sees no change. `max-w-prose` stays only on a short line
   (the sentence under a title, a notice, an empty state); `frame.test.ts` refuses a measure in characters written by
   hand (the sign-in page's display line aside). The columns that fill the room past two measures (about 1500 px) come
   page by page (spec `2026-11-05-u1-frame-and-full-screen-design.md` §7): a list of cards on a wide frame becomes a grid
