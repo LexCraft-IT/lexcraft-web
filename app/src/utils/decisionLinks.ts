@@ -342,12 +342,14 @@ export function formatDecisionDeposit(attrs: DecisionAttributes): string | null 
  * to this very decision, never its key. The short form (`formatDecisionShort`) loses what the identity holds beyond it:
  * an administrative court's kind (an ordinance would be read as the judgment of that number) and the day of an ECtHR
  * judgment (an application with two judgments would be ambiguous); a Union case before 1989 has no letter and is
- * read only after «causa». `cardCitation.test.ts` reads each one back.
+ * read only after «causa». An administrative measure of a kind with no family has no words that name it: null, and the
+ * card is left to the reader. `cardCitation.test.ts` reads each one back.
  */
-export function cardCitation(identity: DecisionIdentity): string {
+export function cardCitation(identity: DecisionIdentity): string | null {
   const numero = `n. ${identity.numero}/${identity.anno}`;
   if (isAdminCourt(identity.corte)) {
-    return [adminCourtName(identity.corte, identity.sede), [kindAbbreviation(identity.provvedimento), numero].filter(Boolean).join(' ')].join(', ');
+    const kind = kindAbbreviation(identity.provvedimento);
+    return kind ? `${adminCourtName(identity.corte, identity.sede)}, ${kind} ${numero}` : null;
   }
   if (isEuCourt(identity.corte)) {
     const label = euCaseLabel(identity.corte, identity.numero, identity.anno);

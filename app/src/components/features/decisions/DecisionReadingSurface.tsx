@@ -685,7 +685,7 @@ export function DecisionReadingSurface({ identity, testo, testoSha256, attributi
           <CardFormDialog
             open={cardForm.open}
             onClose={() => setCardForm((before) => ({ ...before, open: false }))}
-            mode={{ kind: 'create', passage: cardForm.passage, decision: cardDecision }}
+            mode={{ kind: 'create', passage: cardForm.passage, decision: cardDecision ?? undefined }}
             onSaved={() => undefined}
           />
         )}

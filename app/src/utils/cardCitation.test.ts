@@ -22,8 +22,12 @@ const CASES: Array<[string, DecisionIdentity, Record<string, unknown>]> = [
 ];
 
 describe('cardCitation: words the server reads back to the decision', () => {
+  it('names no administrative measure of a kind with no family: the reader adds the decision', () => {
+    expect(cardCitation({ corte: 'consiglio_di_stato', provvedimento: 'pare', numero: 1, anno: 2023 })).toBeNull();
+  });
+
   it.each(CASES)('%s', (name, identity, extra) => {
-    const words = cardCitation(identity);
+    const words = cardCitation(identity) ?? "";
     expect(words).toBe(name);
     const read = parseDecisionCitation(words, { now: NOW });
     expect(read, words).not.toBeNull();
