@@ -45,7 +45,7 @@ describe('ConnectedAppsSection', () => {
     listConnectedApps.mockResolvedValue([{ ...APP, kind: 'mcp' as const }, desktop]);
     render(<ConnectedAppsSection />);
     const [mcp, computer] = await screen.findAllByRole('listitem');
-    expect(within(mcp).getByText('App AI collegata (MCP)')).toBeInTheDocument();
+    expect(within(mcp).getByText('App AI collegata')).toBeInTheDocument();
     expect(within(mcp).getByRole('switch')).toBeInTheDocument();
     expect(within(computer).getByText('App LexCraft sul computer')).toBeInTheDocument();
     expect(within(computer).queryByRole('switch')).toBeNull();

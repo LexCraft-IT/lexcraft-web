@@ -1,5 +1,5 @@
 /**
- * mcp-legal-it on the «Collega un'app AI» page: a separate MCP server, installed on the user's own
+ * mcp-legal-it on the «Collega la tua IA» page: a separate MCP server, installed on the user's own
  * computer, that gives an AI application tools of Italian law without a VisuaLex account. The steps
  * are the short path of its README; everything else (other clients, Docker, the Python library) is
  * left to the README, so the page does not age with each release.

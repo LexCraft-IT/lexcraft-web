@@ -13,7 +13,7 @@ interface Way {
 
 /** Only the subscription through MCP works today (this page); the other two are planned, not built. */
 const WAYS: Way[] = [
-  { id: 'mcp', label: 'Il tuo abbonamento, via MCP', icon: Link2, soon: false },
+  { id: 'mcp', label: 'Il tuo abbonamento, collegato', icon: Link2, soon: false },
   { id: 'local', label: 'Un modello sul computer', icon: Laptop, soon: true },
   { id: 'key', label: 'La tua chiave', icon: Key, soon: true },
 ];

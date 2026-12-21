@@ -68,7 +68,7 @@ export function CorrectionHelp({ trace }: { trace: Pick<Traccia, 'id' | 'titolo'
         {connection !== 'loading' && <p className={cn('text-sm', MUTED_TEXT)}>{CONNECTION_WORDS[connection]}</p>}
         {connection !== 'ready' && (
           <Link to="/collega-app" className={cn(buttonClassName('secondary', 'lg'), 'justify-self-start')}>
-            Collega un’app AI
+            Collega la tua IA
           </Link>
         )}
       </div>

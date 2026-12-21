@@ -91,7 +91,7 @@ export const FEATURES = {
   /** MERL-T's pages (development mode). */
   labs: { name: 'Labs', web: 'full', app: 'full', paths: ['/labs'] },
   /** Two tabs, LexCraft (web) and LexCraft (app) (T170): each surface opens its own, the app's works in the app. */
-  connectAiApp: { name: 'Collega un’app AI', web: 'full', app: 'full', paths: ['/collega-app'] },
+  connectAiApp: { name: 'Collega la tua IA', web: 'full', app: 'full', paths: ['/collega-app'] },
   /** «Scarica l’app» (T198): the casa, the user menu and the norms read without an account, on the web; never in the app. */
   downloadApp: { name: 'Scarica l’app', web: 'full', app: 'absent', paths: [] },
   /** «Esporta tutto» and «Importa tutto» (T207): Work's whole archive, in Impostazioni → Dati e privacy of the app. */
