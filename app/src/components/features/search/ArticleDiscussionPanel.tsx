@@ -173,7 +173,8 @@ export function ArticleDiscussionPanel({
   const [onlySharedChosen, setOnlyShared] = useState(false);
   const hasShared = threads.some(thread => Boolean(thread.passageLabel));
   const onlyShared = onlySharedChosen && hasShared;
-  const visibleThreads = onlyShared ? threads.filter(thread => Boolean(thread.passageLabel)) : threads;
+  // The discussion the text asks for stays listed, shared or not.
+  const visibleThreads = onlyShared ? threads.filter(thread => Boolean(thread.passageLabel) || thread.id === focusThreadId) : threads;
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const inRouter = useInRouterContext();
@@ -198,6 +199,13 @@ export function ArticleDiscussionPanel({
     setPrevDraft(draft);
     if (draft) {
       setComposerOpen(true);
+      // From «Discuti» to «Condividi il passaggio» or back, the words written for the other form go: a glossa's text
+      // is no one line. A new share starts from «Passaggio utile».
+      if (Boolean(draft.share) !== Boolean(prevDraft?.share)) {
+        setTitle('');
+        setBody('');
+      }
+      if (draft.share) setPassageLabel(DEFAULT_PASSAGE_LABEL);
     }
   }
 
@@ -335,8 +343,9 @@ export function ArticleDiscussionPanel({
   const createThread = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!draft && !title.trim()) return;
-    // A shared passage needs no words of the author's (T212); a glossa does.
+    // A shared passage needs no words of the author's (T212), and takes one line at most; a glossa needs its text.
     if (!sharing && !body.trim()) return;
+    if (sharing && body.trim().length > SHARE_LINE_MAX) return;
 
     try {
       const extras = {
@@ -365,6 +374,8 @@ export function ArticleDiscussionPanel({
       setMateria('');
       setPassageLabel(DEFAULT_PASSAGE_LABEL);
       setComposerOpen(false);
+      // A glossa just written shows, whatever the filter.
+      if (!newThread.passageLabel) setOnlyShared(false);
 
       if (draft) {
         onDraftConsumed?.();

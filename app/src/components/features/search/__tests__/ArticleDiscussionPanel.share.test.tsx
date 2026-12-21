@@ -85,6 +85,37 @@ describe('ArticleDiscussionPanel: «Condividi il passaggio»', () => {
     await waitFor(() => expect(articleDiscussionService.create).toHaveBeenCalledWith(anchor, '', 'Utile per i termini.', expect.objectContaining({ label: 'utile' })));
   });
 
+  it('drops a glossa’s text when the draft becomes a share, and starts a new share from «Passaggio utile»', () => {
+    const { rerender } = render(<ArticleDiscussionPanel anchor={anchor} isOpen onClose={vi.fn()} textHash="h" draft={{ passage }} />);
+    fireEvent.change(screen.getByPlaceholderText(/condividi una domanda/i), { target: { value: 'Un testo lungo di una glossa.' } });
+    rerender(<ArticleDiscussionPanel anchor={anchor} isOpen onClose={vi.fn()} textHash="h" draft={{ passage, share: true }} />);
+    expect(screen.getByRole('textbox', { name: 'Una riga di commento (facoltativa)' })).toHaveValue('');
+    fireEvent.click(screen.getByRole('button', { name: 'Massima' }));
+    rerender(<ArticleDiscussionPanel anchor={anchor} isOpen onClose={vi.fn()} textHash="h" draft={null} />);
+    rerender(<ArticleDiscussionPanel anchor={anchor} isOpen onClose={vi.fn()} textHash="h" draft={{ passage: { ...passage, start: 41 }, share: true }} />);
+    expect(screen.getByRole('button', { name: 'Passaggio utile' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('never sends a line longer than one', async () => {
+    render(<ArticleDiscussionPanel anchor={anchor} isOpen onClose={vi.fn()} textHash="h" draft={{ passage, share: true }} />);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Una riga di commento (facoltativa)' }), { target: { value: 'x'.repeat(281) } });
+    fireEvent.click(screen.getByRole('button', { name: 'Condividi' }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(articleDiscussionService.create).not.toHaveBeenCalled();
+  });
+
+  it('keeps the glossa the text asks for listed under «Passaggi condivisi»', async () => {
+    vi.mocked(articleDiscussionService.list).mockResolvedValue({
+      data: [thread('t-shared', { passageLabel: 'principio' }), thread('t-glossa', { title: 'Una domanda', body: 'Che ne pensate?' })],
+      pagination: { page: 1, limit: 20, total: 2, pages: 1 },
+    });
+    const { rerender } = render(<ArticleDiscussionPanel anchor={anchor} isOpen onClose={vi.fn()} textHash="h" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Passaggi condivisi' }));
+    expect(screen.queryByText('Una domanda')).toBeNull();
+    rerender(<ArticleDiscussionPanel anchor={anchor} isOpen onClose={vi.fn()} textHash="h" focusThreadId="t-glossa" />);
+    expect(await screen.findByText('Una domanda')).toBeInTheDocument();
+  });
+
   it('«Discuti» keeps the glossa’s composer, with no label', () => {
     render(<ArticleDiscussionPanel anchor={anchor} isOpen onClose={vi.fn()} textHash="h" draft={{ passage }} />);
     expect(screen.getByText('Glossa sul passo')).toBeInTheDocument();
