@@ -36,12 +36,15 @@ import { useRegisterFindRoot } from '../../../hooks/useRegisterFindRoot';
 import { blockStarts, describeBlock, groupAnnotationsByBlock, isProposal as isProposalMark } from '../../../utils/articleAnnotations';
 import { useDiscussionWiring } from '../../../hooks/useDiscussionWiring';
 import { takeGlossa } from '../../../utils/pendingGlossa';
+import { CardFormDialog } from '../studia/CardFormDialog';
+import { isStudiaEnabled } from '../../../features/studia/featureFlag';
+import { useFeaturePresence } from '../../../hooks/useSurface';
 import type { DecisionAttributes, DecisionIdentity, DecisionText } from '../../../types/decisions';
 import { useDecisionCitationSpans } from '../../../hooks/useDecisionCitationSpans';
 import { decisionCitationMarks, type DecisionBlockKey } from '../../../utils/decisionCitationSpans';
 import { wrapCitationsInHtml, type ParsedCitationData } from '../../../utils/citationMatcher';
 import { wrapDecisionCitationsInHtml } from '../../../utils/decisionCitationMatcher';
-import { decisionKey, decisionPath, formatDecisionCitation, formatDecisionShort } from '../../../utils/decisionLinks';
+import { cardCitation, decisionKey, decisionPath, formatDecisionCitation, formatDecisionShort } from '../../../utils/decisionLinks';
 import { decisionProjection, decisionStructure, layoutDecision, renderDecisionHtml, unmatchedAnchors } from '../../../utils/decisionRender';
 import { downloadTxt, highlightsTxt, notesTxt, slugify } from '../../../utils/annotationExport';
 import { selectionAsRead } from '../../../utils/decisionText';
@@ -452,6 +455,11 @@ export function DecisionReadingSurface({ identity, testo, testoSha256, attributi
     if (panel) showColumn.current();
     return discussion.popupDiscuss(...args);
   };
+  // «Crea scheda» on the selected words (T212, PR 5): a Learn card with the words as its answer and this decision among
+  // its decisions, cited in words the server reads back to this decision (`cardCitation`). Only where Learn is.
+  const learnHere = useFeaturePresence()('learn') === 'full' && isStudiaEnabled();
+  const [cardForm, setCardForm] = useState<{ open: boolean; passage?: string }>({ open: false });
+  const cardDecision = cardCitation(identity);
   // «Condividi il passaggio» (T212): the short composer, in the same column as «Discuti».
   const popupShare: typeof discussion.popupShare = (...args) => {
     if (panel) showColumn.current();
@@ -656,6 +664,7 @@ export function DecisionReadingSurface({ identity, testo, testoSha256, attributi
             onPopupCopy={copySelection}
             onPopupDiscuss={popupDiscuss}
             onPopupShare={popupShare}
+            onPopupCreateCard={learnHere ? (text) => setCardForm({ open: true, passage: text }) : undefined}
             selectionPopup={!moving}
           />
         </AnnotationMargin>
@@ -670,6 +679,14 @@ export function DecisionReadingSurface({ identity, testo, testoSha256, attributi
             onCancel={cancelMove}
             label={isGloss(moving) ? GLOSS_WORDS.moveTitle : undefined}
             focusAfter={isGloss(moving) ? () => marginRef.current?.focus([`gloss:${moving.id}`]) ?? false : undefined}
+          />
+        )}
+        {learnHere && (
+          <CardFormDialog
+            open={cardForm.open}
+            onClose={() => setCardForm((before) => ({ ...before, open: false }))}
+            mode={{ kind: 'create', passage: cardForm.passage, decision: cardDecision ?? undefined }}
+            onSaved={() => undefined}
           />
         )}
         {!discussion.open && (
