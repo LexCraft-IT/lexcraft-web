@@ -429,7 +429,7 @@ function passaggio() {
   });
 }
 
-/* ================================================================ la tua IA: legge la pratica, deposita l'atto (una volta, poi resta accesa) */
+/* ================================================================ la tua IA: legge la pratica, porta la bozza nei Documenti (una volta, poi resta accesa) */
 function flusso() {
   const f = document.querySelector('.flusso'); if (!f) return;
   const svg = f.querySelector('.flusso__fili'), va = svg.querySelector('#filo-va'), torna = svg.querySelector('#filo-torna');
@@ -479,13 +479,6 @@ function flusso() {
   f.addEventListener('pointerenter', () => { if (f.classList.contains('is-nuovo')) ciclo(); });
 }
 
-/* ================================================================ Pseudonimizza: i nomi si barrano e arrivano i segnaposti, una volta */
-function segnaposti() {
-  const s = document.querySelector('.segnaposti'); if (!s) return;
-  if (rm) return s.classList.add('is-fatto');
-  new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); setTimeout(() => s.classList.add('is-fatto'), 200); } }, { threshold: .6 }).observe(s);
-}
-
 /* ================================================================ il motto: una parola accesa resta accesa, anche tornando su */
 function motto() {
   const m = document.getElementById('motto'); if (!m) return;
@@ -493,25 +486,15 @@ function motto() {
     .observe(m, { subtree: true, attributes: true, attributeFilter: ['class'] });
 }
 
-/* ================================================================ il pulsante fisso del telefono: mai sopra l'anteprima né sopra la chiusura */
+/* ================================================================ il pulsante fisso del telefono: mai sopra la chiusura */
 function barra() {
-  const zone = [document.getElementById('anteprima'), document.querySelector('footer.closing')].filter(Boolean);
+  const zone = [document.querySelector('footer.closing')].filter(Boolean);
   const dentro = new Set();
   const io = new IntersectionObserver(es => {
     es.forEach(e => e.isIntersecting ? dentro.add(e.target) : dentro.delete(e.target));
     html.classList.toggle('senza-barra', dentro.size > 0);
   });
   zone.forEach(z => io.observe(z));
-}
-
-/* ================================================================ il modulo di prova: non invia niente finché manca un indirizzo vero */
-function prova() {
-  document.querySelectorAll('form[data-prova]').forEach(f => f.addEventListener('submit', e => {
-    if (e.defaultPrevented) return;                     // il kit ha già fermato un modulo con errori
-    e.preventDefault();
-    const s = f.querySelector('[data-form-status]');
-    if (s) s.textContent = 'Modulo di prova: la richiesta non è stata inviata.';
-  }));
 }
 
 /* ================================================================ la chiusura: l'animazione dell'intro a tutta larghezza, una volta */
@@ -545,148 +528,13 @@ function tema() {
   scrivi();
 }
 
-/* ================================================================ il grafo delle pratiche (in arrivo): una costellazione alla Obsidian
-   Le pratiche dell'account dimostrativo, le norme e la sentenza che contengono, le note; le norme legate al loro codice.
-   Quando la sezione arriva sullo schermo la costellazione si avvicina e compaiono i nomi delle pratiche; passandoci sopra
-   (o toccando) si legge il nome di ogni punto e si accendono i suoi collegamenti. I punti respirano piano, come in Obsidian. */
-function grafo() {
-  const fig = document.querySelector('.grafo'); if (!fig) return;
-  const svg = fig.querySelector('.grafo__svg'), eti = fig.querySelector('.grafo__eti'), NS = 'http://www.w3.org/2000/svg';
-  const P = [
-    ['p1', 'Condominio Via dei Mille – infiltrazioni dal lastrico', 'Pratica di lavoro'],
-    ['p2', 'Rossi – vendita di auto usata con difetti', 'Pratica di lavoro'],
-    ['p3', 'Martini c. Clinica San Luca – danno da intervento', 'Pratica di lavoro'],
-    ['p4', 'Beta Forniture s.p.a. – recupero crediti verso Gamma Edilizia s.r.l.', 'Pratica di lavoro'],
-    ['p5', 'Ferretti c. Alfa Logistica s.r.l. – licenziamento disciplinare', 'Pratica di lavoro'],
-    ['p6', 'Studio dentistico Sorriso – furto del portatile con i dati dei pazienti', 'Pratica di lavoro'],
-    ['p7', 'Il licenziamento disciplinare', 'Pratica di studio'],
-    ['p8', 'Responsabilità per cose in custodia', 'Pratica di studio'],
-  ];
-  const BREVE = { p4: 'Beta Forniture', p5: 'Ferretti c. Alfa Logistica', p8: 'Cose in custodia' };
-  const H = [['cc', 'Codice civile'], ['cpc', 'Codice di procedura civile'], ['sl', 'Statuto dei lavoratori (L. 300/1970)'], ['gdpr', 'GDPR (Reg. UE 2016/679)'], ['cons', 'Codice del consumo'], ['l24', 'L. 24/2017'], ['d231', 'D.lgs. 231/2002']];
-  // norma: [nome, codice, pratiche]
-  const N = [
-    ['art. 2043 c.c.', 'cc', 'p1 p3 p8'], ['art. 2051 c.c.', 'cc', 'p1 p8'], ['art. 1126 c.c.', 'cc', 'p1'], ['art. 1117 c.c.', 'cc', 'p1'], ['art. 1130 c.c.', 'cc', 'p1'], ['art. 1135 c.c.', 'cc', 'p1'],
-    ['art. 1490 c.c.', 'cc', 'p2'], ['art. 1492 c.c.', 'cc', 'p2'], ['art. 1495 c.c.', 'cc', 'p2'], ['art. 128 Codice del consumo', 'cons', 'p2'], ['art. 130 Codice del consumo', 'cons', 'p2'],
-    ['art. 1218 c.c.', 'cc', 'p3 p4'], ['art. 2236 c.c.', 'cc', 'p3'], ['art. 7 L. 24/2017', 'l24', 'p3'],
-    ['art. 1224 c.c.', 'cc', 'p4'], ['art. 633 c.p.c.', 'cpc', 'p4'], ['art. 642 c.p.c.', 'cpc', 'p4'], ['art. 5 d.lgs. 231/2002', 'd231', 'p4'],
-    ['art. 2106 c.c.', 'cc', 'p5 p7'], ['art. 2119 c.c.', 'cc', 'p5 p7'], ['art. 7 Statuto dei lavoratori', 'sl', 'p5 p7'], ['art. 18 Statuto dei lavoratori', 'sl', 'p5 p7'], ['art. 414 c.p.c.', 'cpc', 'p5'],
-    ['art. 32 GDPR', 'gdpr', 'p6'], ['art. 33 GDPR', 'gdpr', 'p6'], ['art. 34 GDPR', 'gdpr', 'p6'], ['art. 82 GDPR', 'gdpr', 'p6'],
-  ];
-  const S = [['Cass. civ., sez. II, n. 11585/2026', 'p1 p8']];
-  const NOTE = { p1: 3, p2: 2, p3: 2, p4: 2, p5: 2, p6: 3, p7: 1, p8: 2 };
-  const nodi = [], archi = [], per = new Map();
-  const nodo = (id, nome, tipo, sotto, r) => { const n = { id, nome, tipo, sotto, r, x: 0, y: 0, vx: 0, vy: 0, vicini: new Set() }; nodi.push(n); per.set(id, n); return n; };
-  const arco = (a, b, l) => { const A = per.get(a), B = per.get(b); archi.push({ a: A, b: B, l }); A.vicini.add(B); B.vicini.add(A); };
-  P.forEach(([id, nome, sotto]) => nodo(id, nome, 'pratica', sotto, 7.5));
-  H.forEach(([id, nome]) => nodo(id, nome, 'codice', 'Codice o legge', 6.5));
-  N.forEach(([nome, cod, pr], i) => { const id = 'n' + i; const ps = pr.split(' '); nodo(id, nome, 'norma', ps.length > 1 ? `Norma · in ${ps.length} pratiche` : 'Norma', 3 + ps.length * 1.2); arco(id, cod, 46); ps.forEach(p => arco(id, p, 70)); });
-  S.forEach(([nome, pr], i) => { const id = 's' + i; const ps = pr.split(' '); nodo(id, nome, 'sentenza', 'Sentenza', 5); ps.forEach(p => arco(id, p, 64)); });
-  Object.entries(NOTE).forEach(([p, k]) => { for (let i = 0; i < k; i++) { const id = `${p}-nota${i}`; nodo(id, 'Nota', 'nota', `in «${per.get(p).nome.split(' – ')[0]}»`, 2.6); arco(id, p, 30); } });
-  per.get('p1-nota0').nome = 'Nota: due possibili convenuti';
-
-  // posizioni di partenza su una spirale (sempre le stesse: niente caso), poi la simulazione si assesta
-  nodi.forEach((n, i) => { const a = i * 2.39996, r = 14 * Math.sqrt(i + 1); n.x = Math.cos(a) * r; n.y = Math.sin(a) * r; });
-  const passo = (alfa, rumore = 0, t = 0) => {
-    for (let i = 0; i < nodi.length; i++) for (let j = i + 1; j < nodi.length; j++) {
-      const a = nodi[i], b = nodi[j]; let dx = b.x - a.x, dy = b.y - a.y; const d2 = Math.max(30, dx * dx + dy * dy), f = (a.tipo === 'pratica' && b.tipo === 'pratica' ? 3600 : 900) * alfa / d2;
-      const d = Math.sqrt(d2); dx /= d; dy /= d; a.vx -= dx * f; a.vy -= dy * f; b.vx += dx * f; b.vy += dy * f;
-    }
-    archi.forEach(({ a, b, l }) => { const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, f = (d - l) * .045 * alfa; a.vx += dx / d * f; a.vy += dy / d * f; b.vx -= dx / d * f; b.vy -= dy / d * f; });
-    nodi.forEach((n, i) => {
-      n.vx -= n.x * .006 * alfa; n.vy -= n.y * .009 * alfa;
-      if (rumore) { n.vx += Math.sin(t / 1300 + i * 1.7) * rumore; n.vy += Math.cos(t / 1700 + i * 2.3) * rumore; }
-      n.vx *= .6; n.vy *= .6; n.x += n.vx; n.y += n.vy;
-    });
-  };
-  for (let k = 0; k < 420; k++) passo(1);
-  // la vista: tutta la costellazione dentro il riquadro, con un margine (ricalcolata mentre i punti respirano, senza scatti)
-  let bb = null, u = 1;
-  const contorno = () => {
-    const xs = nodi.map(n => n.x), ys = nodi.map(n => n.y);
-    const m = 40 + 70 * (u || 1);                                         // margine per i nomi delle pratiche ai bordi
-    const nb = { x: Math.min(...xs) - m, y: Math.min(...ys) - 70, w: Math.max(...xs) - Math.min(...xs) + 2 * m, h: Math.max(...ys) - Math.min(...ys) + 100 };
-    if (!bb) bb = nb; else for (const k in nb) bb[k] += (nb[k] - bb[k]) * .05;
-  };
-  contorno();
-
-  const el = (tag, at, padre) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); padre.append(e); return e; };
-  const gl = el('g', {}, svg), gn = el('g', {}, svg), gt = el('g', {}, svg);
-  archi.forEach(a => { a.el = el('line', { class: 'l' }, gl); });
-  nodi.forEach(n => {
-    n.el = el('circle', { class: `n is-${n.tipo}`, r: n.r }, gn); n.el.__n = n;
-    if (n.tipo === 'pratica') n.t = el('text', { class: 't is-pratica', 'text-anchor': 'middle' }, gt), n.t.textContent = BREVE[n.id] || n.nome.split(' – ')[0];
-    else n.t = el('text', { class: 't', 'text-anchor': 'middle' }, gt), n.t.textContent = n.nome;
-  });
-  const disegna = () => {
-    archi.forEach(({ a, b, el: e }) => { e.setAttribute('x1', a.x.toFixed(1)); e.setAttribute('y1', a.y.toFixed(1)); e.setAttribute('x2', b.x.toFixed(1)); e.setAttribute('y2', b.y.toFixed(1)); });
-    nodi.forEach(n => { n.el.setAttribute('r', (n.r * u).toFixed(2)); n.el.setAttribute('cx', n.x.toFixed(1)); n.el.setAttribute('cy', n.y.toFixed(1)); n.t.setAttribute('x', n.x.toFixed(1)); n.t.setAttribute('y', (n.y - n.r * u - 6 * u).toFixed(1)); });
-  };
-  // il riquadro ha un suo rapporto (16:11, al telefono 4:5): la vista si adatta tenendo il centro
-  let zoom = 0;                                                            // 0 lontano (una costellazione), 1 vicino; u (sopra): unità del grafo per pixel
-  const vista = () => {
-    const W = svg.clientWidth || 800, Hh = svg.clientHeight || 550, r = W / Hh;
-    let w = bb.w, h = bb.h; if (w / h < r) w = h * r; else h = w / r;
-    const s = 1.9 - .9 * zoom;                                              // da lontano la costellazione occupa metà del riquadro
-    const cx = bb.x + bb.w / 2, cy = bb.y + bb.h / 2 - 8;
-    svg.setAttribute('viewBox', `${(cx - w * s / 2).toFixed(1)} ${(cy - h * s / 2).toFixed(1)} ${(w * s).toFixed(1)} ${(h * s).toFixed(1)}`);
-    u = Math.max(1, w * s / W * .75); svg.style.setProperty('--u', (w * s / W).toFixed(3));                 // i nomi restano a 11–14 px a ogni larghezza
-  };
-  vista(); disegna();
-  new ResizeObserver(() => { vista(); disegna(); }).observe(svg);
-
-  // passandoci sopra: il nome, e i collegamenti di quel punto accesi
-  let attivo = null;
-  const accendi = n => {
-    if (attivo === n) return; attivo = n;
-    fig.classList.toggle('is-acceso', !!n);
-    archi.forEach(a => a.el.classList.toggle('is-on', !!n && (a.a === n || a.b === n)));
-    nodi.forEach(m => { const on = !!n && (m === n || n.vicini.has(m)); m.el.classList.toggle('is-on', on); m.t.classList.toggle('is-on', on && (m === n || m.tipo === 'pratica')); });
-    if (!n) { eti.classList.remove('is-on'); return; }
-    eti.innerHTML = ''; eti.append(n.nome); const sm = document.createElement('small'); sm.textContent = n.sotto; eti.append(sm);
-    posaEti();
-    eti.classList.add('is-on');
-  };
-  const posaEti = () => {
-    if (!attivo) return;
-    const m = svg.getScreenCTM(), fb = fig.getBoundingClientRect(); if (!m) return;
-    const x = m.a * attivo.x + m.e - fb.left, y = m.d * (attivo.y - attivo.r) + m.f - fb.top;
-    eti.style.left = `${Math.min(fb.width - 150, Math.max(150, x)).toFixed(0)}px`; eti.style.top = `${Math.max(64, y).toFixed(0)}px`;
-  };
-  const vicino = e => {
-    const m = svg.getScreenCTM(); if (!m) return null;
-    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
-    let best = null, bd = Infinity; const soglia = 14 / m.a;
-    nodi.forEach(n => { const d = Math.hypot(n.x - p.x, n.y - p.y) - n.r; if (d < bd) { bd = d; best = n; } });
-    return bd < soglia ? best : null;
-  };
-  svg.addEventListener('pointermove', e => accendi(vicino(e)));
-  svg.addEventListener('pointerdown', e => accendi(vicino(e)));
-  svg.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') accendi(null); });
-
-  if (rm) { zoom = 1; vista(); fig.classList.add('is-vicino'); return; }
-  // all'arrivo sullo schermo: dalla costellazione lontana ci si avvicina (1,8 s); poi i punti respirano finché il grafo si vede
-  let visibile = false, t0 = 0, raf = 0, arrivato = false;
-  const vivo = now => {
-    raf = 0;
-    if (arrivato && t0) { const p = Math.min(1, (now - t0) / 1800); zoom = curva(p); vista(); if (p >= .55) fig.classList.add('is-vicino'); }
-    passo(.06, .05, now); contorno(); vista(); disegna(); posaEti();
-    if (visibile) raf = requestAnimationFrame(vivo);
-  };
-  new IntersectionObserver(([e]) => {
-    visibile = e.isIntersecting;
-    if (visibile && !arrivato && e.intersectionRatio >= .45) { arrivato = true; t0 = performance.now(); }
-    if (visibile && !raf) raf = requestAnimationFrame(vivo);
-  }, { threshold: [0, .45] }).observe(fig);
-}
-
 /* ================================================================ v8.1: la comparsa leggerissima delle sezioni, chiesta da Luca dopo la taste-skill
    (che di base non la vorrebbe): testo e immagine di ogni sezione salgono di 14 px mentre compaiono, una volta sola, l'immagine 90 ms dopo
-   il testo. Restano ferme le parti che hanno già un loro movimento: l'apertura, le Pratiche, il motto, la chiusura e la costellazione del grafo.
+   il testo. Restano ferme le parti che hanno già un loro movimento: l'apertura, lo studio nell'app, il motto e la chiusura.
    Si nasconde solo quello che all'avvio è sotto lo schermo: niente lampi, e senza script o con prefers-reduced-motion la pagina è intera. */
 function rivela() {
   if (rm || html.dataset.motion === 'off' || !('IntersectionObserver' in window)) return;
-  const sezioni = ['attivita', 'ricerca', 'ia', 'analizza', 'pseudonimizza', 'grafo', 'learn', 'forum', 'domande', 'anteprima'];
+  const sezioni = ['analizza', 'dati', 'ia', 'fonti', 'learn', 'schede', 'tracce', 'forum', 'domande'];
   const io = new IntersectionObserver(voci => voci.forEach(v => {
     if (!v.isIntersecting) return;
     v.target.classList.add('rv-in'); io.unobserve(v.target);
@@ -694,20 +542,20 @@ function rivela() {
   html.classList.add('rivela');
   sezioni.forEach(id => {
     const sez = document.getElementById(id); if (!sez) return;
-    [...sez.querySelectorAll(':scope > .wrap > *')].filter(el => !el.matches('figure.grafo')).forEach((el, i) => {
+    [...sez.querySelectorAll(':scope > .wrap > *')].forEach((el, i) => {
       if (el.getBoundingClientRect().top < innerHeight) return;
       el.classList.add('rv'); el.style.setProperty('--rd', `${i * 90}ms`); io.observe(el);
     });
   });
 }
 
-// v8.1: all'avvio solo quello che serve al primo schermo; le parti più in basso (il grafo, il flusso, la chiusura…) si preparano
+// v8.1: all'avvio solo quello che serve al primo schermo; le parti più in basso (il flusso, la chiusura…) si preparano
 // quando l'apertura si è posata, o al primo scorrimento, o subito se si arriva a un'ancora: così non rubano fotogrammi alle funzioni che entrano
 let preparato = false;
 function assestata() {
   if (preparato) return; preparato = true;
   removeEventListener('scroll', assestata);
-  const resto = [passaggio, flusso, segnaposti, motto, prova, chiusura, grafo];
+  const resto = [passaggio, flusso, motto, chiusura];
   if (location.hash || scrollY > 0 || !window.requestIdleCallback) return resto.forEach(f => f());
   const uno = () => { resto.shift()?.(); if (resto.length) requestIdleCallback(uno, { timeout: 400 }); };   // uno per volta, nei momenti liberi
   addEventListener('scroll', () => { while (resto.length) resto.shift()(); }, { passive: true, once: true });
@@ -715,9 +563,9 @@ function assestata() {
 }
 /* ================================================================ the screenshots follow the theme
    Each screenshot of the app has a -dark twin; the src and srcset swap when the theme changes (the images sit lower than the
-   first screen and load lazily, so a dark page fetches only the dark set). Atti and Pseudonimizza have no dark twin. */
+   first screen and load lazily, so a dark page fetches only the dark set). */
 function schermate() {
-  const nomi = ['attivita', 'pratiche', 'fonti', 'compiti', 'ricerca', 'analizza', 'learn', 'forum', 'termini'];
+  const nomi = ['pratica', 'agenda', 'editor', 'contabilita', 'analizza', 'lettura', 'ripasso', 'schede-comunita', 'traccia', 'glosse'];
   const re = new RegExp(`img/(${nomi.join('|')})-(?!dark-)`, 'g');
   const els = [...document.querySelectorAll('img[src], source[srcset]')].filter(e => re.test((e.getAttribute('srcset') || '') + (e.getAttribute('src') || '')) && (re.lastIndex = 0, true));
   els.forEach(e => { e.dataset.chiaro = JSON.stringify([e.getAttribute('src'), e.getAttribute('srcset')]); });

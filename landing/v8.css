@@ -20,18 +20,14 @@ kbd { font: 500 15px/1 var(--font-mono); padding: 4px 8px; border: 1px solid #b9
 /* ---------- il logo nella barra: nascosto finché il logo grande dell'apertura è sullo schermo ---------- */
 .nav__logo .lg { display: block; height: 22px; width: auto; overflow: visible; }
 .nav__logo { transition: opacity 300ms var(--ease); }
-/* chiuso in larghezza (e fuori dal giro del tab) finché il logo grande è sullo schermo: l'etichetta dell'anteprima parte dal bordo del .wrap */
+/* chiuso in larghezza (e fuori dal giro del tab) finché il logo grande è sullo schermo: il primo link parte dal bordo del .wrap */
 .nav__logo { max-width: 160px; overflow: hidden; transition: opacity 300ms var(--ease), max-width 400ms var(--ease), visibility 0s; }
 html.logo-in-apertura .nav__logo { opacity: 0; max-width: 0; visibility: hidden; pointer-events: none; transition: opacity 200ms var(--ease), max-width 400ms var(--ease), visibility 0s 400ms; }
-html.logo-in-apertura .nav__badge { margin-left: 0; }
 html.logo-in-apertura .nav__logo { margin-right: calc(-1 * var(--s-8)); }
 @media (max-width: 1279px) { html.logo-in-apertura .nav__logo { margin-right: calc(-1 * var(--s-6)); } }
 @media (max-width: 639px) { html.logo-in-apertura .nav__logo { margin-right: calc(-1 * var(--s-3)); } }
 .nav__logo { transition-property: opacity, max-width, margin-right, visibility; }
-.nav__badge { transition: margin-left 400ms var(--ease); }
 .lg .lg-sel { fill: var(--sel); } .lg .lg-ink { fill: var(--c-ink); } .lg .lg-fusto { fill: #8a8478; } .lg .lg-scan { fill: var(--c-carta); }
-.nav__badge { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; margin-left: var(--s-4); border-radius: 4px; background: var(--sel); font: 500 14px/1 var(--font-text); white-space: nowrap; flex: none; }
-@media (max-width: 1279px) { .nav__badge { display: none; } }
 
 /* ================================================================ 1. l'intro (circa 5 s)
    BRIEF-v6 § 1: la colonnina resta nitida a ogni fotogramma. Niente scale() sul logo: lo zoom lo fa v6.js cambiando il viewBox,
@@ -114,8 +110,6 @@ main > .hero.apertura .hero-text.apertura__corpo { position: relative; width: 10
 .apertura__sotto { margin: 0; max-width: 30em; font: 400 clamp(18px, 1.4vw, 20px)/1.45 var(--font-text); color: var(--c-ink); text-wrap: balance; }
 .apertura .btn-row { justify-content: center; margin-top: var(--s-2); }
 .apertura .hero__proof { margin: 0; font: 400 15px/1.4 var(--font-text); color: var(--c-grigio); }
-.apertura__stato { display: inline-block; margin-right: 6px; padding: 3px 8px; border-radius: 4px; background: var(--sel); font: 500 14px/1.2 var(--font-text); color: var(--c-ink); }
-@media (min-width: 1280px) { .apertura__stato { display: none; } }
 
 /* le funzioni (BRIEF-v7 § 2: tutte e tredici). Senza orbita stanno nello spazio sopra il logo; con l'orbita (da 1360×840)
    girano su un anello attorno al testo, a distanza costante l'una dall'altra, quindi mai sovrapposte né sopra il testo */
@@ -187,12 +181,8 @@ html.col-cursore.cursore-fuori .cursore { opacity: 0; }
 /* ================================================================ le schermate: la finestra dell'app intera, coi bordi, mai ritagliata */
 .finestra { margin: 0; border-radius: 12px; overflow: hidden; border: 1px solid var(--c-linea2); background: var(--c-carta); box-shadow: 0 44px 90px -50px rgb(43 42 40 / .65), 0 2px 8px rgb(43 42 40 / .05); }
 .finestra picture, .finestra img { display: block; width: 100%; height: auto; }
-.stato-funz { display: inline-flex; align-items: center; gap: 9px; justify-self: start; align-self: start; width: max-content; margin: 0 0 var(--s-4); padding: 7px 13px; border-radius: 99px; background: var(--c-ink); color: var(--c-carta); font: 500 15px/1 var(--font-text); }
-.stato-funz::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--sel); }
-.ground-inverse .stato-funz { background: var(--sel); color: #1f1e1c; }
-.ground-inverse .stato-funz::before { background: #1f1e1c; }
 
-/* Ricerca, Analizza, Pseudonimizza: testo da una parte, la schermata grande dall'altra (Analizza a specchio) */
+/* Le sezioni con una schermata: testo da una parte, la schermata grande dall'altra (Analizza a specchio) */
 main > section.sez-schermo > .wrap.grid.schermo__griglia { align-content: center; align-items: start; row-gap: var(--s-6); }
 .schermo__testo { grid-column: 1 / 6; display: flex; flex-direction: column; }
 .schermo__testo h2 { margin: 0 0 var(--s-4); }
@@ -204,17 +194,6 @@ main > section.sez-schermo > .wrap.grid.schermo__griglia { align-content: center
 .passi { list-style: none; counter-reset: passo; margin: var(--s-6) 0 0; padding: 0; }
 .passi li { counter-increment: passo; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: 1px solid var(--c-linea); }
 .passi li::before { content: counter(passo); font: 500 16px/1.5 var(--font-mono); color: var(--c-grigio); }
-/* Pseudonimizza, su fondo scuro: i nomi barrati e i segnaposti, grandi */
-.sez-pseudo .finestra { border-color: var(--c-linea2); }
-.segnaposti { margin-top: var(--s-6); }
-.segnaposti p { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 14px; row-gap: 6px; margin: 0; padding: 14px 0; border-top: 1px solid #3d3a35; font: 400 clamp(24px, 2.1vw, 31px)/1.15 var(--font-display); }
-.segnaposti__nome { color: var(--c-grigio); text-decoration: line-through; text-decoration-color: transparent; text-decoration-thickness: 2px; transition: text-decoration-color 500ms var(--ease) var(--d, 0ms); }
-.segnaposti__freccia { color: #8a8478; font-size: .8em; }
-.segnaposti__seg { padding: 5px 9px 6px; border-radius: 5px; background: var(--c-ink); color: var(--c-carta); font: 600 .62em/1 var(--font-text); letter-spacing: .05em; }
-html.apertura-js .segnaposti:not(.is-fatto) :is(.segnaposti__seg, .segnaposti__freccia) { opacity: 0; translate: -8px 0; }
-.segnaposti.is-fatto :is(.segnaposti__seg, .segnaposti__freccia) { transition: opacity 400ms var(--ease) var(--d, 0ms), translate 500ms var(--ease) var(--d, 0ms); }
-.segnaposti.is-fatto .segnaposti__nome { text-decoration-color: #8a8478; }
-.segnaposti p:nth-child(2) > * { --d: 260ms; }
 @media (max-width: 1023px) {
   .schermo__testo, .sez-schermo .finestra, .sez-schermo--dx .schermo__testo, .sez-schermo--dx .finestra { grid-column: 1 / -1; order: 0; }
   .zoom { display: none; }
@@ -222,34 +201,33 @@ html.apertura-js .segnaposti:not(.is-fatto) :is(.segnaposti__seg, .segnaposti__f
 @media (max-width: 639px) {
   /* al telefono la schermata a 390, intera, alta quanto serve */
   .sez-schermo .finestra { width: min(100%, 340px); justify-self: center; margin-inline: auto; border-radius: 18px; }
-  .segnaposti p { font-size: 24px; }
 }
 
-/* ================================================================ Pratiche (pinned-chapters): le schermate vere intere, mai ritagliate né ingrandite */
-#pratiche .mo-pc__step p { font-size: var(--t-body); line-height: 1.55; }
-#pratiche .mo-pc__step h3 { font: 400 26px/1.15 var(--font-display); letter-spacing: -0.01em; }
-#pratiche .mo-pc__visual--lit { padding: 0; background: var(--c-carta); aspect-ratio: auto; display: block; }
-#pratiche .mo-pc__visual img { display: block; width: 100%; height: auto; aspect-ratio: 1800 / 1125; object-fit: contain; max-height: none; }
+/* ================================================================ Lo studio nell'app (pinned-chapters): le schermate vere intere, mai ritagliate né ingrandite */
+#app .mo-pc__step p { font-size: var(--t-body); line-height: 1.55; }
+#app .mo-pc__step h3 { font: 400 26px/1.15 var(--font-display); letter-spacing: -0.01em; }
+#app .mo-pc__visual--lit { padding: 0; background: var(--c-carta); aspect-ratio: auto; display: block; }
+#app .mo-pc__visual img { display: block; width: 100%; height: auto; aspect-ratio: 1800 / 1125; object-fit: contain; max-height: none; }
 @media (min-width: 1024px) {
-  main #pratiche[data-moment].is-live > .mo-pc__grid { grid-template-columns: calc((100% - 11 * var(--gutter)) * 5 / 12 + 4 * var(--gutter)) minmax(0, 1fr); column-gap: var(--gutter); }
-  #pratiche.is-live .mo-pc__visuals { aspect-ratio: 1800 / 1125; height: auto; max-height: none; align-self: center; border-radius: 12px; overflow: hidden; border: 1px solid var(--c-linea2); box-shadow: 0 44px 90px -50px rgb(43 42 40 / .65); background: var(--c-carta); }
-  #pratiche.is-live .mo-pc__visual { transition: opacity 500ms var(--ease); transform: none; }
-  #pratiche.is-live .mo-pc__visual picture, #pratiche.is-live .mo-pc__visual img { display: block; width: 100%; height: 100%; }
-  #pratiche.is-live .mo-pc__step p { transition: grid-template-rows 500ms var(--ease), opacity 400ms var(--ease); }
-  #pratiche .mo-pc__step.is-on { border-left-color: var(--c-ink); }
+  main #app[data-moment].is-live > .mo-pc__grid { grid-template-columns: calc((100% - 11 * var(--gutter)) * 5 / 12 + 4 * var(--gutter)) minmax(0, 1fr); column-gap: var(--gutter); }
+  #app.is-live .mo-pc__visuals { aspect-ratio: 1800 / 1125; height: auto; max-height: none; align-self: center; border-radius: 12px; overflow: hidden; border: 1px solid var(--c-linea2); box-shadow: 0 44px 90px -50px rgb(43 42 40 / .65); background: var(--c-carta); }
+  #app.is-live .mo-pc__visual { transition: opacity 500ms var(--ease); transform: none; }
+  #app.is-live .mo-pc__visual picture, #app.is-live .mo-pc__visual img { display: block; width: 100%; height: 100%; }
+  #app.is-live .mo-pc__step p { transition: grid-template-rows 500ms var(--ease), opacity 400ms var(--ease); }
+  #app .mo-pc__step.is-on { border-left-color: var(--c-ink); }
 }
 /* sotto i 1024 px: una scheda che si scorre di lato, le tre schermate a 390 intere col testo sopra */
 @media (max-width: 1023px) {
-  #pratiche .mo-pc__visuals { display: none; }
-  #pratiche .mo-pc__steps { display: flex; gap: 14px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; list-style: none;
+  #app .mo-pc__visuals { display: none; }
+  #app .mo-pc__steps { display: flex; gap: 14px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; list-style: none;
     margin: var(--s-6) calc(var(--gut) * -1) 0; padding: 0 var(--gut) 4px; scroll-padding-inline: var(--gut); }
-  #pratiche .mo-pc__steps::-webkit-scrollbar { display: none; }
-  #pratiche .mo-pc__step { flex: 0 0 min(76vw, 320px); scroll-snap-align: start; display: flex; flex-direction: column; gap: var(--s-3); margin: 0; padding: 0; border: 0; }
-  #pratiche .mo-pc__step h3, #pratiche .mo-pc__step p { margin: 0; }
-  #pratiche .mo-pc__step p { min-height: 6.2em; }
-  #pratiche .mo-pc__visual--lit { margin: 0; border-radius: 18px; overflow: hidden; border: 1px solid var(--c-linea2); }
-  #pratiche .mo-pc__visual picture { display: block; }
-  #pratiche .mo-pc__visual img { aspect-ratio: 780 / 1688; }
+  #app .mo-pc__steps::-webkit-scrollbar { display: none; }
+  #app .mo-pc__step { flex: 0 0 min(76vw, 320px); scroll-snap-align: start; display: flex; flex-direction: column; gap: var(--s-3); margin: 0; padding: 0; border: 0; }
+  #app .mo-pc__step h3, #app .mo-pc__step p { margin: 0; }
+  #app .mo-pc__step p { min-height: 6.2em; }
+  #app .mo-pc__visual--lit { margin: 0; border-radius: 18px; overflow: hidden; border: 1px solid var(--c-linea2); }
+  #app .mo-pc__visual picture { display: block; }
+  #app .mo-pc__visual img { aspect-ratio: 780 / 1688; }
 }
 
 
@@ -269,9 +247,6 @@ html.apertura-js .segnaposti:not(.is-fatto) :is(.segnaposti__seg, .segnaposti__f
 .flusso__voci li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 8px; margin-top: 5px; border-radius: 3px; background: var(--sel); }
 .flusso__voci b { font-weight: 500; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; }
 .flusso__voci span { color: var(--c-ink2); font-size: 15px; white-space: nowrap; }
-/* gli atti pseudonimizzati (in arrivo): accanto a fonti e note, col bordo tratteggiato di quello che ancora non c'è */
-.flusso__voci li.is-pseudo { margin-top: 6px; flex-direction: column; gap: 2px; background: none; border: 1px dashed #8a8478; border-radius: 8px; padding: 9px 10px; }
-.flusso__voci li.is-pseudo b { white-space: normal; }
 .flusso__ia { justify-self: center; width: min(100%, 250px); aspect-ratio: 1; border-radius: 50%; display: grid; place-content: center; text-align: center; gap: 8px; background: var(--c-ink); color: var(--c-carta); border: 0; }
 .flusso__mcp { justify-self: center; font: 500 14px/1 var(--font-text); padding: 6px 10px; border: 1px solid var(--c-grigio); border-radius: 4px; color: #d9d4ca; }
 .flusso__nome { margin: 0; font: 400 34px/1.1 var(--font-display); }
@@ -307,18 +282,6 @@ html.apertura-js .segnaposti:not(.is-fatto) :is(.segnaposti__seg, .segnaposti__f
 
 /* ================================================================ Domande: tenuta come nella v5 */
 
-/* ================================================================ L'anteprima: come la pagina di accesso dell'app; l'incisione al centro e il modulo centrato sopra */
-.sez-anteprima { position: relative; isolation: isolate; overflow: hidden; }
-.sez-anteprima__fondo { object-position: 50% 50%; opacity: .42; }
-#anteprima > .wrap { justify-content: center; align-items: center; }
-.anteprima__modulo { width: min(100%, 540px); margin: 0 auto; padding: clamp(24px, 3vw, 40px); text-align: left; background: var(--c-carta2); border: 1px solid var(--c-linea); border-radius: 16px; box-shadow: 0 40px 90px -46px rgb(43 42 40 / .6); }
-.anteprima__modulo h2 { margin: 0 0 var(--s-3); font-size: clamp(32px, 3vw, 44px); }
-.anteprima__intro { margin: 0 0 var(--s-5); font-size: var(--t-body); line-height: 1.5; color: var(--c-ink); }
-.anteprima__modulo .form { grid-template-columns: minmax(0, 1fr); }
-.anteprima__modulo label { font: 500 16px/1.3 var(--font-text); color: var(--c-ink); }
-.anteprima__modulo input { font-size: 17px; min-height: 50px; background: #fff; border-color: var(--c-linea2); }
-.anteprima__modulo .btn-row .btn { width: 100%; justify-content: center; }
-.modulo-prova { margin: var(--s-3) 0 0; font: 500 15px/1.4 var(--font-text); color: var(--c-ink); }
 
 /* ================================================================ la chiusura (BRIEF-v7 § 8): l'animazione dell'intro a tutta larghezza, poi lo slogan
    lo stesso SVG dell'intro: la colonnina si costruisce, prende il marmo, escono LEX e CRAFT, l'evidenziatore si posa su CRAFT.
@@ -358,7 +321,7 @@ footer.closing .closing__cta { justify-content: flex-end; gap: var(--s-6); }
 html.apertura-js .closing__slogan { transition: opacity 700ms var(--ease), translate 700ms var(--ease); }
 .closing__cta.attesa .closing__slogan { opacity: 0; translate: 0 12px; }
 
-/* il pulsante fisso del telefono: dopo l'apertura, mai sopra l'anteprima né sopra il pulsante della chiusura */
+/* il pulsante fisso del telefono: dopo l'apertura, mai sopra il pulsante della chiusura */
 @media (max-width: 1023px) { html.senza-barra .actionbar { transform: translateY(100%); visibility: hidden; transition: transform 300ms var(--ease), visibility 0s 300ms; } }
 
 /* pressione e campi */
@@ -371,7 +334,7 @@ html:not([data-motion="off"]) :is(.tab, .nav__toggle) { transition: color 200ms 
 
 @media (prefers-reduced-motion: reduce) {
   .intro, .cursore, .passaggio, .lettura { display: none !important; }
-  .termine__data mark, .segnaposti * { transition: none !important; }
+  .termine__data mark { transition: none !important; }
 }
 
 /* i livelli di fondo (marmo, biblioteca): le immagini .layer del kit dietro la .wrap */
@@ -379,16 +342,12 @@ main > section:has(> img.layer) > .wrap { position: relative; z-index: 1; }
 /* al telefono e sul tablet: ogni sezione è alta quanto il suo contenuto, niente mezzi schermi bianchi */
 @media (max-width: 1023px) { main > section > .wrap > .flusso.fill { flex: none; } }
 
-/* precedenze: l'etichetta dello stato vince sui paragrafi della colonna di testo */
-.schermo__testo > p.stato-funz { margin: 0 0 var(--s-4); font: 500 15px/1 var(--font-text); color: var(--c-carta); }
-.ground-inverse .schermo__testo > p.stato-funz { color: #1f1e1c; }
-.flusso__voci .seg { padding: 1px 5px; border-radius: 3px; background: var(--c-ink); color: var(--c-carta); font: 600 12px/1.4 var(--font-text); letter-spacing: .05em; }
 @media (min-width: 1024px) { footer .closing__testa > .section-head { flex: 1 1 0; min-width: 0; width: auto; max-width: 780px; } }
 .apertura .hero__proof { margin: 0; font: 400 15px/1.4 var(--font-text); color: var(--c-grigio); }
 html.apertura-js .apertura:not(.is-aperta) .hero__proof { opacity: 0; }
 .apertura.is-aperta .hero__proof { transition: opacity 600ms var(--ease) 360ms; }
 
-/* le cose da fare: il calcolo dalla notifica è un dettaglio, una riga e un pezzo della scheda Compiti */
+/* un dettaglio sotto il testo: una riga e un pezzo di schermata */
 .dettaglio { margin-top: var(--s-6); padding-top: var(--s-5); border-top: 1px solid var(--c-linea); }
 .dettaglio p { margin: 0 0 var(--s-3); font-size: var(--t-body); line-height: 1.5; color: var(--c-ink2); }
 .dettaglio__img { margin: 0; border-radius: 8px; overflow: hidden; border: 1px solid var(--c-linea2); box-shadow: 0 24px 50px -30px rgb(43 42 40 / .5); }
@@ -396,57 +355,47 @@ html.apertura-js .apertura:not(.is-aperta) .hero__proof { opacity: 0; }
 
 /* via l'AI slop: niente ombre grandi e morbide sotto le finestre, niente pallino nelle etichette */
 .finestra { box-shadow: 0 1px 0 rgb(43 42 40 / .06); }
-.stato-funz::before { display: none; }
 
-/* l'anteprima: il pulsante largo quanto i campi, sullo stesso bordo */
-.anteprima__modulo .anteprima__invia { width: 100%; justify-content: center; margin-top: var(--s-2); }
-.anteprima__modulo .form__status:empty { display: none; }
 
 /* al telefono: le schermate vere a 1440 senza versione a 390 restano intere dentro una finestra che si scorre di lato;
    dalla 1.59 Attività, Ricerca, Learn e Forum hanno la loro versione da telefono (.finestra--tel), come le facsimile */
 @media (max-width: 639px) {
   .sez-schermo .finestra:not(.finestra--fax):not(.finestra--tel) { width: 100%; max-width: none; overflow-x: auto; overscroll-behavior-x: contain; border-radius: 12px; scrollbar-width: thin; }
   .sez-schermo .finestra:not(.finestra--fax):not(.finestra--tel) img { width: 760px; max-width: none; height: auto; }
-  #pratiche .mo-pc__steps { display: grid; gap: var(--s-7); overflow: visible; margin: var(--s-6) 0 0; padding: 0; scroll-snap-type: none; }
-  #pratiche .mo-pc__step { flex: none; }
-  #pratiche .mo-pc__step p { min-height: 0; }
-  #pratiche .mo-pc__visual--lit { overflow-x: auto; overscroll-behavior-x: contain; }
-  #pratiche .mo-pc__visual img { width: 760px; max-width: none; aspect-ratio: 1800 / 1125; }
+  #app .mo-pc__steps { display: grid; gap: var(--s-7); overflow: visible; margin: var(--s-6) 0 0; padding: 0; scroll-snap-type: none; }
+  #app .mo-pc__step { flex: none; }
+  #app .mo-pc__step p { min-height: 0; }
+  #app .mo-pc__visual--lit { overflow-x: auto; overscroll-behavior-x: contain; }
+  #app .mo-pc__visual img { width: 760px; max-width: none; aspect-ratio: 1800 / 1125; }
 }
 @media (min-width: 640px) and (max-width: 1023px) {
-  #pratiche .mo-pc__steps { display: grid; gap: var(--s-7); overflow: visible; margin: var(--s-6) 0 0; padding: 0; }
-  #pratiche .mo-pc__step { flex: none; }
-  #pratiche .mo-pc__visual img { aspect-ratio: 1800 / 1125; }
+  #app .mo-pc__steps { display: grid; gap: var(--s-7); overflow: visible; margin: var(--s-6) 0 0; padding: 0; }
+  #app .mo-pc__step { flex: none; }
+  #app .mo-pc__visual img { aspect-ratio: 1800 / 1125; }
 }
 @media (max-width: 1023px) {
-  main #pratiche[data-moment] > .mo-pc__grid { grid-template-columns: minmax(0, 1fr); }
-  #pratiche .mo-pc__text, #pratiche .mo-pc__steps, #pratiche .mo-pc__step, #pratiche .mo-pc__visual--lit { min-width: 0; max-width: 100%; }
+  main #app[data-moment] > .mo-pc__grid { grid-template-columns: minmax(0, 1fr); }
+  #app .mo-pc__text, #app .mo-pc__steps, #app .mo-pc__step, #app .mo-pc__visual--lit { min-width: 0; max-width: 100%; }
 }
-.anteprima__modulo .anteprima__intro { margin-bottom: var(--s-6); }
 
 /* gate v7, primo giro */
 .apertura__motto { font-size: clamp(30px, 3.7vw, 54px); }
 .apertura .hero__proof { color: var(--c-ink2); }
 main > .hero.apertura > .cerchi { top: var(--nav); height: calc(100% - var(--nav)); }
-/* l'etichetta dello stato: il testo comincia sul bordo, evidenziato come CRAFT nel logo (via la pillola col pallino) */
-.schermo__testo > p.stato-funz { padding: 3px 0; border-radius: 0; background: none; color: var(--c-ink); box-shadow: none; font: 500 15px/1.3 var(--font-text); }
-.schermo__testo > p.stato-funz { text-decoration: underline; text-decoration-color: var(--sel); text-decoration-thickness: .5em; text-underline-offset: -.32em; text-decoration-skip-ink: none; }
 /* Domande: le cinque voci stanno in una schermata; l'incisione arriva al bordo destro */
-/* Pratiche al telefono: una scheda che si scorre di lato, ogni schermata intera nella larghezza della scheda */
+/* Lo studio nell'app al telefono: una scheda che si scorre di lato, ogni schermata intera nella larghezza della scheda */
 @media (max-width: 639px) {
-  #pratiche .mo-pc__steps { display: flex; gap: 14px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
+  #app .mo-pc__steps { display: flex; gap: 14px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
     margin: var(--s-6) calc(var(--gut) * -1) 0; padding: 0 var(--gut) 4px; scroll-padding-inline: var(--gut); }
-  #pratiche .mo-pc__step { flex: 0 0 86%; scroll-snap-align: start; }
-  #pratiche .mo-pc__visual--lit { overflow: hidden; border-radius: 10px; border: 1px solid var(--c-linea2); }
-  #pratiche .mo-pc__visual img { width: 100%; max-width: 100%; }
-  #pratiche .mo-pc__step p { min-height: 8.5em; }
+  #app .mo-pc__step { flex: 0 0 86%; scroll-snap-align: start; }
+  #app .mo-pc__visual--lit { overflow: hidden; border-radius: 10px; border: 1px solid var(--c-linea2); }
+  #app .mo-pc__visual img { width: 100%; max-width: 100%; }
+  #app .mo-pc__step p { min-height: 8.5em; }
 }
 @media (max-width: 639px) { .apertura__motto { font-size: clamp(34px, 9.4vw, 40px); } }
 /* sui telefoni bassi o stretti le funzioni non stanno sopra il logo senza finire sotto la barra: lì restano solo nel resto della pagina */
 @media (max-width: 639px) and (max-height: 700px), (max-width: 359px) { .funzioni { display: none; } }
-/* l'etichetta della barra: il testo comincia sul bordo, evidenziato come CRAFT */
-.nav__badge { height: auto; padding: 2px 0; border-radius: 0; background: none; text-decoration: underline; text-decoration-color: var(--sel); text-decoration-thickness: .55em; text-underline-offset: -.36em; text-decoration-skip-ink: none; }
-@media (max-width: 639px) { #pratiche .mo-pc__steps { margin-inline: 0; padding-inline: 0; scroll-padding-inline: 0; } }
+@media (max-width: 639px) { #app .mo-pc__steps { margin-inline: 0; padding-inline: 0; scroll-padding-inline: 0; } }
 
 /* ====================================================================================================
    v8 (appunti di Luca del 17-11 sera)
@@ -481,10 +430,9 @@ html:not([data-motion="off"]) body { transition: background-color 300ms var(--ea
 :root[data-theme="dark"] .tema__luna, :root:not([data-theme="dark"]) .tema__sole { opacity: 0; rotate: -40deg; }
 .nav__actions { display: flex; align-items: center; }
 @media (max-width: 1023px) { .tema { width: 40px; height: 40px; } }
-/* nel tema scuro le incisioni (la biblioteca, la pagina di accesso) diventano gesso su lavagna */
-:root[data-theme="dark"] :is(.domande__tavola img, .sez-anteprima__fondo) { filter: invert(.9) sepia(.15); mix-blend-mode: screen; }
-:root[data-theme="dark"] .sez-anteprima__fondo { opacity: .3; }
-:root[data-theme="dark"] .finestra, :root[data-theme="dark"] #pratiche .mo-pc__visuals { border-color: #5f5a52; }
+/* nel tema scuro l'incisione della biblioteca diventa gesso su lavagna */
+:root[data-theme="dark"] .domande__tavola img { filter: invert(.9) sepia(.15); mix-blend-mode: screen; }
+:root[data-theme="dark"] .finestra, :root[data-theme="dark"] #app .mo-pc__visuals { border-color: #5f5a52; }
 :root[data-theme="dark"] .nav { --bg: #1f1e1c; }
 
 /* ---------- le sezioni: alte quanto il loro contenuto, con lo stesso respiro sopra e sotto (via gli schermi vuoti fissi) ---------- */
@@ -494,7 +442,9 @@ html main > section.section:not(.hero) > .wrap.grid { align-content: start; }
 html main > section.section:not(.hero) > .wrap > .fill { flex: none; }
 html main > section.statement#motto { padding: calc(var(--sez-y) * 1.25) 0; }
 /* la sezione delle Pratiche resta fissata mentre si scorre (pinned-chapters): il riquadro non ha più vuoti sopra e sotto */
-html main #pratiche[data-moment].is-live > .mo-pc__grid { align-content: center; }
+html main #app[data-moment].is-live > .mo-pc__grid { align-content: center; }
+/* tra 640 e 1279 px la sezione è una colonna flex e il suo .wrap cresce fino a riempirla (system.css): il riquadro fissato resta alto una finestra, lo scorrimento lo dà l'altezza della sezione */
+html main #app[data-moment].is-live > .mo-pc__grid { flex: none; }
 @media (max-width: 1023px) { :root { --sez-y: 72px; } }
 @media (max-width: 639px) { :root { --sez-y: 64px; } html main > section.statement#motto { padding: 80px 0; } }
 
@@ -512,9 +462,9 @@ main > section.marmo + section:not(.marmo), main > section:not(.marmo) + section
 }
 
 /* ---------- le schermate: torna l'ombra della v6, la finestra sta sopra la carta ---------- */
-.finestra, .grafo { box-shadow: var(--ombra); border: 1px solid var(--c-linea2); }
-@media (min-width: 1024px) { #pratiche.is-live .mo-pc__visuals { box-shadow: var(--ombra); border-color: var(--c-linea2); } }
-@media (max-width: 1023px) { #pratiche .mo-pc__visual--lit { box-shadow: 0 30px 60px -36px rgb(43 42 40 / .6); } }
+.finestra { box-shadow: var(--ombra); border: 1px solid var(--c-linea2); }
+@media (min-width: 1024px) { #app.is-live .mo-pc__visuals { box-shadow: var(--ombra); border-color: var(--c-linea2); } }
+@media (max-width: 1023px) { #app .mo-pc__visual--lit { box-shadow: 0 30px 60px -36px rgb(43 42 40 / .6); } }
 
 /* ---------- l'apertura: il blocco intero (logo, motto, testo, pulsanti) al centro ottico, un poco sopra la metà ---------- */
 main > .hero.apertura .hero-text.apertura__corpo { display: flex; flex-direction: column; justify-content: center; align-items: center; padding-bottom: 5svh; }
@@ -558,15 +508,11 @@ html.orbita-viva .funzioni li > .funz { scale: var(--k, 1); opacity: var(--o, 1)
 .filo { stroke: var(--c-ink); }
 .flusso__ia .flusso__mcp { color: var(--c-carta); border-color: color-mix(in oklab, var(--c-carta) 45%, transparent); }
 .flusso__ia .flusso__stato { color: color-mix(in oklab, var(--c-carta) 80%, var(--c-ink)); }
-.flusso__voci .seg { background: var(--c-ink); color: var(--c-carta); }
 .flusso__doc { background: var(--c-ink); color: var(--c-carta); }
 .flusso__impulso { background: var(--c-ink); }
 
 /* ---------- Domande: l'incisione stampata sul marmo, senza riquadro ---------- */
 
-/* ---------- l'anteprima: le due uscite, prima l'app da scrivania ---------- */
-.anteprima__modulo { background: var(--c-carta2); border-color: var(--c-linea); }
-.anteprima__modulo input { background: var(--c-carta); color: var(--c-ink); }
 .uscite { list-style: none; margin: 0 0 var(--s-6); padding: 0; display: grid; gap: 0; border-top: 1px solid var(--c-linea); }
 .uscite li { display: grid; grid-template-columns: 96px minmax(0, 1fr); column-gap: 14px; row-gap: 2px; padding: 12px 0; border-bottom: 1px solid var(--c-linea); }
 .uscite__quando { grid-row: span 2; align-self: start; justify-self: start; padding: 3px 0; font: 500 15px/1.3 var(--font-text); text-decoration: underline; text-decoration-color: var(--sel); text-decoration-thickness: .5em; text-underline-offset: -.32em; text-decoration-skip-ink: none; }
@@ -589,66 +535,24 @@ footer.closing .closing__cta { align-items: center; text-align: center; }
 .closing__marchio.is-on :is(.i-marmo, .i-bordo) { opacity: 1; transition: opacity 600ms var(--ease) 200ms; }
 .closing__marchio.is-on .i-luce { animation: in-luce 900ms var(--ease) 500ms both; }
 
-/* ---------- il grafo delle pratiche: una costellazione alla Obsidian, che si avvicina e si legge ---------- */
-.grafo__griglia { align-items: center; row-gap: var(--s-6); }
-.grafo__griglia .schermo__testo { grid-column: 1 / 6; }
-.grafo { grid-column: 6 / 13; position: relative; margin: 0; border-radius: 12px; overflow: hidden; background: var(--c-carta2); color: var(--c-ink); aspect-ratio: 16 / 11; }
-.grafo__barra { position: absolute; left: 0; right: 0; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 18px; font: 500 14px/1.2 var(--font-text); color: var(--c-grigio); pointer-events: none; }
-.grafo__titolo { color: var(--c-ink); font: 400 19px/1 var(--font-display); }
-.grafo__leg { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; justify-content: flex-end; }
-.grafo__leg i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: -6px; translate: 0 1px; }
-.grafo__leg .is-codice { background: none; box-shadow: inset 0 0 0 2px #a8884f; }
-.grafo__leg .is-pratica, .grafo .n.is-pratica { background: var(--c-ink); fill: var(--c-ink); }
-.grafo__leg .is-norma, .grafo .n.is-norma { background: #a8884f; fill: #a8884f; }
-.grafo__leg .is-sentenza, .grafo .n.is-sentenza { background: #5f8a72; fill: #5f8a72; }
-.grafo__leg .is-nota, .grafo .n.is-nota { background: #a39b8d; fill: #a39b8d; }
-.grafo__svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
-.grafo .l { stroke: var(--c-grigio); stroke-opacity: .35; stroke-width: 1; vector-effect: non-scaling-stroke; transition: stroke-opacity 200ms var(--ease), stroke 200ms var(--ease); }
-.grafo .n { transition: opacity 200ms var(--ease); }
-.grafo .n.is-codice { fill: var(--c-carta2); stroke: #a8884f; stroke-width: 2.2; }
-:root[data-theme="dark"] .grafo .n.is-codice { fill: #191816; stroke: #c9b48a; }
-.grafo .t { fill: var(--c-ink); font: 500 calc(11px * var(--u, 1))/1 var(--font-text); paint-order: stroke; stroke: var(--c-carta2); stroke-width: calc(3px * var(--u, 1)); stroke-linejoin: round; pointer-events: none; opacity: 0; transition: opacity 300ms var(--ease); }
-.grafo .t.is-pratica { font: 400 calc(14px * var(--u, 1))/1 var(--font-display); fill: var(--c-ink); }
-.grafo.is-vicino .t.is-pratica { opacity: 1; }
-.grafo.is-acceso .l { stroke-opacity: .12; }
-.grafo.is-acceso .l.is-on { stroke: var(--c-ink); stroke-opacity: .8; }
-.grafo.is-acceso .n:not(.is-on) { opacity: .25; }
-.grafo.is-acceso .t { opacity: 0; }
-.grafo.is-acceso .t.is-on { opacity: 1; }
-.grafo.is-vicino.is-acceso .t.is-pratica:not(.is-on) { opacity: .3; }
-.grafo__eti { position: absolute; z-index: 3; left: 0; top: 0; margin: 0; padding: 7px 11px; max-width: 280px; border-radius: 6px; background: var(--c-ink); color: var(--c-carta); font: 500 14px/1.3 var(--font-text); box-shadow: 0 12px 30px -12px rgb(0 0 0 / .6); pointer-events: none; opacity: 0; translate: -50% calc(-100% - 30px); transition: opacity 150ms var(--ease); }
-.grafo__eti small { display: block; font: italic 400 15px/1.2 var(--font-display); opacity: .75; }
-.grafo__eti.is-on { opacity: 1; }
-.grafo__aiuto { position: absolute; left: 18px; bottom: 14px; z-index: 2; margin: 0; font: 400 14px/1.2 var(--font-text); color: var(--c-grigio); pointer-events: none; }
-@media (hover: none) { .grafo__aiuto { display: none; } }
-@media (max-width: 1023px) { .grafo__griglia .schermo__testo, .grafo { grid-column: 1 / -1; } }
-@media (max-width: 639px) { .grafo { aspect-ratio: 4 / 5; } .grafo__leg { display: none; } }
 
-:root[data-theme="dark"] .grafo { background: #191816; }
-:root[data-theme="dark"] .grafo .t { stroke: #191816; }
-:root[data-theme="dark"] .grafo__leg .is-norma, :root[data-theme="dark"] .grafo .n.is-norma { background: #c9b48a; fill: #c9b48a; }
-:root[data-theme="dark"] .grafo__leg .is-sentenza, :root[data-theme="dark"] .grafo .n.is-sentenza { background: #9fb3a6; fill: #9fb3a6; }
-:root[data-theme="dark"] .grafo__leg .is-nota, :root[data-theme="dark"] .grafo .n.is-nota { background: #6f6a61; fill: #6f6a61; }
 .flusso__nodo.flusso__ia { background: var(--c-ink); color: var(--c-carta); border: 0; }
 footer.closing .closing__slogan { max-width: 32ch; margin-inline: auto; text-wrap: balance; }
-/* il pulsante del tema resta anche sul telefono e sul tablet, accanto al menu (il pulsante dell'anteprima lì è nella barra in basso) */
+/* il pulsante del tema resta anche sul telefono e sul tablet, accanto al menu (il pulsante «Scarica l’app» lì è nella barra in basso) */
 @media (max-width: 1023px) { :root:has(> body > nav.actionbar) .nav:not(.is-open) .nav__actions, .nav .nav__actions { display: flex; margin-left: auto; } .nav:not(.is-open) .nav__actions > .tema { display: inline-grid; } .nav__actions .btn { display: none; } .nav__actions + .nav__toggle { margin-left: 0; } }
 @media (max-width: 1023px) { :root:has(> body > nav.actionbar) .nav:not(.is-open) .nav__actions + .nav__toggle { margin-left: 8px; } }
 /* gate v8, primo giro */
 html.orbita-viva .funz small { color: var(--c-ink2); }
-.segnaposti__freccia { color: var(--c-grigio); }
-.grafo__griglia { align-items: start; }
 footer.closing { padding-top: var(--sez-y); }
 .sez-ia__testa .piu { max-width: 600px; }
-#pratiche .mo-pc__visuals.frame { background: none; }
+#app .mo-pc__visuals.frame { background: none; }
 @media (max-width: 1023px) {
   main > section.marmo { background-size: 1152px 768px; }
 }
 
 /* tema scuro: l'ombra è grigio chiaro, altrimenti sul fondo scuro sparisce e si perde il rilievo */
 :root[data-theme="dark"] .zoom, :root[data-theme="dark"] .dettaglio__img { box-shadow: var(--ombra); }
-:root[data-theme="dark"] .anteprima__modulo { box-shadow: var(--ombra); }
-@media (max-width: 1023px) { :root[data-theme="dark"] #pratiche .mo-pc__visual--lit { box-shadow: var(--ombra); } }
+@media (max-width: 1023px) { :root[data-theme="dark"] #app .mo-pc__visual--lit { box-shadow: var(--ombra); } }
 
 /* ================================================================ Chi siamo (chi-siamo.html): i fondatori ci mettono la faccia */
 main > #chi-siamo.section { padding-top: calc(var(--sez-y) + 24px); }
@@ -781,11 +685,9 @@ a.funz:focus-visible { outline: 2px solid var(--c-ink); outline-offset: 3px; }
 .flusso__voci li.is-norma::before { background: var(--c-norma); }
 .flusso__voci li.is-sentenza::before { background: var(--c-sentenza); }
 .flusso__voci li.is-nota::before { background: var(--c-nota); }
-.flusso__voci li.is-pseudo { padding-left: 10px; }
-.flusso__voci li.is-pseudo::before { display: none; }
 
-/* the chapter being read in «Le pratiche» in ink, and the motto's highlight in the logo's grey */
-@media (min-width: 1024px) { #pratiche .mo-pc__step.is-on { border-left-color: var(--c-ink); } }
+/* the chapter being read in «Lo studio, nell’app» in ink, and the motto's highlight in the logo's grey */
+@media (min-width: 1024px) { #app .mo-pc__step.is-on { border-left-color: var(--c-ink); } }
 #motto strong { background-image: linear-gradient(var(--sel), var(--sel)); }
 
 /* the reading column moves to the left edge, beside the headings, and selects the one it has come level with,
@@ -810,7 +712,7 @@ a.funz:focus-visible { outline: 2px solid var(--c-ink); outline-offset: 3px; }
 /* the mark in place of the word «LexCraft» in a heading: its capitals as tall as the heading's, standing on the same baseline
    (in the mark the capitals run from y -63 to 0 in a box 130.9 high, 34 of them under the baseline) */
 .lg-titolo { display: inline-block; height: calc(.66em * 130.9 / 63); width: auto; aspect-ratio: 716.3 / 130.9; vertical-align: calc(-.66em * 34 / 63); margin-left: .08em; overflow: visible; }
-/* «Perché LexCraft» keeps the mark on its line; in the narrow card of «L'anteprima» the mark goes under «L'anteprima di» */
+/* «Perché LexCraft» keeps the mark on its line */
 @media (min-width: 768px) { #perche-h { white-space: nowrap; text-wrap: nowrap; } }
 
 /* ================================================================ the column that selects (selezioni() in v8.js)
@@ -825,7 +727,7 @@ a.funz:focus-visible { outline: 2px solid var(--c-ink); outline-offset: 3px; }
 #domande .domande__foglio .faq__item--prezzo .faq__netto.sel-casa { text-decoration: none; }
 #motto p.sel-casa strong { background: none; }                       /* the drawn band takes the place of the static one */
 /* the pinned chapters clip their grid; the column rests just left of «Le pratiche…», outside it: the same clip, open by 32 px on the left only */
-@media screen { html main #pratiche[data-moment].is-live > .mo-pc__grid { overflow: visible; clip-path: inset(0 0 0 -32px); } }   /* print keeps the kit's: nothing clips */
+@media screen { html main #app[data-moment].is-live > .mo-pc__grid { overflow: visible; clip-path: inset(0 0 0 -32px); } }   /* print keeps the kit's: nothing clips */
 
 /* ================================================================ the gesture of the logo (gesto() in v8.js)
    While the column crosses CRAFT it drags a passing selection: the letters in reverse, the ink of the logo as ground and the ground
@@ -881,3 +783,7 @@ html.annota-js .nota:not(.is-fatta) :is(.nota__segno, .nota__citazione, .nota__t
 .download__apri-h { margin: var(--s-7) 0 var(--s-3); }
 .download__perche { max-width: 62ch; margin: 0 0 var(--s-5); }
 @media (max-width: 899px) { .download__colonne { grid-template-columns: 1fr; } }
+
+/* «I tuoi dati»: al posto della schermata, l'elenco di che cosa è cifrato e di come si esporta, nella colonna di destra */
+#dati .dati__voci { margin: 0; }
+@media (min-width: 1024px) { #dati .dati__voci { grid-column: 7 / 13; grid-row: 1; align-self: center; } }
