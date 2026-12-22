@@ -647,6 +647,11 @@ export function ArticleDiscussionPanel({
     return q.slice(0, maxLen) + '…';
   };
 
+  // In the app the practices are one window away: said wherever words are written for the community, always (G-850).
+  const clientWarning = inApp ? (
+    <p className="text-xs text-slate-600 dark:text-slate-300">Non scrivere nomi o fatti che facciano riconoscere un cliente.</p>
+  ) : null;
+
   // The composer, the notices and a discussion's card: the side view's and the margin's.
   const composer = (
         <form onSubmit={createThread} ref={composerRef} className="mb-4 rounded-lg border border-primary-200 dark:border-primary-900/50 bg-primary-50/50 dark:bg-primary-950/20 p-4 space-y-3">
@@ -671,6 +676,7 @@ export function ArticleDiscussionPanel({
               {draft && ' Con il passaggio partono gli estremi del testo e qualche parola prima e dopo, per ritrovarlo.'}
             </p>
           )}
+          {clientWarning}
           {inApp && writer?.glossa && <p role="alert" className="text-xs text-amber-800 dark:text-amber-300">{writer.glossa.detail}</p>}
           {sharing ? (
             <>
@@ -941,6 +947,7 @@ export function ArticleDiscussionPanel({
                     {!readOnly && replyingTo === thread.id && (
                       <>
                         {inApp && writer?.name && <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">Pubblichi come <strong className="font-semibold">{writer.name}</strong>.</p>}
+                        {clientWarning && <div className="mt-1">{clientWarning}</div>}
                         {inApp && writer?.reply && <p role="alert" className="mt-1 text-xs text-amber-800 dark:text-amber-300">{writer.reply.detail}</p>}
                         <ReplyForm onSend={replyBody => addReply(thread.id, replyBody)} />
                       </>
