@@ -14,7 +14,7 @@ beforeEach(() => {
 describe('localOnline', () => {
   it('reads the local server\'s state from /local/online', async () => {
     get.mockResolvedValue({ data: { available: true, signedIn: true, glosse: false } });
-    await expect(getOnlineState()).resolves.toEqual({ available: true, signedIn: true, glosse: false });
+    await expect(getOnlineState()).resolves.toEqual({ available: true, signedIn: true, glosse: false, publishOffered: false, publish: false });
     expect(get).toHaveBeenCalledWith('/local/online');
   });
 
