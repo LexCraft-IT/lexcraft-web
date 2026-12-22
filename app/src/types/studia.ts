@@ -1,11 +1,9 @@
 /** VisuaLex Studia: the study cards (`/api/lingo/cards`). The UI says «scheda»; the code keeps the API's names. */
 
-export type Materia =
-  | 'DIRITTO_CIVILE'
-  | 'DIRITTO_PENALE'
-  | 'DIRITTO_AMMINISTRATIVO'
-  | 'DIRITTO_PROCESSUALE_CIVILE'
-  | 'DIRITTO_PROCESSUALE_PENALE';
+import type { SubjectId } from '../constants/subjects';
+
+/** A subject's id; the list, the names and the areas are `constants/subjects.ts`. */
+export type Materia = SubjectId;
 export type StatoScheda = 'BOZZA_PERSONALE' | 'PROPOSTA_COMMUNITY' | 'VALIDATA' | 'DA_RIVEDERE' | 'ARCHIVIATA';
 export type TipoScheda = 'ISTITUTO_DEFINIZIONE' | 'DISTINZIONE_CONCETTUALE' | 'CASO_APPLICATIVO' | 'REQUISITO_FORMA_ATTO';
 

@@ -7,9 +7,10 @@ import type { Materia, Progressi, TappaIstituto } from '../../../../types/studia
 import { BookMark } from '../../../ui/BookMark';
 import { MATERIA_LABEL } from '../studiaLabels';
 import { dueLabel, instituteSessionPath, orderInstitutes } from './today';
-import { BLOCK_HEADING, FOCUS_RING, INK_BG, INK_BORDER, INK_TEXT, MUTED_TEXT, ON_INK, TILE, SUBJECT_ART, subjectHue } from './tokens';
+import { BLOCK_HEADING, FOCUS_RING, INK_BG, INK_BORDER, INK_TEXT, MUTED_TEXT, ON_INK, TILE, subjectHue } from './tokens';
 import type { PercorsoState } from './usePercorso';
-import { Illustration } from '../../../ui/Illustration';
+import { CORE_SUBJECTS } from '../../../../constants/subjects';
+import { SubjectEmblem } from './SubjectEmblem';
 import { CourseTrail } from '../corsi/CourseTrail';
 import { LESSON_MIN_CARDS, lessonPath } from '../lezione/lessonPaths';
 
@@ -78,7 +79,7 @@ function Unit({ materia, stops, counts, here }: { materia: Materia; stops: Tappa
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-5 sm:py-4 dark:border-slate-800">
         <div className="flex min-w-0 items-center gap-3">
         {/* LC35: the subject's emblem, an engraving; its colour stays on the dot by the name. */}
-        <Illustration name={SUBJECT_ART[materia]} className="h-9 w-9 sm:h-12 sm:w-12" />
+        <SubjectEmblem materia={materia} className="h-9 w-9 sm:h-12 sm:w-12" />
         <div className="min-w-0">
           <h3 id={headingId} className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-slate-50">
             <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: subjectHue(materia) }} />
@@ -235,7 +236,8 @@ export function LearnPath({ percorso, materie, onRetry, onOpenCommunity }: Learn
     .sort((a, b) => b.stops.reduce((s, x) => s + x.dovute, 0) - a.stops.reduce((s, x) => s + x.dovute, 0));
   // A subject has cards when the road or the day's counts say so (a subject's cards may have no institute row yet).
   const withCards = (materia: Materia) => subjects.includes(materia) || (materie ?? []).some((m) => m.materia === materia && m.nuove + m.apprendimento + m.consolidate > 0);
-  const without = (Object.keys(MATERIA_LABEL) as Materia[]).filter((materia) => !withCards(materia));
+  // The bar exam's five only: a line naming every branch of law would say nothing.
+  const without = CORE_SUBJECTS.filter((materia) => !withCards(materia));
   // «Sei qui»: the first stop with cards due across the road; with none due, the first with new cards (where to begin);
   // with neither, none.
   const firstWith = (test: (stop: TappaIstituto) => boolean) => {

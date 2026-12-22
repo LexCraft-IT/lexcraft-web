@@ -18,6 +18,8 @@ import { LevelBar } from './LevelBar';
 import { rememberedMateria, rememberMateria } from './rememberedSubject';
 import { StreakBadge } from './StreakBadge';
 import { SubjectChips } from './SubjectChips';
+import { CORE_SUBJECTS, SUBJECT_IDS } from '../../../../constants/subjects';
+import { shownSubjects } from './today';
 import { SUBJECT_CARD_HEIGHT, SubjectProgress } from './SubjectProgress';
 import { BLOCK_HEADING, MUTED_TEXT, TILE, subjectHue } from './tokens';
 import { useProgress } from './useProgress';
@@ -93,7 +95,7 @@ function SummarySkeleton() {
  * here reads it, U1), and «Per materia» a grid of cards of at least 20rem (U1). The same read as «Oggi» (`useProgress`
  * over `GET /lingo/srs/progressi`): the whole day's for the summary and the subjects, and, while a subject is chosen,
  * that subject's for the trend, the states and the coming days — the summary stays the whole day's (the streak and the
- * goal are), and the subjects list all five. The subject is the one «Oggi» remembers. While the first read travels
+ * goal are), and the subjects list the five of the bar exam and any other with cards. The subject is the one «Oggi» remembers. While the first read travels
  * every block holds its final size; a failed read says so with «Riprova» and keeps what was on screen; a new read of
  * the same subject leaves the last answer on screen, dimmed. The level is the summary's (G1c), the whole day's.
  */
@@ -119,6 +121,11 @@ export function ProgressPage() {
     day.reload();
     narrowed.reload();
   };
+
+  // The day's subjects once read; before, the bar exam's and the one remembered.
+  const chips = day.data
+    ? shownSubjects(day.data.materie, materia).map((row) => row.materia)
+    : SUBJECT_IDS.filter((id) => CORE_SUBJECTS.includes(id) || id === materia);
 
   const dayBusy = day.status === 'loading';
   const scopeBusy = scope.status === 'loading';
@@ -158,7 +165,7 @@ export function ProgressPage() {
           </section>
 
           <div className="grid gap-2">
-            <SubjectChips selected={materia} onSelect={choose} />
+            <SubjectChips subjects={chips} selected={materia} onSelect={choose} />
             {materia && <p className={cn('max-w-prose text-sm', MUTED_TEXT)}>Andamento, schede per stato e prossimi giorni: solo {MATERIA_LABEL[materia]}.</p>}
           </div>
 

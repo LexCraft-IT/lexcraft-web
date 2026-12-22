@@ -27,7 +27,7 @@ import { Input } from '../../ui/Input';
 import { Textarea } from '../../ui/Textarea';
 import { FIELD_CONTROL } from '../../ui/controlStyles';
 import { FIELD_TEXT } from '../../../constants/interactions';
-import { MATERIA_LABEL } from '../studia/studiaLabels';
+import { SubjectOptions } from '../studia/SubjectOptions';
 import { FILTER_CHIP_ROW, FilterChip } from '../../ui/FilterChip';
 import { DEFAULT_PASSAGE_LABEL, PASSAGE_LABELS, PASSAGE_LABEL_NAME, SHARE_LINE_MAX } from '../../../utils/passageLabels';
 import { PassageLabelPill } from './PassageLabelPill';
@@ -548,7 +548,7 @@ export function ArticleDiscussionPanel({
             onChange={event => setMateria(event.target.value as Materia | '')}
           >
             <option value="">Materia (facoltativa)</option>
-            {(Object.keys(MATERIA_LABEL) as Materia[]).map(key => <option key={key} value={key}>{MATERIA_LABEL[key]}</option>)}
+            <SubjectOptions />
           </Select>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="quiet" onClick={cancelComposer}>
