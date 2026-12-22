@@ -17,6 +17,7 @@ import { PageFrame } from '../../layout/PageFrame';
 import { accountService } from '../../../services/accountService';
 import { ConnectedAppsSection } from '../../../features/connections/ConnectedAppsSection';
 import { LocalAiAppsSection } from '../../../features/localAiApps/LocalAiAppsSection';
+import { CalculatorsSection } from '../../../features/calculators/CalculatorsSection';
 import { MerltDataSection } from '../../../features/merlt/privacy/MerltDataSection';
 import { isMerltEnabled } from '../../../features/merlt/featureFlag';
 import { useConsentIfProvided } from '../../../features/merlt/consent/useConsent';
@@ -365,6 +366,7 @@ export function SettingsPage() {
             { id: 'sessioni', name: 'Dispositivi e sessioni', shown: !inDesktopApp },
             { id: 'app-collegate', name: 'Applicazioni collegate' },
             { id: 'app-ai-locali', name: 'App AI collegate', shown: inDesktopApp },
+            { id: 'calcolatori', name: 'Calcolatori per la tua IA', shown: inDesktopApp },
             { id: 'dati', name: 'Dati e privacy' },
             { id: 'merlt', name: 'Dati MERL-T', shown: merltShown },
             { id: 'sviluppo', name: 'Sviluppo', shown: canUseDevMode },
@@ -511,6 +513,7 @@ export function SettingsPage() {
 
                 {/* The desktop app's only: the web never has it (the local server answers there, 404 online). */}
                 {inDesktopApp && <Part id="app-ai-locali"><LocalAiAppsSection /></Part>}
+                {inDesktopApp && <Part id="calcolatori"><CalculatorsSection /></Part>}
 
                 <Part id="dati">
                 <div>

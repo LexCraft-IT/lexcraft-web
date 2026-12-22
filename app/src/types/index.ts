@@ -197,7 +197,7 @@ export interface ArticleTreeResponse {
 
 /** A part of the Impostazioni page, its anchor (`/impostazioni#colori`): the reader's gear opens «Significato dei colori». */
 export type SettingsSection = 'aspetto' | 'colori' | 'norme-rapide' | 'alias' | 'scorciatoie' | 'aiuto' | 'sviluppo'
-    | 'amministrazione' | 'dati' | 'merlt' | 'app-collegate' | 'app-ai-locali' | 'sessioni' | 'segnala' | 'informazioni'
+    | 'amministrazione' | 'dati' | 'merlt' | 'app-collegate' | 'app-ai-locali' | 'calcolatori' | 'sessioni' | 'segnala' | 'informazioni'
     | 'work-regole' | 'work-festivita' | 'work-liste' | 'work-modelli' | 'work-modelli-documento' | 'work-studio' | 'work-excel';
 
 export interface AppSettings {

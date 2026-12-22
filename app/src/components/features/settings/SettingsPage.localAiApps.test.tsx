@@ -16,6 +16,11 @@ vi.mock('../../../services/localMcp', async (importOriginal) => ({
   listMcpConnections: () => Promise.resolve({ available: true, connections: [], pending: [] }),
 }));
 
+vi.mock('../../../services/localCalculators', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../services/localCalculators')>()),
+  readCalculators: () => Promise.resolve(null),
+}));
+
 import { SettingsPage } from './SettingsPage';
 import { workStore } from '../work/workStore';
 import { resetNotifications } from '../../ui/notifications/notifications';
@@ -41,6 +46,7 @@ describe('Impostazioni — «App AI collegate» (the desktop app only)', () => {
     await screen.findByRole('heading', { name: 'Tema' });
     expect(within(screen.getByRole('navigation', { name: 'Parti delle impostazioni' })).queryByRole('link', { name: 'App AI collegate' })).toBeNull();
     expect(document.getElementById('app-ai-locali')).toBeNull();
+    expect(document.getElementById('calcolatori')).toBeNull();
     expect(screen.queryByRole('heading', { name: 'App AI collegate' })).toBeNull();
   });
 
@@ -51,6 +57,8 @@ describe('Impostazioni — «App AI collegate» (the desktop app only)', () => {
     expect(link).toHaveAttribute('href', '#app-ai-locali');
     expect(await screen.findByRole('heading', { name: 'App AI collegate' })).toBeInTheDocument();
     expect(document.getElementById('app-ai-locali')).not.toBeNull();
+    expect(within(screen.getByRole('navigation', { name: 'Parti delle impostazioni' })).getByRole('link', { name: 'Calcolatori per la tua IA' })).toHaveAttribute('href', '#calcolatori');
+    expect(await screen.findByRole('heading', { name: 'Calcolatori per la tua IA' })).toBeInTheDocument();
   });
 });
 
