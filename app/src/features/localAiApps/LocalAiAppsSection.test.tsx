@@ -30,14 +30,14 @@ afterEach(() => {
 });
 
 describe('LocalAiAppsSection', () => {
-  it('says what connecting means, and offers the three apps and the two accesses with the defaults', async () => {
+  it('says what connecting means, and offers the apps and the two accesses with the defaults', async () => {
     render(<LocalAiAppsSection />);
     expect(await screen.findByRole('heading', { name: 'App AI collegate' })).toBeInTheDocument();
-    expect(screen.getByText(/Collega la tua app AI al tuo Work: potrà fare quello che fai tu dall’app\./)).toHaveTextContent(
-      'Quello che legge viene inviato al servizio dell’app AI che usi (per Claude, Anthropic), non passa per LexCraft. Le eliminazioni e le modifiche alle regole dei termini te le chiederà una per una.',
+    expect(screen.getByText(/Collega la tua IA: potrà fare quello che fai tu dall’app/)).toHaveTextContent(
+      'le pratiche e Work, norme e sentenze, i dossier di studio e le note. Quello che legge viene inviato al servizio dell’IA che usi (per Claude, Anthropic), non passa per LexCraft. Le eliminazioni e le modifiche alle regole dei termini te le chiederà una per una.',
     );
     const app = screen.getByRole('combobox', { name: 'App' });
-    expect(within(app).getAllByRole('option').map((option) => option.textContent)).toEqual(['Claude (app da scrivania)', 'Claude Code', 'Un’altra app AI']);
+    expect(within(app).getAllByRole('option').map((option) => option.textContent)).toContain('Un’altra app AI');
     const access = screen.getByRole('combobox', { name: 'Accesso' });
     expect(within(access).getAllByRole('option').map((option) => option.textContent)).toEqual(['Leggere e modificare', 'Solo leggere']);
     expect(access).toHaveValue('full');
@@ -65,6 +65,17 @@ describe('LocalAiAppsSection', () => {
     expect(screen.queryByRole('button', { name: /Collega/ })).toBeNull();
     expect(screen.queryByRole('combobox')).toBeNull();
     expect(screen.queryByText(/Collega la tua app AI/)).toBeNull();
+  });
+
+  it('offers every AI application the app configures, and posts the one chosen (T214)', async () => {
+    render(<LocalAiAppsSection />);
+    await settle();
+    const options = within(screen.getByRole('combobox', { name: 'App' })).getAllByRole('option').map((option) => option.textContent);
+    expect(options).toEqual(['Claude (app da scrivania)', 'Claude Code', 'Cursor', 'VS Code (Copilot)', 'Windsurf', 'Codex', 'Gemini CLI', 'LM Studio', 'Un’altra app AI']);
+    fireEvent.change(screen.getByRole('combobox', { name: 'App' }), { target: { value: 'vscode' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Collega…' }));
+    await settle();
+    expect(connect).toHaveBeenCalledWith('vscode', 'full');
   });
 
   it('«Collega…» posts the chosen app and access, then waits for the dialog and polls every 2 s until the app is connected', async () => {

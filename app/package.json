@@ -41,7 +41,6 @@
     "date-fns": "^4.1.0",
     "diff": "^8.0.4",
     "dompurify": "^3.5.1",
-    "driver.js": "^1.4.0",
     "framer-motion": "^12.23.24",
     "immer": "^10.1.1",
     "jspdf": "^4.2.1",
@@ -76,7 +75,7 @@
     "tailwindcss": "^4.1.17",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.46.3",
-    "vite": "^7.3.6",
+    "vite": "^7.3.8",
     "vitest": "^4.1.12"
   }
 }

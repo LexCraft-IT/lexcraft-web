@@ -45,11 +45,19 @@ describe('ConnectedAppsSection', () => {
     listConnectedApps.mockResolvedValue([{ ...APP, kind: 'mcp' as const }, desktop]);
     render(<ConnectedAppsSection />);
     const [mcp, computer] = await screen.findAllByRole('listitem');
-    expect(within(mcp).getByText('App AI collegata (MCP)')).toBeInTheDocument();
+    expect(within(mcp).getByText('App AI collegata')).toBeInTheDocument();
     expect(within(mcp).getByRole('switch')).toBeInTheDocument();
     expect(within(computer).getByText('App LexCraft sul computer')).toBeInTheDocument();
     expect(within(computer).queryByRole('switch')).toBeNull();
     expect(within(computer).getByRole('button', { name: 'Revoca LexCraft — MacBook (macOS 27.2)' })).toBeInTheDocument();
+  });
+
+  it('names the host that publishes an application known by the address of its document', async () => {
+    listConnectedApps.mockResolvedValue([{ ...APP, kind: 'mcp' as const, idHost: 'client.example' }, { ...APP, id: 'grant-3', kind: 'mcp' as const, idHost: null }]);
+    render(<ConnectedAppsSection />);
+    const [published, registered] = await screen.findAllByRole('listitem');
+    expect(within(published).getByText(/documento pubblicato da/i)).toHaveTextContent('client.example');
+    expect(within(registered).queryByText(/documento pubblicato da/i)).toBeNull();
   });
 
   it('says when there is none', async () => {

@@ -1,5 +1,5 @@
 /**
- * The AI applications the «Collega un'app AI» page explains, and how each one connects to LexCraft (web), the
+ * The AI applications the «Collega la tua IA» page explains, and how each one connects to LexCraft (web), the
  * online MCP server (T170; LexCraft (app), the desktop app's, writes its own configuration). Which clients are here, and what each can do, is the survey of 13 October 2026: each
  * client checked against our authorization server (dynamic registration, PKCE, the `resource`
  * parameter, the redirect URIs it registers) and the elicitation the deletion confirmation needs.
@@ -130,7 +130,7 @@ export function aiClients(mcpUrl: string): AiClient[] {
       confirmsDeletions: 'depends',
       steps: [
         {
-          text: 'Se un’app accetta solo server MCP avviati da un comando, aggiungi LexCraft alla sua configurazione così (serve Node.js):',
+          text: 'Se un’app accetta solo collegamenti avviati da un comando, aggiungi LexCraft alla sua configurazione così (serve Node.js):',
           code: json({ mcpServers: { [SERVER_NAME]: { command: 'npx', args: ['-y', 'mcp-remote', mcpUrl] } } }),
           block: true,
           codeLabel: 'la configurazione con mcp-remote',

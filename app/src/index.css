@@ -194,17 +194,32 @@
      in, 1600 px; `max-w-frame-full`: the same in full screen and on a `full` page, 2400 px (`components/layout/frame.ts`).
      `max-w-measure`: a long text's column, 70 characters of its own font. `max-w-reading`: the column of a source's
      text (an article, a decision), 560 px (R1, G-808: about 64 characters of EB Garamond at 20 px to a line, where
-     70 characters of its font gave 75); `.vlx-art` reads it, and the signs' container query writes its number
+     70 characters of its font gave 75) — and with room, up to the wide measure below (T213); `.vlx-art` reads it, and the signs' container query writes its number
      (`theme.test.ts` keeps the two equal). */
   /* LC21: the prototype's sheet (12 November), 1056 px of content: a working page reads as a page, not a dashboard. */
   --container-frame: 66rem;
   --container-frame-full: 150rem;
   --container-measure: 70ch;
   --container-reading: 35rem;
+  /* The wide measure (T213): a source's text with nothing beside it — «A margine» closed, a measure of an authority, the
+     recitals — as wide as its header, at most 736 px. Measured on the page (21/12) at 20 px of EB Garamond, the
+     reading type: 93 to 100 characters a line in a Cassazione's, a Corte UE's and a Garante's text (71 to 84 at 560
+     px), about the most a line holds and is still read in one sweep. Under 51rem, the `vlx-frame` query of the signs
+     beside the text, so a reader as wide as the measure keeps its signs at the block's end. `max-w-reading-wide`. */
+  --container-reading-wide: 46rem;
   /* `beside:`, 1100 px (R4, G-811; G-740): from here «A margine» stands beside a source's text and the reading bar's
      tools say their word; below it the voices go under the text, closed. `MARGIN_BESIDE_QUERY` is the same number
      for the scripts (`theme.test.ts` keeps the two equal). */
   --breakpoint-beside: 68.75rem;
+}
+
+/* The reading measure is a length: where a rule computes it from a container's width (`cqi`), the element that declares
+   it resolves it, and the text inherits the number (T213, «A margine» beside the text). Its value is the theme's
+   (`:root`); the initial value must not depend on a font, so it is 35rem written in px (a rem drops the whole rule). */
+@property --container-reading {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 560px;
 }
 
 /* `dur` of `lib/motion.ts`, for CSS (LC98): `duration-(--dur-pop)`, `var(--dur-press)`. Out of `@theme`, which would
@@ -2078,12 +2093,24 @@
 }
 
 /* «A margine» closed (the bar's switch, ⌘.): the text widens into the room the margin left, the notice, the rubric and
-   the commi together, the commi's numbers still in the left margin. At most 40rem, about 78 characters of the text's
-   type a line (560 px hold about 68): no very long lines on a very wide screen (Guglielmo, 17/12: «estendi il testo
-   dell'articolo sullo spazio guadagnato»). The margin open again, the measure is 35rem again. An article's page and a
-   table's window (`ArticleTabContent`); a decision's, only where its margin stood beside the text (`scrivania.css`). */
+   the commi together, the commi's numbers still in the left margin, to the wide measure (`--container-reading-wide`,
+   about 95 characters a line): no very long lines on a very wide screen (Guglielmo, 17/12: «estendi il testo
+   dell'articolo sullo spazio guadagnato»; 21/12, T213: the whole width the header has). The margin open again, the
+   measure is the column's beside it (below: 35rem, more where there is room). An article's page and a table's window (`ArticleTabContent`); a decision's, only where its
+   margin stood beside the text (`scrivania.css`). */
 [data-reading-page][data-margin-closed] {
-  --container-reading: 40rem;
+  --container-reading: var(--container-reading-wide);
+}
+/* «A margine» open beside the text (T213; Alfred, 21/12: at 1920 px 650 px stood empty between the text at 35rem and
+   the margin): the column takes the room up to the margin, 17rem and its 2.75rem of gap, to the wide measure at most
+   (past it the margin takes what is left, G-841: the grid is `ArticleTabContent`'s), never under 35rem — where the page has less room than that, the column and the text are as before. The measure is
+   the column's: computed on the column, in the page's width (`cqi`), and inherited as a length (`@property`), not
+   resolved again where the text reads it, inside `.vlx-frame`'s own container. */
+[data-reading-page][data-margin-beside] {
+  container: reading-page / inline-size;
+}
+[data-reading-page][data-margin-beside] > [data-reading-column] {
+  --container-reading: max(35rem, min(var(--container-reading-wide), 100cqi - 17rem - 2.75rem));
 }
 /* The notice, the frontispiece and the rest of the column at the same measure as the text, not to the page's edge. */
 [data-reading-page][data-margin-closed] > [data-reading-column] {

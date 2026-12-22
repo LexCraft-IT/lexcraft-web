@@ -741,6 +741,23 @@ describe('DecisionReadingSurface — «A margine» closed and opened (Guglielmo,
     await waitFor(() => expect(column(container)).toBeVisible());
   });
 
+  it('«Crea scheda» opens a new card with the words and this decision (T212)', async () => {
+    const { container } = surface();
+    await selectText(container, 3, 10);
+    fireEvent.click(await screen.findByRole('button', { name: 'Crea scheda' }));
+    expect(await screen.findByRole('dialog', { name: 'Nuova scheda' })).toBeInTheDocument();
+    expect((screen.getByLabelText('Risposta') as HTMLTextAreaElement).value).not.toBe('');
+    expect(screen.getByRole('button', { name: /^Togli la sentenza (Cass\.|Corte|Cons\.|TAR|Trib\.)/ })).toBeInTheDocument();
+  });
+
+  it('«Condividi il passaggio» opens the short composer of the glosses, in their column (T212)', async () => {
+    const { container } = surface();
+    await selectText(container, 3, 10);
+    fireEvent.click(await screen.findByRole('button', { name: 'Condividi il passaggio' }));
+    await waitFor(() => expect(column(container)).toBeVisible());
+    expect(await screen.findByRole('group', { name: 'Che cos’è questo passaggio' })).toBeInTheDocument();
+  });
+
   it('closed with ⌘. while the focus is inside, the focus goes to its switch', () => {
     wideness.value = true;
     const { container } = surface();

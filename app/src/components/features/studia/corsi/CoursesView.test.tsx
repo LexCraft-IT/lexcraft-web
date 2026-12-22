@@ -132,15 +132,15 @@ describe('«Percorsi», the list', () => {
     const note = await screen.findByRole('note');
     expect(note).toHaveTextContent('La tua app collegata non ha il permesso di creare percorsi di studio');
     expect(note).toHaveTextContent('un collegamento fatto prima che esistessero i percorsi non lo comprende');
-    expect(within(note).getByRole('link', { name: 'Collega un’app AI' })).toHaveAttribute('href', '/collega-app');
+    expect(within(note).getByRole('link', { name: 'Collega la tua IA' })).toHaveAttribute('href', '/collega-app');
   });
 
-  it('with no app connected, points to «Collega un\'app AI»', async () => {
+  it('with no app connected, points to «Collega la tua IA»', async () => {
     list.mockResolvedValue([]);
     apps.mockResolvedValue([]);
     renderView();
     expect(await screen.findByText('Non hai ancora collegato un’app AI a LexCraft.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Collega un’app AI' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Collega la tua IA' })).toBeInTheDocument();
   });
 
   it('says it is loading, then a failure in words with «Riprova», offline apart', async () => {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { cn } from '../../../lib/utils';
 import { FOCUS_RING, TOUCH_TARGET_RESPONSIVE } from '../../../constants/interactions';
@@ -52,7 +52,8 @@ export function VolumeChapter({ volume, sezione }: { volume: number; sezione: nu
 
   // Arrival: the passage chosen, else the section of the address, else the chapter's title with the page at its top
   // (coming from «Successivo» at a chapter's foot, the page would otherwise stay down there).
-  useEffect(() => {
+  // In the layout phase: the chapter comes outside any event, and is never on screen a moment before its focus.
+  useLayoutEffect(() => {
     if (!chapter) return;
     const passage = chosen ? passageRefs.current.get(chosen) : undefined;
     const section = sezione !== chapter.sezioni[0]?.id ? sectionRefs.current.get(sezione) : undefined;

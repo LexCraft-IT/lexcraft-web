@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAppStore } from '../../../store/useAppStore';
 import { parseDecisionPath } from '../../../utils/decisionLinks';
+import { requestGlossa } from '../../../utils/pendingGlossa';
 
 /** `/sentenze/…` redirects to the search space and queues the decision, which opens in a practice (design
  *  2026-10-05 §3): the address stays the contract LibreLex and the Massimario's links build.
@@ -15,7 +16,11 @@ export function DecisionAddress() {
   const pushError = useAppStore((s) => s.pushSyncError);
   const parsed = params.corte ? parseDecisionPath(params, search) : null;
   useEffect(() => {
-    if (parsed?.ok) requestOpenDecision(parsed.reference);
+    if (parsed?.ok) {
+      // A glossa named by the address (the Forum's «Passaggi delle sentenze», T212): the reader opens it on its words.
+      requestGlossa(search.get('glossa'));
+      requestOpenDecision(parsed.reference);
+    }
     else {
       // the app's transient error toast (SyncErrorToast, mounted for the whole layout)
       if (parsed) pushError(`L'indirizzo non indica una sentenza leggibile: ${Object.values(parsed.errors).map((r) => r.charAt(0).toLowerCase() + r.slice(1)).join('; ')}.`);

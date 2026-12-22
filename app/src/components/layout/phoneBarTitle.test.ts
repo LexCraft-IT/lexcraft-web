@@ -21,7 +21,7 @@ describe('phoneBarTitle', () => {
     ['/history', 'Cronologia'],
     ['/documents/analizza', 'Analizza documento'],
     ['/documents', 'Documenti'],
-    ['/collega-app', 'Collega un’app AI'],
+    ['/collega-app', 'Collega la tua IA'],
     ['/labs', 'Assistente'],
     ['/labs/grafo', 'Grafo'],
   ])('names %s as the menu does: %s', (path, title) => {

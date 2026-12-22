@@ -1,7 +1,7 @@
 /**
  * The sign-in form, the «Accedi» tab of `AuthPage` (spec 2026-10-18-redesign-inchiostro §5.3.4).
  */
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { useAuth } from '../../hooks/useAuth';
 import { Link, useLocation } from 'react-router-dom';
 import { getErrorMessage } from '../../utils/errors';
@@ -45,8 +45,10 @@ export function LoginForm({ auth, onBusy, onSignedIn, onSwitch }: LoginFormProps
   const passwordRef = useRef<HTMLInputElement>(null);
   const pendingFocus = useRef<HTMLInputElement | null>(null);
 
-  // A field the error points at while the request still disabled it takes the focus once enabled.
-  useEffect(() => {
+  // A field the error points at while the request still disabled it takes the focus once enabled. In the layout
+  // phase, as in `RegisterForm`: the refusal comes outside any event, and a passive effect would leave the focus on the
+  // body for a moment after the error is on screen.
+  useLayoutEffect(() => {
     if (pendingFocus.current && !pendingFocus.current.disabled) {
       pendingFocus.current.focus();
       pendingFocus.current = null;

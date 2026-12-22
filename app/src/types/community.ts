@@ -3,7 +3,7 @@
  * every discussion (`GET /article-discussions/feed`) and one discussion with its replies (`GET /article-discussions/:id`).
  * The server calls a discussion a «glossa»; the page says «discussione».
  */
-import type { ThreadPassage } from './index';
+import type { PassageLabel, ThreadPassage } from './index';
 import type { Materia } from './studia';
 
 /** An author; `id` null for a deleted account (username «utente cancellato») or an emptied item (username ''). */
@@ -35,7 +35,9 @@ export interface CommunityFeedItem {
   articleUrn: string | null;
   target: CommunityTarget;
   decisionLabel: string | null;
-  passage: { quote: string | null; withheld: boolean } | null;
+  passage: { quote: string | null; start?: number | null; withheld: boolean } | null;
+  /** A decision's shared passage: the author's label (T212). */
+  passageLabel?: PassageLabel | null;
   user: CommunityAuthor;
   materia: Materia | null;
   voteCount: number;
@@ -90,6 +92,7 @@ export interface CommunityThread {
   passage: ThreadPassage | null;
   passageWithheld: boolean;
   passageReleased: boolean;
+  passageLabel?: PassageLabel | null;
   articleUrn: string | null;
   textHash: string | null;
   user: CommunityAuthor;

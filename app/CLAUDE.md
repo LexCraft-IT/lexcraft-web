@@ -43,12 +43,12 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   an error to show, never a sign-out. The API stays on the page's own origin (`/api`).
 
 - `App.tsx` — routing. **Pages loaded with their route** (P1): Dossier, the Forum and its Community, Opus (its frame
-  and views in one fetch), «Analizza documento», the Cronologia, «Crediti» and «Collega un'app AI» are `lazy` routes,
+  and views in one fetch), «Analizza documento», the Cronologia, «Crediti» and «Collega la tua IA» are `lazy` routes,
   as Gymnasium's, Academia's and the admin's were. Their modules are listed once in `pageCode.ts` (`PAGE_CODE`), which the routes,
   the sidebar's entries (`preparePage`, as an entry is pointed at, touched or focused), the section switcher
   (`SECTION_HOME_CODE`) and `main.tsx` (the address opened, fetched beside the sign-in check) share;
   `pageCode.test.ts` refuses a static import of any of these pages by any path, and of a folder index that would
-  re-export one (the connections' was removed: «Collega un'app AI» was in it). Ricerca, the sign-in page, a
+  re-export one (the connections' was removed: «Collega la tua IA» was in it). Ricerca, the sign-in page, a
   decision's address (`DecisionAddress`), `/connect` and «Pagina non trovata» stay in the first chunk. An address
   opened directly fetches its lazy
   page's code beside the first chunk, not after it: the build (`routePreload` in `vite.config.ts`, over
@@ -271,8 +271,8 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   due and check cards offered as one count. `corsi.guard.test.ts` keeps the folder's
   targets at 44 px and its text at 11 px or more,
   `/history`, `/forum` («Dossier pubblici»; `/environments`, the page «Ambienti» was, redirects there keeping an old
-  share link's `?import=`), `/forum/community` and `/forum/community/:threadId` («Community», `ForumCommunityPage`: the
-  discussions of the community and one of them open, see `features/bulletin/` below), `/documents`, `/collega-app` («Collega un'app AI»,
+  share link's `?import=`), `/forum/community`, `/forum/community/passaggi` (T212) and `/forum/community/:threadId` («Community», `ForumCommunityPage`: the
+  discussions of the community and one of them open, see `features/bulletin/` below), `/documents`, `/collega-app` («Collega la tua IA»,
   `features/connections/ConnectAiAppPage`: the MCP address from `GET /api/oauth/connection` with
   «Copia», one card per client that connects today — `aiClients.ts`, the survey of 13 Oct 2026, with
   the clients our server refuses listed apart and why —, the personal-data notice (what a connected app reads: dossier
@@ -357,7 +357,10 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   400 `username_taken`, which puts the focus on that field. Confirming signs in (the server sets the cookie, unless an
   administrator must approve); a reset opens no session and ends every other.
   Also outside the layout: `/crediti` (public, below), `/connect` (the consent page an MCP client's
-  authorization request lands on: signed in, the user approves or refuses) and
+  authorization request lands on: signed in, the user approves or refuses; for an application known by the
+  address of its metadata document, CIMD, the page names the host that publishes the document, `client.idHost`,
+  and says so in the «non verificata» notice, adding when `client.loopbackRedirect` (the request goes back to this
+  computer) that the access goes to a program on this computer; «App collegate» names that host too) and
   `/admin/*` (admins only).
 - **The credits** (C1, 19 Oct 2026): `data/credits.ts` is the one source of truth for a source's
   licence, its conditions and its line of attribution — one typed entry per source (`id`, `group`,
@@ -366,8 +369,7 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   attribution by hand**: a new one reads its entry. Those that predate the file still do, until C2 and
   after move them to it: the Corte costituzionale's PDF (`decisionPdf.ts`: `LICENCE_URIS`, `licenceLine`,
   the footer's «Fonte: … · licenza …»), `DecisionView`'s footer, `EuCaseLawBlock`'s «Fonte: EUR-Lex / …»,
-  `CitationPreviewPopup`'s «Fonte: Normattiva», `RassegnaPassage`'s Massimario line and
-  `DOCTRINE_ATTRIBUTION` (`utils/doctrineLabel.ts`, Brocardi, which has no entry); and, once the maxims are
+  `CitationPreviewPopup`'s «Fonte: Normattiva», `RassegnaPassage`'s Massimario line; and, once the maxims are
   shown, the line under them. The `attribution` lines are legal text the owners approved, copied verbatim
   (`credits.test.ts` holds each; never restyle one, as for root rule 23); `uses` and `terms` come only
   from the conditions read on each source's page and the owners' table, and a source enters only once
@@ -577,7 +579,7 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   a toggle named «Tutto schermo» in both states, `aria-pressed`, `aria-keyshortcuts`, its `title` «Tutto schermo
   (⌘⇧F)» / «Esci dal tutto schermo (⌘⇧F)» («Ctrl+⇧F» outside a Mac); its hover scale is still under
   reduced motion. **A page declares its width once** (`PageWidth`): `reading` (`PageFrame`'s `width="reading"`: the
-  body at the reading measure, the title at the frame's edge — «Rassegne», «Collega un'app AI»), `work` (the frame,
+  body at the reading measure, the title at the frame's edge — «Rassegne», «Collega la tua IA»), `work` (the frame,
   the default) or `full` (the full screen's frame in the normal view too: the search page, and after U4 the agenda).
   The page writes it as `data-page-width` on its root (`PageFrame` from `width`, `SearchPage` by hand) and `Layout`'s
   frame widens through `:has()` (`FULL_PAGE_FRAME`): no route list. No page writes a cap of its own inside the frame
@@ -587,7 +589,16 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   passage, a card, a lesson, a course's paragraphs, the document analysed; **a source's text** (an article, a decision:
   `.vlx-art`) has its own, `--container-reading` (35rem, `max-w-reading`; R1, G-808: 560 px of text, about 64
   characters of EB Garamond at 20 px to a line where 70ch gave 75), of the content box, so the text keeps it whatever
-  padding its root carries; `max-w-prose` stays only on a short line
+  padding its root carries. With nothing beside it the text widens to `--container-reading-wide` (46rem,
+  `max-w-reading-wide`; T213: 736 px, 93 to 100 characters a line, measured; under the 51rem of the signs' `vlx-frame`
+  query): an article or a decision with «A margine» closed (`[data-reading-page][data-margin-closed]`, `scrivania.css`),
+  and the pages that say `width="source"` to `PageFrame` — a measure of an authority, the recitals —, whose commands,
+  header and text share that one column. With «A margine» open beside it the text takes the room up to the margin,
+  from 35rem to the wide measure (`[data-reading-page][data-margin-beside]`, the decision's `[data-spike-decreader]`),
+  and past it the margin takes the room left (G-841):
+  `--container-reading` is registered as a `<length>` (`@property`, its initial value in px: a rem drops the rule), so
+  a formula in `cqi` is resolved on the column and inherited as a number, not again inside `.vlx-frame`'s container.
+  A phone sees no change. `max-w-prose` stays only on a short line
   (the sentence under a title, a notice, an empty state); `frame.test.ts` refuses a measure in characters written by
   hand (the sign-in page's display line aside). The columns that fill the room past two measures (about 1500 px) come
   page by page (spec `2026-11-05-u1-frame-and-full-screen-design.md` §7): a list of cards on a wide frame becomes a grid
@@ -612,7 +623,7 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   the same room, its header and the act's pinned heading under the button in full screen otherwise);
   `section` marks a section's home for the switcher's focus (`data-section-title`, `tabIndex={-1}`, `FOCUS_RING`).
   It draws the dossier list, «Dossier pubblici», Community, Gymnasium (every view but the lesson, through
-  `StudiaPage`), Opus's planner (`OpusPage`, its views the frame's width), «Analizza documento», «Collega un'app AI» (`reading`: its body at the reading measure, the
+  `StudiaPage`), Opus's planner (`OpusPage`, its views the frame's width), «Analizza documento», «Collega la tua IA» (`reading`: its body at the reading measure, the
   title does not move), «Rassegne» (`reading` too), the Cronologia, the MERL-T hub and, since S7b, the graph («Grafo», the window's height: its
   canvas under the frame's header); «Cestino» and the MERL-T pages under a way back
   («Torna ai Dossier», «MERL-T») write their `h1` with `PAGE_TITLE`. A dossier's own page is in the frame since S7c
@@ -766,7 +777,7 @@ tables open in this browser, a press opens one again on the search page, its × 
   «Norme salvate aggiornate» while some changed (counted on the avatar and on the entry, which leads to the Scrivania
   where they are listed, L-88; both names say it in words: «Menu utente, 2 norme salvate cambiate»), Cronologia
   (moved there by the owner, 13 Oct 2026),
-  «Collega un'app AI», «Crediti» (`/crediti`), on a phone «Commenti» (the feedback form, which `Layout` holds and
+  «Collega la tua IA», «Crediti» (`/crediti`), on a phone «Commenti» (the feedback form, which `Layout` holds and
   the button at the top right opens from `md`, M1, D-253), the services' status, the theme, «Scorciatoie» (no «(?)» since S1: the `?` key still opens it),
   «Pannello Admin» (admins) and «Esci». **The services' status** (S1, 19 Oct 2026; it was a pill fixed at the bottom left,
   over the foot of the page on a phone) is `ui/ServiceHealthMenuEntry`: the status icon and phrase («Servizi operativi»,
@@ -882,8 +893,7 @@ tables open in this browser, a press opens one again on the search page, its × 
   On a computer the panel is a dialog («Menu di ricerca», `useRole` and `FloatingFocusManager`, modal): the focus
   stays inside, and goes back to what had it as the palette opened (the field), as it closes rather than
   once the fade is over (the manager sits outside the `AnimatePresence`); nothing had it, the field. cmdk replaces an
-  id given to `Command.List` with its own, so the tour's `#command-palette-results` is on the acts' column;
-  `tourConfig.commandPalette.test.tsx` checks the palette's tour against the palette drawn, on both breakpoints. Motion (R2, the second pull request; inspired by Animorio's «menu dei comandi», written from scratch with
+  id given to `Command.List` with its own, so `#command-palette-results`, kept from the tours, is on the acts' column (the courts' column for a decision). Motion (R2, the second pull request; inspired by Animorio's «menu dei comandi», written from scratch with
   Framer Motion and Web Animations): the field grows into the panel (`PanelGrowth`): the same place and width, the panel
   uncovered from the field's height down to its own (`clip-path`, `calc(100% - <the field's height>)` to
   `calc(0% - 0px)`, one template so the two ends interpolate; the corners from the field's 12 px to a card's 16), in
@@ -1427,7 +1437,7 @@ text, «Note della pratica» lists the dossier's notes about any copy of it (`Do
 A row of the dossier's «⋯» has «Segna come importante» / «Rimuovi da importanti» (`updateDossierItemStatus`) and a starred
 row shows the star and says «importante» in its name; the simple reading, with no row «⋯», has the star over the text
 with its name («Segna come importante», pressed «Importante»). A decision's cited norms go through `useTableCitedNorms` (D7d):
-the preview knows the dossier's («Apri tra le norme», else «Apri nella Lettura»), a click puts the norm on the table,
+the preview knows the dossier's («Apri tra le norme», else «Apri in Fonti»), a click puts the norm on the table,
 revealed or beside its window. «Aggiungi al dossier» from a row says «Aggiunto al dossier» («Aggiunta» for a
 decision); the dossier is read again on opening the tab and on every return of the window, without the page's 15 s
 window; the decision reader's «Aggiungi a questo dossier» is 14 px; the act's «⋯» draws no separator over its first
@@ -1541,7 +1551,8 @@ first words; whole, at the foot of the text), «Schede di studio» (only where L
 G-776) and «Vigenza» (the version, «Testo alla data…», the source). `ArticleTabContent` draws it (`marginPanel`) in the
 «lettura pulita»'s sheet, in a phone's reader and, for a window beside, in the row's shared place (`windowPanel`); a
 dossier's reading on a computer keeps its own page for now (the bar's «Note» and «Evidenziazioni», the glosses beside
-the words, the sections under the text), and so does the phone's full-screen reader. **Beside the text**, 17rem at
+the words, the sections under the text), and so does the phone's full-screen reader. **Beside the text**, 17rem at least (all
+the room left once the text has its wide measure, G-841) at
 2.75rem from the text's column (which is the reading measure, never wider: the notes' own column and the margin never
 stand together), pinned under the bar and scrolling on its own, in the sheet from 1100 px of window
 (`MARGIN_BESIDE_QUERY`, Tailwind's `beside:`, `--breakpoint-beside`; `theme.test.ts` keeps them equal) — there every
@@ -2090,8 +2101,7 @@ feature is on, read as the app starts (`useAuth`) and as the dossier page mounts
 route turns it off again. `store/assistantProposals.ts` is a store of its own, keyed by entry id and filled by the
 entry's reader from `…/items/:itemId/proposals`: the marks never enter the app's highlights, so Study Mode, the Forum,
 environments and the PDF never receive one, whatever the note's state. `useEntryProposals` serves the entry's
-reader: an article's `DossierItemReader` and a decision's `DecisionReadingSurface` (its `dossierItemId`, from
-`DossierDecisionRow`), each given its entry's id, the dossier from `CurrentDossierContext` (`DossierDetailView`). It asks
+reader: an article's `ArticleTabContent` and a decision's `DecisionReadingSurface` (its `dossierItemId`), each given its entry's id, the dossier from `CurrentDossierContext` (`DossierDetailView`). It asks
 nothing outside a dossier entry, with the feature off or on a text shown read-only, and draws the proposals with the
 reader's own highlights (a decision's downloads keep only the reader's); one whose words no longer land is listed under
 the text at every width, as the application's, with its note and the sheet's actions (`LostProposalsList`), never
@@ -2428,12 +2438,12 @@ hand-drawn SVG laid out by the pure `progress/layout.ts`, which walks the server
 the browser's zone. **The celebration** (`progress/Celebration.tsx`): once a day per browser
 (`useCelebratedToday`, `visualex.studia.festeggiato`, written when a celebration *starts*, so leaving halfway or a new
 read never replays it; a convenience, never the streak's source) — on the home when
-the goal's mission is done with at least one review (confetti of «§» and «✓» from the goal's mark over the missions and the band — an absolute box on their grid rows, rows 1–2 below `xl` and row 1 across both columns from it —, `confetti.ts` pure, on a canvas,
-and the mark written once; whole afterwards), and in the session on the grade
+the goal's mission is done with at least one review (LC39, no confetti: `SmokeRise`, a curl of smoke, the `learn-fumo` illustration, rising from the lamp on the day's
+plate, about 2.6 s, out of the flow over the day block; under reduced motion nothing is drawn and the day is marked at
+once; the mark written once; whole afterwards), and in the session on the grade
 whose answer says `oggi.appenaRaggiunto` (`SessionCelebration`: a notice placed over the lesson's header row (the close button and the progress bar), never over the card
 or the grades; 1.5 s; no focus, no pointer, the keys untouched; an `aria-live`
-line says it to a screen reader). The confetti step by elapsed time (`confetti.ts`
-`stepsAt`), so they last 1.5 s on any screen. Under reduced motion nothing moves: no canvas, the end state only.
+line says it to a screen reader).
 **The goal's mark** (`progress/GoalMark`, G9; inspired by a sheet of hand-drawn ticks, written from scratch): a ring, a
 tick and a short stroke under it, each the outline of a broad-nib pen stroke generated once and kept as paths (heavier
 under 48 px), upright, in the one ink (`INK_TEXT`), with no text inside. It shows only when the goal is met and its
@@ -2590,6 +2600,20 @@ withheld like a detached one. The rule is the panel's alone: the API still retur
 quotation to any signed-in caller (spec §8.7), so withholding is presentation, not access control,
 and no other view may show a decision thread's `passage.quote` without the same rule. Server-side
 withholding is a precondition for opening LexCraft to the public.
+
+**A decision's passage shared with the community** (T212, core spec `2026-12-21-decision-passages-design`): on a
+decision, `SelectionPopup` offers «Condividi il passaggio» (`onShare`, through `ArticleBody`'s `onPopupShare`; not in the
+desktop app, as «Discuti»). It opens the panel's composer in its short form (`DiscussionDraft.share`,
+`useDiscussionWiring.popupShare`): the three labels of `utils/passageLabels.ts` as `FilterChip`s («Passaggio utile»
+first), one optional line (`SHARE_LINE_MAX`, 280), no title, «Condividi»; it is an ordinary glossa with `label`, title
+and body empty, under the Community's licence. A card shows its label (`PassageLabelPill`); «Passaggi condivisi»
+filters the panel to the labelled ones once there is one. `/sentenze/…?glossa=<id>` leaves the id in
+`utils/pendingGlossa.ts` (one, for a minute); the decision's surface takes it when that glossa lands in its text and
+opens it on its words. Where Learn is (`useFeaturePresence('learn') === 'full'`), «Crea scheda» on a decision's words opens
+`CardFormDialog` with the words as the answer and the decision among the card's decisions (`CardFormMode.decision`:
+`decisionLinks.cardCitation`, words the server reads back to this decision, never the key: the administrative kind,
+the ECtHR judgment's day and «causa» before a Union case without a letter, which the short form drops;
+`cardCitation.test.ts` reads each court back).
 
 **A court decision takes the same tools** (`DecisionReadingSurface`, PR 4): notes and
 highlights are stored under `normaKey = decisionKey(identity)` with `articleId = ''` (wire key
@@ -2767,8 +2791,7 @@ spinner where it will stand while the code arrives, and keeps it mounted after, 
 survives a close); the spinner shows only while the comparison is open. Its code that cannot be fetched, or an error
 of the comparison in use, closes it instead of taking the page down (`CompareBoundary`; on develop the app went
 blank), the error in the console, no words on screen; the next opening asks for the code again, which mends a dropped
-connection but not a file a deploy removed (missing until the page is reloaded, as for a lazy route — and for driver.js
-and the study packs);
+connection but not a file a deploy removed (missing until the page is reloaded, as for a lazy route);
 `lazyModules.guard.test.ts` refuses a static import of any module of `features/compare/` outside it. The
 body is `CompareBody`: `compareArticles` (`utils/articleCompare.ts`, pure, ranges only) pairs the commi — by printed
 number, else by words, else by place (one lone comma facing one) — and labels them (invariato / modificato / riscritto / aggiunto / abrogato) when it is the same
@@ -2898,7 +2921,7 @@ article and, given a `backEntry`, records the jump in `readingBackStack` so «�
 for a citation jump, and elsewhere («Apri la sentenza») goes to the address; any other click follows the real
 `href`, which `DecisionAddress` turns into the same entry), the
 palette's ⌘K on any page (there is no decisions page), the Cronologia
-(`DecisionHistoryRow`, from its preview too) and the address itself (queued in `pendingDecision`, drained by `SearchPanel`). The entry
+(a decision's row in `HistoryView`) and the address itself (queued in `pendingDecision`, drained by `SearchPanel`). The entry
 persists its reference until the route has found it, then the identity (a cited section
 travels with the reference to the route, which uses it to tell homonyms apart): the text is fetched again through `utils/decisionFetchCache.ts`.
 The entry reads on the reading surface (`DecisionEntryView` over `DecisionAnswerBody`), where highlights and notes work as on an
@@ -2977,54 +3000,34 @@ the detail's header line (`kindLabel`, `dossierKinds.ts`); `published` (its copy
 `forumBlocked` come from the server (spec `docs/superpowers/specs/2026-10-13-environments-into-forum-design.md`).
 It is **grouped by act** (spec `docs/superpowers/specs/2026-10-04-dossier-per-atto-design.md`).
 
-- **The page by act**: `dossierLayout.ts` (pure) turns the items into sections —
-  the notes first (`DossierNotesSection`; a note an application wrote is drawn by `NoteText` as the lessons' closed
-  Markdown, its lines kept, `---` a rule, never HTML or a link; folded only when its drawn height is over the folded
-  box; the PDF prints it without its marks, `noteMarkdown` — the user's own as written, D4), then one `DossierActBlock` per act in
-  the order the acts entered the dossier, then «Giurisprudenza»
-  (`DossierDecisionsSection`, the decisions in stored order). With acts and decisions both (D7a) they are two
-  columns from `lg`, «Norme» | «Giurisprudenza» (`COLUMN_HEADING`, a rule between them, each column in its own
-  order), the norms first below `lg`; one kind alone takes the width, untitled as before. From `lg` each of the two
-  scrolls on its own, at most the window's height (D7d, `COLUMN_SCROLLS`, `max-h-app-column`: the content area's padding
-  and the 2 rem foot off it), so a decision read on the right stays put while a norm opens on the left; each is a named
-  region («Norme», «Giurisprudenza (n)») and a tab stop with the focus ring, so the keyboard scrolls it. Whatever
-  scrolls a text to a passage there moves its own scroller alone (`utils/scrollParent.ts`: `scrollToMiddle` for «Vai al
-  passo» and `revealAnnotation`, gotcha 34): `scrollIntoView` would move the page and the other column too. An act's identity is a code's name
-  (the codice civile with or without its R.D. is one act) or `tipo_atto|numero_atto|data`;
-  its heading is a code's name or the server's `act_citation`, never formatted
-  here (a muted fallback until the server answers); its articles sort by annex,
-  number and ordinal, the text in force before past texts. A block shows the
-  act's title (`/fetch_rubriche` `title`, not for codes; an EU act's subject from
-  its EUR-Lex page) and each row «art. N — rubrica» through `useActDetails` (one
-  cached call per act; the tree only for an act in parts — `utils/actRubriche.ts`).
-  The hook reads the whole act (`act`), never what the dossier's search left of it;
-  what it read stays on screen while the act is read again and when a reading
-  fails, and a block that mounts again shows it at once (the PDF falls back to it,
-  `lastActTitle`). `/fetch_rubriche` answers
-  200 even when the source failed, so `actStructureCache` keeps no empty answer:
-  until 13 October 2026 one empty answer blanked the act's title for the session,
-  and each new annex or search blanked it while it was read. Acts reorder by drag:
-  `setDossierItemOrder` saves the whole order and waits, never sending a
-  temporary id, while an added item is pending
-  (`pendingDossierOrders`). Articles do not drag. **The page is in the planner's shape** (S7c, `dossierStyles.ts`):
-  in the sections' frame (`PageFrame`, under one 44 px «Torna ai Dossier»), the dossier's name the `h1` in the reader's
-  serif with no icon, wrapping at the column's width, its section's phrase over it (`kicker`: Gymnasium for a dossier
-  di studio, else Opus), the description under it; then the tags, one line of the facts («Tra i preferiti · Dossier di
-  lavoro · creato il … · 2 atti · 6 articoli · 3 note · 2 sentenze», `countsLine`/`countsParts` in `dossierLayout.ts`,
-  which the list's card says alike) and the header's actions in one row (D3) under the title at every width — beside it,
-  a long name was squeezed into a narrow column, and before S7c pushed the actions off the page at 1366 px: «Apri
-  tutto su Dashboard», «Aggiungi», «Esporta», the Forum's and «⋯» (`ui/MenuButton`; «Seleziona elementi» lives
-  there). The header's buttons have `Button`'s heights since LC106 (44 px on a phone, 36 from md), a row's icons
-  44 px at every width (`IconButton size="lg"`); the search is `ui/Input`. The free notes are a `ui/Card` (8 px, no
-  shadow), the act blocks and «Giurisprudenza» tiles of their own (`practice/`), headed in the reader's serif, no
-  small capitals, and their entries rows of two levels, as the planner's tasks (`ROW`, a rule under each): a title
-  (15 px), a grey line (13 px: an article's rubric, else «Aggiunto il …», nothing when neither is known; a note's date
-  and who wrote it, under its words; a decision's «Aggiunta il …»), the signs, then the star and the removal (44 px,
-  always there) at the right; no hand-written blue.
+- **«Fonti», the page by act**: `dossierLayout.ts` (pure) turns the items into sections: the notes, one block per act in
+  the order the acts entered the dossier, the decisions in stored order. An act's identity is a code's name (the codice
+  civile with or without its R.D. is one act) or `tipo_atto|numero_atto|data`; its articles sort by annex, number and
+  ordinal, the text in force before past texts. The page counts, the list's card (`actsSummary`) and the PDF read that
+  layout; on screen `DossierDetailView` draws, in this order: `FontiToolbar` (the filter of acts, articles, decisions and
+  notes, «N di M», `/` for the field; «Seleziona», whose bar in the flow has «Sposta in…» and «Togli»; the rows read both
+  through `FontiToolsContext`, `practice/fontiTools.ts`), `DossierReadingView` (the acts and the decisions), then
+  `DossierMeasuresSection` (the authorities' measures) and `DossierNotesSection` (the free notes; a note an application
+  wrote is drawn by `NoteText` as the lessons' closed Markdown, its lines kept, `---` a rule, never HTML or a link; folded
+  only when its drawn height is over the folded box; the PDF prints it without its marks, `noteMarkdown` — the user's own
+  as written, D4).
+- **The reading is the Corpus's own**: `DossierReadingView` builds the dossier's bound table and draws it with
+  `ReadingRow` on a computer and `PracticePhoneView` on a phone, so an act is a `PracticeActBlock`, an article a
+  `PracticeArticleRow`, the decisions a `PracticeDecisionsSection` («Lettura» in the paragraphs on a practice with a
+  `dossierId`, above: what a row says and does in a dossier). It opens with its rows closed but the last article read
+  (`lastRead.ts`). A drag of an act saves the dossier's whole order (`writeActOrder`, `dossierItemOrder`,
+  `setDossierItemOrder`), which waits, never sending a temporary id, while an added item is pending
+  (`pendingDossierOrders`). An act's title and each row's «rubrica» come from `useActDetails` (`/fetch_rubriche`, one
+  cached call per act; the PDF falls back to the last title read, `lastActTitle`). `/fetch_rubriche` answers 200 even when
+  the source failed, so `actStructureCache` keeps no empty answer.
+- **The header**: `PageFrame` with the section's phrase over the dossier's name (`kicker`: Gymnasium for a dossier di
+  studio, else Opus) and the description under it; then the tags, one line of the facts (`countsLine`/`countsParts`, which
+  the list's card says alike) and the actions in one row under them at every width: beside it, a long name was squeezed
+  into a narrow column. A dossier with a practice of Work has `PracticeHead` in the place of that line.
 - **Notes**: every note a dossier gets from the web takes the notes route
   (`addNoteToDossier` → `POST /dossiers/:id/notes`), the one Claude's notes take
   through MCP. A note about an article (`aboutItemId`) sits with it: a count on
-  the closed row, the notes above the text when open, «Aggiungi una nota
+  the closed row, the notes under the text when open, «Aggiungi una nota
   all'articolo»; a note whose article is no longer in the dossier shows among
   the free notes. Nothing on the dossier's page draws who wrote an entry (D7b): not the rows of articles and
   decisions, in their name neither, nor the notes, whose application's ones say it by their validation
@@ -3112,42 +3115,13 @@ It is **grouped by act** (spec `docs/superpowers/specs/2026-10-04-dossier-per-at
   instead of adding it twice. No websockets.
 - **Decisions** (`type: 'sentenza'`): the item stores the identity, the attributes the item
   schema accepts and a label, never the text. They are added from the decision's reading surface
-  («Aggiungi al dossier», `AddToDossierPopover` with `sentenza`) and listed after the acts under
-  «Giurisprudenza» (`DossierDecisionsSection`, D7a: each decision a row as an article's, `DossierDecisionRow` — the
-  checkbox while selecting, the arrow, the citation over «Aggiunta il …», the star, the removal, 44 px — opened in
-  place by `DossierDecisionReader`: the decision's own reader, `useDecisionAnswer` and `DecisionView` with
-  `DecisionReadingSurface`, never another, so notes, highlights and key passages work as anywhere and the text is the
-  reader's, gotcha 23; asked for only once opened; a decision without its text opens too and `DecisionView` says how it
-  came; «Apri la sentenza», the address, over it whatever came back. No tab holds it: no «Cerca nel testo», and a cited
-  decision takes the reader to the workspace, `onLeave` (see «The host props»). A cited norm is the dossier's (D7d,
-  `useCitedNorms` through `CitedNormsContext`, the surface's `citedNorms`, on the links the reader already draws, gotcha
-  23): one the dossier holds (`citedArticleOf`: a code of `CODE_NAMES` by its name, any other act by its type, then by
-  number and year only where both sides give one — «art. 141 c.d.s.» gives neither, its entry may carry 285 and a date;
-  the article in any spelling, outside annexes; the text in force first) opens in
-  the norms' column — a search hiding it cleared, the link clicked held at its height (`keepLinkAt`: the cleared search
-  makes the decision's column a scroller again), its act unfolded, its row opened and scrolled to the column's top, the
-  page moving only if the row is still off the window (`bringRowIntoView`, each scroller alone, gotcha 34), focused and
-  ringed for 1.6 s (`flashedId`, drawn by React through `DossierActBlock` to `DossierArticleRow`'s `isFlashing`); the
-  preview's button says «Apri tra le norme». One it does not hold opens nothing by itself: by the
-  link, `CitedNormChoice` offers «Apri su Dashboard» (the search of its text in force, as before) and «Aggiungi al
-  dossier» (`AddToDossierPopover` on the norm as `/fetch_article_text` answers it); the preview's button, «Apri su
-  Dashboard» there, still goes straight to Dashboard. The links take no keyboard focus, here as anywhere in the
-  reader, so the keyboard reaches neither way (as before D7d). The acts' «⋯» opens upwards when the column has no room
-  below (`MenuButton`'s `placement="auto"`). The row names the decision, so inside its full name is a quiet line of
-  details, not a second and heavier title (`DecisionView`'s `title="line"`; the practice keeps its h4), and the
-  opened decision is a region named by the row's citation (`aria-labelledby`, no new words on screen), so a screen
-  reader still finds it by its name. The application that filed it is not drawn on the row (D7b, as an article's
-  row); the item's `createdBy` stays. No note count: the server takes a note about an article only, `assertArticleOfDossier`, and counting the notes and
-  highlights on each text would cost a read per decision.) «Seleziona tutti» takes
-  the decisions with the articles; «Apri tutto su Dashboard», on the page and on the list's card, opens a dossier of
-  decisions alone too, one practice holding them; «Espandi tutto» opens the articles only, each decision being a request
-  to its court's source, and leaves a decision open as it was; «Comprimi tutto» closes every row, the decisions too (in
-  a dossier of decisions alone it is all the button offers, once one is open). The block of acts is hidden, still
-  mounted, while no act is on screen. In two columns the
-  acts' headings are h3 under «Norme» (`headingLevel`); an act's header follows its own width (`@container`): narrower
-  than 42 rem (672 px at the default text size) its name wraps, its count following the name's last words on their line (not on a line of its own), its
-  actions keeping their icons only; and the page keeps the same elements whatever the search leaves,
-  only their classes changing, so an open article is never remounted. The stored `etichetta` is a copy (source convention, D9):
+  («Aggiungi al dossier», `AddToDossierPopover` with `sentenza`) and read in «Fonti» on the dossier's table
+  (`PracticeDecisionsSection`), with the decision's own reader, never another, so the text is the reader's (gotcha 23). A
+  norm a decision cites goes on that table, revealed or beside the window it came from, never into the dossier
+  (`useTableCitedNorms`, through the surface's `citedNorms`): `citedArticleOf` (`dossier/citedNorm.ts`) says whether the
+  dossier holds it — a code of `CODE_NAMES` by its name, any other act by its type, then by number and year only where
+  both sides give one; the article in any spelling, outside annexes; the text in force first. `DossierDecisionReader`, a
+  decision opened in place, is the study courses' (`studia/corsi/CitationPanel`). The stored `etichetta` is a copy (source convention, D9):
   `decisionCitationOf` recomputes the citation from the identity and the attributes, every write
   sends it (`itemContentFor`, `serverItemFor`), the server recomputes it again on every write
   (`withDecisionLabel`), and every screen shows the recomputed one, never the copy.
@@ -3195,10 +3169,9 @@ It is **grouped by act** (spec `docs/superpowers/specs/2026-10-04-dossier-per-at
   (`buildItemKey` + `uniqueArticleIdFromNorma`; `decisionKey` + no article). A text whose marks could not be
   read prints «Evidenziazioni e note non disponibili al momento» and counts in the toast, never «Nessuna parte
   evidenziata o annotata».
-- **Rows expand in place**: clicking a norma row renders `DossierItemReader.tsx`
-  inline, reusing the dashboard reading layer (markers, `SelectionPopup`, note
-  composer and popover). "Apri su Dashboard", "Copia citazione" and «Copia link Normattiva» (below,
-  «The source's link») live in the expanded footer. `ArticleViewerModal` no longer exists.
+- **An article opened in place outside the table** (the cards' review and the study courses' `CitationPanel`) is
+  `DossierItemReader.tsx`, on the dashboard's reading layer (markers, `SelectionPopup`, note composer and popover), with
+  «Apri in Ricerca», «Copia citazione» and «Copia link Normattiva» (below, «The source's link») in its footer.
 - **Fetching**: `utils/articleFetchCache.ts` — session-only cache, in-flight
   de-dup, max 3 concurrent fetches, errors not cached so "Riprova" really
   refetches.
@@ -3281,10 +3254,8 @@ It is **grouped by act** (spec `docs/superpowers/specs/2026-10-04-dossier-per-at
   (`WorkPartiSection`: a row's order, «Modifica» and «Togli dalla pratica» are in its «⋯»), the latest three documents
   and the time and money in one sentence, each leading to its tab. Without a practice the page is the dossier's as it
   was: «Fonti», «Atti», «Compiti», «Cronologia» in `SegmentedTabs`, the line of facts and the row of buttons.
-- **Rows** (`DossierArticleRow`): the expand toggle lives on a header-scoped
-  sub-div, never wrapping the reader or the action buttons (see gotcha 22); the
-  star and the removal are 44 px at every width (S7c). The accessible name carries the server's
-  `citation`, so two laws' art. 3 never read alike.
+- **Rows**: an article's row in «Fonti» is the table's (`PracticeArticleRow` in `PracticeRowShell`); in a dossier its
+  «⋯» has the star, a note, the move to another dossier and the removal (`rowDossierItems`, `practice/inDossier.ts`).
 - **Versions**: an item keeps the version it was added with (`versione`,
   `data_versione`), whichever button added it (`normaForDossier` for the window
   header's), and `dossierContainsArticle` tells two versions of one article apart,
@@ -3679,8 +3650,8 @@ handler must start with `if (e.target !== e.currentTarget) return;` or interacti
 children re-trigger the toggle. Always add
 `focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500`.
 Never nest interactive content inside the element carrying `role="button"` —
-scope the role to the header, as `DossierArticleRow` does. A collapsible whose header
-is a section heading follows the accordion pattern instead (`DossierActBlock`):
+scope the role to the header. A collapsible whose header
+is a section heading follows the accordion pattern instead:
 the toggle sits inside the `<h2>`, its name is the heading's own text and its
 state is `aria-expanded` alone, with no `aria-label` replacing what it says.
 
@@ -3823,9 +3794,8 @@ meant to stay split; add new features as new files, not inside the shells:
   answer waits (`Retry-After`, else 2, 4, 8 s) and tries again, and if it keeps failing the import stops, says why
   («Connessione persa», the server asking to slow down), counts what is left as «non ancora importate» (never
   «scartate», which is a cap's 409) and offers «Riprendi» into the same dossier; while it runs the browser asks
-  before the page is left (`beforeunload`, L-74) and a line says that leaving stops it), `DossierDetailView.tsx` (sections and header), `DossierActBlock.tsx`
-  (an act and its rows), `DossierArticleRow.tsx` (row + star + expand),
-  `DossierNotesSection.tsx`, `DossierDecisionsSection.tsx`, `dossierStyles.ts`
+  before the page is left (`beforeunload`, L-74) and a line says that leaving stops it), `DossierDetailView.tsx` (tabs and header), `FontiToolbar.tsx` (the filter and «Seleziona»),
+  `DossierReadingView.tsx`, `DossierMeasuresSection.tsx`, `DossierNotesSection.tsx`, `dossierStyles.ts`
   (the page's tokens, in the planner's measures), `DossierItemReader.tsx` (in-place article),
   `AddToDossierPopover.tsx`, one file per space (LC125: the note, «Importa da norma», the PDF and «Pubblica nel Forum»
   open under the header as `Expand`s, as «Modifica»; only the confirmations stay windows), shared helpers in
@@ -3866,6 +3836,17 @@ meant to stay split; add new features as new files, not inside the shells:
   (`withCommunityLicence`), which asks `CommunityLicenceHost` (mounted once in `Layout`) to draw it in
   `studia/AcceptTextDialog` and sends the write again with `accettoTestoId`; declined, the write fails with
   «Non pubblicato: per scrivere nella Community serve accettare il testo.» No caller draws a dialog of its own.
+- `features/bulletin/ForumPassagesView` — the Community's «Passaggi delle sentenze» (T212, `/forum/community/passaggi`,
+  `ForumCommunityPage view="passages"`; the two views are `SegmentedTabLinks` over the list, «Discussioni» and «Passaggi
+  delle sentenze»): the decisions' passages shared with a label, read from the feed with `passages: true` (a view on the
+  glosse, never a store of its own), filtered by label (`FilterChip`s), court (the decision keys' prefixes) and the
+  page's subject, «Più votati» (the default) or «Più recenti», 20 a page with «Altri passaggi». Each row: votes, label,
+  the decision's short citation, the quotation, the author's line; it opens the decision on its passage
+  (`feedLabels.passagePath`: the decision's address with `?glossa=<id>`). A quotation the server withholds (D7: not
+  found in the decision's current text in the last seven days) reads «Passaggio in verifica», and its row opens the
+  discussion's page instead (it would not land in the decision for this reader): the server decides, as for the rest
+  of the feed. A read replaced by a newer one (a filter changed meanwhile) is dropped. The discussion's page shows the
+  label, and its link opens the decision on the passage (`CommunityTarget`'s `glossaId`). In the desktop app the Community is a note (`surfaces.ts`), and so is this view.
 - `features/bulletin/CommunityNotifications` — the Community's notifications, over the list of discussions (a base Luca is
   to refine; `GET /forum/notifications`, `POST …/read`): the unread ones, each a link that marks it read, «Segna come
   lette», and «Tutte le notifiche» for the read ones (a hidden discussion is in no list: its author finds it there). They
@@ -4079,28 +4060,11 @@ meant to stay split; add new features as new files, not inside the shells:
   elsewhere) and `--practice-bar-height` (the bar's
   height, set by `SearchPanel` on the workspace area: the column's bottom padding keeps its last row
   clear of the bar).
-  The tours start here: `PracticeTable` asks for the `practice` tour once (the bar, the header, «Salva come dossier», an act)
-  and, when it is done, for the `practiceAct` tour, which the practice's first `PracticeActBlock` also asks for once the
-  table's has been seen (`config/tourConfig.ts`; their targets are `#tour-practice-bar`, `#tour-practice-header`,
-  `#tour-practice-save`, `.practice-act`, `.practice-act-head`, `.practice-act-index`, `.practice-row-beside`,
-  `.practice-act-study`, `.practice-act-structure`, plus the reading bar's `.glass-toolbar`;
-  `tourConfig.practice.test.tsx` fails when one is missing, and when a tour points at a Brocardi surface). Tours never overlap: `useTour` keeps one driver on screen
-  module-wide, so a tour asked while another shows is not started (it is asked again the next time its
-  surface mounts, and a tour not seen stays unseen), and `tryStartTour` looks at «seen» again when its delay ends;
-  `practiceAct` is asked only for a practice that has an act, and only in the overview (its steps are the panel's tools,
-  its index line and a row's «Apri accanto»). `tourConfig.targets.test.tsx` fails when a tour's
-  target is written nowhere in the sources, and checks the search tour against the search page. The popover
-  (`visualex-tour-popover` in `index.css`) draws every button 44 px with a focus ring — the label centred by its
-  line height, since driver.js writes `display` on the buttons inline —, and `useTour` renames
-  driver.js's «×» «Chiudi» in `onPopoverRender` (driver.js writes «Close» and has no option for it; `TOUR_UI`). A tour is closed, unseen (asked again next time), when the window
-  passes to another layout (768 and 1024 px) or the element of its step is no longer drawn: driver.js redrew the veil at
-  its old size (Y1).
-  driver.js and its stylesheet are fetched when a tour first starts (`loadDriver` in `useTour`), not with every page —
-  ahead, while the tour waits for its delay (`prepareTour`: `tryStartTour`, `resetAndStartTour`, `Layout`'s welcome);
-  the steps, the guards and the screen are read once it is here, and a `stopTour` or the surface unmounting meanwhile
-  cancels the start;
-  `lazyModules.guard.test.ts` refuses a static import of it. `index.css` still overrides its stylesheet, which lands
-  after it as before.
+  The tours are gone (16 Nov 2026, `config/tourConfig.ts` version 3): the eleven driver.js popover tours gave way to the
+  first-run guide, two pages (`features/welcome/WelcomeGuide`). `useTour` opens it only for `welcome` (held while a
+  first-run screen that must be answered is up, `holdTours`); `PracticeTable`'s `practice`, `PracticeActBlock`'s
+  `practiceAct` and the other pages' asks (`tryStartTour`) show nothing. The `#tour-…` ids stay in the pages, and some
+  tests find elements by them.
   `SearchPanel` mounts them (imported statically: the table is the app's main surface; Study Mode and
   `CompareView` stay behind `lazy()`; `PDFViewer`, a space in the page since LC124, is static too), one layout per breakpoint (`useIsDesktop`); a decision opened from any link lands in its practice
   and opens beside on the desktop (the window a link was clicked in is never the one a third window
@@ -4114,9 +4078,9 @@ meant to stay split; add new features as new files, not inside the shells:
   task sheet (`TaskSheet`, `TaskSheetFields`, `DossierPicker`, `TaskSheetScope`), the groups (`TaskGroup`),
   `WeekStrip`, the new task's dialog, the quick add, `PlannerHost` (mounted by `Layout`), the dossier's panel; the pure helpers
   (`taskDates`, `taskTree`, `taskDraft`, `datePhrase`, `quickAddLine`, `splitLinks`, `moveBetweenRows`) apart from the components. See «The planner».
-- `features/history/` — `HistoryView.tsx`, `DecisionHistoryRow.tsx` (a decision's row) plus
-  `NormaChangesSection.tsx` (see History above). The page is in the sections' frame (W2): one `h1`, «Cronologia», on
-  every width, with the one search field (`#tour-history-search`, «/» focuses it) and «Svuota cronologia» beside it
+- `features/history/` — `HistoryView.tsx` (norms and decisions in one list by day), `historyRows.ts` (shared with the
+  Scrivania's «Letto di recente», `RecentHistory.tsx`) plus `NormaChangesSection.tsx` (see History above). The page is in the sections' frame (W2): one `h1`, «Cronologia», on
+  every width, with the one search field («/» focuses it) and «Svuota cronologia» beside it
   — until W2 a phone's and a computer's header were both drawn, one hidden by CSS, and «/» focused the hidden field
   on a phone; the saved norms that changed come under the title, then the card. On `/dossier` the `h1` is the visible
   title of the list, of the open dossier and of «Cestino», and what sits under it is `h2` (a dossier's card; an open

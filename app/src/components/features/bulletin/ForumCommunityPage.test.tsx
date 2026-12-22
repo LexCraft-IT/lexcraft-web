@@ -28,6 +28,12 @@ vi.mock('../../../services/articleDiscussionService', () => ({ articleDiscussion
 const desktop = vi.hoisted(() => ({ inApp: false }));
 vi.mock('../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => desktop.inApp, useDesktopAppAnswer: () => desktop.inApp }));
 
+// The app's local server, asked for its link to LexCraft online: none answers under test.
+vi.mock('../../../services/localOnline', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../services/localOnline')>()),
+  getOnlineState: () => Promise.resolve(null),
+}));
+
 const moderation = vi.hoisted(() => ({ appeal: vi.fn() }));
 vi.mock('../../../services/forumModerationService', () => ({ forumModerationService: moderation }));
 

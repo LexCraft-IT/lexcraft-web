@@ -31,6 +31,12 @@ describe('MeasurePage', () => {
     expect(screen.getByText('del 2 luglio 2025')).toBeTruthy();
     expect(screen.getByText('Testo della delibera')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Prassi e autorità' }).getAttribute('href')).toBe('/provvedimenti');
+    // T213: nothing beside it, the text is as wide as the page's commands and heading (the wide measure), not a
+    // narrower column inside them.
+    const text = screen.getByText('Testo della delibera');
+    expect(text.closest('[data-page-width]')).toHaveAttribute('data-page-width', 'source');
+    // From `md`: on a phone it keeps the reading measure (no change there).
+    expect(text.parentElement).toHaveClass('max-w-reading', 'md:max-w-none');
   });
 
   it('reads a document with no number by what opens it', async () => {

@@ -115,6 +115,19 @@ describe('the reading measure (U1)', () => {
     expect(css).toMatch(/\.vlx-art\s*\{[^}]*box-sizing:\s*content-box;[^}]*max-width:\s*var\(--container-reading\)/);
   }, 30000);
 
+  // T213: a source's text with nothing beside it, 736 px, 93 to 100 characters of the reading type a line (measured).
+  it('gives a source\'s text with nothing beside it the wide measure, 46rem, under the signs\' query', async () => {
+    const css = await compile(['max-w-reading-wide']);
+    expect(css).toMatch(/--container-reading-wide:\s*46rem/);
+    expect(css).toMatch(/\.max-w-reading-wide\s*\{\s*max-width:\s*var\(--container-reading-wide\)/);
+    const source = readFileSync(CSS_PATH, 'utf8');
+    // «A margine» closed: the text takes the wide measure, never a number of its own.
+    expect(source).toMatch(/\[data-reading-page\]\[data-margin-closed\]\s*\{\s*--container-reading:\s*var\(--container-reading-wide\);/);
+    // A window's column is the measure and its root's 2rem: under the 51rem of `vlx-frame`'s query (35 + 2 + 14), so
+    // the signs stay at the block's end in a reader that wide.
+    expect(Number(source.match(/--container-reading-wide:\s*(\d+)rem/)?.[1]) + 2).toBeLessThan(51);
+  }, 30000);
+
   it('writes the token\'s number in the frame\'s container queries, which cannot read a variable', () => {
     const source = readFileSync(CSS_PATH, 'utf8');
     const reading = source.match(/--container-reading:\s*(\d+)rem/)?.[1];

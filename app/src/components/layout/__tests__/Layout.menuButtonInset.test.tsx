@@ -47,7 +47,7 @@ describe('Layout — the phone\'s bar below lg (M1)', () => {
   it.each([
     ['/learn/ripasso', 'Oggi'],
     ['/forum/community', 'Community'],
-    ['/collega-app', 'Collega un’app AI'],
+    ['/collega-app', 'Collega la tua IA'],
   ])('names the page in the middle on %s', (path, title) => {
     at(path);
     expect(within(screen.getByTestId('phone-top-bar')).getByText(title)).toBeInTheDocument();

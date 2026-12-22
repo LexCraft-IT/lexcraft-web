@@ -6,6 +6,7 @@ import type {
   ArticleDiscussionThread,
   ArticleDiscussionComment,
   ArticleDiscussionPassageSummary,
+  PassageLabel,
   ThreadPassage,
 } from '../types';
 import type { CommunityFeedResponse, CommunityThread } from '../types/community';
@@ -54,7 +55,7 @@ export const articleDiscussionService = {
     anchor: DiscussionAnchor,
     title: string,
     body: string,
-    extras: { passage?: ThreadPassage; articleUrn?: string; textHash?: string; materia?: Materia } = {}
+    extras: { passage?: ThreadPassage; articleUrn?: string; textHash?: string; materia?: Materia; label?: PassageLabel } = {}
   ): Promise<ArticleDiscussionThread> {
     passagesInFlight.delete(passagesKey(anchor));
     // The Community's licence is asked the first time (T209): the write goes again with the accepted version.
@@ -84,7 +85,11 @@ export const articleDiscussionService = {
    * The Community's feed of every discussion, by last activity; `materia` filters on the server, and so do `mine` (the
    * reader's own) and `participated` (where the reader replied), which the web bar's «Discussioni che segui» reads.
    */
-  async feed(params: { materia?: Materia; page?: number; limit?: number; mine?: boolean; participated?: boolean } = {}): Promise<CommunityFeedResponse> {
+  async feed(params: {
+    materia?: Materia; page?: number; limit?: number; mine?: boolean; participated?: boolean;
+    /** The Forum's «Passaggi delle sentenze» (T212): the decisions' shared passages, by label, court and order. */
+    passages?: boolean; label?: PassageLabel; court?: string; sort?: 'popular' | 'recent';
+  } = {}): Promise<CommunityFeedResponse> {
     const response = await apiClient.get('/article-discussions/feed', { params });
     return response.data;
   },

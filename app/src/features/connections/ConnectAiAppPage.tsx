@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, CheckCircle2, ExternalLink, Info, Laptop, RefreshCw, ShieldCheck, Trash2, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronRight, ExternalLink, Info, Laptop, RefreshCw, ShieldCheck, Trash2, XCircle } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { getErrorMessage } from '../../utils/errors';
 import { ONLINE_SECTION_NOTES, isOnlineSection } from '../../services/api';
@@ -112,8 +112,8 @@ const PANEL_ID = 'lexcraft-server';
 
 /** What each server is, in one line under its title. */
 const SERVER_LINES: Record<Server, string> = {
-  web: 'Online, con il tuo account: i tuoi dossier di studio e Learn (schede, percorsi, tracce d’esame). Qui non ci sono pratiche né dati dei clienti.',
-  app: 'Sul tuo computer, compreso nell’app: le pratiche, Work e i documenti. I dati restano sul computer; quello che l’app AI legge va solo al suo fornitore.',
+  web: 'Online, con il tuo account, per chi usa solo il sito: i tuoi dossier di studio e Learn (schede, percorsi, tracce d’esame). Qui non ci sono pratiche né dati dei clienti.',
+  app: 'Sul tuo computer, compreso nell’app, e ha tutto: le pratiche e Work, norme e sentenze, i dossier di studio, le evidenziazioni e le note, anche senza account online. I dati restano sul computer; quello che l’IA legge va solo al suo fornitore.',
 };
 
 /** Said once on the web part: a connection made before T170 used the old names and must be made again. */
@@ -136,7 +136,7 @@ function LegalItSection() {
           mcp-legal-it
         </h2>
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-          Un server MCP che aggiunge a Claude oltre 200 strumenti di diritto italiano: le norme da Normattiva ed EUR-Lex, la
+          Un’estensione gratuita che aggiunge a Claude oltre 200 strumenti di diritto italiano: le norme da Normattiva ed EUR-Lex, la
           giurisprudenza, i calcoli legali e i modelli di atti. Si installa sul tuo computer e non richiede un account
           LexCraft.
         </p>
@@ -216,12 +216,15 @@ function AppServerPanel({ inApp }: { inApp: boolean }) {
           </p>
           <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-slate-700 dark:text-slate-200">
             <li>Apri LexCraft sul tuo computer.</li>
-            <li>Vai in Impostazioni → App AI collegate, scegli la tua app AI e cosa può fare.</li>
-            <li>Conferma nella finestra di LexCraft: l’app scrive da sola la configurazione di Claude.</li>
+            <li>Vai in Impostazioni → App AI collegate, scegli la tua IA e cosa può fare.</li>
+            <li>
+              Conferma nella finestra di LexCraft: l’app scrive da sola la configurazione di Claude, Cursor, VS Code, Codex e
+              delle altre che trova sul computer. Niente terminale.
+            </li>
           </ol>
           <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-            L’app AI potrà fare quello che fai tu in Work: leggere e aggiornare pratiche, scadenze, rubrica e documenti. Le
-            eliminazioni te le chiede una per una.
+            La tua IA potrà fare quello che fai tu nell’app: pratiche, scadenze, rubrica e documenti; leggere norme e sentenze;
+            i dossier di studio e le note. Le eliminazioni te le chiede una per una.
           </p>
         </div>
       )}
@@ -230,7 +233,7 @@ function AppServerPanel({ inApp }: { inApp: boolean }) {
 }
 
 /**
- * «Collega un'app AI» (T170): the two LexCraft servers as two tabs, LexCraft (web) (online, OAuth: the study dossiers
+ * «Collega la tua IA» (T170): the two LexCraft servers as two tabs, LexCraft (web) (online, OAuth: the study dossiers
  * and Learn) and LexCraft (app) (the desktop app's, on the computer: the practices and Work), the surface's own open
  * first; then mcp-legal-it, which needs no account. The web tab fills the address from the server's configuration and
  * lists the applications connected, with revoke; in the app it says it lives online. Reached from the user menu.
@@ -253,7 +256,7 @@ export function ConnectAiAppPage() {
           return;
         }
         console.error('[ConnectAiAppPage] connection info failed', error);
-        if (!cancelled) setState({ status: 'error', message: getErrorMessage(error) ?? 'Impossibile leggere l’indirizzo del server MCP.' });
+        if (!cancelled) setState({ status: 'error', message: getErrorMessage(error) ?? 'Impossibile leggere l’indirizzo di LexCraft (web).' });
       });
     return () => {
       cancelled = true;
@@ -265,14 +268,25 @@ export function ConnectAiAppPage() {
   return (
     // The title at the frame's edge, as on every section page (W2); the page reads as text, so its body keeps the
     // reading measure (U1, `reading`).
-    <PageFrame title="Collega un’app AI" width="reading">
+    <PageFrame title="Collega la tua IA" width="reading">
       <div className="space-y-8 pb-12">
         <div className="space-y-2">
         <p className="text-sm text-slate-600 dark:text-slate-300">
-          Un’app di intelligenza artificiale (Claude, Codex, Gemini…) si collega a LexCraft con il protocollo MCP. LexCraft ha
-          due server, uno per parte: LexCraft (web), online con il tuo account, per lo studio; LexCraft (app), sul tuo
-          computer, per il lavoro sulle pratiche. Scegli quello che ti serve, o collegali tutti e due.
+          Collega a LexCraft l’IA che usi già (Claude, Gemini, Codex, Cursor…).{' '}
+          <strong className="font-medium text-slate-800 dark:text-slate-100">Hai l’app? Collega l’app: ha tutto</strong>, anche
+          senza account online. Usi solo il sito? Collega il sito: i tuoi dossier di studio e Learn.
         </p>
+        <details className="group text-sm text-slate-600 dark:text-slate-300">
+          <summary className={cn('inline-flex min-h-[44px] cursor-pointer list-none items-center gap-1 rounded-sm [&::-webkit-details-marker]:hidden font-medium text-slate-700 dark:text-slate-200', focusRing)}>
+            <ChevronRight aria-hidden size={16} className="transition-transform group-open:rotate-90 motion-reduce:transition-none" />
+            Come funziona
+          </summary>
+          <p className="mt-1">
+            Il collegamento usa MCP (Model Context Protocol), uno standard aperto con cui un’IA usa programmi e dati. LexCraft
+            ne ha due: «LexCraft (app)», sul tuo computer, e «LexCraft (web)», online con il tuo account. Puoi collegarli
+            tutti e due.
+          </p>
+        </details>
         <p className="text-sm text-slate-600 dark:text-slate-300">
           Ti servono strumenti di diritto italiano senza un account?{' '}
           <a
@@ -342,7 +356,7 @@ export function ConnectAiAppPage() {
                   {state.message}
                 </p>
               )}
-              {state.status === 'ready' && mcpUrl && <CopyableCode code={mcpUrl} label="l’indirizzo del server MCP" />}
+              {state.status === 'ready' && mcpUrl && <CopyableCode code={mcpUrl} label="l’indirizzo di LexCraft (web)" />}
               {state.status === 'ready' && !mcpUrl && (
                 <p className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300">
                   <Info size={16} className="mt-0.5 shrink-0" aria-hidden />

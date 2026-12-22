@@ -6,7 +6,8 @@
  */
 import { apiClient } from './api';
 
-export const MCP_CLIENTS = ['claude-desktop', 'claude-code', 'other'] as const;
+// The applications the app's shell configures (T214, D6: every one it finds); `other`: the lawyer copies the entry.
+export const MCP_CLIENTS = ['claude-desktop', 'claude-code', 'cursor', 'vscode', 'windsurf', 'codex', 'gemini', 'lm-studio', 'other'] as const;
 export type McpClient = (typeof MCP_CLIENTS)[number];
 
 export const MCP_ACCESSES = ['full', 'read'] as const;

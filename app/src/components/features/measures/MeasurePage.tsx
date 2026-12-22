@@ -36,7 +36,7 @@ function Reading({ reference }: { reference: MeasureReference }) {
     </span>
   ) : BACK;
   return (
-    <PageFrame title={title} width="reading" line={line}>
+    <PageFrame title={title} width="source" line={line}>
       <MeasureView answer={answer} reference={reference} onRetry={retry} />
     </PageFrame>
   );
@@ -47,7 +47,7 @@ export function MeasurePage() {
   const reference = useMemo(() => parseMeasurePath(pathname), [pathname]);
   if (!reference) {
     return (
-      <PageFrame title="Provvedimento" width="reading" line={BACK}>
+      <PageFrame title="Provvedimento" width="source" line={BACK}>
         <p role="alert" className="text-slate-700 dark:text-slate-300">
           L’indirizzo non indica un provvedimento leggibile. Cerca nella pagina «Prassi e autorità» o scrivi la citazione nella barra di ricerca, per esempio «Garante privacy, provv. n. 112/2023».
         </p>

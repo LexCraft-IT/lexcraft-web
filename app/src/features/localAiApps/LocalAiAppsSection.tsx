@@ -22,6 +22,12 @@ export const MCP_POLL_LIMIT_MS = 2 * 60 * 1000;
 const CLIENT_LABELS: Record<McpClient, string> = {
   'claude-desktop': 'Claude (app da scrivania)',
   'claude-code': 'Claude Code',
+  cursor: 'Cursor',
+  vscode: 'VS Code (Copilot)',
+  windsurf: 'Windsurf',
+  codex: 'Codex',
+  gemini: 'Gemini CLI',
+  'lm-studio': 'LM Studio',
   other: 'Un’altra app AI',
 };
 const ACCESS_LABELS: Record<McpAccess, string> = { full: 'Leggere e modificare', read: 'Solo leggere' };
@@ -175,8 +181,8 @@ export function LocalAiAppsSection() {
         {load.status === 'ready' && load.data.available && (
           <>
             <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-              Collega la tua app AI al tuo Work: potrà fare quello che fai tu dall’app. Quello che legge viene inviato al servizio
-              dell’app AI che usi (per Claude, Anthropic), non passa per LexCraft. Le eliminazioni e le modifiche alle regole dei
+              Collega la tua IA: potrà fare quello che fai tu dall’app, le pratiche e Work, norme e sentenze, i dossier di studio e
+              le note. Quello che legge viene inviato al servizio dell’IA che usi (per Claude, Anthropic), non passa per LexCraft. Le eliminazioni e le modifiche alle regole dei
               termini te le chiederà una per una.
             </p>
             <div className="grid gap-3 sm:grid-cols-2">

@@ -23,7 +23,11 @@ import { FORMATO_LABEL, MATERIA_LABEL, TIPO_LABEL, formatOf } from './studiaLabe
  * («+ Nuova scheda» in Le mie schede: the anchors are typed as references), or a draft to edit.
  */
 export type CardFormMode =
-  | { kind: 'create'; norma?: NormaVisitata; passage?: string; suggestedIstituto?: string }
+  | {
+      kind: 'create'; norma?: NormaVisitata; passage?: string; suggestedIstituto?: string;
+      /** A court decision's reader (T212): the decision's citation, as the server writes it, among the card's decisions. */
+      decision?: string;
+    }
   | { kind: 'edit'; card: Scheda };
 
 export interface CardFormProps {
@@ -70,7 +74,7 @@ function referenceOf(urn: string): string {
 
 /** The decisions of a card as chips: the stored citation is a reference the server reads again. */
 function initialDecisions(mode: CardFormMode): AnchorChip[] {
-  if (mode.kind === 'create') return [];
+  if (mode.kind === 'create') return mode.decision ? [{ key: 'from-reader', riferimento: mode.decision, principale: false, fixed: false }] : [];
   return (mode.card.sentenze ?? []).map((d, i) => ({ key: `stored-d${i}`, riferimento: d.etichetta, principale: false, fixed: false }));
 }
 

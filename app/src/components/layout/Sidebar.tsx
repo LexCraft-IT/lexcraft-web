@@ -694,7 +694,7 @@ export function Sidebar({ theme, toggleTheme, isOpen, closeMobile, openSettings,
                 {shown('connectAiApp') && (
                 <button type="button" role="menuitem" tabIndex={-1} onClick={fromMenu(() => navigate('/collega-app'))} className={menuItemClass}>
                   <Plug size={16} />
-                  Collega un'app AI
+                  Collega la tua IA
                 </button>
                 )}
                 {/* T201: the account on LexCraft online, in the app with an online origin. Leaving it touches nothing of

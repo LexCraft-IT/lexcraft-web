@@ -34,7 +34,7 @@ describe('localMcp', () => {
     get.mockResolvedValueOnce({ data: '<html></html>' });
     await expect(listMcpConnections()).resolves.toEqual({ available: false, connections: [], pending: [] });
     get.mockResolvedValueOnce({
-      data: { available: true, connections: [{ id: 'a', client: 'cursor', createdAt: 'x', lastUsedAt: null }, { id: 'b', client: 'other', createdAt: 'x', lastUsedAt: null }], pending: ['cursor'] },
+      data: { available: true, connections: [{ id: 'a', client: 'chatgpt', createdAt: 'x', lastUsedAt: null }, { id: 'b', client: 'other', createdAt: 'x', lastUsedAt: null }], pending: ['chatgpt'] },
     });
     const list = await listMcpConnections();
     expect(list.connections.map((row) => [row.id, row.access])).toEqual([['b', 'full']]);
