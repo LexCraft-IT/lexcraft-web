@@ -18,6 +18,7 @@ import { accountService } from '../../../services/accountService';
 import { ConnectedAppsSection } from '../../../features/connections/ConnectedAppsSection';
 import { LocalAiAppsSection } from '../../../features/localAiApps/LocalAiAppsSection';
 import { CalculatorsSection } from '../../../features/calculators/CalculatorsSection';
+import { useCalculatorsShipped } from '../../../features/calculators/useCalculatorsShipped';
 import { MerltDataSection } from '../../../features/merlt/privacy/MerltDataSection';
 import { isMerltEnabled } from '../../../features/merlt/featureFlag';
 import { useConsentIfProvided } from '../../../features/merlt/consent/useConsent';
@@ -102,6 +103,7 @@ export function SettingsPage() {
     // network on `/work/status` must not make a part appear that is not there; where it cannot be told, the page is as it was.
     const workUnread = useWorkStatusFailed();
     const inDesktopApp = useDesktopAppAnswer() === true;
+    const calculatorsShipped = useCalculatorsShipped(inDesktopApp);
     const shownHere = useShownHere();
     const archiveShown = shownHere('archive');
     const wipeShown = shownHere('wipe');
@@ -366,7 +368,7 @@ export function SettingsPage() {
             { id: 'sessioni', name: 'Dispositivi e sessioni', shown: !inDesktopApp },
             { id: 'app-collegate', name: 'Applicazioni collegate' },
             { id: 'app-ai-locali', name: 'App AI collegate', shown: inDesktopApp },
-            { id: 'calcolatori', name: 'Calcolatori per la tua IA', shown: inDesktopApp },
+            { id: 'calcolatori', name: 'Calcolatori per la tua IA', shown: calculatorsShipped },
             { id: 'dati', name: 'Dati e privacy' },
             { id: 'merlt', name: 'Dati MERL-T', shown: merltShown },
             { id: 'sviluppo', name: 'Sviluppo', shown: canUseDevMode },
@@ -513,7 +515,7 @@ export function SettingsPage() {
 
                 {/* The desktop app's only: the web never has it (the local server answers there, 404 online). */}
                 {inDesktopApp && <Part id="app-ai-locali"><LocalAiAppsSection /></Part>}
-                {inDesktopApp && <Part id="calcolatori"><CalculatorsSection /></Part>}
+                {calculatorsShipped && <Part id="calcolatori"><CalculatorsSection /></Part>}
 
                 <Part id="dati">
                 <div>
