@@ -659,11 +659,13 @@ html[data-variante="b"] [data-spike-decreader] > [data-spike-decpanel][hidden] {
   html[data-variante="b"] [data-spike-decision][data-card-in-panel]:has([data-spike-decreader][data-margin-closed]) > footer {
     max-width: calc(var(--container-reading-wide) + 2rem);
   }
-  /* Beside the panel the bar has the text's column: the parts on their own line, the tools and the margin's switch on the
-     next, as at 35rem — at the wide measure the parts and the tools fit on one line and the switch alone fell to the
-     second (T213). */
-  html[data-variante="b"] [data-spike-decreader]:not([data-margin-closed]) [data-spike-toolbar="decision"] > [data-decision-parts] {
-    flex-basis: 100%;
+  /* The parts and the tools on one line wherever they fit, whatever the bar's width; where they do not, the tools go to the
+     next line together, the margin's switch with them (T213: alone on a second line). The content decides, no number. */
+  html[data-variante="b"] [data-spike-decreader] [data-spike-toolbar="decision"] > [data-decision-tools] {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.5rem;
   }
   /* The text's column up to the wide measure (with its root's 16 px each side), 1.5 of gap, at least 17.5 of panel. */
   html[data-variante="b"] [data-spike-decreader] {
@@ -775,8 +777,8 @@ html[data-variante="b"] [data-spike-passages] > button {
 
 /* Where the row of icons stays (the other variants, a narrow host): a tool with nothing in it yet is quiet, not
    switched off (3:1 at least). */
-html[data-stretta]:not(.dark) [data-spike-toolbar="decision"] > button.text-slate-400,
-html[data-stretta]:not(.dark) [data-spike-toolbar="decision"] > span:not([data-spike-pens]) > button.text-slate-400 {
+html[data-stretta]:not(.dark) [data-spike-toolbar="decision"] > [data-decision-tools] > button.text-slate-400,
+html[data-stretta]:not(.dark) [data-spike-toolbar="decision"] > [data-decision-tools] > span:not([data-spike-pens]) > button.text-slate-400 {
   color: var(--color-slate-500);
 }
 

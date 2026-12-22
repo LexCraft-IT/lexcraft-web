@@ -66,8 +66,9 @@ describe('the reading measure with «A margine» closed', () => {
     expect(scrivania).toMatch(/\[data-spike-decision\]\[data-card-in-panel\] \{\s*container: spike-decision \/ inline-size;\s*max-width: none;/);
     const wide = decisionWideBlock(scrivania);
     expect(wide).toMatch(/\[data-spike-decreader\] \{[^}]*container: spike-decreader \/ inline-size;[^}]*grid-template-columns: minmax\(0, calc\(var\(--container-reading-wide\) \+ 2rem\)\) minmax\(17\.5rem, 1fr\);/);
-    // beside the panel the bar's parts on their own line: the switch stays with the tools, never alone on a line
-    expect(wide).toMatch(/\[data-spike-decreader\]:not\(\[data-margin-closed\]\) \[data-spike-toolbar="decision"\] > \[data-decision-parts\] \{\s*flex-basis: 100%;/);
+    // one line where the bar's content fits; else the tools wrap as one, the switch never alone on a line
+    expect(wide).toMatch(/\[data-spike-toolbar="decision"\] > \[data-decision-tools\] \{\s*display: flex;\s*flex: none;/);
+    expect(wide).not.toMatch(/\[data-decision-parts\] \{\s*flex-basis/);
     expect(wide).toMatch(/\[data-spike-decreader\]:not\(\[data-margin-closed\]\) > \[data-spike-dectext\] \{[^}]*--container-reading: max\(35rem, min\(var\(--container-reading-wide\), 100cqi - 17\.5rem - 1\.5rem - 2rem\)\);/);
   });
 });
