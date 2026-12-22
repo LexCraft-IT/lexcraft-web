@@ -53,7 +53,7 @@ import { PlannerHost } from '../features/planner/PlannerHost';
 import { useMediaQuery } from '../../hooks/useIsDesktop';
 import { isMacPlatform } from '../ui/notifications/undoShortcut';
 import { stackRoomStore } from '../ui/notifications/stackRoom';
-import { FULL_PAGE_FRAME, PAGE_FRAME } from './frame';
+import { FULL_PAGE_FRAME, PAGE_FRAME, SOURCE_PAGE_FRAME } from './frame';
 import { CommunityLicenceHost } from '../features/bulletin/CommunityLicenceHost';
 import { CommunityPublishHost } from '../../features/onlineAccess/CommunityPublishHost';
 
@@ -283,6 +283,7 @@ export function Layout() {
 
     // Font Size
     root.setAttribute('data-font-size', settings.fontSize);
+    root.setAttribute('data-text-width', settings.textWidth);
     root.classList.remove('font-sans', 'font-serif', 'font-mono');
     root.classList.add(`font-${settings.fontFamily}`);
 
@@ -568,7 +569,7 @@ export function Layout() {
             // the room of the sidebar and of the search page's field, and on a page that declares itself `full`
             // (`frame.ts`). The padding above and below does not change: the practice row is measured against it.
             PAGE_FRAME, 'py-4 md:py-8', !onSearchPage && 'lg:pt-10 lg:pb-24',
-            settings.focusMode ? 'max-w-frame-full' : cn('max-w-frame', FULL_PAGE_FRAME),
+            settings.focusMode ? 'max-w-frame-full' : cn('max-w-frame', FULL_PAGE_FRAME, settings.textWidth === 'full' && SOURCE_PAGE_FRAME),
             // Where «Commenti» and the full-screen button float over the page's top right, the room they take, which a
             // top row keeps clear (`FOCUS_BUTTON_CLEARANCE`): from md in full screen, which draws no bar for them to sit
             // in; from lg otherwise; never over the search page's field, which ends before them. 11 rem: the toggle's

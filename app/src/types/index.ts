@@ -195,8 +195,8 @@ export interface ArticleTreeResponse {
 
 // --- New Utility Features Types ---
 
-/** A part of the Impostazioni page, its anchor (`/impostazioni#colori`): the reader's gear opens «Significato dei colori». */
-export type SettingsSection = 'aspetto' | 'colori' | 'norme-rapide' | 'alias' | 'scorciatoie' | 'aiuto' | 'sviluppo'
+/** A part of the Impostazioni page, its anchor (`/impostazioni#colori`): the reader's gear opens «Lettura delle fonti». */
+export type SettingsSection = 'aspetto' | 'lettura' | 'colori' | 'norme-rapide' | 'alias' | 'scorciatoie' | 'aiuto' | 'sviluppo'
     | 'amministrazione' | 'dati' | 'merlt' | 'app-collegate' | 'app-ai-locali' | 'calcolatori' | 'sessioni' | 'segnala' | 'informazioni'
     | 'work-regole' | 'work-festivita' | 'work-liste' | 'work-modelli' | 'work-modelli-documento' | 'work-studio' | 'work-excel';
 
@@ -205,6 +205,11 @@ export interface AppSettings {
     theme: 'light' | 'dark' | 'system';
     fontSize: 'small' | 'medium' | 'large' | 'xlarge';
     fontFamily: 'sans' | 'serif' | 'mono';
+    /**
+     * How wide a source's text is on a computer: `full` (the default), the whole box it is in; `contained`, the reading
+     * measure, about 95 characters a line. Kept on this device, as the other reading settings; a phone has one width.
+     */
+    textWidth: 'full' | 'contained';
     focusMode: boolean;
     splitView: boolean;
     /** A decision's key passages are drawn (`utils/decisionKeyPassages.ts`); on by default (the owner, 13 Oct 2026). */

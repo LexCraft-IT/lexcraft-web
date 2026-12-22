@@ -46,7 +46,8 @@ export interface PageFrameProps {
   /** The page draws its own title (an act's, editable): the frame's header stays for a screen reader only. */
   titleHidden?: boolean;
   /** The page's width, declared once (U1, `frame.ts`): `reading` keeps the body at the reading measure, `source` at the
-   *  wide measure of a source's text with nothing beside it (T213), `full` widens
+   *  wide measure of a source's text with nothing beside it (T213) and `review` the Massimario's at the reading measure,
+   *  both the whole frame while «Larghezza del testo» is «Piena»; `full` widens
    *  `Layout`'s frame to the full screen's; `work`, the frame, by default. */
   width?: PageWidth;
   className?: string;
@@ -93,8 +94,8 @@ export function PageFrame({ title, kicker, line, action, beside, headerClassName
         {beside}
         {action && <div className="flex shrink-0 gap-2">{action}</div>}
       </header>
-      {width === 'reading' || width === 'source' ? (
-        <div className={cn('flex min-w-0 flex-col gap-6', width === 'reading' ? 'max-w-measure' : 'max-w-measure md:max-w-reading-wide')}>{children}</div>
+      {width === 'reading' || width === 'source' || width === 'review' ? (
+        <div data-page-body="" className={cn('flex min-w-0 flex-col gap-6', width === 'source' ? 'max-w-measure md:max-w-reading-wide' : 'max-w-measure')}>{children}</div>
       ) : children}
     </div>
   );

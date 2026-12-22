@@ -72,6 +72,14 @@ describe('PageFrame (W2)', () => {
     expect(body.parentElement).toBe(frame);
   });
 
+  it('marks a `review` page and its body, which «Larghezza del testo: Piena» frees of its measure (`index.css`)', () => {
+    const { container } = render(<PageFrame title="Rassegne" width="review"><p>corpo</p></PageFrame>);
+    expect(container.firstElementChild).toHaveAttribute('data-page-width', 'review');
+    const body = screen.getByText('corpo').parentElement as HTMLElement;
+    expect(body).toHaveClass('max-w-measure');
+    expect(body).toHaveAttribute('data-page-body');
+  });
+
   it('keeps a header with an action clear of the full-screen button, and only such a header', () => {
     const { unmount } = render(
       <PageFrame title="Cronologia" action={<button type="button">Svuota cronologia</button>}>

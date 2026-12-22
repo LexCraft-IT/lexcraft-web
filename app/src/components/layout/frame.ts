@@ -14,11 +14,16 @@ export const PAGE_FRAME = 'mx-auto box-content px-4 md:px-8 2xl:px-12';
  * - `source`: a source's own page with nothing beside its text (a measure of an authority, the recitals, T213): the body
  *   at the wide measure (`max-w-reading-wide`, about 95 characters of the text a line), its commands, its header and
  *   its text one column;
+ * - `review`: the Massimario's own pages: the body at the reading measure (`max-w-measure`) when the reader chose
+ *   «Contenuta»;
  * - `work`: the frame, the default;
  * - `full`: the full-screen frame in the normal view too (the search page; after U4, the agenda): `Layout` widens to it
  *   through `:has()` (`FULL_PAGE_FRAME`), so no list of routes is kept apart from the pages.
+ *
+ * With «Larghezza del testo: Piena» (`settings.textWidth`, the default) `source` and `review` have no measure: their frame
+ * is the full one (`SOURCE_PAGE_FRAME`) and their body is as wide as it (`index.css`).
  */
-export type PageWidth = 'reading' | 'source' | 'work' | 'full';
+export type PageWidth = 'reading' | 'source' | 'review' | 'work' | 'full';
 
 /**
  * `Layout`'s frame while a `full` page is in it. Not a page that is leaving (`PageSlide`'s `inert` layer, LC84): coming
@@ -26,6 +31,9 @@ export type PageWidth = 'reading' | 'source' | 'work' | 'full';
  * 44 px at 1440.
  */
 export const FULL_PAGE_FRAME = 'has-[[data-page-width=full]:not([inert]_*)]:max-w-frame-full';
+
+/** The same for a source's own page, while a source's text is as wide as its box («Larghezza del testo: Piena»). */
+export const SOURCE_PAGE_FRAME = 'has-[[data-page-width=source]:not([inert]_*)]:max-w-frame-full has-[[data-page-width=review]:not([inert]_*)]:max-w-frame-full';
 
 /**
  * The columns of a grid of cards (U1 §7: the room left over goes to columns, a list of cards is a grid, never a

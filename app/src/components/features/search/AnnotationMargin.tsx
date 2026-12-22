@@ -83,6 +83,11 @@ export interface AnnotationMarginProps {
      * already is, so the text does not move). The cards come back when it goes.
      */
     aside?: ReactNode;
+    /**
+     * False where the reader has «A margine» for the notes and the glosses, open or closed: no column of cards beside the
+     * text however wide it is (a text as wide as its box has the room, and closing the margin would bring them back).
+     */
+    column?: boolean;
     /** Classes for the wrapper (Study Mode keeps the column off the scroller's edge). */
     className?: string;
     /** The text (`ArticleBody`): always the first child, so adding or removing cards never mounts it again. */
@@ -126,7 +131,7 @@ const remPx = () => Number.parseFloat(getComputedStyle(document.documentElement)
 export function AnnotationMargin({
     plain, textRootRef, contentKey, notes = [], onUpdateNote, onRemoveNote, draft = null, onSaveDraft, onCancelDraft,
     threads = [], onOpenThread, textHash, glosses = [], glossActions, shownGlossId = null, onShowGlossPassage,
-    onWideChange, onRoomChange, onContentChange, onAsideFocus, aside, className, children, ref,
+    onWideChange, onRoomChange, onContentChange, onAsideFocus, aside, column = true, className, children, ref,
 }: AnnotationMarginProps) {
     const owner = useId();
     const wrapperRef = useRef<HTMLDivElement>(null);
@@ -141,11 +146,11 @@ export function AnnotationMargin({
         const wrapper = wrapperRef.current;
         if (!wrapper) return;
         const width = wrapper.getBoundingClientRect().width;
-        setRoomy((was) => width >= (was ? MARGIN_MIN_REM - 1 : MARGIN_MIN_REM) * remPx());
+        setRoomy((was) => column && width >= (was ? MARGIN_MIN_REM - 1 : MARGIN_MIN_REM) * remPx());
         // The text's measure in px, for the column to come right after it (index.css, LC90).
         const measure = textRootRef.current ? getComputedStyle(textRootRef.current).maxWidth : '';
         if (measure.endsWith('px')) wrapper.style.setProperty('--vlx-text-max', measure);
-    }, [textRootRef]);
+    }, [textRootRef, column]);
     // Also before the paint of the commit that gives or takes the aside: the host changes the reader's layout in it
     // (LC74: the glosses' margin leaving the side of the text for the column), which gets the column in that commit.
     const asideShown = aside != null;

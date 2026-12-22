@@ -71,7 +71,7 @@ describe('Impostazioni — a page with its parts (LC84)', () => {
     expect(groups.map((list) => list.getAttribute('aria-labelledby') && document.getElementById(list.getAttribute('aria-labelledby')!)?.textContent))
       .toEqual(['Lettura', 'Ricerca', 'Account', 'Supporto']);
     expect(groups.map((list) => within(list).getAllByRole('link').map((link) => link.textContent))).toEqual([
-      ['Aspetto', 'Significato dei colori'],
+      ['Aspetto', 'Larghezza del testo', 'Significato dei colori'],
       ['Norme rapide', 'Alias'],
       ['Dispositivi e sessioni', 'Applicazioni collegate', 'Dati e privacy'],
       ['Dicci cosa ti serve', 'Scorciatoie da tastiera', 'Aiuto', 'Informazioni'],

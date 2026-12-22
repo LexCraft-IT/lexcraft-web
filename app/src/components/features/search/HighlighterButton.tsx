@@ -7,7 +7,7 @@ import { useHighlightColorMeanings } from '../../../hooks/useHighlightColorMeani
 import { useHighlighterInk } from '../../../hooks/useHighlighterInk';
 import { cn } from '../../../lib/utils';
 import { MenuButton } from '../../ui/MenuButton';
-import { CHANGE_MEANINGS_LABEL, highlightColorItems, SECTION_HEADING } from './highlightColorItems';
+import { highlightColorItems, READING_SETTINGS_LABEL, SECTION_HEADING } from './highlightColorItems';
 import { TOOL_PRESSED } from './toolbarToggle';
 import { keepForMenu, readAtPress, takeAtPress, takeForMenu, useReadingToolLife } from './readingToolLife';
 import { useOpenSettings } from '../settings/settingsRoute';
@@ -54,7 +54,7 @@ function InkBar({ ink }: { ink: Ink }) {
  * default: a hint, no rule) and «Nessun colore», which takes highlights away —; as in the word processor, a colour chosen
  * applies to the words selected, or turns the tool on with it. Its press keeps the selection: it is read as the press
  * starts. The colour is saved as the colour of new highlights (H1, `settings.highlightColor`); «Nessun colore» and the
- * tool on are the session's. Beside it one gear opens Impostazioni at «Significato dei colori».
+ * tool on are the session's. Beside it one gear opens Impostazioni at «Larghezza del testo», «Significato dei colori» right under it.
  */
 export function HighlighterButton({ triggerClassName, className, placement, meaningsGear = true, toggleOnly = false, labelled = false, lockedReason }: HighlighterButtonProps) {
   const ink = useHighlighterInk();
@@ -141,9 +141,10 @@ export function HighlighterButton({ triggerClassName, className, placement, mean
         <button
           type="button"
           // As the menu's clicks, it never reaches the card it sits in (a dossier's row).
-          onClick={(event) => { event.stopPropagation(); openSettings('colori'); }}
-          aria-label={CHANGE_MEANINGS_LABEL}
-          title={CHANGE_MEANINGS_LABEL}
+          onClick={(event) => { event.stopPropagation(); openSettings('lettura'); }}
+          aria-label={READING_SETTINGS_LABEL}
+          title={READING_SETTINGS_LABEL}
+          data-reading-settings=""
           className={cn(
             'inline-flex min-w-[44px] items-center justify-center rounded-md transition-colors focus-visible:outline-none md:min-w-0',
             triggerClassName,

@@ -20,8 +20,22 @@ reduced motion.
 
 ## Widths and the reading measure
 
+**«Larghezza del testo»** (Guglielmo, 22 December 2026: «continua a non sfruttare tutta la lunghezza»;
+`settings.textWidth`, Impostazioni `#lettura`, where the reading bar's gear arrives; kept on this device). **«Piena»,
+the default**: from `md` a source's text has no measure and takes the whole box it is in, less that box's padding —
+an article, a decision, an EU act, a measure, the recitals, the Massimario —; with «A margine» open the margin keeps
+its least width (17rem, a decision's 17.5) and the text takes all the rest. **«Contenuta»** is the measures described
+below, to the pixel. It is one switch: `Layout` writes `data-text-width` on the root and `index.css` sets the two
+tokens, `--container-reading` and `--container-reading-wide`, to 300rem («no cap», wider than any frame) unless it
+says `contained`; every rule of a reader reads the tokens and none knows which is on. What follows from a text as
+wide as its box: a `source` or `review` page (the Massimario's) gets the full frame (`SOURCE_PAGE_FRAME`); a block's
+sign stays at the block's end, never outside the text (it would leave the box); `AnnotationMargin` draws no column of
+cards where the reader has «A margine», open or closed (`column={false}`), or closing the margin would bring one back;
+the row's shared panel keeps its third (`bancoPanelWidth`, `fullText`). Study Mode keeps its own narrow column
+(`data-study-text`), and a phone has one width. The text's characters and offsets do not change (rule 23).
+
 **A page declares its width once** (`PageWidth`): `reading` (`PageFrame`'s `width="reading"`: the
-body at the reading measure, the title at the frame's edge — «Rassegne», «Collega la tua IA»), `work` (the frame,
+body at the reading measure, the title at the frame's edge — «Collega la tua IA»), `review` (the same for «Rassegne», the whole frame with «Piena»), `work` (the frame,
 the default) or `full` (the full screen's frame in the normal view too: the search page, and after U4 the agenda).
 The page writes it as `data-page-width` on its root (`PageFrame` from `width`, `SearchPage` by hand) and `Layout`'s
 frame widens through `:has()` (`FULL_PAGE_FRAME`): no route list. No page writes a cap of its own inside the frame
@@ -31,7 +45,7 @@ frame widens through `:has()` (`FULL_PAGE_FRAME`): no route list. No page writes
 passage, a card, a lesson, a course's paragraphs, the document analysed; **a source's text** (an article, a decision:
 `.vlx-art`) has its own, `--container-reading` (35rem, `max-w-reading`; R1, G-808: 560 px of text, about 64
 characters of EB Garamond at 20 px to a line where 70ch gave 75), of the content box, so the text keeps it whatever
-padding its root carries. With nothing beside it the text widens to `--container-reading-wide` (46rem,
+padding its root carries. With «Contenuta», and nothing beside it, the text widens to `--container-reading-wide` (46rem,
 `max-w-reading-wide`; T213: 736 px, 93 to 100 characters a line, measured; under the 51rem of the signs' `vlx-frame`
 query): an article or a decision with «A margine» closed (`[data-reading-page][data-margin-closed]`, `scrivania.css`),
 and the pages that say `width="source"` to `PageFrame` — a measure of an authority, the recitals —, whose commands,
@@ -70,7 +84,7 @@ the same room, its header and the act's pinned heading under the button in full 
 `section` marks a section's home for the switcher's focus (`data-section-title`, `tabIndex={-1}`, `FOCUS_RING`).
 It draws the dossier list, «Dossier pubblici», Community, Gymnasium (every view but the lesson, through
 `StudiaPage`), Opus's planner (`OpusPage`, its views the frame's width), «Analizza documento», «Collega la tua IA» (`reading`: its body at the reading measure, the
-title does not move), «Rassegne» (`reading` too), the Cronologia, the MERL-T hub and, since S7b, the graph («Grafo», the window's height: its
+title does not move), «Rassegne» (`review`), the Cronologia, the MERL-T hub and, since S7b, the graph («Grafo», the window's height: its
 canvas under the frame's header); «Cestino» and the MERL-T pages under a way back
 («Torna ai Dossier», «MERL-T») write their `h1` with `PAGE_TITLE`. A dossier's own page is in the frame since S7c
 (`DossierDetailView`: its name the title, under «Torna ai Dossier»; see «Dossier»). Impostazioni (a dialog, not a page), the Scrivania, the lesson, the reader and the practice, the

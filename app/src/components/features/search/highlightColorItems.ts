@@ -20,6 +20,9 @@ export const NO_COLOUR_LABEL = 'Nessun colore';
 /** The way to Impostazioni › «Significato dei colori»: the gear's name and title, and the phone's menu entry. */
 export const CHANGE_MEANINGS_LABEL = 'Cambia il significato dei colori';
 
+/** The gear of a reading bar: Impostazioni at the text's width, the colours' meanings right under it. */
+export const READING_SETTINGS_LABEL = 'Impostazioni di lettura';
+
 const capitalised = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** A meaning inside a sentence: its first letter lowered, unless it opens an acronym («GDPR», «IVA») the user wrote. */
 const inSentence = (s: string) => (/^\p{Lu}\p{Lu}/u.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1));

@@ -640,6 +640,7 @@ export function DecisionReadingSurface({ identity, testo, testoSha256, attributi
           glossActions={proposalActions}
           shownGlossId={shownGlossId}
           onShowGlossPassage={showGlossPassage}
+          column={!(panel && besideText)}
           onWideChange={setMarginShown}
         >
           <ArticleBody

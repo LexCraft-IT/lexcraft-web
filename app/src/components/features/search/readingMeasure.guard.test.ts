@@ -71,3 +71,16 @@ describe('the reading measure with «A margine» closed', () => {
     expect(wide).toMatch(/\[data-spike-decreader\]:not\(\[data-margin-closed\]\) > \[data-spike-dectext\] \{[^}]*--container-reading: max\(35rem, min\(var\(--container-reading-wide\), 100cqi - 17\.5rem - 1\.5rem - 2rem\)\);/);
   });
 });
+
+// «Larghezza del testo» (Guglielmo, 22/12): full by default, the measures only with «Contenuta».
+describe('the reading measure with «Larghezza del testo»', () => {
+  it('has no cap from `md` unless the reader chose «Contenuta», both tokens at once', () => {
+    expect(css).toMatch(/@media \(min-width: 48rem\) \{\s*html:not\(\[data-text-width='contained'\]\) \{\s*--container-reading: 300rem;\s*--container-reading-wide: 300rem;/);
+    // wider than any frame, or a very wide window would be capped again
+    expect(Number(css.match(/--container-frame-full: (\d+)rem/)?.[1])).toBeLessThan(300);
+  });
+
+  it('moves a block\'s sign out of the text only where the text has a measure, or it would leave its box', () => {
+    expect(css).toMatch(/:is\(html\[data-text-width='contained'\], \[data-study-text\]\) \.vlx-art \.vlx-sign \{\s*position: absolute;/);
+  });
+});

@@ -1475,7 +1475,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 after the column, under the text. The text keeps its measure whether the margin is there or closed. */}
             <div
                 data-reading-page=""
-                // «A margine» closed: the text takes the room it left, to a wider measure (`index.css`, Guglielmo 17/12).
+                // «A margine» closed: the text takes the room it left (`index.css`, Guglielmo 17/12 and 22/12).
                 data-margin-closed={marginSwitch && panelClosed ? '' : undefined}
                 // «A margine» open beside it: the text grows into the room up to the margin, to the wide measure (`index.css`, T213),
                 // and the margin stands next to it, 17rem at least: past the measure it takes the room left, to the page's edge (G-841).
@@ -1545,6 +1545,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                     threads={shownThreads}
                     onOpenThread={discussion.openThread}
                     textHash={textHash}
+                    column={!marginAtSide && !marginSwitch}
                     onWideChange={setMarginShown}
                     onContentChange={setMarginContent}
                     onAsideFocus={chooseGlossFromText}

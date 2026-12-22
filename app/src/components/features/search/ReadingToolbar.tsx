@@ -15,7 +15,7 @@ import { VersionStatusChip } from './VersionStatusChip';
 import { NotesHighlightsButtons } from './NotesHighlightsButtons';
 import { HighlighterButton } from './HighlighterButton';
 import { NoteToolButton } from './NoteToolButton';
-import { highlightColorItems } from './highlightColorItems';
+import { highlightColorItems, READING_SETTINGS_LABEL } from './highlightColorItems';
 import { useAppStore } from '../../../store/useAppStore';
 import { useHighlightColorMeanings } from '../../../hooks/useHighlightColorMeanings';
 import { useHighlighterInk } from '../../../hooks/useHighlighterInk';
@@ -236,8 +236,8 @@ export function ReadingToolbar({
             { label: 'Confronta con…', icon: GitCompare, onSelect: onCompare },
             // With «A margine» the bar has no «Evidenziazioni» (R5): its space (show or hide them, export) opens from here.
             ...(marginInTabs && !phone ? [{ label: isHighlightsPeekOpen ? 'Chiudi le evidenziazioni' : 'Evidenziazioni', icon: Highlighter, onSelect: onToggleHighlightsPeek, disabled: Boolean(lockedReason), description: lockedReason }] : []),
-            // Luca 26-11: with the B panel, the meanings' gear leaves the bar for «⋯» (a setting, not a tool).
-            ...(marginInTabs && !phone && !lockedReason ? [{ label: 'Significati dei colori…', icon: Settings, onSelect: () => openSettings('colori') }] : []),
+            // Luca 26-11: with the B panel, the reading settings' gear leaves the bar for «⋯» (a setting, not a tool).
+            ...(marginInTabs && !phone && !lockedReason ? [{ label: `${READING_SETTINGS_LABEL}…`, icon: Settings, onSelect: () => openSettings('lettura') }] : []),
         ]),
         // The highlighter's ink (H1, A4), last: a setting, under its own title. Not on a text that takes none.
         ...(phone && !lockedReason

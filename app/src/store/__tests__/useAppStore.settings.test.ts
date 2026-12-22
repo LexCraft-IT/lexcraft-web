@@ -48,3 +48,11 @@ describe('persist: the colours\' meanings, as a reload finds them', () => {
     expect(saved).not.toHaveProperty('settingsRequest');
   });
 });
+
+describe('persist: «Larghezza del testo», as a reload finds it', () => {
+  it('keeps «Contenuta», and is full for settings saved before it existed or damaged', () => {
+    expect(merge({ settings: { textWidth: 'contained' } }).settings.textWidth).toBe('contained');
+    expect(merge({ settings: { theme: 'dark' } }).settings.textWidth).toBe('full');
+    expect(merge({ settings: { textWidth: 12 } }).settings.textWidth).toBe('full');
+  });
+});
