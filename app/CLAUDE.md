@@ -29,25 +29,29 @@ on the core's stack (root `CLAUDE.md`), at 390 px and in the dark theme too. Man
 | highlights | `highlighter.md` (rule 23) |
 | «Cerca nel testo» | `find-in-text.md` |
 | comparison, passage discussions, index window, going back, saved-norm check | `reading-tools.md` |
+| citation links in a text (citex, `CitedText`, `citationMatcher.ts`) | `shared-utilities.md`, `decisions.md` |
+| recitals («Considerando») | `reading-page.md` (no marks on them yet) |
 | court decisions | `decisions.md` (rule 23; labels and addresses are contracts) |
 | case law under an article, «Rassegne», «Volumi», massime | `case-law.md` |
 | the practice (reading table, windows), `features/practice/` | `practice.md` |
 | «Pratiche», a table bound to a dossier, «Lettura» | `practice-in-dossier.md` |
 | the dossier: page, notes, trash, publication, PDF | `dossier.md` (what is published or exported) |
 | adding to a dossier, import, rows, versions, `features/dossier/` | `dossier-page.md` |
-| the Community, moderation, Forum profile, publishing from the app | `forum.md` (consent before a write) |
+| the Community, moderation, Forum profile, publishing from the app | `forum.md` (consent before a write, and before opening «Discuti») |
 | published dossiers, suggestions | `forum-dossiers.md` (attribution, server-checked payloads) |
 | the search field, ⌘K | `search.md` |
 | page widths, `PageFrame`, top bar, full screen | `frame.md` |
 | sections, sidebar, user menu, phone's bar | `sections-and-sidebar.md` |
 | «Documenti», «Analizza documento», the DOCX reader and writer | `documents.md` (what may leave the browser) |
 | Work: tasks / Agenda | `planner.md` (never a computed deadline) / `agenda.md` |
+| `features/work/`: Contabilità, Excel, templates, editor, a practice's documents, address book | `agenda.md` (a file's preview stays in an empty sandbox) |
+| a practice's page in the app («Quadro», its tabs), «Pratiche» by deadline | `dossier-page.md` |
 | Learn: cards, validation, community cards, traces | `learn-cards.md` (personal-data confirmation) |
 | Learn: courses, exams, the simulation | `learn-courses.md` (what is written never leaves the browser) |
-| Learn: review and «Oggi» / goal, XP, «Progressi» | `learn-review.md` / `learn-progress.md` |
+| Learn: review and «Oggi» / goal, XP, «Progressi» | `learn-review.md` / `learn-progress.md` (points and level are the user's alone: never in the Forum, never a vote's weight) |
 | MERL-T: development mode, consent, hub, graph page | `merlt.md` (no tracking before consent) |
 | «Collega la tua IA» | `connections.md` (the owner's privacy sentence, word for word) |
-| a source's licence or attribution, the release note's window | `credits-and-news.md` (approved legal text) |
+| a source's licence or attribution, the release note (text and window) | `credits-and-news.md` (approved legal text) |
 | Impostazioni, Cronologia | `settings-history-documents.md` |
 | the store, `partialize`, a new slice, aliases, bookmarks | `state.md` |
 | `components/ui/`, a dialog, tabs, motion | `ui-primitives.md` |
@@ -76,7 +80,7 @@ from `utils/selectionOffset.ts`, never `Selection.toString()`; where an anchor l
 groups or compares texts adds `versionKey`; what copies a norm field by field copies `parte` too.
 
 **Session and requests.** The session is an httpOnly cookie: no token is ever kept in the browser. Every
-request carries `X-VisuaLex-Client: web`. Python routes go through `legalFetch`, never a bare `fetch`: that
+write carries `X-VisuaLex-Client: web` (axios and `legalFetch` add it; a hand-made `fetch` uses `webClientHeaders()`). Python routes go through `legalFetch`, never a bare `fetch`: that
 works in development and answers 401 in production (30); a new one enters
 `conventions/contract/legal-paths.json` first. A 401 ends the session (not on `/auth/me`, sign-in, sign-up);
 a 403 `csrf_refused` is an error to show. The API stays on the page's origin (`/api`).
@@ -91,9 +95,14 @@ a 403 `csrf_refused` is an error to show. The API stays on the page's origin (`/
   `rel="noopener noreferrer"`. The ingress's CSP allows scripts from `'self'` only: no inline script.
 - MERL-T tracks nothing until the server's consent answer says so (`canTrack`); an annotation event never
   carries the note's words. The development mode hides and never grants: the server's guards are the barrier.
-- What a sign-out must erase or park is in `clearUserData` and `sessionEnd.ts`: a new browser key holding a
-  user's data goes through them.
-- Publishing asks for its consent first, with the server's words and boxes never ticked in advance.
+- At sign-out nothing of a person stays: a new browser key enters `BROWSER_STORAGE` (`services/sessionEnd.ts`), a new
+  in-memory cache or store is cleared in `services/userDataReset.ts`.
+- Publishing asks for its consent first, with the server's words and boxes never ticked in advance; in the desktop app
+  «Discuti» asks before the panel opens, since opening it already tells LexCraft which text is read.
+- A decision thread's `passage.quote` may be a withdrawn passage, which the API still returns: no view draws it without
+  the panel's rule (`reading-tools.md`) or the feed's `withheld`.
+- Test texts of decisions are synthetic: the real ones stay in the git-ignored `utils/__fixtures__/private/`, never
+  copied into a committed file.
 
 **State.** One store (`store/useAppStore.ts`), changed only through its actions. Every user-owned slice is
 server-backed (17): create through the service first, so the store holds server ids, then optimistic change,
@@ -105,8 +114,8 @@ both have it: **a new function enters that table first**. «In the app» is `use
 
 **Names on screen.** Users read «LexCraft»; «VisuaLex» stays in code, keys and `vlx-` classes
 (`lexcraft.guard.test.ts`). A dossier of work is «pratica» on screen, `dossier` in code
-(`pratiche.guard.test.ts`); in the Forum it stays «Dossier pubblici». Sections: code `opus`, `studia`, `merlt` are Work, Learn,
-Labs. No string may suggest that LexCraft computed a task's deadline. Copy is Italian.
+(`pratiche.guard.test.ts`); in the Forum it stays «Dossier pubblici». Section ids `opus`, `gymnasium`, `academia` are
+Work, Learn, Labs (folders `planner` and `work`, `studia`, `merlt`). No string may suggest that LexCraft computed a task's deadline. Copy is Italian.
 
 **Labels, licences, addresses are written in one place.** A norm's label comes from `utils/sources/`, a
 decision's from `utils/decisionLinks.ts`, both pinned to `conventions/sources/golden.json`; a licence or an
@@ -115,7 +124,9 @@ contract with LibreLex and the graph. The owners' privacy sentences are copied w
 
 **Attribution.** `sourceSuggestionId` and `originalAuthorId` are never changed or filtered out (21).
 
-**Failures are said.** No `.catch(() => [])` on a load path: log with context, then fall back (18). A failed
+**Failures are said.** No `.catch(() => [])` on a load path: log with context, then fall back (18).
+Context is a status or a code: no log, toast or error carries a task's title, a client's or a file's name, or the words
+searched. A failed
 source is worded by `utils/sourceProblem.ts` and `ProblemNotice`; «not found» is said only when the source said so.
 Health probes run every 5 minutes per visible tab and no faster (they reach the sources).
 
@@ -159,6 +170,9 @@ A second copy of any of these is a defect. Contracts and signatures: `shared-uti
   `dossier/dossierUtils.ts`, `dossier/dossierLayout.ts`.
 - Hooks and components: `useIsDesktop` / `useMediaQuery`, `useSearchActions`, `useAnnexNavigation`,
   `useForumNotifications` (the one poller), `useServiceHealth`, `useNoteEditing`, `ui/MenuButton`, `ui/Listbox`.
+
+Other twins of the server's code, changed together: `cloze.ts`, `parseSentenzaContent`, `sources/normEntry.ts`,
+`euCourts.ts`, `adminCourts.ts`.
 
 A pattern run over a user's document reads a run of spaces in one way only: two adjacent `\s*` are quadratic and freeze
 the tab (`citationMatcher.test.ts` times it; «gotcha on `euCitation.ts`» in the comments).
