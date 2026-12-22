@@ -136,7 +136,7 @@ describe('where each function lives (config/surfaces.ts)', () => {
       expect(shownOn(feature, 'web'), feature).toBe(false);
       expect(shownOn(feature, 'app'), feature).toBe(true);
     }
-    for (const feature of ['studyDossiers', 'learnTasks'] as const) {
+    for (const feature of ['studyDossiers', 'learnTasks', 'forumTasks', 'labs'] as const) {
       expect(shownOn(feature, 'web'), feature).toBe(true);
       expect(shownOn(feature, 'app'), feature).toBe(false);
     }

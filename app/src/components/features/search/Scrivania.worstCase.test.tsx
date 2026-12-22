@@ -54,6 +54,16 @@ describe('the Scrivania with the worst realistic data', () => {
     expect(rows[0]).toHaveTextContent(LONG_TITLE);
   });
 
+  it('lists every dossier without Learn (VITE_FEATURE_STUDIA off), from the Forum too: no section would hold them', () => {
+    vi.stubEnv('VITE_FEATURE_STUDIA', 'false');
+    sectionStore.setState({ section: 'forum' });
+    renderPage();
+    const rows = within(screen.getByRole('region', { name: 'Riprendi' })).getAllByRole('button');
+    expect(rows[0]).toHaveTextContent(LONG_TITLE);
+    expect(rows[1]).toHaveTextContent('X');
+    vi.unstubAllEnvs();
+  });
+
   it('says «1 voce» and «2 voci»', () => {
     renderPage();
     // The kind and the count in two fixed columns (Luca 28-11). «1 voce» is the study practice: Learn's.

@@ -1469,6 +1469,9 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 // «A margine» open beside it: the text grows into the room up to the margin, to the wide measure (`index.css`, T213),
                 // and the margin stands next to it, 17rem at least: past the measure it takes the room left, to the page's edge (G-841).
                 data-margin-beside={marginBeside && !panelClosed ? '' : undefined}
+                // A window with the row's shared panel at its right: nothing stands beside its text in the window, so it has the
+                // wide measure (`index.css`; the panel takes the rest of the row, `bancoPanelWidth`).
+                data-margin-panel={panelHost !== null && !panelClosed ? '' : undefined}
                 className={cn(marginBeside && !panelClosed && 'grid grid-cols-[minmax(0,var(--container-reading-wide))_minmax(17rem,1fr)] items-start gap-x-11')}
             >
             <div data-reading-column="" hidden={indexInWindow} className="min-w-0">
