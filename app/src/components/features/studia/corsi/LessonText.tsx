@@ -173,8 +173,12 @@ export function LessonText({ text, spans, onSpans, notes, onAnnotate, onCite, ci
   /** The words selected, given to a new note; false when none are. */
   const annotate = (span: readonly [number, number] | null) => {
     if (!span || !onAnnotate) return false;
+    // The words alone: a double click takes the space after them too.
+    const chosen = words.plain.slice(span[0], span[1]);
+    const citazione = chosen.trim();
+    if (citazione === '') return false;
     document.getSelection()?.removeAllRanges();
-    onAnnotate({ inizio: span[0], citazione: words.plain.slice(span[0], span[1]) });
+    onAnnotate({ inizio: span[0] + chosen.indexOf(citazione), citazione });
     return true;
   };
   const spanNow = () => {

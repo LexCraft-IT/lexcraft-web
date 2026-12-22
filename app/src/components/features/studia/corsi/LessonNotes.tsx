@@ -28,7 +28,7 @@ interface LessonNotesProps {
 /**
  * The learner's own notes on a block's words (core spec `2026-12-22-learn-courses-community-design` §4), under the text:
  * the one being written, then the others with the words they are about. They are saved on the account, unlike the
- * highlights, and are the learner's alone: neither the assistant nor a published course has them.
+ * highlights, and are the learner's alone: the assistant never reads them.
  */
 export function LessonNotes({ corsoId, moduloId, blocco, note, onNote, draft, onDraft }: LessonNotesProps) {
   const [busy, setBusy] = useState(false);
@@ -89,7 +89,7 @@ export function LessonNotes({ corsoId, moduloId, blocco, note, onNote, draft, on
   return (
     <section aria-label="Le tue note" className="grid max-w-measure grid-cols-1 gap-3">
       <h2 className="text-sm font-semibold text-slate-800 dark:text-slate-100">Le tue note</h2>
-      <p className={cn('text-sm', MUTED_TEXT)}>Le vedi solo tu: non le legge il tuo assistente e non si pubblicano con il percorso.</p>
+      <p className={cn('text-sm', MUTED_TEXT)}>Le vedi solo tu: il tuo assistente non le legge.</p>
       {problem && (
         <p role="alert" className="text-sm text-red-700 dark:text-red-400">
           {problem}

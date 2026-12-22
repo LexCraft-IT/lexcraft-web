@@ -79,11 +79,12 @@ describe('a note on a lesson’s words', () => {
     expect(noted()).toBe('distingue i prodotti');
   });
 
-  it('from the keyboard: N annotates the words selected', async () => {
+  it('from the keyboard: N annotates the words selected, without the spaces around them', async () => {
     await reading();
-    select(1, 21);
+    select(0, 11);
     fireEvent.keyDown(document.querySelector('[data-lesson-text]')!, { key: 'n' });
     expect(screen.getByRole('textbox', { name: 'La tua nota' })).toHaveFocus();
+    expect(readWork('m-3')['b-1'].nota).toMatchObject({ inizio: 20, citazione: 'distingue' });
   });
 
   it('with no words selected says what to do, and opens nothing', async () => {
