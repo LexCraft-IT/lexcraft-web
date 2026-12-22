@@ -3,7 +3,7 @@
 ## Settings
 
 `features/settings/` — **Impostazioni as a page** : `SettingsPage`, the
-route `/impostazioni`, with its parts as anchors (`#aspetto`, `#colori`, `#norme-rapide`, `#alias`, `#scorciatoie`,
+route `/impostazioni`, with its parts as anchors (`#aspetto`, `#lettura` («Larghezza del testo», `frame.md`), `#colori`, `#norme-rapide`, `#alias`, `#scorciatoie`,
 `#aiuto`, `#sviluppo`, `#amministrazione`, `#dati`, `#merlt`, `#sessioni` (`SessionsSection`: the account's open web sessions, never in the desktop app), `#app-collegate`, `#informazioni`, and Work's four, `#work-regole`,
 `#work-festivita`, `#work-liste`, `#work-modelli`): an index at the left
 from `lg`, a list at the top below it; the index changes the anchor with `replace`, and the part comes in view by the

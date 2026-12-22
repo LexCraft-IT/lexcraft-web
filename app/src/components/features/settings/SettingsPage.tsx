@@ -23,7 +23,7 @@ import { MerltDataSection } from '../../../features/merlt/privacy/MerltDataSecti
 import { isMerltEnabled } from '../../../features/merlt/featureFlag';
 import { useConsentIfProvided } from '../../../features/merlt/consent/useConsent';
 import { HighlightMeaningsSection } from '../search/HighlightMeaningsSection';
-import type { SettingsSection } from '../../../types';
+import type { AppSettings, SettingsSection } from '../../../types';
 import { forgetUserData } from '../../../services/sessionEnd';
 import { isWorkspaceCovered } from '../../../utils/findWindowControl';
 import { scrollParentOf } from '../../../utils/scrollParent';
@@ -352,10 +352,16 @@ export function SettingsPage() {
         { value: 'mono', label: 'Mono', fontClass: 'font-mono' },
     ];
 
+    const TEXT_WIDTH_OPTIONS: Array<{ id: AppSettings['textWidth']; label: string }> = [
+        { id: 'full', label: 'Piena' },
+        { id: 'contained', label: 'Contenuta' },
+    ];
+
     // LC92 (Luca, 18 Nov: «fai l'ordine più giusto»): the parts by use, in four groups; the page follows the same order.
     const index: Array<{ group: string; shown?: boolean; parts: Array<{ id: SettingsSection; name: string; shown?: boolean }> }> = [
         { group: 'Lettura', parts: [
             { id: 'aspetto', name: 'Aspetto' },
+            { id: 'lettura', name: 'Larghezza del testo' },
             { id: 'colori', name: 'Significato dei colori' },
         ] },
         { group: 'Ricerca', parts: [
@@ -478,6 +484,24 @@ export function SettingsPage() {
                 </div>
 
                 </div>
+                </Part>
+
+                {/* Where the reading bar's gear arrives, the colours' meanings right under it. */}
+                <Part id="lettura">
+                    <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-300">Larghezza del testo</h3>
+                    <p id="larghezza-testo-nota" className="mb-3 mt-1 text-sm text-slate-600 dark:text-slate-400">
+                        Vale per norme, sentenze, provvedimenti, considerando e rassegne. Piena occupa tutto il riquadro; contenuta tiene le righe più corte. Sul telefono non cambia nulla.
+                    </p>
+                    <SegmentedTabs
+                        size="sm"
+                        label="Larghezza del testo"
+                        describedBy="larghezza-testo-nota"
+                        value={settings.textWidth}
+                        onChange={(textWidth) => updateSettings({ textWidth })}
+                        tabs={TEXT_WIDTH_OPTIONS}
+                        className="w-full"
+                        tabClassName="flex-1"
+                    />
                 </Part>
 
                 {/* What each highlight colour means to this user, with the other reading settings. */}

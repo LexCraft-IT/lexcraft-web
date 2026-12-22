@@ -58,6 +58,7 @@ interface HarnessProps {
   /** The block draws its sign once it holds a note, drawn again (a new element) with the text. */
   signs?: boolean;
   aside?: ReactNode;
+  columnAllowed?: boolean;
   onAsideFocus?: (keys: readonly string[]) => boolean;
 }
 
@@ -65,7 +66,7 @@ let handle: AnnotationMarginHandle | null = null;
 let openDraft: (draft: NoteDraft) => void = () => {};
 /** The server's answer to the new note: its id in place of the temporary one, and the text drawn again. */
 let savedOnServer: (id: string) => void = () => {};
-function Harness({ notes = [], threads = [], initialDraft = null, onSave = vi.fn(), onUpdate = vi.fn(), onRemove = vi.fn(), onOpenThread, onWide, signs = false, aside, onAsideFocus }: HarnessProps) {
+function Harness({ notes = [], threads = [], initialDraft = null, onSave = vi.fn(), onUpdate = vi.fn(), onRemove = vi.fn(), onOpenThread, onWide, signs = false, aside, columnAllowed, onAsideFocus }: HarnessProps) {
   const textRef = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState<NoteDraft | null>(initialDraft);
   const [list, setList] = useState(notes);
@@ -99,6 +100,7 @@ function Harness({ notes = [], threads = [], initialDraft = null, onSave = vi.fn
       textHash="h"
       onWideChange={onWide}
       aside={aside}
+      column={columnAllowed}
       onAsideFocus={onAsideFocus}
     >
       <div ref={textRef} className="vlx-art">
@@ -126,6 +128,14 @@ afterEach(() => {
 });
 
 describe('AnnotationMargin — the notes beside the text, as a word processor\'s comments (A4 §6)', () => {
+  it('draws no column, however wide, where the reader has «A margine» for the notes (`column={false}`)', () => {
+    room(2000);
+    const onWide = vi.fn();
+    render(<Harness notes={[note('n1', 'contraenti', 'Una nota')]} columnAllowed={false} onWide={onWide} />);
+    expect(screen.queryByRole('complementary', { name: 'A margine del testo' })).toBeNull();
+    expect(onWide).not.toHaveBeenCalledWith(true);
+  });
+
   it('with room, the reader\'s notes and the discussions are cards beside the text, in the order of their words', async () => {
     room(1200);
     const onWide = vi.fn();

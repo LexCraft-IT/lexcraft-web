@@ -187,7 +187,7 @@ function SearchPage({ chosen }: { chosen: string | null }) {
 
   return (
     // A `reading` page (U1): the field, the archives and the passages in one column at the reading measure.
-    <PageFrame title="Rassegne" line="Cerca una o più parole in tutte le rassegne del Massimario della Cassazione." width="reading">
+    <PageFrame title="Rassegne" line="Cerca una o più parole in tutte le rassegne del Massimario della Cassazione." width="review">
       <div className="flex flex-col gap-5">
         <RassegneViews />
         <form role="search" onSubmit={submit} className="flex flex-col gap-1.5">

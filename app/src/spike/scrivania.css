@@ -569,10 +569,10 @@ html:is([data-variante="b"], [data-variante="c"]) [data-spike-pens] button:not([
   min-height: 2rem;
 }
 /* The colours' meanings: a setting, not a pen. Still one click away, a tone lower. */
-html:is([data-variante="b"], [data-variante="c"]) [data-spike-pens] button[aria-label^="Cambia il significato"] {
+html:is([data-variante="b"], [data-variante="c"]) [data-spike-pens] button[data-reading-settings] {
   opacity: 0.55;
 }
-html:is([data-variante="b"], [data-variante="c"]) [data-spike-pens] button[aria-label^="Cambia il significato"]:is(:hover, :focus-visible) {
+html:is([data-variante="b"], [data-variante="c"]) [data-spike-pens] button[data-reading-settings]:is(:hover, :focus-visible) {
   opacity: 1;
 }
 
@@ -623,7 +623,7 @@ html[data-variante="b"] [data-spike-toolbar="decision"]:has([data-decision-parts
 /* A decision's bar on a phone is one line (the tests of 15-12): the colours' meanings are a setting, kept for the
    computer's bar and the Settings; the rest of what does not fit is in its «⋯». */
 @media (max-width: 767.98px) {
-  html[data-variante="b"] [data-spike-toolbar="decision"] [data-spike-pens] button[aria-label^="Cambia il significato"] {
+  html[data-variante="b"] [data-spike-toolbar="decision"] [data-spike-pens] button[data-reading-settings] {
     display: none;
   }
   html[data-variante="b"] [data-spike-toolbar="decision"] [data-spike-pens] > [role="group"] + * {
