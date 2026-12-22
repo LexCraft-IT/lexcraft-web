@@ -299,6 +299,20 @@ export function splitLeaf(
   return out;
 }
 
+/** A piece cut where a note's words start or end, each part inside or outside a note. */
+export function cutAtNotes<P extends { text: string; at: number }>(piece: P, notes: readonly (readonly [number, number])[]): (P & { noted: boolean })[] {
+  const to = piece.at + piece.text.length;
+  const cuts = new Set([piece.at, to]);
+  for (const edge of notes.flat()) if (edge > piece.at && edge < to) cuts.add(edge);
+  const points = [...cuts].sort((a, b) => a - b);
+  return points.slice(0, -1).map((a, i) => ({
+    ...piece,
+    at: a,
+    text: piece.text.slice(a - piece.at, points[i + 1] - piece.at),
+    noted: notes.some(([start, end]) => start <= a && points[i + 1] <= end),
+  }));
+}
+
 /** Words per minute a study reading is guessed at: a block of about 1,200 words takes 10–15 minutes (§5, step 2). */
 export const STUDY_WORDS_PER_MINUTE = 100;
 

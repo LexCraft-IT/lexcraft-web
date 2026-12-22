@@ -6,7 +6,7 @@ import { cn } from '../../../../lib/utils';
 import { Z_INDEX } from '../../../../constants/zIndex';
 import { useIsDesktop } from '../../../../hooks/useIsDesktop';
 import { corsiErrorDetail, corsiService, isNotFound, isUnreachable } from '../../../../services/corsiService';
-import type { BloccoLezione, Chiave, CitazioneLezione, ModuloLezione } from '../../../../types/corsi';
+import type { BloccoLezione, Chiave, CitazioneLezione, ModuloLezione, NotaLezione } from '../../../../types/corsi';
 import { Toast } from '../../../ui/Toast';
 import { WireConfirm } from '../../../ui/wireConfirm/WireConfirm';
 import { LessonBar } from '../GradeBar';
@@ -18,6 +18,7 @@ import { coursePath } from './corsiLabels';
 import { useCoursesSwitch } from './coursesSwitch';
 import { citationLabel } from './lessonCitations';
 import { blockMinutes } from './lessonFormat';
+import { LessonNotes, NOTE_QUOTE_CHARS } from './LessonNotes';
 import { LessonText } from './LessonText';
 import { EndStep, OpenQuestionStep, QuizStep } from './ModuleEndSteps';
 import {
@@ -49,6 +50,9 @@ type ToastState = { message: string; type: 'success' | 'error' | 'info' } | null
 type Read = { status: 'loading' } | { status: 'error'; notFound: boolean; offline: boolean } | { status: 'ready' };
 /** A read's outcome, named by the read it answers: an outcome for an earlier read is a read still on its way. */
 type Outcome = { key: number; read: Read };
+
+/** Notes in the order of the text, as the server answers them: within a block, by where their words start. */
+const inOrder = (note: NotaLezione[]) => [...note].sort((a, b) => a.inizio - b.inizio || a.createdAt.localeCompare(b.createdAt));
 
 const blockWhere = (blocco: number, total: number) => `Blocco ${blocco + 1} di ${total}`;
 
@@ -161,7 +165,7 @@ function Session({ id, moduloId }: { id: string; moduloId: string }) {
   };
   const setWorkOf = (blocco: { id: string }, patch: Partial<BlockWork>) => setWork((w) => ({ ...w, [blocco.id]: { ...(w[blocco.id] ?? EMPTY_WORK), ...patch } }));
 
-  const written = nota.trim() !== '' || Object.values(work).some((w) => w.scritto.trim() !== '');
+  const written = nota.trim() !== '' || Object.values(work).some((w) => w.scritto.trim() !== '' || Boolean(w.nota?.testo.trim()));
   const highlighted = Object.values(work).some((w) => w.spans.length > 0);
   // At the module's end the work has done its part: leaving asks nothing and forgets it.
   const atEnd = !preview && passo?.tipo === 'fine' && Boolean(done || modulo?.ritirato);
@@ -426,6 +430,13 @@ function Session({ id, moduloId }: { id: string; moduloId: string }) {
     );
     if (opening === 'failed') status = <FailedOpen />;
   } else if (passo.tipo === 'lettura' && blockOf) {
+    const notes = modulo.note?.filter((n) => n.bloccoId === blockOf.id);
+    const draft = workOf(blockOf).nota ?? null;
+    const annotate = (words: { inizio: number; citazione: string }) => {
+      if (words.citazione.length > NOTE_QUOTE_CHARS) return showToast('Hai scelto troppe parole: annota un passo più breve.');
+      // A note half written keeps its words and takes the new place; one being edited stays itself.
+      setWorkOf(blockOf, { nota: { ...words, testo: draft && !draft.id ? draft.testo : '' } });
+    };
     const cites = citeIn(blockOf);
     const total = modulo.blocchi.length;
     const words = modulo.blocchi.reduce((sum, b) => sum + b.parole, 0);
@@ -453,9 +464,23 @@ function Session({ id, moduloId }: { id: string; moduloId: string }) {
           headingLevel={2}
           spans={workOf(blockOf).spans}
           onSpans={(spans) => setWorkOf(blockOf, { spans })}
+          notes={notes}
+          onAnnotate={notes && annotate}
           citations={cites.labels}
           onCite={cites.open}
         />
+        {notes && (
+          <LessonNotes
+            key={blockOf.id}
+            corsoId={id}
+            moduloId={moduloId}
+            blocco={blockOf}
+            note={notes}
+            onNote={(change) => setModulo((m) => (m ? { ...m, note: inOrder(change(m.note ?? [])) } : m))}
+            draft={draft}
+            onDraft={(nota) => setWorkOf(blockOf, { nota })}
+          />
+        )}
       </div>
     );
     bar = (

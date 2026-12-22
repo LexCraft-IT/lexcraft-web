@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useId, useMemo, useRef, type ReactNode } from 'react';
+import { NotebookPen } from 'lucide-react';
 import { cn } from '../../../../lib/utils';
 import { useAppStore } from '../../../../store/useAppStore';
 import { HIGHLIGHT_COLORS, highlightColorName, HIGHLIGHT_STYLES, parseInlineStyle, type HighlightColor } from '../../../../utils/highlightColors';
@@ -6,11 +7,11 @@ import { registerInkTarget } from '../../../../utils/inkTargets';
 import { inkRange, keepExact } from '../../../../utils/inkSelection';
 import type { Ink } from '../../../../utils/highlighterRules';
 import { useInkOnRelease } from '../../../../hooks/useInkOnRelease';
-import { announce, offerShortcutUndo } from '../../../ui/notifications/notifications';
+import { announce, notify, offerShortcutUndo } from '../../../ui/notifications/notifications';
 import { useHighlighterInk } from '../../../../hooks/useHighlighterInk';
 import { HighlighterButton } from '../../search/HighlighterButton';
 import { FOCUS_RING, INK_TEXT } from '../progress/tokens';
-import { lineStarts, numberLeaves, paintSpans, parseLesson, plainText, spanColor, splitLeaf, type Inline, type LessonNode, type Span } from './lessonFormat';
+import { cutAtNotes, lineStarts, numberLeaves, paintSpans, parseLesson, plainText, spanColor, splitLeaf, type Inline, type LessonNode, type Span } from './lessonFormat';
 
 /** The lesson's reading type: the reader's serif at a reading measure (as a card, a step larger: it is read at length). */
 export const LESSON_TEXT = 'max-w-measure break-words font-serif text-lg leading-[1.75] text-slate-900 dark:text-slate-100';
@@ -23,6 +24,8 @@ const MARK_STYLE: Record<HighlightColor, React.CSSProperties> = {
   blue: parseInlineStyle(HIGHLIGHT_STYLES.blue),
 };
 const MARK = 'rounded-sm';
+/** Words with a note: a dotted line under them, apart from a citation's solid one and from a highlight's tint. */
+const NOTED = 'border-b-2 border-dotted border-slate-500 dark:border-slate-400';
 
 /** The highlighter over the text: the bars' quiet look, 44 px at every width (`corsi.guard.test.ts`). */
 const TOOL = 'min-h-[44px] min-w-[44px] gap-1.5 rounded-md px-2.5 text-slate-600 hover:bg-slate-100 md:min-w-[44px] dark:text-slate-300 dark:hover:bg-slate-800';
@@ -32,6 +35,10 @@ interface LessonTextProps {
   /** The session's highlights on this block; absent, the text takes none (the recall's comparison takes them, the preview too). */
   spans?: readonly Span[];
   onSpans?: (spans: Span[]) => void;
+  /** The learner's notes on the block: drawn only where the text still reads their words. */
+  notes?: readonly { inizio: number; citazione: string }[];
+  /** «Annota» on the words selected; absent, the text takes no notes. Only with the highlights. */
+  onAnnotate?: (note: { inizio: number; citazione: string }) => void;
   /** A citation pressed: its marker (`c1`) and its button, which the focus goes back to; absent, citations are plain text. */
   onCite?: (marker: string, opener: HTMLElement) => void;
   /** The citations the block can open, by marker, with their labels; a marker missing here stays text. */
@@ -113,13 +120,18 @@ function selectedSpan(root: HTMLElement, selection: Selection): readonly [number
  * extends a selection from its start, a word at a time with Ctrl or Alt — `Selection.modify`, since a text that is not
  * editable has no caret of its own) take it from the button, or from H. Each highlight is one Tab stop, where Enter
  * selects its words. Inside a citation's button a highlight is drawn but takes no press (nothing interactive in a
- * button): its pieces outside the citation carry the Tab stop. Four colours, no notes, nothing sent.
+ * button): its pieces outside the citation carry the Tab stop. Four colours, nothing sent.
+ * «Annota» (or N) gives the words selected to a note, which the caller writes and keeps (`LessonNotes`).
  */
-export function LessonText({ text, spans, onSpans, onCite, citations, headingLevel = 3 }: LessonTextProps) {
+export function LessonText({ text, spans, onSpans, notes, onAnnotate, onCite, citations, headingLevel = 3 }: LessonTextProps) {
   const nodes = useMemo(() => numberLeaves(parseLesson(text)), [text]);
   // What the offsets count in, and where its lines start: highlights of one colour apart by spaces alone, on one line,
   // are one (A4).
   const words = useMemo(() => ({ plain: plainText(nodes), breaks: lineStarts(nodes) }), [nodes]);
+  const noted = useMemo(
+    () => (notes ?? []).flatMap(({ inizio, citazione }) => (words.plain.slice(inizio, inizio + citazione.length) === citazione ? [[inizio, inizio + citazione.length] as const] : [])),
+    [notes, words],
+  );
   const root = useRef<HTMLDivElement>(null);
   const hintId = useId();
   const keysId = useId();
@@ -157,6 +169,25 @@ export function LessonText({ text, spans, onSpans, onCite, citations, headingLev
   useEffect(() => {
     paintRef.current = paint;
   });
+
+  /** The words selected, given to a new note; false when none are. */
+  const annotate = (span: readonly [number, number] | null) => {
+    if (!span || !onAnnotate) return false;
+    document.getSelection()?.removeAllRanges();
+    onAnnotate({ inizio: span[0], citazione: words.plain.slice(span[0], span[1]) });
+    return true;
+  };
+  const spanNow = () => {
+    const selection = document.getSelection();
+    return root.current && selection ? selectedSpan(root.current, selection) : null;
+  };
+  // Read as the press starts: a tap on a phone may drop the selection before its click.
+  const atPress = useRef<readonly [number, number] | null>(null);
+  const pressAnnotate = () => {
+    const span = spanNow() ?? atPress.current;
+    atPress.current = null;
+    if (!annotate(span)) notify({ type: 'info', message: 'Seleziona prima le parole da annotare.', duration: 4000 });
+  };
 
   // The words selected here, for the highlighter's button.
   useEffect(() => {
@@ -196,6 +227,10 @@ export function LessonText({ text, spans, onSpans, onCite, citations, headingLev
       paint(span, ink);
       return;
     }
+    if (event.key.toLowerCase() === 'n' && !event.metaKey && !event.ctrlKey && !event.altKey && onAnnotate && !event.repeat) {
+      if (annotate(spanNow())) event.preventDefault();
+      return;
+    }
     const by = extendBy(event);
     if (!by || event.target !== el || !selection || typeof selection.modify !== 'function') return;
     event.preventDefault();
@@ -223,10 +258,10 @@ export function LessonText({ text, spans, onSpans, onCite, citations, headingLev
   // Each leaf carries its offset in the plain text (`numberLeaves`); a highlight's first piece is its one Tab stop.
   const firstPiece = new Set<number>();
   const leaf = (value: string, from: number, key: string, inButton: boolean): ReactNode =>
-    splitLeaf(value, from, spans ?? []).map((piece) => {
+    splitLeaf(value, from, spans ?? []).flatMap((whole) => cutAtNotes(whole, noted)).map((piece) => {
       if (piece.highlight === null || piece.color === null) {
         return (
-          <span key={`${key}-${piece.at}`} data-o={piece.at}>
+          <span key={`${key}-${piece.at}`} data-o={piece.at} {...(piece.noted ? { 'data-noted': true, className: NOTED } : {})}>
             {piece.text}
           </span>
         );
@@ -243,7 +278,7 @@ export function LessonText({ text, spans, onSpans, onCite, citations, headingLev
           data-o={piece.at}
           data-highlight={start}
           data-color={color}
-          className={cn(MARK, first && highlighting && FOCUS_RING)}
+          className={cn(MARK, piece.noted && NOTED, first && highlighting && FOCUS_RING)}
           style={MARK_STYLE[color]}
           // No name on a `mark` (ARIA forbids one): its colour and what Enter does are its description.
           {...(highlighting && first ? { tabIndex: 0, 'aria-describedby': `${hintId}-${color}` } : {})}
@@ -336,7 +371,22 @@ export function LessonText({ text, spans, onSpans, onCite, citations, headingLev
     <div className="relative">
       {/* The reader's highlighter, over the text it acts on; the colours' meanings stay in Impostazioni. */}
       {highlighting && (
-        <div className="mb-2 flex justify-end font-sans">
+        <div className="mb-2 flex justify-end gap-1 font-sans">
+          {onAnnotate && (
+            // bare-button: a tool beside the highlighter, in its look.
+            <button
+              type="button"
+              title="Annota: scrivi una nota sulle parole selezionate"
+              onPointerDown={() => { atPress.current = spanNow(); }}
+              onKeyDown={() => { atPress.current = null; }}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={pressAnnotate}
+              className={cn('inline-flex items-center justify-center text-sm font-medium transition-colors', TOOL, FOCUS_RING)}
+            >
+              <NotebookPen aria-hidden className="size-4" />
+              Annota
+            </button>
+          )}
           <HighlighterButton meaningsGear={false} placement="auto" triggerClassName={TOOL} />
         </div>
       )}
@@ -359,7 +409,7 @@ export function LessonText({ text, spans, onSpans, onCite, citations, headingLev
             </p>
           ))}
           <p id={keysId} className="sr-only">
-            Per evidenziare, seleziona con Maiusc e le frecce, poi premi H. Il colore si sceglie con l’evidenziatore sopra il testo.
+            Per evidenziare, seleziona con Maiusc e le frecce, poi premi H.{onAnnotate ? ' Per annotare le parole selezionate premi N.' : ''} Il colore si sceglie con l’evidenziatore sopra il testo.
           </p>
         </>
       )}

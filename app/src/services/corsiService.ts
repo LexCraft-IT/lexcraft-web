@@ -9,6 +9,7 @@ import type {
   EsitoRisposta,
   FineModulo,
   ModuloLezione,
+  NotaLezione,
   ProvaEsame,
   RispostaAperta,
 } from '../types/corsi';
@@ -140,6 +141,21 @@ export const corsiService = {
   /** «Segnala un errore» on an answered item: the assistant reads it; no score changes (§5.1). */
   async flag(id: string, domandaId: string): Promise<void> {
     await apiClient.post(`${course(id)}/domande/${encodeURIComponent(domandaId)}/segnala`, {});
+  },
+
+  /** The learner's own note on a lesson's words: theirs alone, never the assistant's nor a published course's. */
+  async addNote(id: string, moduloId: string, nota: Pick<NotaLezione, 'bloccoId' | 'inizio' | 'citazione' | 'testo'>): Promise<NotaLezione> {
+    const response = await apiClient.post(`${courseModule(id, moduloId)}/note`, nota);
+    return response.data;
+  },
+
+  async editNote(id: string, notaId: string, testo: string): Promise<NotaLezione> {
+    const response = await apiClient.patch(`${course(id)}/note/${encodeURIComponent(notaId)}`, { testo });
+    return response.data;
+  },
+
+  async deleteNote(id: string, notaId: string): Promise<void> {
+    await apiClient.delete(`${course(id)}/note/${encodeURIComponent(notaId)}`);
   },
 
   /**
