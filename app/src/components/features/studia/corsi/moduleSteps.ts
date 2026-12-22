@@ -107,10 +107,20 @@ export function forgetModuleSessions(): void {
 }
 
 /** A block's highlights, free recall and recall phase: the session's alone, never sent (§8). */
+/** A note not saved yet: `id` when it is one already there, being edited. */
+export interface NoteDraft {
+  id?: string;
+  inizio: number;
+  citazione: string;
+  testo: string;
+}
+
 export interface BlockWork {
   spans: Span[];
   scritto: string;
   fase: FaseRichiamo;
+  /** The note being written on this block. */
+  nota?: NoteDraft | null;
 }
 
 export const EMPTY_WORK: BlockWork = { spans: [], scritto: '', fase: 'scrivi' };
@@ -120,11 +130,15 @@ const PHASES: readonly FaseRichiamo[] = ['scrivi', 'confronta', 'domande'];
 const isSpan = (v: unknown): v is Span => Array.isArray(v)
   && (v.length === 2 || (v.length === 3 && isHighlightColor(v[2])))
   && Number.isInteger(v[0]) && Number.isInteger(v[1]) && v[0] >= 0 && v[1] > v[0];
+const isDraft = (v: unknown) => {
+  const n = v as Partial<NoteDraft> | null | undefined;
+  return n == null || (typeof n === 'object' && Number.isInteger(n.inizio) && typeof n.citazione === 'string' && typeof n.testo === 'string');
+};
 const isWork = (v: unknown): v is BlockWork => {
   const w = v as Partial<BlockWork> | null;
-  return !!w && typeof w === 'object' && typeof w.scritto === 'string' && PHASES.includes(w.fase as FaseRichiamo) && Array.isArray(w.spans) && w.spans.every(isSpan);
+  return !!w && typeof w === 'object' && typeof w.scritto === 'string' && PHASES.includes(w.fase as FaseRichiamo) && Array.isArray(w.spans) && w.spans.every(isSpan) && isDraft(w.nota);
 };
-const hasWork = (w: BlockWork) => w.scritto !== '' || w.spans.length > 0 || w.fase !== 'scrivi';
+const hasWork = (w: BlockWork) => w.scritto !== '' || w.spans.length > 0 || w.fase !== 'scrivi' || Boolean(w.nota);
 
 function readAllWork(): Record<string, Record<string, BlockWork>> {
   try {

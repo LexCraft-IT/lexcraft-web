@@ -142,6 +142,7 @@ const PILLS: Record<string, number> = {
   'components/features/studia/progress/LevelBar.tsx': 2,
   'components/features/studia/progress/StatsBand.tsx': 1,
   'components/features/studia/progress/SubjectChips.tsx': 1,
+  'components/features/studia/progress/SubjectEmblem.tsx': 1,
   'components/features/studia/progress/SubjectList.tsx': 3,
   'components/features/studia/progress/SubjectProgress.tsx': 1,
   'components/features/studia/progress/XpGain.tsx': 1,

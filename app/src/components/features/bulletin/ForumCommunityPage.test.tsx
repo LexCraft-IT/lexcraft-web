@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import userEvent from '@testing-library/user-event';
 import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { CommunityFeedItem, CommunityThread, CommunityReply } from '../../../types/community';
@@ -291,7 +292,17 @@ describe('ForumCommunityPage: the feed', () => {
     }
     // 44 px to touch in the phone's row.
     expect(within(row).getByRole('button', { name: 'Diritto civile' })).toHaveClass('min-h-[44px]');
-    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(within(row).getByRole('combobox', { name: 'Altre materie' })).toBeInTheDocument();
+  });
+
+  it('reads another subject from «Altre materie», which then joins the entries, pressed', async () => {
+    service.feed.mockResolvedValue(page([]));
+    renderAt();
+    await screen.findByText('Nessuna discussione ancora.');
+    const aside = screen.getByRole('complementary', { name: 'Comunità' });
+    await userEvent.selectOptions(within(aside).getByRole('combobox', { name: 'Altre materie' }), 'Diritto tributario');
+    expect(await within(aside).findByRole('button', { name: 'Diritto tributario' })).toHaveAttribute('aria-pressed', 'true');
+    expect(service.feed).toHaveBeenLastCalledWith(expect.objectContaining({ materia: 'DIRITTO_TRIBUTARIO' }));
   });
 
   it('filters by subject on the server, the choice pressed in both renderings', async () => {

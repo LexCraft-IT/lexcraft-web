@@ -9,6 +9,7 @@ import { DueForecast } from './DueForecast';
 import { GoalRing } from './GoalRing';
 import { StreakBadge } from './StreakBadge';
 import { SubjectChips } from './SubjectChips';
+import { CORE_SUBJECTS } from '../../../../constants/subjects';
 import { SubjectProgress } from './SubjectProgress';
 
 // The pieces of the progress dashboard, direction D (Studia progress spec §6.1, §6.3).
@@ -200,6 +201,16 @@ describe('the subject filter', () => {
     expect(onSelect).toHaveBeenLastCalledWith(undefined);
   });
 
+  it('lists another subject once it has a card or a review, or while it is chosen', () => {
+    const none = { nuove: 0, apprendimento: 0, consolidate: 0, ripassi30: 0 };
+    const rows = [...materie, { materia: 'DIRITTO_TRIBUTARIO' as const, ...none, nuove: 1 }, { materia: 'DIRITTO_AGRARIO' as const, ...none }];
+    const { rerender } = render(<SubjectProgress materie={rows} selected={undefined} onSelect={vi.fn()} />);
+    expect(screen.getByRole('button', { name: /Diritto tributario/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Diritto agrario/ })).toBeNull();
+    rerender(<SubjectProgress materie={rows} selected="DIRITTO_AGRARIO" onSelect={vi.fn()} />);
+    expect(screen.getByRole('button', { name: /Diritto agrario/ })).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('orders the subjects as «Oggi»\'s road, each with its three states in words and its reviews of 30 days', () => {
     render(<SubjectProgress materie={materie} selected={undefined} onSelect={vi.fn()} />);
     const names = screen.getAllByRole('button').map((b) => b.textContent!.match(/^Diritto [a-z ]+?(?=\d|Nessuna)/)?.[0]);
@@ -213,7 +224,7 @@ describe('the subject filter', () => {
 
   it('offers «Tutte le materie» and the five subjects as the common choice in a row, one chosen', async () => {
     const onSelect = vi.fn();
-    const { container } = render(<SubjectChips selected="DIRITTO_PENALE" onSelect={onSelect} />);
+    const { container } = render(<SubjectChips subjects={CORE_SUBJECTS} selected="DIRITTO_PENALE" onSelect={onSelect} />);
     // LC112: `SegmentedTabs size="sm"`, a radiogroup, as the app's other choices in a row.
     const group = screen.getByRole('radiogroup', { name: 'Materia' });
     expect(within(group).getAllByRole('radio')).toHaveLength(6);

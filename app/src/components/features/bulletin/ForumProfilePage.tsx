@@ -7,7 +7,7 @@ import type { OwnForumProfile, Qualification } from '../../../types/forumProfile
 import type { Materia } from '../../../types/studia';
 import { getErrorMessage } from '../../../utils/errors';
 import { PageFrame } from '../../layout/PageFrame';
-import { MATERIA_LABEL } from '../studia/studiaLabels';
+import { SUBJECTS_BY_AREA } from '../../../constants/subjects';
 import { Button } from '../../ui/Button';
 import { Input } from '../../ui/Input';
 import { Select } from '../../ui/Select';
@@ -112,19 +112,24 @@ function OwnProfile({ own, onSaved }: { own: OwnForumProfile; onSaved: (own: Own
 
       <fieldset disabled={busy}>
         <legend className={FIELD_LABEL}>Materie che segui (facoltative)</legend>
-        <div className="grid sm:grid-cols-2">
-          {(Object.keys(MATERIA_LABEL) as Materia[]).map((key) => (
-            <label key={key} className="flex min-h-11 items-center gap-3 text-sm text-slate-800 md:min-h-9 dark:text-slate-200">
-              <input
-                type="checkbox"
-                checked={materie.includes(key)}
-                onChange={(event) => { setMaterie((prev) => (event.target.checked ? [...prev, key] : prev.filter((one) => one !== key))); changed(); }}
-                className="size-4 shrink-0 dark:[color-scheme:dark]"
-              />
-              {MATERIA_LABEL[key]}
-            </label>
-          ))}
-        </div>
+        {SUBJECTS_BY_AREA.map(({ area, label, subjects }) => (
+          <div key={area} role="group" aria-label={label} className="pt-2">
+            <p aria-hidden className="text-xs font-semibold text-slate-500 dark:text-slate-400">{label}</p>
+            <div className="grid sm:grid-cols-2">
+              {subjects.map((subject) => (
+                <label key={subject.id} className="flex min-h-11 items-center gap-3 text-sm text-slate-800 md:min-h-9 dark:text-slate-200">
+                  <input
+                    type="checkbox"
+                    checked={materie.includes(subject.id)}
+                    onChange={(event) => { setMaterie((prev) => (event.target.checked ? [...prev, subject.id] : prev.filter((one) => one !== subject.id))); changed(); }}
+                    className="size-4 shrink-0 dark:[color-scheme:dark]"
+                  />
+                  {subject.label}
+                </label>
+              ))}
+            </div>
+          </div>
+        ))}
       </fieldset>
 
       {error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}

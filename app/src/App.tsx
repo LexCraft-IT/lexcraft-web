@@ -93,6 +93,9 @@ const ReviewHome = lazy(() => PAGE_CODE.learn().then(m => ({ default: m.ReviewHo
 const CoursesView = lazy(() =>
   import('./components/features/studia/corsi/CoursesView').then(m => ({ default: m.CoursesView })),
 );
+const NewCoursePage = lazy(() =>
+  import('./components/features/studia/corsi/NewCoursePage').then(m => ({ default: m.NewCoursePage })),
+);
 const CoursePage = lazy(() =>
   import('./components/features/studia/corsi/CoursePage').then(m => ({ default: m.CoursePage })),
 );
@@ -360,6 +363,7 @@ function App() {
               <Route path="lezione" element={<Suspense fallback={<LessonLoading />}><LessonSession /></Suspense>} />
               {/* «Percorsi» (courses spec §6): drawn only while the switch `lingo_courses` is on, else back to Oggi. */}
               <Route path="percorsi" element={<CoursesView />} />
+              <Route path="percorsi/nuovo" element={<NewCoursePage />} />
               <Route path="percorsi/:id" element={<CoursePage />} />
               {/* A module's session (courses spec §6.5), the lesson's frame as the review's. */}
               <Route path="percorsi/:id/moduli/:moduloId" element={<Suspense fallback={<LessonLoading />}><ModuleSession /></Suspense>} />

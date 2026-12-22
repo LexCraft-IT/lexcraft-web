@@ -10,9 +10,11 @@ import type { Materia, Scheda } from '../../../types/studia';
 import { Button } from '../../ui/Button';
 import { OnlineSectionNote } from '../../ui/OnlineSectionNote';
 import { Select } from '../../ui/Select';
+import { SUBJECT_IDS } from '../../../constants/subjects';
+import { SubjectOptions } from './SubjectOptions';
 import { Toast } from '../../ui/Toast';
 import { ArticleReadOnly } from './ArticleReadOnly';
-import { MATERIA_LABEL, anchorLabel, cardTitle, normaFromAnchor, veroLabel } from './studiaLabels';
+import { anchorLabel, cardTitle, normaFromAnchor, veroLabel } from './studiaLabels';
 import { ClozeText } from './CardContent';
 import { useValidationQueue, type VoteOutcome } from './useValidationQueue';
 import { VoteBar } from './VoteBar';
@@ -27,7 +29,7 @@ const PART_HEADING = 'mb-1 text-sm font-semibold text-slate-700 dark:text-slate-
 /** A state of the queue with nothing to judge: a tile, its sentence in the reader's serif. */
 const STATE_TILE = cn(TILE, 'space-y-1 p-5 md:p-6');
 const STATE_LINE = cn('font-serif text-xl leading-snug', INK_TEXT);
-const MATERIE = Object.keys(MATERIA_LABEL) as Materia[];
+const MATERIE = SUBJECT_IDS;
 
 type ToastState = { message: string; type: 'success' | 'error' | 'info' } | null;
 
@@ -192,9 +194,7 @@ export function ValidationQueueView() {
         <div className="w-full md:w-64">
           <Select aria-label="Materia" value={materia ?? ''} onChange={(e) => chooseMateria(e.target.value)}>
             <option value="">Tutte le materie</option>
-            {MATERIE.map((m) => (
-              <option key={m} value={m}>{MATERIA_LABEL[m]}</option>
-            ))}
+            <SubjectOptions />
           </Select>
         </div>
       </header>

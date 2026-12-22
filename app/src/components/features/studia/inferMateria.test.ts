@@ -9,13 +9,14 @@ describe('inferMateria', () => {
     ['codice procedura civile', 'DIRITTO_PROCESSUALE_CIVILE'],
     ['codice di procedura penale', 'DIRITTO_PROCESSUALE_PENALE'],
     ['codice del processo amministrativo', 'DIRITTO_AMMINISTRATIVO'],
+    ['costituzione', 'DIRITTO_COSTITUZIONALE'],
+    ['codice della proprietà industriale', 'PROPRIETA_INTELLETTUALE'],
   ])('reads «%s» as %s', (tipo_atto, expected) => {
     expect(inferMateria({ tipo_atto })).toBe(expected);
   });
 
   it('leaves any other act to be chosen by hand', () => {
     expect(inferMateria({ tipo_atto: 'legge' })).toBeNull();
-    expect(inferMateria({ tipo_atto: 'costituzione' })).toBeNull();
     expect(inferMateria({ tipo_atto: 'codice del consumo', tipo_atto_reale: 'decreto legislativo' })).toBeNull();
   });
 

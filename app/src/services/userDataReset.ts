@@ -15,6 +15,7 @@ import { clearArticleCardsCache } from '../utils/articleCardsCache';
 import { clearRassegneCache } from '../components/features/rassegne/useRassegne';
 import { clearConsentRead } from '../features/merlt/consent/consentRead';
 import { forgetSeenProgress } from '../components/features/studia/progress/seenProgress';
+import { forgetCourseBrief } from '../components/features/studia/corsi/courseBrief';
 import { forgetModuleSessions } from '../components/features/studia/corsi/moduleSteps';
 import { resetWork } from '../components/features/work/workStore';
 import { forgetSubtaskReads } from '../components/features/planner/useMissingSubtasks';
@@ -32,6 +33,7 @@ export function resetUserState(): void {
   clearConsentRead();
   forgetSeenProgress();
   forgetModuleSessions();
+  forgetCourseBrief();
   resetAssistantProposals();
   resetWork();
   forgetSubtaskReads();

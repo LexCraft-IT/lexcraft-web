@@ -1,3 +1,4 @@
+import { areaOf, type SubjectArea } from '../../../../constants/subjects';
 import type { IllustrationName } from '../../../ui/Illustration';
 import type { ConteggiStati, Materia, StatoGiorno } from '../../../../types/studia';
 
@@ -27,7 +28,7 @@ export const BLOCK_HEADING = 'font-serif text-xl font-medium tracking-tight text
 
 export const FOCUS_RING = 'focus-visible:outline-none ';
 
-const SUBJECT_TOKEN: Record<Materia, string> = {
+const SUBJECT_TOKEN: Partial<Record<Materia, string>> = {
   DIRITTO_CIVILE: '--category-civil',
   DIRITTO_PENALE: '--category-penal',
   DIRITTO_AMMINISTRATIVO: '--category-administrative',
@@ -35,8 +36,19 @@ const SUBJECT_TOKEN: Record<Materia, string> = {
   DIRITTO_PROCESSUALE_PENALE: '--category-penal-procedure',
 };
 
-/** Each subject's engraved emblem (LC35): with its name, what tells the subjects apart (LC37), more than the hue. */
-export const SUBJECT_ART: Record<Materia, IllustrationName> = {
+/** A subject with no hue of its own takes its area's: the name tells the subjects apart, the hue only helps. */
+const AREA_TOKEN: Record<SubjectArea, string> = {
+  PRIVATO: '--category-civil',
+  PUBBLICO: '--category-administrative',
+  PENALE: '--category-penal',
+  PROCESSO: '--category-compliance',
+  EUROPEO_INTERNAZIONALE: '--category-eu',
+  TECNOLOGIE: '--category-other',
+  FONDAMENTI: '--category-other',
+};
+
+/** The engraved emblems (LC35), of the bar exam's subjects alone: `SubjectEmblem` draws the others' hue. */
+export const SUBJECT_ART: Partial<Record<Materia, IllustrationName>> = {
   DIRITTO_CIVILE: 'materia-civile',
   DIRITTO_PENALE: 'materia-penale',
   DIRITTO_AMMINISTRATIVO: 'materia-amministrativo',
@@ -46,7 +58,7 @@ export const SUBJECT_ART: Record<Materia, IllustrationName> = {
 
 /** The subject's hue as a CSS colour, for an inline style: it follows the theme through the variable. */
 export function subjectHue(materia: Materia): string {
-  return `hsl(var(${SUBJECT_TOKEN[materia]}))`;
+  return `hsl(var(${SUBJECT_TOKEN[materia] ?? AREA_TOKEN[areaOf(materia)]}))`;
 }
 
 /**

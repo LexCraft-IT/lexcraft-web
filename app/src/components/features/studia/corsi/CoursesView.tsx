@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Button } from '../../../ui/Button';
+import { buttonClassName } from '../../../ui/buttonStyles';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { cn } from '../../../../lib/utils';
@@ -12,7 +13,7 @@ import { CourseStateChip } from './CourseChips';
 import { CoursesGate } from './CoursesGate';
 import { CoursesEmpty } from './CoursesEmpty';
 import { ReadFailure } from './ReadFailure';
-import { coursePath, competencesLine, nextStepLabel } from './corsiLabels';
+import { NEW_COURSE_PATH, coursePath, competencesLine, nextStepLabel } from './corsiLabels';
 import { setCoursesSwitch } from './coursesSwitch';
 import { useCourseRead } from './useCourseRead';
 import { useDeclaration } from './useDeclaration';
@@ -71,9 +72,14 @@ function CoursesList() {
 
       {courses !== null && courses.length > 0 && (
         <section aria-labelledby="corsi-elenco" className="grid grid-cols-1 gap-3">
-          <h2 id="corsi-elenco" className="sr-only">
-            I tuoi percorsi
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="corsi-elenco" className={BLOCK_HEADING}>
+              I tuoi percorsi
+            </h2>
+            <Link to={NEW_COURSE_PATH} className={buttonClassName('secondary', 'lg')}>
+              Nuovo percorso
+            </Link>
+          </div>
           <ul className="grid grid-cols-1 gap-3">
             {courses.map((course) => (
               <li key={course.id}>

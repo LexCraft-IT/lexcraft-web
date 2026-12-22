@@ -228,6 +228,17 @@ export interface AvanzamentoModulo {
   ritiratoIl: string | null;
 }
 
+/** The learner's own note on a block's words: `citazione` starts at `inizio` in the block's plain text (`plainText`). */
+export interface NotaLezione {
+  id: string;
+  bloccoId: string;
+  inizio: number;
+  citazione: string;
+  testo: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 /** A module as its session reads it (`GET /lingo/corsi/:id/moduli/:moduloId`, S2 #375). Reading never opens it. */
 export interface ModuloLezione {
   id: string;
@@ -248,6 +259,8 @@ export interface ModuloLezione {
   /** The 0–3 pre-questions, never answered to the server (§5, step 1). */
   domandePrima: string[];
   blocchi: BloccoLezione[];
+  /** The learner's own notes, in the order of the text; absent from a server that has none yet. */
+  note?: NotaLezione[];
   quiz: DomandaModulo[];
   quizStato: { totale: number; risposte: number; giuste: number; percentuale: number };
   domandaAperta: DomandaModulo | null;

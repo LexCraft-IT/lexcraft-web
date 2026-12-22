@@ -19,6 +19,7 @@ import { coursesSwitchStore } from './corsi/coursesSwitch';
 import { appStore } from '../../../store/useAppStore';
 import { ReviewHome } from './ReviewHome';
 import { serverMissions, xpFields } from './__fixtures__/xp';
+import { SUBJECT_IDS } from '../../../constants/subjects';
 
 const progress = vi.mocked(studiaService.progress);
 const percorso = vi.mocked(studiaService.percorso);
@@ -319,7 +320,7 @@ describe('ReviewHome', () => {
     const day = screen.getByRole('region', { name: 'Il ripasso di oggi' });
     await userEvent.setup().click(within(day).getByRole('button', { name: 'Accendi le schede della comunità' }));
     const panel = screen.getByRole('region', { name: 'Impostazioni dello studio' });
-    expect(await within(panel).findByRole('button', { name: 'Schede della comunità · 0 di 5' })).toHaveAttribute('aria-expanded', 'true');
+    expect(await within(panel).findByRole('button', { name: `Schede della comunità · 0 di ${SUBJECT_IDS.length}` })).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('says so, keeps the start usable, and reads again on request, when the progress cannot be read', async () => {
@@ -663,7 +664,7 @@ describe('ReviewHome', () => {
       expect(screen.getByRole('region', { name: 'I tuoi progressi' })).toContainElement(panel);
       // The content of the settings, open, with no disclosure of its own; the community one level down, closed.
       expect(await within(panel).findByLabelText('Ripassi al giorno')).toBeInTheDocument();
-      expect(within(panel).getByRole('button', { name: 'Schede della comunità · 0 di 5' })).toHaveAttribute('aria-expanded', 'false');
+      expect(within(panel).getByRole('button', { name: `Schede della comunità · 0 di ${SUBJECT_IDS.length}` })).toHaveAttribute('aria-expanded', 'false');
       // The gear again closes them.
       await user.click(gear);
       await waitFor(() => expect(screen.queryByRole('region', { name: 'Impostazioni dello studio' })).toBeNull());
@@ -839,7 +840,7 @@ describe('ReviewHome', () => {
       expect(road()).toHaveTextContent('Diritto penale, Diritto amministrativo, Diritto processuale civile, Diritto processuale penale: nessuna scheda, per ora.');
       await userEvent.setup().click(within(road()).getByRole('button', { name: 'Scegli le schede della comunità' }));
       const panel = screen.getByRole('region', { name: 'Impostazioni dello studio' });
-      expect(await within(panel).findByRole('button', { name: 'Schede della comunità · 0 di 5' })).toHaveAttribute('aria-expanded', 'true');
+      expect(await within(panel).findByRole('button', { name: `Schede della comunità · 0 di ${SUBJECT_IDS.length}` })).toHaveAttribute('aria-expanded', 'true');
       await waitFor(() => expect(panel).toHaveFocus());
     });
   });
@@ -927,8 +928,8 @@ describe('ReviewHome', () => {
       // No new card to be had: the settings open at the community's subjects, already open (G6).
       await userEvent.setup().click(within(card).getByRole('button', { name: 'Obiettivo e nuove al giorno: nelle impostazioni' }));
       const panel = screen.getByRole('region', { name: 'Impostazioni dello studio' });
-      expect(await within(panel).findByRole('button', { name: 'Schede della comunità · 0 di 5' })).toHaveAttribute('aria-expanded', 'true');
-      expect(within(panel).getAllByRole('switch')).toHaveLength(5);
+      expect(await within(panel).findByRole('button', { name: `Schede della comunità · 0 di ${SUBJECT_IDS.length}` })).toHaveAttribute('aria-expanded', 'true');
+      expect(within(panel).getAllByRole('switch')).toHaveLength(SUBJECT_IDS.length);
     });
 
     it('says that the daily quota stops «Impara 5» (L-27 choice 5)', async () => {
