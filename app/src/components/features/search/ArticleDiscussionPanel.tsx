@@ -366,7 +366,7 @@ export function ArticleDiscussionPanel({
    * What left and got no clear answer (G-850), with what the page knew before it: pressing again looks for it first, and
    * sends only when it is not there. A blind second press would publish twice.
    */
-  const unsure = useRef<{ title: string; body: string; quote: string | null; label: PassageLabel | null; known: ReadonlySet<string>; loaded: boolean; at: number } | null>(null);
+  const unsure = useRef<{ title: string; body: string; quote: string | null; label: PassageLabel | null; known: ReadonlySet<string>; loaded: boolean; at: number; anchor: DiscussionAnchor; /** «Annulla» since: it counts only for the same words sent again. */ dropped?: boolean } | null>(null);
   const unsureReplies = useRef(new Map<string, { body: string; known: ReadonlySet<string> }>());
   const RECENT_MS = 10 * 60 * 1000;
   /** The glossa sent, if it is online; undefined: it is not. Throws when it cannot be read. The newest first: a new one is in the first page. */
@@ -389,6 +389,24 @@ export function ArticleDiscussionPanel({
   const NOT_THERE = 'LexCraft non ha risposto e la pubblicazione non risulta. Il testo resta qui: se premi di nuovo, prima ricontrollo.';
   const NOT_KNOWN = 'LexCraft non ha risposto: non so se è stata pubblicata. Il testo resta qui: se premi di nuovo, prima ricontrollo.';
   const EARLIER_WORDS = 'La versione di prima risulta già pubblicata. Queste parole non sono state inviate.';
+  /**
+   * Whether to go on sending: the account may write, and its name is the one on screen. Another name (the account changed
+   * while the dialog was open) is shown first, and takes a press of its own (spec §3.3).
+   */
+  const maySend = async () => {
+    if (!inApp) return true;
+    const got = await ensurePublishing();
+    setWriter(got);
+    if (!got) return false;
+    if (got.name === (writer?.name ?? null)) return true;
+    setError(`Pubblicherai come ${got.name ?? 'il tuo account'}: controlla e premi di nuovo.`);
+    return false;
+  };
+  /** An item put in a list once, whether or not a reading brought it already. */
+  const once = <T extends { id: string }>(list: T[], item: T, last = false) => {
+    const rest = list.filter(other => other.id !== item.id);
+    return last ? [...rest, item] : [item, ...rest];
+  };
   /** The app's own refusal for want of the permission or the account: said, and the way there opened (spec §1). */
   const leadThere = (failure: unknown) => {
     const code = (failure as { data?: { code?: unknown } } | null)?.data?.code;
@@ -407,7 +425,7 @@ export function ArticleDiscussionPanel({
     if (inApp) setBusy(true);
 
     try {
-      if (!(await mayWrite())) return;
+      if (!(await maySend())) return;
       const extras = {
         passage: draft?.passage,
         articleUrn,
@@ -417,16 +435,18 @@ export function ArticleDiscussionPanel({
       };
       const now = {
         title: sharing ? '' : title.trim(), body: body.trim(), quote: draft?.passage.quote ?? null, label: sharing ? passageLabel : null,
-        known: new Set(threads.map(thread => thread.id)), loaded: total !== null, at: Date.now(),
+        known: new Set(threads.map(thread => thread.id)), loaded: total !== null, at: Date.now(), anchor,
       };
-      const before = unsure.current;
+      const same = (sent: NonNullable<typeof unsure.current>) => sent.title === now.title && sent.body === now.body && sent.quote === now.quote && sent.label === now.label;
+      const left = unsure.current;
+      const before = left && left.anchor === anchor && (!left.dropped || same(left)) ? left : null;
       let newThread: ArticleDiscussionThread | undefined;
       if (before) {
         newThread = await findSent(before).catch(() => { throw { unknown: NOT_KNOWN }; });
         unsure.current = null;
-        if (newThread && (before.title !== now.title || before.body !== now.body || before.quote !== now.quote || before.label !== now.label)) {
+        if (newThread && !same(before)) {
           const earlier = newThread;
-          setThreads(prev => [earlier, ...prev]);
+          setThreads(prev => once(prev, earlier));
           setPublishedIds(prev => new Set(prev).add(earlier.id));
           throw { unknown: EARLIER_WORDS };
         }
@@ -444,8 +464,8 @@ export function ArticleDiscussionPanel({
       setPublishedIds(prev => new Set(prev).add(created.id));
       if (inApp) setJustPublished(created.id);
 
-      setThreads(prev => [created, ...prev]);
-      setTotal(prev => (prev ?? 0) + 1);
+      if (!threads.some(thread => thread.id === created.id)) setTotal(prev => (prev ?? 0) + 1);
+      setThreads(prev => once(prev, created));
       setExpanded(prev => {
         const next = new Set(prev);
         next.add(created.id);
@@ -477,7 +497,7 @@ export function ArticleDiscussionPanel({
   };
 
   const cancelComposer = () => {
-    unsure.current = null;
+    if (unsure.current) unsure.current = { ...unsure.current, dropped: true };
     setComposerOpen(false);
     setTitle('');
     setBody('');
@@ -503,7 +523,7 @@ export function ArticleDiscussionPanel({
   const addReply = async (threadId: string, replyBody: string) => {
     const known = new Set(threads.flatMap(thread => thread.comments.map(comment => comment.id)));
     try {
-      if (!(await mayWrite())) return false;
+      if (!(await maySend())) return false;
       const now = { body: replyBody.trim(), known };
       const before = unsureReplies.current.get(threadId);
       let comment: ArticleDiscussionComment | undefined;
@@ -512,7 +532,7 @@ export function ArticleDiscussionPanel({
         unsureReplies.current.delete(threadId);
         if (comment && before.body !== now.body) {
           const earlier = comment;
-          setThreads(prev => prev.map(thread => thread.id === threadId ? { ...thread, comments: [...thread.comments, earlier] } : thread));
+          setThreads(prev => prev.map(thread => thread.id === threadId ? { ...thread, comments: once(thread.comments, earlier, true) } : thread));
           throw { unknown: EARLIER_WORDS };
         }
       }
@@ -527,7 +547,7 @@ export function ArticleDiscussionPanel({
       const added = comment;
       setError(null);
       if (inApp) setJustPublished(threadId);
-      setThreads(prev => prev.map(thread => thread.id === threadId ? { ...thread, comments: [...thread.comments, added], updatedAt: added.createdAt } : thread));
+      setThreads(prev => prev.map(thread => thread.id === threadId ? { ...thread, comments: once(thread.comments, added, true), updatedAt: added.createdAt } : thread));
       setReplyingTo(null);
       return true;
     } catch (failure) {
@@ -572,7 +592,7 @@ export function ArticleDiscussionPanel({
       setThreads(prev => prev.map(item => read.get(item.id) ?? item));
       setError('LexCraft non ha risposto: ho riletto i voti, controlla se il tuo c’è.');
     } catch {
-      setError('LexCraft non ha risposto: non so se il voto è arrivato. Riapri le glosse per controllare.');
+      setError('LexCraft non ha risposto: non so se il voto è arrivato.');
     }
   };
 

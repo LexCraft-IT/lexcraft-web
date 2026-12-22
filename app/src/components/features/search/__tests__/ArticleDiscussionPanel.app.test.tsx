@@ -119,6 +119,33 @@ describe('ArticleDiscussionPanel in the app that publishes', () => {
     expect(service.create).toHaveBeenCalledTimes(1);
   });
 
+  it('another account\'s name is shown before anything is signed with it', async () => {
+    service.create.mockResolvedValue(thread('mia', { isOwner: true }));
+    await write();
+    ensurePublishing.mockResolvedValue({ name: 'Altro Account', glossa: null, reply: null });
+    fireEvent.click(screen.getByRole('button', { name: 'Pubblica' }));
+    expect(await screen.findByText('Pubblicherai come Altro Account: controlla e premi di nuovo.')).toBeInTheDocument();
+    expect(service.create).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Pubblica' }));
+    await waitFor(() => expect(service.create).toHaveBeenCalledTimes(1));
+  });
+
+  it('dropped with «Annulla» and sent again the same, what may have arrived is looked for first', async () => {
+    service.create.mockRejectedValue(unknown);
+    service.list.mockResolvedValueOnce(page(four)).mockRejectedValueOnce(new Error('x'));
+    await write();
+    fireEvent.click(screen.getByRole('button', { name: 'Pubblica' }));
+    await screen.findByText(/non so se è stata pubblicata/);
+    fireEvent.click(screen.getByRole('button', { name: 'Annulla' }));
+    fireEvent.click(screen.getByRole('button', { name: /Scrivi una glossa/ }));
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Titolo della glossa' }), { target: { value: 'Titolo mio' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Testo della glossa' }), { target: { value: 'Parole mie' } });
+    service.list.mockResolvedValueOnce(page([thread('mia', { isOwner: true, title: 'Titolo mio', body: 'Parole mie' }), ...four]));
+    fireEvent.click(screen.getByRole('button', { name: 'Pubblica' }));
+    expect(await screen.findByText(/Pubblicata\. Per modificarla/)).toBeInTheDocument();
+    expect(service.create).toHaveBeenCalledTimes(1);
+  });
+
   it('a reply with no clear answer is looked for in its own discussion, not in the list\'s first page', async () => {
     service.comment.mockRejectedValue(unknown);
     service.get.mockResolvedValue({ replies: [{ id: 'r', isOwner: true, body: 'Rispondo', user: { id: 'me', username: 'Avv. Prova' }, createdAt: '2026-12-22T10:00:00Z', voteCount: 0, userVoted: false }] } as never);
