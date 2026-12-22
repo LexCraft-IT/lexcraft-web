@@ -18,7 +18,8 @@ and `features/onlineAccess/CommunityPublishHost` says what is missing. «In the 
 what depends on the surface (the three most voted, no quotation released by an administrator) asks `useInDesktopApp`.
 Three rules: «Discuti» asks for the permission **before** the panel opens, since opening it tells LexCraft which text is
 read (G-679, D4); the note tool's «Glossa» stays private in the app; the composer shows the passage whole and the
-account's name. A write with no clear answer (`outcome_unknown`) is read back in the list, never sent again.
+account's name. A write with no clear answer (`outcome_unknown`) is looked for (a glossa in
+the list, a reply in its own discussion), and pressing again looks for it once more before sending.
 
 **Where each function lives** (G-775, «una funzione per ciascuno»): `src/config/surfaces.ts` says for every function
 whether it is on the web, in the desktop app or both (`full`, `read`, `note`, `absent`), and its addresses. **Every new

@@ -39,8 +39,10 @@ export function CommunityPublishHost() {
 
   /** Asks again what is missing: ready closes the dialog, something else is said in its place. */
   const check = useCallback(async () => {
+    const asked = settle.current;
     const state = await getPublishState();
-    if (!settle.current) return;
+    // Cancelled, or another question since: this answer is nobody's.
+    if (!asked || settle.current !== asked) return;
     if (state.state === 'ready') close(state);
     else {
       setMissing(state.state);
@@ -49,13 +51,15 @@ export function CommunityPublishHost() {
   }, [close]);
 
   const go = useCallback(async (what: PublishMissing) => {
+    const asked = settle.current;
     setPhase('busy');
     try {
       if (what === 'network_needed') return await check();
       if (what === 'glosse_off') await openSourcesChoice();
       else await openPublishConsent();
-      if (settle.current) setPhase('waiting');
+      if (settle.current === asked) setPhase('waiting');
     } catch (error) {
+      if (settle.current !== asked) return;
       if ((error as { data?: { code?: unknown } } | null)?.data?.code === 'network_needed') setMissing('network_needed');
       setPhase('failed');
     }
@@ -65,6 +69,7 @@ export function CommunityPublishHost() {
     registerPublishAsker((what, start) => {
       if (answer.current) return answer.current;
       answer.current = new Promise((resolve) => { settle.current = resolve; });
+      setPhase('idle');
       setMissing(what);
       if (start && what !== 'network_needed') void go(what);
       return answer.current;

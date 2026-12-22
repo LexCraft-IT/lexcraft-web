@@ -7,7 +7,7 @@ import type { ArticleDiscussionThread, ThreadPassage } from '../../../../types';
 /** The reader's panel in a desktop app that offers publishing (G-850, core spec 2026-12-22-app-community-writes §3-4). */
 vi.mock('../../../../hooks/useAuth', () => ({ useAuth: () => ({ isAdmin: true }) }));
 vi.mock('../../../../services/articleDiscussionService', () => ({
-  articleDiscussionService: { list: vi.fn(), create: vi.fn(), comment: vi.fn(), report: vi.fn(), voteThread: vi.fn(), voteComment: vi.fn(), setPassageReleased: vi.fn() },
+  articleDiscussionService: { list: vi.fn(), get: vi.fn(), create: vi.fn(), comment: vi.fn(), report: vi.fn(), voteThread: vi.fn(), voteComment: vi.fn(), setPassageReleased: vi.fn() },
 }));
 const openOnWeb = vi.hoisted(() => vi.fn());
 vi.mock('../../../../services/localOnline', async (importOriginal) => ({
@@ -97,27 +97,64 @@ describe('ArticleDiscussionPanel in the app that publishes', () => {
     expect(screen.getByRole('textbox', { name: 'Testo della glossa' })).toHaveValue('Parole mie');
   });
 
-  it('with no clear answer reads the list again and never sends twice: there, or not there with the words kept', async () => {
+  it('with no clear answer looks for it, and looks again before a second press sends', async () => {
     service.create.mockRejectedValue(unknown);
     await write();
-    service.list.mockResolvedValueOnce(page([...four, thread('altrui', { body: 'Parole mie' })]));
-    fireEvent.click(screen.getByRole('button', { name: 'Pubblica' }));
+    const press = () => fireEvent.click(screen.getByRole('button', { name: 'Pubblica' }));
+    const mine = (id: string, extra = {}) => thread(id, { isOwner: true, title: 'Titolo mio', body: 'Parole mie', ...extra });
+    // Someone else's same words are not ours.
+    service.list.mockResolvedValueOnce(page([...four, thread('altrui', { title: 'Titolo mio', body: 'Parole mie' })]));
+    press();
     expect(await screen.findByText(/la pubblicazione non risulta/)).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Testo della glossa' })).toHaveValue('Parole mie');
-    service.list.mockResolvedValueOnce(page([thread('mia', { isOwner: true, body: 'Parole mie' }), ...four]));
-    fireEvent.click(screen.getByRole('button', { name: 'Pubblica' }));
+    // It cannot be read: nothing is sent.
+    service.list.mockRejectedValueOnce(new Error('x'));
+    press();
+    expect(await screen.findByText(/non so se è stata pubblicata/)).toBeInTheDocument();
+    expect(service.create).toHaveBeenCalledTimes(1);
+    // It had arrived late: found, never sent again.
+    service.list.mockResolvedValueOnce(page([mine('mia'), ...four]));
+    press();
     expect(await screen.findByText(/Pubblicata\. Per modificarla/)).toBeInTheDocument();
-    expect(screen.queryByText(/la pubblicazione non risulta/)).toBeNull();
-    expect(service.create).toHaveBeenCalledTimes(2);
+    expect(service.create).toHaveBeenCalledTimes(1);
   });
 
-  it('a vote with no clear answer is read back, not pressed again', async () => {
+  it('a reply with no clear answer is looked for in its own discussion, not in the list\'s first page', async () => {
+    service.comment.mockRejectedValue(unknown);
+    service.get.mockResolvedValue({ replies: [{ id: 'r', isOwner: true, body: 'Rispondo', user: { id: 'me', username: 'Avv. Prova' }, createdAt: '2026-12-22T10:00:00Z', voteCount: 0, userVoted: false }] } as never);
+    render(<ArticleDiscussionPanel anchor={anchor} isOpen onClose={vi.fn()} layout="margin" />);
+    fireEvent.click(await screen.findByRole('button', { name: /Glossa a/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Rispondi' }));
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Scrivi una risposta…' }), { target: { value: 'Rispondo' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Invia risposta' }));
+    expect(await screen.findByText(/Pubblicata\. Per modificarla/)).toBeInTheDocument();
+    expect(service.get).toHaveBeenCalledWith('a');
+    expect(service.list).toHaveBeenCalledTimes(1);
+    expect(service.comment).toHaveBeenCalledTimes(1);
+  });
+
+  it('a permission taken away while writing leads to where it is given, the words kept', async () => {
+    service.create.mockRejectedValue({ status: 403, message: 'Per pubblicare da questo computer serve il tuo permesso.', data: { code: 'community_write_required' } });
+    await write();
+    ensurePublishing.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'Pubblica' }));
+    await waitFor(() => expect(ensurePublishing).toHaveBeenCalledWith({ fresh: true }));
+    expect(screen.getByRole('textbox', { name: 'Testo della glossa' })).toHaveValue('Parole mie');
+  });
+
+  it('a vote with no clear answer is read back quietly: a reply being written stays, and a failed reading says so', async () => {
     service.voteThread.mockRejectedValue(unknown);
     render(<ArticleDiscussionPanel anchor={anchor} isOpen onClose={vi.fn()} layout="margin" />);
-    fireEvent.click((await screen.findAllByRole('button', { name: /^Vota glossa/ }))[0]);
+    fireEvent.click(await screen.findByRole('button', { name: /Glossa a/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Rispondi' }));
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Scrivi una risposta…' }), { target: { value: 'A metà' } });
+    fireEvent.click(screen.getAllByRole('button', { name: /^Vota glossa/ })[1]);
     expect(await screen.findByText(/ho riletto i voti/)).toBeInTheDocument();
-    expect(service.voteThread).toHaveBeenCalledTimes(1);
-    expect(service.list).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('textbox', { name: 'Scrivi una risposta…' })).toHaveValue('A metà');
+    service.list.mockRejectedValueOnce(new Error('x'));
+    fireEvent.click(screen.getAllByRole('button', { name: /^Vota glossa/ })[1]);
+    expect(await screen.findByText(/non so se il voto è arrivato/)).toBeInTheDocument();
+    expect(service.voteThread).toHaveBeenCalledTimes(2);
   });
 
   it('says before writing that the account cannot sign a glossa', async () => {

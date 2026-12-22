@@ -45,6 +45,23 @@ describe('CommunityPublishHost', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('cancelled while the browser is being asked for: a late refusal opens nothing, and the next question starts clean', async () => {
+    answers['/local/community'] = { state: 'community_write_required' };
+    let refuse!: (error: unknown) => void;
+    vi.mocked(apiClient.post).mockReturnValue(new Promise((_resolve, reject) => { refuse = reject; }) as never);
+    render(<CommunityPublishHost />);
+    let asked!: Promise<unknown>;
+    act(() => { asked = ensurePublishing(); });
+    fireEvent.click(await screen.findByRole('button', { name: 'Continua nel browser' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Annulla' }));
+    expect(await asked).toBeNull();
+    await act(async () => refuse({ data: { code: 'network_needed' } }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    act(() => { void ensurePublishing(); });
+    expect(await screen.findByRole('button', { name: 'Continua nel browser' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('goes on by itself once the permission is there; connected without the box, it says so', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     answers = { '/local/community': { state: 'online_sign_in' }, '/local/online': { available: true, signedIn: false, glosse: false } };

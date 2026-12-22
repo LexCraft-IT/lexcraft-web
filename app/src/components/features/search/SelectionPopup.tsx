@@ -12,7 +12,7 @@ import { registerInkTarget, type NoteKind } from '../../../utils/inkTargets';
 import { useInkOnRelease } from '../../../hooks/useInkOnRelease';
 import { useHighlighterInk } from '../../../hooks/useHighlighterInk';
 import { useAppPublishing } from '../../../hooks/useAppPublishing';
-import { useInDesktopApp } from '../../../hooks/useInDesktopApp';
+import { useDesktopAppAnswer, useInDesktopApp } from '../../../hooks/useInDesktopApp';
 import { Button } from '../../ui/Button';
 import { BlockSpace } from './BlockSpace';
 import { focusOn, useOneSpaceAtATime } from './textSpaces';
@@ -113,7 +113,8 @@ export function SelectionPopup({
   const readOnly = inDesktopApp && !appPublishing;
   const onDiscuss = readOnly ? undefined : onDiscussProp;
   const onShare = readOnly ? undefined : onShareProp;
-  const onNoteToolGloss = inDesktopApp ? undefined : onDiscussProp;
+  // Public only once it is known that this is the web: with no answer from the local server, a note stays a note.
+  const onNoteToolGloss = useDesktopAppAnswer() === false ? onDiscussProp : undefined;
   const [popup, setPopup] = useState<PopupState>({ visible: false, x: 0, y: 0, text: '', startOffset: -1, ink: { text: '', startOffset: -1 }, displayText: '', block: null, under: false, words: { top: 0, right: 0, bottom: 0, left: 0 }, below: 0, ordinal: -1 });
   // The highlighter's ink, chosen in the reading bar (H1, A4): a colour, or «Nessun colore», which takes highlights away.
   const ink = useHighlighterInk();

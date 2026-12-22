@@ -10,8 +10,8 @@ vi.mock('../services/articleDiscussionService', () => ({
 vi.mock('../services/authService', () => ({ isSessionKnown: () => true, isAuthenticated: () => true }));
 
 // Where the page runs: undefined until known, then the app or the web (G-679, D4).
-const where = vi.hoisted(() => ({ answer: undefined as boolean | undefined }));
-vi.mock('./useInDesktopApp', () => ({ useInDesktopApp: () => where.answer === true, useDesktopAppAnswer: () => where.answer }));
+const where = vi.hoisted(() => ({ answer: undefined as boolean | undefined, later: undefined as boolean | undefined }));
+vi.mock('./useInDesktopApp', () => ({ useInDesktopApp: () => where.answer === true, useDesktopAppAnswer: () => where.answer, desktopAppAnswer: () => Promise.resolve(where.later) }));
 
 const ensurePublishing = vi.hoisted(() => vi.fn());
 vi.mock('../services/communityPublish', () => ({ ensurePublishing }));
@@ -92,6 +92,19 @@ describe('useDiscussionWiring: «Discuti» in the desktop app (G-850)', () => {
     await act(async () => give({ name: 'x', glossa: null, reply: null }));
     expect(result.current.open).toBe(true);
     expect(result.current.panelProps.draft?.passage).toMatchObject({ quote: 'debitore', start: 3 });
+  });
+
+  it('not known where it runs: only the web\'s answer opens it without the permission', async () => {
+    where.answer = undefined;
+    ensurePublishing.mockResolvedValue(null);
+    for (const [later, opens, asked] of [[undefined, false, 1], [true, false, 2], [false, true, 2]] as const) {
+      where.later = later;
+      const { result, unmount } = renderHook(() => useDiscussionWiring(options('k')));
+      await act(async () => result.current.popupDiscuss('debitore', 3));
+      expect(result.current.open).toBe(opens);
+      expect(ensurePublishing).toHaveBeenCalledTimes(asked);
+      unmount();
+    }
   });
 
   it('not on another article, opened meanwhile', async () => {

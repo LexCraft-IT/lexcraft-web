@@ -4,7 +4,7 @@ import { ChevronDown, ChevronUp, LocateFixed, MessagesSquare, PenLine, Plus, Sen
 import { Link, useInRouterContext } from 'react-router-dom';
 import { buttonClassName } from '../../ui/buttonStyles';
 import { Z_INDEX } from '../../../constants/zIndex';
-import type { ArticleDiscussionThread, DiscussionDraft, PassageLabel } from '../../../types';
+import type { ArticleDiscussionComment, ArticleDiscussionThread, DiscussionDraft, PassageLabel } from '../../../types';
 import { articleDiscussionService, type DiscussionAnchor } from '../../../services/articleDiscussionService';
 import { ONLINE_SECTION_NOTE, ONLINE_SECTION_NOTES, isOnlineSection } from '../../../services/api';
 import { OnlineSectionNote } from '../../ui/OnlineSectionNote';
@@ -13,10 +13,11 @@ import type { ReportReason } from '../../../types/moderation';
 import { getErrorMessage } from '../../../utils/errors';
 import { forumWriteFailure } from '../../../utils/forumWriteFailure';
 import { cn } from '../../../lib/utils';
+import { isDialogOpen } from '../../ui/dialogStack';
 import { useAuth } from '../../../hooks/useAuth';
 import { useDesktopAppAnswer, useInDesktopApp } from '../../../hooks/useInDesktopApp';
 import { useAppPublishing } from '../../../hooks/useAppPublishing';
-import { ensurePublishing, isOutcomeUnknown, type PublishWriter } from '../../../services/communityPublish';
+import { ensurePublishing, isOutcomeUnknown, publishFailure, type PublishWriter } from '../../../services/communityPublish';
 import { openOnWeb } from '../../../services/localOnline';
 import { ReplyForm, ReportButton, VoteButton } from './discussionControls';
 import { AlignedGlosses, type GlossAlignment } from './AlignedGlosses';
@@ -279,7 +280,8 @@ export function ArticleDiscussionPanel({
   useEffect(() => {
     if (!isOpen || isMargin) return;
     const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      // A dialog open over it (the app's permission, the licence) takes its own Esc.
+      if (event.key === 'Escape' && !isDialogOpen()) onClose();
     };
     document.addEventListener('keydown', handleEscape);
     return () => document.removeEventListener('keydown', handleEscape);
@@ -358,6 +360,41 @@ export function ArticleDiscussionPanel({
   };
 
   const sending = useRef(false);
+  /** In the app the wait may be long: what is being sent is not changed or dropped meanwhile. */
+  const [busy, setBusy] = useState(false);
+  /**
+   * What left and got no clear answer (G-850), with what the page knew before it: pressing again looks for it first, and
+   * sends only when it is not there. A blind second press would publish twice.
+   */
+  const unsure = useRef<{ title: string; body: string; quote: string | null; label: PassageLabel | null; known: ReadonlySet<string>; loaded: boolean; at: number } | null>(null);
+  const unsureReplies = useRef(new Map<string, { body: string; known: ReadonlySet<string> }>());
+  const RECENT_MS = 10 * 60 * 1000;
+  /** The glossa sent, if it is online; undefined: it is not. Throws when it cannot be read. The newest first: a new one is in the first page. */
+  const findSent = async (sent: NonNullable<typeof unsure.current>) => {
+    const response = await articleDiscussionService.list(anchor, 'recent');
+    return response.data.find(item => item.isOwner && !sent.known.has(item.id)
+      && item.title.trim() === sent.title && item.body.trim() === sent.body
+      && (item.passage?.quote ?? null) === sent.quote && (item.passageLabel ?? null) === sent.label
+      // With the list never read, one of one's own from before could look the same: only a recent one counts.
+      && (sent.loaded || Date.parse(item.createdAt) > sent.at - RECENT_MS));
+  };
+  /** The reply sent, if it is online: read in its own discussion, whatever page of the list that is on. */
+  const findSentReply = async (threadId: string, sent: { body: string; known: ReadonlySet<string> }): Promise<ArticleDiscussionComment | undefined> => {
+    const found = (await articleDiscussionService.get(threadId)).replies.find(item => item.isOwner && !sent.known.has(item.id) && item.body.trim() === sent.body);
+    return found && {
+      id: found.id, threadId, parentId: null, body: found.body, isHidden: false, user: { id: found.user.id ?? '', username: found.user.username },
+      createdAt: found.createdAt, updatedAt: found.createdAt, voteCount: found.voteCount, userVoted: found.userVoted, isOwner: true,
+    };
+  };
+  const NOT_THERE = 'LexCraft non ha risposto e la pubblicazione non risulta. Il testo resta qui: se premi di nuovo, prima ricontrollo.';
+  const NOT_KNOWN = 'LexCraft non ha risposto: non so se è stata pubblicata. Il testo resta qui: se premi di nuovo, prima ricontrollo.';
+  const EARLIER_WORDS = 'La versione di prima risulta già pubblicata. Queste parole non sono state inviate.';
+  /** The app's own refusal for want of the permission or the account: said, and the way there opened (spec §1). */
+  const leadThere = (failure: unknown) => {
+    const code = (failure as { data?: { code?: unknown } } | null)?.data?.code;
+    if (inApp && (code === 'community_write_required' || code === 'online_sign_in' || code === 'glosse_off')) void mayWrite(true);
+  };
+
   const createThread = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!draft && !title.trim()) return;
@@ -367,8 +404,10 @@ export function ArticleDiscussionPanel({
     // One at a time: a second press while the first is on its way would publish twice.
     if (sending.current) return;
     sending.current = true;
+    if (inApp) setBusy(true);
 
     try {
+      if (!(await mayWrite())) return;
       const extras = {
         passage: draft?.passage,
         articleUrn,
@@ -376,28 +415,40 @@ export function ArticleDiscussionPanel({
         ...(materia ? { materia } : {}),
         ...(sharing ? { label: passageLabel } : {}),
       };
-      const known = new Set(threads.map(thread => thread.id));
-      const newThread = await articleDiscussionService.create(
-        anchor,
-        sharing ? '' : title.trim(),
-        body.trim(),
-        extras,
-      ).catch(async (failure: unknown) => {
+      const now = {
+        title: sharing ? '' : title.trim(), body: body.trim(), quote: draft?.passage.quote ?? null, label: sharing ? passageLabel : null,
+        known: new Set(threads.map(thread => thread.id)), loaded: total !== null, at: Date.now(),
+      };
+      const before = unsure.current;
+      let newThread: ArticleDiscussionThread | undefined;
+      if (before) {
+        newThread = await findSent(before).catch(() => { throw { unknown: NOT_KNOWN }; });
+        unsure.current = null;
+        if (newThread && (before.title !== now.title || before.body !== now.body || before.quote !== now.quote || before.label !== now.label)) {
+          const earlier = newThread;
+          setThreads(prev => [earlier, ...prev]);
+          setPublishedIds(prev => new Set(prev).add(earlier.id));
+          throw { unknown: EARLIER_WORDS };
+        }
+      }
+      newThread ??= await articleDiscussionService.create(anchor, now.title, now.body, extras).catch(async (failure: unknown) => {
         if (!isOutcomeUnknown(failure)) throw failure;
-        const back = await readBack(list => list.find(item => item.isOwner && !known.has(item.id)
-          && item.body.trim() === body.trim() && (item.passage?.quote ?? null) === (draft?.passage.quote ?? null)));
-        if (back.found) return back.found;
-        throw { unknown: back.read ? UNKNOWN_READ : UNKNOWN_UNREAD };
+        unsure.current = now;
+        const found = await findSent(now).catch(() => { throw { unknown: NOT_KNOWN }; });
+        if (!found) throw { unknown: NOT_THERE };
+        unsure.current = null;
+        return found;
       });
+      const created = newThread;
       setError(null);
-      setPublishedIds(prev => new Set(prev).add(newThread.id));
-      if (inApp) setJustPublished(newThread.id);
+      setPublishedIds(prev => new Set(prev).add(created.id));
+      if (inApp) setJustPublished(created.id);
 
-      setThreads(prev => [newThread, ...prev]);
+      setThreads(prev => [created, ...prev]);
       setTotal(prev => (prev ?? 0) + 1);
       setExpanded(prev => {
         const next = new Set(prev);
-        next.add(newThread.id);
+        next.add(created.id);
         return next;
       });
       setTitle('');
@@ -406,24 +457,27 @@ export function ArticleDiscussionPanel({
       setPassageLabel(DEFAULT_PASSAGE_LABEL);
       setComposerOpen(false);
       // A glossa just written shows, whatever the filter.
-      if (!newThread.passageLabel) setOnlyShared(false);
+      if (!created.passageLabel) setOnlyShared(false);
 
       if (draft) {
         onDraftConsumed?.();
       }
-      onThreadCreated?.(newThread);
-      if (newThread.passage !== null) {
-        onFocusThread?.(newThread.id);
+      onThreadCreated?.(created);
+      if (created.passage !== null) {
+        onFocusThread?.(created.id);
       }
-      if (isMargin) published.current = newThread.id;
+      if (isMargin) published.current = created.id;
     } catch (failure) {
+      leadThere(failure);
       setError((failure as { unknown?: string } | null)?.unknown ?? forumWriteFailure(failure, sharing ? 'Impossibile condividere il passaggio.' : 'Impossibile pubblicare la glossa.'));
     } finally {
       sending.current = false;
+      setBusy(false);
     }
   };
 
   const cancelComposer = () => {
+    unsure.current = null;
     setComposerOpen(false);
     setTitle('');
     setBody('');
@@ -446,38 +500,38 @@ export function ArticleDiscussionPanel({
     else void mayWrite().then(yes => { if (yes) setReplyingTo(threadId); });
   };
 
-  /**
-   * In the app a write left and no answer came (G-850): the list is read again, and says whether it is there. Never sent
-   * again by itself. `found` picks the contribution among one's own that the page did not know.
-   */
-  const readBack = async <T,>(found: (threads: ArticleDiscussionThread[]) => T | undefined): Promise<{ read: boolean; found?: T }> => {
-    try {
-      const response = await articleDiscussionService.list(anchor, 'recent');
-      return { read: true, found: found(response.data) };
-    } catch {
-      return { read: false };
-    }
-  };
-  const UNKNOWN_READ = 'LexCraft non ha risposto e la pubblicazione non risulta. Il testo resta qui: puoi riprovare.';
-  const UNKNOWN_UNREAD = 'LexCraft non ha risposto: non so se è stata pubblicata. Il testo resta qui; prima di riprovare riapri le glosse e controlla.';
-
   const addReply = async (threadId: string, replyBody: string) => {
     const known = new Set(threads.flatMap(thread => thread.comments.map(comment => comment.id)));
     try {
       if (!(await mayWrite())) return false;
-      setError(null);
-      const comment = await articleDiscussionService.comment(threadId, replyBody).catch(async (failure: unknown) => {
+      const now = { body: replyBody.trim(), known };
+      const before = unsureReplies.current.get(threadId);
+      let comment: ArticleDiscussionComment | undefined;
+      if (before) {
+        comment = await findSentReply(threadId, before).catch(() => { throw { unknown: NOT_KNOWN }; });
+        unsureReplies.current.delete(threadId);
+        if (comment && before.body !== now.body) {
+          const earlier = comment;
+          setThreads(prev => prev.map(thread => thread.id === threadId ? { ...thread, comments: [...thread.comments, earlier] } : thread));
+          throw { unknown: EARLIER_WORDS };
+        }
+      }
+      comment ??= await articleDiscussionService.comment(threadId, replyBody).catch(async (failure: unknown) => {
         if (!isOutcomeUnknown(failure)) throw failure;
-        const back = await readBack(list => list.find(thread => thread.id === threadId)?.comments
-          .find(item => item.isOwner && !known.has(item.id) && item.body.trim() === replyBody.trim()));
-        if (back.found) return back.found;
-        throw { data: { error: 'outcome' }, unknown: back.read ? UNKNOWN_READ : UNKNOWN_UNREAD };
+        unsureReplies.current.set(threadId, now);
+        const found = await findSentReply(threadId, now).catch(() => { throw { unknown: NOT_KNOWN }; });
+        if (!found) throw { unknown: NOT_THERE };
+        unsureReplies.current.delete(threadId);
+        return found;
       });
+      const added = comment;
+      setError(null);
       if (inApp) setJustPublished(threadId);
-      setThreads(prev => prev.map(thread => thread.id === threadId ? { ...thread, comments: [...thread.comments, comment], updatedAt: comment.createdAt } : thread));
+      setThreads(prev => prev.map(thread => thread.id === threadId ? { ...thread, comments: [...thread.comments, added], updatedAt: added.createdAt } : thread));
       setReplyingTo(null);
       return true;
     } catch (failure) {
+      leadThere(failure);
       setError((failure as { unknown?: string } | null)?.unknown ?? forumWriteFailure(failure, 'Impossibile pubblicare la risposta.'));
       return false;
     }
@@ -490,7 +544,9 @@ export function ArticleDiscussionPanel({
       setNotice('Segnalazione inviata ai moderatori.');
       return true;
     } catch (failure) {
-      setError(getErrorMessage(failure) || 'Impossibile inviare la segnalazione. Riprova.');
+      leadThere(failure);
+      // A report sent twice replaces the first: with no clear answer it can be sent again.
+      setError(isOutcomeUnknown(failure) ? 'LexCraft non ha risposto: invia di nuovo la segnalazione.' : publishFailure(failure) ?? (getErrorMessage(failure) || 'Impossibile inviare la segnalazione. Riprova.'));
       return false;
     }
   };
@@ -507,8 +563,17 @@ export function ArticleDiscussionPanel({
 
   // A vote is a toggle: with no answer it is read back, never pressed again by the page (it could take the vote away).
   const voteFailed = async (failure: unknown) => {
-    if (isOutcomeUnknown(failure)) await load();
-    setError(isOutcomeUnknown(failure) ? 'LexCraft non ha risposto: ho riletto i voti, controlla se il tuo c’è.' : voteFailure(failure));
+    leadThere(failure);
+    if (!isOutcomeUnknown(failure)) return setError(voteFailure(failure));
+    // Read quietly: the cards stay, and with them a reply being written.
+    try {
+      const { data } = await articleDiscussionService.list(anchor, sort);
+      const read = new Map(data.map(item => [item.id, item]));
+      setThreads(prev => prev.map(item => read.get(item.id) ?? item));
+      setError('LexCraft non ha risposto: ho riletto i voti, controlla se il tuo c’è.');
+    } catch {
+      setError('LexCraft non ha risposto: non so se il voto è arrivato. Riapri le glosse per controllare.');
+    }
   };
 
   // Admin only, optimistic: flip `passageReleased` at once, put it back if the server refuses.
@@ -599,6 +664,7 @@ export function ArticleDiscussionPanel({
               </div>
               <Input
                 value={body}
+                disabled={busy}
                 onChange={event => setBody(event.target.value)}
                 minLength={3}
                 maxLength={SHARE_LINE_MAX}
@@ -611,6 +677,7 @@ export function ArticleDiscussionPanel({
             <>
               <Input
                 value={title}
+                disabled={busy}
                 onChange={event => setTitle(event.target.value)}
                 required={!draft}
                 minLength={draft ? undefined : 3}
@@ -622,6 +689,7 @@ export function ArticleDiscussionPanel({
               {/* The note's field (`Textarea`): the same radius, border and type as the field beside it in «Note». */}
               <Textarea
                 value={body}
+                disabled={busy}
                 onChange={event => setBody(event.target.value)}
                 required
                 minLength={3}
@@ -636,16 +704,17 @@ export function ArticleDiscussionPanel({
           <Select
             aria-label="Materia (facoltativa)"
             value={materia}
+            disabled={busy}
             onChange={event => setMateria(event.target.value as Materia | '')}
           >
             <option value="">Materia (facoltativa)</option>
             {(Object.keys(MATERIA_LABEL) as Materia[]).map(key => <option key={key} value={key}>{MATERIA_LABEL[key]}</option>)}
           </Select>
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="quiet" onClick={cancelComposer}>
+            <Button type="button" variant="quiet" onClick={cancelComposer} disabled={busy}>
               Annulla
             </Button>
-            <Button type="submit" icon={<Send size={13} aria-hidden />} disabled={inApp && Boolean(writer?.glossa)}>
+            <Button type="submit" icon={<Send size={13} aria-hidden />} disabled={inApp && Boolean(writer?.glossa)} loading={busy}>
               {sharing ? 'Condividi' : 'Pubblica'}
             </Button>
           </div>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useArticlePassageThreads } from './useArticlePassageThreads';
-import { useDesktopAppAnswer } from './useInDesktopApp';
+import { desktopAppAnswer, useDesktopAppAnswer } from './useInDesktopApp';
 import { ensurePublishing } from '../services/communityPublish';
 import { buildPassage, textFingerprint } from '../utils/threadPassages';
 import { revealAnnotation } from '../utils/revealAnnotation';
@@ -82,10 +82,13 @@ export function useDiscussionWiring({ anchor, text, plain, enabled, contentRef, 
       setDraft(share ? { passage, share: true } : { passage });
       setOpen(true);
     };
-    if (inApp !== true) return begin();
+    if (inApp === false) return begin();
     // In the desktop app (G-850): first whether it may publish. The panel, whose opening asks LexCraft for this text's
     // glosse, opens only then, on the words chosen here; without the permission nothing is sent.
-    void ensurePublishing({ fresh: true }).then((writer) => { if (writer && subjectNow.current === subject) begin(); });
+    // Not known yet where the page runs: asked once more, and only the web's answer opens it without the permission.
+    void (inApp === undefined ? desktopAppAnswer() : Promise.resolve(true))
+      .then(async (app) => app === false || (await ensurePublishing({ fresh: true })) !== null)
+      .then((may) => { if (may && subjectNow.current === subject) begin(); });
   };
   /** «Discuti con i colleghi»: the composer of a glossa on the words. */
   const popupDiscuss = (selected: string, startOffset: number) => startDraft(selected, startOffset, false);

@@ -6,8 +6,8 @@ import { appStore } from '../../../../store/useAppStore';
 import { readInkSelection } from '../../../../utils/inkTargets';
 
 // Whether the page runs in the desktop app (G-677): the web unless a test says otherwise.
-const desktopApp = vi.hoisted(() => ({ inApp: false }));
-vi.mock('../../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => desktopApp.inApp }));
+const desktopApp = vi.hoisted(() => ({ inApp: false, unknown: false }));
+vi.mock('../../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => desktopApp.inApp, useDesktopAppAnswer: () => (desktopApp.unknown ? undefined : desktopApp.inApp) }));
 const publishing = vi.hoisted(() => ({ on: false }));
 vi.mock('../../../../hooks/useAppPublishing', () => ({ useAppPublishing: () => publishing.on }));
 
@@ -413,6 +413,21 @@ describe('SelectionPopup: the note tool (A4 §6)', () => {
     } finally {
       desktopApp.inApp = false;
       publishing.on = false;
+    }
+  });
+
+  it('with no answer about where the page runs, «Glossa» is a personal note', async () => {
+    desktopApp.unknown = true;
+    try {
+      appStore.setState({ readingTool: 'note', noteToolKind: 'gloss' });
+      const onDiscuss = vi.fn();
+      const onAddNote = vi.fn();
+      render(<Harness onDiscuss={onDiscuss} onAddNote={onAddNote} />);
+      release('danni ingiusti');
+      await waitFor(() => expect(onAddNote).toHaveBeenCalledOnce());
+      expect(onDiscuss).not.toHaveBeenCalled();
+    } finally {
+      desktopApp.unknown = false;
     }
   });
 
