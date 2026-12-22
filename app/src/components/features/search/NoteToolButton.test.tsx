@@ -5,7 +5,11 @@ import { HighlighterButton } from './HighlighterButton';
 import { appStore } from '../../../store/useAppStore';
 import { registerInkTarget } from '../../../utils/inkTargets';
 
+const desktopApp = vi.hoisted(() => ({ inApp: false }));
+vi.mock('../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => desktopApp.inApp }));
+
 afterEach(() => {
+  desktopApp.inApp = false;
   appStore.setState({ readingTool: null, noteToolKind: 'note' });
   window.getSelection()?.removeAllRanges();
 });
@@ -113,5 +117,13 @@ describe('NoteToolButton — the note tool, beside the highlighter (A4 §6)', ()
     highlighter.unmount();
     await act(async () => {});
     expect(appStore.getState().readingTool).toBe('note');
+  });
+
+  it('in the desktop app writes personal notes only, and offers no «Glossa» that would not be public (G-850)', () => {
+    desktopApp.inApp = true;
+    appStore.setState({ noteToolKind: 'gloss' });
+    render(<NoteToolButton gloss />);
+    expect(screen.queryByRole('button', { name: 'Strumento nota (glossa)' })).toBeNull();
+    expect(tool()).toBeInTheDocument();
   });
 });

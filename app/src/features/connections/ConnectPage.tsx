@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AlertTriangle, Link2, ShieldAlert } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
@@ -40,6 +40,9 @@ export function ConnectPage() {
   const requestId = params.get('request');
   const [state, setState] = useState<PageState>({ status: 'loading' });
   const [allowDelete, setAllowDelete] = useState(false);
+  /** Publishing in the community from the app (G-851): never ticked in advance. */
+  const [allowPublish, setAllowPublish] = useState(false);
+  const publishWords = useId();
   /** The computer's name as the lawyer leaves it (G-679, D5): the app's neutral one to start with. */
   const [deviceName, setDeviceName] = useState('');
 
@@ -74,8 +77,9 @@ export function ConnectPage() {
       // A new name only for the app on a computer, only when approving, and only when the lawyer changed it.
       const renamed = deviceName.trim();
       const newName = approve && state.request.client.kind === 'desktop' && renamed && renamed !== (state.request.client.name ?? '') ? renamed : undefined;
-      const { redirectTo } = newName
-        ? await connectionsService.decide(requestId, approve, approve && allowDelete, newName)
+      const consented = approve && allowPublish ? state.request.community?.version : undefined;
+      const { redirectTo } = newName || consented !== undefined
+        ? await connectionsService.decide(requestId, approve, approve && allowDelete, newName, ...(consented !== undefined ? [consented] : []))
         : await connectionsService.decide(requestId, approve, approve && allowDelete);
       if (!isWebAddress(redirectTo)) throw new Error('Indirizzo di ritorno non valido.');
       setState({ status: 'redirecting' });
@@ -131,6 +135,33 @@ export function ConnectPage() {
                 ))}
               </ul>
             </div>
+
+            {state.request.community && (
+              <div className={cn('space-y-2 border border-slate-200 p-3 text-sm text-slate-600 dark:border-slate-700 dark:text-slate-300', CARD_RADIUS)}>
+                <label className="flex items-start gap-2 font-semibold text-slate-800 dark:text-slate-100">
+                  {/* bare-input: a permission to grant is a checkbox (its role and its label read as one), not a switch. */}
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 dark:[color-scheme:dark]"
+                    checked={allowPublish}
+                    onChange={(event) => setAllowPublish(event.target.checked)}
+                    disabled={state.status === 'deciding'}
+                    aria-describedby={publishWords}
+                  />
+                  <span>{state.request.community.label}</span>
+                </label>
+                {/* The owner's approved words, the server's, whole: nothing is folded away. */}
+                <div id={publishWords} className="space-y-2">
+                  <p>{state.request.community.intro}</p>
+                  <ul className="list-disc space-y-1 pl-5">
+                    {state.request.community.points.map((point) => (
+                      <li key={point.strong}><strong className="font-semibold">{point.strong}</strong>{point.text}</li>
+                    ))}
+                  </ul>
+                  <p>{state.request.community.closing}</p>
+                </div>
+              </div>
+            )}
 
             <p
               role="note"

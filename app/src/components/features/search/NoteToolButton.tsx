@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { MessageSquarePlus, StickyNote } from 'lucide-react';
 import { useAppStore } from '../../../store/useAppStore';
+import { useInDesktopApp } from '../../../hooks/useInDesktopApp';
 import type { NoteKind } from '../../../utils/inkTargets';
 import { cn } from '../../../lib/utils';
 import { TOOL_PRESSED } from './toolbarToggle';
@@ -42,7 +43,10 @@ const KINDS: Record<NoteKind, { name: string; description: string; word: string 
  * composer); chosen with words selected, it opens that editor on them, else it turns the tool on with it. Its press
  * keeps the selection: it is read as the press starts. What it writes is the session's.
  */
-export function NoteToolButton({ triggerClassName, className, gloss = false, labelled = false, lockedReason }: NoteToolButtonProps) {
+export function NoteToolButton({ triggerClassName, className, gloss: glossHere = false, labelled = false, lockedReason }: NoteToolButtonProps) {
+  // Not in the desktop app: there the tool writes personal notes only (G-850), and a button that says «Glossa, una
+  // discussione con i colleghi» would name something else than what it does. A gloss is «Discuti con i colleghi»'s.
+  const gloss = !useInDesktopApp() && glossHere;
   const on = useAppStore((s) => s.readingTool === 'note');
   const chosen = useAppStore((s) => s.noteToolKind);
   const setReadingTool = useAppStore((s) => s.setReadingTool);

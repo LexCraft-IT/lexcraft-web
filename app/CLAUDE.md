@@ -10,6 +10,17 @@ commands is `lexcraft-web` (`SERVER_NAME`). Still «VisuaLex» on screen only wh
 says why (the dossier publication warning, to confirm; two admin pages of MERL-T's ingestion, naming `visualex_tree`),
 and in past release notes. `src/lexcraft.guard.test.ts` refuses «VisuaLex» on a line that is not a comment, outside its list.
 
+**Publishing in the community from the app** (G-850, G-851; core spec `2026-12-22-app-community-writes-design`): in the
+reader only, with an account connected and the permission given once on `/connect` (a box never ticked in advance, whose
+words are the server's, approved one by one). `useAppPublishing` says whether this app offers it (`publishOffered` in
+`/local/online`; an older app stays read-only); every write goes through `ensurePublishing` (`services/communityPublish.ts`),
+and `features/onlineAccess/CommunityPublishHost` says what is missing. «In the app» and «may write» are two questions:
+what depends on the surface (the three most voted, no quotation released by an administrator) asks `useInDesktopApp`.
+Three rules: «Discuti» asks for the permission **before** the panel opens, since opening it tells LexCraft which text is
+read (G-679, D4); the note tool's «Glossa» stays private in the app; the composer shows the passage whole and the
+account's name. A write with no clear answer (`outcome_unknown`) is looked for (a glossa in
+the list, a reply in its own discussion), and pressing again looks for it once more before sending.
+
 **Where each function lives** (G-775, «una funzione per ciascuno»): `src/config/surfaces.ts` says for every function
 whether it is on the web, in the desktop app or both (`full`, `read`, `note`, `absent`), and its addresses. **Every new
 function enters that table first.** The router (`layout/SurfaceGate`, around the layout's outlet), the sidebar's

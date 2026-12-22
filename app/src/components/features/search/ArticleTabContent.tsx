@@ -93,6 +93,7 @@ import { downloadTxt, highlightsTxt, notesTxt, slugify } from '../../../utils/an
 import { addressAsksGlosses, articleGlossesPath, buildSearchDeepLink, searchParamsOfArticle, VOICE_PARAM } from '../../../utils/deepLinks';
 import { notificationService } from '../../../services/notificationService';
 import { isAuthenticated } from '../../../services/authService';
+import { useInDesktopApp } from '../../../hooks/useInDesktopApp';
 import { useDiscussionWiring } from '../../../hooks/useDiscussionWiring';
 import { useGlossMargin } from './useGlossMargin';
 import { useRegisterFindRoot } from '../../../hooks/useRegisterFindRoot';
@@ -334,6 +335,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         })
         : null);
 
+    const inApp = useInDesktopApp();
     const discussionAnchor = useMemo(() => ({
         normaKey: itemKey,
         articleId: uniqueArticleId,
@@ -1301,9 +1303,10 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                     </MarginVoice>
                 )}
                 {glossesEnabled ? (
-                    <MarginVoice {...voice('glosses')} title="Glosse" count={glossCount}>
+                    <MarginVoice {...voice('glosses')} title="Glosse" count={inApp && !glossCount ? undefined : glossCount}>
                         {/* Closed, the discussions say how they open; open, they are drawn here (`ArticleDiscussionPanel`). */}
-                        {!glossesOpen && (glossCount > 0
+                        {/* In the desktop app nobody has asked how many there are until the panel opens (G-679, D4): never «Nessuna». */}
+                        {!glossesOpen && (glossCount > 0 || inApp
                             ? <Button type="button" variant="link" onClick={discussion.toggle}>Leggi le glosse</Button>
                             : <p>Nessuna. Seleziona un passo e premi <strong className="font-semibold text-slate-900 dark:text-slate-50">Glossa</strong>: è pubblica, nel Forum.</p>)}
                         <div ref={glossMargin.setBelowSlot} data-spike-gloss-slot="" />

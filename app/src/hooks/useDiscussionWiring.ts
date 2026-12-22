@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useArticlePassageThreads } from './useArticlePassageThreads';
-import { useDesktopAppAnswer } from './useInDesktopApp';
+import { desktopAppAnswer, useDesktopAppAnswer } from './useInDesktopApp';
+import { ensurePublishing } from '../services/communityPublish';
 import { buildPassage, textFingerprint } from '../utils/threadPassages';
 import { revealAnnotation } from '../utils/revealAnnotation';
 import type { LocatedThread } from '../utils/articleAnnotations';
@@ -40,6 +41,9 @@ export function useDiscussionWiring({ anchor, text, plain, enabled, contentRef, 
   const inApp = useDesktopAppAnswer();
   const subject = JSON.stringify([anchor.normaKey, anchor.articleId]);
   const [openedFor, setOpenedFor] = useState<string | null>(null);
+  // The text on screen when an answer comes: the words chosen on another do not open a composer on this one.
+  const subjectNow = useRef(subject);
+  useEffect(() => { subjectNow.current = subject; }, [subject]);
   // Derived during render (React's pattern for state that follows a prop), not in an effect.
   if (open && openedFor !== subject) setOpenedFor(subject);
   const passagesWanted = inApp === false || (inApp === true && openedFor === subject);
@@ -74,8 +78,17 @@ export function useDiscussionWiring({ anchor, text, plain, enabled, contentRef, 
       onInvalidSelection();
       return;
     }
-    setDraft(share ? { passage, share: true } : { passage });
-    setOpen(true);
+    const begin = () => {
+      setDraft(share ? { passage, share: true } : { passage });
+      setOpen(true);
+    };
+    if (inApp === false) return begin();
+    // In the desktop app (G-850): first whether it may publish. The panel, whose opening asks LexCraft for this text's
+    // glosse, opens only then, on the words chosen here; without the permission nothing is sent.
+    // Not known yet where the page runs: asked once more, and only the web's answer opens it without the permission.
+    void (inApp === undefined ? desktopAppAnswer() : Promise.resolve(true))
+      .then(async (app) => app === false || (await ensurePublishing({ fresh: true })) !== null)
+      .then((may) => { if (may && subjectNow.current === subject) begin(); });
   };
   /** «Discuti con i colleghi»: the composer of a glossa on the words. */
   const popupDiscuss = (selected: string, startOffset: number) => startDraft(selected, startOffset, false);

@@ -14,6 +14,10 @@ export interface OnlineState {
   signedIn: boolean;
   /** Signed in, and the token may read the community's glosse. */
   glosse: boolean;
+  /** This app offers publishing in the community (G-850); absent from an older one. */
+  publishOffered?: boolean;
+  /** It may publish now: the permission is there. */
+  publish?: boolean;
 }
 
 /** The sentence that tells the lawyer what leaves the computer, said before each sign-in. */
@@ -34,7 +38,7 @@ export async function getOnlineState(): Promise<OnlineState | null> {
     const response = await apiClient.get('/local/online');
     const body = response.data as Partial<OnlineState> | null;
     if (!body || typeof body.available !== 'boolean') return null;
-    return { available: body.available, signedIn: body.signedIn === true, glosse: body.glosse === true };
+    return { available: body.available, signedIn: body.signedIn === true, glosse: body.glosse === true, publishOffered: body.publishOffered === true, publish: body.publish === true };
   } catch (error) {
     if ((error as { status?: unknown } | null)?.status === 404) return null;
     throw error;

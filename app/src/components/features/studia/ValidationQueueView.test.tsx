@@ -9,7 +9,7 @@ vi.mock('../../../services/studiaService', () => ({
 vi.mock('../../../utils/articleFetchCache', () => ({ fetchArticleForNorma: vi.fn() }));
 // Whether the page runs in the desktop app (G-677): the web unless a test says so.
 const desktopApp = vi.hoisted(() => ({ inApp: false }));
-vi.mock('../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => desktopApp.inApp }));
+vi.mock('../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => desktopApp.inApp, useDesktopAppAnswer: () => desktopApp.inApp }));
 
 import { studiaService } from '../../../services/studiaService';
 import { fetchArticleForNorma } from '../../../utils/articleFetchCache';
