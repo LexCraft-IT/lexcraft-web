@@ -495,6 +495,7 @@ export function SettingsPage() {
                     <SegmentedTabs
                         size="sm"
                         label="Larghezza del testo"
+                        describedBy="larghezza-testo-nota"
                         value={settings.textWidth}
                         onChange={(textWidth) => updateSettings({ textWidth })}
                         tabs={TEXT_WIDTH_OPTIONS}

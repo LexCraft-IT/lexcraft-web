@@ -80,6 +80,11 @@ describe('the reading measure with «Larghezza del testo»', () => {
     expect(Number(css.match(/--container-frame-full: (\d+)rem/)?.[1])).toBeLessThan(300);
   });
 
+  it('gives a source\'s own page the full frame with «Piena» only', () => {
+    const layout = readFileSync(join(__dirname, '..', '..', 'layout', 'Layout.tsx'), 'utf8');
+    expect(layout).toContain("settings.textWidth === 'full' && SOURCE_PAGE_FRAME");
+  });
+
   it('moves a block\'s sign out of the text only where the text has a measure, or it would leave its box', () => {
     expect(css).toMatch(/:is\(html\[data-text-width='contained'\], \[data-study-text\]\) \.vlx-art \.vlx-sign \{\s*position: absolute;/);
   });

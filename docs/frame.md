@@ -25,7 +25,7 @@ reduced motion.
 the default**: from `md` a source's text has no measure and takes the whole box it is in, less that box's padding —
 an article, a decision, an EU act, a measure, the recitals, the Massimario —; with «A margine» open the margin keeps
 its least width (17rem, a decision's 17.5) and the text takes all the rest. **«Contenuta»** is the measures described
-below, to the pixel. It is one switch: `Layout` writes `data-text-width` on the root and `index.css` sets the two
+below, to the pixel. It is one switch: `startTextWidth` (`utils/textWidth.ts`, from `main.tsx`: every route, `/norme` too) writes `data-text-width` on the root and `index.css` sets the two
 tokens, `--container-reading` and `--container-reading-wide`, to 300rem («no cap», wider than any frame) unless it
 says `contained`; every rule of a reader reads the tokens and none knows which is on. What follows from a text as
 wide as its box: a `source` or `review` page (the Massimario's) gets the full frame (`SOURCE_PAGE_FRAME`); a block's

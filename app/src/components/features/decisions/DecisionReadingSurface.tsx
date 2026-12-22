@@ -279,6 +279,7 @@ export function DecisionReadingSurface({ identity, testo, testoSha256, attributi
   // narrower reader the column would stand over the text: there it starts closed, and its button opens it.
   const [reader, setReader] = useState<HTMLDivElement | null>(null);
   // Measured where the stylesheet measures it: the decision's container (`[data-spike-decision]`), else the reader.
+  const fullText = useAppStore((s) => s.settings.textWidth === 'full');
   const besideText = useWideEnough(reader?.closest('[data-spike-decision]') ?? reader, DECISION_MARGIN_BESIDE_REM);
   const [marginClosed, setMarginClosed] = usePanelClosed();
   const [narrowOpen, setNarrowOpen] = useState(false);
@@ -640,7 +641,8 @@ export function DecisionReadingSurface({ identity, testo, testoSha256, attributi
           glossActions={proposalActions}
           shownGlossId={shownGlossId}
           onShowGlossPassage={showGlossPassage}
-          column={!(panel && besideText)}
+          // «A margine» holds the notes: beside the text always, over it only where the text takes the whole box.
+          column={!(panel && (besideText || fullText))}
           onWideChange={setMarginShown}
         >
           <ArticleBody

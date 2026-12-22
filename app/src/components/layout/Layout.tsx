@@ -283,7 +283,6 @@ export function Layout() {
 
     // Font Size
     root.setAttribute('data-font-size', settings.fontSize);
-    root.setAttribute('data-text-width', settings.textWidth);
     root.classList.remove('font-sans', 'font-serif', 'font-mono');
     root.classList.add(`font-${settings.fontFamily}`);
 
