@@ -50,7 +50,7 @@ on the core's stack (root `CLAUDE.md`), at 390 px and in the dark theme too. Man
 | Learn: courses, exams, the simulation | `learn-courses.md` (what is written never leaves the browser) |
 | Learn: review and «Oggi» / goal, XP, «Progressi» | `learn-review.md` / `learn-progress.md` (points and level are the user's alone: never in the Forum, never a vote's weight) |
 | MERL-T: development mode, consent, hub, graph page | `merlt.md` (no tracking before consent) |
-| «Collega la tua IA» | `connections.md` (the owner's privacy sentence, word for word) |
+| «Collega la tua IA», «Calcolatori per la tua IA» | `connections.md` (the owner's privacy sentence, word for word) |
 | a source's licence or attribution, the release note (text and window) | `credits-and-news.md` (approved legal text) |
 | Impostazioni, Cronologia | `settings-history-documents.md` |
 | the store, `partialize`, a new slice, aliases, bookmarks | `state.md` |

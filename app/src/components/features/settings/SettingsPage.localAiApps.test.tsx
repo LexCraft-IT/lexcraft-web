@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ isAdmin: false, canUseDevMode: false, devMode: false, setDevMode: vi.fn(), isAuthenticated: true }) }));
@@ -16,6 +16,12 @@ vi.mock('../../../services/localMcp', async (importOriginal) => ({
   listMcpConnections: () => Promise.resolve({ available: true, connections: [], pending: [] }),
 }));
 
+const { readCalculators } = vi.hoisted(() => ({ readCalculators: vi.fn() }));
+vi.mock('../../../services/localCalculators', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../services/localCalculators')>()),
+  readCalculators: () => readCalculators(),
+}));
+
 import { SettingsPage } from './SettingsPage';
 import { workStore } from '../work/workStore';
 import { resetNotifications } from '../../ui/notifications/notifications';
@@ -29,6 +35,7 @@ function draw() {
 }
 
 beforeEach(() => {
+  readCalculators.mockReset().mockResolvedValue(null);
   workStore.setState({ gate: { state: 'absent' } });
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
 });
@@ -41,6 +48,8 @@ describe('Impostazioni — «App AI collegate» (the desktop app only)', () => {
     await screen.findByRole('heading', { name: 'Tema' });
     expect(within(screen.getByRole('navigation', { name: 'Parti delle impostazioni' })).queryByRole('link', { name: 'App AI collegate' })).toBeNull();
     expect(document.getElementById('app-ai-locali')).toBeNull();
+    expect(document.getElementById('calcolatori')).toBeNull();
+    expect(readCalculators).not.toHaveBeenCalled();
     expect(screen.queryByRole('heading', { name: 'App AI collegate' })).toBeNull();
   });
 
@@ -51,6 +60,28 @@ describe('Impostazioni — «App AI collegate» (the desktop app only)', () => {
     expect(link).toHaveAttribute('href', '#app-ai-locali');
     expect(await screen.findByRole('heading', { name: 'App AI collegate' })).toBeInTheDocument();
     expect(document.getElementById('app-ai-locali')).not.toBeNull();
+  });
+});
+
+describe('Impostazioni — «Calcolatori per la tua IA» (an app that ships them)', () => {
+  const index = () => within(screen.getByRole('navigation', { name: 'Parti delle impostazioni' }));
+
+  it('in an app without them: no entry in the index, no part on the page', async () => {
+    inApp = true;
+    draw();
+    await index().findByRole('link', { name: 'App AI collegate' });
+    await waitFor(() => expect(readCalculators).toHaveBeenCalled());
+    await readCalculators.mock.results[0].value;
+    expect(index().queryByRole('link', { name: 'Calcolatori per la tua IA' })).toBeNull();
+    expect(document.getElementById('calcolatori')).toBeNull();
+  });
+
+  it('in an app that has them: the entry and the part', async () => {
+    inApp = true;
+    readCalculators.mockResolvedValue({ profiles: [], chosenProfiles: ['tutti'], groups: [], files: 0 });
+    draw();
+    expect(await index().findByRole('link', { name: 'Calcolatori per la tua IA' })).toHaveAttribute('href', '#calcolatori');
+    expect(await screen.findByRole('heading', { name: 'Calcolatori per la tua IA' })).toBeInTheDocument();
   });
 });
 
