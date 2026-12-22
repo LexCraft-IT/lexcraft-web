@@ -2521,7 +2521,7 @@ drawn 28 px tall inside on a computer, and under it the
 three states by name, count and share — `shares` rounds by the largest remainder so the three add up to 100, and a state
 with cards that rounds to none reads «<1%», never «0%»); **«I prossimi 14 giorni»** (`DueForecast`); **«Per materia»**
 (`SubjectProgress`, a grid of cards of at least 20rem, `CARD_GRID_COLUMNS`, U1, three a row at 1366 px with the sidebar,
-four at 1920, the five in one row at 1920 in full screen): the five subjects in the road's order, `orderStops`, each an `aria-pressed` button that narrows the
+four at 1920, the five in one row at 1920 in full screen): the five subjects of the bar exam and any other with cards (`shownSubjects`) in the road's order, `orderStops`, each an `aria-pressed` button that narrows the
 page — pressed again it clears —, its share consolidated, a bar of the three states and the states in words,
 `stopStates`, and the reviews of 30 days; no «N da ripassare», which the progress read does not carry by subject). Every control on the page is 44 px tall at every width
 (`ProgressPage.test.tsx` guards its files against an `md:` height, as `contribuisci.test.ts` does Contribuisci's); the

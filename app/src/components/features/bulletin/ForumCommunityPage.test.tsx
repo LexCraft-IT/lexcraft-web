@@ -1,4 +1,3 @@
-import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
