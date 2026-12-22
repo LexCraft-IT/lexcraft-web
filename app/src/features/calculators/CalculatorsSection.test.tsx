@@ -87,6 +87,41 @@ describe('«Calcolatori per la tua IA»', () => {
     await waitFor(() => expect(screen.getByRole('switch', { name: 'Tutto il gruppo Penale' })).toBeChecked());
   });
 
+  it('goes back to the last choice kept even when the app cannot be read again, and lets no old answer cover a new switch', async () => {
+    const user = await draw();
+    await user.click(screen.getByRole('switch', { name: 'Tutto il gruppo Modelli' }));
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
+    get.mockRejectedValue({ status: 500 });
+    put.mockRejectedValueOnce({ status: 500 });
+    await user.click(screen.getByRole('switch', { name: 'Tutto il gruppo Penale' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Tutto il gruppo Penale' })).toBeChecked();
+    expect(screen.getByRole('switch', { name: 'Tutto il gruppo Modelli' })).not.toBeChecked();
+    // A reading on its way when a switch is pressed: its answer is older than the switch.
+    let answerNow: (value: unknown) => void = () => undefined;
+    get.mockReset();
+    get.mockReturnValue(new Promise((resolve) => { answerNow = resolve; }));
+    window.dispatchEvent(new Event('focus'));
+    await waitFor(() => expect(get).toHaveBeenCalled());
+    await user.click(screen.getByRole('switch', { name: 'Tutto il gruppo Interessi' }));
+    answerNow({ data: answer() });
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(3));
+    expect(screen.getByRole('switch', { name: 'Tutto il gruppo Interessi' })).not.toBeChecked();
+  });
+
+  it('counts the files again when the window comes back, keeps the focus, and takes a second click as the first', async () => {
+    const user = await draw();
+    expect(screen.queryByRole('button', { name: /Cancella/ })).toBeNull();
+    get.mockResolvedValue({ data: answer({ files: 1 }) });
+    window.dispatchEvent(new Event('focus'));
+    await user.click(await screen.findByRole('button', { name: 'Cancella il file adesso' }));
+    await screen.findByText('File cancellati.');
+    expect(screen.getByText('File creati dai calcolatori')).toHaveFocus();
+    post.mockRejectedValueOnce({ status: 429 });
+    await user.click(screen.getByRole('button', { name: 'Apri la cartella' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('opens the folder and deletes the files, saying when one is still open elsewhere', async () => {
     get.mockResolvedValue({ data: answer({ files: 2 }) });
     const user = await draw();

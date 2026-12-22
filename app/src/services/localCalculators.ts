@@ -62,9 +62,13 @@ export async function saveCalculators(data: Pick<CalculatorsData, 'groups' | 'ch
   });
 }
 
-/** The app shows the folder in the file manager. */
+/** The app shows the folder in the file manager. Asked twice in two seconds (429) it is already opening. */
 export async function openCalculatorFiles(): Promise<void> {
-  await apiClient.post('/local/calculators/files/open');
+  try {
+    await apiClient.post('/local/calculators/files/open');
+  } catch (error) {
+    if ((error as { status?: unknown } | null)?.status !== 429) throw error;
+  }
 }
 
 /** Deletes the files now: how many could not be. */

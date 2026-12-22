@@ -84,7 +84,7 @@ type Load = { status: 'loading' } | { status: 'error' } | { status: 'absent' } |
 /**
  * «Calcolatori per la tua IA» in Impostazioni, the desktop app's only (G-837, G-838): which calculators the lawyer's AI
  * may use, by profile, by group or one by one. Each change is kept at once, in the order made; one that could not be
- * kept brings the switches back to what the app holds.
+ * kept brings the switches back to the last one that was.
  */
 export function CalculatorsSection() {
   const [load, setLoad] = useState<Load>({ status: 'loading' });
@@ -94,11 +94,21 @@ export function CalculatorsSection() {
   const alive = useRef(true);
   const saving = useRef<Promise<void>>(Promise.resolve());
   const lastChange = useRef(0);
+  // Where the focus goes when the button pressed leaves the page.
+  const countRef = useRef<HTMLParagraphElement>(null);
+  const filesRef = useRef<HTMLParagraphElement>(null);
+
+  /** What the app is known to hold: what was read, or the last choice it kept. The page never stays away from it. */
+  const kept = useRef<CalculatorsData | null>(null);
 
   const read = useCallback(async () => {
+    const asked = lastChange.current;
     try {
       const data = await readCalculators();
-      if (alive.current) setLoad(data ? { status: 'ready', data } : { status: 'absent' });
+      // A switch pressed meanwhile is newer than this answer.
+      if (!alive.current || asked !== lastChange.current) return;
+      kept.current = data;
+      setLoad(data ? { status: 'ready', data } : { status: 'absent' });
     } catch {
       if (alive.current) setLoad((current) => (current.status === 'ready' ? current : { status: 'error' }));
     }
@@ -107,8 +117,12 @@ export function CalculatorsSection() {
   useEffect(() => {
     alive.current = true;
     void read();
+    // Back on this window after the AI worked: the files it had made are counted again, once every choice is kept.
+    const again = () => void saving.current.then(read);
+    window.addEventListener('focus', again);
     return () => {
       alive.current = false;
+      window.removeEventListener('focus', again);
     };
   }, [read]);
 
@@ -139,10 +153,12 @@ export function CalculatorsSection() {
     saving.current = saving.current.then(async () => {
       try {
         await saveCalculators(next);
+        kept.current = next;
       } catch {
+        // A later change carries the whole choice: it will be kept, or fail, on its own.
         if (!alive.current || mine !== lastChange.current) return;
         setMessage({ text: 'Non sono riuscito a salvare la scelta. Riprova.', alert: true });
-        await read();
+        if (kept.current) setLoad({ status: 'ready', data: kept.current });
       }
     });
   };
@@ -163,7 +179,9 @@ export function CalculatorsSection() {
       setMessage(left > 0
         ? { text: 'Qualche file è ancora aperto in un altro programma: chiudilo e riprova.', alert: true }
         : { text: 'File cancellati.', alert: false });
+      if (kept.current) kept.current = { ...kept.current, files: left };
       setLoad((current) => (current.status === 'ready' ? { status: 'ready', data: { ...current.data, files: left } } : current));
+      if (left === 0) filesRef.current?.focus();
     } catch {
       if (alive.current) setMessage({ text: 'Non sono riuscito a cancellare i file. Riprova.', alert: true });
     } finally {
@@ -203,16 +221,16 @@ export function CalculatorsSection() {
           ))}
         </ul>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p role="status" className="text-xs tabular-nums text-slate-600 dark:text-slate-300">
+          <p ref={countRef} tabIndex={-1} role="status" className="text-xs focus:outline-none tabular-nums text-slate-600 dark:text-slate-300">
             {countOf(on, tools.length)}. Ogni cambio vale subito.
           </p>
           {on < tools.length && (
-            <Button type="button" size="sm" variant="secondary" onClick={() => change(pressProfile(data, 'tutti'))}>Accendi tutti</Button>
+            <Button type="button" size="sm" variant="secondary" onClick={() => { change(pressProfile(data, 'tutti')); countRef.current?.focus(); }}>Accendi tutti</Button>
           )}
         </div>
         {(data.files > 0 || tools.some((tool) => tool.writesFile && tool.on)) && (
           <div className="space-y-2 border-t border-slate-200 pt-3 dark:border-slate-700">
-            <p className="text-sm font-medium text-slate-800 dark:text-slate-100">File creati dai calcolatori</p>
+            <p ref={filesRef} tabIndex={-1} className="text-sm font-medium text-slate-800 focus:outline-none dark:text-slate-100">File creati dai calcolatori</p>
             <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
               I file Word ed Excel non sono cifrati: stanno in una cartella sul tuo computer, che LexCraft svuota dopo 7
               giorni. Salvali dove ti servono.
