@@ -595,7 +595,8 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   and the pages that say `width="source"` to `PageFrame` — a measure of an authority, the recitals —, whose commands,
   header and text share that one column. With «A margine» open beside it the text takes the room up to the margin,
   from 35rem to the wide measure (`[data-reading-page][data-margin-beside]`, the decision's `[data-spike-decreader]`),
-  and past it the margin takes the room left (G-841):
+  and past it the margin takes the room left (G-841); a window beside («Apri accanto») has the wide measure and the row's
+  shared panel the room the windows leave (`[data-margin-panel]`, `bancoPanelWidth`):
   `--container-reading` is registered as a `<length>` (`@property`, its initial value in px: a rem drops the rule), so
   a formula in `cqi` is resolved on the column and inherited as a number, not again inside `.vlx-frame`'s container.
   A phone sees no change. `max-w-prose` stays only on a short line

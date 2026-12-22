@@ -71,7 +71,11 @@ export function Scrivania() {
   const section = sectionStore((st) => st.section);
   // The section a practice lives in is `sectionOfDossierKind`'s (S7); the Forum's are its public dossiers, none here; Labs shows Work's.
   const deskSection = section === 'gymnasium' ? 'gymnasium' : 'opus';
-  const inSection = dossiers.filter((d) => section !== 'forum' && sectionOfDossierKind(d.kind) === deskSection);
+  // Without Learn (`VITE_FEATURE_STUDIA` off) no section holds the study ones, and on the web the Forum is the only one left:
+  // every dossier is listed, as `/pratiche` does (`useDossierKind`), or none could be reached from here.
+  const inSection = isStudiaEnabled()
+    ? dossiers.filter((d) => section !== 'forum' && sectionOfDossierKind(d.kind) === deskSection)
+    : dossiers;
   const recent = [...inSection].sort((a, b) => dossierRecency(b) - dossierRecency(a)).slice(0, 8);
   // The top line counts the practices of this section only, as «Riprendi» lists them (Luca 28-11).
   // Work's tasks only where Work's Agenda is: «Nessun compito per oggi» spoke to no one on the web.
