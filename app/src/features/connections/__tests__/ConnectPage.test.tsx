@@ -94,8 +94,10 @@ describe('ConnectPage', () => {
     getRequest.mockResolvedValue(REQUEST);
     renderAt('/connect?request=req-1');
     const notice = await screen.findByRole('note', { name: 'Dati personali' });
-    expect(notice).toHaveTextContent(/l’app leggerà i nomi delle tue pratiche, i titoli e i riferimenti delle voci, le tue note, il testo dei loro atti, le tue schede e i tuoi percorsi di studio/i);
-    expect(notice).toHaveTextContent(/non scrivere lì dati personali dei clienti, oppure autorizza solo app AI di cui ti fidi/i);
+    expect(notice).toHaveTextContent(/l’app leggerà i nomi dei tuoi dossier di studio, i titoli e i riferimenti delle voci, il testo delle norme e delle sentenze, le tue note, le tue schede e i tuoi percorsi di studio/i);
+    // The practices are the desktop app's alone: no connected application reads them on the web.
+    expect(notice).toHaveTextContent(/le pratiche restano fuori: stanno solo nell’app LexCraft sul computer/i);
+    expect(notice).toHaveTextContent(/nei testi che l’app legge non scrivere dati personali dei clienti, oppure autorizza solo app AI di cui ti fidi/i);
   });
 
   describe('the app on a computer (G-659): one screen of its own', () => {
