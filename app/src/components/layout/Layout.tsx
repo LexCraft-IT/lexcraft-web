@@ -55,6 +55,7 @@ import { isMacPlatform } from '../ui/notifications/undoShortcut';
 import { stackRoomStore } from '../ui/notifications/stackRoom';
 import { FULL_PAGE_FRAME, PAGE_FRAME } from './frame';
 import { CommunityLicenceHost } from '../features/bulletin/CommunityLicenceHost';
+import { CommunityPublishHost } from '../../features/onlineAccess/CommunityPublishHost';
 
 /**
  * The full screen's key, in the button's `title` and its `aria-keyshortcuts`: ⌘⇧F on a Mac, Ctrl+⇧F elsewhere (the
@@ -391,6 +392,8 @@ export function Layout() {
     >
       {/* The Community's licence, asked by a first glossa, reply or comment (T209); nothing on screen until then. */}
       <CommunityLicenceHost />
+      {/* In the desktop app, what is missing to publish in the community (G-850); nothing on screen until then. */}
+      <CommunityPublishHost />
 
       {/* Mobile Overlay */}
       {sidebarOpen && (

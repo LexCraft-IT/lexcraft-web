@@ -87,8 +87,9 @@ export const FEATURES = {
   moderation: { name: 'Moderazione', web: 'full', app: 'note', paths: ['/forum/moderazione'] },
   /** The Forum's profiles: read in the app, written on the web. */
   forumProfiles: { name: 'Profili del Forum', web: 'full', app: 'read', paths: ['/forum/profilo', '/forum/profili'] },
-  /** The glosse and the discussion under a norm, inside the reader: read in the app (G-677). */
-  glosse: { name: 'Glosse', web: 'full', app: 'read', paths: [] },
+  /** The glosse and the discussion under a norm, inside the reader: in the app too, with the account connected and
+   *  the permission given once (G-850); an app that does not offer it reads them (`useAppPublishing`). */
+  glosse: { name: 'Glosse', web: 'full', app: 'full', paths: [] },
   /** MERL-T's pages (development mode): the web's. The app has no entry to them (G-788) and its local server no MERL-T. */
   labs: { name: 'Labs', web: 'full', app: 'absent', paths: ['/labs'] },
   /** Two tabs, LexCraft (web) and LexCraft (app) (T170): each surface opens its own, the app's works in the app. */

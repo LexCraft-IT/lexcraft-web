@@ -13,6 +13,9 @@ vi.mock('../services/authService', () => ({ isSessionKnown: () => true, isAuthen
 const where = vi.hoisted(() => ({ answer: undefined as boolean | undefined }));
 vi.mock('./useInDesktopApp', () => ({ useInDesktopApp: () => where.answer === true, useDesktopAppAnswer: () => where.answer }));
 
+const ensurePublishing = vi.hoisted(() => vi.fn());
+vi.mock('../services/communityPublish', () => ({ ensurePublishing }));
+
 const options = (normaKey: string) => ({
   anchor: { normaKey, articleId: '1453' },
   text: 'Il debitore che non esegue',
@@ -61,5 +64,43 @@ describe('useDiscussionWiring: when the passages are asked for', () => {
     rerender({ key: 'k-app-2' });
     await act(async () => {});
     expect(articleDiscussionService.listPassages).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('useDiscussionWiring: «Discuti» in the desktop app (G-850)', () => {
+  beforeEach(() => {
+    vi.mocked(articleDiscussionService.listPassages).mockReset().mockResolvedValue([]);
+    ensurePublishing.mockReset();
+    where.answer = true;
+  });
+
+  it('without the permission opens nothing and asks LexCraft nothing about this article', async () => {
+    ensurePublishing.mockResolvedValue(null);
+    const { result } = renderHook(() => useDiscussionWiring(options('k-app')));
+    await act(async () => result.current.popupDiscuss('debitore', 3));
+    expect(ensurePublishing).toHaveBeenCalledTimes(1);
+    expect(result.current.open).toBe(false);
+    expect(articleDiscussionService.listPassages).not.toHaveBeenCalled();
+  });
+
+  it('with it opens the composer on the words chosen, however long the permission took', async () => {
+    let give!: (writer: object) => void;
+    ensurePublishing.mockReturnValue(new Promise((resolve) => { give = resolve; }));
+    const { result } = renderHook(() => useDiscussionWiring(options('k-app')));
+    await act(async () => result.current.popupDiscuss('debitore', 3));
+    expect(result.current.open).toBe(false);
+    await act(async () => give({ name: 'x', glossa: null, reply: null }));
+    expect(result.current.open).toBe(true);
+    expect(result.current.panelProps.draft?.passage).toMatchObject({ quote: 'debitore', start: 3 });
+  });
+
+  it('not on another article, opened meanwhile', async () => {
+    let give!: (writer: object) => void;
+    ensurePublishing.mockReturnValue(new Promise((resolve) => { give = resolve; }));
+    const { result, rerender } = renderHook((props: { key: string }) => useDiscussionWiring(options(props.key)), { initialProps: { key: 'k-1' } });
+    await act(async () => result.current.popupDiscuss('debitore', 3));
+    rerender({ key: 'k-2' });
+    await act(async () => give({ name: 'x', glossa: null, reply: null }));
+    expect(result.current.open).toBe(false);
   });
 });

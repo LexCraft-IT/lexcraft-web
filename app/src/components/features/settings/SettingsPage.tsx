@@ -33,6 +33,7 @@ import { aboutTitle, type LocalAbout } from './versionAbout';
 import { QuickNormsSection } from './QuickNormsSection';
 import { RemoveContributions } from './RemoveContributions';
 import { ArchiveSection } from './ArchiveSection';
+import { CommunityPublishSection } from './CommunityPublishSection';
 import { ReportProblemSection } from './ReportProblemSection';
 import { SessionsSection } from './SessionsSection';
 import { WipeComputerSection } from './WipeComputerSection';
@@ -526,6 +527,8 @@ export function SettingsPage() {
                         <Button type="button" variant="secondary" className="w-full" icon={<Download size={16} aria-hidden />} onClick={() => void handleExportAccount()} disabled={accountBusy}>Esporta i miei dati</Button>
                         {/* T207: Work's whole archive, in the app only (`surfaces.ts`, `archive`). */}
                         {archiveShown && <ArchiveSection />}
+                        {/* G-850: the app's permission to publish in the community; it draws nothing elsewhere. */}
+                        {inDesktopApp && <CommunityPublishSection />}
                         {/* The desktop app's local profile has no Forum, no Learn and no password. */}
                         {!inDesktopApp && <RemoveContributions open={contributionsOpen} onOpenChange={setContributionsOpen} />}
                         {/* On the web only (T201): the app's profile is local, with no password and no account online to

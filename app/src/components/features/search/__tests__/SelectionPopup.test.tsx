@@ -8,6 +8,8 @@ import { readInkSelection } from '../../../../utils/inkTargets';
 // Whether the page runs in the desktop app (G-677): the web unless a test says otherwise.
 const desktopApp = vi.hoisted(() => ({ inApp: false }));
 vi.mock('../../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => desktopApp.inApp }));
+const publishing = vi.hoisted(() => ({ on: false }));
+vi.mock('../../../../hooks/useAppPublishing', () => ({ useAppPublishing: () => publishing.on }));
 
 const TEXT = "Si applica l'art. 2043 c.c. ai danni ingiusti.";
 const RECT = { x: 40, y: 120, width: 90, height: 18 };
@@ -389,6 +391,29 @@ describe('SelectionPopup: the note tool (A4 §6)', () => {
     render(<Harness onAddNote={onAddNote} />);
     release('danni ingiusti');
     await waitFor(() => expect(onAddNote).toHaveBeenCalledOnce());
+  });
+
+  it('in the desktop app that publishes (G-850), «Glossa» stays a personal note: only «Discuti» opens the public composer', async () => {
+    desktopApp.inApp = true;
+    publishing.on = true;
+    try {
+      appStore.setState({ readingTool: 'note', noteToolKind: 'gloss' });
+      const onDiscuss = vi.fn();
+      const onAddNote = vi.fn();
+      const { unmount } = render(<Harness onDiscuss={onDiscuss} onAddNote={onAddNote} />);
+      release('danni ingiusti');
+      await waitFor(() => expect(onAddNote).toHaveBeenCalledOnce());
+      expect(onDiscuss).not.toHaveBeenCalled();
+      unmount();
+      appStore.setState({ readingTool: null });
+      render(<Harness onDiscuss={onDiscuss} onAddNote={onAddNote} />);
+      await selectText('art. 2043 c.c.');
+      fireEvent.click(screen.getByRole('button', { name: /discuti con i colleghi/i }));
+      expect(onDiscuss).toHaveBeenCalledOnce();
+    } finally {
+      desktopApp.inApp = false;
+      publishing.on = false;
+    }
   });
 
   it('gives the note tool\'s button the words selected, read as its press starts: its click opens the editor on them', async () => {
