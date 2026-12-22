@@ -5,7 +5,7 @@ import type { CorteCostMassimeAnswer } from '../../../../types/decisions';
 vi.mock('../../../../services/corteCostMassimeService');
 import { searchCorteCostMassime } from '../../../../services/corteCostMassimeService';
 import { firstCorteCostMassime, massimeRole } from '../../../../utils/corteCostMassimeCache';
-import { PREVIEW_DELAY_MS } from './CaseLawPreview';
+import { PREVIEW_DELAY_MS } from './caseLawPreviewMemory';
 import { CorteCostMassimeVoice } from './CorteCostMassimeVoice';
 
 const service = vi.mocked(searchCorteCostMassime);

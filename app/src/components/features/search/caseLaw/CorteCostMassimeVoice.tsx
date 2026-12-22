@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '../../../ui/Button';
 import type { CorteCostRuolo } from '../../../../types/decisions';
 import { firstCorteCostMassime } from '../../../../utils/corteCostMassimeCache';
-import { PREVIEW_DELAY_MS } from './CaseLawPreview';
+import { PREVIEW_DELAY_MS } from './caseLawPreviewMemory';
 
 /**
  * The Corte costituzionale's massime that name the article, counted in the «Giurisprudenza» voice beside the text

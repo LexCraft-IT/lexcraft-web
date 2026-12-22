@@ -6,8 +6,8 @@ import type { DecisionSearchHit, SearchDecisionsAnswer } from '../../../../types
 const search = vi.fn<(...a: unknown[]) => Promise<SearchDecisionsAnswer>>();
 vi.mock('../../../../utils/decisionSearchCache', () => ({ searchDecisionsCached: (...a: unknown[]) => search(...a), clearDecisionSearchCache: () => {} }));
 
-import { CaseLawPreview, PREVIEW_DELAY_MS } from './CaseLawPreview';
-import { forgetCaseLawPreviews } from './caseLawPreviewMemory';
+import { CaseLawPreview } from './CaseLawPreview';
+import { forgetCaseLawPreviews, PREVIEW_DELAY_MS } from './caseLawPreviewMemory';
 
 const NORMA = { tipo_atto: 'codice civile', numero_articolo: '2043' } as never;
 const hit = (numero: number): DecisionSearchHit => ({
