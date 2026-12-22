@@ -11,6 +11,8 @@ export interface CopyableCodeProps {
   label: string;
   /** A one-line command or a multi-line file. */
   block?: boolean;
+  /** A text in prose: its lines kept, wrapped where the box ends. */
+  prose?: boolean;
 }
 
 /**
@@ -18,7 +20,7 @@ export interface CopyableCodeProps {
  * character for character. A refused clipboard (an insecure page, a denied permission) says so and leaves
  * the text selectable by hand.
  */
-export function CopyableCode({ code, label, block = false }: CopyableCodeProps) {
+export function CopyableCode({ code, label, block = false, prose = false }: CopyableCodeProps) {
   const [state, setState] = useState<CopyState>('idle');
   const timer = useRef<number | undefined>(undefined);
 
@@ -43,7 +45,7 @@ export function CopyableCode({ code, label, block = false }: CopyableCodeProps) 
         <code
           className={cn(
             'min-w-0 flex-1 self-center font-mono text-xs text-slate-800 dark:text-slate-100',
-            block ? 'whitespace-pre overflow-x-auto' : 'break-all',
+            prose ? 'whitespace-pre-wrap break-words' : block ? 'whitespace-pre overflow-x-auto' : 'break-all',
           )}
         >
           {code}
