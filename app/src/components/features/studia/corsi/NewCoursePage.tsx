@@ -5,6 +5,7 @@ import { cn } from '../../../../lib/utils';
 import { todayInRome } from '../../../../utils/dateUtils';
 import { buttonClassName } from '../../../ui/buttonStyles';
 import { Button } from '../../../ui/Button';
+import { FIELD_LABEL } from '../../../ui/controlStyles';
 import { Input } from '../../../ui/Input';
 import { SegmentedTabs } from '../../../ui/SegmentedTabs';
 import { Select } from '../../../ui/Select';
@@ -53,6 +54,10 @@ function NewCourse() {
 
   return (
     <div className="grid grid-cols-1 items-start gap-6 pb-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-1 lg:col-span-2">
+        <h2 className={BLOCK_HEADING}>Nuovo percorso</h2>
+        <p className={cn('text-sm', MUTED_TEXT)}>Rispondi, copia la richiesta e incollala nella chat con il tuo assistente: il percorso lo scrive lui, e lo ritrovi qui.</p>
+      </div>
       <form aria-label="Richiesta del percorso" onSubmit={(event) => event.preventDefault()} className="grid grid-cols-1 gap-4">
         <Part number={1} title="Che cosa vuoi studiare">
           <Select id={fieldId('materia')} label="Materia" value={brief.materia} onChange={(e) => set('materia', e.target.value as CourseBrief['materia'])}>
@@ -79,11 +84,12 @@ function NewCourse() {
         </Part>
 
         <Part number={3} title="Da dove parti e quanto tempo hai">
-          <div id={fieldId('livello')} tabIndex={-1} className="overflow-x-auto focus:outline-none">
+          <div id={fieldId('livello')} tabIndex={-1} className="grid grid-cols-1 gap-1 focus:outline-none">
+            <p aria-hidden className={FIELD_LABEL}>Livello di partenza</p>
             <SegmentedTabs<Level | ''>
               label="Livello di partenza" value={brief.livello} onChange={(level) => set('livello', level)}
               tabs={(Object.keys(LEVEL_LABEL) as Level[]).map((level) => ({ id: level, label: LEVEL_LABEL[level] }))}
-              tabClassName="min-h-[44px] whitespace-nowrap"
+              className="w-full" tabClassName="min-h-[44px] flex-1 px-2.5"
             />
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
