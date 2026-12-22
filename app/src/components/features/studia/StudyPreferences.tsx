@@ -8,7 +8,7 @@ import { Switch } from '../../ui/Switch';
 import { ONLINE_SECTION_NOTES, isOnlineSection } from '../../../services/api';
 import { studiaService } from '../../../services/studiaService';
 import type { Materia, PreferenzeStudio } from '../../../types/studia';
-import { MATERIA_LABEL } from './studiaLabels';
+import { SUBJECT_IDS, SUBJECTS_BY_AREA } from '../../../constants/subjects';
 
 export interface StudyPreferencesProps {
   /** Called after a change reached the server: the counts of the day may have moved. */
@@ -189,7 +189,6 @@ export function StudyPreferences({ onChanged, open: alwaysOpen = false, communit
     setSwitching(true);
     void save({ materieComunita: next }).finally(() => setSwitching(false));
   };
-  const subjects = Object.entries(MATERIA_LABEL) as Array<[Materia, string]>;
 
   return (
     <section className={cn(!alwaysOpen && 'border-t border-slate-200 pt-3 dark:border-slate-800')}>
@@ -224,24 +223,29 @@ export function StudyPreferences({ onChanged, open: alwaysOpen = false, communit
               {/* bare-button: a disclosure's row, one level down. */}
               <button type="button" aria-expanded={community} aria-controls={communityId} onClick={() => setCommunity((v) => !v)} className={DISCLOSURE}>
                 <ChevronDown size={16} aria-hidden className={cn('shrink-0 text-slate-400 transition-transform motion-reduce:transition-none', !community && '-rotate-90')} />
-                {`Schede della comunità · ${preferences.materieComunita.length} di ${subjects.length}`}
+                {`Schede della comunità · ${preferences.materieComunita.length} di ${SUBJECT_IDS.length}`}
               </button>
               {/* A panel in place too (U1b), one level down. */}
               <Expand id={communityId} open={community} onClose={() => setCommunity(false)}>
                 <fieldset className="pt-1">
                   <legend className="sr-only">Schede della comunità</legend>
                   <p className="mb-1 text-sm text-slate-500 dark:text-slate-400">Schede validate dalla comunità, per materia</p>
-                  <ul className={cn('grid gap-x-6', listClassName)}>
-                    {subjects.map(([materia, label]) => {
-                      const on = preferences.materieComunita.includes(materia);
-                      return (
-                        <li key={materia} className="flex items-center justify-between gap-3 px-1 text-sm text-slate-800 dark:text-slate-100">
-                          <span id={`${communityId}-${materia}`}>{label}</span>
-                          <Switch checked={on} disabled={switching} onCheckedChange={() => toggle(materia)} aria-labelledby={`${communityId}-${materia}`} />
-                        </li>
-                      );
-                    })}
-                  </ul>
+                  {SUBJECTS_BY_AREA.map(({ area, label: areaLabel, subjects }) => (
+                    <div key={area} role="group" aria-labelledby={`${communityId}-${area}`} className="pt-3">
+                      <p id={`${communityId}-${area}`} className="px-1 text-xs font-semibold text-slate-500 dark:text-slate-400">{areaLabel}</p>
+                      <ul className={cn('grid gap-x-6', listClassName)}>
+                        {subjects.map(({ id: materia, label }) => {
+                          const on = preferences.materieComunita.includes(materia);
+                          return (
+                            <li key={materia} className="flex items-center justify-between gap-3 px-1 text-sm text-slate-800 dark:text-slate-100">
+                              <span id={`${communityId}-${materia}`}>{label}</span>
+                              <Switch checked={on} disabled={switching} onCheckedChange={() => toggle(materia)} aria-labelledby={`${communityId}-${materia}`} />
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  ))}
                 </fieldset>
               </Expand>
             </div>

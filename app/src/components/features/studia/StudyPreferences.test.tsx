@@ -8,6 +8,7 @@ vi.mock('../../../services/studiaService', () => ({
 
 import { studiaService } from '../../../services/studiaService';
 import { StudyPreferences } from './StudyPreferences';
+import { SUBJECT_IDS, SUBJECTS } from '../../../constants/subjects';
 
 const preferences = vi.mocked(studiaService.preferences);
 const savePreferences = vi.mocked(studiaService.savePreferences);
@@ -128,9 +129,8 @@ describe('StudyPreferences', () => {
       expect(screen.getByText('Schede validate dalla comunità, per materia')).toBeInTheDocument();
       const switches = screen.getAllByRole('switch');
       // The common `Switch` (LC112), named by the subject's words beside it.
-      expect(switches.map((s) => document.getElementById(s.getAttribute('aria-labelledby') ?? '')?.textContent)).toEqual([
-        'Diritto civile', 'Diritto penale', 'Diritto amministrativo', 'Diritto processuale civile', 'Diritto processuale penale',
-      ]);
+      expect(switches.map((s) => document.getElementById(s.getAttribute('aria-labelledby') ?? '')?.textContent)).toEqual(SUBJECTS.map((s) => s.label));
+      expect(screen.getByRole('group', { name: 'Innovazione e tecnologie' })).toBeInTheDocument();
       switches.forEach((s) => expect(s).toHaveAttribute('aria-checked', 'false'));
     });
 
@@ -161,12 +161,12 @@ describe('StudyPreferences', () => {
     it('sits one level down, closed, with how many are on (G6)', async () => {
       preferences.mockResolvedValue({ nuoveAlGiorno: 20, ripassiAlGiorno: 10, materieComunita: ['DIRITTO_PENALE'] });
       const { user } = await opened();
-      const level = screen.getByRole('button', { name: 'Schede della comunità · 1 di 5' });
+      const level = screen.getByRole('button', { name: `Schede della comunità · 1 di ${SUBJECT_IDS.length}` });
       expect(level).toHaveAttribute('aria-expanded', 'false');
       expect(screen.queryByRole('switch')).toBeNull();
       await user.click(level);
       expect(level).toHaveAttribute('aria-expanded', 'true');
-      expect(screen.getAllByRole('switch')).toHaveLength(5);
+      expect(screen.getAllByRole('switch')).toHaveLength(SUBJECT_IDS.length);
     });
 
     it('switches one off, keeping the others', async () => {

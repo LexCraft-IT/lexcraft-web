@@ -1,5 +1,5 @@
 import type { Qualification, SubjectRole } from '../../../types/forumProfile';
-import { MATERIA_LABEL } from '../studia/studiaLabels';
+import { materiaWords } from '../studia/studiaLabels';
 
 export const OWN_PROFILE_PATH = '/forum/profilo';
 export const profilePath = (id: string) => `/forum/profili/${encodeURIComponent(id)}`;
@@ -20,4 +20,4 @@ export const qualificationLabel = (value: string | null | undefined): string | n
   (value && QUALIFICATION_LABEL[value as Qualification]) || null;
 
 export const roleLabel = ({ role, materia }: SubjectRole) =>
-  `${role === 'moderator' ? 'Modera' : 'Valida'} ${MATERIA_LABEL[materia].toLowerCase()}`;
+  `${role === 'moderator' ? 'Modera' : 'Valida'} ${materiaWords(materia)}`;

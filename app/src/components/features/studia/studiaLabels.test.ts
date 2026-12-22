@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { MATERIA_LABEL, SECONDS_PER_CARD, STATO_LABEL, TIPO_LABEL, anchorActLabel, estimateLabel, estimatedMinutes, anchorLabel, cardTitle, nextReviewLabel, normaFromAnchor, searchParamsFromAnchor } from './studiaLabels';
 import type { Scheda } from '../../../types/studia';
+import { SUBJECT_IDS } from '../../../constants/subjects';
+import { materiaWords } from './studiaLabels';
 
 const card = (urn: string | null, istituto = 'Risoluzione per inadempimento'): Scheda => ({
   id: 'k1', materia: 'DIRITTO_CIVILE', istituto, tipo: 'ISTITUTO_DEFINIZIONE', domanda: 'D', risposta: 'R', spiegazione: null,
@@ -33,7 +35,8 @@ describe('cardTitle', () => {
 describe('the words', () => {
   it('has one label for each value, in Italian', () => {
     expect(STATO_LABEL.VALIDATA).toBe('Validata');
-    expect(Object.keys(MATERIA_LABEL)).toHaveLength(5);
+    expect(Object.keys(MATERIA_LABEL)).toEqual(SUBJECT_IDS);
+    expect(materiaWords('DIRITTO_UNIONE_EUROPEA')).toBe('diritto dell’Unione europea');
     expect(Object.keys(STATO_LABEL)).toHaveLength(5);
     expect(Object.keys(TIPO_LABEL)).toHaveLength(4);
   });

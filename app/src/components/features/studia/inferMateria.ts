@@ -1,7 +1,8 @@
 import type { Materia } from '../../../types/studia';
 
 /**
- * The subject of the five acts the spec names (design 2026-10-07 D4). Keys are lower case with
+ * The subject of the acts whose name says it (design 2026-10-07 D4, then every subject of `constants/subjects.ts`): an act
+ * that spans several subjects is left out, and the form asks. Keys are lower case with
  * single spaces: the palette spells `Codice Civile`, the resolver `codice civile` (gotcha 28);
  * the two spellings of the procedural codes are the ones `NAMED_ACTS` knows.
  */
@@ -13,6 +14,17 @@ const MATERIA_BY_ACT: Readonly<Record<string, Materia>> = {
   'codice di procedura penale': 'DIRITTO_PROCESSUALE_PENALE',
   'codice procedura penale': 'DIRITTO_PROCESSUALE_PENALE',
   'codice del processo amministrativo': 'DIRITTO_AMMINISTRATIVO',
+  'codice dei contratti pubblici': 'DIRITTO_AMMINISTRATIVO',
+  costituzione: 'DIRITTO_COSTITUZIONALE',
+  'codice del processo tributario': 'DIRITTO_TRIBUTARIO',
+  'codice in materia di protezione dei dati personali': 'DATI_PERSONALI_TECNOLOGIE',
+  'codice delle comunicazioni elettroniche': 'DATI_PERSONALI_TECNOLOGIE',
+  "codice dell'amministrazione digitale": 'DATI_PERSONALI_TECNOLOGIE',
+  'codice della proprietà industriale': 'PROPRIETA_INTELLETTUALE',
+  'codice della navigazione': 'DIRITTO_NAVIGAZIONE_TRASPORTI',
+  'codice delle assicurazioni private': 'DIRITTO_BANCARIO_FINANZIARIO',
+  'norme in materia ambientale': 'DIRITTO_AMBIENTE_URBANISTICA',
+  "codice della crisi d'impresa e dell'insolvenza": 'DIRITTO_CRISI_IMPRESA',
 };
 
 // The same fold the source convention applies to an act's name (`key` in utils/sources/normLabels.ts, not exported).

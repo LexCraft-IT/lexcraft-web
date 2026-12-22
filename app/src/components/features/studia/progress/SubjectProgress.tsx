@@ -1,11 +1,11 @@
-import { Illustration } from '../../../ui/Illustration';
 import { cn } from '../../../../lib/utils';
 import { CARD_GRID_COLUMNS } from '../../../layout/frame';
 import type { Materia, Progressi } from '../../../../types/studia';
 import { MATERIA_LABEL } from '../studiaLabels';
 import { formatCount, percent, totalCards } from './layout';
-import { orderStops, stopStates } from './today';
-import { CARD_STATES, FOCUS_RING, INK_BORDER, MUTED_TEXT, SUBJECT_ART } from './tokens';
+import { orderStops, shownSubjects, stopStates } from './today';
+import { CARD_STATES, FOCUS_RING, INK_BORDER, MUTED_TEXT } from './tokens';
+import { SubjectEmblem } from './SubjectEmblem';
 
 export interface SubjectProgressProps {
   materie: Progressi['materie'];
@@ -24,7 +24,7 @@ export const SUBJECT_CARD_HEIGHT = 'min-h-[10.375rem]';
 const reviews = (n: number) => (n === 0 ? 'Nessun ripasso negli ultimi 30 giorni' : `${formatCount(n)} ${n === 1 ? 'ripasso' : 'ripassi'} negli ultimi 30 giorni`);
 
 /**
- * Progress by subject (Studia progress spec §4.3; Gymnasium spec §5.3): always the five subjects, in the order of
+ * Progress by subject (Studia progress spec §4.3; Gymnasium spec §5.3): the bar exam's five subjects and any other with a card or a review (`shownSubjects`), in the order of
  * «Oggi»'s road (`orderStops`: the cards still open first, then by name), each a button that narrows the page to it
  * (pressed again, it clears). A subject shows its share consolidated, its three states as a bar and in words, and the
  * reviews of the last 30 days. No «N da ripassare» here: the progress read does not carry it by subject (the road has
@@ -35,7 +35,7 @@ const reviews = (n: number) => (n === 0 ? 'Nessun ripasso negli ultimi 30 giorni
 export function SubjectProgress({ materie, selected, onSelect }: SubjectProgressProps) {
   return (
     <ul className={cn('grid gap-2', CARD_GRID_COLUMNS)}>
-      {orderStops(materie).map((row) => {
+      {orderStops(shownSubjects(materie, selected)).map((row) => {
         const total = totalCards(row);
         const on = selected === row.materia;
         return (
@@ -56,7 +56,7 @@ export function SubjectProgress({ materie, selected, onSelect }: SubjectProgress
               <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                 <span className="flex min-w-0 items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-50">
                   {/* LC37: the subject's emblem, not a coloured dot. */}
-                  <Illustration name={SUBJECT_ART[row.materia]} className="h-8 w-8" />
+                  <SubjectEmblem materia={row.materia} className="h-8 w-8" />
                   {MATERIA_LABEL[row.materia]}
                 </span>
                 <span className={cn('text-xs tabular-nums', MUTED_TEXT)}>

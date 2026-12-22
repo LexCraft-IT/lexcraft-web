@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Search, SlidersHorizontal } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { useMediaQuery } from '../../../hooks/useIsDesktop';
@@ -8,7 +8,8 @@ import type { OrdineComunita, StatoComunita } from '../../../types/comunita';
 import { Button } from '../../ui/Button';
 import { Input } from '../../ui/Input';
 import { Select } from '../../ui/Select';
-import { FORMATO_LABEL, MATERIA_LABEL } from './studiaLabels';
+import { FORMATO_LABEL } from './studiaLabels';
+import { SubjectOptions } from './SubjectOptions';
 import { NO_COMMUNITY_FILTERS, ORDINE_COMUNITA_LABEL, STATO_COMUNITA_LABEL, type CommunityFilterState } from './communityLabels';
 
 export interface CommunityFiltersProps {
@@ -21,11 +22,13 @@ export interface CommunityFiltersProps {
   row?: boolean;
 }
 
-function FilterSelect<T extends string>({ label, all, value, options, onChange }: {
+function FilterSelect<T extends string>({ label, all, value, options, children, onChange }: {
   label: string;
   all?: string;
   value: T | undefined;
-  options: Array<[T, string]>;
+  options?: Array<[T, string]>;
+  /** The options already drawn, in their groups, in the place of `options`. */
+  children?: ReactNode;
   onChange: (value: T | undefined) => void;
 }) {
   return (
@@ -34,7 +37,7 @@ function FilterSelect<T extends string>({ label, all, value, options, onChange }
     <div className="min-w-0 flex-1 basis-32">
       <Select aria-label={label} value={value ?? ''} onChange={(e) => onChange((e.target.value || undefined) as T | undefined)}>
         {all !== undefined && <option value="">{all}</option>}
-        {options.map(([optionValue, text]) => (
+        {children ?? options?.map(([optionValue, text]) => (
           <option key={optionValue} value={optionValue}>{text}</option>
         ))}
       </Select>
@@ -105,9 +108,10 @@ export function CommunityFilters({ value, onChange, search, onSearchChange, row 
           label="Materia"
           all="Tutte le materie"
           value={value.materia}
-          options={Object.entries(MATERIA_LABEL) as Array<[Materia, string]>}
-          onChange={(materia) => onChange({ ...value, materia })}
-        />
+          onChange={(materia: Materia | undefined) => onChange({ ...value, materia })}
+        >
+          <SubjectOptions />
+        </FilterSelect>
         <FilterSelect
           label="Formato"
           all="Tutti i formati"

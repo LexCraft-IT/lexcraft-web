@@ -6,7 +6,7 @@ import type { Materia, Progressi } from '../../../../types/studia';
 import { MATERIA_LABEL } from '../studiaLabels';
 import { InstituteStops } from './InstituteStops';
 import { formatCount, totalCards } from './layout';
-import { dueBySubject, orderStops, stopStates } from './today';
+import { dueBySubject, orderStops, shownSubjects, stopStates } from './today';
 import { BLOCK_HEADING, FOCUS_RING, INK_BORDER, INK_TEXT, MUTED_TEXT, TILE, subjectHue } from './tokens';
 import type { PercorsoState } from './usePercorso';
 
@@ -86,7 +86,7 @@ export function SubjectList({ materie, loading, reloading, selected, onSelect, p
     );
   }
 
-  const stops = orderStops(materie);
+  const stops = orderStops(shownSubjects(materie, selected));
   const chosen = selected ? stops.find((stop) => stop.materia === selected) : undefined;
   return (
     <section aria-labelledby="studia-materie" className={cn('space-y-3 transition-opacity', reloading && 'opacity-60')} aria-busy={reloading}>

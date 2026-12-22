@@ -6,6 +6,9 @@ import { articleDiscussionService } from '../../../services/articleDiscussionSer
 import type { CommunityFeedItem, CommunityThread } from '../../../types/community';
 import type { Materia } from '../../../types/studia';
 import { MATERIA_LABEL } from '../studia/studiaLabels';
+import { SubjectOptions } from '../studia/SubjectOptions';
+import { Select } from '../../ui/Select';
+import { CORE_SUBJECTS } from '../../../constants/subjects';
 import { count, rowTitle, sourceLabel } from './feedLabels';
 import { AcceptedMark, AuthorName, COMMUNITY_PATH, CommunityThreadView } from './CommunityThreadView';
 import { useOwnForumProfile } from '../../../hooks/useOwnForumProfile';
@@ -201,7 +204,9 @@ export function ForumCommunityPage({ view = 'discussions' }: { view?: 'discussio
 
 /** The communities, one per subject (Reddit's, on the Programme's taxonomy): a list beside the feed, a row of words on a phone. */
 function Communities({ value, onChange, row = false }: { value: Materia | ''; onChange: (next: Materia | '') => void; row?: boolean }) {
-  const all: Array<[Materia | '', string]> = [['', 'Tutte le materie'], ...(Object.keys(MATERIA_LABEL) as Materia[]).map((key) => [key, MATERIA_LABEL[key]] as [Materia, string])];
+  // The bar exam's five as entries, and the one chosen among the others beside them; every other subject in the select.
+  const listed = value && !CORE_SUBJECTS.includes(value) ? [...CORE_SUBJECTS, value] : CORE_SUBJECTS;
+  const all: Array<[Materia | '', string]> = [['', 'Tutte le materie'], ...listed.map((key) => [key, MATERIA_LABEL[key]] as [Materia, string])];
   return (
     <div role="group" aria-label="Materia" className={row ? '-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden' : 'grid gap-0.5'}>
       {!row && <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-600 dark:text-slate-400">Comunità</p>}
@@ -228,6 +233,12 @@ function Communities({ value, onChange, row = false }: { value: Materia | ''; on
           </button>
         );
       })}
+      <div className={row ? 'w-48 shrink-0' : 'mt-2 px-3'}>
+        <Select aria-label="Altre materie" value="" onChange={(event) => onChange(event.target.value as Materia)}>
+          <option value="" disabled>Altre materie…</option>
+          <SubjectOptions />
+        </Select>
+      </div>
     </div>
   );
 }
