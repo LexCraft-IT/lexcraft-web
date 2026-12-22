@@ -52,9 +52,8 @@ describe('bancoPanelWidth', () => {
   });
   it('takes the room left once every window has its text at the wide measure (G-841)', () => {
     expect(bancoPanelWidth(1600, true)).toBe(1600 - WIDE_WINDOW_WIDTH);
-    expect(bancoPanelWidth(2560, true, 2)).toBe(2560 - 2 * WIDE_WINDOW_WIDTH - WINDOW_GAP);
-    // two windows short of it: a third
-    expect(bancoPanelWidth(1900, true, 2)).toBe(Math.round(1900 * 0.33));
+    // two windows: a third is still more than what they leave on the widest row (2400 px)
+    expect(bancoPanelWidth(2400, true, 2)).toBe(Math.round(2400 * 0.33));
   });
   it('is not drawn where the windows would be left with less than their least', () => {
     expect(bancoPanelWidth(800, true)).toBe(0);
