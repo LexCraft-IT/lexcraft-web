@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INDEX_WIDTH, MIN_WINDOW_WIDTH, WIDE_WINDOW_WIDTH, PANEL_MIN_WIDTH, RAIL_WIDTH, WINDOW_GAP, bancoPanelWidth, stripWidth, windowSizes } from './besideLayout';
+import { INDEX_WIDTH, MIN_WINDOW_WIDTH, PANEL_MIN_WIDTH, RAIL_WIDTH, WIDE_WINDOW_WIDTH, WINDOW_GAP, bancoPanelWidth, stripWidth, windowSizes } from './besideLayout';
 
 describe('stripWidth', () => {
   it('leaves the windows what the rail and the open index leave', () => {
@@ -62,7 +62,7 @@ describe('bancoPanelWidth', () => {
   it('counts every window: two beside it on a laptop leave the panel out rather than scroll the row', () => {
     // a 1512 px screen: the row is 1200 px; a third would leave 804, short of two windows of 560
     expect(bancoPanelWidth(1200, true, 2)).toBe(0);
-    expect(bancoPanelWidth(1200, true, 1)).toBe(1200 - WIDE_WINDOW_WIDTH);
+    expect(bancoPanelWidth(1200, true, 1)).toBe(396);
     // wide enough for both and the panel
     const wide = 2 * MIN_WINDOW_WIDTH + WINDOW_GAP + 600;
     expect(bancoPanelWidth(wide, true, 2)).toBe(Math.max(PANEL_MIN_WIDTH, Math.round(wide * 0.33)));

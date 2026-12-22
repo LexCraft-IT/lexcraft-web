@@ -32,7 +32,7 @@ describe('the reading measure with «A margine» closed', () => {
   // «Apri accanto» (G-841): the window's own arithmetic follows the measure, 736 px of text.
   it('is the wide measure in a window beside the shared panel, and the window\'s width is counted from it', () => {
     expect(css).toMatch(/\[data-window-id\] \[data-reading-page\]\[data-margin-panel\] \{\s*--container-reading: var\(--container-reading-wide\);/);
-    expect(WIDE_WINDOW_WIDTH).toBe(46 * 16 + 32 + 24 + 2);
+    expect(WIDE_WINDOW_WIDTH).toBe(46 * 16 + 2 + 24 + 2 * 32 + 60);
   });
 
   it('is the wide measure for a decision only where its margin stood beside the text (its container of 61rem and more)', () => {

@@ -20,10 +20,12 @@ export const INDEX_WIDTH = 320;
 export const MIN_WINDOW_WIDTH = 560;
 
 /**
- * A window whose text has its wide measure (`--container-reading-wide`, 46rem = 736 px): the text root's 16 px a side, the
- * window's 24 of padding and 2 of border. Wider, a window only adds white beside its text.
+ * A window whose text has its wide measure (`--container-reading-wide`, 46rem = 736 px): beside it the window's 2 px of
+ * border, the scroller's rail (24), the body's inset (`--banco-inset`, 32 a side) and the page's own (`banco.css`,
+ * `[data-reading-page]`: 60 in all); the text root's 16 px a side are given back by a negative margin. Measured in the
+ * browser. Wider, a window only adds white beside its text.
  */
-export const WIDE_WINDOW_WIDTH = 736 + 32 + 24 + 2;
+export const WIDE_WINDOW_WIDTH = 736 + 2 + 24 + 64 + 60;
 
 /** The gap between two windows. */
 export const WINDOW_GAP = 16;
