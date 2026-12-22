@@ -67,8 +67,8 @@ describe('the reading measure with «A margine» closed', () => {
     const wide = decisionWideBlock(scrivania);
     expect(wide).toMatch(/\[data-spike-decreader\] \{[^}]*container: spike-decreader \/ inline-size;[^}]*grid-template-columns: minmax\(0, calc\(var\(--container-reading-wide\) \+ 2rem\)\) minmax\(17\.5rem, 1fr\);/);
     // one line where the bar's content fits; else the tools wrap as one, the switch never alone on a line
-    expect(wide).toMatch(/\[data-spike-toolbar="decision"\] > \[data-decision-tools\] \{\s*display: flex;\s*flex: none;/);
-    expect(wide).not.toMatch(/\[data-decision-parts\] \{\s*flex-basis/);
+    expect(scrivania).toMatch(/@media \(min-width: 48rem\) \{\s*@container spike-decision \(min-width: 36rem\) \{[^{}]*\[data-spike-toolbar="decision"\] > \[data-decision-tools\] \{\s*display: flex;\s*flex: none;/);
+    expect(scrivania).not.toMatch(/\[data-decision-parts\] \{\s*flex-basis/);
     expect(wide).toMatch(/\[data-spike-decreader\]:not\(\[data-margin-closed\]\) > \[data-spike-dectext\] \{[^}]*--container-reading: max\(35rem, min\(var\(--container-reading-wide\), 100cqi - 17\.5rem - 1\.5rem - 2rem\)\);/);
   });
 });

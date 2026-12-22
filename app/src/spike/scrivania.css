@@ -641,6 +641,19 @@ html[data-variante="b"] [data-spike-decreader] > [data-spike-decpanel][hidden] {
   display: none;
 }
 
+@media (min-width: 48rem) {
+  @container spike-decision (min-width: 36rem) {
+    /* The parts and the tools on one line wherever they fit, whatever the bar's width; where they do not, the tools go to the
+       next line together, the margin's switch with them (T213: alone on a second line). The content decides, no number. */
+    html[data-variante="b"] [data-spike-decreader] [data-spike-toolbar="decision"] > [data-decision-tools] {
+      display: flex;
+      flex: none;
+      align-items: center;
+      gap: 0.5rem;
+    }
+  }
+}
+
 @container spike-decision (min-width: 61rem) {
   /* Closed beside the text: the text alone, widened into the room the margin left (Guglielmo, 17/12; `index.css`, the
      reading measure with «A margine» closed). Only here: in a narrower reader the margin stood over the text, and closing
@@ -658,14 +671,6 @@ html[data-variante="b"] [data-spike-decreader] > [data-spike-decpanel][hidden] {
   }
   html[data-variante="b"] [data-spike-decision][data-card-in-panel]:has([data-spike-decreader][data-margin-closed]) > footer {
     max-width: calc(var(--container-reading-wide) + 2rem);
-  }
-  /* The parts and the tools on one line wherever they fit, whatever the bar's width; where they do not, the tools go to the
-     next line together, the margin's switch with them (T213: alone on a second line). The content decides, no number. */
-  html[data-variante="b"] [data-spike-decreader] [data-spike-toolbar="decision"] > [data-decision-tools] {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: 0.5rem;
   }
   /* The text's column up to the wide measure (with its root's 16 px each side), 1.5 of gap, at least 17.5 of panel. */
   html[data-variante="b"] [data-spike-decreader] {
