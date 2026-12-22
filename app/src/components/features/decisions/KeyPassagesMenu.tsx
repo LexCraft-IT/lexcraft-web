@@ -16,7 +16,7 @@ export interface KeyPassagesMenuProps {
   onGoTo: (index: number) => void;
 }
 
-const LEGEND = 'Evidenziati automaticamente: non sono le tue evidenziazioni.';
+export const KEY_PASSAGES_LEGEND = 'Evidenziati automaticamente: non sono le tue evidenziazioni.';
 const SHEET_ENTRY =
   'flex min-h-[44px] w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-100 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-200 dark:hover:bg-slate-800';
 
@@ -69,7 +69,7 @@ export function KeyPassagesMenu({ passages, plain, shown, onToggleShown, onGoTo 
         {sheetOpen && (
           <Sheet title="Passaggi chiave" onClose={() => setSheetOpen(false)} closeOnEscape closeOnBackdrop>
             <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
-              <p className="px-3 pb-2 text-xs text-slate-500 dark:text-slate-400">{LEGEND}</p>
+              <p className="px-3 pb-2 text-xs text-slate-500 dark:text-slate-400">{KEY_PASSAGES_LEGEND}</p>
               {labels.map((label, index) => (
                 <button key={label} type="button" disabled={!shown} className={SHEET_ENTRY} onClick={() => choose(() => onGoTo(index))}>
                   {label}
@@ -99,7 +99,7 @@ export function KeyPassagesMenu({ passages, plain, shown, onToggleShown, onGoTo 
   return (
     <MenuButton
       label={name}
-      heading={LEGEND}
+      heading={KEY_PASSAGES_LEGEND}
       items={items}
       menuClassName="w-80 max-w-[calc(100vw-2rem)] max-h-[60vh] overflow-y-auto"
       triggerClassName={toolbarToggleClass(shown)}

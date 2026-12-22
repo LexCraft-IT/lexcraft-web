@@ -11,7 +11,6 @@
  */
 import type { AiReviewState, Annotation, Highlight, HighlightProposal, ArticleDiscussionPassageSummary } from '../types';
 import type { ArticleStructure, StructureBlock } from './articleStructure';
-import { HIGHLIGHT_COLORS, type HighlightColor } from './highlightColors';
 import { aiReviewSummary, type AiReviewCounts } from './aiReview';
 import { GLOSS_WORDS } from '../constants/glossWords';
 
@@ -73,6 +72,31 @@ function anchorEnd(plain: string, start: number, text: string): number | null {
 }
 
 /**
+ * Where each UTF-16 unit of `plainLower` (`plain.toLowerCase()`) comes from in `plain`: `from[k]` and `to[k]` are the
+ * bounds of the character that lowered to unit `k`. Null when lowering kept the length, the usual case, where the
+ * offsets of the two texts coincide. They do not always: «İ» (U+0130) lowers to «i» and a combining dot (U+0069
+ * U+0307), two units, and an offset found in the lowered text after one would land a character too far in the text
+ * itself. No character lowers to fewer units, and lowering a text gives as many units as lowering its characters one by
+ * one (the final sigma changes a letter, never a length); should the two ever disagree, the lowered offsets are kept as
+ * they were.
+ */
+function loweredOrigins(plain: string, plainLower: string): { from: Int32Array; to: Int32Array } | null {
+  if (plainLower.length === plain.length) return null;
+  const from = new Int32Array(plainLower.length);
+  const to = new Int32Array(plainLower.length);
+  let p = 0;
+  let k = 0;
+  for (const ch of plain) {
+    const units = ch.toLowerCase().length;
+    from.fill(p, k, k + units);
+    to.fill(p + ch.length, k, k + units);
+    p += ch.length;
+    k += units;
+  }
+  return k === plainLower.length ? { from, to } : null;
+}
+
+/**
  * Every place a stored highlight or anchored note renders: highlights first,
  * then notes, each in input order. A highlight with an offset renders where
  * its text is, or nowhere; one saved before offsets existed renders on every
@@ -86,6 +110,7 @@ export function resolveAnchors(
 ): ResolvedAnchor[] {
   const out: ResolvedAnchor[] = [];
   const plainLower = plain.toLowerCase();
+  const origins = loweredOrigins(plain, plainLower);
   for (const h of highlights) {
     if (typeof h.startOffset === 'number' && h.startOffset >= 0) {
       const end = anchorEnd(plain, h.startOffset, h.text);
@@ -94,8 +119,11 @@ export function resolveAnchors(
     }
     const needle = h.text.toLowerCase();
     if (!needle) continue;
+    // Searched in the lowered text, placed in the text itself (`loweredOrigins`).
     for (let at = plainLower.indexOf(needle); at !== -1; at = plainLower.indexOf(needle, at + needle.length)) {
-      out.push({ kind: 'highlight', highlight: h, start: at, end: at + needle.length });
+      const start = origins ? origins.from[at] : at;
+      const end = origins ? origins.to[at + needle.length - 1] : at + needle.length;
+      out.push({ kind: 'highlight', highlight: h, start, end });
     }
   }
   for (const a of annotations) {
@@ -218,25 +246,15 @@ export function retiredSectionLabel(articleId: string): string | null {
 }
 
 /**
- * The highlights no block's sign shows: those of another section of the
+ * The highlights no block of the text holds: those of another section of the
  * article (the Brocardi Ratio and Spiegazione, no longer shown) and those whose text is no
  * longer where they were saved. They need a place of their own to be removed
- * from (LooseHighlightsList), since the signs cannot reach them.
+ * from (LooseHighlightsList), since the text cannot reach them.
  */
 export function highlightsWithoutSign(highlights: readonly Highlight[], groups: readonly BlockAnnotations[]): Highlight[] {
   const shown = new Set<Highlight>();
   for (const group of groups) for (const h of group.highlights) shown.add(h);
   return highlights.filter((h) => !shown.has(h));
-}
-
-/** The sign's dots: each highlight colour once, in order of appearance. */
-export function signColors(highlights: readonly Highlight[]): HighlightColor[] {
-  const out: HighlightColor[] = [];
-  for (const h of highlights) {
-    const color: HighlightColor = (HIGHLIGHT_COLORS as readonly string[]).includes(h.color) ? h.color : 'yellow';
-    if (!out.includes(color)) out.push(color);
-  }
-  return out;
 }
 
 /** A passage an application proposed (D7b), validated or not. */

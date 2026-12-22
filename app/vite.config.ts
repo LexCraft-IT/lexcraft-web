@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { defineConfig, type Plugin, type Rollup } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -10,11 +11,18 @@ import react from '@vitejs/plugin-react'
 export const ROUTE_PAGES: ReadonlyArray<readonly [string, readonly string[]]> = [
   ['/pratiche', ['src/components/features/dossier/DossierPage.tsx']],
   ['/history', ['src/components/features/history/HistoryView.tsx']],
+  ['/segnalibri', ['src/components/features/bookmarks/BookmarksPage.tsx']],
   ['/forum/community', ['src/components/features/bulletin/ForumCommunityPage.tsx']],
+  ['/forum/moderazione', ['src/components/features/bulletin/ForumModerationPage.tsx']],
+  ['/forum/profilo', ['src/components/features/bulletin/ForumProfilePage.tsx']],
+  ['/forum/profili', ['src/components/features/bulletin/ForumPublicProfilePage.tsx']],
   ['/forum', ['src/components/features/bulletin/BulletinBoardPage.tsx']],
-  ['/documents', ['src/components/features/documents/DocumentReviewPage.tsx']],
+  ['/documents', ['src/components/features/documents/DocumentsRoute.tsx']],
+  ['/rassegne/volumi', ['src/components/features/rassegne/RassegneVolumesPage.tsx']],
   ['/rassegne', ['src/components/features/rassegne/RassegneSearchPage.tsx']],
+  ['/provvedimenti', ['src/components/features/measures/MeasurePages.tsx']],
   ['/crediti', ['src/pages/CreditsPage.tsx']],
+  ['/privacy', ['src/pages/PrivacyPage.tsx']],
   ['/collega-app', ['src/features/connections/ConnectAiAppPage.tsx']],
   ['/work', ['src/components/features/planner/OpusPage.tsx', 'src/components/features/planner/OpusViews.tsx']],
   ['/learn', ['src/components/features/studia/ReviewHome.tsx']],
@@ -85,16 +93,38 @@ function routePreload(): Plugin {
 
 // https://vitejs.dev/config/
 // The Python API: start.sh moves it off 5000 when VISUALEX_API_PORT says so (macOS AirPlay holds 5000).
-const PYTHON_API = `http://localhost:${process.env.VISUALEX_API_PORT || 5000}`
+// The session cookie (A.1) is the Node server's alone: it is not sent on to the Python API, as the ingress does not in
+// production.
+const PYTHON_API = {
+  target: `http://localhost:${process.env.VISUALEX_API_PORT || 5000}`,
+  configure: (proxy: { on: (event: 'proxyReq', listener: (request: { removeHeader: (name: string) => void }) => void) => void }) => {
+    proxy.on('proxyReq', (request) => request.removeHeader('cookie'))
+  },
+}
+
+// The web's own version («Impostazioni → Informazioni»), from the repository's version.txt. A build that has only app/
+// (the core's ingress image copies apps/web/app alone) builds without it: the settings then show no «Web» line.
+function readWebVersion(): string {
+  try {
+    return readFileSync(new URL('../version.txt', import.meta.url), 'utf8').trim()
+  } catch {
+    return ''
+  }
+}
+const WEB_VERSION = readWebVersion()
 
 export default defineConfig({
   plugins: [react(), routePreload()],
+  define: { __WEB_VERSION__: JSON.stringify(WEB_VERSION) },
   // Pre-bundle the heavy graph lib at server start so the lazy GraphCanvas import
   // never triggers a mid-session re-optimize (the "504 Outdated Optimize Dep").
   optimizeDeps: {
     include: ['@antv/g6'],
   },
   server: {
+    // Ramo di prova «banco»: 5173 è occupata da un altro progetto sul Mac di Luca.
+    port: 5174,
+    strictPort: true,
     // Hosts allowed to reach the dev server (ngrok tunnels are blocked otherwise).
     // A leading dot allows all subdomains, handy since ngrok-free URLs rotate.
     allowedHosts: ['*.ngrok-free.app', '.ngrok-free.app'],
@@ -118,6 +148,9 @@ export default defineConfig({
       '/fetch_rassegne': PYTHON_API,
       // a word in every volume, for the page «Rassegne» (POST only)
       '/search_rassegne': PYTHON_API,
+      // the measures of the Garante privacy and CONSOB, read on request (contract legal-paths, lexcraft-contracts #10)
+      '/fetch_measure': PYTHON_API,
+      '/search_measures': PYTHON_API,
       '/parse_query': PYTHON_API,
       '/fetch_norm_links': PYTHON_API,
       '/extract_citations': PYTHON_API,
@@ -125,7 +158,9 @@ export default defineConfig({
       '/version': PYTHON_API,
       '/health': PYTHON_API,
       // Node.js backend routes (port 3001)
-      '/api': 'http://localhost:3001',
+      // The browser's Host is kept (the shorthand would rewrite it to :3001): the server's CSRF guard accepts a write
+      // whose Origin is the request's own host (A.1), so the web works on any development port, not only on 5173.
+      '/api': { target: 'http://localhost:3001', changeOrigin: false },
     }
   }
 })

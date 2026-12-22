@@ -20,6 +20,11 @@ export const UNDO_MS = 10000;
 /** How long «Ripristinato» stays after «Annulla». */
 export const RESTORED_MS = 1500;
 
+export interface NotificationLink {
+  text: string;
+  to: string;
+}
+
 export interface NotificationInput {
   type: NotificationType;
   message: string;
@@ -31,6 +36,8 @@ export interface NotificationInput {
   onUndo?: () => Promise<void> | void;
   /** Another action of its own (a plain toast's). */
   action?: { label: string; onClick: () => void };
+  /** A part of `message` that is a link in the app (`text` is the words as they stand in it, `to` the address): the practice's name. */
+  link?: NotificationLink;
   ariaLive?: 'polite' | 'assertive' | 'off';
   /** Told once, whatever closes it. */
   onClose?: (reason: CloseReason) => void;
@@ -46,6 +53,7 @@ export interface NotificationEntry {
   duration: number;
   undoable: boolean;
   action?: { label: string; onClick: () => void };
+  link?: NotificationLink;
   ariaLive?: 'polite' | 'assertive' | 'off';
   /** Set when it starts to leave; the card plays its exit, then removes it. */
   closing: CloseReason | null;
@@ -137,6 +145,7 @@ export function notify(input: NotificationInput): number {
     duration,
     undoable: Boolean(input.onUndo),
     action: input.action,
+    link: input.link,
     ariaLive: input.ariaLive,
     closing: null,
     clock: { remaining: duration, held: false },
@@ -207,7 +216,7 @@ export function resetNotifications() {
   handlers.forEach((h) => h.countdown?.stop());
   handlers.clear();
   undoneSlots.clear();
-  // Forgotten, not carried out: the logout carries it out first (`settleShortcutUndo`), while the token is there.
+  // Forgotten, not carried out: the logout carries it out first (`settleShortcutUndo`), while the session is open.
   shortcutHeld = null;
   notificationStore.setState({ entries: [], announced: { polite: null, assertive: null }, shortcutUndo: null });
   // Told last, the list already empty: what they held ends (an «Annulla» resolves as not standing, its undo not run).

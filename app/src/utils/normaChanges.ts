@@ -1,5 +1,6 @@
 import type { NormaChangeNotification } from '../services/notificationService';
 import type { NormaVisitata } from '../types';
+import { partOf } from './articleParts';
 import { citeNorm } from './sources';
 
 /**
@@ -27,6 +28,7 @@ export function normaFromChangeNotification(notification: NormaChangeNotificatio
     versione: optional('versione'),
     data_versione: optional('data_versione'),
     allegato: optional('allegato'),
+    ...(partOf(candidate.parte) ? { parte: partOf(candidate.parte) } : {}),
   };
 }
 

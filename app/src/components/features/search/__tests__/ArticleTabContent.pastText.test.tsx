@@ -23,7 +23,7 @@ vi.mock('../../../../services/articleDiscussionService', () => ({
 }));
 // The cards row reads the study cards of the article; they are not under test.
 vi.mock('../../../../services/studiaService', () => ({ studiaService: { forArticle: () => Promise.resolve([]) } }));
-vi.mock('../../../../services/authService', () => ({ isAuthenticated: () => true }));
+vi.mock('../../../../services/authService', () => ({ isSessionKnown: () => true, isAuthenticated: () => true }));
 vi.mock('../../../../services/notificationService', () => ({ notificationService: { checkNorma } }));
 // The entry that asks MERL-T is drawn in the development mode only; this suite is about the text in force.
 vi.mock('../../../../features/devMode/useDevMode', () => ({ useDevMode: () => true }));
@@ -229,7 +229,7 @@ describe('ArticleTabContent — a past text is a reading', () => {
     show(article(MIDDLE, PAST));
     fireEvent.click(screen.getByRole('button', { name: 'Giurisprudenza' }));
     expect(screen.getByTestId('rassegne-panel')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Cerca nell’archivio della Cassazione' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Cassazione: citano l’articolo' })).toBeInTheDocument();
   });
 
   it('does not ask the discussions of the passages of a text it will not mark', () => {
@@ -278,7 +278,7 @@ describe('ArticleTabContent — a past text is a reading', () => {
 
 describe('ArticleTabContent — «Cerca sentenze sul tema dell’articolo»', () => {
   const openTopicSearch = vi.fn(() => 'w');
-  const topicLink = () => screen.queryByRole('button', { name: /Cerca sentenze sul tema dell’articolo/ });
+  const topicLink = () => screen.queryByRole('button', { name: 'Apri in una finestra' });
   beforeEach(() => {
     openTopicSearch.mockClear();
     appStore.setState({ openTopicSearch });
@@ -422,7 +422,7 @@ describe('ArticleTabContent — an article that did not exist yet', () => {
   it('switches off copying and the dossier', () => {
     show(notYet());
     const reason = 'Non disponibile: l’articolo non esisteva a quella data';
-    screen.getAllByRole('button', { name: 'Alla pratica' }).forEach((b) => {
+    screen.getAllByRole('button', { name: 'Al dossier' }).forEach((b) => {
       expect(b).toBeDisabled();
       expect(b.title).toContain(reason);
     });
@@ -507,7 +507,7 @@ describe('ArticleTabContent — copying a past text', () => {
 
   it('does not let that version be copied or put in a dossier: it would leave the page as the article in force', () => {
     const { container } = show(article({ ...MIDDLE, request_in_window: false }, { versione: 'vigente', data_versione: '2010-01-01' }));
-    screen.getAllByRole('button', { name: 'Alla pratica' }).forEach((b) => {
+    screen.getAllByRole('button', { name: 'Al dossier' }).forEach((b) => {
       expect(b).toBeDisabled();
       expect(b.title).toContain(UNRELIABLE_REASON);
     });
@@ -525,7 +525,7 @@ describe('ArticleTabContent — copying a past text', () => {
   it('keeps copying on for a reliable past text (the control)', () => {
     show(article(MIDDLE, PAST));
     expect(copyButton()).toBeEnabled();
-    screen.getAllByRole('button', { name: 'Alla pratica' }).forEach((b) => expect(b).toBeEnabled());
+    screen.getAllByRole('button', { name: 'Al dossier' }).forEach((b) => expect(b).toBeEnabled());
   });
 
   it('does not export a past text, an unreliable one or a missing article either', () => {

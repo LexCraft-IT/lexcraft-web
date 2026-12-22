@@ -11,6 +11,7 @@ import { FOCUS_BUTTON_CLEARANCE } from './components/layout/PageFrame';
 import { CARD_GRID_COLUMNS, FULL_PAGE_FRAME, PAGE_FRAME } from './components/layout/frame';
 import { OVERVIEW_GRID } from './components/features/practice/besideLayout';
 import { PLACE_CHANGE, dur } from './lib/motion';
+import { MARGIN_BESIDE_QUERY, MARGIN_BESIDE_REM } from './constants/readingPage';
 
 /**
  * Tailwind failures are silent: a class whose token the theme never declares
@@ -97,33 +98,95 @@ describe('the page frame (W2, U1)', () => {
 });
 
 describe('the reading measure (U1)', () => {
-  it('is one value in the theme, 70 characters, read as `max-w-measure` and by the reading surface', async () => {
+  it('is one value in the theme, 70 characters, read as `max-w-measure`', async () => {
     const css = await compile(['max-w-measure']);
     expect(css).toMatch(/--container-measure:\s*70ch/);
     expect(css).toMatch(/\.max-w-measure\s*\{\s*max-width:\s*var\(--container-measure\)/);
-    expect(css).toMatch(/\.vlx-art\s*\{[^}]*max-width:\s*var\(--container-measure\)/);
+    // No other measure in characters is left in the stylesheet.
+    expect([...readFileSync(CSS_PATH, 'utf8').matchAll(/\b(\d+)ch\b/g)].map((m) => m[1]).filter((n) => n !== '70')).toEqual([]);
   }, 30000);
 
-  it('writes the token\'s number in the signs\' container query, which cannot read a variable', () => {
+  // R1 (G-808): a source's text is 560 px wide, 64 characters of EB Garamond at 20 px to a line, where 70ch gave 75.
+  it('gives a source\'s text its own column, 35rem of text, read as `max-w-reading` and by the reading surface', async () => {
+    const css = await compile(['max-w-reading']);
+    expect(css).toMatch(/--container-reading:\s*35rem/);
+    expect(css).toMatch(/\.max-w-reading\s*\{\s*max-width:\s*var\(--container-reading\)/);
+    // Of the content box: the article's root carries a padding (`md:px-4`) the measure must not eat.
+    expect(css).toMatch(/\.vlx-art\s*\{[^}]*box-sizing:\s*content-box;[^}]*max-width:\s*var\(--container-reading\)/);
+  }, 30000);
+
+  // T213: a source's text with nothing beside it, 736 px, 93 to 100 characters of the reading type a line (measured).
+  it('gives a source\'s text with nothing beside it the wide measure, 46rem, under the signs\' query', async () => {
+    const css = await compile(['max-w-reading-wide']);
+    expect(css).toMatch(/--container-reading-wide:\s*46rem/);
+    expect(css).toMatch(/\.max-w-reading-wide\s*\{\s*max-width:\s*var\(--container-reading-wide\)/);
     const source = readFileSync(CSS_PATH, 'utf8');
-    const measure = source.match(/--container-measure:\s*(\d+)ch/)?.[1];
-    expect(measure).toBe('70');
-    expect(source).toContain(`@container vlx-frame (min-width: calc(${measure}ch + 14rem))`);
-    // No other measure in characters is left in the stylesheet.
-    expect([...source.matchAll(/\b(\d+)ch\b/g)].map((m) => m[1]).filter((n) => n !== measure)).toEqual([]);
+    // «A margine» closed: the text takes the wide measure, never a number of its own.
+    expect(source).toMatch(/\[data-reading-page\]\[data-margin-closed\]\s*\{\s*--container-reading:\s*var\(--container-reading-wide\);/);
+    // A window's column is the measure and its root's 2rem: under the 51rem of `vlx-frame`'s query (35 + 2 + 14), so
+    // the signs stay at the block's end in a reader that wide.
+    expect(Number(source.match(/--container-reading-wide:\s*(\d+)rem/)?.[1]) + 2).toBeLessThan(51);
+  }, 30000);
+
+  it('writes the token\'s number in the frame\'s container queries, which cannot read a variable', () => {
+    const source = readFileSync(CSS_PATH, 'utf8');
+    const reading = source.match(/--container-reading:\s*(\d+)rem/)?.[1];
+    expect(reading).toBe('35');
+    // The signs in the margin (the measure, its root's padding, a sign a side), and the rubrica at the size of a page's title.
+    expect(source).toContain(`@container vlx-frame (min-width: calc(${reading}rem + 2rem + 14rem))`);
+    expect(source).toContain(`@container vlx-frame (min-width: ${reading}rem)`);
   });
+});
+
+// R4 (G-811, G-740): «A margine» stands beside a source's text from 1100 px of window, under it below. One number for
+// the classes (`beside:`), for the scripts (`MARGIN_BESIDE_QUERY`) and for the sheet's stylesheet (its gutter).
+describe('where «A margine» stands beside the text', () => {
+  it('is one width: the theme\'s `beside:`, the scripts\' query and the sheet\'s media query', async () => {
+    const css = await compile(['beside:inline']);
+    expect(css).toMatch(new RegExp(`--breakpoint-beside:\\s*${MARGIN_BESIDE_REM}rem`));
+    expect(css).toMatch(new RegExp(`@media \\(width >= ${MARGIN_BESIDE_REM}rem\\)\\s*\\{\\s*display: inline`));
+    expect(MARGIN_BESIDE_QUERY).toBe(`(min-width: ${MARGIN_BESIDE_REM}rem)`);
+    expect(MARGIN_BESIDE_REM * 16).toBe(1100);
+    const sheet = readFileSync(resolve(process.cwd(), 'src/spike/banco.css'), 'utf8');
+    // The gutter and the commi's hanging numbers come where the margin does: no other width of the sheet's own.
+    const widths = [...sheet.matchAll(/@media \(min-width: ([\d.]+)rem\)/g)].map((m) => m[1]);
+    expect(widths.length).toBeGreaterThan(1);
+    expect([...new Set(widths)]).toEqual([String(MARGIN_BESIDE_REM)]);
+  }, 30000);
 });
 
 describe('the reading surface', () => {
   it('compiles the sign rules and the container query that moves them to the margin', async () => {
     const css = await compile(['block']);
-    // Room for a sign with notes, four dots and discussions (~7rem) on each side of the column at the reading measure.
-    expect(css).toMatch(/@container\s+vlx-frame\s*\(min-width:\s*calc\(70ch \+ 14rem\)\)/);
-    expect(css).toContain('.vlx-sign-dot[data-color="yellow"]');
+    // Room for a sign with notes, the states' shapes and discussions (~7rem) on each side of the column at the reading measure.
+    expect(css).toMatch(/@container\s+vlx-frame\s*\(min-width:\s*calc\(35rem \+ 2rem \+ 14rem\)\)/);
     expect(css).toContain('.vlx-sign-threads');
     expect(css).toContain('.vlx-thread-focus');
     expect(css).toContain('.vlx-flash');
   }, 30000);
+
+  // A rule slipped into the selector list of the focus ring (12 December) gave a note's call and the notes' toggle
+  // the clip of a sign with highlights only: with the keyboard's focus on them they were hidden.
+  it('clips out of sight only the sign of a block with highlights alone, never a control that has the focus', () => {
+    const source = readFileSync(CSS_PATH, 'utf8');
+    const clipped = [...source.matchAll(/([^{}]+)\{[^{}]*clip-path:\s*inset\(50%\)[^{}]*\}/g)]
+      .map((m) => m[1].replace(/\/\*[\s\S]*?\*\//g, '').trim())
+      .filter((selector) => selector.includes('.vlx-art'));
+    expect(clipped).toEqual(['.vlx-art .vlx-sign[data-highlights-only]:not(:focus-visible)']);
+    expect(source).toMatch(/\.vlx-art \.vlx-ref:focus-visible,\s*\.vlx-art \.vlx-updates-toggle:focus-visible,\s*\.vlx-art \.vlx-sign:focus-visible\s*\{\s*outline: none;/);
+  });
+
+  // Study Mode's papers (white, sepia, dark) are not the app's theme: its quiet parts are a shade of the paper's own ink.
+  // Their rules stand before the reading surface's own and must outweigh them, in the light theme and in the dark one.
+  it('lets Study Mode\'s shades outweigh the reading surface\'s greys', () => {
+    const source = readFileSync(CSS_PATH, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const selectors = [...source.matchAll(/([^{}]+)\{/g)].flatMap((m) => m[1].split(',').map((s) => s.trim()));
+    const study = selectors.filter((s) => /\.vlx-art--study\s+\./.test(s));
+    expect(study.length).toBeGreaterThan(8);
+    expect(study.filter((s) => !s.startsWith('.vlx-art.vlx-art--study '))).toEqual([]);
+    // The dark theme's answers to what Study Mode shades add no weight of their own.
+    expect(selectors.filter((s) => /^\.dark \.vlx-art \.vlx-(mod|ref|paren|update|heading|notice)/.test(s))).toEqual([]);
+  });
 
   it('gives the labels of a decision their colour in the light theme and in the dark one', async () => {
     // A `dark:` utility inside a `::before` rule is dropped by the compiler without a word (its
@@ -567,7 +630,9 @@ describe('the interaction constants', () => {
 
   it('press with scale, lift on a fine pointer only, and ring in toga on the paper', async () => {
     const css = await compile([ACTIVE, HOVER_LIFT, ...FOCUS_RING.split(' ')]);
-    expect(css).toMatch(/\.active\\:scale-\\\[0\\\.97\\\][^{]*\{\s*&:active\s*\{\s*scale:\s*0\.97/);
+    // «Pietra 2»: a pressed button sinks 1 px (its shadow shrinks with `active:shadow-none`), it no longer scales.
+    expect(ACTIVE).toBe('active:translate-y-px');
+    expect(css).toMatch(/\.active\\:translate-y-px[^{]*\{\s*&:active\s*\{[^}]*--tw-translate-y:\s*1px/);
     expect(css).toMatch(/pointer\\:fine\\\)\\\]\\:hover\\:-translate-y-px\s*\{\s*@media \(hover:hover\) and \(pointer:fine\)/);
     // LC146: the shared focus token draws no ring any more (the rules at the end of index.css draw the focus).
     expect(FOCUS_RING).not.toMatch(/ring/);
@@ -583,8 +648,8 @@ describe('the interaction constants', () => {
     expect(rule('.dark')).toMatch(/--focus-line:\s*var\(--color-ink-400\)/);
     // Every focused element has its ring variables cleared: no `ring-*` utility shows.
     expect(rule(':focus,')).toMatch(/--tw-ring-shadow:\s*0 0 #0000[^}]*--tw-ring-offset-shadow:\s*0 0 #0000/);
-    // Not a field: 1.5 px, offset 1 px, only for :focus-visible.
-    expect(rule(':focus-visible:not(input')).toMatch(/outline:\s*1\.5px solid var\(--focus-line\)[^}]*outline-offset:\s*1px/);
+    // Not a field: 2 px, offset 2 px (rifinitura 2), only for :focus-visible.
+    expect(rule(':focus-visible:not(input')).toMatch(/outline:\s*2px solid var\(--focus-line\)[^}]*outline-offset:\s*2px/);
     // A field: no outline, no shadow, the border one step darker, for :focus and :focus-visible alike.
     const field = rule(':is(input, textarea, select):is(:focus, :focus-visible)');
     expect(field).toMatch(/outline:\s*none/);
@@ -798,20 +863,26 @@ describe('the section change (T1)', () => {
     expect(reduced).toMatch(/::view-transition-new\(\*\)\s*\{\s*animation:\s*none\s*!important/);
   }, 30000);
 
-  it('gives a menu or a popover a hairline and a drop in the dark, as the floating surfaces (Y1)', async () => {
-    const css = await compile(['shadow-md', 'shadow-lg']);
-    expect(css).toMatch(/\.dark \.shadow-md\s*\{\s*--tw-shadow:\s*0 0 0 1px var\(--color-ink-700\)/);
-    expect(css).toMatch(/\.dark :is\(\.shadow-lg, \.shadow-xl, \.shadow-2xl\)\s*\{\s*--tw-shadow:/);
+  // «Pietra 2»: the slab's values are the `--sh-*` custom properties of `:root` and `.dark`; the theme's `--shadow-*` point at
+  // them, so a utility (`shadow-md`, `hover:shadow-md`, `active:shadow-none`) is one rule that works in both themes and no unlayered
+  // `.dark .shadow-*` rule overrides it.
+  it('gives a menu or a popover and a sheet the longer drop, a thing on the page the slab, light and dark («Pietra 2»)', async () => {
+    const css = await compile(['shadow-xs', 'shadow-sm', 'shadow-md', 'shadow-lg', 'hover:shadow-md', 'active:shadow-none']);
+    // Tailwind inlines the token's own reference: the utility reads the theme's set directly.
+    for (const name of ['xs', 'sm', 'md', 'lg']) expect(css).toMatch(new RegExp(`\\.shadow-${name}\\s*\\{\\s*--tw-shadow:\\s*var\\(--sh-${name}\\)`));
+    // Light: the top light, the contact shadow and the wide one in warm brown-black; dark: the same recipe in the warm black.
+    expect(css).toMatch(/:root[^{]*\{[^}]*--sh-sm:\s*inset 0 1px 0 rgb\(255 252 246[^;]*rgb\(58 42 22[^;]*;/);
+    expect(css).toMatch(/\.dark\s*\{[^}]*--sh-sm:\s*inset 0 1px 0 rgb\(255 240 215[^;]*rgb\(14 9 3[^;]*;/);
+    // No theme-specific override of a utility: a pressed button's `active:shadow-none` wins in the dark too.
+    expect(css).not.toMatch(/\.dark[^{}]*\.(?:hover\\:)?shadow-[^{}]*\{/);
   }, 30000);
 
-  it('gives a thing on the page a light top edge and a short drop, and a field a slight inset (LC30, the owner on 15 Nov: «un po\' più di tridimensionalità, una cosa leggera»)', async () => {
-    const css = await compile(['shadow-sm', 'hover:shadow-md', 'inset-shadow-xs', 'focus-visible:ring-2']);
-    expect(css).toMatch(/\.shadow-sm\s*\{[^}]*--tw-shadow:\s*inset 0 1px 0/);
-    // The dark redraws the raised surfaces, and the hover's growth after them, or the unlayered rule would win.
-    expect(css).toMatch(/\.dark :is\(\.shadow-xs, \.shadow-sm, \.shadow\)\s*\{\s*--tw-shadow:\s*inset 0 1px 0 rgb\(255 250 240/);
-    expect(css).toMatch(/\.dark \.hover\\:shadow-md:hover\s*\{\s*--tw-shadow:/);
+  it('gives a thing on the page a light top edge and a short drop, and a field a slight inset (LC30, «Pietra 2»)', async () => {
+    const css = await compile(['shadow-sm', 'inset-shadow-xs', 'focus-visible:ring-2']);
+    expect(css).toMatch(/--sh-sm:\s*inset 0 1px 0/);
     // The field's inset is Tailwind's own `--tw-inset-shadow`, composed with the rings: the focus ring still shows.
-    expect(css).toMatch(/\.inset-shadow-xs\s*\{[^}]*--tw-inset-shadow:\s*inset 0 1px 2px/);
+    expect(css).toMatch(/\.inset-shadow-xs\s*\{[^}]*--tw-inset-shadow:\s*var\(--inset-sh\)/);
+    expect(css).toMatch(/--inset-sh:\s*inset 0 1px 2px/);
     expect(css).toMatch(/\.inset-shadow-xs\s*\{[^}]*box-shadow:[^;]*var\(--tw-ring-shadow\)/);
   }, 30000);
 
@@ -895,4 +966,62 @@ describe('the ground under the pointer, one source for rows of commands (LC72)',
     expect(block).toMatch(/transition-property:\s*color, background-color;/);
     expect(block).not.toMatch(/transform|translate|scale|box-shadow/);
   }, 30000);
+});
+
+describe('«Pietra 2»: the field border, the canvas and the inverted surface', () => {
+  const source = readFileSync(CSS_PATH, 'utf8');
+  const unGamma = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const hex = (h: string) => [1, 3, 5].map((i) => unGamma(parseInt(h.slice(i, i + 2), 16) / 255));
+  const hsl = (h: number, s: number, l: number): number[] => {
+    const sat = s / 100; const light = l / 100; const a = sat * Math.min(light, 1 - light);
+    const k = (n: number) => (n + h / 30) % 12;
+    return [0, 8, 4].map((n) => unGamma(light - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))));
+  };
+  const oklch = (L: number, C: number, H: number): number[] => {
+    const a = C * Math.cos((H * Math.PI) / 180); const b = C * Math.sin((H * Math.PI) / 180);
+    const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+    const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+    const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+    return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s];
+  };
+  const lum = (c: number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  const ratio = (x: number[], y: number[]) => { const [hi, lo] = [lum(x), lum(y)].sort((p, q) => q - p); return (hi + 0.05) / (lo + 0.05); };
+
+  const dark = source.indexOf('\n  .dark {');
+  const lightPart = source.slice(source.indexOf(':root {', source.indexOf('LIGHT THEME')), dark);
+  const darkPart = source.slice(dark, source.indexOf('BASE STYLES'));
+  const token = (part: string, name: string) => part.match(new RegExp(`--${name}:\\s*([^;]+);`))![1].trim();
+  const triplet = (part: string, name: string) => { const [h, s, l] = token(part, name).split(/\s+/).map(parseFloat); return hsl(h, s, l); };
+  const stops = (part: string) => [...token(part, 'canvas').matchAll(/#[0-9a-f]{6}/g)].map((m) => hex(m[0]));
+  const ink = (n: number) => { const m = source.match(new RegExp(`--color-ink-${n}:\\s*oklch\\(([\\d.]+)%\\s+([\\d.]+)\\s+([\\d.]+)\\)`))!; return oklch(Number(m[1]) / 100, Number(m[2]), Number(m[3])); };
+
+  it('draws a field\'s border at 3:1 or more on the card and on the paper, light and dark', () => {
+    expect(token(lightPart, 'field')).toBe('#8a8478');
+    for (const [part, name] of [[lightPart, 'light'], [darkPart, 'dark']] as const) {
+      const field = hex(token(part, 'field'));
+      expect(ratio(field, triplet(part, 'card')), `${name}: field on card`).toBeGreaterThanOrEqual(3);
+      expect(ratio(field, triplet(part, 'background')), `${name}: field on page`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('keeps the focus border readable against the darker field border (LC146 reads beside it)', () => {
+    // Focus moves the border one step darker (light) or lighter (dark) than the field's, by at least 1.5:1.
+    expect(ratio(ink(500), hex(token(lightPart, 'field')))).toBeGreaterThanOrEqual(1.5);
+    expect(ratio(ink(400), hex(token(darkPart, 'field')))).toBeGreaterThanOrEqual(1.5);
+    expect(source).toMatch(/--focus-line:\s*var\(--color-ink-500\)/);
+    expect(source).toMatch(/--focus-line:\s*var\(--color-ink-400\)/);
+  });
+
+  it('keeps the inverted surface\'s text at 4.5:1 or more, light and dark', () => {
+    expect(ratio(hex(token(lightPart, 'inv-ink')), hex(token(lightPart, 'inv')))).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(hex(token(darkPart, 'inv-ink')), hex(token(darkPart, 'inv')))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // The wash is darker than the paper at its far corner; its darkest stop must still carry the quiet text (ink-500, 4.5:1
+  // on the paper) and, in the dark, the dark quiet text (ink-400), or a heading's line on the bare page would fall below.
+  it('keeps the quiet text at 4.5:1 on every stop of the canvas wash', () => {
+    expect(stops(lightPart)).toHaveLength(4);
+    for (const stop of stops(lightPart)) expect(ratio(ink(500), stop)).toBeGreaterThanOrEqual(4.5);
+    for (const stop of stops(darkPart)) expect(ratio(ink(400), stop)).toBeGreaterThanOrEqual(4.5);
+  });
 });

@@ -11,6 +11,9 @@ vi.mock('../../../utils/decisionFetchCache', () => ({
 
 import { searchCorteCostMassime } from '../../../services/corteCostMassimeService';
 import { CorteCostMassimeBlock } from './CorteCostMassimeBlock';
+import { ONLINE_SIGN_IN_FONTE } from '../../../services/localOnline';
+import { CaseLawFiltersContext } from '../search/caseLaw/caseLawFiltersContext';
+import { NO_FILTERS, type CaseLawFilters } from '../search/caseLaw/caseLawFilter';
 
 const service = vi.mocked(searchCorteCostMassime);
 const URN = 'https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1930-10-19;1398:1~art131bis';
@@ -63,7 +66,10 @@ describe('CorteCostMassimeBlock', () => {
     expect(screen.queryByRole('checkbox')).toBeNull();
     expect(screen.getByText('1 massima')).toBeInTheDocument();
     const row = screen.getByRole('listitem');
-    expect(within(row).getByText('Sentenza')).toBeInTheDocument();
+    // the kind and the day as in every row of case law, the Court's own page one click away
+    expect(within(row).getByText('sentenza')).toBeInTheDocument();
+    expect(within(row).getByRole('link', { name: /Corte costituzionale \(nuova scheda\)/ })).toHaveAttribute('href', REAL.pronuncia.url);
+    expect(within(row).getByRole('button', { name: /Aggiungi/ })).toBeInTheDocument();
     expect(within(row).getByText('Norma oggetto')).toBeInTheDocument();
     expect(within(row).getByText('mass. 47182')).toBeInTheDocument();
   });
@@ -79,7 +85,11 @@ describe('CorteCostMassimeBlock', () => {
     const first = Array.from({ length: 20 }, (_, i) => massima(String(1000 + i), 2020, 100 - i, `Massima ${i}.`));
     service.mockResolvedValueOnce(page(first, 21)).mockResolvedValueOnce(page([massima('9', 1990, 1, 'L’ultima.')], 21, 2));
     show();
-    await userEvent.click(await screen.findByRole('button', { name: 'Mostra altre massime (1)' }));
+    // five first; then what is loaded, with no request; then the next page
+    await userEvent.click(await screen.findByRole('button', { name: 'Mostra altre massime (16)' }));
+    expect(screen.getAllByRole('listitem')).toHaveLength(20);
+    expect(service).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole('button', { name: 'Mostra altre massime (1)' }));
     expect(await screen.findByText('L’ultima.')).toBeInTheDocument();
     expect(service).toHaveBeenLastCalledWith(URN, 2, undefined);
     expect(screen.queryByRole('button', { name: /Mostra altre massime/ })).toBeNull();
@@ -91,7 +101,8 @@ describe('CorteCostMassimeBlock', () => {
       .mockResolvedValueOnce({ esito: 'fonte_non_raggiungibile', fonte: 'corte_costituzionale' })
       .mockResolvedValueOnce(page([first[19], massima('9', 1990, 1, 'L’ultima.')], 22, 2));
     show();
-    await userEvent.click(await screen.findByRole('button', { name: 'Mostra altre massime (2)' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Mostra altre massime (17)' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Mostra altre massime (2)' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Le altre massime non sono arrivate');
     await userEvent.click(screen.getByRole('button', { name: 'Mostra altre massime (2)' }));
     expect(await screen.findByText('L’ultima.')).toBeInTheDocument();
@@ -104,8 +115,7 @@ describe('CorteCostMassimeBlock', () => {
     const both = { ...REAL, numero: '1', testo: 'Norma oggetto e parametro.', ruoli: ['norma' as const, 'parametro' as const] };
     const counts = { norma: 1, parametro: 17593 };
     service.mockResolvedValueOnce(page([asMeasure, both], 17593, 1, counts))
-      .mockResolvedValueOnce(page([both], 1, 1, counts))
-      .mockResolvedValueOnce(page([asMeasure, both], 17593, 1, counts));
+      .mockResolvedValueOnce(page([both], 1, 1, counts));
     showConstitution();
     expect(await screen.findByText('Parametro.')).toBeInTheDocument();
     expect(service).toHaveBeenLastCalledWith(COST_3, 1, 'parametro');
@@ -118,8 +128,9 @@ describe('CorteCostMassimeBlock', () => {
     expect(screen.queryByText('Parametro.')).toBeNull();
     expect(screen.getByRole('checkbox', { name: 'Solo come norma oggetto (1)' })).toBeChecked();
     await userEvent.click(screen.getByRole('checkbox'));
+    // back to the parameters: the session's first page, not asked again
     expect(await screen.findByText('Parametro.')).toBeInTheDocument();
-    expect(service).toHaveBeenLastCalledWith(COST_3, 1, 'parametro');
+    expect(service).toHaveBeenCalledTimes(2);
   });
 
   it('keeps the list and the checkbox (and its focus) on screen while the other role is asked', async () => {
@@ -156,7 +167,8 @@ describe('CorteCostMassimeBlock', () => {
     service.mockResolvedValueOnce(page(first, 21, 1, { norma: 0, parametro: 21 }))
       .mockResolvedValueOnce(page([massima('9', 1990, 1, 'L’ultima.')], 21, 2, { norma: 0, parametro: 21 }));
     showConstitution();
-    await userEvent.click(await screen.findByRole('button', { name: 'Mostra altre massime (1)' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Mostra altre massime (16)' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Mostra altre massime (1)' }));
     expect(await screen.findByText('L’ultima.')).toBeInTheDocument();
     expect(service).toHaveBeenLastCalledWith(COST_3, 2, 'parametro');
   });
@@ -186,5 +198,36 @@ describe('CorteCostMassimeBlock', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('non sono raggiungibili');
     expect(logged).toHaveBeenCalled();
     logged.mockRestore();
+  });
+
+  it('narrows the massime loaded with the section\'s years and word, and says over how many', async () => {
+    const reportYears = vi.fn();
+    const old = massima('24650', 1999, 156, 'Responsabilità della pubblica amministrazione.');
+    service.mockResolvedValue(page([REAL, old], 30));
+    const at = (filters: CaseLawFilters) => (
+      <MemoryRouter>
+        <CaseLawFiltersContext.Provider value={{ filters, reportYears }}><CorteCostMassimeBlock articleUrn={URN} /></CaseLawFiltersContext.Provider>
+      </MemoryRouter>
+    );
+    const { rerender } = render(at(NO_FILTERS));
+    expect(await screen.findByText(old.testo)).toBeInTheDocument();
+    expect(reportYears).toHaveBeenLastCalledWith('corte-cost', [{ year: 2026, n: 1 }, { year: 1999, n: 1 }]);
+    rerender(at({ ...NO_FILTERS, range: { to: 2000 } }));
+    expect(screen.getByText('30 massime · con i filtri, 1 di 2 caricate')).toBeInTheDocument();
+    expect(screen.queryByText(REAL.testo)).toBeNull();
+    rerender(at({ ...NO_FILTERS, text: 'discrezionalità' }));
+    expect(screen.getByText(REAL.testo)).toBeInTheDocument();
+    expect(screen.queryByText(old.testo)).toBeNull();
+    // the oldest first is the archive's only once every massima is loaded
+    rerender(at({ ...NO_FILTERS, order: 'asc' }));
+    expect(screen.getByText(/l’ordine inverso vale quando l’elenco è completo/)).toBeInTheDocument();
+    expect(service).toHaveBeenCalledTimes(1);
+  });
+
+  it('in the desktop app not signed in, says what it takes without a second sign-in panel', async () => {
+    service.mockResolvedValue({ esito: 'fonte_non_raggiungibile', fonte: ONLINE_SIGN_IN_FONTE });
+    show();
+    expect(await screen.findByRole('alert')).toHaveTextContent('dopo l’accesso a LexCraft online');
+    expect(screen.queryByRole('region', { name: 'Collega LexCraft online' })).toBeNull();
   });
 });

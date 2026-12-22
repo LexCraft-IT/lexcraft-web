@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { FileDown } from 'lucide-react';
 import { Button } from '../../ui/Button';
+import { BLOCK_HEADING } from '../studia/progress/tokens';
 import { saveBlob } from '../../../utils/saveBlob';
 import { attiError, attiService, type AttoSummary } from '../../../services/attiService';
 import { IstruzioniPerClaude } from './IstruzioniPerClaude';
@@ -8,7 +9,7 @@ import { PraticaFilesPanel } from './PraticaFilesPanel';
 import { attoDocx } from './attoDocx';
 import { fileNameOf } from './attiText';
 
-const HEADING = 'text-lg font-semibold text-slate-900 dark:text-slate-50';
+const HEADING = BLOCK_HEADING;
 
 /**
  * The dossier's «Atti» tab (LC53, spec §12–§14): the case's instructions for Claude, its files with their versions,
@@ -17,7 +18,7 @@ const HEADING = 'text-lg font-semibold text-slate-900 dark:text-slate-50';
  */
 export function DossierAttiPanel({ dossierId, onCount }: { dossierId: string; onCount?: (count: number) => void }) {
   return (
-    <div className="flex max-w-3xl flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <OldDrafts dossierId={dossierId} />
       <IstruzioniPerClaude dossierId={dossierId} headingClass={HEADING} />
       <PraticaFilesPanel dossierId={dossierId} headingClass={HEADING} onCount={onCount} />

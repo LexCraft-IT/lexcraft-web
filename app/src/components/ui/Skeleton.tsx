@@ -1,7 +1,7 @@
 import { forwardRef } from 'react';
 import type { HTMLAttributes } from 'react';
 import { cn } from '../../lib/utils';
-import { CARD_RADIUS, CONTROL_RADIUS } from './controlStyles';
+import { CONTROL_RADIUS } from './controlStyles';
 import { Card } from './Card';
 import { CARD_GRID_COLUMNS } from '../layout/frame';
 
@@ -18,7 +18,8 @@ export interface SkeletonProps extends HTMLAttributes<HTMLDivElement> {
  */
 export const Skeleton = forwardRef<HTMLDivElement, SkeletonProps>(
   ({ variant = 'rectangular', width, height, className, style, ...props }, ref) => {
-    const baseStyles = 'bg-slate-100 motion-safe:animate-pulse dark:bg-slate-800';
+    // Rifinitura 2 (4.6): the page's shape in grey, a slow wave across it; flat under reduced motion.
+    const baseStyles = 'vlx-bone';
 
     const variantStyles = {
       text: 'h-4 rounded',
@@ -137,26 +138,43 @@ export function DossierListSkeleton({ count = 6 }: { count?: number }) {
  * phone and rows with a rule under them (71 px) from md.
  */
 export function HistoryListSkeleton({ count = 5 }: { count?: number }) {
-  const rows = Array.from({ length: count });
+  // The Cronologia's shape (L-87): a day's serif heading, then ruled rows — one list on a phone as on a computer.
   return (
     <div aria-hidden>
-      <div className="mb-3 flex h-6 items-center bg-slate-50 md:mb-4 md:h-8 dark:bg-slate-950"><Skeleton variant="text" className="h-3 w-16" /></div>
-      <div className="space-y-2 md:hidden">
-        {rows.map((_, i) => (
-          <div key={i} data-skeleton-row className={cn('border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-800', CARD_RADIUS)}>
-            <div className="flex h-6 items-center"><Skeleton variant="text" className="w-2/5" /></div>
-            <div className="mt-1 flex h-5 items-center"><Skeleton variant="text" className="h-3 w-3/5" /></div>
-            <div className="mt-0.5 flex h-4 items-center"><Skeleton variant="text" className="h-2.5 w-1/4" /></div>
+      <div className="flex h-11 items-center py-2"><Skeleton variant="text" className="h-5 w-24" /></div>
+      <div className="border-b border-slate-200 dark:border-slate-800">
+        {Array.from({ length: count }).map((_, i) => (
+          <div key={i} data-skeleton-row className="border-t border-slate-200 py-3 max-md:py-2.5 dark:border-slate-800">
+            <div className="flex h-7 items-center"><Skeleton variant="text" className="w-48 max-w-full" /></div>
+            <div className="flex h-5 items-center"><Skeleton variant="text" className="h-3 w-64 max-w-full" /></div>
           </div>
         ))}
       </div>
-      <div className="hidden border-t border-slate-200 md:block dark:border-slate-800">
-        {rows.map((_, i) => (
-          <div key={i} data-skeleton-row className="border-b border-slate-200 px-2 py-3 dark:border-slate-800">
-            <div className="flex h-6 items-center"><Skeleton variant="text" className="w-40" /></div>
-            <div className="mt-0.5 flex h-5 items-center"><Skeleton variant="text" className="h-3 w-72 max-w-full" /></div>
-          </div>
-        ))}
+    </div>
+  );
+}
+
+/**
+ * A line of a text that is coming, as tall as the text it stands for (rifinitura 2, 4.6): set its `font-size` on a
+ * parent and the bone is 0.72 em, a line of that type without its leading.
+ */
+export function Bone({ width = '100%', className }: { width?: string; className?: string }) {
+  return <span aria-hidden className={cn('vlx-bone block h-[0.72em] rounded', className)} style={{ width }} />;
+}
+
+/**
+ * A source's page while its text arrives (rifinitura 2, «Mentre il testo arriva»): the frontispiece's title at 34 px,
+ * the line that says what is being read, the text's first lines at 20 px. `status` is said once to a screen reader.
+ */
+export function SourcePageSkeleton({ status, className }: { status: string; className?: string }) {
+  return (
+    <div role="status" aria-live="polite" className={cn('max-w-measure', className)}>
+      <div className="mb-5 mt-1.5 text-[34px]"><Bone width="58%" /></div>
+      <p className="mb-5 border-t border-ink-200 pt-2 font-sans text-[13px]/[19px] text-ink-500 dark:border-ink-800 dark:text-ink-400">{status}</p>
+      <div className="space-y-[0.78em] text-xl/[1.55]">
+        <Bone width="100%" />
+        <Bone width="97%" />
+        <Bone width="44%" />
       </div>
     </div>
   );

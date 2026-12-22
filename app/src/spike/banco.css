@@ -1,0 +1,772 @@
+/*
+ * «Lettura pulita» (ramo banco, Luca 26-11): the system of `lettura-pulita.html` laid over the app's own DOM, as the
+ * spike's variants are (`scrivania.css`): CSS only, keyed on variant B and on a search's overview on a computer; no
+ * behaviour, no text, no rule 23 touched. The rules:
+ *   · one inset inside the sheet (32 px): the act's line, the articles' bar, the commands and the text start together
+ *   · two command heights: 32 (tools) and 40 (the tabs of the search); one radius, 8
+ *   · the act is a sheet of paper on the desk (card, 12 px corners, the light elevation of LC30), not a bordered box
+ *   · the search's tabs are paper tabs on a single rule
+ */
+
+/* ── where it applies ─────────────────────────────────────────────────────────────────────────── */
+@media (min-width: 1024px) {
+
+  html[data-variante="b"] [data-testid="practice-column"][data-layout="overview"],
+  html[data-variante="b"] [data-banco-window] {
+    --banco-inset: 2rem;
+    --banco-rule: var(--color-slate-200);
+  }
+  /* From 1100 px the sheet's inset is the page's gutter (R1): the commi's printed numbers hang in it. */
+  @media (min-width: 68.75rem) {
+    html[data-variante="b"] [data-testid="practice-column"][data-layout="overview"] {
+      --banco-inset: 4rem;
+    }
+  }
+  html.dark[data-variante="b"] [data-testid="practice-column"][data-layout="overview"],
+  html.dark[data-variante="b"] [data-banco-window] {
+    --banco-rule: var(--color-slate-800);
+  }
+
+  /* ── the search's tabs ── */
+  html[data-variante="b"] [data-testid="practice-act-tabs"] {
+    margin-bottom: 0;
+    border-bottom: 0;
+  }
+  /* folder tabs (Luca 28-11): their colours, edges and joins are in `cartelle.css`; here the size and the stacking */
+  html[data-variante="b"] [data-testid="practice-act-tabs"] > div {
+    height: 2.5rem;
+    padding-right: 0.25rem;
+  }
+  html[data-variante="b"] [data-testid="practice-act-tabs"] > div:has(> button[aria-pressed="true"]) {
+    position: relative;
+    z-index: 1;
+  }
+  /* the sheet under the tabs: its top-left corner is the first tab's, square */
+  html[data-variante="b"] [data-testid="practice-act-tabs"] + [data-testid="practice-acts"] > section.practice-act,
+  html[data-variante="b"] [data-testid="practice-act-tabs"] + [data-testid="practice-acts"] > section.practice-act > .practice-act-head {
+    border-top-left-radius: 0;
+  }
+  html[data-variante="b"] [data-testid="practice-act-tabs"] > div > button[aria-pressed] {
+    min-height: 0;
+    height: 2.5rem;
+    padding-block: 0;
+    align-items: center;
+  }
+  html[data-variante="b"] [data-testid="practice-act-tabs"] > div > button:not([aria-pressed]) {
+    width: 1.75rem;
+    height: 1.75rem;
+    min-width: 0;
+    min-height: 0;
+    border-radius: 0.375rem;
+    opacity: 0.55;
+  }
+  html[data-variante="b"] [data-testid="practice-act-tabs"] > div:hover > button:not([aria-pressed]),
+  html[data-variante="b"] [data-testid="practice-act-tabs"] > div > button:not([aria-pressed]):focus-visible {
+    opacity: 1;
+  }
+
+  /* ── the sheet ── */
+  html[data-variante="b"] [data-layout="overview"] [data-testid="practice-acts"] > section.practice-act {
+    border: 0;
+    border-radius: 0.75rem;
+    padding: 0;
+    background: hsl(var(--card));
+    box-shadow: 0 0 0 1px rgb(43 42 40 / 0.07), 0 1px 2px rgb(43 42 40 / 0.04), 0 12px 32px -16px rgb(43 42 40 / 0.22);
+  }
+  html.dark[data-variante="b"] [data-layout="overview"] [data-testid="practice-acts"] > section.practice-act {
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.06), 0 12px 32px -16px rgb(0 0 0 / 0.6);
+  }
+
+  /* the act's line: the reference small, «⋯» at the right, the sheet's own ground under it when it pins */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act > .practice-act-head {
+    min-height: 3.5rem;
+    padding: 0 0.75rem 0 var(--banco-inset);
+    border-radius: 0.75rem 0.75rem 0 0;
+    background: hsl(var(--card));
+    border-bottom-color: var(--banco-rule);
+  }
+
+  /* the articles' bar: the chips «Aperti» on the left, «‹ Vai a… ›» at the right, one 56 px line */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] {
+    min-height: 3.5rem;
+    padding: 0 0.75rem 0 var(--banco-inset);
+    border-bottom: 1px solid var(--banco-rule);
+    gap: 0.5rem;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] .practice-act-index {
+    gap: 0.125rem;
+    padding: 0.125rem;
+    border-radius: 0.625rem;
+    background: var(--color-slate-100);
+  }
+  html.dark[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] .practice-act-index {
+    background: color-mix(in oklab, var(--color-slate-900) 80%, black);
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] .practice-act-index button:not([role="menuitem"]):not([role="menuitemradio"]):not([role="menuitemcheckbox"]) {
+    min-height: 0;
+    height: 1.75rem;
+    padding: 0 0.75rem;
+    border-radius: 0.5rem;
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] .practice-act-index button[aria-current="true"] {
+    background: hsl(var(--card));
+    box-shadow: 0 0 0 1px var(--banco-rule), 0 1px 2px rgb(43 42 40 / 0.06);
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] button:not([role="menuitem"]):not([role="menuitemradio"]):not([role="menuitemcheckbox"]) {
+    min-height: 0;
+    height: 2rem;
+  }
+
+  /* the article: no inset of the row's own, and no line of its own (its commands are entries of the bar's «Altre azioni») */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-practice-row] {
+    padding: 0;
+    border-radius: 0;
+  }
+  /* the article's root has no inset of its own: the bar runs from edge to edge, the page under it brings the gutter */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-article-root] {
+    padding: 0;
+  }
+  /* the text root's own 16 px a side go into the inset and into the gap before «A margine»: the words start on the
+     sheet's one edge, and the column holds the whole measure */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-annotation-margin] {
+    margin-inline: -1rem;
+  }
+
+  /* the reading toolbar: one 48 px line of 32 px tools */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-spike-toolbar] {
+    min-height: 3rem;
+    background: hsl(var(--card));
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-spike-toolbar] button:not([role="menuitem"]):not([role="menuitemradio"]):not([role="menuitemcheckbox"]) {
+    min-height: 0;
+    height: 2rem;
+    border-radius: 0.5rem;
+  }
+
+  /* what stands under the text (the case law's index, when its voice opens it): in the text's column, under a rule */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-spike-context] {
+    display: block;
+    margin-top: 0;
+    max-width: calc(var(--container-reading) + 2rem);
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-spike-context] > [data-spike-caselaw] {
+    margin-top: 2.75rem;
+    padding-top: 1.375rem;
+    border-top: 1px solid var(--color-ink-300);
+  }
+  html.dark[data-variante="b"] [data-layout="overview"] section.practice-act [data-spike-context] > [data-spike-caselaw] {
+    border-top-color: var(--color-ink-700);
+  }
+
+  /* the panel beside the text: its tabs on a 48 px line, 32 px controls */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-panel] > [data-spike-tabs] {
+    background-color: hsl(var(--card));
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-panel] button:not([role="menuitem"]):not([role="menuitemradio"]):not([role="menuitemcheckbox"]) {
+    min-height: 0;
+  }
+}
+
+/* the system's two heights everywhere in the sheet: 32 for a tool, 40 for a tab */
+@media (min-width: 1024px) {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act > .practice-act-head button[aria-label^="Azioni su"] {
+    min-height: 0;
+    min-width: 0;
+    width: 2rem;
+    height: 2rem;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act > .practice-act-head button:not([role="menuitem"]):not([role="menuitemradio"]):not([role="menuitemcheckbox"]) {
+    min-height: 0;
+  }
+  /* the panel's tabs on the reading bar's own 48 px line: the two rules under them are one line across the sheet */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-panel] > [data-spike-tabs] {
+    min-height: 3rem;
+    align-items: stretch;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-panel] [data-spike-tab] {
+    height: auto;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-panel] > button:first-child {
+    top: 0.5rem;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-panel] > button:first-child {
+    width: 2rem;
+    height: 2rem;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-spike-caselaw-block] button:not([role="menuitem"]):not([role="menuitemradio"]):not([role="menuitemcheckbox"]) {
+    height: 2rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  html.dark[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] .practice-act-index button[aria-current="true"] {
+    /* the light's treatment with the dark tokens (4-12): a lifted surface on a sunk track, a hair ring and a soft shadow */
+    background: var(--color-slate-700);
+    color: var(--color-slate-50);
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 1px 2px rgb(0 0 0 / 0.4);
+  }
+}
+
+/*
+ * Motion of «lettura pulita» (Luca 27-11, «animare i passaggi interni»), on the app's own frequency rule (LC132,
+ * `lib/motion.ts`): a change of view 180 ms, a repeated change 150 ms, the strong ease-out of index.css, transform and
+ * opacity only. The text being read never moves (a fade only). Under reduced motion only the fades remain (LC133).
+ * Not animated, on purpose: the Scrivania's banco (opened tens of times a day, LC21), ⌘K (a key), the columns' widths.
+ */
+@keyframes banco-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes banco-rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+@media (min-width: 1024px) {
+  /* another act chosen in the tabs: the sheet comes in (a change of view) */
+  html[data-variante="b"] [data-layout="overview"] [data-testid="practice-acts"] > section.practice-act {
+    animation: banco-fade 180ms var(--ease-out) backwards;
+  }
+  /* another article chosen in «Aperti»: the text fades in, in place */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-practice-row] {
+    animation: banco-fade 150ms var(--ease-out) backwards;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html[data-variante="b"] [data-layout="overview"] [data-testid="practice-acts"] > section.practice-act {
+      animation-name: banco-rise;
+    }
+  }
+}
+
+/* the reviews found from the Scrivania (an occasional answer): they come in under the field */
+[aria-labelledby="scrivania-rassegne"] ul {
+  animation: banco-fade 180ms var(--ease-out) backwards;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [aria-labelledby="scrivania-rassegne"] ul {
+    animation-name: banco-rise;
+  }
+}
+
+/* many articles open (Luca 27-11, fourteen): the chips scroll inside the room left by the reference and «Vai a… ⋯»,
+   the open one brought into view (`PracticeActBlock`); the line never pushes its controls out of the sheet */
+@media (min-width: 1024px) {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar][data-in-head] {
+    min-width: 0;
+    /* not hidden: the tray's «⋯» menu drops out of the bar's 32 px line (the chips are not drawn here) */
+    overflow: visible;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] .practice-act-index {
+    flex: 0 1 auto;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] .practice-act-index::-webkit-scrollbar {
+    display: none;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] .practice-act-index > li {
+    flex: none;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] > :last-child {
+    flex: none;
+  }
+}
+
+/* the chips' edges fade only where chips are out of view: `data-fade-start` (scrolled right), `data-fade-end` (more to the right) */
+@media (min-width: 1024px) {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] .practice-act-index[data-fade-end="true"] {
+    mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] .practice-act-index[data-fade-start="true"] {
+    mask-image: linear-gradient(to right, transparent, #000 2rem);
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar] .practice-act-index[data-fade-start="true"][data-fade-end="true"] {
+    mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
+  }
+}
+
+/*
+ * ── Colori: un criterio solo (Luca 27-11, «bianchi, grigi e pietra») ──
+ * 1. Pietra (`--background`): il fondo della pagina, nient'altro.
+ * 2. Carta (`--card`): ogni foglio, scheda, menu, finestra. Il bianco puro non c'è: nel tema chiaro `--color-white`
+ *    è la carta, così i 161 `bg-white` dell'app (e i loro /95, /80…) diventano carta senza toccarli uno a uno.
+ * 3. Grigi: solo la scala calda `ink` (gli `slate` sono già suoi): filo `ink-200`, testo quieto `ink-600`.
+ * 4. Ciò che galleggia sopra la pagina (menu, elenchi a tendina, avvisi): vetro quasi opaco, la carta al 97 % con la
+ *    sfocatura, un filo e un'ombra morbida; si legge come carta, si capisce che sta sopra.
+ */
+html[data-variante="b"]:not(.dark) {
+  --color-white: hsl(var(--card));
+}
+html[data-variante="b"] :is([role="menu"], [role="listbox"]:not([cmdk-list]), [data-notification-id] > [data-body]) {
+  background: color-mix(in srgb, hsl(var(--card)) 97%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
+  border-color: var(--color-ink-200);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 10px 28px -10px rgb(43 42 40 / 0.22), 0 2px 6px rgb(43 42 40 / 0.06);
+}
+html.dark[data-variante="b"] :is([role="menu"], [role="listbox"]:not([cmdk-list]), [data-notification-id] > [data-body]) {
+  background: color-mix(in srgb, hsl(var(--card)) 96%, transparent);
+  border-color: var(--color-ink-700);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 10px 28px -10px rgb(0 0 0 / 0.5);
+}
+/* the act's article stepper (Luca 27-11): ‹ | Art. N | › in one 36 px outline, as the tray; the number opens a field */
+@media (min-width: 1024px) {
+  html[data-variante="b"] [data-article-stepper] {
+    gap: 0;
+    padding: 1px;
+    border: 1px solid var(--color-ink-300);
+    border-radius: 8px;
+  }
+  html.dark[data-variante="b"] [data-article-stepper] {
+    border-color: var(--color-ink-700);
+  }
+  html[data-variante="b"] [data-article-stepper] > button:first-child,
+  html[data-variante="b"] [data-article-stepper] > button:last-child {
+    width: 1.75rem;
+    padding: 0;
+  }
+  html[data-variante="b"] [data-article-stepper] > :not(:first-child):not(:last-child) {
+    margin: 0 2px;
+    padding: 0 0.625rem;
+    background: linear-gradient(var(--color-ink-200), var(--color-ink-200)) left center / 1px 1.25rem no-repeat,
+      linear-gradient(var(--color-ink-200), var(--color-ink-200)) right center / 1px 1.25rem no-repeat;
+  }
+  html[data-variante="b"] [data-article-stepper] > input {
+    height: 2rem;
+    width: 5rem;
+    border: 0;
+    background: transparent;
+  }
+}
+/*
+ * The windows beside (Luca 27-11, «brutta assai»): the reading bar was wider than the window (a sideways scrollbar,
+ * «Glosse» and «⋯» cut). In a window it wraps — the version on its line, the tools under it at the right — with no
+ * «Evidenziazioni», the words (Note, Glosse) first, and the pens and «⋯» in one tray, as on the sheet.
+ */
+@media (min-width: 1024px) {
+  html[data-variante="b"] [data-testid="reading-window"] [data-spike-toolbar] {
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+  }
+  html[data-variante="b"] [data-testid="reading-window"] [data-spike-tools] {
+    margin-left: auto;
+    gap: 0.25rem;
+  }
+  html[data-variante="b"] [data-testid="reading-window"] [data-spike-tools] > :not([data-spike-pens]):not([data-spike-more]) {
+    order: -1;
+  }
+  html[data-variante="b"] [data-testid="reading-window"] [data-highlights-button] {
+    display: none;
+  }
+  html[data-variante="b"] [data-testid="reading-window"] [data-spike-pens] {
+    border-right: 0;
+    border-radius: 8px 0 0 8px;
+    margin-left: 0.25rem;
+  }
+  html[data-variante="b"] [data-testid="reading-window"] [data-spike-more] > * {
+    display: inline-flex;
+    margin-left: -0.25rem;
+    padding: 1px 1px 1px 2px;
+    border: 1px solid var(--color-ink-300);
+    border-left: 0;
+    border-radius: 0 8px 8px 0;
+    background: color-mix(in srgb, var(--color-white) 70%, transparent) ;
+    background-image: linear-gradient(var(--color-ink-200), var(--color-ink-200));
+    background-position: left center;
+    background-size: 1px 1.25rem;
+    background-repeat: no-repeat;
+  }
+  html.dark[data-variante="b"] [data-testid="reading-window"] [data-spike-more] > * {
+    border-color: var(--color-ink-700);
+    /* the light tile above is white at 70 %: in the dark it was a pale square that hid the icon */
+    background-color: color-mix(in srgb, var(--color-ink-800) 70%, transparent);
+    background-image: linear-gradient(var(--color-ink-700), var(--color-ink-700));
+  }
+  html[data-variante="b"] [data-testid="reading-window"] [data-spike-more] > * > button {
+    width: 2rem;
+    height: 2rem;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    justify-content: center;
+  }
+  html[data-variante="b"] [data-testid="reading-window"] [data-spike-more] > * > [role="menu"] {
+    top: 100%;
+  }
+}
+
+/* the practice's list over the windows (a narrow window): it floats, so it is paper in glass, not the page's stone;
+   the rows shown in a window a tone lighter (Luca 27-11) */
+html[data-variante="b"] [data-testid="reading-row-overlay"] {
+  background: color-mix(in srgb, hsl(var(--card)) 97%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
+  border-color: var(--color-ink-200);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 16px 40px -12px rgb(43 42 40 / 0.25), 0 2px 6px rgb(43 42 40 / 0.06);
+}
+html.dark[data-variante="b"] [data-testid="reading-row-overlay"] {
+  background: color-mix(in srgb, hsl(var(--card)) 96%, transparent);
+  border-color: var(--color-ink-700);
+}
+html[data-variante="b"]:not(.dark) [data-testid="practice-table"] button.bg-slate-200\/70 {
+  background: var(--color-ink-100);
+}
+html[data-variante="b"] [data-testid="reading-row-overlay"] .practice-act-head {
+  background: hsl(var(--card));
+}
+
+/*
+ * The panel's tabs open as the Glosse do (Luca 27-11, «mi piace l'effetto di Glosse»): each row rises 8 px and fades in,
+ * on the drawer's curve in 280 ms (`ISLAND_OPEN`), one after the other 30 ms apart, eight at most (`useGlossMargin`).
+ * Under reduced motion only the fade.
+ */
+@keyframes banco-row-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+html[data-variante="b"] [data-panel] > [role="tabpanel"]:not([hidden]) :is([data-spike-caselaw-body] > *, [data-spike-space] > [data-spike-notes-composer], [data-spike-notes-list] > *, [data-spike-vigenza] > *, [data-spike-vigenza] ~ *, [data-spike-cards]) {
+  animation: banco-fade 280ms var(--ease-drawer) backwards;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-variante="b"] [data-panel] > [role="tabpanel"]:not([hidden]) :is([data-spike-caselaw-body] > *, [data-spike-space] > [data-spike-notes-composer], [data-spike-notes-list] > *, [data-spike-vigenza] > *, [data-spike-vigenza] ~ *, [data-spike-cards]) {
+    animation-name: banco-row-in;
+  }
+}
+html[data-variante="b"] [data-panel] > [role="tabpanel"]:not([hidden]) :is([data-spike-caselaw-body], [data-spike-notes-list]) > :nth-child(2) { animation-delay: 30ms; }
+html[data-variante="b"] [data-panel] > [role="tabpanel"]:not([hidden]) :is([data-spike-caselaw-body], [data-spike-notes-list]) > :nth-child(3) { animation-delay: 60ms; }
+html[data-variante="b"] [data-panel] > [role="tabpanel"]:not([hidden]) :is([data-spike-caselaw-body], [data-spike-notes-list]) > :nth-child(4) { animation-delay: 90ms; }
+html[data-variante="b"] [data-panel] > [role="tabpanel"]:not([hidden]) :is([data-spike-caselaw-body], [data-spike-notes-list]) > :nth-child(5) { animation-delay: 120ms; }
+html[data-variante="b"] [data-panel] > [role="tabpanel"]:not([hidden]) :is([data-spike-caselaw-body], [data-spike-notes-list]) > :nth-child(6) { animation-delay: 150ms; }
+html[data-variante="b"] [data-panel] > [role="tabpanel"]:not([hidden]) :is([data-spike-caselaw-body], [data-spike-notes-list]) > :nth-child(7) { animation-delay: 180ms; }
+html[data-variante="b"] [data-panel] > [role="tabpanel"]:not([hidden]) :is([data-spike-caselaw-body], [data-spike-notes-list]) > :nth-child(8) { animation-delay: 210ms; }
+html[data-variante="b"] [data-panel] > [role="tabpanel"]:not([hidden]) :is([data-spike-caselaw-body], [data-spike-notes-list]) > :nth-child(n+9) { animation-delay: 240ms; }
+html[data-variante="b"] [data-panel] > [role="tabpanel"]:not([hidden]) [data-spike-notes-list] > :first-child { animation-delay: 30ms; }
+
+/*
+ * ── The panel, unslopped (Luca 28-11) ──
+ * Fewer boxes, one register: the filters only over a list, the decisions in two lines (the name with its two commands as
+ * icons, then when · what · ECLI), the sources' headings and second commands quiet. Nothing is taken away: the
+ * commands keep their names (aria-label, title), the years' chips do what the range did.
+ */
+html[data-variante="b"] [data-panel] [data-spike-caselaw]:not(:has([data-spike-caserow])) [data-spike-caselaw-filters] {
+  display: none;
+}
+/* the field and the order on one line, the range out (the years' chips choose the years) */
+html[data-variante="b"] [data-panel] [data-spike-caselaw-filters] [role="group"][aria-label="Anni"] {
+  display: none;
+}
+html[data-variante="b"] [data-panel] [data-spike-caselaw-filters] [id$="-filters"] > div > div:first-child {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+}
+html[data-variante="b"] [data-panel] [data-spike-caselaw-filters] [id$="-filters"] > div > div:first-child > div:last-child {
+  order: -1;
+  flex: 1;
+  min-width: 0;
+}
+html[data-variante="b"] [data-panel] [data-spike-caselaw-filters] [role="group"][aria-label="Anni delle decisioni"] > button {
+  border-color: transparent;
+  background: var(--color-ink-100);
+}
+html.dark[data-variante="b"] [data-panel] [data-spike-caselaw-filters] [role="group"][aria-label="Anni delle decisioni"] > button {
+  background: var(--color-ink-800);
+}
+html[data-variante="b"] [data-panel] [data-spike-caselaw-filters] [role="group"][aria-label="Anni delle decisioni"] > button[aria-pressed="true"] {
+  background: var(--color-ink-800);
+  color: var(--color-ink-50);
+}
+/* a source's heading: a label, its note and its second commands quiet */
+html[data-variante="b"] [data-panel] [data-spike-caselaw-block] h4 {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-slate-700);
+}
+html.dark[data-variante="b"] [data-panel] [data-spike-caselaw-block] h4 {
+  color: var(--color-slate-300);
+}
+html[data-variante="b"] [data-panel] [data-spike-caselaw-block] section > div > p {
+  font-size: 0.75rem;
+  color: var(--color-slate-500);
+}
+/* not a choice's segment (`aria-pressed`): with its ground taken away the pressed one's white words were not read (F8) */
+html[data-variante="b"] [data-panel] [data-spike-caselaw-block] section button:not([aria-label^="Aggiungi"]):not([role^="menuitem"]):not([aria-pressed]) {
+  height: auto;
+  min-height: 0;
+  padding: 0.125rem 0;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--color-slate-300);
+  text-underline-offset: 3px;
+}
+/* a decision: the name, then its two commands as icons on the same line */
+html[data-variante="b"] [data-panel] [data-spike-caserow] > div:first-child {
+  flex-wrap: wrap;
+  align-items: center;
+}
+html[data-variante="b"] [data-panel] [data-spike-caserow] > div:first-child > :first-child:not([data-spike-casemeta]) {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-right: 0;
+  /* the name is a button in the tab, which the icons' rule below would centre: on the left edge, as its date (F24) */
+  justify-content: flex-start;
+  text-align: left;
+}
+html[data-variante="b"] [data-panel] [data-spike-caserow] > div:first-child > :is(a[data-spike-caselink], button) {
+  width: 1.75rem;
+  height: 1.75rem;
+  min-height: 0;
+  padding: 0;
+  justify-content: center;
+  font-size: 0;
+  color: var(--color-slate-500);
+}
+html[data-variante="b"] [data-panel] [data-spike-caserow] > div:first-child > :is(a[data-spike-caselink], button):hover {
+  color: var(--color-slate-900);
+}
+html[data-variante="b"] [data-panel] [data-spike-caserow] > div:first-child > :is(a[data-spike-caselink], button) svg {
+  width: 14px;
+  height: 14px;
+}
+/* when · what · ECLI: the date first, the identifier last */
+html[data-variante="b"] [data-panel] [data-spike-casemeta] > time {
+  order: -2;
+  padding-left: 0;
+  border-left: 0;
+}
+html[data-variante="b"] [data-panel] [data-spike-casemeta] > :not(time) {
+  padding-left: 0.5rem;
+  border-left: 1px solid var(--color-slate-300);
+}
+html[data-variante="b"] [data-panel] [data-spike-casemeta] > :first-child:not(time) {
+  order: 1;
+}
+
+/* The panel's tabs: one line under the chosen tab that slides to the next (Luca 28-11), on the strong ease-out; the tabs
+   draw no line of their own. Under reduced motion it moves at once. */
+html[data-variante="b"] [data-spike-tabs] {
+  position: relative;
+}
+html[data-variante="b"] [data-spike-tab][aria-selected="true"] {
+  border-bottom-color: transparent;
+}
+html[data-variante="b"] [data-spike-tab-line] {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  /* 1 px wide, stretched to the tab's width by the same transform that moves it: place and length travel together
+     (as two properties, the line shrank to the new tab's width at once, then slid). */
+  width: 1px;
+  transform-origin: 0 50%;
+  height: 2px;
+  background: var(--color-slate-900);
+  pointer-events: none;
+}
+html.dark[data-variante="b"] [data-spike-tab-line] {
+  background: var(--color-white);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-variante="b"] [data-spike-tab-line][data-moved] {
+    transition: transform 220ms var(--ease-out);
+  }
+}
+
+/* The stepper's number opens the structure (Luca 28-11): its chevron turns as the structure drops open (`Expand`). */
+html[data-variante="b"] [data-article-stepper] [data-index-chevron] {
+  transition: transform 180ms var(--ease-out);
+}
+html[data-variante="b"] [data-article-stepper] [aria-expanded="true"] [data-index-chevron] {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-variante="b"] [data-article-stepper] [data-index-chevron] {
+    transition: none;
+  }
+}
+
+/*
+ * The reading bar (R5, G-812): one 48 px line across the sheet. On the left where you are — the act's stepper, the
+ * open articles —, on the right six tools: «Evidenzia», «Nota» and «Glossa» with their word from 1100 px of window,
+ * the dossier, «Altre azioni» and the margin's switch. The bar's version and tools are drawn in the act's head
+ * (`actHeadSlots`), so the bar's own line is not drawn; in a window beside the tools are icons (their names say them).
+ */
+@media (min-width: 1024px) {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act:has([data-head-tools]) [data-spike-toolbar="article"] {
+    display: none;
+  }
+  html[data-variante="b"] [data-head-status]:empty {
+    display: none;
+  }
+  html[data-variante="b"] [data-head-status] {
+    font-size: 0.8125rem;
+  }
+  /* the line: its rule runs from edge to edge of the sheet, its first control stands on the text's edge less its own padding */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-banco-bar][data-in-head] {
+    min-height: 3rem;
+    padding: 0 1rem 0 calc(var(--banco-inset) - 0.625rem);
+    gap: 0.5rem;
+    border-bottom: 1px solid var(--banco-rule);
+    border-radius: 0.75rem 0.75rem 0 0;
+    background: color-mix(in oklab, hsl(var(--card)) 92%, transparent);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+  /* a window's line is the window's header: its own inset */
+  html[data-variante="b"] [data-banco-window] section.practice-act [data-banco-bar][data-in-head] {
+    padding: 0 0.5rem 0 0.75rem;
+    border-radius: 0;
+  }
+  html[data-variante="b"] [data-head-tools] > [data-spike-tools] {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin: 0;
+  }
+  /* the pens are tools among the others here: no tray around them, no rule between them (`scrivania.css` draws both
+     for a bar outside the head) */
+  html[data-variante="b"] [data-head-tools] [data-spike-tools] [data-spike-pens] {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  html[data-variante="b"] [data-head-tools] [data-spike-tools] [data-spike-pens] > [role="group"] + * {
+    margin-left: 0;
+    padding-left: 0;
+    border-left: 0;
+  }
+  /* a tool: 32 px, its icon and, where the bar has room for words, its word */
+  html[data-variante="b"] [data-head-tools] [data-spike-tools] button:not([role^="menuitem"]) {
+    height: 2rem;
+    min-height: 0;
+    min-width: 2rem;
+    padding: 0 0.625rem;
+    gap: 0.375rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    opacity: 1;
+  }
+  html[data-variante="b"] [data-head-tools] [data-spike-tools] button:not([role^="menuitem"]):disabled {
+    opacity: 0.5;
+  }
+  /* the highlighter's arrow belongs to its word: close to it, a narrow target of its own (24 px, WCAG 2.5.8) */
+  html[data-variante="b"] [data-head-tools] [data-spike-pens] [role="group"] > button + div button,
+  html[data-variante="b"] [data-head-tools] [data-spike-pens] [role="group"] [aria-haspopup="menu"] {
+    min-width: 1.5rem;
+    padding: 0 0.25rem;
+    margin-left: -0.25rem;
+  }
+  /* «⋯»'s wrapper is no box (the windows' own rule below draws one for a bar outside the head) */
+  html[data-variante="b"] [data-head-tools] [data-spike-tools] [data-spike-more] > * {
+    display: inline-flex;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  html[data-variante="b"] [data-head-tools] [data-spike-more] > * > [role="menu"] {
+    top: 100%;
+  }
+  html[data-variante="b"] [data-banco-window] [data-head-tools] [data-tool-word] {
+    display: none;
+  }
+}
+
+/*
+ * The page (R1, R4; G-808, G-811): under the bar, the text's column and «A margine». The sheet's inset is the page's
+ * gutter: 32 px, and 64 px from 1100 px of window, where a printed comma number («1.», «2-bis.») hangs in it, outside
+ * the text's left edge — the text keeps one edge. The number is the text's own marker, moved: no character is added,
+ * dropped or changed (rule 23). Only in an article whose numbers all fit the gutter: one with a longer number
+ * («1-quater.», marked `data-marker-long` by the renderer) keeps them all in the text, as a narrower page does — a
+ * number hung past the sheet's edge would be cut, and some hung and some not would read as two kinds of comma.
+ */
+@media (min-width: 1024px) {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-reading-page] {
+    padding: 1.25rem var(--banco-inset) 1.5rem;
+  }
+  html[data-variante="b"] [data-panel] [data-spike-cards] {
+    margin-top: 0;
+    border-top: 0;
+  }
+  /* «Nessuna scheda su questo articolo» and «+ Nuova scheda»: two lines on the words' edge, not one broken at the dot (F28) */
+  html[data-variante="b"] [data-panel] [data-spike-cards] > [data-cards-sep] {
+    display: none;
+  }
+  html[data-variante="b"] [data-panel] [data-spike-cards] > [data-cards-new] {
+    flex-basis: 100%;
+    padding-left: calc(14px + 0.5rem);
+  }
+  /* the title is the rubrica (Luca 28-11): the number is the stepper's, so «Articolo N» is never drawn over the text, with a
+     rubrica or without (the Costituzione has none: its «Art. 1» used to stand twice, 4-12). Hidden, not removed: it still
+     counts in the offsets. */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act .vlx-art .vlx-heading {
+    display: none;
+  }
+}
+@media (min-width: 68.75rem) {
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-reading-page] {
+    padding: 1.875rem 1.75rem 2.75rem var(--banco-inset);
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-reading-page] .vlx-art:not(:has([data-marker-long])) {
+    --vlx-hang: 0em;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-reading-page] .vlx-art:not(:has([data-marker-long])) .vlx-comma.vlx-has-marker {
+    position: relative;
+  }
+  /* level with the comma's first line (the text's 1.5 of leading, in the number's own smaller size) */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-reading-page] .vlx-art:not(:has([data-marker-long])) .vlx-comma.vlx-has-marker .vlx-marker {
+    position: absolute;
+    right: 100%;
+    top: 0;
+    min-width: 0;
+    margin-right: 0.7em;
+    font-size: 0.82em;
+    line-height: calc(1.5em / 0.82);
+  }
+  /* R2 (G-809): a comma the act prints no number for, its ordinal from the core (`data-comma`, set by the renderer only
+     when every comma's start was found): drawn in the same place and the same type as a printed one, by `content` —
+     not a character of the text (rule 23), not selected, not copied. */
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-reading-page] .vlx-art:not(:has([data-marker-long])) .vlx-comma[data-comma]:not(.vlx-has-marker) {
+    position: relative;
+  }
+  html[data-variante="b"] [data-layout="overview"] section.practice-act [data-reading-page] .vlx-art:not(:has([data-marker-long])) .vlx-comma[data-comma]:not(.vlx-has-marker)::before {
+    content: attr(data-comma) ".";
+    position: absolute;
+    right: 100%;
+    top: 0;
+    margin-right: 0.7em;
+    font-size: 0.82em;
+    line-height: calc(1.5em / 0.82);
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--color-slate-500);
+    user-select: none;
+  }
+}
+
+/* The shared panel is a size container, so the tabs' narrow steps (scrivania.css, `spike-panel`) can match it. */
+html[data-variante="b"] [data-reading-row-panel-host] [data-panel] {
+  container: spike-panel / inline-size;
+}
+
+/*
+ * The windows beside share one panel at the right (`ReadingRow`, `windowPanel`). From lg the full-screen toggle sits in the
+ * top bar, not over the row, so the panel's tabs need no room on the right (they must fit on one row). The window the
+ * panel follows has a slightly darker outline.
+ */
+@media (min-width: 1024px) {
+  html[data-variante="b"] [data-testid="reading-window"][data-active] {
+    border-color: var(--color-slate-400);
+  }
+  html.dark[data-variante="b"] [data-testid="reading-window"][data-active] {
+    border-color: var(--color-slate-500);
+  }
+}
+
+/* A bound row's text still coming, or failed: the variant takes the padding off the row's region (the text brings its
+   own), so the status brings the row's own, under the heading's chevron, not on the card's edge. */
+html[data-variante="b"] [data-practice-row] [data-row-text-status] {
+  padding-inline: 2.5rem 1rem;
+}

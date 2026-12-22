@@ -6,7 +6,7 @@ import { CARD_GRID_COLUMNS } from '../../layout/frame';
 import type { Scheda } from '../../../types/studia';
 import { StateChip } from './StateChip';
 import { FOCUS_RING, INK_BORDER, MUTED_TEXT, subjectHue } from './progress/tokens';
-import { MATERIA_LABEL, TIPO_LABEL, anchorCitation, nextReviewLabel } from './studiaLabels';
+import { FORMATO_LABEL, MATERIA_LABEL, TIPO_LABEL, anchorCitation, formatOf, nextReviewLabel, questionPreview, veroLabel } from './studiaLabels';
 import type { SubjectGroup } from './useMyCards';
 
 export interface CardGroupsProps {
@@ -34,29 +34,34 @@ const count = (n: number) => (n === 1 ? '1 scheda' : `${n} schede`);
 function CardTile({ card, selected }: { card: Scheda; selected: boolean }) {
   const citation = anchorCitation(card);
   const nextReview = nextReviewLabel(card.prossimoRipasso);
+  const format = formatOf(card);
+  // «Vero o falso: Vero» / «Completamento»; question and answer, the common case, says nothing more.
+  const formatLine = format === 'DOMANDA_RISPOSTA' ? null : (veroLabel(card) ? `${FORMATO_LABEL[format]}: ${veroLabel(card)}` : FORMATO_LABEL[format]);
+  const kind = [TIPO_LABEL[card.tipo], formatLine, citation].filter(Boolean).join(' · ');
   return (
     <li className="min-w-0">
       <Link
         to={`/learn/schede/${encodeURIComponent(card.id)}`}
         aria-current={selected ? 'true' : undefined}
         className={cn(
-          'flex h-full min-h-[44px] flex-col gap-2 rounded-[8px] border p-3.5 transition-colors',
+          'flex h-full min-h-[44px] flex-col gap-2 rounded-lg border p-3.5 transition-colors',
           FOCUS_RING,
           selected
             ? cn('border-2 bg-primary-50 dark:bg-primary-900/30', INK_BORDER)
             : 'border-slate-200 bg-card hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800/60',
         )}
       >
-        <span className="line-clamp-3 break-words font-serif text-base leading-snug text-slate-900 dark:text-slate-50">{card.domanda}</span>
+        <span className="line-clamp-3 break-words font-serif text-base leading-snug text-slate-900 dark:text-slate-50">{questionPreview(card)}</span>
         {/* Slate 600 on the selected card's tint: 500 falls under AA there. */}
         <span className={cn('mt-auto grid gap-1.5 text-xs', selected ? 'text-slate-600 dark:text-slate-300' : MUTED_TEXT)}>
-          <span className="min-w-0 break-words">{citation ? `${TIPO_LABEL[card.tipo]} · ${citation}` : TIPO_LABEL[card.tipo]}</span>
+          <span className="min-w-0 break-words">{kind}</span>
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="inline-flex items-center gap-1.5">
               <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: subjectHue(card.materia) }} />
               {MATERIA_LABEL[card.materia]}
             </span>
             <StateChip stato={card.stato} />
+            {card.nascosta && <span className="font-medium text-amber-800 dark:text-amber-300">Nascosta dai moderatori</span>}
             <ClaudeMark createdBy={card.origine} compact />
             {nextReview && <span>{nextReview}</span>}
           </span>

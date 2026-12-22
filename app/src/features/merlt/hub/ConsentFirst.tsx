@@ -22,7 +22,7 @@ export function ConsentFirst({ onChoose }: { onChoose: () => void }) {
       data-testid="hub-consent-first"
       className="rounded-xl border border-primary-200 bg-primary-50/60 p-5 md:p-6 dark:border-primary-900/60 dark:bg-primary-950/30"
     >
-      <h2 id={headingId} className="flex items-center gap-2 font-serif text-xl font-medium tracking-tight text-slate-900 dark:text-slate-50">
+      <h2 id={headingId} className="flex items-center gap-2 font-sans text-xl font-medium tracking-tight text-slate-900 dark:text-slate-50">
         <ShieldCheck size={20} aria-hidden className="shrink-0 text-primary-600 dark:text-primary-400" />
         Attiva MERL-T
       </h2>

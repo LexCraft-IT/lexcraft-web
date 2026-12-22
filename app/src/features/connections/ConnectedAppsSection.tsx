@@ -2,11 +2,15 @@ import { useEffect, useState, useRef } from 'react';
 import { Unplug } from 'lucide-react';
 import { WireConfirm } from '../../components/ui/wireConfirm/WireConfirm';
 import { getErrorMessage } from '../../utils/errors';
+import { ONLINE_SECTION_NOTES, isOnlineSection } from '../../services/api';
+import { OnlineSectionNote } from '../../components/ui/OnlineSectionNote';
 import { connectionsService, type ConnectedApp } from './connectionsService';
 
 type ListState =
   | { status: 'loading' }
   | { status: 'ready'; apps: ConnectedApp[] }
+  // The desktop app (local mode): connections live online only, and the section says so quietly.
+  | { status: 'online' }
   | { status: 'error'; message: string };
 
 const formatDate = (iso: string) =>
@@ -40,7 +44,9 @@ export function ConnectedAppsSection() {
       .listConnectedApps()
       .then((apps) => !cancelled && setState({ status: 'ready', apps }))
       .catch((error: unknown) => {
-        if (!cancelled) setState({ status: 'error', message: getErrorMessage(error) ?? 'Impossibile caricare le applicazioni collegate.' });
+        if (cancelled) return;
+        if (isOnlineSection(error)) setState({ status: 'online' });
+        else setState({ status: 'error', message: getErrorMessage(error) ?? 'Impossibile caricare le applicazioni collegate.' });
       });
     return () => {
       cancelled = true;
@@ -110,6 +116,7 @@ export function ConnectedAppsSection() {
       <h3 className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-300">Applicazioni collegate</h3>
       <div ref={listRef} tabIndex={-1} className="space-y-3 rounded-xl border border-slate-200 p-3 focus:outline-none dark:border-slate-700">
         {state.status === 'loading' && <p className="text-xs text-slate-500">Caricamento…</p>}
+        {state.status === 'online' && <OnlineSectionNote text={ONLINE_SECTION_NOTES.connectApp} className="text-xs" />}
         {state.status === 'error' && <p className="text-xs text-red-600">{state.message}</p>}
         {state.status === 'ready' && state.apps.length === 0 && (
           <p className="text-xs text-slate-500">Nessuna applicazione collegata al tuo account.</p>
@@ -120,20 +127,30 @@ export function ConnectedAppsSection() {
               <li key={app.id} className="flex items-start justify-between gap-3 rounded-lg bg-slate-50 p-2 dark:bg-slate-800">
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-slate-800 dark:text-slate-100 break-words">{appName(app)}</p>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">{app.kind === 'desktop' ? 'App LexCraft sul computer' : 'App AI collegata'}</p>
+                  {/* An application known by the address of its document (CIMD): who publishes it. */}
+                  {app.idHost && (
+                    <p className="text-xs text-slate-500 break-all">
+                      Documento pubblicato da <span className="font-mono">{app.idHost}</span>
+                    </p>
+                  )}
                   <p className="text-xs text-slate-500">Collegata il {formatDate(app.createdAt)}</p>
                   <p className="text-xs text-slate-500">
                     {app.lastUsedAt ? `Ultimo uso: ${formatDate(app.lastUsedAt)}` : 'Mai usata'}
                   </p>
-                  <label className="mt-1 flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
-                    <input
-                      type="checkbox"
-                      role="switch"
-                      checked={app.canDelete}
-                      disabled={switching === app.id}
-                      onChange={() => void toggleDelete(app)}
-                    />
-                    Può eliminare pratiche, voci e schede
-                  </label>
+                  {/* The desktop app reads the sources and nothing else (G-659): it is never given deletion. */}
+                  {app.kind !== 'desktop' && (
+                    <label className="mt-1 flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                      <input
+                        type="checkbox"
+                        role="switch"
+                        checked={app.canDelete}
+                        disabled={switching === app.id}
+                        onChange={() => void toggleDelete(app)}
+                      />
+                      Può eliminare dossier di studio, voci e schede
+                    </label>
+                  )}
                 </div>
                 <button
                   type="button"

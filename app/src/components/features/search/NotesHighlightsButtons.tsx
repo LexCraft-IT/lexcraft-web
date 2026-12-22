@@ -58,6 +58,7 @@ export function NotesHighlightsButtons({
                 </Button>
                 <Button
                     ref={highlightsButtonRef}
+                    data-highlights-button=""
                     type="button"
                     variant="quiet"
                     onClick={onToggleHighlights}

@@ -1,5 +1,6 @@
 /** POST /search_corte_cost_massime through legalFetch (G-281). */
 import { legalFetch } from './legalFetch';
+import { ONLINE_SIGN_IN_FONTE, isOnlineSignInResponse } from './localOnline';
 import type { CorteCostMassimeAnswer, CorteCostRuolo } from '../types/decisions';
 
 /** The four answers the route writes: a new one fails to compile here. */
@@ -33,6 +34,8 @@ export async function searchCorteCostMassime(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(ruolo ? { urn, pagina, ruolo } : { urn, pagina }),
   });
+  // The desktop app, not yet signed in to LexCraft online (G-659): told apart from a source that does not answer.
+  if (await isOnlineSignInResponse(response)) return { esito: 'fonte_non_raggiungibile', fonte: ONLINE_SIGN_IN_FONTE };
   if (response.status === 429) return { esito: 'fonte_non_raggiungibile', fonte: 'quota' };
   let body: unknown = null;
   try {

@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
-import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { cn } from '../../../lib/utils';
+import { articleIdLabel } from '../../../utils/articleParts';
 import { normalizeArticleId } from '../../../utils/treeUtils';
 
 interface ArticleNavigationProps {
@@ -17,6 +18,15 @@ interface ArticleNavigationProps {
   /** Callback when navigating to an unloaded article (triggers fetch) */
   onLoadArticle?: (id: string) => void;
   className?: string;
+  /** A5: «Vai a…» in place of «Art. N» where the article's number is already shown (the chips «Aperti»). */
+  jumpLabel?: string;
+  /** «Lettura pulita» (Luca 27-11): the arrows and the number in one outlined box, so it reads as the act's article stepper. */
+  framed?: boolean;
+  /**
+   * Luca 28-11: the number opens the act's structure (its filter takes a number too), one command to go through and to
+   * explore the act; the open articles are marked there. Without it the number opens a field.
+   */
+  index?: { open: boolean; id: string; onToggle: () => void };
 }
 
 /**
@@ -30,7 +40,10 @@ export function ArticleNavigation({
   loadingArticleId,
   onNavigate,
   onLoadArticle,
-  className
+  className,
+  jumpLabel,
+  framed = false,
+  index,
 }: ArticleNavigationProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [inputValue, setInputValue] = useState('');
@@ -62,6 +75,8 @@ export function ArticleNavigation({
   // Create normalized set for comparison (handles "3 bis" vs "3-bis")
   const loadedSetNormalized = new Set(loadedArticleIds.map(normalizeArticleId));
   const isLoaded = (id: string) => loadedSetNormalized.has(normalizeArticleId(id));
+
+  const activeLabel = activeArticleId ? articleIdLabel(activeArticleId) : null;
 
   // Find current index using normalized comparison
   const normalizedActiveId = activeArticleId ? normalizeArticleId(activeArticleId) : null;
@@ -104,12 +119,12 @@ export function ArticleNavigation({
   const isNextLoading = nextId && loadingArticleId && normalizeArticleId(nextId) === normalizeArticleId(loadingArticleId);
   // The arrows name the article they lead to; one not yet on the table says it is loaded (LC68: no dot).
   const arrowLabel = (id: string | null, loading: unknown, willLoad: unknown, none: string) =>
-    loading ? 'Caricamento…' : !id ? none : willLoad ? `Carica Art. ${id}` : `Art. ${id}`;
+    loading ? 'Caricamento…' : !id ? none : willLoad ? `Carica Art. ${articleIdLabel(id)}` : `Art. ${articleIdLabel(id)}`;
   const prevLabel = arrowLabel(prevId, isPrevLoading, prevWillLoad, 'Nessun articolo precedente');
   const nextLabel = arrowLabel(nextId, isNextLoading, nextWillLoad, 'Nessun articolo successivo');
 
   const startEditing = () => {
-    setInputValue(activeArticleId || '');
+    setInputValue(activeLabel ?? '');
     closed.current = false;
     setIsEditing(true);
   };
@@ -124,7 +139,8 @@ export function ArticleNavigation({
 
     // Find the article in navigation list (normalized comparison)
     const normalizedInput = normalizeArticleId(trimmed);
-    const matchingId = navigationIds.find(id => normalizeArticleId(id) === normalizedInput);
+    // A part is written as it is shown: «1 (commi 701-800)».
+    const matchingId = navigationIds.find(id => normalizeArticleId(id) === normalizedInput || articleIdLabel(id) === trimmed);
 
     if (matchingId) {
       // Found in list - navigate or load
@@ -153,7 +169,7 @@ export function ArticleNavigation({
   };
 
   return (
-    <div className={cn("flex items-center gap-1", className)}>
+    <div data-article-stepper={framed ? '' : undefined} className={cn("flex items-center gap-1", className)}>
       <button
         type="button"
         onClick={handlePrev}
@@ -185,18 +201,26 @@ export function ArticleNavigation({
           aria-label="Numero dell'articolo"
           enterKeyHint="go"
           // 16 px on a phone: under it Safari on iPhone zooms the page when the field is touched (LC70).
-          className="h-11 w-20 rounded-md border border-slate-300 bg-white px-2 text-center text-base font-medium tabular-nums text-slate-900 focus:border-primary-500 focus:outline-none md:h-7 md:text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+          className="h-11 w-20 rounded-md border border-slate-300 bg-card px-2 text-center text-base font-medium tabular-nums text-slate-900 focus:border-primary-500 focus:outline-none md:h-7 md:text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-50"
           placeholder="Art."
         />
       ) : (
         <button
           ref={buttonRef}
           type="button"
-          onClick={startEditing}
-          aria-label={activeArticleId ? `Art. ${activeArticleId}, scrivi un altro numero` : 'Scrivi il numero di un articolo'}
-          className="vlx-hover-tile flex min-h-[44px] items-center whitespace-nowrap rounded-md px-2 text-sm font-medium tabular-nums text-slate-900 md:min-h-0 md:py-0.5 dark:text-white focus-visible:outline-none "
+          // With the structure, a double click is the way to a typed number: the first click opened the structure, the
+          // second does nothing, the double click closes it and puts the field in its place.
+          onClick={(e) => (index ? (e.detail > 1 ? undefined : index.onToggle()) : startEditing())}
+          onDoubleClick={index ? () => { if (index.open) index.onToggle(); startEditing(); } : undefined}
+          aria-expanded={index ? index.open : undefined}
+          aria-controls={index?.id}
+          aria-label={index
+            ? `Art. ${activeLabel ?? '…'}: ${index.open ? 'chiudi' : 'apri'} la struttura dell'atto`
+            : activeArticleId ? `Art. ${activeLabel}, scrivi un altro numero` : 'Scrivi il numero di un articolo'}
+          className="vlx-hover-tile flex min-h-[44px] items-center gap-1 whitespace-nowrap rounded-md px-2 text-sm font-medium tabular-nums text-slate-900 md:min-h-0 md:py-0.5 dark:text-slate-50 focus-visible:outline-none "
         >
-          Art. {activeArticleId ?? '…'}
+          {jumpLabel ?? `Art. ${activeLabel ?? '…'}`}
+          {index && <ChevronDown aria-hidden size={14} data-index-chevron="" className="text-slate-500" />}
         </button>
       )}
 

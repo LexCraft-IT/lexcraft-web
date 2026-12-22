@@ -27,7 +27,7 @@ export interface ExpandProps extends Omit<HTMLAttributes<HTMLDivElement>, 'child
   /** Open, its height follows its content (default). Off where the content changes at a key (⌘K's band, LC129): it changes at once. */
   followContent?: boolean;
   /** Its two ways' times: a repeated action's by default (`REPEAT_OPEN`, `REPEAT_CLOSE`); ⌘K's band its island's. Given, they are the fades' under reduced motion too (LC133). */
-  timing?: { open: KeyframeAnimationOptions; close: KeyframeAnimationOptions };
+  timing?: { open: KeyframeAnimationOptions; close: KeyframeAnimationOptions; still?: { open: KeyframeAnimationOptions; close: KeyframeAnimationOptions } };
   /** How it is brought into view as it opens, at its natural height: by default only if it would leave the view (`nearest`). A selection's space keeps the selected words in view (LC142). */
   reveal?: (space: HTMLElement) => void;
   children: ReactNode;
@@ -57,13 +57,17 @@ export function Expand({ id, open, onClose, initialFocusRef, keepMounted = false
   // The height's own animation among them, for the content's later growth to take over.
   const heightAnim = useRef<Animation | null>(null);
   const openerRef = useRef<HTMLElement | null>(null);
-  const first = useRef(true);
+  // The `open` the last run of the effect below saw: null before the first. An opening is a change from closed to open,
+  // never a run that finds what the last one found (F10, collaudo T166: StrictMode runs the effect twice at mount, and
+  // a space drawn open — the case law's rows — took the second run for an opening, took the focus and scrolled the
+  // panel and the page into view of each row).
+  const lastOpen = useRef<boolean | null>(null);
 
   useLayoutEffect(() => {
     const outer = outerRef.current;
     const inner = innerRef.current;
-    const initial = first.current;
-    first.current = false;
+    const initial = lastOpen.current === null || lastOpen.current === open;
+    lastOpen.current = open;
 
     // Drawn already open (a page that opens on its last article, LC86), it takes no focus: the focus follows an opening.
     if (open && !initial) {
@@ -108,7 +112,8 @@ export function Expand({ id, open, onClose, initialFocusRef, keepMounted = false
     // opening keeps the island's time: a shorter fade there showed a row's late content settling (46 px in Fonti).
     // With motion, the frequency rule's times (LC132); times given by the owner (⌘K's) hold for the fade too (LC133).
     const reduced = prefersReducedMotion();
-    const timing = reduced && !given ? (open ? ISLAND_OPEN : REDUCED_FADE) : open ? ways.open : ways.close;
+    const calm = reduced && given?.still ? given.still : ways;
+    const timing = reduced && !given ? (open ? ISLAND_OPEN : REDUCED_FADE) : open ? calm.open : calm.close;
     const fill: FillMode = open ? 'none' : 'forwards';
     const fade = inner.animate([{ opacity: fromOpacity }, { opacity: open ? 1 : 0 }], { ...timing, fill });
     const anims = [fade];

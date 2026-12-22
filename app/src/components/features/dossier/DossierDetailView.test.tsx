@@ -81,6 +81,7 @@ import { dossierService } from '../../../services/dossierService';
 import { registerUndoToastListener, type UndoToast } from '../../../hooks/useUndoableAction';
 import { DossierDetailView } from './DossierDetailView';
 import type { Dossier } from '../../../types';
+import { workStore } from '../work/workStore';
 
 const L247 = 'l. 31 dicembre 2012, n. 247';
 const L49 = 'l. 21 aprile 2023, n. 49';
@@ -117,6 +118,8 @@ function renderView(start: Dossier = dossier) {
 beforeEach(() => {
   vi.clearAllMocks();
   appStore.setState({ lastSyncError: null });
+  // The web: Work answered 404 once (its own tests: `DossierDetailView.work.test.tsx`), nothing of it is asked here.
+  workStore.setState({ gate: { state: 'absent' } });
   toast = null;
   unregister = registerUndoToastListener((t) => { toast = t; });
 });
@@ -155,13 +158,16 @@ describe('DossierDetailView — the page by act', () => {
     renderView();
     // LC60: the pratica is read in its «Lettura», never opened again in the Ricerca.
     expect(screen.queryByRole('button', { name: 'Apri tutto in Ricerca' })).toBeNull();
-    for (const name of ['Aggiungi', 'Esporta', 'Altre azioni']) {
+    for (const name of ['Aggiungi', 'Esporta']) {
       expect(screen.getByRole('button', { name })).toHaveAttribute('aria-haspopup', 'menu');
+    }
+    // Few commands, no «⋯»: four icon buttons, each with its name (the `title` of the house's tooltip comes on hover).
+    expect(screen.queryByRole('button', { name: 'Altre azioni' })).toBeNull();
+    for (const name of ['Modifica', 'Confronta versioni', 'Preferiti', 'Sposta nel cestino']) {
+      expect(screen.getByRole('button', { name })).not.toHaveAttribute('aria-haspopup');
     }
     // LC86: the selection comes back on the one «Fonti» with PR 2.
     expect(screen.queryByText('Seleziona tutti')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
-    expect(screen.queryByRole('menuitem', { name: 'Seleziona elementi' })).toBeNull();
   });
 
   it('lists what each menu does', () => {
@@ -174,7 +180,6 @@ describe('DossierDetailView — the page by act', () => {
     };
     expect(items('Aggiungi')).toEqual(['Articoli da una norma', 'Nota', 'Cerca un articolo']);
     expect(items('Esporta')).toEqual(['PDF', 'Copia link di condivisione', 'JSON', 'Salva snapshot']);
-    expect(items('Altre azioni')).toEqual(['Modifica', 'Confronta versioni', 'Aggiungi ai preferiti', 'Elimina la pratica']);
   });
 
   it('removes a note in one call, and the page trash is read again after the move and after «Annulla»', async () => {
@@ -199,7 +204,7 @@ describe('DossierDetailView — notes about an article', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Aggiungi' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Nota' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Testo della nota' }), { target: { value: 'Nuova nota' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi alla pratica' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi al dossier' }));
     await waitFor(() => expect(dossierService.addNote).toHaveBeenCalledWith('d1', { text: 'Nuova nota' }));
     await waitFor(() => expect(appStore.getState().dossiers[0].items.some((i) => i.id === 'srv-note')).toBe(true));
   });
@@ -302,7 +307,7 @@ describe('DossierDetailView — «Esporta → PDF»', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     open(dossier);
     fireEvent.click(screen.getByRole('button', { name: /Scarica PDF/ }));
-    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Impossibile creare il PDF della pratica', 'error'));
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Impossibile creare il PDF del dossier', 'error'));
     expect(screen.getByRole('region', { name: 'Esporta in PDF' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Scarica PDF/ })).toBeEnabled();
     error.mockRestore();
@@ -330,7 +335,7 @@ describe('DossierDetailView — an import from the act\'s index (K1a)', () => {
   it('more than a hundred ask no question, and write nothing until the notification is gone', async () => {
     const addToDossier = await importing(150);
     expect(screen.queryByRole('alertdialog')).toBeNull();
-    await waitFor(() => expect(toast?.message).toBe('150 articoli verranno importati nella pratica'));
+    await waitFor(() => expect(toast?.message).toBe('150 articoli verranno importati nel dossier'));
     expect(addToDossier).not.toHaveBeenCalled();
     await act(async () => { toast?.onDismiss(); });
     await waitFor(() => expect(addToDossier).toHaveBeenCalledTimes(150));
@@ -349,7 +354,7 @@ describe('DossierDetailView — an import from the act\'s index (K1a)', () => {
     appStore.setState({ dossiers: [] });
     await act(async () => { toast?.onDismiss(); });
     expect(addToDossier).not.toHaveBeenCalled();
-    expect(appStore.getState().lastSyncError?.message).toBe('Nessun articolo importato: la pratica «Ricorso Rossi» non c’è più.');
+    expect(appStore.getState().lastSyncError?.message).toBe('Nessun articolo importato: il dossier «Ricorso Rossi» non c’è più.');
   });
 
   it('asks before leaving the page while an import waits, and no more once it is written', async () => {
@@ -368,7 +373,7 @@ describe('DossierDetailView — an import from the act\'s index (K1a)', () => {
 
 // A dossier's page in the planner's shape (S7c).
 describe('DossierDetailView — in the frame, in the planner\'s shape (S7c)', () => {
-  it('titles the page with the dossier\'s name in the reader\'s serif, no icon, its section\'s phrase over it', () => {
+  it('titles the page with the dossier\'s name in Inter (L-90), no icon, its section\'s phrase over it', () => {
     renderView({ ...dossier, kind: 'studio', description: 'Ricorso in appello' });
     const title = screen.getByRole('heading', { level: 1, name: dossier.title });
     expect(title).toHaveClass('font-serif');
@@ -383,11 +388,11 @@ describe('DossierDetailView — in the frame, in the planner\'s shape (S7c)', ()
     renderView();
     const open = screen.getByRole('button', { name: 'Aggiungi' });
     const row = open.closest('.flex-wrap') as HTMLElement;
-    for (const name of ['Aggiungi', 'Esporta', 'Altre azioni']) expect(row).toContainElement(screen.getByRole('button', { name }));
+    for (const name of ['Aggiungi', 'Esporta', 'Modifica', 'Confronta versioni', 'Preferiti', 'Sposta nel cestino']) expect(row).toContainElement(screen.getByRole('button', { name }));
     // Under the title, not beside it: a long name would be squeezed.
     expect(screen.getByRole('heading', { level: 1 }).closest('header')).not.toContainElement(open);
-    expect(open).toHaveClass('min-h-11', 'min-w-11', 'rounded-md');
-    expect(screen.getByRole('button', { name: 'Altre azioni' })).toHaveClass('min-h-11', 'min-w-11');
+    expect(open).toHaveClass('min-h-11', 'min-w-11', 'rounded-full');
+    for (const name of ['Modifica', 'Confronta versioni', 'Preferiti', 'Sposta nel cestino']) expect(screen.getByRole('button', { name })).toHaveClass('min-h-11', 'min-w-11');
     for (const button of within(row).getAllByRole('button')) expect(button).toHaveClass('min-h-11');
   });
 
@@ -405,7 +410,7 @@ describe('DossierDetailView — in the frame, in the planner\'s shape (S7c)', ()
     expect(row).toHaveClass('flex-wrap');
     const buttons = ['Aggiungi', 'Esporta', 'Pubblica nel Forum'].map((name) => screen.getByRole('button', { name }));
     for (const button of buttons) expect(button).toHaveClass('whitespace-nowrap');
-    expect(row.lastElementChild).toContainElement(screen.getByRole('button', { name: 'Altre azioni' }));
+    expect(row.lastElementChild).toContainElement(screen.getByRole('button', { name: 'Sposta nel cestino' }));
   });
 
   it('keeps the Forum\'s label on one line once the dossier is published (D3b)', () => {
@@ -431,8 +436,8 @@ describe('DossierDetailView — in the frame, in the planner\'s shape (S7c)', ()
     // `IconButton size="lg"`: 44 px square at every width.
     expect(within(notes).getByRole('button', { name: 'Rimuovi nota' })).toHaveClass('min-h-11', 'min-w-11');
     expect(within(notes).getByRole('button', { name: 'Rimuovi nota' }).className).not.toMatch(/md:min-[hw]-/);
-    // A box that holds: `Card`, 8 px.
-    expect(notes).toHaveClass('rounded-[8px]');
+    // A box that holds: `Card`, 18 px.
+    expect(notes).toHaveClass('rounded-lg');
   });
 });
 
@@ -441,7 +446,7 @@ describe('DossierDetailView — one «Fonti» for the sources and the reading (L
 
   it('offers four views in order: Fonti, Atti, Compiti, Cronologia; the narrow padding keeps them whole on a phone', () => {
     renderView();
-    const tabs = within(screen.getByRole('tablist', { name: 'Viste della pratica' })).getAllByRole('tab');
+    const tabs = within(screen.getByRole('tablist', { name: 'Viste del dossier' })).getAllByRole('tab');
     expect(tabs.map((t) => t.textContent?.replace(/\d+/g, '').trim())).toEqual(['Fonti', 'Atti', 'Compiti', 'Cronologia']);
     for (const tab of tabs) expect(tab).toHaveClass('px-2.5', 'sm:px-4');
   });
@@ -469,7 +474,7 @@ describe('DossierDetailView — one «Fonti» for the sources and the reading (L
 
   it('lets the tabs scroll away in «Fonti», where the act\'s head sticks (#529), and keeps them at the top in the others', () => {
     renderView();
-    const bar = () => screen.getByRole('tablist', { name: 'Viste della pratica' }).closest('div.-mx-2');
+    const bar = () => screen.getByRole('tablist', { name: 'Viste del dossier' }).closest('div.-mx-2');
     expect(bar()).not.toHaveClass('sticky');
     fireEvent.click(screen.getByRole('tab', { name: 'Compiti' }));
     expect(bar()).toHaveClass('sticky');
@@ -485,7 +490,7 @@ describe('DossierDetailView — one «Fonti» for the sources and the reading (L
 
   it.each([
     ['Aggiungi', 'Articoli da una norma', 'Importa articoli da norma'],
-    ['Aggiungi', 'Nota', 'Aggiungi una nota alla pratica'],
+    ['Aggiungi', 'Nota', 'Aggiungi una nota al dossier'],
     ['Esporta', 'PDF', 'Esporta in PDF'],
   ])('opens «%s → %s» under the header, in the page, and Esc gives the focus back to its menu (LC125)', (menu, item, name) => {
     renderView();
@@ -501,7 +506,7 @@ describe('DossierDetailView — one «Fonti» for the sources and the reading (L
     const region = screen.getByRole('region', { name });
     expect(region).toHaveFocus();
     expect(trigger.compareDocumentPosition(region) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(region.compareDocumentPosition(screen.getByRole('tablist', { name: 'Viste della pratica' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(region.compareDocumentPosition(screen.getByRole('tablist', { name: 'Viste del dossier' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.keyDown(region, { key: 'Escape' });
     expect(screen.queryByRole('region', { name })).toBeNull();
     expect(trigger).toHaveFocus();
@@ -516,39 +521,56 @@ describe('DossierDetailView — one «Fonti» for the sources and the reading (L
     const region = screen.getByRole('region', { name: 'Pubblica nel Forum' });
     expect(region).toHaveFocus();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
-    expect(region.compareDocumentPosition(screen.getByRole('tablist', { name: 'Viste della pratica' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(region.compareDocumentPosition(screen.getByRole('tablist', { name: 'Viste del dossier' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.keyDown(region, { key: 'Escape' });
     expect(screen.queryByRole('region', { name: 'Pubblica nel Forum' })).toBeNull();
     expect(command).toHaveFocus();
   });
 
-  it('opens «Modifica» under the header, in the page, and Esc gives the focus back to its menu (LC107)', () => {
+  it('opens «Modifica» under the header, in the page, and Esc gives the focus back to its button (LC107)', () => {
     renderView();
-    const more = screen.getByRole('button', { name: 'Altre azioni' });
+    const more = screen.getByRole('button', { name: 'Modifica' });
+    // A click gives the button the focus, as a browser does (`fireEvent` alone does not).
+    more.focus();
     fireEvent.click(more);
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Modifica' }));
-    const region = screen.getByRole('region', { name: 'Modifica pratica' });
+    const region = screen.getByRole('region', { name: 'Modifica dossier' });
     expect(region).toHaveFocus();
     expect(screen.queryByRole('dialog')).toBeNull();
     // Under the header's actions, before the dossier's views.
     expect(more.compareDocumentPosition(region) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(region.compareDocumentPosition(screen.getByRole('tablist', { name: 'Viste della pratica' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(region.compareDocumentPosition(screen.getByRole('tablist', { name: 'Viste del dossier' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByRole('textbox', { name: 'Titolo' })).toHaveValue(dossier.title);
     fireEvent.keyDown(region, { key: 'Escape' });
-    expect(screen.queryByRole('region', { name: 'Modifica pratica' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Modifica dossier' })).toBeNull();
     expect(more).toHaveFocus();
+  });
+
+  it('plays the tabs\' entrance when the view changes, the way the choice moved, and not on the first drawing', () => {
+    renderView();
+    const panel = (name: string) => screen.getByRole('tab', { name }).ownerDocument.querySelector('[role="tabpanel"]')!.children;
+    expect(document.querySelector('.animate-in')).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: /^Compiti/ }));
+    // «Compiti» is to the right of «Fonti»: the content comes in from the left, in the shared timing.
+    const shown = document.querySelector('.animate-in') as HTMLElement;
+    expect(shown).not.toBeNull();
+    expect(shown).toHaveClass('fade-in', 'slide-in-from-left-3');
+    expect(shown).not.toHaveAttribute('hidden');
+    expect(shown.style.animationDuration).not.toBe('');
+    expect(panel('Compiti').length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('tab', { name: /^Fonti/ }));
+    expect(document.querySelector('.animate-in')).toHaveClass('slide-in-from-right-3');
+    expect(document.querySelectorAll('.animate-in')).toHaveLength(1);
   });
 
   it('an empty dossier says so, with its two ways to fill it', () => {
     renderView({ ...dossier, items: [] });
-    expect(screen.getByText('Pratica vuota')).toBeInTheDocument();
+    expect(screen.getByText('Dossier vuoto')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Cerca articoli' })).toBeInTheDocument();
     expect(screen.queryByTestId('lettura')).toBeNull();
   });
 
   it('opens nothing in the Ricerca (LC60)', () => {
     renderView();
-    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
     expect(screen.queryByRole('menuitem', { name: 'Apri anche in Ricerca' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Apri tutto in Ricerca' })).toBeNull();
   });
@@ -587,7 +609,7 @@ describe('DossierDetailView — «Cronologia» (LC137)', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     // One command per fact, the row itself, named by the fact; no repeated link under each.
     expect(screen.queryByRole('button', { name: 'Apri nella pratica' })).toBeNull();
-    expect(screen.getByRole('button', { name: '12 marzo 2025, Nota: Notifica della diffida — apri nella pratica' })).toHaveClass('min-h-11', 'w-[calc(100%+1rem)]');
+    expect(screen.getByRole('button', { name: '12 marzo 2025, Nota: Notifica della diffida — apri nel dossier' })).toHaveClass('min-h-11', 'w-[calc(100%+1rem)]');
     // The toggle says the order a press gives.
     fireEvent.click(screen.getByRole('button', { name: 'Dal più recente' }));
     expect(screen.getAllByRole('list', { name: /^\d{4} / }).map((r) => r.getAttribute('aria-labelledby'))).toEqual(['chronology-2025', 'chronology-2024', 'chronology-2023']);
@@ -597,13 +619,13 @@ describe('DossierDetailView — «Cronologia» (LC137)', () => {
 
   it('opens a note in «Fonti», clearing the filter, the focus on its row', () => {
     renderView(dated);
-    fireEvent.change(screen.getByLabelText('Filtra le fonti della pratica'), { target: { value: 'decorrenza' } });
+    fireEvent.change(screen.getByLabelText('Filtra le fonti del dossier'), { target: { value: 'decorrenza' } });
     fireEvent.click(screen.getByRole('tab', { name: 'Cronologia' }));
     fireEvent.click(screen.getByRole('button', { name: /^12 marzo 2025, Nota/ }));
     expect(screen.getByRole('tab', { name: /^Fonti/ })).toHaveAttribute('aria-selected', 'true');
     const note = document.querySelector('[data-dossier-entry="n2"]')!;
     expect(note).toBeVisible();
-    expect(screen.getByLabelText('Filtra le fonti della pratica')).toHaveValue('');
+    expect(screen.getByLabelText('Filtra le fonti del dossier')).toHaveValue('');
     expect(document.activeElement).toBe(note);
     // No ring on the row (LC146): the shared outline rule draws the keyboard's focus.
     expect(note.className).not.toMatch(/ring-/);

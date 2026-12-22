@@ -156,11 +156,11 @@ describe('TreeViewPanel — rubriche', () => {
     expect(
       screen.getByRole('button', { name: 'Art. 2043 Risarcimento per fatto illecito' }),
     ).toBeInTheDocument();
-    // Truncated to one line on screen, so the full text has to survive as a
-    // tooltip.
+    // A short rubric is read whole on its line: no tooltip repeating it (Luca 28-11); a long one, which the line may
+    // cut, keeps its whole text as a tooltip (`title` past 70 characters).
     expect(
       screen.getByRole('button', { name: 'Art. 2043 Risarcimento per fatto illecito' }),
-    ).toHaveAttribute('title', 'Risarcimento per fatto illecito');
+    ).not.toHaveAttribute('title');
   });
 
   it('renders the bare number for an article the export has no rubrica for', () => {
@@ -468,7 +468,6 @@ describe('TreeViewPanel — index rows, the details that regress silently', () =
     // lawyer is re-reading, whose truncated rubrica they most need in full.
     expect(row).not.toBeDisabled();
     expect(row).toHaveAttribute('aria-disabled', 'true');
-    expect(row).toHaveAttribute('title', 'Risarcimento per fatto illecito');
   });
 
   it('does not re-select an article that is already loaded', () => {
@@ -816,8 +815,10 @@ describe('TreeViewPanel — the consultant’s notes on #557', () => {
     render(panel({ activeArticle: '2' }));
     const open = screen.getByRole('button', { name: 'Art. 2' });
     const other = screen.getByRole('button', { name: 'Art. 1' });
-    expect(open.className).toContain('shadow-[inset_2px_0_0_currentColor]');
-    expect(other.className).not.toContain('shadow-[inset_2px_0_0_currentColor]');
+    // A firmer ground, no rule on its edge (Luca 28-11).
+    expect(open.className).toContain('bg-slate-200/70');
+    expect(open.className).not.toContain('shadow-[inset');
+    expect(other.className).not.toContain('bg-slate-200/70');
   });
 
   it('writes a row that is not an article as it is', () => {
@@ -834,3 +835,17 @@ describe('TreeViewPanel — the consultant’s notes on #557', () => {
   });
 });
 
+
+describe('TreeViewPanel — the open articles stand out (Luca 28-11)', () => {
+  beforeEach(() => setViewport(true));
+
+  it('the open ones, the one read too, have a bold number; the others do not', () => {
+    render(
+      <TreeViewPanel isOpen quiet onClose={vi.fn()} treeData={['1', '2', '3']} urn="urn:test" title="Struttura" loadedArticles={['1', '3']} activeArticle="3" />,
+    );
+    const number = (n: string) => screen.getByText(`Art. ${n}`);
+    expect(number('1')).toHaveClass('font-bold');
+    expect(number('3')).toHaveClass('font-bold');
+    expect(number('2')).not.toHaveClass('font-bold');
+  });
+});

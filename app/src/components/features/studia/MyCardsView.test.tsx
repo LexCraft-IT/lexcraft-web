@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 
 vi.mock('../../../services/studiaService', () => ({
-  studiaService: { list: vi.fn(), get: vi.fn(), trash: vi.fn(), create: vi.fn(), update: vi.fn(), propose: vi.fn(), withdraw: vi.fn() },
+  studiaService: { list: vi.fn(), get: vi.fn(), trash: vi.fn(), create: vi.fn(), update: vi.fn(), propose: vi.fn(), withdraw: vi.fn(), text: vi.fn() },
 }));
 
 vi.mock('../../../services/healthService', () => ({ cardSourcesAnswer: vi.fn() }));
@@ -119,7 +119,7 @@ describe('«Le mie schede», the list', () => {
     renderView();
     expect(await screen.findByText('Non hai ancora schede.')).toBeInTheDocument();
     // What a card is (Q1).
-    expect(screen.getByText(/Una scheda è una domanda e la sua risposta, fondate su un articolo, ad esempio «art\. 1455 c\.c\.»/)).toBeInTheDocument();
+    expect(screen.getByText(/Una scheda è una domanda e la sua risposta, fondate di solito su un articolo, ad esempio «art\. 1455 c\.c\.»/)).toBeInTheDocument();
     // On one line: the citation's spaces are non-breaking (the matcher's normalizer reads them as spaces).
     expect(screen.getByText(/Una scheda è/).textContent).toContain('«art.\u00a01455\u00a0c.c.»');
     // The heading's «+ Nuova scheda», and the empty list's solid «Scrivi la prima scheda», the same form.
@@ -132,6 +132,19 @@ describe('«Le mie schede», the list', () => {
     // In the page (LC112, L-73): no window over the list.
     expect(await screen.findByRole('region', { name: 'Nuova scheda' })).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('opens the new card\'s form once when reached with ?nuova=1 («Scrivi una scheda» of the community\'s page), and cleans the address', async () => {
+    renderView('/learn/schede?nuova=1');
+    expect(await screen.findByRole('region', { name: 'Nuova scheda' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByTestId('where')[0]).toHaveTextContent(/^\/learn\/schede$/));
+  });
+
+  it('cleans ?nuova=1 and opens nothing when the sources do not answer', async () => {
+    sources.mockResolvedValue(false);
+    renderView('/learn/schede?nuova=1');
+    await waitFor(() => expect(screen.getAllByTestId('where')[0]).toHaveTextContent(/^\/learn\/schede$/));
+    expect(screen.queryByRole('region', { name: 'Nuova scheda' })).toBeNull();
   });
 
   it('points to an article, and promises no button, when the sources do not answer', async () => {
@@ -179,6 +192,24 @@ describe('«Le mie schede», the list', () => {
     expect(tile).toHaveTextContent('Prossimo ripasso: 4 marzo 2099');
     // No column held empty for a card not chosen.
     expect(screen.queryByText(/Scegli una scheda/)).toBeNull();
+  });
+
+  it('says a tile\'s format, «Vero» or «Falso», hides a fill-in-the-blank card\'s words and marks a hidden card', async () => {
+    list.mockResolvedValue(page([
+      card('t1', { formato: 'VERO_FALSO', vero: true, domanda: 'Affermazione t1.' }),
+      card('f1', { formato: 'COMPLETAMENTO', domanda: 'La [[mora]] e la [[diffida]] scritta.', risposta: 'La mora e la diffida scritta.' }),
+      card('h1', { nascosta: { il: '2026-12-19T10:00:00Z', motivo: 'spam' } }),
+      card('q1'),
+    ]));
+    renderView();
+    const vero = await screen.findByRole('link', { name: /Affermazione t1\./ });
+    expect(vero).toHaveTextContent('Vero o falso: Vero');
+    const gaps = screen.getByRole('link', { name: /La … e la … scritta\./ });
+    expect(gaps).toHaveTextContent('Completamento');
+    expect(gaps).not.toHaveTextContent('mora');
+    expect(screen.getByRole('link', { name: /Domanda h1\?/ })).toHaveTextContent('Nascosta dai moderatori');
+    // The common format says nothing more than it did.
+    expect(screen.getByRole('link', { name: /Domanda q1\?/ })).not.toHaveTextContent('Domanda e risposta');
   });
 
   it('puts the list in one column beside the card once one is open (G8)', async () => {
@@ -251,6 +282,25 @@ describe('«Le mie schede», the list', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Non riesco a leggere le schede. Riprova.');
     await userEvent.setup().click(screen.getByRole('button', { name: 'Riprova' }));
     expect(await screen.findAllByRole('link')).toHaveLength(5);
+  });
+
+  it('in the desktop app (an online section) says so quietly in place of the list: no error, no filters, no «Nuova scheda» (G-677)', async () => {
+    list.mockRejectedValue({ status: 503, message: 'Sezione online: …', data: { code: 'online_section' } });
+    renderView();
+    expect(await screen.findByText('Learn si usa sul web di LexCraft.')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Learn si usa sul web di LexCraft.');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Non riesco a leggere le schede/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Riprova' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '+ Nuova scheda' })).not.toBeInTheDocument();
+    expect(list).toHaveBeenCalledTimes(1);
+  });
+
+  it('a failure that is not an online section (a 500) still says «Non riesco a leggere le schede»', async () => {
+    list.mockRejectedValueOnce({ status: 500, message: 'boom', data: { detail: 'boom' } });
+    renderView();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Non riesco a leggere le schede. Riprova.');
+    expect(screen.queryByText('Learn si usa sul web di LexCraft.')).not.toBeInTheDocument();
   });
 });
 
@@ -767,7 +817,7 @@ describe('«Le mie schede», proposing and withdrawing', () => {
     const user = userEvent.setup();
     list.mockResolvedValue(page([draft]));
     renderView('/learn/schede/d1');
-    propose.mockResolvedValueOnce({ richiedeTesto: notice });
+    vi.mocked(studiaService.text).mockResolvedValueOnce({ ...notice, accettata: false });
     await user.click(await screen.findByRole('button', { name: 'Proponi alla comunità' }));
     await screen.findByRole('dialog', { name: 'Titolo inventato' });
 
@@ -776,10 +826,11 @@ describe('«Le mie schede», proposing and withdrawing', () => {
     get.mockResolvedValue({ ...proposed, approvazioni: 0, rilievi: [] });
     list.mockClear();
     await user.click(screen.getByRole('checkbox', { name: 'Conferma inventata' }));
+    await user.click(screen.getByRole('checkbox', { name: 'La scheda non contiene dati personali di clienti o di terzi' }));
     await user.click(screen.getByRole('button', { name: 'Azione inventata' }));
 
     expect(await screen.findByText('Scheda proposta alla comunità')).toBeInTheDocument();
-    expect(propose).toHaveBeenLastCalledWith('d1', 't1');
+    expect(propose).toHaveBeenLastCalledWith('d1', true, 't1');
     expect(invalidateArticleCards).toHaveBeenCalled();
     await waitFor(() => expect(list).toHaveBeenCalled());
     // The detail now follows the proposed card: Ritira, no more Modifica.

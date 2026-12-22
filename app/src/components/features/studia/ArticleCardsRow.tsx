@@ -28,7 +28,7 @@ export interface ArticleCardsRowProps {
 const PAST_REASON = 'Le schede si ancorano al testo vigente';
 // 44 px at every width, the look of the reader's other quiet entries: words, no box.
 const ACTION =
-  'inline-flex min-h-[44px] items-center rounded px-1 underline-offset-4 transition-colors hover:underline focus:outline-none ';
+  'inline-flex min-h-[44px] items-center rounded-sm px-1 underline-offset-4 transition-colors hover:underline focus:outline-none ';
 
 /**
  * Under the article, outside its text: «Schede su questo articolo (3) · + Nuova scheda». The count
@@ -77,7 +77,7 @@ export function ArticleCardsRow({ norma, articleText, structure, historical, ref
   );
 
   return (
-    <div role="group" aria-label="Schede di studio" className="mt-4 flex flex-wrap items-center gap-x-1 border-t border-slate-100 pt-1 text-sm text-slate-600 dark:border-slate-800 dark:text-slate-300">
+    <div role="group" aria-label="Schede di studio" data-spike-cards="" className="mt-4 flex flex-wrap items-center gap-x-1 border-t border-slate-100 pt-1 text-sm text-slate-600 dark:border-slate-800 dark:text-slate-300">
       <Layers size={14} aria-hidden className="mr-1 shrink-0 text-slate-500 dark:text-slate-400" />
       {status === 'ready' && (
         <>
@@ -89,24 +89,30 @@ export function ArticleCardsRow({ norma, articleText, structure, historical, ref
               onClick={() => setPeekOpen((open) => !open)}
               aria-haspopup="dialog"
               aria-expanded={peekOpen}
+              aria-label={`Schede su questo articolo (${count})`}
               className={cn(ACTION, 'text-slate-700 hover:text-slate-900 dark:text-slate-200 dark:hover:text-white')}
             >
-              Schede su questo articolo ({count})
+              {/* On a phone the long words and «+ Nuova scheda» do not fit on one line (390 px). */}
+              <span className="md:hidden">Schede ({count})</span>
+              <span className="max-md:hidden">Schede su questo articolo ({count})</span>
             </button>
           ) : (
             <span>Nessuna scheda su questo articolo</span>
           )}
-          <span aria-hidden="true"> · </span>
+          <span data-cards-sep="" aria-hidden="true"> · </span>
         </>
       )}
-      {canCreate ? (
-        newCard
-      ) : (
-        <>
-          <Tooltip content={PAST_REASON}>{newCard}</Tooltip>
-          <span id={reasonId} className="sr-only">{PAST_REASON}</span>
-        </>
-      )}
+      {/* In the panel's «Schede» the command goes on a line of its own, under the words (collaudo F28, `banco.css`). */}
+      <span data-cards-new="">
+        {canCreate ? (
+          newCard
+        ) : (
+          <>
+            <Tooltip content={PAST_REASON}>{newCard}</Tooltip>
+            <span id={reasonId} className="sr-only">{PAST_REASON}</span>
+          </>
+        )}
+      </span>
 
       <ArticleCardsPeek isOpen={peekOpen && count > 0} anchorEl={countButton} cards={cards} articleLabel={citeNorm(norma)} onClose={() => setPeekOpen(false)} />
       <CardFormDialog

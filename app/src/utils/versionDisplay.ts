@@ -1,4 +1,6 @@
 import type { ArticleData, ArticleUpcoming, ArticleValidity, NormaVisitata, SearchParams, ValidityState } from '../types';
+import { partOf } from './articleParts';
+import type { LooseDecisionRef } from './decisionLinks';
 import { addDaysToIsoDate, formatDateForCitation, formatDateForDisplay, parseItalianDate, todayInRome, withPreposition } from './dateUtils';
 
 /**
@@ -104,13 +106,19 @@ export interface VersionChip {
   /** `upcoming`: the text in force today, which a later text will repeal or change (G-355). */
   tone: ValidityState | 'upcoming';
   label: string;
-  /** The same words with the day in figures («In vigore dal 19/4/1942»), for a phone's status line (LC70). */
-  short?: string;
   title: string;
 }
 
 export type BannerAction = 'go_current' | 'copy_citation' | 'copy_link' | 'open_next_day' | 'pick_date';
-export type BannerKind = 'historical' | 'not_yet' | 'unreliable' | 'current_in_window' | 'upcoming';
+/** `struck_down` / `struck_in_part`: what the Corte costituzionale declared (F2, `utils/sourceStatus.ts`). */
+export type BannerKind = 'historical' | 'not_yet' | 'unreliable' | 'current_in_window' | 'upcoming' | 'struck_down' | 'struck_in_part'
+  | 'related_rulings';
+
+/** A decision a banner names: the words it is written with in `body`, and what it opens. */
+export interface BannerRuling {
+  text: string;
+  to: LooseDecisionRef;
+}
 
 export interface VersionBanner {
   kind: BannerKind;
@@ -118,6 +126,11 @@ export interface VersionBanner {
   body: string;
   note?: string;
   actions: BannerAction[];
+  /**
+   * The decisions `body` names that can be opened, each by the words `body` already writes for it, in the
+   * order they appear there: the banner draws those words as links and adds none (T202).
+   */
+  rulings?: BannerRuling[];
   /** The ISO day `open_next_day` opens: the first day the article existed. */
   nextDay?: string;
 }
@@ -160,12 +173,6 @@ export interface VersionDisplay {
   updateNotesOpen: boolean;
 }
 
-/** «In vigore dal 19/4/1942»: the day in figures, no leading zeros; undefined when the day is not an ISO one. */
-function shortFrom(isoDate: string | null | undefined): string | undefined {
-  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate ?? '');
-  return day ? `In vigore ${withPreposition('dal', `${Number(day[3])}/${Number(day[2])}/${day[1]}`)}` : undefined;
-}
-
 function chipFor(validity: ArticleValidity, requestedDay?: string): VersionChip {
   // The days in full, as a lawyer writes them (R3): «dal 1° gennaio 2005», «dall'8 agosto».
   const from = validity.valid_from ? withPreposition('dal', formatDateForCitation(validity.valid_from)) : '';
@@ -174,7 +181,7 @@ function chipFor(validity: ArticleValidity, requestedDay?: string): VersionChip 
   const title = `${SOURCE_NOTE}${version}`;
   switch (validity.state) {
     case 'current':
-      return { tone: 'current', label: from ? `In vigore ${from}` : 'In vigore', short: shortFrom(validity.valid_from), title };
+      return { tone: 'current', label: from ? `In vigore ${from}` : 'In vigore', title };
     case 'historical':
       return {
         tone: 'historical',
@@ -368,6 +375,7 @@ export function buildTextAtDateParams(norma: NormaVisitata, choice: TextAtDateCh
     version: choice.kind === 'original' ? 'originale' : 'vigente',
     ...(choice.kind === 'date' ? { version_date: choice.date } : {}),
     ...(norma.allegato ? { annex: norma.allegato } : {}),
+    ...(partOf(norma.parte) ? { parte: partOf(norma.parte) } : {}),
   };
 }
 
@@ -383,4 +391,26 @@ export function historicalItemLabel(request: VersionRequest | null | undefined):
   const date = textOf(request?.data_versione);
   if (date) return `Testo al ${formatDateForDisplay(date)}`;
   return asksForOriginal(request?.versione) ? 'Testo originale' : null;
+}
+
+/** A banner's body cut where its rulings are named: text, and the words of a ruling with what it opens. */
+export type BannerPiece = { text: string; ruling?: BannerRuling };
+
+/**
+ * `body` in pieces whose texts, joined, are `body` itself: each ruling takes the first place it is written after
+ * the one before it, and a ruling whose words are not there stays out (its name stays text).
+ */
+export function bannerPieces(body: string, rulings: BannerRuling[] | undefined): BannerPiece[] {
+  const pieces: BannerPiece[] = [];
+  let at = 0;
+  for (const ruling of rulings ?? []) {
+    if (!ruling.text) continue;
+    const found = body.indexOf(ruling.text, at);
+    if (found < 0) continue;
+    if (found > at) pieces.push({ text: body.slice(at, found) });
+    pieces.push({ text: ruling.text, ruling });
+    at = found + ruling.text.length;
+  }
+  if (at < body.length || pieces.length === 0) pieces.push({ text: body.slice(at) });
+  return pieces;
 }

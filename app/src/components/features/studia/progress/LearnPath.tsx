@@ -266,7 +266,7 @@ export function LearnPath({ percorso, materie, onRetry, onOpenCommunity }: Learn
         />
       ))}
       {without.length > 0 && (
-        <div className={cn('rounded-[8px] border border-dashed border-slate-300 px-5 py-4 dark:border-slate-700')}>
+        <div className={cn('rounded-lg border border-dashed border-slate-300 px-5 py-4 dark:border-slate-700')}>
           <p className="text-sm text-slate-700 dark:text-slate-300">
             {units.length === 0 ? 'Il percorso nasce dalle tue schede. ' : ''}
             <span className="font-medium">{without.map((materia) => MATERIA_LABEL[materia]).join(', ')}</span>

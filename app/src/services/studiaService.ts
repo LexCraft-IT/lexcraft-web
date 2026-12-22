@@ -50,7 +50,11 @@ export const studiaService = {
     return response.data;
   },
 
-  /** One card as a call of one: its own outcome, `created` with the id or `refused` with the anchors that failed. */
+  /**
+   * One card as a call of one: its own outcome, `created` with the id or `refused` with the anchors that failed, or with
+   * `detail` naming the decision that failed («Sentenza «…»: …», T209). The input carries `formato`, `vero` and `sentenze`
+   * only when they are not the defaults.
+   */
   async create(input: SchedaInput): Promise<EsitoCreazione> {
     const response = await apiClient.post('/lingo/cards', { cards: [input] });
     return response.data.results[0];
@@ -81,13 +85,14 @@ export const studiaService = {
   },
 
   /**
-   * Proposes a draft to the community. A 409 that carries `richiedeTesto` is not a failure: the
-   * server wants the current notice accepted first, and sends it. Pass the accepted version's id to
-   * propose under it. 404, and a 409 without a notice (no longer a draft), reject as they come.
+   * Proposes a draft to the community. The server wants `senzaDatiPersonali: true` on every proposal (the author's tick:
+   * «La scheda non contiene dati personali di clienti o di terzi»; 400 without it). A 409 that carries `richiedeTesto`
+   * is not a failure: the server wants the current notice accepted first, and sends it. Pass the accepted version's id
+   * to propose under it. 404, and a 409 without a notice (no longer a draft), reject as they come.
    */
-  async propose(id: string, accettoTestoId?: string): Promise<EsitoProposta> {
+  async propose(id: string, senzaDatiPersonali: true, accettoTestoId?: string): Promise<EsitoProposta> {
     try {
-      const response = await apiClient.post(`/lingo/cards/${encodeURIComponent(id)}/proponi`, accettoTestoId ? { accettoTestoId } : {});
+      const response = await apiClient.post(`/lingo/cards/${encodeURIComponent(id)}/proponi`, accettoTestoId ? { senzaDatiPersonali, accettoTestoId } : { senzaDatiPersonali });
       return response.data;
     } catch (error) {
       const rejection = error as ApiRejection;
@@ -155,7 +160,11 @@ export const studiaService = {
     return response.data;
   },
 
-  /** Records a grade; `registrata: false` means the card was already graded today. */
+  /**
+   * Records a grade; `registrata: false` means the card was already graded today. A true/false or fill-in-the-blank card
+   * sends `risposta` (`{ vero }`, `{ lacune }`); the server checks it, grades a wrong one 1 whatever was sent and answers
+   * 400 to a «Di nuovo» on a right one (`esito` in the answer says which it judged).
+   */
   async review(input: RevisioneInput): Promise<EsitoRevisione> {
     const response = await apiClient.post('/lingo/srs/revisioni', input);
     return response.data;

@@ -4,12 +4,16 @@ import { useOutletContext } from 'react-router-dom';
 import { cn } from '../../../lib/utils';
 import { Z_INDEX } from '../../../constants/zIndex';
 import { useIsDesktop } from '../../../hooks/useIsDesktop';
+import { useInDesktopApp } from '../../../hooks/useInDesktopApp';
+import { ONLINE_SECTION_NOTES } from '../../../services/api';
 import type { Materia, Scheda } from '../../../types/studia';
 import { Button } from '../../ui/Button';
+import { OnlineSectionNote } from '../../ui/OnlineSectionNote';
 import { Select } from '../../ui/Select';
 import { Toast } from '../../ui/Toast';
 import { ArticleReadOnly } from './ArticleReadOnly';
-import { MATERIA_LABEL, anchorLabel, cardTitle, normaFromAnchor } from './studiaLabels';
+import { MATERIA_LABEL, anchorLabel, cardTitle, normaFromAnchor, veroLabel } from './studiaLabels';
+import { ClozeText } from './CardContent';
 import { useValidationQueue, type VoteOutcome } from './useValidationQueue';
 import { VoteBar } from './VoteBar';
 import { recordXpSeen } from './progress/seenProgress';
@@ -66,8 +70,24 @@ function CardBody({ card, headingRef }: { card: Scheda; headingRef: RefObject<HT
         {/* Focusable by script only: after a vote the keyboard lands here, on the card that comes next. */}
         {/* Under the page's title, «Da validare» (L-37): the card's heading is the next level. */}
         <h2 ref={headingRef} tabIndex={-1} className={cn('mb-2 break-words text-sm focus:outline-none', MUTED_TEXT)}>{cardTitle(card)}</h2>
-        <p className={cn(MEASURE, 'whitespace-pre-line break-words text-left font-serif text-xl leading-[1.7] text-slate-900 dark:text-slate-50')}>{card.domanda}</p>
+        {/* The community's side of the card (spec §4.3): its score, which orders the queue, and the reports still open. */}
+        {(typeof card.punteggio === 'number' || (card.segnalazioniAperte ?? 0) > 0) && (
+          <p className={cn('mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm', MUTED_TEXT)}>
+            {typeof card.punteggio === 'number' && <span>Punteggio: <span className="font-semibold text-slate-800 dark:text-slate-100">{card.punteggio}</span></span>}
+            {(card.segnalazioniAperte ?? 0) > 0 && (
+              <span className="font-medium text-amber-800 dark:text-amber-300">
+                {card.segnalazioniAperte === 1 ? '1 segnalazione aperta' : `${card.segnalazioniAperte} segnalazioni aperte`}
+              </span>
+            )}
+          </p>
+        )}
+        <p className={cn(MEASURE, 'whitespace-pre-line break-words text-left font-serif text-xl leading-[1.7] text-slate-900 dark:text-slate-50')}>
+          {/* The validator reads a fill-in-the-blank card whole: the gaps' words and alternatives, marked. */}
+          {card.formato === 'COMPLETAMENTO' ? <ClozeText text={card.domanda} /> : card.domanda}
+        </p>
         <hr className={cn(MEASURE, 'my-4 border-slate-200 dark:border-slate-700')} />
+        {/* A true/false card: the validator judges the statement's truth with its reason. */}
+        {veroLabel(card) && <p className="mb-1 text-sm font-semibold text-slate-700 dark:text-slate-200">{veroLabel(card)}</p>}
         <p className={cn(MEASURE, 'whitespace-pre-line break-words text-left font-serif text-lg leading-[1.7] text-slate-800 dark:text-slate-200')}>{card.risposta}</p>
       </div>
       {card.spiegazione && (
@@ -120,11 +140,15 @@ export function ValidationQueueView() {
   // What the account says (undefined while it loads, null when it could not be read: then the server
   // decides); outside the area's outlet the server decides too.
   const outlet = useOutletContext<StudiaOutletContext | undefined>();
-  const validator = outlet ? outlet.validator : true;
+  const accountValidator = outlet ? outlet.validator : true;
+  // The desktop app (local mode): Learn lives online only, and the local account is never a validator there, which
+  // would read as «riservata ai validatori». The app says what it is, and asks nothing.
+  const inApp = useInDesktopApp();
+  const validator = inApp ? false : accountValidator;
   const { status, card, voting, vote, retry } = useValidationQueue(materia, validator);
   // A refusal reads «no longer» unless the account says the person never was a validator, or could
   // not say (as before the account was asked, when a failed read counted as «not a validator»).
-  const neverValidator = validator === false || validator === null;
+  const neverValidator = accountValidator === false || accountValidator === null;
   const [toast, setToast] = useState<ToastState>(null);
   // The collapsed section belongs to a card: the next one starts closed.
   const [openFor, setOpenFor] = useState<string | null>(null);
@@ -159,6 +183,8 @@ export function ValidationQueueView() {
     if (xp) recordXpSeen(xp);
     if (message) setToast(gain ? { ...message, message: `${message.message} · ${gainWords(gain)}` } : message);
   };
+
+  if (inApp || status === 'online') return <OnlineSectionNote text={ONLINE_SECTION_NOTES.learn} />;
 
   return (
     <section className="flex min-h-0 flex-col gap-4">
@@ -214,7 +240,7 @@ export function ValidationQueueView() {
                       type="button"
                       aria-expanded={openFor === card.id}
                       onClick={() => setOpenFor(openFor === card.id ? null : card.id)}
-                      className={cn('flex min-h-[44px] w-full items-center justify-between rounded text-left text-sm font-semibold text-slate-700 dark:text-slate-200', FOCUS_RING)}
+                      className={cn('flex min-h-[44px] w-full items-center justify-between rounded-sm text-left text-sm font-semibold text-slate-700 dark:text-slate-200', FOCUS_RING)}
                     >
                       Testo dell’articolo
                       <ChevronDown size={16} aria-hidden className={cn('transition-transform motion-reduce:transition-none', openFor === card.id && 'rotate-180')} />
@@ -235,7 +261,7 @@ export function ValidationQueueView() {
           {/* Pinned to the bottom of the screen at every width, so a long card or a tall article never pushes it out of reach. */}
           <div
             className={cn(
-              'sticky bottom-0 -mx-4 border-t border-slate-200 bg-slate-50 px-4 py-3 md:-mx-2 md:px-2 dark:border-slate-800 dark:bg-slate-950',
+              'sticky-veil sticky bottom-0 -mx-4 border-t border-slate-200 px-4 py-3 md:-mx-2 md:px-2 dark:border-slate-800',
               Z_INDEX.sticky,
             )}
           >

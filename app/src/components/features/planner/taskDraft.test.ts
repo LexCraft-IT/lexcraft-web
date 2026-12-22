@@ -26,6 +26,8 @@ describe('a task from the server', () => {
 describe('the form', () => {
   it('reads labels as typed, trimmed, once', () => {
     expect(parseLabels(' cliente,udienza ,, cliente, da  fatturare')).toEqual(['cliente', 'udienza', 'da fatturare']);
+    // The same word in another case is the same label; the first spelling stays.
+    expect(parseLabels('Udienza, udienza, UDIENZA')).toEqual(['Udienza']);
   });
 
   it('says what the server would refuse, before sending', () => {

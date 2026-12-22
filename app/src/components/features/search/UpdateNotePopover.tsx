@@ -15,6 +15,9 @@ import { X } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { Z_INDEX } from '../../../constants/zIndex';
 import { IconButton } from '../../ui/IconButton';
+import { decisionPieces, type DecisionPiece } from '../../../utils/decisionPieces';
+import type { ReadingBackEntry } from '../../../utils/readingBackStack';
+import { DecisionLink } from '../decisions/DecisionLink';
 
 export interface UpdateNotePopoverProps {
     noteId: string;
@@ -25,6 +28,9 @@ export interface UpdateNotePopoverProps {
     onClose: () => void;
     /** Where it is portalled, when not the body: inside a modal dialog (the comparison), so it stays in it. */
     portalRoot?: RefObject<HTMLElement | null> | null;
+    /** Where a decision the note cites opens (`DecisionLink`): beside this reading, with the way back to it. Absent, the
+     *  decisions stay text: over the comparison or Study Mode a decision would open behind them. */
+    rulingLinks?: { besideId?: string; backEntry?: ReadingBackEntry };
 }
 
 /**
@@ -33,7 +39,7 @@ export interface UpdateNotePopoverProps {
  * commi below do not move while the reader consults it; Esc or a click
  * outside closes it and focus returns to the reference.
  */
-export function UpdateNotePopover({ noteId, paragraphs, anchorEl, onClose, portalRoot }: UpdateNotePopoverProps) {
+export function UpdateNotePopover({ noteId, paragraphs, anchorEl, onClose, portalRoot, rulingLinks }: UpdateNotePopoverProps) {
     // The anchor goes straight to useFloating so the first frame is already
     // positioned (CLAUDE.md gotcha 13).
     const { refs, floatingStyles, context, placement } = useFloating({
@@ -74,12 +80,12 @@ export function UpdateNotePopover({ noteId, paragraphs, anchorEl, onClose, porta
                     <div
                         style={{ transformOrigin }}
                         className={cn(
-                            'w-[min(24rem,calc(100vw-2rem))] max-h-[60vh] overflow-y-auto rounded-[8px] border shadow-md',
-                            'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900',
+                            'w-[min(24rem,calc(100vw-2rem))] max-h-[60vh] overflow-y-auto rounded-xl border shadow-md',
+                            'border-slate-200 bg-card dark:border-slate-700 dark:bg-slate-900',
                             'animate-in fade-in zoom-in-95 duration-(--dur-pop)',
                         )}
                     >
-                        <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-slate-100 bg-white px-3 py-1.5 dark:border-slate-800 dark:bg-slate-900">
+                        <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-slate-100 bg-card px-3 py-1.5 dark:border-slate-800 dark:bg-slate-900">
                             <span id={titleId} className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                                 Aggiornamento ({noteId})
                             </span>
@@ -87,7 +93,24 @@ export function UpdateNotePopover({ noteId, paragraphs, anchorEl, onClose, porta
                         </div>
                         <div className="space-y-2 px-3 py-2.5 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
                             {paragraphs.length > 0 ? (
-                                paragraphs.map((paragraph, i) => <p key={i}>{paragraph}</p>)
+                                paragraphs.map((paragraph, i) => (
+                                    <p key={i}>
+                                        {(rulingLinks ? decisionPieces(paragraph) : [{ text: paragraph }]).map((piece: DecisionPiece, k) => (piece.to ? (
+                                            // at once: a preview over this panel would close it, and the link with it
+                                            <DecisionLink
+                                                key={k}
+                                                to={piece.to}
+                                                besideId={rulingLinks?.besideId}
+                                                backEntry={rulingLinks?.backEntry}
+                                                className="decision-cite"
+                                                opensAtOnce
+                                                onOpened={onClose}
+                                            >
+                                                {piece.text}
+                                            </DecisionLink>
+                                        ) : piece.text))}
+                                    </p>
+                                ))
                             ) : (
                                 <p className="italic text-slate-400">La nota non ha testo nella versione scaricata.</p>
                             )}

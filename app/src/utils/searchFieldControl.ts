@@ -30,13 +30,15 @@ export const PALETTE_SHORTCUT = typeof navigator !== 'undefined' && /mac/i.test(
 export const SEARCH_FIELD_FORM_ID = 'search-field-form';
 /** The top bar's search pill (LC40): the menu grows out of it, as an island, on every page from lg. */
 export const SEARCH_ISLAND_ID = 'search-island';
-/** The island's one surface (LC69), Pietra's card: the pill and the panel it grows into wear the same ground and edge. */
-export const ISLAND_SURFACE = 'border border-border bg-card';
+/** The island's panel (LC69), Pietra's card: the ground and the hairline it grows into. */
+export const ISLAND_PANEL = 'border border-border bg-card';
+/** The pill and the panel's field (a field: its edge is `--field`, 3:1, «Pietra 2»; the pill is raised a little, like the cards: `shadow-xs`). */
+export const ISLAND_SURFACE = 'border border-(--field) bg-card shadow-xs';
 /**
  * The pill's hover and focus: hover darkens the edge; focus (any way, LC146) only moves the edge to `--focus-line`, one
  * step darker. No ring, no halo, no second edge.
  */
-export const ISLAND_FOCUS = 'hover:border-foreground/30 focus:outline-none focus:border-(--focus-line) focus-within:border-(--focus-line)';
+export const ISLAND_FOCUS = 'hover:border-(--focus-line) focus:outline-none focus:border-(--focus-line) focus-within:border-(--focus-line)';
 /** A pill thinner than a finger: its target is 44 px tall, centred on its drawn edge (40 px: 2 above and below). */
 export const ISLAND_TARGET = "after:absolute after:inset-x-0 after:inset-y-[calc(50%-22px)] after:content-['']";
 /**
@@ -48,14 +50,17 @@ export const ISLAND_SHAPE = 'relative flex h-10 min-w-0 items-center rounded-ful
 export const ISLAND_TEXT = 'text-[length:max(1rem,16px)] md:text-sm lg:text-[13px]';
 export const ISLAND_LENS = 'pointer-events-none absolute left-3 size-4 shrink-0 text-slate-400 lg:size-[15px]';
 /** The pill's words and its hint, the field's text and placeholder. */
-export const ISLAND_WORDS = 'text-slate-900 dark:text-white';
+export const ISLAND_WORDS = 'text-slate-900 dark:text-slate-50';
 export const ISLAND_HINT = 'text-slate-500 dark:text-slate-400';
 export const ISLAND_PLACEHOLDER = 'Norma, sentenza o tema';
+/** The closed field's word on a phone, where the bar's pill has room for one word (C9, collaudo T166): every closed
+ *  field below lg (where the phone's bar shows) says it, so the search does not read «Cerca» on one page and «Norma, sentenza o tema» on the next. */
+export const ISLAND_PLACEHOLDER_SHORT = 'Cerca';
 /**
  * `ISLAND_FOCUS` for the panel's field, on its frame. An input matches `:focus-visible` after a tap too, so the frame
  * only moves its edge (LC146), however the focus came.
  */
-export const ISLAND_FIELD_FOCUS = 'hover:border-foreground/30 has-[input:focus]:border-(--focus-line)';
+export const ISLAND_FIELD_FOCUS = 'hover:border-(--focus-line) has-[input:focus]:border-(--focus-line)';
 
 let listener: Listener | null = null;
 let pending: { request: SearchFieldRequest; at: number } | null = null;

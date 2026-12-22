@@ -26,6 +26,9 @@ vi.mock('../../../hooks/useTour', () => ({
 import { appStore } from '../../../store/useAppStore';
 import { Layout } from '../Layout';
 
+// The desktop app: `/documents` is the app's (G-775).
+vi.mock('../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => true, useDesktopAppAnswer: () => true, desktopAppAnswer: () => Promise.resolve(true), _resetInDesktopAppForTests: () => {} }));
+
 const original = window.matchMedia;
 beforeEach(() => {
   appStore.setState((s) => ({ settings: { ...s.settings, focusMode: false } }));
@@ -212,8 +215,8 @@ describe('Layout — the phone bar\'s name, as iOS\'s large titles (G8)', () => 
     expect(observer.target?.tagName).toBe('H1');
     // Only the menu, the magnifier and «Dicci cosa ti serve» (LC141): no «Forum» over «Forum · il luogo…», no name under the large title.
     expect(name(bar)).toHaveTextContent(/^$/);
-    // The section beside the menu, always (LC34).
-    expect(bar.querySelector('[data-bar-section]')).toHaveTextContent('Forum');
+    // The section beside the menu, always (LC34): in the app, Work's, even on a page of the Forum (G-788).
+    expect(bar.querySelector('[data-bar-section]')).toHaveTextContent('Work');
     expect(within(bar).getAllByRole('button')).toHaveLength(3);
 
     observer.say(false);
@@ -242,6 +245,6 @@ describe('Layout — the phone bar\'s name, as iOS\'s large titles (G8)', () => 
 
   it('names at once a page with no title of its own', () => {
     const bar = at('/documents');
-    expect(name(bar)).toHaveTextContent(/^Analizza documento$/);
+    expect(name(bar)).toHaveTextContent(/^Documenti$/);
   });
 });

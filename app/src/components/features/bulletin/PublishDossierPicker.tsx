@@ -83,7 +83,7 @@ export function PublishDossierPicker({ open, onClose, onPublished, onBusyChange,
       ) : (
         <div className="space-y-3 p-4 md:p-5">
           <div className="flex items-center justify-between gap-3">
-            <h2 id={headingId} className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
+            <h2 id={headingId} className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-slate-50">
               <Upload size={18} aria-hidden className="shrink-0" />
               Pubblica un dossier
             </h2>
@@ -109,7 +109,7 @@ export function PublishDossierPicker({ open, onClose, onPublished, onBusyChange,
                     className={`flex w-full items-center justify-between gap-2 ${CONTROL_RADIUS} px-3 text-left hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-slate-700 focus-visible:outline-none ${TOUCH_TARGET_RESPONSIVE} md:py-2`}
                   >
                     <span className="min-w-0">
-                      <span className="block truncate text-sm font-medium text-slate-900 dark:text-white">{d.title}</span>
+                      <span className="block truncate text-sm font-medium text-slate-900 dark:text-slate-50">{d.title}</span>
                       <span className="block text-xs text-slate-500 dark:text-slate-400">
                         {kindLabel(d.kind)} · {d.items.length} {d.items.length === 1 ? 'voce' : 'voci'}
                         {d.forumBlocked ? " · ritirato dall'amministrazione" : ''}

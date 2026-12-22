@@ -3,14 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../../services/highlightService', () => ({
   highlightService: { delete: vi.fn(), getByNormaKeyPrefix: vi.fn(), create: vi.fn(), update: vi.fn() },
 }));
-vi.mock('../../services/api', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../services/api')>()),
-  getFreshAccessToken: vi.fn(async () => 'fresh'),
-}));
 vi.mock('../../services/authService', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../services/authService')>()),
   isAuthenticated: () => true,
-  getAccessToken: () => 'token-1',
 }));
 
 import { appStore } from '../useAppStore';

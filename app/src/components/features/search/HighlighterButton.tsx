@@ -26,6 +26,13 @@ export interface HighlighterButtonProps {
   meaningsGear?: boolean;
   /** The toggle alone: a phone's reading row, whose «⋯» holds the inks. */
   toggleOnly?: boolean;
+  /** Its word beside the icon, «Evidenzia», where the bar has room for words (from `beside`; R5, G-812). */
+  labelled?: boolean;
+  /**
+   * Why it cannot be used now (a past text takes no highlight): the tool stays in its place, off, and its tooltip says
+   * why (F22: it used to go without a word). Its inks are not offered.
+   */
+  lockedReason?: string;
 }
 
 /** The ink under the highlighter's icon: the colour's tint inside its ink, as the menu's dots; dashed and empty for none. */
@@ -33,7 +40,7 @@ function InkBar({ ink }: { ink: Ink }) {
   return (
     <span
       aria-hidden
-      className={cn('block h-[5px] w-4 rounded-[2px]', ink === 'none' && 'border border-dashed border-current')}
+      className={cn('block h-[5px] w-4 rounded-sm', ink === 'none' && 'border border-dashed border-current')}
       style={ink === 'none' ? undefined : { backgroundColor: `hsl(var(--hl-${ink}-bg))`, boxShadow: `inset 0 0 0 1px hsl(var(--hl-${ink}-fg))` }}
     />
   );
@@ -49,7 +56,7 @@ function InkBar({ ink }: { ink: Ink }) {
  * starts. The colour is saved as the colour of new highlights (H1, `settings.highlightColor`); «Nessun colore» and the
  * tool on are the session's. Beside it one gear opens Impostazioni at «Significato dei colori».
  */
-export function HighlighterButton({ triggerClassName, className, placement, meaningsGear = true, toggleOnly = false }: HighlighterButtonProps) {
+export function HighlighterButton({ triggerClassName, className, placement, meaningsGear = true, toggleOnly = false, labelled = false, lockedReason }: HighlighterButtonProps) {
   const ink = useHighlighterInk();
   const on = useAppStore((s) => s.readingTool === 'highlight');
   const setReadingTool = useAppStore((s) => s.setReadingTool);
@@ -74,17 +81,20 @@ export function HighlighterButton({ triggerClassName, className, placement, mean
 
   const inkName = ink === 'none' ? 'nessun colore' : highlightColorName(ink);
   const name = `Evidenziatore (${inkName})`;
-  const hint = on
-    ? `${name}: acceso. Premi per spegnerlo, o Esc`
-    : `${name}: con del testo selezionato ${ink === 'none' ? 'ne toglie l’evidenziazione' : 'lo evidenzia'}; senza, si accende`;
+  const hint = lockedReason
+    ? `Evidenziatore: ${lockedReason}`
+    : on
+      ? `${name}: acceso. Premi per spegnerlo, o Esc`
+      : `${name}: con del testo selezionato ${ink === 'none' ? 'ne toglie l’evidenziazione' : 'lo evidenzia'}; senza, si accende`;
   return (
     <div role="group" aria-label="Evidenziatore" className={cn('flex items-center', className)}>
       {/* bare-button: a tool of the reading bars, in the bar's own look (`triggerClassName`: `Button`'s quiet in the article's). */}
       <button
         type="button"
-        aria-pressed={on}
-        aria-label={name}
+        aria-pressed={lockedReason ? undefined : on}
+        aria-label={lockedReason ? 'Evidenziatore' : name}
         title={hint}
+        disabled={Boolean(lockedReason)}
         onPointerDown={readAtPress}
         // The selection stays where it is: the button never takes it (nor the focus) from the text.
         onMouseDown={(event) => event.preventDefault()}
@@ -94,15 +104,17 @@ export function HighlighterButton({ triggerClassName, className, placement, mean
         className={cn(
           'inline-flex min-w-[44px] items-center justify-center rounded-md transition-colors focus-visible:outline-none md:min-w-0',
           triggerClassName,
-          on && TOOL_PRESSED,
+          on && !lockedReason && TOOL_PRESSED,
         )}
       >
         <span className="flex flex-col items-center gap-[3px]">
           <Highlighter size={16} aria-hidden />
           <InkBar ink={ink} />
         </span>
+        {/* Its word, where the bar has room for words: the name stays the tool's whole one (`aria-label`). */}
+        {labelled && !lockedReason && <span aria-hidden data-tool-word="" className="hidden beside:inline">Evidenzia</span>}
       </button>
-      {!toggleOnly && (
+      {!toggleOnly && !lockedReason && (
         <div
           className="contents"
           onPointerDownCapture={(event: ReactPointerEvent) => {
@@ -124,7 +136,7 @@ export function HighlighterButton({ triggerClassName, className, placement, mean
         </div>
       )}
       {/* The trigger's own look, as an icon: 44 px wide on a phone whatever the trigger's padding. */}
-      {meaningsGear && !toggleOnly && (
+      {meaningsGear && !toggleOnly && !lockedReason && (
         // bare-button: as the tool beside it, in the bar's own look (`triggerClassName`).
         <button
           type="button"

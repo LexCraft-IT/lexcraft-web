@@ -6,8 +6,12 @@ import type { NormaVisitata } from './index';
  *  are the case's (C-634/21 → 634, 2021). */
 /** The administrative courts are named by kind, number and year, a TAR by its seat too (design
  *  2026-10-12-administrative-courts §2). */
+/** The European Court of Human Rights is named by its first application and the day of the judgment
+ *  (core design 2026-12-12-ecthr-reader §3.1): `numero` and `anno` are the application's
+ *  (43517/09 → 43517, 2009), `data` the day. */
 export type DecisionCourt =
-  | 'cassazione' | 'corte_costituzionale' | 'corte_giustizia_ue' | 'tribunale_ue' | 'consiglio_di_stato' | 'cgars' | 'tar';
+  | 'cassazione' | 'corte_costituzionale' | 'corte_giustizia_ue' | 'tribunale_ue' | 'consiglio_di_stato' | 'cgars' | 'tar'
+  | 'corte_edu';
 export type DecisionArchive = 'civile' | 'penale';
 
 /** What VisuaLex resolved: unique. `archivio` is always set for the Cassazione. */
@@ -20,6 +24,9 @@ export interface DecisionIdentity {
    *  (`sent`, `ocau`: the ECLI's suffix in lower case). */
   sede?: string;
   provvedimento?: string;
+  /** The ECtHR: the day of the judgment (ISO), part of the identity. A reference may lack it: the
+   *  route then opens the application's only judgment, or offers the choice. */
+  data?: string;
 }
 
 /** What a citation says: it may lack the archive and carry a section as written. */
@@ -40,6 +47,11 @@ export interface DecisionSearchQuery {
   norma?: DecisionSearchNorma;
   normaLabel?: string;
   tema?: string;
+  /** A legal database's mask (G-738): every word, a phrase, none of these words. In place of `tema`. */
+  maschera?: { tutte?: string; frase?: string; nessuna?: string };
+  /** The court searched: the Cassazione when absent; the Corte costituzionale (core #898), the administrative
+   *  courts (core #899) and the European Court of Human Rights (core #910, in English and French) by words only. */
+  corte?: 'cassazione' | 'corte_costituzionale' | 'giustizia_amministrativa' | 'corte_edu';
   archivio?: DecisionArchive;
 }
 
@@ -61,6 +73,8 @@ export interface DecisionAttributes {
   parti?: string;
   cause_riunite?: string[];
   lingua_processuale?: string;
+  /** The ECtHR: the language of the text shown, one of the Court's two official ones. */
+  lingua_testo?: 'en' | 'fr';
 }
 
 /** The blocks, each whole and each optional; `{}` when the decision comes without its text
@@ -102,6 +116,11 @@ export interface FoundDecision {
   identita: DecisionIdentity;
   attributi: DecisionAttributes;
   testo: DecisionText;
+  /**
+   * The fingerprint of each non-empty block as served (SHA-256 of its UTF-8 bytes), when the core has citation spans to
+   * give for it: asked with the surface `decision` (`hooks/useDecisionCitationSpans.ts`); never the text (G-623).
+   */
+  testo_sha256?: Partial<Record<keyof DecisionText, string>>;
   fonte: DecisionSource;
   avvisi: DecisionNotice[];
 }
@@ -147,6 +166,8 @@ export type SearchDecisionsAnswer =
       /** The matches per decision year, newest first, over every year whatever the range; absent when
        *  the archive sent no counts. In index mode they count like `totale`, before the citation re-check. */
       anni?: Array<{ anno: number; n: number }>;
+      /** HUDOC counts the documents in its two languages, a judgment's two versions twice (core #910). */
+      totale_approssimato?: boolean;
       decisioni: DecisionSearchHit[];
     }
   | { esito: 'non_supportata' }
@@ -168,6 +189,10 @@ export interface DossierSentenzaData extends DecisionIdentity {
   /** The courts of the Union: the day the judgment was delivered, and the joined cases. */
   data_decisione?: string;
   cause_riunite?: string[];
+  /** The ECtHR: the day of the judgment (the identity's). */
+  data?: string;
+  /** The ECtHR: the case's name, which the server read from the source when it wrote the item (G-745); never what the app sends. */
+  parti?: string;
   etichetta: string;
 }
 

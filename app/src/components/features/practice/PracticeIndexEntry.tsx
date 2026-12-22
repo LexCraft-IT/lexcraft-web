@@ -14,6 +14,7 @@ import { articleWindowId, besideRefFor, decisionWindowId, practiceArticleKey, ty
 import { shortNorm } from '../../../utils/sources';
 import { historicalItemLabel } from '../../../utils/versionDisplay';
 import { articleLabel } from '../dossier/dossierLayout';
+import { useDossierWords } from '../../../hooks/useDossierWords';
 
 /** The entry's «Azioni»: `IconButton`'s square, 36 px on a computer, 44 on a phone. */
 const ENTRY_MENU = cn(buttonClassName('quiet'), 'min-w-11 shrink-0 px-0 md:min-w-9');
@@ -40,6 +41,7 @@ interface IndexEntryProps {
  * it twice and call two entries «current» with two windows open.
  */
 function IndexEntry({ shown, onOpen, label, title, removeName, onRemove, dossier }: IndexEntryProps) {
+  const words = useDossierWords();
   const outside = dossier !== undefined && !dossier.inDossier;
   return (
     <li className="group flex items-center gap-1">
@@ -51,7 +53,7 @@ function IndexEntry({ shown, onOpen, label, title, removeName, onRemove, dossier
         className={cn(
           'flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-left text-sm transition-colors focus-visible:outline-none ',
           shown
-            ? 'bg-slate-200/70 text-slate-900 dark:bg-slate-800 dark:text-white'
+            ? 'bg-slate-200/70 text-slate-900 dark:bg-slate-800 dark:text-slate-50'
             : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800/60',
         )}
       >
@@ -71,7 +73,7 @@ function IndexEntry({ shown, onOpen, label, title, removeName, onRemove, dossier
         )}
       </button>
       {dossier ? (
-        <MenuButton label={`Azioni su ${removeName}`} triggerClassName={ENTRY_MENU} items={rowDossierItems(dossier, onRemove)}>
+        <MenuButton label={`Azioni su ${removeName}`} triggerClassName={ENTRY_MENU} items={rowDossierItems(dossier, onRemove, words)}>
           <MoreHorizontal size={14} aria-hidden />
         </MenuButton>
       ) : (

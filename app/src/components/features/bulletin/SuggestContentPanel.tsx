@@ -179,7 +179,7 @@ function SuggestForm({ environment, headingId, onClose, onSuggested }: SuggestFo
         <div className="flex min-w-0 items-center gap-3">
           <Lightbulb className="shrink-0 text-amber-600 dark:text-amber-400" size={20} aria-hidden />
           <div className="min-w-0">
-            <h2 id={headingId} className="text-base font-semibold text-slate-900 dark:text-white">
+            <h2 id={headingId} className="text-base font-semibold text-slate-900 dark:text-slate-50">
               Suggerisci contenuto
             </h2>
             <p className="text-sm text-slate-600 dark:text-slate-400">

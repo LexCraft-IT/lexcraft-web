@@ -2,10 +2,11 @@ import { useId, useMemo, useState } from 'react';
 import { Check } from 'lucide-react';
 import { taskService } from '../../services/taskService';
 import { cn } from '../../lib/utils';
-import { BLOCK_HEADING, FOCUS_RING, TILE } from '../../components/features/studia/progress/tokens';
+import { BLOCK_HEADING, TILE } from '../../components/features/studia/progress/tokens';
 import { buttonClassName } from '../../components/ui/buttonStyles';
 import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
+import { Switch } from '../../components/ui/Switch';
 import { failureMessage, plannerStore } from '../../components/features/planner/plannerStore';
 import { computeDeadline, DEADLINE_OPTIONS, formatLong, formatPlain, type DeadlineKind } from './computeDeadline';
 
@@ -51,7 +52,7 @@ export function DeadlineCard({ dossierId }: { dossierId: string }) {
   };
 
   return (
-    <section aria-labelledby={`${id}-heading`} className={cn(TILE, 'mb-6 min-w-0 space-y-4 p-3 md:p-4')}>
+    <section aria-labelledby={`${id}-heading`} className={cn(TILE, 'mb-6 min-w-0 space-y-3 p-3 md:p-4')}>
       <h3 id={`${id}-heading`} className={BLOCK_HEADING}>Termini</h3>
       <div className="grid gap-4 sm:grid-cols-2">
         <Select label="Impugnazione" value={kind} onChange={(e) => setKind(e.target.value as DeadlineKind)}>
@@ -61,17 +62,20 @@ export function DeadlineCard({ dossierId }: { dossierId: string }) {
         </Select>
         <Input label={option.dateLabel} type="date" value={start} onChange={(e) => setStart(e.target.value)} />
       </div>
-      <label className={cn('flex min-h-[44px] cursor-pointer items-start gap-3 rounded-lg py-2 text-sm text-slate-800 dark:text-slate-200', FOCUS_RING, '')}>
-        <input type="checkbox" checked={excluded} onChange={(e) => setExcluded(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-primary-900" />
-        <span>Materia esclusa dalla sospensione feriale (lavoro e previdenza, cause urgenti ex art. 92 ord. giud.)</span>
-      </label>
+      {/* A switch, as Impostazioni's, in a row between two hairlines: the card's one option. */}
+      <div className="flex items-center justify-between gap-3 border-y border-slate-200 py-1 dark:border-slate-800">
+        <span id={`${id}-excluded`} className="text-sm text-slate-800 dark:text-slate-200">
+          Materia esclusa dalla sospensione feriale <span className="text-slate-600 dark:text-slate-400">(lavoro e previdenza, cause urgenti ex art. 92 ord. giud.)</span>
+        </span>
+        <Switch checked={excluded} onCheckedChange={setExcluded} aria-labelledby={`${id}-excluded`} />
+      </div>
 
       {result === null ? (
         <p className="text-sm text-slate-600 dark:text-slate-400">Scegli la data per vedere la scadenza.</p>
       ) : (
         <div aria-live="polite" className="space-y-3">
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/40">
-            <p className="font-serif text-2xl font-medium tracking-tight text-slate-900 [overflow-wrap:anywhere] dark:text-slate-50">
+          <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-800 dark:bg-slate-950/40">
+            <p className="font-serif text-xl font-medium tracking-tight text-slate-900 [overflow-wrap:anywhere] dark:text-slate-50">
               {result.actLabel} entro {formatLong(result.deadline)}
             </p>
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{result.basis} · {result.article}</p>
@@ -91,13 +95,13 @@ export function DeadlineCard({ dossierId }: { dossierId: string }) {
             )}
           </div>
           {open && (
-            <ol id={`${id}-steps`} className="list-decimal space-y-1 pl-5 text-sm text-slate-700 dark:text-slate-300">
+            <ol id={`${id}-steps`} className="list-decimal space-y-1 pl-9 pr-1 text-sm text-slate-700 marker:text-slate-500 dark:text-slate-300 dark:marker:text-slate-400">
               {result.steps.map((step) => (
                 <li key={step}>{step}</li>
               ))}
             </ol>
           )}
-          <p className="text-xs text-slate-600 dark:text-slate-400">
+          <p className="px-1 text-xs text-slate-600 dark:text-slate-400">
             Calcolo indicativo: verifica sempre il termine. Non tiene conto del santo patrono del luogo: controllalo tu.
           </p>
         </div>

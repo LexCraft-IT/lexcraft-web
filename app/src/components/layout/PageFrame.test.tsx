@@ -57,6 +57,21 @@ describe('PageFrame (W2)', () => {
     expect(body.parentElement).toBe(frame);
   });
 
+  it('keeps a `source` page\'s body at the wide measure of a source\'s text, never its title (T213)', () => {
+    const { container } = render(
+      <PageFrame title="Provvedimento n. 285" width="source">
+        <p>corpo</p>
+      </PageFrame>,
+    );
+    const frame = container.firstElementChild as HTMLElement;
+    expect(frame).toHaveAttribute('data-page-width', 'source');
+    expect(frame.className).not.toMatch(/\bmax-w-/);
+    const body = screen.getByText('corpo').parentElement as HTMLElement;
+    // From `md`; on a phone as a `reading` page (T213: a phone sees no change).
+    expect(body).toHaveClass('md:max-w-reading-wide', 'max-w-measure');
+    expect(body.parentElement).toBe(frame);
+  });
+
   it('keeps a header with an action clear of the full-screen button, and only such a header', () => {
     const { unmount } = render(
       <PageFrame title="Cronologia" action={<button type="button">Svuota cronologia</button>}>
@@ -163,11 +178,15 @@ const SECTION_PAGES = [
   'components/features/dossier/TrashPage.tsx',
   'components/features/bulletin/BulletinBoardPage.tsx',
   'components/features/bulletin/ForumCommunityPage.tsx',
+  'components/features/bulletin/ForumModerationPage.tsx',
+  'components/features/bulletin/ForumProfilePage.tsx',
+  'components/features/bulletin/ForumPublicProfilePage.tsx',
   'components/features/studia/StudiaPage.tsx',
   'components/features/planner/OpusPage.tsx',
   'components/features/documents/DocumentReviewPage.tsx',
   // A `reading` page (U1): the frame narrows its body, the page writes no cap.
   'components/features/rassegne/RassegneSearchPage.tsx',
+  'components/features/recitals/RecitalsPage.tsx',
   'features/connections/ConnectAiAppPage.tsx',
   'components/features/history/HistoryView.tsx',
   'pages/MerltHubPage.tsx',
@@ -177,6 +196,8 @@ const SECTION_PAGES = [
   'features/merlt/graph/page/GraphExplorerPage.tsx',
   // Public, outside the layout, in the same frame since M1: the title at the column's edge, the text narrow.
   'pages/CreditsPage.tsx',
+  // The privacy notice, public, in the credits' frame (T196).
+  'pages/PrivacyPage.tsx',
 ];
 
 describe('the section pages (W2)', () => {
@@ -218,6 +239,9 @@ describe('the pages\' names (L-37)', () => {
   it.each([
     ['components/features/bulletin/BulletinBoardPage.tsx', 'PUBLIC_DOSSIERS_PAGE'],
     ['components/features/bulletin/ForumCommunityPage.tsx', 'COMMUNITY_PAGE'],
+    ['components/features/bulletin/ForumModerationPage.tsx', 'MODERATION_PAGE'],
+    ['components/features/bulletin/ForumProfilePage.tsx', 'OWN_PROFILE_PAGE'],
+    ['components/features/bulletin/ForumPublicProfilePage.tsx', 'PUBLIC_PROFILE_PAGE'],
     ['components/features/dossier/DossierListView.tsx', 'DOSSIER_PAGE'],
     ['pages/MerltHubPage.tsx', 'ASSISTANT_PAGE'],
     ['features/merlt/graph/page/GraphExplorerPage.tsx', 'GRAPH_PAGE'],

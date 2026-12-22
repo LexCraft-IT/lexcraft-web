@@ -1,9 +1,24 @@
-import { useState, useMemo, useEffect, useRef, useCallback, useId } from 'react';
+import { useState, useMemo, useEffect, useLayoutEffect, useRef, useCallback, useId } from 'react';
+import { useActHeadSlots } from '../practice/actHeadSlots';
+import { useWindowPanel } from '../practice/windowPanel';
 import { createPortal } from 'react-dom';
+import { revealAnnotation } from '../../../utils/revealAnnotation';
+import { usePanelClosed, useVariante } from '../../../spike/variante';
+import { InTab } from '../../../spike/inTab';
+import { useIsDesktop, useMediaQuery } from '../../../hooks/useIsDesktop';
+import { MARGIN_BESIDE_QUERY } from '../../../constants/readingPage';
+import { MarginVoice } from './MarginVoice';
+import { useMarginVoices } from './useMarginVoices';
+import { useMarginShortcut } from './useMarginShortcut';
+import { useMoreBelow } from '../../../hooks/useMoreBelow';
+import { crossActReferences, crossActReferencesOfLinks } from '../../../utils/crossActReferences';
+import { caseLawLeftOpen, rememberCaseLawOpen } from './caseLaw/caseLawOpen';
 import { cn } from '../../../lib/utils';
-import type { ArticleData, SearchParams } from '../../../types';
+import type { ArticleData } from '../../../types';
 import { CaseLawSection } from './CaseLawSection';
-import { ExternalLink } from 'lucide-react';
+import { scrollParentOf } from '../../../utils/scrollParent';
+import { ChevronLeft, Clock, ExternalLink, Search } from 'lucide-react';
+import { Button } from '../../ui/Button';
 import { AskMerltEntry } from './AskMerltEntry';
 import { useAppStore } from '../../../store/useAppStore';
 import { useHostDossier, useReadingSearch } from '../practice/readingHost';
@@ -12,6 +27,7 @@ import { DossierNoteList } from '../dossier/DossierNoteList';
 import { removeItemsWithUndo } from '../dossier/removeItemsWithUndo';
 import { useEntryProposals } from '../../../hooks/useEntryProposals';
 import { useGlossPassage } from '../../../hooks/useGlossPassage';
+import { articleNumberLabel } from '../../../utils/articleParts';
 import { isGloss } from '../../../utils/aiReview';
 import { GLOSS_WORDS } from '../../../constants/glossWords';
 import { MoveProposalBar } from './MoveProposalBar';
@@ -19,26 +35,38 @@ import { LostGlossesList, LostProposalsList } from './LostProposalsList';
 import { useShallow } from 'zustand/react/shallow';
 import { AddToDossierPopover } from '../dossier/AddToDossierPopover';
 import { ArticleCardsRow, type ArticleCardsHandle } from '../studia/ArticleCardsRow';
-import { offersNewCard } from '../studia/articleCardsOffer';
+import { cardsUrnOf, offersNewCard } from '../studia/articleCardsOffer';
+import { useFeaturePresence } from '../../../hooks/useSurface';
 import { Toast } from '../../ui/Toast';
 import { CopyModal, type CopyOptions } from '../../ui/CopyModal';
 import { AdvancedExportModal } from '../../ui/AdvancedExportModal';
 import { CitationPreviewPopup } from '../../ui/CitationPreviewPopup';
-import { DecisionPreviewPopup } from '../../ui/DecisionPreviewPopup';
+import { DecisionPreviewDialog } from '../decisions/DecisionPreviewDialog';
 import { useDecisionLinks } from '../../../hooks/useDecisionLinks';
 import { useCitationPreview } from '../../../hooks/useCitationPreview';
 import { useCitationLinks } from '../../../hooks/useCitationLinks';
-import { wrapCitationsInHtml, type ParsedCitationData } from '../../../utils/citationMatcher';
+import { useWholeWordSelection } from '../../../hooks/useWholeWordSelection';
+import { useCitationSpans } from '../../../hooks/useCitationSpans';
+import { citationMarks } from '../../../utils/citationSpans';
+import { wrapCitationsBeforeNotes, wrapCitationsInHtml, type ParsedCitationData } from '../../../utils/citationMatcher';
 import { wrapDecisionCitationsInHtml } from '../../../utils/decisionCitationMatcher';
 import { openCompareWithArticle, getCompareState } from '../../../hooks/useCompare';
+import { useComposingMark } from '../../../hooks/useComposingMark';
 import { useAnnotationActions } from '../../../hooks/useAnnotationActions';
 import { useInlineNoteAnchors } from '../../../hooks/useInlineNoteAnchors';
 import { useNoteOpener, useSignTarget } from '../../../hooks/useSignTarget';
 import { useArticleMarkers } from '../../../hooks/useArticleMarkers';
 import { ReadingToolbar } from './ReadingToolbar';
+import type { MenuItem } from '../../ui/MenuButton';
+import { VersionStatusChip } from './VersionStatusChip';
+import { namedAnnex } from '../../../utils/sources';
 import { NotesPeekPanel } from './NotesPeekPanel';
 import { HighlightsActionsPicker } from './HighlightsActionsPicker';
 import { ArticleBody } from './ArticleBody';
+import { TextSlot } from './TextSlot';
+import { CaseLawPreview } from './caseLaw/CaseLawPreview';
+import { CorteCostMassimeVoice } from './caseLaw/CorteCostMassimeVoice';
+import { massimeRole } from '../../../utils/corteCostMassimeCache';
 import { closeFindWindow, openFindWindow } from '../../../utils/findWindowControl';
 import { useFindWindowScopedTo } from '../../../hooks/useFindWindowScopedTo';
 import { quickNormParamsOf } from '../../../utils/quickNormParams';
@@ -62,7 +90,7 @@ import type { Annotation, DossierItem, Highlight } from '../../../types';
 import { buildItemKey, uniqueArticleIdFromNorma } from '../../../utils/normaKeys';
 import { citeNorm, shortNorm } from '../../../utils/sources';
 import { downloadTxt, highlightsTxt, notesTxt, slugify } from '../../../utils/annotationExport';
-import { buildSearchDeepLink } from '../../../utils/deepLinks';
+import { addressAsksGlosses, articleGlossesPath, buildSearchDeepLink, searchParamsOfArticle, VOICE_PARAM } from '../../../utils/deepLinks';
 import { notificationService } from '../../../services/notificationService';
 import { isAuthenticated } from '../../../services/authService';
 import { useDiscussionWiring } from '../../../hooks/useDiscussionWiring';
@@ -70,11 +98,14 @@ import { useGlossMargin } from './useGlossMargin';
 import { useRegisterFindRoot } from '../../../hooks/useRegisterFindRoot';
 import { plainText } from '../../../utils/threadPassages';
 import { PassageThreadsStatus } from './PassageThreadsStatus';
+import { ArticlePartNotice } from './ArticlePartNotice';
 import { VersionBanner } from './VersionBanner';
+import { withStruckDown } from '../../../utils/sourceStatus';
 import { TextAtDateDialog } from './TextAtDateDialog';
 import { formatNormCitation, unversionedCitation, withCitation } from '../../../utils/citation';
 import { copyNormLink, linkPinDay, normLink, normLinkToast } from '../../../utils/normattivaLink';
 import { formatDateForDisplay, todayInRome } from '../../../utils/dateUtils';
+import { euDatesLines } from '../../../utils/euActDates';
 import {
     READ_ONLY_REASON,
     buildTextAtDateParams,
@@ -133,10 +164,23 @@ interface ArticleTabContentProps {
     dossierItemId?: string;
     /** The row around the text offers the add itself (LC61): the bar's «Alla pratica» would be a second command. */
     dossierCommandInRow?: boolean;
+    /** The commands of the row the article is read in (beside, off the table): entries of the bar's «Altre azioni» (R5). */
+    rowItems?: MenuItem[];
 }
 
-export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyMode, readingOrigin, tabId, findHostId, variant = 'row', dossierItemId, dossierCommandInRow }: ArticleTabContentProps) {
+/** How many references and update notes a voice of the margin lists before «Tutti»: the column stays a glance. */
+const VOICE_LIST = 7;
+
+/** The state line of the frontispiece: what text this is (the version its bar draws there). */
+const STATE_LINE = '-m-[3px] flex min-w-0 flex-wrap items-center p-[3px] text-sm text-slate-600 empty:hidden dark:text-slate-400';
+/** The rubrica's block, after which the state line stands. */
+const rubricaBlock = (root: HTMLElement) => root.querySelector('.vlx-rubrica');
+
+export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyMode, readingOrigin, tabId, findHostId, variant = 'row', dossierItemId, dossierCommandInRow, rowItems }: ArticleTabContentProps) {
     const isBeside = variant === 'beside';
+    // «A margine» beside the text scrolls on its own with no bar: a fade at its foot says there is more.
+    const [marginColumn, setMarginColumn] = useState<HTMLElement | null>(null);
+    useMoreBelow(marginColumn);
     const { article_text, norma_data, url, versionInfo } = data;
     // Flattened to scalars so the citation listener effect below depends on
     // stable values: an inline `readingOrigin` object would change identity on
@@ -161,6 +205,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         removeQuickNormByParams,
         isQuickNorm,
         bookmarks,
+        addBookmark,
+        removeBookmark,
     } = useAppStore(useShallow(s => ({
         annotations: s.annotations,
         removeAnnotation: s.removeAnnotation,
@@ -174,6 +220,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         removeQuickNormByParams: s.removeQuickNormByParams,
         isQuickNorm: s.isQuickNorm,
         bookmarks: s.bookmarks,
+        addBookmark: s.addBookmark,
+        removeBookmark: s.removeBookmark,
     })));
 
     // The search gestures go to whoever hosts the reading (LC52 c2); without a host, the store's search.
@@ -201,7 +249,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     const toggleSpace = (name: NonNullable<typeof space>) => setSpace((s) => (s === name ? null : name));
     const closeSpace = (name: NonNullable<typeof space>) => setSpace((s) => (s === name ? null : s));
     const dossierSpaceId = useId();
-    const [toastMessage, setToastMessage] = useState<{ text: string; type: 'success' | 'error' | 'info' } | null>(null);
+    const [toastMessage, setToastMessage] = useState<{ text: string; type: 'success' | 'error' | 'info'; link?: { text: string; to: string } } | null>(null);
     // Local visibility toggle: when true, the article body keeps the markup
     // (so highlights aren't lost) but renders `.highlight-mark` transparent
     // via the `.highlights-hidden` class scoped to contentRef. Per-article,
@@ -224,7 +272,6 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     // Citation preview hook - destructure to get stable function references
     const citationPreviewState = useCitationPreview();
     const { showPreview, hidePreview } = citationPreviewState;
-    const isHoveringPopupRef = useRef(false);
 
     // Full-consent contributors in the development mode get the inline NER feedback bar on the
     // citation preview popup (surface=article_xref, Loop β #2): a citation report, like the
@@ -259,7 +306,11 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     // What the source says about the text that came back, and what that switches
     // off. A past text is a reading: notes, highlights and discussions are keyed
     // by article, not by version, so they would attach to the wrong words.
-    const display = useMemo(() => describeVersion(data.validity, norma_data, data.upcoming), [data.validity, norma_data, data.upcoming]);
+    const display = useMemo(
+        () => withStruckDown(describeVersion(data.validity, norma_data, data.upcoming), data.illegittimita_costituzionale, data.validity),
+        [data.validity, norma_data, data.upcoming, data.illegittimita_costituzionale],
+    );
+    const euLines = useMemo(() => (data.eu_dates ? euDatesLines(data.eu_dates, todayInRome()) : []), [data.eu_dates]);
     const readOnly = display.readOnly;
     // The study cards anchor to the text in force only.
     const cardsHistorical = readOnly || !!versionInfo?.isHistorical;
@@ -286,9 +337,9 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     const discussionAnchor = useMemo(() => ({
         normaKey: itemKey,
         articleId: uniqueArticleId,
-        articleLabel: norma_data.numero_articolo,
+        articleLabel: articleNumberLabel(norma_data),
         version: norma_data.versione || norma_data.data_versione,
-    }), [itemKey, uniqueArticleId, norma_data.numero_articolo, norma_data.versione, norma_data.data_versione]);
+    }), [itemKey, uniqueArticleId, norma_data]);
 
     const plainArticle = useMemo(() => plainText(article_text || ''), [article_text]);
     const discussion = useDiscussionWiring({
@@ -331,8 +382,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         );
     }, [highlights, itemKey, uniqueArticleId]);
 
-    const showToast = (text: string, type: 'success' | 'error' | 'info' = 'success') => {
-        setToastMessage({ text, type });
+    const showToast = (text: string, type: 'success' | 'error' | 'info' = 'success', link?: { text: string; to: string }) => {
+        setToastMessage({ text, type, link });
     };
 
     // The reader's marks, as every surface that renders them does them (hooks/useAnnotationActions).
@@ -421,7 +472,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
 
     useEffect(() => {
         if (!toastMessage) return;
-        const timeout = setTimeout(() => setToastMessage(null), 3000);
+        const timeout = setTimeout(() => setToastMessage(null), toastMessage.link ? 6000 : 3000);
         return () => clearTimeout(timeout);
     }, [toastMessage]);
 
@@ -462,6 +513,17 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
             metadata: { source: 'quick_norm', label, params: quickNormParams },
         });
         showToast('Aggiunto alle norme rapide', 'success');
+    };
+
+    const bookmarkBusy = useRef(false);
+    const handleToggleBookmark = async () => {
+        if (readOnly || bookmarkBusy.current) return;
+        bookmarkBusy.current = true;
+        const done = isSavedArticle ? await removeBookmark(itemKey) : await addBookmark(norma_data);
+        bookmarkBusy.current = false;
+        if (!done) showToast(isSavedArticle ? 'Non riesco a togliere il segnalibro. Riprova.' : 'Non riesco a salvare il segnalibro. Riprova.', 'error');
+        else if (isSavedArticle) showToast('Tolto dai segnalibri: note ed evidenziazioni restano', 'info');
+        else showToast('Aggiunto ai segnalibri', 'success');
     };
 
     const handleAdvancedCopy = async (options: CopyOptions) => {
@@ -512,7 +574,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     };
 
     const articleSlug = () =>
-        slugify(`${norma_data.tipo_atto}-art-${norma_data.numero_articolo}`) || 'articolo';
+        slugify(`${norma_data.tipo_atto}-art-${articleNumberLabel(norma_data)}`) || 'articolo';
 
     const handleExportNotesTxt = () => {
         if (allPanelAnnotations.length === 0) {
@@ -534,16 +596,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
 
     const handleShareLink = async () => {
         try {
-            const params: SearchParams = {
-                act_type: norma_data.tipo_atto,
-                act_number: norma_data.numero_atto || '',
-                date: norma_data.data || '',
-                article: norma_data.numero_articolo,
-                annex: norma_data.allegato,
-                version: (norma_data.versione as 'vigente' | 'originale') || 'vigente',
-                version_date: norma_data.data_versione || '',
-            };
-            const shareUrl = buildSearchDeepLink(params, uniqueArticleId);
+            const shareUrl = buildSearchDeepLink(searchParamsOfArticle(norma_data), uniqueArticleId);
             await navigator.clipboard.writeText(shareUrl);
             showToast('Link copiato negli appunti', 'success');
         } catch {
@@ -693,6 +746,17 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     const shownHighlights = readOnly ? NO_HIGHLIGHTS : withProposals;
     const shownAnnotations = readOnly ? NO_ANNOTATIONS : itemAnnotations;
     const shownThreads = readOnly ? NO_THREADS : locatedThreads;
+    // The citations as citex read them (G-626, G-627): the update notes' or, when the core says its fingerprint is of
+    // the whole text, the article's own (T204). The parser's links stand until they come, and whenever they do not.
+    const citationSpans = useCitationSpans(data.article_text_sha256, norma_data, data.article_text_surface ?? 'note');
+    const noteCitations = useMemo(
+        () => citationMarks(article_text || '', structure.updates?.start ?? null, citationSpans, norma_data),
+        [article_text, structure, citationSpans, norma_data],
+    );
+    const droppedSpans = noteCitations?.dropped ?? 0;
+    useEffect(() => {
+        if (droppedSpans > 0) console.warn('[citations] spans whose text is not at their offsets, dropped:', droppedSpans);
+    }, [droppedSpans]);
     const markedHtml = useArticleMarkers({
         rawText: article_text || '',
         highlights: shownHighlights,
@@ -702,6 +766,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         threads: shownThreads,
         focusedThreadId: readOnly ? null : focusedThreadId,
         glosses: glossAnchors,
+        citations: noteCitations?.marks,
+        commi: data.commi,
     });
     // What each block's sign counts, for the popover it opens (the renderer
     // derives the signs from the same inputs, through the same module).
@@ -728,11 +794,13 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     );
 
     // The norms the text cites are linked first; the decisions (Normattiva's update notes cite the
-    // Corte costituzionale) take what the norm links leave.
-    const processedContent = useMemo(
-        () => wrapDecisionCitationsInHtml(wrapCitationsInHtml(markedHtml, norma_data)),
-        [markedHtml, norma_data],
-    );
+    // Corte costituzionale) take what the norm links leave. With citex's answer for the whole text every norm link is
+    // already drawn (the parser fills what citex missed, in `citationMarks`): the parser's own pass does not run.
+    const processedContent = useMemo(() => {
+        const normLinked = noteCitations?.whole ? markedHtml
+            : (noteCitations ? wrapCitationsBeforeNotes : wrapCitationsInHtml)(markedHtml, norma_data);
+        return wrapDecisionCitationsInHtml(normLinked);
+    }, [markedHtml, norma_data, noteCitations]);
 
     // "(119)" references open their AGGIORNAMENTO note; the notes at the bottom
     // fold; an annotation sign opens its block's notes and highlights.
@@ -753,6 +821,73 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     // The glosses at the margin (LC74): beside the text where the card can widen, in the notes' column where that is
     // already there, else under the text. One margin per article, opened on its own.
     const articleRootRef = useRef<HTMLDivElement>(null);
+    // «A margine» (R4, G-811): what explains the text — its case law, the norms it cites, glosses, notes, the update
+    // notes, the study cards, its version — is one column of voices (`MarginVoice`). In the table's own reader it stands
+    // beside the text from 1100 px of window (`MARGIN_BESIDE_QUERY`), where the reader can close it with its switch or
+    // ⌘.; below that it comes under the text, its voices closed (G-740). A window beside has no room of its own: the
+    // row's shared place (`windowPanel`), drawn there by the active window only. The phone's full-screen reader (a
+    // window with no such place) has none, and keeps its spaces under the bar.
+    const variante = useVariante();
+    const desktop = useIsDesktop();
+    const wide = useMediaQuery(MARGIN_BESIDE_QUERY);
+    // «Lettura pulita»: the act's one row of commands is this article's first line (`actHeadSlots`), and its sheet is
+    // the page that has room for the margin beside the text. A reader in a narrower place (a row of a dossier's
+    // «Fonti») keeps the margin under the text. Known at the first draw: a place measured after it would open every
+    // voice a moment later, and move the page with them.
+    const headSlots = useActHeadSlots();
+    const [panelClosed, setPanelClosed] = usePanelClosed();
+    const windowPanel = useWindowPanel();
+    const panelHost = isBeside && variante === 'b' && desktop ? windowPanel?.host ?? null : null;
+    const activeWindow = panelHost !== null && windowPanel?.activeId === (readingOrigin?.tabId ?? tabId);
+    // Where the margin is drawn: the «lettura pulita»'s sheet, a phone's reader, a window with the row's shared place.
+    // A dossier's reading on a computer keeps its own page (the bar's lists, the glosses beside the words): not yet.
+    const marginPanel = variante === 'b' && (isBeside ? panelHost !== null : headSlots !== null || !desktop);
+    // Beside the text and the reader's to close: the sheet on a wide window.
+    const marginBeside = marginPanel && !isBeside && desktop && wide && headSlots !== null;
+    // A window of the table (variant B, a computer): its margin is the row's shared panel, which the same switch closes
+    // and opens (Guglielmo, 17/12: the article's margin beside a decision takes room the decision wants).
+    const windowMargin = isBeside && variante === 'b' && desktop && windowPanel?.room === true;
+    const marginSwitch = marginBeside || windowMargin;
+    // In sight beside the text (or in a window's shared place): there a note is written, and a sign's notes are read,
+    // in the margin. Under the text the margin is a screen away: the note's editor and the block's sheet stay where
+    // the words are, as they were.
+    const marginAtSide = marginBeside || (isBeside && marginPanel);
+    const voices = useMarginVoices(isBeside || marginBeside);
+    const toggleVoice = voices.toggle;
+    /** A voice asked for from elsewhere (a sign in the text, a tool, an entry of «⋯»): open, in view, its column there. */
+    const revealVoice = useCallback((id: string) => {
+        toggleVoice(id, true);
+        if (marginSwitch) setPanelClosed(false);
+        requestAnimationFrame(() => {
+            (panelHost ?? articleRootRef.current)?.querySelector<HTMLElement>(`[data-margin-voice="${id}"]`)?.scrollIntoView({ block: 'nearest' });
+        });
+        // `setPanelClosed` only sets the shared state: the one of this render is as good as any.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [toggleVoice, marginSwitch, panelHost]);
+    /** The column closed and opened again (the bar's switch, ⌘.). Closed with the focus inside it (a note being
+     *  written, which stays), the focus goes to the switch: never to the page. */
+    const toggleMargin = () => {
+        const root = articleRootRef.current;
+        // The column is the window's shared panel when it has one, else the aside in the reader.
+        const column = panelHost ?? root?.querySelector('aside[data-panel]');
+        const inside = !panelClosed && !!column?.contains(document.activeElement);
+        setPanelClosed(!panelClosed);
+        if (inside) root?.querySelector<HTMLElement>('[data-margin-switch]')?.focus({ preventScroll: true });
+    };
+    useMarginShortcut(marginSwitch, toggleMargin);
+    // «Giurisprudenza»: the voice says what there is and opens the whole index under the text, in the text's column.
+    // Opened or closed from either place, it is remembered for the host, as the section remembers itself.
+    const [caseLawOpen, setCaseLawOpenState] = useState(() => caseLawLeftOpen(originTabId ?? tabId));
+    const setCaseLawOpen = useCallback((open: boolean) => {
+        setCaseLawOpenState(open);
+        rememberCaseLawOpen(originTabId ?? tabId, open);
+    }, [originTabId, tabId]);
+    const hostBar = headSlots?.hostBar;
+    useLayoutEffect(() => {
+        if (!hostBar) return undefined;
+        hostBar(true);
+        return () => hostBar(false);
+    }, [hostBar]);
     // A day the article did not exist on: its notice stands where the text was, and the row that was read may have gone
     // with the command pressed (a practice's row replaced by the answer). The focus the page was left with goes to the
     // notice, never to BODY (LC139).
@@ -765,7 +900,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     const glossesEnabled = Boolean(discussionAnchor.articleId) && !readOnly;
     const [glossCount, setGlossCount] = useState(0);
     const [marginContent, setMarginContent] = useState(false);
-    const glossMargin = useGlossMargin({ open: discussion.open && glossesEnabled, rootRef: articleRootRef, columnShown: marginShown, marginContent });
+    const glossMargin = useGlossMargin({ open: discussion.open && glossesEnabled, rootRef: articleRootRef, columnShown: marginShown, marginContent, forceBelow: marginPanel });
     const glossBeside = glossMargin.shown && glossMargin.placement === 'beside';
     const closeGlosses = discussion.panelProps.onClose;
     // Closed from inside (its «Chiudi», Esc): the focus goes back to the button that opened it, the one on screen.
@@ -818,16 +953,17 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         }
     }, [onCrossReferenceNavigate, norma_data, search]);
     const decisionLinks = useDecisionLinks({ besideId: originTabId ?? tabId });
-    useCitationLinks(contentRef, {
+    const citationLinks = useCitationLinks(contentRef, {
         onOpen: onCrossReferenceNavigate ? openCitation : undefined,
         origin: citationOrigin,
         showPreview,
         hidePreview,
-        isHoveringPopupRef,
         decisions: decisionLinks.links,
     });
+    // A selection with the pointer takes whole words and whole citations, as the highlighter does (12/12).
+    useWholeWordSelection(contentRef);
 
-    // «Cerca sentenze sul tema dell'articolo» searches the Cassazione by the rubric, when the text has one:
+    // «Sul tema dell'articolo» searches the Cassazione by the rubric, when the text has one:
     // not a notice the source served in its place (an article that did not exist yet, one repealed or
     // suppressed, an omission), whether or not the source's page said what the text is (`validity`).
     const rubric = useMemo(() => {
@@ -836,10 +972,405 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         return text && !isNotice(text) ? text : null;
     }, [display.textVisible, data.validity?.state, article_text, structure]);
 
+    // A gloss opened from the text (a sign, «Discuti», the tool) brings its voice: open, in view, the column there.
+    const glossesOpen = discussion.open && glossesEnabled;
+    useEffect(() => {
+        if (glossesOpen && marginPanel) revealVoice('glosses');
+    }, [glossesOpen, marginPanel, revealVoice]);
+    // An address that asks this article's glosses (`?voce=glosse`, the app's «Vedi tutta la discussione», T188): they
+    // open once, when the article is there to read; the reader closes them as any other time.
+    const [glossesAsked] = useState(() => typeof window !== 'undefined' && addressAsksGlosses(window.location.search, norma_data));
+    const glossesAskedDone = useRef(false);
+    const toggleDiscussion = discussion.toggle;
+    useEffect(() => {
+        if (!glossesAsked || glossesAskedDone.current || !glossesEnabled || !display.textVisible) return;
+        glossesAskedDone.current = true;
+        if (!discussion.open) toggleDiscussion();
+        // Asked once: the address keeps the article, not the request (a reload or «indietro» reopens the reading).
+        const url = new URL(window.location.href);
+        url.searchParams.delete(VOICE_PARAM);
+        window.history.replaceState(window.history.state, '', url);
+    }, [glossesAsked, glossesEnabled, display.textVisible, discussion.open, toggleDiscussion]);
+    // Luca 27-11: with «A margine», a passage with notes (and no gloss or thread) pressed in the text opens them in
+    // the margin's «Le tue note», the first one in view and focused, not in a box over the text that repeats the margin.
+    const notesToPanel = Boolean(marginAtSide && sheetOpen && openGroup && openGroup.notes.length > 0
+        && openGroup.threads.length === 0 && openGroup.glosses.length === 0);
+    const firstNoteId = notesToPanel ? openGroup?.notes[0]?.id : undefined;
+    useEffect(() => {
+        if (!firstNoteId) return;
+        closeBlock();
+        revealVoice('notes');
+        requestAnimationFrame(() => {
+            const card = (panelHost ?? articleRootRef.current)?.querySelector<HTMLElement>(`[data-panel] [data-note-id="${CSS.escape(firstNoteId)}"]`);
+            card?.scrollIntoView({ block: 'nearest' });
+            card?.focus({ preventScroll: true });
+        });
+    }, [firstNoteId, closeBlock, panelHost, revealVoice]);
+    // A block that holds glosses only (no note, no highlight): its sign does not open a box over the text, it opens the gloss in
+    // the margin's «Glosse», the whole discussion expanded and its words lit, with «Apri nella Community» in it. A block that
+    // also holds notes or highlights keeps its sheet, which lists everything of it.
+    const threadsToPanel = Boolean(marginAtSide && glossesEnabled && sheetOpen && openGroup && openGroup.threads.length > 0
+        && openGroup.notes.length === 0 && openGroup.highlights.length === 0 && openGroup.glosses.length === 0);
+    const firstThreadId = threadsToPanel ? openGroup?.threads[0]?.id : undefined;
+    useEffect(() => {
+        if (!firstThreadId) return;
+        closeBlock();
+        setPanelClosed(false);
+        // `openThread` only sets state: the one of the render the sign was pressed in is as good as any.
+        openThread(firstThreadId);
+        requestAnimationFrame(() => document.getElementById(`article-thread-${firstThreadId}`)?.scrollIntoView({ block: 'nearest' }));
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- see above
+    }, [firstThreadId, closeBlock]);
+    // In the margin the notes are a voice, drawn even while it is closed (a note half written stays): «on screen» is the
+    // voice open and its column there.
+    const notesOpen = marginPanel ? voices.isOpen('notes') && !(marginSwitch && panelClosed) : space === 'notes';
+    // The highlights' own space (show or hide them, export): under the bar, wherever the reader is.
+    const highlightsOpen = space === 'highlights';
+    // The words a note or a gloss is being written on stay marked while its editor is on screen (the selection is gone): the
+    // gloss's while the discussion is open, the note's while «Note» is shown or the margin's composer is open; a voice
+    // closed, a space closed, and the mark goes with the editor it belonged to.
+    const gloss = discussion.open ? discussion.panelProps.draft?.passage : undefined;
+    const noteShown = notesOpen || (!marginAtSide && composerRect != null);
+    useComposingMark(
+        textRootRef,
+        plainArticle,
+        noteAnchor && noteShown ? { start: noteAnchor.startOffset, text: noteAnchor.anchorText } : gloss ? { start: gloss.start, text: gloss.quote } : null,
+        processedContent,
+    );
+    const notesSpace = (
+        <NotesPeekPanel
+            isOpen={marginPanel || notesOpen}
+            emptyText={marginPanel ? 'Nessuna. Seleziona un passo e premi Nota: la vedi solo tu.' : undefined}
+            annotations={allPanelAnnotations}
+            articleLabel={shortNorm(norma_data)}
+            // Under the text the voice writes free notes only: a note on a passage is written where its words are
+            // (`AnnotationMargin`'s editor), and one passage never has two editors.
+            noteAnchor={marginPanel && !marginAtSide ? null : noteAnchor}
+            onClose={() => closeSpace('notes')}
+            onAddNote={handleAddNote}
+            onUpdateNote={updateAnnotation}
+            onRemoveNote={removeAnnotation}
+            onClearAnchor={clearAnchor}
+            onOpenStudyMode={readOnly || isBeside ? undefined : onOpenStudyMode}
+            onExportTxt={handleExportNotesTxt}
+            // Beside the text a note started from the text is written in «Le tue note»: its field takes the caret.
+            focusOnAnchor={marginAtSide}
+            onGoToNote={marginPanel ? (id) => { if (contentRef.current) revealAnnotation(contentRef.current, { kind: 'note', id }); } : undefined}
+        />
+    );
+    const highlightsSpace = (
+        <HighlightsActionsPicker
+            isOpen={highlightsOpen}
+            highlightsCount={allPanelHighlights.length}
+            highlightsHidden={highlightsHidden}
+            onClose={() => closeSpace('highlights')}
+            onToggleVisibility={() => setHighlightsHidden(v => !v)}
+            onExportTxt={handleExportHighlightsTxt}
+        />
+    );
+    // «Giurisprudenza»: the Massimario's reviews, the Cassazione asked as it opens and the rubric's topic in it. It stays
+    // on a past text. The whole index is under the text, in the text's column: with «A margine» its voice opens it. In a
+    // window beside, where the margin is the row's narrow shared place, the index takes the text's place in the window,
+    // with the way back to the article (Guglielmo, 17/12: «io voglio poter nascondere questo box!»); the voice keeps the
+    // first three, as on the page.
+    // In a window the index opens only by a gesture of this reading, never remembered: a window opened again shows its
+    // text. Where the text was is kept, and the way back lands the focus on the voice that opened it (never the page).
+    const windowIndexHost = marginPanel && isBeside;
+    const [windowIndexOpen, setWindowIndexOpen] = useState(false);
+    const indexInWindow = windowIndexHost && windowIndexOpen;
+    const textScrollTop = useRef<number | null>(null);
+    const openIndexInWindow = () => {
+        textScrollTop.current = articleRootRef.current ? scrollParentOf(articleRootRef.current)?.scrollTop ?? null : null;
+        setWindowIndexOpen(true);
+        requestAnimationFrame(() => {
+            // Only the window scrolls (gotcha 34: `scrollIntoView` moves the row and the page too).
+            const block = articleRootRef.current?.querySelector<HTMLElement>('[data-caselaw-window]');
+            const scroller = block ? scrollParentOf(block) : null;
+            if (block && scroller) scroller.scrollTop += block.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+            articleRootRef.current?.querySelector<HTMLElement>('[data-caselaw-window] [data-spike-caselaw] button')?.focus({ preventScroll: true });
+        });
+    };
+    const closeIndexInWindow = (then?: () => void) => {
+        setWindowIndexOpen(false);
+        requestAnimationFrame(() => {
+            const scroller = articleRootRef.current ? scrollParentOf(articleRootRef.current) : null;
+            if (scroller && textScrollTop.current !== null) scroller.scrollTop = textScrollTop.current;
+            if (then) {
+                then();
+                return;
+            }
+            // The voice's command in the shared panel, opened if the reader had closed it; the panel closed: the window.
+            if (panelHost && !panelClosed && !voices.isOpen('caselaw')) toggleVoice('caselaw', true);
+            requestAnimationFrame(() => {
+                const action = panelHost && !panelClosed ? panelHost.querySelector<HTMLElement>('[data-margin-voice="caselaw"] [data-voice-action]') : null;
+                (action ?? articleRootRef.current?.closest<HTMLElement>('[data-window-id]') ?? articleRootRef.current)?.focus({ preventScroll: true });
+            });
+        });
+    };
+    const caseLaw = (
+        <CaseLawSection
+            norma={norma_data}
+            topic={rubric}
+            articleUrn={norma_data.urn}
+            tabId={originTabId ?? tabId}
+            backEntry={decisionBackEntry}
+            open={marginPanel ? (isBeside ? windowIndexOpen : caseLawOpen) : undefined}
+            onOpenChange={(open) => {
+                if (windowIndexHost) {
+                    if (open) openIndexInWindow();
+                    else closeIndexInWindow();
+                    return;
+                }
+                setCaseLawOpen(open);
+                // Closed from its own heading, the section is no longer drawn: the focus goes to the voice that opens
+                // it, never to the page.
+                if (!open && marginPanel) {
+                    // The column closed by the reader: its switch. Else the voice's own command, the voice opened if
+                    // the reader had closed it meanwhile (as a rule it is open: the command that opened the index is in it).
+                    const hidden = marginBeside && panelClosed;
+                    if (!hidden && !voices.isOpen('caselaw')) toggleVoice('caselaw', true);
+                    const target = hidden ? '[data-margin-switch]' : '[data-margin-voice="caselaw"] [data-voice-action]';
+                    requestAnimationFrame(() => articleRootRef.current?.querySelector<HTMLElement>(target)?.focus({ preventScroll: true }));
+                }
+            }}
+        />
+    );
+    const openCaseLaw = () => {
+        if (windowIndexHost) {
+            openIndexInWindow();
+            return;
+        }
+        setCaseLawOpen(true);
+        requestAnimationFrame(() => articleRootRef.current?.querySelector<HTMLElement>('[data-spike-caselaw] button')?.focus());
+    };
+    // «Rinvii ad altri atti»: the norms of other acts the text cites, read with the matcher that draws its links.
+    // With citex's answer for the whole text the links are the marks': the list is made of them, so each entry finds its link.
+    const references = useMemo(
+        () => (noteCitations?.whole
+            ? crossActReferencesOfLinks(noteCitations.links, norma_data, structure.updates?.start ?? null)
+            : crossActReferences(markedHtml, norma_data)),
+        [markedHtml, norma_data, noteCitations, structure],
+    );
+    const [allReferences, setAllReferences] = useState(false);
+    /** The reference's first link in the text: in view, and lit for a moment (`vlx-flash`, as «Vai al passo»). */
+    const scrollToReference = (key: string) => {
+        const link = contentRef.current?.querySelector<HTMLElement>(`.citation-hover[data-cache-key="${CSS.escape(key)}"]`);
+        if (!link) return;
+        link.scrollIntoView({ block: 'center' });
+        link.classList.add('vlx-flash');
+        window.setTimeout(() => link.classList.remove('vlx-flash'), 1600);
+    };
+    // The index in the text's place: the text back first.
+    const goToReference = (key: string) => (indexInWindow ? closeIndexInWindow(() => scrollToReference(key)) : scrollToReference(key));
+    // «Aggiornamenti»: Normattiva's notes, each by its call and its first words; whole, they are at the foot of the text.
+    const updateNotes = useMemo(() => Object.keys(structure.notes).map((id) => ({
+        id,
+        words: getUpdateNoteParagraphs(article_text || '', structure.notes[id]).join(' ').replace(/\s+/g, ' ').trim(),
+    })), [structure, article_text]);
+    const scrollToUpdateNote = (id: string) => {
+        const root = contentRef.current;
+        // Folded, the notes open by their own command (`useArticleTextInteractions` holds the fold).
+        if (!updatesOpen) root?.querySelector<HTMLElement>('.vlx-updates-toggle')?.click();
+        requestAnimationFrame(() => {
+            root?.querySelector<HTMLElement>(`.vlx-update-head[data-note-head="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'center' });
+        });
+    };
+    const goToUpdateNote = (id: string) => (indexInWindow ? closeIndexInWindow(() => scrollToUpdateNote(id)) : scrollToUpdateNote(id));
+
+    // «Testo alla data»: a space under the bar; beside the text it is the content of the panel's «Vigenza» (`ReaderSpace` in a tab).
+    const textAtDate = (
+        <TextAtDateDialog
+            isOpen={space === 'date'}
+            onClose={() => closeSpace('date')}
+            onConfirm={handleTextAtDate}
+            euAct={isEuropeanAct(norma_data.tipo_atto)}
+            today={todayInRome()}
+            initialDate={requestedDate}
+        />
+    );
+    const sourceLink = url ? (
+        // 44 px to tap on a phone (M1), the words as they were: the row's padding goes into the link there. With «A margine»
+        // it is in its «Vigenza» (Luca 28-11).
+        <div data-spike-source="" className={cn('mt-4 border-t border-slate-100 md:pt-3 dark:border-slate-800', marginPanel && 'mt-2 border-t-0 md:pt-0')}>
+            <a
+                href={url}
+                target="_blank"
+                rel="noreferrer"
+                // In the margin's «Vigenza» at the size and on the edge of the lines above it (collaudo F28).
+                className={cn('inline-flex min-h-[44px] items-center text-primary-600 dark:text-primary-400 hover:underline md:min-h-0',
+                    marginPanel ? 'gap-1.5 text-sm' : 'gap-1 text-xs font-medium')}
+            >
+                <ExternalLink size={marginPanel ? 14 : 12} aria-hidden />
+                {/* The source may be EUR-Lex too (Luca 27-11): the link says the source, not which site. */}
+                Visualizza fonte ufficiale
+            </a>
+        </div>
+    ) : null;
+    // Learn is the web's (G-776): in the app the margin has no study cards.
+    const learnHere = useFeaturePresence()('learn') === 'full';
+    const cardsRow = (!isBeside || panelHost !== null) && (
+        <ArticleCardsRow
+            ref={cardsRowRef}
+            norma={norma_data}
+            articleText={article_text || ''}
+            structure={structure}
+            historical={cardsHistorical}
+        />
+    );
+
+    // «A margine»: the voices, one under the other. Each says how much it holds; empty, how it is filled.
+    const voice = (id: string) => ({ id, open: voices.isOpen(id), onToggle: (open: boolean) => toggleVoice(id, open) });
+    const VOICE_LINK = 'text-left font-serif text-base leading-5 text-slate-900 underline decoration-slate-300 underline-offset-[3px] hover:decoration-current dark:text-slate-50 dark:decoration-slate-700';
+    const margin = marginPanel && (
+        <InTab.Provider value>
+            <aside
+                ref={setMarginColumn}
+                data-panel=""
+                data-margin={isBeside ? 'window' : marginBeside ? 'beside' : 'below'}
+                aria-label="A margine dell’articolo"
+                // Closed by the reader, it is drawn again by the bar's switch: its voices keep what they hold.
+                hidden={marginBeside && panelClosed}
+                className={cn(
+                    'min-w-0 font-sans',
+                    // Pinned under the bar and scrolling on its own: the text stays in sight while a voice is read. Its scroll
+                    // draws no bar (Guglielmo on 1.83.0); while more lies under its foot, the last lines fade (`useMoreBelow`).
+                    marginBeside && 'sticky top-14 max-h-[calc(100dvh-9.5rem)] overflow-y-auto overscroll-contain scroll-pb-12 pr-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden data-[more-below]:[mask-image:linear-gradient(to_bottom,black_calc(100%-3rem),transparent)] animate-in fade-in duration-(--dur-panel)',
+                    !marginBeside && !isBeside && 'mt-7 border-t border-slate-300 dark:border-slate-700',
+                )}
+            >
+                <MarginVoice {...voice('caselaw')} title="Giurisprudenza">
+                    {(isBeside ? windowIndexOpen : caseLawOpen) ? (
+                        <>
+                            <p>{isBeside ? 'L’indice è aperto nella finestra, al posto del testo.' : 'L’indice è aperto sotto il testo, con i filtri.'}</p>
+                            <Button type="button" variant="link" onClick={() => (windowIndexHost ? closeIndexInWindow() : setCaseLawOpen(false))} className="mt-1.5">Chiudi l’indice</Button>
+                        </>
+                    ) : (() => {
+                        const searchFirst = (
+                            <>
+                                <p>
+                                    {isEuropeanAct(norma_data.tipo_atto)
+                                        ? 'Le decisioni della Corte di giustizia dell’Unione europea che citano l’articolo.'
+                                        : 'Le massime della Corte costituzionale, le decisioni della Cassazione che citano l’articolo e le rassegne del Massimario.'}
+                                </p>
+                                <Button type="button" variant="secondary" size="sm" data-voice-action="" onClick={openCaseLaw} icon={<Search size={14} aria-hidden />} className="mt-2.5">
+                                    Cerca le decisioni
+                                </Button>
+                            </>
+                        );
+                        // R3 (G-810): the first three decisions of the Cassazione after a second of reading, beside
+                        // the text and on a past text alike; an act of the Union keeps the command (its courts' list
+                        // is another search).
+                        // the voice open and in sight: a closed column asks nothing
+                        const active = voices.isOpen('caselaw') && !((marginBeside || isBeside) && panelClosed);
+                        return isEuropeanAct(norma_data.tipo_atto) ? searchFirst : (
+                            <>
+                                <CaseLawPreview
+                                    norma={norma_data}
+                                    articleKey={norma_data.urn ?? itemKey}
+                                    active={active}
+                                    besideId={originTabId ?? tabId}
+                                    backEntry={decisionBackEntry}
+                                    onOpenAll={openCaseLaw}
+                                    fallback={searchFirst}
+                                />
+                                {norma_data.urn && (
+                                    <CorteCostMassimeVoice articleUrn={norma_data.urn} ruolo={massimeRole(norma_data.tipo_atto)} active={active} onOpen={openCaseLaw} />
+                                )}
+                            </>
+                        );
+                    })()}
+                </MarginVoice>
+                {references.length > 0 && (
+                    <MarginVoice {...voice('references')} title="Rinvii ad altri atti" count={references.length}>
+                        <ul>
+                            {(allReferences ? references : references.slice(0, VOICE_LIST)).map((reference) => (
+                                <li key={reference.key} className="flex items-baseline gap-2 py-1">
+                                    {/* bare-button: a norm the text cites, a line of the list: it goes to its words in the text. */}
+                                    <button type="button" onClick={() => goToReference(reference.key)} title="Vai al passo che lo cita" className={cn('min-w-0', VOICE_LINK)}>
+                                        {reference.label}
+                                    </button>
+                                    {reference.count > 1 && (
+                                        <span className="ml-auto whitespace-nowrap text-xs tabular-nums text-slate-500 dark:text-slate-400">{reference.count} volte</span>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                        {references.length > VOICE_LIST && !allReferences && (
+                            <Button type="button" variant="link" onClick={() => setAllReferences(true)} className="mt-1.5">Tutti i {references.length}</Button>
+                        )}
+                    </MarginVoice>
+                )}
+                {glossesEnabled ? (
+                    <MarginVoice {...voice('glosses')} title="Glosse" count={glossCount}>
+                        {/* Closed, the discussions say how they open; open, they are drawn here (`ArticleDiscussionPanel`). */}
+                        {!glossesOpen && (glossCount > 0
+                            ? <Button type="button" variant="link" onClick={discussion.toggle}>Leggi le glosse</Button>
+                            : <p>Nessuna. Seleziona un passo e premi <strong className="font-semibold text-slate-900 dark:text-slate-50">Glossa</strong>: è pubblica, nel Forum.</p>)}
+                        <div ref={glossMargin.setBelowSlot} data-spike-gloss-slot="" />
+                    </MarginVoice>
+                ) : readOnly && (
+                    <MarginVoice {...voice('glosses')} title="Glosse e note">
+                        <p>Su un testo storico non si scrive: glosse e note stanno sul testo attuale.</p>
+                    </MarginVoice>
+                )}
+                {!readOnly && (
+                    <MarginVoice {...voice('notes')} title="Le tue note" count={allPanelAnnotations.length}>
+                        {notesSpace}
+                    </MarginVoice>
+                )}
+                {updateNotes.length > 0 && (
+                    <MarginVoice {...voice('updates')} title="Aggiornamenti" count={updateNotes.length}>
+                        <ul>
+                            {updateNotes.slice(0, VOICE_LIST).map((note) => (
+                                <li key={note.id} className="flex items-baseline gap-2 py-1">
+                                    {/* bare-button: an update note's call, a line of the list: it goes to the note at the foot of the text. */}
+                                    <button type="button" onClick={() => goToUpdateNote(note.id)} title="Vai alla nota" className={cn('shrink-0 tabular-nums', VOICE_LINK)}>
+                                        {note.id}
+                                    </button>
+                                    {/* Two whole lines: the act that changed it, read without opening the note (Guglielmo, 16 Dec). */}
+                                    <span className="line-clamp-2 min-w-0 italic" title={note.words}>{note.words}</span>
+                                </li>
+                            ))}
+                        </ul>
+                        <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">Le note di Normattiva, per intero in fondo al testo.</p>
+                    </MarginVoice>
+                )}
+                {cardsRow && learnHere && cardsUrnOf(norma_data) !== undefined && (
+                    <MarginVoice {...voice('cards')} title="Schede di studio">
+                        {cardsRow}
+                    </MarginVoice>
+                )}
+                <MarginVoice {...voice('vigenza')} title="Vigenza">
+                    <div data-spike-vigenza="" className="flex flex-col items-start gap-2">
+                        {display.chip ? <VersionStatusChip chip={display.chip} onClick={() => openSpace('date')} />
+                            // An EU act: its dates as EUR-Lex lists them (CELLAR, collaudo F20), not a text's window.
+                            : euLines.length > 0 ? (
+                                <ul data-eu-dates="" aria-label="Date dell’atto (EUR-Lex)" className="space-y-1">
+                                    {euLines.map((line) => <li key={line} className="flex items-start gap-1.5"><Clock size={14} aria-hidden className="mt-0.5 shrink-0" />{line}</li>)}
+                                </ul>
+                            )
+                            : <p>La fonte non indica la vigenza di questo testo.</p>}
+                        {namedAnnex(norma_data) && <p>Allegato {namedAnnex(norma_data)}</p>}
+                        {space !== 'date' && (
+                            // On the status's edge, as the source's link under it (collaudo F28): one column, one size.
+                            <Button type="button" variant="quiet" onClick={() => openSpace('date')} icon={<Clock size={14} aria-hidden />} className="gap-1.5 px-0 font-normal hover:bg-transparent hover:underline">
+                                Testo alla data…
+                            </Button>
+                        )}
+                    </div>
+                    {textAtDate}
+                    {sourceLink}
+                </MarginVoice>
+            </aside>
+        </InTab.Provider>
+    );
+
     return (
         <div
             ref={articleRootRef}
             data-article-root=""
+            // «A margine» closed by the reader (`usePanelClosed`): the bar's switch and ⌘. bring it back.
+            data-panel-closed={marginBeside && panelClosed ? '' : undefined}
             data-glosses-beside={glossBeside ? '' : undefined}
             className={cn('relative', glossBeside && 'flex items-start gap-6')}
         >
@@ -852,20 +1383,26 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 copyLockedReason={display.copyBlockedReason}
                 url={url}
                 articleText={article_text || ''}
-                isNotesPeekOpen={space === 'notes'}
+                isNotesPeekOpen={!marginPanel && space === 'notes'}
                 notesCount={readOnly ? 0 : allPanelAnnotations.length}
                 isHighlightsPeekOpen={space === 'highlights'}
                 highlightsCount={readOnly ? 0 : allPanelHighlights.length}
                 isDiscussionOpen={discussion.open}
                 discussionCount={glossesEnabled ? glossCount : 0}
-                onToggleNotes={() => toggleSpace('notes')}
+                // With «A margine» the notes are its voice: a phone's «⋯» goes there.
+                onToggleNotes={marginPanel ? () => revealVoice('notes') : () => toggleSpace('notes')}
                 onToggleHighlightsPeek={() => toggleSpace('highlights')}
                 onToggleDiscussion={discussion.toggle}
                 isPinnedQuick={isPinnedQuick}
                 onToggleQuickNorm={handleToggleQuickNorm}
+                isBookmarked={isSavedArticle}
+                onToggleBookmark={() => void handleToggleBookmark()}
                 onMobileCopy={handleMobileCopy}
                 onOpenStudyMode={isBeside ? undefined : onOpenStudyMode}
                 compact={isBeside}
+                marginInTabs={marginPanel}
+                rowItems={rowItems}
+                margin={marginSwitch ? { shown: !panelClosed, onToggle: toggleMargin } : undefined}
                 onOpenCopyModal={() => openSpace('copy')}
                 onOpenDossier={hostDossier
                     ? () => addToThisDossier(hostDossier.id, { norma: norma_data }, showToast)
@@ -877,7 +1414,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 onShareLink={handleShareLink}
                 onCopyLink={handleCopyLink}
                 onOpenAdvancedExport={() => openSpace('export')}
-                onOpenVersionInput={() => openSpace('date')}
+                // «Testo alla data…» opens in the margin's «Vigenza», where the text's version is said.
+                onOpenVersionInput={() => { openSpace('date'); if (marginPanel) revealVoice('vigenza'); }}
                 onCompare={handleCompare}
                 find={display.textVisible ? {
                     isOpen: isFindOpen,
@@ -887,13 +1425,15 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 } : undefined}
             />
 
+            {headSlots?.bar}
+
             {/* «Aggiungi alla pratica» and the toolbar's other spaces open under it, where the reader is reading (LC125, LC139, L-73). */}
             <AddToDossierPopover
                 id={dossierSpaceId}
                 isOpen={space === 'dossier'}
                 onClose={() => closeSpace('dossier')}
                 norma={norma_data}
-                onAdded={(_dossierId, title) => showToast(`Aggiunto a «${title}»`, 'success')}
+                onAdded={(dossierId, title) => showToast(`Aggiunto a «${title}»`, 'success', { text: `«${title}»`, to: `/pratiche?dossier=${encodeURIComponent(dossierId)}` })}
                 onDuplicate={(title) => showToast(`Già presente in «${title}»`, 'info')}
             />
 
@@ -914,37 +1454,10 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 highlights={readOnly ? NO_HIGHLIGHTS : allPanelHighlights}
             />
 
-            <TextAtDateDialog
-                isOpen={space === 'date'}
-                onClose={() => closeSpace('date')}
-                onConfirm={handleTextAtDate}
-                euAct={isEuropeanAct(norma_data.tipo_atto)}
-                today={todayInRome()}
-                initialDate={requestedDate}
-            />
+            {!marginPanel && textAtDate}
 
-            <NotesPeekPanel
-                isOpen={space === 'notes'}
-                annotations={allPanelAnnotations}
-                articleLabel={shortNorm(norma_data)}
-                noteAnchor={noteAnchor}
-                onClose={() => closeSpace('notes')}
-                onAddNote={handleAddNote}
-                onUpdateNote={updateAnnotation}
-                onRemoveNote={removeAnnotation}
-                onClearAnchor={clearAnchor}
-                onOpenStudyMode={readOnly || isBeside ? undefined : onOpenStudyMode}
-                onExportTxt={handleExportNotesTxt}
-            />
-
-            <HighlightsActionsPicker
-                isOpen={space === 'highlights'}
-                highlightsCount={allPanelHighlights.length}
-                highlightsHidden={highlightsHidden}
-                onClose={() => closeSpace('highlights')}
-                onToggleVisibility={() => setHighlightsHidden(v => !v)}
-                onExportTxt={handleExportHighlightsTxt}
-            />
+            {!marginPanel && notesSpace}
+            {highlightsSpace}
 
             {devMode && canContribute && missedCitation && (
                 <MissedCitationReporter
@@ -955,6 +1468,40 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 />
             )}
 
+            {/* The page (R4): the text's column and, beside it on a wide window, «A margine»; narrower, the margin comes
+                after the column, under the text. The text keeps its measure whether the margin is there or closed. */}
+            <div
+                data-reading-page=""
+                // «A margine» closed: the text takes the room it left, to a wider measure (`index.css`, Guglielmo 17/12).
+                data-margin-closed={marginSwitch && panelClosed ? '' : undefined}
+                // «A margine» open beside it: the text grows into the room up to the margin, to the wide measure (`index.css`, T213),
+                // and the margin stands next to it, 17rem at least: past the measure it takes the room left, to the page's edge (G-841).
+                data-margin-beside={marginBeside && !panelClosed ? '' : undefined}
+                className={cn(marginBeside && !panelClosed && 'grid grid-cols-[minmax(0,var(--container-reading-wide))_minmax(17rem,1fr)] items-start gap-x-11')}
+            >
+            <div data-reading-column="" hidden={indexInWindow} className="min-w-0">
+            {/* The frontispiece (R1, G-808): the act over the rubrica, then what text this is — the version its bar
+                draws here (`headStatus`) — under the rubrica when there is one (below); first on the page, over a historical text's notice too, and drawn on a day the
+                article did not exist, when the notice takes the text's place. Only for the article that hosts the act's bar: the page's own words, out of
+                the text's root, so no character of the source moves (rule 23). */}
+            {headSlots && headSlots.bar && (
+                <header data-article-front="" className="mb-3 max-w-reading space-y-1">
+                    <p data-article-act className="flex flex-wrap gap-x-2.5 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                        <span>{headSlots.front.act}</span>
+                        {headSlots.front.identity && <span className="font-medium normal-case tracking-normal">{headSlots.front.identity}</span>}
+                    </p>
+                    {/* Without a rubrica the state line stays here; with one, it stands under it (below). */}
+                    {!rubric && <div ref={headSlots.setHeadStatus} data-article-state="" className={STATE_LINE} />}
+                </header>
+            )}
+            {/* The state line under the rubrica (R1, G-808): a place of the page's own inside the text, between two blocks
+                (`TextSlot`, `data-reader-slot`: out of the offsets, the find and the copy), never a character of it. */}
+            {headSlots && headSlots.bar && rubric && (
+                <TextSlot rootRef={textRootRef} after={rubricaBlock} className="mb-5 select-none border-t border-slate-200 pt-2 font-sans text-base not-italic leading-normal [font-variant-numeric:normal] [text-wrap:wrap] dark:border-slate-800">
+                    <div ref={headSlots.setHeadStatus} data-article-state="" className={STATE_LINE} />
+                </TextSlot>
+            )}
+
             {display.banner && (
                 <div ref={stateRef} tabIndex={-1} className="outline-none">
                     <VersionBanner
@@ -962,9 +1509,18 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                         banner={handleCopyLink ? display.banner : { ...display.banner, actions: display.banner.actions.filter((a) => a !== 'copy_link') }}
                         onAction={handleBannerAction}
                         variant={display.textVisible ? 'banner' : 'state'}
+                        rulingLinks={{ besideId: originTabId ?? tabId, backEntry: decisionBackEntry }}
                     />
                 </div>
             )}
+
+            {display.textVisible && (
+                <ArticlePartNotice
+                    article={data}
+                    onOpenPart={onCrossReferenceNavigate ? (id) => onCrossReferenceNavigate(id, norma_data) : undefined}
+                />
+            )}
+
 
             {display.textVisible && (
                 <AnnotationMargin
@@ -976,7 +1532,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                     onUpdateNote={updateAnnotation}
                     onRemoveNote={removeAnnotation}
                     // A note being written: beside the text where it has room, else in a sheet from the bottom.
-                    draft={composerRect && noteAnchor ? { text: noteAnchor.anchorText, startOffset: noteAnchor.startOffset } : null}
+                    // With the margin beside the text a new note is written in its «Le tue note», never in a sheet over the page.
+                    draft={!marginAtSide && composerRect && noteAnchor ? { text: noteAnchor.anchorText, startOffset: noteAnchor.startOffset } : null}
                     onSaveDraft={commitComposer}
                     onCancelDraft={closeComposer}
                     threads={shownThreads}
@@ -998,11 +1555,15 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                         processedContent={processedContent}
                         onPopupHighlight={handlePopupHighlight}
                         // A note being written keeps its words: a new selection refocuses it (the note tool takes every one).
-                        onPopupAddNote={(text, startOffset, rect) => { if (!marginRef.current?.keepDraft()) handlePopupAddNote(text, startOffset, rect); }}
+                        onPopupAddNote={(text, startOffset, rect) => {
+                            if (marginRef.current?.keepDraft()) return;
+                            handlePopupAddNote(text, startOffset, rect);
+                            if (marginAtSide) revealVoice('notes');
+                        }}
                         onPopupCopy={handlePopupCopy}
                         onPopupDiscuss={readOnly ? undefined : discussion.popupDiscuss}
                         onPopupReportCitation={devMode && canContribute && !readOnly ? handlePopupReportCitation : undefined}
-                        onPopupCreateCard={!isBeside && offersNewCard(norma_data, cardsHistorical)
+                        onPopupCreateCard={(!isBeside || panelHost !== null) && (learnHere || !marginPanel) && offersNewCard(norma_data, cardsHistorical)
                             ? (text) => cardsRowRef.current?.createFromPassage(text)
                             : undefined}
                         updatesOpen={updatesOpen}
@@ -1031,10 +1592,12 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
             )}
 
             {/* The glosses under the text, where there is no room beside it; closed, the margin's empty home. */}
-            <div
-                ref={glossMargin.setBelowSlot}
-                className={cn(glossMargin.shown && glossMargin.placement === 'below' && 'mt-4 border-t border-slate-100 pt-4 dark:border-slate-800')}
-            />
+            {!marginPanel && (
+                <div
+                    ref={glossMargin.setBelowSlot}
+                    className={cn(glossMargin.shown && glossMargin.placement === 'below' && 'mt-4 border-t border-slate-100 pt-4 dark:border-slate-800')}
+                />
+            )}
 
             <LooseHighlightsList highlights={looseHighlights} articleId={uniqueArticleId} onRemove={removeHighlight} />
             {proposalActions && <LostProposalsList proposals={lostProposals} actions={proposalActions} />}
@@ -1057,12 +1620,13 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                     paragraphs={getUpdateNoteParagraphs(article_text || '', structure.notes[openNote.id])}
                     anchorEl={openNote.anchorEl}
                     onClose={closeNote}
+                    rulingLinks={{ besideId: originTabId ?? tabId, backEntry: decisionBackEntry }}
                 />
             )}
 
             <BlockAnnotationsSheet
                 containerRef={contentRef}
-                blockIndex={sheetOpen && openGroup ? openBlock : null}
+                blockIndex={sheetOpen && openGroup && !notesToPanel && !threadsToPanel ? openBlock : null}
                 blockLabel={(index) => describeBlock(article_text || '', structure.blocks[index])}
                 groups={blockGroups}
                 textHash={textHash}
@@ -1083,6 +1647,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                     anchor={discussionAnchor}
                     label={`Art. ${discussionAnchor.articleLabel ?? discussionAnchor.articleId}`}
                     articleUrn={norma_data.urn}
+                    // G-804: the same article read on the web, where its whole discussion is.
+                    webPath={articleGlossesPath(norma_data)}
                     {...discussion.panelProps}
                     isOpen={glossMargin.shown}
                     onClose={closeGlossMargin}
@@ -1090,6 +1656,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                     // Beside the text, the glosses on a passage at the height of their words (LC90); under it, a list.
                     align={glossMargin.placement === 'below' ? undefined : { textRootRef, located: shownThreads, contentKey: processedContent }}
                     litThreadId={discussion.focusedThreadId}
+                    inTab={marginPanel}
                 />,
                 glossMargin.host,
             )}
@@ -1109,15 +1676,9 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 />
             )}
 
-            {!isBeside && (
-                <ArticleCardsRow
-                    ref={cardsRowRef}
-                    norma={norma_data}
-                    articleText={article_text || ''}
-                    structure={structure}
-                    historical={cardsHistorical}
-                />
-            )}
+            {/* What follows the text: without «A margine», the study cards and the source too. */}
+            <div data-spike-context="">
+            {!marginPanel && cardsRow}
 
             <PluginSlot
                 slot="article_content_after"
@@ -1136,41 +1697,38 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 />
             )}
 
-            {/* «Giurisprudenza»: the Massimario's reviews, the Cassazione on request and a topic search
-                by the rubric. It stays on a past text. */}
-            <CaseLawSection
-                norma={norma_data}
-                topic={rubric}
-                articleUrn={norma_data.urn}
-                tabId={originTabId ?? tabId}
-                backEntry={decisionBackEntry}
-            />
+            {!(marginPanel && isBeside) && caseLaw}
 
-            {url && (
-                // 44 px to tap on a phone (M1), the words as they were: the row's padding goes into the link there.
-                <div className="mt-4 md:pt-3 border-t border-slate-100 dark:border-slate-800">
-                    <a
-                        href={url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex min-h-[44px] items-center gap-1 text-xs font-medium text-primary-600 dark:text-primary-400 hover:underline md:min-h-0"
-                    >
-                        <ExternalLink size={12} />
-                        Visualizza fonte ufficiale su Normattiva
-                    </a>
+            {!marginPanel && sourceLink}
+            </div>
+            </div>
+            {marginPanel && isBeside && (
+                // The index in the window, in the text's place (the text stays mounted, hidden; its place kept).
+                <div data-caselaw-window="" hidden={!indexInWindow} className="min-w-0">
+                    <Button type="button" variant="quiet" size="sm" onClick={() => closeIndexInWindow()} icon={<ChevronLeft size={16} aria-hidden />} className="-ml-2">
+                        Torna all’articolo
+                    </Button>
+                    {caseLaw}
                 </div>
             )}
+            {/* In the reader's own page, after the text's column (beside it, or under it); a window draws it in the
+                row's shared place, the active one only. */}
+            {!isBeside && margin}
+            </div>
+            {isBeside && activeWindow && margin && panelHost && createPortal(margin, panelHost)}
 
             {toastMessage && (
                 <Toast
                     message={toastMessage.text}
+                    link={toastMessage.link}
+                    duration={toastMessage.link ? 6000 : 3000}
                     type={toastMessage.type}
                     isVisible={!!toastMessage}
                     onClose={() => setToastMessage(null)}
                 />
             )}
 
-            <DecisionPreviewPopup {...decisionLinks.popupProps} />
+            <DecisionPreviewDialog {...decisionLinks.dialogProps} openLabel="Apri accanto" />
 
             {/* Citation Preview Popup */}
             <CitationPreviewPopup
@@ -1181,11 +1739,9 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 article={citationPreviewState.article}
                 position={citationPreviewState.position}
                 onClose={hidePreview}
-                onMouseEnter={() => { isHoveringPopupRef.current = true; }}
-                onMouseLeave={() => {
-                    isHoveringPopupRef.current = false;
-                    hidePreview();
-                }}
+                onOpen={onCrossReferenceNavigate ? citationLinks.openShown : undefined}
+                anchor={citationPreviewState.targetElement}
+                onReposition={citationPreviewState.updatePosition}
             />
             </div>
 

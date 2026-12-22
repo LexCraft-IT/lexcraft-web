@@ -20,7 +20,8 @@ interface Props {
   onTrashChanged?: () => void;
 }
 
-// One row each: name, category, items, last touched, «⋯». Fixed 52 px on a computer, two 44 px lines on a phone.
+// One row each: name, category, items, last touched, «⋯». Fixed 52 px on a computer, two 44 px lines on a phone. Where
+// Work is, the practices are not listed here but by deadline (`PracticeDeadlineList`, R8).
 // The category column is left out when no pratica has one, so no empty column is left.
 const COLUMNS = 'md:grid-cols-[minmax(0,1fr)_11rem_6rem_10rem_2.75rem]';
 const COLUMNS_NO_CATEGORY = 'md:grid-cols-[minmax(0,1fr)_6rem_10rem_2.75rem]';
@@ -52,7 +53,7 @@ export function DossierRows({ dossiers, isDesktop, sort, dir, onSort, onSelect, 
   };
 
   return (
-    <div role="table" aria-label="Pratiche" className="overflow-hidden rounded-[8px] border border-slate-200 dark:border-slate-800">
+    <div role="table" aria-label="Pratiche" className="overflow-hidden rounded-lg border shadow-sm border-slate-200 dark:border-slate-800">
       {isDesktop && (
         <div role="row" className={cn('grid items-center gap-4 border-b border-slate-200 bg-slate-50 px-4 dark:border-slate-800 dark:bg-slate-900', columns)}>
           {header('name', 'Nome')}
@@ -88,7 +89,7 @@ export function DossierRows({ dossiers, isDesktop, sort, dir, onSort, onSelect, 
               onKeyDown={(e) => {
                 if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onSelect(d.id); }
               }}
-              className={cn('grid cursor-pointer items-center gap-x-4 bg-white px-4 hover:bg-slate-50 dark:bg-slate-950 dark:hover:bg-slate-900', isDesktop ? cn('h-[52px]', columns) : 'grid-cols-[minmax(0,1fr)_2.75rem] py-1')}
+              className={cn('grid cursor-pointer items-center gap-x-4 bg-card px-4 hover:bg-slate-50 dark:bg-slate-950 dark:hover:bg-slate-900', isDesktop ? cn('h-[52px]', columns) : 'grid-cols-[minmax(0,1fr)_2.75rem] py-1')}
             >
               {isDesktop ? (
                 <>

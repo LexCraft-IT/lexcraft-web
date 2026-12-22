@@ -59,6 +59,7 @@ describe('one reading measure (U1)', () => {
     for (const file of [
       'components/features/documents/DocumentText.tsx',
       'components/features/studia/CardDetail.tsx',
+      'components/features/studia/CardContent.tsx',
       'components/features/studia/ReviewCard.tsx',
       'components/features/studia/ValidationQueueView.tsx',
       'components/features/studia/corsi/LessonText.tsx',

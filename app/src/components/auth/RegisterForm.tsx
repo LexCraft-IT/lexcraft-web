@@ -1,10 +1,13 @@
 /**
- * The sign-up form, the «Registrati» tab of `AuthPage`, and what follows it: the account waits for an
- * administrator's approval (spec 2026-10-18-redesign-inchiostro §5.3.4, as the sign-in form).
+ * The sign-up form, the «Registrati» tab of `AuthPage`, and what follows it: «Controlla la posta», with a way to have
+ * the link sent again (spec 2026-12-13-auth-self-service-design; the form as in 2026-10-18-redesign-inchiostro §5.3.4).
+ * The server answers alike whether or not the address already has an account; only a username in use is said.
  */
 import { useLayoutEffect, useRef, useState } from 'react';
-import { Check, CheckCircle2, X } from 'lucide-react';
+import { Check, MailCheck, X } from 'lucide-react';
 import { register } from '../../services/authService';
+import { Link } from 'react-router-dom';
+import { ResendLink } from './ResendLink';
 import { cn } from '../../lib/utils';
 import { getErrorMessage } from '../../utils/errors';
 import { PASSWORD_RULE, PASSWORD_RULE_ERROR, PASSWORD_RULE_HINT } from '../../services/api';
@@ -134,36 +137,36 @@ export function RegisterForm({ onBusy, onRegistered, onSwitch }: RegisterFormPro
       setRegistrationComplete(true);
       onRegistered();
     } catch (error) {
-      // The server does not say which field it refused («email or username already exists»), but for the password.
+      // The server names the username when it is in use, the password when it is weak; never the email.
       const words = getErrorMessage(error) || 'Errore durante la registrazione. Riprova.';
-      fail(words, words === PASSWORD_RULE_ERROR ? 'password' : 'email');
+      const code = (error as { data?: { error?: unknown } } | null)?.data?.error;
+      fail(words, code === 'username_taken' ? 'username' : words === PASSWORD_RULE_ERROR ? 'password' : 'email');
     } finally {
       setLoading(false);
       onBusy(false);
     }
   };
 
-  // Registration complete, pending approval: in the same card, in place of the form.
+  // The mail is on its way: in the same card, in place of the form.
   if (registrationComplete) {
     return (
       <div className="space-y-5">
-        <CheckCircle2 aria-hidden="true" size={32} strokeWidth={1.5} className="text-primary-600 dark:text-primary-400" />
+        <MailCheck aria-hidden="true" size={32} strokeWidth={1.5} className="text-primary-600 dark:text-primary-400" />
         <h2
           ref={doneHeading}
           tabIndex={-1}
           className="font-serif text-2xl font-medium text-slate-900 outline-none dark:text-slate-50"
         >
-          Registrazione completata
+          Controlla la posta
         </h2>
         <p className="text-slate-600 dark:text-slate-300">
-          Il tuo account è stato creato con successo.{' '}
-          <strong className="font-semibold text-slate-900 dark:text-slate-100">
-            È in attesa di approvazione da parte di un amministratore.
-          </strong>
+          Ti abbiamo scritto a <strong className="font-semibold text-slate-900 dark:text-slate-100">{email}</strong>.
+          Apri il link nell'email e conferma l'indirizzo con la password che hai appena scelto.
         </p>
-        <p className={cn('border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200', CARD_RADIUS)}>
-          Riceverai l'accesso quando un amministratore approverà il tuo account. Nel frattempo, puoi tornare ad Accedi.
+        <p className={cn('border border-slate-200 bg-slate-50 p-3.5 text-sm text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300', CARD_RADIUS)}>
+          Il link vale 24 ore. Se non arriva entro qualche minuto, guarda nella cartella spam.
         </p>
+        <ResendLink email={email} />
         <Button type="button" variant="secondary" onClick={onSwitch} className="w-full">
           Torna ad Accedi
         </Button>
@@ -303,6 +306,15 @@ export function RegisterForm({ onBusy, onRegistered, onSwitch }: RegisterFormPro
           </div>
         </div>
 
+        {/* T196: a taking note of the notice, not a consent: the account rests on the terms of use (art. 6.1.b). */}
+        <p className="text-sm text-slate-600 dark:text-slate-400">
+          Registrandoti dichiari di aver letto l’
+          {/* A new tab: what was typed in the form stays. */}
+          <Link to="/privacy" target="_blank" rel="noopener" className="font-medium text-slate-800 underline underline-offset-2 hover:text-slate-900 dark:text-slate-200 dark:hover:text-slate-50">
+            informativa privacy
+          </Link>
+          .
+        </p>
         <Button type="submit" loading={loading} className="w-full">
           Crea account
         </Button>

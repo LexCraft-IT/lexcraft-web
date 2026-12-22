@@ -5,7 +5,7 @@
  * server's resolver (`/parse_query`, `/parse_query_batch`) for what the client cannot make searchable.
  */
 import type { CustomAlias } from '../types';
-import { isSearchReady, parseLegalCitation, type ParsedCitation } from './citationParser';
+import { isSearchReady, parseLegalCitation, withoutPartClauses, type ParsedCitation } from './citationParser';
 import { citesRegionalLaw, REGIONAL_LAW_REFUSAL } from './regionalLaw';
 
 export interface NormQueryReading {
@@ -25,7 +25,8 @@ export function readNormQuery(query: string, customAliases: CustomAlias[] = []):
   if (citesRegionalLaw(query)) return { citation: null, ready: false, askServer: null, refusal: REGIONAL_LAW_REFUSAL };
   const citation = query && query.length >= 2 ? parseLegalCitation(query, customAliases) : null;
   const ready = isSearchReady(citation);
-  const trimmed = (query ?? '').trim();
+  // The paragraph and the letter of an article are not asked to the server either: it does not read them.
+  const trimmed = withoutPartClauses(query ?? '');
   return { citation, ready, askServer: !ready && trimmed.length >= 3 ? trimmed : null };
 }
 
@@ -38,6 +39,7 @@ export interface ServerNormReading {
     date?: string | null;
     article?: string | null;
     annex?: string | null;
+    comma?: string | null;
   } | null;
   /** Why the words name nothing: «regional_law» (G-577), a recital's reasons. */
   refusal?: string;
@@ -70,6 +72,7 @@ export function citationFromServer(answer: ServerNormReading | null | undefined)
     date: parsed.date || undefined,
     article: parsed.article || undefined,
     annex: parsed.annex || undefined,
+    ...(parsed.comma ? { comma: parsed.comma } : {}),
     // Named by the server's curated tables, not guessed.
     confidence: 0.9,
   };

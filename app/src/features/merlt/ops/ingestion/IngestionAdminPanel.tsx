@@ -92,7 +92,7 @@ export function IngestionAdminPanel() {
     <div className="space-y-6">
       <section className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-5">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Avvia nuovo batch</h3>
+          <h3 className="text-sm font-semibold text-gray-900 dark:text-slate-50">Avvia nuovo batch</h3>
           <button
             onClick={handleRefresh}
             disabled={state.status === 'loading'}

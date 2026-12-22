@@ -7,15 +7,15 @@ vi.mock('../api', () => ({
 }));
 
 import { get, post, put } from '../api';
-import { getCurrentUser, login, setDevMode } from '../authService';
+import { forgetSession, getCurrentUser, setDevMode } from '../authService';
 import { subscribeToUser } from '../authEvents';
 
 const alice = { id: 'u1', username: 'alice', email: 'a@test.local', is_admin: false, dev_mode_allowed: true, dev_mode: false };
 
-// The module keeps the shared request between tests; a login resets it.
+// The module keeps the shared request between tests; forgetting the session resets it.
 async function reset() {
-  vi.mocked(post).mockResolvedValueOnce({ access_token: 'a', refresh_token: 'r' });
-  await login({ email: 'a@test.local', password: 'x' });
+  forgetSession();
+  vi.mocked(post).mockReset();
   vi.mocked(get).mockReset();
   vi.mocked(put).mockReset();
 }

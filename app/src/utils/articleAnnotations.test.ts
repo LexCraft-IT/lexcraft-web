@@ -7,7 +7,6 @@ import {
   highlightsWithoutSign,
   resolveAnchors,
   signAriaLabel,
-  signColors,
   retiredSectionLabel,
 } from './articleAnnotations';
 import { parseArticleStructure } from './articleStructure';
@@ -72,6 +71,29 @@ describe('resolveAnchors', () => {
     expect(r.map((x) => x.start)).toEqual(
       [...PLAIN.matchAll(/risoluzione/gi)].map((m) => m.index),
     );
+  });
+
+  // «İ» (U+0130) lowers to two units, «i» and a combining dot (U+0069 U+0307): the lowered text is longer.
+  const TURKISH = 'Il sig. \u0130nan chiede la risoluzione; il sig. \u0130lhan si oppone alla risoluzione.';
+
+  it('places a legacy highlight on its own words after a letter that lowers to two units', () => {
+    const r = resolveAnchors(TURKISH, [hl('legacy', 'risoluzione', undefined)], []);
+    expect(r.map((x) => x.start)).toEqual([...TURKISH.matchAll(/risoluzione/g)].map((m) => m.index));
+    expect(r.map(({ start, end }) => TURKISH.slice(start, end))).toEqual(['risoluzione', 'risoluzione']);
+  });
+
+  it('gives a legacy highlight that holds such a letter the whole letter, however it was cased', () => {
+    const r = resolveAnchors(
+      TURKISH,
+      [hl('upper', '\u0130lhan', undefined), hl('lower', 'i\u0307lhan', undefined), hl('cut', 'sig. i', undefined)],
+      [],
+    );
+    expect(r.map((x) => [x.kind === 'highlight' ? x.highlight.id : x.kind, TURKISH.slice(x.start, x.end)])).toEqual([
+      ['upper', '\u0130lhan'],
+      ['lower', '\u0130lhan'],
+      ['cut', 'sig. \u0130'],
+      ['cut', 'sig. \u0130'],
+    ]);
   });
 });
 
@@ -143,12 +165,7 @@ describe('groupAnnotationsByBlock', () => {
   });
 });
 
-describe('signColors and signAriaLabel', () => {
-  it('lists each colour once, in order, and reads an unknown colour as yellow', () => {
-    const odd = { ...hl('o', 'x', 0), color: 'purple' } as unknown as Highlight;
-    expect(signColors([hl('a', 'x', 0, 'green'), hl('b', 'x', 0), hl('c', 'x', 0, 'green'), odd])).toEqual(['green', 'yellow']);
-  });
-
+describe('signAriaLabel', () => {
   it('names what the sign holds, in Italian', () => {
     expect(signAriaLabel(1, 0)).toBe('1 nota in questo passo');
     expect(signAriaLabel(2, 1)).toBe('2 note e 1 evidenziazione in questo passo');

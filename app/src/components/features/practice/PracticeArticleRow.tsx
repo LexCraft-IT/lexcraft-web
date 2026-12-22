@@ -1,9 +1,10 @@
-import { useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import { useSimpleReading } from './simpleReading';
 import { retryRowText, useRowText } from './useRowText';
 import { RowTextStatus } from './RowTextStatus';
 import { Button } from '../../ui/Button';
-import { Star, Zap } from 'lucide-react';
+import { PanelRightOpen, Star, X, Zap } from 'lucide-react';
+import type { MenuItem } from '../../ui/MenuButton';
 import { useAppStore } from '../../../store/useAppStore';
 import type { ArticleData } from '../../../types';
 import { ArticleTabContent } from '../search/ArticleTabContent';
@@ -31,6 +32,9 @@ export interface PracticeArticleRowProps {
   statusEnd?: ReactNode;
   /** From the act's index, for a row whose text is not read yet (a dossier's «Fonti», LC86). */
   rubrica?: string | null;
+  /** A5 (Luca 26-11, «questa triplicazione di art. 13 non ha senso»): the act reads one article at a time; the row's
+   *  heading is not drawn again over the text's own (it stays the row's name for a screen reader). */
+  solo?: boolean;
 }
 
 /**
@@ -40,7 +44,7 @@ export interface PracticeArticleRowProps {
  * (`practiceRows`, T15), so a reveal opens it from anywhere.
  */
 export function PracticeArticleRow({
-  practiceId, actId, article, onCrossReference, onOpenStudyMode, annexSuggestion, statusEnd, rubrica: indexRubrica = null,
+  practiceId, actId, article, onCrossReference, onOpenStudyMode, annexSuggestion, statusEnd, rubrica: indexRubrica = null, solo = false,
 }: PracticeArticleRowProps) {
   const { simple } = useSimpleReading();
   const articleKey = practiceArticleKey(article);
@@ -52,6 +56,8 @@ export function PracticeArticleRow({
   const quickParams = useMemo(() => quickNormParamsOf(article.norma_data), [article.norma_data]);
   const isQuick = useAppStore((s) => s.quickNorms.length > 0 && !historicalItemLabel(article.norma_data) && s.isQuickNorm(quickParams));
   const setRowOpen = useAppStore((s) => s.setRowOpen);
+  // A5: the one article read is always open (its row has no fold).
+  useEffect(() => { if (solo && !isOpen) setRowOpen(rowKey, true); }, [solo, isOpen, rowKey, setRowOpen]);
   const removePracticeArticle = useAppStore((s) => s.removePracticeArticle);
   // In a dossier's «Lettura» (LC55): in the dossier or not; undefined in the Corpus.
   const dossier = useArticleInDossier(article.norma_data);
@@ -94,16 +100,25 @@ export function PracticeArticleRow({
   const named = shortNorm(norma)
     + (historicalLabel ? `, ${historicalLabel.charAt(0).toLowerCase()}${historicalLabel.slice(1)}` : '');
 
+  // «Lettura pulita» (R5, G-812): one article at a time has no row of its own, so its commands — beside, off the
+  // table — are entries of the reading bar's «Altre azioni», and the bar's own «Al dossier» is the add.
+  const rowItems = useMemo<MenuItem[] | undefined>(() => (solo && !simple ? [
+    { label: 'Apri accanto', icon: PanelRightOpen, onSelect: beside.onOpen, separatorBefore: true },
+    { label: 'Togli dal tavolo', icon: X, danger: true, onSelect: () => removePracticeArticle(practiceId, actId, articleKey) },
+  ] : undefined), [solo, simple, beside, removePracticeArticle, practiceId, actId, articleKey]);
+
   // A bound row's text still coming, or failed (LC54): said in its place, never an empty reader.
-  const reader = textState ? <RowTextStatus state={textState} onRetry={() => retryRowText(practiceId, actId, article)} /> : (
+  const reader = textState ? <RowTextStatus state={textState} reason={article.error} onRetry={() => retryRowText(practiceId, actId, article)} /> : (
     <ArticleTabContent
       data={article}
       onCrossReferenceNavigate={onCrossReference}
       onOpenStudyMode={onOpenStudyMode}
       readingOrigin={readingOrigin}
       dossierItemId={dossier?.itemId}
-      // The row's header (or, in Lettura semplice of a dossier, the line over the text) has the add (LC61).
-      dossierCommandInRow={!simple || dossier !== undefined}
+      // The row's header (or, in Lettura semplice of a dossier, the line over the text) has the add (LC61); a row with
+      // no header leaves it to the bar.
+      dossierCommandInRow={!solo && (!simple || dossier !== undefined)}
+      rowItems={rowItems}
     />
   );
 
@@ -117,7 +132,7 @@ export function PracticeArticleRow({
           <p className="mb-2 flex flex-wrap items-center gap-2 text-sm">
             <NotInDossier />
             {dossier.add && (
-              <Button type="button" variant="quiet" onClick={dossier.add} className="px-2 text-sm">
+              <Button type="button" variant="quiet" onClick={dossier.add} className="px-2">
                 Aggiungi alla pratica
               </Button>
             )}
@@ -133,7 +148,7 @@ export function PracticeArticleRow({
               aria-pressed={dossier.important}
               onClick={dossier.toggleImportant}
               icon={<Star size={14} aria-hidden className={dossier.important ? 'fill-amber-400 text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'} />}
-              className="gap-1.5 px-2 text-sm hover:bg-amber-50 dark:hover:bg-amber-900/20"
+              className="gap-1.5 px-2 hover:bg-amber-50 dark:hover:bg-amber-900/20"
             >
               Importante
             </Button>
@@ -159,10 +174,11 @@ export function PracticeArticleRow({
       beside={beside}
       dossier={dossier}
       corpusItem={corpusItem}
+      quietHeader={solo}
       header={(
         <>
           <span className="min-w-0 flex-1 truncate text-sm md:text-[15px]">
-            <span className="font-medium text-slate-900 dark:text-white">{articleLabel(norma)}</span>
+            <span className="font-medium text-slate-900 dark:text-slate-50">{articleLabel(norma)}</span>
             {rubrica && (
               <span className="text-slate-500 dark:text-slate-400">
                 {' · '}

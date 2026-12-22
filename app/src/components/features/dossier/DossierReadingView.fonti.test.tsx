@@ -84,6 +84,18 @@ describe('the rows of «Fonti»', () => {
     expect(screen.queryByText('Carico il testo…')).toBeNull();
   });
 
+  it('say what an application wrote on them and waits for the user, articles and decisions alike', () => {
+    appStore.setState({ dossiers: [dossierOf([
+      { ...norma('5'), assistantNotes: { proposed: 2, validated: 0, review: 1 } }, { ...norma('7'), assistantNotes: null },
+      { ...sentenza, assistantNotes: { proposed: 0, validated: 1, review: 0 } },
+    ])] });
+    render(<Page />);
+    expect(toggleOf('5')).toHaveAccessibleName(/, dall'IA 2 da validare · 1 da rivedere$/);
+    expect(within(rowEl('5')).getByTitle('2 da validare · 1 da rivedere')).toHaveAttribute('data-ai-review', 'review');
+    expect(rowEl('7').querySelector('[data-ai-review]')).toBeNull();
+    expect(screen.getByRole('button', { name: /^Espandi Cass\..*dall'IA 1 validato$/ })).toBeInTheDocument();
+  });
+
   it('open in place on a click and close on another, more than one open at once; the focus stays on the row; no dialog', () => {
     render(<Page />);
     // An open row reads its text: «Carico il testo…» while it comes (the source never answers here).
@@ -173,7 +185,7 @@ describe('a row\'s «⋯»: a note and a move, under the row (L-73)', () => {
     render(<Page />);
     fireEvent.click(within(screen.getByTestId('practice-decisions')).getByRole('button', { name: /^Azioni su/ }));
     expect(screen.queryByRole('menuitem', { name: 'Aggiungi una nota' })).toBeNull();
-    expect(screen.getByRole('menuitem', { name: "Sposta in un'altra pratica" })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: "Sposta in un altro dossier" })).toBeInTheDocument();
   });
 
   it('«Sposta in un\'altra pratica» lists the other dossiers under the row and moves the entry there', () => {
@@ -181,7 +193,7 @@ describe('a row\'s «⋯»: a note and a move, under the row (L-73)', () => {
     appStore.setState({ moveToDossier: move });
     render(<Page />);
     fireEvent.click(within(rowEl('5')).getByRole('button', { name: /^Azioni su/ }));
-    fireEvent.click(screen.getByRole('menuitem', { name: "Sposta in un'altra pratica" }));
+    fireEvent.click(screen.getByRole('menuitem', { name: "Sposta in un altro dossier" }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(within(rowEl('5')).queryByRole('button', { name: 'Ricorso Rossi' })).toBeNull();
     fireEvent.click(within(rowEl('5')).getByRole('button', { name: 'Ricorso Bianchi' }));

@@ -458,11 +458,16 @@ describe('DocumentReviewPage — the worst cases', () => {
     expect(cascading.map(row => row.style.animationDelay)).toEqual(['0ms', '40ms', '80ms', '120ms', '160ms', '200ms', '240ms', '280ms']);
   });
 
-  it('keeps a document of 300 pages inside its column, which scrolls on its own', async () => {
+  // The page's own work on some 750 KB of text (reading it, finding its citations, drawing it) takes about 2.5 s in
+  // jsdom alone, and several times that under the full suite's load: this case has limits of its own, not the
+  // suite's 5 s wait and 15 s test. The heading is found by its text: a role query, retried every 50 ms over a
+  // page this size, would add its own cost to the wait.
+  it('keeps a document of 300 pages inside its column, which scrolls on its own', { timeout: 60_000 }, async () => {
     const page = 'Il presente atto richiama l’art. 1218 c.c. e prosegue con un testo di riempimento. '.repeat(30);
     const long = Array.from({ length: 300 }, (_, i) => `Pagina ${i + 1}\n${page}`).join('\n\n');
     const { container } = render(<DocumentReviewPage />);
-    await choose(container, long, 'trecento-pagine.txt');
+    await userEvent.upload(input(container), testFile([long], 'trecento-pagine.txt'));
+    await screen.findByText('trecento-pagine.txt', { selector: 'h2' }, { timeout: 45_000 });
     expect(textBody().textContent).toBe(long);
     expect(textBody().parentElement?.className).toMatch(/overflow-y-auto/);
     expect(textBody().className).toMatch(/\[overflow-wrap:anywhere\]/);

@@ -1,5 +1,5 @@
 import { useId, useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
-import { Eraser, Highlighter, StickyNote, Copy, Search, Flag, MessageCircle, GraduationCap, X } from 'lucide-react';
+import { Eraser, Highlighter, StickyNote, Copy, Search, Flag, MessageCircle, GraduationCap, Share2, X } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { Z_INDEX } from '../../../constants/zIndex';
 import { HIGHLIGHT_ICON_ON_DARK, highlightColorName } from '../../../utils/highlightColors';
@@ -11,6 +11,7 @@ import type { Ink } from '../../../utils/highlighterRules';
 import { registerInkTarget, type NoteKind } from '../../../utils/inkTargets';
 import { useInkOnRelease } from '../../../hooks/useInkOnRelease';
 import { useHighlighterInk } from '../../../hooks/useHighlighterInk';
+import { useInDesktopApp } from '../../../hooks/useInDesktopApp';
 import { Button } from '../../ui/Button';
 import { BlockSpace } from './BlockSpace';
 import { focusOn, useOneSpaceAtATime } from './textSpaces';
@@ -45,6 +46,9 @@ interface SelectionPopupProps {
   // Optional "Discuti" action: rendered only when the host passes it.
   // Starts a discussion on the selected passage.
   onDiscuss?: (text: string, startOffset: number) => void;
+  // Optional «Condividi il passaggio» (a court decision's reader, T212): the words go to the Community as a short
+  // glossa, with a label and a line if wanted. Same contract as onDiscuss; not in the desktop app.
+  onShare?: (text: string, startOffset: number) => void;
   // Optional "Crea scheda" action: rendered only when the host passes it. Gets the words as the
   // reader sees them (the way copy does), to open a VisuaLex Studia card with them.
   onCreateCard?: (text: string) => void;
@@ -94,11 +98,17 @@ export function SelectionPopup({
   onCopy,
   onSearch,
   onReportCitation,
-  onDiscuss,
+  onDiscuss: onDiscussProp,
+  onShare: onShareProp,
   onCreateCard,
   copyOnly = false,
   inPage = false,
 }: SelectionPopupProps) {
+  // In the desktop app the community is read-only (G-677): no «Discuti», and a gloss from the note tool stays a
+  // personal note.
+  const inDesktopApp = useInDesktopApp();
+  const onDiscuss = inDesktopApp ? undefined : onDiscussProp;
+  const onShare = inDesktopApp ? undefined : onShareProp;
   const [popup, setPopup] = useState<PopupState>({ visible: false, x: 0, y: 0, text: '', startOffset: -1, ink: { text: '', startOffset: -1 }, displayText: '', block: null, under: false, words: { top: 0, right: 0, bottom: 0, left: 0 }, below: 0, ordinal: -1 });
   // The highlighter's ink, chosen in the reading bar (H1, A4): a colour, or «Nessun colore», which takes highlights away.
   const ink = useHighlighterInk();
@@ -124,12 +134,12 @@ export function SelectionPopup({
   });
 
   /**
-   * A note on the words selected, as selected (a note keeps them exactly, A4), read now — the words and their box,
+   * A note on the words selected, taken as the highlighter takes them: whole words, or exactly with Alt (A4), read now — the words and their box,
    * before a press or the clearing takes the selection away (gotcha 16) —, and the editor it opens once asked: a gloss
    * opens the discussion's composer where the reader has one, else it is a personal note. Null with no words to anchor.
    */
   const noteOn = useCallback((selection: Selection): ((kind: NoteKind) => void) | null => {
-    const anchor = getSelectionAnchor(textRootRef?.current ?? containerRef.current, selection);
+    const anchor = getInkAnchor(textRootRef?.current ?? containerRef.current, selection);
     if (!anchor) return null;
     const box = selection.rangeCount ? selection.getRangeAt(0).getBoundingClientRect() : null;
     const rect = { x: box?.x ?? 0, y: box?.y ?? 0, width: box?.width ?? 0, height: box?.height ?? 0 };
@@ -251,7 +261,7 @@ export function SelectionPopup({
         hideTimeoutRef.current = setTimeout(hidePopup, 200);
         return;
       }
-      // A note anchors the words as selected; the highlighter takes them whole (A4).
+      // A note, a gloss and the highlighter take the same words: whole, or exactly with Alt (A4).
       const inkAnchor = getInkAnchor(textRootRef?.current ?? containerRef.current, selection) ?? anchor;
 
       setPopup({
@@ -339,7 +349,7 @@ export function SelectionPopup({
         e.preventDefault();
         const selRange = window.getSelection()?.rangeCount ? window.getSelection()!.getRangeAt(0).getBoundingClientRect() : null;
         const r = selRange ?? { x: popup.x, y: popup.y, width: 0, height: 0 };
-        onAddNote(popup.text, popup.startOffset, { x: r.x, y: r.y, width: r.width, height: r.height });
+        onAddNote(popup.ink.text, popup.ink.startOffset, { x: r.x, y: r.y, width: r.width, height: r.height });
         hidePopup();
         window.getSelection()?.removeAllRanges();
       } else if ((e.key === 'c' && (e.metaKey || e.ctrlKey))) {
@@ -350,7 +360,7 @@ export function SelectionPopup({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [popup.visible, popup.text, popup.startOffset, popup.ink, popup.x, popup.y, onHighlight, onAddNote, copyOnly, hidePopup, ink]);
+  }, [popup.visible, popup.ink, popup.x, popup.y, onHighlight, onAddNote, copyOnly, hidePopup, ink]);
 
   // The live selection rect (viewport coords), read BEFORE the popup hides
   // and the selection is cleared (gotcha 16); falls back to the popup anchor.
@@ -360,7 +370,7 @@ export function SelectionPopup({
     return { x: r.x, y: r.y, width: r.width, height: r.height };
   };
 
-  const handleAction = (action: 'highlight' | 'note' | 'copy' | 'search' | 'report' | 'discuss' | 'card') => {
+  const handleAction = (action: 'highlight' | 'note' | 'copy' | 'search' | 'report' | 'discuss' | 'share' | 'card') => {
     switch (action) {
       // The ink chosen in the reading bar (H1, A4): never asked here.
       case 'highlight':
@@ -371,13 +381,19 @@ export function SelectionPopup({
       case 'note': {
         // Capture the live selection rect BEFORE hiding / clearing — the
         // composer will anchor on this rect (viewport coords).
-        onAddNote(popup.text, popup.startOffset, captureSelectionRect());
+        onAddNote(popup.ink.text, popup.ink.startOffset, captureSelectionRect());
         hidePopup();
         window.getSelection()?.removeAllRanges();
         break;
       }
       case 'discuss': {
-        onDiscuss?.(popup.text, popup.startOffset);
+        onDiscuss?.(popup.ink.text, popup.ink.startOffset);
+        hidePopup();
+        window.getSelection()?.removeAllRanges();
+        break;
+      }
+      case 'share': {
+        onShare?.(popup.ink.text, popup.ink.startOffset);
         hidePopup();
         window.getSelection()?.removeAllRanges();
         break;
@@ -431,6 +447,11 @@ export function SelectionPopup({
           {onDiscuss && (
             <Button variant="quiet" size="sm" onClick={() => handleAction('discuss')} icon={<MessageCircle size={16} aria-hidden />}>
               Discuti con i colleghi
+            </Button>
+          )}
+          {onShare && (
+            <Button variant="quiet" size="sm" onClick={() => handleAction('share')} icon={<Share2 size={16} aria-hidden />}>
+              Condividi il passaggio
             </Button>
           )}
           {onCreateCard && (
@@ -524,7 +545,7 @@ export function SelectionPopup({
       onMouseDown={(e) => e.stopPropagation()}
     >
       {/* Main popup */}
-      <div className="bg-slate-900 dark:bg-slate-800 text-white rounded-[8px] shadow-md border border-slate-700 overflow-hidden">
+      <div className="bg-slate-900 dark:bg-slate-800 text-white rounded-xl shadow-md border border-slate-700 overflow-hidden">
         {/* Main actions */}
           <div className="flex items-center">
             {!copyOnly && (
@@ -562,6 +583,20 @@ export function SelectionPopup({
                       aria-label="Discuti con i colleghi"
                     >
                       <MessageCircle size={16} className="text-sky-400" />
+                    </button>
+                  </>
+                )}
+                {onShare && (
+                  <>
+                    <div className="w-px h-5 bg-slate-700" />
+                    {/* bare-button: an icon of the selection's dark bar, dark in both themes. */}
+                    <button
+                      onClick={() => handleAction('share')}
+                      className="p-2.5 hover:bg-slate-700 transition-colors flex items-center gap-1.5 text-sm"
+                      title="Condividi il passaggio"
+                      aria-label="Condividi il passaggio"
+                    >
+                      <Share2 size={16} className="text-sky-400" />
                     </button>
                   </>
                 )}
@@ -729,7 +764,7 @@ function SelectionIsland({ open, words, x, top, rootRef, paragraph, onClose, lin
       >
         <div className="flex items-start justify-between gap-3 border-b border-slate-200 py-2 pl-4 pr-2 font-sans dark:border-slate-700">
           <div className="min-w-0 pt-1.5">
-            <h2 id={headingId} className="text-sm font-semibold text-slate-900 dark:text-white">Testo selezionato</h2>
+            <h2 id={headingId} className="text-sm font-semibold text-slate-900 dark:text-slate-50">Testo selezionato</h2>
             <p className="text-xs text-slate-600 dark:text-slate-400">{line}</p>
           </div>
           <IconButton onClick={onClose} aria-label="Chiudi" icon={<X aria-hidden />} variant="quiet" className="shrink-0" />

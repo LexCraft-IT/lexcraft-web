@@ -55,8 +55,8 @@ function setup() {
 
 beforeEach(() => {
   env.desktop = true;
-  // jsdom measures nothing: the row starts from the viewport's width, wide enough for three columns.
-  window.innerWidth = 1500;
+  // jsdom measures nothing: the row starts from the viewport's width, wide enough for the rail, the index and two windows.
+  window.innerWidth = 1700;
   vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
   appStore.setState({
     practices: [], activePracticeId: null, practiceRows: {}, pendingReveal: null,
@@ -113,7 +113,7 @@ describe('«Apri accanto» on an article row (spec §4.2, T5; U2, the two views)
     expect(s().windowFocusRequest).toBeNull();
   });
 
-  it('a third window replaces the oldest; its subject stays in the table, its entry no longer marked', () => {
+  it('a third window opens beside the two: nothing is replaced, every entry marked, the strip holds them', () => {
     setup();
     s().openDecision(REF_A, { open: false });
     render(row());
@@ -122,8 +122,9 @@ describe('«Apri accanto» on an article row (spec §4.2, T5; U2, the two views)
     expect(windows()).toHaveLength(2);
     expect(windows()[1]).toHaveFocus();
     fireEvent.click(screen.getByRole('button', { name: /^Apri accanto: Cass/ }));
-    expect(windows()).toHaveLength(2);
-    expect(screen.getByRole('button', { name: /^Apri accanto: art\. 5/ })).not.toHaveAccessibleName(/aperto accanto$/);
+    expect(windows()).toHaveLength(3);
+    expect(screen.getByTestId('reading-row-strip')).toContainElement(windows()[2]);
+    expect(screen.getByRole('button', { name: /^Vai alla finestra: art\. 5/ })).toHaveAccessibleName(/aperto accanto$/);
     expect(s().practices[0].acts[0].articles).toHaveLength(2);
   });
 });

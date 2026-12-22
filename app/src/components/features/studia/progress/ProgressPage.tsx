@@ -1,7 +1,11 @@
 import { useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { Button } from '../../../ui/Button';
+import { buttonClassName } from '../../../ui/buttonStyles';
 import { useIsDesktop } from '../../../../hooks/useIsDesktop';
 import { cn } from '../../../../lib/utils';
+import { ONLINE_SECTION_NOTES } from '../../../../services/api';
+import { OnlineSectionNote } from '../../../ui/OnlineSectionNote';
 import { CARD_GRID_COLUMNS } from '../../../layout/frame';
 import type { Materia, Progressi } from '../../../../types/studia';
 import { MATERIA_LABEL } from '../studiaLabels';
@@ -124,6 +128,9 @@ export function ProgressPage() {
   const scoped = (draw: (data: Progressi) => ReactNode, skeleton: ReactNode) =>
     scope.data ? draw(scope.data) : scopeBusy ? skeleton : <p className={cn('text-sm', MUTED_TEXT)}>{UNREAD}</p>;
 
+  // The desktop app (local mode): Learn lives online only. One note for the page, not a failed block each.
+  if (day.onlineSection || narrowed.onlineSection) return <OnlineSectionNote text={ONLINE_SECTION_NOTES.learn} />;
+
   return (
     <section aria-labelledby="studia-progressi-pagina" className="space-y-6 pb-8">
       {/* The page's title says «Progressi» (L-37): this names the section for a screen reader only. */}
@@ -161,7 +168,10 @@ export function ProgressPage() {
                 // A newcomer only: someone back after more than the server's 26 weeks has a record, and a flat line.
                 // In the chart's place, at its placeholder's height: the page does not shrink as the answer comes (LC112).
                 data.calendario.length === 0 && day.data?.serie.record === 0 ? (
-                  <ReviewTrendSkeleton note="Il primo giorno comincia oggi: qui si disegnano i ripassi di ogni giorno." />
+                  <ReviewTrendSkeleton
+                    note="Il primo giorno comincia oggi: qui si disegnano i ripassi di ogni giorno."
+                    action={<Link to="/learn/ripasso" className={buttonClassName('secondary', 'sm')}>Inizia il ripasso</Link>}
+                  />
                 ) : (
                   <ReviewTrend
                     calendario={data.calendario}
@@ -196,7 +206,7 @@ export function ProgressPage() {
             ) : (
               <div aria-hidden className={cn('grid gap-2', CARD_GRID_COLUMNS)}>
                 {[0, 1, 2, 3, 4].map((n) => (
-                  <Skeleton key={n} className={cn('rounded-[8px]', SUBJECT_CARD_HEIGHT)} />
+                  <Skeleton key={n} className={cn('rounded-lg', SUBJECT_CARD_HEIGHT)} />
                 ))}
               </div>
             )}

@@ -1359,8 +1359,17 @@ export function GraphExplorerPage(): React.ReactElement {
               tabIndex={0}
               onMouseDown={handleSplitterMouseDown}
               onKeyDown={handleSplitterKeyDown}
-              className="hidden w-1.5 shrink-0 cursor-col-resize bg-transparent transition-colors hover:bg-primary-300/40 focus-visible:outline-none md:block"
-            />
+              className="group relative hidden w-2 shrink-0 cursor-col-resize bg-transparent md:block"
+              // Inline: the global focus outline (index.css, unlayered) beats a utility; the short line below is the focus mark.
+              style={{ outline: 'none' }}
+            >
+              {/* The hit area runs the full height; the line drawn is short, inset from top and bottom, and quiet:
+                  an ink tone on hover and for the keyboard, nothing coloured, nothing at click. */}
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-y-10 left-1/2 w-0.5 -translate-x-1/2 rounded-full bg-transparent transition-colors group-hover:bg-ink-300 group-focus-visible:bg-ink-400 dark:group-hover:bg-ink-600 dark:group-focus-visible:bg-ink-500"
+              />
+            </div>
           )}
 
           {/* Docked deliberation column (design §4): the canvas is `flex-1`, so a

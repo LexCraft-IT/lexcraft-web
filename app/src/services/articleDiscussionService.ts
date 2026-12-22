@@ -1,9 +1,12 @@
 import { apiClient } from './api';
+import { withCommunityLicence } from './communityLicence';
+import type { ReportReason } from '../types/moderation';
 import type {
   ArticleDiscussionResponse,
   ArticleDiscussionThread,
   ArticleDiscussionComment,
   ArticleDiscussionPassageSummary,
+  PassageLabel,
   ThreadPassage,
 } from '../types';
 import type { CommunityFeedResponse, CommunityThread } from '../types/community';
@@ -52,14 +55,19 @@ export const articleDiscussionService = {
     anchor: DiscussionAnchor,
     title: string,
     body: string,
-    extras: { passage?: ThreadPassage; articleUrn?: string; textHash?: string; materia?: Materia } = {}
+    extras: { passage?: ThreadPassage; articleUrn?: string; textHash?: string; materia?: Materia; label?: PassageLabel } = {}
   ): Promise<ArticleDiscussionThread> {
     passagesInFlight.delete(passagesKey(anchor));
-    const response = await apiClient.post('/article-discussions', { ...anchor, title, body, ...extras });
+    // The Community's licence is asked the first time (T209): the write goes again with the accepted version.
+    const response = await withCommunityLicence((accettoTestoId) =>
+      apiClient.post('/article-discussions', { ...anchor, title, body, ...extras, ...(accettoTestoId ? { accettoTestoId } : {}) }),
+    );
     return response.data;
   },
   async comment(threadId: string, body: string, parentId?: string | null): Promise<ArticleDiscussionComment> {
-    const response = await apiClient.post(`/article-discussions/${threadId}/comments`, { body, parentId });
+    const response = await withCommunityLicence((accettoTestoId) =>
+      apiClient.post(`/article-discussions/${threadId}/comments`, { body, parentId, ...(accettoTestoId ? { accettoTestoId } : {}) }),
+    );
     return response.data;
   },
   async voteThread(threadId: string): Promise<{ voted: boolean; voteCount: number }> {
@@ -70,11 +78,18 @@ export const articleDiscussionService = {
     const response = await apiClient.post(`/article-discussion-comments/${commentId}/vote`);
     return response.data;
   },
-  async report(threadId: string, reason: string, details?: string): Promise<void> {
+  async report(threadId: string, reason: ReportReason, details?: string): Promise<void> {
     await apiClient.post(`/article-discussions/${threadId}/report`, { reason, details });
   },
-  /** The Community's feed of every discussion, by last activity; `materia` filters on the server. */
-  async feed(params: { materia?: Materia; page?: number } = {}): Promise<CommunityFeedResponse> {
+  /**
+   * The Community's feed of every discussion, by last activity; `materia` filters on the server, and so do `mine` (the
+   * reader's own) and `participated` (where the reader replied), which the web bar's «Discussioni che segui» reads.
+   */
+  async feed(params: {
+    materia?: Materia; page?: number; limit?: number; mine?: boolean; participated?: boolean;
+    /** The Forum's «Passaggi delle sentenze» (T212): the decisions' shared passages, by label, court and order. */
+    passages?: boolean; label?: PassageLabel; court?: string; sort?: 'popular' | 'recent';
+  } = {}): Promise<CommunityFeedResponse> {
     const response = await apiClient.get('/article-discussions/feed', { params });
     return response.data;
   },
@@ -106,7 +121,7 @@ export const articleDiscussionService = {
     const response = await apiClient.delete(`/article-discussion-comments/${commentId}`);
     return response.data;
   },
-  async reportComment(commentId: string, reason: string, details?: string): Promise<void> {
+  async reportComment(commentId: string, reason: ReportReason, details?: string): Promise<void> {
     await apiClient.post(`/article-discussion-comments/${commentId}/report`, { reason, details });
   },
   /** Admin only: release (or withdraw again) a decision thread's withdrawn quotation. */

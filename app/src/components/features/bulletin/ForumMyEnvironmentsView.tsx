@@ -48,13 +48,13 @@ export function ForumMyEnvironmentsView({
         {[...Array(3)].map((_, i) => (
           <div
             key={i}
-            className="bg-white dark:bg-slate-800 rounded-[8px] border border-slate-200 dark:border-slate-700 overflow-hidden animate-pulse"
+            className="bg-card dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden animate-pulse"
           >
             <div className="h-10 bg-slate-100 dark:bg-slate-700" />
             <div className="p-4 space-y-3">
-              <div className="h-5 bg-slate-100 dark:bg-slate-700 rounded w-3/4" />
-              <div className="h-4 bg-slate-100 dark:bg-slate-700 rounded w-full" />
-              <div className="h-4 bg-slate-100 dark:bg-slate-700 rounded w-1/2" />
+              <div className="h-5 bg-slate-100 dark:bg-slate-700 rounded-sm w-3/4" />
+              <div className="h-4 bg-slate-100 dark:bg-slate-700 rounded-sm w-full" />
+              <div className="h-4 bg-slate-100 dark:bg-slate-700 rounded-sm w-1/2" />
             </div>
           </div>
         ))}
@@ -66,7 +66,7 @@ export function ForumMyEnvironmentsView({
     return (
       <div className="text-center py-12">
         <FolderUp size={48} className="mx-auto text-slate-300 dark:text-slate-600 mb-4" />
-        <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-2">
+        <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-50 mb-2">
           Nessun dossier pubblicato
         </h3>
         <p className="text-slate-600 dark:text-slate-400 mb-4">

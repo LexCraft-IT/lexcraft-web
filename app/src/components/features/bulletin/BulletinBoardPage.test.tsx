@@ -1,8 +1,7 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import type { SharedEnvironment } from '../../../types';
-import { loadStudyPacks } from '../../../utils/studyPacks';
 import { appStore } from '../../../store/useAppStore';
 
 const service = vi.hoisted(() => ({
@@ -19,10 +18,6 @@ vi.mock('../../../services/notificationService', () => ({ notificationService: {
 vi.mock('../../../hooks/useTour', () => ({ useTour: () => ({ tryStartTour: vi.fn() }) }));
 
 import { BulletinBoardPage } from './BulletinBoardPage';
-
-beforeAll(async () => {
-  await loadStudyPacks();
-});
 
 function env(id: string, title: string, category: SharedEnvironment['category'] = 'civil'): SharedEnvironment {
   return {
@@ -236,5 +231,58 @@ describe('BulletinBoardPage - one space at a time', () => {
     fireEvent.click(await screen.findByRole('menuitem', { name: /Segnala/ }));
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Pubblica un dossier' })).toBeNull());
     expect(publish).toHaveAttribute('aria-expanded', 'false');
+  });
+});
+
+// G-677: in the desktop app the public dossiers live online only; the page says so quietly, once, in place of its tabs.
+describe('BulletinBoardPage - the desktop app\'s online section', () => {
+  const ONLINE_SECTION = { status: 503, message: 'Sezione online: in questa versione dell\'app non è disponibile senza il server.', data: { code: 'online_section' } };
+  const NOTE = 'I dossier pubblici si leggono sul web di LexCraft.';
+
+  it('says so quietly in place of the tabs when the list is an online section: no toast, no error, nothing logged', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    service.list.mockRejectedValue(ONLINE_SECTION);
+    page();
+    expect(await screen.findByText(NOTE)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(NOTE);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByText(/Errore nel caricamento/)).toBeNull();
+    expect(screen.queryByText(/Sezione online/)).toBeNull();
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Pubblica un dossier' })).toBeNull();
+    expect(screen.queryByRole('link')).toBeNull();
+    // The list and the «I più aggiunti» block each asked once, and nothing asks again.
+    expect(service.list).toHaveBeenCalledTimes(2);
+    expect(logged).not.toHaveBeenCalled();
+    logged.mockRestore();
+  });
+
+  it('says it for «I miei pubblicati» and «Suggerimenti» too', async () => {
+    page();
+    await screen.findByRole('button', { name: 'Azioni su «Recente»' });
+    service.getMyShared.mockRejectedValueOnce(ONLINE_SECTION);
+    fireEvent.click(screen.getByRole('tab', { name: /Miei/ }));
+    expect(await screen.findByText(NOTE)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('says it when the suggestions are an online section', async () => {
+    page();
+    await screen.findByRole('button', { name: 'Azioni su «Recente»' });
+    service.getReceivedSuggestions.mockRejectedValueOnce(ONLINE_SECTION);
+    fireEvent.click(screen.getByRole('tab', { name: /Sugger/ }));
+    expect(await screen.findByText(NOTE)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('a list that fails otherwise (a 500) still says so in a toast, and keeps the tabs', async () => {
+    service.list.mockImplementation(async (params: { limit?: number }) => {
+      if (params.limit === 3) return answer([]);
+      throw new Error('Richiesta non riuscita (errore 500). Riprova tra poco.');
+    });
+    page();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Richiesta non riuscita (errore 500). Riprova tra poco.');
+    expect(screen.getByRole('tablist', { name: 'Sezioni del Forum' })).toBeInTheDocument();
+    expect(screen.queryByText(NOTE)).toBeNull();
   });
 });

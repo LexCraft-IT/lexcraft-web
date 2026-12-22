@@ -3,13 +3,15 @@ import { phoneBarTitle } from './phoneBarTitle';
 
 describe('phoneBarTitle', () => {
   it.each([
-    ['/work/scadenziario', 'Scadenziario'],
+    ['/work/scadenziario', 'Agenda'],
     ['/work/pseudonimizzatore', 'Pseudonimizzatore'],    ['/work/grafo-pratiche', 'Grafo delle pratiche'],
-    ['/work/prossimi', 'Prossimi giorni'],
-    ['/work/ingresso', "Lista d'ingresso"],
-    ['/work/cestino', 'Cestino dei compiti'],
+    ['/work/prossimi', 'Agenda'],
+    ['/work/ingresso', 'Agenda'],
+    ['/work/cestino', 'Agenda'],
     ['/learn/ripasso', 'Oggi'],
     ['/learn/progressi', 'Progressi'],
+    ['/learn/comunita', 'Schede della comunità'],
+    ['/learn/comunita/c1', 'Schede della comunità'],
     ['/learn/schede', 'Le mie schede'],
     ['/learn/schede/c1', 'Le mie schede'],
     ['/learn/valida', 'Da validare'],
@@ -17,8 +19,9 @@ describe('phoneBarTitle', () => {
     ['/forum', 'Dossier pubblici'],
     ['/forum/community', 'Community'],
     ['/history', 'Cronologia'],
-    ['/documents', 'Analizza documento'],
-    ['/collega-app', 'Collega un’app AI'],
+    ['/documents/analizza', 'Analizza documento'],
+    ['/documents', 'Documenti'],
+    ['/collega-app', 'Collega la tua IA'],
     ['/labs', 'Assistente'],
     ['/labs/grafo', 'Grafo'],
   ])('names %s as the menu does: %s', (path, title) => {

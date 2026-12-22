@@ -59,3 +59,15 @@ describe('searchEuCaseLaw', () => {
     await expect(searchEuCaseLaw(QUERY)).rejects.toThrow('network');
   });
 });
+
+describe('searchEuCaseLaw: the desktop app not signed in to LexCraft online (G-659)', () => {
+  it('a 503 online_sign_in is its own «fonte», told apart from a source that is down, and a 503 without that code is not', async () => {
+    const answer = (code: string) => new Response(JSON.stringify({ detail: 'x', code }), { status: 503, headers: { 'content-type': 'application/json' } });
+    legalFetch.mockResolvedValueOnce(answer('online_sign_in'));
+    expect(await searchEuCaseLaw(QUERY)).toEqual({ esito: 'fonte_non_raggiungibile', fonte: 'accesso' });
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    legalFetch.mockResolvedValueOnce(answer('network_needed'));
+    expect(await searchEuCaseLaw(QUERY)).toEqual({ esito: 'fonte_non_raggiungibile', fonte: 'risposta 503' });
+    logged.mockRestore();
+  });
+});

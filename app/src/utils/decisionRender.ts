@@ -14,7 +14,7 @@
 import type { Annotation, Highlight } from '../types';
 import type { DecisionText } from '../types/decisions';
 import { groupAnchorsByBlock, resolveAnchors, resolveGlosses, type GlossAnchor, type LocatedThread, type ResolvedAnchor } from './articleAnnotations';
-import { highlightOpen, noteOpen, renderSpan, signHtml, threadFocusOpen, type Mark } from './articleRender';
+import { highlightOpen, noteOpen, renderSpan, signHtml, threadFocusOpen, type CitationMark, type Mark } from './articleRender';
 import type { ArticleStructure } from './articleStructure';
 import { decisionParagraphs } from './decisionText';
 import type { KeyPassage, KeyPassageKind } from './decisionKeyPassages';
@@ -123,6 +123,11 @@ export interface RenderDecisionInput {
   keyPassages?: readonly KeyPassage[];
   /** An application's glosses (D8): counted on the signs, never drawn, as an article's. */
   glosses?: readonly GlossAnchor[];
+  /**
+   * The norm citations as citex read them (`decisionCitationMarks`), in projection offsets: elements around existing
+   * words, innermost, as an article's (`renderArticleHtml`). Never a character added or dropped (rule 23).
+   */
+  citations?: readonly CitationMark[];
 }
 
 /** The label a key passage starts with, drawn by CSS from `data-key-label`. */
@@ -132,7 +137,7 @@ export const KEY_PASSAGE_LABELS: Record<KeyPassageKind, string> = {
   decisione: 'Decisione',
 };
 
-export function renderDecisionHtml({ testo, highlights, annotations, signs = false, threads = [], focusedThreadId = null, keyPassages = [], glosses = [] }: RenderDecisionInput): string {
+export function renderDecisionHtml({ testo, highlights, annotations, signs = false, threads = [], focusedThreadId = null, keyPassages = [], glosses = [], citations = [] }: RenderDecisionInput): string {
   const plain = decisionProjection(testo);
   const anchors = resolveAnchors(plain, highlights, annotations);
   const marks: Mark[] = [];
@@ -154,6 +159,11 @@ export function renderDecisionHtml({ testo, highlights, annotations, signs = fal
   const focused = focusedThreadId ? threads.find((t) => t.thread.id === focusedThreadId) : undefined;
   if (focused && focused.end > focused.start && focused.end <= plain.length) {
     marks.push({ start: focused.start, end: focused.end, kind: 'thread', open: threadFocusOpen(focused.thread.id), close: '</span>', seq: marks.length });
+  }
+
+  // Innermost (the highest rank): the highlights, notes and passages are cut around them, never the other way.
+  for (const c of citations) {
+    if (c.start >= 0 && c.end > c.start && c.end <= plain.length) marks.push({ start: c.start, end: c.end, kind: 'citation', open: c.open, close: c.close, seq: marks.length });
   }
 
   const layout = layoutDecision(testo);

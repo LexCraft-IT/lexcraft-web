@@ -89,7 +89,7 @@ describe('DecisionEntryView', () => {
     const e = openEntry({ ...AMBIGUA_REF, sezione: 'VII' });
     expect(e.entry()).toMatchObject({ identified: false, reference: { ...AMBIGUA_REF, sezione: 'VII' } });
     render(<Shell practiceId={e.practiceId} />);
-    expect(await screen.findByText(/Sez\. VII penale · Sentenza n\. 99999\/2024/)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 4, name: 'Sentenza n. 99999/2024' })).toBeInTheDocument();
     expect(fetchDecision).toHaveBeenCalledWith({ ...AMBIGUA_REF, sezione: 'VII' });
     await waitFor(() => expect(e.entry()?.label).toBe('Cass. pen., sez. VII, n. 99999/2024'));
     expect(e.entry()).toMatchObject({
@@ -102,7 +102,7 @@ describe('DecisionEntryView', () => {
     const e = openEntry(AMBIGUA_REF);
     render(entryView(e, AMBIGUA_REF));
     fireEvent.click(await screen.findByRole('link', { name: /Sez\. VII penale/ }));
-    expect(await screen.findByText(/Sez\. VII penale · Sentenza n\. 99999\/2024/)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 4, name: 'Sentenza n. 99999/2024' })).toBeInTheDocument();
     await waitFor(() => expect(e.entry()?.reference).toEqual(PENALE));
     expect(practiceOf(e.practiceId)?.decisions).toHaveLength(1);
     expect(fetchDecision).toHaveBeenLastCalledWith(PENALE);
@@ -178,7 +178,7 @@ describe('DecisionEntryView', () => {
     // the text is drawn before the effects run (under load the scheduler yields between them): click
     // until the citation links listen; a click before that does nothing
     await waitFor(() => {
-      fireEvent.click(container.querySelector('.citation-hover')!);
+      fireEvent.click(container.querySelector('.citation-hover')!, { metaKey: true });
       expect(s().searchTrigger).toMatchObject({ article: '2043', besideId: e.practiceId });
     });
     expect(s().readingBackStack).toEqual([{
@@ -289,10 +289,10 @@ describe('DecisionEntryView — the row and the window of one decision, both mou
     const shown = () => container.querySelector('[data-copy="shown"]') as HTMLElement;
     const hidden = () => container.querySelector('[data-copy="hidden"]') as HTMLElement;
     fireEvent.click(await within(shown()).findByRole('link', { name: /Sez\. VII penale/ }));
-    expect(await within(shown()).findByRole('heading', { level: 4 })).toHaveTextContent(/penale/);
+    expect(await within(shown()).findByText('Sez. VII penale')).toBeInTheDocument();
     // the store now holds the identity; the entry's reference changes for both copies
     rerender(view(PENALE));
-    expect(await within(hidden()).findByRole('heading', { level: 4 })).toHaveTextContent(/penale/);
+    expect(await within(hidden()).findByText('Sez. VII penale')).toBeInTheDocument();
     expect(within(hidden()).queryAllByRole('link')).toHaveLength(0);
   });
 });

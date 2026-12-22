@@ -26,8 +26,8 @@ export interface ConfirmDialogProps {
 }
 
 /**
- * A confirmation that grows out of the control that asked for it and goes back into it (`IslandSurface`, LC85): its
- * `origin`, or the rectangle that control had as it opened (`originOf`).
+ * A confirmation that fades in over the page (Luca 28-11; it grew out of the control, LC85). The control (`origin`, kept
+ * as it opened) takes the focus back when it closes.
  */
 export function ConfirmDialog({
   open,
@@ -84,7 +84,8 @@ export function ConfirmDialog({
       description={message}
       showCloseButton={false}
       initialFocusRef={focusCancel ? cancelRef : confirmRef}
-      growFrom={from.source}
+      // Luca 28-11: a plain fade, not grown out of the control («terrificante»); `origin` still takes the focus back.
+      growFrom={null}
       cardCorners
       footer={
         <>

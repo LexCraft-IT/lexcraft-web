@@ -131,7 +131,7 @@ function pulse(mark: HTMLElement) {
 }
 
 // Each column scrolls on its own: a document of 300 pages never makes the page scroll.
-const PANEL = 'flex min-h-0 flex-col overflow-hidden rounded-[8px] border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900';
+const PANEL = 'flex min-h-0 flex-col overflow-hidden rounded-lg border shadow-sm border-slate-200 bg-card dark:border-slate-800 dark:bg-slate-900';
 const PANEL_HEAD = 'flex min-h-11 shrink-0 items-center border-b border-slate-200 px-4 text-sm font-medium text-slate-700 dark:border-slate-800 dark:text-slate-300';
 // Contained on a computer only: on a phone the stacked panels hand a swipe on to the page at their ends.
 const PANEL_BODY = 'relative min-h-0 flex-1 overflow-y-auto lg:overscroll-contain';
@@ -145,7 +145,10 @@ export function DocumentReviewPage() {
   const navigate = useNavigate();
   // An act of a dossier sent here by its page («Analizza l'atto», Luca 15-11): its text is analysed at once, and the way
   // back leads to it.
-  const fromAtto = (useLocation().state as { atto?: { id: string; titolo: string; testo: string } } | null)?.atto ?? null;
+  const routeState = useLocation().state as { atto?: { id: string; titolo: string; testo: string }; file?: unknown; localOnly?: unknown } | null;
+  const fromAtto = routeState?.atto ?? null;
+  // The Scrivania's «tavolo di studio» sends its file here for the fine review (Luca 27-11): read again, in the browser.
+  const fromDesk = routeState?.file instanceof File ? routeState.file : null;
   // The page shows that act until another document is chosen: its text is on the server already, so the page does not
   // say it stays on the computer (LC29, QA).
   const [onAtto, setOnAtto] = useState(fromAtto !== null);
@@ -173,8 +176,9 @@ export function DocumentReviewPage() {
   const [touch] = useState(isTouch);
   const [selected, setSelected] = useState<number | null>(null);
   const [retrying, setRetrying] = useState(false);
-  // «Riconosci solo nel browser» (#376 §6.3, Q3): off by default, for the page's life only.
-  const [localOnly, setLocalOnly] = useState(false);
+  // «Riconosci solo nel browser» (#376 §6.3, Q3): off by default, for the page's life only; on when the Scrivania's
+  // study table sends its file, which it read in the browser alone (Luca 27-11).
+  const [localOnly, setLocalOnly] = useState(routeState?.localOnly === true);
   // Read when the analysis starts, not when the file was chosen: the switch can change while a long DOCX is read.
   const localOnlyRef = useRef(localOnly);
   useEffect(() => {
@@ -199,7 +203,8 @@ export function DocumentReviewPage() {
   useEffect(() => {
     const controller = new AbortController();
     pageAbortRef.current = controller;
-    actNamesRef.current = askActNames(controller.signal);
+    // Arrived «only in the browser» (the study table): nothing asked; asked later if the switch goes off (`analyse`).
+    actNamesRef.current = localOnlyRef.current ? null : askActNames(controller.signal);
     return () => {
       controller.abort();
       analysisAbortRef.current?.abort();
@@ -422,6 +427,12 @@ export function DocumentReviewPage() {
     attoAnalysed.current = true;
     void handleTextRef.current(fromAtto.testo, fromAtto.titolo);
   }, [fromAtto]);
+  const deskRead = useRef(false);
+  useEffect(() => {
+    if (!fromDesk || deskRead.current) return;
+    deskRead.current = true;
+    void handleFileRef.current(fromDesk);
+  }, [fromDesk]);
 
   // A file over the window, from `dragover` alone (`dragenter`/`dragleave` fire between children too): over the box or
   // elsewhere, and where on the box; with no event for `DRAG_REST_MS` it has gone. Let go anywhere but on the box, the browser

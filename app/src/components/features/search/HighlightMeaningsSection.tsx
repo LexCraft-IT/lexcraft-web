@@ -108,7 +108,7 @@ export function HighlightMeaningsSection({ firstFieldRef, revealOnFocus = false 
         Cosa vuol dire per te ogni colore dell’evidenziatore, fino a {HIGHLIGHT_MEANING_MAX} caratteri: lo leggi accanto al
         colore quando lo scegli. Le evidenziazioni non cambiano. Resta su questo dispositivo.
       </p>
-      <div className="space-y-3 rounded-[8px] border border-slate-200 p-3 dark:border-slate-700">
+      <div className="space-y-3 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
         {HIGHLIGHT_COLORS.map((color, i) => {
           const inputId = `${id}-${color}`;
           return (

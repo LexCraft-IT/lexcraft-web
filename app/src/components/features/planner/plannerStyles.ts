@@ -26,8 +26,8 @@ export const FIELD_TRIGGER = cn(buttonClassName('quiet'), 'w-full justify-start 
 export const PRIORITY_TICK: Record<TaskPriority, string> = {
   1: 'border-[3px] border-red-600 bg-red-50 dark:border-red-400 dark:bg-red-950/50',
   2: 'border-2 border-amber-600 bg-amber-50 dark:border-amber-400 dark:bg-amber-950/50',
-  3: 'border-2 border-dashed border-primary-800 bg-white dark:border-primary-300 dark:bg-slate-900',
-  4: 'border-[1.5px] border-slate-500 bg-white dark:border-slate-400 dark:bg-slate-900',
+  3: 'border-2 border-dashed border-primary-800 bg-card dark:border-primary-300 dark:bg-slate-900',
+  4: 'border-[1.5px] border-slate-500 bg-card dark:border-slate-400 dark:bg-slate-900',
 };
 
 /** A priority's flag in its menu and on the sheet: filled in the tick's colour, «Normale» an empty outline. */
@@ -50,7 +50,7 @@ export const DEADLINE_TONE: Record<CountdownTone, string> = {
   overdue: 'border-red-300 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200',
   today: 'border-red-300 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200',
   soon: 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200',
-  later: 'border-slate-300 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200',
+  later: 'border-slate-300 bg-card text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200',
 };
 
 /** A quiet piece of a task's line: a day, a repetition, a label, the dossier. */

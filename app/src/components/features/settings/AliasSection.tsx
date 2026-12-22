@@ -221,7 +221,7 @@ export function AliasSection() {
             <div className="space-y-6">
                 <p className="text-sm text-slate-600 dark:text-slate-400">
                     Un’abbreviazione per una norma che usi spesso: nella ricerca (⌘K) scrivi{' '}
-                    <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs dark:bg-slate-800">art 5 abbreviazione</code>.
+                    <code className="rounded-sm bg-slate-100 px-1.5 py-0.5 font-mono text-xs dark:bg-slate-800">art 5 abbreviazione</code>.
                 </p>
 
                 {/* Add New Alias Form */}
@@ -356,7 +356,7 @@ export function AliasSection() {
                             </div>
                         ))}
                         {!catalogLoading && filteredPresets.length === 0 && (
-                            <p className="text-xs text-slate-400 py-2">Nessun alias in dotazione corrisponde.</p>
+                            <p className="text-xs text-slate-400 py-2">{catalogFilter.trim() ? 'Nessun alias in dotazione corrisponde.' : 'Nessun alias in dotazione disponibile.'}</p>
                         )}
                     </div>
 
@@ -374,7 +374,7 @@ export function AliasSection() {
                             </span>
                         ))}
                         {!catalogLoading && filteredKnownActs.length === 0 && (
-                            <p className="text-xs text-slate-400 py-2">Nessun nome corrisponde.</p>
+                            <p className="text-xs text-slate-400 py-2">{catalogFilter.trim() ? 'Nessun nome corrisponde.' : 'Nessun nome riconosciuto disponibile.'}</p>
                         )}
                     </div>
                     {filteredKnownActs.length > 300 && (

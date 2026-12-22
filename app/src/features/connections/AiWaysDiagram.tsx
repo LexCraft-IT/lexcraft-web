@@ -13,7 +13,7 @@ interface Way {
 
 /** Only the subscription through MCP works today (this page); the other two are planned, not built. */
 const WAYS: Way[] = [
-  { id: 'mcp', label: 'Il tuo abbonamento, via MCP', icon: Link2, soon: false },
+  { id: 'mcp', label: 'Il tuo abbonamento, collegato', icon: Link2, soon: false },
   { id: 'local', label: 'Un modello sul computer', icon: Laptop, soon: true },
   { id: 'key', label: 'La tua chiave', icon: Key, soon: true },
 ];
@@ -100,7 +100,7 @@ export function AiWaysDiagram() {
               <li
                 key={way.id}
                 className={cn(
-                  'flex items-center gap-2 rounded-lg border bg-white px-3 py-2 text-sm dark:bg-slate-900',
+                  'flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm dark:bg-slate-900',
                   way.soon ? 'border-dashed border-slate-300 text-slate-500 dark:border-slate-600 dark:text-slate-400' : 'border-slate-300 text-slate-900 dark:border-slate-600 dark:text-slate-50',
                 )}
               >

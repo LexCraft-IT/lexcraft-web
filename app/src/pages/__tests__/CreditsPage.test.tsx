@@ -70,7 +70,8 @@ describe('CreditsPage', () => {
 
   it('leads back to LexCraft', () => {
     renderAt('/crediti');
-    expect(screen.getByRole('link', { name: 'LexCraft' })).toHaveAttribute('href', '/');
+    // In the page's header: a role query over the whole page would name every link on it.
+    expect(within(document.querySelector('header')!).getByRole('link', { name: 'LexCraft' })).toHaveAttribute('href', '/');
   });
 });
 
@@ -164,14 +165,17 @@ describe('CreditsPage — laid out for consulting', () => {
   it('brings a group from the index to its section, and focuses it, again when its item is pressed again', async () => {
     renderAt('/crediti');
     const user = userEvent.setup();
-    await user.click(screen.getByRole('link', { name: 'Giurisprudenza' }));
+    // The item from the index alone: a role query over the whole page computes the name of every link on it (some
+    // 0.9 s here, past the test's limit under the full suite's load).
+    const item = within(screen.getByRole('navigation', { name: 'In questa pagina' })).getByRole('link', { name: 'Giurisprudenza' });
+    await user.click(item);
     const section = document.getElementById('giurisprudenza')!;
     expect(scrolled).toEqual([section]);
     expect(section).toHaveFocus();
     expect(section).toHaveAccessibleName('Giurisprudenza');
     // Scrolled away, the same item brings it back.
     act(() => section.blur());
-    await user.click(screen.getByRole('link', { name: 'Giurisprudenza' }));
+    await user.click(item);
     expect(scrolled).toEqual([section, section]);
     expect(section).toHaveFocus();
   });

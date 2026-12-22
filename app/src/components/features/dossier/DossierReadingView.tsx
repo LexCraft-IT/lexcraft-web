@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } fro
 import { appStore, useAppStore } from '../../../store/useAppStore';
 import { useIsDesktop } from '../../../hooks/useIsDesktop';
 import type { ArticleData, Dossier, Norma, NormaVisitata, SearchParams } from '../../../types';
+import { isArticleInParts, startLongArticleWait } from '../../../utils/longArticleWait';
 import { fetchArticleForNorma } from '../../../utils/articleFetchCache';
 import { articleRowKey, besideRefFor, practiceArticleKey } from '../../../utils/practice';
 import { scrollParentOf } from '../../../utils/scrollParent';
@@ -33,12 +34,16 @@ async function putOnTable(practiceId: string, params: SearchParams): Promise<voi
     versione: params.version,
     ...(params.version_date ? { data_versione: params.version_date } : {}),
     ...(params.annex ? { allegato: params.annex } : {}),
+    ...(params.parte ? { parte: params.parte } : {}),
   };
   let loaded: ArticleData;
+  const ended = startLongArticleWait(isArticleInParts(asked));
   try {
     loaded = { ...(await fetchArticleForNorma(asked)), versionInfo: deriveVersionInfo(params) };
   } catch (e) {
     loaded = { norma_data: asked, error: e instanceof Error ? e.message : 'Testo non disponibile' };
+  } finally {
+    ended();
   }
   const store = appStore.getState();
   // Its table gone meanwhile (a sign-out): nowhere to put it — never the Corpus's practice.
@@ -176,10 +181,13 @@ interface Props {
 export function DossierReadingView({ dossier, showToast, onTrashChanged }: Props) {
   const isDesktop = useIsDesktop();
   const practiceId = useAppStore((s) => s.practices.find((p) => p.dossierId === dossier.id)?.id);
-  const empty = useAppStore((s) => {
+  const noTable = useAppStore((s) => {
     const table = s.practices.find((p) => p.dossierId === dossier.id);
     return table !== undefined && table.acts.length === 0 && table.decisions.length === 0;
   });
+  // A dossier of measures alone: they have their own block below, so no table and no «nothing to read» over it.
+  const measuresOnly = noTable && dossier.items.some((item) => item.type === 'provvedimento');
+  const empty = noTable && !measuresOnly;
   // Builds the table, or re-syncs the one already open (`openDossierPractice` calls `resyncDossierPractice` then).
   useEffect(() => { appStore.getState().openDossierPractice(dossier); }, [dossier]);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -247,8 +255,8 @@ export function DossierReadingView({ dossier, showToast, onTrashChanged }: Props
       {pending > 0 && <p role="status" className="text-sm text-slate-600 dark:text-slate-400">Carico il testo…</p>}
       {/* The act's PDF opens in the page, above the reading (LC124, L-73). */}
       <PDFViewer isOpen={pdf.isOpen} onClose={() => setPdf((p) => ({ ...p, isOpen: false }))} pdfUrl={pdf.url} isLoading={pdf.isLoading} />
-      {practiceId && (empty ? (
-        <p className="rounded-[8px] border border-dashed border-slate-300 px-4 py-12 text-center text-sm text-slate-600 dark:border-slate-700 dark:text-slate-300">
+      {practiceId && !measuresOnly && (empty ? (
+        <p className="rounded-lg border border-dashed border-slate-300 px-4 py-12 text-center text-sm text-slate-600 dark:border-slate-700 dark:text-slate-300">
           Questa pratica non ha ancora norme o sentenze da leggere.
         </p>
       ) : (

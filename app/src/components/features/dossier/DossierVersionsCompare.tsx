@@ -7,6 +7,7 @@ import { CARD_RADIUS, CONTROL_BORDER } from '../../ui/controlStyles';
 import { cn } from '../../../lib/utils';
 import { formatTimestampLong } from './dossierUtils';
 import { CHANGE_WORDS, changesLine, compareSnapshots, type ItemChange, type ItemChangeKind } from './dossierVersionsDiff';
+import { useDossierWords } from '../../../hooks/useDossierWords';
 
 interface Props {
   dossierId: string;
@@ -31,6 +32,7 @@ const versionName = (s: DossierSnapshotApi) => `v${s.version} · ${s.label || fo
  * changed words marked. The browser computes it from the snapshots' content.
  */
 export function DossierVersionsCompare({ dossierId, open, refreshKey, onClose, className }: Props) {
+  const words = useDossierWords();
   const headingId = useId();
   const [snapshots, setSnapshots] = useState<DossierSnapshotApi[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -65,7 +67,7 @@ export function DossierVersionsCompare({ dossierId, open, refreshKey, onClose, c
       <div className="space-y-4 p-4 md:p-5">
         <h2 id={headingId} className="text-base font-semibold text-slate-900 dark:text-slate-50">Confronta due versioni</h2>
         {failed ? (
-          <p className="text-sm text-red-700 dark:text-red-400">Non riesco a leggere gli snapshot della pratica. Riprova più tardi.</p>
+          <p className="text-sm text-red-700 dark:text-red-400">Non riesco a leggere gli snapshot {words.of}. Riprova più tardi.</p>
         ) : snapshots === null ? (
           <p className="text-sm text-slate-600 dark:text-slate-400">Leggo gli snapshot…</p>
         ) : snapshots.length < 2 ? (
@@ -104,7 +106,7 @@ function ChangeRow({ change }: { change: ItemChange }) {
   return (
     <li className="space-y-1 py-2">
       <p className="flex flex-wrap items-baseline gap-2 text-sm">
-        <span className={cn('rounded-[4px] px-1.5 py-0.5 text-xs font-semibold', KIND_STYLE[change.kind])}>{CHANGE_WORDS[change.kind]}</span>
+        <span className={cn('rounded-sm px-1.5 py-0.5 text-xs font-semibold', KIND_STYLE[change.kind])}>{CHANGE_WORDS[change.kind]}</span>
         <span className="text-slate-900 [overflow-wrap:anywhere] dark:text-slate-100">{change.label}</span>
       </p>
       {/* Every note is titled «Nota»: a note that came or went is told by its text. */}
@@ -115,10 +117,10 @@ function ChangeRow({ change }: { change: ItemChange }) {
         <p className="text-sm leading-relaxed text-slate-700 [overflow-wrap:anywhere] dark:text-slate-300">
           {change.words.map((part, i) =>
             part.added ? (
-              <ins key={i} className="rounded-[4px] bg-emerald-100 dark:bg-emerald-900/40"><span className="sr-only">aggiunto: </span>{part.value}</ins>
+              <ins key={i} className="rounded-sm bg-emerald-100 dark:bg-emerald-900/40"><span className="sr-only">aggiunto: </span>{part.value}</ins>
             ) : part.removed ? (
               // A word that went and the one that came in its place touch: a space between them.
-              <Fragment key={i}><del className="rounded-[4px] bg-red-100 dark:bg-red-900/40"><span className="sr-only">tolto: </span>{part.value}</del>{change.words![i + 1]?.added && !/\s$/.test(part.value) ? ' ' : null}</Fragment>
+              <Fragment key={i}><del className="rounded-sm bg-red-100 dark:bg-red-900/40"><span className="sr-only">tolto: </span>{part.value}</del>{change.words![i + 1]?.added && !/\s$/.test(part.value) ? ' ' : null}</Fragment>
             ) : (
               <span key={i}>{part.value}</span>
             ),

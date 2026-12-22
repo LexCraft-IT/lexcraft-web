@@ -19,6 +19,7 @@ import { useAppStore } from '../../../store/useAppStore';
 import { normRefToSearchParams } from '../validate/provenance';
 import { sourceLabel, CANON_LABEL, provenanceMeta, urnKind } from './format';
 import type { ConfirmState, QaRetrievedSource, QaSource } from './types';
+import { openExternal } from '../../../hooks/useExternalLinksInApp';
 
 /**
  * One consulted source (Loop β F.0 Option A): readable label → /labs/grafo, a
@@ -156,7 +157,7 @@ export function QaSourceChip({ source, confirmState, onConfirm, onRate, cited }:
     triggerSearch(normParams);
   };
   const openSentenza = (): void => {
-    if (source.source_url) window.open(source.source_url, '_blank', 'noopener,noreferrer');
+    if (source.source_url) openExternal(source.source_url);
   };
 
   return (

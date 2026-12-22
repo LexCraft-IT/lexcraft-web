@@ -41,6 +41,10 @@ export interface ParsedCitationData {
   annex?: string;
   /** «art. 167 e ss.»: the list closed with «e seguenti» on this article («Analizza documento»'s label). */
   following?: boolean;
+  /** The act is the one being read, given by the core's rule and not written beside the article (`utils/citationSpans.ts`). */
+  fromContext?: boolean;
+  /** The core's rule that gave a deduced act (`context_act`, `ivi`, `same_act`…): the preview says in a line how it was read. */
+  deducedRule?: string;
 }
 
 // Mappa abbreviazioni → tipo atto normalizzato
@@ -136,13 +140,17 @@ const ACT_SUFFIX_PATTERN =
 // articleSuffixes.ts, ed è la sola copia. Il \b è obbligatorio: senza, il
 // suffisso aggancia la testa di una parola qualsiasi ("art. 5 bisogna"), e un
 // ordinale diventa un suffisso: "480 terzo comma" è l'art. 480, non 480-ter.
-const ARTICLE_SUFFIX_PATTERN = `(?:-?\\s*(?:${ARTICLE_SUFFIX_ALTERNATION})\\b)?`;
+// «615 ter», «615ter», «615-ter» e «615 - ter» (T203): lo spazio prima del trattino è ammesso, senza due \\s* di
+// fila (una fila di spazi costerebbe un tempo quadratico).
+const ARTICLE_SUFFIX_PATTERN = `(?:\\s*(?:[-\u2010\u2011\u2013\u2014]\\s*)?(?:${ARTICLE_SUFFIX_ALTERNATION})\\b)?`;
 
 // Preposizioni articolate che precedono "articolo" (dell'articolo, dall'articolo, etc.)
 const PREPOSITION_PATTERN = "(?:dell?'|dall?'|all?'|nell?'|sull?')?";
 
 // Pattern base per "articolo" con tutte le varianti
 const ARTICLE_WORD_PATTERN = `${PREPOSITION_PATTERN}art(?:icol[oi])?t?\\.?`;
+// Tra «art.» e il numero lo spazio può mancare («art.615ter»); dopo «art» o «articolo» senza punto no.
+const ARTICLE_WORD_GAP = '(?:(?<=\\.)\\s*|\\s+)';
 
 // Atti nominati per esteso ("codice civile", "Costituzione", "codice del
 // consumo"): il vocabolario è quello della palette, una sola copia.
@@ -171,6 +179,57 @@ const NATIONAL_ACT_SOURCE =
 const CODE_AFTER_SOURCE =
   '\\s*(?:,\\s*)?(?:c\\.?\\s*c|c\\.?\\s*p|c\\.?\\s*g\\.?\\s*c|' +
   'cost(?:ituzion|it(?:\\.|(?![a-zà-ÿ]))|\\.|(?![a-zà-ÿ]))|prel|cod(?:ic|\\.|(?![a-zà-ÿ])))';
+
+// What the prose puts between an article and the act it belongs to, besides the number: «comma 2», «commi 1 e 2»,
+// «secondo comma», «primo periodo», «paragrafo 2», «lettera m)». One copy, for the readers that skip it before an act
+// (`commaClause`) and for the guard that refuses the bare article (`namesAnotherAct`).
+const ORDINAL_SOURCE = '(?:prim[oa]|second[oa]|terz[oa]|quart[oa]|quint[oa]|sest[oa]|settim[oa]|ottav[oa]|non[oa]|decim[oa]|ultim[oa]|unic[oa])';
+const ARTICLE_CLAUSE_SOURCE =
+  `(?:comm[ai]|co\\.)\\s*\\d+${ARTICLE_SUFFIX_PATTERN}(?:\\s*(?:,|\\be\\b)\\s*\\d+${ARTICLE_SUFFIX_PATTERN})*` +
+  `|${ORDINAL_SOURCE}\\s+(?:comma|periodo|capoverso)\\b` +
+  '|(?:paragrafo|par\\.|§)\\s*\\d+(?:-?[a-z]+)?' +
+  '|(?:lett\\.\\s*|(?:lett|lettera)\\s+)(?:[a-z]{1,2}(?:-[a-z]+)?|\\d+)\\)?(?![a-zà-ÿ\\d])';
+
+// The acts the prose gives an article to with «del/della …»: if one follows an article no reader has taken, the article is
+// not the act being read's, and a wrong link is worse than none. Beside the laws and the codes, the instruments that
+// carry their own articles: conventions, protocols, charters, statutes, treaties, agreements, consolidated texts.
+const OTHER_ACT_SOURCE =
+  'legg[ei]|l\\.|decret[oi]|d\\.?\\s*lgs|dlgs|d\\.\\s*l\\.|d\\.?\\s*p\\.?\\s*r|dpr|d\\.\\s*m\\.|dpcm|' +
+  'd\\.\\s*p\\.\\s*c\\.\\s*m|regolament[oi]|reg\\.|direttiv[ae]|dir\\.|r\\.?\\s*d\\.|rd\\b|dl\\b|' +
+  'codic[ei]|costituzion[ei]|trattat[oi]|tue\\b|tfue\\b|cdfue\\b|' +
+  'convenzion[ei]|protocoll[oi]|cart[ae]|statut[oi]|accord[oi]|patt[oi]|intes[ae]|concordat[oi]|' +
+  'test[oi]\\s+unic[oi]|t\\.\\s*u\\.|decision[ei]|raccomandazion[ei]|risoluzion[ei]|ordinanz[ae]';
+
+// «ha disposto (con l'art. 5, comma 2) che …»: the formula of Normattiva's update notes. The article is the amending
+// act's, named before it, never the act being read's. Its own words run to a bracket that is not an enumerator's
+// («lettera c)»), at most this far: a bracket that never closes keeps silent on what follows, up to there.
+const NOTE_FORMULA = /\(\s{0,3}con\s{1,3}(?:l['’]\s{0,3}|gli\s{1,3})art/gi;
+const NOTE_FORMULA_MAX = 300;
+const ENUMERATOR_BRACKET = /(?:\blett(?:era|ere|\.)?\s*|[,;e]\s+)[a-z]{1,2}(?:-[a-z]+)?$|(?:\bn(?:umer[oi]|\.)|\bpunt[oi])\s*\d+$/i;
+
+/** The spans of those formulas in `text`. */
+function noteFormulas(text: string): Array<[number, number]> {
+  const spans: Array<[number, number]> = [];
+  for (const m of text.matchAll(NOTE_FORMULA)) {
+    const start = m.index ?? 0;
+    if (spans.length && start < spans[spans.length - 1][1]) continue;
+    const limit = Math.min(text.length, start + NOTE_FORMULA_MAX);
+    let depth = 0;
+    let end = limit;
+    for (let i = start; i < limit; i++) {
+      if (text[i] === '(') depth += 1;
+      else if (text[i] === ')' && !ENUMERATOR_BRACKET.test(text.slice(Math.max(start, i - 30), i))) {
+        depth -= 1;
+        if (depth === 0) {
+          end = i + 1;
+          break;
+        }
+      }
+    }
+    spans.push([start, end]);
+  }
+  return spans;
+}
 
 /**
  * Normalizza il tipo atto
@@ -207,7 +266,7 @@ function normalizeActType(input: string): string {
 /**
  * Genera una chiave di cache univoca per la citazione
  */
-function generateCacheKey(parsed: ParsedCitationData): string {
+export function generateCacheKey(parsed: ParsedCitationData): string {
   const parts = [
     parsed.act_type.toLowerCase().replace(/\s+/g, '-'),
     parsed.article,
@@ -280,23 +339,27 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
   // Un articolo: numero, intervallo ("1-10") o suffisso ("2-bis")
   const articleItem = `\\d+(?:\\s*-\\s*\\d+)?${ARTICLE_SUFFIX_PATTERN}`;
   const articleList = `${articleItem}(?:\\s*(?:,|\\be\\b)\\s*${articleItem})*`;
-  // "comma 1", "commi 1 e 2", "co. 3", "comma 1, lett. b)": qualifica
+  // "comma 1", "commi 1 e 2", "co. 3", "secondo comma", "primo periodo", "paragrafo 2", "lett. b)": qualifica
   // l'articolo, mai l'atto; la virgola di chiusura è punteggiatura normale
-  const commaClause =
-    '(?:\\s*(?:,\\s*)?(?:comm[ai]|co\\.)\\s*\\d+(?:\\s*(?:,|\\be\\b)\\s*\\d+)*)?' +
-    '(?:\\s*(?:,\\s*)?(?:lett\\.?|lettera)\\s*[a-z]\\)?)?';
+  const commaClause = `(?:\\s*(?:,\\s*)?(?:${ARTICLE_CLAUSE_SOURCE}))*`;
   // Parole d'atto che la prosa lega a un articolo con "del/della": se seguono
   // un articolo che nessun pattern ha saputo agganciare, quell'articolo NON è
   // della norma in lettura, e un link sbagliato è peggio di nessun link.
   // Residui che il PATTERN 4/5 lascia davanti a "del": la ")" di "lett. b)",
   // virgole, clausole di comma, lettera o numero.
   const tailResidue =
-    '(?:\\s*[,)]|\\s*(?:comm[ai]|co\\.)\\s*\\d+(?:\\s*(?:,|\\be\\b)\\s*\\d+)*|\\s*(?:lett\\.?|lettera|numero|n\\.)\\s*[a-z0-9]+\\)?)*';
+    // «…, lettera» is taken with the article, and leaves its letter: « r), della legge …».
+    // the suffix of a comma number the pattern left («comma 2-bis»): the number was taken up to its hyphen
+    '(?:^\\s*[a-z]{1,2}(?:-[a-z]+)?\\)|^-[a-z]{2,}\\b)?(?:\\s*[,)]|\\s*(?:' + ARTICLE_CLAUSE_SOURCE +
+    '|(?:numero|n\\.)\\s*[a-z0-9]+\\)?))*';
   const namesAnotherAct = (tail: string) => new RegExp(
-    `^${tailResidue}\\s*(?:delle|dello|della|degli|dei|del|dell['’])\\s*` +
-    "(?:legge|l\\.|decreto|d\\.?\\s*lgs|dlgs|d\\.?\\s*p\\.?\\s*r|dpr|regolamento|reg\\.|direttiva|dir\\.|r\\.?\\s*d\\.|rd\\b|dl\\b|codice|costituzione|trattato|tue\\b|tfue\\b|cdfue\\b)",
+    `^${tailResidue}\\s*(?:delle|dello|della|degli|dei|del|dell['’])\\s*(?:${OTHER_ACT_SOURCE})(?![a-zà-ÿ])`,
     'i'
   ).test(tail);
+
+  // «art. 3, primo comma, Cost.», «art. 5, quinto comma, cod. proc. civ.»: a code after a clause the pattern left behind.
+  const codeAfterRegex = new RegExp(`^${tailResidue}${CODE_AFTER_SOURCE}`, 'i');
+  const codeAfterClause = (tail: string) => codeAfterRegex.test(tail);
 
   // La virgola prima dell'atto e almeno uno spazio, in un solo modo (`\\s*,?\\s+` darebbe
   // un tempo quadratico su una lunga fila di spazi).
@@ -484,7 +547,7 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
   // Es: "art. 2043 c.c.", "articolo 575 c.p.", "art. 5, comma 1, c.c."
   // ============================================
   const articleWithSuffixRegex = new RegExp(
-    `${ARTICLE_WORD_PATTERN}\\s+` +
+    `${ARTICLE_WORD_PATTERN}${ARTICLE_WORD_GAP}` +
     '(\\d+' + ARTICLE_SUFFIX_PATTERN + ')' +
     // Ignora comma/lettera opzionali
     '(?:\\s*(?:,\\s*)?(?:comma|co\\.|lett\\.?)\\s*[\\d\\w]+)*' +
@@ -506,6 +569,10 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
       confidence: 0.9,
     });
   }
+
+  // The bare articles go to the act being read: not those of an update note's formula. The patterns above, which read an
+  // act beside the article, are already done.
+  if (defaultNorma?.tipo_atto) for (const [start, end] of noteFormulas(cleanText)) markUsed(start, end);
 
   // ============================================
   // PATTERN 4: Articoli multipli senza suffisso (usa norma corrente)
@@ -529,7 +596,7 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
       // Verifica che l'intero range non sia già usato
       if (isOverlapping(fullMatchStart, fullMatchEnd)) continue;
       const tail = cleanText.slice(fullMatchEnd, fullMatchEnd + 120);
-      if (codeAfter.test(tail) || namesAnotherAct(tail)) {
+      if (codeAfter.test(tail) || codeAfterClause(tail) || namesAnotherAct(tail)) {
         // Rinunciato: l'intervallo va marcato, o il PATTERN 5 riprende il
         // primo articolo dell'elenco e lo dà alla norma in lettura.
         markUsed(fullMatchStart, fullMatchEnd);
@@ -575,7 +642,7 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
   // ============================================
   if (defaultNorma?.tipo_atto) {
     const simpleArticleRegex = new RegExp(
-      `${ARTICLE_WORD_PATTERN}\\s+` +
+      `${ARTICLE_WORD_PATTERN}${ARTICLE_WORD_GAP}` +
       // Il numero e il suffisso sono presi per intero (un lookahead e il suo riferimento
       // fanno un gruppo atomico): davanti a un atto che il lookahead qui sotto esclude,
       // "art. 69 cod. nav." tornava indietro di una cifra, e "art. 6" finiva sulla norma
@@ -592,7 +659,8 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
     while ((match = simpleArticleRegex.exec(cleanText)) !== null) {
       if (isOverlapping(match.index, match.index + match[0].length)) continue;
       const end = match.index + match[0].length;
-      if (namesAnotherAct(cleanText.slice(end, end + 120))) continue;
+      const tail = cleanText.slice(end, end + 120);
+      if (namesAnotherAct(tail) || codeAfterClause(tail)) continue;
 
       const article = match[1];
 
@@ -646,6 +714,21 @@ export function deserializeCitation(data: string): ParsedCitationData | null {
 /** A detected citation, as its link names it: the short label of the source convention. */
 export function formatCitationLabel(parsed: ParsedCitationData): string {
   return labelFromParams(parsed);
+}
+
+/** Where `renderArticleHtml` opens the update notes. The text is escaped, so no text spells it. */
+const NOTES_OPEN = '<div class="vlx-updates">';
+
+/** The article's own words in its rendered text: what comes before the update notes (all of it, where there are none). */
+export function htmlBeforeNotes(html: string): string {
+  const at = html.indexOf(NOTES_OPEN);
+  return at < 0 ? html : html.slice(0, at);
+}
+
+/** `wrapCitationsInHtml` up to the update notes, whose citations the renderer has already drawn (`citationMarks`). */
+export function wrapCitationsBeforeNotes(html: string, defaultNorma?: NormaContext): string {
+  const at = html.indexOf(NOTES_OPEN);
+  return at < 0 ? html : wrapCitationsInHtml(html.slice(0, at), defaultNorma) + html.slice(at);
 }
 
 /**

@@ -14,7 +14,6 @@ vi.mock('../services/authService', async (importOriginal) => {
   return {
     ...actual,
     isAuthenticated: () => true,
-    isAccessTokenExpired: () => false,
     getCurrentUser: vi.fn(async () => ({ id: 'u1', email: 'a@b.it', username: 'anteprima', is_active: true, is_admin: false, dev_mode: false, created_at: '' })),
   };
 });
@@ -37,6 +36,9 @@ vi.mock('../components/features/planner/PlannerHost', () => ({ PlannerHost: () =
 
 import App from '../App';
 import { sectionStore } from '../features/sections/useSection';
+
+// The desktop app: a work pratica is the app's (G-775).
+vi.mock('../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => true, useDesktopAppAnswer: () => true, desktopAppAnswer: () => Promise.resolve(true), _resetInDesktopAppForTests: () => {} }));
 
 
 describe('App — a pratica opened by its address on a cold boot after the Forum (LC61)', () => {

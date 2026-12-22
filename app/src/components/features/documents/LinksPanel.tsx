@@ -75,7 +75,7 @@ export function LinksPanel(props: LinksPanelProps) {
   const [why, setWhy] = useState(false);
 
   return (
-    <section aria-labelledby="doc-links" className="rounded-[8px] border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
+    <section aria-labelledby="doc-links" className="rounded-lg border border-slate-200 bg-card px-4 shadow-sm py-3 dark:border-slate-800 dark:bg-slate-900">
       <h2 id="doc-links" className="flex items-center gap-2 text-sm font-medium text-slate-800 dark:text-slate-200">
         <Link2 aria-hidden size={16} className="text-slate-500 dark:text-slate-400" />
         Link alle fonti
@@ -123,7 +123,7 @@ export function LinksPanel(props: LinksPanelProps) {
           )}
 
           {toConfirm > 0 && (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[8px] bg-slate-50 px-3 py-2 dark:bg-slate-950/40">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-slate-50 px-3 py-2 dark:bg-slate-950/40">
               <p className={cn(LINE, 'min-w-0 flex-1 basis-56')}>
                 {toConfirm === 1 ? '1 citazione non avrà il link finché non la confermi' : `${toConfirm} citazioni non avranno il link finché non le confermi`}
                 <span className="block text-[13px] text-slate-600 dark:text-slate-400">Prese dal contesto o applicate a più citazioni: guarda che l’atto sia quello giusto.</span>

@@ -1,6 +1,6 @@
 /**
  * The one way to open (or close) the floating find window (spec §13.1): the Cmd/Ctrl+F shortcut in
- * `Layout` and the magnifier of a reading toolbar both call `openFindWindow`; the single
+ * `Layout` (`toggleFindWindow`) and the magnifier of a reading toolbar (`openFindWindow`) call it; the single
  * `FindWindow` mounted in the layout subscribes. With no window mounted (a preview, a test of a
  * toolbar alone) a call is a no-op.
  *
@@ -19,7 +19,7 @@ export interface FindWindowRequest {
   returnFocus?: HTMLElement | null;
 }
 
-export type FindWindowCommand = ({ type: 'open' } & FindWindowRequest) | { type: 'close' };
+export type FindWindowCommand = ({ type: 'open' } & FindWindowRequest) | { type: 'close' } | { type: 'toggle' };
 
 const commandListeners = new Set<(command: FindWindowCommand) => void>();
 
@@ -29,6 +29,14 @@ export function openFindWindow(request: FindWindowRequest = {}): void {
 
 export function closeFindWindow(): void {
   for (const listener of commandListeners) listener({ type: 'close' });
+}
+
+/**
+ * Cmd/Ctrl+F: opens the window, and closes it when it is open, as Cmd/Ctrl+K does the palette (the owners, 12 Dec 2026).
+ * The window itself knows whether it is open, so it answers.
+ */
+export function toggleFindWindow(): void {
+  for (const listener of commandListeners) listener({ type: 'toggle' });
 }
 
 /** The floating window's width on a desktop (spec §13.1), and how far it keeps from an edge. */

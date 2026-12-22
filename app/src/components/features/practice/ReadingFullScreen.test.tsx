@@ -6,6 +6,8 @@ import type { FetchDecisionAnswer } from '../../../types/decisions';
 
 const { fetchDecision } = vi.hoisted(() => ({ fetchDecision: vi.fn() }));
 
+const surface = vi.hoisted(() => ({ value: undefined as 'web' | 'app' | undefined }));
+vi.mock('../../../hooks/useSurface', async (importOriginal) => ({ ...(await importOriginal<object>()), useSurface: () => surface.value }));
 vi.mock('../../../services/articleDiscussionService', () => ({
   articleDiscussionService: {
     list: vi.fn().mockResolvedValue({ data: [], pagination: { page: 1, limit: 20, total: 0, pages: 1 } }),
@@ -14,7 +16,7 @@ vi.mock('../../../services/articleDiscussionService', () => ({
   },
 }));
 vi.mock('../../../services/studiaService', () => ({ studiaService: { forArticle: () => Promise.resolve([]) } }));
-vi.mock('../../../services/authService', () => ({ isAuthenticated: () => true }));
+vi.mock('../../../services/authService', () => ({ isSessionKnown: () => true, isAuthenticated: () => true }));
 vi.mock('../../../services/notificationService', () => ({ notificationService: { checkNorma: vi.fn().mockResolvedValue({ changed: false }) } }));
 vi.mock('../../../services/decisionService', () => ({ fetchDecision: (...a: unknown[]) => fetchDecision(...a) }));
 vi.mock('../../../services/historyService', () => ({ addDecisionToHistory: vi.fn().mockResolvedValue({}) }));
@@ -116,7 +118,7 @@ describe('ReadingFullScreen (spec §8, T19)', () => {
     expect(within(reader()).queryByText(/Nuova scheda/)).not.toBeInTheDocument();
     expect(within(reader()).getByRole('button', { name: 'Giurisprudenza' })).toHaveAttribute('aria-expanded', 'false');
     // a 44 px target (the search page's field above it clears the layout's menu button)
-    const back = within(reader()).getByRole('button', { name: 'Pratica' });
+    const back = within(reader()).getByRole('button', { name: 'Ricerca' });
     expect(back).toHaveClass('min-h-11');
 
     fireEvent.click(back);
@@ -124,6 +126,19 @@ describe('ReadingFullScreen (spec §8, T19)', () => {
     expect(screen.queryByTestId('reading-full-screen')).toBeNull();
     expect(s().practices[0].acts[0].articles).toHaveLength(1);
     expect(s().practices[0].beside).toEqual([]);
+  });
+
+  it('the way back says where it goes: «Dossier» over a dossier\'s table on the web, «Pratica» in the app', () => {
+    const { practiceId, articleRef } = practiceWithTwoWindows();
+    appStore.setState((st) => ({ practices: st.practices.map((p) => (p.id === practiceId ? { ...p, dossierId: 'd1' } : p)) }));
+    s().openPhoneReader(practiceId, articleRef);
+    const view = draw();
+    expect(within(reader()).getByRole('button', { name: 'Dossier' })).toBeInTheDocument();
+    view.unmount();
+    surface.value = 'app';
+    draw();
+    expect(within(reader()).getByRole('button', { name: 'Pratica' })).toBeInTheDocument();
+    surface.value = undefined;
   });
 
   it('keeps root rule 23: the text root spells article_text, and registers under the practice for the find window', async () => {
@@ -156,7 +171,8 @@ describe('ReadingFullScreen (spec §8, T19)', () => {
     // the header says what it is; the view's own heading carries the topic, once
     expect(reader()).toHaveAccessibleName('Ricerca per tema');
     expect(within(reader()).getAllByText(/Tema: danno non patrimoniale/)).toHaveLength(1);
-    expect(within(reader()).getByTestId('topic-list')).toHaveAttribute('data-beside', 'topic:1');
+    // one list per court (G-736), each beside the reader's subject
+    for (const list of within(reader()).getAllByTestId('topic-list')) expect(list).toHaveAttribute('data-beside', 'topic:1');
   });
 
   it('a subject the practice no longer holds says so, and «Pratica» still returns', () => {
@@ -165,7 +181,7 @@ describe('ReadingFullScreen (spec §8, T19)', () => {
     draw();
     act(() => { s().removePracticeArticle(practiceId, articleRef.kind === 'article' ? articleRef.actId : '', articleRef.kind === 'article' ? articleRef.articleKey : ''); });
     expect(within(reader()).getByText('Questo testo non è più sul tavolo.')).toBeInTheDocument();
-    fireEvent.click(within(reader()).getByRole('button', { name: 'Pratica' }));
+    fireEvent.click(within(reader()).getByRole('button', { name: 'Ricerca' }));
     expect(s().phoneReader).toBeNull();
   });
 
@@ -173,7 +189,7 @@ describe('ReadingFullScreen (spec §8, T19)', () => {
     const { practiceId, articleRef } = practiceWithTwoWindows();
     s().openPhoneReader(practiceId, articleRef);
     draw();
-    expect(reader().querySelector('[data-reading-window-body]')).toHaveClass('overflow-y-auto', 'pb-28');
+    expect(reader().querySelector('[data-reading-window-body]')).toHaveClass('overflow-y-scroll', 'pb-28');
     // the page never scrolls: the reader is as tall as the content area
     expect(reader()).toHaveClass('h-app-row');
   });

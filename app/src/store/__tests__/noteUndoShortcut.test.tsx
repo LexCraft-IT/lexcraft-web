@@ -7,10 +7,6 @@ vi.mock('../../services/annotationService', () => ({
 vi.mock('../../services/highlightService', () => ({
   highlightService: { delete: vi.fn(), getByNormaKeyPrefix: vi.fn(), create: vi.fn(), update: vi.fn() },
 }));
-vi.mock('../../services/api', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../services/api')>()),
-  getFreshAccessToken: vi.fn(async () => 'fresh'),
-}));
 
 import { appStore } from '../useAppStore';
 import { forgetRemovals } from '../deferredRemovals';

@@ -22,7 +22,7 @@ vi.mock('../../../../services/articleDiscussionService', () => ({
   },
 }));
 
-vi.mock('../../../../services/authService', () => ({ isAuthenticated: () => true }));
+vi.mock('../../../../services/authService', () => ({ isSessionKnown: () => true, isAuthenticated: () => true }));
 vi.mock('../../../../features/merlt/useMerltFeatures', () => ({
   useMerltFeatures: () => ({ canContribute: false, qaAskable: true, consentLevel: 'basic', merltEnabled: true }),
 }));
@@ -177,7 +177,7 @@ describe('ArticleTabContent — the glosses at the margin (LC74)', () => {
     fireEvent.click(await within(margin).findByText('Sul primo comma'));
     fireEvent.click(within(margin).getByRole('button', { name: 'Segnala la glossa' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(within(margin).getByRole('group', { name: 'Segnalare ai moderatori?' })).toBeInTheDocument();
+    expect(within(margin).getByRole('form', { name: 'Segnalare ai moderatori?' })).toBeInTheDocument();
   });
 
   it('Esc in the composer closes the composer first, its words kept; Esc again closes the margin', async () => {
@@ -204,7 +204,7 @@ describe('ArticleTabContent — the glosses at the margin (LC74)', () => {
     fireEvent.click(await within(margin).findByText('Sul primo comma'));
     const report = within(margin).getByRole('button', { name: 'Segnala la glossa' });
     fireEvent.click(report);
-    const question = within(margin).getByRole('group', { name: 'Segnalare ai moderatori?' });
+    const question = within(margin).getByRole('form', { name: 'Segnalare ai moderatori?' });
     for (const b of within(question).getAllByRole('button')) expect(b).toHaveClass('min-h-11', 'min-w-11');
     fireEvent.click(within(question).getByRole('button', { name: 'Annulla' }));
     expect(report).toHaveFocus();

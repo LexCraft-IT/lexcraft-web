@@ -11,7 +11,7 @@ type Connections = { status: 'loading' } | { status: 'error' } | { status: 'read
 
 /**
  * «Percorsi» with no course (courses spec §6.3): what a course is and how the assistant creates one from the user's
- * material, with a sentence to copy and the way to «Collega un'app AI». No file is uploaded to VisuaLex, and the page
+ * material, with a sentence to copy and the way to «Collega la tua IA». No file is uploaded to VisuaLex, and the page
  * says so. A connection without `lingo:courses:write` is told where permissions are chosen and that one made before the
  * courses existed lacks it, with no promise of what a new connection brings (the MCP asks for the scope from M1; the
  * switch stays off until then).
@@ -64,7 +64,7 @@ export function CoursesEmpty() {
 function ConnectionLine({ connections }: { connections: Connections }) {
   const link = (
     <Link to="/collega-app" className={cn(buttonClassName('secondary', 'lg'), 'justify-self-start')}>
-      Collega un’app AI
+      Collega la tua IA
     </Link>
   );
   if (connections.status === 'loading') return link;
@@ -99,10 +99,10 @@ function ConnectionLine({ connections }: { connections: Connections }) {
     );
   }
   return (
-    <div role="note" className="grid grid-cols-1 gap-2 rounded-[8px] bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
+    <div role="note" className="grid grid-cols-1 gap-2 rounded-lg bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
       <p>
         {apps.length === 1 ? 'La tua app collegata non ha' : 'Le tue app collegate non hanno'} il permesso di creare percorsi
-        di studio. I permessi si scelgono quando colleghi un’app, da «Collega un’app AI»: un collegamento fatto prima che
+        di studio. I permessi si scelgono quando colleghi un’app, da «Collega la tua IA»: un collegamento fatto prima che
         esistessero i percorsi non lo comprende.
       </p>
       {link}

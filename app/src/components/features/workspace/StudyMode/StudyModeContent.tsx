@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { SelectionPopup } from '../../search/SelectionPopup';
 import { SafeHTML } from '../../../../utils/sanitize';
 import { cn } from '../../../../lib/utils';
+import { dur, ease } from '../../../../lib/motion';
 import { getInkAnchor } from '../../../../utils/inkSelection';
 import { unversionedCitation, withCitation } from '../../../../utils/citation';
 import { todayInRome } from '../../../../utils/dateUtils';
@@ -18,6 +19,7 @@ import { useAppStore } from '../../../../store/useAppStore';
 import { useHighlightInk } from '../../../../hooks/useHighlightInk';
 import { uniqueArticleIdFromNorma } from '../../../../utils/normaKeys';
 import { AnnotationMargin, type AnnotationMarginHandle, type NoteDraft } from '../../search/AnnotationMargin';
+import { articleNumberLabel } from '../../../../utils/articleParts';
 import { useInlineNoteAnchors } from '../../../../hooks/useInlineNoteAnchors';
 
 const COLOR_SHORTCUTS: Record<string, 'yellow' | 'green' | 'red' | 'blue'> = {
@@ -196,10 +198,10 @@ export function StudyModeContent({
       {/* Progress Bar */}
       <div className="sticky top-0 left-0 right-0 h-1 bg-transparent z-10 pointer-events-none">
         <motion.div
-          className="h-full bg-primary-500/50 backdrop-blur-sm"
-          initial={{ width: '0%' }}
-          animate={{ width: `${scrollProgress}%` }}
-          transition={{ duration: 0.1 }}
+          className="h-full origin-left bg-primary-500/50 backdrop-blur-sm"
+          initial={false}
+          animate={{ scaleX: scrollProgress / 100 }}
+          transition={{ duration: dur.press, ease: ease.out }}
         />
       </div>
 
@@ -234,11 +236,11 @@ export function StudyModeContent({
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: dur.pop, ease: ease.out }}
           >
             <header className="mb-6 sm:mb-8">
               <h2 className="text-xl sm:text-2xl font-serif font-bold leading-tight tracking-tight">
-                Articolo {norma_data.numero_articolo}
+                Articolo {articleNumberLabel(norma_data)}
                 {norma_data.allegato && (
                   <span className="opacity-60 font-normal text-base sm:text-lg"> · Allegato {norma_data.allegato}</span>
                 )}

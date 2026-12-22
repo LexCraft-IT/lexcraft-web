@@ -47,8 +47,6 @@ vi.mock('../decisions/DecisionSearchTabView', () => ({
 import { appStore } from '../../../store/useAppStore';
 import { FindWindow } from '../search/FindWindow';
 import { closeFindWindow, openFindWindow, setFindWindowDefaultPlace } from '../../../utils/findWindowControl';
-import { CitationPreviewPopup } from '../../ui/CitationPreviewPopup';
-import { CommandPalette } from '../search/CommandPalette';
 import { FOUND, L24, L241, article } from '../../../utils/__fixtures__/savedWorkspaces';
 import { besideRefFor, practiceArticleKey, searchTableLabel, type BesideRef } from '../../../utils/practice';
 import { ReadingRow } from './ReadingRow';
@@ -88,9 +86,16 @@ function fakeRect(this: Element): DOMRect {
   const id = this.getAttribute('data-testid');
   if (id === 'reading-row') return box(AREA_LEFT, AREA_TOP, areaWidth, 800);
   if (id === 'results-area') return box(AREA_LEFT, AREA_TOP, 960, 800);
-  const columnLeft = (column: Element) => {
+  const shown = (el: Element) => !(el as HTMLElement).hidden;
+  const columnLeft = (column: Element): number => {
+    // A window is a slot of the strip: the strip starts after the rail and the index, the slots a gap (16 px) apart.
+    if (column.getAttribute('data-testid') === 'reading-row-window' && column.parentElement) {
+      let left = columnLeft(column.parentElement);
+      for (let sibling = column.previousElementSibling; sibling; sibling = sibling.previousElementSibling) left += pxOf(sibling) + 16;
+      return left;
+    }
     let left = AREA_LEFT;
-    for (let sibling = column.previousElementSibling; sibling; sibling = sibling.previousElementSibling) left += pxOf(sibling);
+    for (let sibling = column.previousElementSibling; sibling; sibling = sibling.previousElementSibling) if (shown(sibling)) left += pxOf(sibling);
     return left;
   };
   if (id === 'reading-row-table' || id === 'reading-row-rail' || id === 'reading-row-window') {
@@ -135,11 +140,6 @@ function practiceWithWindows(count: 0 | 1 | 2 = 2) {
 }
 
 const row = () => <ReadingRow onViewPdf={vi.fn()} onCrossReference={vi.fn()} streaming={null} />;
-/** The rail's overlay is open: drawn, not hidden (closed, it stays mounted and hidden, with the table in it). */
-const overlayShown = () => {
-  const overlay = screen.queryByTestId('reading-row-overlay');
-  return overlay !== null && !overlay.hidden;
-};
 const windows = () => screen.queryAllByTestId('reading-window');
 const widthOf = (testId: string, index = 0) => (screen.getAllByTestId(testId)[index] as HTMLElement).style.width;
 
@@ -205,12 +205,12 @@ describe('ReadingRow — the table and its windows (spec §4.2-§4.3)', () => {
     field.remove();
   });
 
-  it('a row revealed in the reading view opens beside, in place of the oldest window; with none open the column takes it', () => {
+  it('a row revealed in the reading view opens beside, after the windows already open; with none open the column takes it', () => {
     const { practiceId, actId, refs } = practiceWithWindows(2);
     render(row());
     act(() => { s().revealPracticeArticle(practiceId, actId, '7'); });
     const seven = besideRefFor({ kind: 'article', actId, articleKey: practiceArticleKey(article(L24, '7')) });
-    expect(s().practices[0].beside.map((b) => b.id)).toEqual([refs[1].id, seven.id]);
+    expect(s().practices[0].beside.map((b) => b.id)).toEqual([refs[0].id, refs[1].id, seven.id]);
     expect(s().pendingReveal).toBeNull();
     // Its row, which the reveal opened in the hidden overview, is closed again.
     expect(Object.keys(s().practiceRows).filter((key) => key.endsWith(practiceArticleKey(article(L24, '7'))))).toEqual([]);
@@ -218,6 +218,7 @@ describe('ReadingRow — the table and its windows (spec §4.2-§4.3)', () => {
     expect(s().windowFocusRequest).toBeNull();
 
     act(() => {
+      s().closeBeside(practiceId, refs[0].id);
       s().closeBeside(practiceId, refs[1].id);
       s().closeBeside(practiceId, seven.id);
     });
@@ -273,37 +274,51 @@ describe('ReadingRow — the table and its windows (spec §4.2-§4.3)', () => {
 });
 
 describe('ReadingRow — widths (besideLayout)', () => {
-  it('one window: the index, 320 px, and the window the rest', () => {
-    areaWidth = 1280;
+  const px = (testId: string, index = 0) => parseFloat(widthOf(testId, index));
+
+  it('one window, the area wide enough: the rail, the index (320 px) and the window the rest', () => {
+    areaWidth = 1700;
     practiceWithWindows(1);
     render(row());
+    expect(widthOf('reading-row-rail')).toBe('48px');
     expect(widthOf('reading-row-table')).toBe('320px');
-    expect(widthOf('reading-row-window')).toBe('960px');
+    expect(widthOf('reading-row-window')).toBe('1332px');
   });
 
-  it('two windows: the index and the two windows sharing the rest, each at least 420 px', () => {
+  it('two windows share the strip beside the index, each at least 560 px; the row does not scroll', () => {
+    areaWidth = 1700;
+    practiceWithWindows(2);
+    render(row());
+    expect(widthOf('reading-row-table')).toBe('320px');
+    expect(widthOf('reading-row-window', 0)).toBe('658px');
+    expect(widthOf('reading-row-window', 1)).toBe('658px');
+    expect(px('reading-row-rail') + px('reading-row-table') + px('reading-row-window', 0) + 16 + px('reading-row-window', 1)).toBe(1700);
+  });
+
+  it('more than two windows: each keeps 560 px and the strip scrolls sideways, the snap on each edge', () => {
     areaWidth = 1300;
-    practiceWithWindows(2);
+    const { practiceId } = practiceWithWindows(2);
+    act(() => {
+      s().openBeside(practiceId, { id: 'search:one', kind: 'decision-search', query: { tema: 'uno' }, label: 'Tema: uno' });
+      s().openBeside(practiceId, { id: 'search:two', kind: 'decision-search', query: { tema: 'due' }, label: 'Tema: due' });
+    });
     render(row());
-    expect(widthOf('reading-row-table')).toBe('320px');
-    expect(widthOf('reading-row-window', 0)).toBe('490px');
-    expect(widthOf('reading-row-window', 1)).toBe('490px');
-    expect(screen.queryByTestId('practice-rail')).not.toBeInTheDocument();
+    for (let i = 0; i < 4; i += 1) expect(widthOf('reading-row-window', i)).toBe('560px');
+    const strip = screen.getByTestId('reading-row-strip');
+    expect(strip).toHaveClass('overflow-x-auto', 'snap-x', 'snap-mandatory');
+    expect(strip).toHaveAccessibleName('Finestre di lettura');
   });
 
-  it('follows the area when it is resized: the index folds into the rail and unfolds again', () => {
+  it('the index folds into the rail by itself when the area is narrow, and unfolds again; the strip never gives up its place', () => {
     practiceWithWindows(2);
     render(row());
-    expect(screen.getByTestId('practice-table')).toBeInTheDocument();
     resizeTo(1100);
     expect(screen.getByTestId('practice-table')).not.toBeVisible();
-    expect(screen.getByTestId('practice-rail')).toBeInTheDocument();
     expect(widthOf('reading-row-rail')).toBe('48px');
-    expect(widthOf('reading-row-window', 0)).toBe('526px');
-    expect(widthOf('reading-row-window', 1)).toBe('526px');
-    resizeTo(1400);
-    expect(screen.getByTestId('practice-table')).toBeInTheDocument();
-    expect(screen.queryByTestId('practice-rail')).not.toBeInTheDocument();
+    expect(widthOf('reading-row-window', 0)).toBe('560px');
+    resizeTo(1700);
+    expect(screen.getByTestId('practice-table')).toBeVisible();
+    expect(widthOf('reading-row-window', 0)).toBe('658px');
   });
 });
 
@@ -330,9 +345,9 @@ describe('ReadingRow — the frame is its one cap, with or without a window besi
     render(row(), { container: inPage() });
     expect(root().style.marginInline).toBe('');
     expect(root().style.width).toBe('');
-    // The columns share the row's own width.
+    // The rail, the windows and the gap share the row's own width (the index folded away at this width).
     const px = (testId: string, index = 0) => parseFloat(widthOf(testId, index));
-    expect(px('reading-row-table') + px('reading-row-window', 0) + px('reading-row-window', 1)).toBe(1436);
+    expect(px('reading-row-rail') + px('reading-row-window', 0) + 16 + px('reading-row-window', 1)).toBe(1436);
   });
 
   it('with no window the row keeps the page\'s measure', () => {
@@ -406,11 +421,11 @@ describe('ReadingRow — it fits Layout\'s scroller and clears its corner', () =
     areaWidth = 1100;
     practiceWithWindows(2);
     render(row());
-    fireEvent.click(screen.getByTestId('practice-rail'));
-    for (const el of [screen.getByTestId('reading-row-rail'), screen.getByTestId('reading-row-overlay'), ...screen.getAllByTestId('reading-row-window')]) {
+    for (const el of [screen.getByTestId('reading-row-rail'), screen.getByTestId('reading-row-strip')]) {
       expect(el).toHaveClass('h-app-row');
       expect(el.className).not.toMatch(/100vh/);
     }
+    for (const slot of screen.getAllByTestId('reading-row-window')) expect(slot).toHaveClass('h-full');
   });
 
   it('the right-hand window\'s header leaves Layout\'s full-screen toggle free; the other\'s does not need to', () => {
@@ -431,200 +446,83 @@ describe('ReadingRow — it fits Layout\'s scroller and clears its corner', () =
   });
 });
 
-describe('ReadingRow — the rail (spec §4.3)', () => {
-  beforeEach(() => {
-    areaWidth = 1100;
-  });
+describe('ReadingRow — the rail and the index (spec §4.3)', () => {
+  const overlayNone = () => expect(screen.queryByTestId('reading-row-overlay')).not.toBeInTheDocument();
 
   it('keeps the one table mounted as the index folds into the rail and unfolds again: what its acts hold stays open', () => {
-    areaWidth = 1400;
+    areaWidth = 1700;
     practiceWithWindows(2);
     render(row());
     const table = screen.getByTestId('practice-table');
     resizeTo(1100);
     expect(screen.getByTestId('practice-table')).toBe(table);
     expect(table).not.toBeVisible();
-    expect(screen.getByTestId('reading-row-overlay')).toHaveAttribute('hidden');
     fireEvent.click(screen.getByTestId('practice-rail'));
     expect(table).toBeVisible();
-    resizeTo(1400);
+    resizeTo(1700);
     expect(screen.getByTestId('practice-table')).toBe(table);
   });
 
-  it('shows the count of texts and the practice\'s name, with the table folded away', () => {
+  it('shows the count of texts and the practice\'s name, with the index folded away', () => {
+    areaWidth = 1100;
     practiceWithWindows(2);
     render(row());
     const rail = screen.getByTestId('practice-rail');
-    expect(rail).toHaveAccessibleName(`Pratica ${searchTableLabel(new Date())}`);
+    expect(rail).toHaveAccessibleName(`Apri l'indice della pratica ${searchTableLabel(new Date())}`);
     expect(rail).toHaveAttribute('aria-expanded', 'false');
     expect(within(rail).getByTestId('practice-rail-count')).toHaveTextContent('3');
     expect(screen.getByTestId('practice-table')).not.toBeVisible();
   });
 
-  it('opens the index as an overlay over the windows; Esc closes it and returns focus to the rail', () => {
+  it('opens and closes the index in its own column, over no window: the windows keep their width, the strip shrinks', () => {
+    areaWidth = 1400;
     practiceWithWindows(2);
-    render(row());
-    fireEvent.click(screen.getByTestId('practice-rail'));
-    const overlay = screen.getByTestId('reading-row-overlay');
-    expect(within(overlay).getByTestId('practice-table')).toHaveAttribute('data-layout', 'index');
-    // The index's 320 px and the overlay's padding.
-    expect(overlay.style.width).toMatch(/^min\(344px/);
-    expect(screen.getByTestId('practice-rail')).toHaveAttribute('aria-expanded', 'true');
-    expect(overlay).toHaveClass('z-30');
-    expect(windows()).toHaveLength(2);
-
-    fireEvent.keyDown(document, { key: 'Escape' });
-    expect(overlayShown()).toBe(false);
-    expect(screen.getByTestId('practice-rail')).toHaveFocus();
-  });
-
-  it('a click outside closes it; a click inside, on the rail again or in what the table opens does not', () => {
-    practiceWithWindows(2);
-    render(row());
-    fireEvent.click(screen.getByTestId('practice-rail'));
-
-    fireEvent.pointerDown(within(screen.getByTestId('reading-row-overlay')).getByRole('button', { name: 'Dentro il tavolo' }));
-    expect(overlayShown()).toBe(true);
-
-    const dialog = document.createElement('div');
-    dialog.setAttribute('role', 'dialog');
-    document.body.appendChild(dialog);
-    fireEvent.pointerDown(dialog);
-    expect(overlayShown()).toBe(true);
-    dialog.remove();
-
-    fireEvent.pointerDown(within(windows()[0]).getByTestId('article-reader'));
-    expect(overlayShown()).toBe(false);
-
-    // The rail itself toggles it: a press on it is not «outside».
-    fireEvent.click(screen.getByTestId('practice-rail'));
-    fireEvent.pointerDown(screen.getByTestId('practice-rail'));
-    expect(overlayShown()).toBe(true);
-    fireEvent.click(screen.getByTestId('practice-rail'));
-    expect(overlayShown()).toBe(false);
-  });
-
-  it('Esc under an open modal dialog leaves the overlay open (the dialog takes it)', () => {
-    practiceWithWindows(2);
-    render(row());
-    fireEvent.click(screen.getByTestId('practice-rail'));
-    const modal = document.createElement('div');
-    modal.setAttribute('aria-modal', 'true');
-    document.body.appendChild(modal);
-    fireEvent.keyDown(document, { key: 'Escape' });
-    expect(overlayShown()).toBe(true);
-    modal.remove();
-    fireEvent.keyDown(document, { key: 'Escape' });
-    expect(overlayShown()).toBe(false);
-  });
-
-  it('a press in a floating tool (the structure window, the find window) is not a click away', () => {
-    practiceWithWindows(2);
-    render(row());
-    fireEvent.click(screen.getByTestId('practice-rail'));
-    const tool = document.createElement('aside');
-    tool.setAttribute('data-floating-tool', '');
-    document.body.appendChild(tool);
-    fireEvent.pointerDown(tool);
-    expect(overlayShown()).toBe(true);
-    tool.remove();
-  });
-
-  it('Esc closes the overlay with the real palette mounted, closed: it does not swallow the key', () => {
-    practiceWithWindows(2);
-    render(<>{row()}<CommandPalette isOpen={false} onClose={vi.fn()} onSearch={vi.fn()} /></>);
-    fireEvent.click(screen.getByTestId('practice-rail'));
-    expect(overlayShown()).toBe(true);
-    fireEvent.keyDown(document, { key: 'Escape' });
-    expect(overlayShown()).toBe(false);
-  });
-
-  it('a window asked to take focus closes the overlay over it, and is focused', () => {
-    const { practiceId, refs } = practiceWithWindows(2);
-    render(row());
-    fireEvent.click(screen.getByTestId('practice-rail'));
-    expect(overlayShown()).toBe(true);
-    // The folded row's header, or an index chip of an article shown beside, asks again for its window.
-    act(() => s().openBeside(practiceId, refs[0]));
-    expect(overlayShown()).toBe(false);
-    expect(windows()[0]).toHaveFocus();
-  });
-
-  it('a window opening while the overlay is open («Apri accanto» pressed in it) closes it', () => {
-    const { practiceId, refs } = practiceWithWindows(2);
-    render(row());
-    fireEvent.click(screen.getByTestId('practice-rail'));
-    expect(overlayShown()).toBe(true);
-    const { actId } = s().addArticlesToPractice(practiceId, L24, [article(L24, '9')]);
-    act(() => s().openBeside(practiceId, besideRefFor({ kind: 'article', actId, articleKey: practiceArticleKey(article(L24, '9')) })));
-    expect(s().practices[0].beside.map((b) => b.id)).not.toContain(refs[0].id);
-    expect(overlayShown()).toBe(false);
-  });
-
-  it('a press in a link popup portalled out of the table (a citation preview) leaves the overlay open', () => {
-    practiceWithWindows(2);
-    render(<>
-      {row()}
-      <CitationPreviewPopup
-        isVisible isLoading={false} error={null} citation={{ act_type: 'codice civile', article: '2043', confidence: 1 }}
-        article={null} position={{ top: 0, left: 0 }} onClose={vi.fn()}
-      />
-    </>);
-    fireEvent.click(screen.getByTestId('practice-rail'));
-    fireEvent.pointerDown(screen.getByRole('tooltip'));
-    expect(overlayShown()).toBe(true);
-  });
-
-  it('the rail names the overlay it opens, and opening it moves focus in; a reveal opens no overlay and takes no focus', () => {
-    const { practiceId, actId } = practiceWithWindows(2);
     render(row());
     const rail = screen.getByTestId('practice-rail');
+    expect(widthOf('reading-row-window', 0)).toBe('668px');
     fireEvent.click(rail);
-    const overlay = screen.getByTestId('reading-row-overlay');
-    expect(rail).toHaveAttribute('aria-controls', overlay.id);
-    expect(within(overlay).getByRole('button', { name: 'Dentro il tavolo' })).toHaveFocus();
+    overlayNone();
+    expect(rail).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByTestId('practice-table')).toBeVisible();
+    // The strip lost 320 px: each window keeps its least and the strip scrolls.
+    expect(widthOf('reading-row-window', 0)).toBe('560px');
     fireEvent.click(rail);
-    expect(overlayShown()).toBe(false);
-
-    rail.focus();
-    act(() => { s().revealPracticeArticle(practiceId, actId, '7'); });
-    expect(overlayShown()).toBe(false);
-    expect(rail).toHaveFocus();
+    expect(rail).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByTestId('practice-table')).not.toBeVisible();
+    expect(widthOf('reading-row-window', 0)).toBe('668px');
   });
 
-  it('is closed by a room for the table again, and by switching practice', () => {
-    const { practiceId } = practiceWithWindows(2);
-    const other = s().createPractice('Altra');
-    s().setActivePractice(practiceId);
+  it('what the user chose stays when the area is resized: closed stays closed, open stays open', () => {
+    areaWidth = 1700;
+    practiceWithWindows(2);
     render(row());
     fireEvent.click(screen.getByTestId('practice-rail'));
-    resizeTo(1400);
-    expect(overlayShown()).toBe(false);
-    resizeTo(1100);
-    expect(overlayShown()).toBe(false);
-
+    expect(screen.getByTestId('practice-table')).not.toBeVisible();
+    resizeTo(1900);
+    expect(screen.getByTestId('practice-table')).not.toBeVisible();
     fireEvent.click(screen.getByTestId('practice-rail'));
-    act(() => s().setActivePractice(other));
-    act(() => s().setActivePractice(practiceId));
-    expect(overlayShown()).toBe(false);
+    resizeTo(1100);
+    expect(screen.getByTestId('practice-table')).toBeVisible();
   });
 
-  it('a reveal of a row folded by its window opens no overlay: the window is focused instead', () => {
+  it('a reveal of a row folded by its window opens nothing: the window is focused instead', () => {
+    areaWidth = 1100;
     const { practiceId, actId } = practiceWithWindows(2);
     render(row());
     act(() => { s().revealPracticeArticle(practiceId, actId, '5'); });
-    expect(overlayShown()).toBe(false);
+    overlayNone();
+    expect(screen.getByTestId('practice-table')).not.toBeVisible();
     expect(windows()[0]).toHaveFocus();
   });
 
-  it('a row revealed while the index is folded opens beside (U2): the overlay stays closed', () => {
+  it('a row revealed with the index folded opens beside (U2) and does not open the index', () => {
+    areaWidth = 1100;
     const { practiceId, actId, refs } = practiceWithWindows(2);
     render(row());
-    expect(overlayShown()).toBe(false);
     act(() => { s().revealPracticeArticle(practiceId, actId, '7'); });
-    expect(overlayShown()).toBe(false);
+    expect(screen.getByTestId('practice-table')).not.toBeVisible();
     expect(windows().map((w) => w.getAttribute('data-window-id'))).toEqual([
-      refs[1].id, besideRefFor({ kind: 'article', actId, articleKey: practiceArticleKey(article(L24, '7')) }).id,
+      refs[0].id, refs[1].id, besideRefFor({ kind: 'article', actId, articleKey: practiceArticleKey(article(L24, '7')) }).id,
     ]);
   });
 });
@@ -659,13 +557,13 @@ describe('ReadingRow — where the find window opens (spec §4.4)', () => {
   });
 
   it('never on the index, narrower than the find window, and never over a window\'s ×: below its header', () => {
-    areaWidth = 1260;
+    areaWidth = 1700;
     practiceWithWindows(2);
     render(<>{row()}<FindWindow /></>);
     act(() => openFindWindow());
-    // The index 100..420, the first window 420..890: its body ends at 890.
-    expect(placeOf()).toEqual({ x: 890 - 420 - 16, y: 134 + 8 });
-    expect(placeOf().x).toBeGreaterThan(100 + 320);
+    // The rail 100..148, the index 148..468, the first window 468..1126: its body ends at 1126.
+    expect(placeOf()).toEqual({ x: 1126 - 420 - 16, y: 134 + 8 });
+    expect(placeOf().x).toBeGreaterThan(148 + 320);
     expect(placeOf().y).toBeGreaterThan(AREA_TOP + 44);
   });
 
@@ -674,8 +572,8 @@ describe('ReadingRow — where the find window opens (spec §4.4)', () => {
     practiceWithWindows(2);
     render(<>{row()}<FindWindow /></>);
     act(() => openFindWindow());
-    // First window: column 148..674, body from 164 (the column\'s 16 px gap) to 674, from 94; its bar 94..134.
-    expect(placeOf()).toEqual({ x: 674 - 420 - 16, y: 134 + 8 });
+    // First window: column 148..708 (the least, 560), its body ends at 708, from 94; its bar 94..134.
+    expect(placeOf()).toEqual({ x: 708 - 420 - 16, y: 134 + 8 });
   });
 
   it('with the rail and a decision as the first window: under its pinned reading bar too', () => {
@@ -685,9 +583,9 @@ describe('ReadingRow — where the find window opens (spec §4.4)', () => {
     s().openBeside(practiceId, refs[0]);
     render(<>{row()}<FindWindow /></>);
     act(() => openFindWindow());
-    // First window (the decision): body from 94, its bar 94..134.
+    // First window (the decision): column 148..708, body from 94, its bar 94..134.
     expect(screen.getAllByTestId('reading-window')[0]).toContainElement(screen.getByTestId('stub-decision-toolbar'));
-    expect(placeOf()).toEqual({ x: 674 - 420 - 16, y: 134 + 8 });
+    expect(placeOf()).toEqual({ x: 708 - 420 - 16, y: 134 + 8 });
   });
 
   it('a stack too deep for the screen falls back to the first group: header, first heading, pinned bar', () => {

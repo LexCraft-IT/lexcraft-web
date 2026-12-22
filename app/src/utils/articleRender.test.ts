@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderArticleHtml, type RenderArticleInput } from './articleRender';
+import { renderArticleHtml, type RenderArticleInput, commaOrdinals } from './articleRender';
 import { parseArticleStructure } from './articleStructure';
 import { sanitizeHTML } from './sanitizeHtml';
 import { getSelectionAnchor, plainOffsetAt } from './selectionOffset';
@@ -122,9 +122,17 @@ describe('the projection invariant — every real text', () => {
         expect(shown('data-note-id'), `block ${i}: notes`).toEqual(new Set(groups[i].notes.map((n) => n.id)));
         expect(shown('data-highlight'), `block ${i}: highlights`).toEqual(new Set(groups[i].highlights.map((h) => h.id)));
         const sign = [...block.children].find((c) => c.classList.contains('vlx-sign'));
-        if (groups[i].notes.length + groups[i].highlights.length + groups[i].threads.length + groups[i].glosses.length === 0) {
+        // The reader's plain highlights alone draw no visible sign (the owners, 12 Dec 2026): a sign for the keyboard only,
+        // `data-highlights-only`; a note, a discussion, a gloss or an application's note on a passage draws one to see.
+        const noted = groups[i].highlights.filter((h) => h.proposal?.note).length;
+        const annotated = groups[i].notes.length + noted + groups[i].threads.length + groups[i].glosses.length;
+        if (annotated === 0 && groups[i].highlights.length === 0) {
           expect(sign, `block ${i}: sign`).toBeUndefined();
+        } else if (annotated === 0) {
+          expect(sign?.hasAttribute('data-highlights-only'), `block ${i}: keyboard-only sign`).toBe(true);
+          expect(sign?.getAttribute('data-highlights'), `block ${i}: sign highlights`).toBe(String(groups[i].highlights.length));
         } else {
+          expect(sign?.hasAttribute('data-highlights-only'), `block ${i}: visible sign`).toBe(false);
           expect(sign?.getAttribute('data-glosses'), `block ${i}: sign glosses`).toBe(String(groups[i].glosses.length));
           expect(sign?.getAttribute('data-notes'), `block ${i}: sign notes`).toBe(String(groups[i].notes.length));
           expect(sign?.getAttribute('data-highlights'), `block ${i}: sign highlights`).toBe(String(groups[i].highlights.length));
@@ -334,7 +342,7 @@ describe('annotation signs', () => {
   const at = (s: string) => plain.indexOf(s);
   const signOf = (div: HTMLElement, block: number) => div.querySelector<HTMLElement>(`.vlx-sign[data-block="${block}"]`);
 
-  it('marks a block with its notes and one dot per colour, in the order they appear', () => {
+  it('marks a block with its notes, counting its highlights in the label but drawing no dot for them', () => {
     const div = mount(render(raw, {
       signs: true,
       annotations: [note('n1', 'prestazioni corrispettive', at('prestazioni corrispettive')), note('n2', 'a sua scelta', at('a sua scelta'))],
@@ -352,7 +360,8 @@ describe('annotation signs', () => {
     expect(sign.getAttribute('aria-keyshortcuts')).toBe('Shift+Enter');
     expect(sign.getAttribute('aria-label')).toBe('2 note e 3 evidenziazioni in questo passo');
     expect(sign.querySelector('.vlx-sign-notes')?.getAttribute('data-count')).toBe('2');
-    expect(pieces(sign, '.vlx-sign-dot').map((d) => d.getAttribute('data-color'))).toEqual(['green', 'yellow']);
+    expect(sign.querySelector('.vlx-sign-dot')).toBeNull();
+    expect(sign.textContent).toBe('');
     expect(div.querySelectorAll('.vlx-sign')).toHaveLength(1);
   });
 
@@ -398,19 +407,15 @@ describe('annotation signs', () => {
     expect(mark.hasAttribute('data-proposed')).toBe(false);
     expect(mark.classList.contains('vlx-proposed')).toBe(false);
     expect(mark.getAttribute('title')).toBe("Evidenziato dall'IA");
-    const sign = signOf(div, 2)!;
-    expect(sign.getAttribute('aria-label')).toBe('1 evidenziazione in questo passo');
-    expect(sign.hasAttribute('data-proposed')).toBe(false);
-    // A dot of its colour, as the reader's own.
-    expect(pieces(sign, '.vlx-sign-dot').map((d) => d.getAttribute('data-color'))).toEqual(['yellow']);
-    expect(sign.querySelector('.vlx-sign-ai')).toBeNull();
+    // Like the reader's own highlight: nothing drawn after it — a sign the keyboard reaches, hidden from sight (#147).
+    expect(div.querySelector('.vlx-sign')?.hasAttribute('data-highlights-only')).toBe(true);
   });
 
-  it('a block with proposals only is named by them alone; a sign without any keeps no title', () => {
+  it('a block with proposals only is named by them alone; a sign with none keeps no title', () => {
     const p: Highlight = { ...hl('p', 'contraenti', at('contraenti')), proposal: { clientName: null, note: aiNote('Rileva.') } };
     expect(signOf(mount(render(raw, { signs: true, highlights: [p] })), 2)!.getAttribute('aria-label'))
       .toBe("1 passaggio proposto dall'IA: 1 da validare");
-    const plainSign = signOf(mount(render(raw, { signs: true, highlights: [hl('h', 'contraenti', at('contraenti'))] })), 2)!;
+    const plainSign = signOf(mount(render(raw, { signs: true, annotations: [note('n', 'contraenti', at('contraenti'))] })), 2)!;
     expect(plainSign.hasAttribute('title')).toBe(false);
     expect(plainSign.hasAttribute('data-proposed')).toBe(false);
     expect(plainSign.querySelector('.vlx-sign-ai')).toBeNull();
@@ -450,7 +455,7 @@ describe('annotation signs', () => {
 
   it('adds no text: the sign is empty and sits after the block\'s text, outside every mark', () => {
     const end = 'risarcimento del danno.';
-    const div = mount(render(raw, { signs: true, highlights: [hl('h', end, at(end))] }));
+    const div = mount(render(raw, { signs: true, annotations: [note('n', end, at(end))], highlights: [hl('h', end, at(end))] }));
     const sign = signOf(div, 2)!;
     expect(sign.textContent).toBe('');
     expect(sign.parentElement?.classList.contains('vlx-b')).toBe(true);
@@ -459,10 +464,10 @@ describe('annotation signs', () => {
     expect(div.textContent).toBe(plain);
   });
 
-  it('gives a highlight across two commi a sign on each', () => {
+  it('gives a note across two commi a sign on each', () => {
     const start = at('danno.');
     const end = at('La risoluzione') + 'La risoluzione'.length;
-    const div = mount(render(raw, { signs: true, highlights: [hl('x', plain.slice(start, end), start)] }));
+    const div = mount(render(raw, { signs: true, annotations: [note('x', plain.slice(start, end), start)] }));
     expect(pieces(div, '.vlx-sign').map((s) => s.getAttribute('data-block'))).toEqual(['2', '3']);
   });
 
@@ -506,12 +511,29 @@ describe('annotation signs', () => {
   });
 
   it('keeps the sign keyboard-reachable and labelled through the sanitizer', () => {
-    const div = mount(render(raw, { signs: true, highlights: [hl('h', 'giudizio', at('giudizio'), 'blue')] }));
+    const div = mount(render(raw, { signs: true, annotations: [note('n', 'giudizio', at('giudizio'))], highlights: [hl('h', 'giudizio', at('giudizio'), 'blue')] }));
     const sign = signOf(div, 3)!;
     expect(sign.getAttribute('tabindex')).toBe('0');
-    expect(sign.getAttribute('aria-label')).toBe('1 evidenziazione in questo passo');
-    expect(sign.getAttribute('data-notes')).toBe('0');
-    expect(sign.querySelector('.vlx-sign-dot')?.getAttribute('data-color')).toBe('blue');
+    expect(sign.getAttribute('aria-label')).toBe('1 nota e 1 evidenziazione in questo passo');
+    expect(sign.getAttribute('data-notes')).toBe('1');
+    expect(sign.querySelector('.vlx-sign-dot')).toBeNull();
+  });
+
+  it('draws no visible sign, and no dot, for a block with the reader\'s highlights alone (the owners, 12 Dec 2026)', () => {
+    const div = mount(render(raw, { signs: true, highlights: [hl('h', 'giudizio', at('giudizio'), 'blue'), hl('g', 'contraenti', at('contraenti'), 'green')] }));
+    // One sign for the keyboard (Tab, Enter: the block's sheet with each highlight's «Rimuovi»), hidden until focused.
+    const signs = [...div.querySelectorAll('.vlx-sign')];
+    expect(signs.length).toBeGreaterThan(0);
+    for (const sign of signs) {
+      expect(sign.hasAttribute('data-highlights-only')).toBe(true);
+      expect(sign.getAttribute('tabindex')).toBe('0');
+      expect(sign.getAttribute('aria-label')).toMatch(/^\d+ evidenziazion[ei] in questo passo$/);
+      expect(sign.textContent).toBe('');
+    }
+    expect(div.querySelector('.vlx-sign-dot')).toBeNull();
+    // The marks themselves stay, and the text is untouched.
+    expect(div.querySelectorAll('mark[data-highlight]')).toHaveLength(2);
+    expect(div.textContent).toBe(plain);
   });
 
   it('a block holding only a discussion gets a sign with threads count and label', () => {
@@ -673,5 +695,107 @@ describe('a range and marked words (the comparison draws a comma at a time)', ()
     // The change, however many pieces it is cut in, covers exactly its range.
     expect([...parsed.querySelectorAll('.vlx-ins')].map((e) => e.textContent).join('')).toBe(privacy.slice(from + 3, to).replace(/\n/g, ''));
     expect(parsed.textContent).toBe(privacy.replace(/\n/g, ''));
+  });
+});
+
+// Refinement 2 (R1): on the wide page a comma's printed number hangs in the gutter, outside the text. A number that
+// does not fit it is said to the stylesheet, which then keeps every number of that article in the text.
+describe('a comma\'s printed number too long for the gutter', () => {
+  const law = (numbers: string[]) => `Art. 1\n\n(Rubrica)\n\n${numbers.map((n, i) => `${n} Testo del comma ${i + 1}.`).join('\n\n')}`;
+
+  it('marks the comma, with an attribute and no character', () => {
+    const raw = law(['1.', '1-bis.', '10-bis.', '1-quater.', '2-quinquies.']);
+    const div = mount(render(raw));
+    const commi = [...div.querySelectorAll('.vlx-comma.vlx-has-marker')];
+    // The marker holds the number and the space after it: the number alone is what is counted.
+    expect(commi.map((c) => c.querySelector('.vlx-marker')?.textContent?.trim())).toEqual(['1.', '1-bis.', '10-bis.', '1-quater.', '2-quinquies.']);
+    expect(commi.map((c) => c.hasAttribute('data-marker-long'))).toEqual([false, false, false, true, true]);
+    // Rule 23: the text nodes still spell the text.
+    expect(div.textContent).toBe(raw.replace(/\n/g, ''));
+  });
+
+  it('never marks an item of a list, whatever its enumerator', () => {
+    const div = mount(render('Art. 1\n\n1. Il comma dispone:\n\na-quinquies) la lettera;\n\nb) la seconda.'));
+    expect(div.querySelector('.vlx-item')).not.toBeNull();
+    expect(div.querySelector('.vlx-item[data-marker-long]')).toBeNull();
+  });
+});
+
+describe('commaOrdinals (R2, G-809): the core\'s commi in the gutter, all or none', () => {
+  const RAW = 'Art. 615-ter\n\n(Accesso abusivo).\n\n Chiunque si introduce è punito.\n\n La pena è della reclusione.';
+  const st = parseArticleStructure(RAW);
+  const at = (words: string) => RAW.indexOf(words);
+  const commi = [
+    { numero: '1', inizio: at('Chiunque'), inizio_proiezione: 0, testo: 'Chiunque si' },
+    { numero: '2', inizio: at('La pena'), inizio_proiezione: 0, testo: 'La pena è' },
+  ];
+  it('numbers every comma whose start and first words the core gave, on its block', () => {
+    const ord = commaOrdinals(RAW, st, commi)!;
+    expect([...ord.values()]).toEqual(['1', '2']);
+    const html = renderArticleHtml({ raw: RAW, structure: st, highlights: [], annotations: [], commi });
+    expect(html).toContain('data-comma="1"');
+    expect(html).toContain('data-comma="2"');
+  });
+  it('none when one start does not land, its words differ, or the article has one comma', () => {
+    expect(commaOrdinals(RAW, st, [commi[0], { ...commi[1], inizio: commi[1].inizio + 1 }])).toBeNull();
+    expect(commaOrdinals(RAW, st, [commi[0], { ...commi[1], testo: 'Altre parole' }])).toBeNull();
+    expect(commaOrdinals(RAW, st, [commi[0]])).toBeNull();
+    expect(commaOrdinals(RAW, st, undefined)).toBeNull();
+  });
+  it('never numbers a comma the core leaves without one, nor an article that prints its numbers', () => {
+    const printed = 'Art. 1\n\n1. Primo comma.\n\nSecondo senza numero.\n\n2. Terzo comma.';
+    const pst = parseArticleStructure(printed);
+    const p = (w: string) => printed.indexOf(w);
+    expect(commaOrdinals(printed, pst, [
+      { numero: '1', inizio: p('1. Primo'), inizio_proiezione: 0, testo: '1. Primo' },
+      { numero: null, inizio: p('Secondo'), inizio_proiezione: 0, testo: 'Secondo' },
+      { numero: '2', inizio: p('2. Terzo'), inizio_proiezione: 0, testo: '2. Terzo' },
+    ])).toBeNull();
+    expect(commaOrdinals(RAW, st, [commi[0], { ...commi[1], numero: null }])!.size).toBe(1);
+  });
+
+  it('adds no character to the text: the ordinal is an attribute (rule 23)', () => {
+    const plain = (html: string) => { const d = document.createElement('div'); d.innerHTML = html; return d.textContent; };
+    expect(plain(renderArticleHtml({ raw: RAW, structure: st, highlights: [], annotations: [], commi })))
+      .toBe(plain(renderArticleHtml({ raw: RAW, structure: st, highlights: [], annotations: [] })));
+  });
+});
+
+describe('references on lines of their own (art. 669-terdecies c.p.c., 17/12)', () => {
+  const raw = "Art. 669-terdecies. \n\n (Reclamo contro i provvedimenti cautelari) \n\n"
+    + "((Contro l'ordinanza è ammesso reclamo dalla notificazione se anteriore)). ((113a))\n((115))\n((116))\n\n"
+    + ' Il reclamo si propone al collegio. (88) (90) \n\n Il procedimento è disciplinato dagli articoli 737 e 738. \n\n'
+    + '------------\nAGGIORNAMENTO (88)\n Nota 88.\n\nAGGIORNAMENTO (90)\n Nota 90.\n\n'
+    + 'AGGIORNAMENTO (113a)\n Nota 113a.\n\nAGGIORNAMENTO (115)\n Nota 115.\n\nAGGIORNAMENTO (116)\n Nota 116.\n';
+
+  it('draws them on their comma\'s line, in the comma, never as items, the text unchanged (rule 23)', () => {
+    const structure = parseArticleStructure(raw);
+    const body = structure.blocks.filter((b) => b.kind === 'comma' || b.kind === 'item');
+    expect(body.map((b) => b.kind)).toEqual(['comma', 'comma', 'comma']);
+    const div = mount(render(raw));
+    expect(div.textContent).toBe(raw.replace(/\n/g, ''));
+    const first = div.querySelectorAll('.vlx-comma')[0];
+    expect([...first.querySelectorAll('.vlx-ref')].map((r) => r.getAttribute('data-note'))).toEqual(['113a', '115', '116']);
+    expect(first.querySelector('br')).toBeNull();
+    expect(div.querySelector('.vlx-item')).toBeNull();
+  });
+
+  it('draws the source\'s outer brackets light, inside the call, each pair whole', () => {
+    const div = mount(render(raw));
+    const call = div.querySelector('.vlx-ref[data-note="115"]')!;
+    expect(call.textContent).toBe('((115))');
+    expect([...call.querySelectorAll('.vlx-paren')].map((p) => p.textContent)).toEqual(['(', ')']);
+    // "(88)" has no outer brackets: nothing light in it.
+    expect(div.querySelector('.vlx-ref[data-note="88"] .vlx-paren')).toBeNull();
+  });
+});
+
+describe('a bare "(1)" or "(2000)" on a line of its own stays as it was', () => {
+  it('keeps its own line: only a line with a «((n))» call joins its comma', () => {
+    const raw = 'Art. 1. \n\n Testo del comma.\n(2000)\n\n Altro comma. \n';
+    const html = render(raw);
+    expect(html).toContain('<br />');
+    const div = mount(html);
+    expect(div.textContent).toBe(raw.replace(/\n/g, ''));
   });
 });

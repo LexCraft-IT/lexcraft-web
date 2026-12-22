@@ -16,22 +16,6 @@ afterEach(() => resetSearchFieldControl());
 // The page with no practice leads to the field above it (spec 2026-10-13-fixed-search-design.md),
 // never to the palette's window.
 describe('SearchPanel — the empty page', () => {
-  it('an example fills the search field, ready for Enter', () => {
-    const field = vi.fn();
-    subscribeSearchField(field);
-    render(<MemoryRouter><SearchPanel /></MemoryRouter>);
-    fireEvent.click(screen.getByRole('button', { name: 'Art. 2043 c.c.' }));
-    expect(field).toHaveBeenCalledWith({ text: 'Art. 2043 c.c.' });
-    expect(appStore.getState().commandPaletteOpen).toBe(false);
-  });
-
-  it('with no field on screen (Focus mode), an example opens the palette with its words', () => {
-    render(<MemoryRouter><SearchPanel /></MemoryRouter>);
-    fireEvent.click(screen.getByRole('button', { name: 'Art. 5 GDPR' }));
-    expect(appStore.getState().commandPaletteOpen).toBe(true);
-    expect(appStore.getState().commandPaletteQuery).toBe('Art. 5 GDPR');
-  });
-
   it('«Inizia una ricerca» puts the cursor in the field', () => {
     const field = vi.fn();
     subscribeSearchField(field);

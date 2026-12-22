@@ -1,5 +1,5 @@
 // apps/web/src/components/features/decisions/DecisionResultList.tsx
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Fragment as Keyed, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { RotateCw } from 'lucide-react';
 import { DECISION_PAGE_SIZE } from '../../../services/decisionSearchService';
 import { searchDecisionsCached } from '../../../utils/decisionSearchCache';
@@ -10,6 +10,8 @@ import { TOUCH_TARGET_RESPONSIVE } from '../../../constants/interactions';
 import type { ReadingBackEntry } from '../../../utils/readingBackStack';
 import type { DecisionArchive, DecisionSearchHit, DecisionSearchQuery, SearchDecisionsAnswer } from '../../../types/decisions';
 import { Button } from '../../ui/Button';
+import { ConnectOnlinePanel } from '../../../features/onlineAccess/ConnectOnlinePanel';
+import { ONLINE_SIGN_IN_FONTE } from '../../../services/localOnline';
 import { sentenzaFromDecision } from '../dossier/dossierUtils';
 import { CaseLawRow } from '../search/caseLaw/CaseLawRow';
 import { useCaseLawFilters, useReportCaseLawYears } from '../search/caseLaw/caseLawFiltersContext';
@@ -33,6 +35,14 @@ interface DecisionResultListProps {
    * (`anno_dal`/`anno_al`): a new range starts the search again from the first page.
    */
   yearRange?: YearRange;
+  /** The key its years are reported under to the section's chips: two lists of the same archive need two. */
+  yearsSource?: string;
+  /** Told the count the source answered (0: none), or null while it is asked or when it failed: the topic page's
+   *  toggles show it beside each court. */
+  onTotal?: (total: number | null) => void;
+  /** A year's line between the rows where the year changes (the topic's page, rifinitura 2): many decisions in the
+   *  order of their dates read in blocks. */
+  yearHeads?: boolean;
 }
 
 /** What the archive's counts of years are of: the query, the archive asked and the mode answered. */
@@ -49,7 +59,19 @@ const KIND_LABEL: Record<DecisionSearchHit['trovata'], string> = {
   testo: 'menzionato nel testo',
 };
 
-const problemMessage = (problem: Problem): string => {
+/** What a list says of its court (core #898): the Cassazione's public archive, or the Corte costituzionale's open data. */
+const COURTS = {
+  cassazione: { authority: 'Cass.', source: 'Archivio della Cassazione', where: 'nell’archivio pubblico della Cassazione', none: 'Nessuna decisione negli ultimi cinque anni dell’archivio pubblico della Cassazione.', down: 'L’archivio della Cassazione non risponde in questo momento.' },
+  corte_costituzionale: { authority: 'Corte cost.', source: 'Dati aperti della Corte costituzionale', where: 'tra le decisioni della Corte costituzionale', none: 'Nessuna decisione della Corte costituzionale con queste parole.', down: 'I dati della Corte costituzionale non rispondono in questo momento.' },
+  giustizia_amministrativa: { authority: 'G.A.', source: 'giustizia-amministrativa.it', where: 'sul portale della giustizia amministrativa', none: 'Nessun provvedimento della giustizia amministrativa con queste parole.', down: 'Il portale della giustizia amministrativa non risponde in questo momento.' },
+  // core #910, #937: HUDOC's own search, in English, French and the Italian translations; the original judgment is shown
+  corte_edu: { authority: 'Corte EDU', source: 'HUDOC', where: 'tra le sentenze della Corte EDU', none: 'Nessuna sentenza della Corte EDU con queste parole. HUDOC cerca in inglese, in francese e nelle traduzioni italiane, che non coprono tutte le sentenze: prova anche le parole in inglese o in francese.', down: 'HUDOC, l’archivio della Corte EDU, non risponde in questo momento.' },
+} as const;
+/** A row of the administrative courts names its own court (core #899): the list holds all three. */
+const ADMIN_AUTHORITY: Record<string, string> = { consiglio_di_stato: 'Cons. Stato', cgars: 'C.G.A.R.S.', tar: 'TAR' };
+type Court = keyof typeof COURTS;
+
+const problemMessage = (problem: Problem, court: Court = 'cassazione'): string => {
   switch (problem.esito) {
     case 'non_supportata':
       return 'La ricerca nelle sentenze non è disponibile per questo atto.';
@@ -61,9 +83,10 @@ const problemMessage = (problem: Problem): string => {
     case 'errore_interno':
       return 'La ricerca non è riuscita per un errore dell’applicazione.';
     case 'fonte_non_raggiungibile':
-      return problem.fonte === 'quota'
-        ? 'Hai fatto troppe ricerche in poco tempo: riprova tra qualche minuto.'
-        : 'L’archivio della Cassazione non risponde in questo momento.';
+      if (problem.fonte === 'quota') return 'Hai fatto troppe ricerche in poco tempo: riprova tra qualche minuto.';
+      // the Corte costituzionale's index is built at its first search (core #898)
+      if ((problem as { in_preparazione?: boolean }).in_preparazione) return 'L’indice della Corte costituzionale è in preparazione: riprova tra un minuto.';
+      return COURTS[court].down;
   }
 };
 
@@ -82,27 +105,37 @@ function Fragment({ testo, evidenziati }: NonNullable<DecisionSearchHit['frammen
 
 /** A hit's year is the deposit's (the archive's date), else the year of its number. */
 const yearsOfHit: YearsOf<DecisionSearchHit> = (hit) => {
-  const dated = rowYear({ date: hit.attributi.data_deposito });
+  const dated = rowYear({ date: hit.attributi.data_deposito ?? hit.attributi.data_decisione });
   return dated.length > 0 ? dated : rowYear({ year: hit.identita.anno });
 };
 const labelOfHit = (hit: DecisionSearchHit): string => formatDecisionShort({ ...hit.identita, sezione: hit.attributi.sezione });
 const textOfHit = (hit: DecisionSearchHit): string =>
   [labelOfHit(hit), formatDecisionDeposit(hit.attributi) ?? '', hit.frammento?.testo ?? ''].join(' ');
 
-function Row({ hit, besideId, backEntry }: { hit: DecisionSearchHit; besideId?: string; backEntry?: ReadingBackEntry }) {
+/** A hit as a line of the index, or of a margin's short list (`layout="margin"`, R3: the first three beside the text). */
+export function DecisionHitRow({ hit, besideId, backEntry, court = 'cassazione', layout }: { hit: DecisionSearchHit; besideId?: string; backEntry?: ReadingBackEntry; court?: Court; layout?: 'index' | 'margin' }) {
   const { identita, attributi } = hit;
+  // A judgment of the ECtHR is delivered, not deposited: its day and the case's name (core #910)
+  const delivered = court === 'corte_edu' && attributi.data_decisione
+    ? `Sentenza ${withPreposition('del', formatDateItalianLong(attributi.data_decisione))}`
+    : null;
   return (
     <CaseLawRow
       decision={{ ...identita, sezione: attributi.sezione }}
-      authority="Cass."
-      date={attributi.data_deposito}
+      authority={ADMIN_AUTHORITY[identita.corte] ?? COURTS[court].authority}
+      date={attributi.data_deposito ?? (court === 'corte_edu' ? attributi.data_decisione : undefined)}
       year={identita.anno}
-      whenLabel={formatDecisionDeposit(attributi)}
-      source="Archivio della Cassazione"
+      whenLabel={delivered ?? formatDecisionDeposit(attributi)}
+      // the case's name, as lawyers cite an ECtHR judgment, on its own line in italics (not `detail`, a number's place)
+      context={court === 'corte_edu' && attributi.parti
+        ? <p className="text-sm italic text-slate-700 dark:text-slate-200">{attributi.parti}</p>
+        : undefined}
+      source={COURTS[court].source}
       badges={[KIND_LABEL[hit.trovata]]}
       besideId={besideId}
       backEntry={backEntry}
       dossierItem={sentenzaFromDecision(identita, attributi)}
+      layout={layout}
     >
       {hit.frammento && <Fragment {...hit.frammento} />}
     </CaseLawRow>
@@ -130,8 +163,9 @@ function Segmented<T extends string>({ label, options, pressed, disabled, onPick
           onClick={() => onPick(o.value)}
           className={`px-3 py-1.5 text-sm ${TOUCH_TARGET_RESPONSIVE} disabled:cursor-not-allowed disabled:opacity-50 ${
             pressed === o.value
-              ? 'bg-primary-600 dark:bg-toga-400 dark:hover:bg-toga-300 dark:text-ink-950 text-white'
-              : 'bg-white text-slate-700 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+              // the ink of the years' chips beside it: one pressed look in the panel (collaudo F8)
+              ? 'bg-ink-800 text-ink-50 dark:bg-toga-400 dark:hover:bg-toga-300 dark:text-ink-950'
+              : 'bg-card text-slate-700 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
           }`}
         >
           {o.text}
@@ -150,7 +184,7 @@ type ArchiveChoice = DecisionArchive | 'entrambi';
  * count of the public archive (last five years), never of "all" decisions. The archive is the
  * list's own state: it starts from what the route chooses and is not kept in the tab's query.
  */
-export function DecisionResultList({ query, besideId, backEntry, yearRange }: DecisionResultListProps) {
+export function DecisionResultList({ query, besideId, backEntry, yearRange, yearsSource = 'cassazione', onTotal, yearHeads = false }: DecisionResultListProps) {
   const refusedNoteId = useId();
   const sectionFilters = useCaseLawFilters();
   const filters = useMemo(
@@ -158,7 +192,10 @@ export function DecisionResultList({ query, besideId, backEntry, yearRange }: De
     [sectionFilters, yearRange],
   );
   // the years go to the archive, as it takes them (1900 to this year); a range wholly outside them asks nothing
-  const { dal, al, outside } = clampYears(filters.range, Number(todayInRome().slice(0, 4)));
+  // the administrative courts' portal has no range of years for a search by words (core #899): their list ignores it
+  const { dal, al, outside } = query.corte === 'giustizia_amministrativa'
+    ? { dal: undefined, al: undefined, outside: false }
+    : clampYears(filters.range, Number(todayInRome().slice(0, 4)));
   const { from: shownFrom, to: shownTo } = normalizeRange(filters.range);
   const [archivio, setArchivio] = useState<DecisionArchive | undefined>(undefined);
   const [modo, setModo] = useState<'indice' | 'testo'>('indice');
@@ -177,7 +214,8 @@ export function DecisionResultList({ query, besideId, backEntry, yearRange }: De
   const dropPending = useCallback(() => { token.current++; }, []);
 
   const hasNorma = Boolean(query.norma);
-  const queryKey = JSON.stringify({ norma: query.norma, tema: query.tema });
+  const court: Court = query.corte ?? 'cassazione';
+  const queryKey = JSON.stringify({ norma: query.norma, tema: query.tema, maschera: query.maschera, corte: query.corte });
   const known = learned[queryKey] ?? null;
   // a refusal is kept for the query, so later pages and reloads ask for the text straight away; a ref, not
   // state, because `load` reads it when it runs and must not be re-created (nor re-run) when it is learned
@@ -188,7 +226,7 @@ export function DecisionResultList({ query, besideId, backEntry, yearRange }: De
     const mine = ++token.current;
     setLoading(true);
     setProblem(null);
-    const asked = { norma: query.norma, tema: query.tema, archivio };
+    const asked = { norma: query.norma, tema: query.tema, maschera: query.maschera, corte: query.corte, archivio: court === 'cassazione' ? archivio : undefined };
     const sentModo = hasNorma ? (refusedRef.current ? 'testo' : modo) : undefined;
     searchDecisionsCached(asked, pagina, sentModo, dal === undefined && al === undefined ? undefined : { dal, al })
       .catch((error): SearchDecisionsAnswer => {
@@ -244,7 +282,10 @@ export function DecisionResultList({ query, besideId, backEntry, yearRange }: De
     () => (archiveYears && archiveYears.of === countsKey ? archiveYears.counts : yearCounts(hits, yearsOfHit)),
     [archiveYears, countsKey, hits],
   );
-  useReportCaseLawYears('cassazione', years);
+  useReportCaseLawYears(yearsSource, years);
+  // the count beside the court's toggle: the source's, once it answered; none while asked or when it failed
+  const reportedTotal = outside ? 0 : !loading && !problem && last ? last.totale : null;
+  useEffect(() => { onTotal?.(reportedTotal); }, [onTotal, reportedTotal]);
   // the text and the order narrow the hits loaded; the years are the archive's
   // The archive pages newest first, so the oldest first is the pages loaded reversed, not the archive's:
   // the order the reader asks for applies once every decision is loaded, and until then the archive's stands.
@@ -271,15 +312,16 @@ export function DecisionResultList({ query, besideId, backEntry, yearRange }: De
 
 
   const total = last?.totale ?? 0;
-  const since = last?.archivio_dal ? ` (${withPreposition('dal', formatDateItalianLong(last.archivio_dal))})` : '';
+  // the ECtHR's start (1959) says nothing a lawyer needs beside a search by words
+  const since = last?.archivio_dal && court !== 'corte_edu' ? ` (${withPreposition('dal', formatDateItalianLong(last.archivio_dal))})` : '';
   const ranged = dal !== undefined || al !== undefined;
   const yearsPhrase = phraseOfYears(dal, al);
   const countLine = last
     ? total === 0
       ? ranged
-        ? `Nessuna decisione ${yearsPhrase} nell’archivio pubblico della Cassazione.`
-        : 'Nessuna decisione negli ultimi cinque anni dell’archivio pubblico della Cassazione.'
-      : `${total.toLocaleString('it-IT', { useGrouping: 'always' } as unknown as Intl.NumberFormatOptions)} ${total === 1 ? 'decisione' : 'decisioni'}${ranged ? ` ${yearsPhrase}` : ''} nell’archivio pubblico della Cassazione${since}`
+        ? `Nessuna decisione ${yearsPhrase} ${COURTS[court].where}.`
+        : COURTS[court].none
+      : `${last.totale_approssimato ? 'circa ' : ''}${total.toLocaleString('it-IT', { useGrouping: 'always' } as unknown as Intl.NumberFormatOptions)} ${total === 1 ? 'decisione' : 'decisioni'}${ranged ? ` ${yearsPhrase}` : ''} ${COURTS[court].where}${since}`
     : null;
   // the text filter works on the hits loaded; the years were the archive's
   const textFiltered = filters.text.trim() !== '';
@@ -292,7 +334,7 @@ export function DecisionResultList({ query, besideId, backEntry, yearRange }: De
     return (
       <section aria-label="Sentenze" className="space-y-3">
         <p className="text-sm text-slate-700 dark:text-slate-200">
-          {`Nessuna decisione ${phraseOfYears(shownFrom, shownTo)} nell’archivio pubblico della Cassazione.`}
+          {`Nessuna decisione ${phraseOfYears(shownFrom, shownTo)} ${COURTS[court].where}.`}
         </p>
       </section>
     );
@@ -300,7 +342,7 @@ export function DecisionResultList({ query, besideId, backEntry, yearRange }: De
 
   return (
     <section aria-label="Sentenze" className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
+      {court === 'cassazione' && <div className="flex flex-wrap items-center gap-2">
         <Segmented<ArchiveChoice>
           label="Archivio"
           pressed={archiveShown}
@@ -328,7 +370,7 @@ export function DecisionResultList({ query, besideId, backEntry, yearRange }: De
             ]}
           />
         )}
-      </div>
+      </div>}
       {indexRefused && (
         <p id={refusedNoteId} className="text-xs text-slate-500 dark:text-slate-400">{INDEX_REFUSED}</p>
       )}
@@ -350,17 +392,31 @@ export function DecisionResultList({ query, besideId, backEntry, yearRange }: De
 
       {shownHits.length > 0 && (
         <ul className="divide-y divide-slate-200 dark:divide-slate-700">
-          {shownHits.map((hit) => (
-            <Row key={`${hit.identita.archivio ?? ''}:${hit.identita.numero}:${hit.identita.anno}`} hit={hit} besideId={besideId} backEntry={backEntry} />
-          ))}
+          {shownHits.map((hit, index) => {
+            const year = yearHeads ? yearsOfHit(hit)[0]?.year : undefined;
+            const head = year !== undefined && (index === 0 || yearsOfHit(shownHits[index - 1])[0]?.year !== year);
+            return (
+              <Keyed key={decisionPath(hit.identita)}>
+                {head && (
+                  <li aria-hidden className="!border-t-0 pb-0.5 pt-3.5 font-serif text-[15px] italic text-ink-500 dark:text-ink-400">{year}</li>
+                )}
+                <DecisionHitRow hit={hit} besideId={besideId} backEntry={backEntry} court={court} />
+              </Keyed>
+            );
+          })}
         </ul>
       )}
 
       {loading && <p role="status" className="text-sm text-slate-500 dark:text-slate-400">Ricerca in corso…</p>}
 
-      {problem && (
+      {problem && problem.esito === 'fonte_non_raggiungibile' && problem.fonte === ONLINE_SIGN_IN_FONTE && (
+        // The desktop app, not signed in to LexCraft online (G-659): the panel that signs in, then searches again.
+        <ConnectOnlinePanel className="p-3" onConnected={() => load(last ? last.pagina + 1 : 1)} />
+      )}
+
+      {problem && !(problem.esito === 'fonte_non_raggiungibile' && problem.fonte === ONLINE_SIGN_IN_FONTE) && (
         <div role="alert" className="text-sm text-slate-700 dark:text-slate-200">
-          <p>{problemMessage(problem)}</p>
+          <p>{problemMessage(problem, court)}</p>
           {problem.esito !== 'non_supportata' && problem.esito !== 'richiesta_non_valida' && (
             <div className="mt-2">
               <Button variant="secondary" size="sm" icon={<RotateCw size={16} />} className={TOUCH_TARGET_RESPONSIVE} onClick={() => load(last ? last.pagina + 1 : 1)}>

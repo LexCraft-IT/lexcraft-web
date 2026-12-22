@@ -1,10 +1,9 @@
 import { cn } from '../../lib/utils';
 import { useSection } from './useSection';
-import { goToLabel, type SectionId } from './sections';
+import { goToLabel, tabOrderOn } from './sections';
+import { useSurface } from '../../hooks/useSurface';
 import { preparePage } from '../../pageCode';
 
-/** The prototype's order (12 November): Work, Learn, Forum, Labs. `SECTIONS` keeps Labs before the Forum. */
-const TAB_ORDER: readonly SectionId[] = ['opus', 'gymnasium', 'forum', 'academia'];
 
 /**
  * The sections as a row of tabs under the logo (LC21), where the wide bar and the phone's drawer had a menu: four
@@ -13,7 +12,8 @@ const TAB_ORDER: readonly SectionId[] = ['opus', 'gymnasium', 'forum', 'academia
  */
 export function SectionTabs({ forumCount, onChoose, inDrawer = false }: { forumCount: number; onChoose?: () => void; inDrawer?: boolean }) {
   const { section, sections, chooseSection } = useSection();
-  const tabs = TAB_ORDER.map((id) => sections.find((s) => s.id === id)).filter((s) => s !== undefined);
+  // The prototype's order, or the web's (`tabOrderOn`): `SECTIONS` keeps Labs before the Forum.
+  const tabs = tabOrderOn(useSurface() ?? 'web').map((id) => sections.find((s) => s.id === id)).filter((s) => s !== undefined);
   const forumDot = forumCount > 0 && section !== 'forum';
 
   return (
@@ -38,13 +38,15 @@ export function SectionTabs({ forumCount, onChoose, inDrawer = false }: { forumC
               onChoose?.();
             }}
             className={cn(
-              'relative h-[30px] flex-auto whitespace-nowrap rounded px-1 text-center text-[13px]',
+              'relative h-[30px] flex-auto whitespace-nowrap rounded px-1 text-center text-xs',
               'focus-visible:outline-none ',
               // 44 px on a touch screen, which the drawer is; the desktop bar keeps the prototype's 30.
               inDrawer && 'h-11',
+              // One weight for all: a bolder chosen tab is wider, and the tabs beside it moved 0.7 px at the click; its ground says which.
+              'font-medium',
               active
-                ? 'bg-ink-300/70 font-semibold text-slate-900 transition-colors duration-100 dark:bg-ink-700/60 dark:text-slate-50'
-                : 'vlx-hover-tile font-medium text-slate-600 dark:text-slate-400',
+                ? 'bg-ink-300/70 text-slate-900 transition-colors duration-100 dark:bg-ink-700/60 dark:text-slate-50'
+                : 'vlx-hover-tile text-slate-600 dark:text-slate-400',
             )}
           >
             {s.name}

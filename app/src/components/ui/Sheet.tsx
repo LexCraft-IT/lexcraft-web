@@ -70,7 +70,7 @@ export function Sheet({ title, onClose, initialFocusRef, closeOnEscape = false, 
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={panel}
-        className={cn('fixed inset-0 bg-ink-950/40', Z_INDEX.modal)}
+        className={cn('fixed inset-0 bg-ink-950/30 backdrop-blur-[3px]', Z_INDEX.modal)}
         aria-hidden
         onClick={closeOnBackdrop ? onClose : undefined}
       />
@@ -85,8 +85,8 @@ export function Sheet({ title, onClose, initialFocusRef, closeOnEscape = false, 
           aria-label={title}
           data-find-overlay=""
           className={cn(
-            'fixed inset-x-0 bottom-0 flex max-h-[92vh] flex-col rounded-t-2xl border border-b-0',
-            'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900',
+            'fixed inset-x-0 bottom-0 flex max-h-[92vh] flex-col rounded-t-2xl border border-b-0 shadow-lg',
+            'border-slate-200 bg-card dark:border-slate-800 dark:bg-slate-900',
             Z_INDEX.modal,
             className,
           )}
@@ -98,7 +98,7 @@ export function Sheet({ title, onClose, initialFocusRef, closeOnEscape = false, 
               onClick={onClose}
               aria-label="Chiudi"
               // ink-500 on white (4.7:1), ink-400 on ink-900: over 3:1, since it is often the one way out.
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700 focus:outline-none dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-700 focus:outline-none dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
             >
               <X size={20} aria-hidden="true" />
             </button>

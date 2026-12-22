@@ -46,6 +46,9 @@ import { articleRowKey, decisionRowKey, isBoundPractice, practiceArticleKey, typ
 import type { Dossier, DossierItem } from '../../../types';
 import { DossierReadingView } from './DossierReadingView';
 
+// The desktop app: the practices and Work's tasks are the app's (G-775).
+vi.mock('../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => true, useDesktopAppAnswer: () => true, desktopAppAnswer: () => Promise.resolve(true), _resetInDesktopAppForTests: () => {} }));
+
 /** LC55 c4: in the dossier's «Lettura» each row says whether it is in the dossier, and adds, leaves, reorders from there. */
 
 const s = () => appStore.getState();
@@ -151,7 +154,7 @@ describe('for a reader of fifty (LC55, the reviewer of #529)', () => {
   it('a row\'s commands are named, never a bare «×»; «Apri accanto» is 14 px; no chips repeat the rows (LC86)', () => {
     render(<Page />);
     expect(screen.queryByRole('button', { name: /^Togli dal tavolo/ })).toBeNull();
-    expect(rowOf('24', '5')!.getByRole('button', { name: /^Apri accanto/ })).toHaveClass('text-sm');
+    expect(rowOf('24', '5')!.getByRole('button', { name: /^Apri accanto/ })).toHaveClass('text-sm/5');
     expect(screen.queryByRole('list', { name: /Articoli sul tavolo di/ })).toBeNull();
   });
 });

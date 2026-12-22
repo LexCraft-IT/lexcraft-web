@@ -4,7 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { immer } from 'zustand/middleware/immer';
 import { v4 as uuidv4 } from 'uuid';
 import { resetNotifications } from '../components/ui/notifications/notifications';
-import type { AppSettings, SettingsSection, Bookmark, Dossier, DossierItem, DossierKind, DossierNormaData, DossierSentenzaData, Annotation, Highlight, Norma, NormaVisitata, ArticleData, SearchParams, QuickNorm, CustomAlias, Environment } from '../types';
+import type { AppSettings, SettingsSection, Bookmark, Dossier, DossierItem, DossierKind, DossierNormaData, DossierSentenzaData, DossierProvvedimentoData, Annotation, Highlight, Norma, NormaVisitata, ArticleData, SearchParams, QuickNorm, CustomAlias, Environment } from '../types';
 import { getErrorMessage } from '../utils/errors';
 import {
     appendBackEntry,
@@ -30,10 +30,14 @@ import { highlightColorName, isHighlightColor, sanitizeHighlightMeanings } from 
 
 // Services for API sync
 import { bookmarkService } from '../services/bookmarkService';
+import type { BookmarkResponse } from '../types/api';
 import { dossierService } from '../services/dossierService';
 import { annotationService } from '../services/annotationService';
 import { highlightService } from '../services/highlightService';
 import { environmentService, type EnvironmentApi } from '../services/environmentService';
+import { isOnlineSection } from '../services/api';
+import { desktopAppAnswer } from '../hooks/useInDesktopApp';
+import { dossierKindShownOn } from '../config/surfaces';
 import { quickNormService, type QuickNormApi } from '../services/quickNormService';
 import { customAliasService, type CustomAliasApi } from '../services/customAliasService';
 import { isAuthenticated } from '../services/authService';
@@ -51,6 +55,7 @@ import { shiftAiReviewCount } from '../utils/aiReview';
 import { afterSaving, forgetRemovals, holdGesture, isRemovalPending, removeAtOnce, removeWithUndo, savingDone, savingStarted } from './deferredRemovals';
 import { isTextShown } from './textsOnScreen';
 import type { Ink } from '../utils/highlighterRules';
+import { buildItemKey } from '../utils/normaKeys';
 import type { NoteKind } from '../utils/inkTargets';
 import type { HighlightCreate, HighlightUpdate } from '../types/api';
 
@@ -133,6 +138,28 @@ function tooLongDetail(err: unknown): string | null {
 interface SearchPanelState {
     isCollapsed: boolean;
     position: { x: number; y: number };
+}
+
+
+/** This page's surface for the store's reads and writes (`config/surfaces.ts`); the web's way if the question failed. */
+async function storeSurface(): Promise<'web' | 'app'> {
+    return (await desktopAppAnswer()) ? 'app' : 'web';
+}
+
+/** The dossiers whose kind has a place on this surface (`config/surfaces.ts`). */
+async function dossiersOfThisSurface(dossiers: Dossier[]): Promise<Dossier[]> {
+    const surface = await storeSurface();
+    return dossiers.filter((dossier) => dossierKindShownOn(dossier.kind, surface));
+}
+
+/**
+ * The kind a new dossier takes here: the one asked if this surface keeps it, else the surface's own (the web the
+ * dossiers di studio, the app the practices: G-775, G-776). A practice is never created on the web, whatever asks.
+ */
+async function kindOfThisSurface(asked: DossierKind | undefined): Promise<DossierKind> {
+    const surface = await storeSurface();
+    if (asked && dossierKindShownOn(asked, surface)) return asked;
+    return dossierKindShownOn('lavoro', surface) ? 'lavoro' : 'studio';
 }
 
 export interface StructureWindowState {
@@ -234,6 +261,11 @@ const capRefusal = (err: unknown): string | null => {
     const e = err as { status?: number; message?: unknown; data?: { error?: unknown } } | null;
     return e?.status === 409 && CAP_CODES.has(String(e.data?.error)) && typeof e.message === 'string' && e.message ? e.message : null;
 };
+
+/** A bookmark as the server answers it, in the store's shape. */
+const bookmarkFromApi = (b: BookmarkResponse): Bookmark => ({
+    id: b.id, normaKey: b.normaKey, normaData: b.normaData, addedAt: b.createdAt, tags: b.tags ?? [], folderId: b.folderId ?? null,
+});
 
 interface AppState {
     settings: AppSettings;
@@ -494,6 +526,14 @@ interface AppState {
     openBeside: (practiceId: string, ref: BesideRef, askerId?: string, options?: { focus?: boolean }) => void;
     /** Closes the window; its subject stays in the table (D7). */
     closeBeside: (practiceId: string, refId: string) => void;
+    /** Reorder the windows beside: the window `refId` goes to place `to` (clamped), the others keep their order. */
+    moveBeside: (practiceId: string, refId: string, to: number) => void;
+    /**
+     * The window `fromId` shows `ref` instead, in the same place (a window's article stepper): the other window does not
+     * move, and the one that comes in takes the focus. When another window already shows that subject nothing moves
+     * and that window takes the focus. A window or a subject the practice does not hold changes nothing.
+     */
+    replaceBeside: (practiceId: string, fromId: string, ref: BesideRef) => void;
     /**
      * What the phone's full-screen reader shows (spec §8, T19): one subject of a practice, or a topic
      * search, or nothing. The phone's own session state, never the desktop's `beside`: a reload, or a
@@ -607,9 +647,15 @@ interface AppState {
      */
     popReadingBack: () => BackStackEntry | null;
 
-    addBookmark: (norma: NormaVisitata, tags?: string[]) => void;
+    /** Reads the bookmarks again; throws when it cannot (the page «Segnalibri» says so). */
+    loadBookmarks: () => Promise<void>;
+    /** Whether the server kept it. One already there is kept as it is. */
+    addBookmark: (norma: NormaVisitata, tags?: string[]) => Promise<boolean>;
+    /** Into a folder, or out of any (null); whether the server did. */
+    moveBookmark: (id: string, folderId: string | null) => Promise<boolean>;
     updateBookmarkTags: (normaKey: string, tags: string[]) => void;
-    removeBookmark: (normaKey: string) => void;
+    /** Whether the server took it off. The article's notes and highlights stay. */
+    removeBookmark: (normaKey: string) => Promise<boolean>;
     isBookmarked: (normaKey: string) => boolean;
 
     createDossier: (title: string, description?: string, kind?: DossierKind) => Promise<string | null>; // returns new server-side dossier ID, null on failure
@@ -617,7 +663,7 @@ interface AppState {
     deleteDossier: (id: string) => Promise<{ trashId: string; itemCount: number } | null>;
     updateDossier: (id: string, updates: { title?: string; description?: string; tags?: string[]; kind?: DossierKind }) => void;
     toggleDossierPin: (id: string) => void;
-    addToDossier: (dossierId: string, item: DossierNormaData | DossierSentenzaData | string, type: 'norma' | 'note' | 'sentenza') => void;
+    addToDossier: (dossierId: string, item: DossierNormaData | DossierSentenzaData | DossierProvvedimentoData | string, type: 'norma' | 'note' | 'sentenza' | 'provvedimento') => void;
     /** Moves entries to the trash in one call; the trash entry's id (for «Annulla»), or null when refused (put back, error shown). */
     trashDossierItems: (dossierId: string, itemIds: string[]) => Promise<string | null>;
     setDossierItemOrder: (dossierId: string, itemIds: string[]) => void;
@@ -716,17 +762,6 @@ const DEFAULT_SETTINGS: AppSettings = {
         lineHeight: 1.8,
         theme: 'light',
     },
-};
-
-// Helper to generate consistent keys for bookmarks
-const generateKey = (n: NormaVisitata) => {
-    const sanitize = (str: string) => str.replace(/\s+/g, '-').replace(/[^\w-]/g, '').toLowerCase();
-    const parts = [n.tipo_atto];
-    if (n.numero_atto?.trim()) parts.push(n.numero_atto);
-    if (n.data?.trim()) parts.push(n.data);
-    if (n.allegato?.trim()) parts.push(`all${n.allegato}`); // Include attachment info
-    if (n.numero_articolo?.trim()) parts.push(n.numero_articolo);
-    return parts.map(part => sanitize(part || '')).join('--');
 };
 
 /** The key `persist` saves the workspace under. */
@@ -1435,11 +1470,36 @@ const appStore = createStore<AppState>()(
                 });
             },
 
+            replaceBeside: (practiceId, fromId, ref) => {
+                const practice = get().practices.find((p) => p.id === practiceId);
+                const subject = subjectOfRef(ref);
+                if (!practice || fromId === ref.id || !practice.beside.some((b) => b.id === fromId) || (subject && !holdsSubject(practice, subject))) return;
+                const shown = practice.beside.some((b) => b.id === ref.id);
+                set((state) => {
+                    const held = state.practices.find((p) => p.id === practiceId) as Practice;
+                    if (!shown) held.beside = held.beside.map((b) => (b.id === fromId ? ref : b));
+                    state.windowFocusRequest = ref.id;
+                });
+            },
+
             closeBeside: (practiceId, refId) => {
                 if (!get().practices.find((p) => p.id === practiceId)?.beside.some((b) => b.id === refId)) return;
                 set((state) => {
                     const practice = state.practices.find((p) => p.id === practiceId) as Practice;
                     practice.beside = practice.beside.filter((b) => b.id !== refId);
+                });
+            },
+
+            moveBeside: (practiceId, refId, to) => {
+                const beside = get().practices.find((p) => p.id === practiceId)?.beside;
+                const from = beside ? beside.findIndex((b) => b.id === refId) : -1;
+                if (!beside || from < 0) return;
+                const target = Math.max(0, Math.min(beside.length - 1, Math.trunc(to)));
+                if (target === from) return;
+                set((state) => {
+                    const held = (state.practices.find((p) => p.id === practiceId) as Practice).beside;
+                    const [moved] = held.splice(from, 1);
+                    held.splice(target, 0, moved);
                 });
             },
 
@@ -1503,7 +1563,8 @@ const appStore = createStore<AppState>()(
                             return [];
                         }),
                         environmentService.getAll().catch((err) => {
-                            console.error('fetchUserData: environments failed:', err);
+                            // The desktop app's online section (the old environments): empty, with nothing to log.
+                            if (!isOnlineSection(err)) console.error('fetchUserData: environments failed:', err);
                             return [];
                         }),
                         quickNormService.getAll().catch((err) => {
@@ -1518,16 +1579,12 @@ const appStore = createStore<AppState>()(
                     ]);
 
                     // Transform API bookmarks to local format
-                    const bookmarks: Bookmark[] = bookmarksRes.map((b) => ({
-                        id: b.id,
-                        normaKey: b.normaKey,
-                        normaData: b.normaData,
-                        addedAt: b.createdAt,
-                        tags: b.tags || [],
-                    }));
+                    const bookmarks: Bookmark[] = bookmarksRes.map(bookmarkFromApi);
 
                     // Transform API dossiers to local format
-                    const dossiers: Dossier[] = dossiersRes.map(dossierFromApi);
+                    // Only the kinds this surface keeps (`config/surfaces.ts`): the web the dossiers di studio, the app the
+                    // practices (G-775, G-776). The others stay on the server, untouched.
+                    const dossiers: Dossier[] = await dossiersOfThisSurface(dossiersRes.map(dossierFromApi));
 
                     const environments: Environment[] = environmentsRes.map(environmentApiToStore);
                     const quickNorms: QuickNorm[] = quickNormsRes.map(quickNormApiToStore);
@@ -1741,41 +1798,27 @@ const appStore = createStore<AppState>()(
                 return entry;
             },
 
-            addBookmark: (norma, tags = []) => {
-                const key = generateKey(norma);
-                const tempId = uuidv4();
+            loadBookmarks: async () => {
+                const bookmarks = (await bookmarkService.getAll()).map(bookmarkFromApi);
+                set((state) => { state.bookmarks = bookmarks; });
+            },
 
-                // Optimistic update
-                set((state) => {
-                    if (!state.bookmarks.find(b => b.normaKey === key)) {
-                        state.bookmarks.push({
-                            id: tempId,
-                            normaKey: key,
-                            normaData: norma,
-                            addedAt: new Date().toISOString(),
-                            tags
-                        });
-                    }
-                });
-
-                // API call in background
-                bookmarkService.create({
-                    norma_key: key,
-                    norma_data: norma,
-                    tags,
-                }).then(created => {
-                    // Update with server ID
+            // Server-first: with a temporary id, taking it off or moving it before the answer asked for an id the
+            // server never had.
+            addBookmark: async (norma, tags = []) => {
+                const key = buildItemKey(norma);
+                if (get().bookmarks.some((b) => b.normaKey === key)) return true;
+                // The article, not the version it was read in: the key carries none, and it opens at today's text.
+                const normaData = { ...norma };
+                delete normaData.versione;
+                delete normaData.data_versione;
+                try {
+                    const created = await bookmarkService.create({ normaKey: key, normaData, tags });
                     set((state) => {
-                        const bookmark = state.bookmarks.find(b => b.id === tempId);
-                        if (bookmark) {
-                            bookmark.id = created.id;
-                        }
+                        if (!state.bookmarks.some((b) => b.normaKey === key)) state.bookmarks.unshift(bookmarkFromApi(created));
                     });
-
-                    // MERLT-1.8: emit bookmark_add event so useDossierBookmarkTracker
-                    // forwards it to /api/merlt/events/dossier-bookmark. Only on
-                    // server confirmation — RLCF must never receive signals for
-                    // creations the backend rejected (and rolled back below).
+                    // MERLT-1.8: only once the server confirmed it — RLCF must never receive a signal for a
+                    // bookmark the server refused.
                     if (norma.urn) {
                         publishMerltEvent({
                             interaction_type: MERLT_EVENT_TYPES.bookmarkCreated,
@@ -1783,13 +1826,25 @@ const appStore = createStore<AppState>()(
                             metadata: { source: 'bookmark', tags },
                         });
                     }
-                }).catch(err => {
+                    return true;
+                } catch (err) {
                     console.error('Failed to create bookmark:', err);
-                    // Rollback on error
+                    return false;
+                }
+            },
+
+            moveBookmark: async (id, folderId) => {
+                try {
+                    await bookmarkService.move(id, folderId);
                     set((state) => {
-                        state.bookmarks = state.bookmarks.filter(b => b.id !== tempId);
+                        const bookmark = state.bookmarks.find((b) => b.id === id);
+                        if (bookmark) bookmark.folderId = folderId;
                     });
-                });
+                    return true;
+                } catch (err) {
+                    console.error('Failed to move bookmark:', err);
+                    return false;
+                }
             },
 
             updateBookmarkTags: (key, tags) => {
@@ -1810,24 +1865,26 @@ const appStore = createStore<AppState>()(
                 });
             },
 
-            removeBookmark: (key) => {
-                const state = get();
-                const bookmark = state.bookmarks.find(b => b.normaKey === key);
-                if (!bookmark) return;
-
-                // Optimistic update
-                set((state) => {
-                    state.bookmarks = state.bookmarks.filter(b => b.normaKey !== key);
-                });
-
-                // API call
-                bookmarkService.delete(bookmark.id).catch(err => {
+            removeBookmark: async (key) => {
+                const bookmark = get().bookmarks.find((b) => b.normaKey === key);
+                if (!bookmark) return true;
+                try {
+                    await bookmarkService.delete(bookmark.id);
+                } catch (err) {
                     console.error('Failed to delete bookmark:', err);
-                    // Rollback - re-add the bookmark
-                    set((state) => {
-                        state.bookmarks.push(bookmark);
-                    });
+                    return false;
+                }
+                set((state) => {
+                    state.bookmarks = state.bookmarks.filter((b) => b.id !== bookmark.id);
                 });
+                if (bookmark.normaData?.urn) {
+                    publishMerltEvent({
+                        interaction_type: MERLT_EVENT_TYPES.bookmarkDeleted,
+                        article_urn: bookmark.normaData.urn,
+                        metadata: { source: 'bookmark' },
+                    });
+                }
+                return true;
             },
 
             isBookmarked: (key) => {
@@ -1838,8 +1895,10 @@ const appStore = createStore<AppState>()(
             // id back (e.g. to addToDossier right after) — the old optimistic
             // tempId forced a fragile "read the last dossier in the store"
             // dance that raced with the id swap.
-            createDossier: async (title, description, kind = 'lavoro') => {
+            createDossier: async (title, description, asked) => {
                 try {
+                    // Di lavoro where the surface keeps the practices (the app), di studio on the web (G-775).
+                    const kind = await kindOfThisSurface(asked);
                     const created = await dossierService.create({
                         name: title,
                         description,
@@ -1942,7 +2001,9 @@ const appStore = createStore<AppState>()(
                     ? { id: tempId, type: 'note', data: itemData as string, addedAt }
                     : type === 'sentenza'
                         ? { id: tempId, type: 'sentenza', data: itemData as DossierSentenzaData, addedAt }
-                        : { id: tempId, type: 'norma', data: itemData as DossierNormaData, addedAt };
+                        : type === 'provvedimento'
+                            ? { id: tempId, type: 'provvedimento', data: itemData as DossierProvvedimentoData, addedAt }
+                            : { id: tempId, type: 'norma', data: itemData as DossierNormaData, addedAt };
 
                 // Optimistic update
                 set((state) => {
@@ -2136,6 +2197,14 @@ const appStore = createStore<AppState>()(
                 const before = get().dossiers.find(d => d.id === dossierId);
                 try {
                     const fresh = dossierFromApi(await dossierService.getById(dossierId));
+                    // A kind this surface does not keep (a practice read on the web, G-775) never enters the store, and
+                    // leaves it if it was there.
+                    if (!dossierKindShownOn(fresh.kind, await storeSurface())) {
+                        set((state) => {
+                            state.dossiers = state.dossiers.filter(d => d.id !== dossierId);
+                        });
+                        return;
+                    }
                     // Immer gives a dossier a new object on any change: a different one means an
                     // edit (or a deletion) happened here meanwhile, and the answer may predate it.
                     if (quiet && (dossierService.writesInFlight() > 0
@@ -2173,7 +2242,7 @@ const appStore = createStore<AppState>()(
                 const before = get().dossiers;
                 let fresh: Dossier[];
                 try {
-                    fresh = (await dossierService.getAll()).map(dossierFromApi);
+                    fresh = await dossiersOfThisSurface((await dossierService.getAll()).map(dossierFromApi));
                 } catch (err) {
                     console.error('Failed to reload the dossiers:', err);
                     return;
@@ -2347,11 +2416,14 @@ const appStore = createStore<AppState>()(
                 try {
                     // Resumed: the dossier the first run made, already in the store.
                     const held = resume ? get().dossiers.find((d) => d.id === resume.id) : undefined;
+                    // The kind this surface keeps: an imported practice on the web is a dossier di studio (G-775).
+                    const kind = await kindOfThisSurface(dossier.kind);
                     const created = resume
                         ? { id: resume.id, created_at: held?.createdAt ?? new Date().toISOString() }
                         : await dossierService.create({
                             name: dossier.title,
                             description: dossier.description,
+                            kind,
                             ...(dossier.tags && dossier.tags.length > 0 && { tags: dossier.tags }),
                         });
 
@@ -2422,6 +2494,8 @@ const appStore = createStore<AppState>()(
                             items,
                             tags: dossier.tags ? [...dossier.tags] : [],
                             isPinned: !!dossier.isPinned,
+                            // What the server stored (an older server knows no kind: then what was asked).
+                            kind: ('kind' in created && created.kind) || kind,
                         });
                     });
                     return {

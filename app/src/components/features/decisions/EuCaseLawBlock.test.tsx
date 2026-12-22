@@ -67,7 +67,7 @@ describe('EuCaseLawBlock', () => {
     const link = (await screen.findByText('Corte giust. UE, C-97/23')).closest('a')!;
     expect(link).toHaveAttribute('href', '/sentenze/corte-giustizia-ue/97/2023');
     expect(link).not.toHaveAttribute('target');
-    expect(screen.getByText('5 dicembre 2024')).toHaveAttribute('datetime', '2024-12-05');
+    expect(screen.getByText('5 dic. 2024')).toHaveAttribute('datetime', '2024-12-05');
     expect(screen.getByText('ECLI:EU:C:2024:1000')).toBeInTheDocument();
     expect(screen.getAllByText('Sentenza')).toHaveLength(2);
     expect(screen.getByText('Trib. UE, T-12/20').closest('a')).toHaveAttribute('href', '/sentenze/tribunale-ue/12/2020');
@@ -92,12 +92,12 @@ describe('EuCaseLawBlock', () => {
     appStore.setState({ openDecision: saved.openDecision, pushReadingBack: saved.pushReadingBack } as never);
   });
 
-  it('offers «Aggiungi alla pratica» on a judgment, not on an order (LC59)', async () => {
+  it('offers «Aggiungi al dossier» on a judgment, not on an order (LC59)', async () => {
     service.mockResolvedValue(found([judgment, order]));
     show();
     await screen.findByText('Corte giust. UE, C-97/23');
-    expect(screen.getByRole('button', { name: 'Aggiungi alla pratica Corte giust. UE, C-97/23' })).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: /^Aggiungi alla pratica/ })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Aggiungi al dossier Corte giust. UE, C-97/23' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /^Aggiungi al dossier/ })).toHaveLength(1);
   });
 
   it('opens an order on EUR-Lex by its CELEX, in a new tab, and says so', async () => {

@@ -10,12 +10,13 @@
  * - `inForceCitation`: the citation a copy of the text in force starts with (D8).
  */
 import type { NormaVisitata } from '../../types';
+import { partOf } from '../articleParts';
 import { formatDateForCitation, withPreposition } from '../dateUtils';
 import { isEuropeanAct } from '../versionDisplay';
 import { ACT_TYPES, ANNEX_HEADINGS, ANNEX_SIGLE, ANNEXED_ACTS, CODES_TABLE, EU_ACTS, NAMED_ACTS, NAMED_HEADINGS } from './actTypes';
 
 /** The fields a label reads: a stored `norma_data`, or what a parser or a search gives. */
-export type LabelledNorm = Partial<Pick<NormaVisitata, 'tipo_atto' | 'tipo_atto_reale' | 'numero_atto' | 'data' | 'allegato' | 'numero_articolo'>>;
+export type LabelledNorm = Partial<Pick<NormaVisitata, 'tipo_atto' | 'tipo_atto_reale' | 'numero_atto' | 'data' | 'allegato' | 'numero_articolo' | 'parte'>>;
 
 const ISO_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
 const NIR_ACT = /^([a-z.]+):(\d{4}-\d{2}-\d{2});(\d+[a-z]*)(?::([^:~]+))?$/;
@@ -150,16 +151,19 @@ export function namedAnnex(norm: LabelledNorm): string {
   return annex(norm, false) ? text(norm.allegato) : '';
 }
 
-/** «art. 2, l. 7 agosto 1990, n. 241», «art. 2043 c.c.», «art. 5, reg. (UE) 2016/679». */
+/** «art. 2, l. 7 agosto 1990, n. 241», «art. 2043 c.c.», «art. 5, reg. (UE) 2016/679»; a part of a split article names
+ *  its commas: «art. 1, commi 701-800, l. 27 dicembre 2006, n. 296» (G-389, Q2). */
 export function citeNorm(norm: LabelledNorm): string {
   const { act: cited, joiner } = act(norm, false);
-  return `art. ${text(norm.numero_articolo)}${joiner}${cited}${annex(norm, false)}`;
+  const part = partOf(norm.parte) ? `, commi ${norm.parte}` : '';
+  return `art. ${text(norm.numero_articolo)}${part}${joiner}${cited}${annex(norm, false)}`;
 }
 
-/** «art. 2 l. 241/1990», «art. 2043 c.c.»: tabs, rows, chips, the graph's estremi. */
+/** «art. 2 l. 241/1990», «art. 2043 c.c.», a part «art. 1 (commi 701-800) l. 296/2006»: tabs, rows, chips, the graph's estremi. */
 export function shortNorm(norm: LabelledNorm): string {
   const { act: cited, joiner } = act(norm, true);
-  return `art. ${text(norm.numero_articolo)}${joiner}${cited}${annex(norm, true)}`;
+  const part = partOf(norm.parte) ? ` (commi ${norm.parte})` : '';
+  return `art. ${text(norm.numero_articolo)}${part}${joiner}${cited}${annex(norm, true)}`;
 }
 
 /** What a search or a parser gives (`act_type`, `act_number`, `date`, `article`, `annex`). */

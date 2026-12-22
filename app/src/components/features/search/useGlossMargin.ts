@@ -64,6 +64,8 @@ interface Options {
      * is published.
      */
     marginContent?: boolean;
+    /** Spike (scrivania): the glosses always go to the slot under the text (a trial layout puts that slot in its panel). */
+    forceBelow?: boolean;
 }
 
 /** The text's box (its first line's left edge is what the eye follows). */
@@ -79,7 +81,7 @@ const textOf = (root: HTMLElement) => root.querySelector<HTMLElement>('.vlx-art'
  * The margin is one component kept in a node of its own (`host`), moved into the slot of its place: its glosses, its
  * draft and its count stay as the place changes. It is drawn (`shown`) until the closing ends.
  */
-export function useGlossMargin({ open, rootRef, columnShown, marginContent = false }: Options) {
+export function useGlossMargin({ open, rootRef, columnShown, marginContent = false, forceBelow = false }: Options) {
     const [host] = useState(() => (typeof document === 'undefined' ? null : document.createElement('div')));
     const [room, setRoom] = useState({ column: false, beside: false });
     const [shown, setShown] = useState(false);
@@ -87,7 +89,7 @@ export function useGlossMargin({ open, rootRef, columnShown, marginContent = fal
     const [besideSlot, setBesideSlot] = useState<HTMLElement | null>(null);
     const [columnSlot, setColumnSlot] = useState<HTMLElement | null>(null);
     const [belowSlot, setBelowSlot] = useState<HTMLElement | null>(null);
-    const placement: GlossPlacement = columnShown || marginContent ? (room.column ? 'column' : 'below') : room.beside ? 'beside' : 'below';
+    const placement: GlossPlacement = forceBelow ? 'below' : columnShown || marginContent ? (room.column ? 'column' : 'below') : room.beside ? 'beside' : 'below';
 
     useLayoutEffect(() => {
         const root = rootRef.current;
@@ -242,7 +244,9 @@ export function useGlossMargin({ open, rootRef, columnShown, marginContent = fal
         way.current = open;
         const still = reduced();
         // Under the text: the page brings it into view, under the article's bar pinned over the text.
-        if (open && placement === 'below' && belowSlot) {
+        // Not when they are a tab of the panel beside the text (`forceBelow`): they are already in sight there, and the page
+        // scrolled down by itself as the tab was chosen (Luca 28-11).
+        if (open && placement === 'below' && belowSlot && !forceBelow) {
             const bar = root.querySelector<HTMLElement>('[data-pinned-head]');
             const pinned = bar ? bar.getBoundingClientRect().height + (Number.parseFloat(getComputedStyle(bar).top) || 0) : 0;
             belowSlot.style.scrollMarginTop = px(pinned + 16);
@@ -317,7 +321,7 @@ export function useGlossMargin({ open, rootRef, columnShown, marginContent = fal
         }, () => undefined);
         // Once per way: the margin's own renders move nothing.
         // eslint-disable-next-line react-hooks/exhaustive-deps -- the place and the slots are read as each way starts
-    }, [shown, open, slot]);
+    }, [shown, open, slot, forceBelow]);
 
     return {
         /** The node the margin is rendered into (`createPortal`). */

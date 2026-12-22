@@ -33,7 +33,7 @@ export function Switch({ checked, onCheckedChange, className, ...props }: Switch
       >
         <span
           className={cn(
-            'absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform duration-(--dur-press) ease-out',
+            'absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-xs transition-transform duration-(--dur-press) ease-out',
             checked && 'translate-x-5 dark:bg-ink-950',
           )}
         />

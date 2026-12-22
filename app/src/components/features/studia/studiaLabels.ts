@@ -1,8 +1,9 @@
 import { actHeading, citeNorm, normFromUrn } from '../../../utils/sources';
 import type { NormaVisitata, SearchParams } from '../../../types';
-import type { AncoraScheda, Materia, Scheda, StatoScheda, TipoScheda } from '../../../types/studia';
+import type { AncoraScheda, FormatoScheda, Materia, Scheda, StatoScheda, TipoScheda } from '../../../types/studia';
 import { todayInRome } from '../../../utils/dateUtils';
 import { searchParamsFromNorma } from '../dossier/dossierUtils';
+import { clozePieces } from './cloze';
 
 export const MATERIA_LABEL: Record<Materia, string> = {
   DIRITTO_CIVILE: 'Diritto civile',
@@ -26,6 +27,39 @@ export const TIPO_LABEL: Record<TipoScheda, string> = {
   CASO_APPLICATIVO: 'Caso',
   REQUISITO_FORMA_ATTO: 'Requisito di forma',
 };
+
+export const FORMATO_LABEL: Record<FormatoScheda, string> = {
+  DOMANDA_RISPOSTA: 'Domanda e risposta',
+  VERO_FALSO: 'Vero o falso',
+  COMPLETAMENTO: 'Completamento',
+};
+
+/** How a card is asked; a card read from a server that does not say is a question and answer. */
+export const formatOf = (card: Pick<Scheda, 'formato'>): FormatoScheda => card.formato ?? 'DOMANDA_RISPOSTA';
+
+/** «Vero» or «Falso»: what a true/false card holds; null for any other card. */
+export function veroLabel(card: Pick<Scheda, 'formato' | 'vero'>): string | null {
+  if (formatOf(card) !== 'VERO_FALSO' || typeof card.vero !== 'boolean') return null;
+  return card.vero ? 'Vero' : 'Falso';
+}
+
+/** A card's question for a list: a fill-in-the-blank text with each gap as «…», so a list never shows the words it asks for. */
+export function questionPreview(card: Pick<Scheda, 'formato' | 'domanda'>): string {
+  if (formatOf(card) !== 'COMPLETAMENTO') return card.domanda;
+  return clozePieces(card.domanda).map((piece) => (piece.kind === 'text' ? piece.text : '…')).join('');
+}
+
+/** Why a card was hidden, in the Forum's words; an unknown reason is said as «altro». */
+export const MOTIVO_NASCOSTA_LABEL: Record<string, string> = {
+  offensivo: 'contenuto offensivo',
+  dati_personali: 'dati personali',
+  spam: 'spam',
+  fuori_tema: 'fuori tema',
+  diritti: 'violazione di diritti',
+  altro: 'altro motivo',
+};
+
+export const motivoNascosta = (motivo: string): string => MOTIVO_NASCOSTA_LABEL[motivo] ?? MOTIVO_NASCOSTA_LABEL.altro;
 
 /**
  * The citation of the article a card rests on (its primary anchor, else the first), by the source

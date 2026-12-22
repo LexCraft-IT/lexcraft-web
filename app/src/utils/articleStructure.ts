@@ -300,13 +300,36 @@ function withRemainder(raw: string, consumedEnd: number, unitEnd: number, rest: 
   return line ? [{ start: line.start, end: unitEnd }, ...rest] : rest;
 }
 
+/**
+ * Normattiva puts the annex heading in front of the first article of an act
+ * ("CODICE CIVILE\nArt. 1."), and LIBRO/TITOLO/CAPO lines can precede it too.
+ * Up to a few all-capitals lines directly before an "Art. N" line are hidden
+ * (still in `raw`, so offsets don't move) and the heading is read from there.
+ */
+function skipPreamble(raw: string, units: TextRange[], decorations: InlineDecoration[]): TextRange[] {
+  const lines = units.flatMap((u) => splitLines(raw, u.start, u.end)).filter((l) => !isBlank(raw, l));
+  const k = lines.findIndex((l) => HEADING_RE.test(raw.slice(l.start, l.end)));
+  if (k < 1 || k > 4) return units;
+  const caps = (l: TextRange) => {
+    const t = raw.slice(l.start, l.end);
+    return t.length <= 80 && /\p{Lu}/u.test(t) && !/\p{Ll}/u.test(t) && !HEADING_RE.test(t);
+  };
+  if (!lines.slice(0, k).every(caps)) return units;
+  const at = lines[k].start;
+  decorations.push({ kind: 'hidden', start: lines[0].start, end: at });
+  return units
+    .filter((u) => u.end > at)
+    .map((u) => (u.start < at ? { start: at, end: u.end } : u));
+}
+
 function readHeader(
   raw: string,
-  units: TextRange[],
+  allUnits: TextRange[],
   blankMode: boolean,
   segments: Segment[],
   decorations: InlineDecoration[],
 ): TextRange[] {
+  const units = skipPreamble(raw, allUnits, decorations);
   const first = units[0];
   if (!first) return units;
   const headLine = firstContentLine(raw, first.start, first.end);
@@ -374,7 +397,15 @@ interface Enumerator {
   ordinal: boolean;
 }
 
+/**
+ * A line made only of references to update notes with at least one in Normattiva's double brackets, "((115))" or
+ * "((113a)) (88)": no enumerator and no block, its comma's tail. A bare "(1)" alone stays as it was (an EU point).
+ */
+export const ONLY_NOTE_REFS_RE = /^\s*(?:(?:\(\(\s*\d{1,4}[a-z]?\s*\)\)|\(\d{1,4}[a-z]?\))\s*)*\(\(\s*\d{1,4}[a-z]?\s*\)\)\s*(?:(?:\(\(\s*\d{1,4}[a-z]?\s*\)\)|\(\d{1,4}[a-z]?\))\s*)*$/;
+
 function readEnumerator(raw: string, unit: TextRange): Enumerator | null {
+  // "((115))" on a line of its own after a comma (art. 669-terdecies c.p.c.) is a note's reference, never an item "115)".
+  if (ONLY_NOTE_REFS_RE.test(raw.slice(unit.start, unit.end))) return null;
   let i = unit.start;
   while (i < unit.end && isHws(raw[i])) i++;
   let j = i;
@@ -443,6 +474,8 @@ function classifyUnits(raw: string, units: TextRange[], segments: Segment[], dec
 
   units.forEach((unit, idx) => {
     const e = enumerators[idx];
+    // References on lines of their own go on their comma's line: no block, no number of their own.
+    if (idx > 0 && ONLY_NOTE_REFS_RE.test(raw.slice(unit.start, unit.end))) return;
     if (!e || e.kind === 'comma') {
       levelOneStyle = null;
       previousLetter = undefined;
@@ -557,6 +590,8 @@ function addParenthesisedMarks(
       const inner = raw.slice(open + 2, close).trim();
       if (!inTail && NOTE_ID_RE.test(inner)) {
         decorations.push({ kind: notes[inner] ? 'ref' : 'ref-missing', start: open, end: close + 2, noteId: inner });
+        // Its outer brackets, the source's characters (rule 23): there, light, around the call "(113a)".
+        decorations.push({ kind: 'mod-paren', start: open, end: open + 1 }, { kind: 'mod-paren', start: close + 1, end: close + 2 });
       } else if (isNotice(inner)) {
         decorations.push({ kind: 'notice', start: open, end: close + 2 });
       } else {

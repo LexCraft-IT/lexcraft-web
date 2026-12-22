@@ -17,6 +17,8 @@ import { formatNormCitation, unversionedCitation, withCitation } from '../../../
 import { todayInRome } from '../../../utils/dateUtils';
 import { copyNormLink, EUROPEAN_LINK_NOTE, linkPinDay, normLink, normLinkActionLabel, normLinkToast } from '../../../utils/normattivaLink';
 import { describeVersion, historicalItemLabel, isEuropeanAct, requestIsHistorical } from '../../../utils/versionDisplay';
+import { withStruckDown } from '../../../utils/sourceStatus';
+import { ArticlePartNotice } from '../search/ArticlePartNotice';
 import { VersionBanner } from '../search/VersionBanner';
 import { HighlighterButton } from '../search/HighlighterButton';
 import { NoteToolButton } from '../search/NoteToolButton';
@@ -124,7 +126,9 @@ export function DossierItemReader({ norma, onOpenOnDashboard, showToast, onArtic
   useEffect(() => {
     if (article) onArticle?.(article);
   }, [article, onArticle]);
-  const display = article ? describeVersion(article.validity, norma, article.upcoming) : null;
+  const display = article
+    ? withStruckDown(describeVersion(article.validity, norma, article.upcoming), article.illegittimita_costituzionale, article.validity)
+    : null;
   const readOnly = display?.readOnly ?? false;
   const historical = requestIsHistorical(norma);
   const citeLocked = historical && !display?.canCite;
@@ -300,11 +304,12 @@ export function DossierItemReader({ norma, onOpenOnDashboard, showToast, onArtic
 
   return (
     <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-700">
-      {display?.banner && <VersionBanner banner={display.banner} variant={display.textVisible ? 'banner' : 'state'} />}
+      {display?.banner && <VersionBanner banner={display.banner} variant={display.textVisible ? 'banner' : 'state'} rulingLinks={{}} />}
       {/* The source could not be read, so the banner has nothing to say: the day asked for is all there is. */}
       {historical && !display?.banner && (
         <p className="mb-2 text-xs font-medium text-amber-700 dark:text-amber-300">{historicalItemLabel(norma)}</p>
       )}
+      {article && (display?.textVisible ?? true) && <ArticlePartNotice article={article} />}
       {(display?.textVisible ?? true) && (
         <AnnotationMargin
           ref={marginRef}
@@ -368,6 +373,7 @@ export function DossierItemReader({ norma, onOpenOnDashboard, showToast, onArtic
           paragraphs={getUpdateNoteParagraphs(rawText, structure.notes[openNote.id])}
           anchorEl={openNote.anchorEl}
           onClose={closeNote}
+          rulingLinks={{}}
         />
       )}
       <BlockAnnotationsSheet

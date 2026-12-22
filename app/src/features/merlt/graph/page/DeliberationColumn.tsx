@@ -35,6 +35,7 @@ import type {
   GraphEdgeSelection,
   GraphNode,
 } from '../shared/types';
+import { openExternal } from '../../../../hooks/useExternalLinksInApp';
 
 /**
  * Docked dual-tab deliberation column (Slice 4 P1, design §4). Right-hand,
@@ -2099,7 +2100,7 @@ function DeliberationSourceChip({
   };
   const openSentenza = (e: React.MouseEvent): void => {
     e.stopPropagation();
-    if (source.source_url) window.open(source.source_url, '_blank', 'noopener,noreferrer');
+    if (source.source_url) openExternal(source.source_url);
   };
   const showOpen = Boolean(normParams) || (kind.kind === 'sentenza' && Boolean(source.source_url));
 

@@ -1,15 +1,8 @@
-import { afterEach, beforeAll, describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { createPortal } from 'react-dom';
 import { ForumExploreView } from './ForumExploreView';
 import { sharedEnvironmentService } from '../../../services/sharedEnvironmentService';
 import type { SharedEnvironment } from '../../../types';
-import { loadStudyPacks } from '../../../utils/studyPacks';
-
-// The packs' data, read once for the file: its first load (a large module) is not what these tests time.
-beforeAll(async () => {
-  await loadStudyPacks();
-});
 
 vi.mock('../../../services/sharedEnvironmentService', () => ({
   sharedEnvironmentService: { list: vi.fn() },
@@ -42,35 +35,6 @@ function makeEnv(id: string, title: string, downloadCount: number): SharedEnviro
 
 const noop = () => {};
 
-/** The view inside a scroller of the test's, as the layout's content area holds it. */
-function ForumExploreViewIn({ into }: { into: HTMLElement }) {
-  return createPortal(
-    <ForumExploreView
-      environments={[]}
-      pagination={{ page: 1, pages: 1, total: 0 }}
-      loading={false}
-      likingIds={new Set()}
-      searchQuery=""
-      setSearchQuery={noop}
-      category="all"
-      setCategory={noop}
-      sort="newest"
-      setSort={noop}
-      onSearchSubmit={(e) => e.preventDefault()}
-      onRefresh={noop}
-      onPaginate={noop}
-      onLike={noop}
-      onImport={noop}
-      onReport={noop}
-      onSuggest={noop}
-      onPacksAdded={noop}
-      onPacksError={noop}
-      onResetFilters={noop}
-    />,
-    into,
-  );
-}
-
 function renderView(overrides: Partial<React.ComponentProps<typeof ForumExploreView>> = {}) {
   return render(
     <ForumExploreView
@@ -91,8 +55,6 @@ function renderView(overrides: Partial<React.ComponentProps<typeof ForumExploreV
       onImport={noop}
       onReport={noop}
       onSuggest={noop}
-      onPacksAdded={noop}
-      onPacksError={noop}
       onResetFilters={noop}
       {...overrides}
     />
@@ -231,46 +193,44 @@ describe('ForumExploreView - the order of the page', () => {
     window.matchMedia = original;
   });
 
-  it('puts the community\'s grid first on a computer, three columns from xl, and «Pronti da LexCraft» after it', () => {
+  it('draws the community\'s dossiers in one grid, three columns from xl, with no ready-made pack among them', () => {
+    for (const desktop of [true, false]) {
+      setDesktop(desktop);
+      const { unmount } = renderView({ environments: five, pagination: { page: 1, pages: 1, total: 5 } });
+      const cards = screen.getAllByRole('article');
+      expect(cards).toHaveLength(5);
+      expect(cards[0].parentElement).toHaveClass('grid-cols-1', 'md:grid-cols-2', 'xl:grid-cols-3');
+      expect(new Set(cards.map((card) => card.parentElement)).size).toBe(1);
+      expect(cards[0]).toHaveClass('h-full', 'flex-col');
+      expect(cards[0]).toHaveAttribute('id', 'tour-forum-card');
+      // Only what people published: nothing of LexCraft's own ready-made dossiers.
+      expect(screen.queryByText('Pronti da LexCraft')).toBeNull();
+      expect(screen.queryByRole('region', { name: 'Pronti da LexCraft' })).toBeNull();
+      unmount();
+    }
+  });
+
+  // The order, the category or a page asks again: the cards on screen stay, dimmed, until the new ones come.
+  it('keeps the cards and their count on screen while a new read travels, no skeleton', () => {
     setDesktop(true);
-    renderView({ environments: five, pagination: { page: 1, pages: 1, total: 5 } });
-    const cards = screen.getAllByRole('article');
-    expect(cards).toHaveLength(5);
-    expect(cards[0].parentElement).toHaveClass('grid-cols-1', 'md:grid-cols-2', 'xl:grid-cols-3');
-    // One grid: every card, the same height in its row.
-    expect(new Set(cards.map((card) => card.parentElement)).size).toBe(1);
-    expect(cards[0]).toHaveClass('h-full', 'flex-col');
-    const packs = screen.getByRole('region', { name: 'Pronti da LexCraft' });
-    expect(follows(cards[4], packs)).toBe(true);
-  });
-
-  it('brings the packs in after the first two of the community\'s dossiers on a phone', () => {
-    setDesktop(false);
-    renderView({ environments: five, pagination: { page: 1, pages: 1, total: 5 } });
-    const cards = screen.getAllByRole('article');
-    const packs = screen.getByRole('region', { name: 'Pronti da LexCraft' });
-    expect(follows(cards[1], packs)).toBe(true);
-    expect(follows(packs, cards[2])).toBe(true);
-    expect(screen.getAllByRole('region', { name: 'Pronti da LexCraft' })).toHaveLength(1);
-    // The tour's first card is still the first.
-    expect(cards[0]).toHaveAttribute('id', 'tour-forum-card');
-  });
-
-  it('keeps the strip in its place on a phone while a new read travels: never mounted again', () => {
-    setDesktop(false);
-    const { rerender } = renderView({ environments: five, pagination: { page: 1, pages: 1, total: 5 } });
-    const packs = screen.getByRole('region', { name: 'Pronti da LexCraft' });
-    const props = (loading: boolean) => ({
-      environments: five, pagination: { page: 1, pages: 1, total: 5 }, loading, likingIds: new Set<string>(), searchQuery: '',
-      setSearchQuery: noop, category: 'all' as const, setCategory: noop, sort: 'newest' as const, setSort: noop,
-      onSearchSubmit: (e: React.FormEvent) => e.preventDefault(), onRefresh: noop, onPaginate: noop, onLike: noop,
-      onImport: noop, onReport: noop, onSuggest: noop, onPacksAdded: noop, onPacksError: noop,
-      onResetFilters: noop,
-    });
-    rerender(<ForumExploreView {...props(true)} />);
-    expect(screen.getByRole('region', { name: 'Pronti da LexCraft' })).toBe(packs);
-    rerender(<ForumExploreView {...props(false)} />);
-    expect(screen.getByRole('region', { name: 'Pronti da LexCraft' })).toBe(packs);
+    const base = { environments: five, pagination: { page: 1, pages: 1, total: 5 } };
+    const { container, rerender } = renderView(base);
+    const first = screen.getAllByRole('article')[0];
+    rerender(
+      <ForumExploreView
+        {...base} loading likingIds={new Set<string>()} searchQuery="" setSearchQuery={noop} category="all" setCategory={noop}
+        sort="popular" setSort={noop} onSearchSubmit={(e) => e.preventDefault()} onRefresh={noop} onPaginate={noop} onLike={noop}
+        onImport={noop} onReport={noop} onSuggest={noop} onResetFilters={noop}
+      />,
+    );
+    // The same card, not drawn again; the count stays; no placeholder.
+    expect(screen.getAllByRole('article')[0]).toBe(first);
+    expect(screen.getByText('5 dossier pubblicati')).toBeInTheDocument();
+    expect(container.querySelector('.motion-safe\\:animate-pulse')).toBeNull();
+    // Busy and dimmed, and not to be clicked while it waits.
+    const wrapper = first.parentElement!.parentElement!;
+    expect(wrapper).toHaveAttribute('aria-busy', 'true');
+    expect(wrapper).toHaveClass('opacity-60', 'pointer-events-none');
   });
 
   // P1: the count's line came with the read and moved the cards down 44 px (CLS 0.12 on a phone), and the cards held in
@@ -290,58 +250,24 @@ describe('ForumExploreView - the order of the page', () => {
     expect(loaded.container.querySelector('p[aria-hidden].h-5')).toBeNull();
   });
 
-  it('heads the community\'s dossiers, for a screen reader, and «I più aggiunti» at the same level as the packs', async () => {
-    setDesktop(false);
+  it('heads the community\'s dossiers, for a screen reader, and «I più aggiunti» under them', async () => {
+    setDesktop(true);
     listMock.mockResolvedValue({ data: [makeEnv('t1', 'Uno', 4)], pagination: { page: 1, limit: 3, total: 1, pages: 1 } });
     renderView({ environments: five, pagination: { page: 1, pages: 1, total: 5 } });
     expect(screen.getByRole('heading', { level: 2, name: 'Dalla comunità' })).toHaveClass('sr-only');
-    // The cards after the strip are not read as its part.
-    const more = screen.getByRole('heading', { level: 2, name: 'Altri dossier della comunità' });
-    const packs = screen.getByRole('region', { name: 'Pronti da LexCraft' });
-    expect(follows(packs, more) && follows(more, screen.getAllByRole('article')[2])).toBe(true);
-    expect(await screen.findByRole('heading', { level: 2, name: 'I più aggiunti' })).toBeInTheDocument();
-  });
-
-  it('brings «Pronti da LexCraft» to the top of the content and focuses it, from /forum#pronti', async () => {
-    setDesktop(true);
-    window.history.replaceState(null, '', '/forum#pronti');
-    const scrollTo = vi.fn();
-    const scroller = document.createElement('div');
-    scroller.style.overflowY = 'auto';
-    scroller.scrollTo = scrollTo as unknown as typeof scroller.scrollTo;
-    document.body.append(scroller);
-    try {
-      const { unmount } = render(<ForumExploreViewIn into={scroller} />);
-      // The packs load after the band: the jump waits for them.
-      await waitFor(() => expect(scrollTo).toHaveBeenCalledTimes(1));
-      expect(document.activeElement).toBe(document.getElementById('pronti'));
-      // The fragment leaves the address after the jump, the rest of it kept.
-      expect(window.location.hash).toBe('');
-      expect(window.location.pathname).toBe('/forum');
-      // Explore drawn again (another tab and back, a reload): no second jump, no focus taken.
-      unmount();
-      (document.activeElement as HTMLElement | null)?.blur();
-      render(<ForumExploreViewIn into={scroller} />);
-      await screen.findByRole('list', { name: 'Pronti da LexCraft' });
-      expect(scrollTo).toHaveBeenCalledTimes(1);
-      expect(document.activeElement).not.toBe(document.getElementById('pronti'));
-    } finally {
-      scroller.remove();
-      window.history.replaceState(null, '', '/');
-    }
+    const top = await screen.findByRole('heading', { level: 2, name: 'I più aggiunti' });
+    expect(follows(screen.getAllByRole('article')[4], top)).toBe(true);
   });
 
   // LC24: the empty Forum is one quiet line; «Pubblica un dossier» is the page header's, not the view's.
-  it('shows the packs once, after the empty Forum\'s one line, with no button of its own', () => {
+  it('shows the empty Forum\'s one line, with no button of its own and no ready-made dossiers', () => {
     for (const desktop of [true, false]) {
       setDesktop(desktop);
       const { unmount } = renderView();
       const empty = screen.getByText(/^Ancora nessun dossier pubblicato dalla comunità:/);
       expect(empty.tagName).toBe('P');
       expect(screen.queryByRole('button', { name: 'Pubblica un dossier' })).toBeNull();
-      const packs = screen.getAllByRole('region', { name: 'Pronti da LexCraft' });
-      expect(packs).toHaveLength(1);
-      expect(follows(empty, packs[0])).toBe(true);
+      expect(screen.queryByRole('region', { name: 'Pronti da LexCraft' })).toBeNull();
       unmount();
     }
   });

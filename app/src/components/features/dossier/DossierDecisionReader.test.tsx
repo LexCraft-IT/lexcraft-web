@@ -40,7 +40,7 @@ describe('DossierDecisionReader', () => {
     );
     const link = container.querySelector<HTMLElement>('.vlx-decision .citation-hover')!;
     expect(link).toHaveTextContent('art. 1453 c.c.');
-    fireEvent.click(link);
+    fireEvent.click(link, { metaKey: true });
     expect(open).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ act_type: 'codice civile', article: '1453' }), link);
     expect(appStore.getState().searchTrigger).toBeNull();
     expect(screen.getByRole('link', { name: 'Apri la sentenza' })).toBeInTheDocument();
@@ -48,7 +48,7 @@ describe('DossierDecisionReader', () => {
 
   it('outside a dossier a cited norm is searched, as before', () => {
     const { container } = render(<MemoryRouter><DossierDecisionReader identity={IDENTITY} /></MemoryRouter>);
-    fireEvent.click(container.querySelector<HTMLElement>('.vlx-decision .citation-hover')!);
+    fireEvent.click(container.querySelector<HTMLElement>('.vlx-decision .citation-hover')!, { metaKey: true });
     expect(appStore.getState().searchTrigger).toMatchObject({ act_type: 'codice civile', article: '1453', version: 'vigente' });
   });
 });

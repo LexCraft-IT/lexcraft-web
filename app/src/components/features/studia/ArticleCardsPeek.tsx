@@ -20,6 +20,7 @@ import { useIsDesktop } from '../../../hooks/useIsDesktop';
 import { getTransformOrigin } from '../../../utils/floatingOrigin';
 import type { SchedaDellArticolo } from '../../../types/studia';
 import { IconButton } from '../../ui/IconButton';
+import { questionPreview, veroLabel } from './studiaLabels';
 import { StateChip } from './StateChip';
 
 export interface ArticleCardsPeekProps {
@@ -87,7 +88,7 @@ function DesktopPeek({ anchorEl, onClose, ...rest }: Omit<ArticleCardsPeekProps,
           <div
             style={{ transformOrigin: getTransformOrigin(placement) }}
             className={cn(
-              'flex max-h-[inherit] w-[360px] flex-col overflow-hidden rounded-[8px] border border-slate-200 bg-card shadow-lg dark:border-slate-700 dark:bg-slate-900',
+              'flex max-h-[inherit] w-[360px] flex-col overflow-hidden rounded-lg border border-slate-200 bg-card shadow-lg dark:border-slate-700 dark:bg-slate-900',
               'motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 duration-(--dur-pop)',
             )}
           >
@@ -117,7 +118,7 @@ function MobileSheet({ onClose, ...rest }: Omit<ArticleCardsPeekProps, 'isOpen' 
         aria-modal="true"
         aria-label="Schede su questo articolo"
         className={cn(
-          'fixed inset-x-0 bottom-0 flex max-h-[70vh] flex-col rounded-t-[8px] border-t border-slate-200 bg-card dark:border-slate-800 dark:bg-slate-900',
+          'fixed inset-x-0 bottom-0 flex max-h-[70vh] flex-col rounded-t-lg border-t border-slate-200 bg-card dark:border-slate-800 dark:bg-slate-900',
           'motion-safe:animate-in motion-safe:slide-in-from-bottom duration-(--dur-panel)',
           Z_INDEX.citationPreview,
         )}
@@ -140,7 +141,7 @@ function RowBody({ card }: { card: SchedaDellArticolo }) {
   return (
     <>
       <span className="min-w-0 break-words font-serif text-[15px] leading-snug">
-        {card.domanda}
+        {questionPreview(card)}
         {card.comunita && card.stato === 'VALIDATA' && card.approvazioni !== null && (
           <span className="mt-0.5 block font-sans text-xs text-slate-600 dark:text-slate-300">Validata da {card.approvazioni}</span>
         )}
@@ -168,6 +169,7 @@ function CommunityRow({ card }: { card: SchedaDellArticolo }) {
         <div id={detailId} className="space-y-2 bg-slate-50 px-4 py-3 text-sm text-slate-700 dark:bg-slate-800/40 dark:text-slate-200">
           <div>
             <p className={PART}>Risposta</p>
+            {veroLabel(card) && <p className="font-semibold">{`L’affermazione è: ${veroLabel(card)}`}</p>}
             <p className="whitespace-pre-line break-words">{card.risposta}</p>
           </div>
           {card.spiegazione && (

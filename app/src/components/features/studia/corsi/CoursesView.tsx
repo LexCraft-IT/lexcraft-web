@@ -103,7 +103,7 @@ function DeclarationNotice({ firstCourse, onOpen }: { firstCourse: boolean; onOp
           ? 'Prima che il tuo assistente possa creare un percorso, dichiara di avere il diritto di usare il materiale da cui lo crei.'
           : 'La dichiarazione sul materiale di studio è cambiata: accettala di nuovo perché il tuo assistente possa creare altri percorsi.'}
       </p>
-      <Button type="button" size="lg" onClick={onOpen} className="justify-self-start">
+      <Button type="button" size="lg" cta onClick={onOpen} className="justify-self-start">
         Leggi e accetta
       </Button>
     </section>

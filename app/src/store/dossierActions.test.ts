@@ -24,6 +24,9 @@ vi.mock('../services/dossierService', () => ({
 import { appStore, IMPORT_PACE_MS } from './useAppStore';
 import { dossierService, type DossierItemApi } from '../services/dossierService';
 
+// The desktop app: the dossiers di lavoro are the app's (G-775): the store keeps them there.
+vi.mock('../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => true, useDesktopAppAnswer: () => true, desktopAppAnswer: () => Promise.resolve(true), _resetInDesktopAppForTests: () => {} }));
+
 const norma = { tipo_atto: 'codice civile', data: '1942-03-16', numero_atto: '262', numero_articolo: '2043' };
 
 // Minimal but fully-typed DossierItemApi for deferred addItem() resolutions

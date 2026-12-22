@@ -60,6 +60,7 @@ vi.mock('../decisions/DecisionEntryView', async () => {
 
 import { appStore } from '../../../store/useAppStore';
 import { DossierDetailView } from './DossierDetailView';
+import { workStore } from '../work/workStore';
 import type { Dossier } from '../../../types';
 
 const L247 = { tipo_atto: 'legge', numero_atto: '247', data: '2012-12-31' };
@@ -93,6 +94,8 @@ function renderView() {
 const articleToggle = (numero: string) => screen.queryByRole('button', { name: new RegExp(`^(Espandi|Comprimi) art\\. ${numero}`) });
 
 beforeEach(() => {
+  // Work's gate answered 404, known: no real request leaves the test to fail after it has ended.
+  workStore.setState({ gate: { state: 'absent' } });
   vi.clearAllMocks();
   vi.spyOn(console, 'error').mockImplementation(() => {});
   Element.prototype.scrollIntoView = vi.fn();
@@ -121,13 +124,13 @@ describe('a norm a decision cites, in «Fonti» (D7d)', () => {
     expect(appStore.getState().dossiers[0].items).toHaveLength(2);
   });
 
-  it('not held, puts it on the table, open and marked «Non nella pratica», without adding it or asking with a dialog', async () => {
+  it('not held, puts it on the table, open and marked «Non nel dossier», without adding it or asking with a dialog', async () => {
     fetched.fetchArticleForNorma.mockResolvedValue({ norma_data: { tipo_atto: 'codice civile', numero_atto: '', data: '1942-03-16', numero_articolo: '2043' }, article_text: '' });
     const text = renderView();
     await act(async () => { fireEvent.click(within(text).getByRole('button', { name: 'art. 2043 c.c.' })); });
     expect(fetched.fetchArticleForNorma).toHaveBeenCalledWith(expect.objectContaining({ tipo_atto: 'codice civile', numero_articolo: '2043' }));
     await waitFor(() => expect(articleToggle('2043')).toHaveAttribute('aria-expanded', 'true'));
-    expect(articleToggle('2043')).toHaveAccessibleName(/non nella pratica/);
+    expect(articleToggle('2043')).toHaveAccessibleName(/non nel dossier/);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(appStore.getState().searchTrigger).toBeNull();
     expect(appStore.getState().dossiers[0].items).toHaveLength(2);
