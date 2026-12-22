@@ -1,6 +1,6 @@
 # CLAUDE.md — lexcraft-web
 
-The web interface of LexCraft. `app/CLAUDE.md` is the guide to the app; this file holds the rules of
+The web interface of LexCraft. `app/CLAUDE.md` is the guide to the app and `docs/` its detail, by topic; this file holds the rules of
 the repository. Paths written `apps/server/…`, `services/…` or `infra/…` in the app's documents are
 lexcraft-core's.
 
@@ -9,6 +9,7 @@ lexcraft-core's.
 | Path | What |
 | --- | --- |
 | `app/` | the React app; lexcraft-core pins this repository as `apps/web` at a tag and builds `app/` into its ingress (G-603) |
+| `docs/` | how each surface of the app works, one file per topic; `app/CLAUDE.md` says which to read |
 | `landing/` | the site of lexcraft.it; it is copied to the host that serves it with `rsync --exclude-from=landing/deploy-exclude.txt` (T196), so a push publishes nothing by itself; `app/src/landing.thirdParty.guard.test.ts` reads every page, script, style sheet and SVG that is copied |
 | `conventions/` | submodule: lexcraft-contracts (below) |
 
