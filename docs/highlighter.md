@@ -78,12 +78,12 @@ meaning written back to the default is no meaning of one's own), kept on this de
 never sent to the server or to an application (the MCP tool's description gives the defaults). Whatever words a
 colour's meaning reads it through `useHighlightColorMeanings` (`highlightColorItems` takes the meanings; its names lower
 the first letter, not an acronym the user wrote). Beside the highlighter one gear and only that (no «?»: the menu
-already explains; the gear says «change it»), named and titled «Cambia il significato dei colori»
-(`CHANGE_MEANINGS_LABEL`), the trigger's look with 44 px of width on a phone — the article's bar, the decision's, the
-dossier reader's; on the phone's «⋯» the same words are the entry after the inks; none over a lesson; none in Study Mode
+already explains), named and titled «Impostazioni di lettura» since 22 December 2026
+(`READING_SETTINGS_LABEL`: it opens Impostazioni at «Larghezza del testo», `#lettura`, the colours' meanings right under it), the trigger's look with 44 px of width on a phone — the article's bar, the decision's, the
+dossier reader's; on the phone's «⋯» «Cambia il significato dei colori» (`CHANGE_MEANINGS_LABEL`) is the entry after the inks; none over a lesson; none in Study Mode
 (`meaningsGear={false}`, and since LC84 no entry in its settings panel either: going to the Impostazioni page would
 leave Study Mode and lose its state, Bill); and none in the lesson's article sheet on a phone (`ui/Sheet` keeps the focus inside it, a
-dialog over it would fight it: Impostazioni stays the user menu's there). All open Impostazioni at «Significato dei colori» (`openSettings('colori')`, `/impostazioni#colori`):
+dialog over it would fight it: Impostazioni stays the user menu's there). The phone's entry opens Impostazioni at «Significato dei colori» (`openSettings('colori')`, `/impostazioni#colori`):
 LC84, Impostazioni is a page (`features/settings/SettingsPage`, below). No gear inside a lesson (`CitationPanel`):
 going to the page would end the lesson.
 `HighlightMeaningsSection`, after «Tipografia»: a field per colour (its dot and name as the label, the default as

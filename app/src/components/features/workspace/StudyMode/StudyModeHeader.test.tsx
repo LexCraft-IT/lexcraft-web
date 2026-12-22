@@ -32,6 +32,6 @@ describe('StudyModeHeader — the highlighter (H1, A4)', () => {
     expect(appStore.getState().settings.highlightColor).toBe('red');
     expect(screen.getByRole('button', { name: 'Evidenziatore (rosso)' })).toHaveAttribute('aria-pressed', 'true');
     // Its header has a gear already (Study Mode's own settings, which hold the way to the meanings): no second one.
-    expect(screen.queryByRole('button', { name: 'Cambia il significato dei colori' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Impostazioni di lettura' })).toBeNull();
   });
 });

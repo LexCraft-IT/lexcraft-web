@@ -44,9 +44,9 @@ first words; whole, at the foot of the text), «Schede di studio» (only where L
 G-776) and «Vigenza» (the version, «Testo alla data…», the source). `ArticleTabContent` draws it (`marginPanel`) in the
 «lettura pulita»'s sheet, in a phone's reader and, for a window beside, in the row's shared place (`windowPanel`); a
 dossier's reading on a computer keeps its own page for now (the bar's «Note» and «Evidenziazioni», the glosses beside
-the words, the sections under the text), and so does the phone's full-screen reader. **Beside the text**, 17rem at least (all
+the words, the sections under the text), and so does the phone's full-screen reader. **Beside the text**, 17rem (with «Larghezza del testo: Contenuta», all
 the room left once the text has its wide measure, G-841) at
-2.75rem from the text's column (which is the reading measure, never wider: the notes' own column and the margin never
+2.75rem from the text's column (all the room the margin leaves, or the reading measure with «Contenuta», `frame.md`: the notes' own column and the margin never
 stand together), pinned under the bar and scrolling on its own, in the sheet from 1100 px of window
 (`MARGIN_BESIDE_QUERY`, Tailwind's `beside:`, `--breakpoint-beside`; `theme.test.ts` keeps them equal) — there every
 voice is open, and the reader closes the column with the bar's switch or ⌘. (`useMarginShortcut`; `usePanelClosed`, for

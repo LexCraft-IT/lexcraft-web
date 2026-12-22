@@ -222,6 +222,23 @@
   initial-value: 560px;
 }
 
+/* «Larghezza del testo» (Guglielmo, 22/12: «continua a non sfruttare tutta la lunghezza»). Full, the default: from `md` a
+   source's text has no measure of its own and takes the whole box it is in, less that box's padding; beside «A margine»,
+   all the room the margin leaves. 300rem is «no cap», written as a length because `--container-reading` is one: wider than
+   any frame (`--container-frame-full`, 150rem). «Contenuta» (`utils/textWidth.ts` writes `data-text-width` from `settings.textWidth`)
+   is the two measures above. No rule of a reader knows which one is on: they all read the two tokens. A phone has one
+   width. Study Mode keeps its own narrow column (`StudyModeContent`). */
+@media (min-width: 48rem) {
+  html:not([data-text-width='contained']) {
+    --container-reading: 300rem;
+    --container-reading-wide: 300rem;
+  }
+  /* A source's own page (a measure, the recitals, the Massimario) is as wide as the search page, its body as the page. */
+  html:not([data-text-width='contained']) [data-page-width='review'] > [data-page-body] {
+    max-width: none;
+  }
+}
+
 /* `dur` of `lib/motion.ts`, for CSS (LC98): `duration-(--dur-pop)`, `var(--dur-press)`. Out of `@theme`, which would
    drop the ones no rule reads yet. `theme.test.ts` keeps them equal. */
 :root {
@@ -1278,14 +1295,15 @@
 /* Room for the column at the reading measure, the 2rem of its root's padding, and a sign on each side (with notes, the
    shapes and discussions a sign is ~7rem): every sign moves to the right margin, level with
    its block's first line, all at the same x. A query cannot read a variable: 35rem is
-   `--container-reading`, and theme.test.ts keeps the two equal. */
+   `--container-reading`, and theme.test.ts keeps the two equal. Only where the text has that measure («Contenuta», Study
+   Mode): a text as wide as its box has no margin of its own, and its signs stay at the end of their block. */
 @container vlx-frame (min-width: calc(35rem + 2rem + 14rem)) {
   .vlx-art .vlx-b,
   .vlx-decision .vlx-dec-para {
     position: relative;
   }
 
-  .vlx-art .vlx-sign {
+  :is(html[data-text-width='contained'], [data-study-text]) .vlx-art .vlx-sign {
     position: absolute;
     top: 0.3rem;
     left: calc(100% + 0.75rem);

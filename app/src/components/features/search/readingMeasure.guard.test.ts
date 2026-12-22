@@ -66,8 +66,27 @@ describe('the reading measure with «A margine» closed', () => {
     expect(scrivania).toMatch(/\[data-spike-decision\]\[data-card-in-panel\] \{\s*container: spike-decision \/ inline-size;\s*max-width: none;/);
     const wide = decisionWideBlock(scrivania);
     expect(wide).toMatch(/\[data-spike-decreader\] \{[^}]*container: spike-decreader \/ inline-size;[^}]*grid-template-columns: minmax\(0, calc\(var\(--container-reading-wide\) \+ 2rem\)\) minmax\(17\.5rem, 1fr\);/);
-    // beside the panel the bar's parts on their own line: the switch stays with the tools, never alone on a line
-    expect(wide).toMatch(/\[data-spike-decreader\]:not\(\[data-margin-closed\]\) \[data-spike-toolbar="decision"\] > \[data-decision-parts\] \{\s*flex-basis: 100%;/);
+    // one line where the bar's content fits; else the tools wrap as one, the switch never alone on a line
+    expect(scrivania).toMatch(/@media \(min-width: 48rem\) \{\s*@container spike-decision \(min-width: 36rem\) \{[^{}]*\[data-spike-toolbar="decision"\] > \[data-decision-tools\] \{\s*display: flex;\s*flex: none;/);
+    expect(scrivania).not.toMatch(/\[data-decision-parts\] \{\s*flex-basis/);
     expect(wide).toMatch(/\[data-spike-decreader\]:not\(\[data-margin-closed\]\) > \[data-spike-dectext\] \{[^}]*--container-reading: max\(35rem, min\(var\(--container-reading-wide\), 100cqi - 17\.5rem - 1\.5rem - 2rem\)\);/);
+  });
+});
+
+// «Larghezza del testo» (Guglielmo, 22/12): full by default, the measures only with «Contenuta».
+describe('the reading measure with «Larghezza del testo»', () => {
+  it('has no cap from `md` unless the reader chose «Contenuta», both tokens at once', () => {
+    expect(css).toMatch(/@media \(min-width: 48rem\) \{\s*html:not\(\[data-text-width='contained'\]\) \{\s*--container-reading: 300rem;\s*--container-reading-wide: 300rem;/);
+    // wider than any frame, or a very wide window would be capped again
+    expect(Number(css.match(/--container-frame-full: (\d+)rem/)?.[1])).toBeLessThan(300);
+  });
+
+  it('gives a source\'s own page the full frame with «Piena» only', () => {
+    const layout = readFileSync(join(__dirname, '..', '..', 'layout', 'Layout.tsx'), 'utf8');
+    expect(layout).toContain("settings.textWidth === 'full' && SOURCE_PAGE_FRAME");
+  });
+
+  it('moves a block\'s sign out of the text only where the text has a measure, or it would leave its box', () => {
+    expect(css).toMatch(/:is\(html\[data-text-width='contained'\], \[data-study-text\]\) \.vlx-art \.vlx-sign \{\s*position: absolute;/);
   });
 });

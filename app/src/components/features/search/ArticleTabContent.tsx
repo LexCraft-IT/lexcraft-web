@@ -849,6 +849,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     // A window of the table (variant B, a computer): its margin is the row's shared panel, which the same switch closes
     // and opens (Guglielmo, 17/12: the article's margin beside a decision takes room the decision wants).
     const windowMargin = isBeside && variante === 'b' && desktop && windowPanel?.room === true;
+    const fullText = useAppStore((s) => s.settings.textWidth === 'full');
     const marginSwitch = marginBeside || windowMargin;
     // In sight beside the text (or in a window's shared place): there a note is written, and a sign's notes are read,
     // in the margin. Under the text the margin is a screen away: the note's editor and the block's sheet stay where
@@ -1475,7 +1476,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 after the column, under the text. The text keeps its measure whether the margin is there or closed. */}
             <div
                 data-reading-page=""
-                // «A margine» closed: the text takes the room it left, to a wider measure (`index.css`, Guglielmo 17/12).
+                // «A margine» closed: the text takes the room it left (`index.css`, Guglielmo 17/12 and 22/12).
                 data-margin-closed={marginSwitch && panelClosed ? '' : undefined}
                 // «A margine» open beside it: the text grows into the room up to the margin, to the wide measure (`index.css`, T213),
                 // and the margin stands next to it, 17rem at least: past the measure it takes the room left, to the page's edge (G-841).
@@ -1545,6 +1546,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                     threads={shownThreads}
                     onOpenThread={discussion.openThread}
                     textHash={textHash}
+                    // «A margine» holds the notes: beside the text always, under it only where the text takes the whole box.
+                    column={!marginAtSide && !marginSwitch && !(marginPanel && fullText)}
                     onWideChange={setMarginShown}
                     onContentChange={setMarginContent}
                     onAsideFocus={chooseGlossFromText}

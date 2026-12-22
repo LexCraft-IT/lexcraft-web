@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-// Impostazioni is a page (LC84): the gear opens it at «Significato dei colori» (`#colori`).
+// Impostazioni is a page (LC84): the gear opens it at «Larghezza del testo» (`#lettura`).
 const openSettings = vi.hoisted(() => vi.fn());
 vi.mock('../settings/settingsRoute', () => ({ useOpenSettings: () => openSettings }));
 import { HighlighterButton } from './HighlighterButton';
@@ -149,25 +149,25 @@ describe('HighlighterButton — the highlighter as a tool (A4)', () => {
     render(<HighlighterButton toggleOnly />);
     expect(tool()).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Colore dell’evidenziatore' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Cambia il significato dei colori' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Impostazioni di lettura' })).toBeNull();
   });
 });
 
-describe('HighlighterButton — the gear to the colours\' meanings', () => {
-  it('opens Impostazioni at «Significato dei colori», its click never reaching the row it sits in', () => {
+describe('HighlighterButton — the gear to the reading settings', () => {
+  it('opens Impostazioni at «Larghezza del testo», its click never reaching the row it sits in', () => {
     const onRow = vi.fn();
     render(<div onClick={onRow}><HighlighterButton triggerClassName="min-h-[44px] px-2 py-1 text-xs md:min-h-0" /></div>);
-    const gear = screen.getByRole('button', { name: 'Cambia il significato dei colori' });
+    const gear = screen.getByRole('button', { name: 'Impostazioni di lettura' });
     // The trigger's look, 44 px wide on a phone whatever the trigger's padding.
     expect(gear).toHaveClass('min-h-[44px]', 'min-w-[44px]', 'md:min-w-0');
     fireEvent.click(gear);
-    expect(openSettings).toHaveBeenCalledWith('colori');
+    expect(openSettings).toHaveBeenCalledWith('lettura');
     expect(onRow).not.toHaveBeenCalled();
   });
 
   it('can be left out where a gear stands beside it already (Study Mode)', () => {
     render(<HighlighterButton meaningsGear={false} />);
     expect(tool()).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Cambia il significato dei colori' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Impostazioni di lettura' })).toBeNull();
   });
 });

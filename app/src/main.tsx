@@ -16,11 +16,13 @@ import './spike/island-motion.css'
 import { startScrivaniaSpike } from './spike/variante'
 import App from './App.tsx'
 import { preparePage } from './pageCode'
+import { startTextWidth } from './utils/textWidth'
 
 // A page loaded with its route, opened by its address: its code is fetched beside the sign-in check, not after it.
 preparePage(window.location.pathname)
 
 startScrivaniaSpike()
+startTextWidth()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

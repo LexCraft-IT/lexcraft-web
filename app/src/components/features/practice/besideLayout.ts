@@ -78,12 +78,13 @@ export const PANEL_MIN_WIDTH = 304;
  * its text, as a narrow reading does.
  * Once every window's text has its wide measure (`WIDE_WINDOW_WIDTH`) the panel takes the room left, as «A margine» does
  * beside a single reading (G-841): fixed at a third, a lone window on a wide screen kept the white beside its text.
+ * Only with «Contenuta»: a text as wide as its window (`fullText`) leaves no white, and the panel keeps its share.
  */
-export function bancoPanelWidth(width: number, withPanel: boolean, count = 1): number {
+export function bancoPanelWidth(width: number, withPanel: boolean, count = 1, fullText = false): number {
   const free = Number.isFinite(width) ? Math.max(0, Math.floor(width)) : 0;
   if (!withPanel) return 0;
   const windows = Math.max(1, count);
-  const left = free - windows * WIDE_WINDOW_WIDTH - (windows - 1) * WINDOW_GAP;
+  const left = fullText ? 0 : free - windows * WIDE_WINDOW_WIDTH - (windows - 1) * WINDOW_GAP;
   const panel = Math.max(PANEL_MIN_WIDTH, Math.round(free * PANEL_SHARE), left);
   const need = windows * MIN_WINDOW_WIDTH + (windows - 1) * WINDOW_GAP;
   if (free - panel >= need) return panel;

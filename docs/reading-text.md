@@ -12,7 +12,7 @@ AGGIORNAMENTO notes, as raw ranges that partition `article_text`;
 emits one `div.vlx-b.vlx-{kind}` per block, cutting the text at every block and
 mark edge and nesting marks with a stack, so the HTML is always well-formed and
 escaped. Styles are the `.vlx-*` rules in `index.css` (READING SURFACE): the
-source's measure (`--container-reading`, 35rem of text, R1), centred in a wider row, commi
+source's measure (`--container-reading`, 35rem of text, R1, with «Larghezza del testo: Contenuta»; the whole box with «Piena», the default: `frame.md`), centred in a wider row, commi
 divided by space, hanging numbers and items — a list starts at its comma's edge (under a numbered comma, where its
 words begin; on a phone the enumerators share the numbers' column) —, the rubrica as the page's title (34 px where the
 frame holds the measure, 27 px in a narrower column), a note's call «(119)» in the apex, Normattiva's `((…))` under a

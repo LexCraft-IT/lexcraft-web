@@ -136,7 +136,8 @@ export function ReadingRow(props: Omit<PracticeTableProps, 'layout' | 'concealed
   // «A margine» closed (the windows' switch, ⌘.): no shared panel, its room to the windows.
   const [marginClosed] = usePanelClosed();
   // The panel's width as it would be open: the room it has; closed, it keeps its place in the tree, hidden, at no width.
-  const panelRoom = banco && reading ? bancoPanelWidth(width, articleIds.length > 0, count) : 0;
+  const fullText = useAppStore((s) => s.settings.textWidth === 'full');
+  const panelRoom = banco && reading ? bancoPanelWidth(width, articleIds.length > 0, count, fullText) : 0;
   const panelWidth = marginClosed ? 0 : panelRoom;
   const sizes = windowSizes(stripWidth(width, indexOpen, withIndex) - panelWidth, count);
   const windowPanel = useMemo<WindowPanel | null>(
