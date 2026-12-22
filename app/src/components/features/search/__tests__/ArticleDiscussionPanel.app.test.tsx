@@ -31,6 +31,7 @@ const thread = (id: string, extra: Partial<ArticleDiscussionThread> = {}): Artic
 });
 const page = (threads: ArticleDiscussionThread[]) => ({ data: threads, pagination: { page: 1, limit: 20, total: threads.length, pages: 1 } });
 const four = ['a', 'b', 'c', 'd'].map((id) => thread(id));
+const CLIENT_WARNING = 'Non scrivere nomi o fatti che facciano riconoscere un cliente.';
 const unknown = { status: 502, message: 'x', data: { code: 'outcome_unknown' } };
 
 async function write(props: Partial<Parameters<typeof ArticleDiscussionPanel>[0]> = {}) {
@@ -56,6 +57,25 @@ describe('ArticleDiscussionPanel in the app that publishes', () => {
     expect(quote.className).not.toContain('line-clamp');
     expect(quote.className).toContain('overflow-y-auto');
     expect(screen.getByText(/Con il passaggio partono gli estremi del testo e qualche parola prima e dopo, per ritrovarlo\./)).toBeInTheDocument();
+  });
+
+  it.each<[string, Partial<Parameters<typeof ArticleDiscussionPanel>[0]>]>([
+    ['a glossa', {}],
+    ['a glossa on a passage', { draft: { passage } }],
+    ['a shared passage', { draft: { passage, share: true } }],
+  ])('warns about the clients while %s is written, the name known or not', async (_, props) => {
+    ensurePublishing.mockResolvedValue({ name: null, glossa: null, reply: null });
+    render(<ArticleDiscussionPanel anchor={anchor} isOpen onClose={vi.fn()} layout="margin" {...props} />);
+    if (!props.draft) fireEvent.click(await screen.findByRole('button', { name: /Scrivi una glossa/ }));
+    expect(await screen.findByText(CLIENT_WARNING)).toBeVisible();
+  });
+
+  it('warns about the clients while a reply is written', async () => {
+    render(<ArticleDiscussionPanel anchor={anchor} isOpen onClose={vi.fn()} layout="margin" />);
+    fireEvent.click(await screen.findByRole('button', { name: /Glossa a/ }));
+    expect(screen.queryByText(CLIENT_WARNING)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Rispondi' }));
+    expect(await screen.findByText(CLIENT_WARNING)).toBeVisible();
   });
 
   it('publishes, keeps the new glossa in sight past the three, and leads to the site to change it', async () => {
