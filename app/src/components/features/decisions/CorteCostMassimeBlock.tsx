@@ -72,6 +72,7 @@ const problemMessage = (problem: Problem): string => {
     return 'Le massime della Corte costituzionale si leggono dopo l’accesso a LexCraft online.';
   }
   if (problem.esito === 'richiesta_non_valida') return 'Per questo articolo le massime non si possono cercare.';
+  if (problem.esito === 'errore_interno') return 'La ricerca non è riuscita per un errore dell’applicazione.';
   return 'I dati aperti della Corte costituzionale non sono raggiungibili in questo momento.';
 };
 
@@ -153,6 +154,12 @@ export function CorteCostMassimeBlock({ articleUrn, constitution = false, beside
             </Button>
           </div>
         )}
+        {/* the narrower list not arrived: the way back to the parameters stays */}
+        {constitution && ruolo === 'norma' && (
+          <div className="mt-2">
+            <Button variant="link" onClick={() => setOnlyAtIssueFor(null)}>Torna alle massime in cui l’articolo è parametro</Button>
+          </div>
+        )}
       </div>
     );
   }
@@ -190,7 +197,7 @@ export function CorteCostMassimeBlock({ articleUrn, constitution = false, beside
       <a href={creditHref(CREDIT_ID)} target="_blank" rel="noopener noreferrer" className="underline hover:text-slate-700 dark:hover:text-slate-200">
         {getCredit(CREDIT_ID).attribution}
       </a>
-      {listed.aggiornato_al && ` · aggiornate al ${formatDateItalianLong(listed.aggiornato_al)}`}
+      {listed.aggiornato_al && ` · massime aggiornate al ${formatDateItalianLong(listed.aggiornato_al)}`}
     </p>
   );
 
@@ -258,7 +265,8 @@ export function CorteCostMassimeBlock({ articleUrn, constitution = false, beside
             besideId={besideId}
             backEntry={backEntry}
           >
-            {m.testo}
+            {/* the Court's own paragraph breaks */}
+            <span className="whitespace-pre-line">{m.testo}</span>
           </CaseLawRow>
         ))}
       </ul>

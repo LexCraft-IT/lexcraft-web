@@ -172,6 +172,7 @@ export function CaseLawSection({ norma, topic, articleUrn, tabId, backEntry, emb
         Corte costituzionale: massime
       </h4>
       <CorteCostMassimeBlock
+        key={articleUrn}
         articleUrn={articleUrn}
         constitution={massimeRole(norma.tipo_atto) === 'parametro'}
         besideId={tabId}

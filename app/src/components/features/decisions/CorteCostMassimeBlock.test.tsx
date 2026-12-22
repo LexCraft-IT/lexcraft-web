@@ -230,4 +230,15 @@ describe('CorteCostMassimeBlock', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('dopo l’accesso a LexCraft online');
     expect(screen.queryByRole('region', { name: 'Collega LexCraft online' })).toBeNull();
   });
+
+  it('on the Costituzione keeps the way back when the narrower list does not arrive', async () => {
+    service.mockResolvedValueOnce(page([REAL], 1, 1, { norma: 1, parametro: 1 }))
+      .mockResolvedValueOnce({ esito: 'fonte_non_raggiungibile', fonte: 'quota' });
+    showConstitution();
+    await userEvent.click(await screen.findByRole('checkbox'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('troppe ricerche');
+    await userEvent.click(screen.getByRole('button', { name: 'Torna alle massime in cui l’articolo è parametro' }));
+    expect(await screen.findByText(REAL.testo)).toBeInTheDocument();
+    expect(service).toHaveBeenCalledTimes(2);
+  });
 });
