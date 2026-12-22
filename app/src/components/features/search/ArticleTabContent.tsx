@@ -65,6 +65,8 @@ import { HighlightsActionsPicker } from './HighlightsActionsPicker';
 import { ArticleBody } from './ArticleBody';
 import { TextSlot } from './TextSlot';
 import { CaseLawPreview } from './caseLaw/CaseLawPreview';
+import { CorteCostMassimeVoice } from './caseLaw/CorteCostMassimeVoice';
+import { massimeRole } from '../../../utils/corteCostMassimeCache';
 import { closeFindWindow, openFindWindow } from '../../../utils/findWindowControl';
 import { useFindWindowScopedTo } from '../../../hooks/useFindWindowScopedTo';
 import { quickNormParamsOf } from '../../../utils/quickNormParams';
@@ -1250,7 +1252,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                                 <p>
                                     {isEuropeanAct(norma_data.tipo_atto)
                                         ? 'Le decisioni della Corte di giustizia dell’Unione europea che citano l’articolo.'
-                                        : 'Le decisioni della Cassazione che citano l’articolo e le rassegne del Massimario.'}
+                                        : 'Le massime della Corte costituzionale, le decisioni della Cassazione che citano l’articolo e le rassegne del Massimario.'}
                                 </p>
                                 <Button type="button" variant="secondary" size="sm" data-voice-action="" onClick={openCaseLaw} icon={<Search size={14} aria-hidden />} className="mt-2.5">
                                     Cerca le decisioni
@@ -1260,17 +1262,23 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                         // R3 (G-810): the first three decisions of the Cassazione after a second of reading, beside
                         // the text and on a past text alike; an act of the Union keeps the command (its courts' list
                         // is another search).
+                        // the voice open and in sight: a closed column asks nothing
+                        const active = voices.isOpen('caselaw') && !((marginBeside || isBeside) && panelClosed);
                         return isEuropeanAct(norma_data.tipo_atto) ? searchFirst : (
-                            <CaseLawPreview
-                                norma={norma_data}
-                                articleKey={norma_data.urn ?? itemKey}
-                                // the voice open and in sight: a closed column asks nothing
-                                active={voices.isOpen('caselaw') && !((marginBeside || isBeside) && panelClosed)}
-                                besideId={originTabId ?? tabId}
-                                backEntry={decisionBackEntry}
-                                onOpenAll={openCaseLaw}
-                                fallback={searchFirst}
-                            />
+                            <>
+                                <CaseLawPreview
+                                    norma={norma_data}
+                                    articleKey={norma_data.urn ?? itemKey}
+                                    active={active}
+                                    besideId={originTabId ?? tabId}
+                                    backEntry={decisionBackEntry}
+                                    onOpenAll={openCaseLaw}
+                                    fallback={searchFirst}
+                                />
+                                {norma_data.urn && (
+                                    <CorteCostMassimeVoice articleUrn={norma_data.urn} ruolo={massimeRole(norma_data.tipo_atto)} active={active} onOpen={openCaseLaw} />
+                                )}
+                            </>
                         );
                     })()}
                 </MarginVoice>

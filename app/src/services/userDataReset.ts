@@ -10,6 +10,7 @@ import { clearDecisionCache } from '../utils/decisionFetchCache';
 import { clearDecisionSearchCache } from '../utils/decisionSearchCache';
 import { forgetCaseLawPreviews } from '../components/features/search/caseLaw/caseLawPreviewMemory';
 import { clearEuCaseLawCache } from '../utils/euCaseLawCache';
+import { clearCorteCostMassimeCache } from '../utils/corteCostMassimeCache';
 import { clearArticleCardsCache } from '../utils/articleCardsCache';
 import { clearRassegneCache } from '../components/features/rassegne/useRassegne';
 import { clearConsentRead } from '../features/merlt/consent/consentRead';
@@ -25,6 +26,7 @@ export function resetUserState(): void {
   clearDecisionSearchCache();
   forgetCaseLawPreviews();
   clearEuCaseLawCache();
+  clearCorteCostMassimeCache();
   clearRassegneCache();
   clearArticleCardsCache();
   clearConsentRead();

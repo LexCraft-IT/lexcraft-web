@@ -380,8 +380,8 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   attribution by hand**: a new one reads its entry. Those that predate the file still do, until C2 and
   after move them to it: the Corte costituzionale's PDF (`decisionPdf.ts`: `LICENCE_URIS`, `licenceLine`,
   the footer's «Fonte: … · licenza …»), `DecisionView`'s footer, `EuCaseLawBlock`'s «Fonte: EUR-Lex / …»,
-  `CitationPreviewPopup`'s «Fonte: Normattiva», `RassegnaPassage`'s Massimario line; and, once the maxims are
-  shown, the line under them. The `attribution` lines are legal text the owners approved, copied verbatim
+  `CitationPreviewPopup`'s «Fonte: Normattiva», `RassegnaPassage`'s Massimario line. The first screen to read its
+  entry is the line under the Corte costituzionale's massime (`CorteCostMassimeBlock`). The `attribution` lines are legal text the owners approved, copied verbatim
   (`credits.test.ts` holds each; never restyle one, as for root rule 23); `uses` and `terms` come only
   from the conditions read on each source's page and the owners' table, and a source enters only once
   its conditions are clear (today group A: Normattiva, EUR-Lex, Corte costituzionale, Cassazione,
@@ -1803,6 +1803,22 @@ count, not for the next one if that fails; the range is clamped to 1900 – this
 that answers «none» without a request). On the Cassazione the reversed order applies once every
 decision is loaded; until then the archive's order (newest first) stands and a line says so. Filters reset
 with the article.
+**A State act's article has the Corte costituzionale's massime** (`CorteCostMassimeBlock`, the first list of the
+section, before the Cassazione's; G-281, G-847): the Court's open-data massime that name the article, asked of
+`/search_corte_cost_massime` (`services/corteCostMassimeService.ts`) with `norma_data.urn`, each a `CaseLawRow` as the
+other sources' (the decision as a `DecisionLink`, its kind and day, «Norma oggetto» or «Parametro», the massima's number,
+the heading chain, the text verbatim, the Court's page as the source's link, «Aggiungi al dossier»). Five are drawn, then
+«Mostra altre massime»: the page loaded, then 20 at a time. The first page is kept for the session by article and role
+(`utils/corteCostMassimeCache.ts`, cleared at logout), so «A margine» and the index share one request: the «Giurisprudenza»
+voice says «N massime della Corte costituzionale» after a second of reading (`caseLaw/CorteCostMassimeVoice.tsx`), and the
+count opens the index; none, or no answer, draws no line there. Credited with the `corte-costituzionale` entry of
+`data/credits.ts` linked to `/crediti#corte-costituzionale` in a new tab (G-287: not the route's `attribuzione`,
+which stays for other clients). On an article of the Costituzione (`massimeRole`, from `tipo_atto`) it shows the
+massime where the article is a parameter (`ruolo: 'parametro'`), and a checkbox «Solo come norma oggetto (N)» narrows
+to those where it is the provision at issue (G-376; per article, off again on the next one; not drawn when no massima has
+the article at issue). Any other article shows every massima. The section's years and word narrow the massime loaded, and
+the count says over how many («con i filtri, N di M caricate»); the reversed order holds once every massima is loaded.
+In the desktop app not signed in, the block says so in words: the panel that signs in is the Cassazione's list's.
 **The Massimario's panel** («Nelle rassegne della Cassazione») is a closed row with the article's own count and
 years (every volume in the store, G-399), there only when a passage cites the article: no store, or none citing it,
 draws nothing; a 404 (an API without the route) draws nothing; a 503 or no answer leaves the row alone with «Non

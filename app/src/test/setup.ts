@@ -36,6 +36,8 @@ afterEach(async () => {
   cache.clearDecisionSearchCache()
   const euCaseLaw = await import('../utils/euCaseLawCache')
   euCaseLaw.clearEuCaseLawCache()
+  const massime = await import('../utils/corteCostMassimeCache')
+  massime.clearCorteCostMassimeCache()
   const articleCards = await import('../utils/articleCardsCache')
   articleCards.clearArticleCardsCache()
   // No notification, and no countdown of one, outlives its test: a timer firing after jsdom is gone throws (LC136).
