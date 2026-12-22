@@ -6,10 +6,8 @@ import { searchDecisionsCached } from '../../../../utils/decisionSearchCache';
 import { searchNorma } from '../../../../utils/decisionSearchNorma';
 import type { ReadingBackEntry } from '../../../../utils/readingBackStack';
 import { DecisionHitRow } from '../../decisions/DecisionResultList';
-import { caseLawPreviews, type CaseLawPreviewState } from './caseLawPreviewMemory';
+import { caseLawPreviews, PREVIEW_DELAY_MS, type CaseLawPreviewState } from './caseLawPreviewMemory';
 
-/** How long the reader reads before the margin asks the court (R3, G-810): a page leafed through asks nothing. */
-export const PREVIEW_DELAY_MS = 1000;
 const SHOWN = 3;
 
 /**
