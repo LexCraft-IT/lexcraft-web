@@ -1,3 +1,4 @@
+import { CORE_SUBJECTS } from '../../../../constants/subjects';
 import type { ConteggiStati, Materia, Progressi, TappaIstituto } from '../../../../types/studia';
 import { MATERIA_LABEL } from '../studiaLabels';
 import { addDays, formatCount, formatDayLong } from './layout';
@@ -16,6 +17,14 @@ const count = (n: number, one: string, many: string) => `${formatCount(n)} ${n =
 export function orderStops(materie: readonly Stop[]): Stop[] {
   const open = (stop: Stop) => stop.nuove + stop.apprendimento;
   return [...materie].sort((a, b) => open(b) - open(a) || MATERIA_LABEL[a.materia].localeCompare(MATERIA_LABEL[b.materia], 'it'));
+}
+
+/**
+ * The subjects a progress list names: the bar exam's five always, any other once it has a card or a review, and the one
+ * chosen, so that a choice never leaves the screen.
+ */
+export function shownSubjects<T extends Stop>(materie: readonly T[], selected?: Materia): T[] {
+  return materie.filter((stop) => CORE_SUBJECTS.includes(stop.materia) || stop.materia === selected || stop.nuove + stop.apprendimento + stop.consolidate + stop.ripassi30 > 0);
 }
 
 /** «3 nuove · 5 in apprendimento · 2 consolidate»: the bar's three states in words, never by colour alone; «12.345» grouped. */

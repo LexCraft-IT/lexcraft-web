@@ -16,6 +16,7 @@ import { fetchArticleForNorma } from '../../../utils/articleFetchCache';
 import { fixtureText } from '../../../utils/__fixtures__/articleTexts';
 import type { Scheda } from '../../../types/studia';
 import { ValidationQueueView } from './ValidationQueueView';
+import { SUBJECTS, SUBJECTS_BY_AREA } from '../../../constants/subjects';
 
 const queue = vi.mocked(studiaService.queue);
 const vote = vi.mocked(studiaService.vote);
@@ -518,13 +519,12 @@ describe('«Da validare», a subject change while a vote is on its way', () => {
 });
 
 describe('«Da validare», the subject filter', () => {
-  it('offers all subjects and the five, and reads the queue of the one chosen', async () => {
+  it('offers all subjects or one, under their areas, and reads the queue of the one chosen', async () => {
     render(<ValidationQueueView />);
     await screen.findByText('Domanda c1?');
     const select = screen.getByRole('combobox', { name: 'Materia' });
-    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual([
-      'Tutte le materie', 'Diritto civile', 'Diritto penale', 'Diritto amministrativo', 'Diritto processuale civile', 'Diritto processuale penale',
-    ]);
+    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['Tutte le materie', ...SUBJECTS.map((s) => s.label)]);
+    expect(within(select).getAllByRole('group')).toHaveLength(SUBJECTS_BY_AREA.length);
 
     queue.mockResolvedValue({ cards: [card('p1', { materia: 'DIRITTO_PENALE' })] });
     await userEvent.selectOptions(select, 'Diritto penale');

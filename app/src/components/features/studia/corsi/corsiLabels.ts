@@ -3,6 +3,8 @@ import type { CompetenzaPagina, CorsoInLista, Mancanze, StatoCorso, StatoModulo,
 /** «Percorsi»'s words (spec 2026-10-23 §4, §6): states, numbers and the sentences to copy into the assistant. */
 
 export const COURSES_PATH = '/learn/percorsi';
+/** The guided request for a new course; no course's id is «nuovo» (they are UUIDs). */
+export const NEW_COURSE_PATH = `${COURSES_PATH}/nuovo`;
 export const coursePath = (id: string) => `${COURSES_PATH}/${encodeURIComponent(id)}`;
 /** A module's session (§6.5), by the module's id: a correction shares its order with the module it supersedes. */
 export const modulePath = (id: string, moduloId: string) => `${coursePath(id)}/moduli/${encodeURIComponent(moduloId)}`;
@@ -111,10 +113,6 @@ export function missingLines(m: Mancanze): string[] {
  * course lacks (an exam written, every competence served by a module and with its cards).
  */
 export const closingOpensExam = (missing: Mancanze) => !missing.manca.esame && missing.competenzeSenzaModulo.length === 0 && missing.schede.length === 0;
-
-/** The sentence to copy into the assistant to create a course (§6.3), with the goal left for the user to write. */
-export const CREATE_SENTENCE =
-  'Crea un percorso di studio in LexCraft da questi materiali. Il mio obiettivo: … Tempo a disposizione: … al giorno.';
 
 /** The sentence to copy into the assistant for a course «in preparazione» (§6.4). */
 export function completeSentence(titolo: string, m: Mancanze): string {

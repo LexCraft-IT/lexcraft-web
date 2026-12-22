@@ -20,7 +20,6 @@ import { loadAssistantFeatures } from '../../../../store/assistantProposals';
 import { connectionsService, type ConnectedApp } from '../../../../features/connections/connectionsService';
 import { coursesSwitchStore } from './coursesSwitch';
 import { CoursesView } from './CoursesView';
-import { CREATE_SENTENCE } from './corsiLabels';
 import { declaration, listed } from './__fixtures__/corsi';
 
 const list = vi.mocked(corsiService.list);
@@ -119,9 +118,8 @@ describe('«Percorsi», the list', () => {
     list.mockResolvedValue([]);
     renderView();
     const empty = await screen.findByRole('region', { name: 'Non hai ancora percorsi' });
-    expect(within(empty).getByText(CREATE_SENTENCE)).toBeInTheDocument();
     expect(within(empty).getByText(/non si carica nessun file/)).toBeInTheDocument();
-    expect(within(empty).getByRole('button', { name: 'Copia la frase per il tuo assistente' })).toBeInTheDocument();
+    expect(within(empty).getByRole('link', { name: 'Prepara la richiesta' })).toHaveAttribute('href', '/learn/percorsi/nuovo');
     expect(await within(empty).findByText(/La tua app collegata può creare percorsi/)).toBeInTheDocument();
   });
 

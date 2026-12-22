@@ -3,15 +3,13 @@ import type { NormaVisitata, SearchParams } from '../../../types';
 import type { AncoraScheda, FormatoScheda, Materia, Scheda, StatoScheda, TipoScheda } from '../../../types/studia';
 import { todayInRome } from '../../../utils/dateUtils';
 import { searchParamsFromNorma } from '../dossier/dossierUtils';
+import { SUBJECTS } from '../../../constants/subjects';
 import { clozePieces } from './cloze';
 
-export const MATERIA_LABEL: Record<Materia, string> = {
-  DIRITTO_CIVILE: 'Diritto civile',
-  DIRITTO_PENALE: 'Diritto penale',
-  DIRITTO_AMMINISTRATIVO: 'Diritto amministrativo',
-  DIRITTO_PROCESSUALE_CIVILE: 'Diritto processuale civile',
-  DIRITTO_PROCESSUALE_PENALE: 'Diritto processuale penale',
-};
+export const MATERIA_LABEL = Object.fromEntries(SUBJECTS.map((subject) => [subject.id, subject.label])) as Record<Materia, string>;
+
+/** The name inside a sentence: «diritto dell’Unione europea». */
+export const materiaWords = (materia: Materia) => MATERIA_LABEL[materia][0].toLowerCase() + MATERIA_LABEL[materia].slice(1);
 
 export const STATO_LABEL: Record<StatoScheda, string> = {
   BOZZA_PERSONALE: 'Bozza',

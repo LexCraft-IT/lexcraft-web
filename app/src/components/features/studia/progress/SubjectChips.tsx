@@ -6,6 +6,8 @@ import { MATERIA_LABEL } from '../studiaLabels';
 import { subjectHue } from './tokens';
 
 export interface SubjectChipsProps {
+  /** The subjects offered, in their order. */
+  subjects: readonly Materia[];
   selected: Materia | undefined;
   onSelect: (materia: Materia | undefined) => void;
 }
@@ -14,18 +16,18 @@ const ALL = 'tutte';
 
 /**
  * The subject filter of the dashboard and of the session it starts (Studia progress spec §6.2): «Tutte le materie» and
- * the five subjects, one chosen at a time — the common choice in a row (LC112, `SegmentedTabs size="sm"`, a radiogroup),
- * one scrolling row where the page is narrower than the six.
+ * the subjects the page lists (`shownSubjects`), one chosen at a time — the common choice in a row (LC112, `SegmentedTabs size="sm"`, a radiogroup),
+ * one scrolling row where the page is narrower than they are.
  */
-export function SubjectChips({ selected, onSelect }: SubjectChipsProps) {
+export function SubjectChips({ subjects, selected, onSelect }: SubjectChipsProps) {
   const tabs = [
     { id: ALL, label: 'Tutte le materie' },
-    ...(Object.entries(MATERIA_LABEL) as Array<[Materia, string]>).map(([materia, label]) => ({
+    ...subjects.map((materia) => ({
       id: materia,
       label: (
         <>
           <span aria-hidden className="inline-block h-2 w-2 rounded-full" style={{ backgroundColor: subjectHue(materia) }} />
-          {label}
+          {MATERIA_LABEL[materia]}
         </>
       ),
     })),

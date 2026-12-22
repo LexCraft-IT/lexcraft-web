@@ -1,15 +1,14 @@
 import type { Materia } from '../../../../types/studia';
-import { MATERIA_LABEL } from '../studiaLabels';
+import { SUBJECT_IDS } from '../../../../constants/subjects';
 
 /** The subject chosen last on this browser, shared by «Oggi» and «Progressi»: one choice for the area. */
 const STORAGE_KEY = 'visualex.studia.ripasso.materia';
-const MATERIE = Object.keys(MATERIA_LABEL) as Materia[];
 
 /** A missing, unreadable or unknown value is «all subjects». */
 export function rememberedMateria(): Materia | undefined {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
-    return MATERIE.find((materia) => materia === stored);
+    return SUBJECT_IDS.find((materia) => materia === stored);
   } catch {
     return undefined;
   }

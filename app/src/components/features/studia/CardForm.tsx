@@ -16,7 +16,8 @@ import type { EsitoAncoraRifiutata, FormatoScheda, Materia, Scheda, SchedaInput,
 import { inferMateria } from './inferMateria';
 import { clozePieces, fillCloze, parseCloze } from './cloze';
 import { FOCUS_RING, MUTED_TEXT } from './progress/tokens';
-import { FORMATO_LABEL, MATERIA_LABEL, TIPO_LABEL, formatOf } from './studiaLabels';
+import { FORMATO_LABEL, TIPO_LABEL, formatOf } from './studiaLabels';
+import { SubjectOptions } from './SubjectOptions';
 
 /**
  * What the form opens on: an article of the reader (with the words selected, the heading), no article at all
@@ -520,9 +521,7 @@ export function CardForm({ mode, onSaved, onCancel, initialFocusRef }: CardFormP
              
             >
               <option value="" disabled>Seleziona…</option>
-              {(Object.keys(MATERIA_LABEL) as Materia[]).map((value) => (
-                <option key={value} value={value}>{MATERIA_LABEL[value]}</option>
-              ))}
+              <SubjectOptions />
             </Select>
           </div>
           <Input
