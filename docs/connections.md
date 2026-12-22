@@ -13,3 +13,11 @@
   Claude Code, the clients that cannot run it, the rest left to the README. Its privacy sentence is the owner's,
   word for word; it writes no version number (`releases/latest`, `legal-it-….mcpb`), links only to the repository
   and its latest release, names neither the licence nor Brocardi — `legalItClients.test.ts` reads the file and checks all of it).
+
+## «Calcolatori per la tua IA»
+
+`features/calculators/`, in the desktop app only, and only when the app ships them (`useCalculatorsShipped`): an older app shows no
+entry and no section. Profiles add up, «Tutti» stands alone, and a switch moved by hand makes the choice «Scelta tua». Each change
+is kept at once, in the order made; one that fails brings the page back to the last choice kept, never to what it hoped. The line on
+top must keep saying that what is written to the AI reaches who provides it (lexcraft-core's spec
+`2026-12-21-app-calculators-design.md`).
