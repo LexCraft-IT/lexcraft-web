@@ -1,5 +1,8 @@
 import type { DecisionSearchHit } from '../../../../types/decisions';
 
+/** How long the reader reads before the margin asks the court (R3, G-810): a page leafed through asks nothing. */
+export const PREVIEW_DELAY_MS = 1000;
+
 /** What the margin knows of an article's first decisions (R3): asked (an answer pending or failed), or found. */
 export type CaseLawPreviewState = { state: 'asked' } | { state: 'found'; total: number; approximate: boolean; hits: DecisionSearchHit[] };
 

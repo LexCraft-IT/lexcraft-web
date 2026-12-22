@@ -20,7 +20,20 @@ export interface AuthorizationRequestView {
   scopes: { scope: string; label: string }[];
   /** The permission to delete, offered apart and unticked (MCP second round). */
   deletion?: { label: string; /** The connection already may delete: the box starts ticked, so a reconnect keeps it. */ granted?: boolean } | null;
+  /**
+   * Publishing in the community from the desktop app (G-851): offered apart, never ticked in advance, with the server's
+   * approved words and their version. Null when the app does not ask for it; absent from an older server.
+   */
+  community?: CommunityConsent | null;
   expiresAt: string;
+}
+
+export interface CommunityConsent {
+  version: number;
+  label: string;
+  intro: string;
+  points: { strong: string; text: string }[];
+  closing: string;
 }
 
 /** Which kind of client a connection is (G-659): LexCraft's desktop app on one computer, or an AI application (MCP). */
@@ -58,9 +71,12 @@ export const connectionsService = {
     const response = await apiClient.get(`/oauth/requests/${encodeURIComponent(requestId)}`);
     return response.data;
   },
-  /** `deviceName`: the name the lawyer gave the desktop app's computer (G-679, D5); sent only when there is one. */
-  async decide(requestId: string, approve: boolean, allowDelete = false, deviceName?: string): Promise<{ redirectTo: string }> {
-    const body = deviceName ? { approve, allowDelete, deviceName } : { approve, allowDelete };
+  /**
+   * `deviceName`: the name the lawyer gave the desktop app's computer (G-679, D5); sent only when there is one.
+   * `communityConsentVersion`: the box to publish in the community ticked, with the version of the words shown.
+   */
+  async decide(requestId: string, approve: boolean, allowDelete = false, deviceName?: string, communityConsentVersion?: number): Promise<{ redirectTo: string }> {
+    const body = { approve, allowDelete, ...(deviceName ? { deviceName } : {}), ...(communityConsentVersion !== undefined ? { communityConsentVersion } : {}) };
     const response = await apiClient.post(`/oauth/requests/${encodeURIComponent(requestId)}/decision`, body);
     return response.data;
   },

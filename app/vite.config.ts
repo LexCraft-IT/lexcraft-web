@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { defineConfig, type Plugin, type Rollup } from 'vite'
 import react from '@vitejs/plugin-react'
+import { chunkHolding } from './routePreloadMatch'
 
 /**
  * The pages loaded with their route (`src/pageCode.ts`, P1), by the address that opens them: the more specific first.
@@ -69,8 +69,7 @@ function routePreload(): Plugin {
         const map = ROUTE_PAGES.map(([prefix, modules]) => {
           const files = new Set<string>()
           for (const module of modules) {
-            const id = resolve(__dirname, module)
-            const chunk = chunks.find((candidate) => candidate.moduleIds.includes(id))
+            const chunk = chunkHolding(chunks, __dirname, module)
             if (!chunk) throw new Error(`route-preload: no chunk holds ${module}`)
             walk(chunk.fileName, files)
           }
@@ -143,6 +142,7 @@ export default defineConfig({
       '/fetch_decision_pdf': PYTHON_API,
       '/search_decisions': PYTHON_API,
       '/search_eu_case_law': PYTHON_API,
+      '/search_corte_cost_massime': PYTHON_API,
       // the Massimario's reviews, from the API's own store (POST for a keyword search)
       '/fetch_rassegne': PYTHON_API,
       // a word in every volume, for the page «Rassegne» (POST only)

@@ -65,6 +65,8 @@ import { HighlightsActionsPicker } from './HighlightsActionsPicker';
 import { ArticleBody } from './ArticleBody';
 import { TextSlot } from './TextSlot';
 import { CaseLawPreview } from './caseLaw/CaseLawPreview';
+import { CorteCostMassimeVoice } from './caseLaw/CorteCostMassimeVoice';
+import { massimeRole } from '../../../utils/corteCostMassimeCache';
 import { closeFindWindow, openFindWindow } from '../../../utils/findWindowControl';
 import { useFindWindowScopedTo } from '../../../hooks/useFindWindowScopedTo';
 import { quickNormParamsOf } from '../../../utils/quickNormParams';
@@ -91,6 +93,7 @@ import { downloadTxt, highlightsTxt, notesTxt, slugify } from '../../../utils/an
 import { addressAsksGlosses, articleGlossesPath, buildSearchDeepLink, searchParamsOfArticle, VOICE_PARAM } from '../../../utils/deepLinks';
 import { notificationService } from '../../../services/notificationService';
 import { isAuthenticated } from '../../../services/authService';
+import { useInDesktopApp } from '../../../hooks/useInDesktopApp';
 import { useDiscussionWiring } from '../../../hooks/useDiscussionWiring';
 import { useGlossMargin } from './useGlossMargin';
 import { useRegisterFindRoot } from '../../../hooks/useRegisterFindRoot';
@@ -332,6 +335,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         })
         : null);
 
+    const inApp = useInDesktopApp();
     const discussionAnchor = useMemo(() => ({
         normaKey: itemKey,
         articleId: uniqueArticleId,
@@ -1248,7 +1252,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                                 <p>
                                     {isEuropeanAct(norma_data.tipo_atto)
                                         ? 'Le decisioni della Corte di giustizia dell’Unione europea che citano l’articolo.'
-                                        : 'Le decisioni della Cassazione che citano l’articolo e le rassegne del Massimario.'}
+                                        : 'Le massime della Corte costituzionale, le decisioni della Cassazione che citano l’articolo e le rassegne del Massimario.'}
                                 </p>
                                 <Button type="button" variant="secondary" size="sm" data-voice-action="" onClick={openCaseLaw} icon={<Search size={14} aria-hidden />} className="mt-2.5">
                                     Cerca le decisioni
@@ -1258,17 +1262,23 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                         // R3 (G-810): the first three decisions of the Cassazione after a second of reading, beside
                         // the text and on a past text alike; an act of the Union keeps the command (its courts' list
                         // is another search).
+                        // the voice open and in sight: a closed column asks nothing
+                        const active = voices.isOpen('caselaw') && !((marginBeside || isBeside) && panelClosed);
                         return isEuropeanAct(norma_data.tipo_atto) ? searchFirst : (
-                            <CaseLawPreview
-                                norma={norma_data}
-                                articleKey={norma_data.urn ?? itemKey}
-                                // the voice open and in sight: a closed column asks nothing
-                                active={voices.isOpen('caselaw') && !((marginBeside || isBeside) && panelClosed)}
-                                besideId={originTabId ?? tabId}
-                                backEntry={decisionBackEntry}
-                                onOpenAll={openCaseLaw}
-                                fallback={searchFirst}
-                            />
+                            <>
+                                <CaseLawPreview
+                                    norma={norma_data}
+                                    articleKey={norma_data.urn ?? itemKey}
+                                    active={active}
+                                    besideId={originTabId ?? tabId}
+                                    backEntry={decisionBackEntry}
+                                    onOpenAll={openCaseLaw}
+                                    fallback={searchFirst}
+                                />
+                                {norma_data.urn && (
+                                    <CorteCostMassimeVoice articleUrn={norma_data.urn} ruolo={massimeRole(norma_data.tipo_atto)} active={active} onOpen={openCaseLaw} />
+                                )}
+                            </>
                         );
                     })()}
                 </MarginVoice>
@@ -1293,9 +1303,10 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                     </MarginVoice>
                 )}
                 {glossesEnabled ? (
-                    <MarginVoice {...voice('glosses')} title="Glosse" count={glossCount}>
+                    <MarginVoice {...voice('glosses')} title="Glosse" count={inApp && !glossCount ? undefined : glossCount}>
                         {/* Closed, the discussions say how they open; open, they are drawn here (`ArticleDiscussionPanel`). */}
-                        {!glossesOpen && (glossCount > 0
+                        {/* In the desktop app nobody has asked how many there are until the panel opens (G-679, D4): never «Nessuna». */}
+                        {!glossesOpen && (glossCount > 0 || inApp
                             ? <Button type="button" variant="link" onClick={discussion.toggle}>Leggi le glosse</Button>
                             : <p>Nessuna. Seleziona un passo e premi <strong className="font-semibold text-slate-900 dark:text-slate-50">Glossa</strong>: è pubblica, nel Forum.</p>)}
                         <div ref={glossMargin.setBelowSlot} data-spike-gloss-slot="" />
@@ -1469,6 +1480,9 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 // «A margine» open beside it: the text grows into the room up to the margin, to the wide measure (`index.css`, T213),
                 // and the margin stands next to it, 17rem at least: past the measure it takes the room left, to the page's edge (G-841).
                 data-margin-beside={marginBeside && !panelClosed ? '' : undefined}
+                // A window with the row's shared panel at its right: nothing stands beside its text in the window, so it has the
+                // wide measure (`index.css`; the panel takes the rest of the row, `bancoPanelWidth`).
+                data-margin-panel={panelHost !== null && !panelClosed ? '' : undefined}
                 className={cn(marginBeside && !panelClosed && 'grid grid-cols-[minmax(0,var(--container-reading-wide))_minmax(17rem,1fr)] items-start gap-x-11')}
             >
             <div data-reading-column="" hidden={indexInWindow} className="min-w-0">

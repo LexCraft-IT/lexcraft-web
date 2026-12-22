@@ -94,8 +94,10 @@ describe('ConnectPage', () => {
     getRequest.mockResolvedValue(REQUEST);
     renderAt('/connect?request=req-1');
     const notice = await screen.findByRole('note', { name: 'Dati personali' });
-    expect(notice).toHaveTextContent(/l’app leggerà i nomi delle tue pratiche, i titoli e i riferimenti delle voci, le tue note, il testo dei loro atti, le tue schede e i tuoi percorsi di studio/i);
-    expect(notice).toHaveTextContent(/non scrivere lì dati personali dei clienti, oppure autorizza solo app AI di cui ti fidi/i);
+    expect(notice).toHaveTextContent(/l’app leggerà i nomi dei tuoi dossier di studio, i titoli e i riferimenti delle voci, il testo delle norme e delle sentenze, le tue note, le tue schede e i tuoi percorsi di studio/i);
+    // The practices are the desktop app's alone: no connected application reads them on the web.
+    expect(notice).toHaveTextContent(/le pratiche restano fuori: stanno solo nell’app LexCraft sul computer/i);
+    expect(notice).toHaveTextContent(/nei testi che l’app legge non scrivere dati personali dei clienti, oppure autorizza solo app AI di cui ti fidi/i);
   });
 
   describe('the app on a computer (G-659): one screen of its own', () => {
@@ -121,6 +123,29 @@ describe('ConnectPage', () => {
       expect(screen.queryByRole('button', { name: /autorizza|rifiuta/i })).toBeNull();
       expect(screen.queryByText(/non verificata/i)).toBeNull();
       expect(screen.queryByText(/dati personali dei clienti/i)).toBeNull();
+    });
+
+    // The owner approved these words one by one (G-851); they come from the server, whole.
+    const COMMUNITY = { version: 1, label: 'Voglio pubblicare [PROVA]', intro: 'Mentre leggi…', points: [{ strong: 'Niente parte da solo.', text: ' Si pubblica solo quando premi tu il pulsante.' }], closing: 'Puoi togliere il permesso…' };
+
+    it('offers publishing in the community unticked, with every word in sight, and sends the version only when ticked', async () => {
+      getRequest.mockResolvedValue({ ...DESKTOP, community: COMMUNITY });
+      decide.mockResolvedValue({ redirectTo: 'http://127.0.0.1:5/callback' });
+      renderAt('/connect?request=req-1');
+      const box = await screen.findByRole('checkbox', { name: COMMUNITY.label });
+      expect(box).not.toBeChecked();
+      for (const words of [COMMUNITY.intro, COMMUNITY.points[0].strong, COMMUNITY.closing]) expect(screen.getByText(words)).toBeInTheDocument();
+      fireEvent.click(box);
+      fireEvent.click(screen.getByRole('button', { name: 'Collega' }));
+      await waitFor(() => expect(decide).toHaveBeenCalledWith('req-1', true, false, undefined, 1));
+    });
+
+    it('unticked, connects without it', async () => {
+      getRequest.mockResolvedValue({ ...DESKTOP, community: COMMUNITY });
+      decide.mockResolvedValue({ redirectTo: 'http://127.0.0.1:5/callback' });
+      renderAt('/connect?request=req-1');
+      fireEvent.click(await screen.findByRole('button', { name: 'Collega' }));
+      await waitFor(() => expect(decide).toHaveBeenCalledWith('req-1', true, false));
     });
 
     it('«Collega» approves, without the deletion, and sends the browser back to the app', async () => {

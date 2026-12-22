@@ -57,13 +57,20 @@ export function ReplyForm({ onSend, placeholder = 'Scrivi una risposta…', send
 }) {
   const [body, setBody] = useState('');
   const field = useRef<HTMLTextAreaElement>(null);
+  const sending = useRef(false);
   // Once, as it appears: `focusOnOpen` is read at the opening.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (focusOnOpen) field.current?.focus(); }, []);
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!body.trim()) return;
-    if (await onSend(body.trim())) setBody('');
+    // One at a time: a second press while the first is on its way would publish twice.
+    if (!body.trim() || sending.current) return;
+    sending.current = true;
+    try {
+      if (await onSend(body.trim())) setBody('');
+    } finally {
+      sending.current = false;
+    }
   };
   return (
     <form onSubmit={event => void submit(event)} className="mt-3 flex gap-2">

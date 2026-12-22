@@ -63,6 +63,7 @@ describe('ArticleDiscussionPanel: «Condividi il passaggio»', () => {
 
     expect(screen.getByText('Condividi il passaggio')).toBeInTheDocument();
     expect(screen.queryByPlaceholderText('Titolo (facoltativo)')).toBeNull();
+    expect(screen.queryByText(/riconoscere un cliente/)).toBeNull(); // the app's warning, not the web's
     expect(screen.queryByPlaceholderText(/condividi una domanda/i)).toBeNull();
     const group = screen.getByRole('group', { name: 'Che cos’è questo passaggio' });
     expect(screen.getByRole('button', { name: 'Passaggio utile' })).toHaveAttribute('aria-pressed', 'true');

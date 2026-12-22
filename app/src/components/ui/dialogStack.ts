@@ -19,3 +19,8 @@ export function openDialog(token: symbol): () => void {
 export function isTopmostDialog(token: symbol): boolean {
   return open[open.length - 1] === token;
 }
+
+/** Whether any dialog is open: a page's own Esc (a side view's) leaves it to the dialog. */
+export function isDialogOpen(): boolean {
+  return open.length > 0;
+}

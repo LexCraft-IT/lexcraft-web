@@ -10,6 +10,17 @@ commands is `lexcraft-web` (`SERVER_NAME`). Still «VisuaLex» on screen only wh
 says why (the dossier publication warning, to confirm; two admin pages of MERL-T's ingestion, naming `visualex_tree`),
 and in past release notes. `src/lexcraft.guard.test.ts` refuses «VisuaLex» on a line that is not a comment, outside its list.
 
+**Publishing in the community from the app** (G-850, G-851; core spec `2026-12-22-app-community-writes-design`): in the
+reader only, with an account connected and the permission given once on `/connect` (a box never ticked in advance, whose
+words are the server's, approved one by one). `useAppPublishing` says whether this app offers it (`publishOffered` in
+`/local/online`; an older app stays read-only); every write goes through `ensurePublishing` (`services/communityPublish.ts`),
+and `features/onlineAccess/CommunityPublishHost` says what is missing. «In the app» and «may write» are two questions:
+what depends on the surface (the three most voted, no quotation released by an administrator) asks `useInDesktopApp`.
+Three rules: «Discuti» asks for the permission **before** the panel opens, since opening it tells LexCraft which text is
+read (G-679, D4); the note tool's «Glossa» stays private in the app; the composer shows the passage whole and the
+account's name, and like a reply always says not to write what could identify a client (in the app only). A write with no clear answer (`outcome_unknown`) is looked for (a glossa in
+the list, a reply in its own discussion), and pressing again looks for it once more before sending.
+
 **Where each function lives** (G-775, «una funzione per ciascuno»): `src/config/surfaces.ts` says for every function
 whether it is on the web, in the desktop app or both (`full`, `read`, `note`, `absent`), and its addresses. **Every new
 function enters that table first.** The router (`layout/SurfaceGate`, around the layout's outlet), the sidebar's
@@ -369,8 +380,8 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   attribution by hand**: a new one reads its entry. Those that predate the file still do, until C2 and
   after move them to it: the Corte costituzionale's PDF (`decisionPdf.ts`: `LICENCE_URIS`, `licenceLine`,
   the footer's «Fonte: … · licenza …»), `DecisionView`'s footer, `EuCaseLawBlock`'s «Fonte: EUR-Lex / …»,
-  `CitationPreviewPopup`'s «Fonte: Normattiva», `RassegnaPassage`'s Massimario line; and, once the maxims are
-  shown, the line under them. The `attribution` lines are legal text the owners approved, copied verbatim
+  `CitationPreviewPopup`'s «Fonte: Normattiva», `RassegnaPassage`'s Massimario line. The first screen to read its
+  entry is the line under the Corte costituzionale's massime (`CorteCostMassimeBlock`). The `attribution` lines are legal text the owners approved, copied verbatim
   (`credits.test.ts` holds each; never restyle one, as for root rule 23); `uses` and `terms` come only
   from the conditions read on each source's page and the owners' table, and a source enters only once
   its conditions are clear (today group A: Normattiva, EUR-Lex, Corte costituzionale, Cassazione,
@@ -595,7 +606,8 @@ with nothing after it leads there (`ProtectedRoute`); the sign-in page links it.
   and the pages that say `width="source"` to `PageFrame` — a measure of an authority, the recitals —, whose commands,
   header and text share that one column. With «A margine» open beside it the text takes the room up to the margin,
   from 35rem to the wide measure (`[data-reading-page][data-margin-beside]`, the decision's `[data-spike-decreader]`),
-  and past it the margin takes the room left (G-841):
+  and past it the margin takes the room left (G-841); a window beside («Apri accanto») has the wide measure and the row's
+  shared panel the room the windows leave (`[data-margin-panel]`, `bancoPanelWidth`):
   `--container-reading` is registered as a `<length>` (`@property`, its initial value in px: a rem drops the rule), so
   a formula in `cqi` is resolved on the column and inherited as a number, not again inside `.vlx-frame`'s container.
   A phone sees no change. `max-w-prose` stays only on a short line
@@ -1791,6 +1803,22 @@ count, not for the next one if that fails; the range is clamped to 1900 – this
 that answers «none» without a request). On the Cassazione the reversed order applies once every
 decision is loaded; until then the archive's order (newest first) stands and a line says so. Filters reset
 with the article.
+**A State act's article has the Corte costituzionale's massime** (`CorteCostMassimeBlock`, the first list of the
+section, before the Cassazione's; G-281, G-847): the Court's open-data massime that name the article, asked of
+`/search_corte_cost_massime` (`services/corteCostMassimeService.ts`) with `norma_data.urn`, each a `CaseLawRow` as the
+other sources' (the decision as a `DecisionLink`, its kind and day, «Norma oggetto» or «Parametro», the massima's number,
+the heading chain, the text verbatim, the Court's page as the source's link, «Aggiungi al dossier»). Five are drawn, then
+«Mostra altre massime»: the page loaded, then 20 at a time. The first page is kept for the session by article and role
+(`utils/corteCostMassimeCache.ts`, cleared at logout), so «A margine» and the index share one request: the «Giurisprudenza»
+voice says «N massime della Corte costituzionale» after a second of reading (`caseLaw/CorteCostMassimeVoice.tsx`), and the
+count opens the index; none, or no answer, draws no line there. Credited with the `corte-costituzionale` entry of
+`data/credits.ts` linked to `/crediti#corte-costituzionale` in a new tab (G-287: not the route's `attribuzione`,
+which stays for other clients). On an article of the Costituzione (`massimeRole`, from `tipo_atto`) it shows the
+massime where the article is a parameter (`ruolo: 'parametro'`), and a checkbox «Solo come norma oggetto (N)» narrows
+to those where it is the provision at issue (G-376; per article, off again on the next one; not drawn when no massima has
+the article at issue). Any other article shows every massima. The section's years and word narrow the massime loaded, and
+the count says over how many («con i filtri, N di M caricate»); the reversed order holds once every massima is loaded.
+In the desktop app not signed in, the block says so in words: the panel that signs in is the Cassazione's list's.
 **The Massimario's panel** («Nelle rassegne della Cassazione») is a closed row with the article's own count and
 years (every volume in the store, G-399), there only when a passage cites the article: no store, or none citing it,
 draws nothing; a 404 (an API without the route) draws nothing; a 503 or no answer leaves the row alone with «Non
