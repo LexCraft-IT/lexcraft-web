@@ -119,8 +119,7 @@ a decision the text cites is sent there; a host with norms of its own (the dossi
   Chiudi la finestra», so one subject has one mounted reading surface, T5 — a guard the two views no longer reach,
   kept and tested in `PracticeRowShell.test.tsx`; on a phone it opens the
   full-screen reader, icon-only so the row's name keeps its width, and no row ever folds));
-  `PracticeBar` + `PracticeChip` (the bar of practices: since LC21 a still row of tabs over the reading columns, in the page's flow,
-  `#tour-practice-bar`, reporting a height of 0; it was a card `fixed bottom-6`; a «⋯» per chip);
+  
   `PracticePhoneView` (the phone's table: its head, `PhonePracticeHead`, one row, is the practice's name with «▾» — a
   tap lists the practices with «Nuova pratica»; R3 took the carousel's chevrons and dots away —, the count after it,
   which gives way first, «Salva come dossier» as a 44 px icon and its «⋯» (`usePracticeSaveActions`); with all of R3

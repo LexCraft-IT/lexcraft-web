@@ -34,7 +34,7 @@ address, waits with `LearnLoading`: nothing for 300 ms, then «Caricamento…» 
 header (the close button, «Interrompi», 44 px, and the progress bar, `role="progressbar"`, done of done and remaining,
 where done are the cards out of the queue — a «Di nuovo» holds it still —; at each grade that moves it the ink — the
 action's ink since LC16, 10:1 on its track (`vlx-lesson-ink`, `--vlx-gymnasium-bar`) — widens in one transition,
-`dur.pop`, `motion-safe:` only (LC129: the stone head, the spring that caught up with it and the tremble are gone); «Restano N»
+`dur.pop`, `motion-safe:` only (LC129); «Restano N»
 stays as screen-reader text), the card scrolling in the middle (beside it on desktop the article, `DossierItemReader`,
 in a column of its own that scrolls apart; on a phone `ui/Sheet`, marked `data-find-overlay`; the panel closes when the
 card changes; the scroll is keyed by step, so each card starts at its top), and `LessonBar` at the foot on every width (above the phone's safe edge, in the `pinnedBar` band inside
@@ -79,8 +79,7 @@ cards only. `useGradeNote` takes `answer` to leave no note for a grade the sessi
 `GET /lingo/srs/progressi` (the last answer of the same subject stays on screen while a new one travels — dimmed
 under the subjects only —, an answer is never shown for another subject, and an older one never overwrites a newer one) — once for the whole day, which draws the missions, the statistics and the subjects, and once more
 for the subject chosen, made only while one is (`useProgress(materia, enabled)`), which draws the day block. The page is in
-the sections' frame (`layout/PageFrame`, G6: the layout's full width, the heading at its left edge; the 768 px column
-of G1 is gone). One column up to `xl`; from `xl` (1280 px) two, in full screen too (U1: the frame widens there, it no longer narrows to 896 px), a grid of `7fr` and `5fr`: on the left the day block, today's missions
+the sections' frame (`layout/PageFrame`: the layout's full width, the heading at its left edge). One column up to `xl`; from `xl` (1280 px) two, in full screen too (U1: the frame widens there, it no longer narrows to 896 px), a grid of `7fr` and `5fr`: on the left the day block, today's missions
 and the full list, on the right the statistics and «Le tue materie» in one box over all the rows (`row-span-full`,
 `self-start`; a fourth row of `1fr` takes what the right column has beyond the left, so it never stretches the left's
 rows), `sticky` at `top-8` while it fits in the content scroller with 32 px above and below (`useFitsInScroller`, a
@@ -141,8 +140,7 @@ from 0.48–0.57 before). In that order:
    list's `-mb-3` takes the last one's back). «Tutte le missioni» keeps to the words. The targets are settings, not
    missions (G8): no «Cambia…» under the bars; one line under the rows, «Obiettivo e nuove al giorno: nelle impostazioni»
    with the gear's icon, opens the study settings in the band and focuses them (at the community's subjects when the
-   new cards' mission has none to give). The goal's row keeps its line in sight (the red stamp that covered it is gone,
-   G9); the summary counts the missions done and open, and with none to count (every mission empty: nothing due,
+   new cards' mission has none to give). The goal's row keeps its line in sight ; the summary counts the missions done and open, and with none to count (every mission empty: nothing due,
    nothing new) says «Oggi non c'è nulla da ripassare», never «0 di 0». While the first read travels the rows hold their places; a failed read, or no card at all, is the day
    block's to say.
 3. **«I tuoi progressi»** (`progress/StatsBand`), one band: `StreakBadge compact` (the «§», the count with the bundle

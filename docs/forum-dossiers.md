@@ -54,8 +54,7 @@
   server works; the Forum never publishes a workspace); «Modifica» on a published dossier
   (`EditSharedEnvironmentPanel`, in the page since LC114, L-73: an `Expand` at the top of «I miei pubblicati», the
   common fields, not closed while the save travels) edits its name, description, category and tags only — what it
-  holds changes from the dossier. «Suggerisci contenuto» on another's card (`SuggestContentPanel`, LC114, L-73: it
-  was a window with a veil) opens in the page too, an `Expand` at the top of Explore: the focus on the space, Esc,
+  holds changes from the dossier. «Suggerisci contenuto» on another's card (`SuggestContentPanel`) opens in the page too, an `Expand` at the top of Explore: the focus on the space, Esc,
   «Chiudi» or «Annulla» close it and the focus goes back to the card's menu; a space left open closes with its tab.
   Its rows' checkboxes (`EnvironmentContentViewer`) are `role="checkbox"` named «Seleziona «…»», a dossier's chevron
   «Apri/Chiudi «…»» with `aria-expanded`. After «Elimina» in a discussion that stays (emptied, or a reply or comment
@@ -84,7 +83,7 @@
   `article` with its title in EB Garamond 18 px, a plain line «● Civile · v1 · autore · 2 giorni fa» (the category's hue
   from its token `--category-*`, never a hand-written colour; one line where the card has room, wrapped between its parts
   on a narrow one, a long username cut, whole on hover), two tags then «+N», «Mi piace» a heart with its number
-  (`aria-pressed`, named «Mi piace: N»; on a computer 36 px tall) and one action, «Aggiungi ai miei dossier», quiet (LC114: it was outlined)
+  (`aria-pressed`, named «Mi piace: N»; on a computer 36 px tall) and one action, «Aggiungi ai miei dossier», quiet (LC114)
   («Aggiungi» below `sm`, its name whole); a withdrawn card is a dashed edge on a quieter paper and
   the badge, never an opacity (it would trap the «⋯» menu in a stacking context, gotcha 22, and fade the text under AA).
   Beside the like, small, «aggiunto da 12» (nothing at 0); the views are the author's alone, beside it in «I miei

@@ -2,8 +2,7 @@
 
 ## The folder `features/decisions`
 
-and `decisions`
-(`DecisionView`, the body of a decision wherever it is drawn; `DecisionEntryView`, a practice's
+`components/features/decisions/` (`DecisionView`, the body of a decision wherever it is drawn; `DecisionEntryView`, a practice's
 decision read in its row, its window or the phone's reader, over `useDecisionAnswer` (the fetch, the
 candidates, the notices) and `DecisionAnswerBody`; `DecisionAddress`, the `/sentenze/…` route element;
 `DecisionLink`, a decision named by other data (the Massimario's chips);

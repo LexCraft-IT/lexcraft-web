@@ -5,7 +5,7 @@
 `components/layout/` — `Layout`, `Sidebar`, `PageFrame`, `frame.ts`. **The frame** (U1, L-46 and L-47, 5 Nov 2026:
 one frame, one reading measure, the room left over to columns): `Layout`'s content area is the window less its
 margins (`PAGE_FRAME`: 16 px, 32 from `md`, 48 from 1536 px, padding outside the frame, `box-content`), at most
-1056 px since LC21 (`max-w-frame`, the prototype's sheet; it was 1600) and 2400 px in full screen (`max-w-frame-full`), the theme's `--container-frame*` tokens; the
+1056 px since LC21 (`max-w-frame`) and 2400 px in full screen (`max-w-frame-full`), the theme's `--container-frame*` tokens; the
 padding above and below stays 16/32 px on the search page (`h-app-row` is measured against it), 40 over and 96 under from `lg` elsewhere (LC21).
 
 ## The full screen
@@ -86,13 +86,10 @@ since D-253.
 
 **From `lg` (LC21) nothing floats**: `TopBar` (`components/layout/TopBar.tsx`, 52 px, every page but the search page,
 the lesson and the full screen) draws the path («Work › Dossier › Pratica …», the page's `h1` as its last step on a page deeper
-than its list), the compact search (it opens the palette), «Novità in vX» (`ChangelogNotification inBar`), «Commenti» and
+than its list), the compact search (it opens the palette), «Novità in vX» (`ChangelogNotification inBar`) and
 «Tutto schermo», in line; on the search page too, with «Work › Ricerca» in the app (LC48) and «Ricerca» alone on the web (T200), and the
 search field itself, compact (`SearchField compact`), in the search button's place; the practice's columns then take
-the 52 px bar off their height (`--search-bar-height: 3.25rem`). Below `lg` the search page keeps its own bar, the field. What follows holds below
-`lg` and in full screen: the feedback button is «Commenti» at the top right (`FeedbackButton`, the house `Button`, 44 px, from `md`
-for someone signed in, left of «Tutto schermo» with 8 px between: `right-[4.25rem]` at `top-4` from `lg` and in full
+the 52 px bar off their height (`--search-bar-height: 3.25rem`). Below `lg` the search page keeps its own bar, the field. What follows holds below `lg` and in full screen. «Commenti» no longer floats there (LC92: the feedback form is «Dicci cosa ti serve», `ReportProblemSection`, `/impostazioni#segnala`, reached from the bug beside «Impostazioni» and the user menu), but the room it had is still kept, until it is measured again in a browser (`Layout.tsx`): left of «Tutto schermo», 8 px between, `right-[4.25rem]` at `top-4` from `lg` and in full
 screen, `right-14` in the bar's right end between `md` and `lg`, whose `PhoneTopBar` and search field keep
-`md:pr-[10.5rem]`, 8 px of air at 768 (LC4: it was 9.75, the field and the lens 3 px under «Commenti»), the search
-field's own bar); the `--page-foot` room it kept is gone, and a page sized to
+`md:pr-[10.5rem]`, 8 px of air at 768 (LC4), the search field's own bar. A page sized to
 the window takes the plain 2 rem foot off its height (`GraphExplorerPage`, `DocumentReviewPage`'s columns).

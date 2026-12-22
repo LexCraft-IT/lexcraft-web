@@ -6,7 +6,7 @@ The notifications (K1a,
   the bottom (at the top for `position="top"`; from `md` at the right, 32 px from the bottom; over a bar held at the foot,
   `footBarStore`: «Sposta l'evidenziazione», Opus's views on a phone, its height with the safe area), three at most per edge — the newest first, a fourth closes the oldest
   plain one first (an «Annulla» or a notification that stays until closed goes only when nothing else can; one pushed
-  out stands), the others move in 200 ms with no bounce (`REPEAT_MOVE`, LC132; it was `spring.gentle`); a list named «Notifiche», read from a
+  out stands), the others move in 200 ms with no bounce (`REPEAT_MOVE`, LC132); a list named «Notifiche», read from a
   polite and an assertive live region that `notify` sets when one arrives (a closing one never makes an older one read
   again). Where no host is mounted (a component's test) a `Toast` draws itself alone at
   its edge (`role="alert"` on its fixed box, as before). The card (`NotificationCard`)

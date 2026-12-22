@@ -25,8 +25,7 @@ section's home («Vai a Learn: Oggi», «Vai a Labs: Assistente», `goToLabel`, 
 the rail one button, the mark, opens it. Its motions are `sectionMenuMotion.ts`, Web Animations: the menu unrolls
 from the top in 260 ms (an `inset` clip with the same four lengths at both ends, a scale from 0.97), the arrow
 turns, the entries come with it (LC129: no cascade); the page changes on the click and the menu rolls up at once, in
-180 ms, with no wait (LC129: it waited 200 ms); the name on the button is the new one at once (LC129: `rollName` is
-gone); one check slides to the entry chosen (180 ms) from the first frame drawn after the choice, since T1's hold
+180 ms, with no wait; the name on the button is the new one at once ; one check slides to the entry chosen (180 ms) from the first frame drawn after the choice, since T1's hold
 draws nothing until the new page is there, and measured there, never in the commit (a forced layout, or a change of weight or attribute on the menu
 at the click, cost the change 20–35 ms on the slow machine); under reduced motion nothing moves and the menu goes at
 once; in the drawer it is the drawer's width less 32 px, with entries of 56 px, and goes at once with the choice,
@@ -40,7 +39,7 @@ the layout's content area, not `<main>`, so the bars at the top and the floating
 while a transition runs (`lib/pageTransition.ts`, the class `vlx-page-changing` on the root; the sign-in page's
 entrance goes through it too): a `view-transition-name` makes a stacking context (gotcha 22), and `<main>` keeps
 its own with `isolate`. The old content goes at once and the new one fades in rising by 5 px in `--dur-pop`,
-`--ease-out`: 180 ms, `PageFade`'s time (LC132; it was 120 ms out, then 120 in; LC98: the `--dur-*` of `:root` mirror `lib/motion.ts`), no overlap, nothing drawn over the screen; the root and the groups do not animate (a group's
+`--ease-out`: 180 ms, `PageFade`'s time (LC132; the `--dur-*` of `:root` mirror `lib/motion.ts`), no overlap, nothing drawn over the screen; the root and the groups do not animate (a group's
 default 250 ms would outlast the change, `theme.test.ts` checks the budget), the root's pictures do not blend
 (`mix-blend-mode: normal`: the default `plus-lighter` adds old and new, the old sidebar's entries showing through
 the new, a light page washed out), and `::view-transition` takes no pointer, so a tap reaches the page. The
@@ -52,7 +51,7 @@ that hold is over. The pages loaded on demand (Opus's, Gymnasium's, Academia's, 
 switcher opens (`SECTION_HOME_CODE`), or the first change would play over the page it leaves (Opus, the Forum) or
 fade into «Caricamento…» (Gymnasium, Academia), the new page coming after the hold. The
 switcher's mark passes to the new hue in 200 ms (`transition-colors duration-200`), the change's one touch of colour;
-the sidebar's new entries are there at once (LC129: their cascade, `useEntriesEntrance`, is gone). The section's entries are a `LayoutGroup` of their
+the sidebar's new entries are there at once (LC129: no cascade). The section's entries are a `LayoutGroup` of their
 own, so the active dot does not slide from the old section's entries — nor, since, between «Ricerca» or «Analizza
 documento» and a section's entry: it appears there. A tap or a key during it brings it to its end (`skipTransition`;
 Enter, Space and Esc are taken, so they do not press the switcher again, and let go as soon as it is skipped); a
@@ -83,7 +82,7 @@ tables open in this browser, a press opens one again on the search page, its × 
   window over it — the owner, 13 Oct 2026; the first key typed opens the search menu with it; its hover label
   carries ⌘K, the palette; the quick norms' dot sits under it;
   `#tour-nav-search` is what the welcome and search tours point at), «Analizza documento» and «Rassegne» —, then the active
-  section's, in a group named after it: Work's entries (D-315, LC8, LC48), exactly, in this order, «Agenda» (4 Dec 2026, it was «Attività»; the home, `/work/scadenziario`,
+  section's, in a group named after it: Work's entries (D-315, LC8, LC48), exactly, in this order, «Agenda» (the home, `/work/scadenziario`,
   with the count of overdue and today's tasks, named in words: «Agenda, 3 compiti per oggi o scaduti»), «Ricerca» (the
   search, named «Ricerca» as in the other sections, with its id `#tour-nav-search` and its ⌘K), Dossier (no «Atti» since LC53: the acts are the dossier's «Atti» tab; `/work/atti` leads to `/dossier`, `/work/atti/:id` to the act's dossier with `?vista=atti`, `OldAttoRedirect`), then, after a hairline, in a group named «Strumenti sul documento» for a screen reader (LC47), «Analizza
   documento» (`/documents`, `soon="dev"`: «in sviluppo», still a working link; «Ricerca» is no longer lit there),
@@ -138,7 +137,7 @@ motion) and the words are clipped as it moves. With words the user menu opens ov
 and the button's name carries the username it shows («Menu utente di …», label in name).
 `Layout` sets the column's drawn width on its root as `--sidebar-width` (the drawn width, 200 to 360, 64, or 0 hidden or in full
 screen), for what is placed against the window from `lg`: the room a top row keeps for the full-screen button
-(`FOCUS_BUTTON_CLEARANCE`) and the practices' bar (`PracticeBar`).
+(`FOCUS_BUTTON_CLEARANCE`).
 The bar's 11 px texts (headings, shortcut) are `SIDEBAR_SMALL_TEXT`, slate 600 / dark slate 400: AA for small
 text on the glass over the page and over the phone's backdrop; `theme.test.ts` composites and checks it.
 The narrow/widen control is `SIDEBAR_TOGGLE_TEXT`, the entries' words' colour (slate 700 / dark slate 300).
@@ -149,10 +148,8 @@ At the bottom only the user menu, whose dropdown holds Impostazioni,
 «Norme salvate aggiornate» while some changed (counted on the avatar and on the entry, which leads to the Scrivania
 where they are listed, L-88; both names say it in words: «Menu utente, 2 norme salvate cambiate»), Cronologia
 (moved there by the owner, 13 Oct 2026),
-«Collega la tua IA», «Crediti» (`/crediti`), on a phone «Commenti» (the feedback form, which `Layout` holds and
-the button at the top right opens from `md`, M1, D-253), the services' status, the theme, «Scorciatoie» (no «(?)» since S1: the `?` key still opens it),
-«Pannello Admin» (admins) and «Esci». **The services' status** (S1, 19 Oct 2026; it was a pill fixed at the bottom left,
-over the foot of the page on a phone) is `ui/ServiceHealthMenuEntry`: the status icon and phrase («Servizi operativi»,
+«Collega la tua IA», «Crediti» (`/crediti`), «Dicci cosa ti serve» (the feedback form, `/impostazioni#segnala`, LC92), the services' status, the theme, «Scorciatoie» (no «(?)» since S1: the `?` key still opens it),
+«Pannello Admin» (admins) and «Esci». **The services' status** is `ui/ServiceHealthMenuEntry`: the status icon and phrase («Servizi operativi»,
 «Alcune fonti non disponibili», «Servizio non raggiungibile», «Controllo servizi…», `utils/serviceHealth`; a screen
 reader hears «Stato dei servizi:» first); a tap opens, inside the menu, each service with its state and latency
 (`menuitem`s that do nothing, so the arrows read them, named «Backend dati utente: OK, 12 ms»; not `aria-disabled`,

@@ -153,8 +153,7 @@ block's sign. A card hovered or focused shows its words in the text (the
 CSS Custom Highlight API, `utils/glossPassage.ts`; a gloss's card through `useGlossPassage`). «Rimuovi» hands the focus
 to the next card, else the one before, else the block's sign found again after the text redrew (`signAt`), else the
 nearest sign; Esc on a card (not a field's own) goes back to its block's sign. A note's wavy words clicked go to its card,
-else its block's sheet (`useInlineNoteAnchors`, `useNoteOpener`; no popover). `InlineNoteComposer` and
-`InlineNotePopover` are gone.
+else its block's sheet (`useInlineNoteAnchors`, `useNoteOpener`; no popover). 
 
 **The note tool** (A4 §6): `NoteToolButton`, a word processor's split button beside the highlighter in the four reading
 bars (the article's computer row and its compact form; the phone's row only while the tool is on, so it can be turned off

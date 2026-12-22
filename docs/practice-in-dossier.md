@@ -4,7 +4,7 @@
 
 **LC60, «Pratiche».** What a user reads says «pratica» / «Pratiche» for a dossier (the code keeps `dossier`;
 `pratiche.guard.test.ts` refuses the word in literals and JSX text outside the Forum, which keeps «Dossier pubblici»). The
-Ricerca is one reading bench of the session: no bar of practices (`PracticeBar` and `PracticeChip` are gone), no «Salva
+Ricerca is one reading bench of the session: no bar of practices, no «Salva
 come dossier», «Nuova pratica», «Sposta in un'altra pratica», list of practices on the phone, «Apri tutto in Ricerca» or
 «Apri anche in Ricerca»; its table is closed with «Chiudi il tavolo» and added to a pratica with «Aggiungi a una pratica…».
 `partialize` saves no practice, except the Corpus practices a browser kept from before, while they wait for the riquadro

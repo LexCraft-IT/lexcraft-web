@@ -8,7 +8,7 @@ as Gymnasium's, Academia's and the admin's were. Their modules are listed once i
 the sidebar's entries (`preparePage`, as an entry is pointed at, touched or focused), the section switcher
 (`SECTION_HOME_CODE`) and `main.tsx` (the address opened, fetched beside the sign-in check) share;
 `pageCode.test.ts` refuses a static import of any of these pages by any path, and of a folder index that would
-re-export one (the connections' was removed: «Collega la tua IA» was in it). Ricerca, the sign-in page, a
+re-export one. Ricerca, the sign-in page, a
 decision's address (`DecisionAddress`), `/connect` and «Pagina non trovata» stay in the first chunk. An address
 opened directly fetches its lazy
 page's code beside the first chunk, not after it: the build (`routePreload` in `vite.config.ts`, over
@@ -25,8 +25,7 @@ has no `Suspense` above it: it suspends the root, so opened by its address the s
 is there, and moved to from the app the router's transition keeps the screen it leaves. The phone's bar names
 nothing while nothing is drawn (`usePageTitleInView`), and names the page if it then draws no `h1` (the error). A
 page whose code cannot be fetched, or that fails in use, keeps the layout and says «Si è verificato un errore.» with
-«Riprova», which reloads (the one mend for a file a deploy removed; before P1 no boundary held it and the app went
-blank); any new navigation draws the page again (`useLocation().key`: the same address with another query, or its
+«Riprova», which reloads (the one mend for a file a deploy removed); any new navigation draws the page again (`useLocation().key`: the same address with another query, or its
 entry chosen again, included).
 
 ## Addresses in the signed-in layout
@@ -34,17 +33,17 @@ entry chosen again, included).
 In the signed-in layout: `/` (search), `/pratiche` (the dossiers, «Pratiche» on screen since LC60; `/dossier` and
 everything under it is an old address, `MovedTo` keeps its query and anchor), `/work` (the planner, below: `OpusPage`
 over `scadenziario`, `prossimi`, `ingresso` and `cestino`; `/work` redirects to `scadenziario`; LC48: `/work/oggi` and
-`/work/anonimizzatore` are old addresses, `MovedTo` sends them to `/work/scadenziario` and `/work/pseudonimizzatore`),
+`/work/anonimizzatore` are old addresses, `MovedTo` sends them to `/work/scadenziario` and `/work/pseudonimizzatore`), `/learn` (Learn: learn-cards.md, learn-courses.md, learn-review.md, learn-progress.md).
 
 ## The other addresses
 
-`/history`, `/forum` («Dossier pubblici»; `/environments`, the page «Ambienti» was, redirects there keeping an old
+Then `/history`, `/forum` («Dossier pubblici»; `/environments`, the page «Ambienti» was, redirects there keeping an old
 share link's `?import=`), `/forum/community`, `/forum/community/passaggi` (T212) and `/forum/community/:threadId` («Community», `ForumCommunityPage`: the
-discussions of the community and one of them open, see `features/bulletin/` below), `/documents`,
+discussions of the community and one of them open, see forum.md), `/documents` (documents.md), `/collega-app` (connections.md).
 
 ## Decisions, MERL-T and the old addresses
 
-then `/sentenze` and
+`/sentenze` and
 `/sentenze/:corte/:numero/:anno` (both `DecisionAddress`: they redirect to `/`, a decision
 address queues the decision for the search space to open in a practice; `/sentenze` alone and an
 address that does not parse both open the palette, and only the address that does not parse

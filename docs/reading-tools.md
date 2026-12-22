@@ -77,7 +77,7 @@ alignment).
 
 ## Notes, highlights, discussions, saved-norm check, index, going back
 
-**Notes**: a space under the toolbar (`NotesPeekPanel`; LC139, L-73: it was a popover, a sheet on a phone; with «A
+**Notes**: a space under the toolbar (`NotesPeekPanel`; with «A
 margine» the same panel is its voice «Le tue note») for
 browsing and free notes; the notes beside the text (`AnnotationMargin`: a card per anchored note, read, edited and removed there,
 and the editor of a new one — the selection bar's «Nota», the note tool —, a sheet from the bottom with no room); a

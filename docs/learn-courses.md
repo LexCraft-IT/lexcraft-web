@@ -119,4 +119,4 @@ competences carry `sessioni: { contate, servono }` and `ultima: { giorno, percen
 the exam a state always there (`assente`, `bloccato`, `aperto`, `in-corso`, `non-superato`, `superato`) with its
 attempt, `nuovoEsameDal` and `chiediNuovoEsame`; «Oggi»'s row is `{ corso, modulo, schede: { dovute, verifica } }`, the
 due and check cards offered as one count. `corsi.guard.test.ts` keeps the folder's
-targets at 44 px and its text at 11 px or more,
+targets at 44 px and its text at 11 px or more.

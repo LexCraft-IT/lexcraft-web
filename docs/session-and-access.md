@@ -31,8 +31,7 @@ form, the arrows keep the focus on the tabs; `auth/auth.guard.test.ts` keeps the
 router state that carries the return after the login travels with it — and keeps the page mounted. The tab
 is the page's own state, read from the address when it opens: React Router 7 applies a navigation in a
 transition, so a tab read from the address would lag one render behind the click. `useAuth` runs
-once, in the page, and `LoginForm` takes it as a prop. The card takes the height of the form shown (A1c,
-Luca, 22 Oct 2026; it replaced A1b's card as tall as the taller form, which left «Accedi» a box of empty space):
+once, in the page, and `LoginForm` takes it as a prop. The card takes the height of the form shown :
 both forms stay mounted, the one not shown out of the flow (`absolute` from the box's top), `invisible` and
 `inert`, and the box that holds them is as tall as the shown one (`height: auto`, always clipped by `overflow: clip`,
 which makes no scroller); only across a change of tab is its height written, from where the box is to the new

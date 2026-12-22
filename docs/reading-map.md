@@ -34,7 +34,7 @@ over `dossierKindShownOn`), the others stay on the server untouched, and the kin
 - `types/index.ts` — shared types. `services/` — one file per backend entity.
 - `components/features/` — `search`, `workspace`, `dossier`,
   `bulletin` (the Forum, which absorbed «Ambienti»), `history`, `compare`, `settings`, `studia` (Learn,
-  once VisuaLex Gymnasium: the study cards, see `/learn` above and «Study cards under the article»),
+  once VisuaLex Gymnasium: the study cards, see learn-cards.md), `documents` (documents.md) and `decisions` (decisions.md).
 
 ## A new component, and the files that matter
 

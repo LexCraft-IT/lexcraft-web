@@ -120,8 +120,7 @@ It is **grouped by act** (spec `docs/superpowers/specs/2026-10-04-dossier-per-at
   A multiple selection is removed with no confirmation, like the rest: «Annulla» is the way back (K1a). Nothing the web
   reaches deletes an entry for good any more (`removeFromDossier` and `restoreDossierItem`, which
   re-created entries under new ids, are gone). Study cards go through it too: «Elimina» on a draft or an archived card in
-  «Le mie schede» (`studiaService.trash`) moves it at once, with no confirmation (LC89, L-80; the one #457 added is
-  gone); the notification's «Annulla» restores the trash entry (`trashService.restore`) and lists it again (K1a), its
+  «Le mie schede» (`studiaService.trash`) moves it at once, with no confirmation (LC89, L-80); the notification's «Annulla» restores the trash entry (`trashService.restore`) and lists it again (K1a), its
   «Apri il cestino» opens the shared trash (`/pratiche?trash=1`), and the focus goes to the next card or the title.
   A decision in the trash is named by the server's citation.
 - **What another application changes shows without a reload** (`useDossierRefresh`, mounted by

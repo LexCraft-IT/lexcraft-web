@@ -1,7 +1,6 @@
 # «Collega la tua IA»
 
-`/collega-app` («Collega la tua IA»,
-  `features/connections/ConnectAiAppPage`: the MCP address from `GET /api/oauth/connection` with
+`/collega-app` is «Collega la tua IA» (`features/connections/ConnectAiAppPage`: the MCP address from `GET /api/oauth/connection` with
   «Copia», one card per client that connects today — `aiClients.ts`, the survey of 13 Oct 2026, with
   the clients our server refuses listed apart and why —, the personal-data notice (what a connected app reads: dossier
   names, entry titles and citations, notes, study cards and courses; no clients' personal data there, or only trusted AI apps — the owner,
@@ -13,5 +12,4 @@
   `legalItClients.ts`, the same card shape (`ClientCard`, without the deletion line), uv first, Claude Desktop and
   Claude Code, the clients that cannot run it, the rest left to the README. Its privacy sentence is the owner's,
   word for word; it writes no version number (`releases/latest`, `legal-it-….mcpb`), links only to the repository
-  and its latest release, names neither the licence nor Brocardi — `legalItClients.test.ts` reads the file and
-  checks all of it),
+  and its latest release, names neither the licence nor Brocardi — `legalItClients.test.ts` reads the file and checks all of it).

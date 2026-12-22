@@ -13,7 +13,7 @@ cards of at least 20rem (`CARD_GRID_COLUMNS`, U1: one column on a phone, two at 
 sidebar, four at 1920; `CardGroups`' `grid`), each with its front in EB Garamond, its subject's dot,
 its state and its next review, and with one open the list is a column beside it; the filters (`CardFilters`) are one
 row from `lg` (the search a third, the selects, «Scritte da Claude» and «Da ripassare oggi»), behind «Filtri» under
-1024 px; the search box's hint is «Cerca per istituto o domanda» from `sm`, «Cerca nelle schede» below, «Cerca» under 360 px (it was cut, Q1),
+1024 px; the search box's hint is «Cerca per istituto o domanda» from `sm`, «Cerca nelle schede» below, «Cerca» under 360 px ,
 its name «Cerca nelle schede» at every width, and below `sm` «Per istituto o domanda» its description; the act filter offers the acts of the cards listed,
 keeping what a narrowed list hid until a deletion starts it over; each card shows the next review,
 `nextReviewLabel`, and «Da ripassare oggi» filters with `dovuteOggi`; «+ Nuova scheda», beside the page's
@@ -60,12 +60,11 @@ one at a time, in the server's order (score, then age), refilling when two are l
 card read-only (`ArticleReadOnly`: the reader's text, copy only, no marks; on a phone a collapsed «Testo
 dell'articolo»); `VoteBar` sends Approvata at once and asks a reason for Migliorabile and Errata, and sits
 `sticky bottom-0` at every width (the keyboard moves to the next card's heading after a vote, back to the
-verdict after «Annulla»; nothing floats over it since D-253, «Commenti» being at the top right from `md` and in the
-user menu below it, M1); the subject is remembered in `localStorage`; a vote that outlives a subject
+verdict after «Annulla»; nothing floats over it); the subject is remembered in `localStorage`; a vote that outlives a subject
 change only marks its card handled, and a 403 stops the queue with «Non sei più tra i validatori»; the queue is
 read only once the outlet's `validator` is `true` — while the account loads it waits, for someone the account
 says is not a validator it shows «Questa sezione è riservata…» with no request, which the server would refuse with
-403, and when `/auth/me` failed (`validator` null, never taken for «not a validator») it reads and the server decides);
+403, and when `/auth/me` failed (`validator` null, never taken for «not a validator») it reads and the server decides).
 
 ## «Schede della comunità»
 
@@ -89,7 +88,7 @@ of the three, only «Punteggio». The refusals are said as the server words them
 segnalata» of a 409; the interceptor's generic 429 message would hide the count); a vote or an addition patches the list's
 tile and the card read by its id, both. The page's name is «Schede della comunità» (`pageNames`), its slide comes before
 «schede» (`VIEW_ORDER`), the sidebar's entry is the first of «Contribuisci». The guard's list of windows
-(`studia.guard.test.ts`) did not grow: the confirmation is in `AcceptTextDialog.tsx`, the report is in the page;
+(`studia.guard.test.ts`) did not grow: the confirmation is in `AcceptTextDialog.tsx`, the report is in the page.
 
 ## «Tracce d'esame»
 
