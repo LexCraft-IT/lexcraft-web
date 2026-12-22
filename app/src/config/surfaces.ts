@@ -81,15 +81,16 @@ export const FEATURES = {
   learnTasks: { name: 'Attività di Learn', web: 'full', app: 'absent', paths: ['/learn/attivita'], absentTo: '/learn/ripasso' },
   /** The Forum's public dossiers: the app says they are read on the web. */
   forum: { name: 'Dossier pubblici', web: 'full', app: 'note', paths: ['/forum'] },
-  forumTasks: { name: 'Attività del Forum', web: 'full', app: 'full', paths: ['/forum/attivita'] },
+  /** The Forum's to-do list, with the Forum on the web: the app's bar has no Forum section (G-788), so no entry leads to it. */
+  forumTasks: { name: 'Attività del Forum', web: 'full', app: 'absent', paths: ['/forum/attivita'], absentTo: '/forum' },
   community: { name: 'Community', web: 'full', app: 'note', paths: ['/forum/community'] },
   moderation: { name: 'Moderazione', web: 'full', app: 'note', paths: ['/forum/moderazione'] },
   /** The Forum's profiles: read in the app, written on the web. */
   forumProfiles: { name: 'Profili del Forum', web: 'full', app: 'read', paths: ['/forum/profilo', '/forum/profili'] },
   /** The glosse and the discussion under a norm, inside the reader: read in the app (G-677). */
   glosse: { name: 'Glosse', web: 'full', app: 'read', paths: [] },
-  /** MERL-T's pages (development mode). */
-  labs: { name: 'Labs', web: 'full', app: 'full', paths: ['/labs'] },
+  /** MERL-T's pages (development mode): the web's. The app has no entry to them (G-788) and its local server no MERL-T. */
+  labs: { name: 'Labs', web: 'full', app: 'absent', paths: ['/labs'] },
   /** Two tabs, LexCraft (web) and LexCraft (app) (T170): each surface opens its own, the app's works in the app. */
   connectAiApp: { name: 'Collega la tua IA', web: 'full', app: 'full', paths: ['/collega-app'] },
   /** «Scarica l’app» (T198): the casa, the user menu and the norms read without an account, on the web; never in the app. */

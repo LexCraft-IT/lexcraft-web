@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INDEX_WIDTH, MIN_WINDOW_WIDTH, PANEL_MIN_WIDTH, RAIL_WIDTH, WINDOW_GAP, bancoPanelWidth, stripWidth, windowSizes } from './besideLayout';
+import { INDEX_WIDTH, MIN_WINDOW_WIDTH, WIDE_WINDOW_WIDTH, PANEL_MIN_WIDTH, RAIL_WIDTH, WINDOW_GAP, bancoPanelWidth, stripWidth, windowSizes } from './besideLayout';
 
 describe('stripWidth', () => {
   it('leaves the windows what the rail and the open index leave', () => {
@@ -46,17 +46,23 @@ describe('bancoPanelWidth', () => {
     expect(bancoPanelWidth(1500, false)).toBe(0);
   });
   it('takes a third, never under its least, while a window keeps its least', () => {
-    expect(bancoPanelWidth(1800, true)).toBe(Math.round(1800 * 0.33));
+    expect(bancoPanelWidth(1150, true)).toBe(Math.round(1150 * 0.33));
     expect(bancoPanelWidth(1000, true)).toBe(330);
     expect(bancoPanelWidth(900, true)).toBe(Math.max(PANEL_MIN_WIDTH, Math.round(900 * 0.33)));
+  });
+  it('takes the room left once every window has its text at the wide measure (G-841)', () => {
+    expect(bancoPanelWidth(1600, true)).toBe(1600 - WIDE_WINDOW_WIDTH);
+    expect(bancoPanelWidth(2560, true, 2)).toBe(2560 - 2 * WIDE_WINDOW_WIDTH - WINDOW_GAP);
+    // two windows short of it: a third
+    expect(bancoPanelWidth(1900, true, 2)).toBe(Math.round(1900 * 0.33));
   });
   it('is not drawn where the windows would be left with less than their least', () => {
     expect(bancoPanelWidth(800, true)).toBe(0);
   });
   it('counts every window: two beside it on a laptop leave the panel out rather than scroll the row', () => {
-    // a 1512 px screen: the row is 1200 px; the panel would take 396 and leave 804, short of two windows of 560
+    // a 1512 px screen: the row is 1200 px; a third would leave 804, short of two windows of 560
     expect(bancoPanelWidth(1200, true, 2)).toBe(0);
-    expect(bancoPanelWidth(1200, true, 1)).toBe(396);
+    expect(bancoPanelWidth(1200, true, 1)).toBe(1200 - WIDE_WINDOW_WIDTH);
     // wide enough for both and the panel
     const wide = 2 * MIN_WINDOW_WIDTH + WINDOW_GAP + 600;
     expect(bancoPanelWidth(wide, true, 2)).toBe(Math.max(PANEL_MIN_WIDTH, Math.round(wide * 0.33)));

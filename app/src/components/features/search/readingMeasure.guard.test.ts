@@ -1,3 +1,4 @@
+import { WIDE_WINDOW_WIDTH } from '../practice/besideLayout';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -26,6 +27,12 @@ describe('the reading measure with «A margine» closed', () => {
     expect(css).toMatch(/\[data-reading-page\]\[data-margin-closed\] \{\s*--container-reading: var\(--container-reading-wide\);/);
     expect(css).toMatch(/\[data-window-id\] \[data-reading-page\]\[data-margin-closed\] > \[data-reading-column\] \{\s*max-width: calc\(var\(--container-reading\) \+ 2rem\);/);
     expect(css).toMatch(/\[data-reading-page\]\[data-margin-closed\] > \[data-reading-column\] \{\s*max-width: var\(--container-reading\);/);
+  });
+
+  // «Apri accanto» (G-841): the window's own arithmetic follows the measure, 736 px of text.
+  it('is the wide measure in a window beside the shared panel, and the window\'s width is counted from it', () => {
+    expect(css).toMatch(/\[data-window-id\] \[data-reading-page\]\[data-margin-panel\] \{\s*--container-reading: var\(--container-reading-wide\);/);
+    expect(WIDE_WINDOW_WIDTH).toBe(46 * 16 + 32 + 24 + 2);
   });
 
   it('is the wide measure for a decision only where its margin stood beside the text (its container of 61rem and more)', () => {

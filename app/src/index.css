@@ -2121,3 +2121,11 @@
 [data-window-id] [data-reading-page][data-margin-closed] > [data-reading-column] {
   max-width: calc(var(--container-reading) + 2rem);
 }
+/* A window beside the row's shared panel («Apri accanto», G-841): the panel is outside the window, so its text has the
+   wide measure too, and the panel the room the windows leave (`besideLayout.ts`, `WIDE_WINDOW_WIDTH`). */
+[data-window-id] [data-reading-page][data-margin-panel] {
+  --container-reading: var(--container-reading-wide);
+}
+[data-window-id] [data-reading-page][data-margin-panel] > [data-reading-column] {
+  max-width: calc(var(--container-reading) + 2rem);
+}
