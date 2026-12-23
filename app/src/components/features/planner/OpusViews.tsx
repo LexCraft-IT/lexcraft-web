@@ -24,7 +24,8 @@ import { agendaSentence, dayTitle } from '../work/agendaWords';
 import { QuickAddField } from './QuickAddField';
 import { useUndatedImpegni } from '../work/impegni/useUndatedImpegni';
 import type { Optimistic } from './taskActions';
-import { restoreTask } from './taskActions';
+import { rescheduleWithUndo, restoreTask } from './taskActions';
+import { WeekPlanner } from './WeekPlanner';
 import { blockHeading, dayHeading, groupUpcoming, splitToday, UPCOMING_DAYS } from './taskDates';
 import type { TaskDraft } from './taskDraft';
 import { TaskList } from './TaskList';
@@ -303,6 +304,8 @@ export function TodayView() {
  */
 export function UpcomingView() {
   const [chosen, setChosen] = useState<string | null>(null);
+  // «Elenco» is the view as it was; «Planner» is the week's drag surface over the same tasks.
+  const [mode, setMode] = useState<'elenco' | 'planner'>('elenco');
   // Work's Agenda («Settimana»): the week's events join the tasks, per day, filtered by person or area; online it is the tasks.
   const filter = useAgendaFilter();
   const agenda = useWorkAgenda(filter);
@@ -345,6 +348,14 @@ export function UpcomingView() {
       before={(today, tasks) => (
         <>
           {agenda.enabled && <AgendaFilters filter={filter} onChange={filter.set} />}
+          <SegmentedTabs
+            size="sm"
+            label="Vista della settimana"
+            className="mb-3 w-fit"
+            tabs={[{ id: 'elenco', label: 'Elenco' }, { id: 'planner', label: 'Planner' }]}
+            value={mode}
+            onChange={setMode}
+          />
           <WeekStrip
             today={today}
             days={daysFrom(today)}
@@ -368,7 +379,9 @@ export function UpcomingView() {
                 <WorkEventList label="Date passate o mancanti" events={urgent} today={today} />
               </TaskGroup>
             )}
-            {days.map((day) => {
+            {mode === 'planner' ? (
+              <WeekPlanner tasks={tasks} today={today} days={days} onReschedule={(task, targetDay) => void rescheduleWithUndo(task, tasks, targetDay, today)} />
+            ) : days.map((day) => {
               const listed = byDay.get(day) ?? [];
               const dayEvents = eventsOn(day);
               return (
