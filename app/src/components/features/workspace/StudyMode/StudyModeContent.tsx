@@ -19,6 +19,7 @@ import { useAppStore } from '../../../../store/useAppStore';
 import { useHighlightInk } from '../../../../hooks/useHighlightInk';
 import { uniqueArticleIdFromNorma } from '../../../../utils/normaKeys';
 import { AnnotationMargin, type AnnotationMarginHandle, type NoteDraft } from '../../search/AnnotationMargin';
+import { IncompleteTextNotice } from '../../search/IncompleteTextNotice';
 import { articleNumberLabel } from '../../../../utils/articleParts';
 import { useInlineNoteAnchors } from '../../../../hooks/useInlineNoteAnchors';
 
@@ -255,6 +256,8 @@ export function StudyModeContent({
                 </p>
               )}
             </header>
+
+            <IncompleteTextNotice article={article} />
 
             {/* Article body. The id is read by StudyModeToolsPanel to scroll
                 to a highlight or a note anchor. */}

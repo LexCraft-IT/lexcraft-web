@@ -46,6 +46,10 @@ stands over the text of any article served in parts, switch on or off («Testo p
 it; its menu «Vai ai commi» is there with the switch on and a host that can open another part (a practice's reading,
 not a dossier entry's reader).
 
+**A text that lacks words** (`testo_mancante: "testo"`: the source's page prints more than the core could read) is said by
+`IncompleteTextNotice` over it, with the link to Normattiva, in every reader: the article's page, Study Mode, a dossier's
+entry, Learn's. A rubrica missing alone is not said.
+
 **A long wait** for an article known to be in parts is said after three seconds, until its text is there (`utils/longArticleWait`,
 at the four places that read an article: the search, the act's arrows and index, a dossier's row and its table).
 

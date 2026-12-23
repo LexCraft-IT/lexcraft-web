@@ -19,6 +19,7 @@ import { copyNormLink, EUROPEAN_LINK_NOTE, linkPinDay, normLink, normLinkActionL
 import { describeVersion, historicalItemLabel, isEuropeanAct, requestIsHistorical } from '../../../utils/versionDisplay';
 import { withStruckDown } from '../../../utils/sourceStatus';
 import { ArticlePartNotice } from '../search/ArticlePartNotice';
+import { IncompleteTextNotice } from '../search/IncompleteTextNotice';
 import { VersionBanner } from '../search/VersionBanner';
 import { HighlighterButton } from '../search/HighlighterButton';
 import { NoteToolButton } from '../search/NoteToolButton';
@@ -309,6 +310,7 @@ export function DossierItemReader({ norma, onOpenOnDashboard, showToast, onArtic
       {historical && !display?.banner && (
         <p className="mb-2 text-xs font-medium text-amber-700 dark:text-amber-300">{historicalItemLabel(norma)}</p>
       )}
+      {article && (display?.textVisible ?? true) && <IncompleteTextNotice article={article} />}
       {article && (display?.textVisible ?? true) && <ArticlePartNotice article={article} />}
       {(display?.textVisible ?? true) && (
         <AnnotationMargin

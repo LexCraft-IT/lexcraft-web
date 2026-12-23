@@ -60,6 +60,10 @@ export interface ArticleData {
     queue_position?: number;
     /** The parts Normattiva divides the article into, `[]` for a whole one, null when its index could not be read (G-387). */
     parti?: Array<{ progressivo: number; commi_dal: string; commi_al: string; url: string }> | null;
+    /** The text is not the whole article: one part of a split one (`parti`), or one that lacks words (`testo_mancante`). */
+    testo_parziale?: boolean;
+    /** What the text lacks of the article its page prints: words of it, or its rubrica alone. Absent when it is whole. */
+    testo_mancante?: 'testo' | 'rubrica';
     /** What the source's own page says about the text it served; absent when it cannot be read. */
     validity?: ArticleValidity;
     /**

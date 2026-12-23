@@ -100,6 +100,7 @@ import { useRegisterFindRoot } from '../../../hooks/useRegisterFindRoot';
 import { plainText } from '../../../utils/threadPassages';
 import { PassageThreadsStatus } from './PassageThreadsStatus';
 import { ArticlePartNotice } from './ArticlePartNotice';
+import { IncompleteTextNotice } from './IncompleteTextNotice';
 import { VersionBanner } from './VersionBanner';
 import { withStruckDown } from '../../../utils/sourceStatus';
 import { TextAtDateDialog } from './TextAtDateDialog';
@@ -1520,6 +1521,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                     />
                 </div>
             )}
+
+            {display.textVisible && <IncompleteTextNotice article={data} />}
 
             {display.textVisible && (
                 <ArticlePartNotice
