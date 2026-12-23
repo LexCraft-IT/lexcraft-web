@@ -100,6 +100,8 @@ export const FEATURES = {
   archive: { name: 'Esporta e importa tutto', web: 'absent', app: 'full', paths: [] },
   /** «Cancella i dati di questo computer» (T201): the app's local data, from Impostazioni → Dati e privacy. */
   wipe: { name: 'Cancella i dati di questo computer', web: 'absent', app: 'full', paths: [] },
+  /** «Cerca aggiornamenti», in Impostazioni → Informazioni: the app's, in a build that updates itself. */
+  appUpdates: { name: 'Cerca aggiornamenti', web: 'absent', app: 'full', paths: [] },
   settings: { name: 'Impostazioni', web: 'full', app: 'full', paths: ['/impostazioni'] },
   admin: { name: 'Amministrazione', web: 'full', app: 'full', paths: ['/admin'] },
 } as const satisfies Record<string, FeatureRow>;

@@ -8,6 +8,8 @@ route `/impostazioni`, with its parts as anchors (`#aspetto`, `#lettura` («Larg
 `#work-festivita`, `#work-liste`, `#work-modelli`): an index at the left
 from `lg`, a list at the top below it; the index changes the anchor with `replace`, and the part comes in view by the
 page's scroller alone (gotcha 34), followed for two seconds while the page grows (the aliases' catalog arrives late).
+«Informazioni» holds, in the desktop app, «Cerca aggiornamenti» beside the version installed (`AppUpdates`, `services/localUpdates.ts`): only
+where the local server's `/version` says `app.updates`. The page asks and says it asked; the outcome and «Riavvia ora» are the app's own windows.
 `KeyboardShortcutsSection`, `AliasSection` and `QuickNormsSection` are its parts (they were dialogs). «Work» (rules, holidays, lists and task templates: `work/WorkSettingsSection`, once Work's tab «Regole e liste») is a
 group of the index and a part of the page only where `useWorkStatus()` is `present`, never on the web; `/work/impostazioni` is
 `WorkSettingsRedirect` (`?vista=` becomes the anchor, `?elenco=` stays; absent, plain `/impostazioni`). Every caller asks
