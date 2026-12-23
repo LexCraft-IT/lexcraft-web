@@ -26,6 +26,8 @@ import { useUndatedImpegni } from '../work/impegni/useUndatedImpegni';
 import type { Optimistic } from './taskActions';
 import { restoreTask } from './taskActions';
 import { blockHeading, dayHeading, groupUpcoming, splitToday, UPCOMING_DAYS } from './taskDates';
+import { sortByRisk } from './deadlineRisk';
+import { RiskFirstSection } from './RiskFirstSection';
 import type { TaskDraft } from './taskDraft';
 import { TaskList } from './TaskList';
 import { scrollParentOf } from '../practice/practiceView';
@@ -268,23 +270,25 @@ export function TodayView() {
             </TaskGroup>
           )), undatedGroup(day, optimistic)];
         }
+        // «Da guardare ora» first (risk, not date), then the groups, each ordered by risk too.
         const { missedDeadline, late, today: rest } = splitToday(tasks, day);
         return (
           <>
+            <RiskFirstSection tasks={tasks} today={day} />
             {eventsToday}
             {missedDeadline.length > 0 && (
               <TaskGroup foldKey="today:missed" heading="Termini scaduti" title={agenda.enabled} count={missedDeadline.length}>
-                <TaskList label="Termini scaduti" tasks={missedDeadline} today={day} optimistic={optimistic} subtasksOpen withSubtasks />
+                <TaskList label="Termini scaduti" tasks={sortByRisk(missedDeadline, day)} today={day} optimistic={optimistic} subtasksOpen withSubtasks />
               </TaskGroup>
             )}
             {late.length > 0 && (
               <TaskGroup foldKey="today:late" heading="In ritardo" title={agenda.enabled} count={late.length}>
-                <TaskList label="In ritardo" tasks={late} today={day} optimistic={optimistic} subtasksOpen withSubtasks />
+                <TaskList label="In ritardo" tasks={sortByRisk(late, day)} today={day} optimistic={optimistic} subtasksOpen withSubtasks />
               </TaskGroup>
             )}
             {rest.length > 0 && (
               <TaskGroup foldKey="today:today" {...workDay(day, day)} count={rest.length}>
-                <TaskList label={dayHeading(day, day)} tasks={rest} today={day} optimistic={optimistic} subtasksOpen withSubtasks dayShown={day} />
+                <TaskList label={dayHeading(day, day)} tasks={sortByRisk(rest, day)} today={day} optimistic={optimistic} subtasksOpen withSubtasks dayShown={day} />
               </TaskGroup>
             )}
             {undatedGroup(day, optimistic)}
