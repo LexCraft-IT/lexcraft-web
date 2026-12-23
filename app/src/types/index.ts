@@ -519,6 +519,8 @@ export interface SharedEnvironment {
     tags: string[];
     includeNotes: boolean;
     includeHighlights: boolean;
+    /** Written with AI: an administrator says so; absent from an older server. */
+    aiGenerated?: boolean;
 
     // Metrics
     viewCount: number;

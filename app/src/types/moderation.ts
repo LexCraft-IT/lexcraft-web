@@ -118,7 +118,7 @@ export interface CardReportEntry {
 }
 
 /** The card whole, hidden or not, with its score. */
-export type ReportedCardBody = Pick<Scheda, 'id' | 'istituto' | 'domanda' | 'risposta' | 'spiegazione' | 'stato' | 'formato' | 'vero' | 'ancore' | 'sentenze' | 'nascosta'> & {
+export type ReportedCardBody = Pick<Scheda, 'id' | 'istituto' | 'domanda' | 'risposta' | 'spiegazione' | 'stato' | 'formato' | 'vero' | 'ancore' | 'sentenze' | 'nascosta' | 'generataConIa'> & {
   punteggio: number;
 };
 

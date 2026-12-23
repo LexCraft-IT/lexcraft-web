@@ -8,7 +8,8 @@ import { Button } from '../../ui/Button';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import type { AncoraScheda, RilievoValidatore, Scheda, TestoDaAccettare } from '../../../types/studia';
 import { AcceptTextDialog, ConfirmTickDialog } from './AcceptTextDialog';
-import { StateChip } from './StateChip';
+import { AiLabel } from '../../ui/AiLabel';
+import { CardValidation } from './CardValidation';
 import { recordXpSeen } from './progress/seenProgress';
 import { gainOf, gainWords } from './progress/xpGains';
 import { MUTED_TEXT, TILE } from './progress/tokens';
@@ -188,6 +189,8 @@ export function CardDetail({ card, onBack, onEdit, onDelete, onOpenAnchor, onCha
         </p>
       )}
 
+      {card.generataConIa && <AiLabel />}
+
       <CardContent card={card} onOpenAnchor={onOpenAnchor} />
 
       {rilieviFailed && (
@@ -219,9 +222,10 @@ export function CardDetail({ card, onBack, onEdit, onDelete, onOpenAnchor, onCha
 
       <div className={cn('flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-slate-100 pt-3 text-sm dark:border-slate-800', MUTED_TEXT)}>
         <span className="min-w-0 break-words">{MATERIA_LABEL[card.materia]} · {card.istituto} · {TIPO_LABEL[card.tipo]} · {FORMATO_LABEL[format]}</span>
-        <StateChip stato={card.stato} />
-        {typeof card.approvazioni === 'number' && card.stato === 'PROPOSTA_COMMUNITY' && <span>Approvazioni: {card.approvazioni}</span>}
-        {typeof card.approvazioni === 'number' && card.stato === 'VALIDATA' && <span>Validata da {card.approvazioni}</span>}
+        <CardValidation card={card} />
+        {/* A server from before the counts gives the approvals alone. */}
+        {!card.validazione && typeof card.approvazioni === 'number' && card.stato === 'PROPOSTA_COMMUNITY' && <span>Approvazioni: {card.approvazioni}</span>}
+        {!card.validazione && typeof card.approvazioni === 'number' && card.stato === 'VALIDATA' && <span>Validata da {card.approvazioni}</span>}
         <ClaudeMark createdBy={card.origine} />
       </div>
 

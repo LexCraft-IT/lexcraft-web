@@ -36,6 +36,14 @@ export interface RilievoValidatore {
   createdAt: string;
 }
 
+/** The validators' votes on a card, counted, and the approvals that validate it: never who voted. */
+export interface Validazione {
+  favorevoli: number;
+  soglia: number;
+  migliorabili: number;
+  errate: number;
+}
+
 export interface Scheda {
   id: string;
   materia: Materia;
@@ -58,6 +66,10 @@ export interface Scheda {
   nascosta?: { il: string; motivo: MotivoNascosta | string } | null;
   /** The connected application that wrote the card; null for a card written here. */
   origine: { clientName: string | null } | null;
+  /** Written with AI, as the server decides; absent from an older server. */
+  generataConIa?: boolean;
+  /** Carried where the card is read as public; never by the validators' queue, where it would lead the vote. */
+  validazione?: Validazione | null;
   /** Approvals so far. Only the card read by its id (`studiaService.get`) carries it, with `rilievi`. */
   approvazioni?: number | null;
   rilievi?: RilievoValidatore[];
@@ -338,11 +350,12 @@ export interface TappaIstituto extends ConteggiStati {
  * An exercise of a short lesson (LC63, `POST /lingo/lezioni`), as the server sends it: never its key, which comes
  * with the answer (`EsitoEsercizio.soluzione`). Every word is a card's.
  */
-export type EsercizioLezione =
+export type EsercizioLezione = { generataConIa?: true } & (
   | { tipo: 'scelta'; domanda: string; opzioni: string[] }
   | { tipo: 'vero-falso'; domanda: string; affermazione: string }
   | { tipo: 'abbina'; norme: string[]; istituti: string[] }
-  | { tipo: 'completa'; domanda: string; testo: string; opzioni: string[] };
+  | { tipo: 'completa'; domanda: string; testo: string; opzioni: string[] }
+);
 
 export interface Lezione {
   id: string;
