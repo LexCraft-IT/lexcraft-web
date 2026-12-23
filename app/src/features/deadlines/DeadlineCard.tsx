@@ -8,6 +8,7 @@ import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
 import { Switch } from '../../components/ui/Switch';
 import { failureMessage, plannerStore } from '../../components/features/planner/plannerStore';
+import { DeadlineStepsTimeline } from './DeadlineStepsTimeline';
 import { computeDeadline, DEADLINE_OPTIONS, formatLong, formatPlain, type DeadlineKind } from './computeDeadline';
 
 /**
@@ -95,11 +96,7 @@ export function DeadlineCard({ dossierId }: { dossierId: string }) {
             )}
           </div>
           {open && (
-            <ol id={`${id}-steps`} className="list-decimal space-y-1 pl-9 pr-1 text-sm text-slate-700 marker:text-slate-500 dark:text-slate-300 dark:marker:text-slate-400">
-              {result.steps.map((step) => (
-                <li key={step}>{step}</li>
-              ))}
-            </ol>
+            <DeadlineStepsTimeline id={`${id}-steps`} steps={result.steps} className="pr-1" />
           )}
           <p className="px-1 text-xs text-slate-600 dark:text-slate-400">
             Calcolo indicativo: verifica sempre il termine. Non tiene conto del santo patrono del luogo: controllalo tu.
