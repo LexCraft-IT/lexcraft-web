@@ -152,7 +152,9 @@ where they are listed, L-88; both names say it in words: «Menu utente, 2 norme 
 «Pannello Admin» (admins) and «Esci». **The services' status** is `ui/ServiceHealthMenuEntry`: the status icon and phrase («Servizi operativi»,
 «Alcune fonti non disponibili», «Servizio non raggiungibile», «Controllo servizi…», `utils/serviceHealth`; a screen
 reader hears «Stato dei servizi:» first); a tap opens, inside the menu, each service with its state and latency
-(`menuitem`s that do nothing, so the arrows read them, named «Backend dati utente: OK, 12 ms»; not `aria-disabled`,
+(`menuitem`s that do nothing, so the arrows read them, named «Backend dati utente: OK, 12 ms»; one with a source missing
+is a sentence instead, «Atti UE: non rispondono in questo momento. Le norme italiane funzionano.», which names only what the
+probe asked, so never the judgments; not `aria-disabled`,
 read as "unavailable") and «Ricontrolla», which keeps the menu open; it opens folded each time. `Layout` runs the one `useServiceHealth` and
 hands the reading to both copies of the sidebar; when it is degraded or offline (not while checking) an amber dot
 (`ServiceHealthDot`) sits at the foot of the avatar — clear of the count of changed norms — and, below `lg`, on the
