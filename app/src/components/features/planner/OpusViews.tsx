@@ -339,15 +339,15 @@ export function UpcomingView() {
       view="upcoming"
       heading={agenda.enabled ? 'Settimana' : 'Prossimi giorni'}
       defaults={(day) => ({ plannedDate: day })}
-      // With a filter only the events are listed: a task has neither person nor area.
-      select={agenda.enabled ? (tasks) => (agenda.filtering ? [] : withoutLinked(tasks, agenda.linkedTaskIds)) : undefined}
+      // With a filter «Elenco» lists only the events: a task has neither person nor area. «Planner» is the tasks alone, so it keeps them.
+      select={agenda.enabled ? (tasks) => (agenda.filtering && mode === 'elenco' ? [] : withoutLinked(tasks, agenda.linkedTaskIds)) : undefined}
       more={events.length > 0}
       workRead={agenda.enabled ? { failed: agenda.failed, loading: agenda.loading, retry: agenda.reload } : undefined}
       // Nothing in the seven days: one line, not seven groups at 0 (LC91).
       empty={<p className="text-slate-700 dark:text-slate-300">{agenda.enabled ? 'Niente in agenda nei prossimi giorni' : 'Nessun compito nei prossimi giorni'}</p>}
       before={(today, tasks) => (
         <>
-          {agenda.enabled && <AgendaFilters filter={filter} onChange={filter.set} />}
+          {agenda.enabled && <AgendaFilters filter={filter} onChange={filter.set} tasksStay={mode === 'planner'} />}
           <SegmentedTabs
             size="sm"
             label="Vista della settimana"
