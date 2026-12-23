@@ -14,25 +14,40 @@ describe('getHealthSnapshot', () => {
     vi.mocked(legalFetch).mockReset();
   });
 
-  it('names unavailable sources by their label, and one it does not know by its key', async () => {
+  const read = async (sources: Record<string, string>, database = 'ok') => {
+    const services = Object.fromEntries(Object.entries(sources).map(([key, status]) => [key, { status }]));
     vi.mocked(legalFetch).mockImplementation(async (url) =>
       String(url).startsWith('/api/')
-        ? answer({ status: 'ok' })
-        : answer(
-            {
-              services: {
-                normattiva: { status: 'ok' },
-                eurlex: { status: 'error' },
-                italgiure: { status: 'error' },
-              },
-            },
-            false,
-          ),
+        ? answer({ services: { database: { status: database } } }, database === 'ok')
+        : answer({ services }, Object.values(sources).every((status) => status === 'ok')),
     );
     const snapshot = await getHealthSnapshot(new AbortController().signal);
-    const api = snapshot.services.find((s) => s.name === 'API normativa e fonti');
-    expect(api?.state).toBe('degraded');
-    expect(api?.detail).toBe('Non disponibili: EUR-Lex, italgiure');
+    const [account, api] = snapshot.services;
+    return { overall: snapshot.overall, account, api };
+  };
+
+  it.each([
+    [{ normattiva: 'ok', eurlex: 'error' }, 'Atti UE: non rispondono in questo momento. Le norme italiane funzionano.'],
+    [{ normattiva: 'error', eurlex: 'ok' }, 'Norme italiane: non rispondono in questo momento. Gli atti UE funzionano.'],
+    [{ normattiva: 'error', eurlex: 'error' }, 'Norme italiane e atti UE: non rispondono in questo momento.'],
+    // a source this version does not know, by its key
+    [{ normattiva: 'ok', eurlex: 'error', altra: 'error' }, 'Atti UE e altra: non rispondono in questo momento. Le norme italiane funzionano.'],
+  ])('says which source is missing and what works: %o', async (sources, sentence) => {
+    const { overall, api } = await read(sources);
+    expect([overall, api.state, api.detail]).toEqual(['degraded', 'degraded', sentence]);
+    // no probe asks the judgments' sources: nothing may be said of them
+    expect(api.detail).not.toMatch(/sentenz/i);
+  });
+
+  it('says nothing more when every source answers', async () => {
+    const { overall, api } = await read({ normattiva: 'ok', eurlex: 'ok' });
+    expect([overall, api.state, api.detail]).toEqual(['online', 'online', undefined]);
+  });
+
+  it('names the account\'s data when the database does not answer', async () => {
+    const { account, api } = await read({ normattiva: 'ok', eurlex: 'ok' }, 'error');
+    expect([account.state, account.detail]).toEqual(['degraded', 'I tuoi dati salvati: non rispondono in questo momento.']);
+    expect(api.state).toBe('online');
   });
 });
 
