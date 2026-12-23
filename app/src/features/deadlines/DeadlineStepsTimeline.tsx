@@ -7,7 +7,7 @@ import { cn } from '../../lib/utils';
  * dashboard timelines of MC2 UI, reimplemented from scratch for LexCraft: no MC2 code,
  * whose licence is not stated on its site). Pietra tokens only (ink/toga via the slate
  * aliases), one sober entrance per step, nothing moves under reduced motion. The list
- * stays an ordered list for assistive technology; the line and dots are decoration.
+ * stays an ordered list for assistive technology; the line and square marks are decoration.
  */
 export function DeadlineStepsTimeline({ id, steps, className }: { id?: string; steps: string[]; className?: string }) {
   const still = useReducedMotion() ?? false;
@@ -25,7 +25,7 @@ export function DeadlineStepsTimeline({ id, steps, className }: { id?: string; s
           <span
             aria-hidden
             className={cn(
-              'absolute -left-6 top-1 h-3 w-3 rounded-full border-2 border-slate-50 dark:border-slate-950',
+              'absolute -left-6 top-1 h-3 w-3 border-2 border-slate-50 dark:border-slate-950',
               i === steps.length - 1 ? 'bg-slate-900 dark:bg-slate-50' : 'bg-slate-300 dark:bg-slate-600',
             )}
           />
