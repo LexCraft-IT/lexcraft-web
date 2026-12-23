@@ -13,6 +13,7 @@ import type { ArticleData, NormaVisitata } from '../../../types';
 import { Button } from '../../ui/Button';
 import { ArticleBody } from '../search/ArticleBody';
 import { UpdateNotePopover } from '../search/UpdateNotePopover';
+import { IncompleteTextNotice } from '../search/IncompleteTextNotice';
 import { VersionBanner } from '../search/VersionBanner';
 
 export interface ArticleReadOnlyProps {
@@ -107,6 +108,7 @@ export function ArticleReadOnly({ norma, showToast, failure }: ArticleReadOnlyPr
   return (
     <div>
       {display?.banner && <VersionBanner banner={display.banner} variant={display.textVisible ? 'banner' : 'state'} rulingLinks={{}} />}
+      {(display?.textVisible ?? true) && <IncompleteTextNotice article={article} />}
       {(display?.textVisible ?? true) && (
         <ArticleBody
           contentRef={contentRef}
