@@ -42,6 +42,17 @@ describe('«La fine della beta» (G-874)', () => {
     expect(within(panel()).getByRole('button', { name: 'Accedi' })).toBeEnabled();
   });
 
+  it('says that few seats are left before the form is filled in, and only then', async () => {
+    calls.status.mockResolvedValue({ open: true, few: true });
+    const { unmount } = renderAuth('/register');
+    expect(await within(panel()).findByText(/Il posto si prenota quando confermi l’indirizzo/)).toBeInTheDocument();
+    unmount();
+    calls.status.mockResolvedValue({ open: true, few: false });
+    renderAuth('/register');
+    await waitFor(() => expect(panel().querySelector('.invisible')).toBeNull());
+    expect(within(panel()).queryByText(/Il posto si prenota/)).toBeNull();
+  });
+
   it('leaves the form when the question fails, or is late', async () => {
     calls.status.mockRejectedValue(new Error('down'));
     const { unmount } = renderAuth('/register');

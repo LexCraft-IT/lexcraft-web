@@ -1,7 +1,6 @@
 /**
  * «La fine della beta» (G-874): what «Registrati» shows in place of its form while the server takes no sign-ups. The
- * server never says why (no seat left, too many sign-ups waiting for a confirmation, or the machine's load), so every
- * sentence here holds for all three. No email is asked: a waiting list would be a new processing of personal data.
+ * server never says why (no seat left, or the machine's load), so every sentence here holds for both. No email is asked: a waiting list would be a new processing of personal data.
  */
 import { useLayoutEffect, useRef } from 'react';
 import { Button } from '../ui/Button';

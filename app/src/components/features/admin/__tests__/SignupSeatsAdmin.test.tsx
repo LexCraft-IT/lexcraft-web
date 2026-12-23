@@ -9,7 +9,7 @@ vi.mock('../../../../services/adminService', () => ({
 
 import { SignupSeatsAdmin } from '../SignupSeatsAdmin';
 
-const FREE = { accounts: 15, unconfirmed: 0, pending: 0, pendingLimit: null, taken: 15, seats: null, loadLimit: null, load: 4, open: true, closedBy: [], alerts: false };
+const FREE = { accounts: 15, unconfirmed: 0, mails: 2, mailsPerDay: null, taken: 15, seats: null, loadLimit: null, load: 4, open: true, closedBy: [], alerts: false };
 
 beforeEach(() => {
   service.get.mockReset().mockResolvedValue(FREE);
@@ -50,9 +50,9 @@ describe('«Iscrizioni» in Amministrazione (G-874)', () => {
   });
 
   it('says why sign-up is closed, and what waits for a confirmation', async () => {
-    service.get.mockResolvedValue({ ...FREE, unconfirmed: 3, pending: 4, pendingLimit: 3, taken: 16, seats: 16, loadLimit: 85, load: 120, open: false, closedBy: ['seats', 'load'] });
+    service.get.mockResolvedValue({ ...FREE, unconfirmed: 3, mails: 70, mailsPerDay: 100, taken: 16, seats: 16, loadLimit: 85, load: 120, open: false, closedBy: ['seats', 'load', 'mail'] });
     render(<SignupSeatsAdmin />);
-    expect(await screen.findByText('Chiuse: posti finiti e carico oltre la soglia')).toBeInTheDocument();
-    expect(screen.getByText('4, al massimo 3')).toBeInTheDocument();
+    expect(await screen.findByText('Chiuse: posti finiti, email di oggi finite e carico oltre la soglia')).toBeInTheDocument();
+    expect(screen.getByText('70 su 100')).toBeInTheDocument();
   });
 });

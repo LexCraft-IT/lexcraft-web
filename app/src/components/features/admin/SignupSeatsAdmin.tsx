@@ -17,8 +17,8 @@ const write = (value: number | null) => (value === null ? '' : String(value));
 
 function stateOf(s: SignupSeats): string {
   if (s.open) return s.seats === null && s.loadLimit === null ? 'Aperte, senza limiti' : 'Aperte';
-  const why = [s.closedBy.includes('seats') && 'posti finiti', s.closedBy.includes('pending') && 'troppe iscrizioni da confermare', s.closedBy.includes('load') && 'carico oltre la soglia'].filter(Boolean);
-  return `Chiuse: ${why.join(' e ')}`;
+  const why = [s.closedBy.includes('seats') && 'posti finiti', s.closedBy.includes('mail') && 'email di oggi finite', s.closedBy.includes('load') && 'carico oltre la soglia'].filter((reason): reason is string => Boolean(reason));
+  return `Chiuse: ${new Intl.ListFormat('it').format(why)}`;
 }
 
 export function SignupSeatsAdmin() {
@@ -77,9 +77,9 @@ export function SignupSeatsAdmin() {
     ['Stato', stateOf(data)],
     ['Iscritti', data.unconfirmed ? `${data.accounts}, di cui ${data.unconfirmed} da confermare` : String(data.accounts)],
     ['Posti occupati', data.seats === null ? String(data.taken) : `${data.taken} su ${data.seats}`],
-    ['Da confermare, con un posto', data.pendingLimit === null ? String(data.pending) : `${data.pending}, al massimo ${data.pendingLimit}`],
+    ['Email di oggi', data.mails === null ? 'non contate' : data.mailsPerDay === null ? String(data.mails) : `${data.mails} su ${data.mailsPerDay}`],
     ['Carico del server', data.load === null ? 'non misurato' : `${data.load}%`],
-    ['Avvisi', data.alerts ? 'attivi, all’80% dei posti e alla chiusura' : 'non configurati sul server'],
+    ['Avvisi', data.alerts ? 'attivi: posti, carico ed email' : 'non configurati sul server'],
   ];
 
   return (
@@ -93,8 +93,8 @@ export function SignupSeatsAdmin() {
         ))}
       </dl>
       <p className={TERM}>
-        Chi si iscrive tiene il posto per 24 ore; poi, se non ha confermato, il posto si libera. Le iscrizioni da
-        confermare occupano al massimo un quinto dei posti.
+        Il posto si occupa quando l’indirizzo è confermato: un’iscrizione da confermare non ne tiene nessuno. Con un limite
+        di email al giorno, le iscrizioni ne usano al massimo il 70%.
       </p>
       <form onSubmit={(event) => void save(event)} className="space-y-4">
         <div className="grid gap-4 md:grid-cols-2">

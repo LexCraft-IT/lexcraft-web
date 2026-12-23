@@ -350,6 +350,7 @@ export function AuthPage() {
                         <div className={signup === 'asking' ? 'invisible' : undefined}>
                           <RegisterForm
                             key={registerKey}
+                            fewSeats={signup === 'few'}
                             onBusy={setBusy}
                             onRegistered={onRegistered}
                             onClosed={() => setRefused(true)}
