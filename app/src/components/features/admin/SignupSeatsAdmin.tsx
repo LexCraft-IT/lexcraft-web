@@ -71,7 +71,7 @@ export function SignupSeatsAdmin() {
 
   const waiting = data.unconfirmed + data.held;
   const rows: Array<[string, string]> = [
-    ['Iscrizioni', stateOf(data)],
+    ['Stato', stateOf(data)],
     ['Iscritti', data.unconfirmed ? `${data.accounts}, di cui ${data.unconfirmed} da confermare` : String(data.accounts)],
     ['Posti occupati', data.seats === null ? String(data.taken) : `${data.taken} su ${data.seats}`],
     ['Carico del server', data.load === null ? 'non misurato' : `${data.load}%`],
