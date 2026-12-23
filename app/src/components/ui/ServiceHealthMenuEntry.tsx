@@ -12,6 +12,8 @@ const SERVICE_STATES: Record<ServiceHealthState, string> = {
   checking: 'Controllo',
 };
 
+const ROW = 'flex min-h-[44px] md:min-h-0 flex-col justify-center py-1.5 pl-11 pr-4 text-xs focus-visible:outline-none focus-visible:bg-slate-100 dark:focus-visible:bg-slate-700';
+
 /**
  * The amber dot on the user button (and on a phone the drawer's) when `serviceHealthNeedsNotice`: amber 600 / dark
  * amber 400, 3:1 on the bar (a graphic, WCAG 1.4.11; `theme.test.ts`), its ring keeping it apart from the avatar;
@@ -25,7 +27,8 @@ export function ServiceHealthDot({ className }: { className?: string }) {
  * The user menu's «Stato dei servizi» (it was the pill fixed at the bottom left): an entry with the status icon and
  * phrase (a screen reader hears «Stato dei servizi:» first) that opens, inside the menu, the services with their state
  * and latency and «Ricontrolla». Every row is a `menuitem`, so the menu's arrows reach them; a service row does
- * nothing and is named in words («Backend dati utente: OK, 12 ms»). Not `aria-disabled`, which a screen reader reads
+ * nothing and is named in words («Backend dati utente: OK, 12 ms»); a degraded one is the sentence that says which
+ * source is missing and what works («Atti UE: non rispondono in questo momento. …», `healthService`). Not `aria-disabled`, which a screen reader reads
  * as "unavailable" — wrong beside «OK». The
  * probe is `Layout`'s (`useServiceHealth`, one for both copies of the sidebar), which keeps running with the
  * menu closed; the menu unmounts when it closes, so it opens again folded.
@@ -44,7 +47,7 @@ export function ServiceHealthMenuEntry({ health, itemClassName }: { health: Serv
       <ChevronDown size={14} aria-hidden className={cn('shrink-0 text-slate-500 dark:text-slate-400 motion-safe:transition-transform', expanded && 'rotate-180')} />
     </button>
     {expanded && <div id={listId} role="group" aria-label="Stato dei servizi">
-      {snapshot.services.map(service => <div key={service.name} role="menuitem" tabIndex={-1} aria-label={`${service.name}: ${SERVICE_STATES[service.state]}${service.latencyMs !== undefined ? `, ${service.latencyMs} ms` : ''}`} className="flex min-h-[44px] md:min-h-0 flex-col justify-center py-1.5 pl-11 pr-4 text-xs focus-visible:outline-none focus-visible:bg-slate-100 dark:focus-visible:bg-slate-700">
+      {snapshot.services.map(service => service.state === 'degraded' && service.detail ? <div key={service.name} role="menuitem" tabIndex={-1} className={cn(ROW, 'font-medium text-amber-700 dark:text-amber-400')}>{service.detail}</div> : <div key={service.name} role="menuitem" tabIndex={-1} aria-label={`${service.name}: ${SERVICE_STATES[service.state]}${service.latencyMs !== undefined ? `, ${service.latencyMs} ms` : ''}`} className={ROW}>
         <span className="text-slate-600 dark:text-slate-300">{service.name}</span>
         <span className={cn('font-medium', service.state === 'online' ? 'text-emerald-700 dark:text-emerald-400' : service.state === 'checking' ? 'text-slate-500 dark:text-slate-400' : 'text-amber-700 dark:text-amber-400')}>{SERVICE_STATES[service.state]}{service.latencyMs !== undefined ? ` · ${service.latencyMs} ms` : ''}</span>
       </div>)}

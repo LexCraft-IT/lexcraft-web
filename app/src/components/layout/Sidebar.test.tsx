@@ -57,7 +57,7 @@ const serviceHealth = {
     overall: 'online' as ServiceHealthState,
     services: [
       { name: 'Backend dati utente', state: 'online' as ServiceHealthState, latencyMs: 12 },
-      { name: 'API normativa e fonti', state: 'degraded' as ServiceHealthState, latencyMs: 340 },
+      { name: 'API normativa e fonti', state: 'degraded' as ServiceHealthState, latencyMs: 340, detail: 'Atti UE: non rispondono in questo momento. Le norme italiane funzionano.' },
     ],
     checkedAt: '',
   },
@@ -893,7 +893,7 @@ describe('Sidebar — the services\' status in the user menu (S1)', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Stato dei servizi: Servizi operativi' }));
     const list = within(screen.getByRole('menu', { name: 'Menu utente' })).getByRole('group', { name: 'Stato dei servizi' });
     expect(list).toHaveTextContent('Backend dati utenteOK · 12 ms');
-    expect(list).toHaveTextContent('API normativa e fontiDegradato · 340 ms');
+    expect(list).toHaveTextContent('Atti UE: non rispondono in questo momento. Le norme italiane funzionano.');
     fireEvent.click(screen.getByRole('menuitem', { name: 'Ricontrolla' }));
     expect(serviceHealth.refresh).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('menu', { name: 'Menu utente' })).toBeInTheDocument();
