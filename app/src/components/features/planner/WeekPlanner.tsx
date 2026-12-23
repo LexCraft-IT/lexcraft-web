@@ -3,17 +3,17 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, GripVertical } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { spring } from '../../../lib/motion';
-import { FOCUS_RING } from '../studia/progress/tokens';
+import { IconButton } from '../../ui/IconButton';
 import type { Task } from '../../../types/tasks';
 import { blockHeading, countdown } from './taskDates';
-import { followersOf, plannerDayOf } from './weekPlanner';
+import { followersOf, plannerDayOf } from './reschedulePlan';
 
 /**
  * «Planner» of «Settimana / Prossimi giorni» (pattern Talmo, reimplemented from scratch: a
  * weekly drag planner whose followers move together, with an undo toast — Talmo is a paid
  * template, no code or layout copied). Seven day columns over the tasks the view already
  * read; dragging a card to another day reschedules its planned day (never the deadline),
- * its open subtasks following by the same days (`weekPlanner.ts`, `rescheduleWithUndo`).
+ * its open subtasks following by the same days (`reschedulePlan.ts`, `rescheduleWithUndo`).
  * The drag is never the only way: every card carries «giorno prima / giorno dopo» buttons,
  * so keyboard and VoiceOver move it too, and the move is announced. Cards travel on the
  * Pietra spring; under reduced motion they are simply there. Subtasks are not cards of
@@ -109,25 +109,20 @@ export function WeekPlanner({
                           </p>
                         )}
                         <p className="mt-1.5 flex gap-1 pl-5">
-                          {/* bare-button: the card's own day steppers, the keyboard way to drag. */}
-                          <button
-                            type="button"
+                          <IconButton
+                            size="lg"
                             disabled={index === 0}
                             aria-label={`Sposta «${task.title}» al giorno prima`}
                             onClick={() => move(task, days[index - 1])}
-                            className={cn('inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 disabled:opacity-30 dark:text-slate-400 dark:hover:bg-slate-800', FOCUS_RING)}
-                          >
-                            <ChevronLeft size={16} aria-hidden />
-                          </button>
-                          <button
-                            type="button"
+                            icon={<ChevronLeft aria-hidden />}
+                          />
+                          <IconButton
+                            size="lg"
                             disabled={index === days.length - 1}
                             aria-label={`Sposta «${task.title}» al giorno dopo`}
                             onClick={() => move(task, days[index + 1])}
-                            className={cn('inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 disabled:opacity-30 dark:text-slate-400 dark:hover:bg-slate-800', FOCUS_RING)}
-                          >
-                            <ChevronRight size={16} aria-hidden />
-                          </button>
+                            icon={<ChevronRight aria-hidden />}
+                          />
                         </p>
                       </motion.li>
                     );
@@ -141,6 +136,7 @@ export function WeekPlanner({
       </div>
       <p className="text-xs text-slate-600 dark:text-slate-400">
         Trascina una scheda su un altro giorno, o usa le frecce sulla scheda: si sposta il giorno pianificato, mai il termine.
+        Qui ci sono solo i compiti: gli eventi dell'agenda di Work non compaiono nel Planner.
       </p>
     </div>
   );

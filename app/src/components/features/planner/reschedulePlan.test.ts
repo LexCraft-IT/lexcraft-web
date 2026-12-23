@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Task } from '../../../types/tasks';
-import { planReschedule } from './weekPlanner';
+import { planReschedule } from './reschedulePlan';
 
 // Invented tasks only.
 let seq = 0;

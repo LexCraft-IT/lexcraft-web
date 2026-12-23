@@ -36,6 +36,7 @@ describe('WeekPlanner', () => {
     expect(screen.getByText('Bozza inventata')).toBeInTheDocument();
     expect(screen.getByText('1 sottocompito segue')).toBeInTheDocument();
     expect(screen.queryByText('Sottocompito inventato')).not.toBeInTheDocument();
+    expect(screen.getByText(/gli eventi dell'agenda di Work non compaiono/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /giorno dopo/ }));
     expect(onReschedule).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }), '2026-12-22');
   });

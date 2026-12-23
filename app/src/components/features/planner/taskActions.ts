@@ -3,7 +3,7 @@ import { taskService } from '../../../services/taskService';
 import type { Task } from '../../../types/tasks';
 import { failureMessage, plannerStore } from './plannerStore';
 import { blockHeading, shortDay } from './taskDates';
-import { planReschedule, type PlannedMove } from './weekPlanner';
+import { planReschedule, type PlannedMove } from './reschedulePlan';
 import { focusWhenRowReturns } from './moveBetweenRows';
 
 /** How a view hides a row while its write travels, and shows it again when the write is refused. */
@@ -148,7 +148,7 @@ export async function restoreTask(task: Task, optimistic: Optimistic): Promise<v
 
 /**
  * Reschedules a task from the week planner, its open subtasks following by the same days
- * (`weekPlanner.ts`), with «Annulla» for five seconds. Only planned days move, never the
+ * (`reschedulePlan.ts`), with «Annulla» for five seconds. Only planned days move, never the
  * deadline the user wrote. The writes travel one by one (the API has no batch): if one is
  * refused, the ones already landed are put back before the error is said, so the planner
  * never shows a half-moved family. The toast never repeats the title, which may name a client.
