@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { Button } from '../../ui/Button';
-import { checkForUpdates } from '../../../services/localUpdates';
+import { ASK_AGAIN_MS, checkForUpdates } from '../../../services/localUpdates';
 import type { LocalAbout } from './versionAbout';
 
 /**
@@ -10,12 +10,16 @@ import type { LocalAbout } from './versionAbout';
  */
 export function AppUpdates({ app }: { app: LocalAbout | undefined }) {
   const [state, setState] = useState<'idle' | 'asking' | 'asked' | 'failed'>('idle');
+  // The second click of a double one would open the same answer twice: the button rests until the app takes another.
+  const [resting, setResting] = useState(false);
   if (app?.updates !== true) return null;
   const ask = async () => {
     setState('asking');
     try {
       await checkForUpdates();
       setState('asked');
+      setResting(true);
+      setTimeout(() => setResting(false), ASK_AGAIN_MS);
     } catch (error) {
       console.error('The app could not be asked for updates:', (error as { status?: unknown } | null)?.status ?? 'no answer');
       setState('failed');
@@ -25,7 +29,7 @@ export function AppUpdates({ app }: { app: LocalAbout | undefined }) {
     <div className="mt-3 space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-3">
         {app.app && <p className="text-sm text-slate-700 dark:text-slate-300">Versione installata: {app.app}</p>}
-        <Button type="button" variant="secondary" icon={<RefreshCw size={16} aria-hidden />} loading={state === 'asking'} onClick={() => void ask()}>
+        <Button type="button" variant="secondary" icon={<RefreshCw size={16} aria-hidden />} loading={state === 'asking'} disabled={resting} onClick={() => void ask()}>
           Cerca aggiornamenti
         </Button>
       </div>

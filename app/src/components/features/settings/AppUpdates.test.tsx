@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 const { post } = vi.hoisted(() => ({ post: vi.fn() }));
 vi.mock('../../../services/api', () => ({ apiClient: { post } }));
@@ -17,7 +17,10 @@ describe('«Cerca aggiornamenti»', () => {
     expect(screen.getByText('Versione installata: 0.5.2')).toBeInTheDocument();
     fireEvent.click(button());
     expect(await screen.findByText(/LexCraft risponde in una finestra/)).toBeInTheDocument();
+    // The second click of a double one asks nothing; then the button is back.
+    fireEvent.click(button());
     expect(post.mock.calls).toEqual([['/local/updates/check']]);
+    await waitFor(() => expect(button()).toBeEnabled(), { timeout: 4000 });
   });
 
   it('asked again too soon, it asks once more by itself: the click gets its answer', async () => {
