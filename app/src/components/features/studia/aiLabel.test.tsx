@@ -15,7 +15,7 @@ const votes = (favorevoli: number, soglia = 2, migliorabili = 0, errate = 0) => 
 const card: SchedaPubblica = {
   id: 'c1', materia: 'DIRITTO_CIVILE', istituto: 'Risoluzione', tipo: 'ISTITUTO_DEFINIZIONE', domanda: 'Quando?', risposta: 'Se grave.', spiegazione: null,
   stato: 'PROPOSTA_COMMUNITY', createdAt: '2026-12-23T10:00:00Z', updatedAt: '2026-12-23T10:00:00Z', origine: null, ancore: [],
-  autore: { id: 'u2', name: 'LexCraft', identity: 'pseudonym', qualification: 'altro', score: null },
+  autore: { id: 'u2', name: 'LexCraft — Redazione', identity: 'pseudonym', qualification: 'altro', score: null },
   licenza: 'CC BY 4.0', punteggio: 3, mioVoto: 0, aggiunta: false, mia: false, generataConIa: true, validazione: votes(1),
 };
 
@@ -50,7 +50,7 @@ describe('«Generata con l’IA»', () => {
     expect(tile).toHaveTextContent('Proposta· 1 di 2 validazioni');
     expect(tile.querySelector('button')).toBeNull();
     // The profile's «altro» is no qualification: the name stands alone.
-    expect(tile).toHaveTextContent('LexCraft');
+    expect(tile).toHaveTextContent('LexCraft — Redazione');
     expect(tile).not.toHaveTextContent('altro');
   });
 
