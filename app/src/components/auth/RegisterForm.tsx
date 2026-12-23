@@ -30,11 +30,13 @@ interface RegisterFormProps {
   onBusy: (busy: boolean) => void;
   /** The account is created: the page mounts the form again empty when «Registrati» comes back. */
   onRegistered: () => void;
+  /** The server took no sign-up (`signup_closed`): the page shows «La fine della beta» in place of the form. */
+  onClosed: () => void;
   /** «Accedi» and «Torna ad Accedi»: the other tab. */
   onSwitch: () => void;
 }
 
-export function RegisterForm({ onBusy, onRegistered, onSwitch }: RegisterFormProps) {
+export function RegisterForm({ onBusy, onRegistered, onClosed, onSwitch }: RegisterFormProps) {
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -140,6 +142,10 @@ export function RegisterForm({ onBusy, onRegistered, onSwitch }: RegisterFormPro
       // The server names the username when it is in use, the password when it is weak; never the email.
       const words = getErrorMessage(error) || 'Errore durante la registrazione. Riprova.';
       const code = (error as { data?: { error?: unknown } } | null)?.data?.error;
+      if (code === 'signup_closed') {
+        onClosed();
+        return;
+      }
       fail(words, code === 'username_taken' ? 'username' : words === PASSWORD_RULE_ERROR ? 'password' : 'email');
     } finally {
       setLoading(false);

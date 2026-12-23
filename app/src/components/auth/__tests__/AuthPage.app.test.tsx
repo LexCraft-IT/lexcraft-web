@@ -3,7 +3,7 @@ import { fireEvent, screen } from '@testing-library/react';
 
 vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ login: vi.fn(), loading: false, error: null }) }));
 const enterLocalProfile = vi.fn();
-vi.mock('../../../services/authService', () => ({ isSessionKnown: () => true, register: vi.fn(), resendVerification: vi.fn(), enterLocalProfile: () => enterLocalProfile() }));
+vi.mock('../../../services/authService', () => ({ isSessionKnown: () => true, getSignupStatus: async () => ({ open: true }), register: vi.fn(), resendVerification: vi.fn(), enterLocalProfile: () => enterLocalProfile() }));
 const place = vi.hoisted(() => ({ surface: 'app' as 'web' | 'app' | undefined }));
 vi.mock('../../../hooks/useSurface', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../../hooks/useSurface')>()),
