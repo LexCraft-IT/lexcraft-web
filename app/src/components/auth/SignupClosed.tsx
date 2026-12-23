@@ -1,7 +1,7 @@
 /**
  * «La fine della beta» (G-874): what «Registrati» shows in place of its form while the server takes no sign-ups. The
- * server never says why (the seats, or the machine's load), so every sentence here holds for both. No email is asked:
- * a waiting list would be a new processing of personal data.
+ * server never says why (no seat left, too many sign-ups waiting for a confirmation, or the machine's load), so every
+ * sentence here holds for all three. No email is asked: a waiting list would be a new processing of personal data.
  */
 import { useLayoutEffect, useRef } from 'react';
 import { Button } from '../ui/Button';
@@ -9,16 +9,17 @@ import { buttonClassName } from '../ui/buttonStyles';
 import { APP_DOWNLOAD } from '../features/download/appDownload';
 
 interface SignupClosedProps {
-  /** Shown as the answer to a form just sent: the heading takes the focus the submit button had. */
-  takeFocus: boolean;
+  /** On screen (not behind «Accedi»): the heading takes the focus, if nothing has it, when the form it had goes. */
+  shown: boolean;
   onSwitch: () => void;
 }
 
-export function SignupClosed({ takeFocus, onSwitch }: SignupClosedProps) {
+export function SignupClosed({ shown, onSwitch }: SignupClosedProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => {
-    if (takeFocus) heading.current?.focus();
-  }, [takeFocus]);
+    const nothingHasIt = !document.activeElement || document.activeElement === document.body;
+    if (shown && nothingHasIt) heading.current?.focus();
+  }, [shown]);
 
   return (
     <div className="space-y-5">
@@ -26,8 +27,8 @@ export function SignupClosed({ takeFocus, onSwitch }: SignupClosedProps) {
         La fine della beta
       </h2>
       <p className="text-pretty text-slate-600 dark:text-slate-300">
-        I posti di questa fase sono finiti. Stiamo adeguando l’infrastruttura per accogliere nuovi iscritti: ti chiediamo
-        di attendere. Le iscrizioni riaprono appena ci sono nuovi posti.
+        In questo momento non possiamo accogliere nuovi iscritti. Stiamo adeguando l’infrastruttura: ti chiediamo di
+        attendere. Le iscrizioni riaprono appena possibile.
       </p>
       <div className="space-y-3 border-t border-slate-200 pt-5 dark:border-slate-800">
         <p className="text-pretty text-slate-600 dark:text-slate-300">

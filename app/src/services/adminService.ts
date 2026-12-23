@@ -22,13 +22,15 @@ export const getUser = async (id: string): Promise<AdminUserResponse> => {
 export interface SignupSeats {
   accounts: number;
   unconfirmed: number;
-  held: number;
+  /** Sign-ups that hold a seat without a confirmation (24 hours), and how many may; null without a number of seats. */
+  pending: number;
+  pendingLimit: number | null;
   taken: number;
   seats: number | null;
   loadLimit: number | null;
   load: number | null;
   open: boolean;
-  closedBy: Array<'seats' | 'load'>;
+  closedBy: Array<'seats' | 'pending' | 'load'>;
   alerts: boolean;
 }
 export const getSignupSeats = async (): Promise<SignupSeats> => get<SignupSeats>('/admin/signup');

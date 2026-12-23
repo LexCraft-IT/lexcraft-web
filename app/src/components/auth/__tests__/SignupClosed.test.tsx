@@ -57,6 +57,25 @@ describe('«La fine della beta» (G-874)', () => {
     expect(panel().querySelector('.invisible')).toBeNull();
   });
 
+  it('takes the focus when it is reached from the link under «Accedi»', async () => {
+    calls.status.mockResolvedValue({ open: false });
+    renderAuth('/login');
+    await act(async () => undefined);
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Registrati' }));
+    expect(await within(panel()).findByRole('heading', { name: TITLE })).toHaveFocus();
+  });
+
+  it('a late «closed» takes the form away and keeps the focus on the page', async () => {
+    vi.useFakeTimers();
+    let answer: (value: { open: boolean }) => void = () => undefined;
+    calls.status.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    renderAuth('/register');
+    act(() => { vi.advanceTimersByTime(1500); });
+    within(panel()).getByLabelText('Email').focus();
+    await act(async () => { answer({ open: false }); });
+    expect(within(panel()).getByRole('heading', { name: TITLE })).toHaveFocus();
+  });
+
   it('answers a form sent as the last seat went, and takes the focus', async () => {
     calls.register.mockRejectedValue({ status: 403, message: 'x', data: { error: 'signup_closed' } });
     renderAuth('/register');

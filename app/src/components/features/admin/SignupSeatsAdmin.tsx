@@ -17,7 +17,7 @@ const write = (value: number | null) => (value === null ? '' : String(value));
 
 function stateOf(s: SignupSeats): string {
   if (s.open) return s.seats === null && s.loadLimit === null ? 'Aperte, senza limiti' : 'Aperte';
-  const why = [s.closedBy.includes('seats') && 'posti finiti', s.closedBy.includes('load') && 'carico oltre la soglia'].filter(Boolean);
+  const why = [s.closedBy.includes('seats') && 'posti finiti', s.closedBy.includes('pending') && 'troppe iscrizioni da confermare', s.closedBy.includes('load') && 'carico oltre la soglia'].filter(Boolean);
   return `Chiuse: ${why.join(' e ')}`;
 }
 
@@ -51,6 +51,10 @@ export function SignupSeatsAdmin() {
       setError('Scrivi un numero intero, oppure lascia vuoto per non mettere limiti.');
       return;
     }
+    if ((limits.seats ?? 0) > 1_000_000 || (limits.loadLimit !== null && (limits.loadLimit < 30 || limits.loadLimit > 400))) {
+      setError('I posti vanno da 0 a 1.000.000, la soglia di carico da 30 a 400.');
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -69,11 +73,11 @@ export function SignupSeatsAdmin() {
       : <p className={TERM}>Caricamento delle iscrizioni…</p>;
   }
 
-  const waiting = data.unconfirmed + data.held;
   const rows: Array<[string, string]> = [
     ['Stato', stateOf(data)],
     ['Iscritti', data.unconfirmed ? `${data.accounts}, di cui ${data.unconfirmed} da confermare` : String(data.accounts)],
     ['Posti occupati', data.seats === null ? String(data.taken) : `${data.taken} su ${data.seats}`],
+    ['Da confermare, con un posto', data.pendingLimit === null ? String(data.pending) : `${data.pending}, al massimo ${data.pendingLimit}`],
     ['Carico del server', data.load === null ? 'non misurato' : `${data.load}%`],
     ['Avvisi', data.alerts ? 'attivi, all’80% dei posti e alla chiusura' : 'non configurati sul server'],
   ];
@@ -88,12 +92,10 @@ export function SignupSeatsAdmin() {
           </div>
         ))}
       </dl>
-      {data.seats !== null && waiting > 0 && (
-        <p className={TERM}>
-          {waiting === 1 ? '1 posto è occupato' : `${waiting} posti sono occupati`} da iscrizioni non confermate: si
-          liberano da soli dopo sette giorni.
-        </p>
-      )}
+      <p className={TERM}>
+        Chi si iscrive tiene il posto per 24 ore; poi, se non ha confermato, il posto si libera. Le iscrizioni da
+        confermare occupano al massimo un quinto dei posti.
+      </p>
       <form onSubmit={(event) => void save(event)} className="space-y-4">
         <div className="grid gap-4 md:grid-cols-2">
           <Input id="admin-signup-seats" label="Posti" inputMode="numeric" autoComplete="off" placeholder="Senza limite" value={seats}

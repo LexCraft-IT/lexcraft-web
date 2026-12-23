@@ -90,7 +90,8 @@ computer) that the access goes to a program on this computer; «App collegate» 
 
 `useSignupOpen` asks `GET /auth/signup-status` once as `AuthPage` opens. Closed, «Registrati» shows `SignupClosed` in
 place of `RegisterForm`; so does a form refused with 403 `signup_closed`, the last seat gone meanwhile. A failed or late
-answer (1.5 s) shows the form: the server decides. The server never says whether the seats or the machine's load closed
-it, so every sentence of the page must hold for both. The page asks for no address: a waiting list is a new processing
+answer (1.5 s) shows the form: the server decides. The server never says why (seats, too many sign-ups to confirm, the
+machine's load), so every sentence of the page must hold for all three. `/auth/signup-status` stays in
+`NOT_A_SESSION_END`: a server without the route answers 401, and the page would reload for ever. The page asks for no address: a waiting list is a new processing
 of personal data and needs the privacy notice. The seats are set in «Amministrazione», «Iscrizioni»
 (`components/features/admin/SignupSeatsAdmin.tsx`).

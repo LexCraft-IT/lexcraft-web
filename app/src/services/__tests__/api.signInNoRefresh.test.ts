@@ -43,6 +43,19 @@ describe('a 401 from /auth/login or /auth/register', () => {
     expect(localStorage.getItem('access_token')).toBeNull();
   });
 
+  it('/auth/signup-status: a server without the route does not reload the sign-in page (G-874)', async () => {
+    answer(401, 'Not authenticated');
+    await expect(apiClient.get('/auth/signup-status')).rejects.toMatchObject({ status: 401 });
+    expect(window.location.href).toBe('http://localhost/login');
+  });
+
+  it('the day’s limit of sign-ups keeps the server’s words (G-874)', async () => {
+    apiClient.defaults.adapter = (config) => Promise.reject(new AxiosError('failed', undefined, config, null, {
+      status: 429, data: { detail: 'Riprova domani.', error: 'signup_daily_limit' }, statusText: '', headers: { 'retry-after': '80000' }, config,
+    }));
+    await expect(apiClient.post('/auth/register', {})).rejects.toMatchObject({ status: 429, message: 'Riprova domani.' });
+  });
+
   it('a 429 at sign-in says to retry in a while, in Italian', async () => {
     answer(429, 'Too many requests, please try again later');
     await expect(apiClient.post('/auth/login', {})).rejects.toMatchObject({ status: 429, message: TOO_MANY_REQUESTS_MESSAGE });

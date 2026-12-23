@@ -217,7 +217,10 @@ export function AuthPage() {
   useEffect(() => {
     if (!focusFirstField.current) return;
     focusFirstField.current = false;
-    focusField(firstField(tab), pendingFocus);
+    const field = firstField(tab);
+    // «La fine della beta» has no field: its heading.
+    if (field) focusField(field, pendingFocus);
+    else panelOf(tab)?.querySelector<HTMLElement>('h2')?.focus();
   }, [tab]);
 
   const onSignedIn = (to: string) => {
@@ -339,8 +342,8 @@ export function AuthPage() {
                           onSignedIn={onSignedIn}
                           onSwitch={() => switchTo('register', 'field')}
                         />
-                      ) : refused || signup === 'closed' ? (
-                        <SignupClosed takeFocus={refused} onSwitch={() => switchTo('login', 'field')} />
+                      ) : !signedUp && (refused || signup === 'closed') ? (
+                        <SignupClosed shown={shown} onSwitch={() => switchTo('login', 'field')} />
                       ) : (
                         // Opened straight on «Registrati», the form waits unseen for the answer, or it would show for a
                         // moment and be taken away.
