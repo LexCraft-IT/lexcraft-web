@@ -19,6 +19,7 @@ import { useAppStore } from '../../../../store/useAppStore';
 import { useHighlightInk } from '../../../../hooks/useHighlightInk';
 import { uniqueArticleIdFromNorma } from '../../../../utils/normaKeys';
 import { AnnotationMargin, type AnnotationMarginHandle, type NoteDraft } from '../../search/AnnotationMargin';
+import { IncompleteTextNotice } from '../../search/IncompleteTextNotice';
 import { articleNumberLabel } from '../../../../utils/articleParts';
 import { useInlineNoteAnchors } from '../../../../hooks/useInlineNoteAnchors';
 
@@ -228,7 +229,8 @@ export function StudyModeContent({
         // Below the header's height; the column off the scroller's edge where it is drawn (from 52rem).
         className="pt-20 sm:pt-24 lg:pr-8"
       >
-      <div className="max-w-3xl mx-auto px-4 sm:px-8 pb-6 sm:pb-10">
+      {/* Study Mode's own narrow column, whatever «Larghezza del testo» says of the readers. */}
+      <div data-study-text="" className="[--container-reading:35rem] max-w-3xl mx-auto px-4 sm:px-8 pb-6 sm:pb-10">
         {/* Article Title */}
         <AnimatePresence mode="wait">
           <motion.div
@@ -254,6 +256,8 @@ export function StudyModeContent({
                 </p>
               )}
             </header>
+
+            <IncompleteTextNotice article={article} />
 
             {/* Article body. The id is read by StudyModeToolsPanel to scroll
                 to a highlight or a note anchor. */}

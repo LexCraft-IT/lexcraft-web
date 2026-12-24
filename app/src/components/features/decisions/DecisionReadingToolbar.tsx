@@ -83,6 +83,9 @@ export function DecisionReadingToolbar({
           ))}
         </div>
       )}
+      {/* The tools, one group: beside the text it goes to the next line whole when the parts leave it no room, never a
+          button alone (`scrivania.css`); elsewhere its box is not there and each wraps by itself. */}
+      <div data-decision-tools="" className="contents">
       {!marginInTabs && keyPassages}
       {/* A phone has no room for them all on one line (the tests of 15-12): the spaces, the glosses and the find are
           entries of a «⋯» there, the pens stay in sight. */}
@@ -141,6 +144,7 @@ export function DecisionReadingToolbar({
           icon={<PanelRight aria-hidden />}
         />
       )}
+      </div>
     </div>
   );
 }

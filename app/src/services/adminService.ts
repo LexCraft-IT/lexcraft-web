@@ -114,6 +114,7 @@ export interface AdminSharedEnvironment {
   tags: string[];
   currentVersion: number;
   isActive: boolean;
+  aiGenerated?: boolean;
   viewCount: number;
   downloadCount: number;
   likeCount: number;
@@ -164,6 +165,13 @@ export const withdrawSharedEnvironment = async (id: string): Promise<{ id: strin
  */
 export const republishSharedEnvironment = async (id: string): Promise<{ id: string; isActive: boolean }> => {
   return post<{ id: string; isActive: boolean }>(`/admin/shared-environments/${id}/republish`);
+};
+
+/**
+ * Say whether a published dossier was written with AI (admin)
+ */
+export const setSharedEnvironmentAiGenerated = async (id: string, aiGenerated: boolean): Promise<{ id: string; aiGenerated: boolean }> => {
+  return put<{ id: string; aiGenerated: boolean }>(`/admin/shared-environments/${id}/ai-generated`, { aiGenerated });
 };
 
 /**

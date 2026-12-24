@@ -6,6 +6,7 @@ export interface ServiceHealth {
   name: string;
   state: ServiceHealthState;
   latencyMs?: number;
+  /** For a degraded service, the whole sentence the menu shows in place of its name and state. */
   detail?: string;
 }
 
@@ -15,14 +16,27 @@ export interface HealthSnapshot {
   checkedAt: string;
 }
 
-// The Python API names its sources by key; the reader sees their names (an unknown key as it comes).
-const SOURCE_LABELS: Record<string, string> = {
-  normattiva: 'Normattiva',
-  eurlex: 'EUR-Lex',
+// The probes name what they ask by key; the reader sees what it gives them (an unknown key as it comes).
+// `works` is the sentence said when it answers and another does not: only for the sources, not the database.
+const SOURCES: Record<string, { label: string; works?: string }> = {
+  normattiva: { label: 'Norme italiane', works: 'Le norme italiane funzionano.' },
+  eurlex: { label: 'Atti UE', works: 'Gli atti UE funzionano.' },
+  database: { label: 'I tuoi dati salvati' },
 };
 
-function sourceLabel(key: string): string {
-  return SOURCE_LABELS[key.toLowerCase()] ?? key;
+/**
+ * What is missing and what still works, from a probe's services map. It names only what the probe asked: it never
+ * says that the judgments work, because no probe asks their sources (and the Court of Justice's are read from CELLAR,
+ * the same repository as the Union's acts).
+ */
+function missingSentence(services: Record<string, { status?: string }>): string | undefined {
+  const entries = Object.entries(services).map(([key, value]) => ({ source: SOURCES[key.toLowerCase()] ?? { label: key }, ok: value.status === 'ok' }));
+  const missing = entries.filter(({ ok }) => !ok).map(({ source }) => source.label);
+  if (missing.length === 0) return undefined;
+  const names = missing.map((label, index) => (index > 0 && label === 'Atti UE' ? 'atti UE' : label));
+  const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}` : names[0];
+  const works = entries.flatMap(({ source, ok }) => (ok && source.works ? [source.works] : []));
+  return [`${list}: non rispondono in questo momento.`, ...works].join(' ');
 }
 
 async function probe(url: string, name: string, signal: AbortSignal): Promise<ServiceHealth> {
@@ -35,8 +49,8 @@ async function probe(url: string, name: string, signal: AbortSignal): Promise<Se
     // a source is not": degraded, not offline. Only a body without that map
     // is a dead service.
     if (payload.services) {
-      const degraded = Object.entries(payload.services).filter(([, value]) => value.status !== 'ok');
-      return { name, state: degraded.length > 0 ? 'degraded' : 'online', latencyMs, detail: degraded.length ? `Non disponibili: ${degraded.map(([key]) => sourceLabel(key)).join(', ')}` : undefined };
+      const detail = missingSentence(payload.services);
+      return { name, state: detail ? 'degraded' : 'online', latencyMs, detail };
     }
     if (!response.ok) return { name, state: 'offline', latencyMs, detail: `HTTP ${response.status}` };
     return { name, state: payload.status === 'ok' ? 'online' : 'degraded', latencyMs };

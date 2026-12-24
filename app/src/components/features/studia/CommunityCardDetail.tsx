@@ -8,7 +8,8 @@ import { Button } from '../../ui/Button';
 import { ClaudeMark } from '../../ui/ClaudeMark';
 import { ReportButton } from '../search/discussionControls';
 import { CardContent } from './CardContent';
-import { StateChip } from './StateChip';
+import { AiLabel } from '../../ui/AiLabel';
+import { CardValidation } from './CardValidation';
 import { MUTED_TEXT, TILE } from './progress/tokens';
 import { FORMATO_LABEL, MATERIA_LABEL, TIPO_LABEL, formatOf } from './studiaLabels';
 import { LICENZA_URL, authorLine } from './communityLabels';
@@ -97,6 +98,8 @@ export function CommunityCardDetail({ card, onBack, onOpenAnchor, onPatch }: Com
         </div>
       )}
 
+      {card.generataConIa && <AiLabel />}
+
       <CardContent card={card} onOpenAnchor={onOpenAnchor} />
 
       <div className="space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800">
@@ -154,7 +157,7 @@ export function CommunityCardDetail({ card, onBack, onOpenAnchor, onPatch }: Com
       <div className={cn('grid gap-1 border-t border-slate-100 pt-3 text-sm dark:border-slate-800', MUTED_TEXT)}>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <span className="min-w-0 break-words">{MATERIA_LABEL[card.materia]} · {card.istituto} · {TIPO_LABEL[card.tipo]} · {FORMATO_LABEL[format]}</span>
-          <StateChip stato={card.stato} />
+          <CardValidation card={card} />
           <ClaudeMark createdBy={card.origine} />
         </div>
         <p className="break-words">{card.autore.identity === 'hidden' ? 'Autore non indicato' : `Scheda di ${authorLine(card.autore)}`}</p>

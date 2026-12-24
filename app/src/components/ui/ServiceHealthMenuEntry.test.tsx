@@ -7,13 +7,15 @@ import type { ServiceHealthState } from '../../services/healthService';
 
 const ITEM = 'w-full flex items-center gap-3 px-4 py-2.5 min-h-[44px] md:min-h-0 text-sm';
 
+const EU_DOWN = 'Atti UE: non rispondono in questo momento. Le norme italiane funzionano.';
+
 function reading(overall: ServiceHealthState): ServiceHealthReading {
   return {
     snapshot: {
       overall,
       services: [
         { name: 'Backend dati utente', state: 'online', latencyMs: 12 },
-        { name: 'API normativa e fonti', state: 'degraded', latencyMs: 340 },
+        { name: 'API normativa e fonti', state: 'degraded', latencyMs: 340, detail: EU_DOWN },
       ],
       checkedAt: '',
     },
@@ -45,17 +47,18 @@ describe('ServiceHealthMenuEntry', () => {
     expect(serviceHealthNeedsNotice('checking')).toBe(false);
   });
 
-  it('opens inside the menu: each service with its state and latency, and «Ricontrolla» that probes again', () => {
+  it('opens inside the menu: each service with its state and latency, the one with a source missing in a sentence, and «Ricontrolla» that probes again', () => {
     const health = reading('degraded');
     renderEntry(health);
     fireEvent.click(screen.getByRole('menuitem', { name: 'Stato dei servizi: Alcune fonti non disponibili' }));
     expect(screen.getByRole('menuitem', { name: 'Stato dei servizi: Alcune fonti non disponibili' })).toHaveAttribute('aria-expanded', 'true');
     const list = screen.getByRole('group', { name: 'Stato dei servizi' });
     expect(list.textContent).toContain('Backend dati utenteOK · 12 ms');
-    expect(list.textContent).toContain('API normativa e fontiDegradato · 340 ms');
+    expect(list.textContent).toContain(EU_DOWN);
+    expect(list.textContent).not.toMatch(/API normativa|Degradato/);
     // Read, never acted on: reachable with the arrows, named in words, and not «unavailable» (no aria-disabled).
     expect(screen.getByRole('menuitem', { name: 'Backend dati utente: OK, 12 ms' })).not.toHaveAttribute('aria-disabled');
-    expect(screen.getByRole('menuitem', { name: 'API normativa e fonti: Degradato, 340 ms' })).not.toHaveAttribute('aria-disabled');
+    expect(screen.getByRole('menuitem', { name: EU_DOWN })).not.toHaveAttribute('aria-disabled');
     fireEvent.click(screen.getByRole('menuitem', { name: 'Ricontrolla' }));
     expect(health.refresh).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('menuitem', { name: 'Stato dei servizi: Alcune fonti non disponibili' }));

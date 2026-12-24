@@ -22,7 +22,7 @@ export function RassegneVolumesPage() {
   const wrong = (named && volume === null) || (params.sezione !== undefined && sezione === null);
 
   return (
-    <PageFrame title="Rassegne" line="Leggi le rassegne del Massimario della Cassazione, volume per volume." width="reading">
+    <PageFrame title="Rassegne" line="Leggi le rassegne del Massimario della Cassazione, volume per volume." width="review">
       <div className="flex flex-col gap-5">
         <RassegneViews />
         {wrong && (

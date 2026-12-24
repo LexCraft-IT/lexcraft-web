@@ -4,7 +4,7 @@ import { ChevronDown, ChevronUp, LocateFixed, MessagesSquare, PenLine, Plus, Sen
 import { Link, useInRouterContext } from 'react-router-dom';
 import { buttonClassName } from '../../ui/buttonStyles';
 import { Z_INDEX } from '../../../constants/zIndex';
-import type { ArticleDiscussionThread, DiscussionDraft, PassageLabel } from '../../../types';
+import type { ArticleDiscussionComment, ArticleDiscussionThread, DiscussionDraft, PassageLabel } from '../../../types';
 import { articleDiscussionService, type DiscussionAnchor } from '../../../services/articleDiscussionService';
 import { ONLINE_SECTION_NOTE, ONLINE_SECTION_NOTES, isOnlineSection } from '../../../services/api';
 import { OnlineSectionNote } from '../../ui/OnlineSectionNote';
@@ -13,8 +13,12 @@ import type { ReportReason } from '../../../types/moderation';
 import { getErrorMessage } from '../../../utils/errors';
 import { forumWriteFailure } from '../../../utils/forumWriteFailure';
 import { cn } from '../../../lib/utils';
+import { isDialogOpen } from '../../ui/dialogStack';
 import { useAuth } from '../../../hooks/useAuth';
 import { useDesktopAppAnswer, useInDesktopApp } from '../../../hooks/useInDesktopApp';
+import { useAppPublishing } from '../../../hooks/useAppPublishing';
+import { ensurePublishing, isOutcomeUnknown, publishFailure, type PublishWriter } from '../../../services/communityPublish';
+import { openOnWeb } from '../../../services/localOnline';
 import { ReplyForm, ReportButton, VoteButton } from './discussionControls';
 import { AlignedGlosses, type GlossAlignment } from './AlignedGlosses';
 import { CitedText } from './CitedText';
@@ -157,8 +161,22 @@ export function ArticleDiscussionPanel({
   const [error, setError] = useState<string | null>(null);
   // The desktop app (local mode): the glosse live online only, and the panel says so quietly instead of failing.
   const [onlineOnly, setOnlineOnly] = useState(false);
-  // In the desktop app the glosse are read where the sign-in reaches them, never written: the writes are online-only (G-677).
-  const readOnly = useInDesktopApp();
+  // In the desktop app the glosse are read where the sign-in reaches them (G-677), and written where the app offers it
+  // (G-850): each first write asks `ensurePublishing`, which says what is missing.
+  const inApp = useInDesktopApp();
+  const appPublishing = useAppPublishing();
+  const readOnly = inApp && !appPublishing;
+  /** Who the app publishes as: the online account, whose name may not be the computer's profile's. Null on the web. */
+  const [writer, setWriter] = useState<PublishWriter | null>(null);
+  const mayWrite = useCallback(async (fresh = false) => {
+    if (!inApp) return true;
+    const got = await ensurePublishing({ fresh });
+    setWriter(got);
+    return got !== null;
+  }, [inApp]);
+  /** What was published from here: shown even past the app's three most voted. */
+  const [publishedIds, setPublishedIds] = useState<ReadonlySet<string>>(new Set());
+  const [justPublished, setJustPublished] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   // The community's view goes by votes (G-775, nota 12-12 §4; collaudo F19): the most voted first.
   const [sort, setSort] = useState<'recent' | 'active' | 'popular'>('popular');
@@ -262,7 +280,8 @@ export function ArticleDiscussionPanel({
   useEffect(() => {
     if (!isOpen || isMargin) return;
     const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      // A dialog open over it (the app's permission, the licence) takes its own Esc.
+      if (event.key === 'Escape' && !isDialogOpen()) onClose();
     };
     document.addEventListener('keydown', handleEscape);
     return () => document.removeEventListener('keydown', handleEscape);
@@ -340,14 +359,73 @@ export function ArticleDiscussionPanel({
     }
   };
 
+  const sending = useRef(false);
+  /** In the app the wait may be long: what is being sent is not changed or dropped meanwhile. */
+  const [busy, setBusy] = useState(false);
+  /**
+   * What left and got no clear answer (G-850), with what the page knew before it: pressing again looks for it first, and
+   * sends only when it is not there. A blind second press would publish twice.
+   */
+  const unsure = useRef<{ title: string; body: string; quote: string | null; label: PassageLabel | null; known: ReadonlySet<string>; loaded: boolean; at: number; anchor: DiscussionAnchor; /** «Annulla» since: it counts only for the same words sent again. */ dropped?: boolean } | null>(null);
+  const unsureReplies = useRef(new Map<string, { body: string; known: ReadonlySet<string> }>());
+  const RECENT_MS = 10 * 60 * 1000;
+  /** The glossa sent, if it is online; undefined: it is not. Throws when it cannot be read. The newest first: a new one is in the first page. */
+  const findSent = async (sent: NonNullable<typeof unsure.current>) => {
+    const response = await articleDiscussionService.list(anchor, 'recent');
+    return response.data.find(item => item.isOwner && !sent.known.has(item.id)
+      && item.title.trim() === sent.title && item.body.trim() === sent.body
+      && (item.passage?.quote ?? null) === sent.quote && (item.passageLabel ?? null) === sent.label
+      // With the list never read, one of one's own from before could look the same: only a recent one counts.
+      && (sent.loaded || Date.parse(item.createdAt) > sent.at - RECENT_MS));
+  };
+  /** The reply sent, if it is online: read in its own discussion, whatever page of the list that is on. */
+  const findSentReply = async (threadId: string, sent: { body: string; known: ReadonlySet<string> }): Promise<ArticleDiscussionComment | undefined> => {
+    const found = (await articleDiscussionService.get(threadId)).replies.find(item => item.isOwner && !sent.known.has(item.id) && item.body.trim() === sent.body);
+    return found && {
+      id: found.id, threadId, parentId: null, body: found.body, isHidden: false, user: { id: found.user.id ?? '', username: found.user.username },
+      createdAt: found.createdAt, updatedAt: found.createdAt, voteCount: found.voteCount, userVoted: found.userVoted, isOwner: true,
+    };
+  };
+  const NOT_THERE = 'LexCraft non ha risposto e la pubblicazione non risulta. Il testo resta qui: se premi di nuovo, prima ricontrollo.';
+  const NOT_KNOWN = 'LexCraft non ha risposto: non so se è stata pubblicata. Il testo resta qui: se premi di nuovo, prima ricontrollo.';
+  const EARLIER_WORDS = 'La versione di prima risulta già pubblicata. Queste parole non sono state inviate.';
+  /**
+   * Whether to go on sending: the account may write, and its name is the one on screen. Another name (the account changed
+   * while the dialog was open) is shown first, and takes a press of its own (spec §3.3).
+   */
+  const maySend = async () => {
+    if (!inApp) return true;
+    const got = await ensurePublishing();
+    setWriter(got);
+    if (!got) return false;
+    if (got.name === (writer?.name ?? null)) return true;
+    setError(`Pubblicherai come ${got.name ?? 'il tuo account'}: controlla e premi di nuovo.`);
+    return false;
+  };
+  /** An item put in a list once, whether or not a reading brought it already. */
+  const once = <T extends { id: string }>(list: T[], item: T, last = false) => {
+    const rest = list.filter(other => other.id !== item.id);
+    return last ? [...rest, item] : [item, ...rest];
+  };
+  /** The app's own refusal for want of the permission or the account: said, and the way there opened (spec §1). */
+  const leadThere = (failure: unknown) => {
+    const code = (failure as { data?: { code?: unknown } } | null)?.data?.code;
+    if (inApp && (code === 'community_write_required' || code === 'online_sign_in' || code === 'glosse_off')) void mayWrite(true);
+  };
+
   const createThread = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!draft && !title.trim()) return;
     // A shared passage needs no words of the author's (T212), and takes one line at most; a glossa needs its text.
     if (!sharing && !body.trim()) return;
     if (sharing && body.trim().length > SHARE_LINE_MAX) return;
+    // One at a time: a second press while the first is on its way would publish twice.
+    if (sending.current) return;
+    sending.current = true;
+    if (inApp) setBusy(true);
 
     try {
+      if (!(await maySend())) return;
       const extras = {
         passage: draft?.passage,
         articleUrn,
@@ -355,18 +433,42 @@ export function ArticleDiscussionPanel({
         ...(materia ? { materia } : {}),
         ...(sharing ? { label: passageLabel } : {}),
       };
-      const newThread = await articleDiscussionService.create(
-        anchor,
-        sharing ? '' : title.trim(),
-        body.trim(),
-        extras,
-      );
+      const now = {
+        title: sharing ? '' : title.trim(), body: body.trim(), quote: draft?.passage.quote ?? null, label: sharing ? passageLabel : null,
+        known: new Set(threads.map(thread => thread.id)), loaded: total !== null, at: Date.now(), anchor,
+      };
+      const same = (sent: NonNullable<typeof unsure.current>) => sent.title === now.title && sent.body === now.body && sent.quote === now.quote && sent.label === now.label;
+      const left = unsure.current;
+      const before = left && left.anchor === anchor && (!left.dropped || same(left)) ? left : null;
+      let newThread: ArticleDiscussionThread | undefined;
+      if (before) {
+        newThread = await findSent(before).catch(() => { throw { unknown: NOT_KNOWN }; });
+        unsure.current = null;
+        if (newThread && !same(before)) {
+          const earlier = newThread;
+          setThreads(prev => once(prev, earlier));
+          setPublishedIds(prev => new Set(prev).add(earlier.id));
+          throw { unknown: EARLIER_WORDS };
+        }
+      }
+      newThread ??= await articleDiscussionService.create(anchor, now.title, now.body, extras).catch(async (failure: unknown) => {
+        if (!isOutcomeUnknown(failure)) throw failure;
+        unsure.current = now;
+        const found = await findSent(now).catch(() => { throw { unknown: NOT_KNOWN }; });
+        if (!found) throw { unknown: NOT_THERE };
+        unsure.current = null;
+        return found;
+      });
+      const created = newThread;
+      setError(null);
+      setPublishedIds(prev => new Set(prev).add(created.id));
+      if (inApp) setJustPublished(created.id);
 
-      setThreads(prev => [newThread, ...prev]);
-      setTotal(prev => (prev ?? 0) + 1);
+      if (!threads.some(thread => thread.id === created.id)) setTotal(prev => (prev ?? 0) + 1);
+      setThreads(prev => once(prev, created));
       setExpanded(prev => {
         const next = new Set(prev);
-        next.add(newThread.id);
+        next.add(created.id);
         return next;
       });
       setTitle('');
@@ -375,22 +477,27 @@ export function ArticleDiscussionPanel({
       setPassageLabel(DEFAULT_PASSAGE_LABEL);
       setComposerOpen(false);
       // A glossa just written shows, whatever the filter.
-      if (!newThread.passageLabel) setOnlyShared(false);
+      if (!created.passageLabel) setOnlyShared(false);
 
       if (draft) {
         onDraftConsumed?.();
       }
-      onThreadCreated?.(newThread);
-      if (newThread.passage !== null) {
-        onFocusThread?.(newThread.id);
+      onThreadCreated?.(created);
+      if (created.passage !== null) {
+        onFocusThread?.(created.id);
       }
-      if (isMargin) published.current = newThread.id;
+      if (isMargin) published.current = created.id;
     } catch (failure) {
-      setError(forumWriteFailure(failure, sharing ? 'Impossibile condividere il passaggio.' : 'Impossibile pubblicare la glossa.'));
+      leadThere(failure);
+      setError((failure as { unknown?: string } | null)?.unknown ?? forumWriteFailure(failure, sharing ? 'Impossibile condividere il passaggio.' : 'Impossibile pubblicare la glossa.'));
+    } finally {
+      sending.current = false;
+      setBusy(false);
     }
   };
 
   const cancelComposer = () => {
+    if (unsure.current) unsure.current = { ...unsure.current, dropped: true };
     setComposerOpen(false);
     setTitle('');
     setBody('');
@@ -400,35 +507,92 @@ export function ArticleDiscussionPanel({
     }
   };
 
+  // The composer opened on words chosen in the text: `useDiscussionWiring` asked already, this reads the name.
+  useEffect(() => {
+    if (appPublishing && composerOpen) void mayWrite();
+  }, [appPublishing, composerOpen, mayWrite]);
+  const openComposer = () => {
+    if (!inApp) setComposerOpen(true);
+    else void mayWrite(true).then(yes => { if (yes) setComposerOpen(true); });
+  };
+  const toggleReply = (threadId: string) => {
+    if (replyingTo === threadId || !inApp) setReplyingTo(replyingTo === threadId ? null : threadId);
+    else void mayWrite().then(yes => { if (yes) setReplyingTo(threadId); });
+  };
+
   const addReply = async (threadId: string, replyBody: string) => {
+    const known = new Set(threads.flatMap(thread => thread.comments.map(comment => comment.id)));
     try {
-      const comment = await articleDiscussionService.comment(threadId, replyBody);
-      setThreads(prev => prev.map(thread => thread.id === threadId ? { ...thread, comments: [...thread.comments, comment], updatedAt: comment.createdAt } : thread));
+      if (!(await maySend())) return false;
+      const now = { body: replyBody.trim(), known };
+      const before = unsureReplies.current.get(threadId);
+      let comment: ArticleDiscussionComment | undefined;
+      if (before) {
+        comment = await findSentReply(threadId, before).catch(() => { throw { unknown: NOT_KNOWN }; });
+        unsureReplies.current.delete(threadId);
+        if (comment && before.body !== now.body) {
+          const earlier = comment;
+          setThreads(prev => prev.map(thread => thread.id === threadId ? { ...thread, comments: once(thread.comments, earlier, true) } : thread));
+          throw { unknown: EARLIER_WORDS };
+        }
+      }
+      comment ??= await articleDiscussionService.comment(threadId, replyBody).catch(async (failure: unknown) => {
+        if (!isOutcomeUnknown(failure)) throw failure;
+        unsureReplies.current.set(threadId, now);
+        const found = await findSentReply(threadId, now).catch(() => { throw { unknown: NOT_KNOWN }; });
+        if (!found) throw { unknown: NOT_THERE };
+        unsureReplies.current.delete(threadId);
+        return found;
+      });
+      const added = comment;
+      setError(null);
+      if (inApp) setJustPublished(threadId);
+      setThreads(prev => prev.map(thread => thread.id === threadId ? { ...thread, comments: once(thread.comments, added, true), updatedAt: added.createdAt } : thread));
       setReplyingTo(null);
       return true;
     } catch (failure) {
-      setError(forumWriteFailure(failure, 'Impossibile pubblicare la risposta.'));
+      leadThere(failure);
+      setError((failure as { unknown?: string } | null)?.unknown ?? forumWriteFailure(failure, 'Impossibile pubblicare la risposta.'));
       return false;
     }
   };
 
   const reportThread = async (threadId: string, reason: ReportReason, details?: string) => {
     try {
+      if (!(await mayWrite())) return false;
       await articleDiscussionService.report(threadId, reason, details);
       setNotice('Segnalazione inviata ai moderatori.');
       return true;
     } catch (failure) {
-      setError(getErrorMessage(failure) || 'Impossibile inviare la segnalazione. Riprova.');
+      leadThere(failure);
+      // A report sent twice replaces the first: with no clear answer it can be sent again.
+      setError(isOutcomeUnknown(failure) ? 'LexCraft non ha risposto: invia di nuovo la segnalazione.' : publishFailure(failure) ?? (getErrorMessage(failure) || 'Impossibile inviare la segnalazione. Riprova.'));
       return false;
     }
   };
 
   const voteThread = async (thread: ArticleDiscussionThread) => {
     try {
+      if (!(await mayWrite())) return;
       const result = await articleDiscussionService.voteThread(thread.id);
       setThreads(prev => prev.map(item => item.id === thread.id ? { ...item, userVoted: result.voted, voteCount: result.voteCount } : item));
     } catch (error) {
-      setError(voteFailure(error));
+      await voteFailed(error);
+    }
+  };
+
+  // A vote is a toggle: with no answer it is read back, never pressed again by the page (it could take the vote away).
+  const voteFailed = async (failure: unknown) => {
+    leadThere(failure);
+    if (!isOutcomeUnknown(failure)) return setError(voteFailure(failure));
+    // Read quietly: the cards stay, and with them a reply being written.
+    try {
+      const { data } = await articleDiscussionService.list(anchor, sort);
+      const read = new Map(data.map(item => [item.id, item]));
+      setThreads(prev => prev.map(item => read.get(item.id) ?? item));
+      setError('LexCraft non ha risposto: ho riletto i voti, controlla se il tuo c’è.');
+    } catch {
+      setError('LexCraft non ha risposto: non so se il voto è arrivato.');
     }
   };
 
@@ -461,13 +625,14 @@ export function ArticleDiscussionPanel({
 
   const voteComment = async (threadId: string, commentId: string) => {
     try {
+      if (!(await mayWrite())) return;
       const result = await articleDiscussionService.voteComment(commentId);
       setThreads(prev => prev.map(thread => thread.id === threadId ? {
         ...thread,
         comments: thread.comments.map(comment => comment.id === commentId ? { ...comment, userVoted: result.voted, voteCount: result.voteCount } : comment),
       } : thread));
     } catch (error) {
-      setError(voteFailure(error));
+      await voteFailed(error);
     }
   };
 
@@ -482,6 +647,11 @@ export function ArticleDiscussionPanel({
     return q.slice(0, maxLen) + '…';
   };
 
+  // In the app the practices are one window away: said wherever words are written for the community, always (G-850).
+  const clientWarning = inApp ? (
+    <p className="text-xs text-slate-600 dark:text-slate-300">Non scrivere nomi o fatti che facciano riconoscere un cliente.</p>
+  ) : null;
+
   // The composer, the notices and a discussion's card: the side view's and the margin's.
   const composer = (
         <form onSubmit={createThread} ref={composerRef} className="mb-4 rounded-lg border border-primary-200 dark:border-primary-900/50 bg-primary-50/50 dark:bg-primary-950/20 p-4 space-y-3">
@@ -491,11 +661,23 @@ export function ArticleDiscussionPanel({
                 {sharing ? 'Condividi il passaggio' : 'Glossa sul passo'}
               </h4>
               {/* The words in the app's type, on a rule, not the text's italic; marked in the text too while this is open. */}
-              <p className="mt-1 line-clamp-4 border-l-2 border-primary-300 pl-2 text-[13px] text-slate-700 dark:border-primary-700 dark:text-slate-300">
+              {/* In the app the passage is whole, scrolling: only what is seen here leaves the computer (G-850). */}
+              <p
+                tabIndex={inApp ? 0 : undefined}
+                className={cn('mt-1 border-l-2 border-primary-300 pl-2 text-[13px] text-slate-700 dark:border-primary-700 dark:text-slate-300', inApp ? 'max-h-48 overflow-y-auto' : 'line-clamp-4')}
+              >
                 «{draft.passage.quote}»
               </p>
             </div>
           )}
+          {inApp && writer?.name && (
+            <p className="text-xs text-slate-600 dark:text-slate-300">
+              Pubblichi come <strong className="font-semibold">{writer.name}</strong>.
+              {draft && ' Con il passaggio partono gli estremi del testo e qualche parola prima e dopo, per ritrovarlo.'}
+            </p>
+          )}
+          {clientWarning}
+          {inApp && writer?.glossa && <p role="alert" className="text-xs text-amber-800 dark:text-amber-300">{writer.glossa.detail}</p>}
           {sharing ? (
             <>
               {/* What the passage is to the reader who shares it (T212, D2): one of the server's three. */}
@@ -508,6 +690,7 @@ export function ArticleDiscussionPanel({
               </div>
               <Input
                 value={body}
+                disabled={busy}
                 onChange={event => setBody(event.target.value)}
                 minLength={3}
                 maxLength={SHARE_LINE_MAX}
@@ -520,6 +703,7 @@ export function ArticleDiscussionPanel({
             <>
               <Input
                 value={title}
+                disabled={busy}
                 onChange={event => setTitle(event.target.value)}
                 required={!draft}
                 minLength={draft ? undefined : 3}
@@ -531,6 +715,7 @@ export function ArticleDiscussionPanel({
               {/* The note's field (`Textarea`): the same radius, border and type as the field beside it in «Note». */}
               <Textarea
                 value={body}
+                disabled={busy}
                 onChange={event => setBody(event.target.value)}
                 required
                 minLength={3}
@@ -545,16 +730,17 @@ export function ArticleDiscussionPanel({
           <Select
             aria-label="Materia (facoltativa)"
             value={materia}
+            disabled={busy}
             onChange={event => setMateria(event.target.value as Materia | '')}
           >
             <option value="">Materia (facoltativa)</option>
             {(Object.keys(MATERIA_LABEL) as Materia[]).map(key => <option key={key} value={key}>{MATERIA_LABEL[key]}</option>)}
           </Select>
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="quiet" onClick={cancelComposer}>
+            <Button type="button" variant="quiet" onClick={cancelComposer} disabled={busy}>
               Annulla
             </Button>
-            <Button type="submit" icon={<Send size={13} aria-hidden />}>
+            <Button type="submit" icon={<Send size={13} aria-hidden />} disabled={inApp && Boolean(writer?.glossa)} loading={busy}>
               {sharing ? 'Condividi' : 'Pubblica'}
             </Button>
           </div>
@@ -590,6 +776,12 @@ export function ArticleDiscussionPanel({
           Le glosse non sono disponibili al momento, quindi l’elenco potrebbe essere incompleto.
         </p>
       )}
+      {justPublished && (
+        <div role="status" className="mb-3 flex flex-wrap items-center gap-x-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-950/20 dark:text-emerald-300">
+          <span>Pubblicata. Per modificarla o eliminarla:</span>
+          <Button type="button" variant="link" onClick={() => { openOnWeb(`/forum/community/${encodeURIComponent(justPublished)}`).catch(() => setError('Non riesco ad aprire il browser: riprova tra poco.')); }}>Apri sul sito</Button>
+        </div>
+      )}
       {notice && <div role="status" className="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-950/20 dark:text-emerald-300">{notice}</div>}
     </>
   );
@@ -616,7 +808,7 @@ export function ArticleDiscussionPanel({
             const quoteWithheld = withholdDetachedPassage && isPassage && !isLocated && !isPrivileged && !thread.passageReleased;
             // Unknown = not located and not detached (loading, failed, not in the list, no text).
             const isUnknown = isPassage && !isLocated && !isDetached;
-            const canRelease = withholdDetachedPassage && isPassage && !isLocated && isAdmin && !readOnly;
+            const canRelease = withholdDetachedPassage && isPassage && !isLocated && isAdmin && !inApp;
             const shownQuote = passage && !quoteWithheld ? truncateQuote(passage.quote) : null;
 
             const headingText =
@@ -733,7 +925,7 @@ export function ArticleDiscussionPanel({
                     </div>
                     <div className={"mt-3 flex flex-wrap items-center gap-4 gap-y-2 md:gap-2"}>
                       {!readOnly && (
-                        <Button type="button" variant="link" onClick={() => setReplyingTo(replyingTo === thread.id ? null : thread.id)}>
+                        <Button type="button" variant="link" onClick={() => toggleReply(thread.id)}>
                           Rispondi
                         </Button>
                       )}
@@ -753,7 +945,12 @@ export function ArticleDiscussionPanel({
                       )}
                     </div>
                     {!readOnly && replyingTo === thread.id && (
-                      <ReplyForm onSend={replyBody => addReply(thread.id, replyBody)} />
+                      <>
+                        {inApp && writer?.name && <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">Pubblichi come <strong className="font-semibold">{writer.name}</strong>.</p>}
+                        {clientWarning && <div className="mt-1">{clientWarning}</div>}
+                        {inApp && writer?.reply && <p role="alert" className="mt-1 text-xs text-amber-800 dark:text-amber-300">{writer.reply.detail}</p>}
+                        <ReplyForm onSend={replyBody => addReply(thread.id, replyBody)} />
+                      </>
                     )}
                   </div>
                 )}
@@ -764,11 +961,11 @@ export function ArticleDiscussionPanel({
   if (isMargin) {
     // In the desktop app the glosse are read, not discussed (nota 12-12 §4): the three most voted, and how many more
     // the community's page holds on the web.
-    const topOnly = readOnly;
+    const topOnly = inApp;
     // A gloss the text asks for (`focusThreadId`) is listed too, past the three.
     const top = visibleThreads.slice(0, APP_TOP_GLOSSES);
-    const focused = focusThreadId ? threads.find(thread => thread.id === focusThreadId) : undefined;
-    const listed = !topOnly ? visibleThreads : focused && !top.includes(focused) ? [...top, focused] : top;
+    // And so are the ones just published here.
+    const listed = !topOnly ? visibleThreads : [...top, ...threads.filter(thread => !top.includes(thread) && (thread.id === focusThreadId || publishedIds.has(thread.id)))];
     const more = topOnly ? Math.max(0, (total ?? threads.length) - listed.length) : 0;
     const whole = listed.filter(thread => thread.passage === null);
     const onPassages = listed.filter(thread => thread.passage !== null);
@@ -847,7 +1044,7 @@ export function ArticleDiscussionPanel({
               <button
                 ref={writeLineRef}
                 type="button"
-                onClick={() => setComposerOpen(true)}
+                onClick={openComposer}
                 className={cn(FIELD_CONTROL, FIELD_TEXT, 'flex min-h-[4.25rem] items-start gap-2 px-4 py-2.5 text-left font-normal leading-relaxed text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200')}
               >
                 <PenLine size={14} aria-hidden /> Scrivi una glossa…
@@ -882,7 +1079,7 @@ export function ArticleDiscussionPanel({
         {topOnly && webPath && !isLoading && !onlineOnly && (
           <div data-gloss-row="">
             <OnlineSectionNote
-              text={more > 0 ? `${more === 1 ? 'Un’altra glossa' : `Altre ${more} glosse`} nella discussione completa, sul web di LexCraft.` : ONLINE_SECTION_NOTES.communityWrite}
+              text={more > 0 ? `${more === 1 ? 'Un’altra glossa' : `Altre ${more} glosse`} nella discussione completa, sul web di LexCraft.` : appPublishing ? 'La discussione completa è sul web di LexCraft.' : ONLINE_SECTION_NOTES.communityWrite}
               webPath={webPath}
               actionLabel="Vedi tutta la discussione"
             />
@@ -933,7 +1130,7 @@ export function ArticleDiscussionPanel({
             <FilterChip pressed={onlyShared} onClick={() => setOnlyShared(value => !value)}>Passaggi condivisi</FilterChip>
           )}
           {!onlineOnly && !readOnly && (
-            <Button type="button" onClick={() => setComposerOpen(value => !value)} icon={<Plus size={14} aria-hidden />}>
+            <Button type="button" onClick={() => { if (composerOpen) setComposerOpen(false); else openComposer(); }} icon={<Plus size={14} aria-hidden />}>
               Nuova glossa
             </Button>
           )}

@@ -115,7 +115,7 @@ describe('ArticleTabContent variant="beside" — the compact bar (T12)', () => {
   it('shows exactly notes, highlights, the highlighter, the note tool, «Glosse», and behind «⋯» the find window and copy', () => {
     const { container } = show('beside');
     expect(labels(desktopRow(container))).toEqual([
-      'Note', 'Evidenziazioni', 'Evidenziatore (giallo)', 'Colore dell’evidenziatore', 'Cambia il significato dei colori',
+      'Note', 'Evidenziazioni', 'Evidenziatore (giallo)', 'Colore dell’evidenziatore', 'Impostazioni di lettura',
       'Strumento nota (nota personale)', 'Strumento nota (glossa)', 'Glosse', 'Altre azioni sull’articolo',
     ]);
     expect(entries(openMore(desktopRow(container)))).toEqual(['Cerca nel testo', 'Copia']);

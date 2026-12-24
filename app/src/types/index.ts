@@ -60,6 +60,10 @@ export interface ArticleData {
     queue_position?: number;
     /** The parts Normattiva divides the article into, `[]` for a whole one, null when its index could not be read (G-387). */
     parti?: Array<{ progressivo: number; commi_dal: string; commi_al: string; url: string }> | null;
+    /** The text is not the whole article: one part of a split one (`parti`), or one that lacks words (`testo_mancante`). */
+    testo_parziale?: boolean;
+    /** What the text lacks of the article its page prints: words of it, or its rubrica alone. Absent when it is whole. */
+    testo_mancante?: 'testo' | 'rubrica';
     /** What the source's own page says about the text it served; absent when it cannot be read. */
     validity?: ArticleValidity;
     /**
@@ -195,9 +199,9 @@ export interface ArticleTreeResponse {
 
 // --- New Utility Features Types ---
 
-/** A part of the Impostazioni page, its anchor (`/impostazioni#colori`): the reader's gear opens «Significato dei colori». */
-export type SettingsSection = 'aspetto' | 'colori' | 'norme-rapide' | 'alias' | 'scorciatoie' | 'aiuto' | 'sviluppo'
-    | 'amministrazione' | 'dati' | 'merlt' | 'app-collegate' | 'app-ai-locali' | 'sessioni' | 'segnala' | 'informazioni'
+/** A part of the Impostazioni page, its anchor (`/impostazioni#colori`): the reader's gear opens «Larghezza del testo». */
+export type SettingsSection = 'aspetto' | 'lettura' | 'colori' | 'norme-rapide' | 'alias' | 'scorciatoie' | 'aiuto' | 'sviluppo'
+    | 'amministrazione' | 'dati' | 'merlt' | 'app-collegate' | 'app-ai-locali' | 'calcolatori' | 'sessioni' | 'segnala' | 'informazioni'
     | 'work-regole' | 'work-festivita' | 'work-liste' | 'work-modelli' | 'work-modelli-documento' | 'work-studio' | 'work-excel';
 
 export interface AppSettings {
@@ -205,6 +209,11 @@ export interface AppSettings {
     theme: 'light' | 'dark' | 'system';
     fontSize: 'small' | 'medium' | 'large' | 'xlarge';
     fontFamily: 'sans' | 'serif' | 'mono';
+    /**
+     * How wide a source's text is on a computer: `full` (the default), the whole box it is in; `contained`, the reading
+     * measure, about 95 characters a line. Kept on this device, as the other reading settings; a phone has one width.
+     */
+    textWidth: 'full' | 'contained';
     focusMode: boolean;
     splitView: boolean;
     /** A decision's key passages are drawn (`utils/decisionKeyPassages.ts`); on by default (the owner, 13 Oct 2026). */
@@ -514,6 +523,8 @@ export interface SharedEnvironment {
     tags: string[];
     includeNotes: boolean;
     includeHighlights: boolean;
+    /** Written with AI: an administrator says so; absent from an older server. */
+    aiGenerated?: boolean;
 
     // Metrics
     viewCount: number;

@@ -569,10 +569,10 @@ html:is([data-variante="b"], [data-variante="c"]) [data-spike-pens] button:not([
   min-height: 2rem;
 }
 /* The colours' meanings: a setting, not a pen. Still one click away, a tone lower. */
-html:is([data-variante="b"], [data-variante="c"]) [data-spike-pens] button[aria-label^="Cambia il significato"] {
+html:is([data-variante="b"], [data-variante="c"]) [data-spike-pens] button[data-reading-settings] {
   opacity: 0.55;
 }
-html:is([data-variante="b"], [data-variante="c"]) [data-spike-pens] button[aria-label^="Cambia il significato"]:is(:hover, :focus-visible) {
+html:is([data-variante="b"], [data-variante="c"]) [data-spike-pens] button[data-reading-settings]:is(:hover, :focus-visible) {
   opacity: 1;
 }
 
@@ -623,7 +623,7 @@ html[data-variante="b"] [data-spike-toolbar="decision"]:has([data-decision-parts
 /* A decision's bar on a phone is one line (the tests of 15-12): the colours' meanings are a setting, kept for the
    computer's bar and the Settings; the rest of what does not fit is in its «⋯». */
 @media (max-width: 767.98px) {
-  html[data-variante="b"] [data-spike-toolbar="decision"] [data-spike-pens] button[aria-label^="Cambia il significato"] {
+  html[data-variante="b"] [data-spike-toolbar="decision"] [data-spike-pens] button[data-reading-settings] {
     display: none;
   }
   html[data-variante="b"] [data-spike-toolbar="decision"] [data-spike-pens] > [role="group"] + * {
@@ -639,6 +639,19 @@ html[data-variante="b"] [data-reading-window-body] {
 /* «A margine» closed (the bar's switch, ⌘.): no column, beside or above the text (Guglielmo, 17/12). */
 html[data-variante="b"] [data-spike-decreader] > [data-spike-decpanel][hidden] {
   display: none;
+}
+
+@media (min-width: 48rem) {
+  @container spike-decision (min-width: 36rem) {
+    /* The parts and the tools on one line wherever they fit, whatever the bar's width; where they do not, the tools go to the
+       next line together, the margin's switch with them (T213: alone on a second line). The content decides, no number. */
+    html[data-variante="b"] [data-spike-decreader] [data-spike-toolbar="decision"] > [data-decision-tools] {
+      display: flex;
+      flex: none;
+      align-items: center;
+      gap: 0.5rem;
+    }
+  }
 }
 
 @container spike-decision (min-width: 61rem) {
@@ -658,12 +671,6 @@ html[data-variante="b"] [data-spike-decreader] > [data-spike-decpanel][hidden] {
   }
   html[data-variante="b"] [data-spike-decision][data-card-in-panel]:has([data-spike-decreader][data-margin-closed]) > footer {
     max-width: calc(var(--container-reading-wide) + 2rem);
-  }
-  /* Beside the panel the bar has the text's column: the parts on their own line, the tools and the margin's switch on the
-     next, as at 35rem — at the wide measure the parts and the tools fit on one line and the switch alone fell to the
-     second (T213). */
-  html[data-variante="b"] [data-spike-decreader]:not([data-margin-closed]) [data-spike-toolbar="decision"] > [data-decision-parts] {
-    flex-basis: 100%;
   }
   /* The text's column up to the wide measure (with its root's 16 px each side), 1.5 of gap, at least 17.5 of panel. */
   html[data-variante="b"] [data-spike-decreader] {
@@ -775,8 +782,8 @@ html[data-variante="b"] [data-spike-passages] > button {
 
 /* Where the row of icons stays (the other variants, a narrow host): a tool with nothing in it yet is quiet, not
    switched off (3:1 at least). */
-html[data-stretta]:not(.dark) [data-spike-toolbar="decision"] > button.text-slate-400,
-html[data-stretta]:not(.dark) [data-spike-toolbar="decision"] > span:not([data-spike-pens]) > button.text-slate-400 {
+html[data-stretta]:not(.dark) [data-spike-toolbar="decision"] > [data-decision-tools] > button.text-slate-400,
+html[data-stretta]:not(.dark) [data-spike-toolbar="decision"] > [data-decision-tools] > span:not([data-spike-pens]) > button.text-slate-400 {
   color: var(--color-slate-500);
 }
 

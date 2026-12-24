@@ -17,11 +17,13 @@ import { PageFrame } from '../../layout/PageFrame';
 import { accountService } from '../../../services/accountService';
 import { ConnectedAppsSection } from '../../../features/connections/ConnectedAppsSection';
 import { LocalAiAppsSection } from '../../../features/localAiApps/LocalAiAppsSection';
+import { CalculatorsSection } from '../../../features/calculators/CalculatorsSection';
+import { useCalculatorsShipped } from '../../../features/calculators/useCalculatorsShipped';
 import { MerltDataSection } from '../../../features/merlt/privacy/MerltDataSection';
 import { isMerltEnabled } from '../../../features/merlt/featureFlag';
 import { useConsentIfProvided } from '../../../features/merlt/consent/useConsent';
 import { HighlightMeaningsSection } from '../search/HighlightMeaningsSection';
-import type { SettingsSection } from '../../../types';
+import type { AppSettings, SettingsSection } from '../../../types';
 import { forgetUserData } from '../../../services/sessionEnd';
 import { isWorkspaceCovered } from '../../../utils/findWindowControl';
 import { scrollParentOf } from '../../../utils/scrollParent';
@@ -29,10 +31,12 @@ import { focusLanding } from '../../../utils/focusPage';
 import { KeyboardShortcutsSection } from './KeyboardShortcutsSection';
 import { AliasSection } from './AliasSection';
 import { AboutVersion, ReleaseNotesList } from './AboutVersion';
+import { AppUpdates } from './AppUpdates';
 import { aboutTitle, type LocalAbout } from './versionAbout';
 import { QuickNormsSection } from './QuickNormsSection';
 import { RemoveContributions } from './RemoveContributions';
 import { ArchiveSection } from './ArchiveSection';
+import { CommunityPublishSection } from './CommunityPublishSection';
 import { ReportProblemSection } from './ReportProblemSection';
 import { SessionsSection } from './SessionsSection';
 import { WipeComputerSection } from './WipeComputerSection';
@@ -100,9 +104,11 @@ export function SettingsPage() {
     // network on `/work/status` must not make a part appear that is not there; where it cannot be told, the page is as it was.
     const workUnread = useWorkStatusFailed();
     const inDesktopApp = useDesktopAppAnswer() === true;
+    const calculatorsShipped = useCalculatorsShipped(inDesktopApp);
     const shownHere = useShownHere();
     const archiveShown = shownHere('archive');
     const wipeShown = shownHere('wipe');
+    const updatesShown = shownHere('appUpdates');
     const workDown = workUnread && inDesktopApp;
     const [versionInfo, setVersionInfo] = useState<VersionInfo | null>(null);
     const [versionLoading, setVersionLoading] = useState(false);
@@ -348,10 +354,16 @@ export function SettingsPage() {
         { value: 'mono', label: 'Mono', fontClass: 'font-mono' },
     ];
 
+    const TEXT_WIDTH_OPTIONS: Array<{ id: AppSettings['textWidth']; label: string }> = [
+        { id: 'full', label: 'Piena' },
+        { id: 'contained', label: 'Contenuta' },
+    ];
+
     // LC92 (Luca, 18 Nov: «fai l'ordine più giusto»): the parts by use, in four groups; the page follows the same order.
     const index: Array<{ group: string; shown?: boolean; parts: Array<{ id: SettingsSection; name: string; shown?: boolean }> }> = [
         { group: 'Lettura', parts: [
             { id: 'aspetto', name: 'Aspetto' },
+            { id: 'lettura', name: 'Larghezza del testo' },
             { id: 'colori', name: 'Significato dei colori' },
         ] },
         { group: 'Ricerca', parts: [
@@ -364,6 +376,7 @@ export function SettingsPage() {
             { id: 'sessioni', name: 'Dispositivi e sessioni', shown: !inDesktopApp },
             { id: 'app-collegate', name: 'Applicazioni collegate' },
             { id: 'app-ai-locali', name: 'App AI collegate', shown: inDesktopApp },
+            { id: 'calcolatori', name: 'Calcolatori per la tua IA', shown: calculatorsShipped },
             { id: 'dati', name: 'Dati e privacy' },
             { id: 'merlt', name: 'Dati MERL-T', shown: merltShown },
             { id: 'sviluppo', name: 'Sviluppo', shown: canUseDevMode },
@@ -475,6 +488,24 @@ export function SettingsPage() {
                 </div>
                 </Part>
 
+                {/* Where the reading bar's gear arrives, the colours' meanings right under it. */}
+                <Part id="lettura">
+                    <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-300">Larghezza del testo</h3>
+                    <p id="larghezza-testo-nota" className="mb-3 mt-1 text-sm text-slate-600 dark:text-slate-400">
+                        Vale per norme, sentenze, provvedimenti, considerando e rassegne. Piena occupa tutto il riquadro; contenuta tiene le righe più corte. Sul telefono non cambia nulla.
+                    </p>
+                    <SegmentedTabs
+                        size="sm"
+                        label="Larghezza del testo"
+                        describedBy="larghezza-testo-nota"
+                        value={settings.textWidth}
+                        onChange={(textWidth) => updateSettings({ textWidth })}
+                        tabs={TEXT_WIDTH_OPTIONS}
+                        className="w-full"
+                        tabClassName="flex-1"
+                    />
+                </Part>
+
                 {/* What each highlight colour means to this user, with the other reading settings. */}
                 <Part id="colori"><HighlightMeaningsSection firstFieldRef={meaningsField} /></Part>
 
@@ -510,6 +541,7 @@ export function SettingsPage() {
 
                 {/* The desktop app's only: the web never has it (the local server answers there, 404 online). */}
                 {inDesktopApp && <Part id="app-ai-locali"><LocalAiAppsSection /></Part>}
+                {calculatorsShipped && <Part id="calcolatori"><CalculatorsSection /></Part>}
 
                 <Part id="dati">
                 <div>
@@ -526,6 +558,8 @@ export function SettingsPage() {
                         <Button type="button" variant="secondary" className="w-full" icon={<Download size={16} aria-hidden />} onClick={() => void handleExportAccount()} disabled={accountBusy}>Esporta i miei dati</Button>
                         {/* T207: Work's whole archive, in the app only (`surfaces.ts`, `archive`). */}
                         {archiveShown && <ArchiveSection />}
+                        {/* G-850: the app's permission to publish in the community; it draws nothing elsewhere. */}
+                        {inDesktopApp && <CommunityPublishSection />}
                         {/* The desktop app's local profile has no Forum, no Learn and no password. */}
                         {!inDesktopApp && <RemoveContributions open={contributionsOpen} onOpenChange={setContributionsOpen} />}
                         {/* On the web only (T201): the app's profile is local, with no password and no account online to
@@ -651,6 +685,8 @@ export function SettingsPage() {
                                     : versionInfo ? aboutTitle(versionInfo) : 'Versione'
                         }
                     </Button>
+
+                    {updatesShown && <AppUpdates app={versionInfo?.app} />}
 
                     <Expand id="version-details" open={showInfo} onClose={() => setShowInfo(false)}>
                     {versionInfo && (

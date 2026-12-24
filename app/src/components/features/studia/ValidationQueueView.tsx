@@ -10,6 +10,7 @@ import type { Materia, Scheda } from '../../../types/studia';
 import { Button } from '../../ui/Button';
 import { OnlineSectionNote } from '../../ui/OnlineSectionNote';
 import { Select } from '../../ui/Select';
+import { AiLabel } from '../../ui/AiLabel';
 import { Toast } from '../../ui/Toast';
 import { ArticleReadOnly } from './ArticleReadOnly';
 import { MATERIA_LABEL, anchorLabel, cardTitle, normaFromAnchor, veroLabel } from './studiaLabels';
@@ -70,6 +71,8 @@ function CardBody({ card, headingRef }: { card: Scheda; headingRef: RefObject<HT
         {/* Focusable by script only: after a vote the keyboard lands here, on the card that comes next. */}
         {/* Under the page's title, «Da validare» (L-37): the card's heading is the next level. */}
         <h2 ref={headingRef} tabIndex={-1} className={cn('mb-2 break-words text-sm focus:outline-none', MUTED_TEXT)}>{cardTitle(card)}</h2>
+        {/* The label, never the votes already given: the server leaves them out of the queue, so that none leads this one. */}
+        {card.generataConIa && <AiLabel className="mb-3" />}
         {/* The community's side of the card (spec §4.3): its score, which orders the queue, and the reports still open. */}
         {(typeof card.punteggio === 'number' || (card.segnalazioniAperte ?? 0) > 0) && (
           <p className={cn('mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm', MUTED_TEXT)}>

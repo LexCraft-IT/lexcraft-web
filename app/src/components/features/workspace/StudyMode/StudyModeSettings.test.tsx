@@ -16,6 +16,6 @@ describe('StudyModeSettings — no way out to the colours\' meanings (LC84)', ()
         onThemeChange={vi.fn()}
       />,
     );
-    expect(screen.queryByRole('button', { name: 'Cambia il significato dei colori' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Impostazioni di lettura' })).toBeNull();
   });
 });

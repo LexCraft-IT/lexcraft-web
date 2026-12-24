@@ -9,7 +9,7 @@ vi.mock('../../../services/studiaService', () => ({
 vi.mock('../../../utils/articleFetchCache', () => ({ fetchArticleForNorma: vi.fn() }));
 // Whether the page runs in the desktop app (G-677): the web unless a test says so.
 const desktopApp = vi.hoisted(() => ({ inApp: false }));
-vi.mock('../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => desktopApp.inApp }));
+vi.mock('../../../hooks/useInDesktopApp', () => ({ useInDesktopApp: () => desktopApp.inApp, useDesktopAppAnswer: () => desktopApp.inApp }));
 
 import { studiaService } from '../../../services/studiaService';
 import { fetchArticleForNorma } from '../../../utils/articleFetchCache';
@@ -237,6 +237,13 @@ describe('«Da validare», voting', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Approvata' }));
     expect(await screen.findByText('Domanda c2?')).toBeInTheDocument();
     expect(screen.getByText(message)).toBeInTheDocument();
+  });
+
+  it('labels a card written with AI and never shows the votes already given, even if they came', async () => {
+    queue.mockResolvedValue({ cards: [card('a', { generataConIa: true, validazione: { favorevoli: 1, soglia: 2, migliorabili: 1, errate: 0 } })] });
+    render(<ValidationQueueView />);
+    expect(await screen.findByRole('button', { name: 'Generata con l’IA' })).toBeInTheDocument();
+    expect(screen.queryByText(/validazioni|favorevol|migliorarla/)).not.toBeInTheDocument();
   });
 
   it('stops when a vote is refused because the user is no longer a validator', async () => {

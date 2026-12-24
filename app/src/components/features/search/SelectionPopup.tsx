@@ -11,7 +11,8 @@ import type { Ink } from '../../../utils/highlighterRules';
 import { registerInkTarget, type NoteKind } from '../../../utils/inkTargets';
 import { useInkOnRelease } from '../../../hooks/useInkOnRelease';
 import { useHighlighterInk } from '../../../hooks/useHighlighterInk';
-import { useInDesktopApp } from '../../../hooks/useInDesktopApp';
+import { useAppPublishing } from '../../../hooks/useAppPublishing';
+import { useDesktopAppAnswer, useInDesktopApp } from '../../../hooks/useInDesktopApp';
 import { Button } from '../../ui/Button';
 import { BlockSpace } from './BlockSpace';
 import { focusOn, useOneSpaceAtATime } from './textSpaces';
@@ -47,7 +48,7 @@ interface SelectionPopupProps {
   // Starts a discussion on the selected passage.
   onDiscuss?: (text: string, startOffset: number) => void;
   // Optional «Condividi il passaggio» (a court decision's reader, T212): the words go to the Community as a short
-  // glossa, with a label and a line if wanted. Same contract as onDiscuss; not in the desktop app.
+  // glossa, with a label and a line if wanted. Same contract as onDiscuss.
   onShare?: (text: string, startOffset: number) => void;
   // Optional "Crea scheda" action: rendered only when the host passes it. Gets the words as the
   // reader sees them (the way copy does), to open a VisuaLex Studia card with them.
@@ -104,11 +105,16 @@ export function SelectionPopup({
   copyOnly = false,
   inPage = false,
 }: SelectionPopupProps) {
-  // In the desktop app the community is read-only (G-677): no «Discuti», and a gloss from the note tool stays a
-  // personal note.
+  // In the desktop app «Discuti» and «Condividi il passaggio» are there where the app offers publishing (G-850), else the
+  // community is read-only (G-677). A gloss from the note tool always stays a personal note there: a gesture that has
+  // been private never opens the public composer.
   const inDesktopApp = useInDesktopApp();
-  const onDiscuss = inDesktopApp ? undefined : onDiscussProp;
-  const onShare = inDesktopApp ? undefined : onShareProp;
+  const appPublishing = useAppPublishing();
+  const readOnly = inDesktopApp && !appPublishing;
+  const onDiscuss = readOnly ? undefined : onDiscussProp;
+  const onShare = readOnly ? undefined : onShareProp;
+  // Public only once it is known that this is the web: with no answer from the local server, a note stays a note.
+  const onNoteToolGloss = useDesktopAppAnswer() === false ? onDiscussProp : undefined;
   const [popup, setPopup] = useState<PopupState>({ visible: false, x: 0, y: 0, text: '', startOffset: -1, ink: { text: '', startOffset: -1 }, displayText: '', block: null, under: false, words: { top: 0, right: 0, bottom: 0, left: 0 }, below: 0, ordinal: -1 });
   // The highlighter's ink, chosen in the reading bar (H1, A4): a colour, or «Nessun colore», which takes highlights away.
   const ink = useHighlighterInk();
@@ -127,10 +133,10 @@ export function SelectionPopup({
 
   // The reader's handlers as they are now, for the registered target and the tools' release.
   const highlightRef = useRef(onHighlight);
-  const noteRef = useRef({ onAddNote, onDiscuss });
+  const noteRef = useRef({ onAddNote, onDiscuss: onNoteToolGloss });
   useEffect(() => {
     highlightRef.current = onHighlight;
-    noteRef.current = { onAddNote, onDiscuss };
+    noteRef.current = { onAddNote, onDiscuss: onNoteToolGloss };
   });
 
   /**

@@ -43,6 +43,15 @@ describe('SharedEnvironmentCard «Ai miei dossier»', () => {
     expect(onImport).toHaveBeenCalledWith(base);
   });
 
+  it('says «Generato con l’IA» when the server does, with no word on a validation a dossier does not have', async () => {
+    const { unmount } = renderCard(base);
+    expect(screen.queryByText('Generato con l’IA')).not.toBeInTheDocument();
+    unmount();
+    renderCard({ ...base, aiGenerated: true });
+    await userEvent.click(screen.getByRole('button', { name: 'Generato con l’IA' }));
+    expect(screen.getByText('Scritto con l’intelligenza artificiale e controllato sulle fonti.')).toBeInTheDocument();
+  });
+
   it('does not offer «Ai miei dossier» on the user’s own published card', () => {
     renderCard({ ...base, isOwner: true });
     expect(screen.queryByRole('button', { name: /ai miei dossier/i })).not.toBeInTheDocument();

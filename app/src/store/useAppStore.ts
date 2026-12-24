@@ -752,6 +752,7 @@ const DEFAULT_SETTINGS: AppSettings = {
     theme: 'light',
     fontSize: 'medium',
     fontFamily: 'sans',
+    textWidth: 'full',
     focusMode: false,
     splitView: false,
     showKeyPassages: true,
@@ -3230,6 +3231,7 @@ const appStore = createStore<AppState>()(
                     settings: {
                         ...DEFAULT_SETTINGS,
                         ...(p.settings ?? {}),
+                        textWidth: p.settings?.textWidth === 'contained' ? 'contained' : DEFAULT_SETTINGS.textWidth,
                         // Only a colour this app draws: an older or damaged save gets the default.
                         highlightColor: isHighlightColor(p.settings?.highlightColor) ? p.settings.highlightColor : DEFAULT_SETTINGS.highlightColor,
                         // A meaning of the user's only where it is one (trimmed, 1–40 characters); the rest is the default.

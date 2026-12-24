@@ -90,7 +90,7 @@ export function GlosseReconnect({ onReconnected }: GlosseReconnectProps) {
     return (
       <div className="mt-1 space-y-1">
         <p className="text-xs text-slate-600 dark:text-slate-300">
-          Collega il tuo account LexCraft per vedere le glosse della comunità; si scrivono sul web di LexCraft. {PRACTICES_STAY_SENTENCE}
+          Collega il tuo account LexCraft per vedere le glosse della comunità{state.publishOffered ? '.' : '; si scrivono sul web di LexCraft.'} {PRACTICES_STAY_SENTENCE}
         </p>
         <Button type="button" variant="link" onClick={() => void start()} loading={phase === 'starting'}>
           Collega

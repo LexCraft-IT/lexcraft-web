@@ -1,6 +1,7 @@
 import { ChevronDown } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { cn } from '../../../lib/utils';
+import { AiMark } from '../../ui/AiLabel';
 import { ClaudeMark } from '../../ui/ClaudeMark';
 import { CARD_GRID_COLUMNS } from '../../layout/frame';
 import type { Scheda } from '../../../types/studia';
@@ -62,6 +63,7 @@ function CardTile({ card, selected }: { card: Scheda; selected: boolean }) {
             </span>
             <StateChip stato={card.stato} />
             {card.nascosta && <span className="font-medium text-amber-800 dark:text-amber-300">Nascosta dai moderatori</span>}
+            {card.generataConIa && <AiMark />}
             <ClaudeMark createdBy={card.origine} compact />
             {nextReview && <span>{nextReview}</span>}
           </span>

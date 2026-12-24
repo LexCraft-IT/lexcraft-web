@@ -55,6 +55,10 @@ describe('bancoPanelWidth', () => {
     // two windows: a third is still more than what they leave on the widest row (2400 px)
     expect(bancoPanelWidth(2400, true, 2)).toBe(Math.round(2400 * 0.33));
   });
+  it('keeps its third where the text is as wide as its window («Larghezza del testo: Piena»)', () => {
+    expect(bancoPanelWidth(1600, true, 1, true)).toBe(528);
+    expect(bancoPanelWidth(1150, true, 1, true)).toBe(bancoPanelWidth(1150, true));
+  });
   it('is not drawn where the windows would be left with less than their least', () => {
     expect(bancoPanelWidth(800, true)).toBe(0);
   });

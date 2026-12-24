@@ -4,6 +4,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { it } from 'date-fns/locale';
 import { FORUM_CATEGORIES } from '../../../utils/forumCategories';
 import { tagLabel } from '../../../utils/tagLabel';
+import { AiLabel } from '../../ui/AiLabel';
 import { Button } from '../../ui/Button';
 import { cn } from '../../../lib/utils';
 import { MenuButton, type MenuItem } from '../../ui/MenuButton';
@@ -179,6 +180,7 @@ export function SharedEnvironmentCard({
             </span>
           )}
         </p>
+        {environment.aiGenerated && <AiLabel kind="dossier" className="mt-2" />}
         {environment.description && (
           <p className="mt-2 line-clamp-2 text-sm text-slate-700 dark:text-slate-300">{environment.description}</p>
         )}

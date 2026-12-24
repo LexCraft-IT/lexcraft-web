@@ -125,6 +125,29 @@ describe('ConnectPage', () => {
       expect(screen.queryByText(/dati personali dei clienti/i)).toBeNull();
     });
 
+    // The owner approved these words one by one (G-851); they come from the server, whole.
+    const COMMUNITY = { version: 1, label: 'Voglio pubblicare [PROVA]', intro: 'Mentre leggi…', points: [{ strong: 'Niente parte da solo.', text: ' Si pubblica solo quando premi tu il pulsante.' }], closing: 'Puoi togliere il permesso…' };
+
+    it('offers publishing in the community unticked, with every word in sight, and sends the version only when ticked', async () => {
+      getRequest.mockResolvedValue({ ...DESKTOP, community: COMMUNITY });
+      decide.mockResolvedValue({ redirectTo: 'http://127.0.0.1:5/callback' });
+      renderAt('/connect?request=req-1');
+      const box = await screen.findByRole('checkbox', { name: COMMUNITY.label });
+      expect(box).not.toBeChecked();
+      for (const words of [COMMUNITY.intro, COMMUNITY.points[0].strong, COMMUNITY.closing]) expect(screen.getByText(words)).toBeInTheDocument();
+      fireEvent.click(box);
+      fireEvent.click(screen.getByRole('button', { name: 'Collega' }));
+      await waitFor(() => expect(decide).toHaveBeenCalledWith('req-1', true, false, undefined, 1));
+    });
+
+    it('unticked, connects without it', async () => {
+      getRequest.mockResolvedValue({ ...DESKTOP, community: COMMUNITY });
+      decide.mockResolvedValue({ redirectTo: 'http://127.0.0.1:5/callback' });
+      renderAt('/connect?request=req-1');
+      fireEvent.click(await screen.findByRole('button', { name: 'Collega' }));
+      await waitFor(() => expect(decide).toHaveBeenCalledWith('req-1', true, false));
+    });
+
     it('«Collega» approves, without the deletion, and sends the browser back to the app', async () => {
       getRequest.mockResolvedValue({ ...DESKTOP, deletion: { label: 'Eliminare', granted: true } });
       decide.mockResolvedValue({ redirectTo: 'http://127.0.0.1:33418/callback?code=abc&state=s' });

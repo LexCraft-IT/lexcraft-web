@@ -34,6 +34,8 @@ export interface SegmentedTabsProps<T extends string> {
   onChange: (id: T) => void;
   /** The row's name («Sezioni del Forum»). */
   label: string;
+  /** The id of a line that explains the choice. */
+  describedBy?: string;
   /** The panel's id (`SegmentedTabPanel`), from which the tabs' ids are made; without it the row is a choice. */
   panelId?: string;
   id?: string;
@@ -85,7 +87,7 @@ function SegmentedMark({ choice, small = false, className }: { choice: string; s
   );
 }
 
-export function SegmentedTabs<T extends string>({ tabs, value, onChange, label, panelId, id, className, tabClassName, size = 'md', disabled = false }: SegmentedTabsProps<T>) {
+export function SegmentedTabs<T extends string>({ tabs, value, onChange, label, describedBy, panelId, id, className, tabClassName, size = 'md', disabled = false }: SegmentedTabsProps<T>) {
   const small = size === 'sm';
   const group = useId();
   const base = panelId ?? group;
@@ -110,7 +112,7 @@ export function SegmentedTabs<T extends string>({ tabs, value, onChange, label, 
 
   return (
     <LayoutGroup id={group}>
-      <div id={id} role={panelId ? 'tablist' : 'radiogroup'} aria-label={label} onKeyDown={onKeyDown} className={cn(TRACK, small && TRACK_SM, className)}>
+      <div id={id} role={panelId ? 'tablist' : 'radiogroup'} aria-label={label} aria-describedby={describedBy} onKeyDown={onKeyDown} className={cn(TRACK, small && TRACK_SM, className)}>
         {tabs.map((tab) => {
           const active = tab.id === value;
           return (

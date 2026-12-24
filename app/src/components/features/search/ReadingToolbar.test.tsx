@@ -5,7 +5,7 @@ import { ReadingToolbar, type ReadingToolbarProps } from './ReadingToolbar';
 import { StatusLineEnd } from './statusLineEnd';
 import { NOT_YET_REASON, READ_ONLY_REASON, UNRELIABLE_REASON } from '../../../utils/versionDisplay';
 import { appStore } from '../../../store/useAppStore';
-// Impostazioni is a page (LC84): the gear opens it at «Significato dei colori» (`#colori`).
+// Impostazioni is a page (LC84): the gear opens it at «Larghezza del testo» (`#lettura`), the phone's entry at the colours.
 const openSettings = vi.hoisted(() => vi.fn());
 vi.mock('../settings/settingsRoute', () => ({ useOpenSettings: () => openSettings }));
 // The surface the bar is drawn on: the web unless a test says the app (the dossier's word is the surface's, R5).
@@ -124,7 +124,7 @@ describe('ReadingToolbar — three tools in words, the rest behind «⋯» (R3)'
         const { container } = setup({ notesCount: 2, highlightsCount: 3 });
         const names = within(desktopRow(container)).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent);
         expect(names).toEqual([
-            'Note, 2', 'Evidenziazioni, 3', 'Evidenziatore (giallo)', 'Colore dell’evidenziatore', 'Cambia il significato dei colori',
+            'Note, 2', 'Evidenziazioni, 3', 'Evidenziatore (giallo)', 'Colore dell’evidenziatore', 'Impostazioni di lettura',
             'Strumento nota (nota personale)', 'Strumento nota (glossa)', 'Al dossier', 'Glosse', 'Altre azioni sull’articolo',
         ]);
         // The count is seen beside the word.
@@ -406,7 +406,7 @@ describe('ReadingToolbar — the compact form of a light window (spec §4.1)', (
         const { container } = setup({ compact: true, find, url: 'https://example.org/x' });
         const row = desktopRow(container);
         expect(within(row).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual([
-            'Note', 'Evidenziazioni', 'Evidenziatore (giallo)', 'Colore dell’evidenziatore', 'Cambia il significato dei colori',
+            'Note', 'Evidenziazioni', 'Evidenziatore (giallo)', 'Colore dell’evidenziatore', 'Impostazioni di lettura',
             'Strumento nota (nota personale)', 'Strumento nota (glossa)', 'Glosse', 'Altre azioni sull’articolo',
         ]);
         expect(entryNames(openMore(row))).toEqual(['Cerca nel testo', 'Copia']);
@@ -504,11 +504,11 @@ describe('ReadingToolbar — the colours mean what the user says', () => {
     it('one gear beside the colour, never a «?», opens Impostazioni at the colours\' meanings', () => {
         const { container } = setup();
         const row = desktopRow(container);
-        const gear = within(row).getByRole('button', { name: 'Cambia il significato dei colori' });
-        expect(gear).toHaveAttribute('title', 'Cambia il significato dei colori');
+        const gear = within(row).getByRole('button', { name: 'Impostazioni di lettura' });
+        expect(gear).toHaveAttribute('title', 'Impostazioni di lettura');
         expect(within(row).queryByRole('button', { name: /\?|aiuto|spiega/i })).toBeNull();
         fireEvent.click(gear);
-        expect(openSettings).toHaveBeenCalledWith('colori');
+        expect(openSettings).toHaveBeenCalledWith('lettura');
     });
 
     it('on a phone the gear is the entry after the inks in the «⋯»', () => {
@@ -523,7 +523,7 @@ describe('ReadingToolbar — the colours mean what the user says', () => {
 
     it('a text that takes no highlight shows neither the colour nor its gear', () => {
         const { container } = setup({ lockedReason: READ_ONLY_REASON });
-        expect(within(desktopRow(container)).queryByRole('button', { name: 'Cambia il significato dei colori' })).toBeNull();
+        expect(within(desktopRow(container)).queryByRole('button', { name: 'Impostazioni di lettura' })).toBeNull();
         expect(within(openMore(phoneRow(container))).queryByRole('menuitem', { name: 'Cambia il significato dei colori' })).toBeNull();
     });
 });
@@ -715,7 +715,7 @@ describe('ReadingToolbar — with «A margine», six tools (R5, G-812)', () => {
         const beside = vi.fn();
         const { container } = setup({ marginInTabs: true, rowItems: [{ label: 'Apri accanto', onSelect: beside, separatorBefore: true }, { label: 'Togli dal tavolo', onSelect: vi.fn(), danger: true }] });
         const menu = openMore(desktopRow(container));
-        expect(entryNames(menu).slice(-3)).toEqual(['Significati dei colori…', 'Apri accanto', 'Togli dal tavolo']);
+        expect(entryNames(menu).slice(-3)).toEqual(['Impostazioni di lettura…', 'Apri accanto', 'Togli dal tavolo']);
         fireEvent.click(within(menu).getByRole('menuitem', { name: 'Apri accanto' }));
         expect(beside).toHaveBeenCalledTimes(1);
         // A phone's «⋯» is the article's alone: its row has its own commands there.

@@ -1,6 +1,7 @@
 /**
  * Amministrazione: users, comments, published dossiers, reports, Learn's texts and MERL-T's ingestion.
  */
+import { AiMark } from '../components/ui/AiLabel';
 import { useState, useEffect, useRef, useCallback, type FormEvent, type MouseEvent, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { MoreHorizontal, RefreshCw, UserPlus } from 'lucide-react';
@@ -420,6 +421,18 @@ export function AdminPage() {
     }
   };
 
+  const setEnvAiGenerated = async (id: string, aiGenerated: boolean) => {
+    try {
+      setActionLoading(true);
+      await adminService.setSharedEnvironmentAiGenerated(id, aiGenerated);
+      setEnvironments((prev) => prev.map((e) => (e.id === id ? { ...e, aiGenerated } : e)));
+    } catch (err) {
+      fail(err, 'Errore nel cambiare l’etichetta');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   const handleDeleteEnv = (env: AdminSharedEnvironment) => {
     void showUndoToast({
       action: () => hide(env.id),
@@ -759,6 +772,7 @@ export function AdminPage() {
                         <div className="min-w-0">
                           <p className="truncate font-medium text-slate-900 dark:text-slate-50">{env.title}</p>
                           {env.description && <p className="truncate text-sm text-slate-500 dark:text-slate-400">{env.description}</p>}
+                          {env.aiGenerated && <AiMark kind="dossier" />}
                           <p className={MUTED}>{FORUM_CATEGORIES.find((c) => c.value === env.category)?.label ?? env.category} · versione {env.currentVersion} · dal {day(env.createdAt)}</p>
                         </div>
                         <div className="max-md:col-span-2 min-w-0 text-sm">
@@ -776,6 +790,7 @@ export function AdminPage() {
                               env.isActive
                                 ? { label: 'Ritira', disabled: actionLoading, onSelect: () => void setEnvActive(env.id, false) }
                                 : { label: 'Ripubblica', disabled: actionLoading, onSelect: () => void setEnvActive(env.id, true) },
+                              { label: env.aiGenerated ? 'Togli «Generato con l’IA»' : 'Segna «Generato con l’IA»', disabled: actionLoading, onSelect: () => void setEnvAiGenerated(env.id, !env.aiGenerated) },
                               { label: 'Elimina', danger: true, separatorBefore: true, onSelect: () => handleDeleteEnv(env) },
                             ]}
                           />
