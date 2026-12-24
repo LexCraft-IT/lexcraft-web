@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 
 // Pietra everywhere (D-156, after Inchiostro's Y1), kept from coming back one file at a time. Colours: an action and the
 // focus are `primary-*` (toga, warm ink), the rest `slate-*` (ink, warm grey), a section its tile (`--vlx-section-*`, Work's
@@ -214,6 +214,56 @@ describe('Pietra\'s colours', () => {
     const copy = readFileSync(join(src, 'components', 'ui', 'CopyModal.tsx'), 'utf8');
     expect(copy).toContain("'bg-primary-600 border-primary-600 dark:bg-toga-400 dark:border-toga-400'");
     expect(copy).toContain('text-white dark:text-ink-950');
+  });
+});
+
+describe('Pietra\'s values by hand', () => {
+  // A colour comes from a token, so the dark theme and a new palette follow it. The one place that writes hex in a utility is
+  // the reading mode: its paper themes (sepia among them) are its own, apart from the app's light and dark.
+  const HEX = /\b(?:bg|text|border(?:-[trblxyse])?|ring|outline|divide|fill|stroke|from|via|to|accent|caret|decoration)-\[#[0-9a-fA-F]{3,8}\]/;
+  const READING_MODE = join('components', 'features', 'workspace', 'StudyMode') + sep;
+  const GUARDS = join('test', 'commonControlsGuard.ts'); // `text-[#fff]` in a comment
+
+  it('no utility writes a hex colour, outside the reading mode\'s paper themes', () => {
+    expect(hits(HEX, [GUARDS]).filter((hit) => !hit.startsWith(READING_MODE))).toEqual([]);
+  });
+
+  /**
+   * Paddings, margins and gaps come from Tailwind's scale. These files still write a length of their own (`py-[11px]`,
+   * `pr-[17rem]`), with how many. The list only shortens: one more fails, and so does one less, until the count here goes
+   * down with it. A value worked out from something else (`env()`, `calc()`, `max()`, `var()`) is not a hand-picked one.
+   */
+  const SPACING = /(?<![\w-])-?(?:p[xytrblse]?|m[xytrblse]?|gap(?:-[xy])?|space-[xy])-\[-?(?:\d+\.?\d*|\.\d+)(?:px|rem|em)\]/g;
+  const HAND_SPACING: Record<string, number> = {
+    'components/features/decisions/DecisionSearchTabView.tsx': 3,
+    'components/features/decisions/HomonymChoice.tsx': 2,
+    'components/features/planner/QuickAddField.tsx': 1,
+    'components/features/planner/TaskSheet.tsx': 1,
+    'components/features/practice/ActCommandBar.tsx': 2,
+    'components/features/search/ArticleTabContent.tsx': 2,
+    'components/features/search/CommandPalette.tsx': 2,
+    'components/features/search/HighlighterButton.tsx': 1,
+    'components/features/search/HomeRooms.tsx': 4,
+    'components/features/search/TreeViewPanel.tsx': 1,
+    'components/features/search/caseLaw/CaseLawRow.tsx': 3,
+    'components/features/search/paletteEntryParts.ts': 1,
+    'components/features/studia/missions/MissionMark.tsx': 1,
+    'components/features/studia/progress/SubjectList.tsx': 2,
+    'components/features/studia/progress/SubjectProgress.tsx': 1,
+    'components/features/work/PracticeHead.tsx': 2,
+    'components/features/work/editor/sheet.ts': 3,
+    'components/layout/Layout.tsx': 2,
+    'components/layout/PhoneTopBar.tsx': 1,
+    'components/ui/PageTabs.tsx': 1,
+    'components/ui/Skeleton.tsx': 1,
+    'features/problems/ProblemNotice.tsx': 1,
+  };
+
+  it('no file writes more spacing by hand than it does today', () => {
+    const found = Object.fromEntries(sources(src)
+      .map((file) => [relative(src, file).split(sep).join('/'), [...readFileSync(file, 'utf8').matchAll(SPACING)].length] as const)
+      .filter(([, count]) => count > 0));
+    expect(found).toEqual(HAND_SPACING);
   });
 });
 
