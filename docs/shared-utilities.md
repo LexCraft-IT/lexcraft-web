@@ -115,6 +115,12 @@ Duplicating any of these is a defect, not a shortcut.
   Mirrors `services/visualex/visualex_api/tools/article_suffixes.py`, as does
   `apps/server/src/utils/articleSuffixes.ts` — change all three together. Each
   pattern must close the alternation with `\b`.
+- `ARTICLE_NUMBER_SOURCE` (same file) — one article's number as a citation writes it, **the one pattern** every reader of
+  articles embeds (the palette, the links in a text, the search in a text, the documents' analysis, the act's tree). It reads the
+  dotted numbers whole (648-ter.1 and 601.1 c.p., 473-bis.12 c.p.c., 60-bis.4-bis TUF): stopping at the dot, «art. 648-ter.1 c.p.»
+  opened art. 648-ter, another crime. `canonicalArticleNumber` writes a number as the API does; `NUMBER_GOES_ON` says a number was
+  read only in part, and then nothing is opened; `splitDottedParagraph` reads «art. 6.1» of the EU's acts and of the
+  Costituzione as the paragraph. The core's `ARTICLE_NUMBER_SOURCE` is the twin: change both together
 - `utils/articleIds.ts` — `getUniqueArticleId(article)` (canonical `allN:num`),
   `filterLoadedIdsForAnnex(ids, annex)`, `findArticleByNormalizedId(articles, id)`
   (**tolerant** lookup — required, see gotcha 9).

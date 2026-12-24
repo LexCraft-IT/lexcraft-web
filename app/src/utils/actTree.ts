@@ -26,13 +26,13 @@ export type ActTreeNode =
 
 const HEADING = /^(PARTE|LIBRO|TITOLO|CAPO|SEZIONE)\b/i;
 
-/** An article number, numeric or roman, with any single lowercase suffix («669-terdecies», «II bis»). */
+/** An article number, numeric or roman, with any lowercase suffix and dotted number («669-terdecies», «648 ter.1», «II bis»). */
 export function isArticleString(str: string): boolean {
   if (!str || typeof str !== 'string') return false;
   const trimmed = str.trim();
   // Any single lowercase word as suffix: Normattiva runs past «decies» (art. 2409-octiesdecies c.c.). Section
   // headings arrive uppercase and multi-word, which keeps them out.
-  return /^\d+(?:[-\s][a-z]+)?$/.test(trimmed) || /^[IVXLCDM]+(?:[-\s][a-z]+)?$/.test(trimmed);
+  return /^\d+(?:\.\d+)?(?:[-\s][a-z]+){0,2}(?:\.\d+(?:[-\s][a-z]+)?)?$/.test(trimmed) || /^[IVXLCDM]+(?:[-\s][a-z]+)?$/.test(trimmed);
 }
 
 /**

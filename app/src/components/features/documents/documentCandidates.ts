@@ -18,7 +18,7 @@
  * (`apps/web/CLAUDE.md`, gotcha on `euCitation.ts`): documents are long, and a quadratic pattern freezes the tab.
  */
 import type { CustomAlias } from '../../../types';
-import { ARTICLE_SUFFIX_ALTERNATION } from '../../../utils/articleSuffixes';
+import { ARTICLE_NUMBER_SOURCE, ARTICLE_SUFFIX_ALTERNATION } from '../../../utils/articleSuffixes';
 import { CLIENT_ACT_NAMES, isSearchReady, toApiArticleNumber, type ParsedCitation } from '../../../utils/citationParser';
 import { extractCitations, type CitationMatch } from '../../../utils/citationMatcher';
 import { EU_PAIR_SOURCE, buildEuHeadSource } from '../../../utils/euCitation';
@@ -125,7 +125,7 @@ const ARTICLE_HEAD = new RegExp('(?<!\\p{L})(?:artt?\\.\\s*(?=\\d)|artt?\\s+(?=\
  * A number with its suffix, or a range («1362-1371»); never the head of a longer word or number («art. 15x»), nor a
  * number with «°», which is a comma's («art. 2697, 1° comma»).
  */
-const ARTICLE_ITEM = new RegExp(`\\d+${SUFFIX}(?:\\s*-\\s*\\d+${SUFFIX})?(?![\\p{L}\\p{N}°º])`, 'yiu');
+const ARTICLE_ITEM = new RegExp(`${ARTICLE_NUMBER_SOURCE}(?:\\s*-\\s*${ARTICLE_NUMBER_SOURCE})?(?![\\p{L}\\p{N}°º])`, 'yiu');
 /** How far after a bare article an act may start and still make it «followed by something else». */
 const NEAR_ACT_REACH = 40;
 /** A list longer than this is not a citation a lawyer wrote: the numbers after it are left alone. */

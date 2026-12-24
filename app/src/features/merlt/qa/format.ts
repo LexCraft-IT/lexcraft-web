@@ -65,7 +65,7 @@ export function formatRetrievedUrn(urn: string): string {
   const norm = normFromUrn(urn);
   if (norm?.numero_articolo) return shortNorm(norm);
   // An article of an act no table reads: its number alone, never a guessed act.
-  const art = urn.match(/~art([0-9a-z-]+)/i);
+  const art = urn.match(/~art([0-9a-z-]+(?:\.\d+[a-z]*)?)/i);
   if (art) return `art. ${art[1].replace(/-/g, ' ')}`;
   if (urn.startsWith('concetto:')) return humanizeConceptId(urn, 'concetto:');
   if (urn.startsWith('modalita:')) return humanizeConceptId(urn, 'modalita:');

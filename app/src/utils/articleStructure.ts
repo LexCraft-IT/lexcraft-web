@@ -78,7 +78,7 @@ const SUFFIX = ARTICLE_SUFFIX_ALTERNATION;
 const HWS = '[ \\t\\xa0]';
 const isHws = (c: string | undefined): boolean => c === ' ' || c === '\t' || c === '\xa0';
 
-const ARTICLE_NUMBER = `(?:\\d+(?:${HWS}*-?${HWS}*(?:${SUFFIX})\\b)?(?:\\.\\d+)?|unico)`;
+const ARTICLE_NUMBER = `(?:\\d+(?:\\.\\d+(?=${HWS}*-?${HWS}*(?:${SUFFIX})\\b))?(?:${HWS}*-?${HWS}*(?:${SUFFIX})\\b)?(?:\\.\\d+(?:-(?:${SUFFIX})\\b)?)?|unico)`;
 /**
  * "Art. 1453.", "Articolo\xa03", "Art. 2-ter", "### Art. 3. (Rubrica)",
  * "Codice Penale-art. 524". Group 1 is an optional markdown prefix (the Akoma
