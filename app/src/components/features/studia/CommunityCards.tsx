@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { cn } from '../../../lib/utils';
 import { CARD_GRID_COLUMNS } from '../../layout/frame';
 import type { SchedaPubblica } from '../../../types/comunita';
-import { StateChip } from './StateChip';
+import { AiMark } from '../../ui/AiLabel';
+import { CardValidation } from './CardValidation';
 import { FOCUS_RING, INK_BORDER, MUTED_TEXT, subjectHue } from './progress/tokens';
 import { FORMATO_LABEL, MATERIA_LABEL, TIPO_LABEL, anchorCitation, formatOf, questionPreview } from './studiaLabels';
 import { authorLine } from './communityLabels';
@@ -43,7 +44,8 @@ function CommunityTile({ card, selected }: { card: SchedaPubblica; selected: boo
               <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: subjectHue(card.materia) }} />
               {MATERIA_LABEL[card.materia]}
             </span>
-            <StateChip stato={card.stato} />
+            <CardValidation card={card} />
+            {card.generataConIa && <AiMark />}
             {card.aggiunta && <span className="font-medium">Nel mio ripasso</span>}
           </span>
           <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">

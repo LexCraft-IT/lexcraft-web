@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { forumModerationService } from '../../../services/forumModerationService';
 import type { ReportedCard, ReportedCardBody, ReportQueueStatus, ReportReason } from '../../../types/moderation';
 import { getErrorMessage } from '../../../utils/errors';
+import { AiMark } from '../../ui/AiLabel';
 import { Button } from '../../ui/Button';
 import { Select } from '../../ui/Select';
 import { ClozeText } from '../studia/CardContent';
@@ -219,6 +220,7 @@ function CardRow({ row, status, onDecided }: { row: ReportedCard; status: Report
           {materia && <span>{MATERIA_LABEL[materia]}</span>}
           {card && <span>{FORMATO_LABEL[formatOf(card)]}</span>}
           {card && <StateChip stato={card.stato} />}
+          {card?.generataConIa && <AiMark />}
           {card && <span>Punteggio {card.punteggio}</span>}
           {card?.nascosta && <Pill strong>Nascosta: {motivoNascosta(card.nascosta.motivo)}</Pill>}
         </div>
