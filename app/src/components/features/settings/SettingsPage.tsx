@@ -31,6 +31,7 @@ import { focusLanding } from '../../../utils/focusPage';
 import { KeyboardShortcutsSection } from './KeyboardShortcutsSection';
 import { AliasSection } from './AliasSection';
 import { AboutVersion, ReleaseNotesList } from './AboutVersion';
+import { AppUpdates } from './AppUpdates';
 import { aboutTitle, type LocalAbout } from './versionAbout';
 import { QuickNormsSection } from './QuickNormsSection';
 import { RemoveContributions } from './RemoveContributions';
@@ -107,6 +108,7 @@ export function SettingsPage() {
     const shownHere = useShownHere();
     const archiveShown = shownHere('archive');
     const wipeShown = shownHere('wipe');
+    const updatesShown = shownHere('appUpdates');
     const workDown = workUnread && inDesktopApp;
     const [versionInfo, setVersionInfo] = useState<VersionInfo | null>(null);
     const [versionLoading, setVersionLoading] = useState(false);
@@ -683,6 +685,8 @@ export function SettingsPage() {
                                     : versionInfo ? aboutTitle(versionInfo) : 'Versione'
                         }
                     </Button>
+
+                    {updatesShown && <AppUpdates app={versionInfo?.app} />}
 
                     <Expand id="version-details" open={showInfo} onClose={() => setShowInfo(false)}>
                     {versionInfo && (

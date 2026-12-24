@@ -1,10 +1,10 @@
-import { ARTICLE_ORDINAL_SUFFIXES, ARTICLE_SUFFIX_ALTERNATION } from './articleSuffixes';
+import { ARTICLE_NUMBER_SOURCE, ARTICLE_ORDINAL_SUFFIXES, ARTICLE_SUFFIX_ALTERNATION, ORDINAL_SOURCE } from './articleSuffixes';
 
 const ORDINALS: ReadonlySet<string> = new Set(ARTICLE_ORDINAL_SUFFIXES);
 // An ordinal split in two words: "135-sex-decies".
 const SPLIT_ORDINAL = /^(\d+)-([a-z]+)-([a-z]+)\b(.*)$/;
-// An ordinal written against its number: "2bis", the URN's "135sexdecies".
-const ATTACHED_ORDINAL = new RegExp(`^(\\d+)(${ARTICLE_SUFFIX_ALTERNATION})\\b`);
+// An ordinal written against its number: "2bis", the URN's "135sexdecies" and "60bis.4bis".
+const ATTACHED_ORDINAL = new RegExp(`(\\d)(?=${ORDINAL_SOURCE})`, 'g');
 
 /**
  * Normalizes article ID format for consistent comparison — never a key that is
@@ -19,9 +19,10 @@ const ATTACHED_ORDINAL = new RegExp(`^(\\d+)(${ARTICLE_SUFFIX_ALTERNATION})\\b`)
 export function normalizeArticleId(id: string): string {
   if (!id) return id;
   const key = id.trim().toLowerCase().replace(/\s+/g, '-').replace(/\.$/, '');
-  const split = SPLIT_ORDINAL.exec(key);
+  const joined = /^\d/.test(key) ? key.replace(ATTACHED_ORDINAL, '$1-') : key;
+  const split = SPLIT_ORDINAL.exec(joined);
   if (split && ORDINALS.has(split[2] + split[3])) return `${split[1]}-${split[2]}${split[3]}${split[4]}`;
-  return key.replace(ATTACHED_ORDINAL, '$1-$2');
+  return joined;
 }
 
 // Tree nodes come from several API shapes; a node is either a plain string or a
@@ -117,7 +118,7 @@ function extractArticleFromString(str: string): string | null {
   // "1", "2", "123", "1-bis", "2 bis", "3-ter", "25 terdecies", etc. — the
   // suffix table is the shared one, so the index keeps every article the tree
   // returns rather than dropping those numbered past "decies".
-  const numericMatch = trimmed.match(new RegExp(`^(\\d+)(?:[-\\s]?(${ARTICLE_SUFFIX_ALTERNATION}))?$`, 'i'));
+  const numericMatch = trimmed.match(new RegExp(`^${ARTICLE_NUMBER_SOURCE}$`, 'i'));
   if (numericMatch) {
     return trimmed;
   }
@@ -130,7 +131,7 @@ function extractArticleFromString(str: string): string | null {
   }
 
   // Match "Art. X" patterns
-  const artMatch = trimmed.match(/^Art\.?\s*(\d+(?:[-\s]?\w+)?)/i);
+  const artMatch = trimmed.match(/^Art\.?\s*(\d+(?:\.\d+)?(?:[-\s]?\w+(?:\.\d+(?:[-\s]?\w+)?)?)?)/i);
   if (artMatch) {
     return artMatch[1];
   }

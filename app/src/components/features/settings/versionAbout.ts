@@ -6,6 +6,8 @@ export interface LocalAbout {
   app: string | null;
   built: string | null;
   core: string | null;
+  /** This build of the app updates itself: «Cerca aggiornamenti» is offered. Absent from an older app. */
+  updates?: boolean;
 }
 
 export interface AboutInfo {

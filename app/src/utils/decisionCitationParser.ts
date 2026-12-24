@@ -9,7 +9,7 @@
  */
 import type { DecisionArchive, DecisionReference } from '../types/decisions';
 import { FIRST_YEAR, MAX_NUMERO } from './decisionLinks';
-import { ARTICLE_SUFFIX_ALTERNATION } from './articleSuffixes';
+import { ARTICLE_NUMBER_SOURCE as ARTICLE_NUMBER } from './articleSuffixes';
 import { expandTwoDigitYear } from './dateUtils';
 import { EU_MAX_NUMERO } from './euCourts';
 import { EDU_STATE_NAMES, eduApplicationYear, eduJudgmentDay } from './eduCourt';
@@ -199,7 +199,6 @@ export const ADMIN_COURT_HEAD_SOURCE = ADMIN_COURT_SOURCE;
 // «C.d.S.» and «CdS» are also the codice della strada. After an article citation or a preposition it is
 // the code: «art. 142 c.d.s.», «art. 142, comma 8, C.d.S.», «art. 142 del c.d.s.», «in violazione del C.d.S.».
 const ABBREVIATED_CDS = /^(?:c\.\s*d\.\s*s\.?|cds)$/;
-const ARTICLE_NUMBER = `\\d+(?:\\s*(?:-\\s*)?(?:${ARTICLE_SUFFIX_ALTERNATION})\\b)?`;
 const AFTER_ARTICLE = new RegExp(
   `(?<![\\p{L}\\p{N}])art(?:t|icol[oi])?\\.?\\s*${ARTICLE_NUMBER}(?:\\s*(?:,|\\be\\b)\\s*${ARTICLE_NUMBER})*` +
     `(?:\\s*(?:,\\s*)?(?:comm[ai]|co\\.)\\s*${ARTICLE_NUMBER}(?:\\s*(?:,|\\be\\b)\\s*${ARTICLE_NUMBER})*)*` +

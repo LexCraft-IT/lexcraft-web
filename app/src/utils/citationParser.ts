@@ -7,7 +7,9 @@
 import type { CustomAlias } from '../types';
 import { EU_ACT_TYPES, EU_PAIR_SOURCE, buildEuHeadSource, euKindOf, isOldEuMarker, resolveEuPair } from './euCitation';
 import { expandTwoDigitYear, parseItalianDate } from './dateUtils';
-import { ARTICLE_SUFFIX_ALTERNATION } from './articleSuffixes';
+import {
+  ARTICLE_NUMBER_SOURCE, ARTICLE_SUFFIX_ALTERNATION, canonicalArticleNumber, NUMBER_GOES_ON, ORDINAL_SOURCE, splitDottedParagraph,
+} from './articleSuffixes';
 import { citesRegionalLaw } from './regionalLaw';
 import { labelFromParams } from './sources';
 import { identifiesAct, isNumberedActType } from './sources/numberedActTypes';
@@ -257,7 +259,7 @@ export const CLIENT_ACT_NAMES: readonly string[] = Object.entries(ABBREVIATION_M
  * una parola qualsiasi ("art. 5 bisogna").
  */
 const ARTICLE_SUFFIX_SOURCE = `(?:${ARTICLE_SUFFIX_ALTERNATION})\\b`;
-const ARTICLE_ITEM = `\\d+(?:\\s*(?:-\\s*)?${ARTICLE_SUFFIX_SOURCE})?(?:\\s*-\\s*\\d+)?`;
+const ARTICLE_ITEM = `${ARTICLE_NUMBER_SOURCE}(?:\\s*-\\s*${ARTICLE_NUMBER_SOURCE})?`;
 
 /**
  * Un elenco di articoli separati da "," o "e": "artt. 1, 2 e 3". L'API
@@ -303,7 +305,7 @@ export function withoutPartClauses(input: string): string {
 // Il comma che la citazione nomina: «comma 773», «co. 4-bis», «1° comma», o «c. 773» subito dopo l'articolo («c.» altrove è
 // un codice). Serve a un articolo che Normattiva divide in parti: l'API apre la parte che lo contiene (G-387). Le stesse
 // forme di `nl_parser` nell'API; più commi («commi 3 e 4») non ne nominano uno.
-const COMMA_NUMBER = `(\\d{1,5}(?:\\s*-?\\s*${ARTICLE_SUFFIX_SOURCE})?)(?!\\d)`;
+const COMMA_NUMBER = `(\\d{1,5}(?:\\s*-?\\s*${ARTICLE_SUFFIX_SOURCE}(?:\\.\\d{1,2})?)?)(?!\\d)`;
 const NAMED_COMMA = new RegExp(`\\b(?:comma|co\\.)\\s*${COMMA_NUMBER}`, 'i');
 const SHORT_COMMA = new RegExp(`\\bart(?:icolo|\\.)?\\s*${ARTICLE_ITEM}\\s*,?\\s*c\\.\\s*${COMMA_NUMBER}`, 'i');
 const ORDINAL_COMMA = /\b(\d{1,3})\s*[°º]\s*comma\b/i;
@@ -330,7 +332,7 @@ const FULL_DATE_PATTERNS = [
 /**
  * Pattern per numeri di articolo standalone (senza "art"); supporta range.
  */
-const STANDALONE_NUMBER_PATTERN = new RegExp(`^(\\d+)(?:\\s*-\\s*(\\d+))?\\s*(?:-\\s*)?(${ARTICLE_SUFFIX_ALTERNATION})?$`, 'i');
+const STANDALONE_NUMBER_PATTERN = new RegExp(`^${ARTICLE_ITEM}$`, 'i');
 
 /**
  * Pattern per numero/anno (es. "241/1990", "679/2016"). L'anno ha due o
@@ -392,6 +394,10 @@ function extractAnnex(input: string): { annex: string | undefined; remaining: st
  */
 const COMMA_BEFORE_SUFFIX = new RegExp(`(\\d)\\s*,\\s*(?:${ARTICLE_SUFFIX_ALTERNATION})\\b`, 'gi');
 
+// «648-ter 1 c.p.», «648 ter1 cp»: il punto lasciato fuori, solo davanti alla sigla di un codice (come nell'API).
+const DOT_LEFT_OUT = new RegExp(
+  `(\\d\\s?-?\\s?(?:${ARTICLE_SUFFIX_ALTERNATION}))\\s?(\\d{1,2})(?=\\s(?:c\\.?\\s?[cpnd]|cod)(?:[\\s.a-z]|$))`, 'g');
+
 function normalizeInput(input: string): string {
   return input
     .toLowerCase()
@@ -412,6 +418,7 @@ function normalizeInput(input: string): string {
     .replace(COMMA_BEFORE_SUFFIX, '$1 ')
     .replace(/,(?!\s*\d)/g, ' ')
     .replace(/[;:]+/g, ' ')
+    .replace(DOT_LEFT_OUT, '$1.$2')
     .trim();
 }
 
@@ -517,19 +524,17 @@ function extractEuCitation(normalized: string): ActTypeExtraction | null {
  * the matcher and the palette parser cannot drift apart again.
  */
 export function toApiArticleNumber(raw: string): string {
-  return raw
-    .replace(/\s+/g, '')
-    .replace(/[\u2010\u2011\u2013\u2014]/g, '-')
-    // Il suffisso in minuscolo: «615 TER» è l'art. 615-ter, come l'API lo scrive.
-    .replace(new RegExp(`^(\\d+)-?(${ARTICLE_SUFFIX_ALTERNATION})$`, 'i'), (_, n: string, s: string) => `${n}-${s.toLowerCase()}`);
+  return canonicalArticleNumber(raw);
 }
 
 /**
  * Estrae il numero dell'articolo dall'input
  */
-function extractArticle(input: string): { article: string | undefined; remaining: string } {
+function extractArticle(input: string): { article: string | undefined; remaining: string; unread?: true } {
   const match = input.match(ARTICLE_PATTERN);
   if (match) {
+    // Un numero letto solo in parte («648-ter.100») non è l'articolo delle sue prime cifre.
+    if (NUMBER_GOES_ON.test(input.slice((match.index ?? 0) + match[0].length))) return { article: undefined, remaining: input, unread: true };
     // Nelle forme dell'API: "2 bis" → "2-bis", "1 - 10" → "1-10", "5 e 6" → "5,6".
     const article = match[1]
       .split(ARTICLE_SEPARATOR)
@@ -625,14 +630,7 @@ function extractStandaloneArticle(input: string, hasActType: boolean): string | 
   if (!hasActType) return undefined;
 
   // Se l'input contiene solo numeri (eventualmente range o bis/ter), è probabilmente un articolo
-  const match = input.match(STANDALONE_NUMBER_PATTERN);
-  if (match) {
-    const [, start, rangeEnd, suffix] = match;
-    if (rangeEnd) return `${start}-${rangeEnd}`;
-    if (suffix) return `${start}-${suffix.toLowerCase()}`;
-    return start;
-  }
-  return undefined;
+  return STANDALONE_NUMBER_PATTERN.test(input) ? toApiArticleNumber(input) : undefined;
 }
 
 /**
@@ -670,7 +668,9 @@ export function parseLegalCitation(input: string, customAliases: CustomAlias[] =
   const shownAnnex = annex ?? actTypeResult.annex;
 
   // Step 2: Estrai articolo
-  let { article, remaining: afterArticle } = extractArticle(afterActType);
+  const read = extractArticle(afterActType);
+  if (read.unread) return null;
+  let { article, remaining: afterArticle } = read;
   afterArticle = afterArticle.replace(STRAY_COMMA_CLAUSE, ' ').replace(/\s+/g, ' ').trim();
 
   // Step 3: Estrai numero e anno (ma se da alias reference, usa quelli dell'alias)
@@ -707,7 +707,9 @@ export function parseLegalCitation(input: string, customAliases: CustomAlias[] =
   if (actType && !article && !fromAlias && !isNumberedActType(actType) && Boolean(actNumber) !== Boolean(date)) {
     const lone = (actNumber ?? date ?? '').trim();
     if (/^\d{1,5}$/.test(lone)) {
-      article = lone;
+      // «648-ter.1 e 648-ter c.p.», «601.1 e 602 c.p.»: the digits are the head of a longer number, not the article.
+      const goesOn = new RegExp(`(?<!\\d)${lone}(?:\\.\\d|\\s?-?\\s?${ORDINAL_SOURCE})`, 'i').test(normalized);
+      article = goesOn ? undefined : lone;
       actNumber = undefined;
       date = undefined;
     }
@@ -726,7 +728,10 @@ export function parseLegalCitation(input: string, customAliases: CustomAlias[] =
   }
 
   // Un elenco o un intervallo di articoli non ha un comma solo.
-  const comma = article && !/,|^\d+-\d+$/.test(article) ? extractComma(input) : undefined;
+  const single = article && !/,|-\d/.test(article);
+  const split = article ? splitDottedParagraph(article, actType) : undefined;
+  if (split) article = split.article;
+  const comma = single ? extractComma(input) ?? split?.paragraph : undefined;
 
   const parsed: ParsedCitation = {
     act_type: actType,
@@ -796,7 +801,7 @@ export interface ArticleRef {
  * - "art. 123-bis"
  */
 const ARTICLE_REF_PATTERN = new RegExp(
-  `\\b(?:art(?:icol[oi])?t?\\.?\\s*)(\\d+(?:\\s*-\\s*\\d+)?(?:\\s*(?:-\\s*)?${ARTICLE_SUFFIX_SOURCE})?)` +
+  `\\b(?:art(?:icol[oi])?t?\\.?\\s*)(${ARTICLE_ITEM})` +
   `\\s*(?:e\\s+(?:ss\\.?|seg(?:uenti)?\\.?)|(?:c\\.?\\s*c\\.?|c\\.?\\s*p\\.?|c\\.?\\s*p\\.?\\s*c\\.?|c\\.?\\s*p\\.?\\s*p\\.?|cost\\.?|costituzione))?`,
   'gi'
 );
