@@ -11,6 +11,7 @@
 
 import { EU_ACT_TYPES, EU_PAIR_SOURCE, buildEuHeadSource, euKindOf, hasEuMarker, isOldEuMarker, resolveEuPair } from './euCitation';
 import { expandTwoDigitYear } from './dateUtils';
+import { actAfterName } from './actBesideName';
 import { FULL_ACT_NAMES, toApiArticleNumber } from './citationParser';
 import { ARTICLE_NUMBER_SOURCE, NUMBER_GOES_ON_IN_TEXT, splitDottedParagraph } from './articleSuffixes';
 import { regionalLawSpans } from './regionalLaw';
@@ -481,7 +482,9 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
     const [, prefix, listText, name] = match;
     const actType = FULL_ACT_NAME_MAP[name.toLowerCase().replace(/’/g, "'").replace(/\s+/g, ' ')];
     if (!actType) continue;
-    addArticleList(match[0], match.index, listText, match.index + prefix.length, { act_type: actType });
+    const named = actAfterName(cleanText, match.index + match[0].length, actType);
+    if (named === 'contradicted') { markUsed(match.index, match.index + match[0].length); continue; }
+    addArticleList(match[0], match.index, listText, match.index + prefix.length, named ?? { act_type: actType });
   }
 
   // ============================================
@@ -537,9 +540,11 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
     const actTypeSuffix = match[2];
     const actType = normalizeActType(actTypeSuffix);
 
+    const named = actAfterName(cleanText, match.index + match[0].length, actType);
+    if (named === 'contradicted') { markUsed(match.index, match.index + match[0].length); continue; }
     // Aggiungi solo il primo articolo (gli altri sono correlati)
     addMatch(match[0], match.index, match.index + match[0].length, {
-      act_type: actType,
+      ...(named ?? { act_type: actType }),
       article: toApiArticleNumber(firstArticle),
       confidence: 0.85,
     });
@@ -566,8 +571,11 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
     const article = match[1];
     const actTypeSuffix = match[2];
 
+    const actType = normalizeActType(actTypeSuffix);
+    const named = actAfterName(cleanText, match.index + match[0].length, actType);
+    if (named === 'contradicted') { markUsed(match.index, match.index + match[0].length); continue; }
     addMatch(match[0], match.index, match.index + match[0].length, {
-      act_type: normalizeActType(actTypeSuffix),
+      ...(named ?? { act_type: actType }),
       article: toApiArticleNumber(article),
       confidence: 0.9,
     });

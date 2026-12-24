@@ -10,6 +10,7 @@ import { expandTwoDigitYear, parseItalianDate } from './dateUtils';
 import {
   ARTICLE_NUMBER_SOURCE, ARTICLE_SUFFIX_ALTERNATION, canonicalArticleNumber, NUMBER_GOES_ON, ORDINAL_SOURCE, splitDottedParagraph,
 } from './articleSuffixes';
+import { actOverCode, formerCode } from './actBesideName';
 import { citesRegionalLaw } from './regionalLaw';
 import { labelFromParams } from './sources';
 import { identifiesAct, isNumberedActType } from './sources/numberedActTypes';
@@ -486,20 +487,6 @@ interface ActTypeExtraction {
 /**
  * Estrae il tipo di atto dall'input, controllando prima gli alias utente
  */
-// I tre codici degli appalti hanno avuto un nome solo, e l'indirizzo di un codice non guarda il numero scritto accanto:
-// «art. 80 d.lgs. 50/2016 codice dei contratti pubblici» apriva il testo del 2023 col numero del 2016.
-const CONTRACTS_CODE = 'codice dei contratti pubblici';
-const OLD_CONTRACTS_CODES: Readonly<Record<string, { act_number: string; date: string }>> = {
-  2016: { act_number: '50', date: '2016-04-18' }, 2006: { act_number: '163', date: '2006-04-12' },
-};
-// Il correttivo si cita col nome del codice che corregge: «art. 5 d.lgs. 136/2024 (correttivo codice della crisi)» è il
-// d.lgs. 136/2024. Un atto con numero e anno suoi, se viene prima, vince sul
-// nome; dopo il nome no («codice della crisi, come modificato dal d.lgs. 136/2024»).
-const AMENDED_BY_NAME: ReadonlySet<string> = new Set(["codice della crisi d'impresa e dell'insolvenza", CONTRACTS_CODE]);
-const OWN_NUMBER = new RegExp(
-  `(?<![\\w.])(?:${Object.entries(ABBREVIATION_MAP).filter(([, type]) => isNumberedActType(type)).map(([abbr]) => abbr)
-    .sort((a, b) => b.length - a.length).map((abbr) => abbr.replace(/\./g, '\\.?')).join('|')})(?![a-z])\\.?\\s?(?:correttivo(?:-ter)?\\s)?(?:n\\.?\\s?)?(?:\\d{1,4}\\s?/\\s?\\d{2,4}|\\d{1,2}(?:\\s[a-z]+\\s|[/-]\\d{1,2}[/-])\\d{4}|\\d{1,4} del )`, 'i');
-
 function extractActType(normalized: string, customAliases: CustomAlias[] = []): ActTypeExtraction {
   // Prima controlla gli alias utente (hanno priorità)
   // Ordina per lunghezza trigger decrescente per match più specifico
@@ -548,7 +535,7 @@ function extractActType(normalized: string, customAliases: CustomAlias[] = []): 
     // «L.n. 241/1990» non è una sigla più lunga: è la legge con il suo numero.
     const regex = new RegExp(`\\b${abbr.replace(/\./g, '\\.?')}\\b(?!\\.?(?!${isNumberedActType(ABBREVIATION_MAP[abbr]) ? 'n' : '[nc]'}\\.\\s?\\d)[a-z]\\.)`, 'i');
     const named = regex.exec(normalized);
-    if (named && !(AMENDED_BY_NAME.has(ABBREVIATION_MAP[abbr]) && OWN_NUMBER.test(normalized.slice(0, named.index)))) {
+    if (named) {
       const actType = ABBREVIATION_MAP[abbr];
       const remaining = normalized.replace(regex, ' ').replace(/\s+/g, ' ').trim();
       return { actType, remaining };
@@ -822,8 +809,17 @@ export function parseLegalCitation(input: string, customAliases: CustomAlias[] =
     aliasId,
   };
 
-  const old = parsed.act_type === CONTRACTS_CODE ? OLD_CONTRACTS_CODES[parsed.date?.slice(0, 4) ?? ''] : undefined;
-  if (old && (!parsed.act_number || parsed.act_number === old.act_number)) Object.assign(parsed, { act_type: 'decreto legislativo', ...old });
+  // Un atto scritto col suo numero vince sul nome di un codice accanto; se i due si contraddicono legge il server, che
+  // lo dice in una riga. Due «art.» sono due citazioni: restano come lette.
+  if (actType && !fromAlias && !shownAnnex && (input.match(/\bart(?:icol[oi]|t?\.)/gi)?.length ?? 0) <= 1) {
+    const former = formerCode(actType, actNumber, date);
+    const over = former ? null : actOverCode(input, actType);
+    const act = former ?? (over && 'act' in over ? over.act : null);
+    // Il giorno scritto per esteso resta.
+    if (act) Object.assign(parsed, act, date?.startsWith(`${act.date}-`) ? { date } : {});
+    if (over && 'own' in over && date) parsed.act_number = over.own;
+    if (over && 'act' in over && over.contradicted) parsed.act_type = undefined;
+  }
 
   parsed.confidence = calculateConfidence(parsed);
 
