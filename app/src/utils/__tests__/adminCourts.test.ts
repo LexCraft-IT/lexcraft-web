@@ -151,6 +151,10 @@ describe('the administrative courts', () => {
   it('are read in the palette as the API reads them, a parere left to the API', () => {
     expect(parseDecisionCitation('TAR Lazio, sez. II-quater, ord. n. 12/2021', { now: NOW }))
       .toEqual({ corte: 'tar', regione: 'Lazio', sezione: 'II-quater', tipo: 'ordinanza', numero: 12, anno: 2021 });
+    // the dash a word processor writes (the core reads it too)
+    for (const dash of ['–', '—', '\u2011', ' – ']) {
+      expect(parseDecisionCitation(`TAR Lazio, sez. II${dash}quater, ord. n. 12/2021`, { now: NOW })).toMatchObject({ sezione: 'II-quater' });
+    }
     expect(parseDecisionCitation("T.A.R. Abruzzo, L'Aquila, n. 3/2022", { now: NOW }))
       .toEqual({ corte: 'tar', sede: 'l-aquila', numero: 3, anno: 2022 });
     expect(parseDecisionCitation('Cons. Stato, parere n. 2270/2019', { now: NOW })).toBeNull();

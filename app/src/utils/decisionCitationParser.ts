@@ -226,7 +226,7 @@ export function isCodiceDellaStrada(folded: string, start: number, end: number):
 }
 const ADMIN_COURT = new RegExp(`^\\s*${ADMIN_COURT_SOURCE}`, 'i');
 const ADMIN_SECTION =
-  /\bsez(?:ione)?\.?\s*(?:(i{1,3}|iv|v|vi{0,3}|ix|x|[1-9]|10)(?:\s*-?\s*(bis|ter|quater))?(?=[\s,.;]|$))|\b(ad(?:unanza)?\.?\s*plen(?:aria)?\.?)/i;
+  /\bsez(?:ione)?\.?\s*(?:(i{1,3}|iv|v|vi{0,3}|ix|x|[1-9]|10)(?:\s*[-\u2010\u2011\u2012\u2013\u2014]?\s*(bis|ter|quater))?(?=[\s,.;]|$))|\b(ad(?:unanza)?\.?\s*plen(?:aria)?\.?)/i;
 const ADMIN_KIND = /\b(sent(?:enza)?|ord(?:inanza)?|decr(?:eto)?|par(?:ere)?)\b\.?/i;
 const KIND_FAMILY: ReadonlyArray<readonly [string, string]> = [['sent', 'sentenza'], ['ord', 'ordinanza'], ['decr', 'decreto'], ['par', 'parere']];
 const ARABIC_ROMAN: Record<string, string> = { '1': 'I', '2': 'II', '3': 'III', '4': 'IV', '5': 'V', '6': 'VI', '7': 'VII', '8': 'VIII', '9': 'IX', '10': 'X' };

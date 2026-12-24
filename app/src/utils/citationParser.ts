@@ -275,12 +275,15 @@ const ARTICLE_PATTERN = new RegExp(
  * "comma 1", "co. 3", "comma 1, lett. b)": qualifica l'articolo, non è il
  * numero dell'atto. Va tolto dopo l'articolo o "1" diventa l'atto n. 1.
  */
-const COMMA_CLAUSE_PATTERN = /\s*,?\s*(?:comma|co\.|c\.)\s*\d+(?:\s*,?\s*(?:lett\.?|lettera)\s*[a-z]\b\)?)?/i;
+const CLAUSE_NUMBER = `\\d+(?:\\s*-?\\s*${ARTICLE_SUFFIX_SOURCE}(?:\\.\\d{1,2})?)?`; // «1 bis»: lasciato lì, il «bis» finiva all'articolo
+const CLAUSE_LETTER = '(?:\\s*,?\\s*(?:lett\\.?|lettera)\\s*[a-z]\\b\\)?)?';
+const COMMA_CLAUSE_PATTERN = new RegExp(`\\s*,?\\s*(?:comma|co\\.|c\\.)\\s*${CLAUSE_NUMBER}${CLAUSE_LETTER}`, 'i');
 // La stessa clausola altrove, dopo l'atto ("art. 24 Cost., comma 2", "art. 3
 // Cost. 1° comma"): lasciata lì, il "2" diventava il numero dell'atto e la
 // Costituzione con un numero si rifiuta. Senza "c.", che altrove è un codice.
 // Il numero prima di «comma» è un ordinale: in "l. 296/2006 comma 773" il 2006 resta l'anno.
-const STRAY_COMMA_CLAUSE = /\b(?:comma|co\.)\s*\d+(?:\s*,?\s*(?:lett\.?|lettera)\s*[a-z]\b\)?)?|\b\d{1,3}\s+comma\b(?!\s*\d)/gi;
+const STRAY_COMMA_CLAUSE = new RegExp(
+  `\\b(?:comma|co\\.)\\s*${CLAUSE_NUMBER}${CLAUSE_LETTER}|\\b\\d{1,3}\\s+comma\\b(?!\\s*\\d)`, 'gi');
 
 // «par. 1», «paragrafo 2», «§ 1», «lett. f)», «par. 1 lett. f)»: the paragraph and the letter of an article of the Union's
 // acts («art. 6 GDPR par. 1 lett. f)»). They qualify the article and name no act: left in, the 1 read as the act's
@@ -333,6 +336,8 @@ const FULL_DATE_PATTERNS = [
  * Pattern per numeri di articolo standalone (senza "art"); supporta range.
  */
 const STANDALONE_NUMBER_PATTERN = new RegExp(`^${ARTICLE_ITEM}$`, 'i');
+/** «61 n. 2 c.p.», «c.p.c. 360 n. 5»: il numero di un elenco dentro l'articolo, non l'articolo (si apriva l'art. 2, l'art. 5). */
+const POINT_OF_THE_ARTICLE = /(?<=\d|[a-z])\s*,?\s+(?:n\.?|nn\.?|num\.?|numero)\s*\d+(?:\s*(?:,|e|-)\s*\d+)*$/i;
 
 /**
  * Pattern per numero/anno (es. "241/1990", "679/2016"). L'anno ha due o
@@ -682,7 +687,7 @@ export function parseLegalCitation(input: string, customAliases: CustomAlias[] =
   // e lasci cadere il suffisso (T203: «2059 bis c.c.» era l'art. 2059).
   if (!article && actType && !actNumber && !date && !isNumberedActType(actType)) {
     // Il punto che la sigla lascia dietro di sé («c.p.» → «615 ter .») non conta.
-    article = extractStandaloneArticle(afterArticle.replace(/^[\s.]+|[\s.]+$/g, ''), true);
+    article = extractStandaloneArticle(afterArticle.replace(/^[\s.]+|[\s.]+$/g, '').replace(POINT_OF_THE_ARTICLE, ''), true);
     if (article) afterArticle = '';
   }
 
@@ -708,7 +713,10 @@ export function parseLegalCitation(input: string, customAliases: CustomAlias[] =
     const lone = (actNumber ?? date ?? '').trim();
     if (/^\d{1,5}$/.test(lone)) {
       // «648-ter.1 e 648-ter c.p.», «601.1 e 602 c.p.»: the digits are the head of a longer number, not the article.
-      const goesOn = new RegExp(`(?<!\\d)${lone}(?:\\.\\d|\\s?-?\\s?${ORDINAL_SOURCE})`, 'i').test(normalized);
+      // The same for an ordinal of no table («126-undequinvicies»).
+      const at = new RegExp(`(?<!\\d)${lone}(?!\\d)`).exec(normalized);
+      const after = at ? normalized.slice(at.index + lone.length) : '';
+      const goesOn = NUMBER_GOES_ON.test(after) || new RegExp(`^(?:\\.\\d|\\s?-?\\s?${ORDINAL_SOURCE})`, 'i').test(after);
       article = goesOn ? undefined : lone;
       actNumber = undefined;
       date = undefined;
