@@ -320,7 +320,7 @@ function withoutArticleClauses(normalized: string): string {
     .replace(POINT_AFTER, `$1 ${TAKEN} `)
     .replace(POINT_BEFORE, ' ')
     // con la virgola che le precedeva, o l'elenco degli articoli andrebbe avanti
-    .replace(new RegExp(`(?:\\s?,)?\\s?${TAKEN}`, 'g'), ' ')
+    .replace(new RegExp(`(?:\\s?,)?\\s?${TAKEN}(?:\\s?,(?=\\s?\\d+\\s?/))?`, 'g'), ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -351,7 +351,7 @@ export function withoutPartClauses(input: string): string {
 const COMMA_NUMBER = `(\\d{1,5}(?:\\s*-?\\s*${ARTICLE_SUFFIX_SOURCE}(?:\\.\\d{1,2})?)?)(?!\\d)`;
 const NAMED_COMMA = new RegExp(`\\b(?:comma|co\\.)\\s*${COMMA_NUMBER}`, 'i');
 const SHORT_COMMA = new RegExp(`\\bart(?:icolo|\\.)?\\s*${ARTICLE_ITEM}\\s*,?\\s*c\\.\\s*${COMMA_NUMBER}`, 'i');
-const ORDINAL_COMMA = /\b(\d{1,3})\s*[°º]\s*comma\b/i;
+const ORDINAL_COMMA = /(?<![°º] ?(?:e|,|-) ?)\b(\d{1,3})\s*[°º]\s*comma\b/i;
 
 export function extractComma(input: string): string | undefined {
   // Gli spazi ridotti a uno: una fila di spazi incollata costerebbe un tempo quadratico ai pattern.
@@ -444,7 +444,9 @@ function normalizeInput(input: string): string {
   return input
     .toLowerCase()
     // «1° e 2° comma», «2° c.»: contati con il segno, sono commi (senza, la cifra andava all'elenco degli articoli).
-    .replace(/(\d{1,3}) ?[°º] ?(?:e|,|-) ?(\d{1,3}) ?[°º] ?(?:commi|comma|co\.|co\b)/g, 'commi $1 e $2')
+    // L'articolo può avere il segno anche lui: «art. 1°, 2° comma» è l'art. 1.
+    .replace(/(?<!\bart(?:t?\.?|icol[oi]) ?)(?<!\d)((?:\d{1,3} ?[°º] ?(?:e|,|-) ?)+)(\d{1,3}) ?[°º] ?(?:commi|comma|co\.|co\b|c\.(?![a-z]))/g,
+      (_whole, before: string, last: string) => `commi ${before.match(/\d+/g)!.join(' e ')} e ${last} `)
     .replace(/(\d{1,3}) ?[°º] ?(?:c\.(?![a-z])|(?:capoverso|cpv|periodo)\b\.?)/g, '$1 comma ')
     // "1° settembre 1993": il primo del mese, come lo scrivono le citazioni.
     // Senza, il giorno cadeva e restava solo l'anno.
@@ -484,6 +486,13 @@ interface ActTypeExtraction {
 /**
  * Estrae il tipo di atto dall'input, controllando prima gli alias utente
  */
+// Il correttivo si cita col nome del codice che corregge: «art. 5 d.lgs. 136/2024 (correttivo codice della crisi)» è il
+// d.lgs. 136/2024. Un atto con numero e anno suoi vince sul nome.
+const AMENDED_BY_NAME: ReadonlySet<string> = new Set(["codice della crisi d'impresa e dell'insolvenza"]);
+const OWN_NUMBER = new RegExp(
+  `(?<![\\w.])(?:${Object.entries(ABBREVIATION_MAP).filter(([, type]) => isNumberedActType(type)).map(([abbr]) => abbr)
+    .sort((a, b) => b.length - a.length).map((abbr) => abbr.replace(/\./g, '\\.?')).join('|')})(?![a-z])\\.?\\s?(?:n\\.?\\s?)?(?:\\d{1,4}\\s?/\\s?\\d{2,4}|\\d{1,2}(?:\\s[a-z]+\\s|[/-]\\d{1,2}[/-])\\d{4}|\\d{1,4} del )`, 'i');
+
 function extractActType(normalized: string, customAliases: CustomAlias[] = []): ActTypeExtraction {
   // Prima controlla gli alias utente (hanno priorità)
   // Ordina per lunghezza trigger decrescente per match più specifico
@@ -530,8 +539,8 @@ function extractActType(normalized: string, customAliases: CustomAlias[] = []): 
   for (const abbr of SORTED_ABBREVIATIONS) {
     // Mai la testa di una sigla più lunga: «art. 2 c.c.i.i.» era il codice civile, «art. 7 c.p.i.» il codice penale.
     // «L.n. 241/1990» non è una sigla più lunga: è la legge con il suo numero.
-    const regex = new RegExp(`\\b${abbr.replace(/\./g, '\\.?')}\\b(?!\\.?(?![nc]\\.\\s?\\d)[a-z]\\.)`, 'i');
-    if (regex.test(normalized)) {
+    const regex = new RegExp(`\\b${abbr.replace(/\./g, '\\.?')}\\b(?!\\.?(?!n\\.\\s?\\d)[a-z]\\.)`, 'i');
+    if (regex.test(normalized) && !(AMENDED_BY_NAME.has(ABBREVIATION_MAP[abbr]) && OWN_NUMBER.test(normalized))) {
       const actType = ABBREVIATION_MAP[abbr];
       const remaining = normalized.replace(regex, ' ').replace(/\s+/g, ' ').trim();
       return { actType, remaining };
@@ -704,12 +713,14 @@ export function parseLegalCitation(input: string, customAliases: CustomAlias[] =
   if (citesRegionalLaw(input)) return null;
 
   const { annex, remaining: withoutAnnex } = extractAnnex(withoutPartClauses(input));
-  // Chi ha chiamato «co» un atto suo lo ritrova: lì «co» senza punto non è un comma.
-  const ownCo = customAliases.some((alias) => normalizeInput(alias.trigger) === 'co');
-  const words = normalizeInput(withoutAnnex);
-  const normalized = ownCo
-    ? withoutArticleClauses(words.replace(/\bco\b(?!\.)/g, 'c§o')).replace(/c§o/g, 'co')
-    : withoutArticleClauses(words);
+  // I nomi che l'utente ha dato ai suoi atti («co», «nn», «legge n. 24») non sono mai una clausola: messi da parte e rimessi.
+  const own: string[] = [];
+  let words = normalizeInput(withoutAnnex);
+  for (const alias of customAliases) {
+    const trigger = normalizeInput(alias.trigger).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (trigger) words = words.replace(new RegExp(`(?<![\\w.§])${trigger}(?![\\w§])`), (found) => `§${'x'.repeat(own.push(found))}§`);
+  }
+  const normalized = withoutArticleClauses(words).replace(/§(x+)§/g, (_mark, x: string) => own[x.length - 1]);
 
   // Step 1: Estrai tipo atto (controlla prima alias utente, poi sistema)
   const actTypeResult = extractActType(normalized, customAliases);
