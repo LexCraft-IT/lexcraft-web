@@ -99,3 +99,17 @@ describe('problemFromError', () => {
     expect(problemFromError(new TypeError('Failed to fetch')).kind).toBe('offline');
   });
 });
+
+describe('a source that refuses the API', () => {
+  const at = '2026-12-24T11:40:00Z';
+  const here = new Date(at).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+
+  it('says when to try again and where to read meanwhile', () => {
+    const problem = problemFromAnswer(503, { error: 'x', code: 'source_refused', retry_at: at }, { act_type: 'codice civile', article: '1' });
+    expect(problem).toMatchObject({ kind: 'source_down', retry: true, official: { url: 'https://www.normattiva.it/' } });
+    expect(problem.reason).toContain(`dopo le ${here}`);
+    // one article of an answer that came through
+    expect(problemFromAnswer(200, { error: 'x', code: 'source_refused' }, { act_type: 'Regolamento UE' }))
+      .toMatchObject({ retry: true, official: { label: 'Apri EUR-Lex' } });
+  });
+});

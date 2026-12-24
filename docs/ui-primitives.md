@@ -64,6 +64,9 @@ timing (its «Chiudi» in ink-500, dark ink-400: over 3:1, since it is often the
 `Sheet` gives the focus back to what had it as it opened, taken while it is first drawn: a field inside with
 `autoFocus` (the palette's box) takes the focus before the focus manager records what had it, and the focus went to
 the body as the sheet closed.
+A source that refuses the API (`source_refused` with `retry_at`, `riprova_alle` for a decision) is named, with the time to
+try again and a link to its own search: `utils/officialSource.ts` holds the names, the links and the sentence,
+`SourceFailureActions` draws «Riprova» and the link under a decision, a measure or a search.
 
 ## Tooltip
 

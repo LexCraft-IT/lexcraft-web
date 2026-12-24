@@ -103,7 +103,7 @@ function TreeNavigatorForm({ onClose, onImport, initialAct, headingId }: Omit<Pr
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ urn: urnToUse, link: false, details: false }),
       });
-      if (!treeRes.ok) throw new SourceProblemError(await problemFromResponse(treeRes));
+      if (!treeRes.ok) throw new SourceProblemError(await problemFromResponse(treeRes, { act_type: actType }));
       const treeResponse = await treeRes.json();
       if (treeResponse.error) throw new SourceProblemError(problemFromAnswer(treeRes.status, treeResponse));
 

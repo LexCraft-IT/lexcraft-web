@@ -268,14 +268,37 @@ describe('DecisionView', () => {
     expect(onChooseCandidate).toHaveBeenCalledWith({ corte: 'cassazione', archivio: 'penale', numero: 1399, anno: 2000 });
   });
 
+  it('names a source that refuses us, says when to try again and links its own search', () => {
+    const at = '2026-12-24T11:40:00Z';
+    view({ esito: 'fonte_non_raggiungibile', fonte: 'giustizia_amministrativa', riprova_alle: at });
+    const time = new Date(at).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    expect(screen.getByText(`Il portale della giustizia amministrativa in questo momento rifiuta le nostre richieste: riprova dopo le ${time}.`)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Riprova' })).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: 'Cerca su giustizia-amministrativa.it' });
+    expect(link).toHaveAttribute('href', 'https://www.giustizia-amministrativa.it/it/web/guest/decisione-e-pareri');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  it('says a suspended source is suspended, links its search and offers no «Riprova»', () => {
+    view({ esito: 'fonte_non_raggiungibile', fonte: 'giustizia_amministrativa', sospesa: true });
+    expect(screen.getByText('La lettura automatica è sospesa per questa fonte: cerca il testo sul sito ufficiale.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Cerca su giustizia-amministrativa.it' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Riprova' })).toBeNull();
+  });
+
+  it('links no source for a failure of ours', () => {
+    view({ esito: 'fonte_non_raggiungibile', fonte: 'rete' });
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
   it.each([
-    ['the source does not answer', { esito: 'fonte_non_raggiungibile', fonte: 'cassazione' }, 'La fonte non risponde in questo momento.'],
+    ['the source does not answer', { esito: 'fonte_non_raggiungibile', fonte: 'cassazione' }, 'L’archivio della Cassazione non risponde in questo momento.'],
     ['a limit of requests is reached', { esito: 'fonte_non_raggiungibile', fonte: 'quota' }, 'Hai raggiunto il limite di richieste: riprova tra un minuto.'],
     ['the request never reached the server', { esito: 'fonte_non_raggiungibile', fonte: 'rete' }, 'Il server non ha risposto: controlla la connessione e riprova.'],
     ['the service failed', { esito: 'fonte_non_raggiungibile', fonte: 'risposta 502' }, 'Il servizio non ha risposto correttamente: riprova tra poco.'],
     ['the login gate answered', { esito: 'fonte_non_raggiungibile', fonte: 'risposta 401' }, 'Il servizio non ha risposto correttamente: riprova tra poco.'],
     ['the route was not found', { esito: 'fonte_non_raggiungibile', fonte: 'risposta 404' }, 'Il servizio non ha risposto correttamente: riprova tra poco.'],
-    ['the Corte costituzionale does not answer', { esito: 'fonte_non_raggiungibile', fonte: 'corte_costituzionale' }, 'La fonte non risponde in questo momento.'],
+    ['the Corte costituzionale does not answer', { esito: 'fonte_non_raggiungibile', fonte: 'corte_costituzionale' }, 'I dati della Corte costituzionale non rispondono in questo momento.'],
     ['something unexpected happened', { esito: 'errore_interno' }, 'Errore imprevisto: non è stato possibile caricare la decisione.'],
   ])('offers Riprova when %s', (_what, answer, message) => {
     const { onRetry } = view(answer as FetchDecisionAnswer);

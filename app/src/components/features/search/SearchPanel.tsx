@@ -12,7 +12,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { cn } from '../../../lib/utils';
 import { useAutoSwitch } from '../../../hooks/useAutoSwitch';
 import { Z_INDEX } from '../../../constants/zIndex';
-import { problemFromError, problemFromResponse, SourceProblemError, type SourceProblem } from '../../../utils/sourceProblem';
+import { problemFromAnswer, problemFromError, problemFromResponse, SourceProblemError, type SourceProblem } from '../../../utils/sourceProblem';
 import { ProblemNotice } from '../../../features/problems/ProblemNotice';
 import { isArticleInParts, startLongArticleWait } from '../../../utils/longArticleWait';
 import { buildNormaKey, uniqueArticleIdFromNorma } from '../../../utils/normaKeys';
@@ -354,6 +354,8 @@ export function SearchPanel() {
     // (`kind: 'time_budget'`, with the missing articles).
     let articles = 0;
     let missing: string[] | null = null;
+    // Articles the source refused to give us (`source_refused`): one notice for them all, not a line each.
+    const refused: ArticleData[] = [];
     const ended = startLongArticleWait(isArticleInParts({
       tipo_atto: params.act_type, numero_atto: params.act_number, numero_articolo: params.article, parte: params.parte, comma: params.comma,
     }));
@@ -365,6 +367,10 @@ export function SearchPanel() {
       }
       if (!result.error) articles += 1;
       ended();
+      if (result.error && result.code === 'source_refused') {
+        refused.push(result);
+        return;
+      }
       processResult(result, params.version_date, true, params.tabLabel, params.targetPracticeId, params.filters, params.version);
     };
 
@@ -423,6 +429,19 @@ export function SearchPanel() {
         }
       }
 
+      // When to try again, where to read meanwhile, and «Riprova» for those articles alone.
+      if (refused.length > 0) {
+        const numbers = refused.map((r) => r.norma_data?.numero_articolo).filter((n): n is string => Boolean(n));
+        setProblem({
+          problem: problemFromAnswer(503, refused[0], params),
+          params: articles === 0 || numbers.length < refused.length ? params : {
+            ...params,
+            article: numbers.join(','),
+            targetPracticeId: params.targetPracticeId ?? streamingPracticeRef.current ?? undefined,
+          },
+        });
+      }
+
       // The stream stopped early (D-323): the server says which articles are missing, and they can be
       // asked for again.
       // Set inside `handleLine`, which the compiler's narrowing does not follow.
@@ -451,7 +470,7 @@ export function SearchPanel() {
 
       // If any NDJSON lines were malformed, let the user know something was
       // dropped instead of silently showing a partial result (M-2).
-      if (parseFailures > 0) {
+      if (parseFailures > 0 && refused.length === 0) {
         setProblem({ params, problem: {
           kind: 'source_down',
           title: 'Risultato incompleto',
@@ -460,7 +479,7 @@ export function SearchPanel() {
         } });
       }
 
-      if (filteredOutRef.current > 0 && acceptedRef.current === 0) {
+      if (filteredOutRef.current > 0 && acceptedRef.current === 0 && refused.length === 0) {
         const dropped = filteredOutRef.current;
         setProblem({ problem: {
           kind: 'not_found',

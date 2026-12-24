@@ -530,7 +530,9 @@ describe('extractCitations — c.p.a., cod. nav., cod. post., c.g.c.', () => {
     expect(read('art. 5 Costit.', civile)).toEqual([]);
     expect(read('art. 5 costit', civile)).toEqual([]);
     expect(read('artt. 5 e 6 Costit.', civile)).toEqual([]);
-    expect(read('artt. 5 e 6 codice della crisi', civile)).toEqual([]);
+    // a code of its own, by its short name (24 December 2026)
+    expect(read('artt. 5 e 6 codice della crisi', civile).map((c) => [c[1], c[2]]))
+      .toEqual([["codice della crisi d'impresa e dell'insolvenza", '5'], ["codice della crisi d'impresa e dell'insolvenza", '6']]);
     expect(read('artt. 5 e 6 cod xyz', civile)).toEqual([]);
   });
 });

@@ -195,7 +195,7 @@ describe('CorteCostMassimeBlock', () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     service.mockRejectedValue(new Error('offline'));
     show();
-    expect(await screen.findByRole('alert')).toHaveTextContent('non sono raggiungibili');
+    expect(await screen.findByRole('alert')).toHaveTextContent('non rispondono');
     expect(logged).toHaveBeenCalled();
     logged.mockRestore();
   });

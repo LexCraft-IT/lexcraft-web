@@ -767,3 +767,23 @@ describe('SearchPanel — a search sends the norm and nothing of the desk (G-621
     expect(Object.keys(env.requests[0]).sort()).toEqual(NORM_FIELDS);
   });
 });
+
+describe('SearchPanel — a source that refuses us', () => {
+  const at = '2026-12-24T11:40:00Z';
+  const refused = (numero: string) => ({ ...ccArticle(numero), article_text: undefined, error: 'La fonte…', code: 'source_refused', retry_at: at });
+
+  it('says it once, with the time, the official site and «Riprova» for the articles refused alone', async () => {
+    s().createPractice('P');
+    const asked: string[] = [];
+    env.stream = (request) => { asked.push(String(request.article)); return request.article === '1-3' ? [ccArticle('1'), refused('2'), refused('3')] : [ccArticle('2'), ccArticle('3')]; };
+    panel();
+    act(() => { s().triggerSearch(params('1-3')); });
+    const time = new Date(at).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    expect(await screen.findByText(new RegExp(`Riprova dopo le ${time}`))).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Apri Normattiva' })).toHaveAttribute('href', 'https://www.normattiva.it/');
+    expect(screen.queryByText('Risultato parziale')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Riprova' }));
+    await waitFor(() => expect(asked).toEqual(['1-3', '2,3']));
+    await waitFor(() => expect(s().practices[0].acts[0].articles).toHaveLength(3));
+  });
+});

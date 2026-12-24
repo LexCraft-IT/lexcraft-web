@@ -57,7 +57,7 @@ export type FetchMeasureAnswer =
   | ({ esito: 'trovata' } & MeasureDocument)
   | { esito: 'ambigua'; candidati: MeasureCandidate[] }
   | { esito: 'non_trovata'; motivo: 'inesistente' | 'non_disponibile' | 'non_verificabile' }
-  | { esito: 'fonte_non_raggiungibile'; fonte: string }
+  | { esito: 'fonte_non_raggiungibile'; fonte: string; riprova_alle?: string; sospesa?: boolean }
   | { esito: 'richiesta_non_valida'; errori?: Record<string, string> }
   | { esito: 'errore_interno' };
 
@@ -122,6 +122,6 @@ export type SearchMeasuresAnswer =
       risultati: MeasureSearchResult[];
       tipi: MeasureKindOption[];
     }
-  | { esito: 'fonte_non_raggiungibile'; fonte: string }
+  | { esito: 'fonte_non_raggiungibile'; fonte: string; riprova_alle?: string; sospesa?: boolean }
   | { esito: 'richiesta_non_valida'; errori?: Record<string, string> }
   | { esito: 'errore_interno' };

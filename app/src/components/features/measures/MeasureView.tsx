@@ -30,6 +30,7 @@ import { TextParagraphs } from '../studia/TextParagraphs';
 import { AddToDossierPopover } from '../dossier/AddToDossierPopover';
 import { provvedimentoFromMeasure } from '../../../utils/measureItem';
 import { useDossierWords } from '../../../hooks/useDossierWords';
+import { SourceFailureActions } from '../decisions/SourceFailureActions';
 
 export interface MeasureViewProps {
   /** null while the measure is being fetched */
@@ -206,7 +207,7 @@ export function MeasureView({ answer, reference, onRetry }: MeasureViewProps) {
     // The desktop app, not signed in to LexCraft online (G-659): the panel that signs in, then reads again.
     body = <ConnectOnlinePanel className="p-3" onConnected={onRetry} />;
   } else if (answer.esito === 'fonte_non_raggiungibile') {
-    body = <Alert><p>{measureUnreachableMessage(answer.fonte)}</p>{retry}</Alert>;
+    body = <Alert><p>{measureUnreachableMessage(answer.fonte, answer.riprova_alle)}</p><SourceFailureActions fonte={answer.fonte} onRetry={onRetry} /></Alert>;
   } else if (answer.esito === 'errore_interno') {
     body = <Alert><p>Errore imprevisto: non è stato possibile caricare il provvedimento.</p>{retry}</Alert>;
   } else {

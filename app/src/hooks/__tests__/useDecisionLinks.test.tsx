@@ -137,7 +137,7 @@ describe('a click on a decision cited in a text (the owners, 12/12: nothing on h
     mocked.mockResolvedValue({ esito: 'fonte_non_raggiungibile', fonte: 'cassazione' });
     render(<Host />);
     fireEvent.click(parts()[0]);
-    expect(await screen.findByText(/non è raggiungibile/)).toBeInTheDocument();
+    expect(await screen.findByText(/L’archivio della Cassazione non risponde/)).toBeInTheDocument();
   });
 
   it('Esc closes the preview and opens nothing', async () => {

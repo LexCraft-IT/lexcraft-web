@@ -78,6 +78,6 @@ describe('the panel in place of the error, where a source is read', () => {
   it('a decision\'s hover preview, which has nothing to press: a plain line that points to «Collega»', () => {
     render(<DecisionPreviewContent isLoading={false} error={null} reference={REF} answer={ANSWER} />);
     expect(screen.getByText(/collega LexCraft al tuo account.*«Collega» nella ricerca/)).toBeInTheDocument();
-    expect(screen.queryByText('La fonte non è raggiungibile in questo momento.')).toBeNull();
+    expect(screen.queryByText(/non rispond/)).toBeNull();
   });
 });
