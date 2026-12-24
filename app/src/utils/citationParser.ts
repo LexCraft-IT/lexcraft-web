@@ -10,7 +10,7 @@ import { expandTwoDigitYear, parseItalianDate } from './dateUtils';
 import {
   ARTICLE_NUMBER_SOURCE, ARTICLE_SUFFIX_ALTERNATION, canonicalArticleNumber, NUMBER_GOES_ON, ORDINAL_SOURCE, splitDottedParagraph,
 } from './articleSuffixes';
-import { actOverCode, formerCode } from './actBesideName';
+import { actBesideName, formerCode, readsTheActBeside } from './actBesideName';
 import { citesRegionalLaw } from './regionalLaw';
 import { labelFromParams } from './sources';
 import { identifiesAct, isNumberedActType } from './sources/numberedActTypes';
@@ -487,6 +487,10 @@ interface ActTypeExtraction {
 /**
  * Estrae il tipo di atto dall'input, controllando prima gli alias utente
  */
+// Un nome di codice, per esteso o in sigla, nelle parole prima di un atto.
+const NAMES_A_CODE = new RegExp(
+  `(?<![\\w.])(?:${[...Object.keys(CODES_TABLE), ...SORTED_ABBREVIATIONS.filter((abbr) => !isNumberedActType(ABBREVIATION_MAP[abbr]))].map((abbr) => abbr.replace(/\./g, '\\.?')).join('|')})(?![a-zà-ù])`, 'i');
+
 function extractActType(normalized: string, customAliases: CustomAlias[] = []): ActTypeExtraction {
   // Prima controlla gli alias utente (hanno priorità)
   // Ordina per lunghezza trigger decrescente per match più specifico
@@ -809,16 +813,22 @@ export function parseLegalCitation(input: string, customAliases: CustomAlias[] =
     aliasId,
   };
 
-  // Un atto scritto col suo numero vince sul nome di un codice accanto; se i due si contraddicono legge il server, che
-  // lo dice in una riga. Due «art.» sono due citazioni: restano come lette.
-  if (actType && !fromAlias && !shownAnnex && (input.match(/\bart(?:icol[oi]|t?\.)/gi)?.length ?? 0) <= 1) {
-    const former = formerCode(actType, actNumber, date);
-    const over = former ? null : actOverCode(input, actType);
-    const act = former ?? (over && 'act' in over ? over.act : null);
-    // Il giorno scritto per esteso resta.
-    if (act) Object.assign(parsed, act, date?.startsWith(`${act.date}-`) ? { date } : {});
-    if (over && 'own' in over && date) parsed.act_number = over.own;
-    if (over && 'act' in over && over.contradicted) parsed.act_type = undefined;
+  // Il nome di un codice e un atto col suo numero (`actBesideName.ts`): quando sono due, legge il server, che avvisa o
+  // chiede. Due «art.» sono due citazioni: restano come lette.
+  if (!fromAlias && !shownAnnex && (input.match(/\bart(?:icol[oi]|t?\.)/gi)?.length ?? 0) <= 1) {
+    const former = actType ? formerCode(actType, actNumber, date) : null;
+    const beside = former ? { act: former } : actType ? actBesideName(input, actType, NAMES_A_CODE) : null;
+    if (beside === 'server' || (!beside && readsTheActBeside(input, NAMES_A_CODE))) {
+      parsed.act_type = undefined;
+    } else if (beside && 'act' in beside) {
+      // Il giorno scritto per esteso resta.
+      Object.assign(parsed, beside.act, date?.startsWith(`${beside.act.date}-`) ? { date } : {});
+    } else if (beside && beside.code === null) {
+      parsed.act_number = undefined;
+      parsed.date = undefined;
+    } else if (beside?.code && date) {
+      parsed.act_number = beside.code;
+    }
   }
 
   parsed.confidence = calculateConfidence(parsed);

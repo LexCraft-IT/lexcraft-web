@@ -1,9 +1,14 @@
 /**
- * An act written with its type, number and year wins over the name of a code beside it (24 December 2026).
+ * A code's name and an act written with its number and year, side by side (24 December 2026).
  *
- * A code's address does not use the number typed with its name: «art. 80 d.lgs. 50/2016 codice dei contratti pubblici»
- * opened the text of 2023 under the number of 2016. Read by the search bar (`citationParser`) and by the links in a
- * text (`citationMatcher`); the API's twin is `visualex_api/tools/act_beside_name.py`.
+ * A code's address does not use the number typed with its name: «art. 80 codice dei contratti pubblici (d.lgs. 50/2016)»
+ * opened the text of 2023. Two kinds of name, told apart by a short list:
+ * - `VERSIONS`: a name that in time has meant different acts (public contracts, crisis, privacy, road). The act written
+ *   with its number is the one meant when it is one of them;
+ * - every other code, the Constitution and the names of `ONE_ACT` mean one act, and the act beside them as a rule has
+ *   amended it («art. 1129 c.c. (l. 220/2012)»): the name stands.
+ * An act written before the name has the article of its own. The search bar leaves the rest to the server, which says
+ * what it read or asks (`visualex_api/tools/act_beside_name.py`, this file's twin).
  */
 import { expandTwoDigitYear } from './dateUtils';
 import { CODES_TABLE } from './sources/actTypes';
@@ -19,6 +24,7 @@ const KINDS: ReadonlyArray<readonly [string, string]> = [
   ['d\\.? ?p\\.? ?r\\.?|decreto del presidente della repubblica', 'decreto del presidente della repubblica'],
   ['d\\.? ?l\\.|dl|decreto[ -]legge', 'decreto legge'],
   ['r\\.? ?d\\.?|regio decreto', 'regio decreto'],
+  ['l\\. ?cost\\.?|legge costituzionale', 'legge costituzionale'],
   ['l\\.|legge', 'legge'],
 ];
 const YEAR = '(?:1[89]|20)\\d{2}';
@@ -33,11 +39,16 @@ const AMENDED_BY =
 // What ties the act to the name before it, in a text. A comma alone may open a list of two acts («c.c., l. 241/1990»).
 const TIED = /^(?: ?,)? ?(?:\( ?|(?:di cui|approvato|emanato|adottato) (?:al(?:la|l['’])?|con|dal(?:la)?) ?)$/i;
 const NEAR = /^ ?,? ?$/;
-const CODE_WORD = /cod(?:ice|\.)|c\.? ?c|c\.? ?p|\bt\.?u\b|norme|disp|preleggi/i;
+/** Named acts of one meaning the bar would drop for the number beside them: TUF, TUB, the workers' statute, the GDPR. */
+const ONE_ACT = /(?<![\p{L}.])(?:t\.?u\.?[fb]\.?|statuto dei lavoratori|st\. ?lav\.?|gdpr|legge fallimentare|l\. ?fall\.?|cost(?:ituzione|\.))(?!\p{L})/iu;
+const ONE_ACT_OWN: ReadonlySet<string> = new Set(['58/1998', '385/1993', '300/1970', '2016/679', '679/2016', '267/1942']);
 
-/** The three codes of public contracts had one name. */
-const FORMER: Readonly<Record<string, Readonly<Record<string, string>>>> = {
-  'codice dei contratti pubblici': { '50/2016': '2016-04-18', '163/2006': '2006-04-12' },
+/** The acts each name has meant before the one of today: «number/year» → type and day. */
+const VERSIONS: Readonly<Record<string, Readonly<Record<string, readonly [string, string]>>>> = {
+  'codice dei contratti pubblici': { '50/2016': ['decreto legislativo', '2016-04-18'], '163/2006': ['decreto legislativo', '2006-04-12'] },
+  "codice della crisi d'impresa e dell'insolvenza": { '267/1942': ['regio decreto', '1942-03-16'] },
+  'codice in materia di protezione dei dati personali': { '675/1996': ['legge', '1996-12-31'] },
+  'codice della strada': { '393/1959': ['decreto del presidente della repubblica', '1959-06-15'], '1740/1933': ['regio decreto', '1933-12-08'] },
 };
 const OWN = new Map(
   Object.entries(CODES_TABLE).filter(([, urn]) => urn.includes(';'))
@@ -57,39 +68,54 @@ function namedAct(m: RegExpMatchArray): NamedAct {
 
 const pairOf = (act: { act_number?: string; date?: string }): string => `${act.act_number ?? ''}/${act.date?.slice(0, 4) ?? ''}`;
 
-/** «codice dei contratti pubblici 50/2016», «… 2016»: the number or the year typed with the name is a former code's. */
+/** «codice dei contratti pubblici 50/2016», «… 2016»: the number, or for the contracts the year, says the version. */
 export function formerCode(code: string, number?: string, date?: string): NamedAct | null {
   const year = date?.slice(0, 4);
-  const found = Object.entries(FORMER[code.toLowerCase()] ?? {})
-    .find(([pair]) => pair === `${number}/${year}` || (!number && year !== undefined && pair.endsWith(`/${year}`)));
-  return found ? { act_type: 'decreto legislativo', act_number: found[0].split('/')[0], date: found[1] } : null;
+  const name = code.toLowerCase();
+  const found = Object.entries(VERSIONS[name] ?? {}).find(([pair]) => pair === `${number}/${year}`
+    || (name === 'codice dei contratti pubblici' && !number && year !== undefined && pair.endsWith(`/${year}`)));
+  return found ? { act_type: found[1][0], act_number: found[0].split('/')[0], date: found[1][1] } : null;
 }
 
-/**
- * The act written in full in a search that also names `code`; `contradicted` when the name comes first and the act
- * never was that code. `own` is the code's number, when its own decree is written; null when the code stands.
- */
-export function actOverCode(input: string, code: string): { act: NamedAct; contradicted: boolean } | { own: string } | null {
+const actsIn = (words: string) => [...words.matchAll(new RegExp(ACT_SOURCE, 'giu'))];
+
+/** What the bar does with a code's name and an act written in full: opens the act, keeps the code (with its own number
+ * when that is the act written), or leaves both to the server. Null when no act is beside the name. */
+export type BesideName = { act: NamedAct } | { code: string | null } | 'server' | null;
+
+export function actBesideName(input: string, code: string, named: RegExp): BesideName {
   const own = OWN.get(code.toLowerCase());
   if (!own) return null;
   const words = input.replace(/\s+/g, ' ').trim();
-  const found = [...words.matchAll(new RegExp(ACT_SOURCE, 'giu'))]
-    .filter((m) => !AMENDED_BY.test(words.slice(Math.max(0, m.index - 80), m.index)));
-  if (found.length === 0) return null;
-  if (found.some((m) => pairOf(namedAct(m)) === own)) return { own: own.split('/')[0] };
-  const act = namedAct(found[0]);
+  const [first, ...others] = actsIn(words);
+  if (!first) return null;
+  if ([first, ...others].some((m) => pairOf(namedAct(m)) === own)) return { code: own.split('/')[0] };
+  const act = namedAct(first);
   const former = formerCode(code, act.act_number, act.date);
-  if (former) return { act: former, contradicted: false };
-  return { act, contradicted: !CODE_WORD.test(words.slice(found[0].index + found[0][0].length)) };
+  if (former) return { act: former };
+  const before = words.slice(0, first.index);
+  if (AMENDED_BY.test(before.slice(-80))) return { code: null };
+  return named.test(before) ? 'server' : { act };
+}
+
+/** «art. 117 TUB (d.lgs. 72/2016)», «art. 366 c.p.c., come novellato dal d.lgs. 149/2022»: a name before an act that is
+ * neither its own nor a version of a code, where the bar has read the act. */
+export function readsTheActBeside(input: string, named: RegExp): boolean {
+  const words = input.replace(/\s+/g, ' ').trim();
+  const [first] = actsIn(words);
+  const before = first ? words.slice(0, first.index) : '';
+  if (!first || !(ONE_ACT.test(before) || named.test(before))) return false;
+  const pair = pairOf(namedAct(first));
+  return !ONE_ACT_OWN.has(pair) && ![...OWN.values()].includes(pair) && !Object.values(VERSIONS).some((acts) => pair in acts);
 }
 
 /**
- * In a text, what the act after a code's name (ending at `end`) says of it: the former code it is, `'contradicted'` when
- * another act is tied to the name, null when the code stands.
+ * In a text, what the act after a code's name (ending at `end`) says of it: the version it is, `'contradicted'` when
+ * another act is tied to a name of several acts and no link can choose, null when the code stands.
  */
 export function actAfterName(text: string, end: number, code: string): NamedAct | 'contradicted' | null {
+  if (!VERSIONS[code.toLowerCase()]) return null;
   const own = OWN.get(code.toLowerCase());
-  if (!own) return null;
   const tail = text.slice(end, end + TAIL).replace(/\s/g, ' ');
   const bare = /^ (?:n\.? ?)?(\d{1,4}) ?\/ ?(\d{4})(?!\d)/.exec(tail);
   const typed = bare && formerCode(code, bare[1], bare[2]);
