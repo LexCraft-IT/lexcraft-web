@@ -1,3 +1,4 @@
+import { canonicalArticleNumber } from './articleSuffixes';
 import type { SearchParams } from '../types';
 import { labelFromParams } from './sources';
 
@@ -63,7 +64,7 @@ function parseURN(urn: string): ParseResult {
     let article = '';
 
     // Try to match different patterns
-    const fullMatch = lastPart.match(/^(\d{4}-\d{2}-\d{2});?(\d+)?(?:~art(\d+[a-z]?))?/i);
+    const fullMatch = lastPart.match(/^(\d{4}-\d{2}-\d{2});?(\d+)?(?:~art(\d+[a-z]*(?:\.\d+[a-z]*)?))?/i);
 
     if (fullMatch) {
       date = fullMatch[1] || '';
@@ -78,7 +79,7 @@ function parseURN(urn: string): ParseResult {
       }
 
       // Extract article from ~art{number}
-      const articleMatch = lastPart.match(/~art(\d+[a-z]?)/i);
+      const articleMatch = lastPart.match(/~art(\d+[a-z]*(?:\.\d+[a-z]*)?)/i);
       if (articleMatch) {
         article = articleMatch[1];
       }
@@ -93,7 +94,7 @@ function parseURN(urn: string): ParseResult {
         act_type: actType,
         date: date,
         act_number: actNumber,
-        article: article || '1',
+        article: canonicalArticleNumber(article || '1'),
         version: 'vigente',
       }
     };

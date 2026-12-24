@@ -12,7 +12,7 @@
 import { EU_ACT_TYPES, EU_PAIR_SOURCE, buildEuHeadSource, euKindOf, hasEuMarker, isOldEuMarker, resolveEuPair } from './euCitation';
 import { expandTwoDigitYear } from './dateUtils';
 import { FULL_ACT_NAMES, toApiArticleNumber } from './citationParser';
-import { ARTICLE_SUFFIX_ALTERNATION } from './articleSuffixes';
+import { ARTICLE_NUMBER_SOURCE, NUMBER_GOES_ON_IN_TEXT, splitDottedParagraph } from './articleSuffixes';
 import { regionalLawSpans } from './regionalLaw';
 import { labelFromParams } from './sources';
 
@@ -136,16 +136,12 @@ const ACT_SUFFIX_PATTERN =
   'cost|c\\.?\\s*d\\.?\\s*s|(?:cod\\.?|c\\.)\\s*nav|c\\.?\\s*n|prel|cod\\.?\\s*civ|cod\\.?\\s*pen|cod\\.?\\s*post)' +
   "(?!\\.?[a-zà-ÿ])(?!\\.?['’][a-zà-ÿ])\\.?)";
 
-// Suffissi articolo (bis, ter, ... terdecies, sexiesdecies): la tabella sta in
-// articleSuffixes.ts, ed è la sola copia. Il \b è obbligatorio: senza, il
-// suffisso aggancia la testa di una parola qualsiasi ("art. 5 bisogna"), e un
-// ordinale diventa un suffisso: "480 terzo comma" è l'art. 480, non 480-ter.
-// «615 ter», «615ter», «615-ter» e «615 - ter» (T203): lo spazio prima del trattino è ammesso, senza due \\s* di
-// fila (una fila di spazi costerebbe un tempo quadratico).
-const ARTICLE_SUFFIX_PATTERN = `(?:\\s*(?:[-\u2010\u2011\u2013\u2014]\\s*)?(?:${ARTICLE_SUFFIX_ALTERNATION})\\b)?`;
-
 // Preposizioni articolate che precedono "articolo" (dell'articolo, dall'articolo, etc.)
 const PREPOSITION_PATTERN = "(?:dell?'|dall?'|all?'|nell?'|sull?')?";
+
+// «artt. 473-bis.12-473-bis.15 c.p.c.»: the link opens the first article, of the act the range names. Read up to its first
+// number, the range lost that act and the article went to the act being read. No spaces: «art. 5 - 10 giorni» is no range.
+const RANGE_END = `(?:-${ARTICLE_NUMBER_SOURCE})?`;
 
 // Pattern base per "articolo" con tutte le varianti
 const ARTICLE_WORD_PATTERN = `${PREPOSITION_PATTERN}art(?:icol[oi])?t?\\.?`;
@@ -185,7 +181,7 @@ const CODE_AFTER_SOURCE =
 // (`commaClause`) and for the guard that refuses the bare article (`namesAnotherAct`).
 const ORDINAL_SOURCE = '(?:prim[oa]|second[oa]|terz[oa]|quart[oa]|quint[oa]|sest[oa]|settim[oa]|ottav[oa]|non[oa]|decim[oa]|ultim[oa]|unic[oa])';
 const ARTICLE_CLAUSE_SOURCE =
-  `(?:comm[ai]|co\\.)\\s*\\d+${ARTICLE_SUFFIX_PATTERN}(?:\\s*(?:,|\\be\\b)\\s*\\d+${ARTICLE_SUFFIX_PATTERN})*` +
+  `(?:comm[ai]|co\\.)\\s*${ARTICLE_NUMBER_SOURCE}(?:\\s*(?:,|\\be\\b)\\s*${ARTICLE_NUMBER_SOURCE})*` +
   `|${ORDINAL_SOURCE}\\s+(?:comma|periodo|capoverso)\\b` +
   '|(?:paragrafo|par\\.|§)\\s*\\d+(?:-?[a-z]+)?' +
   '|(?:lett\\.\\s*|(?:lett|lettera)\\s+)(?:[a-z]{1,2}(?:-[a-z]+)?|\\d+)\\)?(?![a-zà-ÿ\\d])';
@@ -312,6 +308,8 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
     parsed: ParsedCitationData
   ) => {
     if (isOverlapping(startIndex, endIndex)) return;
+    // «art. 6.1 GDPR»: article 6, its first paragraph.
+    if (parsed.article) parsed = { ...parsed, article: splitDottedParagraph(parsed.article, parsed.act_type).article };
 
     matches.push({
       text: matchText,
@@ -322,6 +320,11 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
     });
     markUsed(startIndex, endIndex);
   };
+
+  // A number read only in part («art. 648-ter.100») is no link: never the article its first figures name.
+  for (const m of cleanText.matchAll(new RegExp(`${ARTICLE_WORD_PATTERN}${ARTICLE_WORD_GAP}${ARTICLE_NUMBER_SOURCE}`, 'gi'))) {
+    if (NUMBER_GOES_ON_IN_TEXT.test(cleanText.slice(m.index + m[0].length, m.index + m[0].length + 40))) markUsed(m.index, m.index + m[0].length);
+  }
 
   // ============================================
   // PATTERN 0: Atti UE, che leggono la coppia nel loro ordine
@@ -337,7 +340,7 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
   // ============================================
   const euHead = buildEuHeadSource();
   // Un articolo: numero, intervallo ("1-10") o suffisso ("2-bis")
-  const articleItem = `\\d+(?:\\s*-\\s*\\d+)?${ARTICLE_SUFFIX_PATTERN}`;
+  const articleItem = `${ARTICLE_NUMBER_SOURCE}(?:\\s*-\\s*${ARTICLE_NUMBER_SOURCE})?`;
   const articleList = `${articleItem}(?:\\s*(?:,|\\be\\b)\\s*${articleItem})*`;
   // "comma 1", "commi 1 e 2", "co. 3", "secondo comma", "primo periodo", "paragrafo 2", "lett. b)": qualifica
   // l'articolo, mai l'atto; la virgola di chiusura è punteggiatura normale
@@ -491,7 +494,7 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
     // Spazio e numero/anno (l'anno ha due o quattro cifre)
     '\\s+(?:n\\.?\\s*)?(\\d+)\\s*[/\\\\]\\s*(\\d{4}|\\d{2})\\b' +
     // Articolo opzionale
-    `(?:\\s*(?:,\\s*)?${ARTICLE_WORD_PATTERN}\\s*(\\d+${ARTICLE_SUFFIX_PATTERN}))?`,
+    `(?:\\s*(?:,\\s*)?${ARTICLE_WORD_PATTERN}\\s*(${ARTICLE_NUMBER_SOURCE}))?`,
     'gi'
   );
 
@@ -519,8 +522,8 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
   // ============================================
   const multiArticleRegex = new RegExp(
     `${PREPOSITION_PATTERN}artt?\\.?\\s+` +
-    '(\\d+' + ARTICLE_SUFFIX_PATTERN + ')' +  // Primo articolo
-    '(?:\\s*[,e]\\s*\\d+' + ARTICLE_SUFFIX_PATTERN + ')*' +  // Altri articoli
+    '(' + ARTICLE_NUMBER_SOURCE + ')' + RANGE_END +  // Primo articolo
+    '(?:\\s*[,e]\\s*' + ARTICLE_NUMBER_SOURCE + ')*' +  // Altri articoli
     '\\s+' +
     // Suffisso tipo atto
     ACT_SUFFIX_PATTERN,
@@ -548,7 +551,7 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
   // ============================================
   const articleWithSuffixRegex = new RegExp(
     `${ARTICLE_WORD_PATTERN}${ARTICLE_WORD_GAP}` +
-    '(\\d+' + ARTICLE_SUFFIX_PATTERN + ')' +
+    '(' + ARTICLE_NUMBER_SOURCE + ')' + RANGE_END +
     // Ignora comma/lettera opzionali
     '(?:\\s*(?:,\\s*)?(?:comma|co\\.|lett\\.?)\\s*[\\d\\w]+)*' +
     // Separatore e suffisso tipo atto
@@ -584,7 +587,7 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
       `(${PREPOSITION_PATTERN}(?:artt?\\.?|articol[oi])\\s+)` +  // Gruppo 1: prefisso
       // Cattura tutto il gruppo di numeri: "8 e 9" o "1, 2 e 3", per intero (come nel
       // PATTERN 5: "artt. 8 e 19 cod. xyz" non diventa "8 e 1")
-      '(?=(\\d+' + ARTICLE_SUFFIX_PATTERN + '(?:\\s*[,e]\\s*\\d+' + ARTICLE_SUFFIX_PATTERN + ')+))\\2',  // Gruppo 2: numeri
+      '(?=(' + ARTICLE_NUMBER_SOURCE + '(?:\\s*[,e]\\s*' + ARTICLE_NUMBER_SOURCE + ')+))\\2',  // Gruppo 2: numeri
       'gi'
     );
     const codeAfter = new RegExp(`^${CODE_AFTER_SOURCE}`, 'i');
@@ -607,7 +610,7 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
       const articlesGroup = match[2];  // "8 e 9"
 
       // Trova la posizione di ogni numero all'interno del testo originale
-      const numberRegex = new RegExp(`(\\d+${ARTICLE_SUFFIX_PATTERN})`, 'gi');
+      const numberRegex = new RegExp(`(${ARTICLE_NUMBER_SOURCE})`, 'gi');
       let numMatch;
 
       // La posizione base è dopo il prefisso
@@ -647,10 +650,10 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
       // fanno un gruppo atomico): davanti a un atto che il lookahead qui sotto esclude,
       // "art. 69 cod. nav." tornava indietro di una cifra, e "art. 6" finiva sulla norma
       // in lettura; "art. 5-bis" lasciava il suffisso e diventava "art. 5".
-      '(?=(\\d+' + ARTICLE_SUFFIX_PATTERN + '))\\1' +
+      '(?=((' + ARTICLE_NUMBER_SOURCE + ')' + RANGE_END + '))\\1' +
       // Ignora comma/lettera opzionali (ma non catturare suffisso tipo atto), anche
       // queste per intero: "art. 69, comma 2, cod. xyz" non torna a "art. 69"
-      '(?=((?:\\s*(?:,\\s*)?(?:comma|co\\.|lett\\.?)\\s*[\\d\\w]+)*))\\2' +
+      '(?=((?:\\s*(?:,\\s*)?(?:comma|co\\.|lett\\.?)\\s*[\\d\\w]+)*))\\3' +
       // Negative lookahead per non matchare se c'è un suffisso tipo atto dopo
       `(?!${CODE_AFTER_SOURCE})`,
       'gi'
@@ -662,7 +665,7 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
       const tail = cleanText.slice(end, end + 120);
       if (namesAnotherAct(tail) || codeAfterClause(tail)) continue;
 
-      const article = match[1];
+      const article = match[2];
 
       addMatch(match[0], match.index, match.index + match[0].length, {
         act_type: defaultNorma.tipo_atto,
