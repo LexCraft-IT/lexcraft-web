@@ -114,6 +114,7 @@ const ABBREVIATION_MAP: Record<string, string> = {
   'cod. contr. pubb.': 'codice dei contratti pubblici',
   'codice dei contratti pubblici': 'codice dei contratti pubblici',
   'cpi': 'codice della proprietà industriale',
+  'c.p.i.': 'codice della proprietà industriale',
   'cod. prop. ind.': 'codice della proprietà industriale',
   'codice della proprietà industriale': 'codice della proprietà industriale',
   'cpd': 'codice in materia di protezione dei dati personali',
@@ -165,6 +166,10 @@ const ABBREVIATION_MAP: Record<string, string> = {
   'cod. prot. civ.': 'codice della protezione civile',
   'codice della protezione civile': 'codice della protezione civile',
   'cci': "codice della crisi d'impresa e dell'insolvenza",
+  'ccii': "codice della crisi d'impresa e dell'insolvenza",
+  'c.c.i.': "codice della crisi d'impresa e dell'insolvenza",
+  'c.c.i.i.': "codice della crisi d'impresa e dell'insolvenza",
+  'codice della crisi': "codice della crisi d'impresa e dell'insolvenza",
   'cod. crisi imp.': "codice della crisi d'impresa e dell'insolvenza",
   "codice della crisi d'impresa e dell'insolvenza": "codice della crisi d'impresa e dell'insolvenza",
   'cnd': 'codice della nautica da diporto',
@@ -272,15 +277,53 @@ const ARTICLE_PATTERN = new RegExp(
 );
 
 /**
- * "comma 1", "co. 3", "comma 1, lett. b)": qualifica l'articolo, non è il
- * numero dell'atto. Va tolto dopo l'articolo o "1" diventa l'atto n. 1.
+ * Ciò che qualifica l'articolo e non è l'articolo né l'atto: «comma 1-bis», «1° comma», «II co.», «commi 1 e 2», «cpv.»,
+ * «ultimo comma», «secondo periodo», «e ss.», «n. 2». Tolto una volta sola, prima di cercare articolo e atto: lasciato lì,
+ * «art. 2043, 1° comma» era l'elenco degli artt. 2043 e 1, «cc 2043 comma 1 bis» il 2043-bis, «c.p.c. 360 n. 5» l'art. 5,
+ * «art. 7 n. 2 l. 7 agosto 1990, n. 241» la legge n. 2. Lavora sul testo di `normalizeInput` (minuscolo, spazi singoli).
  */
-const COMMA_CLAUSE_PATTERN = /\s*,?\s*(?:comma|co\.|c\.)\s*\d+(?:\s*,?\s*(?:lett\.?|lettera)\s*[a-z]\b\)?)?/i;
-// La stessa clausola altrove, dopo l'atto ("art. 24 Cost., comma 2", "art. 3
-// Cost. 1° comma"): lasciata lì, il "2" diventava il numero dell'atto e la
-// Costituzione con un numero si rifiuta. Senza "c.", che altrove è un codice.
-// Il numero prima di «comma» è un ordinale: in "l. 296/2006 comma 773" il 2006 resta l'anno.
-const STRAY_COMMA_CLAUSE = /\b(?:comma|co\.)\s*\d+(?:\s*,?\s*(?:lett\.?|lettera)\s*[a-z]\b\)?)?|\b\d{1,3}\s+comma\b(?!\s*\d)/gi;
+const CLAUSE_WORD =
+  '(?:(?:prim|second|terz|quart|quint|sest|settim|ottav|non|decim|undicesim|dodicesim|ultim|penultim|unic)[oa]\\b|(?:pen)?ult\\b\\.?|[ivx]{1,4}\\b)';
+const clauseNumber = (digits: string) => `\\d{1,${digits}}(?:\\s?-?\\s?${ARTICLE_SUFFIX_SOURCE}(?:\\.\\d{1,2})?)?(?![\\d/])`;
+const clauseMore = (digits: string) => `(?:\\s?(?:,|-|\\be\\b|\\bo\\b)\\s?${clauseNumber(digits)})*`;
+const AFTER_ART = '(?<!\\bart(?:t?\\.?|icol[oi])\\s?)'; // «art. unico comma 2», «art. 3 comma primo»: la parola è l'articolo
+/** «1 comma» (il «1° comma» normalizzato) è «comma 1»; non «art. 3 comma primo», né «61 comma 2». */
+const COUNTED_COMMA = new RegExp(
+  `${AFTER_ART}(?<![\\w.,/-])(\\d{1,3}) (?:comma|co)\\b\\.?(?!\\.|\\s?\\d|\\s${CLAUSE_WORD})`, 'g');
+const CLAUSE = new RegExp(
+  '(?<![\\w.])(?:' + [
+    `(?:comm[ai]\\b|co\\.|co\\b)\\s?(?:${clauseNumber('5')}${clauseMore('5')}|${CLAUSE_WORD})`,
+    `${AFTER_ART}${CLAUSE_WORD}(?:\\s?(?:,|\\be\\b)\\s?${CLAUSE_WORD})*\\s(?:comm[ai]\\b|co\\.|capovers[oi]\\b|cpv\\b\\.?|period[oi]\\b)`,
+    '(?:cpv\\b\\.?|capoverso\\b)',
+    'e (?:ss|segg?|seguenti|succ|successivi)\\b\\.?',
+    // «c.» altrove è un codice: solo subito dopo un numero
+    `(?<=(?:\\d|${ARTICLE_SUFFIX_ALTERNATION})[\\s,]*)c\\.\\s?${clauseNumber('5')}${clauseMore('5')}`,
+  ].join('|') + ')', 'g');
+// «n. 2», «nn. 3 e 5»: il punto di un elenco. Il numero di un atto ha l'anno con sé («n. 231/2001», «n. 309 del 1990»),
+// o segue il tipo o la data («l. 7 agosto 1990, n. 241»).
+const POINT = `(?:nn?\\b\\.?|num\\.|numer[oi]\\b)\\s?${clauseNumber('2')}(?:\\.\\d{1,2}(?!\\d))?${clauseMore('3')}(?!\\s?/|\\sdel(?:l['’]?)?\\s?\\d)`;
+const TAKEN = '¤'; // dove stava una clausola: un «n.» che la segue è ancora dell'articolo
+const POINT_AFTER = new RegExp(`(${TAKEN}|\\b(?:artt?\\.?|articol[oi])\\s?${ARTICLE_ITEM}(?:${ARTICLE_SEPARATOR.source}${ARTICLE_ITEM})*)(\\s?,?\\s?)${POINT}`, 'g');
+// Solo in testa: più avanti «n. 81, art. 5» è il numero dell'atto («d.lgs. 9 aprile 2008, n. 81, art. 5»).
+const POINT_BEFORE = new RegExp(`^[\\s,${TAKEN}]*${POINT}(?=[\\s,${TAKEN}]*(?:dell['’]\\s?|ex )?art)`);
+// Accanto a un codice, che numero proprio non ha: «61 n. 2 c.p.», «c.p.c. 360 n. 5».
+const POINT_OF_A_CODE = new RegExp(`(?<=(?:\\d|${ARTICLE_SUFFIX_ALTERNATION})[\\s.,]*\\s)(?:${POINT}|c\\.\\s?${clauseNumber('3')}${clauseMore('3')})`, 'g');
+
+const LEFT_COMMA = new RegExp(`(?<![\\w.])c\\.\\s?${clauseNumber('3')}${clauseMore('3')}`, 'g');
+const LEFT_OF_A_CODE = new RegExp(`(?<![\\w.])(?:${POINT}|c\\.\\s?${clauseNumber('3')}${clauseMore('3')})`, 'g');
+
+function withoutArticleClauses(normalized: string): string {
+  return normalized
+    .replace(COUNTED_COMMA, 'comma $1')
+    .replace(CLAUSE, ` ${TAKEN} `)
+    .replace(/\s+/g, ' ')
+    .replace(POINT_AFTER, `$1 ${TAKEN} `)
+    .replace(POINT_BEFORE, ' ')
+    // con la virgola che le precedeva, o l'elenco degli articoli andrebbe avanti
+    .replace(new RegExp(`(?:\\s?,)?\\s?${TAKEN}(?:\\s?,(?=\\s?\\d+\\s?/))?`, 'g'), ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 // «par. 1», «paragrafo 2», «§ 1», «lett. f)», «par. 1 lett. f)»: the paragraph and the letter of an article of the Union's
 // acts («art. 6 GDPR par. 1 lett. f)»). They qualify the article and name no act: left in, the 1 read as the act's
@@ -308,7 +351,7 @@ export function withoutPartClauses(input: string): string {
 const COMMA_NUMBER = `(\\d{1,5}(?:\\s*-?\\s*${ARTICLE_SUFFIX_SOURCE}(?:\\.\\d{1,2})?)?)(?!\\d)`;
 const NAMED_COMMA = new RegExp(`\\b(?:comma|co\\.)\\s*${COMMA_NUMBER}`, 'i');
 const SHORT_COMMA = new RegExp(`\\bart(?:icolo|\\.)?\\s*${ARTICLE_ITEM}\\s*,?\\s*c\\.\\s*${COMMA_NUMBER}`, 'i');
-const ORDINAL_COMMA = /\b(\d{1,3})\s*[°º]\s*comma\b/i;
+const ORDINAL_COMMA = /(?<![°º] ?(?:e|,|-) ?)\b(\d{1,3})\s*[°º]\s*comma\b/i;
 
 export function extractComma(input: string): string | undefined {
   // Gli spazi ridotti a uno: una fila di spazi incollata costerebbe un tempo quadratico ai pattern.
@@ -333,7 +376,6 @@ const FULL_DATE_PATTERNS = [
  * Pattern per numeri di articolo standalone (senza "art"); supporta range.
  */
 const STANDALONE_NUMBER_PATTERN = new RegExp(`^${ARTICLE_ITEM}$`, 'i');
-
 /**
  * Pattern per numero/anno (es. "241/1990", "679/2016"). L'anno ha due o
  * quattro cifre ("241/456" non è un atto del 456) e nessuna delle due metà
@@ -401,6 +443,11 @@ const DOT_LEFT_OUT = new RegExp(
 function normalizeInput(input: string): string {
   return input
     .toLowerCase()
+    // «1° e 2° comma», «2° c.»: contati con il segno, sono commi (senza, la cifra andava all'elenco degli articoli).
+    // L'articolo può avere il segno anche lui: «art. 1°, 2° comma» è l'art. 1.
+    .replace(/(?<!\bart(?:t?\.?|icol[oi]) ?)(?<!\d)((?:\d{1,3} ?[°º] ?(?:e|,|-) ?)+)(\d{1,3}) ?[°º] ?(?:commi|comma|co\.|co\b|c\.(?![a-z]))/g,
+      (_whole, before: string, last: string) => `commi ${before.match(/\d+/g)!.join(' e ')} e ${last} `)
+    .replace(/(\d{1,3}) ?[°º] ?(?:c\.(?![a-z])|(?:capoverso|cpv|periodo)\b\.?)/g, '$1 comma ')
     // "1° settembre 1993": il primo del mese, come lo scrivono le citazioni.
     // Senza, il giorno cadeva e restava solo l'anno.
     .replace(/(\d)\s*[°º]\s*/g, '$1 ')
@@ -439,6 +486,14 @@ interface ActTypeExtraction {
 /**
  * Estrae il tipo di atto dall'input, controllando prima gli alias utente
  */
+// Il correttivo si cita col nome del codice che corregge: «art. 5 d.lgs. 136/2024 (correttivo codice della crisi)» è il
+// d.lgs. 136/2024. Un atto con numero e anno suoi, se viene prima, vince sul
+// nome; dopo il nome no («codice della crisi, come modificato dal d.lgs. 136/2024»).
+const AMENDED_BY_NAME: ReadonlySet<string> = new Set(["codice della crisi d'impresa e dell'insolvenza"]);
+const OWN_NUMBER = new RegExp(
+  `(?<![\\w.])(?:${Object.entries(ABBREVIATION_MAP).filter(([, type]) => isNumberedActType(type)).map(([abbr]) => abbr)
+    .sort((a, b) => b.length - a.length).map((abbr) => abbr.replace(/\./g, '\\.?')).join('|')})(?![a-z])\\.?\\s?(?:correttivo(?:-ter)?\\s)?(?:n\\.?\\s?)?(?:\\d{1,4}\\s?/\\s?\\d{2,4}|\\d{1,2}(?:\\s[a-z]+\\s|[/-]\\d{1,2}[/-])\\d{4}|\\d{1,4} del )`, 'i');
+
 function extractActType(normalized: string, customAliases: CustomAlias[] = []): ActTypeExtraction {
   // Prima controlla gli alias utente (hanno priorità)
   // Ordina per lunghezza trigger decrescente per match più specifico
@@ -483,8 +538,11 @@ function extractActType(normalized: string, customAliases: CustomAlias[] = []): 
 
   // Poi controlla le abbreviazioni di sistema
   for (const abbr of SORTED_ABBREVIATIONS) {
-    const regex = new RegExp(`\\b${abbr.replace(/\./g, '\\.?')}\\b`, 'i');
-    if (regex.test(normalized)) {
+    // Mai la testa di una sigla più lunga: «art. 2 c.c.i.i.» era il codice civile, «art. 7 c.p.i.» il codice penale.
+    // «L.n. 241/1990» non è una sigla più lunga: è la legge con il suo numero.
+    const regex = new RegExp(`\\b${abbr.replace(/\./g, '\\.?')}\\b(?!\\.?(?!${isNumberedActType(ABBREVIATION_MAP[abbr]) ? 'n' : '[nc]'}\\.\\s?\\d)[a-z]\\.)`, 'i');
+    const named = regex.exec(normalized);
+    if (named && !(AMENDED_BY_NAME.has(ABBREVIATION_MAP[abbr]) && OWN_NUMBER.test(normalized.slice(0, named.index)))) {
       const actType = ABBREVIATION_MAP[abbr];
       const remaining = normalized.replace(regex, ' ').replace(/\s+/g, ' ').trim();
       return { actType, remaining };
@@ -540,10 +598,7 @@ function extractArticle(input: string): { article: string | undefined; remaining
       .split(ARTICLE_SEPARATOR)
       .map(toApiArticleNumber)
       .join(',');
-    const tail = input.slice((match.index ?? 0) + match[0].length);
-    const clause = tail.match(COMMA_CLAUSE_PATTERN);
-    const tailWithoutClause = clause && clause.index === 0 ? tail.slice(clause[0].length) : tail;
-    const remaining = (input.slice(0, match.index) + ' ' + tailWithoutClause).replace(/\s+/g, ' ').trim();
+    const remaining = (input.slice(0, match.index) + ' ' + input.slice((match.index ?? 0) + match[0].length)).replace(/\s+/g, ' ').trim();
     return { article, remaining };
   }
   return { article: undefined, remaining: input };
@@ -660,7 +715,14 @@ export function parseLegalCitation(input: string, customAliases: CustomAlias[] =
   if (citesRegionalLaw(input)) return null;
 
   const { annex, remaining: withoutAnnex } = extractAnnex(withoutPartClauses(input));
-  const normalized = normalizeInput(withoutAnnex);
+  // I nomi che l'utente ha dato ai suoi atti («co», «nn», «legge n. 24») non sono mai una clausola: messi da parte e rimessi.
+  const own: string[] = [];
+  let words = normalizeInput(withoutAnnex);
+  for (const alias of [...customAliases].sort((a, b) => b.trigger.length - a.trigger.length)) {
+    const trigger = normalizeInput(alias.trigger).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (trigger) words = words.replace(new RegExp(`(?<![\\w.§])${trigger}(?![\\w§])`), (found) => `§${'x'.repeat(own.push(found))}§`);
+  }
+  const normalized = withoutArticleClauses(words).replace(/§(x+)§/g, (_mark, x: string) => own[x.length - 1]);
 
   // Step 1: Estrai tipo atto (controlla prima alias utente, poi sistema)
   const actTypeResult = extractActType(normalized, customAliases);
@@ -671,18 +733,23 @@ export function parseLegalCitation(input: string, customAliases: CustomAlias[] =
   const read = extractArticle(afterActType);
   if (read.unread) return null;
   let { article, remaining: afterArticle } = read;
-  afterArticle = afterArticle.replace(STRAY_COMMA_CLAUSE, ' ').replace(/\s+/g, ' ').trim();
 
   // Step 3: Estrai numero e anno (ma se da alias reference, usa quelli dell'alias)
   let actNumber = actTypeResult.actNumber;
   let date = actTypeResult.date;
+
+  // Tolto l'articolo, il punto che lo seguiva dopo la sigla («art. 2043 c.c. n. 2») non è il numero di un codice.
+  // Non per la Costituzione: con un numero può essere una legge costituzionale, e si rifiuta (sotto).
+  if (article && actType && !isNumberedActType(actType)) afterArticle = afterArticle.replace(actType === 'costituzione' ? LEFT_COMMA : LEFT_OF_A_CODE, ' ').replace(/\s+/g, ' ').trim();
 
   // Un atto senza numero né data propri (un codice, la Costituzione) e accanto solo un numero con il suo suffisso: è
   // l'articolo («615 ter c.p.», «615-ter c.p.», «cp 615 ter»), prima che la ricerca di numero e anno ne prenda le cifre
   // e lasci cadere il suffisso (T203: «2059 bis c.c.» era l'art. 2059).
   if (!article && actType && !actNumber && !date && !isNumberedActType(actType)) {
     // Il punto che la sigla lascia dietro di sé («c.p.» → «615 ter .») non conta.
-    article = extractStandaloneArticle(afterArticle.replace(/^[\s.]+|[\s.]+$/g, ''), true);
+    // «ex 2043 c.c.», «2043 del c.c.»: le parole che legano il numero all'atto non contano, come il punto di un elenco.
+    afterArticle = afterArticle.replace(POINT_OF_A_CODE, ' ').replace(/(?<![\w.])(?:ex|del|della|dello|dei|delle|dell['’]?)(?![\w.])/g, ' ').replace(/\s+/g, ' ').trim();
+    article = extractStandaloneArticle(afterArticle.replace(/^[\s.,]+|[\s.,]+$/g, ''), true);
     if (article) afterArticle = '';
   }
 
@@ -708,7 +775,11 @@ export function parseLegalCitation(input: string, customAliases: CustomAlias[] =
     const lone = (actNumber ?? date ?? '').trim();
     if (/^\d{1,5}$/.test(lone)) {
       // «648-ter.1 e 648-ter c.p.», «601.1 e 602 c.p.»: the digits are the head of a longer number, not the article.
-      const goesOn = new RegExp(`(?<!\\d)${lone}(?:\\.\\d|\\s?-?\\s?${ORDINAL_SOURCE})`, 'i').test(normalized);
+      // The same for an ordinal of no table («126-undequinvicies»).
+      const at = new RegExp(`(?<!\\d)${lone}(?!\\d)`).exec(normalized);
+      const after = at ? normalized.slice(at.index + lone.length) : '';
+      const tail = at !== null && new RegExp(`(?:\\d|${ARTICLE_SUFFIX_ALTERNATION})[.-]$`).test(normalized.slice(0, at.index));
+      const goesOn = tail || NUMBER_GOES_ON.test(after) || new RegExp(`^(?:\\.\\d|\\s?-?\\s?${ORDINAL_SOURCE})`, 'i').test(after);
       article = goesOn ? undefined : lone;
       actNumber = undefined;
       date = undefined;

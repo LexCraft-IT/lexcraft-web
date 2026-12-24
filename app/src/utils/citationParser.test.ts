@@ -459,3 +459,17 @@ describe('the paragraph and the letter with a suffix, and the words that only be
     }
   });
 });
+
+describe('what follows the article is never the article', () => {
+  it.each([
+    ['61 n. 2 c.p.', '61', undefined], ['c.p. 61 n. 2', '61', undefined], ['c.p.c. 360 n. 5', '360', undefined], ['360 nn. 3 e 5 cpc', '360', undefined],
+    ['601.1 n. 2 c.p.', '601.1', undefined], ['cost n. 5', '5', undefined],
+    ['cc 2043 comma 1 bis', '2043', '1-bis'], ['2043 cc comma 1-bis', '2043', '1-bis'], ['cc 2043, comma 4-bis', '2043', '4-bis'], ['cc 2043 bis', '2043-bis', undefined],
+  ])('%s → art. %s', (query, article, comma) => {
+    expect(parseLegalCitation(query)).toMatchObject({ article, ...(comma ? { comma } : {}) });
+  });
+
+  it.each(['c.p. 126-undequinvicies', 'cp 126 undequinvicies', '126-undequinvicies cp'])('an ordinal of no table opens nothing: %s', (query) => {
+    expect(parseLegalCitation(query)?.article).toBeUndefined();
+  });
+});
