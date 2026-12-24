@@ -486,10 +486,16 @@ interface ActTypeExtraction {
 /**
  * Estrae il tipo di atto dall'input, controllando prima gli alias utente
  */
+// I tre codici degli appalti hanno avuto un nome solo, e l'indirizzo di un codice non guarda il numero scritto accanto:
+// «art. 80 d.lgs. 50/2016 codice dei contratti pubblici» apriva il testo del 2023 col numero del 2016.
+const CONTRACTS_CODE = 'codice dei contratti pubblici';
+const OLD_CONTRACTS_CODES: Readonly<Record<string, { act_number: string; date: string }>> = {
+  2016: { act_number: '50', date: '2016-04-18' }, 2006: { act_number: '163', date: '2006-04-12' },
+};
 // Il correttivo si cita col nome del codice che corregge: «art. 5 d.lgs. 136/2024 (correttivo codice della crisi)» è il
 // d.lgs. 136/2024. Un atto con numero e anno suoi, se viene prima, vince sul
 // nome; dopo il nome no («codice della crisi, come modificato dal d.lgs. 136/2024»).
-const AMENDED_BY_NAME: ReadonlySet<string> = new Set(["codice della crisi d'impresa e dell'insolvenza"]);
+const AMENDED_BY_NAME: ReadonlySet<string> = new Set(["codice della crisi d'impresa e dell'insolvenza", CONTRACTS_CODE]);
 const OWN_NUMBER = new RegExp(
   `(?<![\\w.])(?:${Object.entries(ABBREVIATION_MAP).filter(([, type]) => isNumberedActType(type)).map(([abbr]) => abbr)
     .sort((a, b) => b.length - a.length).map((abbr) => abbr.replace(/\./g, '\\.?')).join('|')})(?![a-z])\\.?\\s?(?:correttivo(?:-ter)?\\s)?(?:n\\.?\\s?)?(?:\\d{1,4}\\s?/\\s?\\d{2,4}|\\d{1,2}(?:\\s[a-z]+\\s|[/-]\\d{1,2}[/-])\\d{4}|\\d{1,4} del )`, 'i');
@@ -815,6 +821,9 @@ export function parseLegalCitation(input: string, customAliases: CustomAlias[] =
     fromAlias,
     aliasId,
   };
+
+  const old = parsed.act_type === CONTRACTS_CODE ? OLD_CONTRACTS_CODES[parsed.date?.slice(0, 4) ?? ''] : undefined;
+  if (old && (!parsed.act_number || parsed.act_number === old.act_number)) Object.assign(parsed, { act_type: 'decreto legislativo', ...old });
 
   parsed.confidence = calculateConfidence(parsed);
 
