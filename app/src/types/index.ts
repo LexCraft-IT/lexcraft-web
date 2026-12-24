@@ -41,6 +41,9 @@ export interface ArticleComma {
 
 export interface ArticleData {
     article_text?: string;
+    /** Beside `error`: why, when the API says it (`source_refused`), and the instant (UTC) the source is asked again. */
+    code?: string;
+    retry_at?: string;
     /** The text's fingerprint, when the core has citation spans to give for it (`utils/citationSpans.ts`). */
     article_text_sha256?: string;
     /**

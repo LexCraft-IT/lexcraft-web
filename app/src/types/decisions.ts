@@ -135,12 +135,13 @@ export type NotFoundDecision = {
 
 /** The six answers the route's handler writes. The `fonte` of `fonte_non_raggiungibile` is
  *  `cassazione` or `corte_costituzionale` from the route; the web app adds `quota`, `rete` and
- *  `risposta <status>` for what never reached the route or was not its answer. */
+ *  `risposta <status>` for what never reached the route or was not its answer. `riprova_alle`: the source
+ *  refused the API, which asks it nothing before that instant (UTC). */
 export type FetchDecisionAnswer =
   | FoundDecision
   | { esito: 'ambigua'; candidati: DecisionCandidate[] }
   | NotFoundDecision
-  | { esito: 'fonte_non_raggiungibile'; fonte: string }
+  | { esito: 'fonte_non_raggiungibile'; fonte: string; riprova_alle?: string }
   | { esito: 'richiesta_non_valida'; errori: Record<string, string> }
   | { esito: 'errore_interno' };
 
@@ -172,7 +173,7 @@ export type SearchDecisionsAnswer =
     }
   | { esito: 'non_supportata' }
   | { esito: 'richiesta_non_valida'; errori: Record<string, string> }
-  | { esito: 'fonte_non_raggiungibile'; fonte: string }
+  | { esito: 'fonte_non_raggiungibile'; fonte: string; riprova_alle?: string }
   | { esito: 'errore_interno' };
 
 /** The years a search keeps (deposit years); one bound alone is an open range. */
@@ -214,7 +215,7 @@ export type EuCaseLawAnswer =
   | { esito: 'risultati'; celex: string; articolo: string; totale: number; troncato: boolean; decisioni: EuCaseLawDecision[] }
   | { esito: 'non_supportata' }
   | { esito: 'richiesta_non_valida'; errori: Record<string, string> }
-  | { esito: 'fonte_non_raggiungibile'; fonte: string }
+  | { esito: 'fonte_non_raggiungibile'; fonte: string; riprova_alle?: string }
   | { esito: 'errore_interno' };
 
 /** How a massima names an article: a provision at issue (`norma`) or what one was measured against (`parametro`). */
@@ -248,5 +249,5 @@ export type CorteCostMassimeAnswer =
       fonte: { nome: string; licenza: string; url: string }; attribuzione: string; aggiornato_al: string | null;
     }
   | { esito: 'richiesta_non_valida'; errori: Record<string, string> }
-  | { esito: 'fonte_non_raggiungibile'; fonte: string; in_preparazione?: boolean }
+  | { esito: 'fonte_non_raggiungibile'; fonte: string; in_preparazione?: boolean; riprova_alle?: string }
   | { esito: 'errore_interno' };

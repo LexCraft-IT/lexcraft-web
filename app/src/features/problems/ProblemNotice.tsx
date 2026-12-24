@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { CloudOff, Hourglass, Info, Library, SearchX, WifiOff, X } from 'lucide-react';
+import { CloudOff, ExternalLink, Hourglass, Info, Library, SearchX, WifiOff, X } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { IconButton } from '../../components/ui/IconButton';
 import { cn } from '../../lib/utils';
@@ -56,7 +56,12 @@ export function ProblemNotice({ problem, layout = 'inline', align = 'center', on
       Riprova
     </Button>
   ) : null;
-  const actions = retry || action ? <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2">{retry}{action}</div> : null;
+  const official = problem.official ? (
+    <a href={problem.official.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 underline">
+      <ExternalLink aria-hidden size={14} /> {problem.official.label}
+    </a>
+  ) : null;
+  const actions = retry || official || action ? <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2">{retry}{official}{action}</div> : null;
 
   if (layout === 'block') {
     // Rifinitura 2, «gli stati»: the empty place's voice (`EmptyState`): a title in EB Garamond, what to do under it,

@@ -8,6 +8,7 @@ import { citeMeasure, measurePath } from './measureLabels';
 import type {
   ConsobKind, FetchMeasureAnswer, MeasureAttributes, MeasureAuthority, MeasureDocument, MeasureIdentity, MeasureReference, MeasureSearchResult,
 } from '../types/measures';
+import { sourceDownMessage } from './officialSource';
 
 export const AUTHORITY_NAMES: Record<MeasureAuthority, string> = {
   garante_privacy: 'Garante privacy',
@@ -122,11 +123,11 @@ export function measureNotFoundMessage(answer: NotFound, ref: MeasureReference):
  * server. `risposta <status>`: something answered that was not the route (the ingress, the login gate, the framework).
  * Those are ours, and are never blamed on the source; only the name of an authority is.
  */
-export function measureUnreachableMessage(fonte: string): string {
+export function measureUnreachableMessage(fonte: string, retryAt?: string): string {
   if (fonte === 'quota') return 'Hai raggiunto il limite di richieste: riprova tra un minuto.';
   if (fonte === 'rete') return 'Il server non ha risposto: controlla la connessione e riprova.';
   if (fonte.startsWith('risposta ')) return 'Il servizio non ha risposto correttamente: riprova tra poco.';
-  return 'Il sito dell’autorità non risponde in questo momento.';
+  return sourceDownMessage(fonte, retryAt);
 }
 
 const KIND_WORDS = { delibera: 'delibera', comunicazione: 'comunicazione', richiamo_attenzione: 'richiamo di attenzione' } as const;

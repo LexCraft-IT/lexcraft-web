@@ -139,7 +139,7 @@ describe('MeasureView', () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
     unmount();
     view({ esito: 'fonte_non_raggiungibile', fonte: 'garante_privacy' });
-    expect(screen.getByRole('alert').textContent).toContain('Il sito dell’autorità non risponde');
+    expect(screen.getByRole('alert').textContent).toContain('Il sito del Garante privacy non risponde');
   });
 
   it('an unexpected error and a refused request have their own words', () => {

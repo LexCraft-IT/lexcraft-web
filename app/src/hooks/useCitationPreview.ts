@@ -192,7 +192,7 @@ export function useCitationPreview(options: UseCitationPreviewOptions = {}) {
         if (article.error) {
           throw new SourceProblemError(/non presente/i.test(String(article.error))
             ? problemFromAnswer(404, { error: String(article.error) }, citation)
-            : problemFromAnswer(200, { error: String(article.error) }));
+            : problemFromAnswer(200, { error: String(article.error), code: article.code, retry_at: article.retry_at }, citation));
         }
 
         // Verify we have article text

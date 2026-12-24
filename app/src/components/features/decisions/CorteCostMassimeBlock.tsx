@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { RotateCw } from 'lucide-react';
 import type { CorteCostMassima, CorteCostMassimeAnswer, CorteCostRuolo } from '../../../types/decisions';
 import { cn } from '../../../lib/utils';
 import { TOUCH_TARGET_RESPONSIVE } from '../../../constants/interactions';
@@ -16,6 +15,8 @@ import { applyCaseLawFilters, isNarrowing } from '../search/caseLaw/caseLawFilte
 import { useCaseLawFilters, useReportCaseLawYears } from '../search/caseLaw/caseLawFiltersContext';
 import { rowYear, yearCounts, type YearsOf } from '../search/caseLaw/caseLawYears';
 import { sentenzaFromDecision } from '../dossier/dossierUtils';
+import { SourceFailureActions } from './SourceFailureActions';
+import { sourceDownMessage } from '../../../utils/officialSource';
 
 interface CorteCostMassimeBlockProps {
   /** The article's identity, as `norma_data.urn` gives it. */
@@ -73,7 +74,7 @@ const problemMessage = (problem: Problem): string => {
   }
   if (problem.esito === 'richiesta_non_valida') return 'Per questo articolo le massime non si possono cercare.';
   if (problem.esito === 'errore_interno') return 'La ricerca non è riuscita per un errore dell’applicazione.';
-  return 'I dati aperti della Corte costituzionale non sono raggiungibili in questo momento.';
+  return sourceDownMessage('corte_costituzionale', problem.riprova_alle);
 };
 
 /**
@@ -148,11 +149,10 @@ export function CorteCostMassimeBlock({ articleUrn, constitution = false, beside
       <div role="alert" className="text-sm text-slate-700 dark:text-slate-200">
         <p>{problemMessage(answer as Problem)}</p>
         {answer.esito !== 'richiesta_non_valida' && (
-          <div className="mt-2">
-            <Button variant="secondary" size="sm" icon={<RotateCw size={16} />} className={TOUCH_TARGET_RESPONSIVE} onClick={() => setAttempt((n) => n + 1)}>
-              Riprova
-            </Button>
-          </div>
+          <SourceFailureActions
+            fonte={answer.esito === 'fonte_non_raggiungibile' && answer.fonte === 'corte_costituzionale' && !answer.in_preparazione ? answer.fonte : undefined}
+            onRetry={() => setAttempt((n) => n + 1)}
+          />
         )}
         {/* the narrower list not arrived: the way back to the parameters stays */}
         {constitution && ruolo === 'norma' && (
