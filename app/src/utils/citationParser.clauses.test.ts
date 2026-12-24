@@ -49,6 +49,9 @@ describe('what the table above does not make (the review of 24 December 2026)', 
     ['art. 5 D.Lgs.n. 81/2008', 'decreto legislativo', '81', '5'], ['art. 1 d.lgs.lgt.n. 5/1945', 'decreto legislativo luogotenenziale', '5', '1'],
     ['art. 5 d.lgs. 136/2024 (correttivo codice della crisi)', 'decreto legislativo', '136', '5'], ['art. 5 d.lgs. 136/2024 c.c.i.i.', 'decreto legislativo', '136', '5'],
     ['art. 15 d.lgs. 17 giugno 2022, n. 83, codice della crisi', 'decreto legislativo', '83', '15'], ['art. 2 d.l. 118/2021 codice della crisi', 'decreto legge', '118', '2'],
+    // the amending act's number stays beside the code, whose address does not use it
+    ["art. 25-bis codice della crisi d'impresa e dell'insolvenza, come modificato dal d.lgs. 136/2024", "codice della crisi d'impresa e dell'insolvenza", '136', '25-bis'],
+    ['art. 5 d.lgs. correttivo 136/2024 codice della crisi', 'decreto legislativo', '136', '5'], ['art. 7 c.p.c.c. 2', 'codice di procedura civile', undefined, '7'],
     ['art. 1°, 2° comma, l. 604/1966', 'legge', '604', '1'], ['art. 5, 1°, 2° e 3° comma c.c.', 'codice civile', undefined, '5'], ['art. 5, 2° e 3° c., c.c.', 'codice civile', undefined, '5'],
     ['art. 2, comma 3, 24/2017 legge', 'legge', '24', '2'], ['art. 5 comma 1, 2043 c.c.', 'codice civile', undefined, '5'],
     ['art. 18 c. 4 e 5 l. 300/1970', 'legge', '300', '18'], ['art. 10, 2° c., cost.', 'costituzione', undefined, '10'],
@@ -63,6 +66,11 @@ describe('what the table above does not make (the review of 24 December 2026)', 
 
   it.each(['cost. n. 1, art. 3', 'art. unico comma 2 l. 5/1990', 'l. 5/1990 art. unico comma 3', 'art. I comma 2 l. 5/1990', 'art. primo comma 2 cost'])(
     'opens no article for «%s»', (query) => { expect(parseLegalCitation(query)?.article).toBeUndefined(); });
+
+  it('takes the longer of two names of a lawyer\'s that open alike', () => {
+    const names = [['a', 'cod', '1'], ['b', 'cod co', '24']].map(([id, trigger, act_number]) => ({ id, trigger, type: 'reference', searchParams: { act_type: 'legge', act_number, date: '2017' } })) as never;
+    expect(parseLegalCitation('cod co 7', names)).toMatchObject({ aliasId: 'b', act_number: '24', article: '7' });
+  });
 
   it('leaves a lawyer\'s own names alone', () => {
     const alias = (trigger: string) => [{ id: 'a', trigger, type: 'reference', searchParams: { act_type: 'legge', act_number: '24', date: '2017' } }] as never;

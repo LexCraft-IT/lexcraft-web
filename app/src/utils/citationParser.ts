@@ -487,11 +487,12 @@ interface ActTypeExtraction {
  * Estrae il tipo di atto dall'input, controllando prima gli alias utente
  */
 // Il correttivo si cita col nome del codice che corregge: «art. 5 d.lgs. 136/2024 (correttivo codice della crisi)» è il
-// d.lgs. 136/2024. Un atto con numero e anno suoi vince sul nome.
+// d.lgs. 136/2024. Un atto con numero e anno suoi, se viene prima, vince sul
+// nome; dopo il nome no («codice della crisi, come modificato dal d.lgs. 136/2024»).
 const AMENDED_BY_NAME: ReadonlySet<string> = new Set(["codice della crisi d'impresa e dell'insolvenza"]);
 const OWN_NUMBER = new RegExp(
   `(?<![\\w.])(?:${Object.entries(ABBREVIATION_MAP).filter(([, type]) => isNumberedActType(type)).map(([abbr]) => abbr)
-    .sort((a, b) => b.length - a.length).map((abbr) => abbr.replace(/\./g, '\\.?')).join('|')})(?![a-z])\\.?\\s?(?:n\\.?\\s?)?(?:\\d{1,4}\\s?/\\s?\\d{2,4}|\\d{1,2}(?:\\s[a-z]+\\s|[/-]\\d{1,2}[/-])\\d{4}|\\d{1,4} del )`, 'i');
+    .sort((a, b) => b.length - a.length).map((abbr) => abbr.replace(/\./g, '\\.?')).join('|')})(?![a-z])\\.?\\s?(?:correttivo(?:-ter)?\\s)?(?:n\\.?\\s?)?(?:\\d{1,4}\\s?/\\s?\\d{2,4}|\\d{1,2}(?:\\s[a-z]+\\s|[/-]\\d{1,2}[/-])\\d{4}|\\d{1,4} del )`, 'i');
 
 function extractActType(normalized: string, customAliases: CustomAlias[] = []): ActTypeExtraction {
   // Prima controlla gli alias utente (hanno priorità)
@@ -539,8 +540,9 @@ function extractActType(normalized: string, customAliases: CustomAlias[] = []): 
   for (const abbr of SORTED_ABBREVIATIONS) {
     // Mai la testa di una sigla più lunga: «art. 2 c.c.i.i.» era il codice civile, «art. 7 c.p.i.» il codice penale.
     // «L.n. 241/1990» non è una sigla più lunga: è la legge con il suo numero.
-    const regex = new RegExp(`\\b${abbr.replace(/\./g, '\\.?')}\\b(?!\\.?(?!n\\.\\s?\\d)[a-z]\\.)`, 'i');
-    if (regex.test(normalized) && !(AMENDED_BY_NAME.has(ABBREVIATION_MAP[abbr]) && OWN_NUMBER.test(normalized))) {
+    const regex = new RegExp(`\\b${abbr.replace(/\./g, '\\.?')}\\b(?!\\.?(?!${isNumberedActType(ABBREVIATION_MAP[abbr]) ? 'n' : '[nc]'}\\.\\s?\\d)[a-z]\\.)`, 'i');
+    const named = regex.exec(normalized);
+    if (named && !(AMENDED_BY_NAME.has(ABBREVIATION_MAP[abbr]) && OWN_NUMBER.test(normalized.slice(0, named.index)))) {
       const actType = ABBREVIATION_MAP[abbr];
       const remaining = normalized.replace(regex, ' ').replace(/\s+/g, ' ').trim();
       return { actType, remaining };
@@ -716,7 +718,7 @@ export function parseLegalCitation(input: string, customAliases: CustomAlias[] =
   // I nomi che l'utente ha dato ai suoi atti («co», «nn», «legge n. 24») non sono mai una clausola: messi da parte e rimessi.
   const own: string[] = [];
   let words = normalizeInput(withoutAnnex);
-  for (const alias of customAliases) {
+  for (const alias of [...customAliases].sort((a, b) => b.trigger.length - a.trigger.length)) {
     const trigger = normalizeInput(alias.trigger).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     if (trigger) words = words.replace(new RegExp(`(?<![\\w.§])${trigger}(?![\\w§])`), (found) => `§${'x'.repeat(own.push(found))}§`);
   }
