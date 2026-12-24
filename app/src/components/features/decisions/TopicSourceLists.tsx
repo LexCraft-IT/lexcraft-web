@@ -69,6 +69,8 @@ export function MeasuresTopicList({ autorita, words, onTotal }: {
   const [rows, setRows] = useState<MeasureSearchResult[]>([]);
   const [state, setState] = useState<{ pagina: number; totale?: number; more: boolean } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  // who did not answer: an authority has its own search to open, a failure of ours has none
+  const [silent, setSilent] = useState<string | undefined>();
   const [loading, setLoading] = useState(!outside && words.trim() !== '');
   const token = useRef(0);
 
@@ -85,6 +87,7 @@ export function MeasuresTopicList({ autorita, words, onTotal }: {
         if (mine !== token.current) return;
         setLoading(false);
         if (answer.esito !== 'risultati') {
+          setSilent(answer.esito === 'fonte_non_raggiungibile' ? answer.fonte : undefined);
           setProblem(answer.esito === 'fonte_non_raggiungibile'
             ? measureUnreachableMessage(answer.fonte, answer.riprova_alle)
             : 'La ricerca non è riuscita: riprova.');
@@ -101,6 +104,7 @@ export function MeasuresTopicList({ autorita, words, onTotal }: {
         // a fixed line: the error may quote the words
         console.error('[tema] authority search: no answer', { error: error instanceof Error ? error.name : 'unknown' });
         setLoading(false);
+        setSilent(undefined);
         setProblem(measureUnreachableMessage('rete'));
       });
   }, [autorita, words, dal, al]);
@@ -150,7 +154,7 @@ export function MeasuresTopicList({ autorita, words, onTotal }: {
       )}
       {shown.length > 0 && <ul>{shown.map((r, i) => <MeasureResult key={r.docweb ?? r.pagina ?? i} autorita={autorita} result={r} />)}</ul>}
       {loading && <p role="status" className={QUIET}>Ricerca in corso…</p>}
-      {problem && <Retry message={problem} fonte={autorita} onRetry={() => load(state ? state.pagina + 1 : 1)} />}
+      {problem && <Retry message={problem} fonte={silent} onRetry={() => load(state ? state.pagina + 1 : 1)} />}
       {!loading && !problem && state?.more && (
         <Button variant="secondary" size="sm" className={TOUCH_TARGET_RESPONSIVE} onClick={() => load(state.pagina + 1)}>Altri risultati</Button>
       )}

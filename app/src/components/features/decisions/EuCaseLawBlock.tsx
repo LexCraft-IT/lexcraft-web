@@ -129,7 +129,7 @@ export function EuCaseLawBlock({ norma, besideId, backEntry }: EuCaseLawBlockPro
         <p>{problemMessage(answer as Problem)}</p>
         {(answer.esito === 'fonte_non_raggiungibile' || answer.esito === 'errore_interno') && (
           <SourceFailureActions
-            fonte={answer.esito === 'fonte_non_raggiungibile' && answer.fonte !== 'quota' ? 'curia' : undefined}
+            fonte={answer.esito === 'fonte_non_raggiungibile' ? answer.fonte : undefined}
             onRetry={() => setAttempt((n) => n + 1)}
           />
         )}

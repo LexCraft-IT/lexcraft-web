@@ -420,7 +420,7 @@ export function DecisionResultList({ query, besideId, backEntry, yearRange, year
           <p>{problemMessage(problem, court)}</p>
           {problem.esito !== 'non_supportata' && problem.esito !== 'richiesta_non_valida' && (
             <SourceFailureActions
-              fonte={problem.esito === 'fonte_non_raggiungibile' && problem.fonte !== 'quota' ? court : undefined}
+              fonte={problem.esito === 'fonte_non_raggiungibile' ? problem.fonte : undefined}
               onRetry={() => load(last ? last.pagina + 1 : 1)}
             />
           )}
