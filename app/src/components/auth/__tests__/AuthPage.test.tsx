@@ -6,7 +6,7 @@ let authLoading = false;
 let authError: string | null = null;
 vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ login, loading: authLoading, error: authError }) }));
 const register = vi.fn();
-vi.mock('../../../services/authService', () => ({ isSessionKnown: () => true, register: (...args: unknown[]) => register(...args), resendVerification: vi.fn() }));
+vi.mock('../../../services/authService', () => ({ isSessionKnown: () => true, getSignupStatus: async () => ({ open: true }), register: (...args: unknown[]) => register(...args), resendVerification: vi.fn() }));
 
 import { renderAuth } from './renderAuth';
 

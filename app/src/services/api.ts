@@ -43,6 +43,9 @@ const NOT_A_SESSION_END = [
   '/auth/login',
   '/auth/register',
   '/auth/me',
+  // Asked by the sign-in page itself (G-874): a server without the route answers 401, and ending the session there would
+  // reload the page for ever.
+  '/auth/signup-status',
   // The self-service links' pages are public: no session to end there.
   '/auth/verify-email',
   '/auth/resend-verification',
@@ -168,7 +171,7 @@ apiClient.interceptors.response.use(
       status,
       // The server's limit answers in English, and axios's own words («Request failed with status code 500»,
       // «Network Error») are English too: the reader gets Italian, and what to do.
-      message: status === 429
+      message: status === 429 && (responseData as { error?: unknown } | undefined)?.error !== 'signup_daily_limit'
         ? tooManyRequestsMessage(error.response?.headers?.['retry-after'])
         : (responseData?.detail && (SERVER_WORDS[responseData.detail] ?? responseData.detail)) || (status ? `Richiesta non riuscita (errore ${status}). Riprova tra poco.` : NO_ANSWER_MESSAGE),
       data: responseData,

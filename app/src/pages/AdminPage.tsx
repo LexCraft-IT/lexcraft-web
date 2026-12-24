@@ -17,6 +17,7 @@ import { isMerltEnabled } from '../features/merlt/featureFlag';
 import { isStudiaEnabled } from '../features/studia/featureFlag';
 import { IngestionAdminPanel } from '../features/merlt/ops/ingestion/IngestionAdminPanel';
 import { CoursesSwitchAdmin } from '../components/features/admin/CoursesSwitchAdmin';
+import { SignupSeatsAdmin } from '../components/features/admin/SignupSeatsAdmin';
 import { StudiaSoglieAdmin } from '../components/features/admin/StudiaSoglieAdmin';
 import { StudiaTextsAdmin } from '../components/features/admin/StudiaTextsAdmin';
 import { PageFrame } from '../components/layout/PageFrame';
@@ -36,7 +37,7 @@ import { scrollParentOf } from '../utils/scrollParent';
 import { FORUM_CATEGORIES } from '../utils/forumCategories';
 import { cn } from '../lib/utils';
 
-type AdminSection = 'utenti' | 'problemi-segnalati' | 'pratiche-pubblicate' | 'pratiche-segnalate' | 'learn' | 'ingestione';
+type AdminSection = 'utenti' | 'iscrizioni' | 'problemi-segnalati' | 'pratiche-pubblicate' | 'pratiche-segnalate' | 'learn' | 'ingestione';
 
 /** The «⋯» of a row: `IconButton`'s quiet look on `MenuButton`'s own trigger. */
 const ROW_MENU = cn(buttonClassName('quiet'), 'min-w-11 px-0 md:min-w-9');
@@ -474,6 +475,7 @@ export function AdminPage() {
   const newComments = feedbackStats?.new ?? 0;
   const index: Array<{ id: AdminSection; name: string; badge?: number; shown?: boolean }> = [
     { id: 'utenti', name: 'Utenti', badge: pending },
+    { id: 'iscrizioni', name: 'Iscrizioni' },
     { id: 'problemi-segnalati', name: 'Problemi segnalati', badge: newComments },
     { id: 'pratiche-pubblicate', name: 'Pratiche pubblicate' },
     { id: 'pratiche-segnalate', name: 'Pratiche segnalate' },
@@ -659,6 +661,11 @@ export function AdminPage() {
                   </ul>
                 </>
               )}
+            </Part>
+
+            {/* ── Iscrizioni ── */}
+            <Part id="iscrizioni" title="Iscrizioni">
+              <SignupSeatsAdmin />
             </Part>
 
             {/* ── Problemi segnalati («Segnala un problema») ── */}

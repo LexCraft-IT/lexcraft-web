@@ -6,7 +6,7 @@ import { PASSWORD_RULE_ERROR } from '../../../services/api';
 
 const register = vi.fn();
 vi.mock('../../../services/authService', () => ({
-  isSessionKnown: () => true,
+  isSessionKnown: () => true, getSignupStatus: async () => ({ open: true }),
   register: (...args: unknown[]) => register(...args),
   resendVerification: vi.fn(async () => ({ message: 'ok' })),
 }));
