@@ -8,6 +8,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { ConfirmDialog } from '../../../ui/ConfirmDialog';
 import { cn } from '../../../../lib/utils';
+import { AiLabel } from '../../../ui/AiLabel';
 import { ONLINE_SECTION_NOTES, isOnlineSection } from '../../../../services/api';
 import { studiaService } from '../../../../services/studiaService';
 import type { EsercizioLezione, EsitoEsercizio, Lezione, Materia, RispostaEsercizio } from '../../../../types/studia';
@@ -167,6 +168,7 @@ function Exercise({ exercise, graded, chosen, busy, onAnswer }: {
       <div className="grid gap-2">
         <p ref={prompt} tabIndex={-1} className={cn('text-sm font-semibold focus:outline-none', INK_TEXT)}>{PROMPT[exercise.tipo]}</p>
         {exercise.tipo !== 'abbina' && <h2 className="font-serif text-2xl leading-snug text-slate-900 [overflow-wrap:anywhere] dark:text-slate-50">{exercise.domanda}</h2>}
+        {exercise.generataConIa && <AiLabel />}
       </div>
       {exercise.tipo === 'vero-falso' && (
         <>

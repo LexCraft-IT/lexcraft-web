@@ -96,4 +96,4 @@ highlight's tint, dark in the dark theme and transparent while highlights are hi
 colour), and Study Mode's keys 1–4, which apply their colour and make it the ink. Sideways the popup is moved 8 px inside the window by its drawn box — the positioning
 element's first child, the positioning element being `w-max` — (a `marginLeft` set as it is drawn). Study Mode's own keys leave alone a key a menu took or one pressed in a menu (Esc there closes the
 menu, not Study Mode), every key while a dialog is open over it (`[aria-modal="true"]` anywhere in the document, the
-focus inside it or not: Impostazioni opened from its settings — its Esc, arrows and digits are the dialog's), and H and N while text is selected (the popup's). The MCP tool gives an application the same meanings and refuses red (`apps/mcp/src/tools/passages.ts`).
+focus inside it or not: Impostazioni opened from its settings — its Esc, arrows and digits are the dialog's), and H and N while text is selected (the popup's). A connected application no longer highlights a passage: it proposes a glossa, which has no colour (D8; the server answers its old route 410).

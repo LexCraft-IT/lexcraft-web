@@ -1,6 +1,8 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { BookOpen, Check, X } from 'lucide-react';
 import { cn } from '../../../lib/utils';
+import { AiLabel } from '../../ui/AiLabel';
+import { CardValidation } from './CardValidation';
 import { FIELD_CONTROL } from '../../ui/controlStyles';
 import { FIELD_TEXT } from '../../../constants/interactions';
 import type { AncoraScheda, SchedaDiRipasso } from '../../../types/studia';
@@ -66,6 +68,7 @@ export function ReviewCard({ card, revealed, focusKey, onOpenAnchor, answer = nu
       className={cn(TILE, 'p-6 md:px-12 md:py-12', 'motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2')}
     >
       {citation && <p className="mb-3 break-words text-sm font-medium text-slate-500 dark:text-slate-400">{citation}</p>}
+      {card.generataConIa && <AiLabel className="mb-4" />}
       {format === 'COMPLETAMENTO' ? (
         <>
           <h2 ref={question} tabIndex={-1} className="sr-only focus:outline-none">Completa il testo</h2>
@@ -141,6 +144,8 @@ export function ReviewCard({ card, revealed, focusKey, onOpenAnchor, answer = nu
                 </ul>
               </section>
             )}
+            {/* Someone else's card: how far people have validated it, once the answer is read. */}
+            {card.comunita && card.validazione && <p className={cn('mt-6 text-sm', MUTED_TEXT)}><CardValidation card={card} /></p>}
           </div>
         </>
       )}

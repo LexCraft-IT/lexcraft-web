@@ -22,10 +22,10 @@ export function authorName(author: Pick<AutoreScheda, 'name' | 'identity'>): str
   return author.identity === 'hidden' ? 'autore non indicato' : author.name;
 }
 
-/** «Maria Rossi · Avvocata»: the name, then the qualification the person's Forum profile gives, when it gives one. */
+/** «Maria Rossi · Avvocata»: the name, then the qualification the person's Forum profile gives, when it says one («altro» says none). */
 export function authorLine(author: AutoreScheda): string {
   const name = authorName(author);
-  return author.qualification ? `${name} · ${author.qualification}` : name;
+  return author.qualification && author.qualification !== 'altro' ? `${name} · ${author.qualification}` : name;
 }
 
 /** What the filter row holds; the order is always one of the two. */

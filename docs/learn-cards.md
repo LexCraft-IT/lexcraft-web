@@ -51,6 +51,20 @@ names the validators, and opens on «Percorsi» (`features/admin/CoursesSwitchAd
 read from `GET /admin/switches` and written with `PUT /admin/switches/lingo_courses { enabled }`, the state said in a
 live region, a failed write in an alert, this tab's `coursesSwitch` set at once; only this switch has a page); both follow `VITE_FEATURE_STUDIA`.
 
+## «Generata con l'IA» and the validators' votes
+
+Both are the server's answer (`generataConIa`, `validazione`; core spec `2026-12-23-ai-generated-label-design`), and a card
+from an older server shows neither. The label is `ui/AiLabel.tsx`, its words in `ui/aiLabelWords.ts`: `AiLabel` is a chip
+that, pressed, says under itself what it means (a card's detail, the review, a lesson's exercise, «Da validare»); `AiMark` is
+the same chip with nothing to press, inside a tile that is a link (the community's, «Le mie schede», an article's cards)
+and in the moderation's list. It stays after the validation, and is not `ClaudeMark`, which names a connected application.
+A published dossier has its own words (`kind="dossier"`: nobody validates one); an administrator sets it from «Amministrazione».
+
+`validationWords.ts` writes the votes beside the state (`CardValidation`): «Proposta · 1 di 2 validazioni», «Validata · 3
+favorevoli», then the votes against («1 chiede di migliorarla», «1 la giudica errata»); the threshold is always the server's.
+In the review they come with the answer. «Da validare» never shows them, so that no vote leads the next: the server leaves
+them out, and the view does not draw them if they came. They are not the community's score, which keeps its thumb.
+
 ## «Da validare»
 
 «Da validare» is `/learn/valida`

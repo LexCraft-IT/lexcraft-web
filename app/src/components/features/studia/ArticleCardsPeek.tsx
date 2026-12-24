@@ -22,6 +22,8 @@ import type { SchedaDellArticolo } from '../../../types/studia';
 import { IconButton } from '../../ui/IconButton';
 import { questionPreview, veroLabel } from './studiaLabels';
 import { StateChip } from './StateChip';
+import { AiMark } from '../../ui/AiLabel';
+import { validationWords } from './validationWords';
 
 export interface ArticleCardsPeekProps {
   isOpen: boolean;
@@ -138,12 +140,19 @@ const ROW =
 const PART = 'text-xs font-semibold text-slate-600 dark:text-slate-300';
 
 function RowBody({ card }: { card: SchedaDellArticolo }) {
+  // A server from before the counts gives the approvals alone.
+  const validation = card.validazione
+    ? validationWords(card.stato, card.validazione)
+    : card.comunita && card.stato === 'VALIDATA' && card.approvazioni !== null ? `Validata da ${card.approvazioni}` : null;
   return (
     <>
       <span className="min-w-0 break-words font-serif text-[15px] leading-snug">
         {questionPreview(card)}
-        {card.comunita && card.stato === 'VALIDATA' && card.approvazioni !== null && (
-          <span className="mt-0.5 block font-sans text-xs text-slate-600 dark:text-slate-300">Validata da {card.approvazioni}</span>
+        {(validation || card.generataConIa) && (
+          <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 font-sans text-xs text-slate-600 dark:text-slate-300">
+            {card.generataConIa && <AiMark />}
+            {validation && <span className="tabular-nums">{validation}</span>}
+          </span>
         )}
       </span>
       <StateChip stato={card.stato} className="mt-0.5 shrink-0" />
