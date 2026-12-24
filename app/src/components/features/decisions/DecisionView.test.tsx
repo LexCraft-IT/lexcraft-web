@@ -279,6 +279,13 @@ describe('DecisionView', () => {
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
+  it('says a suspended source is suspended, links its search and offers no «Riprova»', () => {
+    view({ esito: 'fonte_non_raggiungibile', fonte: 'giustizia_amministrativa', sospesa: true });
+    expect(screen.getByText('La lettura automatica è sospesa per questa fonte: cerca il testo sul sito ufficiale.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Cerca su giustizia-amministrativa.it' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Riprova' })).toBeNull();
+  });
+
   it('links no source for a failure of ours', () => {
     view({ esito: 'fonte_non_raggiungibile', fonte: 'rete' });
     expect(screen.queryByRole('link')).toBeNull();

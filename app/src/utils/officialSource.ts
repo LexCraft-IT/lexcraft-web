@@ -64,8 +64,10 @@ export function retryTime(at: unknown): string | null {
 }
 
 /** «Il portale della giustizia amministrativa non risponde in questo momento.», or that it refuses us and until when. */
-export function sourceDownMessage(fonte: string, retryAt?: unknown): string {
+export function sourceDownMessage(fonte: string, retryAt?: unknown, suspended = false): string {
   const source = Object.hasOwn(SOURCES, fonte) ? SOURCES[fonte] : { subject: 'La fonte', plural: false };
+  // The owners' switch (the core's `SOURCES_OFF`): said as it is, with the official search beside it.
+  if (suspended) return `La lettura automatica è sospesa per questa fonte${Object.hasOwn(SOURCES, fonte) ? ': cerca il testo sul sito ufficiale' : ''}.`;
   const time = retryTime(retryAt);
   if (time) return `${source.subject} in questo momento ${source.plural ? 'rifiutano' : 'rifiuta'} le nostre richieste: riprova dopo le ${time}.`;
   return `${source.subject} non ${source.plural ? 'rispondono' : 'risponde'} in questo momento.`;

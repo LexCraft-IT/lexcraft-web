@@ -87,7 +87,7 @@ const problemMessage = (problem: Problem, court: Court = 'cassazione'): string =
       if (problem.fonte === 'quota') return 'Hai fatto troppe ricerche in poco tempo: riprova tra qualche minuto.';
       // the Corte costituzionale's index is built at its first search (core #898)
       if ((problem as { in_preparazione?: boolean }).in_preparazione) return 'L’indice della Corte costituzionale è in preparazione: riprova tra un minuto.';
-      return sourceDownMessage(court, problem.riprova_alle);
+      return sourceDownMessage(court, problem.riprova_alle, problem.sospesa);
   }
 };
 
@@ -421,7 +421,7 @@ export function DecisionResultList({ query, besideId, backEntry, yearRange, year
           {problem.esito !== 'non_supportata' && problem.esito !== 'richiesta_non_valida' && (
             <SourceFailureActions
               fonte={problem.esito === 'fonte_non_raggiungibile' ? problem.fonte : undefined}
-              onRetry={() => load(last ? last.pagina + 1 : 1)}
+              onRetry={problem.esito === 'fonte_non_raggiungibile' && problem.sospesa ? undefined : () => load(last ? last.pagina + 1 : 1)}
             />
           )}
         </div>
