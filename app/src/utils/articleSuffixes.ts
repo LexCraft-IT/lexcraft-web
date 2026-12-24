@@ -81,7 +81,7 @@ export const ARTICLE_NUMBER_SOURCE =
 
 const ONE_NUMBER = new RegExp(`^${ARTICLE_NUMBER_SOURCE}$`, 'i');
 const RANGE = new RegExp(`^(${ARTICLE_NUMBER_SOURCE})\\s*-\\s*(${ARTICLE_NUMBER_SOURCE})$`, 'i');
-const NUMBER_AND_ORDINAL = new RegExp(`(\\d)\\s*-?\\s*(${ORDINAL_SOURCE})`, 'gi');
+const NUMBER_AND_ORDINAL = new RegExp(`(\\d)\\s*(?:-\\s*)?(${ORDINAL_SOURCE})`, 'gi');
 
 /**
  * An article number the way the API reads it: «480 ter», «480ter» and «480 - TER» are «480-ter», «648 ter.1» is
@@ -98,19 +98,22 @@ export function canonicalArticleNumber(raw: string): string {
 
 /**
  * What goes on being the number typed after `ARTICLE_NUMBER_SOURCE` has read all it knows («648-ter.100», an ordinal of no
- * table): the article read so far is not the one typed, and opening it would be worse than reading nothing.
+ * table): the article read so far is not the one typed, and opening it would be worse than reading nothing. «art. 3-comma 2»
+ * and «art. 1-ultimo comma» go on with a clause, not with the number.
  */
-export const NUMBER_GOES_ON = /^(?:[.-]?\s?[a-z]*(?:cies|ties|xies|gies|semel)\b|[.-](?:\d|[a-z]{2,}\d*\b(?!\.)))/i;
+export const NUMBER_GOES_ON = /^(?:[.-]?\s?[a-z]{0,24}(?:[a-z]ies|semel|quinques)\b|[.-]\d)/i;
 
 /** The acts that number no article with a dot: there «art. 6.1 GDPR» and «art. 111.2 Cost.» name the paragraph. */
 const DOT_IS_A_PARAGRAPH: ReadonlySet<string> = new Set([
   'tue', 'tfue', 'cdfue', 'costituzione', 'regolamento ue', 'direttiva ue', 'regolamento', 'direttiva',
 ]);
 
-/** «6.1» of the GDPR → article 6, paragraph 1; any other article as it is. */
+/** «6.1» of the GDPR → article 6, paragraph 1; the list «6.1,9» → «6,9» (a list has no one paragraph); any other as it is. */
 export function splitDottedParagraph(article: string, actType?: string): { article: string; paragraph?: string } {
+  if (!article.includes('.') || !DOT_IS_A_PARAGRAPH.has((actType ?? '').toLowerCase())) return { article };
   const found = /^(\d+)\.(\d{1,2})$/.exec(article);
-  return found && DOT_IS_A_PARAGRAPH.has((actType ?? '').toLowerCase()) ? { article: found[1], paragraph: found[2] } : { article };
+  if (found) return { article: found[1], paragraph: found[2] };
+  return { article: [...new Set(article.replace(/(\d+)\.\d{1,2}/g, '$1').split(','))].join(',') };
 }
 
 /**

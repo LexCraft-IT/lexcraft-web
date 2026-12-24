@@ -67,6 +67,24 @@ describe('what is no dotted number', () => {
     expect(extractCitations('ai sensi dell\'art. 6.1 del regolamento (UE) 2016/679')[0].parsed.article).toBe('6');
   });
 
+  it('drops the paragraphs of a list', () => {
+    expect(article('artt. 6.1 e 9 reg. UE 2016/679')).toBe('6,9');
+    expect(article('articoli 5.1, 5.2 e 9 Cost.')).toBe('5,9');
+  });
+
+  it('leaves out a clause after a hyphen', () => {
+    expect(article('art. 3-comma 2 c.c.')).toBe('3');
+    expect(article('art. 1-ultimo comma l. 241/1990')).toBe('1');
+  });
+
+  it.each([['digits', '1'.repeat(20_000)], ['spaces', `1${' '.repeat(20_000)}bis`], ['dots', '1.1'.repeat(7_000)], ['dashes', '1-'.repeat(10_000)]])(
+    'reads a long run of %s in no time', (_, run) => {
+      const start = performance.now();
+      extractCitations(`art. ${run} c.c.`, { tipo_atto: 'codice civile' } as Parameters<typeof extractCitations>[1]);
+      canonicalArticleNumber(run);
+      expect(performance.now() - start).toBeLessThan(3000);
+    });
+
   it('opens nothing for a number it reads only in part', () => {
     for (const typed of ['648-ter.100', '126-undequinvicies', '601.1.2']) expect(parseLegalCitation(`art. ${typed} c.p.`), typed).toBeNull();
   });
@@ -74,6 +92,7 @@ describe('what is no dotted number', () => {
   it('is not an article of a list or of an entry', () => {
     expect(isArticleString('TITOLO I')).toBe(false);
     expect(rebuildNormEntry({ tipo_atto: 'decreto legislativo', numero_articolo: '60-bis.4-bis' }).ok).toBe(true);
+    expect(rebuildNormEntry({ tipo_atto: 'decreto legislativo', numero_articolo: '70-unvicies' }).ok).toBe(true);
     expect(rebuildNormEntry({ tipo_atto: 'decreto legislativo', numero_articolo: '60-bis.4-premi' }).ok).toBe(false);
   });
 });

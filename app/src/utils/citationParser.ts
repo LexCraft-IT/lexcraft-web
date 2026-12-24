@@ -726,9 +726,10 @@ export function parseLegalCitation(input: string, customAliases: CustomAlias[] =
   }
 
   // Un elenco o un intervallo di articoli non ha un comma solo.
-  const single = article && !/,|-\d/.test(article) ? splitDottedParagraph(article, actType) : undefined;
-  if (single) article = single.article;
-  const comma = single ? extractComma(input) ?? single.paragraph : undefined;
+  const single = article && !/,|-\d/.test(article);
+  const split = article ? splitDottedParagraph(article, actType) : undefined;
+  if (split) article = split.article;
+  const comma = single ? extractComma(input) ?? split?.paragraph : undefined;
 
   const parsed: ParsedCitation = {
     act_type: actType,
