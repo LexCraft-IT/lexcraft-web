@@ -66,7 +66,7 @@ function Body({ reference, answer, brief }: { reference: DecisionReference; answ
         <div className="text-sm text-slate-600 dark:text-slate-400">
           {answer.fonte === ONLINE_SIGN_IN_FONTE
             ? 'Per leggere le sentenze, collega LexCraft al tuo account: premi «Collega» nella ricerca.'
-            : sourceDownMessage(answer.fonte, answer.riprova_alle)}
+            : sourceDownMessage(answer.fonte, answer.riprova_alle, answer.sospesa)}
         </div>
       );
     default:

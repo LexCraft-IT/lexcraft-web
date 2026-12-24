@@ -258,11 +258,11 @@ function FoundView({ answer, onToast, actions, textSlot, noTextSlot, title = 'he
  * login gate or the framework: a 502 while VisuaLex's Python service is down). Those are ours, and are
  * never blamed on the source; only the name of a source (`cassazione`, `corte_costituzionale`) is.
  */
-function unreachableMessage(fonte: string, retryAt?: string): string {
+function unreachableMessage(fonte: string, retryAt?: string, suspended?: boolean): string {
   if (fonte === 'quota') return 'Hai raggiunto il limite di richieste: riprova tra un minuto.';
   if (fonte === 'rete') return 'Il server non ha risposto: controlla la connessione e riprova.';
   if (fonte.startsWith('risposta ')) return 'Il servizio non ha risposto correttamente: riprova tra poco.';
-  return sourceDownMessage(fonte, retryAt);
+  return sourceDownMessage(fonte, retryAt, suspended);
 }
 
 /** «depositata il …» opening a line: «Depositata il …». */
@@ -339,8 +339,8 @@ export function DecisionView({
     // number: it confirms, it never denies.
     body = (
       <Alert>
-        <p>{unreachableMessage(answer.fonte, answer.riprova_alle)}</p>
-        <SourceFailureActions fonte={answer.fonte} onRetry={onRetry} />
+        <p>{unreachableMessage(answer.fonte, answer.riprova_alle, answer.sospesa)}</p>
+        <SourceFailureActions fonte={answer.fonte} onRetry={answer.sospesa ? undefined : onRetry} />
       </Alert>
     );
   } else if (answer.esito === 'errore_interno') {
