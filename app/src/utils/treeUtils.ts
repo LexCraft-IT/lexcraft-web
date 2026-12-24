@@ -18,10 +18,11 @@ const ATTACHED_ORDINAL = new RegExp(`(\\d)(?=${ORDINAL_SOURCE})`, 'g');
  */
 export function normalizeArticleId(id: string): string {
   if (!id) return id;
-  const key = id.trim().toLowerCase().replace(/\s+/g, '-').replace(/\.$/, '').replace(ATTACHED_ORDINAL, '$1-');
-  const split = SPLIT_ORDINAL.exec(key);
+  const key = id.trim().toLowerCase().replace(/\s+/g, '-').replace(/\.$/, '');
+  const joined = /^\d/.test(key) ? key.replace(ATTACHED_ORDINAL, '$1-') : key;
+  const split = SPLIT_ORDINAL.exec(joined);
   if (split && ORDINALS.has(split[2] + split[3])) return `${split[1]}-${split[2]}${split[3]}${split[4]}`;
-  return key;
+  return joined;
 }
 
 // Tree nodes come from several API shapes; a node is either a plain string or a

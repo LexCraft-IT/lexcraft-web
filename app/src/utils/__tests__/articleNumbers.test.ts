@@ -86,7 +86,32 @@ describe('what is no dotted number', () => {
     });
 
   it('opens nothing for a number it reads only in part', () => {
-    for (const typed of ['648-ter.100', '126-undequinvicies', '601.1.2']) expect(parseLegalCitation(`art. ${typed} c.p.`), typed).toBeNull();
+    for (const typed of ['648-ter.100', '126-undequinvicies', '601.1.2', '615.ter']) expect(parseLegalCitation(`art. ${typed} c.p.`), typed).toBeNull();
+  });
+
+  it('never names the article the first figures of a longer number name', () => {
+    for (const query of ['648-ter.1 e 648-ter c.p.', '601.1 e 602 c.p.', '648-ter.100 c.p.']) {
+      expect(['648', '601', '648-ter']).not.toContain(parseLegalCitation(query)?.article);
+    }
+    const penal = { tipo_atto: 'codice penale' } as Parameters<typeof extractCitations>[1];
+    for (const typed of ['648-ter.100', '126-undequinvicies', '615.ter']) expect(extractCitations(`l'art. ${typed} c.p. dispone`, penal), typed).toEqual([]);
+    expect(extractCitations('ai sensi dell\'art. 2.043. Il giudice', penal)[0].parsed.article).toBe('2043');
+  });
+
+  it('reads a paragraph with an ordinal as the paragraph', () => {
+    expect(parseLegalCitation('art. 8.3 bis direttiva 2011/16/UE')).toMatchObject({ article: '8', comma: '3-bis' });
+    expect(extractCitations('l\'art. 8.3 bis della direttiva 2011/16/UE')[0].parsed.article).toBe('8');
+  });
+
+  it('gives a range in a text to the act it names', () => {
+    const civil = { tipo_atto: 'codice civile' } as Parameters<typeof extractCitations>[1];
+    const [range] = extractCitations('ai sensi degli artt. 473-bis.12-473-bis.15 c.p.c.', civil);
+    expect(range.parsed).toMatchObject({ act_type: 'codice di procedura civile', article: '473-bis.12' });
+    expect(extractCitations('gli artt. 1321-1324 c.p.', civil)[0].parsed).toMatchObject({ act_type: 'codice penale', article: '1321' });
+  });
+
+  it('leaves the ids of an annex as they are', () => {
+    expect(normalizeArticleId('all1:2bis')).toBe('all1:2bis');
   });
 
   it('is not an article of a list or of an entry', () => {

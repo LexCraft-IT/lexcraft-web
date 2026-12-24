@@ -12,7 +12,7 @@
 import { EU_ACT_TYPES, EU_PAIR_SOURCE, buildEuHeadSource, euKindOf, hasEuMarker, isOldEuMarker, resolveEuPair } from './euCitation';
 import { expandTwoDigitYear } from './dateUtils';
 import { FULL_ACT_NAMES, toApiArticleNumber } from './citationParser';
-import { ARTICLE_NUMBER_SOURCE, splitDottedParagraph } from './articleSuffixes';
+import { ARTICLE_NUMBER_SOURCE, NUMBER_GOES_ON_IN_TEXT, splitDottedParagraph } from './articleSuffixes';
 import { regionalLawSpans } from './regionalLaw';
 import { labelFromParams } from './sources';
 
@@ -138,6 +138,10 @@ const ACT_SUFFIX_PATTERN =
 
 // Preposizioni articolate che precedono "articolo" (dell'articolo, dall'articolo, etc.)
 const PREPOSITION_PATTERN = "(?:dell?'|dall?'|all?'|nell?'|sull?')?";
+
+// «artt. 473-bis.12-473-bis.15 c.p.c.»: the link opens the first article, of the act the range names. Read up to its first
+// number, the range lost that act and the article went to the act being read. No spaces: «art. 5 - 10 giorni» is no range.
+const RANGE_END = `(?:-${ARTICLE_NUMBER_SOURCE})?`;
 
 // Pattern base per "articolo" con tutte le varianti
 const ARTICLE_WORD_PATTERN = `${PREPOSITION_PATTERN}art(?:icol[oi])?t?\\.?`;
@@ -316,6 +320,11 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
     });
     markUsed(startIndex, endIndex);
   };
+
+  // A number read only in part («art. 648-ter.100») is no link: never the article its first figures name.
+  for (const m of cleanText.matchAll(new RegExp(`${ARTICLE_WORD_PATTERN}${ARTICLE_WORD_GAP}${ARTICLE_NUMBER_SOURCE}`, 'gi'))) {
+    if (NUMBER_GOES_ON_IN_TEXT.test(cleanText.slice(m.index + m[0].length, m.index + m[0].length + 40))) markUsed(m.index, m.index + m[0].length);
+  }
 
   // ============================================
   // PATTERN 0: Atti UE, che leggono la coppia nel loro ordine
@@ -513,7 +522,7 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
   // ============================================
   const multiArticleRegex = new RegExp(
     `${PREPOSITION_PATTERN}artt?\\.?\\s+` +
-    '(' + ARTICLE_NUMBER_SOURCE + ')' +  // Primo articolo
+    '(' + ARTICLE_NUMBER_SOURCE + ')' + RANGE_END +  // Primo articolo
     '(?:\\s*[,e]\\s*' + ARTICLE_NUMBER_SOURCE + ')*' +  // Altri articoli
     '\\s+' +
     // Suffisso tipo atto
@@ -542,7 +551,7 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
   // ============================================
   const articleWithSuffixRegex = new RegExp(
     `${ARTICLE_WORD_PATTERN}${ARTICLE_WORD_GAP}` +
-    '(' + ARTICLE_NUMBER_SOURCE + ')' +
+    '(' + ARTICLE_NUMBER_SOURCE + ')' + RANGE_END +
     // Ignora comma/lettera opzionali
     '(?:\\s*(?:,\\s*)?(?:comma|co\\.|lett\\.?)\\s*[\\d\\w]+)*' +
     // Separatore e suffisso tipo atto
@@ -641,10 +650,10 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
       // fanno un gruppo atomico): davanti a un atto che il lookahead qui sotto esclude,
       // "art. 69 cod. nav." tornava indietro di una cifra, e "art. 6" finiva sulla norma
       // in lettura; "art. 5-bis" lasciava il suffisso e diventava "art. 5".
-      '(?=(' + ARTICLE_NUMBER_SOURCE + '))\\1' +
+      '(?=((' + ARTICLE_NUMBER_SOURCE + ')' + RANGE_END + '))\\1' +
       // Ignora comma/lettera opzionali (ma non catturare suffisso tipo atto), anche
       // queste per intero: "art. 69, comma 2, cod. xyz" non torna a "art. 69"
-      '(?=((?:\\s*(?:,\\s*)?(?:comma|co\\.|lett\\.?)\\s*[\\d\\w]+)*))\\2' +
+      '(?=((?:\\s*(?:,\\s*)?(?:comma|co\\.|lett\\.?)\\s*[\\d\\w]+)*))\\3' +
       // Negative lookahead per non matchare se c'è un suffisso tipo atto dopo
       `(?!${CODE_AFTER_SOURCE})`,
       'gi'
@@ -656,7 +665,7 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
       const tail = cleanText.slice(end, end + 120);
       if (namesAnotherAct(tail) || codeAfterClause(tail)) continue;
 
-      const article = match[1];
+      const article = match[2];
 
       addMatch(match[0], match.index, match.index + match[0].length, {
         act_type: defaultNorma.tipo_atto,

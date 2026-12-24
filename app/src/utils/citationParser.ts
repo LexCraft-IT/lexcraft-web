@@ -8,7 +8,7 @@ import type { CustomAlias } from '../types';
 import { EU_ACT_TYPES, EU_PAIR_SOURCE, buildEuHeadSource, euKindOf, isOldEuMarker, resolveEuPair } from './euCitation';
 import { expandTwoDigitYear, parseItalianDate } from './dateUtils';
 import {
-  ARTICLE_NUMBER_SOURCE, ARTICLE_SUFFIX_ALTERNATION, canonicalArticleNumber, NUMBER_GOES_ON, splitDottedParagraph,
+  ARTICLE_NUMBER_SOURCE, ARTICLE_SUFFIX_ALTERNATION, canonicalArticleNumber, NUMBER_GOES_ON, ORDINAL_SOURCE, splitDottedParagraph,
 } from './articleSuffixes';
 import { citesRegionalLaw } from './regionalLaw';
 import { labelFromParams } from './sources';
@@ -707,7 +707,9 @@ export function parseLegalCitation(input: string, customAliases: CustomAlias[] =
   if (actType && !article && !fromAlias && !isNumberedActType(actType) && Boolean(actNumber) !== Boolean(date)) {
     const lone = (actNumber ?? date ?? '').trim();
     if (/^\d{1,5}$/.test(lone)) {
-      article = lone;
+      // «648-ter.1 e 648-ter c.p.», «601.1 e 602 c.p.»: the digits are the head of a longer number, not the article.
+      const goesOn = new RegExp(`(?<!\\d)${lone}(?:\\.\\d|\\s?-?\\s?${ORDINAL_SOURCE})`, 'i').test(normalized);
+      article = goesOn ? undefined : lone;
       actNumber = undefined;
       date = undefined;
     }
