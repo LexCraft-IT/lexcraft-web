@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { RotateCw } from 'lucide-react';
 import type { NormaVisitata } from '../../../types';
 import type { EuCaseLawAnswer, EuCaseLawDecision } from '../../../types/decisions';
-import { TOUCH_TARGET_RESPONSIVE } from '../../../constants/interactions';
 import { formatDecisionShort } from '../../../utils/decisionLinks';
 import { euCaseLawQuery, eurLexDecisionUrl, hasEuCaseLawList, INFOCURIA_SEARCH_URL } from '../../../utils/euCaseLaw';
 import { searchEuCaseLawCached } from '../../../utils/euCaseLawCache';
@@ -15,6 +13,8 @@ import { sentenzaFromDecision } from '../dossier/dossierUtils';
 import { useCaseLawFilters, useReportCaseLawYears } from '../search/caseLaw/caseLawFiltersContext';
 import { applyCaseLawFilters, isNarrowing } from '../search/caseLaw/caseLawFilter';
 import { rowYear, yearCounts, type YearsOf } from '../search/caseLaw/caseLawYears';
+import { SourceFailureActions } from './SourceFailureActions';
+import { sourceDownMessage } from '../../../utils/officialSource';
 
 interface EuCaseLawBlockProps {
   /** The article of an act of the Union read here. */
@@ -49,7 +49,7 @@ const problemMessage = (problem: Problem): string => {
     case 'fonte_non_raggiungibile':
       return problem.fonte === 'quota'
         ? 'Hai fatto troppe ricerche in poco tempo: riprova tra qualche minuto.'
-        : 'Gli indici dell’Unione europea non rispondono in questo momento.';
+        : sourceDownMessage('curia', problem.riprova_alle);
   }
 };
 
@@ -128,11 +128,10 @@ export function EuCaseLawBlock({ norma, besideId, backEntry }: EuCaseLawBlockPro
       <div role="alert" className="text-sm text-slate-700 dark:text-slate-200">
         <p>{problemMessage(answer as Problem)}</p>
         {(answer.esito === 'fonte_non_raggiungibile' || answer.esito === 'errore_interno') && (
-          <div className="mt-2">
-            <Button variant="secondary" size="sm" icon={<RotateCw size={16} />} className={TOUCH_TARGET_RESPONSIVE} onClick={() => setAttempt((n) => n + 1)}>
-              Riprova
-            </Button>
-          </div>
+          <SourceFailureActions
+            fonte={answer.esito === 'fonte_non_raggiungibile' && answer.fonte !== 'quota' ? 'curia' : undefined}
+            onRetry={() => setAttempt((n) => n + 1)}
+          />
         )}
       </div>
     );

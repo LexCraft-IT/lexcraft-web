@@ -5,7 +5,7 @@
  * everywhere, and `features/problems/ProblemNotice` draws it.
  *
  * The answer says why in its body. The Python API answers `{ error, code }` (`_error_response`: `bad_request`,
- * `not_found`, `article_not_in_act`, `rate_limited`, `index_unavailable`, `internal_error`); the desktop app's local
+ * `not_found`, `article_not_in_act`, `rate_limited`, `index_unavailable`, `source_refused`, `internal_error`); the desktop app's local
  * server `{ detail, code }` (`online_sign_in`, `online_unavailable`, `network_needed`, `sources_starting`,
  * `online_section`, `bad_gateway`, `bad_request`), its `detail` already in Italian for the reader. A body with no code
  * (an older core, a proxy's empty 403 or 502, a framework's page) is read by its status alone, and a 5xx's or an
@@ -13,6 +13,8 @@
  */
 import { labelFromParams } from './sources';
 import { ANONYMOUS_LIMIT_WORDS } from '../services/api';
+import { retryTime } from './officialSource';
+import { isEuropeanAct } from './versionDisplay';
 
 export type SourceProblemKind =
   /** The asked article is not in the act: a mistyped number («art. 20433 c.c.»). */
@@ -44,6 +46,8 @@ export interface SourceProblem {
   retry: boolean;
   /** An article not in its act: the one a typo away, as the act writes it, when the core found one (C1). */
   nearestArticle?: string;
+  /** The source's own site, for whoever needs the text now: only when it refuses us. */
+  official?: { label: string; url: string };
 }
 
 /** What was asked, so the words can name it: an article as the search asks it. */
@@ -110,6 +114,20 @@ export function problemFromAnswer(status: number, body: unknown, asked?: AskedNo
       title: 'Collega il tuo account LexCraft',
       reason: detail || 'Per leggere le fonti, collega l’app al tuo account LexCraft online.',
       retry: false,
+    };
+  }
+  // The source refuses the API, which leaves it alone until `retry_at` (24 December 2026): when to ask again, and where
+  // to read meanwhile.
+  if (code === 'source_refused') {
+    const time = retryTime(record.retry_at);
+    return {
+      kind: 'source_down',
+      title: 'La fonte rifiuta le nostre richieste',
+      reason: time ? `Riprova dopo le ${time}, oppure leggi il testo sul sito ufficiale.` : 'Riprova tra qualche minuto, oppure leggi il testo sul sito ufficiale.',
+      retry: true,
+      official: isEuropeanAct(asked?.act_type)
+        ? { label: 'Apri EUR-Lex', url: 'https://eur-lex.europa.eu/' }
+        : { label: 'Apri Normattiva', url: 'https://www.normattiva.it/' },
     };
   }
   const app = APP_TITLES[code];

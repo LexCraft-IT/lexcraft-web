@@ -13,6 +13,7 @@ import { formatDecisionHeading, formatDecisionShort, notFoundMessage } from '../
 import { cn } from '../../lib/utils';
 import { PreviewFrame } from './PreviewFrame';
 import { ONLINE_SIGN_IN_FONTE } from '../../services/localOnline';
+import { sourceDownMessage } from '../../utils/officialSource';
 
 interface DecisionPreviewPopupProps {
   isVisible: boolean;
@@ -65,7 +66,7 @@ function Body({ reference, answer, brief }: { reference: DecisionReference; answ
         <div className="text-sm text-slate-600 dark:text-slate-400">
           {answer.fonte === ONLINE_SIGN_IN_FONTE
             ? 'Per leggere le sentenze, collega LexCraft al tuo account: premi «Collega» nella ricerca.'
-            : 'La fonte non è raggiungibile in questo momento.'}
+            : sourceDownMessage(answer.fonte, answer.riprova_alle)}
         </div>
       );
     default:

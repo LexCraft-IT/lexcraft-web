@@ -63,6 +63,7 @@ export function fetchArticleForNorma(norma: NormaVisitata): Promise<ArticleData>
       const results = (await response.json()) as ArticleData[] | ArticleData;
       const first = Array.isArray(results) ? results[0] : results;
       if (!first || first.error || !first.article_text) {
+        if (first?.code === 'source_refused') throw new SourceProblemError(problemFromAnswer(503, first, { act_type: norma.tipo_atto }));
         throw new Error(first?.error || 'Testo non disponibile');
       }
       cache.set(key, first);

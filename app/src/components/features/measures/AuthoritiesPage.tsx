@@ -6,7 +6,7 @@
  */
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { RotateCw, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { PageFrame } from '../../layout/PageFrame';
 import { Button } from '../../ui/Button';
 import { Input } from '../../ui/Input';
@@ -18,6 +18,7 @@ import { searchMeasures } from '../../../services/measureService';
 import { ONLINE_SIGN_IN_FONTE } from '../../../services/localOnline';
 import type { MeasureAuthority, MeasureKindOption, MeasureSearchResult, SearchMeasuresAnswer } from '../../../types/measures';
 import { AUTHORITY_NAMES, measureDay, measureHeading, saysDay, measureUnreachableMessage, resultAddress } from '../../../utils/measureDisplay';
+import { SourceFailureActions } from '../decisions/SourceFailureActions';
 
 /** The route stops at the tenth page. */
 const MAX_PAGE = 10;
@@ -232,15 +233,13 @@ function Problem({ problem, onRetry }: { problem: Problem; onRetry?: () => void 
   if (problem.esito === 'richiesta_non_valida') {
     const reasons = Object.values(problem.errori ?? {});
     message = `La ricerca non è valida${reasons.length > 0 ? `: ${reasons.join('; ')}` : ''}.`;
-  } else if (problem.esito === 'fonte_non_raggiungibile') message = measureUnreachableMessage(problem.fonte);
+  } else if (problem.esito === 'fonte_non_raggiungibile') message = measureUnreachableMessage(problem.fonte, problem.riprova_alle);
   else message = 'Errore imprevisto: non è stato possibile cercare.';
   return (
     <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-200">
       <p>{message}</p>
       {problem.esito !== 'richiesta_non_valida' && onRetry && (
-        <div className="mt-2">
-          <Button variant="secondary" size="sm" icon={<RotateCw size={16} />} className={TOUCH_TARGET_RESPONSIVE} onClick={onRetry}>Riprova</Button>
-        </div>
+        <SourceFailureActions fonte={problem.esito === 'fonte_non_raggiungibile' ? problem.fonte : undefined} onRetry={onRetry} />
       )}
     </div>
   );

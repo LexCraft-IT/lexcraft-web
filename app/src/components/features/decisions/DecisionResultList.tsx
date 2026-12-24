@@ -1,6 +1,5 @@
 // apps/web/src/components/features/decisions/DecisionResultList.tsx
 import { Fragment as Keyed, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { RotateCw } from 'lucide-react';
 import { DECISION_PAGE_SIZE } from '../../../services/decisionSearchService';
 import { searchDecisionsCached } from '../../../utils/decisionSearchCache';
 import { decisionPath, formatDecisionDeposit, formatDecisionShort } from '../../../utils/decisionLinks';
@@ -17,6 +16,8 @@ import { CaseLawRow } from '../search/caseLaw/CaseLawRow';
 import { useCaseLawFilters, useReportCaseLawYears } from '../search/caseLaw/caseLawFiltersContext';
 import { applyCaseLawFilters } from '../search/caseLaw/caseLawFilter';
 import { archiveYears as clampYears, normalizeRange, rowYear, yearCounts, type YearCount, type YearRange, type YearsOf } from '../search/caseLaw/caseLawYears';
+import { SourceFailureActions } from './SourceFailureActions';
+import { sourceDownMessage } from '../../../utils/officialSource';
 
 /** The server pages by 20 and stops at the tenth page. */
 const MAX_PAGE = 10;
@@ -61,11 +62,11 @@ const KIND_LABEL: Record<DecisionSearchHit['trovata'], string> = {
 
 /** What a list says of its court (core #898): the Cassazione's public archive, or the Corte costituzionale's open data. */
 const COURTS = {
-  cassazione: { authority: 'Cass.', source: 'Archivio della Cassazione', where: 'nell’archivio pubblico della Cassazione', none: 'Nessuna decisione negli ultimi cinque anni dell’archivio pubblico della Cassazione.', down: 'L’archivio della Cassazione non risponde in questo momento.' },
-  corte_costituzionale: { authority: 'Corte cost.', source: 'Dati aperti della Corte costituzionale', where: 'tra le decisioni della Corte costituzionale', none: 'Nessuna decisione della Corte costituzionale con queste parole.', down: 'I dati della Corte costituzionale non rispondono in questo momento.' },
-  giustizia_amministrativa: { authority: 'G.A.', source: 'giustizia-amministrativa.it', where: 'sul portale della giustizia amministrativa', none: 'Nessun provvedimento della giustizia amministrativa con queste parole.', down: 'Il portale della giustizia amministrativa non risponde in questo momento.' },
+  cassazione: { authority: 'Cass.', source: 'Archivio della Cassazione', where: 'nell’archivio pubblico della Cassazione', none: 'Nessuna decisione negli ultimi cinque anni dell’archivio pubblico della Cassazione.' },
+  corte_costituzionale: { authority: 'Corte cost.', source: 'Dati aperti della Corte costituzionale', where: 'tra le decisioni della Corte costituzionale', none: 'Nessuna decisione della Corte costituzionale con queste parole.' },
+  giustizia_amministrativa: { authority: 'G.A.', source: 'giustizia-amministrativa.it', where: 'sul portale della giustizia amministrativa', none: 'Nessun provvedimento della giustizia amministrativa con queste parole.' },
   // core #910, #937: HUDOC's own search, in English, French and the Italian translations; the original judgment is shown
-  corte_edu: { authority: 'Corte EDU', source: 'HUDOC', where: 'tra le sentenze della Corte EDU', none: 'Nessuna sentenza della Corte EDU con queste parole. HUDOC cerca in inglese, in francese e nelle traduzioni italiane, che non coprono tutte le sentenze: prova anche le parole in inglese o in francese.', down: 'HUDOC, l’archivio della Corte EDU, non risponde in questo momento.' },
+  corte_edu: { authority: 'Corte EDU', source: 'HUDOC', where: 'tra le sentenze della Corte EDU', none: 'Nessuna sentenza della Corte EDU con queste parole. HUDOC cerca in inglese, in francese e nelle traduzioni italiane, che non coprono tutte le sentenze: prova anche le parole in inglese o in francese.' },
 } as const;
 /** A row of the administrative courts names its own court (core #899): the list holds all three. */
 const ADMIN_AUTHORITY: Record<string, string> = { consiglio_di_stato: 'Cons. Stato', cgars: 'C.G.A.R.S.', tar: 'TAR' };
@@ -86,7 +87,7 @@ const problemMessage = (problem: Problem, court: Court = 'cassazione'): string =
       if (problem.fonte === 'quota') return 'Hai fatto troppe ricerche in poco tempo: riprova tra qualche minuto.';
       // the Corte costituzionale's index is built at its first search (core #898)
       if ((problem as { in_preparazione?: boolean }).in_preparazione) return 'L’indice della Corte costituzionale è in preparazione: riprova tra un minuto.';
-      return COURTS[court].down;
+      return sourceDownMessage(court, problem.riprova_alle);
   }
 };
 
@@ -418,11 +419,10 @@ export function DecisionResultList({ query, besideId, backEntry, yearRange, year
         <div role="alert" className="text-sm text-slate-700 dark:text-slate-200">
           <p>{problemMessage(problem, court)}</p>
           {problem.esito !== 'non_supportata' && problem.esito !== 'richiesta_non_valida' && (
-            <div className="mt-2">
-              <Button variant="secondary" size="sm" icon={<RotateCw size={16} />} className={TOUCH_TARGET_RESPONSIVE} onClick={() => load(last ? last.pagina + 1 : 1)}>
-                Riprova
-              </Button>
-            </div>
+            <SourceFailureActions
+              fonte={problem.esito === 'fonte_non_raggiungibile' && problem.fonte !== 'quota' ? court : undefined}
+              onRetry={() => load(last ? last.pagina + 1 : 1)}
+            />
           )}
         </div>
       )}

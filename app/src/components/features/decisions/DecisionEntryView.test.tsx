@@ -144,7 +144,7 @@ describe('DecisionEntryView', () => {
       .mockResolvedValueOnce(foundOf(CIVILE, '3'));
     const e = openEntry(CIVILE);
     render(entryView(e, CIVILE));
-    expect(await screen.findByText('La fonte non risponde in questo momento.')).toBeInTheDocument();
+    expect(await screen.findByText('L’archivio della Cassazione non risponde in questo momento.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Riprova' }));
     expect(await screen.findByText(/Sentenza n\. 99999\/2024/)).toBeInTheDocument();
     expect(fetchDecision).toHaveBeenCalledTimes(2);
