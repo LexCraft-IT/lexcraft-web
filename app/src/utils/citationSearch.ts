@@ -11,7 +11,7 @@
  * Pure and read-only: nothing here touches the DOM (root rule 23).
  */
 
-import { ARTICLE_SUFFIX_ALTERNATION } from './articleSuffixes';
+import { ARTICLE_NUMBER_SOURCE } from './articleSuffixes';
 import { extractCitations, type CitationMatch } from './citationMatcher';
 import { NUMBERED_ACT_SPELLINGS, toApiArticleNumber } from './citationParser';
 import { expandTwoDigitYear } from './dateUtils';
@@ -112,7 +112,7 @@ const DECISION_DATE =
   `(?:${DECISION_DAY}[°º]?\\s+(?:gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)\\s+` +
   `|${DECISION_DAY}\\s*[./-]\\s*(?:0?[1-9]|1[0-2])\\s*[./-]\\s*)`;
 const ARTICLE_WORD = "(?<![\\p{L}\\p{N}])art(?:t|icol[oi])?\\.?";
-const ARTICLE_ITEM = `\\d+(?:\\s*-?\\s*(?:${ARTICLE_SUFFIX_ALTERNATION})\\b)?`;
+const ARTICLE_ITEM = ARTICLE_NUMBER_SOURCE;
 const ARTICLE_LIST = `${ARTICLE_ITEM}(?:\\s*(?:,|\\be\\b)\\s*${ARTICLE_ITEM})*`;
 /** Spaces and at most one comma, in one way only (no backtracking over a long run of spaces). */
 const SEP = '\\s*(?:,\\s*)?';
