@@ -470,7 +470,7 @@ export function SearchPanel() {
 
       // If any NDJSON lines were malformed, let the user know something was
       // dropped instead of silently showing a partial result (M-2).
-      if (parseFailures > 0) {
+      if (parseFailures > 0 && refused.length === 0) {
         setProblem({ params, problem: {
           kind: 'source_down',
           title: 'Risultato incompleto',
@@ -479,7 +479,7 @@ export function SearchPanel() {
         } });
       }
 
-      if (filteredOutRef.current > 0 && acceptedRef.current === 0) {
+      if (filteredOutRef.current > 0 && acceptedRef.current === 0 && refused.length === 0) {
         const dropped = filteredOutRef.current;
         setProblem({ problem: {
           kind: 'not_found',
