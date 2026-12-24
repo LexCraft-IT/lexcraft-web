@@ -122,7 +122,7 @@ const ORDINAL_COMMA = `${ORDINAL}(?:\\s*(?:,|\\be\\b)\\s*${ORDINAL})*\\s+comma(?
 /** «commi 2 e 3», «commi 2-4», «commi 1, 2 e 4»: a list of commi, which «comma» and «co.» do not take. */
 const COMMI_LIST = `${ARTICLE_ITEM}(?:\\s*(?:[-\u2013,]|\\be\\b)\\s*${ARTICLE_ITEM})*`;
 /** What names the comma of an article: «comma 2», «co. 2», «commi 2 e 3», «primo comma». */
-const COMMA_REF = `(?:(?:comma|co\\.)\\s*${ARTICLE_ITEM}|commi\\s*${COMMI_LIST}|${ORDINAL_COMMA})`;
+const COMMA_REF = `(?:(?:comma|co\\.)\\s*${ARTICLE_ITEM}(?:\\s*-\\s*${ARTICLE_ITEM})?|commi\\s*${COMMI_LIST}|${ORDINAL_COMMA})`;
 /** «e ss.», «e seguenti», «ss.»: the articles that follow the one named, which is not an article of its own. */
 const AND_FOLLOWING = '(?:e\\s+)?(?:ss(?:\\.|(?!\\p{L}))|seguenti(?!\\p{L}))';
 const LETTER_REF = '(?:lett\\.?|lettera)\\s*\\p{L}\\)?';
