@@ -33,10 +33,10 @@ const EMPTY_PAGES = 4;
  * never in an address: the words may name a client. LexCraft's server alone is asked (in the app, the one on this
  * computer), never a public source.
  */
-export async function searchOwnNotes({ words = '', limit, cursor }: { words?: string; limit?: number; cursor?: string }): Promise<OwnNotesPage> {
+export async function searchOwnNotes({ words = '', limit, cursor, signal }: { words?: string; limit?: number; cursor?: string; signal?: AbortSignal }): Promise<OwnNotesPage> {
   let next = cursor ?? null;
   for (let asked = 0; ; asked += 1) {
-    const { data } = await apiClient.post<OwnNotesPage>('/annotations/search', { words, ...(limit ? { limit } : {}), ...(next ? { cursor: next } : {}) });
+    const { data } = await apiClient.post<OwnNotesPage>('/annotations/search', { words, ...(limit ? { limit } : {}), ...(next ? { cursor: next } : {}) }, { signal });
     if (data.items.length > 0 || !data.next || asked === EMPTY_PAGES) return data;
     next = data.next;
   }

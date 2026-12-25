@@ -40,8 +40,8 @@ describe('⌘K — «Le tue note» (G-877)', () => {
     mount();
     type('nesso'); type('nesso di causalità');
     expect(await screen.findByText('art. 2043 c.c.')).toBeInTheDocument();
-    expect(searchOwnNotes).toHaveBeenCalledExactlyOnceWith({ words: 'nesso di causalità', limit: 3 });
-    expect(screen.getByText('le vedi solo tu')).toBeInTheDocument();
+    expect(searchOwnNotes).toHaveBeenCalledExactlyOnceWith({ words: 'nesso di causalità', limit: 3, signal: expect.any(AbortSignal) });
+    expect(screen.getByText('sono solo tue')).toBeInTheDocument();
     const rows = screen.getAllByRole('option').map((o) => o.textContent ?? '');
     expect(rows[0]).toContain('«nesso di causalità»');
     expect(rows.findIndex((r) => r.includes('art. 2043'))).toBeGreaterThan(0);
@@ -130,7 +130,7 @@ describe('⌘K — «Le tue note» (G-877)', () => {
     type('nesso di causalità');
     await waitFor(() => expect(searchOwnNotes).toHaveBeenCalled());
     await act(async () => {});
-    expect(screen.queryByText('le vedi solo tu')).toBeNull();
+    expect(screen.queryByText('sono solo tue')).toBeNull();
     searchOwnNotes.mockRejectedValue({ status: 503 });
     type('Rossi e il danno');
     expect(await screen.findByText(/Le tue note non si leggono in questo momento/)).toBeInTheDocument();

@@ -28,8 +28,10 @@ export function OwnNotesList({ words, onShowAll }: { words: string; onShowAll: (
 
   useEffect(() => {
     let live = true;
+    // The words change: the server stops looking for the old ones.
+    const left = new AbortController();
     const timer = setTimeout(() => {
-      searchOwnNotes({ words: asked }).then(
+      searchOwnNotes({ words: asked, signal: left.signal }).then(
         ({ items, next }) => { if (live) setReading({ words: asked, items, next, failed: false }); },
         (error: unknown) => {
           if (!live) return;
@@ -40,6 +42,7 @@ export function OwnNotesList({ words, onShowAll }: { words: string; onShowAll: (
     }, asked ? WORDS_DELAY_MS : 0);
     return () => {
       live = false;
+      left.abort();
       clearTimeout(timer);
     };
   }, [asked, attempt]);

@@ -53,7 +53,8 @@ describe('the Cronologia\'s «Note» (G-877)', () => {
     await screen.findByText('art. 2043 c.c.');
     type('Ros'); type('Rossi');
     await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
-    expect(post.mock.calls[1]).toEqual(['/annotations/search', { words: 'Rossi' }]);
+    expect(post.mock.calls[1]).toEqual(['/annotations/search', { words: 'Rossi' }, { signal: expect.any(AbortSignal) }]);
+    expect(post.mock.calls[0][2].signal.aborted).toBe(true);
     expect(screen.getByTestId('where')).toHaveTextContent(/^\/history\?mostra=note$/);
   });
 

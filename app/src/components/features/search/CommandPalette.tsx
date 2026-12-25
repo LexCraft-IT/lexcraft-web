@@ -1409,7 +1409,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
   // stand first in the list for a moment.
   const noteRows = ownNotes && ownNotes.answer !== 'error' ? ownNotes.answer : [];
   const notesGroup = !resolvingRemotely && ownNotes && (ownNotes.answer === 'error' || noteRows.length > 0) ? (
-    <Command.Group className={cn('shrink-0', GROUP_WITH_HEADING)} heading={<span className="flex items-baseline justify-between gap-3">Le tue note<span className="text-xs font-normal normal-case tracking-normal">le vedi solo tu</span></span>}>
+    <Command.Group className={cn('shrink-0', GROUP_WITH_HEADING)} heading={<span className="flex items-baseline justify-between gap-3">Le tue note<span className="text-xs font-normal normal-case tracking-normal">sono solo tue</span></span>}>
       {ownNotes.answer === 'error' ? (
         <p className={QUIET_LINE} onKeyDown={keepKeys}>
           {NOTES_UNREADABLE} <Button type="button" variant="link" onClick={ownNotes.retry}>Riprova</Button>

@@ -26,8 +26,10 @@ export function useOwnNotesFor(typed: string | null): OwnNotesFor | null {
   useEffect(() => {
     if (!words || !isAuthenticated()) return undefined;
     let live = true;
+    // The words change: the server stops looking for the old ones.
+    const left = new AbortController();
     const timer = setTimeout(() => {
-      searchOwnNotes({ words, limit: ROWS }).then(
+      searchOwnNotes({ words, limit: ROWS, signal: left.signal }).then(
         ({ items }) => { if (live) setFound({ words, answer: items }); },
         (error: unknown) => {
           if (!live) return;
@@ -38,6 +40,7 @@ export function useOwnNotesFor(typed: string | null): OwnNotesFor | null {
     }, OWN_NOTES_DELAY_MS);
     return () => {
       live = false;
+      left.abort();
       clearTimeout(timer);
     };
   }, [words, attempt]);
