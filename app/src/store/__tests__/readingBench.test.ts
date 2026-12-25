@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { appStore } from '../useAppStore';
-import { BENCH_LIFETIME_MS, keepBench, takeBench } from '../readingBench';
+import { keepBench, takeBench } from '../readingBench';
 import { claimBrowserFor, forgetUserData, OWNER_KEY } from '../../services/sessionEnd';
 import '../../services/userDataReset';
 import { L24, article } from '../../utils/__fixtures__/savedWorkspaces';
@@ -17,12 +17,12 @@ const articles = () => s().practices.flatMap((p) => p.acts.flatMap((a) => a.arti
 
 beforeEach(() => {
   sessionStorage.removeItem(KEY);
-  localStorage.setItem(OWNER_KEY, 'user-1');
+  claimBrowserFor('user-1', { signIn: false });
   appStore.setState({ practices: [], activePracticeId: null, practiceRows: {}, pendingReveal: null, corpusPracticesPending: false });
 });
 afterEach(() => {
   sessionStorage.removeItem(KEY);
-  localStorage.removeItem(OWNER_KEY);
+  forgetUserData();
   vi.restoreAllMocks();
 });
 
@@ -35,6 +35,8 @@ describe('the readings open in the Ricerca', () => {
     expect(s().activePracticeId).toBe(active);
     expect(s().corpusPracticesPending).toBe(false);
     expect(sessionStorage.getItem(KEY)).toBeNull(); // read once
+    // References only: the text is read again, never shown as it was.
+    expect(s().practices[0].acts[0].articles.every((a) => a.article_text === undefined && !a.validity)).toBe(true);
   });
 
   it('leave nothing when all was closed, at a sign-out, or with nobody signed in', async () => {
@@ -47,15 +49,12 @@ describe('the readings open in the Ricerca', () => {
     expect(sessionStorage.getItem(KEY)).toBeNull();
   });
 
-  it('are never another person\'s, nor of another day', () => {
+  it('never pass to the person another tab has signed in meanwhile', () => {
     s().addArticlesToPractice(null, L24, [article(L24, '5')]);
-    keepBench(s().practices, null);
+    // The other tab's `claimBrowserFor`: this page is still the first person's, the browser is not.
     localStorage.setItem(OWNER_KEY, 'user-2');
-    expect(takeBench()).toBeNull();
-    localStorage.setItem(OWNER_KEY, 'user-1');
-    keepBench(s().practices, null);
-    const now = Date.now();
-    vi.spyOn(Date, 'now').mockReturnValue(now + BENCH_LIFETIME_MS + 1);
+    window.dispatchEvent(new Event('pagehide'));
+    expect(sessionStorage.getItem(KEY)).toBeNull();
     expect(takeBench()).toBeNull();
   });
 

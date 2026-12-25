@@ -48,7 +48,7 @@ export const BROWSER_STORAGE: readonly StorageEntry[] = [
   // user
   { area: 'local', key: 'visualex-storage.v0-backup', kind: 'only-copy', what: 'the copy of the old saved tabs, before the practices' },
   { area: 'local', key: 'merlt-qa-thread-v1', kind: 'only-copy', what: 'the assistant thread with its full answers (the server keeps a history, not this thread)' },
-  { area: 'session', key: 'lexcraft.ricerca.aperta', kind: 'user', what: 'the readings open in the Ricerca, with their texts, written as the page goes so that a reload brings them back; read once, for the same person, within twelve hours (store/readingBench.ts)' },
+  { area: 'session', key: 'lexcraft.ricerca.aperta', kind: 'user', what: 'which articles and decisions are open in the Ricerca, never their texts, written as the page goes so that a reload brings them back; read once, for the same person (store/readingBench.ts)' },
   { area: 'session', key: 'merlt-graph-breadcrumb', kind: 'user', what: 'the last norms opened in the graph' },
   { area: 'local', key: 'visualex.studia.visto', kind: 'user', what: 'Gymnasium: the points and level last seen' },
   { area: 'local', key: 'visualex.studia.festeggiato', kind: 'user', what: 'Gymnasium: the day the goal was last celebrated' },
@@ -128,6 +128,14 @@ interface Parked {
   keys?: Record<string, string>;
   /** When it was last parked (ms). Parked work of before the date is stamped when first seen. */
   at?: number;
+}
+
+/** The person this page was opened by or signed in as. Another tab may mark the browser for someone else meanwhile. */
+let pagePerson: string | null = null;
+
+/** The person this page belongs to, while the browser is still marked as theirs; else null. */
+export function pageOwner(): string | null {
+  return pagePerson !== null && pagePerson === browserOwner() ? pagePerson : null;
 }
 
 /** The person this browser is marked as, or null. */
@@ -308,6 +316,7 @@ export function forgetUserData({ handover = false }: { handover?: boolean } = {}
       console.error('[session] the work could not be set aside even with room made: removed, never handed to another account');
     }
   }
+  pagePerson = null;
   for (const cleanup of [...cleanups]) {
     try {
       cleanup();
@@ -342,6 +351,7 @@ export function claimBrowserFor(userId: string, { signIn }: { signIn: boolean })
   if (owner !== null && owner !== userId) forgetUserData({ handover: true });
   else if (signIn) removeKinds(['user']);
   try {
+    pagePerson = userId;
     storageOf('local')?.setItem(OWNER_KEY, userId);
   } catch {
     // storage refused: the next sign-in clears, as with no mark

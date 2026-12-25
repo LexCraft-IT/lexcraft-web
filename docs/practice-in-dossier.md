@@ -8,7 +8,8 @@ Ricerca is one reading bench of the session: no bar of practices, no «Salva
 come dossier», «Nuova pratica», «Sposta in un'altra pratica», list of practices on the phone, «Apri tutto in Ricerca» or
 «Apri anche in Ricerca»; its table is closed with «Chiudi il tavolo» and added to a pratica with «Aggiungi a una pratica…».
 A reload is the same session: what is open is written to this tab's `sessionStorage` as the page goes and taken back once, by
-the same person, within twelve hours (`store/readingBench.ts`, 25 Dec 2026); closing the tab or signing out ends it.
+the same person (`store/readingBench.ts`, 25 Dec 2026): references only, each text read again when it is on screen
+(`useRowText`); closing the tab or signing out ends it.
 `partialize` saves no practice, except the Corpus practices a browser kept from before, while they wait for the riquadro
 (`corpusPracticesPending`, set by the load that finds them; parked at a sign-out as before). `CorpusPracticesDialog`
 (mounted by `Layout`, once `dossiersLoaded` says the dossiers were read) drops the empty ones and those holding exactly a

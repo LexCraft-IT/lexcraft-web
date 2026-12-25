@@ -1399,7 +1399,8 @@ const appStore = createStore<AppState>()(
                     const { norma_data: _asked, brocardi_info: _info, brocardi_error: _error, ...text } =
                         loaded as ArticleData & { brocardi_info?: unknown; brocardi_error?: unknown };
                     void _asked; void _info; void _error;
-                    act.articles[at] = { ...text, norma_data: act.articles[at].norma_data };
+                    const { norma_data, versionInfo } = act.articles[at];
+                    act.articles[at] = { ...(versionInfo ? { versionInfo } : {}), ...text, norma_data };
                     // An act a dossier gave no URN takes the one its text came with, as a search's act does (LC54).
                     if (!act.norma.urn && loaded.norma_data?.url) act.norma.urn = loaded.norma_data.url;
                 });
