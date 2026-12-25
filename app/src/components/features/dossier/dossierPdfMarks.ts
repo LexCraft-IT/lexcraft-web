@@ -18,8 +18,8 @@ interface Wanted {
 }
 
 /**
- * The reader's highlights and notes for the PDF, by item id: the articles' when `articles` is set
- * (only «solo le parti» prints them), and those of the chosen decisions. Read from the server with the
+ * The reader's highlights and notes for the PDF, by item id: the articles' when `articles` is set,
+ * and those of the chosen decisions. Read from the server with the
  * store's own wire prefix and mappers, then filtered as the readers filter them: the article's
  * `buildItemKey` and `uniqueArticleIdFromNorma`, the decision's `decisionKey` with no article.
  *
