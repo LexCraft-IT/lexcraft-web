@@ -39,7 +39,7 @@ on the core's stack (root `CLAUDE.md`), at 390 px and in the dark theme too. Man
 | adding to a dossier, import, rows, versions, `features/dossier/` | `dossier-page.md` |
 | the Community, moderation, Forum profile, publishing from the app | `forum.md` (consent before a write, and before opening «Discuti») |
 | published dossiers, suggestions | `forum-dossiers.md` (attribution, server-checked payloads) |
-| the search field, ⌘K | `search.md` |
+| the search field, ⌘K, one's own notes searched (`features/ownNotes/`) | `search.md` |
 | page widths, `PageFrame`, top bar, full screen | `frame.md` |
 | sections, sidebar, user menu, phone's bar | `sections-and-sidebar.md` |
 | «Documenti», «Analizza documento», the DOCX reader and writer | `documents.md` (what may leave the browser) |

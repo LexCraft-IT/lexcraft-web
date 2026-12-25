@@ -13,6 +13,7 @@ import { clearEuCaseLawCache } from '../utils/euCaseLawCache';
 import { clearCorteCostMassimeCache } from '../utils/corteCostMassimeCache';
 import { clearArticleCardsCache } from '../utils/articleCardsCache';
 import { clearRassegneCache } from '../components/features/rassegne/useRassegne';
+import { forgetAskedNote } from '../utils/askedNote';
 import { clearConsentRead } from '../features/merlt/consent/consentRead';
 import { forgetSeenProgress } from '../components/features/studia/progress/seenProgress';
 import { forgetModuleSessions } from '../components/features/studia/corsi/moduleSteps';
@@ -30,6 +31,7 @@ export function resetUserState(): void {
   clearRassegneCache();
   clearArticleCardsCache();
   clearConsentRead();
+  forgetAskedNote();
   forgetSeenProgress();
   forgetModuleSessions();
   resetAssistantProposals();

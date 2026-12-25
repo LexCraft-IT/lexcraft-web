@@ -103,6 +103,25 @@ the request, and the sidebar's «Ricerca», which navigates first, asks it to wa
 the empty page's button and examples and the empty practice use `focusSearchFieldOrPalette`, which opens the
 palette with the same words when no field is on screen (the full screen).
 
+## The reader's own notes in ⌘K
+
+  **«Le tue note»** (G-877): under what the box reads, at most three of the reader's own notes and highlights that hold
+the words typed (`features/ownNotes/`: `useOwnNotesFor`, 300 ms after the last key, from three letters), then «Tutte le
+tue note ed evidenziazioni», which opens the Cronologia on them; with the box empty the same row stands under «Le norme
+e le sentenze che hai aperto». The words go to LexCraft's server alone, in a POST's body (`services/ownNotesService.ts`):
+never to a public source, an address or the console. Enter does what it did without them: a note is chosen by the arrows
+or the pointer, never by itself (`NOTE_ROW` in `CommandPalette`), and the group waits while the server names the act. No
+note, no group; a reading that fails says «Le tue note non si leggono in questo momento.» with «Riprova». A row is what
+it is, what it is on, its words with those found marked, the passage, the day (`OwnNoteEntry`). What it is on is read
+back from the stored key (`utils/ownNoteTarget.ts`), and only when the key read back is written again the same: a key
+that names no act the app knows is shown and does not open.
+
+  **Back to the passage**: `useOpenOwnNote` opens the article (its search) or the decision and leaves the note in
+`utils/askedNote.ts` (memory only, a minute at most); the reader that holds it takes it once (`hooks/useAskedNote.ts`)
+and brings its passage into view as «Vai al passo» does, the hidden highlights shown and the folded update notes opened.
+A note on no passage opens «Le tue note»; one whose words are no longer in the text says «Il passo non è più nel testo:
+ecco la tua nota» and opens it, a highlight says the words it was on.
+
 ## The palette is global
 
   **The palette is global**: `GlobalSearch` (the palette) is mounted by

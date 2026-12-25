@@ -2,6 +2,8 @@ import { useNavigate } from 'react-router-dom';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../../store/useAppStore';
 import { useSearchActions } from '../../../hooks/useSearchActions';
+import { ALL_NOTES_PATH } from '../ownNotes/ownNoteWords';
+import { useOpenOwnNote } from '../ownNotes/useOpenOwnNote';
 import { CommandPalette } from './CommandPalette';
 
 /**
@@ -17,6 +19,7 @@ export function GlobalSearch() {
   })));
   const actions = useSearchActions();
   const navigate = useNavigate();
+  const openOwnNote = useOpenOwnNote();
 
   return (
       <CommandPalette
@@ -27,6 +30,8 @@ export function GlobalSearch() {
         onShowSearch={actions.goToSearch}
         onOpenRassegne={(passo) => navigate('/rassegne', passo ? { state: { passo } } : undefined)}
         onOpenHistory={() => navigate('/history')}
+        onOpenNote={openOwnNote}
+        onOpenNotes={() => navigate(ALL_NOTES_PATH)}
         onOpenMeasure={(path) => navigate(path)}
       />
   );

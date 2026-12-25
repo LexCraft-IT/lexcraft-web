@@ -39,6 +39,10 @@ of an anchored part that is no control drops it to the body, and `focusLanding` 
   on a phone; the saved norms that changed come under the title, then the card. On `/dossier` the `h1` is the visible
   title of the list, of the open dossier and of «Cestino», and what sits under it is `h2` (a dossier's card; an open
   dossier's notes, acts, «Giurisprudenza» and «Rimossi di recente»).
+- `features/ownNotes/` — the Cronologia's fourth filter, «Note» (`?mostra=note`, never the words): `OwnNotesList`, every
+  note and highlight of the reader's newest first, or those that hold the words in the page's field, a page at a time;
+  shared with ⌘K (`search.md`, «The reader's own notes in ⌘K»). Its three empty states are three sentences: none
+  written, none with these words («Mostra tutte»), not readable now («Riprova»).
 - `features/documents/` — `DocumentReviewPage.tsx` (the page), `DropZone.tsx` (the box), `DocumentRow.tsx`
   (the document's row), `documentJob.ts`, `DocumentText.tsx`, `CitationList.tsx`,
   `citationGroups.ts`, `documentFile.ts`, `docx/` (the DOCX reader: `zipPackage.ts`, `xmlTokens.ts`,

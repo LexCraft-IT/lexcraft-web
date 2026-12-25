@@ -5,8 +5,13 @@ import { createPortal } from 'react-dom';
 import { PaletteEntry } from './PaletteEntry';
 import { ENTRY_ROW, articleEntryParts } from './paletteEntryParts';
 import { useArticlePeek } from './useArticlePeek';
+import { OwnNoteEntry } from '../ownNotes/OwnNoteEntry';
+import { ALL_NOTES, NOTES_UNREADABLE } from '../ownNotes/ownNoteWords';
+import { useOwnNotesFor } from '../ownNotes/useOwnNotesFor';
+import type { OwnNote } from '../../../services/ownNotesService';
+import { readOwnNoteTarget } from '../../../utils/ownNoteTarget';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { BookOpen, ChevronDown, Clock, ChevronRight, FileText, Gavel, Landmark, Library, List, Search, Settings2, SlidersHorizontal, Tag, X, Zap } from 'lucide-react';
+import { BookOpen, ChevronDown, Clock, ChevronRight, FileText, Gavel, Landmark, Library, List, Search, Settings2, SlidersHorizontal, StickyNote, Tag, X, Zap } from 'lucide-react';
 import type { SearchParams, CustomAlias, SearchFilters } from '../../../types';
 import { cn } from '../../../lib/utils';
 import { SEARCH_BLUR, SEARCH_CLOSE, SEARCH_CLOSE_STILL, SEARCH_OPEN, SEARCH_OPEN_STILL, dur, ease } from '../../../lib/motion';
@@ -57,6 +62,10 @@ interface CommandPaletteProps {
   onOpenRassegne?: (passo?: string) => void;
   /** Open the page «Cronologia» (L-87). */
   onOpenHistory?: () => void;
+  /** Open one of the reader's own notes where it is (G-877); absent, ⌘K does not look in them. */
+  onOpenNote?: (note: OwnNote) => void;
+  /** Open the Cronologia on all of them. */
+  onOpenNotes?: () => void;
   /** Open a measure of an authority at its page (`/provvedimenti/…`): the Garante privacy's and CONSOB's. */
   onOpenMeasure?: (path: string) => void;
 }
@@ -136,6 +145,9 @@ function RowHighlight({ value }: { value: string }) {
 type PaletteKind = 'auto' | 'norma' | 'sentenza' | 'tema';
 const KIND_LABELS: ReadonlyArray<readonly [Exclude<PaletteKind, 'auto'>, string]> = [['norma', 'Norma'], ['sentenza', 'Sentenza'], ['tema', 'Tema']];
 const NO_PALETTE_CHOICES: never[] = [];
+/** How the rows of the reader's own notes begin (their cmdk value). */
+const NOTE_ROW = 'nota mia ';
+const NO_ROW = ['nessuna riga', 'nessuna riga scelta'];
 /** «Sentenza» pressed: the courts in place of the acts, each writing its head in the field (G-734, G-735). */
 const PALETTE_COURTS: ReadonlyArray<{ heading: string; courts: ReadonlyArray<readonly [string, string]> }> = [
   { heading: 'Corti supreme', courts: [['Cassazione civile', 'Cass. civ. '], ['Cassazione penale', 'Cass. pen. '], ['Corte costituzionale', 'Corte cost. ']] },
@@ -160,7 +172,7 @@ function ChosenEntry({ value, children }: { value: string; children: (chosen: bo
 /** An act of the Union: its case law is on the article's page, not in the Cassazione's search by norm. */
 const EU_ACT = /\b(ue|cee|ce|euratom)\b|trattato|carta dei diritti/i;
 
-function PaletteRow({ ref, value, onSelect, className, cascade, label, children }: {
+function PaletteRow({ ref, value, onSelect, onPointerMove, className, cascade, label, children }: {
   ref?: Ref<HTMLDivElement>;
   /** The row's name for a screen reader, where its cells would read run together («Norma art. 2043 c.c. …»). */
   label?: string;
@@ -168,6 +180,7 @@ function PaletteRow({ ref, value, onSelect, className, cascade, label, children 
   cascade?: number;
   value: string;
   onSelect: () => void;
+  onPointerMove?: () => void;
   className?: string;
   children: ReactNode;
 }) {
@@ -176,6 +189,7 @@ function PaletteRow({ ref, value, onSelect, className, cascade, label, children 
       ref={ref}
       value={value}
       onSelect={onSelect}
+      onPointerMoveCapture={onPointerMove}
       aria-label={label}
       className={cn(ROW, className)}
       data-cascade={cascade === undefined ? undefined : ''}
@@ -229,7 +243,7 @@ const COURT_ONLY_HINT = 'Per aprire una sentenza scrivi la corte, il numero e l�
 /** A judgment of the European Court of Human Rights cited by its parties («CEDU Contrada c. Italia»): the core finds it by its application. */
 const EDU_APPLICATION_HINT = 'Corte EDU: indica il numero di ricorso (es. ric. n. 66655/13).';
 
-export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, onShowSearch, onOpenRassegne, onOpenHistory, onOpenMeasure }: CommandPaletteProps) {
+export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, onShowSearch, onOpenRassegne, onOpenHistory, onOpenNote, onOpenNotes, onOpenMeasure }: CommandPaletteProps) {
   const {
     quickNorms, selectQuickNorm, settings,
     customAliases, trackAliasUsage, openDecision, openTopicSearch, takeCommandPaletteQuery, commandPaletteQuery
@@ -286,6 +300,9 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
   const [waitingFor, setWaitingFor] = useState<string | null>(null);
   // The arrows moved the chosen row since the words last changed: Enter is then cmdk's, for the row chosen.
   const [moved, setMoved] = useState(false);
+  // The same, as cmdk chooses a row in the event itself, before the next render.
+  const movedNow = useRef(false);
+  const setMovedTo = (value: boolean) => { movedNow.current = value; setMoved(value); };
   // A choice made in this opening: closed after it, the search page's field is emptied; closed without one (Esc, a
   // click outside, ✕), the words go back to it — one field (R2).
   const [chose, setChose] = useState(false);
@@ -506,6 +523,17 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
     done();
     onOpenHistory?.();
   }, [done, onOpenHistory]);
+
+  // The reader's own notes that hold the words typed (G-877): under what the box reads, never in Enter's way.
+  const ownNotes = useOwnNotesFor(isOpen && onOpenNote && step === 'select_act' ? typedWords : null);
+  const handleOpenNote = (note: OwnNote) => {
+    done();
+    onOpenNote?.(note);
+  };
+  const handleOpenNotes = () => {
+    done();
+    onOpenNotes?.();
+  };
 
   const handleOpenRassegnePage = useCallback(() => {
     done();
@@ -769,6 +797,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
   // Opened, cmdk's choice is the first row. Its rows mounting chose it; drawn ahead (LC133) none mounts, so it is set here.
   useLayoutEffect(() => {
     if (!isOpen) return;
+    movedNow.current = false;
     const first = bandRef.current?.querySelector('[cmdk-item]:not([aria-disabled="true"])')?.getAttribute('data-value');
     if (first) setChosenRow(first);
   }, [isOpen]);
@@ -959,7 +988,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
               onValueChange={(value) => {
                 // A change of the words drops a wait: a new Enter is needed, even back on the same words.
                 setWaitingFor(null);
-                setMoved(false);
+                setMovedTo(false);
                 setInputValue(value);
               }}
               enterKeyHint="search"
@@ -971,7 +1000,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
               onKeyDown={(e) => {
                 // The field's order (R2): a decision, then the server still naming the act (the search runs when it
                 // answers), then a norm — unless the arrows chose another row, which Enter then picks.
-                if (['ArrowDown', 'ArrowUp', 'Home', 'End', 'PageDown', 'PageUp'].includes(e.key)) setMoved(true);
+                if (['ArrowDown', 'ArrowUp', 'Home', 'End', 'PageDown', 'PageUp'].includes(e.key)) setMovedTo(true);
                 // ⌥1, ⌥2, ⌥3: the selector (on a Mac ⌥ changes the key, so the code is read).
                 // Not with Ctrl or ⌘: on Windows AltGr is Ctrl+Alt and types «~», «#», «²».
                 const digit = e.altKey && !e.ctrlKey && !e.metaKey ? ['Digit1', 'Digit2', 'Digit3'].indexOf(e.nativeEvent.code) : -1;
@@ -982,6 +1011,11 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
                 }
                 // An Enter that ends an IME composition chooses the composed word, it searches nothing.
                 if (e.key !== 'Enter' || moved || e.nativeEvent.isComposing) return;
+                // Enter does what it did before the notes were here: a note opens only when it was chosen.
+                if (chosenRow.startsWith(NOTE_ROW)) {
+                  e.preventDefault();
+                  if (!decisionRef && !measureRef && !resolvingRemotely && !parsedCitation && topic) handleSearchTopic();
+                }
                 if (decisionRef) {
                   e.preventDefault();
                   handleOpenDecision();
@@ -1320,6 +1354,12 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
             <Clock size={14} aria-hidden className={ROW_ICON} />
             <span className="min-w-0 flex-1 truncate">Le norme e le sentenze che hai aperto</span>
           </PaletteRow>
+          {onOpenNotes && (
+            <PaletteRow value="tutte le note ed evidenziazioni" onSelect={handleOpenNotes}>
+              <StickyNote size={14} aria-hidden className={ROW_ICON} />
+              <span className="min-w-0 flex-1 truncate">{ALL_NOTES}</span>
+            </PaletteRow>
+          )}
         </Command.Group>
       )}
 
@@ -1362,6 +1402,37 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
       )}
     </div>
   );
+
+  // ── «Le tue note» ───────────────────────────────────────────────────────────────────────────────
+  // Three at most, and only when there are: no empty group. While the server still names the act they wait, or they would
+  // stand first in the list for a moment.
+  const noteRows = ownNotes && ownNotes.answer !== 'error' ? ownNotes.answer : [];
+  const notesGroup = !resolvingRemotely && ownNotes && (ownNotes.answer === 'error' || noteRows.length > 0) ? (
+    <Command.Group className={cn('shrink-0', GROUP_WITH_HEADING)} heading={<span className="flex items-baseline justify-between gap-3">Le tue note<span className="text-xs font-normal normal-case tracking-normal">le vedi solo tu</span></span>}>
+      {ownNotes.answer === 'error' ? (
+        <p className={QUIET_LINE} onKeyDown={keepKeys}>
+          {NOTES_UNREADABLE} <Button type="button" variant="link" onClick={ownNotes.retry}>Riprova</Button>
+        </p>
+      ) : (
+        <>
+          {noteRows.map((note) => {
+            const target = readOwnNoteTarget(note.normaKey);
+            const entry = <OwnNoteEntry note={note} label={target.label} />;
+            return target.kind === 'unknown' ? <div key={note.id} className={cn(ROW, ENTRY_ROW, 'cursor-default')}>{entry}</div> : (
+              <PaletteRow key={note.id} value={`${NOTE_ROW}${note.id}`} onSelect={() => handleOpenNote(note)} onPointerMove={() => setMovedTo(true)} className={ENTRY_ROW}>
+                {entry}
+              </PaletteRow>
+            );
+          })}
+          {onOpenNotes && (
+            <PaletteRow value={`${NOTE_ROW}tutte`} onSelect={handleOpenNotes} onPointerMove={() => setMovedTo(true)}>
+              <span className="underline underline-offset-2">{ALL_NOTES}</span>
+            </PaletteRow>
+          )}
+        </>
+      )}
+    </Command.Group>
+  ) : null;
 
   // ── The body of each step ───────────────────────────────────────────────────────────────────────
   // «A portata di mano» has rows: something saved at rest, or a match while typing.
@@ -1441,10 +1512,21 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
         <>
           {readAsRow}
           <Column desktop={isDesktop} className={isDesktop ? 'flex-1' : undefined}>
+            {notesGroup}
             {atHandHasRows && atHandShown && atHandColumn}
             {actGroups.length > 0 && actColumn}
           </Column>
         </>
+      ) : notesGroup ? (
+        // One column that scrolls, as under a reading: the notes under a topic, the wide list's answer; with no topic
+        // last, after the rows Enter would choose (the order below).
+        <Column desktop={isDesktop} className={isDesktop ? 'flex-1' : undefined}>
+          {topic && notesGroup}
+          {!isDesktop && atHandHasRows && atHandShown && atHandColumn}
+          {!(topic && actGroups.length === 0) && actColumn}
+          {isDesktop && atHandHasRows && atHandShown && atHandColumn}
+          {!topic && notesGroup}
+        </Column>
       ) : (
         <div className={cn(isDesktop ? 'grid min-h-0 flex-1 grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-2' : 'flex flex-col')}>
           {/* The order drawn is the keyboard's. On a computer the acts come first: the row chosen as the menu
@@ -1562,7 +1644,12 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
       label="Menu di ricerca"
       shouldFilter={false}
       value={chosenRow}
-      onValueChange={setChosenRow}
+      onValueChange={(value) => {
+        if (!value.startsWith(NOTE_ROW) || movedNow.current) setChosenRow(value);
+        // A note never becomes the chosen row by itself. cmdk has already marked it: only a value that changes takes the
+        // mark away, so «no row» is written in two ways.
+        else setChosenRow((was) => (was === NO_ROW[0] ? NO_ROW[1] : NO_ROW[0]));
+      }}
       ref={bandRef}
       // On a computer it holds no room in the page: the sheet and its veil hang from here, over what follows.
       className={cn('shrink-0', isDesktop && 'relative z-40')}
