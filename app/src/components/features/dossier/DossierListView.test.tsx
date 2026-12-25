@@ -479,7 +479,7 @@ describe('DossierListView — cards and the empty list (S7c)', () => {
     expect(within(card).getByRole('heading', { level: 2, name: 'Pratica Rossi' })).toHaveClass('font-serif');
     const line = within(card).getByText('1 nota').closest('p')!;
     // Said as it is seen: the spaces round «·» are in the text.
-    expect(line).toHaveTextContent(/^1 fonte · 1 articolo · 1 nota$/);
+    expect(line).toHaveTextContent(/^1 articolo · 1 nota$/);
     expect(within(card).getByText('Creata il 1 agosto 2026')).toBeInTheDocument();
     // LC60: no «Apri in Ricerca» on a card.
     expect(within(card).queryByRole('button', { name: 'Apri Pratica Rossi in Ricerca' })).toBeNull();
@@ -646,7 +646,7 @@ describe('DossierListView — one «Nuova pratica», and the practices by deadli
     // A dossier that is no practice: its row opens it, says what it holds and nothing of a term.
     const other = screen.getByRole('link', { name: /Ricerca sola/ });
     expect(other).toHaveAttribute('href', '/pratiche?dossier=d-sola');
-    expect(other).toHaveTextContent('1 fonte · 1 articolo');
+    expect(other).toHaveTextContent('1 articolo');
     expect(other.querySelector('[data-term]')).toBeNull();
     expect(within(other).queryByText(/^P-\d/)).toBeNull();
     // The page says the list in one sentence.

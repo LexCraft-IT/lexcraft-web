@@ -227,13 +227,15 @@ describe('every kind of item at once', () => {
 
 // What a dossier holds, in one line (S7c): the list's card and the page say it alike.
 describe('countsLine', () => {
-  it('says the acts and their articles always, the notes and the decisions when there are some', () => {
+  it('says each kind when there is some, and the parts add up to «Fonti»', () => {
     const norm = (id: string, article: string) => ({ id, type: 'norma' as const, addedAt: '', data: { tipo_atto: 'legge', numero_atto: '241', data: '1990-08-07', numero_articolo: article } });
     const note = (id: string) => ({ id, type: 'note' as const, addedAt: '', data: 'x' });
     const decision: DossierItem = { id: 's', type: 'sentenza', addedAt: '', data: { corte: 'corte_costituzionale', numero: 1, anno: 2014, etichetta: 'x' } };
-    expect(countsLine([norm('a', '1'), norm('b', '2')])).toBe('1 fonte · 2 articoli');
-    expect(countsParts([norm('a', '1'), note('n'), note('m'), decision])).toEqual(['1 fonte', '1 articolo', '2 note', '1 sentenza']);
-    expect(countsLine([])).toBe('0 fonti · 0 articoli');
+    expect(countsLine([norm('a', '1'), norm('b', '2')])).toBe('2 articoli');
+    expect(countsParts([norm('a', '1'), note('n'), note('m'), decision])).toEqual(['1 articolo', '2 note', '1 sentenza']);
+    const mixed = [norm('a', '1'), note('n'), note('m'), decision];
+    expect(countsParts(mixed).reduce((n, part) => n + parseInt(part, 10), 0)).toBe(mixed.length);
+    expect(countsLine([])).toBe('0 fonti');
     // decisions or measures alone: no «0 fonti · 0 articoli» before them
     expect(countsParts([decision])).toEqual(['1 sentenza']);
   });
