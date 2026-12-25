@@ -12,5 +12,6 @@ describe('pdfTextWidth', () => {
     expect(pdfTextWidth('à', 'helvetica', 1000)).toBe(pdfTextWidth('a', 'helvetica', 1000));
     expect(pdfTextWidth('«§°»', 'helvetica', 1000)).toBe(556 + 556 + 400 + 556);
     expect(pdfTextWidth('α', 'times', 1000)).toBe(500);
+    for (const font of ['helvetica', 'times'] as const) expect(pdfTextWidth('\u00a0', font, 1000)).toBe(pdfTextWidth(' ', font, 1000));
   });
 });
