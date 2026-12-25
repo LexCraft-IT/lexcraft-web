@@ -491,6 +491,7 @@ const ARCHIVE_PLURAL: Record<DecisionArchive, string> = { civile: 'civili', pena
  * A notice in the view's words. `citata`, sent only for a short plain form, is quoted as
  * written, and the view renders the string as text, never HTML. `attrs` says why a text is
  * missing (`testo_assente`), and only when the source said so; without it no reason is given.
+ * It also says why a text is not whole (`testo_incompleto`).
  * A kind of notice this view does not know gets a plain sentence, never nothing.
  */
 export function describeNotice(notice: DecisionNotice, attrs: DecisionAttributes = {}): string {
@@ -521,6 +522,10 @@ export function describeNotice(notice: DecisionNotice, attrs: DecisionAttributes
       }
     case 'testo_da_archivio':
       return "Testo dell'archivio della Cassazione, provvisorio: potrebbe essere incompleto, e le note potrebbero non ritrovarsi nel testo completo.";
+    case 'testo_incompleto':
+      return attrs.testo_incompleto === 'pagina_scansionata'
+        ? "Testo incompleto: nel PDF della Corte una pagina è un'immagine e qui il suo testo manca. Leggila nel PDF originale."
+        : 'Il testo sembra incompleto: nel PDF pubblicato dalla Corte non si trova il dispositivo.';
     case 'causa_riunita':
       return `La causa citata è stata riunita ad altre: la sentenza è registrata sotto la causa n. ${notice.numero}/${notice.anno}.`;
     case 'sede_dedotta':
