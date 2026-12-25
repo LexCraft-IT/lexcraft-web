@@ -50,6 +50,7 @@ import {
     buildWireNormaKeyPrefix,
     highlightApiToStore,
     highlightStoreToCreate,
+    parseWireNormaKey,
 } from '../utils/storeApiMappers';
 import { serverFieldsFromApi, dossierFromApi, dossierItemFromApi, itemContentFor, serverItemFor } from '../components/features/dossier/dossierUtils';
 import { shiftAiReviewCount } from '../utils/aiReview';
@@ -689,6 +690,9 @@ interface AppState {
     removeAnnotation: (id: string) => void;
     updateAnnotation: (id: string, newText: string) => void;
     loadAnnotationsForArticle: (normaKey: string, articleId: string) => Promise<void>;
+    /** A note or a highlight found by the search in one's own (G-877), added when its article was read before it was
+     *  written (on another device): only what is missing, so nothing written here and not saved yet is touched. */
+    bringOwnNote: (kind: 'note' | 'highlight', wireKey: string, id: string) => Promise<void>;
 
     addHighlight: (normaKey: string, articleId: string, text: string, range: string, color: Highlight['color'], startOffset?: number) => void;
     removeHighlight: (id: string) => void;
@@ -2662,6 +2666,28 @@ const appStore = createStore<AppState>()(
                     if ((err as { status?: number } | undefined)?.status !== 429) {
                         get().pushSyncError('Impossibile caricare le note dal server.');
                     }
+                }
+            },
+
+            bringOwnNote: async (kind, wireKey, id) => {
+                const { normaKey, articleId } = parseWireNormaKey(wireKey);
+                const cacheKey = `${normaKey}::${articleRootOf(articleId)}`;
+                const state = get();
+                const held = kind === 'note' ? state.annotations : state.highlights;
+                const loaded = kind === 'note' ? state.loadedAnnotationKeys : state.loadedHighlightKeys;
+                // Not read yet: the reader that opens reads them all.
+                if (!loaded[cacheKey] || held.some((one) => one.id === id)) return;
+                try {
+                    if (kind === 'note') {
+                        const row = (await annotationService.getByNormaKey(wireKey)).find((one) => one.id === id);
+                        if (row) set((s) => { if (!s.annotations.some((a) => a.id === id)) s.annotations.push(annotationApiToStore(row)); });
+                    } else {
+                        const row = (await highlightService.getByNormaKey(wireKey)).find((one) => one.id === id);
+                        if (row) set((s) => { if (!s.highlights.some((h) => h.id === id)) s.highlights.push(highlightApiToStore(row)); });
+                    }
+                } catch (err) {
+                    console.error('Failed to read the note asked:', (err as { status?: number } | undefined)?.status);
+                    get().pushSyncError('Impossibile caricare le note dal server.');
                 }
             },
 
