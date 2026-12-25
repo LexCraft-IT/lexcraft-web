@@ -7,6 +7,7 @@
 import type { CustomAlias } from '../types';
 import { isSearchReady, parseLegalCitation, withoutPartClauses, type ParsedCitation } from './citationParser';
 import { citesRegionalLaw, REGIONAL_LAW_REFUSAL } from './regionalLaw';
+import { decreeLaw, oneCitation, SEVERAL_CITATIONS } from './secondCitation';
 
 export interface NormQueryReading {
   /** The client parser's reading, with the user's aliases; null when it reads nothing. */
@@ -15,7 +16,7 @@ export interface NormQueryReading {
   ready: boolean;
   /** The words to ask the server about (trimmed), or null: the reading is ready, or the words are too short. */
   askServer: string | null;
-  /** Why the words are read as nothing, in the API's sentence: a regional law (G-577). */
+  /** Why the words are read as nothing, in the API's sentence: a regional law (G-577), two whole citations. */
   refusal?: string;
 }
 
@@ -23,10 +24,14 @@ export interface NormQueryReading {
 export function readNormQuery(query: string, customAliases: CustomAlias[] = []): NormQueryReading {
   // Refused here, with no request: the API answers the same (`refusal: "regional_law"`).
   if (citesRegionalLaw(query)) return { citation: null, ready: false, askServer: null, refusal: REGIONAL_LAW_REFUSAL };
-  const citation = query && query.length >= 2 ? parseLegalCitation(query, customAliases) : null;
+  // Two whole citations, as the API refuses them (`refusal: "several_citations"`).
+  const typed = oneCitation(query ?? '');
+  if (typed === null) return { citation: null, ready: false, askServer: null, refusal: SEVERAL_CITATIONS };
+  const alone = decreeLaw(typed);
+  const citation = alone.length >= 2 ? parseLegalCitation(alone, customAliases) : null;
   const ready = isSearchReady(citation);
   // The paragraph and the letter of an article are not asked to the server either: it does not read them.
-  const trimmed = withoutPartClauses(query ?? '');
+  const trimmed = withoutPartClauses(alone);
   return { citation, ready, askServer: !ready && trimmed.length >= 3 ? trimmed : null };
 }
 
@@ -51,7 +56,7 @@ export interface ServerNormReading {
 
 /** The sentence a refusal of the server's is shown with; null for the refusals the search does not say. */
 export function refusalSentence(answer: ServerNormReading | null | undefined): string | null {
-  return answer?.refusal === 'regional_law' ? REGIONAL_LAW_REFUSAL : null;
+  return answer?.refusal === 'regional_law' ? REGIONAL_LAW_REFUSAL : answer?.refusal === 'several_citations' ? SEVERAL_CITATIONS : null;
 }
 
 /** The acts an ambiguous name could mean, each as a reading that opens as it is, with its citation. */

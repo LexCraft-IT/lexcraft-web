@@ -12,7 +12,8 @@ import { useCompareNotes } from './useCompareNotes';
 import { useCompareHistoryEntry } from './useCompareHistoryEntry';
 import { CompareDialogRoot } from './compareDialogRoot';
 import { Z_INDEX } from '../../../constants/zIndex';
-import { parseLegalCitation, isSearchReady, formatParsedCitation, toSearchParams } from '../../../utils/citationParser';
+import { isSearchReady, formatParsedCitation, toSearchParams } from '../../../utils/citationParser';
+import { readNormQuery } from '../../../utils/normQuery';
 import { parseItalianDate } from '../../../utils/dateUtils';
 import { versionTabSuffix } from '../../../utils/versionDisplay';
 import { corpusPractices, practiceArticleKey } from '../../../utils/practice';
@@ -69,10 +70,10 @@ function ArticleSelectorPanel({ side }: ArticleSelectorPanelProps) {
   const practices = corpusPractices(useAppStore((s) => s.practices));
 
   // Smart citation parsing (same as CommandPalette)
-  const parsedCitation = useMemo(() => {
-    if (!searchQuery || searchQuery.length < 3) return null;
-    return parseLegalCitation(searchQuery);
-  }, [searchQuery]);
+  const { citation: parsedCitation, refusal } = useMemo(
+    () => (searchQuery.length < 3 ? { citation: null, refusal: undefined } : readNormQuery(searchQuery)),
+    [searchQuery],
+  );
 
   const citationReady = useMemo(() => isSearchReady(parsedCitation), [parsedCitation]);
   const citationPreview = useMemo(() => parsedCitation ? formatParsedCitation(parsedCitation) : '', [parsedCitation]);
@@ -307,6 +308,8 @@ function ArticleSelectorPanel({ side }: ArticleSelectorPanelProps) {
                   <Loader2 size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-primary-500 animate-spin" />
                 )}
               </div>
+
+              {refusal && <p role="status" className="text-sm text-slate-600 dark:text-slate-400">{refusal}</p>}
 
               {/* Smart citation preview */}
               {parsedCitation && citationPreview && (
