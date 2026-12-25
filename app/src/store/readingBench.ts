@@ -17,6 +17,8 @@ interface Bench {
 }
 
 let dropped = false;
+// Whose readings this load took back: a second reload, before the page knows its person, keeps them for the same one.
+let takenFor: string | null = null;
 
 /** The next load starts with nothing open: what is open made the page fail, and would again. */
 export function dropBench(): void {
@@ -26,7 +28,7 @@ export function dropBench(): void {
 /** Writes what is open as the page goes; nothing open, or a page that is nobody's any more, leaves nothing. */
 export function keepBench(practices: Practice[], activePracticeId: string | null): void {
   // The page's own person, never whoever another tab has signed in meanwhile.
-  const owner = pageOwner();
+  const owner = pageOwner() ?? (takenFor !== null && takenFor === browserOwner() ? takenFor : null);
   const open = corpusPractices(practices);
   try {
     if (dropped || !owner || open.length === 0) {
@@ -52,6 +54,7 @@ export function takeBench(): Pick<Bench, 'practices' | 'activePracticeId'> | nul
     sessionStorage.removeItem(BENCH_KEY);
     const bench = JSON.parse(raw) as Partial<Bench> | null;
     if (!bench?.owner || bench.owner !== browserOwner()) return null;
+    takenFor = bench.owner;
     return { practices: bench.practices, activePracticeId: bench.activePracticeId ?? null };
   } catch (error) {
     console.warn('the open readings of before the reload could not be read', error);

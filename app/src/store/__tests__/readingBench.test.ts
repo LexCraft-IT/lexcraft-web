@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { appStore } from '../useAppStore';
 import { keepBench, takeBench } from '../readingBench';
-import { claimBrowserFor, forgetUserData, OWNER_KEY } from '../../services/sessionEnd';
+import { claimBrowserFor, forgetPagePersonForTests, forgetUserData, OWNER_KEY } from '../../services/sessionEnd';
 import '../../services/userDataReset';
 import { L24, article } from '../../utils/__fixtures__/savedWorkspaces';
 
@@ -47,6 +47,16 @@ describe('the readings open in the Ricerca', () => {
     s().addArticlesToPractice(null, L24, [article(L24, '5')]);
     window.dispatchEvent(new Event('pagehide'));
     expect(sessionStorage.getItem(KEY)).toBeNull();
+  });
+
+  it('survive a second reload made before the page knows its person', async () => {
+    s().addArticlesToPractice(null, L24, [article(L24, '5')]);
+    window.dispatchEvent(new Event('pagehide'));
+    // A new page: the browser's mark is there, `/auth/me` has not answered.
+    forgetPagePersonForTests();
+    await appStore.persist.rehydrate();
+    await reload();
+    expect(articles()).toEqual(['5']);
   });
 
   it('never pass to the person another tab has signed in meanwhile', () => {

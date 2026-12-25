@@ -138,6 +138,11 @@ export function pageOwner(): string | null {
   return pagePerson !== null && pagePerson === browserOwner() ? pagePerson : null;
 }
 
+/** Tests only: a page just loaded, before `/auth/me` answers. */
+export function forgetPagePersonForTests(): void {
+  pagePerson = null;
+}
+
 /** The person this browser is marked as, or null. */
 export function browserOwner(): string | null {
   try {
