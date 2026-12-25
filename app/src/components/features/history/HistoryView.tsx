@@ -266,7 +266,8 @@ export function HistoryView() {
         // The kinds and the filter on one line (Luca 28-11): they do one job, choosing what the list shows.
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3 md:flex-none">
           <SegmentedTabs tabs={KINDS} value={kind} onChange={setKind} label="Mostra" size="sm" />
-          <div className="min-w-0 flex-1 md:w-56 md:flex-none">
+          {/* On a phone the four kinds take the line: the field goes under them, never down to its lens alone. */}
+          <div className="min-w-40 flex-1 md:w-56 md:flex-none">
           <Input
             ref={searchInputRef}
             type="text"

@@ -30,7 +30,8 @@ export function OwnNoteEntry({ note, label }: { note: OwnNote; label: string }) 
   const color = note.color ?? 'yellow';
   return (
     <>
-      <span className="col-span-full font-sans text-[11px]/4 font-semibold uppercase tracking-[0.08em] text-ink-500 md:col-span-1 md:leading-6 dark:text-ink-400">
+      {/* The index's small capitals a little closer: «Evidenziato» is the longest, in the column of «Tema». */}
+      <span className="col-span-full font-sans text-[11px]/4 font-semibold uppercase tracking-[0.02em] text-ink-500 md:col-span-1 md:leading-6 dark:text-ink-400">
         {highlight ? 'Evidenziato' : 'Nota'}
       </span>
       <span className="min-w-0">
