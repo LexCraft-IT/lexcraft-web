@@ -220,15 +220,16 @@ describe('a row without its text loads it when it opens (LC52 c2)', () => {
     expect(h.legalFetch).not.toHaveBeenCalled();
   });
 
-  it('a Corpus row without text asks nothing (the Corpus as today)', async () => {
+  it('a Corpus row a reload brought back without its text reads it again, once, and a failure can be retried', async () => {
     h.desktop = false;
+    h.legalFetch.mockResolvedValue({ ok: false, status: 503, json: async () => ({}) });
     const bare: ArticleData = { norma_data: article(L24, '9').norma_data };
     const { actId } = s().addArticlesToPractice(corpus, L24, [bare]);
-    const key = practiceArticleKey(bare);
-    act(() => s().setRowOpen(articleRowKey(corpus, actId, key), true));
+    act(() => s().setRowOpen(articleRowKey(corpus, actId, practiceArticleKey(bare)), true));
     render(<PracticePhoneView {...handlers} />);
-    await act(async () => {});
-    expect(h.legalFetch).not.toHaveBeenCalled();
+    expect(await screen.findByText('Non riesco a leggere il testo.')).toBeInTheDocument();
+    expect(h.legalFetch).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Riprova' })).toBeInTheDocument();
   });
 });
 

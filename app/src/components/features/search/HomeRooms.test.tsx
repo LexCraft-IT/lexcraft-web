@@ -31,6 +31,14 @@ describe('HomeRooms (rifinitura 2, R7)', () => {
     expect(await screen.findByRole('heading', { name: 'Ancora nessuna discussione' })).toBeInTheDocument();
   });
 
+  it('with only new cards the day is not empty: it says them and starts the review', async () => {
+    progress.mockResolvedValue({ ...PROGRESS, oggi: { ...PROGRESS.oggi, dovute: 0, nuove: 1 }, stati: { nuove: 1, apprendimento: 0, consolidate: 0 } });
+    feed.mockResolvedValue({ data: [], pagination: { page: 1, limit: 20, total: 0, pages: 0 } });
+    show();
+    expect(await screen.findByRole('heading', { name: '1 scheda nuova da imparare' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Inizia' })).toHaveAttribute('href', '/learn/ripasso');
+  });
+
   it('lists the first discussions with their counts', async () => {
     progress.mockResolvedValue({ ...PROGRESS, oggi: { ...PROGRESS.oggi, dovute: 0 }, stati: { nuove: 0, apprendimento: 0, consolidate: 0 } });
     feed.mockResolvedValue({ data: [THREAD], pagination: { page: 1, limit: 20, total: 12, pages: 1 } });
