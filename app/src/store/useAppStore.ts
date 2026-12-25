@@ -5,6 +5,7 @@ import { immer } from 'zustand/middleware/immer';
 import { v4 as uuidv4 } from 'uuid';
 import { resetNotifications } from '../components/ui/notifications/notifications';
 import type { AppSettings, SettingsSection, Bookmark, Dossier, DossierItem, DossierKind, DossierNormaData, DossierSentenzaData, DossierProvvedimentoData, Annotation, Highlight, Norma, NormaVisitata, ArticleData, SearchParams, QuickNorm, CustomAlias, Environment } from '../types';
+import { keepBench, takeBench } from './readingBench';
 import { getErrorMessage } from '../utils/errors';
 import {
     appendBackEntry,
@@ -3606,7 +3607,10 @@ function migratePersisted(persisted: unknown, from: number): Record<string, unkn
  *  session-only fields start empty, whatever the storage holds, except the migration's notice. */
 function practicesOnLoad(persisted: unknown): Pick<AppState,
     'practices' | 'activePracticeId' | 'practiceRows' | 'pendingReveal' | 'practiceNotice' | 'corpusPracticesPending'> {
-    const p = (persisted ?? {}) as { practices?: unknown; activePracticeId?: unknown };
+    const saved = (persisted ?? {}) as { practices?: unknown; activePracticeId?: unknown };
+    // Practices of before LC60 wait for the riquadro; with none, the readings this tab had open before a reload come back.
+    const waiting = Array.isArray(saved.practices) && saved.practices.length > 0;
+    const p = (waiting ? null : takeBench()) ?? saved;
     const sanitized = sanitizePractices(p.practices);
     const dropped = [...sanitized.dropped];
     const practices = sanitized.practices;
@@ -3623,7 +3627,7 @@ function practicesOnLoad(persisted: unknown): Pick<AppState,
     const practiceNotice = migrationNotice;
     migrationNotice = null;
     // LC60: what a load finds are the Corpus's practices of before, waiting for the riquadro.
-    return { practices, activePracticeId, practiceRows: {}, pendingReveal: null, practiceNotice, corpusPracticesPending: practices.length > 0 };
+    return { practices, activePracticeId, practiceRows: {}, pendingReveal: null, practiceNotice, corpusPracticesPending: waiting && practices.length > 0 };
 }
 
 /** A save the browser refused (T20): logged once a session with the key, the size and the error's
@@ -3652,3 +3656,11 @@ function stableQueryKey(query: DecisionSearchQuery): string {
 
 export type { SearchPanelState };
 
+// A reload is the same session: what the Ricerca had open is kept for it (`readingBench.ts`).
+if (typeof window !== 'undefined') {
+    window.addEventListener('pagehide', () => {
+        const { practices, activePracticeId, corpusPracticesPending } = appStore.getState();
+        // While the riquadro waits they are saved already, in the store's own value.
+        if (!corpusPracticesPending) keepBench(practices, activePracticeId);
+    });
+}

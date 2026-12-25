@@ -57,15 +57,18 @@ function LearnRoom() {
   const read = useRead(() => studiaService.progress());
   const progress = read.state === 'ready' ? read.value : null;
   const due = progress?.oggi.dovute ?? 0;
+  const fresh = progress?.oggi.nuove ?? 0;
   const cards = progress ? progress.stati.nuove + progress.stati.apprendimento + progress.stati.consolidate : 0;
   const title = read.state === 'failed' ? 'Il ripasso non si legge ora'
     : !progress ? 'Il ripasso di oggi…'
     : due > 0 ? (due === 1 ? '1 scheda da ripassare oggi' : `${due} schede da ripassare oggi`)
+    : fresh > 0 ? (fresh === 1 ? '1 scheda nuova da imparare' : `${fresh} schede nuove da imparare`)
     : cards === 0 ? 'Non hai ancora schede da ripassare.'
     : 'Niente da ripassare oggi.';
   const line = read.state === 'failed' ? 'Riprova più tardi, o apri Learn.'
     : !progress ? ' '
     : due > 0 ? 'Pochi minuti: le schede tornano quando stanno per sfuggirti.'
+    : fresh > 0 ? 'Niente da ripassare oggi: si parte dalle nuove.'
     : cards === 0 ? 'Scrivi la prima sotto un articolo, o accendi quelle della comunità: il ripasso parte da lì.'
     : 'Le prossime tornano nei giorni che vengono: le vedi in Learn.';
   const level = progress?.livello;
@@ -75,8 +78,8 @@ function LearnRoom() {
       <h2 className={TITLE}>{title}</h2>
       <p className="text-pretty">{line}</p>
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <Link to={due > 0 ? '/learn/ripasso' : '/learn'} className={buttonClassName('primary', 'lg')}>
-          {due > 0 ? 'Ripassa ora' : 'Vai a Learn'}
+        <Link to={due + fresh > 0 ? '/learn/ripasso' : '/learn'} className={buttonClassName('primary', 'lg')}>
+          {due > 0 ? 'Ripassa ora' : fresh > 0 ? 'Inizia' : 'Vai a Learn'}
         </Link>
         <Link to="/learn/schede" className={UNDERLINED}>Le mie schede</Link>
       </div>

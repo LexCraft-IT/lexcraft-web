@@ -61,6 +61,8 @@ export function useReviewLine(live: boolean, userId: string | undefined): string
   const { pathname } = useLocation();
   const read = useSidebarRead(`learn-due:${userId ?? ''}`, () => studiaService.progress(), live && !!userId, pathname);
   if (read.state !== 'ready') return undefined;
-  const due = read.value.oggi.dovute;
+  const { dovute: due, nuove } = read.value.oggi;
+  // New cards are not «da ripassare», but the day is not empty: its page opens with them.
+  if (due === 0 && nuove > 0) return nuove === 1 ? '1 scheda nuova' : `${nuove} schede nuove`;
   return due === 0 ? 'Niente da ripassare oggi' : due === 1 ? '1 scheda da ripassare' : `${due} schede da ripassare`;
 }
