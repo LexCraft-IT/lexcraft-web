@@ -2,7 +2,7 @@ import { Landmark, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { cn } from '../../../lib/utils';
 import type { DossierItem } from '../../../types';
-import { measurePath } from '../../../utils/measureLabels';
+import { measureAddress } from '../../../utils/measureDisplay';
 import { provvedimentoCitationOf } from '../../../utils/measureItem';
 import { FOCUS_RING } from '../studia/progress/tokens';
 import { ROW, ROW_REMOVE, ROW_TITLE, SECTION_COUNT, SECTION_HEADING } from './dossierStyles';
@@ -36,7 +36,7 @@ export function DossierMeasuresSection({ measures, onRemove }: Props) {
           return (
             <li key={item.id} data-dossier-entry={item.id} className={cn(ROW, FOCUS_RING, 'flex items-start gap-1 pl-1')}>
               <div className="min-w-0 flex-1 py-2.5">
-                <Link to={measurePath(item.data)} className={cn(ROW_TITLE, 'font-medium text-primary-600 hover:underline dark:text-primary-400')}>
+                <Link to={measureAddress(item.data.autorita, item.data, item.data)!} className={cn(ROW_TITLE, 'font-medium text-primary-600 hover:underline dark:text-primary-400')}>
                   {citation}
                 </Link>
               </div>
