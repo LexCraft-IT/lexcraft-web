@@ -2,7 +2,8 @@ import { showUndoToast } from '../../../hooks/useUndoableAction';
 import { taskService } from '../../../services/taskService';
 import type { Task } from '../../../types/tasks';
 import { failureMessage, plannerStore } from './plannerStore';
-import { shortDay } from './taskDates';
+import { blockHeading, shortDay } from './taskDates';
+import { planReschedule, type PlannedMove } from './reschedulePlan';
 import { focusWhenRowReturns } from './moveBetweenRows';
 
 /** How a view hides a row while its write travels, and shows it again when the write is refused. */
@@ -143,4 +144,52 @@ export async function restoreTask(task: Task, optimistic: Optimistic): Promise<v
   optimistic.landed(task.id);
   changed();
   notify('Compito ripristinato');
+}
+
+/**
+ * Reschedules a task from the week planner, its open subtasks following by the same days
+ * (`reschedulePlan.ts`), with «Annulla» for five seconds. Only planned days move, never the
+ * deadline the user wrote. The writes travel one by one (the API has no batch): if one is
+ * refused, the ones already landed are put back before the error is said, so the planner
+ * never shows a half-moved family. The toast never repeats the title, which may name a client.
+ */
+export async function rescheduleWithUndo(task: Task, tasks: readonly Task[], targetDay: string, today: string): Promise<void> {
+  const plan = planReschedule(tasks, task.id, targetDay);
+  if (!plan) return;
+  const landed: PlannedMove[] = [];
+  try {
+    for (const move of plan.moves) {
+      await taskService.update(move.id, { plannedDate: move.to });
+      landed.push(move);
+    }
+  } catch (error) {
+    for (const move of landed.reverse()) {
+      try {
+        await taskService.update(move.id, { plannedDate: move.from });
+      } catch {
+        // The error below is the one said; a refused put-back is read again by `changed`.
+      }
+    }
+    notify(failureMessage(error, 'Non riesco a spostare il compito. Riprova.'), 'error');
+    changed();
+    return;
+  }
+  changed();
+  await showUndoToast({
+    action: () => plan,
+    undo: async () => {
+      try {
+        for (const move of [...plan.moves].reverse()) await taskService.update(move.id, { plannedDate: move.from });
+      } catch (error) {
+        notify(failureMessage(error, 'Non riesco ad annullare. Riprova.'), 'error');
+        throw error;
+      } finally {
+        changed();
+      }
+    },
+    message:
+      plan.followers > 0
+        ? `Spostato a ${blockHeading(targetDay, today).toLowerCase()} con ${plan.followers === 1 ? '1 sottocompito' : `${plan.followers} sottocompiti`}`
+        : `Spostato a ${blockHeading(targetDay, today).toLowerCase()}`,
+  });
 }

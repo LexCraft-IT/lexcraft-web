@@ -24,7 +24,8 @@ import { agendaSentence, dayTitle } from '../work/agendaWords';
 import { QuickAddField } from './QuickAddField';
 import { useUndatedImpegni } from '../work/impegni/useUndatedImpegni';
 import type { Optimistic } from './taskActions';
-import { restoreTask } from './taskActions';
+import { rescheduleWithUndo, restoreTask } from './taskActions';
+import { WeekPlanner } from './WeekPlanner';
 import { blockHeading, dayHeading, groupUpcoming, splitToday, UPCOMING_DAYS } from './taskDates';
 import type { TaskDraft } from './taskDraft';
 import { TaskList } from './TaskList';
@@ -303,6 +304,8 @@ export function TodayView() {
  */
 export function UpcomingView() {
   const [chosen, setChosen] = useState<string | null>(null);
+  // «Elenco» is the view as it was; «Planner» is the week's drag surface over the same tasks.
+  const [mode, setMode] = useState<'elenco' | 'planner'>('elenco');
   // Work's Agenda («Settimana»): the week's events join the tasks, per day, filtered by person or area; online it is the tasks.
   const filter = useAgendaFilter();
   const agenda = useWorkAgenda(filter);
@@ -336,15 +339,23 @@ export function UpcomingView() {
       view="upcoming"
       heading={agenda.enabled ? 'Settimana' : 'Prossimi giorni'}
       defaults={(day) => ({ plannedDate: day })}
-      // With a filter only the events are listed: a task has neither person nor area.
-      select={agenda.enabled ? (tasks) => (agenda.filtering ? [] : withoutLinked(tasks, agenda.linkedTaskIds)) : undefined}
+      // With a filter «Elenco» lists only the events: a task has neither person nor area. «Planner» is the tasks alone, so it keeps them.
+      select={agenda.enabled ? (tasks) => (agenda.filtering && mode === 'elenco' ? [] : withoutLinked(tasks, agenda.linkedTaskIds)) : undefined}
       more={events.length > 0}
       workRead={agenda.enabled ? { failed: agenda.failed, loading: agenda.loading, retry: agenda.reload } : undefined}
       // Nothing in the seven days: one line, not seven groups at 0 (LC91).
       empty={<p className="text-slate-700 dark:text-slate-300">{agenda.enabled ? 'Niente in agenda nei prossimi giorni' : 'Nessun compito nei prossimi giorni'}</p>}
       before={(today, tasks) => (
         <>
-          {agenda.enabled && <AgendaFilters filter={filter} onChange={filter.set} />}
+          {agenda.enabled && <AgendaFilters filter={filter} onChange={filter.set} tasksStay={mode === 'planner'} />}
+          <SegmentedTabs
+            size="sm"
+            label="Vista della settimana"
+            className="mb-3 w-fit"
+            tabs={[{ id: 'elenco', label: 'Elenco' }, { id: 'planner', label: 'Planner' }]}
+            value={mode}
+            onChange={setMode}
+          />
           <WeekStrip
             today={today}
             days={daysFrom(today)}
@@ -368,7 +379,9 @@ export function UpcomingView() {
                 <WorkEventList label="Date passate o mancanti" events={urgent} today={today} />
               </TaskGroup>
             )}
-            {days.map((day) => {
+            {mode === 'planner' ? (
+              <WeekPlanner tasks={tasks} today={today} days={days} onReschedule={(task, targetDay) => void rescheduleWithUndo(task, tasks, targetDay, today)} />
+            ) : days.map((day) => {
               const listed = byDay.get(day) ?? [];
               const dayEvents = eventsOn(day);
               return (
