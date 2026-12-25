@@ -19,6 +19,7 @@ import {
   formatDecisionShort,
 } from '../../../utils/decisionLinks';
 import { decisionProjection, isAnchoredNote, layoutDecision, unmatchedAnchors } from '../../../utils/decisionRender';
+import { pdfTextWidth } from '../../../utils/pdfTextWidth';
 import { PDF_MARGIN, PDF_WIDTH, createPdfWriter, type PdfFont, type PdfWriter } from '../../../utils/pdfWriter';
 
 export interface DecisionPdfParagraph {
@@ -233,8 +234,8 @@ export function drawMarkedText(w: PdfWriter, text: string, passages: Array<[numb
       const a = Math.max(mFrom, lineFrom);
       const b = Math.min(mTo, lineTo);
       if (a >= b) continue;
-      const x = PDF_MARGIN + doc.getTextWidth(line.slice(0, a - lineFrom));
-      const width = doc.getTextWidth(line.slice(a - lineFrom, b - lineFrom));
+      const x = PDF_MARGIN + pdfTextWidth(line.slice(0, a - lineFrom), font, size);
+      const width = pdfTextWidth(line.slice(a - lineFrom, b - lineFrom), font, size);
       doc.setFillColor(...MARK_FILL);
       doc.rect(x, w.y - size * 0.85, width, size * 1.1, 'F');
     }
