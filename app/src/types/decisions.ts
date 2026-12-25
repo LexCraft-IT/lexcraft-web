@@ -69,6 +69,8 @@ export interface DecisionAttributes {
   testo_assente?: string;
   /** Where the Cassazione's text was read: the court's original PDF, or Italgiure's text field (provisional, with the notice `testo_da_archivio`). */
   testo_origine?: 'pdf' | 'archivio';
+  /** Why the text read from the court's PDF is not the whole decision (notice `testo_incompleto`): a page that is an image, or no end. */
+  testo_incompleto?: 'pagina_scansionata' | 'fine_mancante';
   /** The courts of the Union: the parties as the source names them, the joined cases («C-293/12»), the procedure language. */
   parti?: string;
   cause_riunite?: string[];
@@ -101,6 +103,7 @@ export type DecisionNotice =
   | { tipo: 'archivio_dedotto'; archivio: DecisionArchive; sezione: string }
   | { tipo: 'testo_non_disponibile' }
   | { tipo: 'testo_da_archivio' }
+  | { tipo: 'testo_incompleto' }
   /** A joined case: the judgment is filed under the first case, whose number and year these are. */
   | { tipo: 'causa_riunita'; numero: string; anno: string }
   /** A TAR named by its region alone: the seat the route read it at (D3). */
