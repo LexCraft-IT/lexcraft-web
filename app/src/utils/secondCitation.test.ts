@@ -10,7 +10,7 @@ describe('a second whole citation', () => {
     'artt. 73 d.P.R. 9 ottobre 1990, n. 309 e 81 cpv. c.p.', 'art. 117 TUB e 1284, comma 4, c.c.', 'legge 7 agosto 1990, n. 241, art. 7 e art. 2043 c.c.', 'statuto dei lavoratori, art. 18 e art. 2119 c.c.',
     'art. 3 Cost. e art. 14 CEDU',
     'D.P.R. n. 309 del 1990, art. 73, comma 5, e art. 81 cpv. c.p.', 'art. 7 l. 241/1990, e l\'art. 2043 c.c.',
-    'art. 1138 c.c. e art. 5 del regolamento di condominio',
+    'legge fallimentare, art. 67 e art. 2901 c.c.', 'ordinamento penitenziario, art. 4-bis e art. 416-bis c.p.',
     'art. 9 codice deontologico forense e 1176 c.c.',
   ])('«%s» is refused with no request, and opens nothing', (query) => {
     expect(twoCitations(query)).toBe(true);
@@ -24,6 +24,9 @@ describe('a second whole citation', () => {
 
 describe('other words', () => {
   it.each([
+    'statuto del contribuente art. 6-bis e art. 7 l. 212/2000', 'TUB art. 117 e art. 119 d.lgs. 385/1993', 'legge Pinto art. 2 e art. 4 l. 89/2001',
+    'art. 1351 contratto preliminare e art. 2932 c.c.', 'art. 1321 contratto e 1325 c.c.', 'art. 1138 regolamento di condominio e art. 1129 c.c.', 'art. 2328 statuto e art. 2380 c.c.',
+    'art. 19 contratto a termine e art. 21 d.lgs. 81/2015', 'codice disciplinare, art. 7 e art. 18 l. 300/1970', 'codice di comportamento, art. 54 e art. 55 d.lgs. 165/2001', 'art. 1138 c.c. e art. 5 del regolamento di condominio',
     'art. 7 l. 241/1990, art. 2043 c.c.', 'art. 7 l. 241/1990; art. 2043 c.c.', 'art. 7 l. 241/1990 o art. 2043 c.c.',
     'violazione di legge, art. 3 e art. 7 l. 241/1990', 'contratto a termine art. 19 e art. 21 d.lgs. 81/2015', 'regolamento di competenza, art. 42 e art. 47 c.p.c.',
     'art. 31 d.P.R. 380/2001, 2 e 3 co., T.U. edilizia', 'art. 18 l. 300/1970 come modificato dalla legge Fornero, art. 1 l. 92/2012',
@@ -53,7 +56,7 @@ describe('other words', () => {
   });
 
   it.each(['art. 7 comma 1 lett. d. l. 241/1990', 'art. 21 comma 2 lettere c. e d. l. 104/1992', 'art. 7 comma 1 lett. a) e d. l. 241/1990', 'art. 2, punto d. l. 241/1990',
-    'art. 2 let. d. l. 241/1990', 'art. 7 r.d. 267/1942 rectius D. L. 34/2020', 'art. 7 c.c. D. L. 34/2020', 'D. L. 34/2020 e r.d. 267/1942, art. 7'])(
+    'art. 2 let. d. l. 241/1990', 'art. 7 co 1, a) e d. l. 241/1990', 'art. 7, c. 1, a) e d. l. 241/1990', 'art. 7 r.d. 267/1942 rectius D. L. 34/2020', 'art. 7 c.c. D. L. 34/2020', 'D. L. 34/2020 e r.d. 267/1942, art. 7'])(
     '«%s» holds the letter d or another act, and is left as typed', (query) => expect(decreeLaw(query)).toBe(query));
 });
 

@@ -25,26 +25,35 @@ const DAY = String.raw`\d{1,2} ?[°º]?(?: ?${MONTH} ?|[/.-]\d{1,2}[/.-])\d{2,4}
 const KIND = String.raw`(?:d\.? ?lgs\b\.?(?: ?lgt\.?)?|d\.? ?p\.? ?c\.? ?m\b\.?|d\.? ?p\.? ?r\b\.?|r\.? ?d\.? ?l\b\.?|r\.? ?d\b\.?|d\.? ?l\b\.?|d\.? ?m\b\.?`
   + String.raw`|l\b\.?(?: ?cost\b\.?)?|legge(?: cost\b\.?| costituzionale)?|regio decreto(?:[ -]legge)?|decreto(?:[ -]legge| legislativo| ministeriale`
   + String.raw`| del presidente della repubblica| del presidente del consiglio dei ministri))`;
+const NAMED = String.raw`(?:codice|cod\.) (?:civile|civ\.|penale|pen\.|(?:di )?(?:procedura|proc\.) (?:civile|civ\.|penale|pen\.)|(?:della )?strada|(?:del )?consumo`
+  + String.raw`|(?:della )?privacy|(?:degli )?appalti|(?:dei )?contratti pubblici|(?:dell['’])?ambiente|(?:della )?crisi(?: d['’]impresa)?(?: e dell['’]insolvenza)?`
+  + String.raw`|(?:del )?processo (?:amministrativo|tributario)|(?:della )?navigazione|(?:del )?terzo settore|(?:del )?turismo|antimafia`
+  + String.raw`|(?:delle )?assicurazioni(?: private)?|(?:dei )?beni culturali(?: e del paesaggio)?|(?:della )?proprietà industriale|dell['’]amministrazione digitale`
+  + String.raw`|(?:deontologico|deont\.) forense)|(?:legge|l\.) (?:fallimentare|pinto)|(?:ordinamento|ord\.) (?:penitenziario|penit\.|pen\.)`
+  + String.raw`|statuto (?:dei diritti )?del contribuente|convenzione europea dei diritti dell['’]uomo|(?:convenzione|conv\.) edu|carta di nizza`
+  + String.raw`|carta dei diritti fondamentali(?: dell['’]unione europea)?|(?:testo unico|t\. ?u\.) (?:bancario|(?:dell['’])?edilizia|(?:sull['’])?immigrazione`
+  + String.raw`|(?:sugli )?stupefacenti|(?:degli )?enti locali|(?:della )?finanza)`;
 const ACT = String.raw`(?<![\w.])(?:${KIND} ?(?:del(?:l['’]| ) ?)?(?:${DAY},? ?n(?:r|um)?\b[.°]? ?\d{1,5}|(?:n(?:r|um)?\b[.°]? ?)?\d{1,5}(?: ?/ ?\d{2,4}|,? (?:del(?:l['’]`
   + String.raw`| ) ?)?(?:${DAY}|\d{4}))?)(?![\d/])|(?:regolamento|reg\.|direttiva|dir\.) ?(?:\(?(?:ue|cee?)\)? ?)?(?:n\. ?)?\d{1,4}/\d{1,4}(?:/(?:ue`
   + String.raw`|cee?))?(?![\d/])|(?:disp\. ?|disposizioni di )(?:att|prel|trans)[a-z]*\.? (?:del )?(?:cod(?:ice|\.) [a-zà-ù. ]{3,20}?|c\. ?[cp]\.(?: ?[cp]\.)?)`
   + String.raw`|c\. ?c\. ?i\.(?: ?i\.)?|c\. ?d\. ?s\.|c\. ?a\. ?d\.|c\. ?p\. ?[acip]\.|c\. ?[cp]\.|cc|cp|cp[acip]|cci|ccii|cad|cds|cost\b\.?|costituzione|preleggi`
-  + String.raw`|l\. ?f(?:all)?\.|tu[a-z]{1,3}|tfue|gdpr|cedu|cdfue|ccnl|pidcp|n\. ?t\. ?a\.|(?:statuto|st\.|stat\.) (?:dei )?lav(?:oratori|\.)|(?:t\. ?u\.`
-  + String.raw`|testo unico|cod\.|codice|legge|l\.(?= [a-zà-ù]{3})|convenzione|conv\. (?:edu|eur)|carta|contratto|ordinamento|regolamento`
-  + String.raw`|statuto)(?:(?! nonché )(?! (?:e|ed|o|artt?|articol[oi]|ex|in relazione|in combinato|come|anche|(?:introdott|modificat|sostituit|aggiunt|inserit`
-  + String.raw`|approvat)[oaie]|di cui|conv|recante)\b)[ ][a-zà-ù'’.]+){0,8})(?![a-zà-ù\d])`;
+  + String.raw`|l\. ?f(?:all)?\.|tu[a-z]{1,3}|tfue|gdpr|cedu|cdfue|ccnl|pidcp|n\. ?t\. ?a\.|(?:statuto|st\.|stat\.) (?:dei )?lav(?:oratori|\.)|`
+  + String.raw`${NAMED})(?![a-zà-ù\d])`;
 const OF = String.raw` ?,? ?(?:(?:del(?:la|lo|l['’])?|dei|di cui al(?:la|l['’])?) ?)?(?:(?:citat|predett|medesim|stess|suddett|richiamat|menzionat|nuov)[oa] |vigente )?`;
-const A_WORD = String.raw`(?!(?:legge|contratto|regolamento|convenzione|statuto|ordinamento|carta)\b(?! ?(?:\d|n\b|del \d|cost|dei lav|\(?(?:ue|cee?)\b)))`;
-const WHOLE = new RegExp(String.raw`${ARTICLE}${OF}${ACT}|${A_WORD}${ACT} ?,? ?${ARTICLE}`, 'gi');
+const WHOLE = new RegExp(String.raw`${ARTICLE}${OF}${ACT}|${ACT} ?,? ?${ARTICLE}`, 'gi');
 const BARE_FIRST = new RegExp(String.raw`\s*(?:ex )?${NUMBER}${REST}${OF}${ACT}`, 'iy');
 const JOIN = String.raw`(?: ?,)? (?:ed?|nonché) (?:(?:dell|all|l)['’] ?|(?:il|lo|la|i|gli|le|del|dello|della|dei|degli|delle|al|allo|alla|ai|agli|alle) )?`;
 const JOINED = new RegExp(String.raw`^${REST}${JOIN}$`, 'i');
 const BARE_NEXT = new RegExp(String.raw`${JOIN}${NUMBER}${REST}${OF}${ACT}`, 'iy');
+const NEVER_BY_NUMBER = new RegExp(String.raw`cod(?:ice|\.) (?:civ|pen|(?:di )?proc)|c\.? ?[cp]\b(?!\.? ?[ai]\b)|cp[cp]\b|cost`, 'i');
+const BY_NUMBER = new RegExp(String.raw`(?<![\w.])${KIND} ?(?:del(?:l['’]| ) ?)?(?:n\b|\d)`, 'i');
+const AN_ARTICLE = new RegExp(String.raw`\s*(?:ex )?(?:art|\d|reg|dir)`, 'iy');
 const CONVERTED = new RegExp(String.raw`[ ,(]*conv(?:\.|ertit[oa])[a-zà-ù ,.'’]{0,60}?${ACT}\)?`, 'iy');
-const ANY_ACT = new RegExp(String.raw`${ACT}`, 'gi');
+const ANY_ACT = new RegExp(String.raw`${ACT}|(?<![\w.])(?:t\. ?u\.|testo unico|cod\.|codice|legge|l\.(?= [a-zà-ù]{3})|convenzione|conv\. (?:edu|eur)|carta|contratto|ordinamento`
+  + String.raw`|regolamento|statuto)(?![a-zà-ù\d])`, 'gi');
 const DL_SPACED = new RegExp(String.raw`(?<![\w.])(?<!r\. )d\. l\.? ?(?=n|\d)`, 'gi');
 const A_LETTER = new RegExp(String.raw`\blet(?:t|tera|tere)?\b[\sa-z,.]{0,20}$`, 'i');
-const A_PART = new RegExp(String.raw`\b(?:let|lit|punt|sub|alinea|comm|co\.|par|n\.)(?!.*\bdel $)`, 'i');
+const BEFORE_SMALL = new RegExp(String.raw`(?:^|\b(?:del|nel|dal|sul|il) |(?:^|(?<![\w.])(?:artt?\b\.? ?|articol[oi] ))${NUMBER}(?:(?: ?,| e) ${NUMBER})* ?,? ?)$`, 'i');
 
 /** `pattern`, sticky, at `at`: where its match ends, or -1. */
 function endAt(pattern: RegExp, words: string, at: number): number {
@@ -65,11 +74,15 @@ export function twoCitations(typed: string): boolean {
   const words = typed.trim().split(/\s+/).join(' ');
   const whole = from(WHOLE, words, 0);
   const bare = endAt(BARE_FIRST, words, 0);
+  const start = bare >= 0 && whole?.start !== 0 ? 0 : whole?.start;
   const end = bare >= 0 && whole?.start !== 0 ? bare : whole?.end;
-  if (end === undefined) return false;
-  if (endAt(BARE_NEXT, words, end) >= 0) return true;
-  const after = from(WHOLE, words, end);
-  return after !== null && JOINED.test(words.slice(end, after.start));
+  if (start === undefined || end === undefined) return false;
+  const next = endAt(BARE_NEXT, words, end);
+  const after = next < 0 ? from(WHOLE, words, end) : null;
+  if (next < 0 && !(after && JOINED.test(words.slice(end, after.start)))) return false;
+  // A name first and a number after may be one act: «TUB art. 117 e art. 119 d.lgs. 385/1993».
+  const named = [AN_ARTICLE, NEVER_BY_NUMBER, BY_NUMBER].every((pattern) => words.slice(start).search(pattern) !== 0);
+  return !(named && BY_NUMBER.test(after ? words.slice(after.start, after.end) : words.slice(end, next)));
 }
 
 /**
@@ -80,7 +93,7 @@ export function twoCitations(typed: string): boolean {
 export function decreeLaw(words: string): string {
   const spaced = from(DL_SPACED, words, 0);
   if (!spaced || words.length > MAX_CHARS || A_LETTER.test(words.slice(0, spaced.start))) return words;
-  if (words[spaced.start] === 'd' && A_PART.test(words.slice(0, spaced.start))) return words;
+  if (words[spaced.start] === 'd' && !BEFORE_SMALL.test(words.slice(0, spaced.start))) return words;
   const joined = words.replace(DL_SPACED, 'd.l. ');
   const act = from(ANY_ACT, joined, 0);
   if (!act?.said.startsWith('d.l.')) return words;
