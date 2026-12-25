@@ -7,7 +7,8 @@ import { decreeLaw, SEVERAL_CITATIONS, twoCitations } from './secondCitation';
 describe('a second whole citation', () => {
   it.each([
     'art. 7 l. 241/1990 e art. 2043 c.c.', 'art. 185 c.p. e 2059 c.c.', 'art. 2043 c.c. nonché 185 c.p.', '2043 c.c. e 2059 c.c.',
-    'artt. 73 d.P.R. 9 ottobre 1990, n. 309 e 81 cpv. c.p.', 'art. 117 TUB e 1284, comma 4, c.c.', 'art. 3 Cost. e art. 14 CEDU',
+    'artt. 73 d.P.R. 9 ottobre 1990, n. 309 e 81 cpv. c.p.', 'art. 117 TUB e 1284, comma 4, c.c.', 'legge 7 agosto 1990, n. 241, art. 7 e art. 2043 c.c.', 'statuto dei lavoratori, art. 18 e art. 2119 c.c.',
+    'art. 3 Cost. e art. 14 CEDU',
     'D.P.R. n. 309 del 1990, art. 73, comma 5, e art. 81 cpv. c.p.', 'art. 7 l. 241/1990, e l\'art. 2043 c.c.',
     'art. 1138 c.c. e art. 5 del regolamento di condominio',
     'art. 9 codice deontologico forense e 1176 c.c.',
@@ -24,6 +25,7 @@ describe('a second whole citation', () => {
 describe('other words', () => {
   it.each([
     'art. 7 l. 241/1990, art. 2043 c.c.', 'art. 7 l. 241/1990; art. 2043 c.c.', 'art. 7 l. 241/1990 o art. 2043 c.c.',
+    'violazione di legge, art. 3 e art. 7 l. 241/1990', 'contratto a termine art. 19 e art. 21 d.lgs. 81/2015', 'regolamento di competenza, art. 42 e art. 47 c.p.c.',
     'art. 31 d.P.R. 380/2001, 2 e 3 co., T.U. edilizia', 'art. 18 l. 300/1970 come modificato dalla legge Fornero, art. 1 l. 92/2012',
     'art. 73 d.P.R. 309/1990, come modificato dagli artt. 4-bis d.l. 272/2005 e 2 d.l. 146/2013',
     'art. 18 l. 300/1970 come modificato dall\'art. 1 della l. 92/2012, legge Fornero',
@@ -50,7 +52,8 @@ describe('other words', () => {
     expect(readNormQuery(query)).toMatchObject({ ready: true, citation: { act_type: 'decreto legge', act_number: '18', article: '83' } });
   });
 
-  it.each(['art. 7 comma 1 lett. d. l. 241/1990', 'art. 21 comma 2 lettere c. e d. l. 104/1992', 'art. 2 let. d. l. 241/1990', 'art. 7 r.d. 267/1942 rectius D. L. 34/2020', 'art. 7 c.c. D. L. 34/2020', 'D. L. 34/2020 e r.d. 267/1942, art. 7'])(
+  it.each(['art. 7 comma 1 lett. d. l. 241/1990', 'art. 21 comma 2 lettere c. e d. l. 104/1992', 'art. 7 comma 1 lett. a) e d. l. 241/1990', 'art. 2, punto d. l. 241/1990',
+    'art. 2 let. d. l. 241/1990', 'art. 7 r.d. 267/1942 rectius D. L. 34/2020', 'art. 7 c.c. D. L. 34/2020', 'D. L. 34/2020 e r.d. 267/1942, art. 7'])(
     '«%s» holds the letter d or another act, and is left as typed', (query) => expect(decreeLaw(query)).toBe(query));
 });
 

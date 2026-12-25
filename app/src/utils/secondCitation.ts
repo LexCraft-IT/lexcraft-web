@@ -34,7 +34,8 @@ const ACT = String.raw`(?<![\w.])(?:${KIND} ?(?:del(?:l['’]| ) ?)?(?:${DAY},? 
   + String.raw`|statuto)(?:(?! nonché )(?! (?:e|ed|o|artt?|articol[oi]|ex|in relazione|in combinato|come|anche|(?:introdott|modificat|sostituit|aggiunt|inserit`
   + String.raw`|approvat)[oaie]|di cui|conv|recante)\b)[ ][a-zà-ù'’.]+){0,8})(?![a-zà-ù\d])`;
 const OF = String.raw` ?,? ?(?:(?:del(?:la|lo|l['’])?|dei|di cui al(?:la|l['’])?) ?)?(?:(?:citat|predett|medesim|stess|suddett|richiamat|menzionat|nuov)[oa] |vigente )?`;
-const WHOLE = new RegExp(String.raw`${ARTICLE}${OF}${ACT}|${ACT} ?,? ?${ARTICLE}`, 'gi');
+const A_WORD = String.raw`(?!(?:legge|contratto|regolamento|convenzione|statuto|ordinamento|carta)\b(?! ?(?:\d|n\b|del \d|cost|dei lav|\(?(?:ue|cee?)\b)))`;
+const WHOLE = new RegExp(String.raw`${ARTICLE}${OF}${ACT}|${A_WORD}${ACT} ?,? ?${ARTICLE}`, 'gi');
 const BARE_FIRST = new RegExp(String.raw`\s*(?:ex )?${NUMBER}${REST}${OF}${ACT}`, 'iy');
 const JOIN = String.raw`(?: ?,)? (?:ed?|nonché) (?:(?:dell|all|l)['’] ?|(?:il|lo|la|i|gli|le|del|dello|della|dei|degli|delle|al|allo|alla|ai|agli|alle) )?`;
 const JOINED = new RegExp(String.raw`^${REST}${JOIN}$`, 'i');
@@ -43,6 +44,7 @@ const CONVERTED = new RegExp(String.raw`[ ,(]*conv(?:\.|ertit[oa])[a-zà-ù ,.'�
 const ANY_ACT = new RegExp(String.raw`${ACT}`, 'gi');
 const DL_SPACED = new RegExp(String.raw`(?<![\w.])(?<!r\. )d\. l\.? ?(?=n|\d)`, 'gi');
 const A_LETTER = new RegExp(String.raw`\blet(?:t|tera|tere)?\b[\sa-z,.]{0,20}$`, 'i');
+const A_PART = new RegExp(String.raw`\b(?:let|lit|punt|sub|alinea|comm|co\.|par|n\.)(?!.*\bdel $)`, 'i');
 
 /** `pattern`, sticky, at `at`: where its match ends, or -1. */
 function endAt(pattern: RegExp, words: string, at: number): number {
@@ -57,7 +59,7 @@ function from(pattern: RegExp, words: string, at: number): { said: string; start
   return found && { said: found[0].toLowerCase(), start: found.index, end: pattern.lastIndex };
 }
 
-/** The words begin with two whole citations joined by «e» or «nonché». */
+/** The first whole citation of the words is joined to another by «e» or «nonché». */
 export function twoCitations(typed: string): boolean {
   if (typed.length > MAX_CHARS) return false;
   const words = typed.trim().split(/\s+/).join(' ');
@@ -78,6 +80,7 @@ export function twoCitations(typed: string): boolean {
 export function decreeLaw(words: string): string {
   const spaced = from(DL_SPACED, words, 0);
   if (!spaced || words.length > MAX_CHARS || A_LETTER.test(words.slice(0, spaced.start))) return words;
+  if (words[spaced.start] === 'd' && A_PART.test(words.slice(0, spaced.start))) return words;
   const joined = words.replace(DL_SPACED, 'd.l. ');
   const act = from(ANY_ACT, joined, 0);
   if (!act?.said.startsWith('d.l.')) return words;
