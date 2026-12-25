@@ -177,7 +177,8 @@ It is **grouped by act** (spec `docs/superpowers/specs/2026-10-04-dossier-per-at
   `writeDecisionPdf`) draw it into the dossier's writer; one that cannot be read says
   «Testo non disponibile al momento» and counts in the toast. The full text of an article carries its highlights and notes
   too (`markedArticle`, `drawMarkedText`): painted passages, «Nota su «…»: …» after the text, «Non ritrovate nel testo
-  attuale» for those whose words are gone, and under its heading the reader's status line («In vigore dal …»); the dialog
+  attuale» for those whose words are gone (`PdfAside`: also the marks of a past, blocked or unread text and of an unread
+  decision, listed and never dropped), and under its heading the reader's status line («In vigore dal …»); the dialog
   says so before the download. «Solo le parti» (`pdfExcerpts.ts`, pure)
   prints per article and decision the passages the reader marked: `resolveAnchors` over the projection the
   anchors were made on (`article_text` without `\n`; `decisionProjection`), anchors that overlap or touch

@@ -78,6 +78,14 @@ export interface MarkedArticle {
   unmatched: string[];
 }
 
+/** The reader's highlights and notes as lines, for a text they cannot be placed in: the words they are about, quoted. */
+export function markLines(highlights: Highlight[], notes: Annotation[]): string[] {
+  return [
+    ...highlights.map((h) => quoted(h.text)),
+    ...notes.map((n) => (isAnchoredNote(n) ? `Nota su ${quoted(n.anchorText ?? '')}: ${n.text}` : `Nota: ${n.text}`)),
+  ];
+}
+
 /**
  * An article printed whole, with the reader's highlights and notes. The anchors are resolved over the projection they
  * were made on (root rule 23), then carried to the printed text, which has other spaces: the stored text never changes.
@@ -120,9 +128,6 @@ export function markedArticle(raw: string, highlights: Highlight[], notes: Annot
   const free = notes.filter((n) => !seen.has(n.id) && !isAnchoredNote(n)).map((n) => `Nota: ${n.text}`);
   return {
     text, marks, notes: [...placed, ...free],
-    unmatched: [
-      ...highlights.filter((h) => !seen.has(h.id)).map((h) => quoted(h.text)),
-      ...notes.filter((n) => !seen.has(n.id) && isAnchoredNote(n)).map((n) => `Nota su ${quoted(n.anchorText ?? '')}: ${n.text}`),
-    ],
+    unmatched: markLines(highlights.filter((h) => !seen.has(h.id)), notes.filter((n) => !seen.has(n.id) && isAnchoredNote(n))),
   };
 }

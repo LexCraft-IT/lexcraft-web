@@ -215,16 +215,35 @@ describe('buildPdfBlocks — «solo le parti evidenziate e annotate»', () => {
       highlights: [{ id: 'h', text: '(Oggetto)1. Il debitore', startOffset: at('(Oggetto)') }, { id: 'x', text: 'parole tolte', startOffset: 5 }] as never[],
       notes: [{ id: 'n', text: 'Cfr. art. 1218', anchorText: 'debitore risponde', startOffset: at('debitore risponde') }, { id: 'f', text: 'Da rileggere' }] as never[],
     });
-    const { text, marked } = articleOf(buildPdfBlocks([a1], new Map([['a1', { text: RAW }]]), new Map(), { marks }));
+    const { text, marked, aside } = articleOf(buildPdfBlocks([a1], new Map([['a1', { text: RAW }]]), new Map(), { marks }));
     expect(marked?.marks.map(([from, to]) => text.slice(from, to))).toEqual(['(Oggetto) 1. Il debitore']);
     expect(marked?.notes).toEqual(['Nota su «debitore risponde»: Cfr. art. 1218', 'Nota: Da rileggere']);
-    expect(marked?.unmatched).toEqual(['«parole tolte»']);
+    expect(aside).toEqual({ label: 'Non ritrovate nel testo attuale', lines: ['«parole tolte»'] });
   });
 
   it('a text that cannot be read still prints the reader\'s notes', () => {
     const marks = articleMarks({ notes: [{ id: 'n', text: 'Cfr. art. 1218', anchorText: 'debitore', startOffset: 3 } as never] });
     const article = articleOf(buildPdfBlocks([a1], new Map([['a1', { text: null }]]), new Map(), { marks }));
-    expect(article).toMatchObject({ missing: 'unavailable', marked: { unmatched: ['Nota su «debitore»: Cfr. art. 1218'] } });
+    expect(article).toMatchObject({ missing: 'unavailable', aside: { lines: ['Nota su «debitore»: Cfr. art. 1218'] } });
+  });
+
+  it('a past text, or one that may not be printed, lists the notes taken on the text in force', () => {
+    const marks = articleMarks({ notes: [{ id: 'n', text: 'Cfr. art. 1218', anchorText: 'debitore', startOffset: at('debitore') } as never] });
+    const lines = ['Nota su «debitore»: Cfr. art. 1218'];
+    const label = 'Le tue evidenziazioni e note, prese sul testo attuale';
+    for (const excerpts of [false, true]) {
+      const old = articleOf(buildPdfBlocks([a1], new Map([['a1', { text: RAW, readOnly: true }]]), new Map(), { marks, excerpts }));
+      expect(old).toMatchObject({ missing: 'none', aside: { label, lines } });
+      expect(old.marked).toBeUndefined();
+      expect(articleOf(buildPdfBlocks([a1], new Map([['a1', { text: null, blockedReason: 'Non disponibile' }]]), new Map(), { marks, excerpts }))).toMatchObject({ missing: 'blocked', aside: { label, lines } });
+    }
+  });
+
+  it('a decision that cannot be read lists its notes too, and counts the marks it could not read', () => {
+    const of = (marks: PdfMarks) => buildPdfBlocks([decision], new Map(), new Map(), { decisions: new Map([['s', null]]), marks: new Map([['s', marks]]) });
+    const read = of({ highlights: [{ id: 'h', text: 'il principio', startOffset: 3 } as never], notes: [{ id: 'n', text: 'Da citare' } as never] });
+    expect(read[0]).toMatchObject({ decisions: [{ model: null, aside: { label: 'Le tue evidenziazioni e note', lines: ['«il principio»', 'Nota: Da citare'] } }] });
+    expect(countMarksUnavailable(of({ highlights: [], notes: [], unavailable: true }))).toBe(1);
   });
 
   it('says since when the text is in force, in the reader\'s words', async () => {

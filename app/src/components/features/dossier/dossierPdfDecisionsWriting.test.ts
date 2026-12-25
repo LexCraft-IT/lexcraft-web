@@ -110,7 +110,7 @@ describe('writeDossierPdf — «Giurisprudenza»', () => {
     calls.length = 0;
     await writeDossierPdf(HEADER, [{ kind: 'act', heading: 'Codice civile', title: null, articles: [{
       label: 'art. 2043', notes: [], rubrica: null, versionLabel: null, status: 'In vigore dal 19 aprile 1942', text: 'Qualunque fatto doloso o colposo.', missing: 'none',
-      marked: { marks: [[10, 22]], notes: ['Nota su «fatto doloso»: verificare'], unmatched: ['«parole tolte»'] },
+      marked: { marks: [[10, 22]], notes: ['Nota su «fatto doloso»: verificare'] }, aside: { label: 'Non ritrovate nel testo attuale', lines: ['«parole tolte»'] },
     }] }]);
     const lines = drawn();
     const text = lines.filter((l) => l.startsWith('text')).map((l) => l.replace(/^text \S+ /, ''));
