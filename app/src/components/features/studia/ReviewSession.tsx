@@ -46,7 +46,7 @@ const schede = (n: number) => (n === 1 ? '1 scheda' : `${n} schede`);
 function endSentence({ reviewed, again, nextDue }: ReviewSummary): string {
   if (reviewed === 0) return 'Nessuna scheda da ripassare per ora.';
   const redo = again === 0 ? 'nessuna da rifare' : `${again} da rifare`;
-  const next = nextDue === null ? '' : ` Le prossime ${formatInterval(nextDue)}.`;
+  const next = nextDue === null ? '' : ` Le prossime ${Math.round(nextDue) > 1 ? 'tra ' : ''}${formatInterval(nextDue)}.`;
   return `${schede(reviewed)} ${reviewed === 1 ? 'ripassata' : 'ripassate'}, ${redo}.${next}`;
 }
 

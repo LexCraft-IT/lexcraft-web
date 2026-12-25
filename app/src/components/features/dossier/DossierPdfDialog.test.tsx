@@ -22,6 +22,7 @@ describe('DossierPdfDialog', () => {
     expect(screen.getByRole('region', { name: 'Esporta in PDF' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Testo completo' })).toBeChecked();
     expect(screen.getByRole('radio', { name: 'Solo le parti evidenziate e annotate' })).not.toBeChecked();
+    expect(screen.getByText('Il testo intero di ogni articolo e sentenza, con le tue evidenziazioni e le tue note.')).toBeInTheDocument();
     const group = screen.getByRole('group', { name: 'Sentenze' });
     const boxes = within(group).getAllByRole('checkbox');
     expect(boxes.map((b) => b.closest('label')?.textContent)).toEqual(['Corte cost., n. 1/2014', 'Corte cost., n. 2/2014', 'Corte cost., n. 3/2014']);

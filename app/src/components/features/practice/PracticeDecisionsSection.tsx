@@ -82,7 +82,7 @@ export function PracticeDecisionsSection({ practiceId, layout }: { practiceId: s
       ) : (
         // In the overview the closed rows flow in columns of at least 26rem; an open row takes the strip's width, its
         // text at the reading measure.
-        <div className={cn(layout === 'overview' && 'grid grid-cols-[repeat(auto-fill,minmax(min(26rem,100%),1fr))] gap-x-6 [&>[data-row-open]]:col-span-full')}>
+        <div className={cn(layout === 'overview' && 'grid grid-cols-[repeat(auto-fit,minmax(min(26rem,100%),1fr))] gap-x-6 [&>[data-row-open]]:col-span-full')}>
           {ordered.map((entry) => (
             <PracticeDecisionRow key={entry.id} practiceId={practiceId} entry={entry} />
           ))}
@@ -135,7 +135,7 @@ function PracticeDecisionRow({ practiceId, entry }: { practiceId: string; entry:
       dossier={dossier}
       corpusItem={corpusItem}
       header={(
-        <span className="min-w-0 flex-1 truncate text-sm md:text-[15px]">
+        <span className="min-w-0 flex-1 text-pretty text-sm [overflow-wrap:anywhere] md:text-[15px]">
           <span className="font-medium text-slate-900 dark:text-slate-50">{entry.label}</span>
           {deposit && <span className="text-slate-500 dark:text-slate-400">{' · '}<span>{deposit}</span></span>}
         </span>

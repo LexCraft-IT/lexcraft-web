@@ -241,6 +241,20 @@ describe('PracticeActBlock: rows and Studio', () => {
     expect(study.articles).toEqual([article(L24, '5')]);
   });
 
+  it('Study Mode reads the text of a row that has none yet, and says so meanwhile', async () => {
+    h.legalFetch.mockResolvedValue({ ok: false, status: 503, json: async () => ({}) });
+    const { practiceId, actId } = setUp(L24, [article(L24, '5'), { norma_data: article(L24, '7').norma_data }]);
+    render(<Block practiceId={practiceId} actId={actId} />);
+    act(() => s().setRowOpen(articleRowKey(practiceId, actId, practiceArticleKey(article(L24, '5'))), true));
+    fireEvent.click(screen.getByRole('button', { name: 'Modalità studio' }));
+    const study = () => h.studies.at(-1) as { textStatus?: { props: { state: string } } | null; onNavigate: (id: string) => void };
+    expect(study().textStatus).toBeNull();
+    act(() => study().onNavigate('7'));
+    expect(study().textStatus?.props.state).toBe('loading');
+    await waitFor(() => expect(study().textStatus?.props.state).toBe('failed'));
+    expect(h.legalFetch).toHaveBeenCalledTimes(1);
+  });
+
   it('Study Mode steps over the texts in force only: a past text neither blocks the arrow nor is reached', () => {
     const { practiceId, actId } = setUp(L24, [article(L24, '5'), article(L24, '5', PAST), article(L24, '7'), article(L24, '9', PAST)]);
     const now = articleRowKey(practiceId, actId, practiceArticleKey(article(L24, '5')));

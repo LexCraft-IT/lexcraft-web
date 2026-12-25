@@ -12,7 +12,9 @@ import { useCompareNotes } from './useCompareNotes';
 import { useCompareHistoryEntry } from './useCompareHistoryEntry';
 import { CompareDialogRoot } from './compareDialogRoot';
 import { Z_INDEX } from '../../../constants/zIndex';
-import { parseLegalCitation, isSearchReady, formatParsedCitation, toSearchParams } from '../../../utils/citationParser';
+import { isSearchReady, formatParsedCitation, toSearchParams } from '../../../utils/citationParser';
+import { fetchArticleForNorma } from '../../../utils/articleFetchCache';
+import { readNormQuery } from '../../../utils/normQuery';
 import { parseItalianDate } from '../../../utils/dateUtils';
 import { versionTabSuffix } from '../../../utils/versionDisplay';
 import { corpusPractices, practiceArticleKey } from '../../../utils/practice';
@@ -69,10 +71,10 @@ function ArticleSelectorPanel({ side }: ArticleSelectorPanelProps) {
   const practices = corpusPractices(useAppStore((s) => s.practices));
 
   // Smart citation parsing (same as CommandPalette)
-  const parsedCitation = useMemo(() => {
-    if (!searchQuery || searchQuery.length < 3) return null;
-    return parseLegalCitation(searchQuery);
-  }, [searchQuery]);
+  const { citation: parsedCitation, refusal } = useMemo(
+    () => (searchQuery.length < 3 ? { citation: null, refusal: undefined } : readNormQuery(searchQuery)),
+    [searchQuery],
+  );
 
   const citationReady = useMemo(() => isSearchReady(parsedCitation), [parsedCitation]);
   const citationPreview = useMemo(() => parsedCitation ? formatParsedCitation(parsedCitation) : '', [parsedCitation]);
@@ -101,13 +103,36 @@ function ArticleSelectorPanel({ side }: ArticleSelectorPanelProps) {
     });
   });
 
-  // Handle article selection
-  const handleSelectArticle = (item: AvailableArticle) => {
-    openCompareWithArticle({
-      article: item.article,
-      sourceNorma: item.sourceNorma,
-      label: item.label,
-    });
+  // The article picked while its text is read (a row a reload brought back has none), or why it was not.
+  const [reading, setReading] = useState<string | null>(null);
+  const [readError, setReadError] = useState<string | null>(null);
+  // The panel goes when the comparison is closed or its side is filled: a text that comes after opens nothing.
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => { here.current = false; };
+  }, []);
+
+  // Handle article selection. A side is never opened without its text: beside another it would read as repealed.
+  const handleSelectArticle = async (item: AvailableArticle) => {
+    let { article } = item;
+    if (!article.article_text) {
+      setReading(item.id);
+      setReadError(null);
+      try {
+        article = await fetchArticleForNorma(article.norma_data);
+        if (!article.article_text) throw new Error('no text');
+      } catch (error) {
+        if (!here.current) return;
+        console.error('compare: the text could not be read', item.label, error);
+        setReadError(`Non riesco a leggere il testo di «${item.label}». Riprova tra poco.`);
+        return;
+      } finally {
+        if (here.current) setReading(null);
+      }
+      if (!here.current) return;
+    }
+    openCompareWithArticle({ article, sourceNorma: item.sourceNorma, label: item.label });
   };
 
   // Search using direct API call (same format as useCitationPreview)
@@ -252,6 +277,8 @@ function ArticleSelectorPanel({ side }: ArticleSelectorPanelProps) {
 
       {/* Content */}
       <div className="flex-1 overflow-y-auto">
+        <p role="status" className="px-5 pt-2 text-sm text-slate-600 empty:hidden dark:text-slate-400">{reading ? 'Carico il testo…' : ''}</p>
+        {readError && <p role="alert" className="px-5 pt-2 text-sm text-red-700 dark:text-red-300">{readError}</p>}
         {activeTab === 'available' ? (
           <div className="p-2">
             {availableArticles.length === 0 ? (
@@ -267,7 +294,8 @@ function ArticleSelectorPanel({ side }: ArticleSelectorPanelProps) {
                 {availableArticles.map(item => (
                   <button
                     key={item.id}
-                    onClick={() => handleSelectArticle(item)}
+                    disabled={reading !== null}
+                    onClick={() => void handleSelectArticle(item)}
                     className="w-full flex items-center gap-3 p-3 text-left rounded-lg hover:bg-white dark:hover:bg-slate-800 border border-transparent hover:border-slate-200 dark:hover:border-slate-700 transition-colors group"
                   >
                     <div className="w-10 h-10 rounded-lg bg-primary-100 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400 flex items-center justify-center font-bold text-sm shrink-0">
@@ -307,6 +335,8 @@ function ArticleSelectorPanel({ side }: ArticleSelectorPanelProps) {
                   <Loader2 size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-primary-500 animate-spin" />
                 )}
               </div>
+
+              {refusal && <p role="status" className="text-sm text-slate-600 dark:text-slate-400">{refusal}</p>}
 
               {/* Smart citation preview */}
               {parsedCitation && citationPreview && (
@@ -443,7 +473,8 @@ function ArticleSelectorPanel({ side }: ArticleSelectorPanelProps) {
                 {searchResults.map(item => (
                   <button
                     key={item.id}
-                    onClick={() => handleSelectArticle(item)}
+                    disabled={reading !== null}
+                    onClick={() => void handleSelectArticle(item)}
                     className="w-full flex items-center gap-3 p-3 text-left rounded-lg bg-card dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-primary-300 dark:hover:border-primary-700 transition-colors group"
                   >
                     <div className="w-10 h-10 rounded-lg bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold text-sm shrink-0">
