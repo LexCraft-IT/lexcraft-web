@@ -15,10 +15,10 @@ const SUFFIX = String.raw`(?:[ -]?(?:bis|ter|quater|quinquies|quinques|sexies|se
 const NUMBER = String.raw`\d{1,4}${SUFFIX}*(?:\.\d{1,2})?(?![\d/])`;
 const ORDINAL = String.raw`(?:prim|second|terz|quart|quint|sest|settim|ottav|non|decim|ultim|penultim)[oaie]|[ivx]+`;
 const PART = String.raw`(?:comm[ai]\b|co\b\.?|cpv\b\.?|capovers[oi]\b|period[oi]\b)`;
-const REST = String.raw`(?:(?: ?,(?: e)?| ed?| a| ?-) ?${NUMBER}(?! ?[°º]| (?:comma|co\.|cpv)(?! ?\d))|(?: ?,| ed?)? ?(?:(?:comm[ai]|co\b\.?|c\.(?= ?\d)|nn?\b\.?|numer[oi]`
-  + String.raw`|parr?\b\.?|paragraf[oi]|§) ?\d{1,4}${SUFFIX}?[°º)]?(?![\d/])|(?:comma|co\.) (?:${ORDINAL})\b|(?:${ORDINAL})(?:(?: ?,| e) (?:${ORDINAL}))* `
-  + String.raw`${PART}(?! ?\d| (?:${ORDINAL})\b)|\d{1,2} ?[°º]? ?${PART}(?! ?\d)|(?:lett\b\.?|letter[ae]) ?[a-z]\b\)?(?:(?: ?,| ed?) ?[a-z]\))*|cpv\b\.?|capoverso\b`
-  + String.raw`|ss\b\.?|segg?\b\.?))*`;
+const REST = String.raw`(?:(?: ?,(?: e)?| ed?| a| ?-) ?${NUMBER}(?! ?[°º]| ?(?:comma|co\.|co\b(?!\.)|cpv|capoverso)(?! ?\d))|(?: ?,| ed?)? ?(?:(?:comm[ai]|co\b\.?`
+  + String.raw`|c\.(?= ?\d)|nn?\b\.?|numer[oi]|parr?\b\.?|paragraf[oi]|§) ?\d{1,4}${SUFFIX}?[°º)]?(?![\d/])|(?:comma|co\.) (?:${ORDINAL})\b|(?:${ORDINAL})(?:(?: ?,`
+  + String.raw`| e) (?:${ORDINAL}))* ${PART}(?! ?\d| (?:${ORDINAL})\b)|\d{1,2}(?: ?[°º])? ?${PART}(?! ?\d)|(?:lett\b\.?|letter[ae]) ?[a-z]\b\)?(?:(?: ?,`
+  + String.raw`| ed?) ?[a-z]\))*|cpv\b\.?|capoverso\b|ss\b\.?|segg?\b\.?))*`;
 const ARTICLE = String.raw`(?<![\w.])(?:artt?\b\.? ?|articol[oi] )${NUMBER}${REST}`;
 const MONTH = String.raw`(?:gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)`;
 const DAY = String.raw`\d{1,2} ?[°º]?(?: ?${MONTH} ?|[/.-]\d{1,2}[/.-])\d{2,4}`;
