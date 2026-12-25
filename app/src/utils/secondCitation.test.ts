@@ -24,6 +24,7 @@ describe('a second whole citation', () => {
 
 describe('other words', () => {
   it.each([
+    'GDPR, art. 13 e art. 14 reg. UE 2016/679', 'efficacia del CCNL, art. 2070 e art. 2077 c.c.', 'responsabilità di tutti, art. 2055 e art. 2043 c.c.',
     'statuto del contribuente art. 6-bis e art. 7 l. 212/2000', 'TUB art. 117 e art. 119 d.lgs. 385/1993', 'legge Pinto art. 2 e art. 4 l. 89/2001',
     'art. 1351 contratto preliminare e art. 2932 c.c.', 'art. 1321 contratto e 1325 c.c.', 'art. 1138 regolamento di condominio e art. 1129 c.c.', 'art. 2328 statuto e art. 2380 c.c.',
     'art. 19 contratto a termine e art. 21 d.lgs. 81/2015', 'codice disciplinare, art. 7 e art. 18 l. 300/1970', 'codice di comportamento, art. 54 e art. 55 d.lgs. 165/2001', 'art. 1138 c.c. e art. 5 del regolamento di condominio',

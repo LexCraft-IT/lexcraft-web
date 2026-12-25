@@ -37,7 +37,7 @@ const ACT = String.raw`(?<![\w.])(?:${KIND} ?(?:del(?:l['’]| ) ?)?(?:${DAY},? 
   + String.raw`| ) ?)?(?:${DAY}|\d{4}))?)(?![\d/])|(?:regolamento|reg\.|direttiva|dir\.) ?(?:\(?(?:ue|cee?)\)? ?)?(?:n\. ?)?\d{1,4}/\d{1,4}(?:/(?:ue`
   + String.raw`|cee?))?(?![\d/])|(?:disp\. ?|disposizioni di )(?:att|prel|trans)[a-z]*\.? (?:del )?(?:cod(?:ice|\.) [a-zà-ù. ]{3,20}?|c\. ?[cp]\.(?: ?[cp]\.)?)`
   + String.raw`|c\. ?c\. ?i\.(?: ?i\.)?|c\. ?d\. ?s\.|c\. ?a\. ?d\.|c\. ?p\. ?[acip]\.|c\. ?[cp]\.|cc|cp|cp[acip]|cci|ccii|cad|cds|cost\b\.?|costituzione|preleggi`
-  + String.raw`|l\. ?f(?:all)?\.|tu[a-z]{1,3}|tfue|gdpr|cedu|cdfue|ccnl|pidcp|n\. ?t\. ?a\.|(?:statuto|st\.|stat\.) (?:dei )?lav(?:oratori|\.)|`
+  + String.raw`|l\. ?f(?:all)?\.|tu(?:b|e|el|f|ir|lps|r|s|sl|sp|ssl)|tfue|gdpr|cedu|cdfue|pidcp|n\. ?t\. ?a\.|(?:statuto|st\.|stat\.) (?:dei )?lav(?:oratori|\.)|`
   + String.raw`${NAMED})(?![a-zà-ù\d])`;
 const OF = String.raw` ?,? ?(?:(?:del(?:la|lo|l['’])?|dei|di cui al(?:la|l['’])?) ?)?(?:(?:citat|predett|medesim|stess|suddett|richiamat|menzionat|nuov)[oa] |vigente )?`;
 const WHOLE = new RegExp(String.raw`${ARTICLE}${OF}${ACT}|${ACT} ?,? ?${ARTICLE}`, 'gi');
@@ -46,7 +46,7 @@ const JOIN = String.raw`(?: ?,)? (?:ed?|nonché) (?:(?:dell|all|l)['’] ?|(?:il
 const JOINED = new RegExp(String.raw`^${REST}${JOIN}$`, 'i');
 const BARE_NEXT = new RegExp(String.raw`${JOIN}${NUMBER}${REST}${OF}${ACT}`, 'iy');
 const NEVER_BY_NUMBER = new RegExp(String.raw`cod(?:ice|\.) (?:civ|pen|(?:di )?proc)|c\.? ?[cp]\b(?!\.? ?[ai]\b)|cp[cp]\b|cost`, 'i');
-const BY_NUMBER = new RegExp(String.raw`(?<![\w.])${KIND} ?(?:del(?:l['’]| ) ?)?(?:n\b|\d)`, 'i');
+const BY_NUMBER = new RegExp(String.raw`(?<![\w.])(?:${KIND}|(?:regolamento|reg\.|direttiva|dir\.) ?(?:\(?(?:ue|cee?)\)?)?) ?(?:del(?:l['’]| ) ?)?(?:n\b|\d)`, 'i');
 const AN_ARTICLE = new RegExp(String.raw`\s*(?:ex )?(?:art|\d|reg|dir)`, 'iy');
 const CONVERTED = new RegExp(String.raw`[ ,(]*conv(?:\.|ertit[oa])[a-zà-ù ,.'’]{0,60}?${ACT}\)?`, 'iy');
 const ANY_ACT = new RegExp(String.raw`${ACT}|(?<![\w.])(?:t\. ?u\.|testo unico|cod\.|codice|legge|l\.(?= [a-zà-ù]{3})|convenzione|conv\. (?:edu|eur)|carta|contratto|ordinamento`
