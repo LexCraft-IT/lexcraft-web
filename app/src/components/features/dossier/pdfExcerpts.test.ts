@@ -101,13 +101,13 @@ describe('markedArticle', () => {
   it.each(ARTICLE_FIXTURES.map((f) => f.id))('%s: prints the text as before, and a mark on any words of it falls on the same words', (id) => {
     const raw = fixtureText(id);
     const projection = raw.replace(/\n/g, '');
-    const bare = (text: string) => text.replace(/<[^>]+>|\s/g, '');
+    const bare = (text: string) => text.split(/<[^>]+>|\s/).join('');
     const highlights = [0.1, 0.4, 0.8].map((at, i) => {
       const startOffset = Math.floor(projection.length * at);
       return { id: `h${i}`, text: projection.slice(startOffset, startOffset + 25), startOffset } as never;
     });
     const { text, marks } = markedArticle(raw, highlights, []);
-    expect(text).toBe(raw.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+    expect(text).toBe(raw.split(/<[^>]+>|\s+/).filter(Boolean).join(' '));
     expect(marks).toHaveLength(3);
     marks.forEach(([from, to], i) => expect(bare(text.slice(from, to))).toBe(bare((highlights[i] as { text: string }).text)));
   });
