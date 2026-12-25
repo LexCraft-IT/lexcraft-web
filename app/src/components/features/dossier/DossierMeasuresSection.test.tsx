@@ -17,13 +17,21 @@ describe('DossierMeasuresSection', () => {
     render(<MemoryRouter><DossierMeasuresSection measures={[GARANTE, CONSOB] as never} onRemove={onRemove} /></MemoryRouter>);
     expect(screen.getByRole('region', { name: /Prassi e autorità/ })).toBeTruthy();
     const link = screen.getByRole('link', { name: 'Garante privacy, provv. 30 marzo 2023, n. 112 [doc. web n. 9870832]' });
-    expect(link.getAttribute('href')).toBe('/provvedimenti/garante-privacy/2023-03-30/112');
+    expect(link.getAttribute('href')).toBe('/provvedimenti/garante-privacy/doc-web/9870832');
     expect(screen.getByRole('link', { name: 'Consob, delibera 2 luglio 2025, n. 23623' }).getAttribute('href'))
       .toBe('/provvedimenti/consob/delibera/2025-07-02/23623');
     fireEvent.click(screen.getAllByRole('button', { name: 'Rimuovi provvedimento' })[1]);
     expect(onRemove).toHaveBeenCalledWith(CONSOB);
     // the citation says the day: no line under it repeats it
     expect(screen.queryByText('30 marzo 2023')).toBeNull();
+  });
+
+  it('opens the one saved of two measures with one number and day, and by the number when no web document is kept', () => {
+    const twin = (id: string, docweb?: number) => item(id, { autorita: 'garante_privacy', numero: '112', data: '2023-03-30', docweb, etichetta: 'x' });
+    render(<MemoryRouter><DossierMeasuresSection measures={[twin('a', 1), twin('b', 2), twin('c')] as never} onRemove={vi.fn()} /></MemoryRouter>);
+    expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual([
+      '/provvedimenti/garante-privacy/doc-web/1', '/provvedimenti/garante-privacy/doc-web/2', '/provvedimenti/garante-privacy/2023-03-30/112',
+    ]);
   });
 
   it('draws nothing with no measure', () => {

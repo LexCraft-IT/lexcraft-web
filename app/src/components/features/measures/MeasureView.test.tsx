@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { MeasureView } from './MeasureView';
+import { parseMeasurePath } from '../../../utils/measureLabels';
 import type { FetchMeasureAnswer, MeasureReference } from '../../../types/measures';
 
 const REF: MeasureReference = { autorita: 'garante_privacy', numero: '112', anno: 2023 };
@@ -72,7 +73,7 @@ describe('MeasureView', () => {
     expect(screen.queryByRole('link', { name: /Apri sulla fonte/ })).toBeNull();
   });
 
-  it('copies the citation with the web document number, and the link by its identity', async () => {
+  it('copies the citation with the web document number, and the link to that web document', async () => {
     view(FOUND);
     // In «Altre azioni» (R6).
     fireEvent.click(screen.getByRole('button', { name: 'Altre azioni sul provvedimento' }));
@@ -82,7 +83,7 @@ describe('MeasureView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Altre azioni sul provvedimento' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Copia collegamento' }));
     await screen.findByText('Collegamento copiato');
-    expect(navigator.clipboard.writeText).toHaveBeenLastCalledWith(`${window.location.origin}/provvedimenti/garante-privacy/2023-03-30/112`);
+    expect(navigator.clipboard.writeText).toHaveBeenLastCalledWith(`${window.location.origin}/provvedimenti/garante-privacy/doc-web/9870832`);
   });
 
   it('a document with no identity is read, and says it cannot be added to a practice', () => {
@@ -118,9 +119,16 @@ describe('MeasureView', () => {
     });
     expect(screen.getByRole('alert').textContent).toContain('più provvedimenti');
     expect(screen.getByRole('link', { name: 'Garante privacy, provv. 30 marzo 2023, n. 112 [doc. web n. 1]' }).getAttribute('href'))
-      .toBe('/provvedimenti/garante-privacy/2023-03-30/112');
+      .toBe('/provvedimenti/garante-privacy/doc-web/1');
     expect(screen.getByRole('link', { name: 'Garante privacy: Senza numero' }).getAttribute('href'))
       .toBe('/provvedimenti/garante-privacy/doc-web/2');
+  });
+
+  it('two measures with one number and day are two links, each to a page that asks for that one', () => {
+    const identita = { autorita: 'garante_privacy' as const, numero: '112', data: '2023-03-30' };
+    view({ esito: 'ambigua', candidati: [{ identita, attributi: { docweb: 1 } }, { identita, attributi: { docweb: 2 } }] });
+    const asked = screen.getAllByRole('link').map((a) => parseMeasurePath(a.getAttribute('href')!));
+    expect(asked).toEqual([{ autorita: 'garante_privacy', docweb: 1 }, { autorita: 'garante_privacy', docweb: 2 }]);
   });
 
   it.each([

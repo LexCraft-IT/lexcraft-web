@@ -26,10 +26,14 @@ export function measureHeading(autorita: MeasureAuthority, identita: MeasureIden
   return attributi.titolo ? `${AUTHORITY_NAMES[autorita]}: ${attributi.titolo}` : AUTHORITY_NAMES[autorita];
 }
 
-/** The page that opens a measure: by its identity, else by what opens the document; null when nothing does. */
+/**
+ * The page that opens a measure. The Garante's by its web document whenever it is known: two of its pages may bear one
+ * number and day, and only that number tells them apart. Else by its identity, else by the Bollettino's page; null when
+ * nothing opens it.
+ */
 export function measureAddress(autorita: MeasureAuthority, identita: MeasureIdentity | null, attributi: MeasureAttributes): string | null {
-  if (identita) return measurePath(identita);
   if (autorita === 'garante_privacy' && attributi.docweb !== undefined) return `/provvedimenti/garante-privacy/doc-web/${attributi.docweb}`;
+  if (identita) return measurePath(identita);
   if (autorita === 'consob' && attributi.pagina) return `/provvedimenti/consob/pagina/${attributi.pagina}`;
   return null;
 }
