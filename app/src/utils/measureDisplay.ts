@@ -114,6 +114,10 @@ export function measureNotFoundMessage(answer: NotFound, ref: MeasureReference):
   const name = AUTHORITY_NAMES[ref.autorita];
   const what = describeReference(ref);
   if (answer.motivo === 'non_disponibile') {
+    // a numbered act of CONSOB is looked up in the Bollettino's list first: it is there, only its page is not
+    if (ref.autorita === 'consob' && ref.numero) {
+      return `Il Bollettino della Consob elenca ${what}, ma non ne mostra il testo: può essere pubblicato solo come file allegato. Cercalo sul sito dell'autorità.`;
+    }
     // the source does not tell an unknown number from a document published as a file: neither is claimed
     return `La fonte non mostra ${what} (${name}): il documento può essere stato spostato o pubblicato solo come file allegato, oppure il riferimento non è esatto. Cercalo sul sito dell'autorità.`;
   }

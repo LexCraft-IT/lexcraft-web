@@ -140,6 +140,13 @@ describe('MeasureView', () => {
     expect(screen.getByRole('alert').textContent).toMatch(words);
   });
 
+  it('a numbered act of CONSOB that is listed and has no page exists: the reference is not doubted', () => {
+    view({ esito: 'non_trovata', motivo: 'non_disponibile' }, { autorita: 'consob', tipo: 'delibera', numero: '23623' });
+    const said = screen.getByRole('alert').textContent;
+    expect(said).toContain('Il Bollettino della Consob elenca delibera n. 23623, ma non ne mostra il testo');
+    expect(said).not.toMatch(/non è esatto/);
+  });
+
   it('a web document the source does not show is never said to exist: the number may be unknown to it', () => {
     view({ esito: 'non_trovata', motivo: 'non_disponibile' }, { autorita: 'garante_privacy', docweb: 1 });
     const said = screen.getByRole('alert').textContent;
