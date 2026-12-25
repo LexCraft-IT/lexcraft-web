@@ -73,6 +73,19 @@ describe('the Cronologia\'s «Note» (G-877)', () => {
     expect(currentAskedNote()).toMatchObject({ kind: 'highlight', id: 'h1' });
   });
 
+  it('shows an article already on the table without searching it again', async () => {
+    const triggerSearch = vi.fn();
+    const norma = { tipo_atto: 'codice civile', data: '', numero_articolo: '2043' };
+    appStore.getState().addArticlesToPractice(null, norma, [{ norma_data: norma, article_text: 'Art. 2043.' }] as never);
+    appStore.setState({ triggerSearch, pendingReveal: null });
+    post.mockResolvedValue(page([note]));
+    mount();
+    fireEvent.click(await screen.findByRole('button', { name: /art\. 2043/ }));
+    expect(triggerSearch).not.toHaveBeenCalled();
+    expect(appStore.getState().pendingReveal?.rowKey).toContain('codice-civile--2043');
+    expect(screen.getByTestId('where').textContent).toBe('/');
+  });
+
   it('shows a note on an act it cannot name, and does not offer to open it', async () => {
     post.mockResolvedValue(page([unknown]));
     mount();

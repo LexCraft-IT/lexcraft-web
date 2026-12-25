@@ -70,6 +70,43 @@ describe('⌘K — «Le tue note» (G-877)', () => {
     expect(onOpenNote).toHaveBeenCalledTimes(1);
   });
 
+  it('leaves Enter as it was after the pointer went over a note, on a norm and on a topic', async () => {
+    mount();
+    type('art. 2043 c.c.');
+    fireEvent.pointerMove(await screen.findByText('art. 2051 c.c.'));
+    fireEvent.pointerMove(screen.getByText(/Le decisioni che citano/));
+    fireEvent.keyDown(box(), { key: 'Enter' });
+    expect(onSearch).toHaveBeenCalledWith(expect.objectContaining({ act_type: 'codice civile', article: '2043' }));
+    type('nesso di causalità');
+    fireEvent.pointerMove(await screen.findByText('art. 2051 c.c.'));
+    expect(chosen()).toContain('«nesso di causalità»');
+    fireEvent.keyDown(box(), { key: 'Enter' });
+    expect(openTopicSearch).toHaveBeenCalledTimes(1);
+    expect(onOpenNote).not.toHaveBeenCalled();
+  });
+
+  it('keeps the row chosen with End before the notes came', async () => {
+    mount();
+    type('codice');
+    fireEvent.keyDown(box(), { key: 'End' });
+    const before = chosen();
+    expect(before).not.toBe('');
+    await screen.findByText('art. 2043 c.c.');
+    expect(chosen()).toBe(before);
+  });
+
+  it('goes through the notes with Ctrl+N as with the arrow', async () => {
+    mount();
+    type('nesso di causalità');
+    await screen.findByText('art. 2043 c.c.');
+    fireEvent.keyDown(box(), { key: 'n', ctrlKey: true });
+    expect(chosen()).toContain('art. 2043');
+    fireEvent.keyDown(box(), { key: 'n', ctrlKey: true });
+    expect(chosen()).toContain('art. 2051');
+    fireEvent.keyDown(box(), { key: 'Enter' });
+    expect(onOpenNote).toHaveBeenCalledWith(expect.objectContaining({ id: 'n2' }));
+  });
+
   it('opens a note at a press, and the whole list from its last row', async () => {
     mount();
     type('nesso di causalità');

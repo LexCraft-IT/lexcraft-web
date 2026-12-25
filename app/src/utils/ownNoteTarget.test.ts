@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { NormaVisitata } from '../types';
 import { buildItemKey, uniqueArticleIdFromNorma } from './normaKeys';
-import { readOwnNoteTarget } from './ownNoteTarget';
+import { isOnArticle, readOwnNoteTarget } from './ownNoteTarget';
 import { quickNormParamsOf } from './quickNormParams';
 import { shortNorm } from './sources';
 import { buildWireNormaKey } from './storeApiMappers';
@@ -23,11 +23,30 @@ describe('readOwnNoteTarget', () => {
     { tipo_atto: "disposizioni per l'attuazione del codice civile e disposizioni transitorie", data: '', numero_articolo: '1' },
   ];
   it.each(norms.map((n) => [shortNorm(n), n] as const))('reads %s back to the same article', (label, norma) => {
-    expect(readOwnNoteTarget(keyOf(norma))).toEqual({ kind: 'norm', label, params: quickNormParamsOf(norma) });
+    expect(readOwnNoteTarget(keyOf(norma))).toMatchObject({ kind: 'norm', label, params: JSON.parse(JSON.stringify({ ...quickNormParamsOf(norma), annex: norma.allegato })) });
   });
 
   it('reads a type written with capitals as the same act', () => {
     expect(readOwnNoteTarget(keyOf({ tipo_atto: 'Regolamento UE', numero_atto: '679', data: '2016', numero_articolo: '5' }))).toMatchObject({ label: 'art. 5 reg. (UE) 2016/679' });
+  });
+
+  it('asks for the act\'s own text, and never the code that is its annex', () => {
+    const own = { tipo_atto: 'codice civile', numero_atto: '262', data: '1942-03-16', numero_articolo: '1' };
+    expect(readOwnNoteTarget(keyOf(own))).toMatchObject({ label: 'art. 1 r.d. 262/1942', params: { annex: '' } });
+    expect(readOwnNoteTarget(keyOf({ ...own, allegato: '2' }))).toMatchObject({ label: 'art. 1 c.c.', params: { annex: '2' } });
+    expect(readOwnNoteTarget(keyOf({ tipo_atto: 'codice civile', data: '', numero_articolo: '1' }))).toMatchObject({ label: 'art. 1 c.c.', params: { annex: undefined } });
+  });
+
+  it('knows an article under a key written another way, and no other article', () => {
+    const cc = { tipo_atto: 'codice civile', numero_atto: '262', data: '1942-03-16', allegato: '2', numero_articolo: '2043' };
+    const short = keyOf({ tipo_atto: 'codice civile', data: '', numero_articolo: '2043' });
+    expect(isOnArticle(short, cc)).toBe(true);
+    expect(isOnArticle(short, { ...cc, numero_articolo: '2044' })).toBe(false);
+    expect(isOnArticle(short, { ...cc, tipo_atto: 'codice penale' })).toBe(false);
+    expect(isOnArticle(keyOf({ ...cc, allegato: undefined }), cc)).toBe(false);
+    const year = keyOf({ tipo_atto: 'legge', numero_atto: '241', data: '1990', numero_articolo: '3 bis' });
+    expect(isOnArticle(year, { tipo_atto: 'legge', numero_atto: '241', data: '1990-08-07', numero_articolo: '3-bis' })).toBe(true);
+    expect(isOnArticle(year, { tipo_atto: 'legge', numero_atto: '241', data: '1991-08-07', numero_articolo: '3-bis' })).toBe(false);
   });
 
   it('reads a decision', () => {

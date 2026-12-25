@@ -6,13 +6,14 @@
 import type { NormaVisitata, SearchParams } from '../types';
 import type { DecisionIdentity } from '../types/decisions';
 import { ACT_TYPES as LISTED_TYPES } from '../constants/actTypes';
-import { splitArticleNumberId } from './articleParts';
+import { partOf, splitArticleNumberId } from './articleParts';
 import { formatDecisionShort, identityFromKey } from './decisionLinks';
 import { buildItemKey } from './normaKeys';
 import { quickNormParamsOf } from './quickNormParams';
 import { shortNorm } from './sources';
 import { ACT_TYPES, CODES_TABLE, EU_ACTS, NAMED_ACTS } from './sources/actTypes';
 import { parseWireNormaKey } from './storeApiMappers';
+import { normalizeArticleId } from './treeUtils';
 
 export type OwnNoteTarget =
   | { kind: 'norm'; label: string; params: SearchParams }
@@ -26,6 +27,13 @@ const slugOf = (type: string) => buildItemKey({ tipo_atto: type.toLowerCase(), n
 const TYPE_BY_SLUG: ReadonlyMap<string, string> = new Map(
   [...LISTED_TYPES.map((act) => act.value), ...Object.keys(CODES_TABLE), ...Object.keys(ACT_TYPES), ...Object.keys(EU_ACTS), ...Object.keys(NAMED_ACTS)]
     .map((type): [string, string] => [slugOf(type), type.toLowerCase()]),
+);
+/** The codes that are an annex of their decree, by that decree's type: «codice civile» → «regio decreto». */
+const DECREE_OF_CODE: ReadonlyMap<string, string> = new Map(
+  Object.entries(CODES_TABLE).flatMap(([name, urn]): Array<[string, string]> => {
+    const [type, , annex] = urn.split(':');
+    return annex ? [[name.toLowerCase(), type.replace(/\./g, ' ')]] : [];
+  }),
 );
 const DAY_OR_YEAR = /^\d{4}(?:-\d{2}-\d{2})?$/;
 /** The old sections of an article (Brocardi's, D-078): their notes are the article's. */
@@ -64,5 +72,30 @@ export function readOwnNoteTarget(wireKey: string): OwnNoteTarget {
     ...(parte ? { parte } : {}),
   } as NormaVisitata;
   if ((norma.data && !DAY_OR_YEAR.test(norma.data)) || buildItemKey(norma) !== normaKey) return unknown;
-  return { kind: 'norm', label: shortNorm(norma), params: quickNormParamsOf(norma) };
+  // An act known whole with no annex is the act's own text: the source takes an annex left out as «the usual one», which
+  // for the codice civile is annex 2, another article 1. An empty one asks for the act's own (`app.py`).
+  const ownText = !allegato && !!norma.numero_atto && norma.data?.length === 10;
+  const decree = ownText ? DECREE_OF_CODE.get(type) : undefined;
+  return {
+    kind: 'norm',
+    label: shortNorm(decree ? { ...norma, tipo_atto: decree } : norma),
+    params: { ...quickNormParamsOf(norma), ...(ownText ? { annex: '' } : {}) },
+  };
+}
+
+/**
+ * Whether a note's key is on this article though written another way: a key made from a row that had only «codice
+ * civile, 2043», when the source answers with the act whole. Its note is not among the article's own.
+ */
+export function isOnArticle(wireKey: string, norma: NormaVisitata): boolean {
+  const target = readOwnNoteTarget(wireKey);
+  if (target.kind !== 'norm') return false;
+  const { act_type, act_number, date, article, annex, parte } = target.params;
+  const same = (a: string | undefined, b: string | undefined) => !a || !b || a === b;
+  return act_type === norma.tipo_atto.toLowerCase()
+    && normalizeArticleId(article) === normalizeArticleId(norma.numero_articolo)
+    && parte === partOf(norma.parte)
+    && (annex === undefined || annex.toLowerCase() === (norma.allegato ?? '').toLowerCase())
+    && same(act_number.toLowerCase(), norma.numero_atto?.toLowerCase())
+    && same(date.slice(0, 4), norma.data?.slice(0, 4));
 }

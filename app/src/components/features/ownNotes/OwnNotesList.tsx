@@ -13,7 +13,7 @@ const WORDS_DELAY_MS = 300;
 const LINE = 'border-t border-slate-200 pt-4 text-[15px] text-slate-600 dark:border-slate-800 dark:text-slate-400';
 const ROW = 'grid min-h-[44px] w-full grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3.5 px-1 py-3 text-left md:grid-cols-[5.4rem_minmax(0,1fr)_auto]';
 
-interface Reading { words: string; items: OwnNote[]; next: string | null; failed: boolean }
+interface Reading { words: string; items: OwnNote[]; next: string | null; failed: boolean; moreFailed?: boolean }
 
 /**
  * All the reader's notes and highlights, newest first, or those that hold the words written in the Cronologia's filter
@@ -24,14 +24,13 @@ export function OwnNotesList({ words, onShowAll }: { words: string; onShowAll: (
   const [reading, setReading] = useState<Reading | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [moreFailed, setMoreFailed] = useState(false);
   const open = useOpenOwnNote();
 
   useEffect(() => {
     let live = true;
     const timer = setTimeout(() => {
       searchOwnNotes({ words: asked }).then(
-        ({ items, next }) => { if (live) { setMoreFailed(false); setReading({ words: asked, items, next, failed: false }); } },
+        ({ items, next }) => { if (live) setReading({ words: asked, items, next, failed: false }); },
         (error: unknown) => {
           if (!live) return;
           console.error('[own notes] reading failed', { status: statusOf(error) });
@@ -48,14 +47,13 @@ export function OwnNotesList({ words, onShowAll }: { words: string; onShowAll: (
   const readMore = async () => {
     if (!reading?.next) return;
     setLoadingMore(true);
-    setMoreFailed(false);
     try {
       const { items, next } = await searchOwnNotes({ words: reading.words, cursor: reading.next });
       // The words changed meanwhile: these rows are the old ones'.
-      setReading((now) => (now === reading ? { ...now, items: [...now.items, ...items], next } : now));
+      setReading((now) => (now === reading ? { ...now, items: [...now.items, ...items], next, moreFailed: false } : now));
     } catch (error) {
       console.error('[own notes] reading more failed', { status: statusOf(error) });
-      setMoreFailed(true);
+      setReading((now) => (now === reading ? { ...now, moreFailed: true } : now));
     } finally {
       setLoadingMore(false);
     }
@@ -94,7 +92,7 @@ export function OwnNotesList({ words, onShowAll }: { words: string; onShowAll: (
           <Button variant="secondary" onClick={() => void readMore()} loading={loadingMore}>
             {reading.words ? 'Cerca nelle note precedenti' : 'Mostra le note precedenti'}
           </Button>
-          {moreFailed && <p role="alert" className="text-sm text-slate-600 dark:text-slate-400">{NOTES_UNREADABLE} Riprova.</p>}
+          {reading.moreFailed && <p role="alert" className="text-sm text-slate-600 dark:text-slate-400">{NOTES_UNREADABLE} Riprova.</p>}
         </div>
       )}
     </Arrive>

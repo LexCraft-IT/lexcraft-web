@@ -89,6 +89,7 @@ import type { NerReference } from '../../../features/merlt/ner/NerReferenceEdito
 import { blockStarts, describeBlock, groupAnnotationsByBlock, highlightsWithoutSign, isProposal as isProposalMark, type LocatedThread } from '../../../utils/articleAnnotations';
 import type { Annotation, DossierItem, Highlight } from '../../../types';
 import { buildItemKey, uniqueArticleIdFromNorma } from '../../../utils/normaKeys';
+import { isOnArticle } from '../../../utils/ownNoteTarget';
 import { citeNorm, shortNorm } from '../../../utils/sources';
 import { downloadTxt, highlightsTxt, notesTxt, slugify } from '../../../utils/annotationExport';
 import { addressAsksGlosses, articleGlossesPath, buildSearchDeepLink, searchParamsOfArticle, VOICE_PARAM } from '../../../utils/deepLinks';
@@ -985,6 +986,8 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         articleId: uniqueArticleId,
         plain: plainArticle,
         contentRef,
+        textRef: textRootRef,
+        isHere: (wireKey) => isOnArticle(wireKey, norma_data),
         showHighlights: () => setHighlightsHidden(false),
         openNotes: (id) => {
             if (marginPanel) revealVoice('notes');

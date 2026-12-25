@@ -147,6 +147,7 @@ const KIND_LABELS: ReadonlyArray<readonly [Exclude<PaletteKind, 'auto'>, string]
 const NO_PALETTE_CHOICES: never[] = [];
 /** How the rows of the reader's own notes begin (their cmdk value). */
 const NOTE_ROW = 'nota mia ';
+const NOTE_HOVER = 'hover:bg-ink-200/50 dark:hover:bg-ink-700/50';
 const NO_ROW = ['nessuna riga', 'nessuna riga scelta'];
 /** «Sentenza» pressed: the courts in place of the acts, each writing its head in the field (G-734, G-735). */
 const PALETTE_COURTS: ReadonlyArray<{ heading: string; courts: ReadonlyArray<readonly [string, string]> }> = [
@@ -172,7 +173,7 @@ function ChosenEntry({ value, children }: { value: string; children: (chosen: bo
 /** An act of the Union: its case law is on the article's page, not in the Cassazione's search by norm. */
 const EU_ACT = /\b(ue|cee|ce|euratom)\b|trattato|carta dei diritti/i;
 
-function PaletteRow({ ref, value, onSelect, onPointerMove, className, cascade, label, children }: {
+function PaletteRow({ ref, value, onSelect, unmarked = false, className, cascade, label, children }: {
   ref?: Ref<HTMLDivElement>;
   /** The row's name for a screen reader, where its cells would read run together («Norma art. 2043 c.c. …»). */
   label?: string;
@@ -180,7 +181,8 @@ function PaletteRow({ ref, value, onSelect, onPointerMove, className, cascade, l
   cascade?: number;
   value: string;
   onSelect: () => void;
-  onPointerMove?: () => void;
+  /** The pointer over it does not make it the chosen row: Enter stays where it was. A press opens it all the same. */
+  unmarked?: boolean;
   className?: string;
   children: ReactNode;
 }) {
@@ -189,7 +191,7 @@ function PaletteRow({ ref, value, onSelect, onPointerMove, className, cascade, l
       ref={ref}
       value={value}
       onSelect={onSelect}
-      onPointerMoveCapture={onPointerMove}
+      onPointerMoveCapture={unmarked ? (event) => event.stopPropagation() : undefined}
       aria-label={label}
       className={cn(ROW, className)}
       data-cascade={cascade === undefined ? undefined : ''}
@@ -1001,6 +1003,8 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
                 // The field's order (R2): a decision, then the server still naming the act (the search runs when it
                 // answers), then a norm — unless the arrows chose another row, which Enter then picks.
                 if (['ArrowDown', 'ArrowUp', 'Home', 'End', 'PageDown', 'PageUp'].includes(e.key)) setMovedTo(true);
+                // cmdk's other arrows: they reach the notes too. What Enter does after them on the other rows is as it was.
+                if (e.ctrlKey && ['n', 'j', 'p', 'k'].includes(e.key)) movedNow.current = true;
                 // ⌥1, ⌥2, ⌥3: the selector (on a Mac ⌥ changes the key, so the code is read).
                 // Not with Ctrl or ⌘: on Windows AltGr is Ctrl+Alt and types «~», «#», «²».
                 const digit = e.altKey && !e.ctrlKey && !e.metaKey ? ['Digit1', 'Digit2', 'Digit3'].indexOf(e.nativeEvent.code) : -1;
@@ -1011,11 +1015,8 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
                 }
                 // An Enter that ends an IME composition chooses the composed word, it searches nothing.
                 if (e.key !== 'Enter' || moved || e.nativeEvent.isComposing) return;
-                // Enter does what it did before the notes were here: a note opens only when it was chosen.
-                if (chosenRow.startsWith(NOTE_ROW)) {
-                  e.preventDefault();
-                  if (!decisionRef && !measureRef && !resolvingRemotely && !parsedCitation && topic) handleSearchTopic();
-                }
+                // A note is chosen by a key alone: Enter is then its own.
+                if (chosenRow.startsWith(NOTE_ROW)) return;
                 if (decisionRef) {
                   e.preventDefault();
                   handleOpenDecision();
@@ -1419,13 +1420,13 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
             const target = readOwnNoteTarget(note.normaKey);
             const entry = <OwnNoteEntry note={note} label={target.label} />;
             return target.kind === 'unknown' ? <div key={note.id} className={cn(ROW, ENTRY_ROW, 'cursor-default')}>{entry}</div> : (
-              <PaletteRow key={note.id} value={`${NOTE_ROW}${note.id}`} onSelect={() => handleOpenNote(note)} onPointerMove={() => setMovedTo(true)} className={ENTRY_ROW}>
+              <PaletteRow key={note.id} value={`${NOTE_ROW}${note.id}`} onSelect={() => handleOpenNote(note)} unmarked className={cn(ENTRY_ROW, NOTE_HOVER)}>
                 {entry}
               </PaletteRow>
             );
           })}
           {onOpenNotes && (
-            <PaletteRow value={`${NOTE_ROW}tutte`} onSelect={handleOpenNotes} onPointerMove={() => setMovedTo(true)}>
+            <PaletteRow value={`${NOTE_ROW}tutte`} onSelect={handleOpenNotes} unmarked className={NOTE_HOVER}>
               <span className="underline underline-offset-2">{ALL_NOTES}</span>
             </PaletteRow>
           )}
@@ -1517,18 +1518,13 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
             {actGroups.length > 0 && actColumn}
           </Column>
         </>
-      ) : notesGroup ? (
-        // One column that scrolls, as under a reading: the notes under a topic, the wide list's answer; with no topic
-        // last, after the rows Enter would choose (the order below).
-        <Column desktop={isDesktop} className={isDesktop ? 'flex-1' : undefined}>
-          {topic && notesGroup}
-          {!isDesktop && atHandHasRows && atHandShown && atHandColumn}
-          {!(topic && actGroups.length === 0) && actColumn}
-          {isDesktop && atHandHasRows && atHandShown && atHandColumn}
-          {!topic && notesGroup}
-        </Column>
       ) : (
-        <div className={cn(isDesktop ? 'grid min-h-0 flex-1 grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-2' : 'flex flex-col')}>
+        // The columns stay the same element with the notes and without: drawn anew, they would lose the row chosen.
+        <>
+        {topic && notesGroup && <Column key="notes" desktop={isDesktop}>{notesGroup}</Column>}
+        <div key="columns" className={cn(isDesktop ? 'grid min-h-0 flex-1 grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-2' : 'flex flex-col',
+          // The notes give way first: the columns keep three rows, when they hold any.
+          isDesktop && notesGroup && (actGroups.length > 0 || atHandHasRows) && 'min-h-36')}>
           {/* The order drawn is the keyboard's. On a computer the acts come first: the row chosen as the menu
               opens is the first act. On a phone «A portata di mano» comes first when it holds something, so a
               favourite is not under forty acts. */}
@@ -1540,6 +1536,8 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
             <Column desktop={isDesktop} className={isDesktop ? 'pl-2' : undefined}>{atHandColumn}</Column>
           )}
         </div>
+        {!topic && notesGroup && <Column key="notes" desktop={isDesktop}>{notesGroup}</Column>}
+        </>
       )}
     </Command.List>
   );

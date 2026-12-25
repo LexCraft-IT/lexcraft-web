@@ -120,7 +120,12 @@ that names no act the app knows is shown and does not open.
 `utils/askedNote.ts` (memory only, a minute at most); the reader that holds it takes it once (`hooks/useAskedNote.ts`)
 and brings its passage into view as «Vai al passo» does, the hidden highlights shown and the folded update notes opened.
 A note on no passage opens «Le tue note»; one whose words are no longer in the text says «Il passo non è più nel testo:
-ecco la tua nota» and opens it, a highlight says the words it was on.
+ecco la tua nota» and opens it, a highlight says the words it was on. An article already on the table is revealed there, with no new
+search. A note this reader does not hold — kept under a key written another way («codice civile, 2043» alone, when the
+source answers with the act whole), or asked on a past text or a decision without its text — is read by its own key and
+told in the notification, its passage lit where the words are: an article never opens in silence. A key that names the act
+whole and no annex is the act's own text: it asks with `annex: ''`, or the source would take the code's usual annex, and
+its label is the decree's («art. 1 r.d. 262/1942»). The pointer over a note does not choose it (`unmarked`).
 
 ## The palette is global
 

@@ -63,6 +63,7 @@ import { usePanelClosed } from '../../../spike/variante';
 import { useWideEnough } from '../../../hooks/useWideEnough';
 import { useMarginShortcut } from '../search/useMarginShortcut';
 import { scrollToMiddle } from '../../../utils/scrollParent';
+import { parseWireNormaKey } from '../../../utils/storeApiMappers';
 
 // A decision's anchors are stored under its key with no article: the wire key is `<key>::art::`.
 const NO_ARTICLE = '';
@@ -497,6 +498,8 @@ export function DecisionReadingSurface({ identity, testo, testoSha256, attributi
     articleId: NO_ARTICLE,
     plain,
     contentRef,
+    textRef: textRootRef,
+    isHere: (wireKey) => parseWireNormaKey(wireKey).normaKey === key,
     showHighlights: () => setHighlightsHidden(false),
     openNotes: (id) => {
       setSpace('notes');
