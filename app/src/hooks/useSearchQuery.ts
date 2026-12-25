@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { ANONYMOUS_LIMIT_WORDS, isAnonymousLimit } from '../services/api';
 import { useAppStore } from '../store/useAppStore';
 import { isSearchReady, formatParsedCitation, toSearchParams, type ParsedCitation } from '../utils/citationParser';
-import { choicesFromServer, citationFromServer, preferredReading, readNormQuery, refusalSentence } from '../utils/normQuery';
+import {
+  choicesFromServer, citationFromServer, CITATIONS_NOT_CHECKED, preferredReading, readNormQuery, refusalSentence, SEVERAL_CITATIONS,
+} from '../utils/normQuery';
 import { parseItalianDate } from '../utils/dateUtils';
 import type { SearchFilters, SearchParams } from '../types';
 import { namesCourtOnly, namesEduCaseWithoutApplication, parseDecisionCitation } from '../utils/decisionCitationParser';
@@ -37,7 +39,7 @@ export interface SearchQueryReading {
   refusal: string | null;
   /** The server's one line on the reading shown («tuir» and the date it names the new testo unico from). */
   notice: string | null;
-  /** The acts an ambiguous name could mean («art. 1 tua»): each opens as it is. */
+  /** The acts an ambiguous name could mean («art. 1 tua»), or the citations of words that hold several: each opens as it is. */
   choices: Array<{ citation: ParsedCitation; display: string | null }>;
 }
 
@@ -95,7 +97,7 @@ export function useSearchQuery(inputValue: string): SearchQueryReading {
   // The answer carries the query it answered, so "is this still current?" is
   // derived at render instead of reset by a synchronous setState in the effect
   // (CLAUDE.md gotcha 11 — derive, do not silence the rule).
-  type ServerResult = { query: string; citation: ParsedCitation | null; refusal?: string | null; notice?: string | null; choices?: SearchQueryReading['choices'] };
+  type ServerResult = { query: string; citation: ParsedCitation | null; answered?: true; refusal?: string | null; notice?: string | null; choices?: SearchQueryReading['choices'] };
   const [serverResult, setServerResult] = useState<ServerResult | null>(null);
 
   // Gated on "not search-ready", not merely "act unnamed". Both shapes reach
@@ -103,6 +105,8 @@ export function useSearchQuery(inputValue: string): SearchQueryReading {
   // it names as regolamento UE but without the number and year that
   // isSearchReady requires — so both left the palette on ENTER COMPLETA.
   const remoteQuery = localReading?.askServer ?? null;
+  // Words that hold, or may hold, more than one citation: without the server's answer nothing opens (25 December 2026).
+  const asked = localReading?.asked;
 
   useEffect(() => {
     if (!remoteQuery) return;
@@ -132,6 +136,7 @@ export function useSearchQuery(inputValue: string): SearchQueryReading {
           setServerResult({
             query: remoteQuery,
             citation: citationFromServer(payload),
+            answered: true,
             refusal: refusalSentence(payload),
             notice: typeof payload?.notice === 'string' ? payload.notice : null,
             choices: choicesFromServer(payload),
@@ -161,6 +166,8 @@ export function useSearchQuery(inputValue: string): SearchQueryReading {
   // server fills in. Nothing that resolves locally today changes.
   // A refusal or a choice of the server's replaces the client's partial reading («art. 1» of «art. 1 tua»).
   const serverChoices = current?.choices ?? NO_CHOICES;
+  const undecided = !asked || !current || current.refusal || serverChoices.length > 0 || serverCitation ? null
+    : current.answered ? asked === 'several' ? SEVERAL_CITATIONS : null : CITATIONS_NOT_CHECKED;
   const serverSaysNo = Boolean(current?.refusal) || serverChoices.length > 0;
   const parsedCitation = useMemo<ParsedCitation | null>(
     () => (namesAnAct || serverSaysNo ? null : preferredReading(localCitation, serverCitation)),
@@ -169,7 +176,7 @@ export function useSearchQuery(inputValue: string): SearchQueryReading {
 
   const showParts = useArticlePartsSwitch();
   const citationReady = useMemo(() => isSearchReady(parsedCitation), [parsedCitation]);
-  const refusal = namesAnAct ? null : localReading?.refusal ?? current?.refusal ?? null;
+  const refusal = namesAnAct ? null : localReading?.refusal ?? current?.refusal ?? undecided;
   // The notice is the server's reading's: shown only when that reading is the one shown.
   const notice = parsedCitation && parsedCitation === serverCitation ? current?.notice ?? null : null;
   const choices = namesAnAct ? NO_CHOICES : serverChoices;

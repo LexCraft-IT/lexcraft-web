@@ -24,6 +24,7 @@ import { citationSearchParams, useSearchQuery } from '../../../hooks/useSearchQu
 import { measureReferenceLabel } from '../../../utils/measureDisplay';
 import { referencePath } from '../../../utils/measureLabels';
 import { formatParsedCitation, isSearchReady, type ParsedCitation } from '../../../utils/citationParser';
+import { choiceLabel } from '../../../utils/normQuery';
 import { formatDecisionShort } from '../../../utils/decisionLinks';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
@@ -397,6 +398,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
   const refusal = asNorm ? reading.refusal : null;
   const notice = asNorm ? reading.notice : null;
   const choices = asNorm ? reading.choices : NO_PALETTE_CHOICES;
+  const severalArticles = new Set(choices.map(({ citation }) => citation.article)).size > 1;
   const topic = kind === 'tema' ? (typedWords.length >= 3 && /[\p{L}\p{N}]/u.test(typedWords) ? typedWords : null) : kind === 'auto' ? reading.topic : null;
   const courtOnly = (kind === 'auto' || kind === 'sentenza') && reading.courtOnly;
   const eduNeedsApplication = (kind === 'auto' || kind === 'sentenza') && reading.eduNeedsApplication;
@@ -1156,10 +1158,10 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
     </Command.Group>
   ) : step !== 'select_act' ? null
     : choices.length > 0 ? (
-      <Command.Group className="shrink-0 pt-2" heading="Quale atto?">
+      <Command.Group className="shrink-0 pt-2" heading={severalArticles ? 'Quale citazione?' : 'Quale atto?'}>
         {choices.map(({ citation, display }) => {
           const act = display ?? formatParsedCitation({ ...citation, article: undefined });
-          const text = citation.article ? `art. ${citation.article}, ${act}` : act;
+          const text = choiceLabel(citation, act);
           return (
             <PaletteRow key={text} value={`scelta ${text}`} onSelect={() => searchCitation(citation)} className="min-h-10 gap-2.5 text-sm">
               <FileText size={16} aria-hidden className="shrink-0 text-ink-500 dark:text-ink-400" />
@@ -1578,7 +1580,7 @@ export function CommandPalette({ isOpen, onClose, onSearch, onBrowseStructure, o
             ? `${preview!.text}${preview!.text.endsWith('.') ? '' : '.'} ${citationReady ? 'Premi Invio per cercare.' : 'Premi Invio per completare.'}${notice ? ` ${notice}` : ''}`
             : resolvingRemotely
               ? 'Cerco l’atto…'
-              : choices.length > 0 ? `Il nome indica ${choices.length} atti: scegli quale.`
+              : choices.length > 0 ? choices.length === 1 ? 'Ho riconosciuto solo una delle citazioni: scegli quella, o scrivine una sola.' : `Ci sono ${choices.length} letture possibili: scegli quale.`
               : refusal ?? (decisionMissing ? DECISION_MISSING : courtOnly ? COURT_ONLY_HINT : eduNeedsApplication ? EDU_APPLICATION_HINT : topic ? `${topicSearchLabel(topic)}.` : '')}
       </p>
       {/* The field in the bar: it grows out of the pill or the field it opens from, and goes back into it (LC69, LC81).

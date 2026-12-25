@@ -31,6 +31,7 @@ beforeEach(() => {
   session.accountRead = true;
   session.surface = 'web';
   vi.mocked(fetchArticleForNorma).mockReset();
+  vi.mocked(legalFetch).mockClear();
 });
 
 describe('the norms read without signing in (G-774)', () => {
@@ -45,6 +46,21 @@ describe('the norms read without signing in (G-774)', () => {
     expect(norma.numero_articolo).toBe('1453');
     expect(norma.versione).toBe('vigente');
     expect(await screen.findByText(/Nei contratti con prestazioni corrispettive/)).toBeInTheDocument();
+  });
+
+  it('shows the citations of words that hold two, and reads the one chosen', async () => {
+    vi.mocked(legalFetch).mockResolvedValueOnce(new Response(JSON.stringify({ recognized: false, parsed: null, identifies_act: false, ambiguous: [
+    { name: 'art. 7, l. n. 241 del 1990', parsed: { act_type: 'legge', act_number: '241', date: '1990', article: '7' }, display: 'l. n. 241 del 1990' },
+    { name: 'art. 2043 c.c.', parsed: { act_type: 'codice civile', article: '2043' }, display: 'c.c.' },
+  ] }), { status: 200 }));
+    vi.mocked(fetchArticleForNorma).mockResolvedValue({ article_text: fixtureText('nrm-cc-1453'), norma_data: {} as never });
+    open();
+    ask('art. 7 l. 241/1990 e art. 2043 c.c.');
+    const row = await screen.findByRole('button', { name: 'art. 7, l. n. 241 del 1990' });
+    expect(fetchArticleForNorma).not.toHaveBeenCalled();
+    fireEvent.click(row);
+    await waitFor(() => expect(fetchArticleForNorma).toHaveBeenCalled());
+    expect(vi.mocked(fetchArticleForNorma).mock.calls[0][0]).toMatchObject({ numero_atto: '241', numero_articolo: '7' });
   });
 
   it('says the limit in words and invites to sign in once the server says it is reached', async () => {

@@ -10,7 +10,7 @@ import { expandTwoDigitYear, parseItalianDate } from './dateUtils';
 import {
   ARTICLE_NUMBER_SOURCE, ARTICLE_SUFFIX_ALTERNATION, canonicalArticleNumber, NUMBER_GOES_ON, ORDINAL_SOURCE, splitDottedParagraph,
 } from './articleSuffixes';
-import { actBesideName, formerCode, readsTheActBeside } from './actBesideName';
+import { formerCode } from './actBesideName';
 import { citesRegionalLaw } from './regionalLaw';
 import { labelFromParams } from './sources';
 import { identifiesAct, isNumberedActType } from './sources/numberedActTypes';
@@ -487,10 +487,6 @@ interface ActTypeExtraction {
 /**
  * Estrae il tipo di atto dall'input, controllando prima gli alias utente
  */
-// Un nome di codice, per esteso o in sigla, nelle parole prima di un atto.
-const NAMES_A_CODE = new RegExp(
-  `(?<![\\w.])(?:${[...Object.keys(CODES_TABLE), ...SORTED_ABBREVIATIONS.filter((abbr) => !isNumberedActType(ABBREVIATION_MAP[abbr]))].map((abbr) => abbr.replace(/\./g, '\\.?')).join('|')})(?![a-zà-ù])`, 'i');
-
 function extractActType(normalized: string, customAliases: CustomAlias[] = []): ActTypeExtraction {
   // Prima controlla gli alias utente (hanno priorità)
   // Ordina per lunghezza trigger decrescente per match più specifico
@@ -813,27 +809,75 @@ export function parseLegalCitation(input: string, customAliases: CustomAlias[] =
     aliasId,
   };
 
-  // Il nome di un codice e un atto col suo numero (`actBesideName.ts`): quando sono due, legge il server, che avvisa o
-  // chiede. Due «art.» sono due citazioni: restano come lette.
-  if (!fromAlias && !shownAnnex && (input.match(/\bart(?:icol[oi]|t?\.)/gi)?.length ?? 0) <= 1) {
-    const former = actType ? formerCode(actType, actNumber, date) : null;
-    const beside = former ? { act: former } : actType ? actBesideName(input, actType, NAMES_A_CODE) : null;
-    if (beside === 'server' || (!beside && readsTheActBeside(input, NAMES_A_CODE))) {
-      parsed.act_type = undefined;
-    } else if (beside && 'act' in beside) {
-      // Il giorno scritto per esteso resta.
-      Object.assign(parsed, beside.act, date?.startsWith(`${beside.act.date}-`) ? { date } : {});
-    } else if (beside && beside.code === null) {
-      parsed.act_number = undefined;
-      parsed.date = undefined;
-    } else if (beside?.code && date) {
-      parsed.act_number = beside.code;
-    }
-  }
+  // «codice dei contratti pubblici 50/2016», «… 2016»: il numero, o l'anno, dice quale dei codici che hanno avuto quel nome.
+  const former = !fromAlias && !shownAnnex && actType ? formerCode(actType, actNumber, date) : null;
+  if (former) Object.assign(parsed, former);
 
   parsed.confidence = calculateConfidence(parsed);
 
   return parsed;
+}
+
+/** Longer words are no citation, as for the server. */
+const LONGEST_CITATION = 500;
+// Le parole che legano articolo e atto, e non nominano niente.
+const LINKING_WORDS = /(?<![\wà-ù])(?:artt?|articol[oi]|ex|v|vd|vedi|cfr|di|d|del|dell|della|dello|dei|degli|delle|dall?|dalla|dall|all?|alla|il|la|l|lo|le|i|gli|e|n|nn|num|numero|cit|ss|segg?|lett|lettera|co|comma)(?![\wà-ù])/g;
+const DAY_IN_FULL = '\\d{1,2}(?:\\s[a-z]+\\s|\\s?[/.-]\\s?\\d{1,2}\\s?[/.-]\\s?)(?:\\d{4}|\\d{2})(?!\\d)';
+// Each dot left out, or all of them followed by a space («c. p. c.»), never one alone: «61 c.p. c. 1» is no c.p.c.
+const spelled = (abbr: string) => {
+  const parts = abbr.replace(/\.$/, '').split(/\.(?! )/).map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\\. /g, '\\.? ?'));
+  const end = abbr.endsWith('.') ? '\\.?' : '';
+  return parts.length > 1 ? `${parts.join('\\. ')}\\.|${parts.join('\\.?')}${end}` : `${parts[0]}${end}`;
+};
+const NUMBERED_ACT = new RegExp(
+  `(?<![\\w.])(?:${SORTED_ABBREVIATIONS.filter((abbr) => isNumberedActType(ABBREVIATION_MAP[abbr]) && !/\bue$/.test(abbr)).map(spelled).join('|')})(?![a-zà-ù])\\.?\\s?(?:del(?:l['’])?\\s)?` +
+  `(?:(?:${DAY_IN_FULL}|\\d{4}),?\\s?(?:n|num|numero)\\.?[°º]?\\s?\\d{1,5}|(?:(?:n|num|numero)\\.?[°º]?\\s?)?\\d{1,5}(?:\\s?/\\s?\\d{2,4}|,?\\s(?:del(?:l['’])?\\s)?(?:${DAY_IN_FULL}|\\d{4}))?)(?!\\d)`, 'g');
+// «24/2017 legge»: the number before the kind.
+const NUMBER_THEN_KIND = /(?<![\w/])\d{1,5} ?\/ ?\d{4} (?:legge|l\.|d\.?lgs\.?|d\.?p\.?r\.?|d\.?l\.?|r\.?d\.?)(?![\w.]| ?(?:n\.? ?)?\d)/g;
+const NAMED_ACT = new RegExp(
+  `(?<![\\w.])(?:${[...new Set([...SORTED_ABBREVIATIONS.filter((abbr) => !isNumberedActType(ABBREVIATION_MAP[abbr])), ...Object.keys(CODES_TABLE).map((name) => name.toLowerCase())])]
+    .sort((a, b) => b.length - a.length).map(spelled).join('|')})(?![\\wà-ù])`, 'g');
+const EU_ACTS = new RegExp(EU_CITATION_PATTERN.source, EU_CITATION_PATTERN.flags.includes('g') ? EU_CITATION_PATTERN.flags : `${EU_CITATION_PATTERN.flags}g`);
+const ARTICLES = new RegExp(ARTICLE_PATTERN.source, 'gi');
+const POINT_ITEM = `\\d{1,2}(?: ?-? ?${ARTICLE_SUFFIX_SOURCE}|\\.\\d{1,2})?`;
+const POINT_LEFT = new RegExp(`(?<!\\w)(?:nn?|num|numer[oi]|co?)(?![a-z])\\.? ?${POINT_ITEM}(?: ?(?:,|-|e) ?${POINT_ITEM})*(?![\\d/]| ?\\/| del )`, 'g');
+
+/**
+ * How many citations the words hold, and no more: which they are, and what may open alone beside another act, is the
+ * server's to say (`query_readings.py`), so the two never disagree.
+ * - `one`: an article and an act, and no word this parser does not know;
+ * - `several`: two articles or two acts;
+ * - `unsure`: words left over, which may name an act the browser has not got («art. 5 TUEL (l. 56/2014)»).
+ */
+export function citationsTyped(input: string, customAliases: CustomAlias[] = []): 'one' | 'several' | 'unsure' {
+  if (input.length > LONGEST_CITATION) return 'several';
+  let acts = 0;
+  let words = normalizeInput(extractAnnex(withoutPartClauses(input)).remaining);
+  const count = (pattern: RegExp) => { words = words.replace(pattern, () => { acts += 1; return ' ¦ '; }); };
+  for (const alias of [...customAliases].sort((a, b) => b.trigger.length - a.trigger.length)) {
+    const trigger = normalizeInput(alias.trigger).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (trigger) count(new RegExp(`(?<![\\w.¦])${trigger}(?![\\w¦])`, 'g'));
+  }
+  const typed = words;
+  words = withoutArticleClauses(words);
+  count(EU_ACTS);
+  count(/\b(?:regolamento|reg\.?|direttiva|dir\.?) ?(?:ue|cee|ce) \d{4} n\.? ?\d{1,4}(?![\d/])/g);
+  for (const { pattern } of ANNEX_ABBREVIATIONS) count(new RegExp(pattern.source, 'gi'));
+  // A version typed with the name («codice appalti 2016») goes with it.
+  words = words.replace(/(codice (?:degli |dei )?(?:appalti|contratti(?: pubblici)?))(?: del)? (?:n\.? ?)?(?:(?:50|163|36) ?\/ ?)?20(?:06|16|23)\b/g, '$1');
+  count(NUMBER_THEN_KIND);
+  count(NUMBERED_ACT);
+  count(NAMED_ACT);
+  let articles = 0;
+  words = words.replace(ARTICLES, () => { articles += 1; return ' '; });
+  if (articles === 0) words = words.replace(new RegExp(`(?<![\\w/.])${ARTICLE_ITEM}(?:${ARTICLE_SEPARATOR.source}${ARTICLE_ITEM})*(?![\\w/])`, 'i'), ' ');
+  if (acts > 1 || articles > 1) return 'several';
+  // «artt. 61 n. 2 e 575 c.p.»: the second article, which the clause's own list took with it.
+  if (/\b(?:artt|articoli)\b/.test(typed) && /\b(?:n|co|c|comma)\b\.? ?\d{1,3}(?:[ -]?[a-z]{3,})? ?(?:,|\be\b) ?\d{2,}/.test(typed)) return 'unsure';
+  if (/\bart(?:t\.?|icoli)\s[^;]{0,60}\b(?:n|co|c|comma)\b\.?\s?\d{1,4}[^,;]{0,20},\s?e\s\d/i.test(input)) return 'unsure';
+  // «art. 2043 c.c. n. 2»: a point of the article.
+  words = words.replace(POINT_LEFT, ' ');
+  return /[\p{L}\d]/u.test(words.replace(LINKING_WORDS, ' ')) ? 'unsure' : 'one';
 }
 
 /**

@@ -9,6 +9,8 @@ import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { ArticleReadOnly } from '../../components/features/studia/ArticleReadOnly';
 import { citationSearchParams, useSearchQuery } from '../../hooks/useSearchQuery';
+import { CitationChoices } from '../../components/features/search/CitationChoices';
+import { isSearchReady, type ParsedCitation } from '../../utils/citationParser';
 import { ANONYMOUS_LIMIT_WORDS } from '../../services/api';
 import { DownloadAppTile } from '../../components/features/download/DownloadApp';
 import type { NormaVisitata, SearchFilters } from '../../types';
@@ -37,7 +39,15 @@ export function PublicSearchPage() {
   const [input, setInput] = useState('');
   const [asked, setAsked] = useState<NormaVisitata | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const { parsedCitation, citationReady, citationPreview, refusal, resolvingRemotely } = useSearchQuery(input);
+  const { parsedCitation, citationReady, citationPreview, refusal, resolvingRemotely, choices } = useSearchQuery(input);
+  const read = (citation: ParsedCitation) => {
+    if (isSearchReady(citation) && !citation.article?.includes(',')) {
+      setAsked(normaOf(citationSearchParams(citation, { filters: ALL_SOURCES })));
+      setNotice(null);
+    } else {
+      setNotice('Senza accedere si legge un articolo alla volta, con il numero e l’anno dell’atto: per esempio «art. 7 l. 241/1990».');
+    }
+  };
   const params = useMemo(() => (citationReady && parsedCitation ? citationSearchParams(parsedCitation, { filters: ALL_SOURCES }) : null), [citationReady, parsedCitation]);
   // One article at a time without an account: a reading is an article opened (G-774), never a range or a list.
   const single = params !== null && params.article.trim() !== '' && !/[,;]|\d\s*[-–]\s*\d/.test(params.article);
@@ -89,7 +99,7 @@ export function PublicSearchPage() {
             } else {
               setNotice(params && !single
                 ? 'Senza accedere si legge un articolo alla volta: scrivine uno solo, per esempio «art. 2043 c.c.».'
-                : refusal ?? 'Scrivi una norma con il suo articolo, per esempio «art. 2043 c.c.».');
+                : refusal ?? (choices.length > 0 ? 'Scegli qui sotto quale citazione leggere.' : 'Scrivi una norma con il suo articolo, per esempio «art. 2043 c.c.».'));
             }
           }}
         >
@@ -111,6 +121,7 @@ export function PublicSearchPage() {
         <p id="public-search-reading" role="status" className="min-h-5 text-sm text-slate-600 dark:text-slate-400">
           {notice ?? (ready ? citationPreview : resolvingRemotely ? 'Leggo la citazione…' : '')}
         </p>
+        <CitationChoices choices={choices} onChoose={read} />
 
         {asked && (
           <section aria-label="Testo della norma" className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">

@@ -12,7 +12,9 @@ import { useCompareNotes } from './useCompareNotes';
 import { useCompareHistoryEntry } from './useCompareHistoryEntry';
 import { CompareDialogRoot } from './compareDialogRoot';
 import { Z_INDEX } from '../../../constants/zIndex';
-import { parseLegalCitation, isSearchReady, formatParsedCitation, toSearchParams } from '../../../utils/citationParser';
+import { isSearchReady, formatParsedCitation, toSearchParams, type ParsedCitation } from '../../../utils/citationParser';
+import { useSearchQuery } from '../../../hooks/useSearchQuery';
+import { CitationChoices } from '../search/CitationChoices';
 import { parseItalianDate } from '../../../utils/dateUtils';
 import { versionTabSuffix } from '../../../utils/versionDisplay';
 import { corpusPractices, practiceArticleKey } from '../../../utils/practice';
@@ -69,10 +71,10 @@ function ArticleSelectorPanel({ side }: ArticleSelectorPanelProps) {
   const practices = corpusPractices(useAppStore((s) => s.practices));
 
   // Smart citation parsing (same as CommandPalette)
-  const parsedCitation = useMemo(() => {
-    if (!searchQuery || searchQuery.length < 3) return null;
-    return parseLegalCitation(searchQuery);
-  }, [searchQuery]);
+  const reading = useSearchQuery(searchQuery);
+  // The row pressed among the citations the words hold, while the words are the same.
+  const [picked, setPicked] = useState<{ query: string; citation: ParsedCitation } | null>(null);
+  const parsedCitation = picked?.query === searchQuery ? picked.citation : reading.parsedCitation;
 
   const citationReady = useMemo(() => isSearchReady(parsedCitation), [parsedCitation]);
   const citationPreview = useMemo(() => parsedCitation ? formatParsedCitation(parsedCitation) : '', [parsedCitation]);
@@ -338,6 +340,10 @@ function ArticleSelectorPanel({ side }: ArticleSelectorPanelProps) {
                     </span>
                   )}
                 </div>
+              )}
+              {!parsedCitation && <CitationChoices choices={reading.choices} onChoose={(citation) => setPicked({ query: searchQuery, citation })} />}
+              {!parsedCitation && (reading.refusal || reading.resolvingRemotely) && (
+                <p role="status" className="text-sm text-slate-600 dark:text-slate-400">{reading.refusal ?? 'Leggo la citazione…'}</p>
               )}
             </div>
 

@@ -222,6 +222,41 @@ describe('CommandPalette — G-577: regional laws, dated names, ambiguous names'
   });
 });
 
+describe('CommandPalette — words that hold more than one citation', () => {
+  const TWO = { recognized: false, parsed: null, identifies_act: false, ambiguous: [
+    { name: 'art. 7, l. n. 241 del 1990', parsed: { act_type: 'legge', act_number: '241', date: '1990', article: '7' }, display: 'l. n. 241 del 1990' },
+    { name: 'art. 2043 c.c.', parsed: { act_type: 'codice civile', article: '2043' }, display: 'c.c.' },
+  ] };
+
+  it('shows each and opens none, also for an Enter typed before the answer', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => TWO })));
+    const user = fakeTimeUser();
+    const onSearch = renderPalette();
+    await user.type(screen.getByPlaceholderText(/^Norma, sentenza o tema/), 'art. 7 l. 241/1990 e art. 2043 c.c.{Enter}');
+    await settle();
+
+    await waitFor(() => expect(screen.getByText('art. 7, l. n. 241 del 1990')).toBeInTheDocument());
+    expect(screen.getByText('Quale citazione?')).toBeInTheDocument();
+    expect(onSearch).not.toHaveBeenCalled();
+    await user.click(screen.getByText('art. 2043, c.c.'));
+    expect(onSearch).toHaveBeenCalledWith(expect.objectContaining({ act_type: 'codice civile', article: '2043' }));
+  });
+
+  it('opens nothing and says so when the server does not answer', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
+    const failed = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const user = fakeTimeUser();
+    const onSearch = renderPalette();
+    await user.type(screen.getByPlaceholderText(/^Norma, sentenza o tema/), 'art. 7 l. 241/1990 e art. 2043 c.c.');
+    await settle();
+
+    await waitFor(() => expect(screen.getByText(/il server non risponde/, { selector: 'p:not([role="status"])' })).toBeInTheDocument());
+    await user.keyboard('{Enter}');
+    expect(onSearch).not.toHaveBeenCalled();
+    failed.mockRestore();
+  });
+});
+
 /**
  * The alias section used to be gated on `sortedAliases.length > 0`. That hid
  * the only route to the alias manager behind already owning an alias — the

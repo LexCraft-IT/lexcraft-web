@@ -52,3 +52,25 @@ describe('CompareView searching in the desktop app not signed in to LexCraft onl
     expect(screen.queryByRole('region', { name: 'Collega LexCraft online' })).toBeNull();
   });
 });
+
+describe('CompareView with words that hold more than one citation', () => {
+  it('shows each, searches none, and searches the one chosen', async () => {
+    legalFetch.mockImplementation(async (path: string) => (path === '/parse_query'
+      ? new Response(JSON.stringify({ recognized: false, parsed: null, ambiguous: [
+        { parsed: { act_type: 'codice civile', article: '1129' }, display: 'c.c.' },
+        { parsed: { act_type: 'legge', act_number: '220', date: '2012', article: '1129' }, display: 'l. n. 220 del 2012' },
+      ] }), { status: 200 })
+      : new Response('{}', { status: 404 })));
+    render(<CompareView />);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Cerca' })[0]);
+    const field = screen.getAllByPlaceholderText(/es\. art 2043 cc/)[0];
+    fireEvent.change(field, { target: { value: 'art. 1129 c.c. (l. 220/2012)' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'art. 1129, c.c.' }));
+    expect(legalFetch).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(field, { key: 'Enter' });
+    await waitFor(() => expect(legalFetch).toHaveBeenCalledTimes(2));
+    expect(JSON.parse(legalFetch.mock.calls[1][1].body)).toMatchObject({ act_type: 'codice civile', article: '1129' });
+  });
+});
