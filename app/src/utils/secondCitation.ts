@@ -44,13 +44,15 @@ const BARE_FIRST = new RegExp(String.raw`\s*(?:ex )?${NUMBER}${REST}${OF}${ACT}`
 const JOIN = String.raw`(?: ?[,;] ?(?:(?:ed?|o|nonché) )?| (?:ed?|o|nonché) )(?:(?:dell|all|l)['’] ?|(?:il|lo|la|i|gli|le|del|dello|della|dei|degli|delle|al|allo|alla|ai`
   + String.raw`|agli|alle) )?`;
 const JOINED = new RegExp(String.raw`^${REST}${JOIN}$`, 'i');
-const BARE_NEXT = new RegExp(String.raw`${JOIN}${NUMBER}${REST}${OF}${ACT}`, 'iy');
+const NO_ARTICLE = String.raw`(?!(?:19\d|20[0-2])\d\b|\d{1,2}(?: ?(?:,|e) ?\d{1,2})* ?[°º]? ?comm[ai]\b(?! ?\d| (?:${ORDINAL})\b))`;
+const BARE_NEXT = new RegExp(String.raw`${JOIN}${NO_ARTICLE}${NUMBER}${REST}${OF}${ACT}`, 'iy');
 const AMENDS = new RegExp(String.raw`(?<![ ,(-])[ ,(-]*(?:(?:e|come|così|da ultimo|poi|quale|nel testo)[ ,]+)*(?:modificat|sostituit|introdott|aggiunt|inserit|novellat|integrat`
   + String.raw`|riformulat)[oaie](?: ed? [a-z]{5,12}[oaie])?,?(?: (?:da ultimo|successivamente|poi),?)?(?: ad opera)? d[ae](?:l|lla|llo|ll['’]|i|gli)? ?$`
   + String.raw`|(?<![ ,(-])[ ,(-]*(?:come |poi |quale |nel testo )*conv(?:\.|ertit[oa])(?:[ ,]*(?:con|in legge|mod\.|modif\.|modificazion[ei]`
   + String.raw`|modifiche))*[ ,]*(?:d[ae](?:l|lla|ll['’])?|in|nella) ?$|[ ,(]*mod(?:if)?\. ?(?:d[ae](?:l|lla|ll['’]) ?)?$`, 'i');
 const AND_BY = new RegExp(String.raw`^ ?,? ?(?:e|ed|nonché)(?: poi)? d[ae](?:l|lla|llo|ll['’])? ?$`, 'i');
-const AND_CONVERTED = new RegExp(String.raw`(?:[ ,(]*conv(?:\.|ertit[oa])[a-zà-ù ,.'’]{0,60}?|,? e (?:poi |successivamente |da ultimo )?(?:modificat|sostituit)[oa] d[ae](?:l|lla|ll['’]) ?)${ACT}`, 'iy');
+const AND_CONVERTED = new RegExp(String.raw`(?:[ ,(]*conv(?:\.|ertit[oa])[a-zà-ù ,.'’]{0,60}?|,? e (?:poi |successivamente |da ultimo )?(?:(?:modificat|sostituit)[oa] )?d[ae](?:l|lla`
+  + String.raw`|ll['’]) ?)${ACT}`, 'iy');
 
 /** `pattern`, sticky, at `at`: where its match ends, or -1. */
 function endAt(pattern: RegExp, words: string, at: number): number {
@@ -64,7 +66,7 @@ function wholeFrom(words: string, at: number): { start: number; end: number } | 
   return found && { start: found.index, end: found.index + found[0].length };
 }
 
-const DL_SPACED = /(?<![\w.])(?<!r\. )d\. l\.? ?(?=n|\d)/gi;
+const DL_SPACED = /(?<![\w.])(?<!r\. |lett\. |lett |lettera )d\. l\.? ?(?=n|\d)/gi;
 const ANY_ACT = new RegExp(ACT, 'gi');
 
 function actFrom(words: string, at: number): { said: string; end: number } | null {
@@ -87,6 +89,13 @@ export function decreeLaw(words: string): string {
   return actFrom(joined, end) ? words : joined.slice(0, act.end) + joined.slice(end);
 }
 
+/** «art. 122 codice del consumo, d.lgs. 206/2005, art. 122»: after a comma alone, the same article of the act again. */
+function repeated(first: string, second: string, between: string): boolean {
+  const article = new RegExp(`art\\D*(\\d+${SUFFIX}?)`, 'i');
+  const number = article.exec(first)?.[1].toLowerCase();
+  return between.trim().endsWith(',') && number !== undefined && number === article.exec(second)?.[1].toLowerCase();
+}
+
 /**
  * The words, without the citation of the act that amends the one they name; null when they hold a second citation, and as
  * typed wherever the words between the two are not known.
@@ -97,21 +106,30 @@ export function oneCitation(typed: string): string | null {
   const whole = wholeFrom(words, 0);
   const bare = endAt(BARE_FIRST, words, 0);
   if (!whole && bare < 0) return typed;
-  let end = bare >= 0 && (!whole || whole.start > 0) ? bare : whole!.end;
+  const start = bare >= 0 && (!whole || whole.start > 0) ? 0 : whole!.start;
+  let end = start === 0 && bare >= 0 ? bare : whole!.end;
+  const first = words.slice(start, end);
   let takenFrom = -1;
   for (;;) {
     if (endAt(BARE_NEXT, words, end) >= 0) return null;
     const after = wholeFrom(words, end);
     if (!after) break;
     const between = words.slice(end, after.start);
-    if (JOINED.test(between)) return null;
+    const second = words.slice(after.start, after.end);
+    if (JOINED.test(between)) return repeated(first, second, between) ? typed : null;
     const led = AMENDS.exec(between)?.index ?? (takenFrom >= 0 && AND_BY.test(between) ? 0 : -1);
     if (led < 0) return typed;
-    if (endAt(ITS_ACT, words, after.end) >= 0) return null;
+    const itsAct = endAt(ITS_ACT, words, after.end);
+    // «modificato dal d.lgs. 149/2022, art. 366 c.p.c.»; «dall'art. 1 l. 92/2012, legge Fornero» is one act, two names.
+    // After a comma it may be the same act by its name («dalla l. 220/2012, art. 9, legge sul condominio»).
+    if (itsAct >= 0 && !/^art/i.test(second)) return words.slice(after.end, itsAct).includes(',') ? typed : null;
+    const until = Math.max(after.end, itsAct);
     if (takenFrom < 0) takenFrom = end + led;
-    end = Math.max(after.end, endAt(AND_CONVERTED, words, after.end));
+    end = Math.max(until, endAt(AND_CONVERTED, words, until));
   }
   if (takenFrom < 0) return typed;
+  // One more act is left, and the parser would mix it with the first.
+  if (actFrom(words.slice(end), 0)) return typed;
   const taken = words.slice(takenFrom, end);
   const rest = taken.split('(').length > taken.split(')').length ? words.slice(end).replace(')', '') : words.slice(end);
   return `${words.slice(0, takenFrom)} ${rest.trim()}`.trim();

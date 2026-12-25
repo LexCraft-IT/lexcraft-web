@@ -11,7 +11,6 @@ describe('a second whole citation', () => {
     'D.P.R. n. 309 del 1990, art. 73, comma 5, e art. 81 cpv. c.p.', 'artt. 110 c.p., 216, comma 1, n. 1, e 223 l. fall.',
     'art. 1138 c.c. e art. 5 del regolamento di condominio', 'art. 360 c.p.c. modificato dal d.lgs. 149/2022, art. 366 c.p.c.',
     'art. 9 codice deontologico forense e 1176 c.c.', 'art. 5 d.lgs. 28/2010, come modificato dall\'art. 7 d.lgs. 149/2022, e art. 2 c.c.',
-    ,
   ])('«%s» is refused with no request, and opens nothing', (query) => {
     expect(oneCitation(query)).toBeNull();
     expect(readNormQuery(query)).toEqual({ citation: null, ready: false, askServer: null, refusal: SEVERAL_CITATIONS });
@@ -24,6 +23,9 @@ describe('a second whole citation', () => {
 
 describe('the act that amends', () => {
   it.each([
+    ['art. 18 l. 300/1970 come modificato dall\'art. 1 della l. 92/2012, legge Fornero', 'art. 18 l. 300/1970'],
+    ['art. 14 d.lgs. 286/1998, come modificato dall\'art. 2 d.l. 113/2018, l. 132/2018', 'art. 14 d.lgs. 286/1998'],
+    ['art. 18 l. 300/1970, modificato dall\'art. 1 l. 92/2012 e poi dal d.lgs. 23/2015', 'art. 18 l. 300/1970'],
     ['art. 337-ter c.c. aggiunto dall\'art. 55 d.lgs. 154/2013', 'art. 337-ter c.c.'],
     ['art. 18 statuto dei lavoratori come modificato dall\'art. 1 l. 92/2012', 'art. 18 statuto dei lavoratori'],
     ['art. 18 St. lav. come modificato dalla l. 92/2012, art. 1, comma 42', 'art. 18 St. lav.'],
@@ -39,6 +41,11 @@ describe('the act that amends', () => {
 
 describe('other words', () => {
   it.each([
+    'art. 7 l. 241/1990, 1 e 2 comma, legge sul procedimento',
+    'art. 7 legge Gelli, 2017, l. 24/2017',
+    'art. 41-bis ordinamento penitenziario, art. 41-bis l. 354/1975', 'art. 1129 c.c. come modificato dalla l. 220/2012, art. 9, legge sul condominio',
+    'art. 122 codice del consumo, d.lgs. 206/2005, art. 122',
+    'art. 7 comma 1 lett. d. l. 241/1990',
     'art. 6 d.lgs. 231/2001 (a norma dell\'art. 11 della l. 300/2000)',
     'art. 29 d.lgs. 2 luglio 2010, n. 104 (Attuazione dell\'articolo 44 della legge 18 giugno 2009, n. 69)',
     'art. 18 d.lgs. 267/2000 a norma dell\'art. 31 l. 265/1999',
