@@ -72,8 +72,7 @@ const DOTTED = '(?:\\.\\d{1,2}(?![\\d/]|\\.\\d))';
 const COMPOUND =
   '(?:bis|sex|septies|octies|novies)[\\s-]decies|unvicies|duovicies' +
   '|(?:vicies|tricies|quadragies)[\\s-]?(?:semel|bis|ter|quater|quinquies|sexies|septies|octies|novies|nonies)';
-// An ordinal both lists hold («viciessemel») is read by the first alone: read in two ways, every one of a list doubled the
-// time (`readingTime.test.ts`).
+// Each ordinal is in one of the two lists only, so that it is read in one way.
 const IN_COMPOUND = new RegExp(`^(?:${COMPOUND})$`);
 const ONE_WORD = ARTICLE_SUFFIX_ALTERNATION.split('|').filter((word) => !IN_COMPOUND.test(word)).join('|');
 /** One ordinal, a compound one included; the word boundary is in it. */
@@ -119,7 +118,7 @@ export function splitDottedParagraph(article: string, actType?: string): { artic
   if (!article.includes('.') || !DOT_IS_A_PARAGRAPH.has((actType ?? '').toLowerCase())) return { article };
   const found = /^(\d+)\.(\d{1,2}(?:-[a-z]+)*)$/.exec(article);
   if (found) return { article: found[1], paragraph: found[2] };
-  return { article: [...new Set(article.replace(/(\d+)\.\d{1,2}(?:-[a-z]+)*/g, '$1').split(','))].join(',') };
+  return { article: [...new Set(article.replace(/(?<!\d)(\d+)\.\d{1,2}(?:-[a-z]+)*/g, '$1').split(','))].join(',') };
 }
 
 /**

@@ -284,7 +284,7 @@ const ARTICLE_PATTERN = new RegExp(
  */
 const CLAUSE_WORD =
   '(?:(?:prim|second|terz|quart|quint|sest|settim|ottav|non|decim|undicesim|dodicesim|ultim|penultim|unic)[oa]\\b|(?:pen)?ult\\b\\.?|[ivx]{1,4}\\b)';
-// Uno spazio si legge in un modo solo: in un elenco, due modi per voce raddoppiavano il tempo a ogni voce.
+// Uno spazio si legge in un modo solo.
 const clauseNumber = (digits: string) => `\\d{1,${digits}}(?:(?:\\s?-\\s?|\\s{0,2})${ARTICLE_SUFFIX_SOURCE}(?:\\.\\d{1,2})?)?(?![\\d/])`;
 const clauseMore = (digits: string) => `(?:\\s?(?:,|-|\\be\\b|\\bo\\b)\\s?${clauseNumber(digits)})*`;
 const AFTER_ART = '(?<!\\bart(?:t?\\.?|icol[oi])\\s?)'; // «art. unico comma 2», «art. 3 comma primo»: la parola è l'articolo

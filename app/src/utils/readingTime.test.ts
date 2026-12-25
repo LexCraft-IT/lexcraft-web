@@ -5,9 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { slowWords } from '../test/readingTime';
 
 /**
- * Every expression of the app takes a time that follows the text's length. A text comes from a search, a document, a
- * gloss, or from someone else's post: one read in a time out of proportion freezes the page of whoever opens it. A new
- * expression is tried with no change here: the written ones are found in the sources, the composed ones as the modules
+ * No expression of the app takes a time that grows much faster than the text. A new expression is tried with no change here: the written ones are found in the sources, the composed ones as the modules
  * that read text make them.
  */
 const SRC = join(__dirname, '..');
@@ -87,9 +85,12 @@ const all = [
 describe('the time follows the length', () => {
   it('finds the expressions', () => expect(all.length).toBeGreaterThan(600));
   it('knows a slow one', () => {
-    expect(slowWords(/^(?:\d ?-? ?)*x/)).not.toBeNull();
+    // Put together here, so that no reader of the sources takes it for one in use.
+    expect(slowWords(new RegExp(['^(?:\\d ?', '-? ?)', '*x'].join('')))).not.toBeNull();
+    expect(slowWords(new RegExp(['^(?:[^<]', '+)', '+$'].join('')))).not.toBeNull();
+    expect(slowWords(new RegExp(['^(?:(?:settembre|[a-z]+)', '\\s?)', '*;'].join('')))).not.toBeNull();
     expect(slowWords(/^(?:\d(?: ?-)? ?)*x/)).toBeNull();
-  });
+  }, 60_000);
   it.each(all)('%s', (_where, expression) => {
     expect(slowWords(expression)).toBeNull();
   });

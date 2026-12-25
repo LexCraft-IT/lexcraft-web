@@ -350,12 +350,13 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
   // della norma in lettura, e un link sbagliato è peggio di nessun link.
   // Residui che il PATTERN 4/5 lascia davanti a "del": la ")" di "lett. b)",
   // virgole, clausole di comma, lettera o numero.
+  const gluedTo = `(?:(?:numero|n\\.)\\s*[a-z0-9]+?|(?:paragrafo|par\\.|§)\\s*\\d+(?:-?[a-z]+?)?)(?=${CODE_AFTER_SOURCE}|\\s*(?:delle|dello|della|degli|dei|del|dell['’])\\s*(?:${OTHER_ACT_SOURCE})(?![a-zà-ÿ]))`;
   const tailResidue =
     // «…, lettera» is taken with the article, and leaves its letter: « r), della legge …».
     // the suffix of a comma number the pattern left («comma 2-bis»): the number was taken up to its hyphen
-    '(?:^\\s*[a-z]{1,2}(?:-[a-z]+)?\\)|^-[a-z]{2,}\\b)?(?:\\s*[,)]|\\s*(?:' + ARTICLE_CLAUSE_SOURCE +
+    '(?:^\\s*[a-z]{1,2}(?:-[a-z]+)?\\)|^-[a-z]{2,}\\b)?(?:\\s*[,)]|\\s*(?:' + gluedTo + '|' + ARTICLE_CLAUSE_SOURCE +
     '|(?:numero|n\\.)\\s*[a-z0-9]+\\)?))*';
-  // Read once and kept: a «)» or a number of it can be read in two ways, and going back over them took longer at every one.
+  // Read once and kept, so that nothing is gone over again; a figure with what follows it glued on is read alone (`gluedTo`).
   const residueOnce = `(?=(${tailResidue}))\\1`;
   const namesAnotherAct = (tail: string) => new RegExp(
     `^${residueOnce}\\s*(?:delle|dello|della|degli|dei|del|dell['’])\\s*(?:${OTHER_ACT_SOURCE})(?![a-zà-ÿ])`,
@@ -556,7 +557,7 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
     '(' + ARTICLE_NUMBER_SOURCE + ')' + RANGE_END +
     // Ignora comma/lettera opzionali
     // (a word is taken whole, and a figure alone when a clause is glued to it: each is read in one way)
-    '(?:\\s*(?:,\\s*)?(?:comma|co\\.|lett\\.?)\\s*(?:\\d+|(?!\\d+(?:comma|co\\.|lett|\\b))\\w+(?!\\w)))*' +
+    '(?:\\s*(?:,\\s*)?(?:comma|co\\.|lett\\.?)\\s*(?:\\d+|\\w+?(?=c\\.?\\s?[cp]|cost|cod)|(?!\\d+(?:comma|co\\.|lett|\\b))\\w+(?!\\w)))*' +
     // Separatore e suffisso tipo atto
     '\\s*(?:,\\s*)?' +
     ACT_SUFFIX_PATTERN,
