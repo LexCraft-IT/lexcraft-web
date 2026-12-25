@@ -24,6 +24,7 @@ describe('the links in a text', () => {
     ['art. 80 del codice dei contratti pubblici, nel testo di cui al d.lgs. 50/2016', ['decreto legislativo 50 2016 80']],
     ['art. 80 del codice dei contratti pubblici [d.lgs. 50/2016]', ['decreto legislativo 50 2016 80']],
     ['art. 80 del codice dei contratti pubblici, come modificato dal d.lgs. 56/2017', []],
+    ['art. 80 del codice dei contratti pubblici, modificato con d.lgs. 56/2017', []],
     ['art. 186 del codice della strada (l. 120/2010)', ['codice della strada 186']],
   ])('«%s»', (text, expected) => expect(read(text)).toEqual(expected));
 

@@ -35,7 +35,7 @@ const ACT_SOURCE =
 // What ties the act to the name before it. A comma alone may open a list of two acts («c.c., l. 241/1990»).
 const TIED = /^(?: ?,)? ?(?:[([] ?)?(?:(?:di cui |approvat[oa] |emanat[oa] |adottat[oa] |nel testo di cui )(?:al(?: |la |l['’] ?)?|con(?: il| la| l['’])? ?|dal(?: |la |l['’] ?)?) ?)?$/i;
 const NEAR = /^ ?,? ?$/;
-const AMENDED = /^[ ,(]*(?:come |così come |nel testo )?(?:mod(?:if)?\.|modificat[oa]|sostituit[oa]|introdott[oa]|aggiunt[oa]|inserit[oa]|novellat[oa])(?: ed? integrat[oa])?(?: da ultimo)?(?: ad opera)? d(?:a|e)(?:l|lla|ll['’])? ?$/i;
+const AMENDED = /^[ ,(]*(?:come |così come |nel testo )?(?:mod(?:if)?\.|modificat[oa]|sostituit[oa]|introdott[oa]|aggiunt[oa]|inserit[oa]|novellat[oa])(?: ed? integrat[oa])?(?: da ultimo)?(?: ad opera)? d(?:a|e)(?:l|lla|ll['’])? ?$|^[ ,(]*(?:come |così come )?(?:modificat|sostituit)[oa] con(?: il| la| l['’])? ?$/i;
 const AN_ARTICLE = /^[ ,(]*art/i;
 
 /** The acts each name has meant before the one of today: «number/year» → type and day. */
