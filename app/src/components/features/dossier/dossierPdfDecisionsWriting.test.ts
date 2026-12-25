@@ -106,6 +106,18 @@ describe('writeDossierPdf — «Giurisprudenza»', () => {
     expect(text).not.toContain('Nessuna parte evidenziata o annotata');
   });
 
+  it('an article printed whole: its status, the highlight painted, the note and what no longer lands', async () => {
+    calls.length = 0;
+    await writeDossierPdf(HEADER, [{ kind: 'act', heading: 'Codice civile', title: null, articles: [{
+      label: 'art. 2043', notes: [], rubrica: null, versionLabel: null, status: 'In vigore dal 19 aprile 1942', text: 'Qualunque fatto doloso o colposo.', missing: 'none',
+      marked: { marks: [[10, 22]], notes: ['Nota su «fatto doloso»: verificare'], unmatched: ['«parole tolte»'] },
+    }] }]);
+    const lines = drawn();
+    const text = lines.filter((l) => l.startsWith('text')).map((l) => l.replace(/^text \S+ /, ''));
+    expect(text).toEqual(expect.arrayContaining(['In vigore dal 19 aprile 1942', 'Qualunque fatto doloso o colposo.', 'Nota su «fatto doloso»: verificare', 'Non ritrovate nel testo attuale', '«parole tolte»']));
+    expect(lines.filter((l) => l.startsWith('rect'))).toHaveLength(2); // the band at the top, and the highlight
+  });
+
   it('a decision carries its source and the day it was read', async () => {
     const model = decisionPdfModel(FOUND, { consultedOn: '2026-10-13', annotations: { highlights: [], notes: [] } });
     calls.length = 0;

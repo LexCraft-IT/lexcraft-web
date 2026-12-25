@@ -5,7 +5,9 @@
  * gives over the projection the anchors were made on, and `textBetween` returns those characters
  * unchanged (a line break the projection hides comes back as one).
  */
-import type { ResolvedAnchor } from '../../../utils/articleAnnotations';
+import type { Annotation, Highlight } from '../../../types';
+import { resolveAnchors, type ResolvedAnchor } from '../../../utils/articleAnnotations';
+import { isAnchoredNote } from '../../../utils/decisionRender';
 
 export type ExcerptPart =
   | { kind: 'gap' }
@@ -60,5 +62,67 @@ export function articleTextBetween(raw: string): { length: number; textBetween: 
   return {
     length: rawAt.length,
     textBetween: (from, to) => (from < to ? raw.slice(rawAt[from], rawAt[to - 1] + 1) : ''),
+  };
+}
+
+const quoted = (text: string) => `«${text.replace(/\s+/g, ' ').trim()}»`;
+
+export interface MarkedArticle {
+  /** The text as the PDF prints it: tags out, every run of whitespace one space. */
+  text: string;
+  /** The highlights, as [from, to) offsets into `text`. */
+  marks: Array<[number, number]>;
+  /** The notes, in reading order, each with the words it is about when it has a passage. */
+  notes: string[];
+  /** The marks whose words are no longer in the text, as quoted passages. */
+  unmatched: string[];
+}
+
+/**
+ * An article printed whole, with the reader's highlights and notes. The anchors are resolved over the projection they
+ * were made on (root rule 23), then carried to the printed text, which has other spaces: the stored text never changes.
+ */
+export function markedArticle(raw: string, highlights: Highlight[], notes: Annotation[]): MarkedArticle {
+  let text = '';
+  // Of each projection character, where a mark that begins or ends on it begins or ends in `text`: a space or a tag
+  // left out is in neither.
+  const startsAt: number[] = [];
+  const endsAt: number[] = [];
+  let space = false;
+  for (const piece of raw.matchAll(/<[^>]+>|[^]/g)) {
+    const blank = piece[0].length > 1 || /\s/.test(piece[0]);
+    if (!blank && space && text) text += ' ';
+    for (const character of piece[0]) {
+      if (character === '\n') continue;
+      startsAt.push(blank && text ? text.length + 1 : text.length);
+      endsAt.push(blank ? text.length : text.length + 1);
+    }
+    if (blank) space = true;
+    else {
+      text += piece[0];
+      space = false;
+    }
+  }
+  const range = (start: number, end: number): [number, number] => [Math.min(text.length, startsAt[start]), endsAt[end - 1]];
+  const landed = resolveAnchors(raw.replace(/\n/g, ''), highlights, notes).filter((a) => a.end > a.start).sort((x, y) => x.start - y.start);
+  const seen = new Set<string>();
+  const marks: Array<[number, number]> = [];
+  const placed: string[] = [];
+  for (const a of landed) {
+    if (a.kind === 'highlight') {
+      seen.add(a.highlight.id);
+      marks.push(range(a.start, a.end));
+    } else if (a.kind === 'note' && !seen.has(a.note.id)) {
+      seen.add(a.note.id);
+      placed.push(`Nota su ${quoted(text.slice(...range(a.start, a.end)))}: ${a.note.text}`);
+    }
+  }
+  const free = notes.filter((n) => !seen.has(n.id) && !isAnchoredNote(n)).map((n) => `Nota: ${n.text}`);
+  return {
+    text, marks, notes: [...placed, ...free],
+    unmatched: [
+      ...highlights.filter((h) => !seen.has(h.id)).map((h) => quoted(h.text)),
+      ...notes.filter((n) => !seen.has(n.id) && isAnchoredNote(n)).map((n) => `Nota su ${quoted(n.anchorText ?? '')}: ${n.text}`),
+    ],
   };
 }

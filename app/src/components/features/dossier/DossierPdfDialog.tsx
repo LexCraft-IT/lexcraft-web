@@ -85,11 +85,11 @@ export function DossierPdfDialog({ isOpen, onClose, decisions, progress, onExpor
             />
             Solo le parti evidenziate e annotate
           </label>
-          {excerpts && (
-            <p className="pl-6 text-xs text-slate-600 dark:text-slate-400">
-              Per ogni articolo e sentenza: i passi che hai evidenziato o a cui hai agganciato una nota, con le note, e […] dove il testo è omesso.
-            </p>
-          )}
+          <p className="pl-6 text-xs text-slate-600 dark:text-slate-400">
+            {excerpts
+              ? 'Per ogni articolo e sentenza: i passi che hai evidenziato o a cui hai agganciato una nota, con le note, e […] dove il testo è omesso.'
+              : 'Il testo intero di ogni articolo e sentenza, con le tue evidenziazioni e le tue note.'}
+          </p>
         </fieldset>
 
         {decisions.length > 0 && (

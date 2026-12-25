@@ -204,10 +204,33 @@ describe('buildPdfBlocks — «solo le parti evidenziate e annotate»', () => {
     const blocks = buildPdfBlocks([a1], new Map([['a1', { text: RAW }]]), new Map(), { excerpts: true, marks });
     expect(articleOf(blocks).marksUnavailable).toBe(true);
     expect(countMarksUnavailable(blocks)).toBe(1);
-    // The full text prints no article marks: nothing is missing there.
+    // The full text prints them too: what is missing is said there as well.
     const full = buildPdfBlocks([a1], new Map([['a1', { text: RAW }]]), new Map(), { marks });
-    expect(articleOf(full).marksUnavailable).toBeUndefined();
-    expect(countMarksUnavailable(full)).toBe(0);
+    expect(articleOf(full).marksUnavailable).toBe(true);
+    expect(countMarksUnavailable(full)).toBe(1);
+  });
+
+  it('the full text carries the highlights and the notes, and lists those whose words are gone', () => {
+    const marks = articleMarks({
+      highlights: [{ id: 'h', text: '(Oggetto)1. Il debitore', startOffset: at('(Oggetto)') }, { id: 'x', text: 'parole tolte', startOffset: 5 }] as never[],
+      notes: [{ id: 'n', text: 'Cfr. art. 1218', anchorText: 'debitore risponde', startOffset: at('debitore risponde') }, { id: 'f', text: 'Da rileggere' }] as never[],
+    });
+    const { text, marked } = articleOf(buildPdfBlocks([a1], new Map([['a1', { text: RAW }]]), new Map(), { marks }));
+    expect(marked?.marks.map(([from, to]) => text.slice(from, to))).toEqual(['(Oggetto) 1. Il debitore']);
+    expect(marked?.notes).toEqual(['Nota su «debitore risponde»: Cfr. art. 1218', 'Nota: Da rileggere']);
+    expect(marked?.unmatched).toEqual(['«parole tolte»']);
+  });
+
+  it('a text that cannot be read still prints the reader\'s notes', () => {
+    const marks = articleMarks({ notes: [{ id: 'n', text: 'Cfr. art. 1218', anchorText: 'debitore', startOffset: 3 } as never] });
+    const article = articleOf(buildPdfBlocks([a1], new Map([['a1', { text: null }]]), new Map(), { marks }));
+    expect(article).toMatchObject({ missing: 'unavailable', marked: { unmatched: ['Nota su «debitore»: Cfr. art. 1218'] } });
+  });
+
+  it('says since when the text is in force, in the reader\'s words', async () => {
+    fetchArticleForNorma.mockResolvedValueOnce({ article_text: 'x', norma_data: {}, validity: { state: 'current', valid_from: '2005-01-01', valid_to: null, version_number: 1, act_updated: null, request_in_window: null } });
+    const texts = await loadDossierTexts([a1], () => {});
+    expect(articleOf(buildPdfBlocks([a1], texts, new Map())).status).toBe('In vigore dal 1° gennaio 2005');
   });
 
   it('an article with no mark says so; the full text is not asked for in the full mode', () => {

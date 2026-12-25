@@ -19,7 +19,7 @@ import {
   formatDecisionShort,
 } from '../../../utils/decisionLinks';
 import { decisionProjection, isAnchoredNote, layoutDecision, unmatchedAnchors } from '../../../utils/decisionRender';
-import { PDF_MARGIN, PDF_WIDTH, createPdfWriter, type PdfWriter } from '../../../utils/pdfWriter';
+import { PDF_MARGIN, PDF_WIDTH, createPdfWriter, type PdfFont, type PdfWriter } from '../../../utils/pdfWriter';
 
 export interface DecisionPdfParagraph {
   text: string;
@@ -207,40 +207,50 @@ export function drawDecisionHead(w: PdfWriter, model: DecisionPdfModel): void {
   w.y += 8;
 }
 
+/** How a running text is set. */
+export interface TextStyle { font: PdfFont; size: number; leading: number }
+
+/** A running text with its marked passages painted under the words, line by line. */
+export function drawMarkedText(w: PdfWriter, text: string, passages: Array<[number, number]>, { font, size, leading }: TextStyle): void {
+  const { doc } = w;
+  const face = () => {
+    doc.setFont(font, 'normal');
+    doc.setFontSize(size);
+  };
+  face();
+  const lines = doc.splitTextToSize(text, PDF_WIDTH) as string[];
+  const marks = mergeMarks(passages);
+  let cursor = 0;
+  for (const line of lines) {
+    w.ensureSpace(leading);
+    // `ensureSpace` may have changed the page's font (the footer): set it again.
+    face();
+    const from = text.indexOf(line, cursor);
+    const lineFrom = from === -1 ? cursor : from;
+    const lineTo = lineFrom + line.length;
+    cursor = lineTo;
+    for (const [mFrom, mTo] of marks) {
+      const a = Math.max(mFrom, lineFrom);
+      const b = Math.min(mTo, lineTo);
+      if (a >= b) continue;
+      const x = PDF_MARGIN + doc.getTextWidth(line.slice(0, a - lineFrom));
+      const width = doc.getTextWidth(line.slice(a - lineFrom, b - lineFrom));
+      doc.setFillColor(...MARK_FILL);
+      doc.rect(x, w.y - size * 0.85, width, size * 1.1, 'F');
+    }
+    doc.text(line, PDF_MARGIN, w.y);
+    w.y += leading;
+  }
+}
+
 /** The text: blocks and paragraphs, the marks painted and the notes after their paragraph. */
 export function drawDecisionBlocks(w: PdfWriter, model: DecisionPdfModel): void {
-  const { doc } = w;
   for (const block of model.blocks) {
     w.ensureSpace(LEADING * 3);
     w.y += 6;
     w.write(block.label.toUpperCase(), 9, 'bold', 14, true);
     for (const paragraph of block.paragraphs) {
-      doc.setFont('times', 'normal');
-      doc.setFontSize(BODY);
-      const lines = doc.splitTextToSize(paragraph.text, PDF_WIDTH) as string[];
-      const marks = mergeMarks(paragraph.marks);
-      let cursor = 0;
-      for (const line of lines) {
-        w.ensureSpace(LEADING);
-        // `ensureSpace` may have changed the page's font (the footer): set it again.
-        doc.setFont('times', 'normal');
-        doc.setFontSize(BODY);
-        const from = paragraph.text.indexOf(line, cursor);
-        const lineFrom = from === -1 ? cursor : from;
-        const lineTo = lineFrom + line.length;
-        cursor = lineTo;
-        for (const [mFrom, mTo] of marks) {
-          const a = Math.max(mFrom, lineFrom);
-          const b = Math.min(mTo, lineTo);
-          if (a >= b) continue;
-          const x = PDF_MARGIN + doc.getTextWidth(line.slice(0, a - lineFrom));
-          const width = doc.getTextWidth(line.slice(a - lineFrom, b - lineFrom));
-          doc.setFillColor(...MARK_FILL);
-          doc.rect(x, w.y - BODY * 0.85, width, BODY * 1.1, 'F');
-        }
-        doc.text(line, PDF_MARGIN, w.y);
-        w.y += LEADING;
-      }
+      drawMarkedText(w, paragraph.text, paragraph.marks, { font: 'times', size: BODY, leading: LEADING });
       for (const note of paragraph.notes) w.write(`Nota: ${note}`, 9, 'italic', 12, true);
       w.y += 6;
     }

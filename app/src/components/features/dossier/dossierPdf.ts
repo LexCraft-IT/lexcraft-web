@@ -14,13 +14,13 @@ import { articleLabel, countsLine, layoutDossier } from './dossierLayout';
 import { decisionCitationOf } from './dossierUtils';
 import {
   BODY as DECISION_BODY, LEADING as DECISION_LEADING,
-  decisionPdfModel, decisionTextBetween, drawDecisionBlocks, drawDecisionHead, drawDecisionTail,
-  type DecisionPdfModel,
+  decisionPdfModel, decisionTextBetween, drawDecisionBlocks, drawDecisionHead, drawDecisionTail, drawMarkedText,
+  type DecisionPdfModel, type TextStyle,
 } from '../decisions/decisionPdf';
-import { PDF_MARGIN, createPdfWriter, type PdfFont, type PdfWriter } from '../../../utils/pdfWriter';
+import { PDF_MARGIN, createPdfWriter, type PdfWriter } from '../../../utils/pdfWriter';
 import { claudeMarkSentence } from '../../ui/claudeMarkSentence';
 import { notePlainText } from './noteMarkdown';
-import { EXCERPT_GAP, articleTextBetween, excerptParts, type ExcerptPart } from './pdfExcerpts';
+import { EXCERPT_GAP, articleTextBetween, excerptParts, markedArticle, type ExcerptPart, type MarkedArticle } from './pdfExcerpts';
 
 /**
  * The dossier's PDF as the page is (spec §9): the notes, then each act named
@@ -30,7 +30,8 @@ import { EXCERPT_GAP, articleTextBetween, excerptParts, type ExcerptPart } from 
  *
  * Two things were added on 13 Oct 2026 (spec 2026-10-13-dossier-pdf-decisions-design.md): the
  * selected decisions as «Giurisprudenza» after the acts, and «solo le parti evidenziate e annotate»,
- * which prints for each article and decision the passages the reader marked (`pdfExcerpts.ts`).
+ * which prints for each article and decision the passages the reader marked (`pdfExcerpts.ts`). The full
+ * text carries the reader's highlights and notes too, an article's as a decision's (25 Dec 2026).
  */
 
 export interface PdfArticle {
@@ -39,11 +40,15 @@ export interface PdfArticle {
   notes: string[];
   rubrica: string | null;
   versionLabel: string | null;
+  /** What the source says of this text's time, as the reader says it: «In vigore dal 1° gennaio 2005». */
+  status?: string;
   text: string;
   missing: 'none' | 'blocked' | 'unavailable';
+  /** The full text with the reader's highlights and notes, when it has some. */
+  marked?: Omit<MarkedArticle, 'text'>;
   /** «Solo le parti»: the marked passages, printed in place of `text` (empty: nothing is marked). */
   excerpt?: ExcerptPart[];
-  /** «Solo le parti»: the reader's marks could not be read, so nothing can be said of them. */
+  /** The reader's marks could not be read, so nothing can be said of them; the full text is printed without. */
   marksUnavailable?: boolean;
 }
 
@@ -68,6 +73,8 @@ export interface LoadedText {
   text: string | null;
   blockedReason?: string;
   rubrica?: string | null;
+  /** The status chip's words (`describeVersion`). */
+  status?: string;
   /** A past text takes no marks (gotcha 32): in «solo le parti» it has no passage. */
   readOnly?: boolean;
 }
@@ -94,10 +101,6 @@ function noteLine(note: DossierItem): string {
   return note.createdBy ? `${notePlainText(String(note.data))} (${claudeMarkSentence(note.createdBy)})` : String(note.data);
 }
 
-function plain(html: string): string {
-  return html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-}
-
 /** Every article's text, as many at a time as the cache allows; a failure is logged and kept as a gap. */
 export async function loadDossierTexts(
   items: DossierItem[],
@@ -114,7 +117,7 @@ export async function loadDossierTexts(
       const display = describeVersion(article.validity, item.data);
       const raw = article.article_text || '';
       texts.set(item.id, display.canCopyOrSave
-        ? { text: raw, rubrica: raw ? getRubricText(raw, parseArticleStructure(raw)) : null, readOnly: display.readOnly }
+        ? { text: raw, rubrica: raw ? getRubricText(raw, parseArticleStructure(raw)) : null, readOnly: display.readOnly, ...(display.chip ? { status: display.chip.label } : {}) }
         : { text: null, blockedReason: display.copyBlockedReason });
     } catch (err) {
       console.error('PDF: article text unavailable for', item.data.urn ?? item.id, err);
@@ -169,7 +172,7 @@ export async function loadDossierDecisions(
 export interface PdfBuildOptions {
   /** «Solo le parti evidenziate e annotate»: the marked passages in place of the texts. */
   excerpts?: boolean;
-  /** The reader's marks by item id: the articles' (only needed in excerpt mode) and the decisions'. */
+  /** The reader's marks by item id: the articles' and the decisions'. */
   marks?: Map<string, PdfMarks>;
   /** The decisions to print, by item id (the dossier's order is kept); none when absent. */
   decisions?: Map<string, LoadedDecision>;
@@ -177,6 +180,8 @@ export interface PdfBuildOptions {
   consultedOn?: string;
 }
 
+/** An article's text and its passages: the face, the size and the line. */
+const ARTICLE_TEXT: TextStyle = { font: 'helvetica', size: 9, leading: 12 };
 const NO_MARKS: PdfMarks = { highlights: [], notes: [] };
 
 /** An article's marked passages: anchors over `article_text` without its `\n`, the passages cut from the stored text. */
@@ -231,14 +236,22 @@ export function buildPdfBlocks(
         };
         if (loaded?.text) {
           const marks = loaded.readOnly ? NO_MARKS : options.marks?.get(item.id) ?? NO_MARKS;
+          const { text, ...marked } = markedArticle(loaded.text, marks.highlights, marks.notes);
+          const any = marked.marks.length + marked.notes.length + marked.unmatched.length > 0;
           return {
-            ...base, text: plain(loaded.text), missing: 'none',
-            ...(options.excerpts ? { excerpt: articleExcerpt(loaded.text, marks) } : {}),
-            ...(options.excerpts && marks.unavailable ? { marksUnavailable: true } : {}),
+            ...base, text, missing: 'none',
+            ...(loaded.status ? { status: loaded.status } : {}),
+            ...(options.excerpts ? { excerpt: articleExcerpt(loaded.text, marks) } : any ? { marked } : {}),
+            ...(marks.unavailable ? { marksUnavailable: true } : {}),
           };
         }
         if (loaded?.blockedReason) return { ...base, text: loaded.blockedReason, missing: 'blocked' };
-        return { ...base, text: PDF_TEXT_UNAVAILABLE, missing: 'unavailable' };
+        // The text could not be read, the reader's own words could: they are printed all the same.
+        const marks = options.marks?.get(item.id) ?? NO_MARKS;
+        const { text: _none, ...marked } = markedArticle('', marks.highlights, marks.notes);
+        void _none;
+        const any = marked.notes.length + marked.unmatched.length > 0;
+        return { ...base, text: PDF_TEXT_UNAVAILABLE, missing: 'unavailable', ...(any ? { marked } : {}), ...(marks.unavailable ? { marksUnavailable: true } : {}) };
       }),
     });
   }
@@ -281,14 +294,11 @@ export interface DossierPdfHeader {
   exportedOn: string;
 }
 
-/** How a text's passages are set: the face and size of the text they are cut from. */
-interface ExcerptStyle { font: PdfFont; size: number; leading: number }
-
 /**
  * The passages of «solo le parti»: each passage's text as it is (a `\n` inside it breaks the line),
  * then the notes anchored in it, and «[…]» where text was left out. A text with no passage says so.
  */
-function drawExcerpt(w: PdfWriter, parts: ExcerptPart[], style: ExcerptStyle): void {
+function drawExcerpt(w: PdfWriter, parts: ExcerptPart[], style: TextStyle): void {
   if (parts.length === 0) {
     w.write(PDF_NO_MARKS, 9, 'italic', 12, true);
     return;
@@ -319,6 +329,19 @@ function drawPdfDecision(w: PdfWriter, decision: PdfDecision): void {
   if (excerpt && !decision.marksUnavailable) drawExcerpt(w, excerpt, { font: 'times', size: DECISION_BODY, leading: DECISION_LEADING });
   else if (!excerpt) drawDecisionBlocks(w, model);
   drawDecisionTail(w, model);
+}
+
+/** An article's full text; with marks, the highlights painted, then the notes and what no longer lands in the text. */
+function drawArticleText(w: PdfWriter, article: PdfArticle): void {
+  const { marked } = article;
+  const read = article.missing === 'none';
+  if (read && marked) drawMarkedText(w, article.text, marked.marks, ARTICLE_TEXT);
+  else w.write(article.text, 9, read ? 'normal' : 'italic', 12, !read);
+  if (!marked) return;
+  marked.notes.forEach((text) => w.write(text, 9, 'italic', 12, true));
+  if (marked.unmatched.length === 0) return;
+  w.write(read ? 'Non ritrovate nel testo attuale' : 'Le tue evidenziazioni e note', 9, 'bold', 12);
+  marked.unmatched.forEach((text) => w.write(text, 9, 'italic', 12, true));
 }
 
 /** Draws the dossier's PDF: the header, then the sections `buildPdfBlocks` made. jsPDF is loaded here, on the export. */
@@ -370,10 +393,11 @@ export async function writeDossierPdf(header: DossierPdfHeader, blocks: PdfBlock
       ensureSpace(32);
       const head = `${article.label}${article.rubrica ? ` · ${article.rubrica}` : ''}${article.versionLabel ? ` · ${article.versionLabel}` : ''}`;
       write(head, 11, 'bold', 15);
+      if (article.status) write(article.status, 9, 'normal', 12, true);
       article.notes.forEach((text) => write(`Nota: ${text}`, 9, 'italic', 12));
       if (article.marksUnavailable) write(PDF_MARKS_UNAVAILABLE, 9, 'italic', 12, true);
-      else if (article.excerpt) drawExcerpt(w, article.excerpt, { font: 'helvetica', size: 9, leading: 12 });
-      else write(article.text, 9, article.missing === 'none' ? 'normal' : 'italic', 12, article.missing !== 'none');
+      if (article.excerpt && !article.marksUnavailable) drawExcerpt(w, article.excerpt, ARTICLE_TEXT);
+      else if (!article.excerpt) drawArticleText(w, article);
       w.y += 10;
     });
     w.y += 8;
