@@ -106,6 +106,12 @@ function ArticleSelectorPanel({ side }: ArticleSelectorPanelProps) {
   // The article picked while its text is read (a row a reload brought back has none), or why it was not.
   const [reading, setReading] = useState<string | null>(null);
   const [readError, setReadError] = useState<string | null>(null);
+  // The panel goes when the comparison is closed or its side is filled: a text that comes after opens nothing.
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => { here.current = false; };
+  }, []);
 
   // Handle article selection. A side is never opened without its text: beside another it would read as repealed.
   const handleSelectArticle = async (item: AvailableArticle) => {
@@ -117,12 +123,14 @@ function ArticleSelectorPanel({ side }: ArticleSelectorPanelProps) {
         article = await fetchArticleForNorma(article.norma_data);
         if (!article.article_text) throw new Error('no text');
       } catch (error) {
+        if (!here.current) return;
         console.error('compare: the text could not be read', item.label, error);
         setReadError(`Non riesco a leggere il testo di «${item.label}». Riprova tra poco.`);
         return;
       } finally {
-        setReading(null);
+        if (here.current) setReading(null);
       }
+      if (!here.current) return;
     }
     openCompareWithArticle({ article, sourceNorma: item.sourceNorma, label: item.label });
   };
@@ -269,10 +277,10 @@ function ArticleSelectorPanel({ side }: ArticleSelectorPanelProps) {
 
       {/* Content */}
       <div className="flex-1 overflow-y-auto">
+        <p role="status" className="px-5 pt-2 text-sm text-slate-600 empty:hidden dark:text-slate-400">{reading ? 'Carico il testo…' : ''}</p>
+        {readError && <p role="alert" className="px-5 pt-2 text-sm text-red-700 dark:text-red-300">{readError}</p>}
         {activeTab === 'available' ? (
           <div className="p-2">
-            <p role="status" className="px-3 text-sm text-slate-600 empty:hidden dark:text-slate-400">{reading ? 'Carico il testo…' : ''}</p>
-            {readError && <p role="alert" className="px-3 py-1 text-sm text-red-700 dark:text-red-300">{readError}</p>}
             {availableArticles.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 text-center">
                 <Layers size={32} className="text-slate-300 dark:text-slate-600 mb-3" />
@@ -465,6 +473,7 @@ function ArticleSelectorPanel({ side }: ArticleSelectorPanelProps) {
                 {searchResults.map(item => (
                   <button
                     key={item.id}
+                    disabled={reading !== null}
                     onClick={() => void handleSelectArticle(item)}
                     className="w-full flex items-center gap-3 p-3 text-left rounded-lg bg-card dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-primary-300 dark:hover:border-primary-700 transition-colors group"
                   >

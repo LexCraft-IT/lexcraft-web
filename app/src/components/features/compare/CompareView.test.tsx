@@ -85,6 +85,15 @@ describe('CompareView — an article with no text yet (a row a reload brought ba
     expect(fetchArticleForNorma).toHaveBeenCalledWith(IN_FORCE);
   });
 
+  it('a text that comes after the comparison was closed does not open it again', async () => {
+    let give!: (value: ArticleData) => void;
+    fetchArticleForNorma.mockReturnValue(new Promise<ArticleData>((resolve) => { give = resolve; }));
+    pick();
+    act(() => closeCompare());
+    await act(async () => give(article(IN_FORCE)));
+    expect(getCompareState()).toMatchObject({ isOpen: false, leftArticle: null });
+  });
+
   it('is never compared as if it were empty: unread, it says so and stays out', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     fetchArticleForNorma.mockRejectedValue(new Error('down'));

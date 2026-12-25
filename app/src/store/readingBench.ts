@@ -5,7 +5,7 @@
  * (`BROWSER_STORAGE`, `user`). References only, no text: after a reload each article is read again when it is on screen
  * (`useRowText`), so a law changed meanwhile is never shown as it was.
  */
-import { browserOwner, pageOwner } from '../services/sessionEnd';
+import { browserOwner, onSessionEnd, pageOwner } from '../services/sessionEnd';
 import { corpusPractices, type Practice } from '../utils/practice';
 
 const BENCH_KEY = 'lexcraft.ricerca.aperta';
@@ -19,6 +19,7 @@ interface Bench {
 let dropped = false;
 // Whose readings this load took back: a second reload, before the page knows its person, keeps them for the same one.
 let takenFor: string | null = null;
+onSessionEnd(() => { takenFor = null; });
 
 /** The next load starts with nothing open: what is open made the page fail, and would again. */
 export function dropBench(): void {
@@ -28,7 +29,9 @@ export function dropBench(): void {
 /** Writes what is open as the page goes; nothing open, or a page that is nobody's any more, leaves nothing. */
 export function keepBench(practices: Practice[], activePracticeId: string | null): void {
   // The page's own person, never whoever another tab has signed in meanwhile.
-  const owner = pageOwner() ?? (takenFor !== null && takenFor === browserOwner() ? takenFor : null);
+  const person = pageOwner();
+  if (person) takenFor = null; // known: the page answers for its person alone from here on
+  const owner = person ?? (takenFor !== null && takenFor === browserOwner() ? takenFor : null);
   const open = corpusPractices(practices);
   try {
     if (dropped || !owner || open.length === 0) {

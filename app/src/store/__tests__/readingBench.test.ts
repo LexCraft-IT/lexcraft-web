@@ -59,6 +59,18 @@ describe('the readings open in the Ricerca', () => {
     expect(articles()).toEqual(['5']);
   });
 
+  it('taken back for one person, are never kept in that name once someone else signed in on the page', async () => {
+    s().addArticlesToPractice(null, L24, [article(L24, '5')]);
+    window.dispatchEvent(new Event('pagehide'));
+    forgetPagePersonForTests();
+    await appStore.persist.rehydrate(); // taken back for user-1, whose session had ended
+    claimBrowserFor('user-2', { signIn: true });
+    s().addArticlesToPractice(null, L24, [article(L24, '7')]);
+    localStorage.setItem(OWNER_KEY, 'user-1'); // user-1 signs in on another tab: this one reloads
+    window.dispatchEvent(new Event('pagehide'));
+    expect(sessionStorage.getItem(KEY)).toBeNull();
+  });
+
   it('never pass to the person another tab has signed in meanwhile', () => {
     s().addArticlesToPractice(null, L24, [article(L24, '5')]);
     // The other tab's `claimBrowserFor`: this page is still the first person's, the browser is not.
