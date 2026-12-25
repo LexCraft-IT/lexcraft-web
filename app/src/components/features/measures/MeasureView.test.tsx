@@ -133,11 +133,18 @@ describe('MeasureView', () => {
 
   it.each([
     ['inesistente', /Nessun provvedimento n\. 112 del 2023 .*controlla il numero/],
-    ['non_disponibile', /esiste, ma la fonte non ne mostra il testo/],
+    ['non_disponibile', /La fonte non mostra n\. 112 del 2023 .*spostato o pubblicato solo come file/],
     ['non_verificabile', /non esclude che esista/],
   ] as const)('not found (%s) says why, and never that it does not exist unless the source says so', (motivo, words) => {
     view({ esito: 'non_trovata', motivo });
     expect(screen.getByRole('alert').textContent).toMatch(words);
+  });
+
+  it('a web document the source does not show is never said to exist: the number may be unknown to it', () => {
+    view({ esito: 'non_trovata', motivo: 'non_disponibile' }, { autorita: 'garante_privacy', docweb: 1 });
+    const said = screen.getByRole('alert').textContent;
+    expect(said).toContain('La fonte non mostra doc. web n. 1 (Garante privacy)');
+    expect(said).not.toMatch(/esiste/);
   });
 
   it('blames our own failures on no authority, and offers «Riprova»', () => {
