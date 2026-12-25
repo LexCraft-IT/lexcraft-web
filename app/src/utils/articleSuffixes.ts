@@ -72,8 +72,12 @@ const DOTTED = '(?:\\.\\d{1,2}(?![\\d/]|\\.\\d))';
 const COMPOUND =
   '(?:bis|sex|septies|octies|novies)[\\s-]decies|unvicies|duovicies' +
   '|(?:vicies|tricies|quadragies)[\\s-]?(?:semel|bis|ter|quater|quinquies|sexies|septies|octies|novies|nonies)';
+// An ordinal both lists hold («viciessemel») is read by the first alone: read in two ways, every one of a list doubled the
+// time (`readingTime.test.ts`).
+const IN_COMPOUND = new RegExp(`^(?:${COMPOUND})$`);
+const ONE_WORD = ARTICLE_SUFFIX_ALTERNATION.split('|').filter((word) => !IN_COMPOUND.test(word)).join('|');
 /** One ordinal, a compound one included; the word boundary is in it. */
-export const ORDINAL_SOURCE = `(?:${COMPOUND}|${ARTICLE_SUFFIX_ALTERNATION})\\b`;
+export const ORDINAL_SOURCE = `(?:${COMPOUND}|${ONE_WORD})\\b`;
 const JOINED_ORDINAL = `\\s*(?:[-\u2010\u2011\u2013\u2014]\\s*)?${ORDINAL_SOURCE}`;
 export const ARTICLE_NUMBER_SOURCE =
   `(?:314/(?:[2-9]|1\\d|2[0-8])(?![\\d/])|[1-9]\\.\\d{3}(?!\\d|\\.\\d)|\\d+${DOTTED}?)` +

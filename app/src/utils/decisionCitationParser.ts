@@ -146,9 +146,10 @@ const EDU_COURT = new RegExp(`^\\s*${EDU_COURT_HEAD_SOURCE}`, 'i');
 const EDU_APPLICATION = /\bric(?:c|orso|orsi)?\.?\s*(?:n(?:n|um(?:ero|eri)?)?\.?|n[°ºo]\.?)?\s*(\d{1,6})\s*\/\s*(\d{4}|\d{2})(?![\d/])/i;
 const EDU_STATES = [...EDU_STATE_NAMES].sort((a, b) => b.length - a.length || a.localeCompare(b))
   .map((name) => name.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&').replace(/ /g, '\\s+')).join('|');
-// «Torreggiani e altri c. Italia»: an applicant (no comma, no figure, not another court's name), «c.», a State.
+// «Torreggiani e altri c. Italia»: an applicant (no comma, no figure, not another court's name), «c.», a State. The words
+// come with no blank before them.
 const EDU_CASE_NAME = new RegExp(
-  '^\\s*(?!(?:trib|app|corte|c\\.\\s*app|g\\.?\\s*d\\.?\\s*p|giudice|tar|t\\.\\s*a\\.\\s*r|cons|cass|garante|comm|ctp|ctr)(?![a-z]))'
+  '^(?!(?:trib|app|corte|c\\.\\s*app|g\\.?\\s*d\\.?\\s*p|giudice|tar|t\\.\\s*a\\.\\s*r|cons|cass|garante|comm|ctp|ctr)(?![a-z]))'
   + `[^,;:\\d]{1,80}?\\s+c\\.\\s+(?:${EDU_STATES})(?=[\\s,.;:(]|$)`,
   'i',
 );

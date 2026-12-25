@@ -355,13 +355,15 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
     // the suffix of a comma number the pattern left («comma 2-bis»): the number was taken up to its hyphen
     '(?:^\\s*[a-z]{1,2}(?:-[a-z]+)?\\)|^-[a-z]{2,}\\b)?(?:\\s*[,)]|\\s*(?:' + ARTICLE_CLAUSE_SOURCE +
     '|(?:numero|n\\.)\\s*[a-z0-9]+\\)?))*';
+  // Read once and kept: a «)» or a number of it can be read in two ways, and going back over them took longer at every one.
+  const residueOnce = `(?=(${tailResidue}))\\1`;
   const namesAnotherAct = (tail: string) => new RegExp(
-    `^${tailResidue}\\s*(?:delle|dello|della|degli|dei|del|dell['’])\\s*(?:${OTHER_ACT_SOURCE})(?![a-zà-ÿ])`,
+    `^${residueOnce}\\s*(?:delle|dello|della|degli|dei|del|dell['’])\\s*(?:${OTHER_ACT_SOURCE})(?![a-zà-ÿ])`,
     'i'
   ).test(tail);
 
   // «art. 3, primo comma, Cost.», «art. 5, quinto comma, cod. proc. civ.»: a code after a clause the pattern left behind.
-  const codeAfterRegex = new RegExp(`^${tailResidue}${CODE_AFTER_SOURCE}`, 'i');
+  const codeAfterRegex = new RegExp(`^${residueOnce}${CODE_AFTER_SOURCE}`, 'i');
   const codeAfterClause = (tail: string) => codeAfterRegex.test(tail);
 
   // La virgola prima dell'atto e almeno uno spazio, in un solo modo (`\\s*,?\\s+` darebbe
@@ -553,7 +555,8 @@ export function extractCitations(text: string, defaultNorma?: NormaContext): Cit
     `${ARTICLE_WORD_PATTERN}${ARTICLE_WORD_GAP}` +
     '(' + ARTICLE_NUMBER_SOURCE + ')' + RANGE_END +
     // Ignora comma/lettera opzionali
-    '(?:\\s*(?:,\\s*)?(?:comma|co\\.|lett\\.?)\\s*[\\d\\w]+)*' +
+    // (a word is taken whole, and a figure alone when a clause is glued to it: each is read in one way)
+    '(?:\\s*(?:,\\s*)?(?:comma|co\\.|lett\\.?)\\s*(?:\\d+|(?!\\d+(?:comma|co\\.|lett|\\b))\\w+(?!\\w)))*' +
     // Separatore e suffisso tipo atto
     '\\s*(?:,\\s*)?' +
     ACT_SUFFIX_PATTERN,
