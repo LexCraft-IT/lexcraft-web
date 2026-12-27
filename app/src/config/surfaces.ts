@@ -48,6 +48,8 @@ export const FEATURES = {
   /** The norms read without signing in (G-774), outside the signed-in layout: the web's. */
   publicSearch: { name: 'Norme senza accesso', web: 'full', app: 'absent', paths: ['/norme'] },
   history: { name: 'Cronologia', web: 'full', app: 'full', paths: ['/history'] },
+  /** One's own notes and highlights found by words, in ⌘K and in the Cronologia: the app's are read on this computer. */
+  ownNotes: { name: 'Le tue note', web: 'full', app: 'full', paths: [] },
   bookmarks: { name: 'Segnalibri', web: 'full', app: 'full', paths: ['/segnalibri'] },
   /** The list of dossiers: a practice's (di lavoro) and a topic studied's (di studio), one page. */
   dossiers: { name: 'Elenco delle pratiche', web: 'full', app: 'full', paths: ['/pratiche'] },
