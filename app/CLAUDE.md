@@ -106,7 +106,8 @@ a 403 `csrf_refused` is an error to show. The API stays on the page's origin (`/
 
 **State.** One store (`store/useAppStore.ts`), changed only through its actions. Every user-owned slice is
 server-backed (17): create through the service first, so the store holds server ids, then optimistic change,
-sync, revert. `partialize` holds UI state only. The one exception is the practices of the Corpus, browser-only.
+sync, revert. `partialize` holds UI state only. The one exception is the Corpus's old practices, saved until
+their riquadro is answered (`corpusPracticesPending`); what is open now is the session's (`store/readingBench.ts`).
 Planner tasks and study cards are read per view, never in the store.
 
 **Where a function lives.** `src/config/surfaces.ts` says for every function whether the web, the desktop app or
