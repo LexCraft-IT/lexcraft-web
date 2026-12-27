@@ -18,8 +18,8 @@ planner» above), never in `useAppStore`; `planner/plannerStore` holds only what
 **UI-only** (persisted to `localStorage` through the `persist` partialize):
 settings and `searchPanelState`. The practices of the norm-tab redesign (`practices`, `activePracticeId`; spec
 `docs/superpowers/specs/2026-10-08-norm-tab-container-design.md` §9-10) are the session's since LC60: `localStorage` keeps
-only those a browser had saved before, while their riquadro waits (`corpusPracticesPending`), and what is open crosses a
-reload through this tab's `sessionStorage` (`store/readingBench.ts`; `practice-in-dossier.md`). The
+only those a browser had saved before, while their riquadro waits (`corpusPracticesPending`), and what is open
+in the Ricerca (references only, no table bound to a dossier) crosses a reload through this tab's `sessionStorage` (`store/readingBench.ts`; `practice-in-dossier.md`). The
 persist `version` is 1: `migrate` turns a browser's version-0 state into practices once —
 the sanitized `practices` when it carries `practicesSeeded: true`, else `practicesFromTabs` over its
 `workspaceTabs` — and drops `workspaceTabs`, `highestZIndex` and the marker; the topic searches it
