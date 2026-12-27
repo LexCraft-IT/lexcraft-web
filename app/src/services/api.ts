@@ -145,6 +145,8 @@ const SERVER_WORDS: Record<string, string> = {
   'Internal server error': 'Errore del server. Riprova tra poco.',
   'Not found': 'Non trovato.',
   'Authentication required': 'Accedi per continuare.',
+  'Missing or invalid authorization header': 'Accedi per continuare.',
+  'Invalid or expired token': 'Accedi per continuare.',
   'Admin access required': 'Serve un account di amministrazione.',
 };
 

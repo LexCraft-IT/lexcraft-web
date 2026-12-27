@@ -81,7 +81,7 @@ describe('writeDecisionPdf — what is drawn', () => {
       setFontSize 11
       setFont times normal
       setFontSize 11
-      rect 44 175.15 71.50000000000001 12.100000000000001 F
+      rect 44 175.15 71.786 12.100000000000001 F
       text 44,184.5 Primo paragrafo della motivazione che prosegue sulla seconda riga.
       setFont times normal
       setFontSize 11

@@ -25,6 +25,7 @@ vi.mock('../search/ArticleTabContent', async () => {
       return (
         <div data-testid="reader" data-variant={variant}>
           art. {data.norma_data.numero_articolo}
+          {slots?.headStatus && createPortal('In vigore dal 1° aprile 2017', slots.headStatus)}
           {slots?.tools && createPortal(<button type="button">Evidenziatore</button>, slots.tools)}
         </div>
       );
@@ -76,6 +77,15 @@ describe('«Apri accanto» on the «lettura pulita» (ramo banco)', () => {
       expect(within(win).getByRole('button', { name: 'Evidenziatore' }).closest('[data-head-tools]')).not.toBeNull();
       // The tools' tray and the version are the bar's: the window's own «Note» and «Glosse» are not drawn.
       expect(within(win).queryByRole('button', { name: 'Note' })).toBeNull();
+    }
+  });
+
+  it('each window says its act over the text, and gives the reader a place for since when it is in force', () => {
+    setup();
+    render(row());
+    for (const win of windows()) {
+      expect(win.querySelector('[data-window-act] p')).toHaveTextContent(/^l\. 8 marzo 2017, n\. 24$/);
+      expect(within(win).getByText('In vigore dal 1° aprile 2017').closest('[data-window-act]')).not.toBeNull();
     }
   });
 

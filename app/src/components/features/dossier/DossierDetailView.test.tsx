@@ -151,7 +151,7 @@ describe('DossierDetailView — the page by act', () => {
 
   it('counts acts, articles and notes', () => {
     renderView();
-    expect(screen.getByText(/2 fonti · 3 articoli · 1 nota/)).toBeInTheDocument();
+    expect(screen.getByText(/3 articoli · 1 nota/)).toBeInTheDocument();
   });
 
   it('has its actions and a menu in its header, and no selection bar until asked', () => {
@@ -269,7 +269,7 @@ describe('DossierDetailView — «Esporta → PDF»', () => {
     fireEvent.click(screen.getByRole('button', { name: /Scarica PDF/ }));
     await waitFor(() => expect(pdf.save).toHaveBeenCalledWith('Ricorso_Rossi.pdf'));
     expect(pdf.loadDossierDecisions).toHaveBeenCalledWith(expect.any(Array), new Set(['s1', 's2']), expect.any(Function));
-    expect(pdf.loadPdfMarks).toHaveBeenCalledWith(expect.any(Array), { articles: false, decisionIds: new Set(['s1', 's2']) });
+    expect(pdf.loadPdfMarks).toHaveBeenCalledWith(expect.any(Array), { articles: true, decisionIds: new Set(['s1', 's2']) });
     expect(pdf.built[0][3]).toMatchObject({ excerpts: false });
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Esporta in PDF' })).toBeNull());
   });

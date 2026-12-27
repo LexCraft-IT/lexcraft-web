@@ -1,5 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+const fetchArticleForNorma = vi.hoisted(() => vi.fn());
+vi.mock('../../../utils/articleFetchCache', () => ({ fetchArticleForNorma }));
+
 import { CompareView } from './CompareView';
 import { Modal } from '../../ui/Modal';
 import { appStore } from '../../../store/useAppStore';
@@ -63,6 +66,41 @@ describe('CompareView — the articles of the practices (spec §6.8)', () => {
     expect(within(leftPanel()).getAllByText('Interessi')).toHaveLength(2);
     expect(within(leftPanel()).getByText('Originale')).toBeInTheDocument();
     expect(within(leftPanel()).getByRole('button', { name: 'Dal tavolo (3)' })).toBeInTheDocument();
+  });
+});
+
+describe('CompareView — an article with no text yet (a row a reload brought back)', () => {
+  const pick = () => {
+    appStore.setState({ activePracticeId: 'p1', practices: [{ id: 'p1', label: 'Interessi', labelIsCustom: true, decisions: [], beside: [],
+      acts: [{ id: 'a1', key: 'codice civile', norma: NORMA, articles: [{ norma_data: IN_FORCE }], isCollapsed: false }] }] });
+    render(<CompareView />);
+    fireEvent.click(within(leftPanel()).getByRole('button', { name: /^1284/ }));
+  };
+
+  it('is read before it is compared', async () => {
+    fetchArticleForNorma.mockResolvedValue(article(IN_FORCE));
+    pick();
+    expect(within(leftPanel()).getByText('Carico il testo…')).toBeInTheDocument();
+    await waitFor(() => expect(getCompareState().leftArticle?.article.article_text).toBe('testo'));
+    expect(fetchArticleForNorma).toHaveBeenCalledWith(IN_FORCE);
+  });
+
+  it('a text that comes after the comparison was closed does not open it again', async () => {
+    let give!: (value: ArticleData) => void;
+    fetchArticleForNorma.mockReturnValue(new Promise<ArticleData>((resolve) => { give = resolve; }));
+    pick();
+    act(() => closeCompare());
+    await act(async () => give(article(IN_FORCE)));
+    expect(getCompareState()).toMatchObject({ isOpen: false, leftArticle: null });
+  });
+
+  it('is never compared as if it were empty: unread, it says so and stays out', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    fetchArticleForNorma.mockRejectedValue(new Error('down'));
+    pick();
+    expect(await within(leftPanel()).findByRole('alert')).toHaveTextContent('Non riesco a leggere il testo di «art. 1284 c.c.»');
+    expect(getCompareState().leftArticle).toBeNull();
+    vi.restoreAllMocks();
   });
 });
 

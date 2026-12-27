@@ -4,7 +4,9 @@ import { FileDown, Quote, X } from 'lucide-react';
 import { IconButton } from '../../ui/IconButton';
 import type { MenuItem } from '../../ui/MenuButton';
 import { RECITALS_LABEL, RecitalsOpener } from '../recitals/RecitalsCommand';
+import { actHeading } from '../../../utils/sources';
 import { hasRecitals } from '../../../utils/sources/recital';
+import { actIdentity } from '../../../utils/normaMeta';
 import { cn } from '../../../lib/utils';
 import { useAppStore } from '../../../store/useAppStore';
 import { useVariante } from '../../../spike/variante';
@@ -80,6 +82,8 @@ export function ReadingWindow({ practiceId, besideRef, onCrossReference, clearTo
   const active = banco && panel?.host != null && panel.activeId === besideRef.id;
   const [statusSlot, setStatusSlot] = useState<HTMLElement | null>(null);
   const [toolsSlot, setToolsSlot] = useState<HTMLElement | null>(null);
+  // The act over the text and, under it, since when the text is in force: a window's row of commands has room for neither.
+  const [headStatus, setHeadStatus] = useState<HTMLElement | null>(null);
   // The act's own commands (R5, G-812): entries of the article's «Altre azioni», as on the act's sheet.
   const openRecitals = useRef<(() => void) | null>(null);
   const norma = act?.norma;
@@ -88,9 +92,9 @@ export function ReadingWindow({ practiceId, besideRef, onCrossReference, clearTo
     ...(norma.urn && onViewPdf ? [{ label: 'Esporta PDF della norma', icon: FileDown, onSelect: () => onViewPdf(norma.urn as string), separatorBefore: !hasRecitals(norma) }] : []),
   ] : []), [norma, onViewPdf]);
   const slots = useMemo<ActHeadSlots | null>(
-    // A window names its source in its frame: no frontispiece of the act (`front` unused, `bar` null).
-    () => (banco ? { status: statusSlot, headStatus: null, setHeadStatus: NO_HOST, front: NO_FRONT, tools: toolsSlot, actItems, bar: null, hostBar: NO_HOST } : null),
-    [banco, statusSlot, toolsSlot, actItems],
+    // The window draws the act's line itself, over the text (below): `front` unused, `bar` null.
+    () => (banco ? { status: statusSlot, headStatus, setHeadStatus: NO_HOST, front: NO_FRONT, tools: toolsSlot, actItems, bar: null, hostBar: NO_HOST } : null),
+    [banco, statusSlot, headStatus, toolsSlot, actItems],
   );
 
   const window_ = (
@@ -144,6 +148,15 @@ export function ReadingWindow({ practiceId, besideRef, onCrossReference, clearTo
         </header>
       )}
       <ScrollArea data-reading-window-body className="flex-1" viewClassName={cn('pt-3', banco ? 'px-[var(--banco-inset,0.75rem)]' : 'px-3', BODY_PADDING_BOTTOM)} label="Scorrimento del testo">
+        {banco && norma && (
+          <header data-window-act="" className="mb-2 max-w-reading">
+            <p className="flex flex-wrap gap-x-2.5 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <span>{actHeading(norma)}</span>
+              {/\d/.test(actIdentity(norma)) && actIdentity(norma) !== actHeading(norma) && <span className="font-medium normal-case tracking-normal">{actIdentity(norma)}</span>}
+            </p>
+            <div ref={setHeadStatus} className="flex min-w-0 flex-wrap items-center text-sm text-slate-600 empty:hidden dark:text-slate-400" />
+          </header>
+        )}
         <ReadingWindowBody practiceId={practiceId} besideRef={besideRef} subject={subject} onCrossReference={onCrossReference} hostTitle={title} />
       </ScrollArea>
     </section>

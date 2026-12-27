@@ -410,7 +410,7 @@ export function DossierDetailView({ dossier, onBack, showToast, trash }: Props) 
       const [texts, decisions, marks] = await Promise.all([
         loadDossierTexts(dossier.items, (done, total) => { counts.texts = { done, total }; report(); }),
         loadDossierDecisions(dossier.items, chosen, (done, total) => { counts.decisions = { done, total }; report(); }),
-        loadPdfMarks(dossier.items, { articles: excerpts, decisionIds: chosen }),
+        loadPdfMarks(dossier.items, { articles: true, decisionIds: chosen }),
       ]);
       const titles = new Map<string, string | null>();
       await Promise.all(fullLayout.acts.map(async (block) => {

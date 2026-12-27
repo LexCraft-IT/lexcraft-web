@@ -239,6 +239,13 @@ describe('how a decision is named', () => {
       .toBe("Testo dell'archivio della Cassazione, provvisorio: potrebbe essere incompleto, e le note potrebbero non ritrovarsi nel testo completo.");
   });
 
+  it('a PDF that lacks part of the decision says which part, and where to read it', () => {
+    expect(describeNotice({ tipo: 'testo_incompleto' }, { testo_incompleto: 'pagina_scansionata' }))
+      .toBe("Testo incompleto: nel PDF della Corte una pagina è un'immagine e qui il suo testo manca. Leggila nel PDF originale.");
+    expect(describeNotice({ tipo: 'testo_incompleto' }, { testo_incompleto: 'fine_mancante' }))
+      .toBe('Il testo sembra incompleto: nel PDF pubblicato dalla Corte non si trova il dispositivo.');
+  });
+
   it('not-found messages say what an archive holds, never that a decision does not exist', () => {
     const ref = { corte: 'cassazione', numero: 1, anno: 2019 } as const;
     expect(notFoundMessage({ esito: 'non_trovata', motivo: 'fuori_archivio', archivio_dal: '2021-02-17' }, ref))

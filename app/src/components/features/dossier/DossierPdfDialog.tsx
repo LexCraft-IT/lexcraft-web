@@ -28,6 +28,8 @@ interface Props {
 }
 
 const RADIO = 'h-4 w-4 shrink-0 accent-primary-600 focus-visible:outline-none ';
+/** What the chosen option prints, under it. */
+const HELP = 'pl-6 text-xs text-slate-600 dark:text-slate-400';
 const OPTION = `flex items-start gap-2 rounded text-sm text-slate-700 dark:text-slate-300 ${TOUCH_TARGET_RESPONSIVE}`;
 
 /**
@@ -74,6 +76,7 @@ export function DossierPdfDialog({ isOpen, onClose, decisions, progress, onExpor
             />
             Testo completo
           </label>
+          {!excerpts && <p className={HELP}>Il testo intero di ogni articolo e sentenza, con le tue evidenziazioni e le tue note.</p>}
           <label className={OPTION}>
             <input
               type="radio"
@@ -85,11 +88,7 @@ export function DossierPdfDialog({ isOpen, onClose, decisions, progress, onExpor
             />
             Solo le parti evidenziate e annotate
           </label>
-          {excerpts && (
-            <p className="pl-6 text-xs text-slate-600 dark:text-slate-400">
-              Per ogni articolo e sentenza: i passi che hai evidenziato o a cui hai agganciato una nota, con le note, e […] dove il testo è omesso.
-            </p>
-          )}
+          {excerpts && <p className={HELP}>Per ogni articolo e sentenza: i passi che hai evidenziato o a cui hai agganciato una nota, con le note, e […] dove il testo è omesso.</p>}
         </fieldset>
 
         {decisions.length > 0 && (

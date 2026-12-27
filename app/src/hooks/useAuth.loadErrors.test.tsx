@@ -66,6 +66,8 @@ describe('useAuth — a failed /auth/me on load (LC13)', () => {
     await settle(0);
     expect(result.current.loading).toBe(false);
     expect(result.current.isAuthenticated).toBe(false);
+    // «Not signed in» is no error: the sign-in page opens clean.
+    expect(result.current.error).toBeNull();
     await settle();
     expect(authService.getCurrentUser).toHaveBeenCalledTimes(1);
   });

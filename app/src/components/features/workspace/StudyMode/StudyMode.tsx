@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useAppStore } from '../../../../store/useAppStore';
@@ -29,6 +29,8 @@ export interface StudyModeProps {
   normaLabel?: string;
   allArticleIds?: string[];
   onLoadArticle?: (id: string) => void;
+  /** Drawn in the text's place while the article's text comes, or when it could not be read. */
+  textStatus?: ReactNode;
 }
 
 export type StudyModeTheme = 'light' | 'dark' | 'sepia';
@@ -72,6 +74,7 @@ export function StudyMode({
   articles: articlesProp,
   onNavigate,
   normaLabel: normaLabelProp,
+  textStatus,
 }: StudyModeProps) {
   // Handle single article mode: create single-element array if not provided.
   // Memoized so downstream useMemo/useCallback deps stay stable across renders.
@@ -454,7 +457,7 @@ export function StudyMode({
           />
 
           {/* Central Content */}
-          <StudyModeContent
+          {textStatus ? <div className="min-w-0 flex-1 p-6">{textStatus}</div> : <StudyModeContent
             article={article}
             fontSize={fontSize}
             lineHeight={lineHeight}
@@ -467,7 +470,7 @@ export function StudyMode({
               setShowToolsPanel(true);
               setNoteInputFocused(true);
             }}
-          />
+          />}
         </div>
 
         {/* Footer - shortcuts on desktop, simplified on mobile */}
