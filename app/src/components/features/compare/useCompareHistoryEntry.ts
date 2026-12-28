@@ -71,9 +71,9 @@ export function useCompareHistoryEntry(isOpen: boolean): void {
     if (!leaving && !isCompareEntry(current())) holdEntry();
     else if (isCompareEntry(current())) heldId = current()?.[ENTRY_ID] as number | undefined;
     return () => {
-      // Read after this task, so that an effect run twice (React's strict mode, a remount) finds the comparison open
-      // again and keeps the entry.
-      window.setTimeout(() => {
+      // Read once React has run its effects, so that an effect run twice (strict mode, a remount) finds the comparison
+      // open again and keeps the entry. A microtask, not a timer: a timer could fire when the page was already gone.
+      queueMicrotask(() => {
         if (getCompareState().isOpen) return;
         if (takeClosedByNavigation()) {
           if (heldId !== undefined) stranded.add(heldId);
@@ -83,7 +83,7 @@ export function useCompareHistoryEntry(isOpen: boolean): void {
         if (leaving || !isCompareEntry(current())) return;
         leaving = true;
         window.history.back();
-      }, 0);
+      });
     };
   }, [isOpen]);
 }
