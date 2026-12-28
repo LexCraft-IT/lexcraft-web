@@ -789,9 +789,10 @@ export function parseLegalCitation(input: string, customAliases: CustomAlias[] =
     }
   }
 
-  // «vecchio codice dei contratti pubblici» is never the code in force: with no number and year typed beside it the
+  // «vecchio codice dei contratti pubblici» is never the code in force, whatever number is beside it, but its own: the
   // act stays unnamed, and the server offers the codes of 2006 and of 2016 (G-880; `act_resolver.OLD_PROCUREMENT_CODE`).
-  if (actType === 'codice dei contratti pubblici' && !fromAlias && !(actNumber && date) && OLD_PROCUREMENT_CODE.test(normalized)) {
+  // The number of one of the two is read before (`codeVersions.ts`).
+  if (actType === 'codice dei contratti pubblici' && !fromAlias && !(actNumber === '36' && date?.startsWith('2023')) && OLD_PROCUREMENT_CODE.test(normalized)) {
     return article ? { article, confidence: 0 } : null;
   }
 

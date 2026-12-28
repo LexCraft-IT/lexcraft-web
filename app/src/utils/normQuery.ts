@@ -7,6 +7,7 @@
 import type { CustomAlias } from '../types';
 import { isSearchReady, parseLegalCitation, withoutPartClauses, type ParsedCitation } from './citationParser';
 import { citesRegionalLaw, REGIONAL_LAW_REFUSAL } from './regionalLaw';
+import { formerCode } from './codeVersions';
 import { decreeLaw, SEVERAL_CITATIONS, twoCitations } from './secondCitation';
 
 export interface NormQueryReading {
@@ -26,7 +27,9 @@ export function readNormQuery(query: string, customAliases: CustomAlias[] = []):
   if (citesRegionalLaw(query)) return { citation: null, ready: false, askServer: null, refusal: REGIONAL_LAW_REFUSAL };
   // Two whole citations, as the API refuses them (`refusal: "several_citations"`).
   if (twoCitations(query ?? '')) return { citation: null, ready: false, askServer: null, refusal: SEVERAL_CITATIONS };
-  const alone = decreeLaw(query ?? '');
+  const law = decreeLaw(query ?? '');
+  // A name the user gave stays theirs, whatever number is beside it.
+  const alone = customAliases.some(({ trigger }) => trigger.trim() && ` ${law.toLowerCase().replace(/[(),;]/g, ' ')} `.includes(` ${trigger.trim().toLowerCase()} `)) ? law : formerCode(law);
   const citation = alone.length >= 2 ? parseLegalCitation(alone, customAliases) : null;
   const ready = isSearchReady(citation);
   // The paragraph and the letter of an article are not asked to the server either: it does not read them.

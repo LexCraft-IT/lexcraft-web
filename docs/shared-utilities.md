@@ -24,9 +24,10 @@ Duplicating any of these is a defect, not a shortcut.
 - `utils/normQuery.ts` — the search's reading of a norm, shared by `useSearchQuery` and «Analizza documento»:
   `readNormQuery(query, customAliases)` (the client parser, whether the reading is searchable, the words to ask
   the server), `citationFromServer` (an answer of `/parse_query` or `/parse_query_batch` in the client's shape),
-  `preferredReading` (the client wins when searchable). Two whole citations joined by «e», «ed» or «nonché» are read
+  `preferredReading` (the client wins when searchable). Two whole citations joined by «e», «ed», «nonché», a comma or a semicolon are read
   as none, with one fixed sentence (`SEVERAL_CITATIONS` in `utils/secondCitation.ts`, twin of the API's
-  `tools/second_citation.py`, which answers `refusal: "several_citations"`). `utils/sources/numberedActTypes.ts` — the web's copy of
+  `tools/second_citation.py`, which answers `refusal: "several_citations"`). `utils/codeVersions.ts`, twin of the API's `tools/code_versions.py`: a code's name
+  beside the number or the year of an act it meant before is that act («codice appalti (d.lgs. 50/2016)»). `utils/sources/numberedActTypes.ts` — the web's copy of
   `conventions/sources/numbered-act-types.json` (its test compares the two) and `identifiesAct`: `isSearchReady`,
   the palette's «needs a number and a date» and the parser's own list all read it; the d.m. and the DPCM with no
   number name no act, and the types compare with their case folded (gotcha 28). `ACT_TYPES_REQUIRING_DETAILS`
