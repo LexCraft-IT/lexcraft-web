@@ -6,7 +6,7 @@ import { twoCitations } from './secondCitation';
 /** G-880: «vecchio codice appalti» is the code of 2006 or that of 2016, and the server offers both; never the code in force. */
 describe('the old procurement code', () => {
   it.each(['vecchio codice appalti', 'vecchio codice degli appalti', 'vecchio codice contratti pubblici', 'vecchio codice dei contratti pubblici'].flatMap(
-    (name) => [name, `art. 80 ${name}`, `art. 80 del ${name}`, `${name} art. 80`, `art. 80, comma 5, ${name}`, `Art. 80 ${name} (abrogato)`, `art. 80 ${name} 2016`, `art. 80 ${name} n. 50`]))(
+    (name) => [name, `art. 80 ${name}`, `art. 80 del ${name}`, `${name} art. 80`, `art. 80, comma 5, ${name}`, `Art. 80 ${name} (abrogato)`, `art. 80 ${name} n. 99 del 2010`]))(
     '«%s» is asked to the server, never opened here', (query) => {
       expect(readNormQuery(query)).toMatchObject({ ready: false, askServer: query });
       expect(readNormQuery(query).citation?.act_type).toBeUndefined();

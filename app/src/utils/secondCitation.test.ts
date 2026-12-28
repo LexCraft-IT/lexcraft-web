@@ -12,6 +12,8 @@ describe('a second whole citation', () => {
     'D.P.R. n. 309 del 1990, art. 73, comma 5, e art. 81 cpv. c.p.', 'art. 7 l. 241/1990, e l\'art. 2043 c.c.',
     'legge fallimentare, art. 67 e art. 2901 c.c.', 'ordinamento penitenziario, art. 4-bis e art. 416-bis c.p.',
     'art. 9 codice deontologico forense e 1176 c.c.',
+    // joined by a comma or a semicolon
+    'art. 7 l. 241/1990, art. 2043 c.c.', 'art. 7 l. 241/1990; art. 2043 c.c.', 'art. 2043 c.c., art. 7 l. 241/1990', 'art. 2043 c.c., 185 c.p.', 'art. 2043 c.c., 7 l. 241/1990', 'art. 2043 c.c., 18 statuto dei lavoratori', '2043 c.c., 185 c.p.', 'art. 2043 c.c., art. 33 codice del consumo', 'art. 2043 c.c., art. 2059 c.c., art. 185 c.p.', 'art. 7 l. 241/1990; art. 7 c.d.s.', 'c.c., art. 2043, c.p., art. 185', 'art. 83 d.l. 18/2020, conv. in l. 27/2020, art. 2043 c.c.', 'artt. 115 e 116 c.p.c., art. 2697 c.c.', 'art. 18 st. lav., l\'art. 2119 c.c.',
   ])('«%s» is refused with no request, and opens nothing', (query) => {
     expect(twoCitations(query)).toBe(true);
     expect(readNormQuery(query)).toEqual({ citation: null, ready: false, askServer: null, refusal: SEVERAL_CITATIONS });
@@ -28,7 +30,9 @@ describe('other words', () => {
     'statuto del contribuente art. 6-bis e art. 7 l. 212/2000', 'TUB art. 117 e art. 119 d.lgs. 385/1993', 'legge Pinto art. 2 e art. 4 l. 89/2001',
     'art. 1351 contratto preliminare e art. 2932 c.c.', 'art. 1321 contratto e 1325 c.c.', 'art. 1138 regolamento di condominio e art. 1129 c.c.', 'art. 2328 statuto e art. 2380 c.c.',
     'art. 19 contratto a termine e art. 21 d.lgs. 81/2015', 'codice disciplinare, art. 7 e art. 18 l. 300/1970', 'codice di comportamento, art. 54 e art. 55 d.lgs. 165/2001', 'art. 1138 c.c. e art. 5 del regolamento di condominio',
-    'art. 7 l. 241/1990, art. 2043 c.c.', 'art. 7 l. 241/1990; art. 2043 c.c.', 'art. 7 l. 241/1990 o art. 2043 c.c.',
+    'art. 7 l. 241/1990 o art. 2043 c.c.',
+    // a comma beside the same act, the same article, or the law of the first
+    'art. 7 l. 241/1990, art. 7 c.d.s.', 'art. 2043 c.c., art. 2059 c.c.', 'art. 2043 codice civile; art. 2059 c.c.', 'art. 2043 c.c., 2059 c.c.', 'art. 7 l. 241/1990, 8 l. 241/1990', 'art. 7 legge 7 agosto 1990, n. 241, art. 8 l. 241/1990', 'TUB art. 117, art. 119 d.lgs. 385/1993', 'art. 10 d.l. 76/2020, l. 120/2020, art. 1', 'art. 33 codice del consumo, d.lgs. 206/2005, art. 34', 'art. 1284 c.c., 4 c. c.c.', 'art. 83 d.l. 18/2020 conv. in l. 27/2020 e 103 d.l. 18/2020',
     'violazione di legge, art. 3 e art. 7 l. 241/1990', 'contratto a termine art. 19 e art. 21 d.lgs. 81/2015', 'regolamento di competenza, art. 42 e art. 47 c.p.c.',
     'art. 31 d.P.R. 380/2001, 2 e 3 co., T.U. edilizia', 'art. 18 l. 300/1970 come modificato dalla legge Fornero, art. 1 l. 92/2012',
     'art. 73 d.P.R. 309/1990, come modificato dagli artt. 4-bis d.l. 272/2005 e 2 d.l. 146/2013',
@@ -61,7 +65,7 @@ describe('other words', () => {
     '«%s» holds the letter d or another act, and is left as typed', (query) => expect(decreeLaw(query)).toBe(query));
 });
 
-it.each(['comma 1, 1, ', '1 e ', '1, ', 'art. 1, comma 1, ', 'primo comma ', 'comma primo ', 'lett. a, ', 'codice a ', 'come modificato ', 'conv. con mod. ', 'e ', '( ', ' ', '31 marzo ', 'ss '])(
+it.each(['comma 1, 1, ', '1 e ', '1, ', 'art. 1, comma 1, ', 'primo comma ', 'comma primo ', 'lett. a, ', 'codice a ', 'come modificato ', 'conv. con mod. ', 'e ', '( ', ' ', '31 marzo ', 'ss ', ', art. 1 c.c.', ', 1 c.c.'])(
   'the time does not grow with the ways to split «%s»', (unit) => {
     for (const head of ['art. 5 ', 'art. 5 c.c. ']) {
       const started = performance.now();

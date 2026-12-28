@@ -29,10 +29,10 @@ const NAMED = String.raw`(?:codice|cod\.) (?:civile|civ\.|penale|pen\.|(?:di )?(
   + String.raw`|(?:della )?privacy|(?:degli )?appalti|(?:dei )?contratti pubblici|(?:dell['’])?ambiente|(?:della )?crisi(?: d['’]impresa)?(?: e dell['’]insolvenza)?`
   + String.raw`|(?:del )?processo (?:amministrativo|tributario)|(?:della )?navigazione|(?:del )?terzo settore|(?:del )?turismo|antimafia`
   + String.raw`|(?:delle )?assicurazioni(?: private)?|(?:dei )?beni culturali(?: e del paesaggio)?|(?:della )?proprietà industriale|dell['’]amministrazione digitale`
-  + String.raw`|(?:deontologico|deont\.) forense)|vecchio codice (?:(?:degli )?appalti|(?:dei )?contratti pubblici)|(?:legge|l\.) (?:fallimentare|pinto)|(?:ordinamento|ord\.) (?:penitenziario|penit\.|pen\.)`
-  + String.raw`|statuto (?:dei diritti )?del contribuente|convenzione europea dei diritti dell['’]uomo|(?:convenzione|conv\.) edu|carta di nizza`
-  + String.raw`|carta dei diritti fondamentali(?: dell['’]unione europea)?|(?:testo unico|t\. ?u\.) (?:bancario|(?:dell['’])?edilizia|(?:sull['’])?immigrazione`
-  + String.raw`|(?:sugli )?stupefacenti|(?:degli )?enti locali|(?:della )?finanza)`;
+  + String.raw`|(?:deontologico|deont\.) forense)|vecchio codice (?:(?:degli )?appalti|(?:dei )?contratti pubblici)|(?:legge|l\.) (?:fallimentare|pinto)`
+  + String.raw`|(?:ordinamento|ord\.) (?:penitenziario|penit\.|pen\.)|statuto (?:dei diritti )?del contribuente|convenzione europea dei diritti dell['’]uomo`
+  + String.raw`|(?:convenzione|conv\.) edu|carta di nizza|carta dei diritti fondamentali(?: dell['’]unione europea)?|(?:testo unico|t\. ?u\.) (?:bancario`
+  + String.raw`|(?:dell['’])?edilizia|(?:sull['’])?immigrazione|(?:sugli )?stupefacenti|(?:degli )?enti locali|(?:della )?finanza)`;
 const ACT = String.raw`(?<![\w.])(?:${KIND} ?(?:del(?:l['’]| ) ?)?(?:${DAY},? ?n(?:r|um)?\b[.°]? ?\d{1,5}|(?:n(?:r|um)?\b[.°]? ?)?\d{1,5}(?: ?/ ?\d{2,4}|,? (?:del(?:l['’]`
   + String.raw`| ) ?)?(?:${DAY}|\d{4}))?)(?![\d/])|(?:regolamento|reg\.|direttiva|dir\.) ?(?:\(?(?:ue|cee?)\)? ?)?(?:n\. ?)?\d{1,4}/\d{1,4}(?:/(?:ue`
   + String.raw`|cee?))?(?![\d/])|(?:disp\. ?|disposizioni di )(?:att|prel|trans)[a-z]*\.? (?:del )?(?:cod(?:ice|\.) [a-zà-ù. ]{3,20}?|c\. ?[cp]\.(?: ?[cp]\.)?)`
@@ -42,8 +42,12 @@ const ACT = String.raw`(?<![\w.])(?:${KIND} ?(?:del(?:l['’]| ) ?)?(?:${DAY},? 
 const OF = String.raw` ?,? ?(?:(?:del(?:la|lo|l['’])?|dei|di cui al(?:la|l['’])?) ?)?(?:(?:citat|predett|medesim|stess|suddett|richiamat|menzionat|nuov)[oa] |vigente )?`;
 const WHOLE = new RegExp(String.raw`${ARTICLE}${OF}${ACT}|${ACT} ?,? ?${ARTICLE}`, 'gi');
 const BARE_FIRST = new RegExp(String.raw`\s*(?:ex )?${NUMBER}${REST}${OF}${ACT}`, 'iy');
-const JOIN = String.raw`(?: ?,)? (?:ed?|nonché) (?:(?:dell|all|l)['’] ?|(?:il|lo|la|i|gli|le|del|dello|della|dei|degli|delle|al|allo|alla|ai|agli|alle) )?`;
+const THE = String.raw`(?:(?:dell|all|l)['’] ?|(?:il|lo|la|i|gli|le|del|dello|della|dei|degli|delle|al|allo|alla|ai|agli|alle) )?`;
+const JOIN = String.raw`(?: ?,)? (?:ed?|nonché) ${THE}`;
 const JOINED = new RegExp(String.raw`^${REST}${JOIN}$`, 'i');
+const LISTED = new RegExp(String.raw`^${REST} ?[,;] ?${THE}$`, 'i');
+const LISTED_BARE = new RegExp(String.raw` ?[,;] ?(?:ex )?(?:(?!(?:19|20)\d\d )${NUMBER} (?:del(?:la|l['’])? ?)?${ACT}|${NUMBER} (?:del(?:la)? )?(?:c\. ?(?:c\.|p\.(?: ?[cp]\.)?)(?! ?[ai]\b)`
+  + String.raw`|cc|cp|cp[cp]|cost\b\.?|costituzione|codice (?:civile|penale|di procedura (?:civile|penale)))(?![a-zà-ù\d]))`, 'iy');
 const BARE_NEXT = new RegExp(String.raw`${JOIN}${NUMBER}${REST}${OF}${ACT}`, 'iy');
 const NEVER_BY_NUMBER = new RegExp(String.raw`cod(?:ice|\.) (?:civ|pen|(?:di )?proc)|c\.? ?[cp]\b(?!\.? ?[ai]\b)|cp[cp]\b|cost`, 'i');
 const BY_NUMBER = new RegExp(String.raw`(?<![\w.])(?:${KIND}|(?:regolamento|reg\.|direttiva|dir\.) ?(?:\(?(?:ue|cee?)\)?)?) ?(?:del(?:l['’]| ) ?)?(?:n\b|\d)`, 'i');
@@ -68,21 +72,65 @@ function from(pattern: RegExp, words: string, at: number): { said: string; start
   return found && { said: found[0].toLowerCase(), start: found.index, end: pattern.lastIndex };
 }
 
-/** The first whole citation of the words is joined to another by «e» or «nonché». */
+const ITS_LAW = / ?, ?(?:l\.|legge) ?(?:del |\d|n)/iy;
+const BY_ITS_NUMBER = new RegExp(String.raw` ?, ?${KIND} ?(?:del |\d|n)`, 'iy');
+const A_CODE = new RegExp(String.raw`${ARTICLE}${OF}cod`, 'iy');
+const FIRST_NUMBER = new RegExp(String.raw`(?:^[ ,;]*(?:ex )?|(?:artt?\b\.? ?|articol[oi] ))(${NUMBER})`, 'i');
+const AN_ARTICLE_S = new RegExp(String.raw`${ARTICLE}|^[ ,;]*(?:ex )?${NUMBER}${REST}`, 'i');
+const INITIALS: [RegExp, string][] = [[/codice|cod\./g, 'c'], [/civile|civ\./g, 'c'], [/penale|pen\./g, 'p'], [/(?:di )?(?:procedura|proc\.)/g, 'p'],
+  [/costituzione/g, 'cost'], [/(?:statuto|stat\.|st\.) (?:dei )?lav(?:oratori|\.)/g, 'stlav'], [/^[^a-zà-ù\d]*del(?:la|lo|l['’])? /g, '']];
+
+/** The act of a whole citation: its letters, the four codes by their initials, and its numbers, a year by its last two. */
+function actSaid(citation: string): { name: string; numbers: Set<string> } {
+  const act = INITIALS.reduce((said, [words, letters]) => said.replace(words, letters), citation.toLowerCase().replace(AN_ARTICLE_S, ' '));
+  return { name: act.replace(/[^a-zà-ù]/g, ''), numbers: new Set((act.match(/\d+/g) ?? []).map((n) => (n.length === 4 ? n.slice(-2) : n))) };
+}
+
+/**
+ * Two citations a comma divides that may be of one act: the same act, or the same article, as where the act is written by
+ * its name and by its number («art. 122 codice del consumo, d.lgs. 206/2005, art. 122»).
+ */
+function oneAct(first: string, second: string): boolean {
+  const a = actSaid(first);
+  const b = actSaid(second);
+  const shared = [...a.numbers].filter((n) => b.numbers.has(n)).length;
+  const same = a.numbers.size && b.numbers.size
+    ? shared > 1 && shared === Math.min(a.numbers.size, b.numbers.size)
+    : a.name === b.name && a.numbers.size === b.numbers.size;
+  if (same || second.slice(0, 2).includes(';')) return same;
+  // «art. 10 d.l. 76/2020, l. 120/2020, art. 1», «art. 33 codice del consumo, d.lgs. 206/2005, art. 34»: the act written first
+  // only in the second is the law that converts or amends the first, or the code's own number; the first is the one read.
+  if (first.search(AN_ARTICLE) === 0 && (endAt(A_CODE, first, 0) >= 0 ? endAt(BY_ITS_NUMBER, second, 0) >= 0 : endAt(ITS_LAW, second, 0) >= 0 && BY_NUMBER.test(first))) return true;
+  const [one, other] = [first, second].map((said) => FIRST_NUMBER.exec(said)?.[1].toLowerCase().replace(/[ -]/g, ''));
+  return one !== undefined && one === other;
+}
+
+/** A whole citation of the words is joined to another by «e» or «nonché», or by a comma or a semicolon if of another act. */
 export function twoCitations(typed: string): boolean {
   if (typed.length > MAX_CHARS) return false;
   const words = typed.trim().split(/\s+/).join(' ');
   const whole = from(WHOLE, words, 0);
   const bare = endAt(BARE_FIRST, words, 0);
-  const start = bare >= 0 && whole?.start !== 0 ? 0 : whole?.start;
-  const end = bare >= 0 && whole?.start !== 0 ? bare : whole?.end;
+  let start = bare >= 0 && whole?.start !== 0 ? 0 : whole?.start;
+  let end = bare >= 0 && whole?.start !== 0 ? bare : whole?.end;
   if (start === undefined || end === undefined) return false;
-  const next = endAt(BARE_NEXT, words, end);
-  const after = next < 0 ? from(WHOLE, words, end) : null;
-  if (next < 0 && !(after && JOINED.test(words.slice(end, after.start)))) return false;
   // A name first and a number after may be one act: «TUB art. 117 e art. 119 d.lgs. 385/1993».
   const named = [AN_ARTICLE, NEVER_BY_NUMBER, BY_NUMBER].every((pattern) => words.slice(start).search(pattern) !== 0);
-  return !(named && BY_NUMBER.test(after ? words.slice(after.start, after.end) : words.slice(end, next)));
+  for (;;) {
+    const at: number = Math.max(end, endAt(CONVERTED, words, end));
+    const next = endAt(BARE_NEXT, words, at);
+    const after = next < 0 ? from(WHOLE, words, at) : null;
+    const between = after && words.slice(at, after.start);
+    const joined = next >= 0 || (between !== null && JOINED.test(between));
+    const bareListed = joined ? -1 : endAt(LISTED_BARE, words, at);
+    if (!joined && bareListed < 0 && !(between !== null && LISTED.test(between))) return false;
+    const secondStart: number = next >= 0 || bareListed >= 0 || !after ? at : after.start;
+    const secondEnd: number = next >= 0 ? next : bareListed >= 0 || !after ? bareListed : after.end;
+    if (named && BY_NUMBER.test(words.slice(secondStart, secondEnd))) return false;
+    if ((joined && at === end) || !oneAct(words.slice(start, end), words.slice(at, secondEnd))) return true;
+    start = secondStart;
+    end = secondEnd;
+  }
 }
 
 /**
