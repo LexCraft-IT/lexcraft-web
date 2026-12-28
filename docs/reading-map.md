@@ -33,7 +33,7 @@ over `dossierKindShownOn`), the others stay on the server untouched, and the kin
 - `store/useAppStore.ts` — Zustand + Immer, the single global store.
 - `types/index.ts` — shared types. `services/` — one file per backend entity.
 - `components/features/` — `search`, `workspace`, `dossier`,
-  `bulletin` (the Forum, which absorbed «Ambienti»), `history`, `compare`, `settings`, `studia` (Learn,
+  `bulletin` (the Forum, which absorbed «Ambienti»), `history`, `ownNotes` (one's own notes searched, search.md), `compare`, `settings`, `studia` (Learn,
   once VisuaLex Gymnasium: the study cards, see learn-cards.md), `documents` (documents.md) and `decisions` (decisions.md).
 
 ## A new component, and the files that matter

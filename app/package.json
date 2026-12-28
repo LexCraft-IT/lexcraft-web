@@ -35,7 +35,7 @@
     "@tiptap/extensions": "^3.35.2",
     "@tiptap/pm": "^3.35.2",
     "@tiptap/react": "^3.35.2",
-    "axios": "^1.19.0",
+    "axios": "^1.22.0",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
     "date-fns": "^4.1.0",

@@ -63,7 +63,7 @@ describe('HistoryView (L-87, L-84)', () => {
     await screen.findAllByText('art. 3 l. 241/1990');
     expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent?.trim())).toEqual(['Cronologia']);
     expect(screen.getByRole('textbox', { name: 'Cerca nella cronologia' })).toHaveClass('text-[length:max(1rem,16px)]', 'md:text-sm');
-    expect(screen.getAllByRole('radio').map((t) => t.textContent)).toEqual(['Tutto', 'Norme', 'Sentenze']);
+    expect(screen.getAllByRole('radio').map((t) => t.textContent)).toEqual(['Tutto', 'Norme', 'Sentenze', 'Note']);
   });
 
   it('holds the rows\' place while the history is read', async () => {

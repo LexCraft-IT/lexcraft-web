@@ -3,6 +3,7 @@ import { useActHeadSlots } from '../practice/actHeadSlots';
 import { useWindowPanel } from '../practice/windowPanel';
 import { createPortal } from 'react-dom';
 import { revealAnnotation } from '../../../utils/revealAnnotation';
+import { showNoteCard, useAskedNote } from '../../../hooks/useAskedNote';
 import { usePanelClosed, useVariante } from '../../../spike/variante';
 import { InTab } from '../../../spike/inTab';
 import { useIsDesktop, useMediaQuery } from '../../../hooks/useIsDesktop';
@@ -88,6 +89,7 @@ import type { NerReference } from '../../../features/merlt/ner/NerReferenceEdito
 import { blockStarts, describeBlock, groupAnnotationsByBlock, highlightsWithoutSign, isProposal as isProposalMark, type LocatedThread } from '../../../utils/articleAnnotations';
 import type { Annotation, DossierItem, Highlight } from '../../../types';
 import { buildItemKey, uniqueArticleIdFromNorma } from '../../../utils/normaKeys';
+import { isOnArticle } from '../../../utils/ownNoteTarget';
 import { citeNorm, shortNorm } from '../../../utils/sources';
 import { downloadTxt, highlightsTxt, notesTxt, slugify } from '../../../utils/annotationExport';
 import { addressAsksGlosses, articleGlossesPath, buildSearchDeepLink, searchParamsOfArticle, VOICE_PARAM } from '../../../utils/deepLinks';
@@ -251,7 +253,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
     const toggleSpace = (name: NonNullable<typeof space>) => setSpace((s) => (s === name ? null : name));
     const closeSpace = (name: NonNullable<typeof space>) => setSpace((s) => (s === name ? null : s));
     const dossierSpaceId = useId();
-    const [toastMessage, setToastMessage] = useState<{ text: string; type: 'success' | 'error' | 'info'; link?: { text: string; to: string } } | null>(null);
+    const [toastMessage, setToastMessage] = useState<{ text: string; type: 'success' | 'error' | 'info'; link?: { text: string; to: string }; long?: boolean } | null>(null);
     // Local visibility toggle: when true, the article body keeps the markup
     // (so highlights aren't lost) but renders `.highlight-mark` transparent
     // via the `.highlights-hidden` class scoped to contentRef. Per-article,
@@ -475,7 +477,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
 
     useEffect(() => {
         if (!toastMessage) return;
-        const timeout = setTimeout(() => setToastMessage(null), toastMessage.link ? 6000 : 3000);
+        const timeout = setTimeout(() => setToastMessage(null), toastMessage.link || toastMessage.long ? 6000 : 3000);
         return () => clearTimeout(timeout);
     }, [toastMessage]);
 
@@ -976,6 +978,24 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
         return text && !isNotice(text) ? text : null;
     }, [display.textVisible, data.validity?.state, article_text, structure]);
 
+    // A note asked for from ⌘K or the Cronologia (G-877): its passage in view and lit, or «Le tue note» with it.
+    useAskedNote({
+        enabled: !readOnly && display.textVisible,
+        notes: allPanelAnnotations,
+        highlights: allPanelHighlights,
+        articleId: uniqueArticleId,
+        plain: plainArticle,
+        contentRef,
+        textRef: textRootRef,
+        isHere: (wireKey) => isOnArticle(wireKey, norma_data),
+        showHighlights: () => setHighlightsHidden(false),
+        openNotes: (id) => {
+            if (marginPanel) revealVoice('notes');
+            else openSpace('notes');
+            showNoteCard(() => panelHost ?? articleRootRef.current, id);
+        },
+        say: (text) => setToastMessage({ text, type: 'info', long: true }),
+    });
     // A gloss opened from the text (a sign, «Discuti», the tool) brings its voice: open, in view, the column there.
     const glossesOpen = discussion.open && glossesEnabled;
     useEffect(() => {
@@ -1733,7 +1753,7 @@ export function ArticleTabContent({ data, onCrossReferenceNavigate, onOpenStudyM
                 <Toast
                     message={toastMessage.text}
                     link={toastMessage.link}
-                    duration={toastMessage.link ? 6000 : 3000}
+                    duration={toastMessage.link || toastMessage.long ? 6000 : 3000}
                     type={toastMessage.type}
                     isVisible={!!toastMessage}
                     onClose={() => setToastMessage(null)}

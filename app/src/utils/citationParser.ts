@@ -703,6 +703,8 @@ function calculateConfidence(parsed: ParsedCitation): number {
   return score;
 }
 
+const OLD_PROCUREMENT_CODE = /(?<![\w.])vecchio codice (?:(?:degli )?appalti|(?:dei )?contratti pubblici)(?!\w)/i;
+
 /**
  * Parser principale: converte una citazione testuale in dati strutturati
  * @param input - La stringa da parsare (es. "art 5 gdpr", "art 2043 cc")
@@ -785,6 +787,12 @@ export function parseLegalCitation(input: string, customAliases: CustomAlias[] =
       actNumber = undefined;
       date = undefined;
     }
+  }
+
+  // «vecchio codice dei contratti pubblici» is never the code in force: with no number and year typed beside it the
+  // act stays unnamed, and the server offers the codes of 2006 and of 2016 (G-880; `act_resolver.OLD_PROCUREMENT_CODE`).
+  if (actType === 'codice dei contratti pubblici' && !fromAlias && !(actNumber && date) && OLD_PROCUREMENT_CODE.test(normalized)) {
+    return article ? { article, confidence: 0 } : null;
   }
 
   // Se non abbiamo estratto nulla di significativo, ritorna null
