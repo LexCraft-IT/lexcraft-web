@@ -60,7 +60,7 @@ export function formerCode(typed: string): string {
       const { act, number, year } = versionOf(versions, after.groups, article);
       const old = asks && !number && year > '2006' && year < '2023' && article <= 220 ? OLD_NAME : undefined;
       const tail = words.slice(after.index + after[0].length);
-      if (act ?? old) return words.slice(0, after.index) + (act ?? old) + (after.groups.open ? tail.replace(/[)\]]/, '') : tail);
+      if (act ?? old) return words.slice(0, after.index) + (act ?? old) + (after.groups.open ? tail.replace(/^([^)\]]*)[)\]]/, '$1') : tail);
     }
     const before = BEFORE[i].exec(words);
     if (before?.groups && !NEW.includes((before.groups.led ?? '').toLowerCase())) {
