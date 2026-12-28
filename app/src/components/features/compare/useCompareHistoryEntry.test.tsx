@@ -76,6 +76,16 @@ describe('the comparison and the browser history (P2)', () => {
     expect(getCompareState().isOpen).toBe(true);
   });
 
+  it('asks for its Back before the task ends, so nothing runs when the page is already gone', async () => {
+    const view = render(<CompareView />);
+    act(() => openCompareWithArticle(side('1284')));
+    const go = vi.spyOn(window.history, 'back');
+    view.unmount();
+    closeCompare();
+    await Promise.resolve();
+    expect(go).toHaveBeenCalledTimes(1);
+  });
+
   it('opened again before its old entry went, it stays open and holds a new one', async () => {
     render(<CompareView />);
     act(() => openCompareWithArticle(side('1284')));
