@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { MeasureView } from './MeasureView';
+import { appStore } from '../../../store/useAppStore';
+import { dossierService } from '../../../services/dossierService';
 import { parseMeasurePath } from '../../../utils/measureLabels';
 import type { FetchMeasureAnswer, MeasureReference } from '../../../types/measures';
 
@@ -58,6 +60,30 @@ describe('MeasureView', () => {
     view({ ...FOUND, copia, letto_il: '2026-12-27T23:30:00+00:00' } as FetchMeasureAnswer);
     expect(screen.getByRole('alert').textContent).toBe(words);
     expect(screen.getByText('Registro dei provvedimenti n. 112 del 30 marzo 2023')).toBeTruthy();
+  });
+
+  it('a copy is added to a dossier as the text just read is: its details alone, and the source is not asked', async () => {
+    const addItem = vi.spyOn(dossierService, 'addItem').mockResolvedValue({ id: 'srv' } as Awaited<ReturnType<typeof dossierService.addItem>>);
+    const asked = vi.spyOn(globalThis, 'fetch');
+    try {
+      const sent = [];
+      for (const answer of [FOUND, { ...FOUND, copia: 'rifiuto', letto_il: '2026-12-20T09:05:00+00:00' } as FetchMeasureAnswer]) {
+        appStore.setState({ dossiers: [{ id: 'd1', title: 'Dossier di prova', createdAt: '2026-12-01T00:00:00Z', items: [] }] });
+        const { unmount } = view(answer);
+        fireEvent.click(screen.getByRole('button', { name: /Aggiungi al dossier/ }));
+        fireEvent.click(await screen.findByRole('button', { name: /Dossier di prova/ }));
+        expect(await screen.findByText('Aggiunto a «Dossier di prova»')).toBeTruthy();
+        sent.push(addItem.mock.lastCall);
+        unmount();
+      }
+      expect(sent[1]).toEqual(sent[0]);
+      expect(JSON.stringify(sent[1])).not.toMatch(/PREMESSO|copia|letto_il/);
+      expect(addItem).toHaveBeenCalledTimes(2);
+      expect(asked.mock.calls.filter(([url]) => String(url).includes('fetch_measure'))).toEqual([]);
+    } finally {
+      addItem.mockRestore();
+      asked.mockRestore();
+    }
   });
 
   it('a copy whose day is not said is still a copy, and a text just read has no notice', () => {
