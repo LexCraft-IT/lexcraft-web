@@ -51,6 +51,23 @@ describe('MeasureView', () => {
     expect(link.getAttribute('rel')).toContain('noopener');
   });
 
+  it.each([
+    ['silenzio', 'Il sito del Garante non ha ancora risposto: questa è la copia letta il 28 dicembre 2026.'],
+    ['rifiuto', 'Il sito del Garante in questo momento non accetta richieste: questa è la copia letta il 28 dicembre 2026.'],
+  ])('says over the text that it is a copy, why, and the day it was read in Rome (%s)', (copia, words) => {
+    view({ ...FOUND, copia, letto_il: '2026-12-27T23:30:00+00:00' } as FetchMeasureAnswer);
+    expect(screen.getByRole('alert').textContent).toBe(words);
+    expect(screen.getByText('Registro dei provvedimenti n. 112 del 30 marzo 2023')).toBeTruthy();
+  });
+
+  it('a copy whose day is not said is still a copy, and a text just read has no notice', () => {
+    const { unmount } = view({ ...FOUND, copia: 'silenzio' } as FetchMeasureAnswer);
+    expect(screen.getByRole('alert').textContent).toContain('questa è una copia letta in precedenza.');
+    unmount();
+    view({ ...FOUND, letto_il: '2026-12-28T09:05:00+00:00' } as FetchMeasureAnswer);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('does not say the day twice when the source\'s title says it', () => {
     view({ ...FOUND, attributi: { ...FOUND.attributi, titolo: 'Provvedimento del 30 marzo 2023' } } as FetchMeasureAnswer);
     // The frontispiece says the day (`MeasurePage`): a title that only repeats it is not drawn again.

@@ -29,6 +29,9 @@ function isAnswer<T extends { esito: string }>(body: unknown, esiti: Record<T['e
   return typeof esito === 'string' && Object.hasOwn(esiti, esito);
 }
 
+/** Tells the server that a copy kept in reserve is shown here as a copy (`measureCopyMessage`): without it, none is given. */
+const SHOWS_COPIES = { 'X-Reserve-Copy': '1' };
+
 type Unreachable = { esito: 'fonte_non_raggiungibile'; fonte: string };
 
 /**
@@ -37,10 +40,10 @@ type Unreachable = { esito: 'fonte_non_raggiungibile'; fonte: string };
  * its answer: a source that does not answer, never «not found». Rejects when no response arrives at all, on a network
  * failure or an abort.
  */
-async function post<T extends { esito: string }>(path: string, body: unknown, esiti: Record<T['esito'], true>): Promise<T | Unreachable> {
+async function post<T extends { esito: string }>(path: string, body: unknown, esiti: Record<T['esito'], true>, headers?: Record<string, string>): Promise<T | Unreachable> {
   const response = await legalFetch(path, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...headers },
     body: JSON.stringify(body),
   });
   // The desktop app, not yet signed in to LexCraft online (G-659): told apart, for the panel that signs in.
@@ -63,7 +66,7 @@ async function post<T extends { esito: string }>(path: string, body: unknown, es
  * `fonte_non_raggiungibile` for a response that is not the route's.
  */
 export function fetchMeasure(reference: MeasureReference): Promise<FetchMeasureAnswer> {
-  return post<FetchMeasureAnswer>('/fetch_measure', reference, FETCH_ESITI);
+  return post<FetchMeasureAnswer>('/fetch_measure', reference, FETCH_ESITI, SHOWS_COPIES);
 }
 
 /**

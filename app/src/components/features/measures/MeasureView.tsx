@@ -24,7 +24,7 @@ function sourceOf(raw: string | null | undefined): string | undefined {
   }
 }
 import {
-  AUTHORITY_NAMES, foundHeading, measureAddress, measureDay, measureHeading, saysDay, measureNotFoundMessage, measureUnreachableMessage,
+  AUTHORITY_NAMES, foundHeading, measureAddress, measureCopyMessage, measureDay, measureHeading, saysDay, measureNotFoundMessage, measureUnreachableMessage,
 } from '../../../utils/measureDisplay';
 import { TextParagraphs } from '../studia/TextParagraphs';
 import { AddToDossierPopover } from '../dossier/AddToDossierPopover';
@@ -84,6 +84,7 @@ function Found({ found, onToast }: { found: MeasureDocument; onToast: (message: 
   const item = provvedimentoFromMeasure(found);
   const [adding, setAdding] = useState(false);
   const words = useDossierWords();
+  const copyNotice = measureCopyMessage(found);
   const copy = async (text: string, done: string, what: string) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -97,6 +98,7 @@ function Found({ found, onToast }: { found: MeasureDocument; onToast: (message: 
   return (
     // The page's title (`MeasurePage`) is the frontispiece; here, what the source says about the measure.
     <article className="space-y-5">
+      {copyNotice && <Alert>{copyNotice}</Alert>}
       <div className="space-y-1">
         {details(found).map((line, index) => <p key={index} className={DETAIL}>{line}</p>)}
       </div>

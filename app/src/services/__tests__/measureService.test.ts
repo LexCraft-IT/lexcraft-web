@@ -20,6 +20,12 @@ describe('fetchMeasure', () => {
       method: 'POST', body: JSON.stringify(REF) }));
   });
 
+  it('says that a copy is shown as a copy: the server gives none to who does not', async () => {
+    legalFetch.mockResolvedValue(json(404, { esito: 'non_trovata', motivo: 'inesistente' }));
+    await fetchMeasure(REF);
+    expect(legalFetch.mock.calls[0][1].headers).toMatchObject({ 'Content-Type': 'application/json', 'X-Reserve-Copy': '1' });
+  });
+
   it('a quota refusal is not a missing measure', async () => {
     legalFetch.mockResolvedValue(json(429, { error: 'too many' }));
     expect(await fetchMeasure(REF)).toEqual({ esito: 'fonte_non_raggiungibile', fonte: 'quota' });
