@@ -139,6 +139,19 @@ export function measureUnreachableMessage(fonte: string, retryAt?: string): stri
   return sourceDownMessage(fonte, retryAt);
 }
 
+/**
+ * What stands over a text that is a copy the server kept, because the source did not give it today: why, and the day
+ * it was read (Rome's). Null for a text just read.
+ */
+export function measureCopyMessage(found: MeasureDocument): string | null {
+  if (!found.copia) return null;
+  const why = found.copia === 'silenzio' ? 'non ha ancora risposto' : 'in questo momento non accetta richieste';
+  const read = new Date(found.letto_il ?? '');
+  const day = Number.isNaN(read.getTime()) ? null : measureDay(read.toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' }));
+  const site = found.autorita === 'garante_privacy' ? 'del Garante' : 'della Consob';
+  return `Il sito ${site} ${why}: questa è ${day ? `la copia letta il ${day}` : 'una copia letta in precedenza'}.`;
+}
+
 const KIND_WORDS = { delibera: 'delibera', comunicazione: 'comunicazione', richiamo_attenzione: 'richiamo di attenzione' } as const;
 
 /**

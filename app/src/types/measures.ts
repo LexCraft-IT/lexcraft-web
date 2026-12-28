@@ -46,6 +46,10 @@ export interface MeasureDocument {
   fonte: { nome?: string; url?: string; [key: string]: string | undefined };
   /** The page's lines above the text, which the portal changes: shown apart. */
   intestazione?: string;
+  /** When the source was read (an instant, UTC). */
+  letto_il?: string;
+  /** The text is a copy the server kept in reserve: the source refused (`rifiuto`) or has not answered (`silenzio`). */
+  copia?: 'rifiuto' | 'silenzio';
 }
 
 export interface MeasureCandidate {
