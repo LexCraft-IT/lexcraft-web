@@ -220,21 +220,17 @@ export function actsSummary(layout: DossierLayout, max = 3): string {
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /**
- * What a dossier holds, in one line (S7c): «2 atti · 6 articoli · 3 note · 2 sentenze» — the acts and their articles
- * always, the notes (free and about an article) and the decisions when there are some. The list's card and the
+ * What a dossier holds, in one line (S7c): «6 articoli · 3 note · 2 sentenze», each kind when there is some. The parts
+ * add up to the number beside «Fonti»: the acts the articles belong to are not one more thing to count. The list's card and the
  * dossier's page say it alike; `countsParts` gives the parts, for a line that draws each apart.
  */
 export function countsParts(items: DossierItem[]): string[] {
   const layout = layoutDossier(items);
   const notes = items.filter((item) => item.type === 'note').length;
-  // A dossier of decisions or measures alone does not open with «0 fonti · 0 articoli», beside a tab «Fonti 1».
-  const actsToo = layout.acts.length > 0 || (layout.decisions.length === 0 && layout.measures.length === 0);
+  const articles = layout.acts.reduce((n, act) => n + act.articles.length, 0);
+  if (items.length === 0) return ['0 fonti'];
   return [
-    // «Fonte», not «atto»: an «atto» is now the user's own document (Atti, D-315).
-    ...(actsToo ? [
-      plural(layout.acts.length, 'fonte', 'fonti'),
-      plural(layout.acts.reduce((n, act) => n + act.articles.length, 0), 'articolo', 'articoli'),
-    ] : []),
+    ...(articles > 0 ? [plural(articles, 'articolo', 'articoli')] : []),
     ...(notes > 0 ? [plural(notes, 'nota', 'note')] : []),
     ...(layout.decisions.length > 0 ? [plural(layout.decisions.length, 'sentenza', 'sentenze')] : []),
     ...(layout.measures.length > 0 ? [plural(layout.measures.length, 'provvedimento', 'provvedimenti')] : []),

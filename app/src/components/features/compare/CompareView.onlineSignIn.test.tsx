@@ -52,3 +52,17 @@ describe('CompareView searching in the desktop app not signed in to LexCraft onl
     expect(screen.queryByRole('region', { name: 'Collega LexCraft online' })).toBeNull();
   });
 });
+
+describe('CompareView with two whole citations', () => {
+  it('searches none and asks for one, with the words as typed', async () => {
+    render(<CompareView />);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Cerca' })[0]);
+    const field = screen.getAllByPlaceholderText(/es\. art 2043 cc/)[0];
+    fireEvent.change(field, { target: { value: 'art. 7 l. 241/1990 e art. 2043 c.c.' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+
+    expect(await screen.findByText('Ho trovato più citazioni: scrivine una sola.')).toBeTruthy();
+    expect(legalFetch).not.toHaveBeenCalled();
+    expect(field).toHaveProperty('value', 'art. 7 l. 241/1990 e art. 2043 c.c.');
+  });
+});

@@ -82,7 +82,8 @@ export function useAuth() {
         setState({
           user: null,
           loading: false,
-          error: getErrorMessage(error) || 'Non riesco a leggere il tuo account. Riprova tra poco.',
+          // A refusal only says «not signed in»: the sign-in page has nothing to report.
+          error: refused ? null : getErrorMessage(error) || 'Non riesco a leggere il tuo account. Riprova tra poco.',
           isAuthenticated: !refused,
         });
       }

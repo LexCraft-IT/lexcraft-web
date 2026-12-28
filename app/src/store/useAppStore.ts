@@ -5,6 +5,7 @@ import { immer } from 'zustand/middleware/immer';
 import { v4 as uuidv4 } from 'uuid';
 import { resetNotifications } from '../components/ui/notifications/notifications';
 import type { AppSettings, SettingsSection, Bookmark, Dossier, DossierItem, DossierKind, DossierNormaData, DossierSentenzaData, DossierProvvedimentoData, Annotation, Highlight, Norma, NormaVisitata, ArticleData, SearchParams, QuickNorm, CustomAlias, Environment } from '../types';
+import { keepBench, takeBench } from './readingBench';
 import { getErrorMessage } from '../utils/errors';
 import {
     appendBackEntry,
@@ -49,6 +50,7 @@ import {
     buildWireNormaKeyPrefix,
     highlightApiToStore,
     highlightStoreToCreate,
+    parseWireNormaKey,
 } from '../utils/storeApiMappers';
 import { serverFieldsFromApi, dossierFromApi, dossierItemFromApi, itemContentFor, serverItemFor } from '../components/features/dossier/dossierUtils';
 import { shiftAiReviewCount } from '../utils/aiReview';
@@ -688,6 +690,9 @@ interface AppState {
     removeAnnotation: (id: string) => void;
     updateAnnotation: (id: string, newText: string) => void;
     loadAnnotationsForArticle: (normaKey: string, articleId: string) => Promise<void>;
+    /** A note or a highlight found by the search in one's own (G-877), added when its article was read before it was
+     *  written (on another device): only what is missing, so nothing written here and not saved yet is touched. */
+    bringOwnNote: (kind: 'note' | 'highlight', wireKey: string, id: string) => Promise<void>;
 
     addHighlight: (normaKey: string, articleId: string, text: string, range: string, color: Highlight['color'], startOffset?: number) => void;
     removeHighlight: (id: string) => void;
@@ -1398,7 +1403,8 @@ const appStore = createStore<AppState>()(
                     const { norma_data: _asked, brocardi_info: _info, brocardi_error: _error, ...text } =
                         loaded as ArticleData & { brocardi_info?: unknown; brocardi_error?: unknown };
                     void _asked; void _info; void _error;
-                    act.articles[at] = { ...text, norma_data: act.articles[at].norma_data };
+                    const { norma_data, versionInfo } = act.articles[at];
+                    act.articles[at] = { ...(versionInfo ? { versionInfo } : {}), ...text, norma_data };
                     // An act a dossier gave no URN takes the one its text came with, as a search's act does (LC54).
                     if (!act.norma.urn && loaded.norma_data?.url) act.norma.urn = loaded.norma_data.url;
                 });
@@ -2663,6 +2669,28 @@ const appStore = createStore<AppState>()(
                 }
             },
 
+            bringOwnNote: async (kind, wireKey, id) => {
+                const { normaKey, articleId } = parseWireNormaKey(wireKey);
+                const cacheKey = `${normaKey}::${articleRootOf(articleId)}`;
+                const state = get();
+                const held = kind === 'note' ? state.annotations : state.highlights;
+                const loaded = kind === 'note' ? state.loadedAnnotationKeys : state.loadedHighlightKeys;
+                // Not read yet: the reader that opens reads them all.
+                if (!loaded[cacheKey] || held.some((one) => one.id === id)) return;
+                try {
+                    if (kind === 'note') {
+                        const row = (await annotationService.getByNormaKey(wireKey)).find((one) => one.id === id);
+                        if (row) set((s) => { if (!s.annotations.some((a) => a.id === id)) s.annotations.push(annotationApiToStore(row)); });
+                    } else {
+                        const row = (await highlightService.getByNormaKey(wireKey)).find((one) => one.id === id);
+                        if (row) set((s) => { if (!s.highlights.some((h) => h.id === id)) s.highlights.push(highlightApiToStore(row)); });
+                    }
+                } catch (err) {
+                    console.error('Failed to read the note asked:', (err as { status?: number } | undefined)?.status);
+                    get().pushSyncError('Impossibile caricare le note dal server.');
+                }
+            },
+
             // ── Highlight actions: optimistic update + server sync ─────────
             addHighlight: (normaKey, articleId, text, range, color, startOffset) => {
                 if (holdsHighlight(normaKey, articleId, text, startOffset, color)) return;
@@ -3606,7 +3634,10 @@ function migratePersisted(persisted: unknown, from: number): Record<string, unkn
  *  session-only fields start empty, whatever the storage holds, except the migration's notice. */
 function practicesOnLoad(persisted: unknown): Pick<AppState,
     'practices' | 'activePracticeId' | 'practiceRows' | 'pendingReveal' | 'practiceNotice' | 'corpusPracticesPending'> {
-    const p = (persisted ?? {}) as { practices?: unknown; activePracticeId?: unknown };
+    const saved = (persisted ?? {}) as { practices?: unknown; activePracticeId?: unknown };
+    // Practices of before LC60 wait for the riquadro; with none, the readings this tab had open before a reload come back.
+    const waiting = Array.isArray(saved.practices) && saved.practices.length > 0;
+    const p = (waiting ? null : takeBench()) ?? saved;
     const sanitized = sanitizePractices(p.practices);
     const dropped = [...sanitized.dropped];
     const practices = sanitized.practices;
@@ -3623,7 +3654,7 @@ function practicesOnLoad(persisted: unknown): Pick<AppState,
     const practiceNotice = migrationNotice;
     migrationNotice = null;
     // LC60: what a load finds are the Corpus's practices of before, waiting for the riquadro.
-    return { practices, activePracticeId, practiceRows: {}, pendingReveal: null, practiceNotice, corpusPracticesPending: practices.length > 0 };
+    return { practices, activePracticeId, practiceRows: {}, pendingReveal: null, practiceNotice, corpusPracticesPending: waiting && practices.length > 0 };
 }
 
 /** A save the browser refused (T20): logged once a session with the key, the size and the error's
@@ -3652,3 +3683,11 @@ function stableQueryKey(query: DecisionSearchQuery): string {
 
 export type { SearchPanelState };
 
+// A reload is the same session: what the Ricerca had open is kept for it (`readingBench.ts`).
+if (typeof window !== 'undefined') {
+    window.addEventListener('pagehide', () => {
+        const { practices, activePracticeId, corpusPracticesPending } = appStore.getState();
+        // While the riquadro waits they are saved already, in the store's own value.
+        if (!corpusPracticesPending) keepBench(practices, activePracticeId);
+    });
+}

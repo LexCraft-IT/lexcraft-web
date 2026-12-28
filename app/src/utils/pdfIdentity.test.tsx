@@ -131,6 +131,6 @@ describe('the PDFs, byte for byte', () => {
 // The dossier's taken again with LC5: its footer says «· LexCraft» (D-157), nothing else changed.
 // And with LC11: its header band is Pietra's toga, rgb(43, 42, 40), not the old blue; nothing else changed.
 // And with the anti-slop review: an article's rubric follows a middle dot, not an em dash (R-02); nothing else changed.
-const DOSSIER_PDF = '9ee5c2a6055fb5f5bf04f63856fdd5f88ae4a05b596f4c24b7b9ef75bf7f9e62';
-const DECISION_PDF = 'e46d4f43cce7ffc85e505b9f0788f653195e8bda245df3ce6d2226f584d61e49';
+const DOSSIER_PDF = 'b19fb7aef6430fcbe4a01324e83f2968883225b491d3008c6936744f10341a02';
+const DECISION_PDF = '57cfac1b43ed628f10c942f9427e4dc0d8abfff1fd39140d0be93208204d4fda';
 const ARTICLE_PDF = '8e17217280fd9dfb14bcc64462110b480cc1b58c687f9f5293444f68ac479fab';

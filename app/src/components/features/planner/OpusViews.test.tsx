@@ -151,7 +151,7 @@ describe('«Oggi»', () => {
       const [practice, other] = within(riprendi).getAllByRole('link');
       expect(await within(practice).findByText('P-001')).toBeInTheDocument();
       expect(await within(practice).findByText('12/03/2027 · Controllo della riserva del giudice')).toBeInTheDocument();
-      expect(within(other).getByText('0 fonti · 0 articoli')).toBeInTheDocument();
+      expect(within(other).getByText('0 fonti')).toBeInTheDocument();
       expect(within(riprendi).queryByText(/voci|Pratica di lavoro/)).toBeNull();
     } finally {
       api.restore();

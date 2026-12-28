@@ -11,6 +11,7 @@ const ABOUT_THE_CITATION = {
   archivio_dedotto: true,
   testo_non_disponibile: false,
   testo_da_archivio: false,
+  testo_incompleto: false,
   causa_riunita: true,
   sede_dedotta: true,
 } satisfies Record<DecisionNotice['tipo'], boolean>;

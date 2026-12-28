@@ -26,10 +26,14 @@ export function measureHeading(autorita: MeasureAuthority, identita: MeasureIden
   return attributi.titolo ? `${AUTHORITY_NAMES[autorita]}: ${attributi.titolo}` : AUTHORITY_NAMES[autorita];
 }
 
-/** The page that opens a measure: by its identity, else by what opens the document; null when nothing does. */
+/**
+ * The page that opens a measure. The Garante's by its web document whenever it is known: two of its pages may bear one
+ * number and day, and only that number tells them apart. Else by its identity, else by the Bollettino's page; null when
+ * nothing opens it.
+ */
 export function measureAddress(autorita: MeasureAuthority, identita: MeasureIdentity | null, attributi: MeasureAttributes): string | null {
-  if (identita) return measurePath(identita);
   if (autorita === 'garante_privacy' && attributi.docweb !== undefined) return `/provvedimenti/garante-privacy/doc-web/${attributi.docweb}`;
+  if (identita) return measurePath(identita);
   if (autorita === 'consob' && attributi.pagina) return `/provvedimenti/consob/pagina/${attributi.pagina}`;
   return null;
 }
@@ -110,7 +114,12 @@ export function measureNotFoundMessage(answer: NotFound, ref: MeasureReference):
   const name = AUTHORITY_NAMES[ref.autorita];
   const what = describeReference(ref);
   if (answer.motivo === 'non_disponibile') {
-    return `Il documento ${what} (${name}) esiste, ma la fonte non ne mostra il testo qui: può essere pubblicato come file allegato. Cercalo sul sito dell'autorità.`;
+    // a numbered act of CONSOB is looked up in the Bollettino's list first: it is there, only its page is not
+    if (ref.autorita === 'consob' && ref.numero) {
+      return `Il Bollettino della Consob elenca ${what}, ma non ne mostra il testo: può essere pubblicato solo come file allegato. Cercalo sul sito dell'autorità.`;
+    }
+    // the source does not tell an unknown number from a document published as a file: neither is claimed
+    return `La fonte non mostra ${what} (${name}): il documento può essere stato spostato o pubblicato solo come file allegato, oppure il riferimento non è esatto. Cercalo sul sito dell'autorità.`;
   }
   if (answer.motivo === 'non_verificabile') {
     return `Non è stato possibile verificare il provvedimento ${what} (${name}): la fonte non lo mostra nel periodo cercato, ma questo non esclude che esista.`;

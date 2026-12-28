@@ -220,6 +220,26 @@ describe('CommandPalette — G-577: regional laws, dated names, ambiguous names'
     await user.click(screen.getByText('art. 1, d.lgs. 26 ottobre 1995, n. 504'));
     expect(onSearch).toHaveBeenCalledWith(expect.objectContaining({ act_type: 'decreto legislativo', act_number: '504', article: '1' }));
   });
+
+  it('asks which old procurement code «art. 80 vecchio codice dei contratti pubblici» means, and never opens the one in force (G-880)', async () => {
+    const act = (act_number: string, date: string) => ({ act_type: 'decreto legislativo', act_number, date, article: '80' });
+    answering({
+      recognized: false, parsed: null, identifies_act: false,
+      ambiguous: [
+        { name: 'vecchio codice appalti 2006', parsed: act('163', '2006-04-12'), display: 'd.lgs. 12 aprile 2006, n. 163' },
+        { name: 'vecchio codice appalti 2016', parsed: act('50', '2016-04-18'), display: 'd.lgs. 18 aprile 2016, n. 50' },
+      ],
+    });
+    const user = fakeTimeUser();
+    const onSearch = renderPalette();
+    await user.type(screen.getByPlaceholderText(/^Norma, sentenza o tema/), 'art. 80 vecchio codice dei contratti pubblici{Enter}');
+    await settle();
+
+    await waitFor(() => expect(screen.getByText('art. 80, d.lgs. 12 aprile 2006, n. 163')).toBeInTheDocument());
+    expect(onSearch).not.toHaveBeenCalled();
+    await user.click(screen.getByText('art. 80, d.lgs. 18 aprile 2016, n. 50'));
+    expect(onSearch).toHaveBeenCalledWith(expect.objectContaining({ act_type: 'decreto legislativo', act_number: '50', article: '80' }));
+  });
 });
 
 /**

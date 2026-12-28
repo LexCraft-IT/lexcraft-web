@@ -567,7 +567,7 @@ describe('the review session', () => {
       review.mockResolvedValue({ registrata: true, prossimoRipasso: '2026-10-19', scheduledDays: 8 });
       renderSession([card('a'), card('b')]);
       await gradeAll([3, 3]);
-      expect(await screen.findByText('2 schede ripassate, nessuna da rifare. Le prossime 8 giorni.')).toBeInTheDocument();
+      expect(await screen.findByText('2 schede ripassate, nessuna da rifare. Le prossime tra 8 giorni.')).toBeInTheDocument();
     });
 
     it('shows today’s goal and the streak as they now stand', async () => {

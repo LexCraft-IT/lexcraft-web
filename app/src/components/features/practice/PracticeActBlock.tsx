@@ -23,6 +23,8 @@ import { hasRecitals } from '../../../utils/sources/recital';
 import { TreeViewPanel } from '../search/TreeViewPanel';
 import { AnnexSuggestion } from '../search/AnnexSuggestion';
 import { ArticleNavigation } from '../workspace/ArticleNavigation';
+import { RowTextStatus } from './RowTextStatus';
+import { retryRowText, useRowText } from './useRowText';
 import { LazyStudyMode as StudyMode } from '../workspace/LazyStudyMode';
 import { articleLabel, layoutDossier } from '../dossier/dossierLayout';
 import { getRubricText, parseArticleStructure } from '../../../utils/articleStructure';
@@ -197,6 +199,8 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
   const active = activeKey ? byKey.get(activeKey) : undefined;
   const current = query ? (active && shownArticles.includes(active) ? active : shownArticles[0]) : (active || act.articles[0]);
   const studyArticle = (studyKey && byKey.get(studyKey)) || current;
+  // «Studio» goes to rows not open yet: one with no text (a dossier's, or brought back by a reload) reads it here.
+  const studyText = useRowText(practiceId, act.id, studyArticle, studyKey !== null);
   // The reading's address (F5): the article this act shows, when it is the one act drawn on the search page.
   const addressed = !hostDossier && !bound && !isIndex && (inTabs || alone);
   useReadingAddress(addressed && current ? articleDeepLinkValue(current.norma_data) : null, addressed);
@@ -703,6 +707,7 @@ export function PracticeActBlock({ practiceId, act, onViewPdf, onCrossReference,
           onClose={() => setStudyKey(null)}
           article={studyArticle}
           articles={studyRows}
+          textStatus={studyText && <RowTextStatus state={studyText} reason={studyArticle.error} onRetry={() => retryRowText(practiceId, act.id, studyArticle)} />}
           onNavigate={(articleId) => {
             const hit = findPracticeArticle({ ...act, articles: studyRows }, articleId);
             if (hit) setStudyKey(practiceArticleKey(hit));
