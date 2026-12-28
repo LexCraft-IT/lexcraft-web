@@ -29,7 +29,7 @@ const NAMED = String.raw`(?:codice|cod\.) (?:civile|civ\.|penale|pen\.|(?:di )?(
   + String.raw`|(?:della )?privacy|(?:degli )?appalti|(?:dei )?contratti pubblici|(?:dell['’])?ambiente|(?:della )?crisi(?: d['’]impresa)?(?: e dell['’]insolvenza)?`
   + String.raw`|(?:del )?processo (?:amministrativo|tributario)|(?:della )?navigazione|(?:del )?terzo settore|(?:del )?turismo|antimafia`
   + String.raw`|(?:delle )?assicurazioni(?: private)?|(?:dei )?beni culturali(?: e del paesaggio)?|(?:della )?proprietà industriale|dell['’]amministrazione digitale`
-  + String.raw`|(?:deontologico|deont\.) forense)|(?:legge|l\.) (?:fallimentare|pinto)|(?:ordinamento|ord\.) (?:penitenziario|penit\.|pen\.)`
+  + String.raw`|(?:deontologico|deont\.) forense)|vecchio codice (?:(?:degli )?appalti|(?:dei )?contratti pubblici)|(?:legge|l\.) (?:fallimentare|pinto)|(?:ordinamento|ord\.) (?:penitenziario|penit\.|pen\.)`
   + String.raw`|statuto (?:dei diritti )?del contribuente|convenzione europea dei diritti dell['’]uomo|(?:convenzione|conv\.) edu|carta di nizza`
   + String.raw`|carta dei diritti fondamentali(?: dell['’]unione europea)?|(?:testo unico|t\. ?u\.) (?:bancario|(?:dell['’])?edilizia|(?:sull['’])?immigrazione`
   + String.raw`|(?:sugli )?stupefacenti|(?:degli )?enti locali|(?:della )?finanza)`;

@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FileText, FolderPlus, Gavel, MoreHorizontal, Plus, Search, Trash2, Zap } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { cn } from '../../../lib/utils';
 import { MenuButton, type MenuItem } from '../../ui/MenuButton';
 import { useAppStore } from '../../../store/useAppStore';
@@ -22,6 +22,7 @@ import { SegmentedTabs } from '../../ui/SegmentedTabs';
 import { Toast } from '../../ui/Toast';
 import { Arrive } from '../../ui/Arrive';
 import { HistoryListSkeleton } from '../../ui/Skeleton';
+import { OwnNotesList } from '../ownNotes/OwnNotesList';
 import { NormaChangesSection } from './NormaChangesSection';
 import {
   actHeadingOf, clearAllWithUndo, HISTORY_PUT_BACK_EVENT, historyLabel, isRowShown, kindOf, removeRowsWithUndo, searchParamsOf, timeOf,
@@ -31,11 +32,12 @@ import { useDossierWords } from '../../../hooks/useDossierWords';
 /** What the server sends at once (`GET /history`'s default); «Mostra i giorni precedenti» reads the next as many. */
 const PAGE = 100;
 
-type Kind = 'all' | 'norms' | 'decisions';
+type Kind = 'all' | 'norms' | 'decisions' | 'notes';
 const KINDS = [
   { id: 'all', label: 'Tutto' },
   { id: 'norms', label: 'Norme' },
   { id: 'decisions', label: 'Sentenze' },
+  { id: 'notes', label: 'Note' },
 ] as const;
 
 /** «Oggi», «Ieri», «lunedì 16 novembre», «3 ottobre 2025». */
@@ -66,7 +68,16 @@ export function HistoryView() {
   const [more, setMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  const [kind, setKind] = useState<Kind>('all');
+  // «Tutte le tue note ed evidenziazioni» in ⌘K opens the page on them (`?mostra=note`), also from this very page. The
+  // address keeps the choice and never the words.
+  const [address, setAddress] = useSearchParams();
+  const onNotes = address.get('mostra') === 'note';
+  const [rowsKind, setRowsKind] = useState<Exclude<Kind, 'notes'>>('all');
+  const kind: Kind = onNotes ? 'notes' : rowsKind;
+  const setKind = (next: Kind) => {
+    if (next !== 'notes') setRowsKind(next);
+    if ((next === 'notes') !== onNotes) setAddress(next === 'notes' ? { mostra: 'note' } : {}, { replace: true });
+  };
   const [feedback, setFeedback] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   // The row whose «Nuova pratica…» asks its title, under it (it was a window over the page, L-73).
   const [newDossierFor, setNewDossierFor] = useState<string | null>(null);
@@ -255,12 +266,13 @@ export function HistoryView() {
         // The kinds and the filter on one line (Luca 28-11): they do one job, choosing what the list shows.
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3 md:flex-none">
           <SegmentedTabs tabs={KINDS} value={kind} onChange={setKind} label="Mostra" size="sm" />
-          <div className="min-w-0 flex-1 md:w-56 md:flex-none">
+          {/* On a phone the four kinds take the line: the field goes under them, never down to its lens alone. */}
+          <div className="min-w-40 flex-1 md:w-56 md:flex-none">
           <Input
             ref={searchInputRef}
             type="text"
             placeholder="Filtra…"
-            aria-label="Cerca nella cronologia"
+            aria-label={onNotes ? 'Cerca nelle tue note' : 'Cerca nella cronologia'}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             aria-keyshortcuts="/"
@@ -271,6 +283,7 @@ export function HistoryView() {
         </div>
       }
     >
+      {onNotes ? <OwnNotesList words={searchTerm} onShowAll={() => setSearchTerm('')} /> : <>
       <NormaChangesSection onOpen={(params) => { navigate('/'); triggerSearch(params); }} className="mb-10" />
       <Arrive loading={loading} placeholder={<><p role="status" className="sr-only">Apro la cronologia…</p><HistoryListSkeleton /></>}>
         {history.length === 0 ? (
@@ -351,6 +364,7 @@ export function HistoryView() {
           </div>
         )}
       </Arrive>
+      </>}
 
       {/* Feedback: the app's notifications (K1a). */}
       <Toast

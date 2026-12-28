@@ -58,10 +58,12 @@ import { DecisionCardContext } from './decisionCardContext';
 import { MarginVoice } from '../search/MarginVoice';
 import { useMarginVoices } from '../search/useMarginVoices';
 import { InTab } from '../../../spike/inTab';
+import { showNoteCard, useAskedNote } from '../../../hooks/useAskedNote';
 import { usePanelClosed } from '../../../spike/variante';
 import { useWideEnough } from '../../../hooks/useWideEnough';
 import { useMarginShortcut } from '../search/useMarginShortcut';
 import { scrollToMiddle } from '../../../utils/scrollParent';
+import { parseWireNormaKey } from '../../../utils/storeApiMappers';
 
 // A decision's anchors are stored under its key with no article: the wire key is `<key>::art::`.
 const NO_ARTICLE = '';
@@ -317,7 +319,7 @@ export function DecisionReadingSurface({ identity, testo, testoSha256, attributi
   const [highlightsHidden, setHighlightsHidden] = useState(false);
   const findButtonRef = useRef<HTMLButtonElement>(null);
   const textRootRef = useRef<HTMLDivElement>(null);
-  const [toast, setToast] = useState<{ message: string; type: ToastProps['type'] } | null>(null);
+  const [toast, setToast] = useState<{ message: string; type: ToastProps['type']; duration?: number } | null>(null);
   const { shownId: shownGlossId, show: showGloss, hide: hideGloss } = useGlossPassage(textRootRef, plain, glossAnchors, html);
   const showGlossPassage = useCallback(
     (id: string, show: boolean) => (show ? showGloss(id) : hideGloss(id)),
@@ -488,6 +490,27 @@ export function DecisionReadingSurface({ identity, testo, testoSha256, attributi
     toggleVoice(space, true);
     showColumn.current();
   }, [panel, space, toggleVoice]);
+  // A note asked for from ⌘K or the Cronologia (G-877), as in an article's reader.
+  useAskedNote({
+    enabled: true,
+    notes: decisionNotes,
+    highlights: decisionHighlights,
+    articleId: NO_ARTICLE,
+    plain,
+    contentRef,
+    textRef: textRootRef,
+    isHere: (wireKey) => parseWireNormaKey(wireKey).normaKey === key,
+    showHighlights: () => setHighlightsHidden(false),
+    openNotes: (id) => {
+      setSpace('notes');
+      if (panel) {
+        toggleVoice('notes', true);
+        showColumn.current();
+      }
+      showNoteCard(() => reader, id);
+    },
+    say: (message) => setToast({ message, type: 'info', duration: 6000 }),
+  });
   // The words a note or a gloss is being written on stay marked while its editor is on screen (the selection is gone): the
   // gloss's while the discussion is open, the note's while «Note» is shown or the margin's composer is open.
   const gloss = discussion.open && (!panel || columnShown) ? discussion.panelProps.draft?.passage : undefined;
@@ -722,7 +745,7 @@ export function DecisionReadingSurface({ identity, testo, testoSha256, attributi
         />
       </div>
       {!panel && glossesSpace}
-      {toast && <Toast message={toast.message} type={toast.type} isVisible onClose={() => setToast(null)} />}
+      {toast && <Toast message={toast.message} type={toast.type} duration={toast.duration} isVisible onClose={() => setToast(null)} />}
       <DecisionPreviewDialog {...decisionLinks.dialogProps} openLabel={onLeave ? 'Apri la sentenza' : 'Apri accanto'} />
       <CitationPreviewPopup
         isVisible={preview.isVisible}
