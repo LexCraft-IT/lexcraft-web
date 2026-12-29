@@ -146,7 +146,7 @@ const ENTRIES = [
     group: 'autorita',
     name: 'Garante per la protezione dei dati personali',
     holder: 'Garante per la protezione dei dati personali',
-    uses: 'I provvedimenti, i pareri e le linee guida, letti dal sito su richiesta e non archiviati.',
+    uses: 'I provvedimenti, i pareri e le linee guida, letti dal sito su richiesta e tenuti al massimo un giorno; sul sito di LexCraft, di alcune linee guida resta una copia di riserva, per non più di trenta giorni.',
     terms: 'Indicazione della fonte. Le condizioni di riuso del sito non sono ancora state lette: la riga è proposta.',
     attribution: 'Fonte: Garante per la protezione dei dati personali.',
     sourceUrl: 'https://www.garanteprivacy.it/',
