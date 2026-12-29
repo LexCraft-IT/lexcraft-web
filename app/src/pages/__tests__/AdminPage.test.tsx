@@ -40,6 +40,10 @@ vi.mock('../../components/features/admin/CoursesSwitchAdmin', () => ({
   CoursesSwitchAdmin: () => <div data-testid="courses-switch-admin">percorsi</div>,
 }));
 
+vi.mock('../../components/features/admin/SignupSeatsAdmin', () => ({
+  SignupSeatsAdmin: () => <div data-testid="signup-seats-admin">iscrizioni</div>,
+}));
+
 vi.mock('../../components/features/admin/StudiaSoglieAdmin', () => ({
   StudiaSoglieAdmin: () => <div data-testid="studia-soglie-admin">soglie</div>,
 }));
@@ -297,7 +301,7 @@ describe('AdminPage — a page, nothing over it (LC93)', () => {
     await ready();
     expect(screen.getByRole('heading', { level: 1, name: 'Amministrazione' })).toBeInTheDocument();
     const index = screen.getByRole('navigation', { name: 'Parti dell’amministrazione' });
-    for (const [name, id] of [['Utenti', 'utenti'], ['Problemi segnalati', 'problemi-segnalati'], ['Pratiche pubblicate', 'pratiche-pubblicate'], ['Pratiche segnalate', 'pratiche-segnalate']]) {
+    for (const [name, id] of [['Utenti', 'utenti'], ['Iscrizioni', 'iscrizioni'], ['Problemi segnalati', 'problemi-segnalati'], ['Pratiche pubblicate', 'pratiche-pubblicate'], ['Pratiche segnalate', 'pratiche-segnalate']]) {
       expect(within(index).getByRole('link', { name })).toHaveAttribute('href', `#${id}`);
       expect(screen.getByRole('heading', { level: 2, name: new RegExp(`^${name}( \\d+)?$`) })).toBeInTheDocument();
       expect(document.getElementById(id)).not.toBeNull();

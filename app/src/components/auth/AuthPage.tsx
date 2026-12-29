@@ -39,6 +39,8 @@ import { canTransitionPage, startPageTransition } from '../../lib/pageTransition
 import { focusField } from './authForm';
 import { LoginForm } from './LoginForm';
 import { RegisterForm } from './RegisterForm';
+import { SignupClosed } from './SignupClosed';
+import { useSignupOpen } from './useSignupOpen';
 
 export type AuthTab = 'login' | 'register';
 
@@ -93,6 +95,9 @@ export function AuthPage() {
   // the form starts again empty (it stays mounted, so a new key mounts it afresh).
   const [signedUp, setSignedUp] = useState(false);
   const [registerKey, setRegisterKey] = useState(0);
+  // Whether sign-up is open (G-874), asked as the page opens; a form refused (`signup_closed`) says it too.
+  const signup = useSignupOpen(!inApp);
+  const [refused, setRefused] = useState(false);
   // And «Torna ad Accedi» finds a fresh sign-in form: a new key empties it, and the failure the page's
   // `useAuth` still holds (until the next sign-in) is not shown on it. A new failure is the form's own
   // message, so hiding the same words again loses nothing.
@@ -212,7 +217,10 @@ export function AuthPage() {
   useEffect(() => {
     if (!focusFirstField.current) return;
     focusFirstField.current = false;
-    focusField(firstField(tab), pendingFocus);
+    const field = firstField(tab);
+    // «La fine della beta» has no field: its heading.
+    if (field) focusField(field, pendingFocus);
+    else panelOf(tab)?.querySelector<HTMLElement>('h2')?.focus();
   }, [tab]);
 
   const onSignedIn = (to: string) => {
@@ -334,13 +342,21 @@ export function AuthPage() {
                           onSignedIn={onSignedIn}
                           onSwitch={() => switchTo('register', 'field')}
                         />
+                      ) : !signedUp && (refused || signup === 'closed') ? (
+                        <SignupClosed shown={shown} onSwitch={() => switchTo('login', 'field')} />
                       ) : (
-                        <RegisterForm
-                          key={registerKey}
-                          onBusy={setBusy}
-                          onRegistered={onRegistered}
-                          onSwitch={() => switchTo('login', 'field')}
-                        />
+                        // Opened straight on «Registrati», the form waits unseen for the answer, or it would show for a
+                        // moment and be taken away.
+                        <div className={signup === 'asking' ? 'invisible' : undefined}>
+                          <RegisterForm
+                            key={registerKey}
+                            fewSeats={signup === 'few'}
+                            onBusy={setBusy}
+                            onRegistered={onRegistered}
+                            onClosed={() => setRefused(true)}
+                            onSwitch={() => switchTo('login', 'field')}
+                          />
+                        </div>
                       )}
                     </div>
                   );

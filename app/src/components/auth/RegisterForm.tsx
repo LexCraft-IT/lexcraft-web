@@ -26,15 +26,19 @@ const STRENGTH_WORDS = ['', 'molto debole', 'debole', 'buona', 'forte'];
 const STRENGTH_FILL = ['', 'bg-red-500', 'bg-amber-500', 'bg-emerald-500', 'bg-emerald-600'];
 
 interface RegisterFormProps {
+  /** Few seats are left (G-874): said before the form is filled in, since the seat comes with the confirmation. */
+  fewSeats?: boolean;
   /** A request in flight, or none: the page holds the tabs still meanwhile. */
   onBusy: (busy: boolean) => void;
   /** The account is created: the page mounts the form again empty when «Registrati» comes back. */
   onRegistered: () => void;
+  /** The server took no sign-up (`signup_closed`): the page shows «La fine della beta» in place of the form. */
+  onClosed: () => void;
   /** «Accedi» and «Torna ad Accedi»: the other tab. */
   onSwitch: () => void;
 }
 
-export function RegisterForm({ onBusy, onRegistered, onSwitch }: RegisterFormProps) {
+export function RegisterForm({ fewSeats = false, onBusy, onRegistered, onClosed, onSwitch }: RegisterFormProps) {
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -140,6 +144,10 @@ export function RegisterForm({ onBusy, onRegistered, onSwitch }: RegisterFormPro
       // The server names the username when it is in use, the password when it is weak; never the email.
       const words = getErrorMessage(error) || 'Errore durante la registrazione. Riprova.';
       const code = (error as { data?: { error?: unknown } } | null)?.data?.error;
+      if (code === 'signup_closed') {
+        onClosed();
+        return;
+      }
       fail(words, code === 'username_taken' ? 'username' : words === PASSWORD_RULE_ERROR ? 'password' : 'email');
     } finally {
       setLoading(false);
@@ -164,6 +172,7 @@ export function RegisterForm({ onBusy, onRegistered, onSwitch }: RegisterFormPro
           Apri il link nell'email e conferma l'indirizzo con la password che hai appena scelto.
         </p>
         <p className={cn('border border-slate-200 bg-slate-50 p-3.5 text-sm text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300', CARD_RADIUS)}>
+          {fewSeats && 'Restano pochi posti: il tuo si prenota quando confermi. '}
           Il link vale 24 ore. Se non arriva entro qualche minuto, guarda nella cartella spam.
         </p>
         <ResendLink email={email} />
@@ -184,6 +193,11 @@ export function RegisterForm({ onBusy, onRegistered, onSwitch }: RegisterFormPro
       {/* The tab says it on screen; the heading lets a screen reader's list of headings reach the form. */}
       <h2 className="sr-only">Registrati</h2>
 
+      {fewSeats && (
+        <p className={cn('mb-4 border border-slate-200 bg-slate-50 p-3.5 text-sm text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300', CARD_RADIUS)}>
+          Restano pochi posti. Il posto si prenota quando confermi l’indirizzo.
+        </p>
+      )}
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* The error is said by the box under the submit button (`FormError`), not under the field: no `error` here, only its red edge. */}
         <Input

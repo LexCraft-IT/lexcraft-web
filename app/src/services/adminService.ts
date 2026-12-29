@@ -18,6 +18,25 @@ export const getUser = async (id: string): Promise<AdminUserResponse> => {
   return get<AdminUserResponse>(`/admin/users/${id}`);
 };
 
+/** The seats for sign-up (G-874): what is taken, the two limits (null: none), and why sign-up is closed. */
+export interface SignupSeats {
+  accounts: number;
+  unconfirmed: number;
+  /** The mails sent today (null: the counter does not answer), and the plan's in a day (null: no limit). */
+  mails: number | null;
+  mailsPerDay: number | null;
+  taken: number;
+  seats: number | null;
+  loadLimit: number | null;
+  load: number | null;
+  open: boolean;
+  closedBy: Array<'seats' | 'load' | 'mail'>;
+  alerts: boolean;
+}
+export const getSignupSeats = async (): Promise<SignupSeats> => get<SignupSeats>('/admin/signup');
+export const setSignupLimits = async (limits: { seats: number | null; loadLimit: number | null }): Promise<SignupSeats> =>
+  put<SignupSeats>('/admin/signup', limits);
+
 /**
  * Create new user
  */

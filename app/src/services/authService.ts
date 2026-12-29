@@ -22,6 +22,9 @@ export const register = async (data: UserRegisterRequest): Promise<RegisterRespo
   return post<RegisterResponse>('/auth/register', data);
 };
 
+/** Whether the server takes sign-ups now (G-874), and whether few seats are left. Never why, never how many. */
+export const getSignupStatus = async (): Promise<{ open: boolean; few?: boolean }> => get<{ open: boolean; few?: boolean }>('/auth/signup-status');
+
 /** Another confirmation link, to an address not confirmed yet. The same answer for any address. */
 export const resendVerification = async (email: string): Promise<RegisterResponse> => {
   return post<RegisterResponse>('/auth/resend-verification', { email });
