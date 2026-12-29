@@ -22,6 +22,9 @@ the guards (`test/commonControlsGuard.ts`, `styleRules.guard.test.ts`, `lib/piet
   and the header's search are pills (`rounded-full`, `PILL_RADIUS`); a circle stays a circle. In `ui/controlStyles.ts`: `PILL_RADIUS`,
   `CONTROL_RADIUS` (= md), `CARD_RADIUS` (= lg). No hand-picked `rounded-[Npx]` off the scale, no `3xl`: the guard's per-file
   exception table lists what is left (a list that only shortens), and `rounded-full` is for a pill or a circle only.
+- *No values by hand*: a utility never writes a hex colour (`bg-[#…]`) outside the reading mode's paper themes, and paddings, margins
+  and gaps come from Tailwind's scale. `lib/pietra.guard.test.ts` lists the files that still write a length of their own (`py-[11px]`),
+  with how many: a list that only shortens. Lengths worked out from `env()`, `calc()`, `max()` or `var()` are fine.
 - *Depth*: shadows come from the `--shadow-*` tokens only (no `shadow-[…]`, no `drop-shadow`). They point at the `--sh-*` sets of
   `:root` and `.dark`: a top light, a faint foot shade, a tight contact shadow and a wide soft one in warm brown-black (`58 42 22`;
   `14 9 3` in the dark); `md`, `lg` (menus, sheets) the longer drop; `inset-shadow-xs` a field's slight sink. A raised button
