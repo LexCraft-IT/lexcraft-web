@@ -43,6 +43,11 @@ of an anchored part that is no control drops it to the body, and `focusLanding` 
   note and highlight of the reader's newest first, or those that hold the words in the page's field, a page at a time;
   shared with ⌘K (`search.md`, «The reader's own notes in ⌘K»). Its three empty states are three sentences: none
   written, none with these words («Mostra tutte»), not readable now («Riprova»).
+- `features/measures/` — the authorities' measures (the Garante privacy, CONSOB): `AuthoritiesPage` (`/provvedimenti`,
+  «Prassi e autorità», the search) and `MeasurePage` (`/provvedimenti/…`), whose `MeasureView` draws the text in plain
+  paragraphs, with no mark on it yet. `services/measureService.ts` sends `X-Reserve-Copy: 1` with `/fetch_measure`: it tells
+  the API that a copy kept in reserve is shown here as one, and without it none is given. A copy (`copia` in the
+  answer) has a notice above the text with why and the day it was read (`measureCopyMessage`): never one without the other.
 - `features/documents/` — `DocumentReviewPage.tsx` (the page), `DropZone.tsx` (the box), `DocumentRow.tsx`
   (the document's row), `documentJob.ts`, `DocumentText.tsx`, `CitationList.tsx`,
   `citationGroups.ts`, `documentFile.ts`, `docx/` (the DOCX reader: `zipPackage.ts`, `xmlTokens.ts`,
