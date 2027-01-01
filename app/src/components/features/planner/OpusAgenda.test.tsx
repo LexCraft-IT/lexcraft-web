@@ -103,6 +103,32 @@ describe('Settimana, with Work', () => {
     expect(screen.getByText(/i compiti non hanno persona né area/)).toBeInTheDocument();
   });
 
+  it('keeps the tasks in the Planner under a filter, which is of the events alone, and says so', async () => {
+    const user = userEvent.setup();
+    renderView(<UpcomingView />, `/work/prossimi?persona=${fx.memberCarlo.id}`);
+    expect(await screen.findByText('Udienza di Carlo')).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Planner' }));
+    expect(within(screen.getByRole('region', { name: /Oggi/ })).getByText('Compito libero')).toBeInTheDocument();
+    expect(screen.queryByText('Compito collegato')).toBeNull();
+    expect(screen.queryByText(/si vedono solo gli eventi/)).toBeNull();
+    expect(screen.getByText(/Il filtro vale solo per gli eventi/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Togli i filtri' }));
+    expect(screen.getByText('Compito libero')).toBeInTheDocument();
+    expect(screen.queryByText(/Il filtro vale solo per gli eventi/)).toBeNull();
+  });
+
+  it('says there is nothing in the Planner with a filter and no task, and lets the filter go', async () => {
+    const user = userEvent.setup();
+    service.list.mockResolvedValue(answer([]));
+    api.restore();
+    api = fakeWorkApi({ ...routes, 'GET /work/views/week': { data: { ...week, events: [eventToday] } }, 'GET /work/events': { data: { events: [eventToday] } } });
+    renderView(<UpcomingView />, `/work/prossimi?persona=${fx.memberCarlo.id}`);
+    await user.click(await screen.findByRole('radio', { name: 'Planner' }));
+    expect(await screen.findByText('Niente in agenda nei prossimi giorni')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Togli i filtri' }));
+    expect(screen.queryByText('Niente in agenda nei prossimi giorni')).toBeNull();
+  });
+
   it('filters by area through the server’s own answer', async () => {
     renderView(<UpcomingView />, '/work/prossimi?area=judicial');
     expect(await screen.findByText('Udienza di oggi')).toBeInTheDocument();

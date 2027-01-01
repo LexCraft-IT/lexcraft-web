@@ -14,9 +14,10 @@ const TRIGGER = cn(buttonClassName('secondary'), 'gap-2');
 /**
  * «Per persona» and «Per area» of the Agenda (the week's and the month's events): a choice in a menu, kept in the address,
  * and «Tutti» to clear it. They filter the events only: a task has neither a person nor an area. A person is a member of
- * the firm: the events he answers for (his own, or his practice's when the event names nobody).
+ * the firm: the events he answers for (his own, or his practice's when the event names nobody). `tasksStay`: the view keeps
+ * its tasks under a filter (the week's «Planner»), and the line under the filters says that instead.
  */
-export function AgendaFilters({ filter, onChange }: { filter: AgendaFilter; onChange: (next: Partial<AgendaFilter>) => void }) {
+export function AgendaFilters({ filter, onChange, tasksStay = false }: { filter: AgendaFilter; onChange: (next: Partial<AgendaFilter>) => void; tasksStay?: boolean }) {
   const people = useWorkMembers();
   const chosen = people.members.find((member) => member.id === filter.person);
   const chosenName = chosen ? memberLabel(chosen) : null;
@@ -57,7 +58,13 @@ export function AgendaFilters({ filter, onChange }: { filter: AgendaFilter; onCh
           <X size={16} aria-hidden /> Togli i filtri
         </Button>
       )}
-      {active && <p className="basis-full text-xs text-slate-600 dark:text-slate-400">Con un filtro si vedono solo gli eventi: i compiti non hanno persona né area.</p>}
+      {active && (
+        <p className="basis-full text-xs text-slate-600 dark:text-slate-400">
+          {tasksStay
+            ? 'Il filtro vale solo per gli eventi: nel Planner restano tutti i compiti.'
+            : 'Con un filtro si vedono solo gli eventi: i compiti non hanno persona né area.'}
+        </p>
+      )}
     </div>
   );
 }
